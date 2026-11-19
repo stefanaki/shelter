@@ -20,7 +20,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 5b | Kernel: connection rows and discovery | done (c9f755b) |
 | 6 | Kernel: app, auth and CLI | split → 6a, 6b |
 | 6a | Kernel: clients and pairing | done (5f588ec) |
-| 6b | Kernel: app assembly, admin socket and CLI | todo |
+| 6b | Kernel: app assembly, admin socket and CLI | done (ae41fef) |
 | 7 | Kernel: clients and wire protocol | todo |
 | 8 | Web shell on v2 | todo |
 | 9 | Weather (tracer bullet) | todo |
