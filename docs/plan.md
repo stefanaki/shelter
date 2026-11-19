@@ -164,6 +164,8 @@ Split into 6a and 6b: the whole slice was about 1300 lines.
 - **From slice 5b:** assemble `discovery.installed()`; the `Persister`'s types from
   `discovery.entity_types`; the supervisor's `save_settings` is `ConnectionRows.save_settings`;
   `Connections(config=Config.plugins)`; `Connections.load()` before `Supervisor.run()`.
+- **From slice 6a:** one app-level exception handler for `ShelterError` built on
+  `http.errors.http_error`, in place of the try/except in each pairing route.
 - **Done when:** `shelter serve` starts on an empty config, and a test approves a pairing and
   revokes a client through the CLI over the admin socket.
 
@@ -180,6 +182,10 @@ Split into 6a and 6b: the whole slice was about 1300 lines.
   an admin operation sets an entity's guest override (`ConnectionRows` has no setter yet; a
   single plugin has no row to hold one). Decide whether an operation without an entity always
   takes `connection` (then the schema no longer depends on how many connections run).
+- **From slice 6a:** announce `Pairing.create` to owners on the `pairing` channel; owner
+  operations for pending pairings, approve and deny (`Pairing`) and clients list and revoke
+  (`Clients`); revoking a client closes its sockets (4401); WebSocket origin check with
+  `http.auth.origin_allowed`. The pairing cap answers 403 (`PermissionDenied`); v1 gave 429.
 - **Done when:** protocol tests over a real socket cover sync, a coalesced burst, a slice
   replacement, guest filtering and channel request/response.
 
