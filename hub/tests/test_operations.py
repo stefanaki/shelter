@@ -337,6 +337,29 @@ async def test_an_entity_of_a_stopped_connection_is_unavailable(ops: Operations)
         await ops.run("hello.set_lamp", {"lamp": "home.desk", "on": True}, OWNER)
 
 
+async def test_an_entity_of_a_known_connection_is_unavailable_while_it_is_down(
+    ops: Operations,
+) -> None:
+    ops.add_connection("cabin")
+
+    with pytest.raises(ConnectionUnavailable, match="cabin"):
+        await ops.run("hello.set_lamp", {"lamp": "cabin.desk", "on": True}, OWNER)
+
+
+@pytest.mark.parametrize("entity", ["nowhere.desk", "desk"])
+async def test_an_entity_of_no_connection_is_invalid(ops: Operations, entity: str) -> None:
+    with pytest.raises(InvalidArguments, match=entity):
+        await ops.run("hello.set_lamp", {"lamp": entity, "on": True}, OWNER)
+
+
+async def test_an_entity_of_a_removed_connection_is_invalid(ops: Operations) -> None:
+    ops.detach("home")
+    ops.remove_connection("home")
+
+    with pytest.raises(InvalidArguments, match=r"home\.desk"):
+        await ops.run("hello.set_lamp", {"lamp": "home.desk", "on": True}, OWNER)
+
+
 async def test_an_operation_without_an_entity_takes_its_only_connection(
     ops: Operations,
 ) -> None:

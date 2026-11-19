@@ -89,6 +89,12 @@ class State:
         """Drop a removed entity. Clients learn of it from its connection's slice."""
         self._states.pop(entity_id, None)
 
+    def forget_connection(self, connection: str) -> None:
+        """Drop every entity of a removed connection, restored ones included."""
+        prefix = f"{connection}."
+        for entity_id in [e for e in self._states if e.startswith(prefix)]:
+            del self._states[entity_id]
+
     def capture(self, entity: Entity) -> Step | None:
         """A step that puts `entity` back as it is now, if its type has one."""
         current = self._states.get(entity.id)

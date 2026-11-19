@@ -171,6 +171,18 @@ def test_forget_drops_the_value_silently(state: State, changes: list[Change]) ->
     assert len(changes) == 1
 
 
+def test_forget_connection_drops_only_its_entities(state: State, changes: list[Change]) -> None:
+    state.set("home.desk", Lamp(on=True))
+    state.restore("home.hall", Lamp(on=False), 1.0)
+    state.set("home_2.desk", Lamp(on=True))
+
+    state.forget_connection("home")
+
+    assert (state.get("home.desk"), state.get("home.hall")) == (None, None)
+    assert state.get("home_2.desk") is not None
+    assert len(changes) == 3
+
+
 def test_capture_asks_the_value_for_a_step(state: State) -> None:
     lamp = Entity.create("hello", "hello", "desk", Lamp, "Desk")
     assert state.capture(lamp) is None

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Literal, Never, cast
 
 import httpx
-from pydantic import BaseModel, ConfigDict, JsonValue, ValidationError
+from pydantic import BaseModel, ConfigDict, JsonValue
 from shelter_core import (
     NotFound,
     OperationTimeout,
@@ -21,7 +21,7 @@ from shelter.db import ConnectionKV
 from shelter.operations import Operations
 from shelter.scope import Scope
 from shelter.state import State
-from shelter.validation import summarize
+from shelter.validation import explain
 
 log = logging.getLogger(__name__)
 
@@ -130,11 +130,18 @@ class Supervisor:
             self._launch(supervised)
 
     async def stop(self, connection: str) -> None:
-        """Stop `connection` and forget it. Returns once it has stopped."""
+        """Stop `connection` and forget it. Returns once it has stopped and no save of its
+        settings is under way."""
         supervised = self._supervised.get(connection)
-        if supervised is not None and supervised.task is not None:
+        if supervised is None:
+            return
+        if supervised.task is not None:
             supervised.task.cancel()
             await asyncio.wait([supervised.task])
+        # An operation may still be saving from its caller's task; it finishes first. The
+        # closed scope refuses later saves.
+        async with supervised.saving:
+            pass
         # Kept until it has stopped, so a start of the same id before then is refused.
         if self._supervised.get(connection) is supervised:
             del self._supervised[connection]
@@ -179,12 +186,8 @@ class Supervisor:
         # Retrying does not fix stored settings; a change to them restarts it.
         try:
             supervised.settings = supervised.plugin.settings.model_validate(supervised.stored)
-        except ValidationError as err:
-            self._set(supervised, "error", f"invalid settings: {summarize(err, 'settings')}")
-            return
         except Exception as err:
-            # A plugin's validator may raise more than ValueError.
-            self._set(supervised, "error", f"invalid settings: {describe_error(err)}")
+            self._set(supervised, "error", f"invalid settings: {explain(err, 'settings')}")
             return
         loop = asyncio.get_running_loop()
         attempt = 0
@@ -252,11 +255,8 @@ class Supervisor:
             current = supervised.settings
             try:
                 new = type(current).model_validate(current.stored() | dict(changes))
-            except ValidationError as err:
-                problem = summarize(err, "settings")
-                raise PluginContractError(f"{supervised.id}: invalid settings: {problem}") from None
             except Exception as err:
-                problem = describe_error(err)
+                problem = explain(err, "settings")
                 raise PluginContractError(f"{supervised.id}: invalid settings: {problem}") from None
             await self._save_settings(supervised.id, new.stored())
             supervised.settings = new

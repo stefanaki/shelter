@@ -66,6 +66,8 @@ class Operations:
         self._plugins: dict[str, Plugin] = {}
         self._specs: dict[str, OperationSpec] = {}
         self._running: dict[str, RunningConnection] = {}
+        # Every connection the hub knows, running or not.
+        self._known: set[str] = set()
 
     def add_plugin(self, plugin: Plugin) -> None:
         known = self._plugins.get(plugin.id)
@@ -78,10 +80,18 @@ class Operations:
             # Plugins that implement one contract share its specs.
             self._specs.setdefault(spec.id, spec)
 
+    def add_connection(self, connection: str) -> None:
+        """A connection exists: its entities are unavailable while it is down, not unknown."""
+        self._known.add(connection)
+
+    def remove_connection(self, connection: str) -> None:
+        self._known.discard(connection)
+
     def attach(self, running: RunningConnection) -> None:
         if running.id in self._running:
             raise RuntimeError(f"connection {running.id!r} is already attached")
         self.add_plugin(running.plugin)
+        self.add_connection(running.id)
         self._running[running.id] = running
 
     def detach(self, connection: str) -> None:
@@ -147,6 +157,8 @@ class Operations:
     def _entity(self, spec: OperationSpec, entity_id: str) -> Entity:
         connection, _, local_id = entity_id.partition(".")
         running = self._running.get(connection)
+        if running is None and connection not in self._known:
+            raise InvalidArguments(f"{spec.id}: no entity {entity_id!r}")
         if running is None:
             raise ConnectionUnavailable(f"{spec.id}: connection {connection!r} is not running")
         entity = running.entity(local_id)

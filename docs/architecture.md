@@ -282,7 +282,7 @@ security boundary (D2); they are the part of the SDK third-party authors rarely 
 
 | Member | What | Used by |
 |---|---|---|
-| `single=True` on `Plugin` | exactly one connection, id = plugin id, always on, not removable; settings from `config.toml [<plugin id>]` | screen, streams, automations, push |
+| `single=True` on `Plugin` | exactly one connection, id = plugin id, always on, not removable; settings from `config.toml [<plugin id>]`, so `save_settings` is refused (`NotFound`) | screen, streams, automations, push |
 | `self.hub.state(id)`, `self.hub.on_change(fn, type=, entity=)` | read any entity, follow changes | screen, automations |
 | `self.hub.run(op, args)` | run any operation as the hub (owner, no confirmation) | screen, automations |
 | `self.hub.catalog` | operation metadata, `validate(op, args)` | automations |
@@ -320,7 +320,14 @@ stop/crash  scope.close(): cancel tasks → stop() → drop from indexes → ent
   `stop()` runs after either. The backoff resets only after a run as long as its maximum.
   Stored settings that do not validate are an error without retries, until they change.
 - Connection ids match `^[a-z][a-z0-9_]*$`, are unique, and never take a hub namespace
-  (`media`, `tv`, `audio`, `screen`, `automation`, `notify`, …).
+  (`media`, `tv`, `audio`, `screen`, `automation`, `notify`, …) or the namespace of an
+  installed contract. A new connection's id defaults to its plugin's, then `<plugin>_2`, …
+- A settings change from a form replaces the stored settings, except a secret the form
+  leaves out: clients never get secrets back, so that one keeps its stored value. The change
+  stops the connection, stores the settings and starts it again; the hub keeps running.
+- Removing a connection deletes its row, its `store`, its last states and its entities.
+- Discovery skips a plugin that fails to load, repeats an id, or has an own operation whose
+  id is a contract operation's (the registry keeps one spec per id).
 - Built-in (single) plugins are connections like any other; they just aren't editable.
 
 ### 5.2 Operations
@@ -333,6 +340,8 @@ stop/crash  scope.close(): cancel tasks → stop() → drop from indexes → ent
   entity, and a person approves only a valid call.
 - A plugin error that is not a `ShelterError` becomes `OperationFailed`; a `ShelterError`
   passes through unchanged.
+- An entity id that names no connection is `InvalidArguments`; one whose connection exists
+  but is not running is `ConnectionUnavailable`.
 - An operation's metadata is known from the plugin class, so automations can be saved
   while a connection is down.
 
