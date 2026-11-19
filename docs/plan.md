@@ -23,7 +23,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 6b | Kernel: app assembly, admin socket and CLI | done (ae41fef) |
 | 7 | Kernel: clients and wire protocol | split → 7a, 7b, 7c |
 | 7a | Kernel: WebSocket session and sync | done (9626300) |
-| 7b | Kernel: channels | todo |
+| 7b | Kernel: channels | done (0b660b0) |
 | 7c | Kernel: admin operations | todo |
 | 8 | Web shell on v2 | todo |
 | 9 | Weather (tracer bullet) | todo |
@@ -224,6 +224,9 @@ admin operations about 1200.
 - **From slice 6a:** owner operations for pending pairings, approve and deny (`Pairing`) and
   clients list and revoke (`Clients`). The pairing cap answers 403 (`PermissionDenied`); v1
   gave 429.
+- **From slice 7b:** an approve or deny operation goes through `Pairing`, so owners on the
+  `pairing` channel see it. An expired request is not announced; clients drop it by its
+  `expires_at`.
 - **From slice 7a:** a guest override change must reach `Connections`' listeners, so clients
   get the new slice and visibility. `supervisor.py` is past 300 lines; split it (health, or
   the listeners and entity view) before it grows.
@@ -235,6 +238,8 @@ admin operations about 1200.
   and connection to the v2 protocol and generate its types from v2's models.
 - **Architecture:** §5.4, §10.
 - **v1:** `web/`, `web/scripts/typegen.mjs`, `hub/shelter/api/typegen.py`.
+- **From slice 7b:** every client message carries its `type`; a `call` without one is
+  refused with `invalid_arguments`.
 - **Done when:** the shell pairs with a v2 hub and shows an empty home; web tests pass.
 
 ### 9. Weather (tracer bullet)
@@ -273,6 +278,10 @@ admin operations about 1200.
   `core/media.py`; `PlayerProfile` itself is in core.
 - **From slice 4:** the plugin's settings model for `config.toml [screen]` (v1's
   `ScreenSettings`); the kernel passes the raw table from `Config.plugins`.
+- **From slice 7b:** `ChannelHandler` and `ChannelClient` live in the hub
+  (`shelter.channels`); move the handler protocol and a client protocol to `shelter-core` and
+  add `clients` (`register`, `broadcast`) to the `Scope` protocol and `Connection`. A scope
+  that closes must unregister its channels (`Channels` has no `unregister` yet).
 - **Done when:** a movie picked on the phone plays on the TV and its progress reaches
   Jellyfin.
 
