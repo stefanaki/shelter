@@ -1,5 +1,6 @@
 import pytest
 from shelter_core import (
+    ConfigError,
     ConfirmationRequired,
     ConnectionUnavailable,
     InvalidArguments,
@@ -25,6 +26,7 @@ from shelter_core import (
         (OperationTimeout, "timeout"),
         (OperationFailed, "failed"),
         (PluginContractError, "plugin_contract"),
+        (ConfigError, "config"),
     ],
 )
 def test_every_error_has_a_stable_code(error: type[ShelterError], code: str) -> None:

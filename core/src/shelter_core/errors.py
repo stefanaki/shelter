@@ -50,3 +50,9 @@ class PluginContractError(ShelterError):
     """A plugin breaks the plugin contract (found when it is loaded or registers something)."""
 
     code = "plugin_contract"
+
+
+class ConfigError(ShelterError):
+    """The hub's `config.toml` cannot be used; the hub does not start."""
+
+    code = "config"

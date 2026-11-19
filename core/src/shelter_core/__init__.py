@@ -5,6 +5,7 @@ from shelter_core.connection import Connection, Entities, EntityHandle, Scope, S
 from shelter_core.contract import Contract
 from shelter_core.entities import Entity, EntityType, Option, Ref
 from shelter_core.errors import (
+    ConfigError,
     ConfirmationRequired,
     ConnectionUnavailable,
     InvalidArguments,
@@ -31,6 +32,7 @@ from shelter_core.steps import Step
 from shelter_core.values import Percent, Value
 
 __all__ = [
+    "ConfigError",
     "ConfirmationRequired",
     "Connection",
     "ConnectionUnavailable",
