@@ -1,0 +1,64 @@
+"""The hub's tables. Times are Unix epoch seconds, as in the state store."""
+
+from pydantic import JsonValue
+from sqlalchemy import JSON, Boolean, Float, MetaData, String
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+# Stable constraint names, so SQLite batch migrations can refer to them.
+NAMING = {
+    "ix": "ix_%(column_0_label)s",
+    "uq": "uq_%(table_name)s_%(column_0_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s",
+}
+
+
+class Base(DeclarativeBase):
+    metadata = MetaData(naming_convention=NAMING)
+
+
+class ConnectionRow(Base):
+    """One configured connection of a plugin, its secrets included (D8)."""
+
+    __tablename__ = "connections"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    plugin: Mapped[str] = mapped_column(String(64), index=True)
+    enabled: Mapped[bool] = mapped_column(Boolean)
+    settings: Mapped[dict[str, JsonValue]] = mapped_column(JSON)
+    # Local entity id -> guest visibility the owner chose over the plugin's default (D10).
+    guests: Mapped[dict[str, bool]] = mapped_column(JSON)
+    created_at: Mapped[float] = mapped_column(Float)
+    updated_at: Mapped[float] = mapped_column(Float)
+
+
+class ConnectionKVRow(Base):
+    """A connection's `store`."""
+
+    __tablename__ = "connection_kv"
+    connection_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    key: Mapped[str] = mapped_column(String(200), primary_key=True)
+    value: Mapped[JsonValue] = mapped_column(JSON)
+
+
+class LastStateRow(Base):
+    """An entity's last live value, restored after a restart."""
+
+    __tablename__ = "last_states"
+    entity_id: Mapped[str] = mapped_column(String(200), primary_key=True)
+    type: Mapped[str] = mapped_column(String(130))
+    value: Mapped[dict[str, JsonValue]] = mapped_column(JSON)
+    at: Mapped[float] = mapped_column(Float)
+
+
+class ClientRow(Base):
+    """A paired client (TV, phone, CLI). The token is stored hashed."""
+
+    __tablename__ = "clients"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    role: Mapped[str] = mapped_column(String(16))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[float] = mapped_column(Float)
+    last_seen_at: Mapped[float | None] = mapped_column(Float)
+    revoked_at: Mapped[float | None] = mapped_column(Float)

@@ -3,7 +3,12 @@ name = "shelter"
 version = "0.1.0"
 description = "Self-hosted home hub: the kernel, the API and the plugins shipped with it"
 requires-python = ">=3.12"
-dependencies = ["shelter-core"]
+dependencies = [
+    "aiosqlite>=0.22.1",
+    "alembic>=1.20.1",
+    "shelter-core",
+    "sqlalchemy[asyncio]>=2.0.36",
+]
 
 [tool.uv.sources]
 shelter-core = { workspace = true }
