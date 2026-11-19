@@ -1,0 +1,40 @@
+import pytest
+from shelter_core import (
+    ConfirmationRequired,
+    ConnectionUnavailable,
+    InvalidArguments,
+    NotFound,
+    OperationFailed,
+    OperationTimeout,
+    PermissionDenied,
+    PluginContractError,
+    ShelterError,
+    describe_error,
+)
+
+
+@pytest.mark.parametrize(
+    ("error", "code"),
+    [
+        (ShelterError, "error"),
+        (NotFound, "not_found"),
+        (InvalidArguments, "invalid_arguments"),
+        (PermissionDenied, "permission_denied"),
+        (ConfirmationRequired, "confirmation_required"),
+        (ConnectionUnavailable, "unavailable"),
+        (OperationTimeout, "timeout"),
+        (OperationFailed, "failed"),
+        (PluginContractError, "plugin_contract"),
+    ],
+)
+def test_every_error_has_a_stable_code(error: type[ShelterError], code: str) -> None:
+    assert error.code == code
+    assert issubclass(error, ShelterError)
+
+
+def test_describe_error_uses_the_message() -> None:
+    assert describe_error(NotFound("no entity 'x'")) == "no entity 'x'"
+
+
+def test_describe_error_falls_back_to_the_type() -> None:
+    assert describe_error(TimeoutError()) == "TimeoutError"

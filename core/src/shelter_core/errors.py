@@ -1,0 +1,52 @@
+"""The one error hierarchy. The kernel maps each `code` to the wire in one place."""
+
+from typing import ClassVar
+
+
+def describe_error(err: BaseException) -> str:
+    """An error for people: its message, or its type when it has none (e.g. ConnectTimeout)."""
+    return str(err) or type(err).__name__
+
+
+class ShelterError(Exception):
+    """Base class. `code` is stable and safe to show to clients."""
+
+    code: ClassVar[str] = "error"
+
+
+class NotFound(ShelterError):
+    code = "not_found"
+
+
+class InvalidArguments(ShelterError):
+    code = "invalid_arguments"
+
+
+class PermissionDenied(ShelterError):
+    code = "permission_denied"
+
+
+class ConfirmationRequired(ShelterError):
+    """The operation has `confirm=True` and a person did not approve the call."""
+
+    code = "confirmation_required"
+
+
+class ConnectionUnavailable(ShelterError):
+    """The connection that owns the target is not running."""
+
+    code = "unavailable"
+
+
+class OperationTimeout(ShelterError):
+    code = "timeout"
+
+
+class OperationFailed(ShelterError):
+    code = "failed"
+
+
+class PluginContractError(ShelterError):
+    """A plugin breaks the plugin contract (found when it is loaded or registers something)."""
+
+    code = "plugin_contract"
