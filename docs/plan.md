@@ -112,6 +112,10 @@ Split into 2a and 2b: the whole slice was about 1300 lines.
   not `ConnectionUnavailable`, once the registry knows every row.
   Refuse a discovered plugin whose own operation id equals a contract operation id
   (`Operations.add_plugin` keeps the first spec for an id).
+- **From slice 4:** access for the `connections` and `connection_kv` tables (the `store`);
+  removing a connection deletes its `connection_kv` and `last_states` rows; build the
+  `Persister`'s type map (type id → class) from the discovered plugins before `restore()`;
+  a single plugin's settings come from `Config.plugins[<plugin id>]`, validated by its model.
 - **Done when:** tests cover start, crash and retry, settings change without restart, removal,
   and a crash leaving other connections running.
 
@@ -121,6 +125,8 @@ Split into 2a and 2b: the whole slice was about 1300 lines.
 - **Architecture:** §5.5, §5.4 (HTTP table).
 - **v1:** `hub/shelter/auth/`, `api/auth.py`, `api/app.py`, `api/admin.py`, `cli.py`,
   `runtime.py` (assembly only).
+- **From slice 4:** access for the `clients` table (its baseline is in place); the lifespan
+  runs `Persister.restore()` before connections start and `Persister.run()` in its TaskGroup.
 - **Done when:** a test pairs a client end to end and `shelter serve` starts on an empty config.
 
 ### 7. Kernel: clients and wire protocol
@@ -175,6 +181,8 @@ Split into 2a and 2b: the whole slice was about 1300 lines.
 - **v1:** `hub/shelter/screen/`, `web/src/tv/Player.tsx`, `web/src/core/screen.ts`.
 - **From slice 2b:** port v1's `PlayerProfile` constants (`BROWSER`, `WEBOS_22`) from
   `core/media.py`; `PlayerProfile` itself is in core.
+- **From slice 4:** the plugin's settings model for `config.toml [screen]` (v1's
+  `ScreenSettings`); the kernel passes the raw table from `Config.plugins`.
 - **Done when:** a movie picked on the phone plays on the TV and its progress reaches
   Jellyfin.
 
@@ -214,6 +222,8 @@ Split into 2a and 2b: the whole slice was about 1300 lines.
 - **v1:** `hub/shelter/core/streams.py`, `streams/engine.py`, `api/streams.py`,
   `plugins/webcam/`.
 - **From slice 2a:** add `streams` to the `Scope` protocol and `Connection`.
+- **From slice 4:** the plugin's settings model for `config.toml [streams]` (v1's
+  `StreamsSettings`); the kernel passes the raw table from `Config.plugins`.
 - **Done when:** the webcam plays on the phone (WebRTC) and the TV.
 
 ### 19. Automations
@@ -225,6 +235,8 @@ Split into 2a and 2b: the whole slice was about 1300 lines.
 - **From slice 3:** `Operations.validate` resolves an entity through its running connection,
   so a step on an entity of a stopped connection fails with `ConnectionUnavailable`; saving
   must still work then (§5.2).
+- **From slice 4:** the plugin's settings model for `config.toml [automation]` (location,
+  `keep_days`; v1's `AutomationSettings`); the kernel passes the raw table from `Config.plugins`.
 - **Done when:** the morning automation and the k8s alert toast run; DST tests pass.
 
 ### 20. Agent
@@ -244,4 +256,5 @@ Split into 2a and 2b: the whole slice was about 1300 lines.
 - **Build:** the hub's systemd service, deploy and nightly backup; the webOS launcher; a
   checklist for switching the home from v1 to v2.
 - **v1:** `hub/shelter/deploy.py`, `backup.py`, `webos/`.
+- **From slice 4:** add v1's `[backup]` section (path, keep) to `Config`.
 - **Done when:** v2 runs the home and v1 is stopped.
