@@ -1,0 +1,96 @@
+from collections.abc import AsyncIterator
+from pathlib import Path
+
+import pytest
+from shelter.auth import Clients
+from shelter.caller import Caller
+from shelter.db import ClientRows, Database
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+@pytest.fixture
+async def db(tmp_path: Path) -> AsyncIterator[Database]:
+    db = await Database.open(tmp_path / "shelter.db")
+    yield db
+    await db.close()
+
+
+async def loaded(db: Database, clock: Clock) -> Clients:
+    clients = Clients(ClientRows(db), clock)
+    await clients.load()
+    return clients
+
+
+async def test_a_token_authenticates_its_client_after_a_restart(db: Database) -> None:
+    clock = Clock()
+    client, token = await (await loaded(db, clock)).create("Phone", "owner")
+
+    again = await loaded(db, clock)
+
+    assert await again.authenticate(token) == client
+    assert client.caller() == Caller("owner", "Phone")
+    assert again.owners_exist()
+
+
+async def test_an_unknown_or_missing_token_authenticates_nobody(db: Database) -> None:
+    clients = await loaded(db, Clock())
+    await clients.create("Phone", "owner")
+
+    assert await clients.authenticate("not-a-token") is None
+    assert await clients.authenticate(None) is None
+
+
+async def test_only_the_token_hash_is_stored(db: Database) -> None:
+    clients = await loaded(db, Clock())
+    _, token = await clients.create("Phone", "guest")
+
+    (row,) = await ClientRows(db).load()
+
+    assert token not in row.token_hash
+    assert len(row.token_hash) == 64
+
+
+async def test_authenticating_records_when_the_client_was_last_seen(db: Database) -> None:
+    clock = Clock()
+    clients = await loaded(db, clock)
+    _, token = await clients.create("TV", "guest")
+
+    clock.now = 2000.0
+    await clients.authenticate(token)
+
+    (seen,) = (await loaded(db, clock)).list()
+    assert seen.last_seen_at == 2000.0
+
+
+async def test_last_seen_is_written_at_most_once_a_minute(db: Database) -> None:
+    clock = Clock()
+    clients = await loaded(db, clock)
+    _, token = await clients.create("TV", "guest")
+    await clients.authenticate(token)
+
+    clock.now += 30
+    await clients.authenticate(token)
+
+    (seen,) = (await loaded(db, clock)).list()
+    assert seen.last_seen_at == 1000.0
+
+
+async def test_a_revoked_token_no_longer_authenticates(db: Database) -> None:
+    clock = Clock()
+    clients = await loaded(db, clock)
+    client, token = await clients.create("Phone", "owner")
+    kept, _ = await clients.create("TV", "guest")
+
+    assert await clients.revoke(client.id)
+
+    assert await clients.authenticate(token) is None
+    assert not clients.owners_exist()
+    assert [c.id for c in (await loaded(db, clock)).list()] == [kept.id]
+    assert not await clients.revoke(client.id)
