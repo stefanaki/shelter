@@ -1,0 +1,205 @@
+# Build plan
+
+One slice per session (`/slice`). A slice ends with `make check` green, a review with no
+must-fix findings, and its commits. Slices run in order; each one builds on the ones before.
+v1 paths are relative to `~/dev/shelter`.
+
+## Status
+
+| # | Slice | Status |
+|---|---|---|
+| 0 | Workspace | todo |
+| 1 | Core: types and settings | todo |
+| 2 | Core: operations and contracts | todo |
+| 3 | Kernel: state and operations | todo |
+| 4 | Kernel: config and database | todo |
+| 5 | Kernel: connections | todo |
+| 6 | Kernel: app, auth and CLI | todo |
+| 7 | Kernel: clients and wire protocol | todo |
+| 8 | Web shell on v2 | todo |
+| 9 | Weather (tracer bullet) | todo |
+| 10 | Tapo | todo |
+| 11 | LG TV and the `tv` contract | todo |
+| 12 | Media contracts and Jellyfin | todo |
+| 13 | Screen | todo |
+| 14 | Processes and OAuth | todo |
+| 15 | Spotify | todo |
+| 16 | PipeWire | todo |
+| 17 | Kubernetes | todo |
+| 18 | Streams and webcam | todo |
+| 19 | Automations | todo |
+| 20 | Agent | todo |
+| 21 | Push | todo |
+| 22 | Deploy and cutover | todo |
+
+Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
+
+## Slices
+
+### 0. Workspace
+- **Build:** uv workspace with members `core`, `hub`, `plugins/*`; ruff, pyright strict and
+  pytest configured once at the root; `Makefile` with `install` (sync, `git config
+  core.hooksPath .githooks`), `check`, `fmt`, `test`; `.gitignore`; one smoke test per package.
+- **Architecture:** §3 (repo layout).
+- **v1:** `hub/pyproject.toml`, `Makefile`, `.gitignore` for settings worth keeping.
+- **Done when:** `make install && make check` pass on a fresh clone.
+
+### 1. Core: types and settings
+- **Build:** the error hierarchy; `Settings` and `Secret`; `EntityType` (capabilities,
+  `describe`, `capture`, type ids); `Entity`; `Ref[T]`; `Option`.
+- **Architecture:** §4.1, §4.2.
+- **v1:** `hub/shelter/core/errors.py`, `core/entities.py`, `core/values.py`.
+- **Done when:** unit tests cover type ids, capability checks and settings with secrets.
+
+### 2. Core: operations and contracts
+- **Build:** `@action` and `@query` metadata; reading a method signature into an args model
+  and JSON Schema (entity from `Ref`, enums from `Option`); `Contract` base; the contract
+  interfaces `tv`, `media`, `audio` with their entity types and value models; `Plugin`
+  description and the `Connection` base class (members only, no runtime).
+- **Architecture:** §4.3, §4.4, §4.5, §4.6.
+- **v1:** `hub/shelter/core/actions.py` (`build_spec`), `core/shared.py`, `core/media.py`,
+  `core/values.py`.
+- **Done when:** pyright rejects a contract implementation with a wrong signature (a typed
+  test file), and schema tests cover entity and option parameters.
+
+### 3. Kernel: state and operations
+- **Build:** the state store (typed values, `live/offline/restored`, encode once, sync
+  `on_change` listeners); the operation registry with `validate` and `run` (roles, guest
+  visibility, confirmation, routing, timeout, error mapping), filled by a scope.
+- **Architecture:** §5.2, §5.3.
+- **v1:** `hub/shelter/core/state.py`, `core/actions.py` (`ActionRegistry.call`).
+- **Done when:** tests with an inline plugin cover every refusal path and a routed call.
+
+### 4. Kernel: config and database
+- **Build:** `config.toml` loading (0600 check); async SQLAlchemy + Alembic baseline for
+  connections, connection kv, last states, clients; the state persister.
+- **Architecture:** §7, §5.3 (persistence).
+- **v1:** `hub/shelter/config.py`, `db/`, `persist.py`.
+- **Done when:** migrations run from empty; persister tests cover flush, restore and shutdown.
+
+### 5. Kernel: connections
+- **Build:** plugin discovery by entry point; `Connections` (rows, enable, change, remove);
+  `Scope`; the supervisor (start timeout, crash, backoff, stop); health in one place; `single`
+  plugins; `every`, `spawn`, `store`, `save_settings`.
+- **Architecture:** §4.1, §4.7 (`single`), §5.1.
+- **v1:** `hub/shelter/core/host.py`, `connections.py`, `core/loader.py`, `core/plugin.py`.
+- **Done when:** tests cover start, crash and retry, settings change without restart, removal,
+  and a crash leaving other connections running.
+
+### 6. Kernel: app, auth and CLI
+- **Build:** the FastAPI app and lifespan; pairing; clients and tokens; origin checks; the
+  admin Unix socket; CLI `serve`, `clients approve|list|revoke`.
+- **Architecture:** §5.5, §5.4 (HTTP table).
+- **v1:** `hub/shelter/auth/`, `api/auth.py`, `api/app.py`, `api/admin.py`, `cli.py`,
+  `runtime.py` (assembly only).
+- **Done when:** a test pairs a client end to end and `shelter serve` starts on an empty config.
+
+### 7. Kernel: clients and wire protocol
+- **Build:** the WebSocket session; `hello`, `sync`, `connection`, `state`, `result`,
+  `channel`; the coalescing outbox; per-role visibility cache; `call` → `run`; the channel
+  API (`send`, `request`, `broadcast`); admin operations for connections and clients.
+- **Architecture:** §5.3, §5.4, D10, D12.
+- **v1:** `hub/shelter/api/ws.py`, `api/schema.py`, `api/serialize.py`.
+- **Done when:** protocol tests over a real socket cover sync, a coalesced burst, a slice
+  replacement, guest filtering and channel request/response.
+
+### 8. Web shell on v2
+- **Build:** import v1's `web/` (shell and `web/sdk`) as is in one commit; then move its store
+  and connection to the v2 protocol and generate its types from v2's models.
+- **Architecture:** §5.4, §10.
+- **v1:** `web/`, `web/scripts/typegen.mjs`, `hub/shelter/api/typegen.py`.
+- **Done when:** the shell pairs with a v2 hub and shows an empty home; web tests pass.
+
+### 9. Weather (tracer bullet)
+- **Build:** `plugins/weather` as the first plugin project, with its UI; tests with
+  `httpx.MockTransport`.
+- **Architecture:** §4.1, §4.2.
+- **v1:** `hub/shelter/plugins/weather/`.
+- **Done when:** the forecast shows on the phone and on the TV idle screen from a v2 hub.
+
+### 10. Tapo
+- **Build:** `plugins/tapo` with its UI; actions with guests; entity options; a fake kasa
+  client in its tests.
+- **v1:** `hub/shelter/plugins/tapo/` (`device.py` ports as is).
+- **Done when:** both lights work from the phone, also as a guest.
+
+### 11. LG TV and the `tv` contract
+- **Build:** `plugins/lgtv` implementing `tv.Tv`, with its UI; Developer Mode renewal.
+- **v1:** `hub/shelter/plugins/lgtv/` (`driver.py` ports as is).
+- **Done when:** power, inputs, apps and the remote work from the phone.
+
+### 12. Media contracts and Jellyfin
+- **Build:** the media image route and cache; `plugins/jellyfin` implementing `media.Source`
+  (browse, search, stream, image, progress), with its UI and the SDK media components.
+- **Architecture:** §4.4, §5.4 (HTTP table).
+- **v1:** `hub/shelter/core/media.py`, `plugins/jellyfin/`, `web/sdk/src/media/`.
+- **Done when:** the library browses with artwork on the phone.
+
+### 13. Screen
+- **Build:** the `screen` plugin (single) on the `screen` channel; TV address matching; play,
+  control, seek, volume, track changes with reload; `progress()` to the source; its UI.
+- **Architecture:** §6.3, §5.4 (channels).
+- **v1:** `hub/shelter/screen/`, `web/src/tv/Player.tsx`, `web/src/core/screen.ts`.
+- **Done when:** a movie picked on the phone plays on the TV and its progress reaches
+  Jellyfin.
+
+### 14. Processes and OAuth
+- **Build:** systemd user units with spec-hash adoption and fatal exit codes; health from
+  processes; OAuth start and the per-plugin callback.
+- **Architecture:** §5.6, §4.6, D16.
+- **v1:** `hub/shelter/core/processes.py`, `core/oauth.py`.
+- **Done when:** tests cover adopt, restart on a changed spec, fatal exit and sweep; an OAuth
+  round trip passes against a mock provider.
+
+### 15. Spotify
+- **Build:** `plugins/spotify` implementing `media.Player` and `media.Source`; Soloist players
+  as processes; the Web API for library and other devices; its UI.
+- **v1:** `hub/shelter/plugins/spotify/` (`soloist.py`, `webapi.py` port as is).
+- **Done when:** music plays on the PC from the phone and the agent-free controls work.
+
+### 16. PipeWire
+- **Build:** `plugins/pipewire` implementing `audio.Output`, with its UI.
+- **v1:** `hub/shelter/plugins/pipewire/` (`system.py` ports as is).
+- **Done when:** switching between the speakers and the headset works from the phone.
+
+### 17. Kubernetes
+- **Build:** `plugins/k8s` with queries, the Cluster page and the alerts entity (with a
+  `latest` field for automations), with its UI.
+- **Architecture:** §4.3 (`@query`), §4.5.
+- **v1:** `hub/shelter/plugins/k8s/` (`cluster.py` ports as is).
+- **Done when:** the Cluster page shows on the TV as a guest.
+
+### 18. Streams and webcam
+- **Build:** the kernel stream registry and video routes; the `streams` plugin (single) with
+  the go2rtc engine; `plugins/webcam` with `self.streams.publish`.
+- **Architecture:** §5.7, §6.2.
+- **v1:** `hub/shelter/core/streams.py`, `streams/engine.py`, `api/streams.py`,
+  `plugins/webcam/`.
+- **Done when:** the webcam plays on the phone (WebRTC) and the TV.
+
+### 19. Automations
+- **Build:** the `automation` plugin (single): one model with triggers (time, sun, state),
+  conditions, steps, trigger references; the minute ticker; state triggers indexed by entity;
+  runs kept 30 days; `notify`-style steps.
+- **Architecture:** §6.1, D14, D15, D18.
+- **v1:** `hub/shelter/automations/` (`sun.py` ports as is).
+- **Done when:** the morning automation and the k8s alert toast run; DST tests pass.
+
+### 20. Agent
+- **Build:** the agent on the `agent` channel; tools from the catalog with on-demand loading;
+  `describe()` snapshot; memory; saved runs; the chat UI moved to the channel.
+- **Architecture:** §5.8, D19.
+- **v1:** `hub/shelter/agent/` (`llm.py`, `prompt.py`, `store.py` port mostly as is).
+- **Done when:** "play a movie and dim the lights" works by voice from the phone.
+
+### 21. Push
+- **Build:** the `notify` plugin (single): VAPID key in the DB, subscriptions, `notify.push`.
+- **Architecture:** §6.4.
+- **v1:** `hub/shelter/push.py` (the crypto ports as is).
+- **Done when:** an automation step pushes to the owner's phone.
+
+### 22. Deploy and cutover
+- **Build:** the hub's systemd service, deploy and nightly backup; the webOS launcher; a
+  checklist for switching the home from v1 to v2.
+- **v1:** `hub/shelter/deploy.py`, `backup.py`, `webos/`.
+- **Done when:** v2 runs the home and v1 is stopped.

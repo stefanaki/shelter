@@ -1,0 +1,505 @@
+# Shelter v2 — Hub architecture
+
+Status: agreed with the owner on 2026-11-19, backend only. The UI is a later milestone.
+v2 is a rewrite. v1 (the checkout at `~/dev/shelter`, its `ARCHITECTURE.md`) is the working
+prototype it learns from. This document is the contract v2 is built against; when code and
+document disagree, fix one of them on purpose. The build order is in `docs/plan.md`.
+
+---
+
+## 1. Why v2
+
+v1 works, but it is hard to follow and larger than it needs to be:
+
+- **Six registries with parallel lifecycles** (entities, types, actions, pages + data sources,
+  UIs, streams), each with its own bind/unbind/forget, glued together through `Connections`
+  → `Hub` → `PluginHost`, with lambdas to break the cycles.
+- **Several ways into a plugin** (actions, data sources, media hooks, stream routes), each with
+  its own copy of the role check, validation, timeout and error wrapping (a fourth copy in the
+  automations step checker).
+- **One event bus for everything**: state, lifecycle, admin notices, and request/response
+  between the screen and the TV app. Every socket subscribes to `*`; a full queue drops the
+  oldest event, so a slow client can miss a state change and show a wrong value until the next
+  one. Any entity change resends the whole snapshot to every client.
+- **A god context**: `PluginContext` takes 15 dependencies, because the built-in features were
+  pushed through it, and injected into plugins with class factories and `ClassVar`s.
+- **Untyped state** (dicts, checked only in contract tests), contract actions matched by
+  parameter name at runtime, entity types named by strings.
+- **Fakes everywhere**: 1.6k lines of plugin fakes subclassing real plugins, plus fake-mode
+  branches through the hub.
+- **The SDK is a re-export of core**, and plugins import core modules directly, so plugins
+  can't be separate projects.
+
+## 2. Decisions
+
+| # | Decision |
+|---|---|
+| D1 | Rewrite allowed. Python, pydantic, FastAPI stay. |
+| D2 | Plugins run **in-process** and are fully trusted (Python and UI). A plugin may talk to anything: a LAN device, a cloud API, an account. No "could run remotely" ceremony. |
+| D3 | A plugin can have **many connections** (two Tapo accounts, two Spotify accounts). |
+| D4 | **Plugins ship their UI** as microfrontends over the shared SDK, loaded at runtime (as v1). |
+| D5 | **uv workspace**: plugins are separate projects that depend on `shelter-core` only. No plugin imports another plugin or the hub. |
+| D6 | **One package for plugins**, `shelter-core`: the SDK and the contract types together. |
+| D7 | **No fakes, no fake mode, no demo mode.** Tests mock at the I/O edge inside each plugin's project. No contract test suite: typed state and pyright cover it. |
+| D8 | **Storage by who writes it**: `config.toml` is written only by the person (machine settings and the LLM key; mode 0600; not in git). The DB holds everything the hub or the UI writes: connections with their secrets, generated secrets (VAPID, go2rtc credentials), everything else. **No `secrets.toml`.** |
+| D9 | **Operation ids are per plugin**, not per connection: `tapo.set_light` serves every Tapo connection; the target entity picks the connection. |
+| D10 | **Guest visibility is explicit per entity** (owner-only or owner + guest). The plugin sets the default; an owner can override it. Replaces v1's derived rule. |
+| D11 | **No plugin events** (`emit` is gone). Automations trigger on state. Events come back only when a plugin has something with no state (a doorbell). |
+| D12 | **JSON goes over the WebSocket only.** HTTP is for bytes (images, video), pairing, the OAuth callback and static files. |
+| D13 | **One model for plugins and built-in features.** Screen, streams, automations and push are plugins that ship with the hub (`single=True`), using the SDK's advanced tier. The agent, pairing and the API are the kernel. |
+| D14 | **Scenes are automations without a trigger.** One model, one table, one entity type, one editor. |
+| D15 | **Step arguments can reference the trigger** (`{new.summary}`), so notify-style automations can say what happened. `notify.py` (alert toasts) is deleted; it becomes an automation. |
+| D16 | **Processes run as systemd user units only.** The child-process runner moves to tests. |
+| D17 | **v2 starts with an empty DB.** No import from v1: connections, automations and pairings are set up again. |
+| D18 | **An automation can have several triggers**; any one of them fires it. |
+| D19 | **The agent loads plugin tools on demand**: a small core set plus `load_tools(plugin)` from the start (§5.8). |
+
+## 3. The shape
+
+```
+ clients: web shell (TV / phone) · webOS launcher · CLI (admin socket)
+            │  one WebSocket per client (JSON)  ·  HTTP for bytes, pairing, OAuth, static
+ ┌──────────▼──────────────────────── kernel (hub/) ─────────────────────────────┐
+ │  Clients    sessions, per-socket outbox, channels, visibility per role        │
+ │  Auth       pairing, tokens, roles                                            │
+ │  Operations one registry, validate(), run()  ◄── agent, automations, UI       │
+ │  State      typed values, on_change listeners, persisted every 30 s           │
+ │  Connections  DB rows → supervisor → one Scope per running connection         │
+ │  Processes  systemd user units, adopted by spec hash                          │
+ │  Streams    registry of published sources + video state + access checks       │
+ │  HTTP       mounts plugin routes, media images, video, OAuth callback         │
+ │  Agent      LLM loop, tools from the operation catalog, memory                │
+ └──────────┬────────────────────────────────────────────────────────────────────┘
+            │ Connection objects, each living in a Scope
+ ┌──────────▼────────────────────────────────────────────────────────────────────┐
+ │ shipped with the hub (single):  screen · streams (go2rtc) · automations · push │
+ │ installed (uv projects):        tapo · lgtv · pipewire · k8s · jellyfin ·      │
+ │                                 spotify · weather · webcam · …                 │
+ └───────────────────────────────────────────────────────────────────────────────┘
+                 all of them import only shelter-core
+```
+
+### Repo layout
+
+```
+core/                shelter-core: Connection, Plugin, decorators, Settings, EntityType,
+                     contract types and interfaces (media, tv, audio, video, automation),
+                     errors. Depends on pydantic and httpx only.
+hub/                 shelter: the kernel, the API, the DB and migrations, and the plugins
+                     shipped with the hub (screen, streams, automations, push)
+plugins/<p>/         shelter-<p>: depends on shelter-core + its own libraries
+                     (python-kasa, aiowebostv…); ui/ next to its Python; tests/ with its
+                     I/O-edge doubles
+web/  web/sdk/       the shell and @shelter/sdk (unchanged here; UI changes come later)
+webos/               thin launcher
+```
+
+Plugins are found through the `shelter.plugins` entry-point group, as in v1. Device and
+service libraries leave the hub's `pyproject.toml`.
+
+## 4. The plugin contract (`shelter-core`)
+
+### 4.1 Plugin and Connection
+
+**Plugin** is the static description, installed once. **Connection** is one running use of
+it. In v1 one class played both roles.
+
+```python
+class TapoSettings(Settings):              # a form in the UI; stored in the DB, secrets included
+    username: Secret[str]
+    password: Secret[str]
+    hosts: list[IPv4Address] = []
+    poll_seconds: int = Field(15, ge=5, le=300)
+
+class Tapo(Connection[TapoSettings]):
+    async def start(self) -> None:         # connect, add entities. Raise → error, retry with backoff
+        ...
+    async def stop(self) -> None:          # optional. Background work is cancelled by the hub
+        ...
+
+PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
+```
+
+- Everything a connection may use is ready in `__init__`, so plugins initialise their state
+  there (no `self.ctx = ctx`, no `getattr(self, "_x", default)` in `stop`).
+- `Plugin(...)` options: `types`, `guidance` (added to the agent's prompt while running),
+  `start_timeout`, `single` (§4.7), `migrate_settings` (bring stored settings up to date when a
+  field is renamed or dropped), `suggestions` (values found when the form is shown, e.g. the
+  cameras plugged in now).
+
+**What a connection has** (the basic tier, enough for every v1 plugin):
+
+| Member | What |
+|---|---|
+| `self.settings` | its validated settings model |
+| `self.log` | logger named after the plugin and connection |
+| `self.http` | the shared `httpx.AsyncClient` |
+| `self.store` | key-value storage scoped to the connection (persisted) |
+| `await self.save_settings(**changes)` | e.g. a refreshed OAuth token |
+| `self.entities` | `add(local_id, Type, name, capabilities=, options=, guests=)`, `[local_id]`, `remove(local_id)` |
+| `self.every(seconds, job)` | polling; failures make health `degraded` and the job keeps running |
+| `self.spawn(coro)` | a long-lived loop (push subscription); if it raises, the connection crashed |
+| `self.processes.ensure(name, argv, env=, fatal_exit_codes=)` | a program that outlives the hub (§5.6) |
+| `self.streams.publish(local_id, name, Source)` | live video (§5.7) |
+| `async def health()` (override) | optional extra health check |
+
+### 4.2 Entity types are state models
+
+```python
+class Light(EntityType, capabilities={"brightness", "color", "color_temp", "effects"}):
+    on: bool
+    brightness: Percent | None = None
+    color: Color | None = None
+    effect: str | None = None
+
+    def describe(self) -> str: ...                       # one line for the agent's home snapshot
+    def capture(self, entity: Ref["Light"]) -> Step | None: ...   # "add as it is now" in the editor
+```
+
+- The model is the type. Its id is `<plugin>.<snake_name>` (`tapo.light`) for a plugin's own
+  types and bare for contract types (`media_player`). It is exported to TypeScript for UIs.
+- An entity is `Entity(id, connection, plugin, type, name, capabilities, options, guests)`;
+  ids stay `<connection>.<local_id>`.
+- `entity.set(Light(...))` replaces the value (validated; an equal value does nothing),
+  `entity.update(brightness=40)` merges, `entity.offline()` marks it unreachable.
+- Status is one of **`live`**, **`offline`** or **`restored`** (last known value from the DB,
+  not yet confirmed). This replaces v1's `available` + `stale`.
+
+### 4.3 Operations
+
+Two decorators, one registry:
+
+```python
+@action("Change a light. Only the given fields change…", guests=True)
+async def set_light(self, light: Ref[Light], on: bool | None = None,
+                    effect: Annotated[str, Option("effects")] | None = None) -> None: ...
+
+@query("CPU use by namespace over time, in cores")
+async def cpu(self, hours: int = 6) -> SeriesData: ...
+```
+
+- **`@action`** changes something. It is an agent tool by default (`agent=False` to hide it).
+  **`@query`** reads something and returns a model (`SeriesData`, `TableData`, `MediaPage`…) or
+  bytes. It is not an agent tool unless `agent=True`.
+- Metadata: `description` (written for the model), `guests` (callable by guests), `confirm`
+  (refused without a person's approval), `timeout` (default 10 s), `agent`, `ui`.
+- The target entity type comes from the `Ref[...]` annotation, not a string. `Option("key")`
+  makes allowed values come from the entity's `options[key]` (a JSON Schema enum).
+- **Ids are per plugin** (D9): `tapo.set_light`, whichever connection owns the light. An
+  operation without an entity target takes its connection as an implicit argument, required
+  only while the plugin has more than one connection.
+- A guest may call an operation only if it is `guests=True` **and** the target entity is
+  visible to guests.
+
+### 4.4 Contracts
+
+Contracts are interfaces in `shelter-core` that plugins subclass, so pyright checks the
+signatures. They replace v1's signature-only stubs, `@implements` and the `MediaSource` /
+`OAuth` mixin special cases.
+
+```python
+class Player(Contract[MediaPlayer]):                      # its operations are media.*
+    @action("Play a media item on a player…", guests=True, timeout=90)
+    async def play(self, player: Ref[MediaPlayer], item: ItemId, resume: bool = True) -> None: ...
+    @action("Pause, resume, stop or skip…", guests=True)
+    async def control(self, player: Ref[MediaPlayer], command: Command) -> None: ...
+    ...
+
+class Source(Contract[MediaSource]):
+    @query("List what's in a media library…", guests=True, agent=True)
+    async def browse(self, source: Ref[MediaSource], node: str | None = None,
+                     cursor: str | None = None) -> MediaPage: ...
+    # hub-only methods: called in-process by the hub, never operations
+    async def stream(self, source: Ref[MediaSource], request: StreamRequest) -> Stream: ...
+    async def image(self, source: Ref[MediaSource], ref: str, width: int | None) -> Image: ...
+    async def progress(self, item: ItemId, position: float, state: PlayState) -> None: ...
+
+class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth): ...
+```
+
+| Contract type | Interface | Operations | Implemented by |
+|---|---|---|---|
+| `tv` | `tv.Tv` | `tv.power`, `tv.open`, `tv.remote`, `tv.toast` | lgtv |
+| `media_source` | `media.Source` | `media.browse`, `media.search` (+ hub-only `stream`, `image`, `progress`) | jellyfin, spotify |
+| `media_player` | `media.Player` | `media.play`, `media.control`, `media.seek`, `media.volume`, `media.select_track` | screen, spotify |
+| `audio_output` | `audio.Output` | `audio.set_output`, `audio.set_volume`, `audio.connect` | pipewire |
+| `video` | — (§5.7) | — | any plugin through `self.streams` |
+| `automation` | — | `automation.run`, `automation.save`, … | automations (§6.1) |
+
+A contract type is added only when a second plugin, or the hub, has to reach the first one's
+entities. Otherwise a type belongs to its plugin.
+
+**Implicit coupling becomes explicit calls.** For example, in v1 Jellyfin watched every
+`media_player`'s state to report progress. In v2 the screen calls `progress()` on the
+playing item's source.
+
+### 4.5 Pages
+
+`pages()` returns `Page(id, title, icon, roles, entities, queries)` drawn by the plugin's UI
+`page` slot (as v1). With explicit visibility (D10), a page no longer widens what guests see:
+entities on a guest page must be guest-visible themselves.
+
+### 4.6 OAuth
+
+`OAuth` is a contract with `oauth_start` / `oauth_finish`. There is **one callback URL per
+plugin** (`/api/oauth/<plugin>/callback`); the single-use `state` names the connection. v1's
+"first connection keeps the plugin's id for the provider's URL" rule goes away.
+
+### 4.7 The advanced tier (plugins shipped with the hub)
+
+The same Connection class, plus abilities a normal device plugin doesn't need. They aren't a
+security boundary (D2); they are the part of the SDK third-party authors rarely touch.
+
+| Member | What | Used by |
+|---|---|---|
+| `single=True` on `Plugin` | exactly one connection, id = plugin id, always on, not removable; settings from `config.toml [<plugin id>]` | screen, streams, automations, push |
+| `self.hub.state(id)`, `self.hub.on_change(fn, type=, entity=)` | read any entity, follow changes | screen, automations |
+| `self.hub.run(op, args)` | run any operation as the hub (owner, no confirmation) | screen, automations |
+| `self.hub.catalog` | operation metadata, `validate(op, args)` | automations |
+| `self.clients.register(channel, handler)` | client channels (§5.3) | screen |
+| `self.routes` | HTTP routes mounted under `/api/<plugin>/`, with the caller's role | push (subscribe) |
+| own tables | only for plugins shipped with the hub; in the hub's migrations | automations, push |
+
+## 5. The kernel
+
+### 5.1 Connections
+
+One module owns a connection's whole life (it replaces v1's `Connections`, `PluginHost`,
+the two catalogs and the glue in `Hub`):
+
+```
+rows      DB table connections(id, plugin, enabled, settings JSON incl. secrets, visibility overrides)
+running   id → Scope
+Scope     everything one connection registered: entities, operations, pages, tasks,
+          its processes handle
+start(id)   validate settings → Connection(scope, settings) → await start() under timeout
+            → scope.publish(): global indexes updated once; clients get one `connection` message
+stop/crash  scope.close(): cancel tasks → stop() → drop from indexes → entities offline
+            → (crash) backoff, then start again
+```
+
+- The global indexes (entities by id and type, operations by id) are views over the running
+  scopes. Nothing outside a scope binds or unbinds.
+- A crash is `start()` raising or timing out, or a `spawn()` task dying. Failing `every()`
+  jobs only make health `degraded`.
+- Health of a connection is computed in one place: start status, failing jobs, processes,
+  the plugin's `health()`, and its UI bundle's problem if any.
+- Connection ids match `^[a-z][a-z0-9_]*$`, are unique, and never take a hub namespace
+  (`media`, `tv`, `audio`, `screen`, `automation`, `notify`, …).
+- Built-in (single) plugins are connections like any other; they just aren't editable.
+
+### 5.2 Operations
+
+- One registry, filled by scopes. `validate(op, args)` (parse arguments, resolve the entity,
+  check its type, check options) and `run(op, args, caller, confirmed=False)` (role check,
+  guest visibility, confirmation, validate, route to the owning connection, timeout, error
+  mapping) are the only two entry points. The UI, the agent and automations all use them.
+- An operation's metadata is known from the plugin class, so automations can be saved
+  while a connection is down.
+
+### 5.3 State and how changes travel
+
+There is no general event bus. Three explicit paths:
+
+```
+State.set ──on_change(entity, old, new)──►  Clients      per-socket outbox, coalesced per entity
+          (sync listeners; must be cheap)   Persister    mark dirty; flush every 30 s
+                                            Automations  only automations indexed on that entity
+                                            Screen       the TVs it follows
+
+Scope.publish / close ───────────────────►  Clients      one `connection` message, that slice only
+                                            Agent        tool list cache invalidated
+                                            Visibility   per-role cache recomputed
+
+client channels ◄────────────────────────►  screen ↔ TV app, agent ↔ chat, pairing notices
+```
+
+- Each value is encoded to JSON **once per change**, in the store.
+- **The outbox coalesces**: a dict `entity → latest encoded state` plus a FIFO for everything
+  else. A slow client skips intermediate values and never ends up showing a wrong one.
+- **Visibility** is a per-role set, recomputed on topology changes only.
+- **Persistence:** dirty values are flushed every 30 s and once on shutdown; on start they are
+  restored with status `restored`.
+
+### 5.4 Clients and the wire protocol
+
+```
+hub → client
+  hello       {client, version}
+  sync        {connections:[{id, plugin, name, status, health, ui}], entities:[…], pages:[…]}
+  connection  {id, status, health, entities?, pages?}    replaces that connection's slice
+  state       {id, value, status, at}                     coalesced
+  result      {id, ok, result | error}
+  channel     {channel, …}
+
+client → hub
+  call        {id, op, args, confirmed?}                  actions and queries
+  channel     {channel, …}
+```
+
+- **Channels**: a handler implements `opened(client, hello)`, `message(client, msg)` and
+  `closed(client)`. It talks back with `client.send(channel, msg)`, or
+  `await client.request(channel, msg, timeout=…)` for request/response: ids, timeouts and
+  "the socket closed" failures are handled once, in the kernel. `clients.broadcast(channel,
+  msg, role=)` reaches every client of a role.
+- **Admin work is operations too** (D12): managing connections, clients, pairing approvals,
+  agent history and automations are owner-only operations with `agent=False` (e.g.
+  `connections.add`, `clients.revoke`). REST keeps only what isn't JSON over a socket.
+
+**HTTP**
+
+| Route | Why HTTP |
+|---|---|
+| `POST /api/pair`, `/api/pair/check` | before a client has a token |
+| `GET /api/oauth/<plugin>/callback` | the provider redirects the browser |
+| `GET /api/media/<source>/image/<ref>` | bytes for `<img>` (in-memory LRU, image types only) |
+| `/api/video/<entity>/webrtc · mse · mjpeg · snapshot.jpg` | video (§5.7) |
+| `/api/<plugin>/…` | a single plugin's own routes (push subscribe) |
+| `/`, `/tv/`, `/sdk/v1/*`, `/plugins/<plugin>/ui/*` | the shell, shared modules, plugin UIs |
+
+Origin checks, `SameSite=Strict` cookies, close codes 4401/4403 and revocation closing
+sockets carry over from v1.
+
+### 5.5 Auth
+
+As in v1: 6-digit pairing approved by an owner (first owner on the PC through the CLI),
+long-lived tokens stored hashed, roles `owner` and `guest`, the CLI on a 0600 Unix socket,
+nothing trusted because it comes from loopback. Pending pairings are announced to owners on
+the `pairing` channel.
+
+### 5.6 Processes
+
+As in v1, minus the child runner (D16): `self.processes.ensure(name, argv, env=,
+fatal_exit_codes=)` runs a transient systemd user unit `shelter-<connection>-<name>.service`
+that outlives the hub. A spec hash in its description decides adopt-or-restart on the next
+start. Units of connections that are gone or off are stopped. A fatal exit shows in health
+with the plugin's message, without a restart loop. Secrets reach the process by environment
+(passed by name to `systemd-run`). Tests use the child runner as a double.
+
+### 5.7 Streams
+
+The kernel keeps a small **stream registry**: published sources, each `video` entity's state
+(streaming, viewers, size, codec, audio, error), and the access check (who may see the entity
+may watch it). The **streams** plugin (single, §6.2) attaches the engine that does the media
+work.
+
+- A plugin publishes with one call, `self.streams.publish("desk", "Desk", Source.device(...))`,
+  which creates the `video` entity. The hub owns its state; the plugin can only
+  `self.streams.report(local_id, error)`.
+- `Source.device | url | program` as in v1 (`frames` stays for tests).
+- Routes under `/api/video/<entity>/` check access, wake the status polling, and relay to the
+  engine.
+
+### 5.8 Agent
+
+The v1 loop stays: OpenAI-compatible endpoint, streaming, max rounds, run timeout, daily
+limit, confirmation gate enforced by the hub, history within a character budget, memory
+facts, the `show` tool, every run saved.
+
+Changes:
+- Transport is the `agent` channel.
+- Tools come from the operation catalog (`agent=True`, filtered by role) and are cached
+  until the topology changes. With per-plugin ids the tool count doesn't grow with connections.
+- **Tools load on demand** (D19). Every run starts with a core set: the contract operations
+  (`media.*`, `tv.*`, `audio.*`), `automation.run`, `show`, memory, and `load_tools(plugin)`.
+  The system prompt lists the running plugins with a line each. `load_tools` adds that
+  plugin's operations (and its `guidance`) for the rest of the conversation.
+- The home snapshot uses `EntityType.describe()` for every type, contract types included. The
+  per-type describers in `agent/snapshot.py` go away.
+- Settings in `config.toml [llm]` and `[agent]`, the API key included (D8). The fake LLM is
+  a test double.
+
+## 6. Plugins shipped with the hub
+
+### 6.1 Automations (`automation`)
+
+- **One model** (D14): `Automation {name, triggers, conditions, steps}`. Any trigger fires it
+  (D18). With no triggers it is what v1 called a scene: shown on home and runnable by guests. Entity type
+  `automation`; operations `automation.run` (guests), `automation.enable`,
+  `automation.save` / `automation.delete` (confirm, so the agent asks a person first).
+- **Triggers:** time (at, days), sun (sunrise/sunset ± minutes), state (entity, field,
+  was/to). State triggers are indexed by entity. Time and sun are checked by a minute ticker
+  against local wall time; missed minutes aren't replayed; a repeated wall time at the end of
+  DST fires once.
+- **Conditions:** state (is, is_not, above, below), time window, sun up/down.
+- **Steps:** `{op, args}` or `{delay}`. They are checked with `catalog.validate` when saved and
+  run through `hub.run` as the hub (an owner approved them by saving). An automation may run
+  other automations; steps that need confirmation are refused.
+- **Trigger references** (D15): string arguments may contain `{entity}`, `{old.<path>}` and
+  `{new.<path>}`, filled in from the trigger's state change at run time. Example: the k8s
+  alert toast is an automation on `k8s.alerts` changing with
+  `tv.toast {message: "⚠ {new.latest.name}: {new.latest.summary}"}`.
+- Runs (why, when, every step's result) are kept 30 days.
+- The location for sun times comes from `config.toml [automations]` (v1 also looked for a
+  weather connection by name; that coupling goes).
+
+### 6.2 Streams (`streams`)
+
+Runs go2rtc through `self.processes` (so a hub restart with the same streams leaves viewers
+watching), writes its config file with every stream (go2rtc's API refuses `exec:` sources),
+debounces rewrites, and waits for connections to settle before the first one. It polls
+go2rtc's status every 2 s only while something streams, and attaches the engine to the
+kernel's stream registry. Encoder chosen by trying them (NVENC, V4L2 M2M, libx264).
+WebRTC candidates are the LAN and Tailscale addresses. Settings in `config.toml [streams]`;
+go2rtc's API credentials are generated and kept in the DB.
+
+### 6.3 Screen (`screen`)
+
+Every `tv` entity gets a player, `screen.<tv>`. The Shelter app on a TV opens the `screen`
+channel; the TV whose reported `address` matches the client's address owns it (`[screen]
+allow_any` lets any client be a screen while developing). Playing means: `tv.power` →
+`tv.open` (the app) → wait for the channel → `Source.stream()` from the item's source with the
+screen's decoder profile → `client.request("play", …)` → follow the app's reports into the
+player's state, and call `Source.progress()`. Volume is the TV's (`tv.remote`). Audio-track or
+subtitle changes that only the source can make reload the stream at the current position.
+
+### 6.4 Push (`notify`)
+
+The hub is its own Web Push sender: VAPID key generated into the DB, RFC 8291 encryption
+(v1's code kept), subscriptions in a table, gone subscriptions (404/410) forgotten.
+Operation `notify.push {message, title}` for automations; `/api/notify/subscribe` and
+`unsubscribe` routes.
+
+## 7. Storage
+
+| What | Where |
+|---|---|
+| Machine settings: port, public URL, locale, `[streams]`, `[screen]`, `[automations]` location and run retention, `[llm]` base URL, model **and API key**, `[agent]` limits | `~/.config/shelter/config.toml`, 0600, written only by the person; `config.example.toml` in git |
+| Connections (settings + secrets, enabled, visibility overrides), connection key-value storage, last states, clients, automations and runs, agent sessions/runs/facts, push subscriptions, generated secrets (VAPID, go2rtc) | `~/.local/share/shelter/shelter.db` (SQLite, WAL), 0600 |
+
+Migrations from the first commit (Alembic), nightly backup of the DB and config, as in v1.
+
+## 8. Testing
+
+- **Kernel:** tests define tiny plugins inline (as v1's `tests/fixtures/hello`).
+- **Plugins:** each project tests itself against doubles at its I/O edge: `httpx.MockTransport`
+  for HTTP services (weather, k8s, jellyfin, Spotify Web API) and a small fake client for
+  device libraries (kasa, webOS, PipeWire, Soloist's socket).
+- **Engine, LLM, processes:** test doubles for go2rtc, the model, and the child runner live in
+  the hub's tests, never in the runtime.
+
+## 9. What goes away from v1
+
+| v1 | Replaced by |
+|---|---|
+| `plugins/*/fake.py` (1.6k lines), `FAKE`, `default_config`, `--fake`, `FixedCatalog`, fake DB file, contract tests | I/O-edge doubles in each plugin's tests (D7) |
+| `secrets.toml`, `StoredCatalog`/`Catalog`, settings + secrets merging | settings with secrets in the DB (D8) |
+| `PluginContext` (15 dependencies), class factories with `ClassVar` | `Connection` members and the advanced tier |
+| `PluginHost`, `Hub` glue, six bind/unbind registries | `Connections` + `Scope` |
+| `shared.py` stubs, `@implements`, the parameter-name check, `MediaSource` path in `MediaService` | contract interfaces checked by pyright |
+| `@data_source`, `PageRegistry.fetch`, `MediaService._call`, `check_steps` | `@query`, one `validate` / `run` |
+| `core/events.py` as plumbing, glob subscriptions, `ENTITIES_CHANGED`, `PLUGIN_STATUS`, `ctx.emit` | on_change listeners, scope publish, channels (D11) |
+| Full snapshot on every change, `_last_state` global, `available` + `stale` | `connection` slices, encode-once, `live/offline/restored` |
+| Screen relay over the bus (`screen_client.*`, `conn` ids, `_waiting`) | the `screen` channel with `request()` |
+| `/api/actions`, `/api/data`, `/api/entities`, `/api/pages` and most REST | WebSocket `call` (D12) |
+| Separate scenes (model, table, plugin, routes, editor) | automations without a trigger (D14) |
+| `notify.py` alert toasts, the weather-location lookup by plugin name | an automation with trigger references; `[automations]` location |
+| Per-type describers in `agent/snapshot.py` | `EntityType.describe()` |
+| Derived guest visibility | explicit per-entity visibility (D10) |
+| Child-process runner at runtime | systemd user units only (D16) |
+
+## 10. Next
+
+The UI (the shell, `@shelter/sdk` and the plugin UIs) is a separate milestone with its own
+document. Until then the web side keeps v1's design, adapted only to the wire protocol in
+§5.4.
