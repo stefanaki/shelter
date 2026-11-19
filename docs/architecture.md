@@ -464,7 +464,7 @@ Changes:
   alert toast is an automation on `k8s.alerts` changing with
   `tv.toast {message: "⚠ {new.latest.name}: {new.latest.summary}"}`.
 - Runs (why, when, every step's result) are kept 30 days.
-- The location for sun times comes from `config.toml [automations]` (v1 also looked for a
+- The location for sun times comes from `config.toml [automation]` (v1 also looked for a
   weather connection by name; that coupling goes).
 
 ### 6.2 Streams (`streams`)
@@ -498,7 +498,7 @@ Operation `notify.push {message, title}` for automations; `/api/notify/subscribe
 
 | What | Where |
 |---|---|
-| Machine settings: port, public URL, locale, `[streams]`, `[screen]`, `[automations]` location and run retention, `[llm]` base URL, model **and API key**, `[agent]` limits | `~/.config/shelter/config.toml`, 0600, written only by the person; `config.example.toml` in git |
+| Machine settings: port, public URL, locale, `[streams]`, `[screen]`, `[automation]` location and run retention, `[llm]` base URL, model **and API key**, `[agent]` limits | `~/.config/shelter/config.toml`, 0600, written only by the person; `config.example.toml` in git |
 | Connections (settings + secrets, enabled, visibility overrides), connection key-value storage, last states, clients, automations and runs, agent sessions/runs/facts, push subscriptions, generated secrets (VAPID, go2rtc) | `~/.local/share/shelter/shelter.db` (SQLite, WAL), 0600 |
 
 Migrations from the first commit (Alembic), nightly backup of the DB and config, as in v1.
@@ -527,7 +527,7 @@ Migrations from the first commit (Alembic), nightly backup of the DB and config,
 | Screen relay over the bus (`screen_client.*`, `conn` ids, `_waiting`) | the `screen` channel with `request()` |
 | `/api/actions`, `/api/data`, `/api/entities`, `/api/pages` and most REST | WebSocket `call` (D12) |
 | Separate scenes (model, table, plugin, routes, editor) | automations without a trigger (D14) |
-| `notify.py` alert toasts, the weather-location lookup by plugin name | an automation with trigger references; `[automations]` location |
+| `notify.py` alert toasts, the weather-location lookup by plugin name | an automation with trigger references; `[automation]` location |
 | Per-type describers in `agent/snapshot.py` | `EntityType.describe()` |
 | Derived guest visibility | explicit per-entity visibility (D10) |
 | Child-process runner at runtime | systemd user units only (D16) |

@@ -1,0 +1,26 @@
+# Copy to ~/.config/shelter/config.toml and `chmod 600` it: it holds the LLM API key.
+# Every value shown is the default. Connections and their secrets live in the database.
+
+[hub]
+host = "0.0.0.0"
+port = 8080
+locale = "en"        # en | el
+# Where owners' phones reach the hub; used in pairing QR codes.
+# public_url = "https://my-pc.my-tailnet.ts.net"
+
+[llm]                # an OpenAI-compatible endpoint
+base_url = "https://openrouter.ai/api/v1"
+model = ""           # must support tool calling
+# api_key = ""
+
+[agent]              # off until [llm] model and api_key are set
+enabled = true
+guests = false       # guests' requests cost money too
+max_rounds = 8       # model calls per request
+max_tokens = 1024    # per model reply
+daily_runs = 300     # runaway guard; set the money limit at the provider
+session_idle_minutes = 30   # after this much silence a new conversation starts
+keep_days = 30       # saved runs older than this are deleted
+
+# Plugins shipped with the hub read the table named after their id, e.g. [automation],
+# [screen], [streams]. Their keys are listed with each plugin.
