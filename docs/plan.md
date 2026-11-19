@@ -186,6 +186,9 @@ Split into 6a and 6b: the whole slice was about 1300 lines.
   operations for pending pairings, approve and deny (`Pairing`) and clients list and revoke
   (`Clients`); revoking a client closes its sockets (4401); WebSocket origin check with
   `http.auth.origin_allowed`. The pairing cap answers 403 (`PermissionDenied`); v1 gave 429.
+- **From slice 6b:** the client wire model (`ClientOut`) lives in `http/pairing.py` and the
+  admin socket imports it from there; move it to a shared wire module with the protocol's
+  models. Revoking over the admin socket must close the client's sockets too.
 - **Done when:** protocol tests over a real socket cover sync, a coalesced burst, a slice
   replacement, guest filtering and channel request/response.
 
@@ -306,4 +309,7 @@ Split into 6a and 6b: the whole slice was about 1300 lines.
   checklist for switching the home from v1 to v2.
 - **v1:** `hub/shelter/deploy.py`, `backup.py`, `webos/`.
 - **From slice 4:** add v1's `[backup]` section (path, keep) to `Config`.
+- **From slice 6b:** when a background task in the lifespan (supervisor, persister, admin
+  server) fails, uvicorn logs it and keeps serving HTTP without a kernel; make the process
+  exit so systemd restarts it. The hub's `httpx` client is closed only by `Hub.running()`.
 - **Done when:** v2 runs the home and v1 is stopped.
