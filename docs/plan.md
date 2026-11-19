@@ -21,9 +21,10 @@ v1 paths are relative to `~/dev/shelter`.
 | 6 | Kernel: app, auth and CLI | split → 6a, 6b |
 | 6a | Kernel: clients and pairing | done (5f588ec) |
 | 6b | Kernel: app assembly, admin socket and CLI | done (ae41fef) |
-| 7 | Kernel: clients and wire protocol | split → 7a, 7b |
+| 7 | Kernel: clients and wire protocol | split → 7a, 7b, 7c |
 | 7a | Kernel: WebSocket session and sync | done (9626300) |
-| 7b | Kernel: channels and admin operations | todo |
+| 7b | Kernel: channels | todo |
+| 7c | Kernel: admin operations | todo |
 | 8 | Web shell on v2 | todo |
 | 9 | Weather (tracer bullet) | todo |
 | 10 | Tapo | todo |
@@ -172,7 +173,8 @@ Split into 6a and 6b: the whole slice was about 1300 lines.
   revokes a client through the CLI over the admin socket.
 
 ### 7. Kernel: clients and wire protocol
-Split into 7a and 7b: the whole slice was about 1800 lines.
+Split into 7a, 7b and 7c: the whole slice was about 1800 lines, and channels with
+admin operations about 1200.
 
 ### 7a. Kernel: WebSocket session and sync
 - **Build:** the wire models (`hello`, `sync`, `connection`, `state`, `result`, `call`) in a
@@ -192,13 +194,26 @@ Split into 7a and 7b: the whole slice was about 1800 lines.
 - **Done when:** protocol tests over a real socket cover sync, a coalesced burst, a slice
   replacement, guest filtering, a call result and revocation closing the socket.
 
-### 7b. Kernel: channels and admin operations
-- **Build:** the `channel` message and the channel API (`opened`, `message`, `closed`;
+### 7b. Kernel: channels
+- **Build:** the `channel` message both ways; the channel API (`opened`, `message`, `closed`;
   `client.send`, `client.request` with ids, timeouts and close failures; `clients.broadcast`
-  by role); the `pairing` channel; owner-only kernel operations with `agent=False` for
-  connections, clients and pairing.
+  by role); the `pairing` channel.
 - **Architecture:** §5.4, §5.5, D12.
-- **v1:** `hub/shelter/api/ws.py`, `api/routes.py` (admin routes, as the operations to keep).
+- **v1:** `hub/shelter/api/ws.py`; `screen/__init__.py` (`_command`, `_on_done`: a request
+  with an id, answered or failed).
+- **From slice 6a:** announce `Pairing.create` to owners on the `pairing` channel.
+- **From slice 7a:** client messages parse as `CallMsg` only (`sessions._Session._read`);
+  make it a union with `channel`. No test yet covers the 1013 close of a slow client, the
+  `Clients.paired` re-check in `Sessions.serve`, or a revoke over the admin socket closing a
+  socket.
+- **Done when:** protocol tests over a real socket cover channel request/response (reply,
+  timeout, socket closed), a pairing notice reaching owners only, and the three 7a gaps.
+
+### 7c. Kernel: admin operations
+- **Build:** owner-only kernel operations with `agent=False` for connections, clients and
+  pairing, in the one operation registry; the admin view of a connection; guest overrides.
+- **Architecture:** §5.1, §5.2, §5.4, D10, D12.
+- **v1:** `hub/shelter/api/routes.py` (admin routes, as the operations to keep).
 - **From slice 3:** an operation's schema for clients and agent tools adds the implicit
   `connection` argument (an enum) while its plugin has more than one running connection.
 - **From slice 5b:** the admin view of a connection adds its public settings
@@ -206,17 +221,14 @@ Split into 7a and 7b: the whole slice was about 1800 lines.
   an admin operation sets an entity's guest override (`ConnectionRows` has no setter yet; a
   single plugin has no row to hold one). Decide whether an operation without an entity always
   takes `connection` (then the schema no longer depends on how many connections run).
-- **From slice 6a:** announce `Pairing.create` to owners on the `pairing` channel; owner
-  operations for pending pairings, approve and deny (`Pairing`) and clients list and revoke
-  (`Clients`). The pairing cap answers 403 (`PermissionDenied`); v1 gave 429.
-- **From slice 7a:** client messages parse as `CallMsg` only (`sessions._Session._read`);
-  make it a union with `channel`. A guest override change must reach `Connections`'
-  listeners, so clients get the new slice and visibility. No test yet covers the 1013 close
-  of a slow client, the `Clients.paired` re-check in `Sessions.serve`, or a revoke over the
-  admin socket closing a socket. `supervisor.py` is past 300 lines; split it (health, or the
-  listeners and entity view) before it grows.
-- **Done when:** protocol tests over a real socket cover channel request/response (reply,
-  timeout, socket closed), a pairing notice reaching owners only, and the admin operations.
+- **From slice 6a:** owner operations for pending pairings, approve and deny (`Pairing`) and
+  clients list and revoke (`Clients`). The pairing cap answers 403 (`PermissionDenied`); v1
+  gave 429.
+- **From slice 7a:** a guest override change must reach `Connections`' listeners, so clients
+  get the new slice and visibility. `supervisor.py` is past 300 lines; split it (health, or
+  the listeners and entity view) before it grows.
+- **Done when:** protocol tests over a real socket cover each admin operation, a guest
+  refused one, and a guest override reaching a guest's view.
 
 ### 8. Web shell on v2
 - **Build:** import v1's `web/` (shell and `web/sdk`) as is in one commit; then move its store
