@@ -16,7 +16,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 3 | Kernel: state and operations | done (04ec1ad) |
 | 4 | Kernel: config and database | done (f11bfbf) |
 | 5 | Kernel: connections | split → 5a, 5b |
-| 5a | Kernel: scope and supervisor | todo |
+| 5a | Kernel: scope and supervisor | done (03fccd6) |
 | 5b | Kernel: connection rows and discovery | todo |
 | 6 | Kernel: app, auth and CLI | todo |
 | 7 | Kernel: clients and wire protocol | todo |
