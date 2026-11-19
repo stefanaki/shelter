@@ -6,8 +6,6 @@ from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import get_args, get_origin
 
-from pydantic import JsonValue
-
 from shelter_core.connection import Connection
 from shelter_core.contract import contract_namespace
 from shelter_core.entities import EntityType
@@ -17,7 +15,6 @@ from shelter_core.settings import Settings
 
 _PLUGIN_ID = re.compile(r"^[a-z][a-z0-9_]*$")
 
-type MigrateSettings = Callable[[dict[str, JsonValue]], dict[str, JsonValue]]
 # Field name -> (value, label) pairs the settings form offers; free text stays possible.
 type Suggestions = Callable[[], Awaitable[Mapping[str, Sequence[tuple[str, str]]]]]
 
@@ -28,8 +25,7 @@ class Plugin:
 
     `types`: the plugin's own entity types. `guidance`: added to the agent's prompt while
     the plugin runs. `single`: exactly one connection, always on (plugins shipped with the
-    hub). `migrate_settings`: brings stored settings up to date when a field is renamed or
-    dropped. `suggestions`: values found when the settings form is shown.
+    hub). `suggestions`: values found when the settings form is shown.
     """
 
     id: str
@@ -39,7 +35,6 @@ class Plugin:
     guidance: str = ""
     start_timeout: float = 30.0
     single: bool = False
-    migrate_settings: MigrateSettings | None = None
     suggestions: Suggestions | None = None
     settings: type[Settings] = field(init=False)
     operations: Mapping[str, OperationSpec] = field(init=False)

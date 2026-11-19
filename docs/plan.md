@@ -134,8 +134,6 @@ Split into 5a and 5b: the whole slice was about 1400 lines.
   build the `Persister`'s type map (type id → class) from the discovered plugins before
   `restore()`; a single plugin's settings come from `Config.plugins[<plugin id>]`, validated
   by its model.
-- **From slice 5a:** apply `Plugin.migrate_settings` to a row's stored settings (and keep the
-  result) before the supervisor validates them.
 - **Done when:** tests cover discovery, add, settings change without a hub restart, enable and
   disable, removal with its rows, and a single plugin started from `config.toml`.
 

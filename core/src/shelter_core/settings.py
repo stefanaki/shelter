@@ -64,7 +64,7 @@ class Settings(BaseModel):
     Secrets are top-level fields only: `stored()` and `public()` handle them by field.
     """
 
-    # Stale fields are an error: `Plugin(migrate_settings=)` brings stored settings up to date.
+    # Stale fields are an error, not dropped silently: the owner edits the connection.
     model_config = ConfigDict(extra="forbid", json_schema_extra=_mark_secrets)
 
     @classmethod

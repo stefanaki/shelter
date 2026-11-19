@@ -130,9 +130,9 @@ PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
 - Everything a connection may use is ready in `__init__`, so plugins initialise their state
   there (no `self.ctx = ctx`, no `getattr(self, "_x", default)` in `stop`).
 - `Plugin(...)` options: `types`, `guidance` (added to the agent's prompt while running),
-  `start_timeout`, `single` (§4.7), `migrate_settings` (bring stored settings up to date when a
-  field is renamed or dropped), `suggestions` (values found when the form is shown, e.g. the
-  cameras plugged in now).
+  `start_timeout`, `single` (§4.7), `suggestions` (values found when the form is shown, e.g.
+  the cameras plugged in now). There is no settings migration: stored settings that no longer
+  validate put the connection in `error` until the owner edits them.
 
 **What a connection has** (the basic tier, enough for every v1 plugin):
 
