@@ -10,7 +10,9 @@ v1 paths are relative to `~/dev/shelter`.
 |---|---|---|
 | 0 | Workspace | done (5a2dd2c) |
 | 1 | Core: types and settings | done (61d1308) |
-| 2 | Core: operations and contracts | todo |
+| 2 | Core: operations and contracts | split → 2a, 2b |
+| 2a | Core: operations, contracts, plugin | todo |
+| 2b | Core: the `tv`, `media` and `audio` contracts | todo |
 | 3 | Kernel: state and operations | todo |
 | 4 | Kernel: config and database | todo |
 | 5 | Kernel: connections | todo |
@@ -52,15 +54,27 @@ Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
 - **Done when:** unit tests cover type ids, capability checks and settings with secrets.
 
 ### 2. Core: operations and contracts
+Split into 2a and 2b: the whole slice was about 1300 lines.
+
+### 2a. Core: operations, contracts, plugin
 - **Build:** `@action` and `@query` metadata; reading a method signature into an args model
-  and JSON Schema (entity from `Ref`, enums from `Option`); `Contract` base; the contract
-  interfaces `tv`, `media`, `audio` with their entity types and value models; `Plugin`
+  and JSON Schema (entity from `Ref`, enums from `Option`); the `Contract` base; the `Plugin`
   description and the `Connection` base class (members only, no runtime).
-- **Architecture:** §4.3, §4.4, §4.5, §4.6.
-- **v1:** `hub/shelter/core/actions.py` (`build_spec`), `core/shared.py`, `core/media.py`,
+- **Architecture:** §4.1, §4.3, §4.4, §4.6.
+- **v1:** `hub/shelter/core/actions.py` (`build_spec`).
+- **Done when:** pyright rejects an implementation of an inline test contract with a wrong
+  signature (a typed test file), and schema tests cover entity and option parameters.
+
+### 2b. Core: the `tv`, `media` and `audio` contracts
+- **Build:** the contract interfaces `tv.Tv`, `media.Player`, `media.Source`, `audio.Output`
+  with their entity types (`tv`, `media_player`, `media_source`, `audio_output`) and value
+  models (`MediaItem`, `MediaPage`, `StreamRequest`, `Stream`, `Image`, …); the `OAuth`
+  contract interface.
+- **Architecture:** §4.4, §4.5, §4.6.
+- **v1:** `hub/shelter/core/shared.py`, `core/media.py` (models and helpers only),
   `core/values.py`.
-- **Done when:** pyright rejects a contract implementation with a wrong signature (a typed
-  test file), and schema tests cover entity and option parameters.
+- **Done when:** each contract's operations have the ids, metadata and schemas of v1's shared
+  actions, and a typed test implements each contract.
 
 ### 3. Kernel: state and operations
 - **Build:** the state store (typed values, `live/offline/restored`, encode once, sync
