@@ -13,7 +13,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 2 | Core: operations and contracts | split → 2a, 2b |
 | 2a | Core: operations, contracts, plugin | done (19ee6f3) |
 | 2b | Core: the `tv`, `media` and `audio` contracts | done (35b2dd7) |
-| 3 | Kernel: state and operations | todo |
+| 3 | Kernel: state and operations | done (04ec1ad) |
 | 4 | Kernel: config and database | todo |
 | 5 | Kernel: connections | todo |
 | 6 | Kernel: app, auth and CLI | todo |
@@ -92,6 +92,8 @@ Split into 2a and 2b: the whole slice was about 1300 lines.
   connections, connection kv, last states, clients; the state persister.
 - **Architecture:** §7, §5.3 (persistence).
 - **v1:** `hub/shelter/config.py`, `db/`, `persist.py`.
+- **From slice 3:** `State.restore` notifies listeners (clients need it); the persister
+  does not mark a `restored` change dirty.
 - **Done when:** migrations run from empty; persister tests cover flush, restore and shutdown.
 
 ### 5. Kernel: connections
@@ -103,6 +105,13 @@ Split into 2a and 2b: the whole slice was about 1300 lines.
 - **From slice 1:** settings changes from a form keep a secret the client left out.
 - **From slice 2a:** `Connection.settings` is fixed at construction; a settings change
   without restart must reach it (e.g. through the scope).
+- **From slice 3:** the scope implements `RunningConnection` and calls `Operations.attach` /
+  `detach` on publish and close; `Operations.add_plugin` for every discovered plugin; an
+  entity's `guests` is its effective visibility (the owner's override applied).
+  An entity id that names no connection row (or has no dot) should be `InvalidArguments`,
+  not `ConnectionUnavailable`, once the registry knows every row.
+  Refuse a discovered plugin whose own operation id equals a contract operation id
+  (`Operations.add_plugin` keeps the first spec for an id).
 - **Done when:** tests cover start, crash and retry, settings change without restart, removal,
   and a crash leaving other connections running.
 
@@ -120,6 +129,8 @@ Split into 2a and 2b: the whole slice was about 1300 lines.
   API (`send`, `request`, `broadcast`); admin operations for connections and clients.
 - **Architecture:** §5.3, §5.4, D10, D12.
 - **v1:** `hub/shelter/api/ws.py`, `api/schema.py`, `api/serialize.py`.
+- **From slice 3:** an operation's schema for clients and agent tools adds the implicit
+  `connection` argument (an enum) while its plugin has more than one running connection.
 - **Done when:** protocol tests over a real socket cover sync, a coalesced burst, a slice
   replacement, guest filtering and channel request/response.
 
@@ -211,6 +222,9 @@ Split into 2a and 2b: the whole slice was about 1300 lines.
   runs kept 30 days; `notify`-style steps.
 - **Architecture:** §6.1, D14, D15, D18.
 - **v1:** `hub/shelter/automations/` (`sun.py` ports as is).
+- **From slice 3:** `Operations.validate` resolves an entity through its running connection,
+  so a step on an entity of a stopped connection fails with `ConnectionUnavailable`; saving
+  must still work then (§5.2).
 - **Done when:** the morning automation and the k8s alert toast run; DST tests pass.
 
 ### 20. Agent
