@@ -220,12 +220,13 @@ class Player(Contract, namespace="media", entity_type=MediaPlayer):    # media.*
 
 class Source(Contract, namespace="media", entity_type=MediaSource):
     @query("List what's in a media library…", guests=True, agent=True)
-    async def browse(self, source: Ref[MediaSource], node: str | None = None,
-                     cursor: str | None = None) -> MediaPage: ...
+    async def browse(self, source: Ref[MediaSource], node: ItemId | None = None,
+                     cursor: Cursor | None = None) -> MediaPage: ...
     # hub-only methods: called in-process by the hub, never operations
     async def stream(self, source: Ref[MediaSource], request: StreamRequest) -> Stream: ...
     async def image(self, source: Ref[MediaSource], ref: str, width: int | None) -> Image: ...
-    async def progress(self, item: ItemId, position: float, state: PlayState) -> None: ...
+    async def progress(self, source: Ref[MediaSource], item: ItemId, position: float,
+                       state: PlayState, session: str | None) -> None: ...
 
 class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth): ...
 ```
@@ -236,6 +237,8 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth): .
   when the contract is defined. The type is a class keyword, not `Contract[T]`: pyright
   refuses a class with two specializations of one generic base, and Spotify implements both
   `Player` and `Source`.
+- A contract's entity parameter is named after its type: `tv`, `player`, `source`, `output`.
+- Hub-only methods have defaults: `stream` and `image` refuse, `progress` does nothing.
 - A plugin implements an operation by overriding it **without** a decorator. A
   re-decorated override, or one left unimplemented, is refused when the `Plugin` is defined.
 

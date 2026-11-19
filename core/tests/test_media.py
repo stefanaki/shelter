@@ -1,0 +1,237 @@
+import pytest
+from pydantic import ValidationError
+from shelter_core import (
+    Connection,
+    InvalidArguments,
+    NotFound,
+    Percent,
+    Plugin,
+    Ref,
+    Settings,
+)
+from shelter_core.entities import Entity
+from shelter_core.media import (
+    Command,
+    Image,
+    ItemId,
+    MediaItem,
+    MediaPage,
+    MediaPlayer,
+    MediaSource,
+    MediaTrack,
+    Player,
+    PlayerProfile,
+    PlayState,
+    Source,
+    Stream,
+    StreamRequest,
+    Track,
+    TrackKind,
+    item_id,
+    offset_cursor,
+    split_item_id,
+)
+from shelter_core.operations import OperationSpec
+
+
+class Spotify(Connection[Settings], Player, Source):
+    """A typed implementation of both media contracts."""
+
+    async def start(self) -> None: ...
+
+    async def play(self, player: Ref[MediaPlayer], item: ItemId, resume: bool = True) -> None: ...
+
+    async def control(self, player: Ref[MediaPlayer], command: Command) -> None: ...
+
+    async def seek(self, player: Ref[MediaPlayer], position: float) -> None: ...
+
+    async def volume(
+        self, player: Ref[MediaPlayer], level: Percent | None = None, muted: bool | None = None
+    ) -> None: ...
+
+    async def select_track(
+        self, player: Ref[MediaPlayer], kind: TrackKind, track: Track | None = None
+    ) -> None: ...
+
+    async def browse(
+        self, source: Ref[MediaSource], node: ItemId | None = None, cursor: str | None = None
+    ) -> MediaPage:
+        return MediaPage(source=source.id, items=())
+
+    async def search(
+        self, source: Ref[MediaSource], query: str, cursor: str | None = None
+    ) -> MediaPage:
+        return MediaPage(source=source.id, items=())
+
+
+class Jellyfin(Connection[Settings], Source):
+    """A source that streams, has artwork and takes progress reports."""
+
+    async def start(self) -> None: ...
+
+    async def browse(
+        self, source: Ref[MediaSource], node: ItemId | None = None, cursor: str | None = None
+    ) -> MediaPage:
+        return MediaPage(source=source.id, items=())
+
+    async def search(
+        self, source: Ref[MediaSource], query: str, cursor: str | None = None
+    ) -> MediaPage:
+        return MediaPage(source=source.id, items=())
+
+    async def stream(self, source: Ref[MediaSource], request: StreamRequest) -> Stream:
+        return Stream(url=f"https://jf/{request.item}")
+
+    async def image(self, source: Ref[MediaSource], ref: str, width: int | None) -> Image:
+        return Image(b"\x89PNG", "image/png")
+
+    async def progress(
+        self,
+        source: Ref[MediaSource],
+        item: ItemId,
+        position: float,
+        state: PlayState,
+        session: str | None,
+    ) -> None: ...
+
+
+@pytest.fixture
+def ops() -> dict[str, OperationSpec]:
+    return dict(Plugin("spotify", "Spotify", Spotify).operations)
+
+
+BROWSER = PlayerProfile(
+    name="browser", containers=("mp4",), video_codecs=("h264",), audio_codecs=("aac",)
+)
+LIBRARY = Ref[MediaSource](Entity.create("spotify", "spotify", "library", MediaSource, "Library"))
+
+
+class TestOperations:
+    def test_ids(self, ops: dict[str, OperationSpec]) -> None:
+        assert sorted(ops) == [
+            "media.browse",
+            "media.control",
+            "media.play",
+            "media.search",
+            "media.seek",
+            "media.select_track",
+            "media.volume",
+        ]
+
+    def test_metadata(self, ops: dict[str, OperationSpec]) -> None:
+        assert all(op.meta.guests and op.meta.agent for op in ops.values())
+        timeouts = {op_id: op.meta.timeout for op_id, op in ops.items() if op.meta.timeout != 10}
+        assert timeouts == {"media.play": 90, "media.browse": 20, "media.search": 20}
+        kinds = {op_id: op.meta.kind for op_id, op in ops.items() if op.meta.kind == "query"}
+        assert set(kinds) == {"media.browse", "media.search"}
+
+    def test_targets(self, ops: dict[str, OperationSpec]) -> None:
+        targets = {op_id: (op.entity_param, op.entity_type) for op_id, op in ops.items()}
+        assert targets["media.browse"] == ("source", MediaSource)
+        assert targets["media.play"] == ("player", MediaPlayer)
+
+    def test_argument_bounds(self, ops: dict[str, OperationSpec]) -> None:
+        refused = [
+            ("media.play", {"item": "x" * 501}),
+            ("media.seek", {"position": -1}),
+            ("media.volume", {"level": 101}),
+            ("media.control", {"command": "rewind"}),
+            ("media.select_track", {"kind": "video"}),
+            ("media.search", {"query": ""}),
+            ("media.browse", {"cursor": "x" * 501}),
+            ("media.browse", {"node": "x" * 501}),
+            ("media.search", {"query": "x" * 201}),
+            ("media.select_track", {"kind": "audio", "track": "x" * 101}),
+        ]
+        for op_id, bad in refused:
+            target = ops[op_id].entity_param
+            with pytest.raises(ValidationError):
+                ops[op_id].args.model_validate({target: "spotify.x", **bad})
+
+    def test_track_none_turns_subtitles_off(self, ops: dict[str, OperationSpec]) -> None:
+        args = ops["media.select_track"].args.model_validate(
+            {"player": "spotify.pc", "kind": "subtitle"}
+        )
+        assert args.model_dump() == {"player": "spotify.pc", "kind": "subtitle", "track": None}
+
+
+class TestHubOnlyMethods:
+    async def test_defaults_refuse(self) -> None:
+        # The defaults use no connection member, so no scope is needed.
+        source = Spotify.__new__(Spotify)
+        with pytest.raises(InvalidArguments):
+            await source.stream(LIBRARY, StreamRequest(item="spotify.library:1", profile=BROWSER))
+        with pytest.raises(NotFound):
+            await source.image(LIBRARY, "cover", None)
+        await source.progress(LIBRARY, "spotify.library:1", 3.0, "playing", None)
+
+    def test_are_not_operations(self) -> None:
+        assert set(Plugin("jellyfin", "Jellyfin", Jellyfin).operations) == {
+            "media.browse",
+            "media.search",
+        }
+
+
+class TestItemIds:
+    def test_round_trip(self) -> None:
+        assert item_id(LIBRARY, "spotify:track:1") == "spotify.library:spotify:track:1"
+        assert split_item_id("spotify.library:spotify:track:1") == (
+            "spotify.library",
+            "spotify:track:1",
+        )
+
+    @pytest.mark.parametrize("bad", ["", "nocolon", ":abc", "src:"])
+    def test_bad_id(self, bad: str) -> None:
+        with pytest.raises(InvalidArguments):
+            split_item_id(bad)
+
+    def test_offset_cursor(self) -> None:
+        assert (offset_cursor(None), offset_cursor("40")) == (0, 40)
+        with pytest.raises(InvalidArguments):
+            offset_cursor("-1")
+
+
+MOVIE = MediaItem(
+    id="jellyfin.library:m1",
+    source="jellyfin.library",
+    kind="movie",
+    title="Heat",
+    subtitle="1995",
+)
+
+
+class TestPlayer:
+    def test_position_advances_while_playing(self) -> None:
+        playing = MediaPlayer(
+            state="playing", item=MOVIE, position=10, position_at=100, duration=60
+        )
+        assert playing.position_now(105) == 15
+        assert playing.position_now(500) == 60
+        paused = playing.model_copy(update={"state": "paused"})
+        assert paused.position_now(105) == 10
+        assert MediaPlayer(state="idle").position_now(105) is None
+
+    def test_describe(self) -> None:
+        assert MediaPlayer(state="off").describe() == "off"
+        tracks = (MediaTrack(id="1", label="English", language="eng"),)
+        paused = MediaPlayer(
+            state="paused",
+            item=MOVIE,
+            position=75,
+            duration=7200,
+            subtitles=tracks,
+            volume=30,
+        )
+        assert paused.describe() == (
+            'paused "Heat (1995)" [movie, id jellyfin.library:m1], at 1:15 of 2:00:00, '
+            'subtitle tracks [1 "English" (eng)], showing none, volume 30'
+        )
+
+    def test_source_describe(self) -> None:
+        assert MediaSource().describe() == "ready"
+        assert MediaSource(server="jf.home").describe() == "connected to jf.home"
+
+    def test_types_are_contract_types(self) -> None:
+        assert MediaPlayer.type_id("spotify") == "media_player"
+        assert MediaSource.type_id("spotify") == "media_source"
+        assert MediaPlayer.check_capabilities({"seek", "stream", "tracks"})
