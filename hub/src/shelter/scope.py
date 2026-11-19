@@ -1,0 +1,258 @@
+"""A running connection's scope: what the kernel gives it, and everything it registered."""
+
+import asyncio
+import logging
+from collections.abc import Awaitable, Callable, Coroutine, Iterable, Mapping
+
+import httpx
+from shelter_core import (
+    Connection,
+    ConnectionUnavailable,
+    Entity,
+    EntityType,
+    Plugin,
+    PluginContractError,
+    Settings,
+    Store,
+    describe_error,
+)
+
+from shelter.operations import Operations
+from shelter.state import State
+
+# `stop()` may release devices over the network; it does not hold up a restart for longer.
+STOP_TIMEOUT = 10.0
+
+type SaveSettings = Callable[[Mapping[str, object]], Awaitable[Settings]]
+
+
+class Scope:
+    """One attempt at running a connection. It builds the plugin's `Connection`, gives it
+    its members, and on `close` undoes everything the connection registered.
+
+    Background work runs in `tasks`, which the supervisor owns: a `spawn` task that raises
+    ends the group, and so the attempt.
+    """
+
+    def __init__(
+        self,
+        *,
+        connection: str,
+        plugin: Plugin,
+        settings: Settings,
+        state: State,
+        operations: Operations,
+        http: httpx.AsyncClient,
+        store: Store,
+        tasks: asyncio.TaskGroup,
+        save_settings: SaveSettings,
+        guests: Mapping[str, bool],
+    ) -> None:
+        self._connection = connection
+        self._plugin = plugin
+        self._operations = operations
+        self._http = http
+        self._store = store
+        self._tasks = tasks
+        self._save_settings = save_settings
+        logger = f"shelter.plugins.{plugin.id}"
+        self._log = logging.getLogger(
+            logger if connection == plugin.id else f"{logger}.{connection}"
+        )
+        self._entities = _Entities(connection, plugin, state, guests)
+        # Per `every` call: "<job name>: <last error>", while it fails.
+        self._failing: dict[int, str] = {}
+        self._jobs = 0
+        self._closed = False
+        # Last: the connection may use every member above in its `__init__`.
+        self._instance = plugin.connection(self, settings)
+
+    # -- what the connection uses (shelter_core.Scope) --
+
+    @property
+    def connection(self) -> str:
+        return self._connection
+
+    @property
+    def log(self) -> logging.Logger:
+        return self._log
+
+    @property
+    def http(self) -> httpx.AsyncClient:
+        return self._http
+
+    @property
+    def store(self) -> Store:
+        return self._store
+
+    @property
+    def entities(self) -> "_Entities":
+        return self._entities
+
+    def every(self, seconds: float, job: Callable[[], Awaitable[None]]) -> None:
+        if seconds <= 0:
+            raise PluginContractError(f"{self._connection}: every() needs a positive interval")
+        self._check_open()
+        name = getattr(job, "__name__", "job")
+        self._jobs += 1
+        work = self._repeat(seconds, job, self._jobs, name)
+        self._tasks.create_task(work, name=f"{self._connection}:{name}")
+
+    def spawn(self, coro: Coroutine[object, object, None]) -> None:
+        try:
+            self._check_open()
+            self._tasks.create_task(coro)
+        except BaseException:
+            coro.close()
+            raise
+
+    async def save_settings(self, changes: Mapping[str, object]) -> Settings:
+        self._check_open()
+        return await self._save_settings(changes)
+
+    # -- what the kernel uses (shelter.operations.RunningConnection) --
+
+    @property
+    def id(self) -> str:
+        return self._connection
+
+    @property
+    def plugin(self) -> Plugin:
+        return self._plugin
+
+    @property
+    def instance(self) -> Connection[Settings]:
+        return self._instance
+
+    def entity(self, local_id: str) -> Entity | None:
+        return self._entities.get(local_id)
+
+    @property
+    def failing(self) -> list[str]:
+        """`<job>: <error>` for each job that failed on its last run."""
+        return list(self._failing.values())
+
+    def publish(self) -> None:
+        """The connection has started: its operations can reach it."""
+        self._operations.attach(self)
+
+    async def close(self) -> None:
+        """After its tasks have ended: stop the connection, take it out of the indexes and
+        mark its entities offline."""
+        self._closed = True
+        try:
+            async with asyncio.timeout(STOP_TIMEOUT):
+                await self._instance.stop()
+        except Exception as err:
+            self._log.warning("stop failed: %s", describe_error(err), exc_info=True)
+        finally:
+            self._operations.detach(self._connection)
+            self._entities.offline()
+
+    def _check_open(self) -> None:
+        if self._closed:
+            raise ConnectionUnavailable(f"connection {self._connection!r} has stopped")
+
+    async def _repeat(
+        self, seconds: float, job: Callable[[], Awaitable[None]], key: int, name: str
+    ) -> None:
+        while True:
+            try:
+                await job()
+                self._failing.pop(key, None)
+            except Exception as err:
+                if key not in self._failing:
+                    self._log.warning("%s failed: %s", name, describe_error(err), exc_info=True)
+                self._failing[key] = f"{name}: {describe_error(err)}"
+            await asyncio.sleep(seconds)
+
+
+class _Entities:
+    """A connection's entities. `guests` holds the owner's visibility overrides (D10)."""
+
+    def __init__(
+        self, connection: str, plugin: Plugin, state: State, guests: Mapping[str, bool]
+    ) -> None:
+        self._connection = connection
+        self._plugin = plugin
+        self._state = state
+        self._guests = dict(guests)
+        self._owned: dict[str, Entity] = {}
+
+    def add[T: EntityType](
+        self,
+        local_id: str,
+        type: type[T],
+        name: str,
+        *,
+        capabilities: Iterable[str] = (),
+        options: Mapping[str, Iterable[str]] | None = None,
+        guests: bool = False,
+    ) -> "_Handle[T]":
+        if not type.contract and type not in self._plugin.types:
+            raise PluginContractError(
+                f"{self._connection}: entity type {type.type_name()} is not in the plugin's types"
+            )
+        self._owned[local_id] = Entity.create(
+            self._connection,
+            self._plugin.id,
+            local_id,
+            type,
+            name,
+            capabilities,
+            options,
+            self._guests.get(local_id, guests),
+        )
+        return _Handle[T](self, local_id)
+
+    def __getitem__(self, local_id: str) -> "_Handle[EntityType]":
+        self.require(local_id)
+        return _Handle[EntityType](self, local_id)
+
+    def remove(self, local_id: str) -> None:
+        entity = self._owned.pop(local_id, None)
+        if entity is not None:
+            self._state.forget(entity.id)
+
+    def get(self, local_id: str) -> Entity | None:
+        return self._owned.get(local_id)
+
+    def require(self, local_id: str) -> Entity:
+        entity = self._owned.get(local_id)
+        if entity is None:
+            raise PluginContractError(f"{self._connection}: no entity {local_id!r}")
+        return entity
+
+    @property
+    def state(self) -> State:
+        return self._state
+
+    def offline(self) -> None:
+        for entity in self._owned.values():
+            self._state.offline(entity.id)
+
+
+class _Handle[T: EntityType]:
+    """Looks its entity up on every use, so a handle to a removed entity fails."""
+
+    def __init__(self, entities: _Entities, local_id: str) -> None:
+        self._entities = entities
+        self._local_id = local_id
+
+    @property
+    def entity(self) -> Entity:
+        return self._entities.require(self._local_id)
+
+    def set(self, value: T) -> None:
+        entity = self.entity
+        if not isinstance(value, entity.type):
+            raise PluginContractError(
+                f"{entity.id}: a {type(value).type_name()} value for a {entity.type.type_name()}"
+            )
+        self._entities.state.set(entity.id, value)
+
+    def update(self, **changes: object) -> None:
+        self._entities.state.update(self.entity.id, changes)
+
+    def offline(self) -> None:
+        self._entities.state.offline(self.entity.id)

@@ -313,7 +313,12 @@ stop/crash  scope.close(): cancel tasks → stop() → drop from indexes → ent
 - A crash is `start()` raising or timing out, or a `spawn()` task dying. Failing `every()`
   jobs only make health `degraded`.
 - Health of a connection is computed in one place: start status, failing jobs, processes,
-  the plugin's `health()`, and its UI bundle's problem if any.
+  the plugin's `health()`, and its UI bundle's problem if any. Its level is `ok`,
+  `degraded` (running, with a problem: a failing job, the plugin's own `health()`) or
+  `error` (not running, or its health check failed).
+- A failed start or a crash is retried with exponential backoff (2 s doubling to 5 min);
+  `stop()` runs after either. The backoff resets only after a run as long as its maximum.
+  Stored settings that do not validate are an error without retries, until they change.
 - Connection ids match `^[a-z][a-z0-9_]*$`, are unique, and never take a hub namespace
   (`media`, `tv`, `audio`, `screen`, `automation`, `notify`, …).
 - Built-in (single) plugins are connections like any other; they just aren't editable.
