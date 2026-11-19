@@ -14,7 +14,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 2a | Core: operations, contracts, plugin | done (19ee6f3) |
 | 2b | Core: the `tv`, `media` and `audio` contracts | done (35b2dd7) |
 | 3 | Kernel: state and operations | done (04ec1ad) |
-| 4 | Kernel: config and database | todo |
+| 4 | Kernel: config and database | done (f11bfbf) |
 | 5 | Kernel: connections | todo |
 | 6 | Kernel: app, auth and CLI | todo |
 | 7 | Kernel: clients and wire protocol | todo |
