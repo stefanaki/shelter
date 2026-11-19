@@ -145,6 +145,9 @@ Split into 5a and 5b: the whole slice was about 1400 lines.
   `runtime.py` (assembly only).
 - **From slice 4:** access for the `clients` table (its baseline is in place); the lifespan
   runs `Persister.restore()` before connections start and `Persister.run()` in its TaskGroup.
+- **From slice 5b:** assemble `discovery.installed()`; the `Persister`'s types from
+  `discovery.entity_types`; the supervisor's `save_settings` is `ConnectionRows.save_settings`;
+  `Connections(config=Config.plugins)`; `Connections.load()` before `Supervisor.run()`.
 - **Done when:** a test pairs a client end to end and `shelter serve` starts on an empty config.
 
 ### 7. Kernel: clients and wire protocol
@@ -155,6 +158,11 @@ Split into 5a and 5b: the whole slice was about 1400 lines.
 - **v1:** `hub/shelter/api/ws.py`, `api/schema.py`, `api/serialize.py`.
 - **From slice 3:** an operation's schema for clients and agent tools adds the implicit
   `connection` argument (an enum) while its plugin has more than one running connection.
+- **From slice 5b:** the admin view of a connection adds its public settings
+  (`Settings.public()`, or the stored values when they no longer validate) and its health;
+  an admin operation sets an entity's guest override (`ConnectionRows` has no setter yet; a
+  single plugin has no row to hold one). Decide whether an operation without an entity always
+  takes `connection` (then the schema no longer depends on how many connections run).
 - **Done when:** protocol tests over a real socket cover sync, a coalesced burst, a slice
   replacement, guest filtering and channel request/response.
 
