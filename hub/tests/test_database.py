@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
-from shelter.db import Database, LastStates, StoredState
+from shelter.db import ConnectionKV, Database, LastStates, StoredState
 from shelter.db.tables import Base
 from sqlalchemy import Connection, create_engine, inspect
 
@@ -76,3 +76,17 @@ async def test_opening_tightens_a_loose_file(tmp_path: Path) -> None:
     await db.close()
 
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
+
+
+async def test_a_connection_store_keeps_values_by_connection(db: Database) -> None:
+    home, cabin = ConnectionKV(db).store("home"), ConnectionKV(db).store("cabin")
+    await home.set("token", {"access": "a"})
+    await home.set("token", {"access": "b"})
+    await cabin.set("token", "c")
+    await home.set("gone", 1)
+    await home.delete("gone")
+    await home.delete("never")
+
+    assert await home.get("token") == {"access": "b"}
+    assert await cabin.get("token") == "c"
+    assert await home.get("gone") is None
