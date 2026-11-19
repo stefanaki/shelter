@@ -22,7 +22,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 6a | Kernel: clients and pairing | done (5f588ec) |
 | 6b | Kernel: app assembly, admin socket and CLI | done (ae41fef) |
 | 7 | Kernel: clients and wire protocol | split → 7a, 7b |
-| 7a | Kernel: WebSocket session and sync | todo |
+| 7a | Kernel: WebSocket session and sync | done (9626300) |
 | 7b | Kernel: channels and admin operations | todo |
 | 8 | Web shell on v2 | todo |
 | 9 | Weather (tracer bullet) | todo |
@@ -209,6 +209,12 @@ Split into 7a and 7b: the whole slice was about 1800 lines.
 - **From slice 6a:** announce `Pairing.create` to owners on the `pairing` channel; owner
   operations for pending pairings, approve and deny (`Pairing`) and clients list and revoke
   (`Clients`). The pairing cap answers 403 (`PermissionDenied`); v1 gave 429.
+- **From slice 7a:** client messages parse as `CallMsg` only (`sessions._Session._read`);
+  make it a union with `channel`. A guest override change must reach `Connections`'
+  listeners, so clients get the new slice and visibility. No test yet covers the 1013 close
+  of a slow client, the `Clients.paired` re-check in `Sessions.serve`, or a revoke over the
+  admin socket closing a socket. `supervisor.py` is past 300 lines; split it (health, or the
+  listeners and entity view) before it grows.
 - **Done when:** protocol tests over a real socket cover channel request/response (reply,
   timeout, socket closed), a pairing notice reaching owners only, and the admin operations.
 
