@@ -266,8 +266,12 @@ entities on a guest page must be guest-visible themselves.
 
 ### 4.6 OAuth
 
-`OAuth` is a contract with `oauth_start` / `oauth_finish`. There is **one callback URL per
-plugin** (`/api/oauth/<plugin>/callback`); the single-use `state` names the connection. v1's
+`OAuth` is an abstract base with two hub-only methods, `oauth_start(redirect_uri, state)` →
+the provider's login URL, and `oauth_finish(redirect_uri, params)`. There is **one callback
+URL per plugin** (`/api/oauth/<plugin>/callback`). The hub makes the single-use `state`, which
+names the connection; the plugin puts it in the login URL and keeps its own PKCE verifier by
+it. A connection with no account reports it through `health()` (v1's `oauth_connected` goes
+away). A connection that leaves either method out is refused when the `Plugin` is defined. v1's
 "first connection keeps the plugin's id for the provider's URL" rule goes away.
 
 ### 4.7 The advanced tier (plugins shipped with the hub)

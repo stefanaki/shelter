@@ -16,6 +16,7 @@ from shelter_core.errors import (
     ShelterError,
     describe_error,
 )
+from shelter_core.oauth import OAuth
 from shelter_core.operations import (
     OperationMeta,
     OperationSpec,
@@ -40,6 +41,7 @@ __all__ = [
     "EntityType",
     "InvalidArguments",
     "NotFound",
+    "OAuth",
     "OperationFailed",
     "OperationMeta",
     "OperationSpec",
