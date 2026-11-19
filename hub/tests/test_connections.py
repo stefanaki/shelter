@@ -6,6 +6,7 @@ from pathlib import Path
 import httpx
 import pytest
 from pydantic import JsonValue
+from shelter.backoff import Backoff
 from shelter.caller import Caller
 from shelter.connections import Connections
 from shelter.db import (
@@ -18,7 +19,7 @@ from shelter.db import (
 )
 from shelter.operations import Operations
 from shelter.state import State
-from shelter.supervisor import Backoff, Supervisor
+from shelter.supervisor import Supervisor
 from shelter_core import (
     Connection,
     ConnectionUnavailable,

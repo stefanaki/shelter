@@ -18,7 +18,9 @@ from shelter_core import (
     describe_error,
 )
 
+from shelter.backoff import Backoff
 from shelter.db import ConnectionKV
+from shelter.health import connection_health
 from shelter.operations import Operations
 from shelter.scope import Scope
 from shelter.state import State
@@ -27,23 +29,8 @@ from shelter.wire import Health, RunStatus
 
 log = logging.getLogger(__name__)
 
-# Health is asked for while a client waits; a slow check reports as failed.
-HEALTH_TIMEOUT = 5.0
-
 # Stores a connection's whole settings, secrets in clear (`Settings.stored()`).
 type SaveSettings = Callable[[str, dict[str, JsonValue]], Awaitable[None]]
-
-
-@dataclass(frozen=True, slots=True)
-class Backoff:
-    """Restart delays: base, 2·base, 4·base, … up to max."""
-
-    base: float = 2.0
-    max: float = 300.0
-
-    def delay(self, attempt: int) -> float:
-        # The exponent is capped: a float overflows at 2 ** 1024 (days of failures).
-        return min(self.base * 2 ** min(max(attempt - 1, 0), 32), self.max)
 
 
 @dataclass(frozen=True, slots=True)
@@ -165,21 +152,8 @@ class Supervisor:
         )
 
     async def health(self, connection: str) -> Health:
-        """The one place a connection's health is decided."""
         supervised = self._get(connection)
-        scope = supervised.scope
-        if supervised.status != "running" or scope is None:
-            return Health(level="error", problem=supervised.problem or supervised.status)
-        if failing := scope.failing:
-            return Health(level="degraded", problem="; ".join(failing))
-        try:
-            async with asyncio.timeout(HEALTH_TIMEOUT):
-                problem = await scope.instance.health()
-        except Exception as err:
-            return Health(level="error", problem=f"health check failed: {describe_error(err)}")
-        if problem is not None:
-            return Health(level="degraded", problem=problem)
-        return Health(level="ok")
+        return await connection_health(supervised.status, supervised.problem, supervised.scope)
 
     def _get(self, connection: str) -> _Supervised:
         try:

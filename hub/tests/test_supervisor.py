@@ -6,11 +6,12 @@ from pathlib import Path
 import httpx
 import pytest
 from pydantic import Field, JsonValue, field_validator
+from shelter.backoff import Backoff
 from shelter.caller import Caller
 from shelter.db import ConnectionKV, Database
 from shelter.operations import Operations
 from shelter.state import State
-from shelter.supervisor import Backoff, Supervisor
+from shelter.supervisor import Supervisor
 from shelter.wire import EntityStatus
 from shelter_core import (
     Connection,
