@@ -52,7 +52,8 @@ class Call:
 
     spec: OperationSpec
     entity: Entity | None
-    # Picks the connection of an operation without an entity, while several run.
+    # The entity's connection, else the `connection` argument; `None` lets `run` pick the
+    # only running one, so a call checks while its connection is down.
     connection: str | None
     kwargs: Mapping[str, object]
 
@@ -115,6 +116,7 @@ class Operations:
                 value = kwargs[param]
                 if value is not None and value not in entity.options.get(key, ()):
                     raise InvalidArguments(f"{op}: {param}={value!r} is not offered by {entity.id}")
+            connection = entity.connection
         return Call(spec, entity, connection, kwargs)
 
     async def run(
@@ -159,18 +161,17 @@ class Operations:
 
     def _route(self, call: Call) -> RunningConnection:
         op = call.spec.id
-        if call.entity is not None:
-            # `validate` found the connection running just now, with no await since.
-            return self._running[call.entity.connection]
-        serving = [r for r in self._running.values() if op in r.plugin.operations]
-        if call.connection is not None:
-            running = next((r for r in serving if r.id == call.connection), None)
-            if running is None:
-                raise ConnectionUnavailable(f"{op}: no running connection {call.connection!r}")
-            return running
+        connection = call.connection if call.connection is not None else self._only(op)
+        running = self._running.get(connection)
+        if running is None or op not in running.plugin.operations:
+            raise ConnectionUnavailable(f"{op}: no running connection {connection!r}")
+        return running
+
+    def _only(self, op: str) -> str:
+        """The one running connection that serves `op`."""
+        serving = sorted(r.id for r in self._running.values() if op in r.plugin.operations)
         if not serving:
             raise ConnectionUnavailable(f"{op}: no connection is running")
         if len(serving) > 1:
-            ids = ", ".join(sorted(r.id for r in serving))
-            raise InvalidArguments(f"{op}: give {CONNECTION_ARG}, one of {ids}")
+            raise InvalidArguments(f"{op}: give {CONNECTION_ARG}, one of {', '.join(serving)}")
         return serving[0]
