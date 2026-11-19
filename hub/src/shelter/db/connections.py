@@ -1,0 +1,89 @@
+"""The `connections` table: each configured connection, its secrets included (D8)."""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from pydantic import JsonValue
+from shelter_core import NotFound
+from sqlalchemy import delete, select, update
+
+from shelter.db.database import Database
+from shelter.db.tables import ConnectionKVRow, ConnectionRow, LastStateRow
+
+
+@dataclass(frozen=True, slots=True)
+class StoredConnection:
+    id: str
+    plugin: str
+    enabled: bool
+    # As `Settings.stored()` gives them: secrets in clear.
+    settings: dict[str, JsonValue]
+    # Local entity id -> the owner's guest visibility override.
+    guests: dict[str, bool]
+
+
+class ConnectionRows:
+    def __init__(self, db: Database, clock: Callable[[], float]) -> None:
+        self._db = db
+        self._clock = clock
+
+    async def load(self) -> dict[str, StoredConnection]:
+        """Every connection by id, in the order they were added."""
+        async with self._db.session() as session:
+            rows = await session.scalars(
+                select(ConnectionRow).order_by(ConnectionRow.created_at, ConnectionRow.id)
+            )
+            return {row.id: _stored(row) for row in rows}
+
+    async def get(self, connection: str) -> StoredConnection | None:
+        async with self._db.session() as session:
+            row = await session.get(ConnectionRow, connection)
+            return None if row is None else _stored(row)
+
+    async def add(self, connection: StoredConnection) -> None:
+        now = self._clock()
+        async with self._db.session.begin() as session:
+            session.add(
+                ConnectionRow(
+                    id=connection.id,
+                    plugin=connection.plugin,
+                    enabled=connection.enabled,
+                    settings=connection.settings,
+                    guests=connection.guests,
+                    created_at=now,
+                    updated_at=now,
+                )
+            )
+
+    async def save_settings(self, connection: str, settings: dict[str, JsonValue]) -> None:
+        await self._update(connection, settings=settings)
+
+    async def set_enabled(self, connection: str, enabled: bool) -> None:
+        await self._update(connection, enabled=enabled)
+
+    async def remove(self, connection: str) -> None:
+        """Delete the connection with its key-value storage and its entities' last states."""
+        async with self._db.session.begin() as session:
+            await session.execute(delete(ConnectionRow).where(ConnectionRow.id == connection))
+            await session.execute(
+                delete(ConnectionKVRow).where(ConnectionKVRow.connection_id == connection)
+            )
+            await session.execute(
+                delete(LastStateRow).where(
+                    LastStateRow.entity_id.startswith(f"{connection}.", autoescape=True)
+                )
+            )
+
+    async def _update(self, connection: str, **values: object) -> None:
+        async with self._db.session.begin() as session:
+            if await session.get(ConnectionRow, connection) is None:
+                raise NotFound(f"no stored connection {connection!r}")
+            await session.execute(
+                update(ConnectionRow)
+                .where(ConnectionRow.id == connection)
+                .values(**values, updated_at=self._clock())
+            )
+
+
+def _stored(row: ConnectionRow) -> StoredConnection:
+    return StoredConnection(row.id, row.plugin, row.enabled, row.settings, row.guests)

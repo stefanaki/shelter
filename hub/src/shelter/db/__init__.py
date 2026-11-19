@@ -1,7 +1,15 @@
 """The hub database and its tables' access."""
 
+from shelter.db.connections import ConnectionRows, StoredConnection
 from shelter.db.database import Database
 from shelter.db.kv import ConnectionKV
 from shelter.db.states import LastStates, StoredState
 
-__all__ = ["ConnectionKV", "Database", "LastStates", "StoredState"]
+__all__ = [
+    "ConnectionKV",
+    "ConnectionRows",
+    "Database",
+    "LastStates",
+    "StoredConnection",
+    "StoredState",
+]
