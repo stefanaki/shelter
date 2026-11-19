@@ -322,8 +322,12 @@ stop/crash  scope.close(): cancel tasks → stop() → drop from indexes → ent
 
 - One registry, filled by scopes. `validate(op, args)` (parse arguments, resolve the entity,
   check its type, check options) and `run(op, args, caller, confirmed=False)` (role check,
-  guest visibility, confirmation, validate, route to the owning connection, timeout, error
+  validate, guest visibility, confirmation, route to the owning connection, timeout, error
   mapping) are the only two entry points. The UI, the agent and automations all use them.
+  `run` validates before it checks visibility and confirmation: visibility needs the resolved
+  entity, and a person approves only a valid call.
+- A plugin error that is not a `ShelterError` becomes `OperationFailed`; a `ShelterError`
+  passes through unchanged.
 - An operation's metadata is known from the plugin class, so automations can be saved
   while a connection is down.
 
