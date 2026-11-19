@@ -6,12 +6,14 @@ import json
 import socket
 from collections.abc import AsyncIterator
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import httpx
 import pytest
 import uvicorn
+from fastapi import WebSocket
 from pydantic import JsonValue
+from shelter import sessions
 from shelter.app import create_app
 from shelter.channels import ChannelClient
 from shelter.config import Config, Paths
@@ -258,6 +260,86 @@ async def test_a_cross_origin_socket_is_refused(running: Running) -> None:
         await receive(ws)
     assert closed.value.rcvd is not None
     assert closed.value.rcvd.code == 4403
+
+
+async def closed_with(ws: ClientConnection) -> int:
+    """Read until the hub closes the socket; the close code it sent."""
+    with pytest.raises(ConnectionClosed) as closed:
+        while True:
+            await receive(ws)
+    assert closed.value.rcvd is not None
+    return closed.value.rcvd.code
+
+
+async def test_a_client_that_takes_no_message_is_closed(
+    running: Running, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sessions, "SEND_TIMEOUT", 0.1)
+    client, _ = await running.hub.clients.create("phone", "owner")
+    # It takes hello and sync, then sends a call: the writer times out on its result.
+    socket = _Socket(takes=2, says=[{"type": "call", "id": 1, "op": "notes.ping"}])
+
+    async with asyncio.timeout(WAIT):
+        await running.hub.sessions.serve(cast(WebSocket, socket), client)
+
+    assert socket.taken == 2
+    assert socket.closed == 1013
+
+
+async def test_a_client_revoked_before_its_session_starts_is_closed(running: Running) -> None:
+    client, _ = await running.hub.clients.create("phone", "owner")
+    await running.hub.clients.revoke(client.id)
+    socket = _Socket()
+
+    async with asyncio.timeout(WAIT):
+        await running.hub.sessions.serve(cast(WebSocket, socket), client)
+
+    assert socket.closed == 4401
+
+
+async def test_revoking_over_the_admin_socket_closes_the_client_s_sockets(
+    running: Running,
+) -> None:
+    ws, _ = await synced(running)
+    (client,) = running.hub.clients.list()
+    transport = httpx.AsyncHTTPTransport(uds=str(running.hub.paths.admin_socket))
+    async with httpx.AsyncClient(transport=transport, base_url="http://hub") as admin:
+        response = await admin.post(f"/clients/{client.id}/revoke")
+        assert response.status_code == 204
+
+    assert await closed_with(ws) == 4401
+
+
+class _Socket:
+    """A socket whose client takes `takes` messages, then no more, and sends `says`."""
+
+    def __init__(self, takes: int = 0, says: list[dict[str, Any]] | None = None) -> None:
+        self.takes = takes
+        self.says = [json.dumps(m) for m in says or []]
+        self.taken = 0
+        self.closed: int | None = None
+
+    async def send_text(self, text: str) -> None:
+        if self.taken == self.takes:
+            await asyncio.Event().wait()
+        self.taken += 1
+
+    async def receive(self) -> dict[str, Any]:
+        if self.says:
+            return {"type": "websocket.receive", "text": self.says.pop(0)}
+        await asyncio.Event().wait()
+        raise AssertionError("unreachable")
+
+    async def close(self, code: int) -> None:
+        self.closed = code
+
+
+async def test_a_call_without_its_type_is_refused(running: Running) -> None:
+    ws, _ = await synced(running)
+    async with ws:
+        await ws.send(json.dumps({"id": 1, "op": "notes.ping", "args": {}}))
+        refused = (await receive_until(ws, "result", id=1))[-1]
+        assert refused["error"]["code"] == "invalid_arguments"
 
 
 # -- channels --
