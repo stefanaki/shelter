@@ -199,8 +199,9 @@ async def cpu(self, hours: int = 6) -> SeriesData: ...
 - The target entity type comes from the `Ref[...]` annotation, not a string. `Option("key")`
   makes allowed values come from the entity's `options[key]` (a JSON Schema enum).
 - **Ids are per plugin** (D9): `tapo.set_light`, whichever connection owns the light. An
-  operation without an entity target takes its connection as an implicit argument, required
-  only while the plugin has more than one connection.
+  operation without an entity target takes its connection as an implicit argument
+  `connection`, required only while the plugin has more than one running connection; such an
+  operation may not have a parameter of that name.
 - A guest may call an operation only if it is `guests=True` **and** the target entity is
   visible to guests.
 

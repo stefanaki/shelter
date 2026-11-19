@@ -134,6 +134,17 @@ class TestEntityParameter:
             "hours": {"default": 6, "title": "Hours", "type": "integer"}
         }
 
+    def test_connection_is_reserved_without_an_entity(self) -> None:
+        async def scan(connection: str) -> None: ...
+
+        with pytest.raises(PluginContractError, match="connection"):
+            read_operation("x.scan", scan, META)
+
+    def test_connection_is_a_parameter_with_an_entity(self) -> None:
+        async def pick(light: Ref[Light], connection: str) -> None: ...
+
+        assert read_operation("x.pick", pick, META).params == ("light", "connection")
+
 
 class TestOptionParameter:
     def test_option_key_is_read(self) -> None:

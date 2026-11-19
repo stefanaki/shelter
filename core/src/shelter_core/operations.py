@@ -17,6 +17,9 @@ type OperationFn = Callable[..., Awaitable[object]]
 
 _META_ATTR = "__shelter_operation__"
 
+# An operation without a Ref takes its connection as this argument (several connections).
+CONNECTION_ARG = "connection"
+
 
 @dataclass(frozen=True, slots=True)
 class OperationMeta:
@@ -191,6 +194,10 @@ def read_operation(op_id: str, fn: OperationFn, meta: OperationMeta) -> Operatio
 
     if options and not entity_param:
         raise PluginContractError(f"{op_id}: an Option parameter needs a Ref parameter")
+    if not entity_param and CONNECTION_ARG in params:
+        raise PluginContractError(
+            f"{op_id}: {CONNECTION_ARG!r} is the implicit argument of an operation without a Ref"
+        )
     try:
         args = cast(
             type[BaseModel],
