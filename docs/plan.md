@@ -21,7 +21,9 @@ v1 paths are relative to `~/dev/shelter`.
 | 6 | Kernel: app, auth and CLI | split → 6a, 6b |
 | 6a | Kernel: clients and pairing | done (5f588ec) |
 | 6b | Kernel: app assembly, admin socket and CLI | done (ae41fef) |
-| 7 | Kernel: clients and wire protocol | todo |
+| 7 | Kernel: clients and wire protocol | split → 7a, 7b |
+| 7a | Kernel: WebSocket session and sync | todo |
+| 7b | Kernel: channels and admin operations | todo |
 | 8 | Web shell on v2 | todo |
 | 9 | Weather (tracer bullet) | todo |
 | 10 | Tapo | todo |
@@ -170,11 +172,33 @@ Split into 6a and 6b: the whole slice was about 1300 lines.
   revokes a client through the CLI over the admin socket.
 
 ### 7. Kernel: clients and wire protocol
-- **Build:** the WebSocket session; `hello`, `sync`, `connection`, `state`, `result`,
-  `channel`; the coalescing outbox; per-role visibility cache; `call` → `run`; the channel
-  API (`send`, `request`, `broadcast`); admin operations for connections and clients.
+Split into 7a and 7b: the whole slice was about 1800 lines.
+
+### 7a. Kernel: WebSocket session and sync
+- **Build:** the wire models (`hello`, `sync`, `connection`, `state`, `result`, `call`) in a
+  shared wire module; the WebSocket session at `/api/ws` (token, origin check, close codes
+  4401/4403); the coalescing outbox; the per-role visibility cache; `sync` on connect and a
+  `connection` slice when a scope publishes or closes; `call` → `Operations.run` with errors
+  as wire codes.
 - **Architecture:** §5.3, §5.4, D10, D12.
 - **v1:** `hub/shelter/api/ws.py`, `api/schema.py`, `api/serialize.py`.
+- **From slice 6a:** WebSocket origin check with `http.auth.origin_allowed`; revoking a
+  client closes its sockets (4401).
+- **From slice 6b:** the client wire model (`ClientOut`) lives in `http/pairing.py` and the
+  admin socket imports it from there; move it to the shared wire module. Revoking over the
+  admin socket must close the client's sockets too.
+- **Pages and plugin UIs:** core has neither yet; `sync` carries what exists, and the slices
+  that add them fill their fields.
+- **Done when:** protocol tests over a real socket cover sync, a coalesced burst, a slice
+  replacement, guest filtering, a call result and revocation closing the socket.
+
+### 7b. Kernel: channels and admin operations
+- **Build:** the `channel` message and the channel API (`opened`, `message`, `closed`;
+  `client.send`, `client.request` with ids, timeouts and close failures; `clients.broadcast`
+  by role); the `pairing` channel; owner-only kernel operations with `agent=False` for
+  connections, clients and pairing.
+- **Architecture:** §5.4, §5.5, D12.
+- **v1:** `hub/shelter/api/ws.py`, `api/routes.py` (admin routes, as the operations to keep).
 - **From slice 3:** an operation's schema for clients and agent tools adds the implicit
   `connection` argument (an enum) while its plugin has more than one running connection.
 - **From slice 5b:** the admin view of a connection adds its public settings
@@ -184,13 +208,9 @@ Split into 6a and 6b: the whole slice was about 1300 lines.
   takes `connection` (then the schema no longer depends on how many connections run).
 - **From slice 6a:** announce `Pairing.create` to owners on the `pairing` channel; owner
   operations for pending pairings, approve and deny (`Pairing`) and clients list and revoke
-  (`Clients`); revoking a client closes its sockets (4401); WebSocket origin check with
-  `http.auth.origin_allowed`. The pairing cap answers 403 (`PermissionDenied`); v1 gave 429.
-- **From slice 6b:** the client wire model (`ClientOut`) lives in `http/pairing.py` and the
-  admin socket imports it from there; move it to a shared wire module with the protocol's
-  models. Revoking over the admin socket must close the client's sockets too.
-- **Done when:** protocol tests over a real socket cover sync, a coalesced burst, a slice
-  replacement, guest filtering and channel request/response.
+  (`Clients`). The pairing cap answers 403 (`PermissionDenied`); v1 gave 429.
+- **Done when:** protocol tests over a real socket cover channel request/response (reply,
+  timeout, socket closed), a pairing notice reaching owners only, and the admin operations.
 
 ### 8. Web shell on v2
 - **Build:** import v1's `web/` (shell and `web/sdk`) as is in one commit; then move its store
