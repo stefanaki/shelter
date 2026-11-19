@@ -97,6 +97,10 @@ webos/               thin launcher
 Plugins are found through the `shelter.plugins` entry-point group, as in v1. Device and
 service libraries leave the hub's `pyproject.toml`.
 
+Each project uses a src layout. The import names are `shelter_core`, `shelter` (the hub) and
+`shelter_<p>`. The root `pyproject.toml` holds the workspace and the one ruff, pyright and
+pytest configuration; `make check` runs them all.
+
 ## 4. The plugin contract (`shelter-core`)
 
 ### 4.1 Plugin and Connection

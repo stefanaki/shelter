@@ -1,0 +1,1 @@
+"""The Shelter plugin SDK."""
