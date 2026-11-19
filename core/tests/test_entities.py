@@ -137,7 +137,7 @@ class TestValues:
     def test_value_is_immutable(self) -> None:
         value = Light(on=True)
         with pytest.raises(ValidationError):
-            value.on = False  # pyright: ignore[reportAttributeAccessIssue]
+            value.on = False
 
     def test_describe(self) -> None:
         assert Light(on=True).describe() == "on"

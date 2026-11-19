@@ -39,3 +39,5 @@ pythonVersion = "3.12"
 typeCheckingMode = "strict"
 venvPath = "."
 venv = ".venv"
+# An ignore comment must suppress an error: the typed contract tests rely on it.
+reportUnnecessaryTypeIgnoreComment = "error"
