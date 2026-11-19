@@ -2,12 +2,10 @@
 
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
-from shelter_core import ShelterError
 
 from shelter.auth import Client, Clients, Pairing, PairingStatus
 from shelter.caller import Role
 from shelter.http.auth import Auth, set_token_cookie
-from shelter.http.errors import http_error
 
 
 class _Wire(BaseModel):
@@ -58,15 +56,13 @@ def client_out(client: Client) -> ClientOut:
 
 
 def pairing_router(pairing: Pairing, clients: Clients, auth: Auth) -> APIRouter:
+    """Errors reach the client through the app's `install_error_handler`."""
     router = APIRouter(prefix="/api")
 
     @router.post("/pair")
     async def pair_start(request: Request, body: PairStart) -> PairStartOut:
         auth.check_origin(request)
-        try:
-            started = pairing.create(body.name)
-        except ShelterError as err:
-            raise http_error(err) from None
+        started = pairing.create(body.name)
         base = auth.public_url
         return PairStartOut(
             request_id=started.id,
@@ -78,10 +74,7 @@ def pairing_router(pairing: Pairing, clients: Clients, auth: Auth) -> APIRouter:
 
     @router.post("/pair/check", response_model_exclude_none=True)
     async def pair_check(request: Request, response: Response, body: PairCheck) -> PairCheckOut:
-        try:
-            checked = pairing.check(body.request_id, body.secret)
-        except ShelterError as err:
-            raise http_error(err) from None
+        checked = pairing.check(body.request_id, body.secret)
         if checked.status != "approved" or checked.role is None:
             return PairCheckOut(status=checked.status)
         client, token = await clients.create(checked.name, checked.role)

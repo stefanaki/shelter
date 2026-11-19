@@ -7,7 +7,7 @@ import pytest
 from fastapi import Depends, FastAPI
 from shelter.auth import Client, Clients, Pairing
 from shelter.db import ClientRows, Database
-from shelter.http import Auth, pairing_router
+from shelter.http import Auth, install_error_handler, pairing_router
 from shelter_core import NotFound, PermissionDenied
 
 HUB = "http://hub.local"
@@ -41,6 +41,7 @@ async def hub(tmp_path: Path, clock: Clock) -> AsyncIterator[Hub]:
     pairing = Pairing(clock, max_pending=3)
     auth = Auth(clients, public_url="https://hub.example.ts.net")
     app = FastAPI()
+    install_error_handler(app)
     app.include_router(pairing_router(pairing, clients, auth))
 
     # Stands in for the routes later slices put behind `auth.client`.
