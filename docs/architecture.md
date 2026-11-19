@@ -124,6 +124,9 @@ class Tapo(Connection[TapoSettings]):
 PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
 ```
 
+- `Secret[T]` marks a secret field. Secrets are top-level fields only; a nested one is refused
+  when the class is defined. Clients get the other values and the names of the secrets that
+  are set, never a secret's value.
 - Everything a connection may use is ready in `__init__`, so plugins initialise their state
   there (no `self.ctx = ctx`, no `getattr(self, "_x", default)` in `stop`).
 - `Plugin(...)` options: `types`, `guidance` (added to the agent's prompt while running),

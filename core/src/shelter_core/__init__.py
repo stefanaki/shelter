@@ -12,6 +12,7 @@ from shelter_core.errors import (
     ShelterError,
     describe_error,
 )
+from shelter_core.settings import PublicSettings, Secret, Settings
 
 __all__ = [
     "ConfirmationRequired",
@@ -22,6 +23,9 @@ __all__ = [
     "OperationTimeout",
     "PermissionDenied",
     "PluginContractError",
+    "PublicSettings",
+    "Secret",
+    "Settings",
     "ShelterError",
     "describe_error",
 ]
