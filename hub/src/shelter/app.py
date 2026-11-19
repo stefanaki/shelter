@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from shelter.admin import AdminServer, admin_app, claim
-from shelter.http import Auth, install_error_handler, pairing_router
+from shelter.http import Auth, install_error_handler, pairing_router, ws_router
 from shelter.hub import Hub
 
 
@@ -30,4 +30,5 @@ def create_app(hub: Hub) -> FastAPI:
     install_error_handler(app)
     auth = Auth(hub.clients, public_url=hub.config.hub.public_url)
     app.include_router(pairing_router(hub.pairing, hub.clients, auth))
+    app.include_router(ws_router(hub.sessions, hub.clients, auth))
     return app

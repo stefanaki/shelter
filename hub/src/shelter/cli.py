@@ -16,8 +16,8 @@ from shelter import discovery
 from shelter.admin import PendingOut
 from shelter.app import create_app
 from shelter.config import Paths, load_config
-from shelter.http.pairing import ClientOut
 from shelter.hub import Hub
+from shelter.wire import ClientOut
 
 # Seconds the CLI waits for the hub to answer.
 _ADMIN_TIMEOUT = 30.0

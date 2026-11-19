@@ -1,6 +1,7 @@
 """The hub's assembly: every kernel part, built once from the config and the plugins."""
 
 import asyncio
+import importlib.metadata
 import logging
 import time
 from collections.abc import AsyncGenerator, Callable, Sequence
@@ -16,8 +17,10 @@ from shelter.db import ClientRows, ConnectionKV, ConnectionRows, Database, LastS
 from shelter.discovery import entity_types
 from shelter.operations import Operations
 from shelter.persister import Persister
+from shelter.sessions import Sessions
 from shelter.state import State
 from shelter.supervisor import Supervisor
+from shelter.view import View
 
 log = logging.getLogger(__name__)
 
@@ -60,6 +63,21 @@ class Hub:
             config=config.plugins,
         )
         self._persister = Persister(self.state, LastStates(self._db), entity_types(plugins))
+        view = View(
+            plugins=plugins,
+            connections=self.connections,
+            supervisor=self._supervisor,
+            state=self.state,
+        )
+        self.sessions = Sessions(
+            view=view,
+            operations=self.operations,
+            clients=self.clients,
+            version=importlib.metadata.version("shelter"),
+        )
+        self.state.on_change(self.sessions.state_changed)
+        self.connections.on_change(self.sessions.changed)
+        self.clients.on_revoke(self.sessions.revoked)
 
     @asynccontextmanager
     async def running(self) -> AsyncGenerator[None]:
@@ -78,9 +96,11 @@ class Hub:
             async with asyncio.TaskGroup() as tasks:
                 persister = tasks.create_task(self._persister.run())
                 supervisor = tasks.create_task(self._supervisor.run())
+                sessions = tasks.create_task(self.sessions.run())
                 try:
                     yield
                 finally:
+                    sessions.cancel()
                     # The last flush comes after the connections stop: `stop()` may set values.
                     supervisor.cancel()
                     await asyncio.wait([supervisor])

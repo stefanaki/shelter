@@ -4,11 +4,12 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
-from typing import Literal, Never, cast
+from typing import Never, cast
 
 import httpx
-from pydantic import BaseModel, ConfigDict, JsonValue
+from pydantic import JsonValue
 from shelter_core import (
+    Entity,
     NotFound,
     OperationTimeout,
     Plugin,
@@ -22,13 +23,13 @@ from shelter.operations import Operations
 from shelter.scope import Scope
 from shelter.state import State
 from shelter.validation import explain
+from shelter.wire import Health, RunStatus
 
 log = logging.getLogger(__name__)
 
 # Health is asked for while a client waits; a slow check reports as failed.
 HEALTH_TIMEOUT = 5.0
 
-type Status = Literal["starting", "running", "error", "stopped"]
 # Stores a connection's whole settings, secrets in clear (`Settings.stored()`).
 type SaveSettings = Callable[[str, dict[str, JsonValue]], Awaitable[None]]
 
@@ -49,15 +50,8 @@ class Backoff:
 class ConnectionStatus:
     id: str
     plugin: str
-    status: Status
+    status: RunStatus
     # Why it is in `error`.
-    problem: str | None = None
-
-
-class Health(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
-    level: Literal["ok", "degraded", "error"]
     problem: str | None = None
 
 
@@ -71,11 +65,13 @@ class _Supervised:
         self.plugin = plugin
         self.stored = stored
         self.guests = guests
-        self.status: Status = "stopped"
+        self.status: RunStatus = "stopped"
         self.problem: str | None = None
         # Validated from `stored` when supervision begins; `save_settings` replaces it.
         self.settings: Settings | None = None
         self.scope: Scope | None = None
+        # The last scope that published: its entities stay in view while it restarts.
+        self.shown: Scope | None = None
         self.task: asyncio.Task[None] | None = None
         # Two saves at once would each start from the same settings.
         self.saving = asyncio.Lock()
@@ -100,6 +96,11 @@ class Supervisor:
         self._backoff = backoff or Backoff()
         self._supervised: dict[str, _Supervised] = {}
         self._group: asyncio.TaskGroup | None = None
+        self._listeners: list[Callable[[str], None]] = []
+
+    def on_change(self, listener: Callable[[str], None]) -> None:
+        """Call `listener(connection)` when its status or its published entities change."""
+        self._listeners.append(listener)
 
     async def run(self) -> None:
         """Supervise until cancelled, then stop every connection. Connections given to
@@ -145,6 +146,17 @@ class Supervisor:
         # Kept until it has stopped, so a start of the same id before then is refused.
         if self._supervised.get(connection) is supervised:
             del self._supervised[connection]
+            self._changed(connection)
+
+    def connections(self) -> list[str]:
+        return list(self._supervised)
+
+    def entities(self, connection: str) -> list[Entity]:
+        """The entities of its last published run; none once it is no longer supervised."""
+        supervised = self._supervised.get(connection)
+        if supervised is None or supervised.shown is None:
+            return []
+        return supervised.shown.entities.all()
 
     def status(self, connection: str) -> ConnectionStatus:
         supervised = self._get(connection)
@@ -222,6 +234,7 @@ class Supervisor:
                     tasks=tasks,
                     save_settings=lambda changes: self._save(supervised, changes),
                     guests=supervised.guests,
+                    changed=lambda: self._changed(supervised.id),
                 )
                 timeout = supervised.plugin.start_timeout
                 deadline = asyncio.timeout(timeout)
@@ -233,6 +246,7 @@ class Supervisor:
                         raise OperationTimeout(f"start timed out after {timeout} s") from None
                     raise
                 scope.publish()
+                supervised.shown = scope
                 self._set(supervised, "running")
                 await _forever()
         except Exception as err:
@@ -263,9 +277,19 @@ class Supervisor:
             supervised.stored = new.stored()
             return new
 
-    def _set(self, supervised: _Supervised, status: Status, problem: str | None = None) -> None:
+    def _set(self, supervised: _Supervised, status: RunStatus, problem: str | None = None) -> None:
+        changed = (supervised.status, supervised.problem) != (status, problem)
         supervised.status = status
         supervised.problem = problem
+        if changed:
+            self._changed(supervised.id)
+
+    def _changed(self, connection: str) -> None:
+        for listener in list(self._listeners):
+            try:
+                listener(connection)
+            except Exception:
+                log.exception("connection listener failed on %s", connection)
 
 
 async def _forever() -> Never:

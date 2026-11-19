@@ -3,7 +3,7 @@
 import asyncio
 import logging
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
 from pydantic import JsonValue
@@ -13,8 +13,9 @@ from shelter.db import ConnectionRows, StoredConnection
 from shelter.discovery import contract_operations
 from shelter.operations import Operations
 from shelter.state import State
-from shelter.supervisor import Status, Supervisor
+from shelter.supervisor import Supervisor
 from shelter.validation import explain
+from shelter.wire import RunStatus
 
 log = logging.getLogger(__name__)
 
@@ -35,7 +36,7 @@ class ConnectionInfo:
     enabled: bool
     # Shipped with the hub: settings from config.toml, not editable.
     single: bool
-    status: Status
+    status: RunStatus
     problem: str | None = None
 
 
@@ -64,6 +65,13 @@ class Connections:
         self._reserved = HUB_NAMESPACES | contracts
         # Changes to one connection must not interleave (stop, store, start).
         self._lock = asyncio.Lock()
+        self._listeners: list[Callable[[str], None]] = []
+
+    def on_change(self, listener: Callable[[str], None]) -> None:
+        """Call `listener(connection)` when a connection is added, changed or removed, or
+        its status or entities change."""
+        self._listeners.append(listener)
+        self._supervisor.on_change(listener)
 
     async def load(self) -> None:
         """Supervise every enabled row and every single plugin. Once, before `Supervisor.run`."""
@@ -122,6 +130,7 @@ class Connections:
             self._operations.add_connection(connection)
             if enabled:
                 self._supervisor.start(connection, installed, stored, {})
+            self._changed(connection)
             return connection
 
     async def change(self, connection: str, settings: Mapping[str, JsonValue]) -> None:
@@ -142,6 +151,7 @@ class Connections:
                 await self._rows.save_settings(connection, _validated(plugin, connection, merged))
             finally:
                 await self._start(connection)
+                self._changed(connection)
 
     async def set_enabled(self, connection: str, enabled: bool) -> None:
         async with self._lock:
@@ -153,6 +163,7 @@ class Connections:
                 await self._start(connection)
             else:
                 await self._supervisor.stop(connection)
+            self._changed(connection)
 
     async def remove(self, connection: str) -> None:
         """Stop a connection and forget it: its row, storage, last states and entities."""
@@ -163,6 +174,7 @@ class Connections:
             self._state.forget_connection(connection)
             await self._rows.remove(connection)
             self._operations.remove_connection(connection)
+            self._changed(connection)
 
     async def _row(self, connection: str) -> StoredConnection:
         if connection in self._singles:
@@ -177,6 +189,13 @@ class Connections:
         plugin = self._plugins.get(row.plugin)
         if row.enabled and plugin is not None and not plugin.single:
             self._supervisor.start(connection, plugin, row.settings, row.guests)
+
+    def _changed(self, connection: str) -> None:
+        for listener in list(self._listeners):
+            try:
+                listener(connection)
+            except Exception:
+                log.exception("connection listener failed on %s", connection)
 
     def _info(self, row: StoredConnection) -> ConnectionInfo:
         plugin = self._plugins.get(row.plugin)

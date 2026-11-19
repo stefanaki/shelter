@@ -47,6 +47,7 @@ class Scope:
         tasks: asyncio.TaskGroup,
         save_settings: SaveSettings,
         guests: Mapping[str, bool],
+        changed: Callable[[], None],
     ) -> None:
         self._connection = connection
         self._plugin = plugin
@@ -60,6 +61,7 @@ class Scope:
             logger if connection == plugin.id else f"{logger}.{connection}"
         )
         self._entities = _Entities(connection, plugin, state, guests)
+        self._changed = changed
         # Per `every` call: "<job name>: <last error>", while it fails.
         self._failing: dict[int, str] = {}
         self._jobs = 0
@@ -133,8 +135,10 @@ class Scope:
         return list(self._failing.values())
 
     def publish(self) -> None:
-        """The connection has started: its operations can reach it."""
+        """The connection has started: its operations can reach it. Entities it adds or
+        removes from now on change what clients see."""
         self._operations.attach(self)
+        self._entities.changed = self._changed
 
     async def close(self) -> None:
         """After its tasks have ended: stop the connection, take it out of the indexes and
@@ -178,6 +182,7 @@ class _Entities:
         self._state = state
         self._guests = dict(guests)
         self._owned: dict[str, Entity] = {}
+        self.changed: Callable[[], None] = _nothing
 
     def add[T: EntityType](
         self,
@@ -203,6 +208,7 @@ class _Entities:
             options,
             self._guests.get(local_id, guests),
         )
+        self.changed()
         return _Handle[T](self, local_id)
 
     def __getitem__(self, local_id: str) -> "_Handle[EntityType]":
@@ -213,9 +219,13 @@ class _Entities:
         entity = self._owned.pop(local_id, None)
         if entity is not None:
             self._state.forget(entity.id)
+            self.changed()
 
     def get(self, local_id: str) -> Entity | None:
         return self._owned.get(local_id)
+
+    def all(self) -> list[Entity]:
+        return list(self._owned.values())
 
     def require(self, local_id: str) -> Entity:
         entity = self._owned.get(local_id)
@@ -230,6 +240,10 @@ class _Entities:
     def offline(self) -> None:
         for entity in self._owned.values():
             self._state.offline(entity.id)
+
+
+def _nothing() -> None:
+    pass
 
 
 class _Handle[T: EntityType]:

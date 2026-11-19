@@ -42,6 +42,11 @@ class Clients:
         self._clock = clock
         self._by_hash: dict[str, Client] = {}
         self._touched: dict[str, float] = {}
+        self._revoked: list[Callable[[str], None]] = []
+
+    def on_revoke(self, listener: Callable[[str], None]) -> None:
+        """Call `listener(client)` when a client is unpaired, to close its sockets."""
+        self._revoked.append(listener)
 
     async def load(self) -> None:
         self._by_hash = {row.token_hash: _client(row) for row in await self._rows.load()}
@@ -74,6 +79,9 @@ class Clients:
             await self._rows.touch(client.id, now)
         return client
 
+    def paired(self, client: str) -> bool:
+        return any(c.id == client for c in self._by_hash.values())
+
     def list(self) -> list[Client]:
         """Paired clients in the order they paired."""
         return sorted(self._by_hash.values(), key=lambda c: c.created_at)
@@ -88,6 +96,8 @@ class Clients:
         self._touched.pop(client, None)
         if revoked:
             log.info("client %s unpaired", client)
+            for listener in list(self._revoked):
+                listener(client)
         return revoked
 
 

@@ -1,0 +1,118 @@
+"""What each role sees of the home: connections, entities and their states (§5.3, D10)."""
+
+import asyncio
+from collections.abc import Sequence
+
+from shelter_core import Entity, NotFound, Plugin
+
+from shelter.caller import Role
+from shelter.connections import ConnectionInfo, Connections
+from shelter.state import State
+from shelter.supervisor import Supervisor
+from shelter.wire import ConnectionMsg, ConnectionOut, EntityOut, Health, StateOut, SyncMsg
+
+ROLES: tuple[Role, ...] = ("owner", "guest")
+
+
+class View:
+    """Entities come from each connection's last published run. Which entity ids a role
+    may see is kept per role and recomputed on topology changes only (`refresh`)."""
+
+    def __init__(
+        self,
+        *,
+        plugins: Sequence[Plugin],
+        connections: Connections,
+        supervisor: Supervisor,
+        state: State,
+    ) -> None:
+        self._names = {p.id: p.name for p in plugins}
+        self._connections = connections
+        self._supervisor = supervisor
+        self._state = state
+        self._visible: dict[Role, frozenset[str]] = {role: frozenset() for role in ROLES}
+
+    def visible(self, role: Role, entity_id: str) -> bool:
+        return entity_id in self._visible[role]
+
+    def refresh(self) -> None:
+        shown = [e for c in self._supervisor.connections() for e in self._supervisor.entities(c)]
+        self._visible = {role: frozenset(e.id for e in shown if _sees(role, e)) for role in ROLES}
+
+    async def sync(self, role: Role) -> SyncMsg:
+        infos = await self._connections.list()
+        entities = {info.id: self._entities(role, info.id) for info in infos}
+        # A guest sees a connection only through an entity it may see.
+        infos = [i for i in infos if role == "owner" or entities[i.id]]
+        async with asyncio.TaskGroup() as tasks:
+            health = [tasks.create_task(self._health(info)) for info in infos]
+        return SyncMsg(
+            connections=[
+                self._out(role, info, h.result()) for info, h in zip(infos, health, strict=True)
+            ],
+            entities=[e for info in infos for e in entities[info.id]],
+        )
+
+    async def slice(self, connection: str) -> dict[Role, ConnectionMsg]:
+        """The `connection` message for each role. Its `connection` is None when the
+        connection is gone, or the role no longer sees it."""
+        try:
+            info = await self._connections.get(connection)
+        except NotFound:
+            gone = ConnectionMsg(id=connection, connection=None, entities=[])
+            return dict.fromkeys(ROLES, gone)
+        health = await self._health(info)
+        slices: dict[Role, ConnectionMsg] = {}
+        for role in ROLES:
+            entities = self._entities(role, connection)
+            shown = role == "owner" or bool(entities)
+            slices[role] = ConnectionMsg(
+                id=connection,
+                connection=self._out(role, info, health) if shown else None,
+                entities=entities,
+            )
+        return slices
+
+    def _entities(self, role: Role, connection: str) -> list[EntityOut]:
+        return [self._entity(e) for e in self._supervisor.entities(connection) if _sees(role, e)]
+
+    def _entity(self, entity: Entity) -> EntityOut:
+        current = self._state.get(entity.id)
+        state = None
+        if current is not None:
+            value = None if current.value is None else current.value.model_dump(mode="json")
+            state = StateOut(value=value, status=current.status, at=current.at)
+        return EntityOut(
+            id=entity.id,
+            connection=entity.connection,
+            plugin=entity.plugin,
+            type=entity.type_id,
+            name=entity.name,
+            capabilities=sorted(entity.capabilities),
+            options={key: list(values) for key, values in entity.options.items()},
+            guests=entity.guests,
+            state=state,
+        )
+
+    async def _health(self, info: ConnectionInfo) -> Health:
+        try:
+            return await self._supervisor.health(info.id)
+        except NotFound:
+            # Not supervised: disabled, or its plugin is missing.
+            return Health(level="error", problem=info.problem or info.status)
+
+    def _out(self, role: Role, info: ConnectionInfo, health: Health) -> ConnectionOut:
+        name = self._names.get(info.plugin, info.plugin)
+        return ConnectionOut(
+            id=info.id,
+            plugin=info.plugin,
+            # Two connections of one plugin (two Tapo accounts) are told apart by id.
+            name=name if info.id == info.plugin else f"{name} ({info.id})",
+            status=info.status,
+            # A problem names hosts and accounts; guests get the level only.
+            health=health if role == "owner" else Health(level=health.level),
+        )
+
+
+def _sees(role: Role, entity: Entity) -> bool:
+    return role == "owner" or entity.guests

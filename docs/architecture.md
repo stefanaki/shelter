@@ -355,7 +355,7 @@ State.set ──on_change(entity, old, new)──►  Clients      per-socket ou
                                             Automations  only automations indexed on that entity
                                             Screen       the TVs it follows
 
-Scope.publish / close ───────────────────►  Clients      one `connection` message, that slice only
+Connection status, entities, rows ───────►  Clients      one `connection` message, that slice only
                                             Agent        tool list cache invalidated
                                             Visibility   per-role cache recomputed
 
@@ -376,9 +376,10 @@ client channels ◄────────────────────�
 hub → client
   hello       {client, version}
   sync        {connections:[{id, plugin, name, status, health, ui}], entities:[…], pages:[…]}
-  connection  {id, status, health, entities?, pages?}    replaces that connection's slice
+  connection  {id, connection: {id, plugin, name, status, health} | null,
+               entities, pages?}                          replaces that connection's slice
   state       {id, value, status, at}                     coalesced
-  result      {id, ok, result | error}
+  result      {id, ok, result, error}                     the one that does not apply is null
   channel     {channel, …}
 
 client → hub
@@ -386,6 +387,12 @@ client → hub
   channel     {channel, …}
 ```
 
+- Every message carries its `type`. `connection: null` means the connection is gone or has
+  left this client's view; a guest sees a connection only through an entity it may see, and
+  sees its health level without the problem. `pages` and `ui` arrive with the slices that add
+  pages and plugin UIs.
+- A `call` that does not parse is answered with `invalid_arguments` when it has an `id`, and
+  dropped otherwise.
 - **Channels**: a handler implements `opened(client, hello)`, `message(client, msg)` and
   `closed(client)`. It talks back with `client.send(channel, msg)`, or
   `await client.request(channel, msg, timeout=…)` for request/response: ids, timeouts and
@@ -407,7 +414,8 @@ client → hub
 | `/`, `/tv/`, `/sdk/v1/*`, `/plugins/<plugin>/ui/*` | the shell, shared modules, plugin UIs |
 
 Origin checks, `SameSite=Strict` cookies, close codes 4401/4403 and revocation closing
-sockets carry over from v1.
+sockets carry over from v1. A client that takes no message for 30 s is closed with 1013; it
+syncs again when it reconnects.
 
 ### 5.5 Auth
 

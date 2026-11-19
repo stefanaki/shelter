@@ -9,8 +9,9 @@ from pydantic import Field, JsonValue, field_validator
 from shelter.caller import Caller
 from shelter.db import ConnectionKV, Database
 from shelter.operations import Operations
-from shelter.state import State, Status
+from shelter.state import State
 from shelter.supervisor import Backoff, Supervisor
+from shelter.wire import EntityStatus
 from shelter_core import (
     Connection,
     ConnectionUnavailable,
@@ -225,7 +226,7 @@ async def stored(db: Database, connection: str, key: str) -> JsonValue:
     return await ConnectionKV(db).store(connection).get(key)
 
 
-def status_of(state: State, entity_id: str) -> Status | None:
+def status_of(state: State, entity_id: str) -> EntityStatus | None:
     current = state.get(entity_id)
     return current.status if current else None
 

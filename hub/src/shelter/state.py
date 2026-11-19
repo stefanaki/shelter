@@ -3,35 +3,27 @@
 import logging
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import Literal, Never, cast
+from typing import Never, cast
 
-from pydantic import BaseModel, SerializeAsAny, ValidationError
+from pydantic import ValidationError
 from shelter_core import Entity, EntityType, PluginContractError, Ref, Step
 
-log = logging.getLogger(__name__)
+from shelter.wire import EntityStatus, StateMsg
 
-# `restored`: the last known value from the DB, not yet confirmed by the plugin.
-type Status = Literal["live", "offline", "restored"]
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
 class EntityState:
     id: str
     value: EntityType | None
-    status: Status
+    status: EntityStatus
     at: float
     # The `state` message body, encoded once per change for every client.
     encoded: str = field(repr=False, compare=False)
 
 
 type Listener = Callable[[str, EntityState | None, EntityState], None]
-
-
-class _Message(BaseModel):
-    id: str
-    value: SerializeAsAny[EntityType] | None
-    status: Status
-    at: float
 
 
 class State:
@@ -103,8 +95,12 @@ class State:
         # Each type narrows `capture` to its own `Ref`; the entity is of that type.
         return current.value.capture(cast(Ref[Never], Ref(entity)))
 
-    def _put(self, entity_id: str, value: EntityType | None, status: Status, at: float) -> None:
-        message = _Message(id=entity_id, value=value, status=status, at=at)
+    def _put(
+        self, entity_id: str, value: EntityType | None, status: EntityStatus, at: float
+    ) -> None:
+        dumped = None if value is None else value.model_dump(mode="json")
+        # The value is a validated model already; checking its dump again costs every change.
+        message = StateMsg.model_construct(id=entity_id, value=dumped, status=status, at=at)
         new = EntityState(entity_id, value, status, at, encoded=message.model_dump_json())
         old = self._states.get(entity_id)
         self._states[entity_id] = new

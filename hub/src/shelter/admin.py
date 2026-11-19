@@ -21,7 +21,7 @@ from shelter.caller import Role
 from shelter.config import Paths
 from shelter.files import private_dir
 from shelter.http import install_error_handler
-from shelter.http.pairing import ClientOut, client_out
+from shelter.wire import ClientOut, client_out
 
 
 class _Wire(BaseModel):

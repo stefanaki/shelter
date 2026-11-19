@@ -129,6 +129,7 @@ def test_a_change_is_encoded_once_as_the_state_message(state: State) -> None:
     new = state.get("hello.desk")
     assert new is not None
     assert json.loads(new.encoded) == {
+        "type": "state",
         "id": "hello.desk",
         "value": {"on": True, "brightness": 40},
         "status": "live",
