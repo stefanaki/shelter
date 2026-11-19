@@ -9,7 +9,7 @@ v1 paths are relative to `~/dev/shelter`.
 | # | Slice | Status |
 |---|---|---|
 | 0 | Workspace | done (5a2dd2c) |
-| 1 | Core: types and settings | todo |
+| 1 | Core: types and settings | done (61d1308) |
 | 2 | Core: operations and contracts | todo |
 | 3 | Kernel: state and operations | todo |
 | 4 | Kernel: config and database | todo |
@@ -68,6 +68,7 @@ Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
   visibility, confirmation, routing, timeout, error mapping), filled by a scope.
 - **Architecture:** §5.2, §5.3.
 - **v1:** `hub/shelter/core/state.py`, `core/actions.py` (`ActionRegistry.call`).
+- **From slice 1:** call `capture` through the base type with a cast (`Ref[Never]` there).
 - **Done when:** tests with an inline plugin cover every refusal path and a routed call.
 
 ### 4. Kernel: config and database
@@ -83,6 +84,7 @@ Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
   plugins; `every`, `spawn`, `store`, `save_settings`.
 - **Architecture:** §4.1, §4.7 (`single`), §5.1.
 - **v1:** `hub/shelter/core/host.py`, `connections.py`, `core/loader.py`, `core/plugin.py`.
+- **From slice 1:** settings changes from a form keep a secret the client left out.
 - **Done when:** tests cover start, crash and retry, settings change without restart, removal,
   and a crash leaving other connections running.
 
