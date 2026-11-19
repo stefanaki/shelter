@@ -394,10 +394,18 @@ client → hub
 - A `call` that does not parse is answered with `invalid_arguments` when it has an `id`, and
   dropped otherwise.
 - **Channels**: a handler implements `opened(client, hello)`, `message(client, msg)` and
-  `closed(client)`. It talks back with `client.send(channel, msg)`, or
-  `await client.request(channel, msg, timeout=…)` for request/response: ids, timeouts and
-  "the socket closed" failures are handled once, in the kernel. `clients.broadcast(channel,
-  msg, role=)` reaches every client of a role.
+  `closed(client)`. A client's first message on a channel opens it (that message is `hello`);
+  the socket closing closes all its channels. The handler methods are sync and must be cheap;
+  slow work goes to the handler's own tasks. A handler talks back with
+  `client.send(channel, msg)`, or `await client.request(channel, msg, timeout=…)` for
+  request/response: the hub's request carries `id`, the client answers with `reply` set to it,
+  and the reply's body is the result. A lapse is `OperationTimeout`; a socket that closes
+  first is `ConnectionUnavailable`. `clients.broadcast(channel, msg, role=)` reaches every
+  client of a role that has the channel open. A message's body is its fields other than
+  `type`, `channel`, `id` and `reply`.
+- **The `pairing` channel**: an owner that opens it gets every pending request,
+  `{pending: [{code, name, created_at, expires_at}]}`, and again after each create, approve
+  or deny. Guests get nothing on it.
 - **Admin work is operations too** (D12): managing connections, clients, pairing approvals,
   agent history and automations are owner-only operations with `agent=False` (e.g.
   `connections.add`, `clients.revoke`). REST keeps only what isn't JSON over a socket.

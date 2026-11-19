@@ -13,11 +13,10 @@ from pydantic import TypeAdapter, ValidationError
 from shelter_core import ShelterError
 
 from shelter import discovery
-from shelter.admin import PendingOut
 from shelter.app import create_app
 from shelter.config import Paths, load_config
 from shelter.hub import Hub
-from shelter.wire import ClientOut
+from shelter.wire import ClientOut, PendingOut
 
 # Seconds the CLI waits for the hub to answer.
 _ADMIN_TIMEOUT = 30.0

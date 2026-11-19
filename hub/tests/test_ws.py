@@ -1,4 +1,5 @@
-"""The wire protocol over a real socket: sync, state, connection slices, calls, closing."""
+"""The wire protocol over a real socket: sync, state, connection slices, calls, channels,
+closing."""
 
 import asyncio
 import json
@@ -7,13 +8,25 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 import uvicorn
+from pydantic import JsonValue
 from shelter.app import create_app
+from shelter.channels import ChannelClient
 from shelter.config import Config, Paths
 from shelter.hub import Hub
 from shelter.wire import WireMessage
-from shelter_core import Connection, EntityType, Plugin, Ref, Settings, action
+from shelter_core import (
+    Connection,
+    ConnectionUnavailable,
+    EntityType,
+    OperationTimeout,
+    Plugin,
+    Ref,
+    Settings,
+    action,
+)
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed
 
@@ -47,6 +60,10 @@ class Notes(Connection[NoteSettings]):
     async def add(self, local_id: str) -> None:
         self.entities.add(local_id, Note, local_id.title(), guests=True).set(Note(text=""))
 
+    @action("Do nothing.", guests=True)
+    async def ping(self) -> None:
+        pass
+
 
 NOTES = Plugin("notes", "Notes", Notes, types=[Note])
 
@@ -54,6 +71,7 @@ NOTES = Plugin("notes", "Notes", Notes, types=[Note])
 class Running:
     def __init__(self, hub: Hub, port: int) -> None:
         self.hub = hub
+        self.base = f"http://127.0.0.1:{port}"
         self.url = f"ws://127.0.0.1:{port}/api/ws"
 
     async def token(self, role: str = "owner") -> str:
@@ -240,3 +258,150 @@ async def test_a_cross_origin_socket_is_refused(running: Running) -> None:
         await receive(ws)
     assert closed.value.rcvd is not None
     assert closed.value.rcvd.code == 4403
+
+
+# -- channels --
+
+
+class Recorder:
+    """A channel handler that keeps what it is told."""
+
+    def __init__(self) -> None:
+        self.events: asyncio.Queue[tuple[str, ChannelClient, dict[str, JsonValue] | None]] = (
+            asyncio.Queue()
+        )
+
+    def opened(self, client: ChannelClient, hello: dict[str, JsonValue]) -> None:
+        self.events.put_nowait(("opened", client, hello))
+
+    def message(self, client: ChannelClient, msg: dict[str, JsonValue]) -> None:
+        self.events.put_nowait(("message", client, msg))
+
+    def closed(self, client: ChannelClient) -> None:
+        self.events.put_nowait(("closed", client, None))
+
+    async def next(self) -> tuple[str, ChannelClient, dict[str, JsonValue] | None]:
+        async with asyncio.timeout(WAIT):
+            return await self.events.get()
+
+
+async def send_channel(ws: ClientConnection, channel: str, **body: object) -> None:
+    await ws.send(json.dumps({"type": "channel", "channel": channel, **body}))
+
+
+async def opened(ws: ClientConnection, recorder: Recorder) -> ChannelClient:
+    await send_channel(ws, "tv", profile="webos22")
+    event, client, hello = await recorder.next()
+    assert (event, hello) == ("opened", {"profile": "webos22"})
+    return client
+
+
+async def test_a_channel_opens_with_its_first_message_and_closes_with_the_socket(
+    running: Running,
+) -> None:
+    recorder = Recorder()
+    running.hub.channels.register("tv", recorder)
+    ws, _ = await synced(running)
+    async with ws:
+        client = await opened(ws, recorder)
+        assert (client.name, client.role) == ("owner phone", "owner")
+
+        await send_channel(ws, "tv", state="playing")
+        assert await recorder.next() == ("message", client, {"state": "playing"})
+        client.send("tv", {"volume": 12})
+        assert (await receive_until(ws, "channel"))[-1] == {
+            "type": "channel",
+            "channel": "tv",
+            "volume": 12,
+        }
+
+    assert await recorder.next() == ("closed", client, None)
+
+
+async def test_a_request_on_a_channel_gets_the_client_s_reply(running: Running) -> None:
+    recorder = Recorder()
+    running.hub.channels.register("tv", recorder)
+    ws, _ = await synced(running)
+    async with ws:
+        client = await opened(ws, recorder)
+        asking = asyncio.create_task(client.request("tv", {"command": "play"}, timeout=WAIT))
+
+        request = (await receive_until(ws, "channel"))[-1]
+        assert request["command"] == "play"
+        await send_channel(ws, "tv", reply=request["id"], ok=True)
+
+        assert await asking == {"ok": True}
+        # A reply is the request's answer, not a message to the handler.
+        assert recorder.events.empty()
+
+
+async def test_a_request_without_a_reply_times_out(running: Running) -> None:
+    recorder = Recorder()
+    running.hub.channels.register("tv", recorder)
+    ws, _ = await synced(running)
+    async with ws:
+        client = await opened(ws, recorder)
+
+        with pytest.raises(OperationTimeout):
+            await client.request("tv", {"command": "play"}, timeout=0.1)
+
+
+async def test_a_request_fails_when_the_client_s_socket_closes(running: Running) -> None:
+    recorder = Recorder()
+    running.hub.channels.register("tv", recorder)
+    ws, _ = await synced(running)
+    client = await opened(ws, recorder)
+    asking = asyncio.create_task(client.request("tv", {"command": "play"}, timeout=WAIT))
+    await receive_until(ws, "channel")
+
+    await ws.close()
+
+    with pytest.raises(ConnectionUnavailable):
+        await asking
+    with pytest.raises(ConnectionUnavailable):
+        await client.request("tv", {"command": "stop"}, timeout=WAIT)
+
+
+async def test_a_broadcast_reaches_the_clients_of_a_role_that_opened_the_channel(
+    running: Running,
+) -> None:
+    recorder = Recorder()
+    running.hub.channels.register("tv", recorder)
+    owner, _ = await synced(running)
+    guest, _ = await synced(running, "guest")
+    other, _ = await synced(running)
+    async with owner, guest, other:
+        await opened(owner, recorder)
+        await send_channel(guest, "tv")
+        await recorder.next()
+
+        running.hub.channels.broadcast("tv", {"n": 1}, role="owner")
+        running.hub.channels.broadcast("tv", {"n": 2})
+
+        assert [m["n"] for m in await receive_until(owner, "channel", n=2)] == [1, 2]
+        assert [m["n"] for m in await receive_until(guest, "channel")] == [2]
+        # `other` never opened the channel: the result comes with nothing before it.
+        assert [m["type"] for m in await call(other, 1, "notes.ping")] == ["result"]
+
+
+async def test_pending_pairings_reach_owners_on_the_pairing_channel(running: Running) -> None:
+    owner, _ = await synced(running)
+    guest, _ = await synced(running, "guest")
+    async with owner, guest, httpx.AsyncClient(base_url=running.base) as http:
+        await send_channel(owner, "pairing")
+        await send_channel(guest, "pairing")
+        first = (await receive_until(owner, "channel", channel="pairing"))[-1]
+        assert first["pending"] == []
+
+        started = (await http.post("/api/pair", json={"name": "Tablet"})).json()
+
+        notice = (await receive_until(owner, "channel", channel="pairing"))[-1]
+        (pending,) = notice["pending"]
+        assert (pending["code"], pending["name"]) == (started["code"], "Tablet")
+        assert "secret" not in pending
+        # Broadcasts reach every outbox at once: a guest's would come before this result.
+        assert all(m["type"] != "channel" for m in await call(guest, 1, "notes.ping"))
+
+        running.hub.pairing.deny(started["code"])
+        notice = (await receive_until(owner, "channel", channel="pairing"))[-1]
+        assert notice["pending"] == []

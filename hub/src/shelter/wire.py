@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter
 from shelter_core import ShelterError
 
-from shelter.auth import Client
+from shelter.auth import Client, PairingRequest
 from shelter.caller import Role
 
 # `restored`: the last known value from the DB, not yet confirmed by the plugin.
@@ -38,6 +38,28 @@ def client_out(client: Client) -> ClientOut:
         created_at=client.created_at,
         last_seen_at=client.last_seen_at,
     )
+
+
+class PendingOut(_Wire):
+    code: str
+    name: str
+    created_at: float
+    expires_at: float
+
+
+def pending_out(request: PairingRequest) -> PendingOut:
+    return PendingOut(
+        code=request.code,
+        name=request.name,
+        created_at=request.created_at,
+        expires_at=request.expires_at,
+    )
+
+
+class PairingNotice(_Wire):
+    """What owners get on the `pairing` channel: every pending request."""
+
+    pending: list[PendingOut]
 
 
 class ErrorOut(_Wire):
@@ -122,10 +144,26 @@ class ResultMsg(_Wire):
     error: ErrorOut | None = None
 
 
-WireMessage: TypeAdapter[HelloMsg | SyncMsg | ConnectionMsg | StateMsg | ResultMsg] = TypeAdapter(
-    Annotated[
-        HelloMsg | SyncMsg | ConnectionMsg | StateMsg | ResultMsg, Field(discriminator="type")
-    ]
+class ChannelMsg(BaseModel):
+    """A message on a channel, both ways. Its body is the extra fields. `id` marks a request
+    from the hub; the client's answer names it as `reply`."""
+
+    model_config = ConfigDict(extra="allow", frozen=True)
+
+    type: Literal["channel"] = "channel"
+    channel: str
+    id: int | None = None
+    reply: int | None = None
+
+    @property
+    def body(self) -> dict[str, JsonValue]:
+        return dict(self.model_extra or {})
+
+
+type HubMessage = HelloMsg | SyncMsg | ConnectionMsg | StateMsg | ResultMsg | ChannelMsg
+
+WireMessage: TypeAdapter[HubMessage] = TypeAdapter(
+    Annotated[HubMessage, Field(discriminator="type")]
 )
 
 
@@ -138,3 +176,10 @@ class CallMsg(_Wire):
     op: str
     args: dict[str, JsonValue] = Field(default_factory=dict[str, JsonValue])
     confirmed: bool = False
+
+
+type ClientMessage = CallMsg | ChannelMsg
+
+ClientMessages: TypeAdapter[ClientMessage] = TypeAdapter(
+    Annotated[ClientMessage, Field(discriminator="type")]
+)

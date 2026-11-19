@@ -47,6 +47,11 @@ class Pairing:
         self._ttl = ttl
         self._max = max_pending
         self._requests: dict[str, PairingRequest] = {}
+        self._listeners: list[Callable[[], None]] = []
+
+    def on_change(self, listener: Callable[[], None]) -> None:
+        """Call `listener()` when a request is created, approved or denied."""
+        self._listeners.append(listener)
 
     def create(self, name: str) -> PairingRequest:
         self._expire()
@@ -67,6 +72,7 @@ class Pairing:
         )
         self._requests[request.id] = request
         log.info("%r asks to pair", request.name)
+        self._changed()
         return request
 
     def pending(self) -> list[PairingRequest]:
@@ -83,12 +89,14 @@ class Pairing:
         )
         self._requests[request.id] = changed
         log.info("pairing of %r approved as %s", changed.name, role)
+        self._changed()
         return changed
 
     def deny(self, code: str) -> PairingRequest:
         request = self._pending(code)
         changed = self._requests[request.id] = dataclasses.replace(request, status="denied")
         log.info("pairing of %r denied", request.name)
+        self._changed()
         return changed
 
     def check(self, request_id: str, secret: str) -> PairingRequest:
@@ -107,6 +115,13 @@ class Pairing:
             if request.code == code.strip() and request.status == "pending":
                 return request
         raise NotFound(f"no pending pairing request with code {code}")
+
+    def _changed(self) -> None:
+        for listener in list(self._listeners):
+            try:
+                listener()
+            except Exception:
+                log.exception("pairing listener failed")
 
     def _expire(self) -> None:
         now = self._clock()

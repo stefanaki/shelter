@@ -11,11 +11,13 @@ import httpx
 from shelter_core import Plugin
 
 from shelter.auth import Clients, Pairing
+from shelter.channels import Channels
 from shelter.config import Config, Paths
 from shelter.connections import Connections
 from shelter.db import ClientRows, ConnectionKV, ConnectionRows, Database, LastStates
 from shelter.discovery import entity_types
 from shelter.operations import Operations
+from shelter.pairing_channel import PAIRING_CHANNEL, PairingChannel
 from shelter.persister import Persister
 from shelter.sessions import Sessions
 from shelter.state import State
@@ -69,10 +71,15 @@ class Hub:
             supervisor=self._supervisor,
             state=self.state,
         )
+        self.channels = Channels()
+        pairing_channel = PairingChannel(self.pairing, self.channels)
+        self.channels.register(PAIRING_CHANNEL, pairing_channel)
+        self.pairing.on_change(pairing_channel.changed)
         self.sessions = Sessions(
             view=view,
             operations=self.operations,
             clients=self.clients,
+            channels=self.channels,
             version=importlib.metadata.version("shelter"),
         )
         self.state.on_change(self.sessions.state_changed)

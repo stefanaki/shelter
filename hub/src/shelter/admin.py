@@ -16,23 +16,16 @@ from fastapi import FastAPI
 from pydantic import BaseModel, ConfigDict, Field
 from shelter_core import NotFound, ShelterError
 
-from shelter.auth import Clients, Pairing, PairingRequest
+from shelter.auth import Clients, Pairing
 from shelter.caller import Role
 from shelter.config import Paths
 from shelter.files import private_dir
 from shelter.http import install_error_handler
-from shelter.wire import ClientOut, client_out
+from shelter.wire import ClientOut, PendingOut, client_out, pending_out
 
 
 class _Wire(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
-
-
-class PendingOut(_Wire):
-    code: str
-    name: str
-    created_at: float
-    expires_at: float
 
 
 class Approve(_Wire):
@@ -43,15 +36,6 @@ class Approve(_Wire):
 
 class Deny(_Wire):
     code: str
-
-
-def pending_out(request: PairingRequest) -> PendingOut:
-    return PendingOut(
-        code=request.code,
-        name=request.name,
-        created_at=request.created_at,
-        expires_at=request.expires_at,
-    )
 
 
 def admin_app(pairing: Pairing, clients: Clients) -> FastAPI:

@@ -14,12 +14,23 @@ from shelter_core import InvalidArguments, OperationFailed, ShelterError, descri
 
 from shelter.auth import Client, Clients
 from shelter.caller import Role
+from shelter.channels import Channels, SocketClient
 from shelter.operations import Operations
 from shelter.outbox import Outbox
 from shelter.state import EntityState
 from shelter.validation import summarize
 from shelter.view import ROLES, View
-from shelter.wire import CallMsg, ConnectionMsg, HelloMsg, ResultMsg, SyncMsg, client_out, error_out
+from shelter.wire import (
+    CallMsg,
+    ChannelMsg,
+    ClientMessages,
+    ConnectionMsg,
+    HelloMsg,
+    ResultMsg,
+    SyncMsg,
+    client_out,
+    error_out,
+)
 
 log = logging.getLogger(__name__)
 
@@ -38,11 +49,18 @@ class Sessions:
     a topology change becomes one `connection` slice per role, sent by `run`."""
 
     def __init__(
-        self, *, view: View, operations: Operations, clients: Clients, version: str
+        self,
+        *,
+        view: View,
+        operations: Operations,
+        clients: Clients,
+        channels: Channels,
+        version: str,
     ) -> None:
         self._view = view
         self._clients = clients
         self._operations = operations
+        self._channels = channels
         self._version = version
         self._sessions: set[_Session] = set()
         self._dirty: set[str] = set()
@@ -86,7 +104,7 @@ class Sessions:
 
     async def serve(self, ws: WebSocket, client: Client) -> None:
         """Run an accepted socket's session until either side closes it."""
-        session = _Session(ws, client, self._operations)
+        session = _Session(ws, client, self._operations, self._channels)
         # A revoke while the client authenticated found no session to close.
         if not self._clients.paired(client.id):
             await session.close_now(UNAUTHORIZED)
@@ -98,6 +116,7 @@ class Sessions:
             await session.run(hello, lambda: self._view.sync(client.role))
         finally:
             self._sessions.discard(session)
+            self._channels.closed(session.channel_client)
 
 
 class _Closed(Exception):
@@ -105,12 +124,16 @@ class _Closed(Exception):
 
 
 class _Session:
-    def __init__(self, ws: WebSocket, client: Client, operations: Operations) -> None:
+    def __init__(
+        self, ws: WebSocket, client: Client, operations: Operations, channels: Channels
+    ) -> None:
         self.ws = ws
         self.client = client
         self.role: Role = client.role
         self.outbox = Outbox()
+        self.channel_client = SocketClient(client, self.outbox)
         self._operations = operations
+        self._channels = channels
         # Connections this client was shown, so it is told only of those that leave its view.
         self._known: set[str] = set()
         self._synced = False
@@ -182,11 +205,14 @@ class _Session:
             if not isinstance(text, str):
                 continue
             try:
-                call = CallMsg.model_validate_json(text)
+                msg = ClientMessages.validate_json(text)
             except ValidationError as err:
                 self._refuse(text, err)
                 continue
-            tasks.create_task(self._call(call))
+            if isinstance(msg, ChannelMsg):
+                self._channels.receive(self.channel_client, msg)
+            else:
+                tasks.create_task(self._call(msg))
 
     def _refuse(self, text: str, err: ValidationError) -> None:
         """Answer a malformed call if it has an id to answer; drop anything else."""
@@ -194,8 +220,9 @@ class _Session:
             raw: object = json.loads(text)
         except ValueError:
             raw = None
-        call_id = cast(dict[str, object], raw).get("id") if isinstance(raw, dict) else None
-        if not isinstance(call_id, int | str):
+        fields = cast(dict[str, object], raw) if isinstance(raw, dict) else {}
+        call_id = fields.get("id")
+        if fields.get("type") == "channel" or not isinstance(call_id, int | str):
             log.debug("dropped a malformed message from %s", self.client.name)
             return
         error = error_out(InvalidArguments(summarize(err, "message")))
