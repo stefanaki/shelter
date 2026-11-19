@@ -353,7 +353,8 @@ client channels ◄────────────────────�
   else. A slow client skips intermediate values and never ends up showing a wrong one.
 - **Visibility** is a per-role set, recomputed on topology changes only.
 - **Persistence:** dirty values are flushed every 30 s and once on shutdown; on start they are
-  restored with status `restored`.
+  restored with status `restored`. Only live values are saved, each with its entity type id;
+  a saved value whose type is gone or no longer validates is dropped on restore.
 
 ### 5.4 Clients and the wire protocol
 
