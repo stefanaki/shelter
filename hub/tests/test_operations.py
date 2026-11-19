@@ -434,3 +434,62 @@ def test_a_plugin_id_is_added_once(ops: Operations) -> None:
     ops.add_plugin(HELLO)
     with pytest.raises(PluginContractError, match="hello"):
         ops.add_plugin(Plugin("hello", "Hello again", Hello, types=[Lamp, Door]))
+
+
+# -- kernel operations --
+
+
+class Desk:
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+
+    @action("Rename the hub.", agent=False)
+    async def rename(self, name: str) -> str:
+        self.calls.append(name)
+        return name
+
+
+class Chatty:
+    @action("Say hello.")
+    async def hello(self) -> None:
+        pass
+
+
+class Open:
+    @query("Anyone may read this.", guests=True)
+    async def read(self) -> None:
+        pass
+
+
+async def test_a_kernel_operation_runs_for_an_owner_in_the_same_registry() -> None:
+    ops = Operations()
+    desk = Desk()
+    ops.add_kernel("connections", desk)
+
+    assert await ops.run("connections.rename", {"name": "home"}, OWNER) == "home"
+    assert desk.calls == ["home"]
+    assert ops.spec("connections.rename").meta.agent is False
+    with pytest.raises(PermissionDenied):
+        await ops.run("connections.rename", {"name": "x"}, GUEST)
+
+
+async def test_a_kernel_operation_takes_no_implicit_connection() -> None:
+    ops = Operations()
+    ops.add_kernel("connections", Desk())
+
+    with pytest.raises(InvalidArguments, match="connection"):
+        ops.validate("connections.rename", {"name": "x", "connection": "home"})
+
+
+@pytest.mark.parametrize("handlers", [Chatty(), Open()], ids=["agent tool", "guests"])
+def test_a_kernel_operation_is_owner_only_and_hidden_from_the_agent(handlers: object) -> None:
+    with pytest.raises(RuntimeError, match="owner-only"):
+        Operations().add_kernel("clients", handlers)
+
+
+def test_a_kernel_namespace_is_refused_to_a_plugin_and_unknown_ones_to_the_kernel() -> None:
+    ops = Operations()
+    with pytest.raises(PluginContractError, match="pairing"):
+        ops.add_plugin(Plugin("pairing", "Pairing", Hello, types=[Lamp, Door]))
+    with pytest.raises(RuntimeError, match="hello"):
+        ops.add_kernel("hello", Desk())

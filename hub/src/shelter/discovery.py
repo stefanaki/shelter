@@ -7,6 +7,8 @@ from typing import Protocol
 
 from shelter_core import EntityType, Plugin
 
+from shelter.operations import KERNEL_NAMESPACES
+
 log = logging.getLogger(__name__)
 
 GROUP = "shelter.plugins"
@@ -27,7 +29,8 @@ def installed() -> list[Plugin]:
 
 def discover(entries: Iterable[EntryPoint]) -> list[Plugin]:
     """The plugins whose entry point names a module with `PLUGIN`, by id. A plugin that
-    fails to load, repeats an id or shadows a contract operation is logged and skipped."""
+    fails to load, repeats an id, takes a kernel namespace or shadows a contract operation
+    is logged and skipped."""
     plugins: dict[str, Plugin] = {}
     for entry in sorted(entries, key=lambda e: e.name):
         try:
@@ -37,6 +40,8 @@ def discover(entries: Iterable[EntryPoint]) -> list[Plugin]:
             continue
         if not isinstance(plugin, Plugin):
             log.error("plugin %s (%s): PLUGIN is not a Plugin", entry.name, entry.value)
+        elif plugin.id in KERNEL_NAMESPACES:
+            log.error("plugin %s: id %r names kernel operations; skipped", entry.name, plugin.id)
         elif plugin.id in plugins:
             log.error("plugin %s: id %r is taken; skipped", entry.name, plugin.id)
         else:

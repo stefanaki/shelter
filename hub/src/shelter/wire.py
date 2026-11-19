@@ -99,6 +99,32 @@ class ConnectionOut(_Wire):
     health: Health
 
 
+class SettingsOut(_Wire):
+    """A connection's settings for its form. Secret values never leave the hub."""
+
+    values: dict[str, JsonValue]
+    secrets_set: list[str]
+
+
+class ConnectionAdminOut(ConnectionOut):
+    """What an owner manages of a connection."""
+
+    enabled: bool
+    # Shipped with the hub: settings from config.toml, not editable.
+    single: bool
+    settings: SettingsOut
+    # Local entity id -> the owner's guest visibility override (D10).
+    guests: dict[str, bool]
+
+
+class PluginOut(_Wire):
+    id: str
+    name: str
+    single: bool
+    # The JSON Schema of its settings form; secret fields are `writeOnly`.
+    settings: dict[str, JsonValue]
+
+
 # -- hub → client --
 
 

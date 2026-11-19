@@ -4,7 +4,7 @@ import asyncio
 import logging
 import re
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from pydantic import JsonValue
 from shelter_core import InvalidArguments, NotFound, Plugin
@@ -38,6 +38,10 @@ class ConnectionInfo:
     single: bool
     status: RunStatus
     problem: str | None = None
+    # As stored, secrets in clear; for the owner's view, which hides them.
+    settings: Mapping[str, JsonValue] = field(default_factory=dict[str, JsonValue], repr=False)
+    # Local entity id -> the owner's guest visibility override.
+    guests: Mapping[str, bool] = field(default_factory=dict[str, bool])
 
 
 class Connections:
@@ -165,6 +169,27 @@ class Connections:
                 await self._supervisor.stop(connection)
             self._changed(connection)
 
+    async def set_guests(self, entity_id: str, guests: bool | None) -> None:
+        """The owner's guest visibility for an entity (D10); None restores the plugin's.
+        It applies at once, also to the connection's later runs."""
+        connection, _, local_id = entity_id.partition(".")
+        if connection in self._singles:
+            raise InvalidArguments(f"{connection} is built into the hub; its entities keep theirs")
+        async with self._lock:
+            row = await self._rows.get(connection)
+            shown = {e.id for e in self._supervisor.entities(connection)}
+            # An override of an entity the plugin no longer creates can still be cleared.
+            stale = row is not None and guests is None and local_id in row.guests
+            if row is None or (entity_id not in shown and not stale):
+                raise NotFound(f"no entity {entity_id!r}")
+            overrides = dict(row.guests)
+            if guests is None:
+                overrides.pop(local_id, None)
+            else:
+                overrides[local_id] = guests
+            await self._rows.set_guests(connection, overrides)
+            self._supervisor.override_guests(connection, local_id, guests)
+
     async def remove(self, connection: str) -> None:
         """Stop a connection and forget it: its row, storage, last states and entities."""
         async with self._lock:
@@ -199,21 +224,27 @@ class Connections:
 
     def _info(self, row: StoredConnection) -> ConnectionInfo:
         plugin = self._plugins.get(row.plugin)
+        status: RunStatus = "stopped"
+        problem: str | None = None
         if plugin is None or plugin.single:
+            status = "error"
             problem = f"plugin {row.plugin} is " + ("built in" if plugin else "not installed")
-            return ConnectionInfo(row.id, row.plugin, row.enabled, False, "error", problem)
-        if not row.enabled:
-            return ConnectionInfo(row.id, row.plugin, False, False, "stopped")
-        try:
-            status = self._supervisor.status(row.id)
-        except NotFound:
-            # A change is between storing the row and starting it.
-            return ConnectionInfo(row.id, row.plugin, True, False, "stopped")
-        return ConnectionInfo(row.id, row.plugin, True, False, status.status, status.problem)
+        elif row.enabled:
+            try:
+                running = self._supervisor.status(row.id)
+                status, problem = running.status, running.problem
+            except NotFound:
+                pass  # A change is between storing the row and starting it.
+        return ConnectionInfo(
+            row.id, row.plugin, row.enabled, False, status, problem, row.settings, row.guests
+        )
 
     def _single_info(self, plugin: Plugin) -> ConnectionInfo:
         status = self._supervisor.status(plugin.id)
-        return ConnectionInfo(plugin.id, plugin.id, True, True, status.status, status.problem)
+        settings = dict(self._config.get(plugin.id, {}))
+        return ConnectionInfo(
+            plugin.id, plugin.id, True, True, status.status, status.problem, settings
+        )
 
     def _check_id(self, connection: str, rows: Mapping[str, StoredConnection]) -> None:
         if not _ID.match(connection) or len(connection) > _ID_LENGTH:

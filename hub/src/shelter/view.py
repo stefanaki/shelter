@@ -73,6 +73,10 @@ class View:
             )
         return slices
 
+    async def connection(self, info: ConnectionInfo) -> ConnectionOut:
+        """A connection as an owner sees it."""
+        return self._out("owner", info, await self._health(info))
+
     def _entities(self, role: Role, connection: str) -> list[EntityOut]:
         return [self._entity(e) for e in self._supervisor.entities(connection) if _sees(role, e)]
 

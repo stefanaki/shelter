@@ -25,12 +25,15 @@ from shelter_core import (
     ShelterError,
     describe_error,
 )
-from shelter_core.operations import CONNECTION_ARG
+from shelter_core.operations import CONNECTION_ARG, operation_meta, read_operation
 
 from shelter.caller import Caller
 from shelter.validation import summarize
 
 log = logging.getLogger(__name__)
+
+# Namespaces of the kernel's own operations; no plugin may take one as its id.
+KERNEL_NAMESPACES = frozenset({"connections", "clients", "pairing"})
 
 
 class RunningConnection(Protocol):
@@ -68,6 +71,24 @@ class Operations:
         self._running: dict[str, RunningConnection] = {}
         # Every connection the hub knows, running or not.
         self._known: set[str] = set()
+        self._kernel: dict[str, Callable[..., Awaitable[object]]] = {}
+
+    def add_kernel(self, namespace: str, handlers: object) -> None:
+        """Register the `@action` and `@query` methods of `handlers` as
+        `<namespace>.<method>`: kernel operations, owner-only and hidden from the agent."""
+        if namespace not in KERNEL_NAMESPACES:
+            raise RuntimeError(f"{namespace!r} is not a kernel namespace")
+        for name, fn in vars(type(handlers)).items():
+            meta = operation_meta(fn)
+            if meta is None:
+                continue
+            spec = read_operation(f"{namespace}.{name}", fn, meta)
+            if meta.guests or meta.agent:
+                raise RuntimeError(f"{spec.id}: kernel operations are owner-only, no tools")
+            if spec.id in self._specs:
+                raise RuntimeError(f"{spec.id} is already added")
+            self._specs[spec.id] = spec
+            self._kernel[spec.id] = getattr(handlers, name)
 
     def add_plugin(self, plugin: Plugin) -> None:
         known = self._plugins.get(plugin.id)
@@ -75,6 +96,8 @@ class Operations:
             return
         if known is not None:
             raise PluginContractError(f"plugin {plugin.id!r} is already added")
+        if plugin.id in KERNEL_NAMESPACES:
+            raise PluginContractError(f"plugin id {plugin.id!r} is a kernel namespace")
         self._plugins[plugin.id] = plugin
         for spec in plugin.operations.values():
             # Plugins that implement one contract share its specs.
@@ -108,7 +131,7 @@ class Operations:
         spec = self.spec(op)
         values = dict(args)
         connection: str | None = None
-        if spec.entity_param is None and CONNECTION_ARG in values:
+        if spec.entity_param is None and op not in self._kernel and CONNECTION_ARG in values:
             given = values.pop(CONNECTION_ARG)
             if not isinstance(given, str):
                 raise InvalidArguments(f"{op}: {CONNECTION_ARG} must be a connection id")
@@ -141,7 +164,7 @@ class Operations:
             raise PermissionDenied(f"{call.entity.id} is not visible to guests")
         if spec.meta.confirm and not confirmed:
             raise ConfirmationRequired(f"{op} needs a person's approval")
-        method: Callable[..., Awaitable[object]] = getattr(self._route(call).instance, spec.method)
+        method = self._kernel.get(op) or self._method(call)
         deadline = asyncio.timeout(spec.meta.timeout)
         try:
             async with deadline:
@@ -170,6 +193,9 @@ class Operations:
         ):
             raise InvalidArguments(f"{spec.id} cannot target {entity_id} ({entity.type_id})")
         return entity
+
+    def _method(self, call: Call) -> Callable[..., Awaitable[object]]:
+        return getattr(self._route(call).instance, call.spec.method)
 
     def _route(self, call: Call) -> RunningConnection:
         op = call.spec.id

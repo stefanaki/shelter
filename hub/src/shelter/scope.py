@@ -1,6 +1,7 @@
 """A running connection's scope: what the kernel gives it, and everything it registered."""
 
 import asyncio
+import dataclasses
 import logging
 from collections.abc import Awaitable, Callable, Coroutine, Iterable, Mapping
 
@@ -181,6 +182,8 @@ class _Entities:
         self._plugin = plugin
         self._state = state
         self._guests = dict(guests)
+        # The plugin's own visibility for each entity, before the owner's override.
+        self._defaults: dict[str, bool] = {}
         self._owned: dict[str, Entity] = {}
         self.changed: Callable[[], None] = _nothing
 
@@ -208,6 +211,7 @@ class _Entities:
             options,
             self._guests.get(local_id, guests),
         )
+        self._defaults[local_id] = guests
         self.changed()
         return _Handle[T](self, local_id)
 
@@ -215,7 +219,19 @@ class _Entities:
         self.require(local_id)
         return _Handle[EntityType](self, local_id)
 
+    def override(self, local_id: str, guests: bool | None) -> None:
+        """The owner's guest visibility for an entity; None restores the plugin's."""
+        if guests is None:
+            self._guests.pop(local_id, None)
+        else:
+            self._guests[local_id] = guests
+        entity = self._owned.get(local_id)
+        if entity is not None:
+            visible = self._defaults[local_id] if guests is None else guests
+            self._owned[local_id] = dataclasses.replace(entity, guests=visible)
+
     def remove(self, local_id: str) -> None:
+        self._defaults.pop(local_id, None)
         entity = self._owned.pop(local_id, None)
         if entity is not None:
             self._state.forget(entity.id)

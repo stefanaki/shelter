@@ -484,3 +484,36 @@ async def test_rows_that_clash_with_a_single_plugin_are_ignored(
     await until_status(connections, "solo", "running")
     listed = {c.id: (c.status, c.problem) for c in await connections.list()}
     assert listed == {"extra": ("error", "plugin solo is built in"), "solo": ("running", None)}
+
+
+async def test_a_single_plugin_keeps_its_entities_visibility(connections: Connections) -> None:
+    await until_status(connections, "solo", "running")
+
+    with pytest.raises(InvalidArguments, match="built into the hub"):
+        await connections.set_guests("solo.anything", True)
+
+
+async def test_a_guest_override_is_stored_with_the_row(
+    connections: Connections, rows: ConnectionRows
+) -> None:
+    await connections.add("hello", {})
+    await until_status(connections, "hello", "running")
+
+    await connections.set_guests("hello.desk", True)
+
+    stored = await rows.get("hello")
+    assert stored is not None
+    assert stored.guests == {"desk": True}
+
+
+async def test_an_override_of_an_entity_no_longer_shown_can_be_cleared(
+    connections: Connections, rows: ConnectionRows
+) -> None:
+    await rows.add(StoredConnection("old", "hello", False, {}, {"gone": True}))
+
+    with pytest.raises(NotFound):
+        await connections.set_guests("old.gone", True)
+    await connections.set_guests("old.gone", None)
+
+    stored = await rows.get("old")
+    assert stored is not None and stored.guests == {}

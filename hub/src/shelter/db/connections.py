@@ -61,6 +61,9 @@ class ConnectionRows:
     async def set_enabled(self, connection: str, enabled: bool) -> None:
         await self._update(connection, enabled=enabled)
 
+    async def set_guests(self, connection: str, guests: dict[str, bool]) -> None:
+        await self._update(connection, guests=guests)
+
     async def remove(self, connection: str) -> None:
         """Delete the connection with its key-value storage and its entities' last states."""
         async with self._db.session.begin() as session:

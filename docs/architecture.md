@@ -201,7 +201,7 @@ async def cpu(self, hours: int = 6) -> SeriesData: ...
 - **Ids are per plugin** (D9): `tapo.set_light`, whichever connection owns the light. An
   operation without an entity target takes its connection as an implicit argument
   `connection`, required only while the plugin has more than one running connection; such an
-  operation may not have a parameter of that name.
+  operation may not have a parameter of that name. Kernel operations (§5.4) take none.
 - A guest may call an operation only if it is `guests=True` **and** the target entity is
   visible to guests.
 
@@ -326,8 +326,12 @@ stop/crash  scope.close(): cancel tasks → stop() → drop from indexes → ent
   leaves out: clients never get secrets back, so that one keeps its stored value. The change
   stops the connection, stores the settings and starts it again; the hub keeps running.
 - Removing a connection deletes its row, its `store`, its last states and its entities.
-- Discovery skips a plugin that fails to load, repeats an id, or has an own operation whose
-  id is a contract operation's (the registry keeps one spec per id).
+- Discovery skips a plugin that fails to load, repeats an id, takes a kernel namespace
+  (`connections`, `clients`, `pairing`), or has an own operation whose id is a contract
+  operation's (the registry keeps one spec per id).
+- An owner's guest override for an entity (D10) is stored in its connection's row and
+  applies at once, to the running entity and to later runs. A single plugin has no row: its
+  entities keep the plugin's choice.
 - Built-in (single) plugins are connections like any other; they just aren't editable.
 
 ### 5.2 Operations
@@ -407,8 +411,12 @@ client → hub
   `{pending: [{code, name, created_at, expires_at}]}`, and again after each create, approve
   or deny. Guests get nothing on it.
 - **Admin work is operations too** (D12): managing connections, clients, pairing approvals,
-  agent history and automations are owner-only operations with `agent=False` (e.g.
-  `connections.add`, `clients.revoke`). REST keeps only what isn't JSON over a socket.
+  agent history and automations are owner-only operations with `agent=False`, in the one
+  registry. The kernel's are `connections.plugins|list|get|add|change|set_enabled|remove|
+  set_guests`, `clients.list|revoke` and `pairing.pending|approve|deny`. An owner's view of
+  a connection adds `enabled`, `single`, its settings without secret values (as stored when
+  they no longer validate) and its guest overrides. REST keeps only what isn't JSON over a
+  socket.
 
 **HTTP**
 

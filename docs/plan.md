@@ -214,8 +214,6 @@ admin operations about 1200.
   pairing, in the one operation registry; the admin view of a connection; guest overrides.
 - **Architecture:** §5.1, §5.2, §5.4, D10, D12.
 - **v1:** `hub/shelter/api/routes.py` (admin routes, as the operations to keep).
-- **From slice 3:** an operation's schema for clients and agent tools adds the implicit
-  `connection` argument (an enum) while its plugin has more than one running connection.
 - **From slice 5b:** the admin view of a connection adds its public settings
   (`Settings.public()`, or the stored values when they no longer validate) and its health;
   an admin operation sets an entity's guest override (`ConnectionRows` has no setter yet; a
@@ -343,6 +341,9 @@ admin operations about 1200.
   `describe()` snapshot; memory; saved runs; the chat UI moved to the channel.
 - **Architecture:** §5.8, D19.
 - **v1:** `hub/shelter/agent/` (`llm.py`, `prompt.py`, `store.py` port mostly as is).
+- **From slice 7c:** an operation's schema for agent tools (and clients, if one needs it)
+  adds the implicit `connection` argument (an enum) while its plugin has more than one
+  running connection. §4.3 stands: `connection` is required only then.
 - **Done when:** "play a movie and dim the lights" works by voice from the phone.
 
 ### 21. Push

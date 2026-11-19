@@ -114,5 +114,17 @@ def test_a_plugin_whose_own_operation_is_a_contract_operation_is_skipped(
     assert "display.power" in caplog.text
 
 
+def test_a_plugin_with_a_kernel_namespace_as_its_id_is_skipped(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    clients = Plugin("clients", "Clients", Hello, types=[Lamp])
+
+    with caplog.at_level(logging.ERROR):
+        found = discover([entry("clients", clients), entry("hello", HELLO)])
+
+    assert found == [HELLO]
+    assert "clients" in caplog.text
+
+
 def test_entity_types_map_type_ids_to_classes() -> None:
     assert entity_types([HELLO, TELLY]) == {"hello.lamp": Lamp, "screen": Screen}

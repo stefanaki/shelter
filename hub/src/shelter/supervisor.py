@@ -155,6 +155,21 @@ class Supervisor:
         supervised = self._get(connection)
         return await connection_health(supervised.status, supervised.problem, supervised.scope)
 
+    def override_guests(self, connection: str, local_id: str, guests: bool | None) -> None:
+        """The owner's guest visibility for an entity, now and on later attempts; None
+        restores the plugin's."""
+        supervised = self._supervised.get(connection)
+        if supervised is None:
+            return
+        if guests is None:
+            supervised.guests.pop(local_id, None)
+        else:
+            supervised.guests[local_id] = guests
+        for scope in (supervised.scope, supervised.shown):
+            if scope is not None:
+                scope.entities.override(local_id, guests)
+        self._changed(connection)
+
     def _get(self, connection: str) -> _Supervised:
         try:
             return self._supervised[connection]

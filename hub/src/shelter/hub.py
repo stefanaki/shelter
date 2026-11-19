@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 import httpx
 from shelter_core import Plugin
 
+from shelter.admin_ops import add_admin_operations
 from shelter.auth import Clients, Pairing
 from shelter.channels import Channels
 from shelter.config import Config, Paths
@@ -70,6 +71,14 @@ class Hub:
             connections=self.connections,
             supervisor=self._supervisor,
             state=self.state,
+        )
+        add_admin_operations(
+            self.operations,
+            plugins=plugins,
+            connections=self.connections,
+            view=view,
+            clients=self.clients,
+            pairing=self.pairing,
         )
         self.channels = Channels()
         pairing_channel = PairingChannel(self.pairing, self.channels)
