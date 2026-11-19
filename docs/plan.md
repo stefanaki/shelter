@@ -12,7 +12,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 1 | Core: types and settings | done (61d1308) |
 | 2 | Core: operations and contracts | split → 2a, 2b |
 | 2a | Core: operations, contracts, plugin | done (19ee6f3) |
-| 2b | Core: the `tv`, `media` and `audio` contracts | todo |
+| 2b | Core: the `tv`, `media` and `audio` contracts | done (35b2dd7) |
 | 3 | Kernel: state and operations | todo |
 | 4 | Kernel: config and database | todo |
 | 5 | Kernel: connections | todo |
@@ -153,6 +153,8 @@ Split into 2a and 2b: the whole slice was about 1300 lines.
   (browse, search, stream, image, progress), with its UI and the SDK media components.
 - **Architecture:** §4.4, §5.4 (HTTP table).
 - **v1:** `hub/shelter/core/media.py`, `plugins/jellyfin/`, `web/sdk/src/media/`.
+- **From slice 2b:** port v1's `IMAGE_TYPES`, `image_width` and the image cache with the route;
+  the contract types and `media.Source.image` are in core.
 - **Done when:** the library browses with artwork on the phone.
 
 ### 13. Screen
@@ -160,6 +162,8 @@ Split into 2a and 2b: the whole slice was about 1300 lines.
   control, seek, volume, track changes with reload; `progress()` to the source; its UI.
 - **Architecture:** §6.3, §5.4 (channels).
 - **v1:** `hub/shelter/screen/`, `web/src/tv/Player.tsx`, `web/src/core/screen.ts`.
+- **From slice 2b:** port v1's `PlayerProfile` constants (`BROWSER`, `WEBOS_22`) from
+  `core/media.py`; `PlayerProfile` itself is in core.
 - **Done when:** a movie picked on the phone plays on the TV and its progress reaches
   Jellyfin.
 
@@ -168,6 +172,8 @@ Split into 2a and 2b: the whole slice was about 1300 lines.
   processes; OAuth start and the per-plugin callback.
 - **Architecture:** §5.6, §4.6, D16.
 - **v1:** `hub/shelter/core/processes.py`, `core/oauth.py`.
+- **From slice 2b:** the hub makes the `state` passed to `OAuth.oauth_start`; port `Pkce` for
+  plugins to use.
 - **From slice 2a:** add `processes` to the `Scope` protocol and `Connection`.
 - **Done when:** tests cover adopt, restart on a changed spec, fatal exit and sweep; an OAuth
   round trip passes against a mock provider.
