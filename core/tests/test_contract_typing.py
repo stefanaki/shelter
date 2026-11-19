@@ -15,7 +15,7 @@ class Lamp(EntityType):
     on: bool
 
 
-class Speakers(Contract[Speaker], namespace="speakers"):
+class Speakers(Contract, namespace="speakers", entity_type=Speaker):
     @action("Set a speaker's volume")
     async def set_volume(self, speaker: Ref[Speaker], level: int) -> None: ...
 

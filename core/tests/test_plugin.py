@@ -1,4 +1,5 @@
 import logging
+from abc import ABC, abstractmethod
 from collections.abc import Awaitable, Callable, Coroutine, Iterable, Mapping
 
 import httpx
@@ -24,7 +25,7 @@ class Speaker(EntityType, contract=True):
     volume: int
 
 
-class Speakers(Contract[Speaker], namespace="speakers"):
+class Speakers(Contract, namespace="speakers", entity_type=Speaker):
     @action("Set a speaker's volume", guests=True, timeout=20)
     async def set_volume(self, speaker: Ref[Speaker], level: int) -> None: ...
 
@@ -98,7 +99,7 @@ class TestOperations:
             Plugin("loud", "Loud", Loud)
 
     def test_contracts_sharing_a_method_are_refused(self) -> None:
-        class Mixers(Contract[Speaker], namespace="mixers"):
+        class Mixers(Contract, namespace="mixers", entity_type=Speaker):
             @action("Set a mixer's volume")
             async def set_volume(self, speaker: Ref[Speaker], level: int) -> None: ...
 
@@ -165,8 +166,42 @@ class TestPlugin:
     def test_namespace_is_checked(self) -> None:
         with pytest.raises(PluginContractError):
 
-            class Bad(Contract[Speaker], namespace="Bad.Space"):  # pyright: ignore[reportUnusedClass]
+            class Bad(Contract, namespace="Bad.Space", entity_type=Speaker):  # pyright: ignore[reportUnusedClass]
                 pass
+
+    def test_contract_needs_namespace_and_entity_type(self) -> None:
+        with pytest.raises(PluginContractError, match="both"):
+
+            class Half(Contract, namespace="half"):  # pyright: ignore[reportUnusedClass]
+                pass
+
+    def test_contract_type_must_be_a_contract_type(self) -> None:
+        with pytest.raises(PluginContractError, match="lamp"):
+
+            class Lamps(Contract, namespace="lamps", entity_type=Lamp):  # pyright: ignore[reportUnusedClass]
+                @action("Switch")
+                async def switch(self, lamp: Ref[Lamp], on: bool) -> None: ...
+
+    def test_contract_operation_must_target_its_type(self) -> None:
+        class Radio(EntityType, contract=True):
+            station: str
+
+        with pytest.raises(PluginContractError, match="radio"):
+
+            class Mixed(Contract, namespace="mixed", entity_type=Speaker):  # pyright: ignore[reportUnusedClass]
+                @action("Tune")
+                async def tune(self, radio: Ref[Radio], station: str) -> None: ...
+
+    def test_abstract_connection_is_refused(self) -> None:
+        class Account(ABC):
+            @abstractmethod
+            async def login(self) -> None: ...
+
+        class Half(Connection[Settings], Account):
+            async def start(self) -> None: ...
+
+        with pytest.raises(PluginContractError, match="login"):
+            Plugin("half", "Half", Half)
 
 
 class StubScope:

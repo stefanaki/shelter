@@ -49,6 +49,8 @@ class Plugin:
             raise PluginContractError(f"plugin id {self.id!r} must match {_PLUGIN_ID}")
         if self.start_timeout <= 0:
             raise PluginContractError(f"{self.id}: start_timeout must be positive")
+        if missing := sorted(getattr(self.connection, "__abstractmethods__", ())):
+            raise PluginContractError(f"{self.id}: does not implement {', '.join(missing)}")
         operations = _read_operations(self.id, self.connection)
         for spec in operations.values():
             target = spec.entity_type

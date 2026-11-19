@@ -211,14 +211,14 @@ signatures. They replace v1's signature-only stubs, `@implements` and the `Media
 `OAuth` mixin special cases.
 
 ```python
-class Player(Contract[MediaPlayer]):                      # its operations are media.*
+class Player(Contract, namespace="media", entity_type=MediaPlayer):    # media.*
     @action("Play a media item on a player…", guests=True, timeout=90)
     async def play(self, player: Ref[MediaPlayer], item: ItemId, resume: bool = True) -> None: ...
     @action("Pause, resume, stop or skip…", guests=True)
     async def control(self, player: Ref[MediaPlayer], command: Command) -> None: ...
     ...
 
-class Source(Contract[MediaSource]):
+class Source(Contract, namespace="media", entity_type=MediaSource):
     @query("List what's in a media library…", guests=True, agent=True)
     async def browse(self, source: Ref[MediaSource], node: str | None = None,
                      cursor: str | None = None) -> MediaPage: ...
@@ -230,8 +230,12 @@ class Source(Contract[MediaSource]):
 class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth): ...
 ```
 
-- A contract is defined as `class Player(Contract[MediaPlayer], namespace="media")`. Its
-  operations are `media.<method>`, with the contract's metadata and signature.
+- A contract is defined as `class Player(Contract, namespace="media", entity_type=MediaPlayer)`.
+  Its operations are `media.<method>`, with the contract's metadata and signature. The entity
+  type must be a contract type, and each operation's `Ref` must target it; both are checked
+  when the contract is defined. The type is a class keyword, not `Contract[T]`: pyright
+  refuses a class with two specializations of one generic base, and Spotify implements both
+  `Player` and `Source`.
 - A plugin implements an operation by overriding it **without** a decorator. A
   re-decorated override, or one left unimplemented, is refused when the `Plugin` is defined.
 
