@@ -13,6 +13,14 @@ from shelter_core.errors import (
     ShelterError,
     describe_error,
 )
+from shelter_core.operations import (
+    OperationMeta,
+    OperationSpec,
+    action,
+    operation_meta,
+    query,
+    read_operation,
+)
 from shelter_core.settings import PublicSettings, Secret, Settings
 from shelter_core.steps import Step
 
@@ -24,6 +32,8 @@ __all__ = [
     "InvalidArguments",
     "NotFound",
     "OperationFailed",
+    "OperationMeta",
+    "OperationSpec",
     "OperationTimeout",
     "Option",
     "PermissionDenied",
@@ -34,5 +44,9 @@ __all__ = [
     "Settings",
     "ShelterError",
     "Step",
+    "action",
     "describe_error",
+    "operation_meta",
+    "query",
+    "read_operation",
 ]
