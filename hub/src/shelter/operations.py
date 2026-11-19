@@ -28,6 +28,7 @@ from shelter_core import (
 from shelter_core.operations import CONNECTION_ARG
 
 from shelter.caller import Caller
+from shelter.validation import summarize
 
 log = logging.getLogger(__name__)
 
@@ -104,7 +105,7 @@ class Operations:
         try:
             parsed = spec.args.model_validate(values)
         except ValidationError as err:
-            raise InvalidArguments(f"{op}: {_summary(err)}") from None
+            raise InvalidArguments(f"{op}: {summarize(err, 'arguments')}") from None
         kwargs: dict[str, object] = {name: getattr(parsed, name) for name in spec.params}
         entity: Entity | None = None
         if spec.entity_param is not None:
@@ -173,11 +174,3 @@ class Operations:
             ids = ", ".join(sorted(r.id for r in serving))
             raise InvalidArguments(f"{op}: give {CONNECTION_ARG}, one of {ids}")
         return serving[0]
-
-
-def _summary(err: ValidationError) -> str:
-    parts: list[str] = []
-    for error in err.errors():
-        where = ".".join(str(part) for part in error["loc"]) or "arguments"
-        parts.append(f"{where}: {error['msg']}")
-    return "; ".join(parts)
