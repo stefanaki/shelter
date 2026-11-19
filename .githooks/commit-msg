@@ -1,0 +1,25 @@
+#!/bin/sh
+# Enforces the commit rules in CLAUDE.md.
+msg_file="$1"
+subject=$(sed -n '1p' "$msg_file")
+
+case "$subject" in
+  Merge\ * | Revert\ * | fixup!\ * | squash!\ * | amend!\ *) exit 0 ;;
+esac
+
+types='feat|fix|refactor|perf|test|docs|build|ci|chore|style|revert'
+if ! printf '%s\n' "$subject" | grep -Eq "^($types)(\([a-z0-9][a-z0-9_-]*\))?!?: [^ ].*"; then
+  echo "commit-msg: subject must be a Conventional Commit, e.g. 'feat(kernel): add scopes'" >&2
+  echo "  got: $subject" >&2
+  exit 1
+fi
+
+if [ "${#subject}" -gt 72 ]; then
+  echo "commit-msg: subject is ${#subject} characters; keep it to 72" >&2
+  exit 1
+fi
+
+if grep -Eiq '^co-authored-by:|generated with' "$msg_file"; then
+  echo "commit-msg: remove the attribution line" >&2
+  exit 1
+fi
