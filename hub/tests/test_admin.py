@@ -1,0 +1,185 @@
+"""The CLI manages pairings and clients of a running hub over its admin socket."""
+
+import asyncio
+import socket
+import stat
+from collections.abc import AsyncIterator
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+from fastapi import FastAPI
+from shelter.admin import claim
+from shelter.app import create_app
+from shelter.cli import main
+from shelter.config import Config, Paths
+from shelter.hub import Hub
+from shelter_core import ShelterError
+
+HUB = "http://hub.local"
+
+
+class Running:
+    def __init__(self, hub: Hub, http: httpx.AsyncClient) -> None:
+        self.hub = hub
+        self.http = http
+
+
+@pytest.fixture
+def paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Paths:
+    env = {
+        "SHELTER_CONFIG_DIR": str(tmp_path / "config"),
+        "SHELTER_DATA_DIR": str(tmp_path / "data"),
+        "SHELTER_RUNTIME_DIR": str(tmp_path / "run"),
+    }
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    return Paths.from_env(env, tmp_path)
+
+
+def app_for(paths: Paths) -> tuple[Hub, FastAPI]:
+    hub = Hub(config=Config(), paths=paths, plugins=[])
+    return hub, create_app(hub)
+
+
+@pytest.fixture
+async def running(paths: Paths) -> AsyncIterator[Running]:
+    hub, app = app_for(paths)
+    transport = httpx.ASGITransport(app)
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(transport=transport, base_url=HUB) as http,
+    ):
+        yield Running(hub, http)
+
+
+async def shelter(*args: str) -> int:
+    """Runs the CLI the way a person does; it blocks, so not on the hub's loop."""
+    try:
+        await asyncio.to_thread(main, list(args))
+    except SystemExit as exit:
+        return exit.code if isinstance(exit.code, int) else 1
+    return 0
+
+
+async def pair(running: Running, name: str) -> dict[str, Any]:
+    response = await running.http.post("/api/pair", json={"name": name})
+    assert response.status_code == 200
+    return response.json()
+
+
+async def check(running: Running, started: dict[str, Any]) -> dict[str, Any]:
+    body = {"request_id": started["request_id"], "secret": started["secret"], "want_token": True}
+    return (await running.http.post("/api/pair/check", json=body)).json()
+
+
+async def test_an_owner_approves_a_pairing_and_revokes_the_client(
+    running: Running, capsys: pytest.CaptureFixture[str]
+) -> None:
+    started = await pair(running, "Phone")
+
+    assert await shelter("clients", "pending") == 0
+    assert f"{started['code']}  Phone" in capsys.readouterr().out
+
+    assert await shelter("clients", "approve", started["code"], "--role", "guest") == 0
+    assert "Approved Phone as guest" in capsys.readouterr().out
+    checked = await check(running, started)
+    assert checked["status"] == "approved"
+    client = checked["client"]["id"]
+
+    assert await shelter("clients", "list") == 0
+    assert f"{client}  guest  Phone" in capsys.readouterr().out
+
+    assert await shelter("clients", "revoke", client) == 0
+    assert await running.hub.clients.authenticate(checked["token"]) is None
+    assert await shelter("clients", "list") == 0
+    assert "No paired clients" in capsys.readouterr().out
+
+
+async def test_a_denied_pairing_is_refused(
+    running: Running, capsys: pytest.CaptureFixture[str]
+) -> None:
+    started = await pair(running, "Stranger")
+
+    assert await shelter("clients", "deny", started["code"]) == 0
+
+    assert (await check(running, started))["status"] == "denied"
+    assert await shelter("clients", "pending") == 0
+    assert "No pairing requests" in capsys.readouterr().out
+
+
+async def test_an_unknown_code_or_client_is_an_error(
+    running: Running, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert await shelter("clients", "approve", "000000") == 1
+    assert "no pending pairing request with code 000000" in capsys.readouterr().err
+
+    assert await shelter("clients", "revoke", "nobody") == 1
+    assert "no client nobody" in capsys.readouterr().err
+
+
+async def test_the_cli_says_when_the_hub_is_not_running(
+    paths: Paths, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert await shelter("clients", "list") == 1
+    assert f"cannot reach the hub at {paths.admin_socket}" in capsys.readouterr().err
+
+
+async def test_the_admin_socket_is_private_and_removed_on_shutdown(paths: Paths) -> None:
+    _, app = app_for(paths)
+    async with app.router.lifespan_context(app):
+        assert stat.S_IMODE(paths.admin_socket.stat().st_mode) == 0o600
+        assert stat.S_IMODE(paths.runtime_dir.stat().st_mode) == 0o700
+
+    assert not paths.admin_socket.exists()
+
+
+async def test_a_second_hub_is_refused(running: Running, paths: Paths) -> None:
+    _, second = app_for(paths)
+
+    with pytest.raises(ShelterError, match="another hub"):
+        async with second.router.lifespan_context(second):
+            pass
+    assert await shelter("clients", "list") == 0
+
+
+async def test_a_second_hub_is_refused_while_the_first_starts(paths: Paths) -> None:
+    _, second = app_for(paths)
+
+    # The first hub holds its claim before it opens the database.
+    with claim(paths):
+        with pytest.raises(ShelterError, match="another hub"):
+            async with second.router.lifespan_context(second):
+                pass
+        assert paths.admin_socket.exists()
+
+
+async def test_a_hub_on_other_data_is_refused_the_same_socket(
+    running: Running, paths: Paths, tmp_path: Path
+) -> None:
+    other = Paths(paths.config_dir, tmp_path / "other", paths.runtime_dir)
+    _, second = app_for(other)
+
+    with pytest.raises(ShelterError, match="another hub"):
+        async with second.router.lifespan_context(second):
+            pass
+    assert await shelter("clients", "list") == 0
+
+
+async def test_one_directory_may_hold_data_and_socket(tmp_path: Path) -> None:
+    _, app = app_for(Paths(tmp_path / "config", tmp_path / "data", tmp_path / "data"))
+
+    async with app.router.lifespan_context(app):
+        assert (tmp_path / "data" / "admin.sock").exists()
+
+
+async def test_a_stale_socket_is_replaced(paths: Paths) -> None:
+    paths.runtime_dir.mkdir(mode=0o700)
+    # A hub that crashed leaves its socket file with nobody listening.
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as stale:
+        stale.bind(str(paths.admin_socket))
+
+    _, app = app_for(paths)
+    async with app.router.lifespan_context(app):
+        assert await shelter("clients", "list") == 0

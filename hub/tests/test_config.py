@@ -72,7 +72,11 @@ def test_paths_follow_xdg_and_shelter_overrides(tmp_path: Path) -> None:
 
     default = Paths.from_env({}, home)
     xdg = Paths.from_env({"XDG_CONFIG_HOME": "/c", "XDG_DATA_HOME": "/d"}, home)
-    own = Paths.from_env({"SHELTER_CONFIG_DIR": "/sc", "SHELTER_DATA_DIR": "/sd"}, home)
+    own = Paths.from_env(
+        {"SHELTER_CONFIG_DIR": "/sc", "SHELTER_DATA_DIR": "/sd", "SHELTER_RUNTIME_DIR": "/sr"},
+        home,
+    )
+    runtime = Paths.from_env({"XDG_RUNTIME_DIR": "/run/user/1000"}, home)
 
     assert default.config_file == home / ".config/shelter/config.toml"
     assert default.database == home / ".local/share/shelter/shelter.db"
@@ -84,6 +88,9 @@ def test_paths_follow_xdg_and_shelter_overrides(tmp_path: Path) -> None:
         Path("/sc/config.toml"),
         Path("/sd/shelter.db"),
     )
+    assert default.admin_socket == home / ".local/share/shelter/run/admin.sock"
+    assert runtime.admin_socket == Path("/run/user/1000/shelter/admin.sock")
+    assert own.admin_socket == Path("/sr/admin.sock")
 
 
 def test_the_example_is_valid(tmp_path: Path) -> None:

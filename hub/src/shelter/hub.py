@@ -1,0 +1,90 @@
+"""The hub's assembly: every kernel part, built once from the config and the plugins."""
+
+import asyncio
+import logging
+import time
+from collections.abc import AsyncGenerator, Callable, Sequence
+from contextlib import asynccontextmanager
+
+import httpx
+from shelter_core import Plugin
+
+from shelter.auth import Clients, Pairing
+from shelter.config import Config, Paths
+from shelter.connections import Connections
+from shelter.db import ClientRows, ConnectionKV, ConnectionRows, Database, LastStates
+from shelter.discovery import entity_types
+from shelter.operations import Operations
+from shelter.persister import Persister
+from shelter.state import State
+from shelter.supervisor import Supervisor
+
+log = logging.getLogger(__name__)
+
+
+class Hub:
+    """The parts are built here without I/O, so routes can take them before the hub runs.
+    `running` opens the database, loads what is stored and runs the background work."""
+
+    def __init__(
+        self,
+        *,
+        config: Config,
+        paths: Paths,
+        plugins: Sequence[Plugin],
+        clock: Callable[[], float] = time.time,
+    ) -> None:
+        self.config = config
+        self.paths = paths
+        self._db = Database(paths.database)
+        # Plugins bound each call with `asyncio.timeout`; this only bounds a stuck socket.
+        self._http = httpx.AsyncClient(timeout=30.0)
+        self.state = State(clock)
+        self.operations = Operations()
+        self.clients = Clients(ClientRows(self._db), clock)
+        self.pairing = Pairing(clock)
+        rows = ConnectionRows(self._db, clock)
+        self._supervisor = Supervisor(
+            state=self.state,
+            operations=self.operations,
+            http=self._http,
+            kv=ConnectionKV(self._db),
+            save_settings=rows.save_settings,
+        )
+        self.connections = Connections(
+            plugins=plugins,
+            rows=rows,
+            supervisor=self._supervisor,
+            operations=self.operations,
+            state=self.state,
+            config=config.plugins,
+        )
+        self._persister = Persister(self.state, LastStates(self._db), entity_types(plugins))
+
+    @asynccontextmanager
+    async def running(self) -> AsyncGenerator[None]:
+        """Run until the block exits, then stop every connection and save their states."""
+        try:
+            await self._db.prepare()
+            await self.clients.load()
+            # Before connections start, so a plugin's first value replaces the restored one.
+            log.info("restored the last state of %d entities", await self._persister.restore())
+            await self.connections.load()
+            if not self.clients.owners_exist():
+                log.warning(
+                    "no owner paired yet: open the hub in a browser, then run "
+                    "`shelter clients approve <code>`"
+                )
+            async with asyncio.TaskGroup() as tasks:
+                persister = tasks.create_task(self._persister.run())
+                supervisor = tasks.create_task(self._supervisor.run())
+                try:
+                    yield
+                finally:
+                    # The last flush comes after the connections stop: `stop()` may set values.
+                    supervisor.cancel()
+                    await asyncio.wait([supervisor])
+                    persister.cancel()
+        finally:
+            await self._http.aclose()
+            await self._db.close()

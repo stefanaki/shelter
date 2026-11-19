@@ -9,12 +9,13 @@ from alembic.config import Config as AlembicConfig
 from sqlalchemy import event
 from sqlalchemy.engine.interfaces import DBAPIConnection
 from sqlalchemy.ext.asyncio import (
-    AsyncEngine,
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
 from sqlalchemy.pool import ConnectionPoolEntry
+
+from shelter.files import private_dir
 
 MIGRATIONS = Path(__file__).parent / "migrations"
 
@@ -29,10 +30,7 @@ def migrate(path: Path) -> None:
 
 def _prepare(path: Path) -> None:
     """Make the file private (0600; a new directory 0700), then migrate it."""
-    if not path.parent.exists():
-        path.parent.mkdir(parents=True)
-        # mkdir's mode is masked by the umask; an existing directory is the person's choice.
-        path.parent.chmod(0o700)
+    private_dir(path.parent)
     # Created before SQLite opens it, so no other user can ever read it.
     os.close(os.open(path, os.O_CREAT | os.O_WRONLY, 0o600))
     path.chmod(0o600)
@@ -47,19 +45,25 @@ def _pragmas(connection: DBAPIConnection, _: ConnectionPoolEntry) -> None:
 
 
 class Database:
-    def __init__(self, engine: AsyncEngine) -> None:
-        self._engine = engine
+    """Built without I/O; `prepare` creates and migrates the file before first use."""
+
+    def __init__(self, path: Path) -> None:
+        self._path = path
+        self._engine = create_async_engine(f"sqlite+aiosqlite:///{path}")
+        event.listen(self._engine.sync_engine, "connect", _pragmas)
         self.session: async_sessionmaker[AsyncSession] = async_sessionmaker(
-            engine, expire_on_commit=False
+            self._engine, expire_on_commit=False
         )
 
     @classmethod
     async def open(cls, path: Path) -> "Database":
+        db = cls(path)
+        await db.prepare()
+        return db
+
+    async def prepare(self) -> None:
         """Create the file if needed, make it private and migrate it."""
-        await asyncio.to_thread(_prepare, path)
-        engine = create_async_engine(f"sqlite+aiosqlite:///{path}")
-        event.listen(engine.sync_engine, "connect", _pragmas)
-        return cls(engine)
+        await asyncio.to_thread(_prepare, self._path)
 
     async def close(self) -> None:
         await self._engine.dispose()

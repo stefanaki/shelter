@@ -415,6 +415,10 @@ As in v1: 6-digit pairing approved by an owner (first owner on the PC through th
 long-lived tokens stored hashed, roles `owner` and `guest`, the CLI on a 0600 Unix socket,
 nothing trusted because it comes from loopback. Pending pairings are announced to owners on
 the `pairing` channel.
+One hub runs on a data directory and a runtime directory: it holds an exclusive lock on
+`hub.lock` in each for its whole life, taken before it opens the database. The admin socket is
+created while the runtime lock is held, so a socket file found then is a crashed hub's and is
+replaced.
 
 ### 5.6 Processes
 
@@ -515,6 +519,8 @@ Operation `notify.push {message, title}` for automations; `/api/notify/subscribe
 |---|---|
 | Machine settings: port, public URL, locale, `[streams]`, `[screen]`, `[automation]` location and run retention, `[llm]` base URL, model **and API key**, `[agent]` limits | `~/.config/shelter/config.toml`, 0600, written only by the person; `config.example.toml` in git |
 | Connections (settings + secrets, enabled, visibility overrides), connection key-value storage, last states, clients, automations and runs, agent sessions/runs/facts, push subscriptions, generated secrets (VAPID, go2rtc) | `~/.local/share/shelter/shelter.db` (SQLite, WAL), 0600 |
+| The admin socket (`admin.sock`, 0600) | `$XDG_RUNTIME_DIR/shelter/`, else `run/` in the data directory; `SHELTER_RUNTIME_DIR` overrides |
+| The single-hub locks (`hub.lock`) | the data directory and the runtime directory |
 
 Migrations from the first commit (Alembic), nightly backup of the DB and config, as in v1.
 
