@@ -18,7 +18,9 @@ v1 paths are relative to `~/dev/shelter`.
 | 5 | Kernel: connections | split → 5a, 5b |
 | 5a | Kernel: scope and supervisor | done (03fccd6) |
 | 5b | Kernel: connection rows and discovery | done (c9f755b) |
-| 6 | Kernel: app, auth and CLI | todo |
+| 6 | Kernel: app, auth and CLI | split → 6a, 6b |
+| 6a | Kernel: clients and pairing | todo |
+| 6b | Kernel: app assembly, admin socket and CLI | todo |
 | 7 | Kernel: clients and wire protocol | todo |
 | 8 | Web shell on v2 | todo |
 | 9 | Weather (tracer bullet) | todo |
@@ -138,17 +140,32 @@ Split into 5a and 5b: the whole slice was about 1400 lines.
   disable, removal with its rows, and a single plugin started from `config.toml`.
 
 ### 6. Kernel: app, auth and CLI
-- **Build:** the FastAPI app and lifespan; pairing; clients and tokens; origin checks; the
-  admin Unix socket; CLI `serve`, `clients approve|list|revoke`.
+Split into 6a and 6b: the whole slice was about 1300 lines.
+
+### 6a. Kernel: clients and pairing
+- **Build:** access for the `clients` table; clients and tokens (stored hashed, revocation);
+  pairing requests (6-digit code, secret, expiry, approve, deny, check); the HTTP side of
+  auth (token from cookie or bearer, origin checks, `SameSite=Strict` cookie);
+  `POST /api/pair` and `/api/pair/check` on a FastAPI router.
 - **Architecture:** §5.5, §5.4 (HTTP table).
-- **v1:** `hub/shelter/auth/`, `api/auth.py`, `api/app.py`, `api/admin.py`, `cli.py`,
-  `runtime.py` (assembly only).
-- **From slice 4:** access for the `clients` table (its baseline is in place); the lifespan
-  runs `Persister.restore()` before connections start and `Persister.run()` in its TaskGroup.
+- **v1:** `hub/shelter/auth/`, `api/auth.py`, `api/routes.py` (pairing routes only).
+- **From slice 4:** access for the `clients` table (its baseline is in place).
+- **Done when:** a test pairs a client end to end over HTTP (start, approve, check, then the
+  token authenticates), and tests cover expiry, denial, a cross-origin refusal and revocation.
+
+### 6b. Kernel: app assembly, admin socket and CLI
+- **Build:** the hub's assembly and the FastAPI app with its lifespan; the admin Unix socket
+  (pending pairings, approve, deny, clients list and revoke); CLI `serve`,
+  `clients pending|approve|deny|list|revoke`.
+- **Architecture:** §5.5, §5.4 (HTTP table).
+- **v1:** `hub/shelter/api/app.py`, `api/admin.py`, `cli.py`, `runtime.py` (assembly only).
+- **From slice 4:** the lifespan runs `Persister.restore()` before connections start and
+  `Persister.run()` in its TaskGroup.
 - **From slice 5b:** assemble `discovery.installed()`; the `Persister`'s types from
   `discovery.entity_types`; the supervisor's `save_settings` is `ConnectionRows.save_settings`;
   `Connections(config=Config.plugins)`; `Connections.load()` before `Supervisor.run()`.
-- **Done when:** a test pairs a client end to end and `shelter serve` starts on an empty config.
+- **Done when:** `shelter serve` starts on an empty config, and a test approves a pairing and
+  revokes a client through the CLI over the admin socket.
 
 ### 7. Kernel: clients and wire protocol
 - **Build:** the WebSocket session; `hello`, `sync`, `connection`, `state`, `result`,
