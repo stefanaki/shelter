@@ -3,7 +3,7 @@
 import logging
 from abc import ABC, abstractmethod
 from collections.abc import Awaitable, Callable, Coroutine, Iterable, Mapping
-from typing import Generic, Protocol, TypeVar
+from typing import Generic, Protocol, TypeVar, cast
 
 import httpx
 from pydantic import JsonValue
@@ -74,7 +74,9 @@ class Scope(Protocol):
 
     def every(self, seconds: float, job: Callable[[], Awaitable[None]]) -> None: ...
     def spawn(self, coro: Coroutine[object, object, None]) -> None: ...
-    async def save_settings(self, changes: Mapping[str, object]) -> None: ...
+    async def save_settings(self, changes: Mapping[str, object]) -> Settings:
+        """Validate `changes` merged into the settings, store them and return the result."""
+        ...
 
 
 # Covariant, so a `type[Connection[TapoSettings]]` is a `type[Connection[Settings]]`.
@@ -122,8 +124,9 @@ class Connection(ABC, Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare
         self._scope.spawn(coro)
 
     async def save_settings(self, **changes: object) -> None:
-        """Store changed settings, e.g. a refreshed OAuth token."""
-        await self._scope.save_settings(changes)
+        """Store changed settings, e.g. a refreshed OAuth token. `settings` has them at once."""
+        # The scope validates with this connection's own settings model.
+        self._settings = cast(S, await self._scope.save_settings(changes))
 
     @abstractmethod
     async def start(self) -> None:

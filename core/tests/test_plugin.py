@@ -224,8 +224,9 @@ class StubScope:
     def spawn(self, coro: Coroutine[object, object, None]) -> None:
         self.spawned.append(coro)
 
-    async def save_settings(self, changes: Mapping[str, object]) -> None:
+    async def save_settings(self, changes: Mapping[str, object]) -> Settings:
         self.saved.append(changes)
+        return BoxSettings.model_validate(dict(changes))
 
 
 class MemoryStore:
@@ -304,6 +305,7 @@ class TestConnection:
         coro.close()
         assert scope.jobs == [(15, job)]
         assert scope.saved == [{"host": "10.0.0.2"}]
+        assert box.settings.host == "10.0.0.2"
 
     async def test_health_and_stop_default_to_nothing(self) -> None:
         box, _ = new_box()

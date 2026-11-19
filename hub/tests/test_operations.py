@@ -166,7 +166,7 @@ class _Scope:
     def spawn(self, coro: Coroutine[object, object, None]) -> None:
         raise NotImplementedError
 
-    async def save_settings(self, changes: Mapping[str, object]) -> None:
+    async def save_settings(self, changes: Mapping[str, object]) -> Settings:
         raise NotImplementedError
 
 

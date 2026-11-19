@@ -143,7 +143,7 @@ PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
 | `self.log` | logger named after the plugin and connection |
 | `self.http` | the shared `httpx.AsyncClient` |
 | `self.store` | key-value storage scoped to the connection (persisted) |
-| `await self.save_settings(**changes)` | e.g. a refreshed OAuth token |
+| `await self.save_settings(**changes)` | e.g. a refreshed OAuth token; validated, stored, and in `self.settings` at once and on later starts |
 | `self.entities` | `add(local_id, Type, name, capabilities=, options=, guests=)`, `[local_id]`, `remove(local_id)` |
 | `self.every(seconds, job)` | polling; failures make health `degraded` and the job keeps running |
 | `self.spawn(coro)` | a long-lived loop (push subscription); if it raises, the connection crashed |
