@@ -8,7 +8,7 @@ v1 paths are relative to `~/dev/shelter`.
 
 | # | Slice | Status |
 |---|---|---|
-| 0 | Workspace | todo |
+| 0 | Workspace | done (5a2dd2c) |
 | 1 | Core: types and settings | todo |
 | 2 | Core: operations and contracts | todo |
 | 3 | Kernel: state and operations | todo |
