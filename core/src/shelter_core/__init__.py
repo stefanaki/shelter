@@ -1,5 +1,7 @@
 """The Shelter plugin SDK."""
 
+from shelter_core.connection import Connection, Entities, EntityHandle, Scope, Store
+from shelter_core.contract import Contract
 from shelter_core.entities import Entity, EntityType, Option, Ref
 from shelter_core.errors import (
     ConfirmationRequired,
@@ -21,13 +23,18 @@ from shelter_core.operations import (
     query,
     read_operation,
 )
+from shelter_core.plugin import Plugin
 from shelter_core.settings import PublicSettings, Secret, Settings
 from shelter_core.steps import Step
 
 __all__ = [
     "ConfirmationRequired",
+    "Connection",
     "ConnectionUnavailable",
+    "Contract",
+    "Entities",
     "Entity",
+    "EntityHandle",
     "EntityType",
     "InvalidArguments",
     "NotFound",
@@ -37,13 +44,16 @@ __all__ = [
     "OperationTimeout",
     "Option",
     "PermissionDenied",
+    "Plugin",
     "PluginContractError",
     "PublicSettings",
     "Ref",
+    "Scope",
     "Secret",
     "Settings",
     "ShelterError",
     "Step",
+    "Store",
     "action",
     "describe_error",
     "operation_meta",

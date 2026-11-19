@@ -138,6 +138,7 @@ PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
 
 | Member | What |
 |---|---|
+| `self.id` | its connection id |
 | `self.settings` | its validated settings model |
 | `self.log` | logger named after the plugin and connection |
 | `self.http` | the shared `httpx.AsyncClient` |
@@ -148,7 +149,12 @@ PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
 | `self.spawn(coro)` | a long-lived loop (push subscription); if it raises, the connection crashed |
 | `self.processes.ensure(name, argv, env=, fatal_exit_codes=)` | a program that outlives the hub (§5.6) |
 | `self.streams.publish(local_id, name, Source)` | live video (§5.7) |
-| `async def health()` (override) | optional extra health check |
+| `async def health()` (override) | optional extra health check: a problem to show, or `None` |
+
+The kernel builds a connection as `Connection(scope, settings)`. `scope` implements the
+`Scope` protocol in `shelter-core` (connection id, log, http, store, entities, `every`,
+`spawn`, `save_settings`); the members above delegate to it. A plugin id must not be the
+namespace of a contract it implements.
 
 ### 4.2 Entity types are state models
 
@@ -223,6 +229,11 @@ class Source(Contract[MediaSource]):
 
 class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth): ...
 ```
+
+- A contract is defined as `class Player(Contract[MediaPlayer], namespace="media")`. Its
+  operations are `media.<method>`, with the contract's metadata and signature.
+- A plugin implements an operation by overriding it **without** a decorator. A
+  re-decorated override, or one left unimplemented, is refused when the `Plugin` is defined.
 
 | Contract type | Interface | Operations | Implemented by |
 |---|---|---|---|

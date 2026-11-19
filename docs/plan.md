@@ -73,6 +73,8 @@ Split into 2a and 2b: the whole slice was about 1300 lines.
 - **Architecture:** §4.4, §4.5, §4.6.
 - **v1:** `hub/shelter/core/shared.py`, `core/media.py` (models and helpers only),
   `core/values.py`.
+- **From slice 2a:** when a contract is defined, check that `T` is a `contract=True` type and
+  that each operation's `Ref` targets `T`.
 - **Done when:** each contract's operations have the ids, metadata and schemas of v1's shared
   actions, and a typed test implements each contract.
 
@@ -99,6 +101,8 @@ Split into 2a and 2b: the whole slice was about 1300 lines.
 - **Architecture:** §4.1, §4.7 (`single`), §5.1.
 - **v1:** `hub/shelter/core/host.py`, `connections.py`, `core/loader.py`, `core/plugin.py`.
 - **From slice 1:** settings changes from a form keep a secret the client left out.
+- **From slice 2a:** `Connection.settings` is fixed at construction; a settings change
+  without restart must reach it (e.g. through the scope).
 - **Done when:** tests cover start, crash and retry, settings change without restart, removal,
   and a crash leaving other connections running.
 
@@ -164,6 +168,7 @@ Split into 2a and 2b: the whole slice was about 1300 lines.
   processes; OAuth start and the per-plugin callback.
 - **Architecture:** §5.6, §4.6, D16.
 - **v1:** `hub/shelter/core/processes.py`, `core/oauth.py`.
+- **From slice 2a:** add `processes` to the `Scope` protocol and `Connection`.
 - **Done when:** tests cover adopt, restart on a changed spec, fatal exit and sweep; an OAuth
   round trip passes against a mock provider.
 
@@ -191,6 +196,7 @@ Split into 2a and 2b: the whole slice was about 1300 lines.
 - **Architecture:** §5.7, §6.2.
 - **v1:** `hub/shelter/core/streams.py`, `streams/engine.py`, `api/streams.py`,
   `plugins/webcam/`.
+- **From slice 2a:** add `streams` to the `Scope` protocol and `Connection`.
 - **Done when:** the webcam plays on the phone (WebRTC) and the TV.
 
 ### 19. Automations
