@@ -15,7 +15,9 @@ v1 paths are relative to `~/dev/shelter`.
 | 2b | Core: the `tv`, `media` and `audio` contracts | done (35b2dd7) |
 | 3 | Kernel: state and operations | done (04ec1ad) |
 | 4 | Kernel: config and database | done (f11bfbf) |
-| 5 | Kernel: connections | todo |
+| 5 | Kernel: connections | split → 5a, 5b |
+| 5a | Kernel: scope and supervisor | todo |
+| 5b | Kernel: connection rows and discovery | todo |
 | 6 | Kernel: app, auth and CLI | todo |
 | 7 | Kernel: clients and wire protocol | todo |
 | 8 | Web shell on v2 | todo |
@@ -97,27 +99,43 @@ Split into 2a and 2b: the whole slice was about 1300 lines.
 - **Done when:** migrations run from empty; persister tests cover flush, restore and shutdown.
 
 ### 5. Kernel: connections
-- **Build:** plugin discovery by entry point; `Connections` (rows, enable, change, remove);
-  `Scope`; the supervisor (start timeout, crash, backoff, stop); health in one place; `single`
-  plugins; `every`, `spawn`, `store`, `save_settings`.
-- **Architecture:** §4.1, §4.7 (`single`), §5.1.
-- **v1:** `hub/shelter/core/host.py`, `connections.py`, `core/loader.py`, `core/plugin.py`.
-- **From slice 1:** settings changes from a form keep a secret the client left out.
+Split into 5a and 5b: the whole slice was about 1400 lines.
+
+### 5a. Kernel: scope and supervisor
+- **Build:** `Scope` (entities on the state store, `every`, `spawn`, `store` on the
+  `connection_kv` table, `save_settings` through a callback, `publish` and `close`); the
+  supervisor (start under the plugin's timeout, crash, backoff, stop); health in one place.
+- **Architecture:** §4.1, §5.1.
+- **v1:** `hub/shelter/core/host.py`, `core/plugin.py` (`PluginContext`), `core/processes.py`
+  (`Backoff`).
 - **From slice 2a:** `Connection.settings` is fixed at construction; a settings change
   without restart must reach it (e.g. through the scope).
 - **From slice 3:** the scope implements `RunningConnection` and calls `Operations.attach` /
-  `detach` on publish and close; `Operations.add_plugin` for every discovered plugin; an
-  entity's `guests` is its effective visibility (the owner's override applied).
-  An entity id that names no connection row (or has no dot) should be `InvalidArguments`,
-  not `ConnectionUnavailable`, once the registry knows every row.
-  Refuse a discovered plugin whose own operation id equals a contract operation id
-  (`Operations.add_plugin` keeps the first spec for an id).
-- **From slice 4:** access for the `connections` and `connection_kv` tables (the `store`);
-  removing a connection deletes its `connection_kv` and `last_states` rows; build the
-  `Persister`'s type map (type id → class) from the discovered plugins before `restore()`;
-  a single plugin's settings come from `Config.plugins[<plugin id>]`, validated by its model.
-- **Done when:** tests cover start, crash and retry, settings change without restart, removal,
-  and a crash leaving other connections running.
+  `detach` on publish and close; an entity's `guests` is its effective visibility (the
+  owner's override applied).
+- **From slice 4:** access for the `connection_kv` table (the `store`).
+- **Done when:** tests cover start, start timeout, crash and retry with backoff, a crash
+  leaving other connections running, `save_settings` reaching `self.settings`, failing
+  `every` jobs in health, and stop.
+
+### 5b. Kernel: connection rows and discovery
+- **Build:** plugin discovery by entry point; access for the `connections` table;
+  `Connections` (rows, add, enable, change, remove, id rules) driving the supervisor;
+  `single` plugins.
+- **Architecture:** §4.1, §4.7 (`single`), §5.1.
+- **v1:** `hub/shelter/connections.py`, `core/loader.py`.
+- **From slice 1:** settings changes from a form keep a secret the client left out.
+- **From slice 3:** `Operations.add_plugin` for every discovered plugin. An entity id that
+  names no connection row (or has no dot) should be `InvalidArguments`, not
+  `ConnectionUnavailable`, once the registry knows every row. Refuse a discovered plugin
+  whose own operation id equals a contract operation id (`Operations.add_plugin` keeps the
+  first spec for an id).
+- **From slice 4:** removing a connection deletes its `connection_kv` and `last_states` rows;
+  build the `Persister`'s type map (type id → class) from the discovered plugins before
+  `restore()`; a single plugin's settings come from `Config.plugins[<plugin id>]`, validated
+  by its model.
+- **Done when:** tests cover discovery, add, settings change without a hub restart, enable and
+  disable, removal with its rows, and a single plugin started from `config.toml`.
 
 ### 6. Kernel: app, auth and CLI
 - **Build:** the FastAPI app and lifespan; pairing; clients and tokens; origin checks; the
