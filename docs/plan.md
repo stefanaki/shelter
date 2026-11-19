@@ -11,7 +11,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 0 | Workspace | done (5a2dd2c) |
 | 1 | Core: types and settings | done (61d1308) |
 | 2 | Core: operations and contracts | split → 2a, 2b |
-| 2a | Core: operations, contracts, plugin | todo |
+| 2a | Core: operations, contracts, plugin | done (19ee6f3) |
 | 2b | Core: the `tv`, `media` and `audio` contracts | todo |
 | 3 | Kernel: state and operations | todo |
 | 4 | Kernel: config and database | todo |
