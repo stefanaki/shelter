@@ -61,7 +61,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 19b | Automations: model, store and operations | done (5b79a38) |
 | 19c | Automations: triggers and conditions | done (df0fd15) |
 | 19d | Automations UI | split → 19d1, 19d2 |
-| 19d1 | Automations UI: the page and scene cards | todo |
+| 19d1 | Automations UI: the page and scene cards | done (aa1af7b) |
 | 19d2 | Automations UI: the editor | todo |
 | 20 | Agent | todo |
 | 21 | Push | todo |
@@ -667,10 +667,10 @@ operations a step may use with their argument schemas, a way for a UI to send `c
   `SceneCard.tsx`, `automations.ts`, `i18n.ts`, `automations.module.css`).
 - **From slice 19b:** the plugin has no `pages()` yet; `automation.runs` returns `Run`
   records: export it in `typegen` for the runs list.
-- **Done when:** web tests show an owner running, switching and deleting an automation and
-  a scene from the page and seeing its runs, and a guest running a scene from home; hub
-  tests show the page to an owner only, with the automations that have triggers (scenes
-  stay on home).
+- **Done when:** web tests show an owner running and deleting an automation and a scene
+  from the page, switching an automation and seeing its runs, and a guest running a scene
+  from home; hub tests show the page to an owner only, with the automations that have
+  triggers (scenes stay on home).
 
 ### 19d2. Automations UI: the editor
 - **Build:** one editor for automations and scenes (D14): name, triggers (several, D18),
@@ -682,6 +682,12 @@ operations a step may use with their argument schemas, a way for a UI to send `c
   `SceneEditor.tsx`).
 - **From slice 19b:** `automation.save` takes the model in `shelter/automation/model.py`:
   export it in `typegen` for the editor.
+- **From slice 19d1:** the page is `automation.automations` (routes `[]` and
+  `["automation", <local id>]`); the list shows the hub's English `summary` until the
+  editor has the definition to describe it in the UI language. An automation's view runs,
+  switches and deletes it; add the editor there and a route for a new one. v1's sun times
+  (`/api/automations/info`) and "add the devices as they are now" for scenes are not
+  ported yet. `fakeHost`'s `answer` does not see `confirmed`.
 - **Done when:** an owner makes and edits an automation and a scene from the shell.
 
 ### 20. Agent
