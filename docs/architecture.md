@@ -603,16 +603,27 @@ Changes:
   against local wall time; missed minutes aren't replayed; a repeated wall time at the end of
   DST fires once.
 - **Conditions:** state (is, is_not, above, below), time window, sun up/down.
-- **Steps:** `{op, args}` or `{delay}`. They are checked with `catalog.validate` when saved and
-  run through `hub.run` as the hub (an owner approved them by saving). An automation may run
-  other automations; steps that need confirmation are refused.
+- **Steps:** `{op, args}` or `{delay}` (up to 600 s each, 1800 s in all). They are checked
+  with `catalog.validate` when saved and run through `hub.run` as the hub (an owner approved
+  them by saving). A run that lasts 3000 s fails its remaining steps and is recorded, under
+  `automation.run`'s 3600 s. An automation may run other automations; steps that need
+  confirmation, and kernel operations, are refused. A failed step is recorded and the next
+  one runs; a run is `ok`, `partial` or `failed`. An automation that is running refuses
+  another run, so a loop fails at its second turn. An edit, a switch or a delete during a
+  run leaves it running; the run is kept unless its automation was deleted.
+- **Operations:** `automation.save {name, steps, triggers, conditions, enabled, automation}`
+  (without `automation` a new one, its id made from the name), `automation.delete`,
+  `automation.enable`, `automation.run` (the steps now, without the trigger and
+  conditions) and the query `automation.runs` (newest first). Conditions need a trigger.
 - **Trigger references** (D15): string arguments may contain `{entity}`, `{old.<path>}` and
   `{new.<path>}`, filled in from the trigger's state change at run time. Example: the k8s
   alert toast is an automation on `k8s.alerts` changing with
   `tv.toast {message: "⚠ {new.latest.name}: {new.latest.summary}"}`.
-- Runs (why, when, every step's result) are kept 30 days.
-- The location for sun times comes from `config.toml [automation]` (v1 also looked for a
-  weather connection by name; that coupling goes).
+- Runs (why, when, every step's result) are kept `keep_days` (30) days, in the hub's
+  `automation_runs` table; automations are in `automations`.
+- The location for sun times comes from `config.toml [automation]` `latitude` and
+  `longitude` (v1 also looked for a weather connection by name; that coupling goes). A sun
+  trigger or condition without it is refused when saved.
 
 ### 6.2 Streams (`streams`)
 

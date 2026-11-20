@@ -62,3 +62,32 @@ class ClientRow(Base):
     created_at: Mapped[float] = mapped_column(Float)
     last_seen_at: Mapped[float | None] = mapped_column(Float)
     revoked_at: Mapped[float | None] = mapped_column(Float)
+
+
+class AutomationRow(Base):
+    """A saved automation of the `automation` plugin; one without triggers is a scene (D14).
+    The id is its entity's local id."""
+
+    __tablename__ = "automations"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    enabled: Mapped[bool] = mapped_column(Boolean)
+    triggers: Mapped[list[JsonValue]] = mapped_column(JSON)
+    conditions: Mapped[list[JsonValue]] = mapped_column(JSON)
+    steps: Mapped[list[JsonValue]] = mapped_column(JSON)
+    created_at: Mapped[float] = mapped_column(Float)
+    updated_at: Mapped[float] = mapped_column(Float)
+
+
+class AutomationRunRow(Base):
+    """One run of an automation: why, when, and each step's result."""
+
+    __tablename__ = "automation_runs"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    automation: Mapped[str] = mapped_column(String(64), index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    cause: Mapped[str] = mapped_column(String(300))
+    started_at: Mapped[float] = mapped_column(Float, index=True)
+    duration: Mapped[float] = mapped_column(Float)
+    outcome: Mapped[str] = mapped_column(String(16))
+    steps: Mapped[list[JsonValue]] = mapped_column(JSON)

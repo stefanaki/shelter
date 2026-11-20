@@ -36,7 +36,14 @@ async def test_migrations_run_from_empty_and_match_the_tables(db: Database, tmp_
         tables = set(inspect(connection).get_table_names())
         assert diff(connection) == []
     engine.dispose()
-    assert {"connections", "connection_kv", "last_states", "clients"} <= tables
+    assert {
+        "connections",
+        "connection_kv",
+        "last_states",
+        "clients",
+        "automations",
+        "automation_runs",
+    } <= tables
 
 
 async def test_the_file_is_private(db: Database, tmp_path: Path) -> None:

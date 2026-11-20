@@ -25,6 +25,11 @@ keep_days = 30       # saved runs older than this are deleted
 # Plugins shipped with the hub read the table named after their id, e.g. [automation],
 # [screen], [streams]. Their keys are listed with each plugin.
 
+# [automation]       # automations and scenes
+# latitude = 37.98   # where the home is, for sunrise and sunset; set both or neither
+# longitude = 23.73
+# keep_days = 30     # runs older than this are deleted
+
 # [screen]           # the Shelter app on each TV as a media player
 # allow_any = false  # any client may be a screen; development only (stream URLs hold tokens)
 

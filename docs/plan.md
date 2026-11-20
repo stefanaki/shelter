@@ -642,6 +642,10 @@ are about 1200 lines of Python and 1400 of UI before tests.
   `next_run` in the entity's value.
 - **Architecture:** §6.1, D15, D18.
 - **v1:** `hub/shelter/automations/service.py` (the engine), `sun.py` (ports as is).
+- **From slice 19b:** saving checks steps and the sun's location only; check the entities
+  of state triggers and conditions too (one of a stopped connection still saves). A fired
+  run goes in a task of the connection's (`self.spawn`), not the caller's, so `stop()`
+  ends it; `Automations._run(local, cause)` records the cause. `next_run` is still `None`.
 - **Done when:** the morning automation and the k8s alert toast run (against doubles);
   DST tests pass.
 
@@ -650,6 +654,9 @@ are about 1200 lines of Python and 1400 of UI before tests.
   the editor for triggers, conditions and steps, the runs list, and scene cards on home,
   on the v2 wire (`call` of `automation.*`, the generated `Automation` type).
 - **v1:** `hub/shelter/automations/ui/`.
+- **From slice 19b:** the plugin has no `pages()` yet; `automation.runs` returns `Run`
+  records and `automation.save` takes the model in `shelter/automation/model.py`: export
+  them in `typegen` for the editor and the runs list.
 - **Done when:** an owner makes, edits, runs and deletes an automation and a scene from the
   shell, and a guest runs a scene from home.
 

@@ -17,6 +17,7 @@ dependencies = [
 shelter = "shelter.cli:main"
 
 [project.entry-points."shelter.plugins"]
+automation = "shelter.automation"
 screen = "shelter.screen"
 streams = "shelter.streams"
 
