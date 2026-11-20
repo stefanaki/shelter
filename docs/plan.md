@@ -29,7 +29,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 9 | Weather (tracer bullet) | split → 9a, 9b, 9c |
 | 9a | Kernel: plugin UIs | done (76aa532) |
 | 9b | Web: connections screen on v2 | done (e809fff) |
-| 9c | Weather | todo |
+| 9c | Weather | done (7d1235d) |
 | 10 | Tapo | todo |
 | 11 | LG TV and the `tv` contract | todo |
 | 12 | Media contracts and Jellyfin | todo |
@@ -285,6 +285,10 @@ wire protocol and the shell besides building the plugin.
   client in its tests.
 - **v1:** `hub/shelter/plugins/tapo/` (`device.py` ports as is).
 - **Done when:** both lights work from the phone, also as a guest.
+- **From slice 9c:** plugin tests run the connection in a real `Hub(transport=…)`, as in
+  `plugins/weather/tests`. `every()` runs its job at once; weather skips that first run after
+  fetching in `start`. If tapo needs the same, add a "first run after the interval" option to
+  `every` in core instead of a second flag.
 
 ### 11. LG TV and the `tv` contract
 - **Build:** `plugins/lgtv` implementing `tv.Tv`, with its UI; Developer Mode renewal.
