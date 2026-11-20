@@ -2,7 +2,7 @@
 
 import logging
 from abc import ABC, abstractmethod
-from collections.abc import Awaitable, Callable, Coroutine, Iterable, Mapping
+from collections.abc import Awaitable, Callable, Coroutine, Iterable, Mapping, Sequence
 from typing import Generic, Protocol, TypeVar, cast
 
 import httpx
@@ -10,6 +10,7 @@ from pydantic import JsonValue
 
 from shelter_core.entities import Entity, EntityType
 from shelter_core.hub import Clients, Hub
+from shelter_core.pages import Page
 from shelter_core.processes import Processes
 from shelter_core.settings import Settings
 
@@ -166,3 +167,7 @@ class Connection(ABC, Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare
     async def health(self) -> str | None:
         """A problem to show in health, if any."""
         return None
+
+    def pages(self) -> Sequence[Page]:
+        """Its pages (§4.5). Read when it starts and again when its entities change."""
+        return ()
