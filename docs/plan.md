@@ -66,7 +66,11 @@ v1 paths are relative to `~/dev/shelter`.
 | 19d2a | Core and automations: what the editor reads | done (ebaf7ef) |
 | 19d2b | Automations UI: steps and scenes | done (6e50efc) |
 | 19d2c | Automations UI: triggers and conditions | done (a713bd2) |
-| 20 | Agent | todo |
+| 20 | Agent | split → 20a, 20b, 20c, 20d |
+| 20a | Agent: the model and the store | todo |
+| 20b | Agent: the loop and its tools | todo |
+| 20c | Agent: the `agent` channel and its operations | todo |
+| 20d | Web: the chat on the `agent` channel | todo |
 | 21 | Push | todo |
 | 22 | Deploy and cutover | todo |
 
@@ -737,19 +741,66 @@ use.
   condition and editing it from the shell.
 
 ### 20. Agent
-- **Build:** the agent on the `agent` channel; tools from the catalog with on-demand loading;
-  `describe()` snapshot; memory; saved runs; the chat UI moved to the channel.
-- **Architecture:** §5.8, D19.
-- **v1:** `hub/shelter/agent/` (`llm.py`, `prompt.py`, `store.py` port mostly as is).
+Split into 20a, 20b, 20c and 20d: v1's agent is about 1250 lines of Python before tests, the
+wire has no `agent` channel or agent operations yet, and the shell's chat, conversations and
+Settings section still speak v1's REST and `agent_*` messages.
+
+### 20a. Agent: the model and the store
+- **Build:** `hub/src/shelter/agent/`: the `LLM` seam (a `Protocol`: messages and tools in,
+  text pieces then one `Turn` out) and `OpenAICompatible`, a streaming chat-completions
+  client over the hub's shared `httpx` client (server-sent events; no `openai` package); the
+  `agent_sessions`, `agent_runs` and `agent_facts` tables and their migration; `AgentStore`
+  (the current session after `session_idle_minutes`, runs, `runs_since`, pruning after
+  `keep_days`, conversations, at most 50 facts).
+- **Architecture:** §5.8, §7, D8.
+- **v1:** `hub/shelter/agent/llm.py`, `store.py`, `db/models.py` (`AgentSession`,
+  `AgentRun`, `AgentFact`).
+- **Done when:** hub tests stream text and tool calls from an endpoint double
+  (`httpx.MockTransport`) and turn its refusals, timeouts and bad answers into `LLMError`;
+  store tests keep a session until it idles, save and list runs and conversations, prune
+  old ones, and refuse the 51st fact; the migration matches the tables.
+
+### 20b. Agent: the loop and its tools
+- **Build:** the run loop (rounds, run timeout, daily limit, history within a character
+  budget, the confirmation gate in the hub, every run saved); tools from the operation
+  catalog (`agent=True`, filtered by role, schemas from `catalog.schema`), cached until the
+  topology changes; the core set (contract operations, `automation.run`, `show`, memory,
+  `load_tools(plugin)`) and `load_tools` adding a plugin's operations and `guidance` for the
+  rest of the conversation (D19); the system prompt listing the running plugins; the home
+  snapshot from `EntityType.describe()`.
+- **Architecture:** §4.3, §4.4, §5.2, §5.8, D19.
+- **v1:** `hub/shelter/agent/agent.py`, `tools.py`, `prompt.py`, `events.py`.
 - **From slice 7c:** an operation's schema for agent tools (and clients, if one needs it)
   adds the implicit `connection` argument (an enum) while its plugin has more than one
   running connection. §4.3 stands: `connection` is required only then. Slice 19d2a built
   it: `OperationSpec.json_schema(entities, connections=)`, as `OperationCatalog.schema`
   calls it.
+- **Done when:** hub tests with a scripted model (the double at the `LLM` seam) run "play a
+  movie and dim the lights" through `load_tools`, `media.*` and a light operation, wait for
+  the person on an operation that asks first and honour a denial, show entities a guest may
+  see only, remember and forget a fact, and save the run.
+
+### 20c. Agent: the `agent` channel and its operations
+- **Build:** the `agent` channel (a request, its events as they happen, decide, cancel, one
+  run per client); the kernel's owner operations with `agent=False` for agent history and
+  memory (runs, conversations, delete a conversation, facts, forget a fact) and the
+  assistant's availability for a client; their records in `api.gen.ts`.
+- **Architecture:** §5.4, §5.8.
+- **v1:** `hub/shelter/api/routes.py` (`/api/agent/*`), `api/schema.py` (`agent_*`
+  messages, `Agent*Out`), `api/serialize.py`.
+- **Done when:** WebSocket tests show an owner asking on the channel and getting the run's
+  events, approving a step, cancelling a run, and reading and deleting a conversation and
+  a fact through the operations; a guest is refused while `[agent] guests` is off.
+
+### 20d. Web: the chat on the `agent` channel
+- **Build:** the shell's agent store (`web/src/core/agent.ts`) on the `agent` channel and
+  the operations; the chat, conversations and the Settings assistant section on them.
+- **Architecture:** §5.4, §5.8, §10.
 - **From slice 8:** the shell's agent store (`web/src/core/agent.ts`) still sends v1's
   `agent_*` messages and calls `/api/agent/*`, and gets no messages; the Settings assistant
   section and conversations too. Drop the `Agent*` types from `web/sdk/src/v1.ts`.
-- **Done when:** "play a movie and dim the lights" works by voice from the phone.
+- **Done when:** web tests show a chat run with a confirmation and a conversation read
+  back; "play a movie and dim the lights" works by voice from the phone.
 
 ### 21. Push
 - **Build:** the `notify` plugin (single): VAPID key in the DB, subscriptions, `notify.push`.
