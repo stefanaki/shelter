@@ -42,7 +42,10 @@ v1 paths are relative to `~/dev/shelter`.
 | 14 | Processes and OAuth | split → 14a, 14b |
 | 14a | Processes | done (d7416d1) |
 | 14b | OAuth | done (870f132) |
-| 15 | Spotify | todo |
+| 15 | Spotify | split → 15a, 15b, 15c |
+| 15a | Spotify: account and library | todo |
+| 15b | Spotify: Soloist players | todo |
+| 15c | Spotify: other Connect devices | todo |
 | 16 | PipeWire | todo |
 | 17 | Kubernetes | todo |
 | 18 | Streams and webcam | todo |
@@ -426,13 +429,41 @@ Split into 14a and 14b: the whole slice was about 1500 lines, and it changed `sh
   from the Connections screen.
 
 ### 15. Spotify
-- **Build:** `plugins/spotify` implementing `media.Player` and `media.Source`; Soloist players
-  as processes; the Web API for library and other devices; its UI.
-- **v1:** `hub/shelter/plugins/spotify/` (`soloist.py`, `webapi.py` port as is).
+Split into 15a, 15b and 15c: v1's plugin is about 1600 lines before tests (`plugin.py`,
+`soloist.py`, `webapi.py`), with two kinds of player and the library.
+
+### 15a. Spotify: account and library
+- **Build:** `plugins/spotify` with `media.Source` and `OAuth`: its settings, the Web API
+  client (tokens with PKCE, a rotated refresh token kept with `save_settings`, rate limits),
+  the `library` entity, browse (the folders, playlists, albums, artists), search, artwork
+  through `image`; health while no account is connected; its UI draws the library card with
+  the SDK's `MediaBrowser`, as jellyfin's does.
+- **Architecture:** §4.4, §4.6.
+- **v1:** `hub/shelter/plugins/spotify/` (`webapi.py` ports as is; the library half of
+  `plugin.py`).
+- **Done when:** an OAuth round trip, browse and search pass against a Web API double, and a
+  web test draws the library.
+
+### 15b. Spotify: Soloist players
+- **Build:** `media.Player` for Soloist players: each one a process (`self.processes`), the
+  Soloist WebSocket client, the player's state from its events; `media.play`, `control`,
+  `seek`, `volume` and the plugin's `shuffle`, `repeat`, `add_to_queue`, `activate`; the
+  player card in its UI.
+- **Architecture:** §4.4, §5.6.
+- **v1:** `hub/shelter/plugins/spotify/` (`soloist.py` ports as is; the Soloist half of
+  `plugin.py`).
 - **From slice 14a:** process health is read when a client syncs or a connection slice is
   built; a unit that fails later sends no `connection` message. If the player card must show
   it at once, have the kernel poll its connections' process states and announce a change.
 - **Done when:** music plays on the PC from the phone and the agent-free controls work.
+
+### 15c. Spotify: other Connect devices
+- **Build:** other Spotify Connect devices (a phone) as players through the Web API: the
+  device list and playback polled, discovered players kept in `self.store`, the same
+  `media.*` controls.
+- **v1:** `hub/shelter/plugins/spotify/plugin.py` (`_WebDriver`, `_refresh`).
+- **Done when:** a phone running Spotify shows as a player, and its controls pass against a
+  Web API double.
 
 ### 16. PipeWire
 - **Build:** `plugins/pipewire` implementing `audio.Output`, with its UI.
