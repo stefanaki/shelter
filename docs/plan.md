@@ -26,7 +26,10 @@ v1 paths are relative to `~/dev/shelter`.
 | 7b | Kernel: channels | done (0b660b0) |
 | 7c | Kernel: admin operations | done (e46d47e) |
 | 8 | Web shell on v2 | done (05f645f) |
-| 9 | Weather (tracer bullet) | todo |
+| 9 | Weather (tracer bullet) | split → 9a, 9b, 9c |
+| 9a | Kernel: plugin UIs | todo |
+| 9b | Web: connections screen on v2 | todo |
+| 9c | Weather | todo |
 | 10 | Tapo | todo |
 | 11 | LG TV and the `tv` contract | todo |
 | 12 | Media contracts and Jellyfin | todo |
@@ -241,16 +244,34 @@ admin operations about 1200.
 - **Done when:** the shell pairs with a v2 hub and shows an empty home; web tests pass.
 
 ### 9. Weather (tracer bullet)
+Split into 9a, 9b and 9c: the whole slice was about 1800 lines, and it changed the kernel's
+wire protocol and the shell besides building the plugin.
+
+### 9a. Kernel: plugin UIs
+- **Build:** read each plugin's built UI (`ui/dist/manifest.json`) at discovery; `ui` in
+  `sync` and `connection`; a broken bundle's problem in the connection's health;
+  `/sdk/v1/*` and `/plugins/<plugin>/ui/*`; each plugin's entity types through
+  `shelter typegen` into its UI's `src/types.gen.ts`; the shell's store fills `uis` from
+  `sync` and `connection`.
+- **Architecture:** §4.1, §4.2, §5.1 (health), §5.4.
+- **v1:** `hub/shelter/core/ui.py`, `api/app.py` (`_mount_plugin_uis`, `sdk_shim`),
+  `api/typegen.py` (`plugin_schemas`).
+- **Done when:** tests show a plugin's UI entry in `sync` and `connection`, its files and the
+  SDK modules served, a broken bundle in health, and the shell's store holding the entry.
+
+### 9b. Web: connections screen on v2
+- **Build:** move the Connections screen (`web/src/mobile/Connections.tsx`) from v1's REST to
+  `connections.plugins|list|add|change|set_enabled|remove`, without the OAuth button
+  (slice 14); drop the types it no longer needs from `web/sdk/src/v1.ts`.
+- **Architecture:** §5.4, §10.
+- **v1:** `web/src/mobile/Connections.tsx` (already imported).
+- **Done when:** web tests add, edit, disable and remove a connection through operations.
+
+### 9c. Weather
 - **Build:** `plugins/weather` as the first plugin project, with its UI; tests with
   `httpx.MockTransport`.
 - **Architecture:** §4.1, §4.2.
 - **v1:** `hub/shelter/plugins/weather/`.
-- **From slice 8:** plugin UIs: `ui` in `sync` and `connection` (the store's `uis` is empty),
-  `/sdk/v1/*` and `/plugins/<plugin>/ui/*` (v1's `api/app.py`), each plugin's entity types
-  through `shelter typegen` (v1's `plugin_schemas`); the root `package.json` already lists
-  `plugins/*/ui`. The Connections screen (`web/src/mobile/Connections.tsx`) still calls v1's
-  REST: move it to `connections.plugins|list|add|change|set_enabled|remove`, without the
-  OAuth button (slice 14).
 - **Done when:** the forecast shows on the phone and on the TV idle screen from a v2 hub.
 
 ### 10. Tapo
