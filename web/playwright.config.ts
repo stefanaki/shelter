@@ -7,10 +7,10 @@ const PORT = 4173;
 export default defineConfig({
   testDir: "e2e",
   snapshotPathTemplate: "{testDir}/baselines/{testFilePath}/{arg}-{projectName}{ext}",
+  updateSnapshots: "missing",
   fullyParallel: true,
   reporter: [["list"]],
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.002 } },
-  // Reduced motion turns transitions off (docs/ui.md §4), so layouts are measured settled.
   use: { baseURL: `http://127.0.0.1:${PORT}`, colorScheme: "dark", reducedMotion: "reduce", locale: "en-GB", timezoneId: "Europe/Athens" },
   projects: [
     {

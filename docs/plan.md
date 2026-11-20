@@ -1000,7 +1000,7 @@ database (D17) needs no migration.
 
 `docs/ui.md` is the contract for these slices; "UI §n" below names its sections. Each slice
 re-implements its area from that document; it does not patch the old look (U17). A slice that
-changes a screen commits its Playwright baselines. Plugin UIs not rebuilt yet stay outside
+changes a screen rewrites its local Playwright baselines. Plugin UIs not rebuilt yet stay outside
 the `REBUILT` list (24c) and keep their CSS until their slice; in 30 every plugin is on it
 and the list goes.
 

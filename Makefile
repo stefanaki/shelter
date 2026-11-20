@@ -32,7 +32,7 @@ ui-e2e: ## Build the shell and the plugin UIs, then check every screen with Play
 	npm run -s build
 	cd web && npx playwright test
 
-ui-baseline: ## Build, then rewrite the Playwright screenshots (commit them with the change)
+ui-baseline: ## Build, then rewrite the local Playwright screenshots
 	npm run -s build
 	cd web && npx playwright test --update-snapshots
 

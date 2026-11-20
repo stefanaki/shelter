@@ -45,7 +45,7 @@ router, the screen channel, the media and stream hooks, i18n).
 | U15 | **Geist** (Sans and Mono), self-hosted. |
 | U16 | **Media plugins get a page each** (Spotify, Jellyfin) for browse, search, detail, queue and devices. Their cards stay compact. Backend gaps are filled (§10). |
 | U17 | **Replace in place.** Slices land on `main` one area at a time. An area not rebuilt yet looks rough but works. |
-| U18 | **Screenshot tests** with Playwright at phone, desktop and TV sizes guard layout, spacing and scrollbars. |
+| U18 | **Screenshot tests** with Playwright at phone, desktop and TV sizes guard layout, spacing and scrollbars. The baselines are local to each checkout and are not committed. |
 
 ## 3. The TV constraint
 
@@ -431,7 +431,8 @@ through `usePageRoute`.
   document and on every card), no vertical scrollbar outside the main column, and a
   screenshot against its baseline (Playwright's bundled Chromium, Geist self-hosted, so
   renders are stable on one machine).
-- `make check` runs the Playwright suite after `npm test`. `make ui-baseline` updates the
-  screenshots; a slice that changes a look commits its new baselines.
+- `make check` runs the Playwright suite after `npm test`. Baselines are git-ignored: a run
+  writes the ones that are missing, so a fresh checkout starts with its own. `make
+  ui-baseline` rewrites them after an intended change of look.
 - Chromium 87 cannot run in Playwright. The CSS check (§3) and the ES2021 check stand in for
   it; each TV slice also runs on the TV (`make tv`).

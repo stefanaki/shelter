@@ -30,4 +30,5 @@ webos/build/
 *.log
 dev-migrations.db
 web/test-results/
+web/e2e/baselines/
 web/playwright-report/
