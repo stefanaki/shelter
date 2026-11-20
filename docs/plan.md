@@ -68,7 +68,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 19d2c | Automations UI: triggers and conditions | done (a713bd2) |
 | 20 | Agent | split → 20a, 20b, 20c, 20d |
 | 20a | Agent: the model and the store | done (8bbbb44) |
-| 20b | Agent: the loop and its tools | todo |
+| 20b | Agent: the loop and its tools | done (3746ce8) |
 | 20c | Agent: the `agent` channel and its operations | todo |
 | 20d | Web: the chat on the `agent` channel | todo |
 | 21 | Push | todo |
@@ -794,6 +794,13 @@ Settings section still speak v1's REST and `agent_*` messages.
 - **Architecture:** §5.4, §5.8.
 - **v1:** `hub/shelter/api/routes.py` (`/api/agent/*`), `api/schema.py` (`agent_*`
   messages, `Agent*Out`), `api/serialize.py`.
+- **From slice 20b:** `Hub.agent` is `Agent`: `run(Ask, emit)` returns the saved
+  `AgentRun` and sends `AgentEvent`s (`started`, `text`, `step`, `confirm`, `show`, `done`)
+  to `emit`; `decide(client, run, call, approve)` answers a `confirm`; `unavailable(role)`
+  says why a role cannot ask. Refusals raise before the run starts (§5.8). Cancelling the
+  run's task saves it as `cancelled`. `Hub.agent_store` is the `AgentStore`. Not yet
+  tested: the run timeout and the history budget. A second cancel during the save leaves
+  the shielded save running on its own.
 - **Done when:** WebSocket tests show an owner asking on the channel and getting the run's
   events, approving a step, cancelling a run, and reading and deleting a conversation and
   a fact through the operations; a guest is refused while `[agent] guests` is off.
