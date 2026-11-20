@@ -65,7 +65,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 19d2 | Automations UI: the editor | split → 19d2a, 19d2b, 19d2c |
 | 19d2a | Core and automations: what the editor reads | done (ebaf7ef) |
 | 19d2b | Automations UI: steps and scenes | done (6e50efc) |
-| 19d2c | Automations UI: triggers and conditions | todo |
+| 19d2c | Automations UI: triggers and conditions | done (a713bd2) |
 | 20 | Agent | todo |
 | 21 | Push | todo |
 | 22 | Deploy and cutover | todo |
