@@ -52,7 +52,10 @@ v1 paths are relative to `~/dev/shelter`.
 | 17b | Web: pages and queries on v2 | done (deac897) |
 | 17c | Kubernetes | done (8656a78) |
 | 17d | Kubernetes UI | done (7f7bbc7) |
-| 18 | Streams and webcam | todo |
+| 18 | Streams and webcam | split → 18a, 18b, 18c |
+| 18a | Core and kernel: the stream registry and video routes | todo |
+| 18b | Streams: the go2rtc engine | todo |
+| 18c | Webcam | todo |
 | 19 | Automations | todo |
 | 20 | Agent | todo |
 | 21 | Push | todo |
@@ -536,14 +539,40 @@ the shell still fetches data sources over v1's REST, and v1's plugin with its UI
 - **Done when:** the Cluster page shows on the TV as a guest.
 
 ### 18. Streams and webcam
-- **Build:** the kernel stream registry and video routes; the `streams` plugin (single) with
-  the go2rtc engine; `plugins/webcam` with `self.streams.publish`.
-- **Architecture:** §5.7, §6.2.
-- **v1:** `hub/shelter/core/streams.py`, `streams/engine.py`, `api/streams.py`,
-  `plugins/webcam/`.
+Split into 18a, 18b and 18c: the stream registry, `Source` and the video routes exist in
+neither core, the kernel nor the wire yet, and v1's streams with go2rtc and the webcam are
+about 1300 lines before tests.
+
+### 18a. Core and kernel: the stream registry and video routes
+- **Build:** `Source` and the `video` entity type in `shelter-core`; `streams` in the `Scope`
+  protocol and `Connection` (`publish`, `report`); the `Engine` protocol and the way the
+  streams plugin attaches one; the kernel's stream registry (published sources, each
+  `video` entity's state, debounced engine syncs, status polling while something streams,
+  the access check); the routes under `/api/video/<entity>/` (`webrtc`, `mse`, `mjpeg`,
+  `snapshot.jpg`); `VideoValue` in `api.gen.ts`. Tests use an engine double.
+- **Architecture:** §4.1, §4.7, §5.4, §5.7.
+- **v1:** `hub/shelter/core/streams.py`, `api/streams.py`.
 - **From slice 2a:** add `streams` to the `Scope` protocol and `Connection`.
+- **Done when:** kernel tests show a published source as a `video` entity, its state
+  following an engine double, a guest refused a stream it may not see, and each video route
+  relaying to the engine.
+
+### 18b. Streams: the go2rtc engine
+- **Build:** the `streams` plugin (single) with the go2rtc engine: its config file, the
+  process through `self.processes`, the status, WebRTC, MSE, MJPEG and snapshots over
+  go2rtc's API, the encoder choice, the WebRTC candidates; its settings model for
+  `config.toml [streams]`; go2rtc's API credentials kept in the DB.
+- **Architecture:** §5.6, §5.7, §6.2.
+- **v1:** `hub/shelter/streams/` (`engine.py` ports as is).
 - **From slice 4:** the plugin's settings model for `config.toml [streams]` (v1's
   `StreamsSettings`); the kernel passes the raw table from `Config.plugins`.
+- **Done when:** the engine passes against a go2rtc double (`httpx.MockTransport`) and the
+  fake user manager, and its credentials survive a hub restart.
+
+### 18c. Webcam
+- **Build:** `plugins/webcam` with `self.streams.publish` and its UI; the SDK's stream URLs
+  move to `/api/video/<entity>/…`.
+- **v1:** `hub/shelter/plugins/webcam/` (`devices.py` ports as is).
 - **From slice 8:** `VideoValue` and `Stream` in `web/sdk/src/v1.ts`; the SDK's stream URLs
   are v1's `/api/streams/<entity>/…`, §5.4 names `/api/video/<entity>/…`.
 - **Done when:** the webcam plays on the phone (WebRTC) and the TV.
