@@ -40,7 +40,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 13b | Screen | done (6c625ff) |
 | 13c | Web: the TV player on the screen channel | done (e8c7250) |
 | 14 | Processes and OAuth | split → 14a, 14b |
-| 14a | Processes | todo |
+| 14a | Processes | done (d7416d1) |
 | 14b | OAuth | todo |
 | 15 | Spotify | todo |
 | 16 | PipeWire | todo |
@@ -401,7 +401,8 @@ Split into 14a and 14b: the whole slice was about 1500 lines, and it changed `sh
 - **Build:** in `shelter-core`, `self.processes` (`ensure`, `stop`, `state`) with
   `ProcessState`; in the kernel, the systemd user unit runner with spec-hash adoption and
   fatal exit codes, behind a command-runner seam; a connection's processes in its health;
-  the sweep of units whose connection is gone or off; the child runner as a test double.
+  the sweep of units whose connection is gone or off; a fake user manager at the command
+  seam as the test double.
 - **Architecture:** §5.6, §4.1, D16.
 - **v1:** `hub/shelter/core/processes.py`.
 - **From slice 2a:** add `processes` to the `Scope` protocol and `Connection`.
@@ -428,6 +429,9 @@ Split into 14a and 14b: the whole slice was about 1500 lines, and it changed `sh
 - **Build:** `plugins/spotify` implementing `media.Player` and `media.Source`; Soloist players
   as processes; the Web API for library and other devices; its UI.
 - **v1:** `hub/shelter/plugins/spotify/` (`soloist.py`, `webapi.py` port as is).
+- **From slice 14a:** process health is read when a client syncs or a connection slice is
+  built; a unit that fails later sends no `connection` message. If the player card must show
+  it at once, have the kernel poll its connections' process states and announce a change.
 - **Done when:** music plays on the PC from the phone and the agent-free controls work.
 
 ### 16. PipeWire
@@ -502,6 +506,8 @@ Split into 14a and 14b: the whole slice was about 1500 lines, and it changed `sh
   checklist for switching the home from v1 to v2.
 - **v1:** `hub/shelter/deploy.py`, `backup.py`, `webos/`.
 - **From slice 4:** add v1's `[backup]` section (path, keep) to `Config`.
+- **From slice 14a:** v1's `stop_hub_units` for `shelter service uninstall`: with the hub
+  gone nothing stops its units (`SystemdRunner.owned` with `stop_except`).
 - **From slice 6b:** when a background task in the lifespan (supervisor, persister, admin
   server) fails, uvicorn logs it and keeps serving HTTP without a kernel; make the process
   exit so systemd restarts it. The hub's `httpx` client is closed only by `Hub.running()`.
