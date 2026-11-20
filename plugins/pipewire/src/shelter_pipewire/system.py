@@ -1,0 +1,152 @@
+"""The machine's sound system as the plugin needs it: outputs (PipeWire sinks), the default
+output, playing streams and Bluetooth devices, through `pactl` (JSON output) and
+`bluetoothctl`."""
+
+import contextlib
+import json
+import re
+from collections.abc import AsyncIterator, Sequence
+from dataclasses import dataclass
+from typing import Any, cast
+
+from shelter_core import OperationFailed
+
+from shelter_pipewire.commands import COMMAND_TIMEOUT, Commands
+
+CONNECT_TIMEOUT = 20.0  # bluetoothctl connect and disconnect
+BT_CONNECTED = re.compile(r"^\s*Connected:\s*yes\s*$", re.MULTILINE)
+# `pactl subscribe` lines worth a refresh, e.g. "Event 'change' on sink #56".
+CHANGES = (" sink ", " server ", " sink-input ", " card ")
+
+
+@dataclass(frozen=True, slots=True)
+class Sink:
+    name: str  # stable PipeWire node name, e.g. alsa_output.usb-…Speaker__sink
+    description: str
+    volume: int  # 0-100, the loudest channel
+    muted: bool
+    bluetooth: str | None = None  # device address, for Bluetooth sinks
+
+
+def pick(
+    sinks: Sequence[Sink], *, name: str | None = None, address: str | None = None
+) -> Sink | None:
+    for s in sinks:
+        if (name and s.name == name) or (address and s.bluetooth == address.upper()):
+            return s
+    return None
+
+
+def parse_sinks(text: str) -> list[Sink]:
+    """`pactl -f json list sinks`."""
+    out: list[Sink] = []
+    for raw in _json_list(text):
+        props = cast(dict[str, Any], raw.get("properties") or {})
+        address = props.get("api.bluez5.address")
+        out.append(
+            Sink(
+                name=str(raw.get("name", "")),
+                description=str(raw.get("description", "")),
+                volume=_volume(raw),
+                muted=bool(raw.get("mute", False)),
+                bluetooth=str(address).upper() if address else None,
+            )
+        )
+    return out
+
+
+def _volume(sink: dict[str, Any]) -> int:
+    channels = cast(dict[str, dict[str, Any]], sink.get("volume") or {})
+    percents = [int(str(c.get("value_percent", "0")).rstrip("%") or 0) for c in channels.values()]
+    return max(0, min(100, max(percents, default=0)))
+
+
+def _json_list(text: str) -> list[dict[str, Any]]:
+    try:
+        value = json.loads(text or "[]")
+    except json.JSONDecodeError as err:
+        raise OperationFailed(f"pactl gave output that does not read: {err}") from None
+    if not isinstance(value, list):
+        raise OperationFailed("pactl gave output that does not read: not a list")
+    return [cast(dict[str, Any], v) for v in cast(list[Any], value) if isinstance(v, dict)]
+
+
+class PactlSystem:
+    """The local machine, through pactl and bluetoothctl."""
+
+    def __init__(self, commands: Commands) -> None:
+        self._commands = commands
+
+    async def _run(self, *argv: str, limit: float = COMMAND_TIMEOUT) -> str:
+        return await self._commands.run(argv, limit)
+
+    async def sinks(self) -> list[Sink]:
+        return parse_sinks(await self._run("pactl", "-f", "json", "list", "sinks"))
+
+    async def default_sink(self) -> str | None:
+        return (await self._run("pactl", "get-default-sink")).strip() or None
+
+    async def set_default(self, sink: str) -> None:
+        await self._run("pactl", "set-default-sink", sink)
+
+    async def move_streams(self, sink: str) -> None:
+        """Move every playing stream to this sink."""
+        streams = _json_list(await self._run("pactl", "-f", "json", "list", "sink-inputs"))
+        for index in (s["index"] for s in streams if "index" in s):
+            with contextlib.suppress(OperationFailed):  # a stream may end meanwhile
+                await self._run("pactl", "move-sink-input", str(index), sink)
+
+    async def set_volume(self, sink: str, level: int | None, muted: bool | None) -> None:
+        if level is not None:
+            await self._run("pactl", "set-sink-volume", sink, f"{level}%")
+        if muted is not None:
+            await self._run("pactl", "set-sink-mute", sink, "1" if muted else "0")
+
+    async def bt_connected(self, address: str) -> bool:
+        return bool(BT_CONNECTED.search(await self._run("bluetoothctl", "info", address)))
+
+    async def bt_connect(self, address: str) -> None:
+        out = await self._run("bluetoothctl", "connect", address, limit=CONNECT_TIMEOUT)
+        if "Connection successful" not in out and not await self.bt_connected(address):
+            last = [line for line in out.strip().splitlines() if line.strip()]
+            raise OperationFailed(last[-1] if last else "no answer from the device")
+
+    async def bt_disconnect(self, address: str) -> None:
+        await self._run("bluetoothctl", "disconnect", address, limit=CONNECT_TIMEOUT)
+
+    async def bt_music_profile(self, address: str) -> None:
+        """Put a connected Bluetooth device in its music profile (A2DP). WirePlumber restores
+        a device's last profile, which for a headset may be the call profile (mono)."""
+        cards = _json_list(await self._run("pactl", "-f", "json", "list", "cards"))
+        card_name = f"bluez_card.{address.upper().replace(':', '_')}"
+        card = next(
+            (
+                c
+                for c in cards
+                if str(
+                    cast(dict[str, Any], c.get("properties") or {}).get("api.bluez5.address", "")
+                ).upper()
+                == address.upper()
+                or c.get("name") == card_name
+            ),
+            None,
+        )
+        if card is None:
+            raise OperationFailed("its Bluetooth sound card is not there")
+        profiles = cast(dict[str, dict[str, Any]], card.get("profiles") or {})
+        music = [
+            n for n, p in profiles.items() if n.startswith("a2dp-sink") and p.get("available", True)
+        ]
+        if not music:
+            raise OperationFailed("it offers no music (A2DP) profile")
+        best = "a2dp-sink" if "a2dp-sink" in music else music[0]  # plain a2dp-sink: best codec
+        if card.get("active_profile") != best:
+            await self._run("pactl", "set-card-profile", str(card["name"]), best)
+
+    async def changes(self) -> AsyncIterator[None]:
+        """Yields whenever sinks, the default or streams may have changed. Raises
+        `OperationFailed` when `pactl subscribe` ends (PipeWire restarted)."""
+        async for line in self._commands.follow(("pactl", "subscribe")):
+            if any(k in line for k in CHANGES):
+                yield None
+        raise OperationFailed("pactl subscribe ended")

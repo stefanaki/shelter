@@ -509,6 +509,10 @@ fatal_exit_codes=, restart_seconds=)` runs a transient systemd user unit
 - `shelter serve` uses the user manager; `SHELTER_PROCESSES=off` runs none, and a connection
   that needs one fails to start. Tests use a fake user manager at the command seam
   (`systemctl` and `systemd-run`).
+- A command a plugin runs as a call (`pactl`, `bluetoothctl`), or reads while its
+  connection runs (`pactl subscribe`), is I/O, not a process: it is the plugin's own child
+  process, bounded by a timeout or by the connection's task. Its test double sits at the
+  plugin's command seam.
 
 ### 5.7 Streams
 

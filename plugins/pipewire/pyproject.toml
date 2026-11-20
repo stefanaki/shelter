@@ -1,0 +1,24 @@
+[project]
+name = "shelter-pipewire"
+version = "0.1.0"
+description = "Shelter plugin: the hub machine's audio outputs (PipeWire sinks, Bluetooth devices)"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.9",
+    "shelter-core",
+]
+
+[project.entry-points."shelter.plugins"]
+pipewire = "shelter_pipewire"
+
+[dependency-groups]
+# The tests run the connection in a real hub.
+dev = ["shelter"]
+
+[tool.uv.sources]
+shelter-core = { workspace = true }
+shelter = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"
