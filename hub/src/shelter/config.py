@@ -1,6 +1,7 @@
 """Machine settings from `config.toml`, written only by the person (D8), and where files live.
 
-The kernel reads `[hub]`, `[llm]` and `[agent]`; any other table is a single plugin's (§4.7).
+The kernel reads `[hub]`, `[llm]`, `[agent]` and `[backup]`; any other table is a single
+plugin's (§4.7).
 """
 
 import stat
@@ -85,6 +86,12 @@ class AgentSettings(_Section):
     keep_days: int = Field(default=30, ge=1)
 
 
+class BackupSettings(_Section):
+    # A folder that must exist, e.g. a mounted NAS share; unset turns backups off.
+    path: Path | None = None
+    keep: int = Field(default=14, ge=1)
+
+
 type _Table = dict[str, JsonValue]
 
 
@@ -92,12 +99,13 @@ class Config(_Section):
     hub: HubSettings = HubSettings()
     llm: LLMSettings = LLMSettings()
     agent: AgentSettings = AgentSettings()
+    backup: BackupSettings = BackupSettings()
     # Every other table, by plugin id: a single plugin's settings (`[automation]`), which
     # that plugin's own model validates.
     plugins: dict[str, _Table] = Field(default_factory=dict[str, _Table])
 
 
-_KERNEL = frozenset({"hub", "llm", "agent"})
+_KERNEL = frozenset({"hub", "llm", "agent", "backup"})
 
 
 def load_config(path: Path) -> Config:

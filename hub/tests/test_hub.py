@@ -1,9 +1,12 @@
 """The assembled hub: connections run while the app runs, and state outlives a restart."""
 
 import asyncio
+import socket
 from pathlib import Path
 
 import httpx
+import pytest
+import uvicorn
 from shelter.app import create_app
 from shelter.config import Config, Paths
 from shelter.hub import Hub
@@ -79,3 +82,38 @@ async def test_plugins_reach_http_services_through_the_given_transport(tmp_path:
 
     assert fetched is not None
     assert fetched.value == Note(text="from service.test")
+
+
+async def test_a_failed_background_task_stops_the_server(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    paths = Paths(tmp_path / "config", tmp_path / "data", tmp_path / "run")
+    hub = Hub(config=Config(), paths=paths, plugins=[NOTES])
+    broken = asyncio.Event()
+
+    async def fails() -> None:
+        await broken.wait()
+        raise RuntimeError("a bug")
+
+    # No I/O edge makes a kernel task fail: its own errors are caught. This stands for a bug.
+    monkeypatch.setattr(hub.sessions, "run", fails)
+    failures: list[str] = []
+
+    def failed() -> None:
+        failures.append("failed")
+        server.should_exit = True
+
+    server = uvicorn.Server(uvicorn.Config(create_app(hub, on_failure=failed), log_config=None))
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        async with asyncio.TaskGroup() as tasks:
+            serving = tasks.create_task(server.serve(sockets=[sock]))
+            async with asyncio.timeout(5):
+                while not server.started:  # noqa: ASYNC110
+                    await asyncio.sleep(0.01)
+            broken.set()
+            async with asyncio.timeout(5):
+                await serving
+
+    assert failures == ["failed"]
+    assert not paths.admin_socket.exists()

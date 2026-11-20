@@ -92,7 +92,7 @@ plugins/<p>/         shelter-<p>: depends on shelter-core + its own libraries
                      I/O-edge doubles
 web/  web/sdk/       the shell and @shelter/sdk (v1's, on the v2 wire protocol; UI changes
                      come later)
-webos/               thin launcher
+webos/               thin launcher: opens the first hub that answers at `/tv/`
 ```
 
 Plugins are found through the `shelter.plugins` entry-point group, as in v1. Device and
@@ -560,6 +560,8 @@ fatal_exit_codes=, restart_seconds=)` runs a transient systemd user unit
 - `shelter serve` uses the user manager; `SHELTER_PROCESSES=off` runs none, and a connection
   that needs one fails to start. Tests use a fake user manager at the command seam
   (`systemctl` and `systemd-run`).
+- `shelter service uninstall` stops this hub's units after the hub itself: with the hub
+  gone, nothing else would. Units of another hub (v1's) are left.
 - A command a plugin runs as a call (`pactl`, `bluetoothctl`), or reads while its
   connection runs (`pactl subscribe`), is I/O, not a process: it is the plugin's own child
   process, bounded by a timeout or by the connection's task. Its test double sits at the
@@ -765,12 +767,27 @@ with a 15 s bound and a TTL of a day.
 
 | What | Where |
 |---|---|
-| Machine settings: port, public URL, locale, `[streams]`, `[screen]`, `[notify]` subject, `[automation]` location and run retention, `[llm]` base URL, model **and API key**, `[agent]` limits | `~/.config/shelter/config.toml`, 0600, written only by the person; `config.example.toml` in git |
+| Machine settings: port, public URL, locale, `[streams]`, `[screen]`, `[notify]` subject, `[automation]` location and run retention, `[llm]` base URL, model **and API key**, `[agent]` limits, `[backup]` folder and how many archives to keep | `~/.config/shelter/config.toml`, 0600, written only by the person; `config.example.toml` in git |
 | Connections (settings + secrets, enabled, visibility overrides), connection key-value storage, last states, clients, automations and runs, agent sessions/runs/facts, push subscriptions, generated secrets (VAPID, go2rtc) | `~/.local/share/shelter/shelter.db` (SQLite, WAL), 0600 |
 | The admin socket (`admin.sock`, 0600) | `$XDG_RUNTIME_DIR/shelter/`, else `run/` in the data directory; `SHELTER_RUNTIME_DIR` overrides |
 | The single-hub locks (`hub.lock`) | the data directory and the runtime directory |
 
 Migrations from the first commit (Alembic), nightly backup of the DB and config, as in v1.
+
+### Deploy
+
+- The hub runs as the systemd user service `shelter.service` (`shelter service install`,
+  `make deploy`), from the checkout's environment, with `Restart=on-failure`. Install
+  refuses while `shelter.service` names another checkout's `shelter`.
+- When the hub fails after it started (a background task of the lifespan), the server
+  stops and `shelter serve` exits with code 1, so systemd restarts it; uvicorn alone would
+  keep serving HTTP without a kernel.
+- `shelter-backup.timer` runs `shelter backup --scheduled` at 03:30. An archive
+  (`shelter-YYYYmmdd-HHMMSS.tar.gz`, 0600) holds a consistent snapshot of the live
+  database and `config.toml`; only the newest `[backup] keep` stay. The folder is never
+  created: an unmounted share fails the backup. Without `[backup] path` there is none.
+- `shelter service tailscale` serves the hub on the tailnet's https URL and prints it; the
+  person sets `[hub] public_url` (D8).
 
 ## 8. Testing
 

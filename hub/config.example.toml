@@ -22,6 +22,10 @@ daily_runs = 300     # runaway guard; set the money limit at the provider
 session_idle_minutes = 30   # after this much silence a new conversation starts
 keep_days = 30       # saved runs older than this are deleted
 
+[backup]             # nightly, by `shelter service install`'s timer
+# path = "/mnt/nas/shelter"   # a folder that exists (a mounted share); unset: no backups
+keep = 14            # the newest archives kept
+
 # Plugins shipped with the hub read the table named after their id, e.g. [automation],
 # [screen], [streams]. Their keys are listed with each plugin.
 

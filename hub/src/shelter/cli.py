@@ -1,10 +1,15 @@
 """The `shelter` command: run the hub, and manage a running one over its admin socket."""
 
 import argparse
+import asyncio
+import contextlib
+import getpass
 import json
 import logging
 import os
+import shutil
 import sys
+from datetime import datetime
 from pathlib import Path
 from typing import NoReturn
 
@@ -13,11 +18,14 @@ import uvicorn
 from pydantic import TypeAdapter, ValidationError
 from shelter_core import ShelterError
 
-from shelter import discovery
+from shelter import discovery, tailscale
 from shelter.app import create_app
-from shelter.config import Paths, load_config
+from shelter.backup import run_backup
+from shelter.config import Config, Paths, load_config
+from shelter.http import DEFAULT_WEB_DIR
 from shelter.hub import Hub
-from shelter.processes import SystemdRunner, hub_key, run_command
+from shelter.processes import CommandRunner, SystemdRunner, hub_key, run_command
+from shelter.service import Service, unit_dir
 from shelter.typegen import all_schemas
 from shelter.wire import ClientOut, PendingOut
 
@@ -25,16 +33,21 @@ from shelter.wire import ClientOut, PendingOut
 _ADMIN_TIMEOUT = 30.0
 
 
-def main(argv: list[str] | None = None) -> None:
+def main(argv: list[str] | None = None, *, run: CommandRunner = run_command) -> None:
+    """`run` runs `systemctl`, `systemd-run`, `loginctl` and `tailscale`."""
     args = _parser().parse_args(argv)
     paths = Paths.from_env(os.environ, Path.home())
-    if args.cmd == "serve":
-        _serve(paths, args.host, args.port)
-        return
-    if args.cmd == "typegen":
-        print(json.dumps(all_schemas(discovery.installed()), indent=2, sort_keys=True))
-        return
-    _clients(paths, args)
+    match args.cmd:
+        case "serve":
+            _serve(paths, args.host, args.port, run)
+        case "typegen":
+            print(json.dumps(all_schemas(discovery.installed()), indent=2, sort_keys=True))
+        case "backup":
+            _backup(paths, args.to, args.keep, scheduled=args.scheduled)
+        case "service":
+            _service(paths, args, run)
+        case _:
+            _clients(paths, args)
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -58,11 +71,25 @@ def _parser() -> argparse.ArgumentParser:
     revoke = csub.add_parser("revoke", help="unpair a client (its id from `clients list`)")
     revoke.add_argument("client")
 
+    backup = sub.add_parser("backup", help="back up the database and config.toml now")
+    backup.add_argument("--to", type=Path, help="default: [backup] path in config.toml")
+    backup.add_argument("--keep", type=_positive, help="default: [backup] keep in config.toml")
+    backup.add_argument(
+        "--scheduled", action="store_true", help="(the timer) exit quietly when backups are off"
+    )
+
+    service = sub.add_parser("service", help="run the hub as a systemd user service")
+    ssub = service.add_subparsers(dest="service_cmd", required=True)
+    install = ssub.add_parser("install", help="install and start the hub and the nightly backup")
+    install.add_argument("--no-start", action="store_true", help="only write and enable the units")
+    ssub.add_parser("uninstall", help="stop the hub and its processes, and remove the units")
+    ssub.add_parser("tailscale", help="serve the hub on this machine's tailnet https URL")
+
     sub.add_parser("typegen", help="print the JSON Schemas the web's types are generated from")
     return parser
 
 
-def _serve(paths: Paths, host: str | None, port: int | None) -> None:
+def _serve(paths: Paths, host: str | None, port: int | None, run: CommandRunner) -> None:
     logger = logging.getLogger("shelter")
     handler = logging.StreamHandler()
     handler.setFormatter(logging.Formatter("%(levelname)s:     [%(name)s] %(message)s"))
@@ -71,24 +98,121 @@ def _serve(paths: Paths, host: str | None, port: int | None) -> None:
     if level not in logging.getLevelNamesMapping():
         _fail(f"SHELTER_LOG_LEVEL={level}: use DEBUG, INFO, WARNING or ERROR")
     logger.setLevel(level)
-    try:
-        config = load_config(paths.config_file)
-    except ShelterError as err:
-        _fail(str(err))
+    config = _config(paths)
     # `off` keeps a test hub away from the user's systemd manager.
     match os.environ.get("SHELTER_PROCESSES", "systemd"):
         case "systemd":
-            processes = SystemdRunner(run_command, hub=hub_key(paths.data_dir))
+            processes = SystemdRunner(run, hub=hub_key(paths.data_dir))
         case "off":
             processes = None
         case other:
             _fail(f"SHELTER_PROCESSES={other}: use systemd or off")
     hub = Hub(config=config, paths=paths, plugins=discovery.installed(), processes=processes)
-    uvicorn.run(
-        create_app(hub),
-        host=config.hub.host if host is None else host,
-        port=config.hub.port if port is None else port,
+    failed = False
+
+    def stop() -> None:
+        nonlocal failed
+        failed = True
+        server.should_exit = True
+
+    server = uvicorn.Server(
+        uvicorn.Config(
+            create_app(hub, on_failure=stop),
+            host=config.hub.host if host is None else host,
+            port=config.hub.port if port is None else port,
+        )
     )
+    # As `uvicorn.run`: the server re-raises the signal that stopped it.
+    with contextlib.suppress(KeyboardInterrupt):
+        server.run()
+    if failed:
+        # Not 0, so systemd restarts the hub.
+        _fail("the hub failed (see the log above)")
+
+
+def _backup(paths: Paths, to: Path | None, keep: int | None, *, scheduled: bool) -> None:
+    settings = _config(paths).backup
+    dest = to or settings.path
+    if dest is None:
+        if scheduled:
+            print("backups are off: [backup] path is not set in config.toml")
+            return
+        _fail("no backup folder: set [backup] path in config.toml, or pass --to")
+    try:
+        result = run_backup(paths, dest.expanduser(), keep or settings.keep, datetime.now())
+    except ShelterError as err:
+        _fail(str(err))
+    except OSError as err:
+        _fail(f"backup failed: {err}")
+    print(f"{result.archive}  ({', '.join(result.files)})")
+    for old in result.removed:
+        print(f"removed {old.name}")
+
+
+def _service(paths: Paths, args: argparse.Namespace, run: CommandRunner) -> None:
+    service = Service(
+        run,
+        units_dir=unit_dir(os.environ, Path.home()),
+        exe=_executable(),
+        hub=hub_key(paths.data_dir),
+        user=getpass.getuser(),
+    )
+    try:
+        match args.service_cmd:
+            case "install":
+                if not (DEFAULT_WEB_DIR / "index.html").is_file():
+                    print(f"warning: no web build in {DEFAULT_WEB_DIR}: run `make build`")
+                installed = asyncio.run(service.install(start=not args.no_start))
+                for path in installed.written:
+                    print(f"wrote {path}")
+                print("status: systemctl --user status shelter")
+                print("log:    journalctl --user -u shelter -f")
+                if not installed.linger:
+                    print(
+                        "note: linger is off, so the hub stops at logout and starts only at "
+                        "login. To run it from boot: loginctl enable-linger"
+                    )
+            case "uninstall":
+                uninstalled = asyncio.run(service.uninstall())
+                for path in uninstalled.removed:
+                    print(f"removed {path}")
+                for unit in uninstalled.stopped:
+                    print(f"stopped {unit}")
+            case "tailscale":
+                port = _config(paths).hub.port
+                url = asyncio.run(tailscale.serve(run, port))
+                print(f"tailnet: {url} -> http://127.0.0.1:{port}")
+                print(f'Set [hub] public_url = "{url}" in {paths.config_file}.')
+                print("Then restart the hub: systemctl --user restart shelter")
+            case _:
+                _fail(f"unknown service command {args.service_cmd}")
+    except ShelterError as err:
+        _fail(str(err))
+
+
+def _positive(value: str) -> int:
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError("must be 1 or more")
+    return number
+
+
+def _executable() -> Path:
+    """The `shelter` script of the environment running this command."""
+    exe = Path(sys.executable).parent / "shelter"
+    if exe.exists():
+        return exe
+    found = shutil.which("shelter")
+    if found is None:
+        _fail("cannot find the `shelter` executable")
+    return Path(found)
+
+
+def _config(paths: Paths) -> Config:
+    try:
+        return load_config(paths.config_file)
+    except ShelterError as err:
+        _fail(str(err))
 
 
 def _clients(paths: Paths, args: argparse.Namespace) -> None:

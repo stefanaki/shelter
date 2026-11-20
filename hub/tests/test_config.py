@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from shelter.config import Config, Paths, load_config
+from shelter.config import BackupSettings, Config, Paths, load_config
 from shelter_core import ConfigError
 
 
@@ -27,6 +27,10 @@ def test_reads_sections_and_keeps_the_api_key_secret(tmp_path: Path) -> None:
         model = "some/model"
         api_key = "sk-123"
 
+        [backup]
+        path = "~/nas/shelter"
+        keep = 7
+
         [automation]
         latitude = 37.9
         """,
@@ -39,6 +43,7 @@ def test_reads_sections_and_keeps_the_api_key_secret(tmp_path: Path) -> None:
     assert config.llm.api_key is not None
     assert config.llm.api_key.get_secret_value() == "sk-123"
     assert "sk-123" not in repr(config)
+    assert config.backup == BackupSettings(path=Path("~/nas/shelter"), keep=7)
     assert config.plugins == {"automation": {"latitude": 37.9}}
 
 

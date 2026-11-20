@@ -1,5 +1,5 @@
 """A user systemd manager in memory, at the command seam: `systemctl --user` and
-`systemd-run --user` as `SystemdRunner` calls them."""
+`systemd-run --user` as `SystemdRunner` and `Service` call them, and `loginctl`."""
 
 import fnmatch
 from collections.abc import Mapping, Sequence
@@ -27,6 +27,9 @@ class FakeSystemd:
         self.units: dict[str, Unit] = {}
         self.commands: list[list[str]] = []
         self.broken = False
+        self.enabled: set[str] = set()
+        self.reloads = 0
+        self.linger = False
 
     async def __call__(self, argv: Sequence[str], env: Mapping[str, str]) -> CommandResult:
         self.commands.append(list(argv))
@@ -36,6 +39,8 @@ class FakeSystemd:
             return self._ctl(list(argv[2:]))
         if list(argv[:2]) == ["systemd-run", "--user"]:
             return self._run(list(argv[2:]), env)
+        if argv[0] == "loginctl":
+            return CommandResult(0, "yes\n" if self.linger else "no\n", "")
         return CommandResult(127, "", f"{argv[0]}: not found")
 
     def add(self, unit: str, description: str, argv: Sequence[str] = ("true",)) -> None:
@@ -79,6 +84,20 @@ class FakeSystemd:
                 found = self.units.get(unit)
                 if found is not None and found.active == "failed":
                     del self.units[unit]
+                return CommandResult(0, "", "")
+            case ["daemon-reload"]:
+                self.reloads += 1
+                return CommandResult(0, "", "")
+            case ["enable", *names]:
+                self.enabled.update(names)
+                return CommandResult(0, "", "")
+            case ["disable", "--now", *names]:
+                for name in names:
+                    self.enabled.discard(name)
+                    self.units.pop(name, None)
+                return CommandResult(0, "", "")
+            case ["restart" | "start", unit]:
+                self.units[unit] = Unit(unit, [], {})
                 return CommandResult(0, "", "")
             case ["list-units", *_, pattern]:
                 lines = [

@@ -1,7 +1,8 @@
 """The hub's FastAPI app. Its lifespan runs the hub and the admin socket."""
 
 import asyncio
-from collections.abc import AsyncGenerator
+import logging
+from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -23,19 +24,34 @@ from shelter.http import (
 )
 from shelter.hub import Hub
 
+log = logging.getLogger(__name__)
 
-def create_app(hub: Hub, *, web_dir: Path = DEFAULT_WEB_DIR) -> FastAPI:
+
+def create_app(
+    hub: Hub, *, web_dir: Path = DEFAULT_WEB_DIR, on_failure: Callable[[], None] | None = None
+) -> FastAPI:
+    """`on_failure` is called when the hub fails after it started. The server must then
+    stop: uvicorn would keep serving HTTP without a kernel."""
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
-        # First: a second hub must not touch the database the first one runs on.
-        with claim(hub.paths) as sock:
-            admin = AdminServer(admin_app(hub.pairing, hub.clients), sock)
-            async with hub.running(), asyncio.TaskGroup() as tasks:
-                tasks.create_task(admin.run())
-                try:
-                    yield
-                finally:
-                    admin.stop()
+        started = False
+        try:
+            # First: a second hub must not touch the database the first one runs on.
+            with claim(hub.paths) as sock:
+                admin = AdminServer(admin_app(hub.pairing, hub.clients), sock)
+                async with hub.running(), asyncio.TaskGroup() as tasks:
+                    tasks.create_task(admin.run())
+                    started = True
+                    try:
+                        yield
+                    finally:
+                        admin.stop()
+        except Exception:
+            if started and on_failure is not None:
+                log.error("the hub failed; stopping the server")
+                on_failure()
+            raise
 
     app = FastAPI(
         title="Shelter", lifespan=lifespan, openapi_url=None, docs_url=None, redoc_url=None
