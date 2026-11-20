@@ -53,7 +53,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 17c | Kubernetes | done (8656a78) |
 | 17d | Kubernetes UI | done (7f7bbc7) |
 | 18 | Streams and webcam | split → 18a, 18b, 18c |
-| 18a | Core and kernel: the stream registry and video routes | todo |
+| 18a | Core and kernel: the stream registry and video routes | done (6adcd65) |
 | 18b | Streams: the go2rtc engine | todo |
 | 18c | Webcam | todo |
 | 19 | Automations | todo |
@@ -575,6 +575,10 @@ about 1300 lines before tests.
 - **v1:** `hub/shelter/plugins/webcam/` (`devices.py` ports as is).
 - **From slice 8:** `VideoValue` and `Stream` in `web/sdk/src/v1.ts`; the SDK's stream URLs
   are v1's `/api/streams/<entity>/…`, §5.4 names `/api/video/<entity>/…`.
+- **From slice 18a:** the generated type is `Video` in `api.gen.ts` (as `Television`), not
+  v1's `VideoValue`. The routes are under `/api/video/<entity>/`; `webrtc` takes and gives
+  `{sdp}`. A plugin can still add a `Video` entity or set its value through
+  `self.entities`; only `self.streams` should.
 - **Done when:** the webcam plays on the phone (WebRTC) and the TV.
 
 ### 19. Automations
