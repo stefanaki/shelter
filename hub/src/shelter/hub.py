@@ -11,7 +11,16 @@ import httpx
 from shelter_core import Plugin
 
 from shelter.admin_ops import add_admin_operations
-from shelter.agent import LLM, Agent, AgentStore, OpenAICompatible, Toolbox
+from shelter.agent import (
+    AGENT_CHANNEL,
+    LLM,
+    Agent,
+    AgentChannel,
+    AgentOps,
+    AgentStore,
+    OpenAICompatible,
+    Toolbox,
+)
 from shelter.auth import Clients, Pairing
 from shelter.channels import Channels
 from shelter.config import Config, Paths
@@ -131,6 +140,9 @@ class Hub:
             clock=clock,
             locale=config.hub.locale,
         )
+        self.operations.add_kernel("agent", AgentOps(self.agent, self.agent_store, self.clients))
+        self._agent_channel = AgentChannel(self.agent, self.agent_store)
+        self.channels.register(AGENT_CHANNEL, self._agent_channel)
         self.state.on_change(self.sessions.state_changed)
         self.connections.on_change(self.sessions.changed)
         self.clients.on_revoke(self.sessions.revoked)
@@ -160,10 +172,14 @@ class Hub:
                 persister = tasks.create_task(self._persister.run())
                 supervisor = tasks.create_task(self._supervisor.run())
                 sessions = tasks.create_task(self.sessions.run())
+                agent = tasks.create_task(self._agent_channel.run())
                 try:
                     yield
                 finally:
                     sessions.cancel()
+                    # Cancels its runs, which save as `cancelled`.
+                    agent.cancel()
+                    await asyncio.wait([agent])
                     # The last flush comes after the connections stop: `stop()` may set values.
                     supervisor.cancel()
                     await asyncio.wait([supervisor])

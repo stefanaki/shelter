@@ -469,6 +469,14 @@ client → hub
 - **The `ping` channel**: the hub answers every message on it with an empty one. A socket
   can look open after a phone sleeps or changes network while nothing gets through, and
   browsers cannot send ping frames; a client that gets no answer in time drops the socket.
+- **The `agent` channel** (§5.8): a client sends `{do: "ask", text, request?, spoken?,
+  aloud?}`, `{do: "decide", run, call, approve}`, `{do: "cancel", run?}` and
+  `{do: "new"}`. The hub sends `AgentEvent`s and `{event: "status", available, reason,
+  model, session, runs}`: on open and after `new`. `reason` is an error (`code`,
+  `message`) while the client may not ask (the daily limit shows only on an `ask`); `model`
+  is for owners; `runs` are the client's current conversation. A refused `ask` gets one
+  `done` with an empty `run`, outcome `error` and its `request`. A socket runs one request
+  at a time; one that closes cancels its run.
 - `locale` in `hello` is `[hub] locale` from `config.toml`. The shell uses it unless the
   person chose a language on the device; before pairing, it uses the browser's language.
 - The web's types are generated from these models and from the contract types' values
@@ -477,13 +485,14 @@ client → hub
   out of date.
 - **Admin work is operations too** (D12): managing connections, clients, pairing approvals,
   agent history and automations are owner-only operations with `agent=False`, in the one
-  registry. The kernel's are `connections.plugins|list|get|add|change|set_enabled|remove|
-  set_guests|oauth_start`, `clients.list|revoke` and `pairing.pending|approve|deny`. The
-  settings schema in `connections.plugins` marks each secret field `writeOnly` at its top
-  level. An owner's view of
-  a connection adds `enabled`, `single`, its settings without secret values (as stored when
-  they no longer validate) and its guest overrides. REST keeps only what isn't JSON over a
-  socket.
+  registry. The kernel's are
+  `connections.plugins|list|get|add|change|set_enabled|remove|set_guests|oauth_start`,
+  `clients.list|revoke`, `pairing.pending|approve|deny` and
+  `agent.runs|conversations|conversation|delete_conversation|facts|forget`. The settings
+  schema in `connections.plugins` marks each secret field `writeOnly` at its top level. An
+  owner's view of a connection adds `enabled`, `single`, its settings without secret values
+  (as stored when they no longer validate) and its guest overrides. REST keeps only what
+  isn't JSON over a socket.
 - **Confirmation from a UI:** a call of an operation with `confirm` carries `confirmed`
   only after the person agreed to it on screen. The SDK's `call(op, args, optimistic,
   confirmed)` sends it; a plugin UI asks first (a dialog), then passes `true`. An editor that
@@ -608,7 +617,8 @@ Changes:
   loadable; a plugin's `guidance` is in it once the plugin is loaded, or from the start
   when it has no tools of its own to load (a media source).
 - A run sends events (`started`, `text`, `step`, `confirm`, `show`, `done`) to an `Emit`
-  callback. A refused request raises before it starts: `PermissionDenied` for a guest
+  callback. `done` carries the whole reply as `answer`: `reply` is a channel message's own
+  key (§5.4). A refused request raises before it starts: `PermissionDenied` for a guest
   while `[agent] guests` is off, `ConnectionUnavailable` when the agent is off, has no
   model, is at its daily limit or is busy with the client's last request, and
   `InvalidArguments` for an empty request.

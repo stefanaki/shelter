@@ -812,6 +812,13 @@ Settings section still speak v1's REST and `agent_*` messages.
 - **From slice 8:** the shell's agent store (`web/src/core/agent.ts`) still sends v1's
   `agent_*` messages and calls `/api/agent/*`, and gets no messages; the Settings assistant
   section and conversations too. Drop the `Agent*` types from `web/sdk/src/v1.ts`.
+- **From slice 20c:** the `agent` channel and its messages are in §5.4; their types are
+  `AgentMessage` and `AgentRequest` in `api.gen.ts`. `done` carries the reply as `answer`;
+  a step names its `operation` (v1: `action`). The status on open replaces `GET
+  /api/agent`, `{do: "new"}` replaces `POST /api/agent/session`, and the `agent.*`
+  operations replace the rest of `/api/agent/*`. The request's `locale` is gone: the agent
+  speaks `[hub] locale`. A `new` sent while a run is in progress is refused quietly: the
+  status that follows keeps the old session, so keep "new chat" disabled while busy.
 - **Done when:** web tests show a chat run with a confirmation and a conversation read
   back; "play a movie and dim the lights" works by voice from the phone.
 
@@ -828,6 +835,9 @@ Settings section still speak v1's REST and `agent_*` messages.
 - **Build:** the hub's systemd service, deploy and nightly backup; the webOS launcher; a
   checklist for switching the home from v1 to v2.
 - **v1:** `hub/shelter/deploy.py`, `backup.py`, `webos/`.
+- **From slice 20c:** at shutdown, a run its socket already cancelled is cancelled again
+  during its shielded save; that save can outlast `AgentChannel.run` and meet a closed
+  database. Have the channel wait for such saves before a clean stop matters.
 - **From slice 4:** add v1's `[backup]` section (path, keep) to `Config`.
 - **From slice 14a:** v1's `stop_hub_units` for `shelter service uninstall`: with the hub
   gone nothing stops its units (`SystemdRunner.owned` with `stop_except`).

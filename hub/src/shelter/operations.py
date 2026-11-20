@@ -33,7 +33,7 @@ from shelter.validation import summarize
 log = logging.getLogger(__name__)
 
 # Namespaces of the kernel's own operations; no plugin may take one as its id.
-KERNEL_NAMESPACES = frozenset({"connections", "clients", "pairing"})
+KERNEL_NAMESPACES = frozenset({"connections", "clients", "pairing", "agent"})
 
 
 class RunningConnection(Protocol):

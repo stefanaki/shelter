@@ -19,7 +19,7 @@ from shelter_core import (
 
 from shelter.agent.events import AgentEvent
 from shelter.agent.messages import AssistantMessage, Message, ToolCall, ToolMessage
-from shelter.agent.records import Outcome, Shown, Step, StepStatus
+from shelter.agent.records import RunOutcome, Shown, Step, StepStatus
 from shelter.agent.run import Run
 from shelter.agent.store import AgentStore
 from shelter.agent.tools import (
@@ -230,7 +230,7 @@ def _dumps(data: JsonValue) -> str:
     return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
 
-def closed(messages: Sequence[Message], outcome: Outcome) -> list[Message]:
+def closed(messages: Sequence[Message], outcome: RunOutcome) -> list[Message]:
     """The run's messages as valid history for a later request: every tool call has a
     result, and the run ends with something the assistant said."""
     out = list(messages)

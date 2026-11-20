@@ -28,6 +28,10 @@ class AgentStore:
 
     async def current_session(self, client: str, idle: float) -> str:
         """The client's conversation, or a new one after `idle` seconds without a run."""
+        return await self.recent_session(client, idle) or await self.new_session(client)
+
+    async def recent_session(self, client: str, idle: float) -> str | None:
+        """The client's conversation unless it has been idle for `idle` seconds."""
         async with self._db.session() as session:
             row = await session.scalar(
                 select(AgentSessionRow)
@@ -37,7 +41,7 @@ class AgentStore:
             )
         if row is not None and self._clock() - row.last_at < idle:
             return row.id
-        return await self.new_session(client)
+        return None
 
     async def new_session(self, client: str) -> str:
         now = self._clock()
@@ -48,13 +52,16 @@ class AgentStore:
 
     async def conversations(self, limit: int) -> list[Conversation]:
         """Sessions with at least one run, the latest first."""
-        counted = (
-            select(AgentSessionRow, func.count(AgentRunRow.id))
-            .join(AgentRunRow, AgentRunRow.session_id == AgentSessionRow.id)
-            .group_by(AgentSessionRow.id)
-            .order_by(AgentSessionRow.last_at.desc())
-            .limit(limit)
+        return await self._conversations(
+            _counted().order_by(AgentSessionRow.last_at.desc()).limit(limit)
         )
+
+    async def conversation(self, id: str) -> Conversation | None:
+        """The session, while it has a run."""
+        found = await self._conversations(_counted().where(AgentSessionRow.id == id))
+        return found[0] if found else None
+
+    async def _conversations(self, counted: Select[AgentSessionRow, int]) -> list[Conversation]:
         async with self._db.session() as session:
             rows = [(row, int(runs)) for row, runs in (await session.execute(counted)).all()]
             requests = await session.execute(
@@ -178,6 +185,14 @@ class AgentStore:
                 return False
             await session.delete(row)
             return True
+
+
+def _counted() -> Select[AgentSessionRow, int]:
+    return (
+        select(AgentSessionRow, func.count(AgentRunRow.id))
+        .join(AgentRunRow, AgentRunRow.session_id == AgentSessionRow.id)
+        .group_by(AgentSessionRow.id)
+    )
 
 
 def _valid(row: AgentRunRow) -> AgentRun | None:

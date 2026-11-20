@@ -12,6 +12,7 @@ from typing import Any
 import httpx
 import pytest
 import uvicorn
+from shelter.agent import LLM
 from shelter.app import create_app
 from shelter.config import Config, Paths
 from shelter.hub import Hub
@@ -89,6 +90,7 @@ async def serve(
     locate_ui: UiLocator = find_ui,
     clock: Callable[[], float] = time.time,
     transport: httpx.AsyncBaseTransport | None = None,
+    llm: LLM | None = None,
 ) -> AsyncGenerator[Running]:
     """A hub with `plugins` and a `notes` connection, served until the block exits."""
     paths = Paths(tmp_path / "config", tmp_path / "data", tmp_path / "run")
@@ -99,6 +101,7 @@ async def serve(
         locate_ui=locate_ui,
         clock=clock,
         transport=transport,
+        llm=llm,
     )
     server = uvicorn.Server(uvicorn.Config(create_app(hub), log_config=None))
     with socket.socket() as sock:

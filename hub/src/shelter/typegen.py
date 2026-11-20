@@ -14,6 +14,8 @@ from pydantic.json_schema import models_json_schema
 from shelter_core import Plugin, SeriesData, TableData, audio, automation, media, tv, video
 
 from shelter import wire
+from shelter.agent import Fact
+from shelter.agent import wire as agent_wire
 from shelter.automation.model import SavedAutomation
 from shelter.automation.runs import Run
 from shelter.automation.steps import StepOperation
@@ -38,6 +40,14 @@ class ClientMessage(RootModel[Annotated[wire.ClientMessage, Field(discriminator=
     """Every message a client sends on the socket."""
 
 
+class AgentMessage(RootModel[Annotated[agent_wire.AgentNotice, Field(discriminator="event")]]):
+    """Every message the hub sends on the `agent` channel."""
+
+
+class AgentRequest(RootModel[Annotated[agent_wire.AgentRequest, Field(discriminator="do")]]):
+    """Every message a client sends on the `agent` channel."""
+
+
 # Records the queries of plugins shipped with the hub return, for their UIs, by plugin id.
 SHIPPED_RECORDS: Mapping[str, tuple[type[BaseModel], ...]] = {
     "automation": (Run, SavedAutomation, StepOperation)
@@ -51,6 +61,11 @@ _MODELS: list[tuple[type[BaseModel], _Mode]] = [
     (wire.PluginOut, "serialization"),
     (wire.OAuthStartOut, "serialization"),
     (wire.PairingNotice, "serialization"),
+    (AgentMessage, "serialization"),
+    (AgentRequest, "validation"),
+    (agent_wire.ConversationOut, "serialization"),
+    (agent_wire.ConversationDetailOut, "serialization"),
+    (Fact, "serialization"),
     (pairing.PairStart, "validation"),
     (pairing.PairCheck, "validation"),
     (pairing.PairStartOut, "serialization"),

@@ -7,12 +7,13 @@ from shelter_core import Role
 
 from shelter.agent.messages import Message
 
-type Outcome = Literal["ok", "limit", "cancelled", "error"]
+type RunOutcome = Literal["ok", "limit", "cancelled", "error"]
 type StepStatus = Literal["running", "ok", "failed", "denied"]
 
 
 class _Record(BaseModel):
-    model_config = ConfigDict(frozen=True)
+    # Defaults required in the schema: clients get every field.
+    model_config = ConfigDict(frozen=True, json_schema_serialization_defaults_required=True)
 
 
 class Step(_Record):
@@ -43,7 +44,7 @@ class AgentRun(_Record):
     model: str
     started_at: float
     duration: float = Field(description="Seconds")
-    outcome: Outcome
+    outcome: RunOutcome
     error: str = ""
     spoken: bool = False
     request: str

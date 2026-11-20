@@ -4,9 +4,9 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, JsonValue
 
-from shelter.agent.records import Outcome, StepStatus
+from shelter.agent.records import RunOutcome, StepStatus
 
-type EventKind = Literal["started", "text", "step", "confirm", "show", "done"]
+type AgentEventKind = Literal["started", "text", "step", "confirm", "show", "done"]
 
 
 class AgentEvent(BaseModel):
@@ -17,13 +17,13 @@ class AgentEvent(BaseModel):
     step      call, operation, args, status; error when it failed
     confirm   call, operation, args, description: waiting for the person to decide
     show      entities: entity ids to draw in the reply as their cards
-    done      outcome, reply (all of its text), error, input_tokens, output_tokens
+    done      outcome, answer (all of the reply), error, input_tokens, output_tokens
     """
 
-    model_config = ConfigDict(frozen=True)
+    model_config = ConfigDict(frozen=True, json_schema_serialization_defaults_required=True)
 
     run: str
-    event: EventKind
+    event: AgentEventKind
     request: str | None = None
     session: str | None = None
     text: str | None = None
@@ -33,8 +33,9 @@ class AgentEvent(BaseModel):
     status: StepStatus | None = None
     description: str | None = None
     entities: list[str] | None = None
-    outcome: Outcome | None = None
-    reply: str | None = None
+    outcome: RunOutcome | None = None
+    # Not `reply`: a channel message keeps that key for its own use.
+    answer: str | None = None
     error: str | None = None
     input_tokens: int | None = None
     output_tokens: int | None = None

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from live import NOTES, WAIT, Note, Running, call, receive_until, send_channel, serve, synced
+from shelter.operations import KERNEL_NAMESPACES
 from shelter_core import (
     Body,
     ChannelClient,
@@ -254,7 +255,7 @@ async def test_the_catalog_lists_the_plugins_operations_without_the_kernels(
 
     assert ids == sorted(ids)
     assert {"notes.write", "notes.ping", "media.browse"} <= set(ids)
-    assert not [op for op in ids if op.partition(".")[0] in {"connections", "clients", "pairing"}]
+    assert not [op for op in ids if op.partition(".")[0] in KERNEL_NAMESPACES]
 
 
 async def test_the_catalog_schema_offers_the_entities_and_connections_that_serve_it(
