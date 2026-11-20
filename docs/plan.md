@@ -245,6 +245,12 @@ admin operations about 1200.
   `httpx.MockTransport`.
 - **Architecture:** §4.1, §4.2.
 - **v1:** `hub/shelter/plugins/weather/`.
+- **From slice 8:** plugin UIs: `ui` in `sync` and `connection` (the store's `uis` is empty),
+  `/sdk/v1/*` and `/plugins/<plugin>/ui/*` (v1's `api/app.py`), each plugin's entity types
+  through `shelter typegen` (v1's `plugin_schemas`); the root `package.json` already lists
+  `plugins/*/ui`. The Connections screen (`web/src/mobile/Connections.tsx`) still calls v1's
+  REST: move it to `connections.plugins|list|add|change|set_enabled|remove`, without the
+  OAuth button (slice 14).
 - **Done when:** the forecast shows on the phone and on the TV idle screen from a v2 hub.
 
 ### 10. Tapo
@@ -256,6 +262,8 @@ admin operations about 1200.
 ### 11. LG TV and the `tv` contract
 - **Build:** `plugins/lgtv` implementing `tv.Tv`, with its UI; Developer Mode renewal.
 - **v1:** `hub/shelter/plugins/lgtv/` (`driver.py` ports as is).
+- **From slice 8:** the shell's TV types (`TvValue`) are not in `web/sdk/src/v1.ts`; generate
+  the `tv` contract's values through `shelter typegen`.
 - **Done when:** power, inputs, apps and the remote work from the phone.
 
 ### 12. Media contracts and Jellyfin
@@ -265,6 +273,9 @@ admin operations about 1200.
 - **v1:** `hub/shelter/core/media.py`, `plugins/jellyfin/`, `web/sdk/src/media/`.
 - **From slice 2b:** port v1's `IMAGE_TYPES`, `image_width` and the image cache with the route;
   the contract types and `media.Source.image` are in core.
+- **From slice 8:** the SDK media code reads `MediaItem`, `MediaPage`, `MediaPlayerValue`,
+  `MediaTrack` and `MediaInfoOut` from `web/sdk/src/v1.ts` and calls `/api/media/images/…`
+  and `/api/media`; generate the contract types and move the calls.
 - **Done when:** the library browses with artwork on the phone.
 
 ### 13. Screen
@@ -280,6 +291,9 @@ admin operations about 1200.
   (`shelter.channels`); move the handler protocol and a client protocol to `shelter-core` and
   add `clients` (`register`, `broadcast`) to the `Scope` protocol and `Connection`. A scope
   that closes must unregister its channels (`Channels` has no `unregister` yet).
+- **From slice 8:** `web/src/core/hub.ts` no longer passes hub messages to `ScreenClient`;
+  move `screen.ts` (`screen_hello`, `screen_state`, `screen_done`, `screen_command`) to the
+  `screen` channel and drop its types from `web/sdk/src/v1.ts`.
 - **Done when:** a movie picked on the phone plays on the TV and its progress reaches
   Jellyfin.
 
@@ -291,6 +305,8 @@ admin operations about 1200.
 - **From slice 2b:** the hub makes the `state` passed to `OAuth.oauth_start`; port `Pkce` for
   plugins to use.
 - **From slice 2a:** add `processes` to the `Scope` protocol and `Connection`.
+- **From slice 8:** put back the Connections screen's Connect button (v1's
+  `/api/connections/<id>/oauth/start` and the `account` field).
 - **Done when:** tests cover adopt, restart on a changed spec, fatal exit and sweep; an OAuth
   round trip passes against a mock provider.
 
@@ -303,6 +319,8 @@ admin operations about 1200.
 ### 16. PipeWire
 - **Build:** `plugins/pipewire` implementing `audio.Output`, with its UI.
 - **v1:** `hub/shelter/plugins/pipewire/` (`system.py` ports as is).
+- **From slice 8:** `AudioOutputValue` in `web/sdk/src/v1.ts`; generate it from the `audio`
+  contract.
 - **Done when:** switching between the speakers and the headset works from the phone.
 
 ### 17. Kubernetes
@@ -310,6 +328,9 @@ admin operations about 1200.
   `latest` field for automations), with its UI.
 - **Architecture:** §4.3 (`@query`), §4.5.
 - **v1:** `hub/shelter/plugins/k8s/` (`cluster.py` ports as is).
+- **From slice 8:** `pages` in `sync` (the store keeps an empty list) and data sources: the
+  SDK's `useDataSource` fetches v1's `/api/data/<id>`; move it to a `call` of the `@query`.
+  `Page` and `DataOut` leave `web/sdk/src/v1.ts`.
 - **Done when:** the Cluster page shows on the TV as a guest.
 
 ### 18. Streams and webcam
@@ -321,6 +342,8 @@ admin operations about 1200.
 - **From slice 2a:** add `streams` to the `Scope` protocol and `Connection`.
 - **From slice 4:** the plugin's settings model for `config.toml [streams]` (v1's
   `StreamsSettings`); the kernel passes the raw table from `Config.plugins`.
+- **From slice 8:** `VideoValue` and `Stream` in `web/sdk/src/v1.ts`; the SDK's stream URLs
+  are v1's `/api/streams/<entity>/…`, §5.4 names `/api/video/<entity>/…`.
 - **Done when:** the webcam plays on the phone (WebRTC) and the TV.
 
 ### 19. Automations
@@ -344,12 +367,18 @@ admin operations about 1200.
 - **From slice 7c:** an operation's schema for agent tools (and clients, if one needs it)
   adds the implicit `connection` argument (an enum) while its plugin has more than one
   running connection. §4.3 stands: `connection` is required only then.
+- **From slice 8:** the shell's agent store (`web/src/core/agent.ts`) still sends v1's
+  `agent_*` messages and calls `/api/agent/*`, and gets no messages; the Settings assistant
+  section and conversations too. Drop the `Agent*` types from `web/sdk/src/v1.ts`.
 - **Done when:** "play a movie and dim the lights" works by voice from the phone.
 
 ### 21. Push
 - **Build:** the `notify` plugin (single): VAPID key in the DB, subscriptions, `notify.push`.
 - **Architecture:** §6.4.
 - **v1:** `hub/shelter/push.py` (the crypto ports as is).
+- **From slice 8:** the shell's push (`web/src/core/push.ts`, Settings) calls v1's
+  `/api/push*`; move it to the plugin's routes (`/api/notify/…`) and drop `PushInfoOut` from
+  `web/sdk/src/v1.ts`.
 - **Done when:** an automation step pushes to the owner's phone.
 
 ### 22. Deploy and cutover
