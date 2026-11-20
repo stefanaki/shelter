@@ -43,7 +43,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 14a | Processes | done (d7416d1) |
 | 14b | OAuth | done (870f132) |
 | 15 | Spotify | split → 15a, 15b, 15c |
-| 15a | Spotify: account and library | todo |
+| 15a | Spotify: account and library | done (53cad2a) |
 | 15b | Spotify: Soloist players | todo |
 | 15c | Spotify: other Connect devices | todo |
 | 16 | PipeWire | todo |
@@ -455,6 +455,11 @@ Split into 15a, 15b and 15c: v1's plugin is about 1600 lines before tests (`plug
 - **From slice 14a:** process health is read when a client syncs or a connection slice is
   built; a unit that fails later sends no `connection` message. If the player card must show
   it at once, have the kernel poll its connections' process states and announce a change.
+- **From slice 15a:** `WebApi.send` (player commands) has no caller or test yet. The Web
+  API maps every 404 to `NotFound`; v1 told "Spotify does not see the device" apart (its
+  `NoDevice`), so map that case here. Bring back the guidance on playing (v1's
+  `agent_guidance`) with the players, and settings for the players (`players`,
+  `soloist_api_key`, `soloist_binary`) as fields with defaults.
 - **Done when:** music plays on the PC from the phone and the agent-free controls work.
 
 ### 15c. Spotify: other Connect devices
