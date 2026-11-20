@@ -166,34 +166,6 @@ export interface ScreenReport {
   subtitle?: string | null;
 }
 /**
- * One configured copy of a plugin (`tapo`, `tapo_office`).
- *
- * This interface was referenced by `ShelterApi`'s JSON-Schema
- * via the `definition` "ConnectionOut".
- */
-export interface ConnectionOut {
-  account: ("connected" | "disconnected") | null;
-  editable: boolean;
-  enabled: boolean;
-  health: PluginHealthOut;
-  id: string;
-  name: string;
-  plugin: string;
-  secrets: string[];
-  settings: {
-    [k: string]: unknown | undefined;
-  };
-  status: "starting" | "running" | "error" | "stopped";
-}
-/**
- * This interface was referenced by `ShelterApi`'s JSON-Schema
- * via the `definition` "PluginHealthOut".
- */
-export interface PluginHealthOut {
-  message: string;
-  status: "ok" | "degraded" | "error";
-}
-/**
  * Series sharing one time axis (unix seconds).
  *
  * This interface was referenced by `ShelterApi`'s JSON-Schema
@@ -370,23 +342,6 @@ export interface Page {
     | {
         [k: string]: string | undefined;
       };
-}
-/**
- * An installed plugin: code that connections are made from.
- *
- * This interface was referenced by `ShelterApi`'s JSON-Schema
- * via the `definition` "PluginOut".
- */
-export interface PluginOut {
-  connections: string[];
-  id: string;
-  name: string;
-  oauth: boolean;
-  secret_fields: string[];
-  setup: {
-    [k: string]: unknown | undefined;
-  };
-  version: string;
 }
 /**
  * Web Push: the hub's key to subscribe with, and this device's subscriptions.

@@ -1,59 +1,55 @@
 // Owner settings: connections (configured copies of plugins). Add one for an installed
-// plugin, change its setup, switch it off, remove it, connect its account.
-import { useCallback, useEffect, useMemo, useState } from "react";
-import type { ConnectionOut, PluginOut } from "@shelter/sdk/v1";
+// plugin, change its setup, switch it off, remove it.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ConnectionAdminOut, JsonValue, PluginOut } from "@shelter/sdk";
 import { Pressable, Switch } from "@shelter/sdk";
 import { useHub } from "../core/hub";
-import { http } from "@shelter/sdk";
 import { fieldText, setupChange, setupFields, type SetupField } from "@shelter/sdk";
 
-const enc = encodeURIComponent;
+type Settings = Record<string, unknown>;
 
 export function Connections() {
   const t = useHub((s) => s.t);
+  const call = useHub((s) => s.call);
   const statuses = useHub((s) => s.connections); // a new slice when one changes
-  const [connections, setConnections] = useState<ConnectionOut[]>([]);
+  const [connections, setConnections] = useState<ConnectionAdminOut[]>([]);
   const [plugins, setPlugins] = useState<PluginOut[]>([]);
   const [open, setOpen] = useState<string | null>(null); // connection id, or "+" for add
 
+  const loads = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++loads.current;
     try {
-      const [c, p] = await Promise.all([
-        http.get<ConnectionOut[]>("/api/connections"),
-        http.get<PluginOut[]>("/api/plugins"),
-      ]);
-      setConnections(c);
-      setPlugins(p);
+      const [c, p] = await Promise.all([call("connections.list", {}), call("connections.plugins", {})]);
+      if (seq !== loads.current) return; // a later load has newer data
+      setConnections(c as ConnectionAdminOut[]);
+      setPlugins((p as PluginOut[]).filter((plugin) => !plugin.single));
     } catch {
-      /* shown as empty */
+      /* the store told the person; shown as empty */
     }
-  }, []);
+  }, [call]);
   useEffect(() => {
     void load();
   }, [load, statuses]);
 
-  const fail = useHub((s) => s.fail);
-  const run = async (work: () => Promise<unknown>) => {
+  const remove = async (id: string) => {
+    if (!confirm(t("settings.removeConfirm", { name: id }))) return;
+    if (await run("connections.remove", { id })) setOpen(null);
+  };
+
+  // The store tells the person when a call fails.
+  const run = async (op: string, args: Record<string, unknown>) => {
     try {
-      await work();
-      await load();
-      return true;
-    } catch (err) {
-      fail(err);
+      await call(op, args);
+    } catch {
       return false;
     }
-  };
-  const connect = async (c: ConnectionOut) => {
-    try {
-      const { url } = await http.post<{ url: string }>(`/api/connections/${enc(c.id)}/oauth/start`);
-      location.href = url; // the provider's login, then back to Settings
-    } catch (err) {
-      fail(err);
-    }
+    await load();
+    return true;
   };
 
   const byId = new Map(plugins.map((p) => [p.id, p]));
-  const shown = connections.filter((c) => c.editable || c.account != null);
+  const shown = connections.filter((c) => !c.single);
   if (shown.length === 0 && plugins.length === 0) return null;
 
   return (
@@ -71,46 +67,34 @@ export function Connections() {
                   <span className="muted small block">{describe(c, t)}</span>
                 </span>
                 <span className="connection-actions">
-                  {c.account != null && c.enabled && (
-                    <Pressable
-                      className={c.account === "connected" ? "button" : "button primary"}
-                      onPress={() => void connect(c)}
-                    >
-                      {c.account === "connected" ? t("settings.reconnect") : t("settings.connect")}
-                    </Pressable>
-                  )}
-                  {c.editable && (
-                    <Pressable className="button" onPress={() => setOpen(open === c.id ? null : c.id)}>
-                      {t("settings.edit")}
-                    </Pressable>
-                  )}
-                  {c.editable && (
-                    <Switch
-                      on={c.enabled}
-                      label={t("settings.enabled")}
-                      onToggle={() =>
-                        void run(() => http.patch(`/api/connections/${enc(c.id)}`, { enabled: !c.enabled }))
-                      }
-                    />
-                  )}
+                  <Pressable className="button" onPress={() => setOpen(open === c.id ? null : c.id)}>
+                    {t("settings.edit")}
+                  </Pressable>
+                  <Switch
+                    on={c.enabled}
+                    label={t("settings.enabled")}
+                    onToggle={() => void run("connections.set_enabled", { id: c.id, enabled: !c.enabled })}
+                  />
                 </span>
               </div>
               {open === c.id && plugin && (
                 <SetupForm
                   plugin={plugin}
-                  stored={c.settings}
-                  secretsSet={c.secrets}
+                  stored={c.settings.values}
+                  secretsSet={c.settings.secrets_set}
                   onCancel={() => setOpen(null)}
-                  onSave={async (change) => {
-                    const ok = await run(() => http.patch(`/api/connections/${enc(c.id)}`, change));
-                    if (ok) setOpen(null);
+                  onSave={async (settings) => {
+                    if (await run("connections.change", { id: c.id, settings })) setOpen(null);
                   }}
-                  onRemove={async () => {
-                    if (!confirm(t("settings.removeConfirm", { name: c.id }))) return;
-                    const ok = await run(() => http.delete(`/api/connections/${enc(c.id)}`));
-                    if (ok) setOpen(null);
-                  }}
+                  onRemove={() => remove(c.id)}
                 />
+              )}
+              {open === c.id && !plugin && (
+                <div className="actions">
+                  <Pressable className="button" onPress={() => void remove(c.id)}>
+                    {t("settings.revoke")}
+                  </Pressable>
+                </div>
               )}
             </li>
           );
@@ -120,10 +104,10 @@ export function Connections() {
         (open === "+" ? (
           <AddConnection
             plugins={plugins}
+            taken={connections.map((c) => c.id)}
             onCancel={() => setOpen(null)}
-            onAdd={async (body) => {
-              const ok = await run(() => http.post("/api/connections", body));
-              if (ok) setOpen(null);
+            onAdd={async (args) => {
+              if (await run("connections.add", args)) setOpen(null);
             }}
           />
         ) : (
@@ -139,33 +123,36 @@ export function Connections() {
 
 type T = ReturnType<typeof useHub.getState>["t"];
 
-function describe(c: ConnectionOut, t: T): string {
+function describe(c: ConnectionAdminOut, t: T): string {
   if (!c.enabled) return t("settings.off");
-  if (c.status === "running") {
-    if (c.health.status !== "ok") return c.health.message;
-    if (c.account === "disconnected") return t("settings.notConnected");
-    return t("settings.running");
-  }
+  if (c.status === "running") return c.health.problem ?? t("settings.running");
   if (c.status === "starting") return t("settings.starting");
-  return c.health.message || c.status;
+  return c.health.problem ?? c.status;
 }
 
-interface Change {
-  settings: Record<string, unknown>;
-  unset: string[];
+/** Secret fields: the hub marks them write-only in the settings schema. */
+function secretFields(schema: Settings): string[] {
+  const props = schema.properties;
+  if (typeof props !== "object" || props === null) return [];
+  return Object.entries(props as Record<string, unknown>)
+    .filter(([, p]) => typeof p === "object" && p !== null && (p as Settings).writeOnly === true)
+    .map(([name]) => name);
 }
 
 function SetupForm(props: {
   plugin: PluginOut;
-  stored: Record<string, unknown>;
+  stored: Record<string, JsonValue | undefined>;
   secretsSet: string[];
-  onSave(change: Change): Promise<void>;
+  onSave(settings: Settings): Promise<void>;
   onCancel(): void;
   onRemove?: () => Promise<void>;
   saveLabel?: string;
 }) {
   const t = useHub((s) => s.t);
-  const fields = useMemo(() => setupFields(props.plugin.setup, props.plugin.secret_fields), [props.plugin]);
+  const fields = useMemo(
+    () => setupFields(props.plugin.settings, secretFields(props.plugin.settings)),
+    [props.plugin],
+  );
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [invalid, setInvalid] = useState<string[]>([]);
   const text = (f: SetupField) => texts[f.name] ?? fieldText(f, props.stored[f.name] ?? (f.kind === "json" ? undefined : f.default));
@@ -178,7 +165,15 @@ function SetupForm(props: {
         e.preventDefault();
         const change = setupChange(fields, texts, props.stored);
         setInvalid(change.invalid);
-        if (change.invalid.length === 0) void props.onSave({ settings: change.settings, unset: change.unset });
+        if (change.invalid.length > 0) return;
+        // The hub replaces the stored settings: send every field, without the cleared ones.
+        // A secret left out keeps its stored value. A stored key the form lacks is dropped:
+        // the plugin no longer takes it.
+        const settings: Settings = {};
+        for (const f of fields) if (props.stored[f.name] !== undefined) settings[f.name] = props.stored[f.name];
+        Object.assign(settings, change.settings);
+        for (const name of change.unset) delete settings[name];
+        void props.onSave(settings);
       }}
     >
       {fields.map((f) => (
@@ -263,7 +258,8 @@ function FieldInput(props: { field: SetupField; value: string; secretSet: boolea
 
 function AddConnection(props: {
   plugins: PluginOut[];
-  onAdd(body: { plugin: string; id?: string; settings: Record<string, unknown> }): Promise<void>;
+  taken: string[];
+  onAdd(args: { plugin: string; id?: string; settings: Settings }): Promise<void>;
   onCancel(): void;
 }) {
   const t = useHub((s) => s.t);
@@ -287,7 +283,7 @@ function AddConnection(props: {
         <input
           type="text"
           value={id}
-          placeholder={plugin && plugin.connections.length > 0 ? `${plugin.id}_2` : plugin?.id}
+          placeholder={plugin && nextId(plugin.id, props.taken)}
           onChange={(e) => setId(e.target.value.trim())}
         />
         <span className="muted small block">{t("settings.connectionIdHint")}</span>
@@ -300,9 +296,18 @@ function AddConnection(props: {
           secretsSet={[]}
           saveLabel={t("settings.add")}
           onCancel={props.onCancel}
-          onSave={(change) => props.onAdd({ plugin: plugin.id, id: id || undefined, settings: change.settings })}
+          onSave={(settings) => props.onAdd({ plugin: plugin.id, ...(id ? { id } : {}), settings })}
         />
       )}
     </div>
   );
+}
+
+/** A guess at the id the hub gives a new connection when none is typed (§5.1); the hub
+ * also skips reserved namespaces. */
+function nextId(plugin: string, taken: string[]): string {
+  if (!taken.includes(plugin)) return plugin;
+  let n = 2;
+  while (taken.includes(`${plugin}_${n}`)) n++;
+  return `${plugin}_${n}`;
 }

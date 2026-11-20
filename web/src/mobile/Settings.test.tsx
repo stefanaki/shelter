@@ -11,7 +11,7 @@ beforeEach(() => {
   // The sections still on v1's REST find nothing.
   vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 404 }));
   useConnectionForTests({
-    call: (op: string) => Promise.resolve(op === "clients.list" ? [ME, TV] : null),
+    call: (op: string) => Promise.resolve(op === "clients.list" ? [ME, TV] : op.startsWith("connections.") ? [] : null),
   } as unknown as Connection);
   useHub.getState().setLocale("en");
   useHub.setState({ client: ME, pending: null });

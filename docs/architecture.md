@@ -428,7 +428,8 @@ client → hub
 - **Admin work is operations too** (D12): managing connections, clients, pairing approvals,
   agent history and automations are owner-only operations with `agent=False`, in the one
   registry. The kernel's are `connections.plugins|list|get|add|change|set_enabled|remove|
-  set_guests`, `clients.list|revoke` and `pairing.pending|approve|deny`. An owner's view of
+  set_guests`, `clients.list|revoke` and `pairing.pending|approve|deny`. The settings schema in
+  `connections.plugins` marks each secret field `writeOnly` at its top level. An owner's view of
   a connection adds `enabled`, `single`, its settings without secret values (as stored when
   they no longer validate) and its guest overrides. REST keeps only what isn't JSON over a
   socket.
@@ -597,6 +598,6 @@ Migrations from the first commit (Alembic), nightly backup of the DB and config,
 The UI (the shell, `@shelter/sdk` and the plugin UIs) is a separate milestone with its own
 document. Until then the web side keeps v1's design, adapted only to the wire protocol in
 §5.4. The parts the v2 hub does not offer yet (pages, data sources, media,
-screen, agent, push, the connections screen) keep v1's types in `web/sdk/src/v1.ts`, imported
+screen, agent, push) keep v1's types in `web/sdk/src/v1.ts`, imported
 from `@shelter/sdk/v1`, and v1's REST calls. The slice that moves a part removes its types
 there.
