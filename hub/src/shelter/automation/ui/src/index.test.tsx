@@ -85,19 +85,38 @@ test("an automation with triggers has no card: it lives on the page", () => {
 
 test("the page lists scenes and automations; an owner runs one and switches another", async () => {
   const host = page([]);
+  const sent = (action: string) => host.calls.filter((c) => c.action === action);
   expect(screen.getByText("Movie night")).toBeTruthy();
-  expect(screen.getByText("weekdays at 07:30: tapo.set_light")).toBeTruthy();
+  expect(screen.getByText("weekdays at 07:30: tapo.set_light")).toBeTruthy(); // the hub's, until the definition comes
   expect(screen.getByText("Morning").getAttribute("href")).toBe("#/page/automation.automations/automation/morning");
+  expect(sent("automation.definition").map((c) => c.args)).toEqual([{ automation: "automation.morning" }]);
 
   fireEvent.click(screen.getByText("Run"));
-  expect(host.calls[0]).toMatchObject({ action: "automation.run", args: { automation: "automation.movie_night" } });
+  expect(sent("automation.run")[0]).toMatchObject({ args: { automation: "automation.movie_night" } });
 
   fireEvent.click(screen.getByLabelText("On"));
-  expect(host.calls[1]).toMatchObject({
-    action: "automation.enable",
+  expect(sent("automation.enable")[0]).toMatchObject({
     args: { automation: "automation.morning", enabled: false },
   });
   expect(host.entity("automation.morning").state?.value?.enabled).toBe(false); // shown at once
+});
+
+test("the page describes each automation in the UI language from its definition", async () => {
+  const MORNING: SavedAutomation = {
+    id: "morning",
+    name: "Morning",
+    triggers: [
+      { kind: "time", at: "07:30", days: ["mon", "tue", "wed", "thu", "fri"] },
+      { kind: "sun", event: "sunrise", offset: -15, days: ["sat", "sun"] },
+    ],
+    conditions: [{ kind: "sun", sun: "down" }],
+    steps: [{ op: "tapo.set_light", args: { entity: "tapo.strip", on: true } }],
+  };
+  page([], { locale: "el", answer: (op) => (op === "automation.definition" ? MORNING : null) });
+  expect(
+    await screen.findByText("Καθημερινές στις 07:30 ή σαββατοκύριακα, 15 λεπτά πριν την ανατολή, μόνο αν νύχτα"),
+  ).toBeTruthy();
+  expect(screen.getByText("Νέος αυτοματισμός").getAttribute("href")).toBe("#/page/automation.automations/new/automation");
 });
 
 test("an empty page says what scenes and automations are", () => {

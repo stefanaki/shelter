@@ -117,6 +117,8 @@ test("an owner makes a scene: a name, a step from an operation's form and a wait
     [
       {
         name: "Movie night",
+        triggers: [],
+        conditions: [],
         steps: [{ op: "tapo.set_light", args: { entity: "tapo.bulb", on: true, brightness: 40 } }, { delay: 30 }],
       },
       true,

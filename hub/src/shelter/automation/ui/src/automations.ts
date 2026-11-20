@@ -1,11 +1,16 @@
 // What the page, its views and the scene card share: the entity's value and times in words.
 import { intlTag, stateOf, type Automation, type EntityOut, type Locale } from "@shelter/sdk";
 import type { Translate } from "./i18n";
-import type { Delay, Step as Call } from "./types.gen";
+import type { Day, Delay, SavedAutomation, Step as Call } from "./types.gen";
 
 /** A step as saved: an operation call or a wait. */
 export type Step = Call | Delay;
 export const isDelay = (s: Step): s is Delay => "delay" in s;
+
+export type Trigger = NonNullable<SavedAutomation["triggers"]>[number];
+export type Condition = NonNullable<SavedAutomation["conditions"]>[number];
+
+export const DAYS: readonly Day[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
 export const valueOf = (e: EntityOut | undefined) => stateOf<Automation>(e);
 

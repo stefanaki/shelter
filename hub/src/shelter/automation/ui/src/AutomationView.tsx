@@ -1,12 +1,14 @@
-// One automation or scene: what it does and its steps to change, run it now, switch it,
-// delete it, and its runs; and `NewScene`, the same frame for a new one.
+// One automation or scene: when it runs and its steps to change, run it now, switch it,
+// delete it, and its runs; and `NewScene` and `NewAutomation`, the same frame for a new one.
 import { isLive, Pressable, Switch, useAction, useEntity, useHost, useLocale, useNow, usePageRoute } from "@shelter/sdk";
 import { useState, type ReactNode } from "react";
 import { isScene, localId, status, stepCount, valueOf } from "./automations";
-import { useDraft, type DraftState } from "./draft";
+import { useDescription } from "./describe";
+import { useDraft, type DraftState, type NewKind } from "./draft";
 import { useT } from "./i18n";
 import { Runs } from "./Runs";
 import { StepsEditor } from "./StepsEditor";
+import { WhenEditor } from "./WhenEditor";
 import css from "./automations.module.css";
 
 export function AutomationView({ id }: { id: string }) {
@@ -15,9 +17,10 @@ export function AutomationView({ id }: { id: string }) {
   const route = usePageRoute();
   const call = useAction();
   const entity = useEntity(id);
-  const editing = useDraft(id);
-  useNow(60_000);
   const v = valueOf(entity);
+  const editing = useDraft({ existing: id, version: `${entity?.name ?? ""} ${v?.summary ?? ""}` });
+  const described = useDescription(editing.saved);
+  useNow(60_000);
   if (!entity || !v) return <NotFound />;
   const scene = isScene(entity);
   const on = v.enabled !== false;
@@ -52,7 +55,7 @@ export function AutomationView({ id }: { id: string }) {
       }
       intro={
         <>
-          {v.summary && <p className={css.summary}>{v.summary}</p>}
+          {!scene && (described ?? v.summary) && <p className={css.summary}>{described ?? v.summary}</p>}
           <p className="muted small">
             {stepCount(v.steps ?? 0, t)} · {status(v, locale, t)}
           </p>
@@ -82,25 +85,42 @@ export function AutomationView({ id }: { id: string }) {
 }
 
 export function NewScene() {
+  return <New kind="scene" />;
+}
+
+export function NewAutomation() {
+  return <New kind="automation" />;
+}
+
+function New({ kind }: { kind: NewKind }) {
   const t = useT();
   const route = usePageRoute();
-  const editing = useDraft(null);
+  const editing = useDraft({ kind });
+  const on = editing.draft?.enabled !== false;
   return (
     <Frame
-      title={t("auto.newScene")}
+      title={t(kind === "scene" ? "auto.newScene" : "auto.newAutomation")}
+      head={
+        kind === "automation" && (
+          <Switch on={on} label={t("auto.enabled")} onToggle={() => editing.change({ enabled: !on })} />
+        )
+      }
       editing={editing}
+      when={kind === "automation"}
       onSaved={(saved) => route.navigate(["automation", localId(saved)])}
     />
   );
 }
 
-/** The name and the steps to change and save, between a view's head and its own parts
+/** The name, when it runs and its steps to change and save, between a view's head and its own parts
  * (`actions` beside Save, `children` below). */
 function Frame(props: {
   title: string;
   head?: ReactNode;
   intro?: ReactNode;
   editing: DraftState;
+  /** Shows the triggers and conditions; a new scene has none. */
+  when?: boolean;
   onSaved(saved: string): void;
   actions?: ReactNode;
   children?: ReactNode;
@@ -147,6 +167,7 @@ function Frame(props: {
               onChange={(e) => change({ name: e.target.value })}
             />
           </label>
+          {props.when !== false && <WhenEditor triggers={draft.triggers} conditions={draft.conditions} onChange={change} />}
           <StepsEditor steps={draft.steps} onChange={(steps) => change({ steps })} />
         </>
       )}

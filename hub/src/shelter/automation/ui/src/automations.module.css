@@ -86,3 +86,51 @@
   width: 2.2rem;
   height: 2.2rem;
 }
+
+:global(.mobile-app) :global(.list).when-list li.when {
+  display: block;
+}
+
+:global(.mobile-app) .when-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+:global(.mobile-app) .when-head :global(.button):global(.icon) {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+
+:global(.mobile-app) .when :global(.setup-form) {
+  padding-top: 0.3rem;
+}
+
+:global(.mobile-app) .row-fields {
+  display: flex;
+  gap: 0.6rem;
+}
+
+:global(.mobile-app) .row-fields > * {
+  flex: 1;
+  min-width: 0;
+}
+
+:global(.mobile-app) .row-fields > select,
+:global(.mobile-app) .row-fields > input {
+  padding: 0.55rem 0.75rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: var(--faint);
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+}
+
+:global(.mobile-app) :global(.chips).days {
+  gap: 0.3rem;
+}
+
+:global(.mobile-app) :global(.chips).days :global(.chip) {
+  padding: 0.4em 0.62em;
+}

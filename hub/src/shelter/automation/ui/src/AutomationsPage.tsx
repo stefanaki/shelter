@@ -1,7 +1,19 @@
 // The owners' Automations page: scenes (run them) and automations (switch them on and off),
 // each opening its own view.
-import { isLive, Pressable, Switch, useAction, useEntities, useLocale, useNow, usePageRoute, type EntityOut } from "@shelter/sdk";
+import {
+  isLive,
+  Pressable,
+  Switch,
+  useAction,
+  useEntities,
+  useLocale,
+  useNow,
+  usePageRoute,
+  type EntityOut,
+} from "@shelter/sdk";
 import { isScene, localId, status, stepCount, valueOf } from "./automations";
+import { useDescription } from "./describe";
+import { useDefinition } from "./draft";
 import { useT } from "./i18n";
 import css from "./automations.module.css";
 
@@ -63,7 +75,7 @@ export function AutomationsPage() {
             <li key={e.id}>
               <a className={css.grow} href={route.href(["automation", localId(e.id)])}>
                 {e.name}
-                {v?.summary && <span className="muted small block">{v.summary}</span>}
+                {v && <Described id={e.id} summary={v.summary ?? null} />}
                 {v && <span className="muted small block">{status(v, locale, t)}</span>}
               </a>
               {v && (
@@ -83,6 +95,19 @@ export function AutomationsPage() {
           );
         })}
       </ul>
+      <p>
+        <a className="button" href={route.href(["new", "automation"])}>
+          {t("auto.newAutomation")}
+        </a>
+      </p>
     </section>
   );
+}
+
+/** When it runs, in the UI language from its definition; the hub's English summary until
+ * that arrives (or if it cannot). A save changes the summary, so it loads again. */
+function Described({ id, summary }: { id: string; summary: string | null }) {
+  const { definition } = useDefinition(id, summary);
+  const text = useDescription(definition) ?? summary;
+  return text ? <span className="muted small block">{text}</span> : null;
 }
