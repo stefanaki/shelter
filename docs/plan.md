@@ -55,7 +55,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 18 | Streams and webcam | split → 18a, 18b, 18c |
 | 18a | Core and kernel: the stream registry and video routes | done (6adcd65) |
 | 18b | Streams: the go2rtc engine | done (4ec9ea9) |
-| 18c | Webcam | todo |
+| 18c | Webcam | done (c35b29f) |
 | 19 | Automations | todo |
 | 20 | Agent | todo |
 | 21 | Push | todo |
@@ -583,6 +583,9 @@ about 1300 lines before tests.
   tested against doubles only). go2rtc's default ports (1984, 8554, 8555) are v1's; v1 and
   v2 cannot both run go2rtc on one machine until cutover.
 - **Done when:** the webcam plays on the phone (WebRTC) and the TV.
+- **Manual check owed:** the slice is tested against doubles only (the machine's `/dev`,
+  `/sys`, `/proc` and `ffmpeg`, the engine). Playing on the phone and the TV needs v2's
+  go2rtc, which cannot run beside v1's; it moves to slice 22.
 
 ### 19. Automations
 - **Build:** the `automation` plugin (single): one model with triggers (time, sun, state),
@@ -635,4 +638,7 @@ about 1300 lines before tests.
   hub's, so v2 refuses it: stop it at the cutover. The first player keeps Soloist's own data
   dir, so it stays paired. Port v1's `docs/soloist.md` (install, API key, players, the
   90-day build expiry) to v2's settings.
+- **From slice 18c:** once v1's go2rtc is stopped, check by hand that the webcam plays on
+  the phone (WebRTC, then MSE and MJPEG) and the TV, and a snapshot saves; this is also
+  18b's owed check against a real go2rtc.
 - **Done when:** v2 runs the home and v1 is stopped.
