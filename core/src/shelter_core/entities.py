@@ -4,7 +4,7 @@ import builtins
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from typing import ClassVar, Generic, Never, TypeVar
+from typing import ClassVar, Generic, Never, TypeVar, cast
 
 from pydantic import BaseModel, ConfigDict
 
@@ -118,8 +118,8 @@ class Entity:
         """An entity of `connection`, checked against its type."""
         if any(isinstance(values, str) for values in (options or {}).values()):
             raise PluginContractError(f"{connection}: option values must be a list, not a str")
-        for key, (low, high) in (ranges or {}).items():
-            if not (_is_int(low) and _is_int(high) and low <= high):
+        for key, bounds in (ranges or {}).items():
+            if not _is_range(bounds):
                 raise PluginContractError(
                     f"{connection}: range {key!r} must be two integers, low first"
                 )
@@ -194,5 +194,13 @@ class Range:
     key: str
 
 
-def _is_int(value: object) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool)
+def _is_range(bounds: object) -> bool:
+    """Two integers, low first. Plugins are untyped at runtime, so the hint is not trusted."""
+    if not isinstance(bounds, tuple):
+        return False
+    pair = cast(tuple[object, ...], bounds)
+    return (
+        len(pair) == 2
+        and all(isinstance(v, int) and not isinstance(v, bool) for v in pair)
+        and cast(int, pair[0]) <= cast(int, pair[1])
+    )

@@ -180,9 +180,10 @@ class Light(EntityType, capabilities={"brightness", "color", "color_temp", "effe
 - An entity is `Entity(id, connection, plugin, type, name, capabilities, options, guests,
   ranges)`; ids stay `<connection>.<local_id>`. `options` are allowed values per key and
   `ranges` integer bounds per key (`{"color_temp": (2500, 6500)}`), both as the device
-  reports them. A card draws from the entity alone, with no device constants: a Tapo light's
-  sliders take their bounds from `ranges`, its swatches from `options.colors` (the device's
-  colour presets).
+  reports them; on the wire a range is `{min, max}`. An option key that no `Option` names
+  is a display-only choice: `options.colors` are swatches, and any colour is still allowed.
+  A card draws from the entity alone, with no device constants: a Tapo light's sliders
+  take their bounds from `ranges`, its swatches from `options.colors` (its colour presets).
 - `entity.set(Light(...))` replaces the value (validated; an equal value does nothing),
   `entity.update(brightness=40)` merges, `entity.offline()` marks it unreachable.
 - Status is one of **`live`**, **`offline`** or **`restored`** (last known value from the DB,

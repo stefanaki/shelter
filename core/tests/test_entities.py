@@ -123,7 +123,7 @@ class TestEntity:
         assert entity.ranges == {"color_temp": (2500, 6500)}
         assert light().ranges == {}
 
-    @pytest.mark.parametrize("bounds", [(6500, 2500), (1.5, 3)])
+    @pytest.mark.parametrize("bounds", [(6500, 2500), (1.5, 3), (1, 2, 3), 5])
     def test_a_range_must_be_ordered_integers(self, bounds: tuple[int, int]) -> None:
         with pytest.raises(PluginContractError, match="range"):
             light(ranges={"color_temp": bounds})

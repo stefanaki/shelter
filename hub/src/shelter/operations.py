@@ -168,8 +168,10 @@ class Operations:
                     raise InvalidArguments(f"{op}: {param}={value!r} is not offered by {entity.id}")
             for param, key in spec.ranges.items():
                 value, bounds = kwargs[param], entity.ranges.get(key)
-                if isinstance(value, int) and bounds and not bounds[0] <= value <= bounds[1]:
-                    low, high = bounds
+                if bounds is None or not isinstance(value, int):
+                    continue
+                low, high = bounds
+                if not low <= value <= high:
                     raise InvalidArguments(
                         f"{op}: {param}={value} is outside {low} to {high} for {entity.id}"
                     )
