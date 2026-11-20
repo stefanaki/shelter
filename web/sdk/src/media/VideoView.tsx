@@ -1,12 +1,11 @@
 // A live picture: any `video` entity (a camera, a screen), wherever it shows
-// (docs/streams-plan.md). It tries WebRTC (under half a second behind), then MSE through
+// (architecture §5.7). It tries WebRTC (under half a second behind), then MSE through
 // the hub, then MJPEG, and remembers for the rest of the session which one worked. It
 // starts muted (browsers block sound that starts by itself) and runs only while it's on
 // screen and the page is visible, so the camera is on only while someone watches.
 import { useFocusable } from "@noriginmedia/norigin-spatial-navigation";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import type { EntityOut } from "../api.gen";
-import type { VideoValue } from "../v1";
+import type { EntityOut, Video } from "../api.gen";
 import { useBackHandler } from "../back";
 import { stateOf, useSurface } from "../hooks";
 import { defineMessages } from "../i18n";
@@ -207,7 +206,7 @@ export interface VideoViewProps {
  * on and off; Back leaves full screen. */
 export function VideoView({ entity, className }: VideoViewProps) {
   const t = useT();
-  const v = stateOf<VideoValue>(entity);
+  const v = stateOf<Video>(entity);
   const box = useRef<HTMLDivElement | null>(null);
   const active = useOnScreen(box);
   const s = useStream(entity, active);

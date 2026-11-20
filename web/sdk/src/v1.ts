@@ -134,35 +134,3 @@ export interface PushInfoOut {
   public_key: string;
   subscribed: number;
 }
-/**
- * A live picture (shelter/core/streams.py). Kept by the hub, never by the plugin.
- *
- * This interface was referenced by `ShelterApi`'s JSON-Schema
- * via the `definition` "VideoValue".
- */
-export interface VideoValue {
-  /**
-   * It has sound
-   */
-  audio?: boolean;
-  /**
-   * How it's encoded, e.g. h264
-   */
-  codec?: string | null;
-  /**
-   * Why it doesn't work, in plain words
-   */
-  error?: string | null;
-  /**
-   * Picture size, e.g. 1280x720
-   */
-  size?: string | null;
-  /**
-   * On: someone is watching
-   */
-  streaming?: boolean;
-  /**
-   * How many are watching
-   */
-  viewers?: number;
-}

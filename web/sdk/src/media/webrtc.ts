@@ -1,4 +1,4 @@
-// Watching a stream over WebRTC (docs/streams-plan.md): receive-only video and sound.
+// Watching a stream over WebRTC (architecture §5.7): receive-only video and sound.
 // Non-trickle: the offer goes to the hub once ICE gathering is done, so it's one request;
 // the hub hands it to go2rtc and returns the answer. The media then flows straight from
 // go2rtc's WebRTC port, encrypted.
@@ -6,7 +6,7 @@ import { http } from "../http";
 
 /** The hub's routes for one stream. */
 export function streamUrl(entityId: string, part: "webrtc" | "mse" | "mjpeg" | "snapshot.jpg"): string {
-  return `/api/streams/${encodeURIComponent(entityId)}/${part}`;
+  return `/api/video/${encodeURIComponent(entityId)}/${part}`;
 }
 
 const GATHER_MS = 2000; // on a LAN or tailnet, host candidates are there at once

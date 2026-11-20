@@ -62,7 +62,7 @@ test("WebRTC first: one offer through the hub, then live and muted", async () =>
   const { container } = render(<VideoView entity={desk()} />);
   await waitFor(() => expect(fetchMock).toHaveBeenCalled());
   const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-  expect(url).toBe("/api/streams/webcam.camera/webrtc");
+  expect(url).toBe("/api/video/webcam.camera/webrtc");
   expect(JSON.parse(String(init.body))).toEqual({ sdp: "v=0 offer" });
   const peer = FakePeer.made[0]!;
   expect(peer.transceivers.map(([k]) => k)).toEqual(["video", "audio"]);
@@ -85,7 +85,7 @@ test("when WebRTC is refused it falls back to MJPEG, and remembers that", async 
     expect(i).toBeTruthy();
     return i!;
   });
-  expect(img.getAttribute("src")).toBe("/api/streams/webcam.camera/mjpeg?_=0");
+  expect(img.getAttribute("src")).toBe("/api/video/webcam.camera/mjpeg?_=0");
   expect(FakePeer.made[0]!.closed).toBe(true);
   fireEvent.load(img);
   await screen.findByText("Live");
@@ -133,7 +133,7 @@ test("a video entity's fallback card is its live picture", async () => {
 });
 
 test("snapshots come from the stream's own route", () => {
-  expect(snapshotUrl("webcam.camera")).toMatch(/^\/api\/streams\/webcam\.camera\/snapshot\.jpg\?_=\d+$/);
+  expect(snapshotUrl("webcam.camera")).toMatch(/^\/api\/video\/webcam\.camera\/snapshot\.jpg\?_=\d+$/);
 });
 
 test("the frame takes the picture's shape", async () => {
