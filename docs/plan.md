@@ -35,7 +35,10 @@ v1 paths are relative to `~/dev/shelter`.
 | 12 | Media contracts and Jellyfin | split → 12a, 12b |
 | 12a | Kernel: media images and types | done (69cec41) |
 | 12b | Jellyfin | done (dea8b86) |
-| 13 | Screen | todo |
+| 13 | Screen | split → 13a, 13b, 13c |
+| 13a | Core and kernel: the advanced tier | todo |
+| 13b | Screen | todo |
+| 13c | Web: the TV player on the screen channel | todo |
 | 14 | Processes and OAuth | todo |
 | 15 | Spotify | todo |
 | 16 | PipeWire | todo |
@@ -332,27 +335,53 @@ HTTP side and the SDK besides building the plugin.
   (slice 13): test `progress()` directly.
 
 ### 13. Screen
+Split into 13a, 13b and 13c: the whole slice was well over 1500 lines, and it changed
+`shelter-core`'s `Scope` and the kernel's channels besides building the plugin and the TV app.
+
+### 13a. Core and kernel: the advanced tier
+- **Build:** in `shelter-core`, the `Hub` member (`state`, `entities`, `on_change`, `run`, and
+  the media sources' hub-only `stream` and `progress`) and the `Clients` member (`register`,
+  `broadcast`) with the channel handler and client protocols; `hub` and `clients` on `Scope`
+  and `Connection`; the kernel's side of each. A closing scope unregisters its channels and
+  its change listeners. A channel client knows its socket's address.
+- **Architecture:** §4.7, §5.3, §5.4 (channels).
+- **From slice 7b:** `ChannelHandler` and `ChannelClient` live in the hub
+  (`shelter.channels`); move the handler protocol and a client protocol to `shelter-core` and
+  add `clients` (`register`, `broadcast`) to the `Scope` protocol and `Connection`. A scope
+  that closes must unregister its channels (`Channels` has no `unregister` yet).
+- **From slice 12a:** reach a source's hub-only `stream` and `progress` as
+  `MediaImages.image` reaches `image`: `Operations.target(entity_id)` gives the entity and
+  its running connection, `bounded(what, seconds, call)` maps its errors.
+- **Done when:** tests with an inline plugin show it read and follow another connection's
+  entity, run an operation as the hub, get a stream and report progress through a running
+  source, and talk with a client on its channel (with the client's address); and that a
+  closed scope's channel and listeners are gone.
+
+### 13b. Screen
 - **Build:** the `screen` plugin (single) on the `screen` channel; TV address matching; play,
-  control, seek, volume, track changes with reload; `progress()` to the source; its UI.
+  control, seek, volume, track changes with reload; `progress()` to the source; settings from
+  `config.toml [screen]`.
 - **Architecture:** §6.3, §5.4 (channels).
-- **v1:** `hub/shelter/screen/`, `web/src/tv/Player.tsx`, `web/src/core/screen.ts`.
+- **v1:** `hub/shelter/screen/__init__.py`.
 - **From slice 12b:** call `progress()` on each position report and with `stopped` at the
   end, passing back the `Stream.session` the source gave; Jellyfin throttles the reports.
 - **From slice 2b:** port v1's `PlayerProfile` constants (`BROWSER`, `WEBOS_22`) from
   `core/media.py`; `PlayerProfile` itself is in core.
 - **From slice 4:** the plugin's settings model for `config.toml [screen]` (v1's
   `ScreenSettings`); the kernel passes the raw table from `Config.plugins`.
-- **From slice 7b:** `ChannelHandler` and `ChannelClient` live in the hub
-  (`shelter.channels`); move the handler protocol and a client protocol to `shelter-core` and
-  add `clients` (`register`, `broadcast`) to the `Scope` protocol and `Connection`. A scope
-  that closes must unregister its channels (`Channels` has no `unregister` yet).
+- **Done when:** tests with a TV plugin, a source and a channel client as doubles show a play
+  turn the TV on, open the app, load the stream on the client, follow its reports into the
+  player's state and pass progress to the source.
+
+### 13c. Web: the TV player on the screen channel
+- **Build:** the TV app's player on the `screen` channel; the screen's UI.
+- **Architecture:** §6.3, §5.4 (channels).
+- **v1:** `web/src/tv/Player.tsx`, `web/src/core/screen.ts`.
 - **From slice 8:** `web/src/core/hub.ts` no longer passes hub messages to `ScreenClient`;
   move `screen.ts` (`screen_hello`, `screen_state`, `screen_done`, `screen_command`) to the
   `screen` channel and drop its types from `web/sdk/src/v1.ts`.
-- **From slice 12a:** reach a source's hub-only `stream` and `progress` as
-  `MediaImages.image` reaches `image`: `Operations.target(entity_id)` gives the entity and
-  its running connection, `bounded(what, seconds, call)` maps its errors. `Stream` and
-  `MediaTrack` are generated in `api.gen.ts`; `ScreenCommandMsg` in `v1.ts` imports `Stream`.
+- **From slice 12a:** `Stream` and `MediaTrack` are generated in `api.gen.ts`;
+  `ScreenCommandMsg` in `v1.ts` imports `Stream`.
 - **Done when:** a movie picked on the phone plays on the TV and its progress reaches
   Jellyfin.
 
