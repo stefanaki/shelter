@@ -569,7 +569,8 @@ Migrations from the first commit (Alembic), nightly backup of the DB and config,
 - **Kernel:** tests define tiny plugins inline (as v1's `tests/fixtures/hello`).
 - **Plugins:** each project tests itself against doubles at its I/O edge: `httpx.MockTransport`
   for HTTP services (weather, k8s, jellyfin, Spotify Web API) and a small fake client for
-  device libraries (kasa, webOS, PipeWire, Soloist's socket).
+  device libraries (kasa, webOS, PipeWire, Soloist's socket). The connection runs in a real
+  `Hub`; `Hub(transport=…)` sends the shared `http` client's requests to the double.
 - **Engine, LLM, processes:** test doubles for go2rtc, the model, and the child runner live in
   the hub's tests, never in the runtime.
 

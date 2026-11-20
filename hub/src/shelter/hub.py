@@ -42,12 +42,14 @@ class Hub:
         plugins: Sequence[Plugin],
         clock: Callable[[], float] = time.time,
         locate_ui: UiLocator = find_ui,
+        transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self.config = config
         self.paths = paths
         self._db = Database(paths.database)
         # Plugins bound each call with `asyncio.timeout`; this only bounds a stuck socket.
-        self._http = httpx.AsyncClient(timeout=30.0)
+        # `transport` replaces the network, for tests of plugins against their services.
+        self._http = httpx.AsyncClient(timeout=30.0, transport=transport)
         self.state = State(clock)
         self.operations = Operations()
         self.clients = Clients(ClientRows(self._db), clock)
