@@ -71,7 +71,9 @@ v1 paths are relative to `~/dev/shelter`.
 | 20b | Agent: the loop and its tools | done (3746ce8) |
 | 20c | Agent: the `agent` channel and its operations | done (badec45) |
 | 20d | Web: the chat on the `agent` channel | done (ccfe5e3) |
-| 21 | Push | todo |
+| 21 | Push | split → 21a, 21b |
+| 21a | Core and kernel: plugin routes | todo |
+| 21b | Push | todo |
 | 22 | Deploy and cutover | todo |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
@@ -823,13 +825,34 @@ Settings section still speak v1's REST and `agent_*` messages.
   back; "play a movie and dim the lights" works by voice from the phone.
 
 ### 21. Push
-- **Build:** the `notify` plugin (single): VAPID key in the DB, subscriptions, `notify.push`.
+Split into 21a and 21b: `self.routes` (§4.7) exists in neither core nor the kernel, and core
+has no web framework to borrow one from; v1's push is about 300 lines before tests, plus
+the shell's push on new routes.
+
+### 21a. Core and kernel: plugin routes
+- **Build:** `routes` in the `Scope` protocol and `Connection`: JSON `GET` and `POST`
+  handlers of a single plugin, with the caller's client and role, owner-only unless a route
+  says `guests`; the kernel serves them under `/api/<plugin>/…` while the connection runs,
+  through the auth and the error map of the other routes.
+- **Architecture:** §4.7, §5.4.
+- **v1:** `hub/shelter/api/routes.py` (`/api/push*`, for the shape push needs).
+- **Done when:** kernel tests show an owner's `POST` reaching a single plugin's route with
+  its body and client, a guest refused an owner-only route, a route of a stopped connection
+  answering 503, an unknown one 404, and a route of a plugin that is not single refused.
+
+### 21b. Push
+- **Build:** the `notify` plugin (single): VAPID key in the DB, subscriptions, `notify.push`,
+  its routes under `/api/notify/` (the key and this client's subscriptions, subscribe,
+  unsubscribe, test); a revoked client's subscriptions forgotten.
 - **Architecture:** §6.4.
-- **v1:** `hub/shelter/push.py` (the crypto ports as is).
+- **v1:** `hub/shelter/push.py` (the crypto ports as is), `api/routes.py` (`/api/push*`),
+  `tests/test_push.py`.
 - **From slice 8:** the shell's push (`web/src/core/push.ts`, Settings) calls v1's
   `/api/push*`; move it to the plugin's routes (`/api/notify/…`) and drop `PushInfoOut` from
   `web/sdk/src/v1.ts`.
-- **Done when:** an automation step pushes to the owner's phone.
+- **Done when:** hub tests with a push service double encrypt to RFC 8291's example, send
+  to a subscription, forget a gone one, and run an automation step `notify.push`; web tests
+  subscribe through the new routes; an automation step pushes to the owner's phone.
 
 ### 22. Deploy and cutover
 - **Build:** the hub's systemd service, deploy and nightly backup; the webOS launcher; a
