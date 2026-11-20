@@ -632,6 +632,9 @@ Changes:
   while `[agent] guests` is off, `ConnectionUnavailable` when the agent is off, has no
   model, is at its daily limit or is busy with the client's last request, and
   `InvalidArguments` for an empty request.
+- A run is saved even when it is cancelled again during its save (a closed socket's run,
+  when the hub stops): the run's task ends only after the save, so the `agent` channel's
+  task group waits for it before the database closes.
 
 ## 6. Plugins shipped with the hub
 

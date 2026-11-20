@@ -315,3 +315,29 @@ async def test_tools_follow_the_entities_a_connection_adds(home: Rig) -> None:
 
     assert "load_tools" in home.model.tools(0)
     assert "load_tools" not in home.model.tools(1)
+
+
+async def test_a_run_cancelled_again_while_it_saves_is_saved_before_it_ends(home: Rig) -> None:
+    started = asyncio.Event()
+    events: list[AgentEvent] = []
+
+    def emit(event: AgentEvent) -> None:
+        events.append(event)
+        if event.event == "confirm":
+            started.set()
+
+    home.model.add(
+        calls(("load_tools", {"plugin": "home"})), calls(("home_reboot", {"light": "home.living"}))
+    )
+    async with asyncio.TaskGroup() as tasks:
+        run = tasks.create_task(home.agent.run(ask("reboot"), emit))
+        await started.wait()
+        run.cancel()
+        await asyncio.sleep(0)
+        # As a closed socket's run is cancelled again when the hub stops.
+        run.cancel()
+        await asyncio.wait([run])
+
+    assert run.cancelled()
+    assert [(e.event, e.outcome) for e in events[-1:]] == [("done", "cancelled")]
+    assert (await home.hub.agent_store.runs(5))[0].outcome == "cancelled"

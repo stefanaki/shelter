@@ -174,7 +174,12 @@ class Agent:
             log.exception("agent run %s failed", run.id)
             error = f"internal error: {describe_error(err)}"
         finally:
-            saved = await asyncio.shield(self._save(llm, run, text, outcome, error))
+            # Waited for even through another cancel (a closed socket's run, when the hub
+            # stops), so the run is saved before the agent stops and the database closes.
+            # Outside the channel's task group: it must outlive the caller's cancellation.
+            saving = asyncio.create_task(self._save(llm, run, text, outcome, error))
+            interrupted = await _through_cancels(saving)
+            saved = saving.result()
             run.emit(
                 AgentEvent(
                     run=run.id,
@@ -186,6 +191,8 @@ class Agent:
                     output_tokens=run.output_tokens,
                 )
             )
+            if interrupted:
+                raise asyncio.CancelledError
         return saved
 
     async def _history(self, run: Run) -> list[Message]:
@@ -275,3 +282,14 @@ class Agent:
         except Exception:
             log.exception("could not save agent run %s", run.id)
         return saved
+
+
+async def _through_cancels(task: asyncio.Task[AgentRun]) -> bool:
+    """Wait for `task` to end; True when the caller was cancelled meanwhile."""
+    cancelled = False
+    while not task.done():
+        try:
+            await asyncio.wait([task])
+        except asyncio.CancelledError:
+            cancelled = True
+    return cancelled
