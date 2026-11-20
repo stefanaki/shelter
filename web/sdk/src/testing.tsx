@@ -24,8 +24,9 @@ export interface FakeHostOptions {
   locale?: Locale;
   role?: "owner" | "guest";
   pages?: PageOut[];
-  /** Answer calls and queries right away: return a value (or a promise); throw to fail. */
-  answer?(action: string, args: Record<string, unknown>): unknown;
+  /** Answer calls and queries right away: return a value (or a promise); throw to fail.
+   * `confirmed` is the call's (false for a query). */
+  answer?(action: string, args: Record<string, unknown>, confirmed: boolean): unknown;
 }
 
 export function entity(
@@ -83,7 +84,7 @@ export function fakeHost(entities: EntityOut[] = [], opts: FakeHostOptions = {})
           if (before) set({ entities: { ...get().entities, [before.id]: before } });
         };
         try {
-          if (opts.answer) return await opts.answer(action, args);
+          if (opts.answer) return await opts.answer(action, args, confirmed);
           return await waitFor(action, args, confirmed);
         } catch (err) {
           restore();
@@ -92,7 +93,7 @@ export function fakeHost(entities: EntityOut[] = [], opts: FakeHostOptions = {})
         }
       },
       async query(op, args) {
-        if (opts.answer) return await opts.answer(op, args);
+        if (opts.answer) return await opts.answer(op, args, false);
         return await waitFor(op, args);
       },
     };
