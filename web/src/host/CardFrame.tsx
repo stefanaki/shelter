@@ -29,12 +29,15 @@ export function CardFrame({
   ui,
   size,
   editing = false,
+  dragAnywhere = false,
   onRemove,
 }: {
   entity: EntityOut;
   ui: PluginUi | null;
   size: CardSize;
   editing?: boolean;
+  /** While editing, the whole card is a drag handle, not only its header. */
+  dragAnywhere?: boolean;
   onRemove?(): void;
 }) {
   const t = useHub((s) => s.t);
@@ -44,7 +47,11 @@ export function CardFrame({
   const status = statusOf(entity, healthy);
   const offline = status === "offline";
   return (
-    <Card className="flex h-full min-w-0 flex-col overflow-hidden" data-card={entity.id} data-status={status}>
+    <Card
+      className={cn("relative flex h-full min-w-0 flex-col overflow-hidden", editing && "select-none ring-1 ring-ring/40 hover:ring-ring")}
+      data-card={entity.id}
+      data-status={status}
+    >
       {/* While editing, the header is the drag handle. */}
       <div
         data-drag-handle={editing || undefined}
@@ -60,7 +67,7 @@ export function CardFrame({
       </div>
       {/* Taller content scrolls inside the frame; past its end the page scrolls. */}
       <ScrollRegion
-        className={cn("flex-1", offline && "opacity-50", (offline || editing) && "pointer-events-none")}
+        className={cn("flex-1", (offline || editing) && "pointer-events-none", offline ? "opacity-50" : editing && "opacity-70")}
         aria-disabled={offline || undefined}
         inert={offline || editing || undefined}
         data-scroll="card"
@@ -69,6 +76,7 @@ export function CardFrame({
           <EntityCard entityId={entity.id} size={size} />
         </div>
       </ScrollRegion>
+      {editing && dragAnywhere && <div data-drag-area className="absolute inset-x-0 bottom-0 top-10 cursor-grab" aria-hidden />}
     </Card>
   );
 }

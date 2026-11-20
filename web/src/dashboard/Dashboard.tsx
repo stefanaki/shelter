@@ -1,19 +1,25 @@
 // The dashboard (docs/ui.md §8.2): entity cards on a grid the person arranges. Outside edit
 // mode nothing moves, so touch scrolling and taps are safe.
-import { EmptyState, IconButton, LoadingState, type CardSize } from "@shelter/sdk";
+import { EmptyState, IconButton, LoadingState, useMediaQuery, type CardSize } from "@shelter/sdk";
 import { Check, Pencil, Plus } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { GridLayout, useContainerWidth, type Layout, type LayoutItem } from "react-grid-layout";
+import { GridLayout, useContainerWidth, type Layout } from "react-grid-layout";
+import { GridBackground } from "react-grid-layout/extras";
 import "react-grid-layout/css/styles.css";
+import "./grid.css";
 import { useHub } from "../core/hub";
 import { CardFrame, MissingCard } from "../host/CardFrame";
+import { useCatalogDrop, type Point } from "./drag";
+import { cellAt, DROP_ID, withDrop } from "./drop";
 import { breakpointFor, clampSize, COLUMNS, layoutFor, splitMissing, type Item, type Offer } from "./layout";
 import { useOffers } from "./offers";
 import { useDashboard } from "./store";
 
 const ROW_REM = 5;
 const GAP_REM = 1;
+/** Empty rows drawn below the cards while editing, to drop or drag into. */
+const SPARE_ROWS = 2;
 
 function remPx(): number {
   return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -30,12 +36,24 @@ export function Dashboard() {
   return <Grid offers={offers} uis={uis} />;
 }
 
+/** A catalog entry over the grid, and the cell it would land on. */
+interface Drop {
+  offer: Offer;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 function Grid({ offers, uis }: { offers: Offer[]; uis: ReturnType<typeof useOffers>["uis"] }) {
   const t = useHub((s) => s.t);
-  const { dashboard, editing, setBreakpoint, setItems, add, remove } = useDashboard(
-    useShallow((s) => ({ dashboard: s.dashboard, editing: s.editing, setBreakpoint: s.setBreakpoint, setItems: s.setItems, add: s.add, remove: s.remove })),
+  const { dashboard, editing, setBreakpoint, setItems, remove } = useDashboard(
+    useShallow((s) => ({ dashboard: s.dashboard, editing: s.editing, setBreakpoint: s.setBreakpoint, setItems: s.setItems, remove: s.remove })),
   );
   const { width, containerRef, mounted } = useContainerWidth({ measureBeforeMount: true });
+  // A mouse or pen drags a card from anywhere on it; a finger only by its header, so the
+  // page still scrolls under the cards.
+  const finePointer = useMediaQuery("(pointer: fine)");
   // This render's breakpoint; the store follows it for the catalog's add and remove.
   const breakpoint = breakpointFor(width);
   useEffect(() => setBreakpoint(breakpoint), [breakpoint, setBreakpoint]);
@@ -45,8 +63,11 @@ function Grid({ offers, uis }: { offers: Offer[]; uis: ReturnType<typeof useOffe
   const { present, missing } = splitMissing(items, offers);
   const shown = editing ? items : present;
   const rem = remPx();
+  const rowHeight = ROW_REM * rem;
+  const margin = GAP_REM * rem;
+  const [drop, setDrop] = useState<Drop | null>(null);
 
-  const layout: Layout = shown.map((it) => {
+  const placed: Layout = shown.map((it) => {
     const bounds = sizes.get(it.entity);
     const { w, h } = bounds ? clampSize(it.w, it.h, bounds, columns) : { w: Math.min(it.w, columns), h: it.h };
     return {
@@ -63,6 +84,8 @@ function Grid({ offers, uis }: { offers: Offer[]; uis: ReturnType<typeof useOffe
       }),
     };
   });
+  // While a catalog entry is over the grid, the other cards make room as for a move.
+  const layout = drop ? withDrop(placed, drop.x, drop.y, drop.w, drop.h, columns) : placed;
 
   /** The grid's items, plus the missing ones it does not draw (their places are kept). */
   const commit = (next: Layout) => {
@@ -73,55 +96,79 @@ function Grid({ offers, uis }: { offers: Offer[]; uis: ReturnType<typeof useOffe
     setItems([...moved, ...items.filter((it) => !drawn.has(it.entity))]);
   };
 
+  /** Where `offer` would land with the pointer at `pointer`; null off the grid. */
+  const dropAt = (offer: Offer, pointer: Point): Drop | null => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect || pointer.x < rect.left || pointer.x > rect.right || pointer.y < rect.top) return null;
+    const { w, h } = clampSize(offer.sizes.default[0], offer.sizes.default[1], offer.sizes, columns);
+    const geometry = { left: rect.left, top: rect.top, width, cols: columns, rowHeight, margin };
+    return { offer, ...cellAt(geometry, pointer.x, pointer.y, w, h), w, h };
+  };
+  useCatalogDrop({
+    move: (offer, pointer) => {
+      const next = dropAt(offer, pointer);
+      setDrop((d) => (d && next && d.offer === next.offer && d.x === next.x && d.y === next.y ? d : next));
+    },
+    // The same layout the preview showed, with the entity in the placeholder's place.
+    drop: (offer, pointer) => {
+      const d = dropAt(offer, pointer);
+      if (d) commit(withDrop(placed, d.x, d.y, d.w, d.h, columns).map((l) => (l.i === DROP_ID ? { ...l, i: offer.entity } : l)));
+    },
+    cancel: () => setDrop(null),
+  });
+
   if (shown.length === 0 && !editing) return <EmptyState title={t("dashboard.empty")} />;
+  const rows = layout.reduce((b, l) => Math.max(b, l.y + l.h), 0) + SPARE_ROWS;
   return (
-    <div ref={containerRef} className="w-full min-w-0" data-breakpoint={breakpoint}>
+    <div
+      ref={containerRef}
+      className="relative w-full min-w-0"
+      style={editing ? { minHeight: rows * (rowHeight + margin) - margin } : undefined}
+      data-breakpoint={breakpoint}
+    >
       {!mounted ? null : (
-        <GridLayout
-          width={width}
-          layout={layout}
-          gridConfig={{
-            cols: columns,
-            rowHeight: ROW_REM * rem,
-            margin: [GAP_REM * rem, GAP_REM * rem],
-            containerPadding: [0, 0],
-          }}
-          // A button in the handle (remove) does not start a drag.
-          dragConfig={{ enabled: editing, handle: "[data-drag-handle]", cancel: "button", bounded: false }}
-          resizeConfig={{ enabled: editing, handles: ["se"] }}
-          dropConfig={{
-            enabled: editing,
-            defaultItem: { w: 2, h: 2 },
-            onDragOver: () => {
-              const o = useDashboard.getState().dragging;
-              if (!o) return false;
-              const { w, h } = clampSize(o.sizes.default[0], o.sizes.default[1], o.sizes, columns);
-              return { w, h };
-            },
-          }}
-          onLayoutChange={(next) => editing && commit(next)}
-          onDrop={(_, item: LayoutItem | undefined) => {
-            const o = useDashboard.getState().dragging;
-            useDashboard.getState().setDragging(null);
-            if (o && item) add(o, offers, { x: item.x, y: item.y });
-          }}
-        >
-          {shown.map((it) => {
-            const l = layout.find((x) => x.i === it.entity)!;
-            return (
-              <div key={it.entity} className="min-w-0">
-                <GridCard
-                  id={it.entity}
-                  offered={sizes.has(it.entity)}
-                  uis={uis}
-                  size={{ w: l.w, h: l.h }}
-                  editing={editing}
-                  onRemove={() => remove(it.entity, offers)}
-                />
-              </div>
-            );
-          })}
-        </GridLayout>
+        <>
+          {editing && (
+            <GridBackground
+              className="dashboard-cells"
+              width={width}
+              cols={columns}
+              rowHeight={rowHeight}
+              margin={[margin, margin]}
+              containerPadding={[0, 0]}
+              rows={rows}
+              borderRadius={12}
+            />
+          )}
+          <GridLayout
+            width={width}
+            layout={layout}
+            gridConfig={{ cols: columns, rowHeight, margin: [margin, margin], containerPadding: [0, 0] }}
+            // A button on the card (remove) does not start a drag.
+            dragConfig={{ enabled: editing, handle: "[data-drag-handle], [data-drag-area]", cancel: "button", bounded: false, threshold: 4 }}
+            resizeConfig={{ enabled: editing, handles: ["se"] }}
+            // The cards a hovering catalog entry pushes are a preview; only its drop commits.
+            onLayoutChange={(next) => editing && !drop && commit(next)}
+          >
+            {shown.map((it) => {
+              const l = layout.find((x) => x.i === it.entity)!;
+              return (
+                <div key={it.entity} className="min-w-0">
+                  <GridCard
+                    id={it.entity}
+                    offered={sizes.has(it.entity)}
+                    uis={uis}
+                    size={{ w: l.w, h: l.h }}
+                    editing={editing}
+                    dragAnywhere={finePointer}
+                    onRemove={() => remove(it.entity, offers)}
+                  />
+                </div>
+              );
+            })}
+            {drop && <div key={DROP_ID} className="dashboard-drop" aria-hidden />}
+          </GridLayout>
+        </>
       )}
     </div>
   );
@@ -135,6 +182,7 @@ function GridCard({
   uis,
   size,
   editing,
+  dragAnywhere,
   onRemove,
 }: {
   id: string;
@@ -142,11 +190,14 @@ function GridCard({
   uis: ReturnType<typeof useOffers>["uis"];
   size: CardSize;
   editing: boolean;
+  dragAnywhere: boolean;
   onRemove(): void;
 }) {
   const entity = useHub((s) => s.entities[id]);
   if (!entity || !offered) return <MissingCard entity={id} onRemove={onRemove} />;
-  return <CardFrame entity={entity} ui={uis[entity.plugin] ?? null} size={size} editing={editing} onRemove={onRemove} />;
+  return (
+    <CardFrame entity={entity} ui={uis[entity.plugin] ?? null} size={size} editing={editing} dragAnywhere={dragAnywhere} onRemove={onRemove} />
+  );
 }
 
 /** The header's buttons on the dashboard: edit, then add (phone) and done. */

@@ -259,14 +259,18 @@ desktop / tablet (md and up)                 phone
 - **Items** are entity cards, keyed by entity id. An entity whose plugin gives no size for
   its type is not offered. A plugin with no UI, or a failed one, offers its entities at the
   fallback card's sizes (§8.3).
-- **Edit mode.** The header's pencil button enters it. Cards show a drag handle, a resize
-  corner and a remove `IconButton`; the right sidebar opens as the catalog. Done leaves it.
-  Outside edit mode nothing moves, so touch scrolling and taps are safe.
+- **Edit mode.** The header's pencil button enters it. Cards show a ring, a grab cursor, a
+  resize corner and a remove `IconButton` (no grip icon); their bodies go inert, and the
+  empty cells show behind them. With a mouse or pen the whole card drags; with a finger only its header, so
+  the page still scrolls. The dashed placeholder shows where a card lands. The right
+  sidebar opens as the catalog. Done leaves it. Outside edit mode nothing moves, so touch
+  scrolling and taps are safe.
 - **Catalog.** A sidebar (a Sheet on the phone) listing every entity the client sees that
   has a size, grouped by connection under its plugin's name, with a search field. Placed
   entities are marked. Entities that appeared since the person last looked are marked new.
-  An item is dragged onto the grid (react-grid-layout's drop from outside) or added with
-  its button at the first free spot. On touch, the button is the way in.
+  An item is dragged onto the grid with `@dnd-kit/core` (pointer events; an overlay follows
+  the pointer, and the cards make room for a placeholder as for a move) or added with its
+  button at the first free spot. On touch and from the keyboard, the button is the way in.
 - **First run.** With no stored layout, every entity with a size is placed at its default
   size, plugin by plugin in the hub's order, and all are marked known.
 - **New entities** after that go to the catalog only, marked new. The layout changes only

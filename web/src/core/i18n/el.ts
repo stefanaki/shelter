@@ -77,6 +77,7 @@ export const el: Record<MessageKey, string> = {
   "catalog.new": "Νέο",
   "catalog.placed": "Στον πίνακα",
   "catalog.add": "Προσθήκη {name}",
+  "catalog.hint": "Σύρετε μια κάρτα στον πίνακα ή προσθέστε τη με το +.",
   "catalog.none": "Δεν βρέθηκε τίποτα.",
   "card.expand": "Άνοιγμα {name}",
   "card.remove": "Αφαίρεση {name}",

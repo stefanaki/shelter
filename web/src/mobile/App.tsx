@@ -6,6 +6,7 @@ import { reconnect, useHub } from "../core/hub";
 import { href, navigate, useRoute, type Route } from "../core/router";
 import { text } from "../core/view";
 import { CatalogPanel, CatalogSheet } from "../dashboard/Catalog";
+import { CatalogDnd } from "../dashboard/drag";
 import { Dashboard, DashboardActions } from "../dashboard/Dashboard";
 import { useDashboard } from "../dashboard/store";
 import { DetailDialog } from "../host/Detail";
@@ -49,23 +50,25 @@ export function Shell({ route }: { route: Route }) {
   const home = route.name === "home";
   const editing = useDashboard((s) => s.editing && home);
   return (
-    <Frame
-      nav={nav}
-      title={title}
-      actions={
-        <>
-          {home && <DashboardActions />}
-          <PaletteButton />
-        </>
-      }
-      aside={editing ? <CatalogPanel /> : undefined}
-      footer={route.name === "chat" ? undefined : <MiniPlayer />}
-    >
-      <View route={route} />
-      {home && <CatalogSheet />}
-      <CommandPalette nav={nav} />
-      <DetailDialog />
-    </Frame>
+    <CatalogDnd>
+      <Frame
+        nav={nav}
+        title={title}
+        actions={
+          <>
+            {home && <DashboardActions />}
+            <PaletteButton />
+          </>
+        }
+        aside={editing ? <CatalogPanel /> : undefined}
+        footer={route.name === "chat" ? undefined : <MiniPlayer />}
+      >
+        <View route={route} />
+        {home && <CatalogSheet />}
+        <CommandPalette nav={nav} />
+        <DetailDialog />
+      </Frame>
+    </CatalogDnd>
   );
 }
 

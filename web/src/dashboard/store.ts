@@ -50,9 +50,6 @@ interface DashboardState {
   editing: boolean;
   /** The phone's catalog Sheet. */
   catalogOpen: boolean;
-  /** The entity dragged from the catalog, for the grid's drop. */
-  dragging: Offer | null;
-  setDragging(offer: Offer | null): void;
   /** Read the stored dashboard once the offers are known. */
   open(offers: Offer[]): void;
   setBreakpoint(bp: Breakpoint): void;
@@ -80,8 +77,6 @@ export const useDashboard = create<DashboardState>()((set, get) => {
     breakpoint: "lg",
     editing: false,
     catalogOpen: false,
-    dragging: null,
-    setDragging: (dragging) => set({ dragging }),
     open: (offers) => {
       if (!get().dashboard) set({ dashboard: loadDashboard(offers) });
     },
@@ -109,5 +104,5 @@ export const useDashboard = create<DashboardState>()((set, get) => {
 
 /** Tests: forget the dashboard read from storage. */
 export function resetDashboard(): void {
-  useDashboard.setState({ dashboard: null, breakpoint: "lg", editing: false, catalogOpen: false, dragging: null });
+  useDashboard.setState({ dashboard: null, breakpoint: "lg", editing: false, catalogOpen: false });
 }

@@ -75,6 +75,7 @@ export const en = {
   "catalog.new": "New",
   "catalog.placed": "On the dashboard",
   "catalog.add": "Add {name}",
+  "catalog.hint": "Drag a card onto the dashboard, or add it with +.",
   "catalog.none": "Nothing matches.",
   "card.expand": "Open {name}",
   "card.remove": "Remove {name}",
