@@ -69,7 +69,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 20 | Agent | split → 20a, 20b, 20c, 20d |
 | 20a | Agent: the model and the store | done (8bbbb44) |
 | 20b | Agent: the loop and its tools | done (3746ce8) |
-| 20c | Agent: the `agent` channel and its operations | todo |
+| 20c | Agent: the `agent` channel and its operations | done (badec45) |
 | 20d | Web: the chat on the `agent` channel | todo |
 | 21 | Push | todo |
 | 22 | Deploy and cutover | todo |
