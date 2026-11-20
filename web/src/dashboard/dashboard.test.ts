@@ -111,6 +111,16 @@ describe("editing", () => {
     expect(stored.layouts.lg).toEqual([{ entity: "tapo.strip", x: 3, y: 0, w: 3, h: 2 }]); // beside the desk lamp, then removed
     expect(stored.known).toEqual(["tapo.desk", "tapo.strip"]);
   });
+
+  it("resets to the first-run layout and hands back the one it replaced", () => {
+    const offers = [offer("tapo.desk"), offer("tapo.strip")];
+    const s = useDashboard.getState();
+    s.open(offers);
+    s.remove("tapo.desk", offers);
+    const before = s.reset(offers);
+    expect(before.map((it) => it.entity)).toEqual(["tapo.strip"]);
+    expect(useDashboard.getState().dashboard!.layouts.lg).toEqual(firstRun(offers).layouts.lg);
+  });
 });
 
 describe("offers", () => {

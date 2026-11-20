@@ -266,8 +266,10 @@ desktop / tablet (md and up)                 phone
   resize corner and a remove `IconButton` (no grip icon); their bodies go inert, and the
   empty cells show behind them. With a mouse or pen the whole card drags; with a finger only its header, so
   the page still scrolls. The dashed placeholder shows where a card lands. The right
-  sidebar opens as the catalog. Done leaves it. Outside edit mode nothing moves, so touch
-  scrolling and taps are safe.
+  sidebar opens as the catalog. A reset button puts back the first-run layout of the
+  breakpoint, with Undo in a toast. On a focused card an arrow key moves it one cell and
+  Shift with an arrow key resizes it. Done, or leaving Home, ends it. Outside edit mode
+  nothing moves, so touch scrolling and taps are safe.
 - **Catalog.** A sidebar (a Sheet on the phone) listing every entity the client sees that
   has a size, grouped by connection under its plugin's name, with a search field. Placed
   entities are marked. Entities that appeared since the person last looked are marked new.

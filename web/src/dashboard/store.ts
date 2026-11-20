@@ -60,6 +60,8 @@ interface DashboardState {
   /** The current breakpoint's items, as the grid moved or resized them. */
   setItems(items: Item[]): void;
   add(offer: Offer, offers: Offer[], at?: { x: number; y: number }): void;
+  /** The current breakpoint's layout as on first run; returns the items it replaced. */
+  reset(offers: Offer[]): Item[];
   remove(entity: string, offers: Offer[]): void;
 }
 
@@ -99,6 +101,11 @@ export const useDashboard = create<DashboardState>()((set, get) => {
       put(at ? [...items, { entity: offer.entity, x: at.x, y: at.y, w, h }] : addItem(items, offer.entity, w, h, columns));
     },
     remove: (entity, offers) => put(current(offers).filter((it) => it.entity !== entity)),
+    reset: (offers) => {
+      const before = current(offers);
+      put(layoutFor(firstRun(offers), get().breakpoint, offers));
+      return before;
+    },
   };
 });
 

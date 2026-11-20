@@ -1,8 +1,9 @@
 // The dashboard (docs/ui.md §8.2): entity cards on a grid the person arranges. Outside edit
 // mode nothing moves, so touch scrolling and taps are safe.
 import { EmptyState, IconButton, LoadingState, useMediaQuery, type CardSize } from "@shelter/sdk";
-import { Check, Pencil, Plus } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Check, Pencil, Plus, RotateCcw } from "lucide-react";
+import { useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
+import { toast } from "sonner";
 import { useShallow } from "zustand/react/shallow";
 import { GridLayout, useContainerWidth, type Layout } from "react-grid-layout";
 import { GridBackground } from "react-grid-layout/extras";
@@ -12,6 +13,7 @@ import { useHub } from "../core/hub";
 import { CardFrame, MissingCard } from "../host/CardFrame";
 import { useCatalogDrop, type Point } from "./drag";
 import { cellAt, DROP_ID, withDrop } from "./drop";
+import { arrangeByKey } from "./keys";
 import { breakpointFor, clampSize, COLUMNS, layoutFor, splitMissing, type Item, type Offer } from "./layout";
 import { useOffers } from "./offers";
 import { useDashboard } from "./store";
@@ -66,6 +68,7 @@ function Grid({ offers, uis }: { offers: Offer[]; uis: ReturnType<typeof useOffe
   const rowHeight = ROW_REM * rem;
   const margin = GAP_REM * rem;
   const [drop, setDrop] = useState<Drop | null>(null);
+  const keysHint = useId();
 
   const placed: Layout = shown.map((it) => {
     const bounds = sizes.get(it.entity);
@@ -117,6 +120,18 @@ function Grid({ offers, uis }: { offers: Offer[]; uis: ReturnType<typeof useOffe
     cancel: () => setDrop(null),
   });
 
+  /** Arrow keys on a focused card move it; with Shift they resize it. */
+  const onKey = (id: string) => (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget) return;
+    const next = arrangeByKey(layout, id, e.key, e.shiftKey, columns);
+    if (!next) return;
+    e.preventDefault();
+    commit(next);
+    // Keep the card in view once the grid's 200ms move transition ends.
+    const card = e.currentTarget;
+    setTimeout(() => card.scrollIntoView({ block: "nearest" }), 220);
+  };
+
   if (shown.length === 0 && !editing) return <EmptyState title={t("dashboard.empty")} />;
   const rows = layout.reduce((b, l) => Math.max(b, l.y + l.h), 0) + SPARE_ROWS;
   return (
@@ -126,6 +141,11 @@ function Grid({ offers, uis }: { offers: Offer[]; uis: ReturnType<typeof useOffe
       style={editing ? { minHeight: rows * (rowHeight + margin) - margin } : undefined}
       data-breakpoint={breakpoint}
     >
+      {editing && (
+        <p id={keysHint} className="sr-only">
+          {t("dashboard.keys")}
+        </p>
+      )}
       {!mounted ? null : (
         <>
           {editing && (
@@ -155,7 +175,13 @@ function Grid({ offers, uis }: { offers: Offer[]; uis: ReturnType<typeof useOffe
             {shown.map((it) => {
               const l = layout.find((x) => x.i === it.entity)!;
               return (
-                <div key={it.entity} className="min-w-0">
+                <div
+                  key={it.entity}
+                  className="min-w-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  tabIndex={editing ? 0 : undefined}
+                  aria-describedby={editing ? keysHint : undefined}
+                  onKeyDown={editing ? onKey(it.entity) : undefined}
+                >
                   <GridCard
                     id={it.entity}
                     offered={sizes.has(it.entity)}
@@ -202,14 +228,19 @@ function GridCard({
   );
 }
 
-/** The header's buttons on the dashboard: edit, then add (phone) and done. */
+/** The header's buttons on the dashboard: edit, then reset, add (phone) and done. */
 export function DashboardActions() {
   const t = useHub((s) => s.t);
-  const { editing, edit, done, setCatalogOpen } = useDashboard();
+  const { editing, edit, done, reset, setItems, setCatalogOpen } = useDashboard();
   const { offers } = useOffers();
   if (!editing) return <IconButton icon={Pencil} label={t("dashboard.edit")} onClick={edit} />;
+  const onReset = () => {
+    const before = reset(offers);
+    toast(t("dashboard.resetDone"), { duration: 10_000, action: { label: t("dashboard.undo"), onClick: () => setItems(before) } });
+  };
   return (
     <>
+      <IconButton icon={RotateCcw} label={t("dashboard.reset")} onClick={onReset} />
       <span className="md:hidden">
         <IconButton icon={Plus} label={t("dashboard.add")} onClick={() => setCatalogOpen(true)} />
       </span>
