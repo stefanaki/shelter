@@ -41,7 +41,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 13c | Web: the TV player on the screen channel | done (e8c7250) |
 | 14 | Processes and OAuth | split → 14a, 14b |
 | 14a | Processes | done (d7416d1) |
-| 14b | OAuth | todo |
+| 14b | OAuth | done (870f132) |
 | 15 | Spotify | todo |
 | 16 | PipeWire | todo |
 | 17 | Kubernetes | todo |
