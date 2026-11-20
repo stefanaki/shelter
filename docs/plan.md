@@ -27,7 +27,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 7c | Kernel: admin operations | done (e46d47e) |
 | 8 | Web shell on v2 | done (05f645f) |
 | 9 | Weather (tracer bullet) | split → 9a, 9b, 9c |
-| 9a | Kernel: plugin UIs | todo |
+| 9a | Kernel: plugin UIs | done (76aa532) |
 | 9b | Web: connections screen on v2 | todo |
 | 9c | Weather | todo |
 | 10 | Tapo | todo |
@@ -266,12 +266,18 @@ wire protocol and the shell besides building the plugin.
 - **Architecture:** §5.4, §10.
 - **v1:** `web/src/mobile/Connections.tsx` (already imported).
 - **Done when:** web tests add, edit, disable and remove a connection through operations.
+- **From slice 9a:** a broken plugin UI shows in the connection's health problem; the
+  screen should show it as it shows other problems.
 
 ### 9c. Weather
 - **Build:** `plugins/weather` as the first plugin project, with its UI; tests with
   `httpx.MockTransport`.
 - **Architecture:** §4.1, §4.2.
 - **v1:** `hub/shelter/plugins/weather/`.
+- **From slice 9a:** the hub finds the UI at `plugins/weather/ui/` (the `ui/` folder up to the
+  project's `pyproject.toml`) and reads `ui/dist/manifest.json` once at start, so rebuild
+  before starting the hub; `make typegen` writes `ui/src/types.gen.ts` from the plugin's
+  own types (serialization mode, PascalCase title `WeatherTypes`).
 - **Done when:** the forecast shows on the phone and on the TV idle screen from a v2 hub.
 
 ### 10. Tapo
