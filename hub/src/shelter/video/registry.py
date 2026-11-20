@@ -130,6 +130,7 @@ class VideoRegistry:
             except Exception as err:
                 log.warning("updating the engine's streams failed: %s", describe_error(err))
                 self._changed.set()
+                self._write_all()
                 await asyncio.sleep(RETRY_SYNC)
             self._write_all()
 
@@ -261,9 +262,11 @@ class VideoRegistry:
         try:
             async with asyncio.timeout(OPEN_TIMEOUT + extra):
                 return await work
-        except ShelterError:
-            raise
         except Exception as err:
+            # An engine that cannot do it says so with `OperationFailed`; other refusals
+            # (e.g. `NotFound`) are not the stream's fault.
+            if isinstance(err, ShelterError) and not isinstance(err, OperationFailed):
+                raise
             message = "the engine did not answer" if isinstance(err, TimeoutError) else None
             published.failed = message or describe_error(err)
             if self._published.get(entity_id) is published:

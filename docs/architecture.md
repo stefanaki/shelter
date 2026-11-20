@@ -559,7 +559,8 @@ work.
   `snapshot.jpg`, the `mse` WebSocket) check access, wake the status polling, and relay to the
   engine. A guest asking for an entity it may not see, or one of a stopped connection, gets
   404; an owner gets 503 for a stopped connection, a reported error, no engine or an engine
-  problem. A failed engine call is 500, one that times out 504. The `mse` socket refuses with
+  problem. A failed engine call (`OperationFailed`, or an error outside the
+  hierarchy) is 500, one that times out 504. The `mse` socket refuses with
   close code 4000 + that status. A failed engine call is the stream's `error` until it next
   streams.
 

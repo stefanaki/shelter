@@ -12,7 +12,15 @@ from live import NOTES, WAIT, Running, serve
 from shelter.caller import Caller
 from shelter.video import VideoRegistry
 from shelter.video.registry import OFF
-from shelter_core import Connection, Plugin, PluginContractError, Settings, action
+from shelter_core import (
+    Connection,
+    NotFound,
+    OperationFailed,
+    Plugin,
+    PluginContractError,
+    Settings,
+    action,
+)
 from shelter_core.video import Duplex, MjpegStream, Source, StreamStatus, Video
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed
@@ -258,6 +266,22 @@ async def test_a_failed_engine_call_is_the_error_until_it_streams(
     assert (await snapshot(home)).status_code == 200
     await until(lambda: video(home).streaming)
     assert video(home).error is None
+
+
+async def test_an_engine_refusal_is_the_streams_error_only_when_it_failed(
+    home: Running, engine: EngineDouble
+) -> None:
+    engine.failure = NotFound("no such stream yet")
+    async with http(home) as client:
+        response = await client.post(f"/api/video/{DESK}/webrtc", json={"sdp": "offer"})
+    assert response.status_code == 404
+    assert video(home).error is None
+
+    engine.failure = OperationFailed("the camera is busy")
+    async with http(home) as client:
+        response = await client.post(f"/api/video/{DESK}/webrtc", json={"sdp": "offer"})
+    assert response.status_code == 500
+    assert video(home).error == "the camera is busy"
 
 
 # -- who may watch ---------------------------------------------------------------------
