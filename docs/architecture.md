@@ -142,7 +142,7 @@ PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
 | `self.id` | its connection id |
 | `self.settings` | its validated settings model |
 | `self.log` | logger named after the plugin and connection |
-| `self.http` | the shared `httpx.AsyncClient` |
+| `self.http` | the shared `httpx.AsyncClient`; a connection that needs its own TLS trust (a cluster CA) builds its own client and closes it in `stop` |
 | `self.store` | key-value storage scoped to the connection (persisted) |
 | `await self.save_settings(**changes)` | e.g. a refreshed OAuth token; validated, stored, and in `self.settings` at once and on later starts |
 | `self.entities` | `add(local_id, Type, name, capabilities=, options=, guests=)`, `[local_id]`, `remove(local_id)` |

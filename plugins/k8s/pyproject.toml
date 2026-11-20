@@ -1,0 +1,25 @@
+[project]
+name = "shelter-k8s"
+version = "0.1.0"
+description = "Shelter plugin: a Kubernetes cluster's numbers, charts, unhealthy pods and alerts (read-only)"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28.1",
+    "pydantic>=2.9",
+    "shelter-core",
+]
+
+[project.entry-points."shelter.plugins"]
+k8s = "shelter_k8s"
+
+[dependency-groups]
+# The tests run the connection in a real hub.
+dev = ["shelter"]
+
+[tool.uv.sources]
+shelter-core = { workspace = true }
+shelter = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"
