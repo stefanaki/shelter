@@ -4,7 +4,7 @@
 // The command logic lives here, away from React, so it can be tested with a fake video;
 // tv/Player.tsx owns the <video> element and calls `attach`, `started`, `failed`, `ended`.
 import { create } from "zustand";
-import type { ScreenCommandMsg, ScreenReport, ServerMessage, Stream } from "@shelter/sdk";
+import type { ScreenCommandMsg, ScreenMsg, ScreenReport, Stream } from "@shelter/sdk/v1";
 
 export type ScreenProfile = "webos22" | "browser";
 
@@ -58,7 +58,7 @@ export class ScreenClient {
     this.send({ type: "screen_hello", profile });
   }
 
-  handle(msg: ServerMessage): void {
+  handle(msg: ScreenMsg | ScreenCommandMsg): void {
     if (msg.type === "screen") useScreen.setState({ player: msg.player });
     else if (msg.type === "screen_command") this.command(msg);
   }

@@ -10,7 +10,7 @@ import {
 } from "@noriginmedia/norigin-spatial-navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import type { MediaItem, MediaPage } from "../api.gen";
+import type { MediaItem, MediaPage } from "../v1";
 import { useBackHandler } from "../back";
 import { useHost } from "../host";
 import { useAction } from "../hooks";

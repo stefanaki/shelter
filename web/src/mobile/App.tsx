@@ -1,4 +1,5 @@
-import { NowPlayingBar, PageRouteContext, SurfaceContext, type Page } from "@shelter/sdk";
+import { NowPlayingBar, PageRouteContext, SurfaceContext } from "@shelter/sdk";
+import type { Page } from "@shelter/sdk/v1";
 import { useMemo } from "react";
 import { ConnectionBanner, Notices } from "../host/Notices";
 import { PairingScreen } from "../host/PairingScreen";
@@ -62,7 +63,7 @@ export function MobileApp() {
 function Header() {
   const t = useHub((s) => s.t);
   const owner = useHub((s) => s.client?.role === "owner");
-  const pending = useHub((s) => s.pending.length);
+  const pending = useHub((s) => s.pending?.length ?? 0);
   const pages = useHub((s) => s.pages);
   const locale = useHub((s) => s.locale);
   const route = useRoute();

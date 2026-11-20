@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { Stream } from "@shelter/sdk";
+import type { Stream } from "@shelter/sdk/v1";
 import { useHub, useScreenClientForTests } from "../core/hub";
 import { ScreenClient, useScreen, type ScreenOut } from "../core/screen";
 import { thing } from "../core/testing";
@@ -30,7 +30,7 @@ beforeEach(() => {
   const client = new ScreenClient((m) => sent.push(m));
   useScreenClientForTests(client);
   useHub.getState().setLocale("en");
-  useHub.getState().handle({ type: "snapshot", entities: [thing("tapo.bulb", { on: false })], pages: [], plugins: {}, connections: [] });
+  useHub.getState().handle({ type: "sync", entities: [thing("tapo.bulb", { on: false })], connections: [] });
   useScreen.setState({ player: "screen.tv", playing: null });
   client.handle({
     type: "screen_command", id: 1, command: "play", stream: STREAM,

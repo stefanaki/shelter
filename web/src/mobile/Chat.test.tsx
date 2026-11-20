@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { AgentMsg, ServerMessage } from "@shelter/sdk";
+import type { AgentMsg } from "@shelter/sdk/v1";
 import type { Connection } from "../core/connection";
 import { useAgent, useConnectionForTests, useHub } from "../core/hub";
 import { thing } from "../core/testing";
@@ -24,7 +24,7 @@ beforeEach(() => {
   const hub = useHub.getState();
   hub.setLocale("en");
   hub.setStatus("online");
-  hub.handle({ type: "snapshot", pages: [], plugins: {}, connections: [], entities: [thing("tapo.strip", { on: true }, { name: "Strip" })] } as ServerMessage);
+  hub.handle({ type: "sync", connections: [], entities: [thing("tapo.strip", { on: true }, { name: "Strip" })] });
 });
 afterEach(() => {
   vi.restoreAllMocks();

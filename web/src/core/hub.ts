@@ -1,13 +1,11 @@
 // The app's one hub connection and store.
-import { provideHost } from "@shelter/sdk";
+import { provideHost, type ChannelMsg } from "@shelter/sdk";
 import { createAgentStore } from "./agent";
-import type { PairRequestOut } from "@shelter/sdk";
 import { Connection } from "./connection";
-import { http, info } from "@shelter/sdk";
-import { isLocale } from "./i18n";
+import { browserLocale } from "./i18n";
 import { ScreenClient, type ScreenProfile } from "./screen";
 import { speak, stopSpeaking } from "./speech";
-import { createHubStore, savedLocale } from "./store";
+import { createHubStore, PAIRING_CHANNEL, savedLocale } from "./store";
 
 let connection: Connection | null = null;
 
@@ -27,28 +25,24 @@ export const useAgent = createAgentStore({
 });
 
 let started = false;
+const openPairing: ChannelMsg = { type: "channel", channel: PAIRING_CHANNEL };
 
 export function startHub(opts: { screen?: ScreenProfile } = {}): void {
   if (started) return;
   started = true;
   const profile = opts.screen;
   if (profile) screen = new ScreenClient((msg) => connection?.send(msg));
-  const store = useHub.getState();
-  store.setLocale(savedLocale() ?? "en");
-  void info()
-    .then((i) => {
-      if (!savedLocale() && isLocale(i.locale)) useHub.getState().setLocale(i.locale);
-    })
-    .catch(() => undefined);
+  // Until the hub says which locale it runs in; a choice made on this device wins.
+  useHub.getState().setLocale(savedLocale() ?? browserLocale());
 
+  // The screen and the agent get no messages until they move to their channels.
   connection = new Connection({
     message(msg) {
       useHub.getState().handle(msg);
-      screen?.handle(msg);
-      if (msg.type === "agent") useAgent.getState().handle(msg);
       if (msg.type === "hello") {
+        if (!savedLocale()) useHub.getState().setLocale(msg.locale);
         if (profile) screen?.hello(profile);
-        if (msg.client.role === "owner") void refreshPending();
+        if (msg.client.role === "owner") connection?.send(openPairing);
       }
     },
     status: (s) => {
@@ -84,12 +78,4 @@ export function useConnectionForTests(conn: Connection | null): void {
 /** After pairing finished: the cookie is set, connect again. */
 export function reconnect(): void {
   connection?.start();
-}
-
-export async function refreshPending(): Promise<void> {
-  try {
-    useHub.getState().setPending(await http.get<PairRequestOut[]>("/api/pair/pending"));
-  } catch {
-    /* not an owner, or offline */
-  }
 }

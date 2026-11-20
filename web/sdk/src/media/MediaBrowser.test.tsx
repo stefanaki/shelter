@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { EntityOut, MediaItem, MediaPage } from "../api.gen";
+import type { EntityOut } from "../api.gen";
+import type { MediaItem, MediaPage } from "../v1";
 import { handleBack } from "../back";
 import { fakeHost } from "../testing";
 import { MediaBrowser } from "./MediaBrowser";
@@ -41,7 +42,8 @@ function entity(id: string, type: string, caps: string[], value: Record<string, 
     name: id === "screen.tv" ? "TV" : id,
     capabilities: caps,
     options: {},
-    state: { value, available: true, stale: false, updated_at: 0 },
+    guests: false,
+    state: { value, status: "live", at: 0 },
   };
 }
 

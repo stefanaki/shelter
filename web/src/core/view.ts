@@ -1,13 +1,14 @@
 // What the shell shows: home (one row per connection) and the plugins' pages (drawn by
-// their UIs). Home is built here from the snapshot (plugin-ui-plan decision 10).
-import type { ConnectionInfoOut, EntityOut, Page } from "@shelter/sdk";
+// their UIs). Home is built here from the sync (plugin-ui-plan decision 10).
+import type { ConnectionOut, EntityOut } from "@shelter/sdk";
+import type { Page } from "@shelter/sdk/v1";
 
 export { text, type Text } from "@shelter/sdk";
 
 export const HOME_ID = "home";
 
 export interface HomeRow {
-  connection: ConnectionInfoOut;
+  connection: ConnectionOut;
   entities: string[];
 }
 
@@ -16,7 +17,7 @@ export interface HomeRow {
 export function homeRows(
   order: string[],
   entities: Record<string, EntityOut>,
-  connections: ConnectionInfoOut[],
+  connections: ConnectionOut[],
   pages: Page[],
 ): HomeRow[] {
   const elsewhere = new Set(pages.flatMap((p) => p.entities));

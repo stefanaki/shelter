@@ -1,7 +1,7 @@
 // The conversation with the assistant: what was asked, what it did, what it said.
 // Requests go out over the hub WebSocket (agent_send); steps come back as `agent` messages.
 import { create } from "zustand";
-import type { AgentInfoOut, AgentMsg, AgentRunOut, AgentShownOut, AgentStepOut } from "@shelter/sdk";
+import type { AgentInfoOut, AgentMsg, AgentRunOut, AgentShownOut, AgentStepOut } from "@shelter/sdk/v1";
 import { ApiFailure, http } from "@shelter/sdk";
 import type { Locale } from "./i18n";
 import { plainText } from "@shelter/sdk";

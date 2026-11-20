@@ -1,5 +1,5 @@
 // Test helpers: entities and a store wired to a fake connection.
-import type { EntityOut, ServerMessage } from "@shelter/sdk";
+import type { ConnectionOut, EntityOut, HubMessage } from "@shelter/sdk";
 import { CallFailed, type Connection } from "./connection";
 import { createHubStore } from "./store";
 
@@ -13,13 +13,19 @@ export function thing(id: string, value: Record<string, unknown>, extra: Partial
     name: id,
     capabilities: [],
     options: {},
-    state: { value, available: true, stale: false, updated_at: 0 },
+    guests: false,
+    state: { value, status: "live", at: 0 },
     ...extra,
   };
 }
 
+/** A running, healthy connection of a plugin named by the id's first part. */
+export function connection(id: string, name = id): ConnectionOut {
+  return { id, plugin: id.split("_")[0] ?? id, name, status: "running", health: { level: "ok", problem: null } };
+}
+
 export interface FakeCall {
-  action: string;
+  op: string;
   args: Record<string, unknown>;
   resolve(v?: unknown): void;
   reject(code?: string): void;
@@ -29,18 +35,18 @@ export interface FakeCall {
 export function fakeHub() {
   const calls: FakeCall[] = [];
   const conn = {
-    call(action: string, args: Record<string, unknown>) {
+    call(op: string, args: Record<string, unknown>) {
       return new Promise((resolve, reject) => {
         calls.push({
-          action,
+          op,
           args,
           resolve: (v) => resolve(v),
-          reject: (code = "action_failed") => reject(new CallFailed({ code, message: "nope" })),
+          reject: (code = "failed") => reject(new CallFailed({ code, message: "nope" })),
         });
       });
     },
   } as unknown as Connection;
   const store = createHubStore(() => conn);
-  const send = (msg: ServerMessage) => store.getState().handle(msg);
+  const send = (msg: HubMessage) => store.getState().handle(msg);
   return { store, calls, send };
 }

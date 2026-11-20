@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { AgentConversationDetailOut, AgentRunOut } from "@shelter/sdk";
+import type { AgentConversationDetailOut, AgentRunOut } from "@shelter/sdk/v1";
 import { useHub } from "../core/hub";
 import { ConversationPage } from "./Conversation";
 

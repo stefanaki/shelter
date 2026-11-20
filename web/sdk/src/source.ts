@@ -2,7 +2,7 @@
 // `refresh` seconds while on screen and the page is visible. The hub keeps no history,
 // so each fetch asks the plugin's backend (e.g. Prometheus).
 import { useEffect, useState } from "react";
-import type { DataOut } from "./api.gen";
+import type { DataOut } from "./v1";
 import { ApiFailure, http } from "./http";
 
 export interface SourceState<T> {

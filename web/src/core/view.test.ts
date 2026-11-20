@@ -1,9 +1,10 @@
 import { expect, test } from "vitest";
-import type { ConnectionInfoOut, Page } from "@shelter/sdk";
-import { thing } from "./testing";
+import type { ConnectionOut } from "@shelter/sdk";
+import type { Page } from "@shelter/sdk/v1";
+import { connection, thing } from "./testing";
 import { homeRows, text } from "./view";
 
-const conn = (id: string, name = id): ConnectionInfoOut => ({ id, plugin: id.split("_")[0]!, name });
+const conn = (id: string, name = id): ConnectionOut => connection(id, name);
 const entities = Object.fromEntries(
   ["weather.home", "tapo.strip", "tapo_office.lamp", "k8s.cpu", "k8s.alerts", "tapo.bulb"].map((id) => [id, thing(id, {})]),
 );

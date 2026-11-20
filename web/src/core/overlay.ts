@@ -1,7 +1,7 @@
 // Optimistic updates. A call's expected change is laid over the entity's value right away,
 // and removed when the hub has caught up: the call failed (roll back), or it succeeded and
 // a state message for the entity has arrived since it was sent. The result and the state
-// change travel separately and may arrive in either order (hub/shelter/api/ws.py).
+// change travel separately and may arrive in either order (architecture §5.4).
 
 export type Patch = Record<string, unknown>;
 

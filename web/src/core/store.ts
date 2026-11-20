@@ -2,15 +2,15 @@
 // Fed by the WebSocket; components read it through `useHub`.
 import { create } from "zustand";
 import type {
+  ChannelMsg,
   ClientOut,
-  ConnectionInfoOut,
+  ConnectionOut,
   EntityOut,
-  Page,
-  PairRequestOut,
-  PluginStatusMsg,
-  PluginUiOut,
-  ServerMessage,
+  HubMessage,
+  PairingNotice,
+  PendingOut,
 } from "@shelter/sdk";
+import type { Page, PluginUiOut } from "@shelter/sdk/v1";
 import { CallFailed, Connection, type ConnStatus } from "./connection";
 import { isLocale, translator, type Locale, type Translate } from "./i18n";
 import * as overlay from "./overlay";
@@ -27,14 +27,14 @@ export interface HubState {
   /** Entities as the UI should show them: hub value + optimistic patches. */
   entities: Record<string, EntityOut>;
   order: string[];
-  /** Plugin pages this client may see. */
+  /** Plugin pages this client may see. The v2 hub sends none yet. */
   pages: Page[];
-  /** Plugins' UI modules, by plugin id. */
+  /** Plugins' UI modules, by plugin id. The v2 hub sends none yet. */
   uis: Record<string, PluginUiOut | undefined>;
   /** Connections with something this client sees, in the hub's order (home's rows). */
-  connections: ConnectionInfoOut[];
-  pending: PairRequestOut[];
-  plugins: Record<string, PluginStatusMsg>; // by connection id
+  connections: ConnectionOut[];
+  /** Pairing requests waiting for an owner; null until the `pairing` channel answers. */
+  pending: PendingOut[] | null;
   notices: Notice[];
   locale: Locale;
   t: Translate;
@@ -46,15 +46,14 @@ interface Internal {
 }
 
 export interface HubActions {
-  handle(msg: ServerMessage): void;
+  handle(msg: HubMessage): void;
   setStatus(status: ConnStatus): void;
-  /** Run an action; `patch` is applied to the entity's value until the hub confirms. */
+  /** Run an operation; `patch` is applied to the entity's value until the hub confirms. */
   call(
-    action: string,
+    op: string,
     args: Record<string, unknown>,
     optimistic?: { entityId: string; patch: overlay.Patch },
   ): Promise<unknown>;
-  setPending(pending: PairRequestOut[]): void;
   notify(text: string): void;
   /** Tell the person something they asked for didn't work, and why. */
   fail(err: unknown): void;
@@ -66,6 +65,7 @@ export interface HubActions {
 export type Store = HubState & HubActions & Internal;
 
 const LOCALE_KEY = "shelter.locale";
+export const PAIRING_CHANNEL = "pairing";
 let callSeq = 0;
 let noticeSeq = 0;
 
@@ -93,7 +93,7 @@ function withOverlays(
     }
     const mine = overlays.filter((o) => o.entityId === id);
     out[id] =
-      mine.length && e.state
+      mine.length && e.state?.value
         ? { ...e, state: { ...e.state, value: overlay.apply(e.state.value, mine, id) } }
         : e;
   }
@@ -109,6 +109,30 @@ export function createHubStore(conn: () => Connection | null) {
       ids: Iterable<string>,
     ) => set({ raw, overlays, entities: withOverlays(raw, overlays, ids, get().entities) });
 
+    // A connection's slice replaces its entities and itself; null means it left the view.
+    const replaceSlice = (id: string, connection: ConnectionOut | null, entities: EntityOut[]) => {
+      const { raw: before, order: oldOrder, connections: oldConnections } = get();
+      const mine = (e: string) => before[e]?.connection === id;
+      const gone = oldOrder.filter(mine);
+      const raw = { ...before };
+      for (const e of gone) delete raw[e];
+      for (const e of entities) raw[e.id] = e;
+      // The slice takes its old place in the order; a new connection's goes last.
+      const kept = oldOrder.filter((e) => !mine(e));
+      const first = oldOrder.findIndex(mine);
+      const at = first < 0 ? kept.length : first;
+      const order = [...kept.slice(0, at), ...entities.map((e) => e.id), ...kept.slice(at)];
+      const index = oldConnections.findIndex((c) => c.id === id);
+      const connections =
+        connection === null
+          ? oldConnections.filter((c) => c.id !== id)
+          : index < 0
+            ? [...oldConnections, connection]
+            : oldConnections.map((c, i) => (i === index ? connection : c));
+      set({ order, connections });
+      refresh(raw, get().overlays.filter((o) => o.entityId in raw), [...gone, ...entities.map((e) => e.id)]);
+    };
+
     return {
       status: "connecting",
       everOnline: false,
@@ -118,8 +142,7 @@ export function createHubStore(conn: () => Connection | null) {
       pages: [],
       uis: {},
       connections: [],
-      pending: [],
-      plugins: {},
+      pending: null,
       notices: [],
       locale: "en",
       t: translator("en"),
@@ -131,7 +154,7 @@ export function createHubStore(conn: () => Connection | null) {
           case "hello":
             set({ client: msg.client });
             break;
-          case "snapshot": {
+          case "sync": {
             const raw: Record<string, EntityOut> = {};
             for (const e of msg.entities) raw[e.id] = e;
             const overlays = get().overlays.filter((o) => o.entityId in raw);
@@ -139,25 +162,26 @@ export function createHubStore(conn: () => Connection | null) {
               raw,
               overlays,
               order: msg.entities.map((e) => e.id),
-              pages: msg.pages,
-              uis: msg.plugins,
               connections: msg.connections,
               entities: withOverlays(raw, overlays, Object.keys(raw), {}),
             });
             break;
           }
+          case "connection":
+            replaceSlice(msg.id, msg.connection, msg.entities);
+            break;
           case "state": {
-            const old = get().raw[msg.entity_id];
+            const old = get().raw[msg.id];
             if (!old) break;
-            const raw = { ...get().raw, [msg.entity_id]: { ...old, state: msg.state } };
-            refresh(raw, overlay.onState(get().overlays, msg.entity_id), [msg.entity_id]);
+            const state = { value: msg.value, status: msg.status, at: msg.at };
+            const raw = { ...get().raw, [msg.id]: { ...old, state } };
+            refresh(raw, overlay.onState(get().overlays, msg.id), [msg.id]);
             break;
           }
-          case "plugin_status":
-            set({ plugins: { ...get().plugins, [msg.connection]: msg } });
-            break;
-          case "pairing_requested":
-            set({ pending: msg.pending });
+          case "channel":
+            if (msg.channel === PAIRING_CHANNEL && Array.isArray(msg.pending)) {
+              set({ pending: (msg as ChannelMsg & PairingNotice).pending });
+            }
             break;
           default:
             break;
@@ -168,7 +192,7 @@ export function createHubStore(conn: () => Connection | null) {
         set(status === "online" ? { status, everOnline: true } : { status });
       },
 
-      async call(action, args, optimistic) {
+      async call(op, args, optimistic) {
         const c = conn();
         const callId = ++callSeq;
         if (optimistic) {
@@ -187,7 +211,7 @@ export function createHubStore(conn: () => Connection | null) {
         };
         try {
           if (!c) throw new CallFailed({ code: "offline", message: "not connected" });
-          const result = await c.call(action, args);
+          const result = await c.call(op, args);
           settle(true);
           return result;
         } catch (err) {
@@ -196,10 +220,6 @@ export function createHubStore(conn: () => Connection | null) {
           else get().fail(err);
           throw err;
         }
-      },
-
-      setPending(pending) {
-        set({ pending });
       },
 
       notify(text) {

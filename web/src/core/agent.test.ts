@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createAgentStore } from "./agent";
-import type { AgentMsg } from "@shelter/sdk";
+import type { AgentMsg } from "@shelter/sdk/v1";
 
 const EMPTY: Omit<AgentMsg, "run" | "event"> = {
   type: "agent",

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Pressable } from "@shelter/sdk";
 import { fromRun } from "../core/agent";
-import type { AgentConversationDetailOut, AgentConversationOut } from "@shelter/sdk";
+import type { AgentConversationDetailOut, AgentConversationOut } from "@shelter/sdk/v1";
 import { useAgent, useHub } from "../core/hub";
 import { ApiFailure, http } from "@shelter/sdk";
 import { intlTag, type Translate } from "../core/i18n";

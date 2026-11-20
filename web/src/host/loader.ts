@@ -5,7 +5,8 @@
 //
 // In the dev server, plugins' UI sources are imported instead of their builds, so editing
 // one hot-reloads (sources.ts). Tests register modules directly (`setLocalUis`).
-import type { PluginUi, PluginUiOut } from "@shelter/sdk";
+import type { PluginUi } from "@shelter/sdk";
+import type { PluginUiOut } from "@shelter/sdk/v1";
 import { useEffect } from "react";
 import { create } from "zustand";
 import { useHub } from "../core/hub";

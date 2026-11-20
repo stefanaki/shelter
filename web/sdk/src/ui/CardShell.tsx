@@ -2,6 +2,7 @@
 import { FocusContext, useFocusable } from "@noriginmedia/norigin-spatial-navigation";
 import type { CSSProperties, ReactNode } from "react";
 import type { EntityOut } from "../api.gen";
+import { isLive } from "../hooks";
 import { useSdkT } from "../i18n";
 import { VideoView } from "../media/VideoView";
 import { cx, reveal } from "./controls";
@@ -24,8 +25,9 @@ export function CardShell({ entity, className, title, subtitle, action, accent, 
     saveLastFocusedChild: true,
     onFocus: reveal,
   });
-  const st = entity.state;
-  const badge = !st?.available ? (st?.stale ? t("entity.stale") : t("entity.unavailable")) : null;
+  const live = isLive(entity);
+  const status = entity.state?.status;
+  const badge = live ? null : status === "restored" ? t("entity.stale") : t("entity.unavailable");
   return (
     <FocusContext.Provider value={focusKey}>
       <article
@@ -33,7 +35,7 @@ export function CardShell({ entity, className, title, subtitle, action, accent, 
         className={cx(
           "card",
           className,
-          !st?.available && "unavailable",
+          !live && "unavailable",
           hasFocusedChild && "has-focus",
           focused && "focused",
         )}

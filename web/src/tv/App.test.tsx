@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, test } from "vitest";
 import { useHub } from "../core/hub";
-import type { Page, UiProps } from "@shelter/sdk";
-import { thing } from "../core/testing";
+import type { UiProps } from "@shelter/sdk";
+import type { Page } from "@shelter/sdk/v1";
+import { connection, thing } from "../core/testing";
 import { setLocalUis } from "../host/loader";
 import { TvShell } from "./App";
 
@@ -10,15 +11,12 @@ beforeEach(() => {
   useHub.getState().setLocale("en");
   setLocalUis({});
   useHub.getState().handle({
-    type: "snapshot",
+    type: "sync",
     entities: [thing("tapo.bulb", { on: false, brightness: 30 }), thing("k8s.cpu", { value: 4 })],
-    pages: [CLUSTER],
-    plugins: {},
-    connections: [
-      { id: "tapo", plugin: "tapo", name: "TP-Link Tapo" },
-      { id: "k8s", plugin: "k8s", name: "Kubernetes" },
-    ],
+    connections: [connection("tapo", "TP-Link Tapo"), connection("k8s", "Kubernetes")],
   });
+  // The v2 hub sends no pages yet.
+  useHub.setState({ pages: [CLUSTER] });
 });
 
 const CLUSTER: Page = {

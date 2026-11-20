@@ -1,8 +1,10 @@
 // Media helpers shared by the browser and now-playing (ARCHITECTURE §8.1, layer 3).
 import { useEffect, useState } from "react";
-import type { EntityOut, MediaInfoOut, MediaItem, MediaPage, MediaPlayerValue } from "../api.gen";
+import type { EntityOut } from "../api.gen";
+import { isLive } from "../hooks";
 import { http } from "../http";
 import { hostState } from "../host";
+import type { MediaInfoOut, MediaItem, MediaPage, MediaPlayerValue } from "../v1";
 
 /** Artwork through the hub's image proxy (sources may be plain-HTTP LAN servers). */
 export function imageUrl(source: string, ref: string | null | undefined, width: number): string | null {
@@ -20,13 +22,13 @@ export function playersFor(source: EntityOut, entities: EntityOut[]): EntityOut[
   return entities.filter(
     (e) =>
       e.type === "media_player" &&
-      e.state?.available &&
+      isLive(e) &&
       (e.connection === source.connection || (streams && e.capabilities.includes("stream"))),
   );
 }
 
 export const playerValue = (e: EntityOut | undefined): MediaPlayerValue | null =>
-  e?.type === "media_player" && e.state ? (e.state.value as unknown as MediaPlayerValue) : null;
+  e?.type === "media_player" && e.state?.value ? (e.state.value as unknown as MediaPlayerValue) : null;
 
 export const isActive = (v: MediaPlayerValue | null) =>
   !!v && (v.state === "playing" || v.state === "paused" || v.state === "buffering") && !!v.item;

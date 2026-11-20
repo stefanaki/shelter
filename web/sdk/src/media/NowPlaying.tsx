@@ -1,10 +1,11 @@
 // What's playing, on any media_player (the hub's media contract): a card plugins use for
 // their players, and on the phone a bar at the bottom that opens into full controls.
 import { useState, type ReactNode } from "react";
-import type { EntityOut, MediaPlayerValue } from "../api.gen";
+import type { EntityOut } from "../api.gen";
+import type { MediaPlayerValue } from "../v1";
 import { usePlayerOutputs, whereItPlays } from "./audio";
 import { useHost } from "../host";
-import { useAction } from "../hooks";
+import { isLive, useAction } from "../hooks";
 import { useMediaT } from "./messages";
 import { clock, imageUrl, isActive, livePosition, playerValue } from "./media";
 import { useNow } from "../time";
@@ -33,7 +34,7 @@ function useControls(entity: EntityOut) {
 
 function useStatus(entity: EntityOut, v: MediaPlayerValue | null): string {
   const t = useMediaT();
-  if (!entity.state?.available) return t("entity.unavailable");
+  if (!isLive(entity)) return t("entity.unavailable");
   if (!v || v.state === "off") return t("media.off");
   if (!isActive(v)) return t("media.idle");
   return v.state === "paused" ? t("player.paused") : v.state === "buffering" ? t("player.loading") : t("media.playing");

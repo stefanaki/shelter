@@ -1,9 +1,10 @@
 // Owner settings: devices waiting to pair, paired devices, connections, the assistant,
 // language.
 import { useCallback, useEffect, useState } from "react";
-import type { AgentConversationOut, AgentFactOut, AgentInfoOut, ClientOut } from "@shelter/sdk";
+import type { ClientOut, PendingOut } from "@shelter/sdk";
+import type { AgentConversationOut, AgentFactOut, AgentInfoOut } from "@shelter/sdk/v1";
 import { Chips, Pressable, Switch } from "@shelter/sdk";
-import { refreshPending, useHub } from "../core/hub";
+import { useHub } from "../core/hub";
 import { http } from "@shelter/sdk";
 import { intlTag, LOCALES, type Locale, type MessageKey } from "../core/i18n";
 import { disablePush, enablePush, pushEnabled, pushSupport } from "../core/push";
@@ -11,34 +12,34 @@ import { href } from "../core/router";
 import { Connections } from "./Connections";
 import { conversationMeta } from "./Conversation";
 
+const NONE_PENDING: PendingOut[] = [];
 const LANGUAGE_NAMES: Record<Locale, string> = { en: "English", el: "Ελληνικά" };
 
 export function Settings() {
   const t = useHub((s) => s.t);
   const locale = useHub((s) => s.locale);
   const me = useHub((s) => s.client);
-  const pending = useHub((s) => s.pending);
+  const pending = useHub((s) => s.pending) ?? NONE_PENDING;
   const [clients, setClients] = useState<ClientOut[]>([]);
 
   const loadClients = useCallback(async () => {
     try {
-      setClients(await http.get<ClientOut[]>("/api/clients"));
+      setClients((await useHub.getState().call("clients.list", {})) as ClientOut[]);
     } catch {
       /* shown as empty */
     }
   }, []);
 
   useEffect(() => {
-    void refreshPending();
     void loadClients();
   }, [loadClients, pending.length]);
 
   const revoke = async (c: ClientOut) => {
     try {
-      await http.delete(`/api/clients/${encodeURIComponent(c.id)}`);
+      await useHub.getState().call("clients.revoke", { id: c.id });
       await loadClients();
-    } catch (err) {
-      useHub.getState().fail(err);
+    } catch {
+      /* the store has told the person */
     }
   };
 
@@ -59,7 +60,7 @@ export function Settings() {
       ) : (
         <ul className="list">
           {pending.map((r) => (
-            <li key={r.id}>
+            <li key={r.code}>
               <span>
                 {r.name || "—"} <span className="mono muted">{r.code}</span>
               </span>

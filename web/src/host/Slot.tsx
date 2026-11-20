@@ -2,14 +2,8 @@
 // page, the TV's idle screen. Each slot asks the entity's (or page's) plugin UI to draw it,
 // inside an error boundary. While the module loads, if it fails, or if it draws nothing, the
 // shell's fallback shows instead.
-import {
-  FallbackCard,
-  SurfaceContext,
-  type EntityOut,
-  type Page,
-  type PluginUi,
-  type UiProps,
-} from "@shelter/sdk";
+import { FallbackCard, SurfaceContext, type EntityOut, type PluginUi, type UiProps } from "@shelter/sdk";
+import type { Page } from "@shelter/sdk/v1";
 import { Component, useContext, type ReactNode } from "react";
 import { useHub } from "../core/hub";
 import { text } from "../core/view";

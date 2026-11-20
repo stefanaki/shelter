@@ -1,7 +1,7 @@
 // Owner settings: connections (configured copies of plugins). Add one for an installed
 // plugin, change its setup, switch it off, remove it, connect its account.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { ConnectionOut, PluginOut } from "@shelter/sdk";
+import type { ConnectionOut, PluginOut } from "@shelter/sdk/v1";
 import { Pressable, Switch } from "@shelter/sdk";
 import { useHub } from "../core/hub";
 import { http } from "@shelter/sdk";
@@ -11,7 +11,7 @@ const enc = encodeURIComponent;
 
 export function Connections() {
   const t = useHub((s) => s.t);
-  const statuses = useHub((s) => s.plugins); // live status messages, by connection
+  const statuses = useHub((s) => s.connections); // a new slice when one changes
   const [connections, setConnections] = useState<ConnectionOut[]>([]);
   const [plugins, setPlugins] = useState<PluginOut[]>([]);
   const [open, setOpen] = useState<string | null>(null); // connection id, or "+" for add

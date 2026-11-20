@@ -1,6 +1,6 @@
 // Web Push on this device: the service worker (/sw.js) and the subscription the hub sends
 // to (hub/shelter/push.py). Needs a secure origin: the tailnet https address, not LAN http.
-import type { PushInfoOut } from "@shelter/sdk";
+import type { PushInfoOut } from "@shelter/sdk/v1";
 import { http } from "@shelter/sdk";
 
 export type PushSupport = "ok" | "insecure" | "unsupported";

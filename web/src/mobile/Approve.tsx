@@ -1,9 +1,8 @@
 // The page a pairing QR code opens: an owner approves (or denies) a new device.
-import { useEffect, useState } from "react";
-import type { PairRequestOut } from "@shelter/sdk";
+import { useState } from "react";
+import type { PendingOut } from "@shelter/sdk";
 import { Chips, Pressable } from "@shelter/sdk";
-import { refreshPending, useHub } from "../core/hub";
-import { http } from "@shelter/sdk";
+import { useHub } from "../core/hub";
 import type { MessageKey } from "../core/i18n";
 import { href } from "../core/router";
 
@@ -14,14 +13,9 @@ export function Approve({ code }: { code: string }) {
   const t = useHub((s) => s.t);
   const owner = useHub((s) => s.client?.role === "owner");
   const pending = useHub((s) => s.pending);
-  const [loaded, setLoaded] = useState(false);
   const [role, setRole] = useState<Role>("guest");
   const [outcome, setOutcome] = useState<Outcome>(null);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (owner) void refreshPending().finally(() => setLoaded(true));
-  }, [owner]);
 
   if (!owner) return <p className="center">{t("approve.ownersOnly")}</p>;
 
@@ -48,9 +42,9 @@ export function Approve({ code }: { code: string }) {
     );
   }
 
-  const req = pending.find((r) => r.code === code);
+  const req = pending?.find((r) => r.code === code);
   if (!req) {
-    return loaded ? (
+    return pending ? (
       <section className="panel center">
         <p>{t("approve.notFound")}</p>
         {back}
@@ -61,16 +55,16 @@ export function Approve({ code }: { code: string }) {
   const answer = async (approve: boolean) => {
     setBusy(true);
     try {
+      const call = useHub.getState().call;
       if (approve) {
-        const r = await http.post<PairRequestOut>("/api/pair/approve", { code, role });
+        const r = (await call("pairing.approve", { code, role })) as PendingOut;
         setOutcome({ kind: "approved", name: r.name, role });
       } else {
-        await http.post<PairRequestOut>("/api/pair/deny", { code });
+        await call("pairing.deny", { code });
         setOutcome({ kind: "denied" });
       }
-      void refreshPending();
-    } catch (err) {
-      useHub.getState().fail(err);
+    } catch {
+      /* the store has told the person */
     } finally {
       setBusy(false);
     }

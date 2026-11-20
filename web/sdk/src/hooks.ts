@@ -62,8 +62,8 @@ export function usePageRoute(): PageRoute {
 
 /** An entity's state value, typed by the caller (`stateOf<LightValue>(entity)`). */
 export function stateOf<T>(e: EntityOut | undefined): T | null {
-  return e?.state ? (e.state.value as unknown as T) : null;
+  return e?.state?.value ? (e.state.value as unknown as T) : null;
 }
 
 /** Live means: the plugin reported it, and it isn't a value restored after a restart. */
-export const isLive = (e: EntityOut) => Boolean(e.state?.available && !e.state.stale);
+export const isLive = (e: EntityOut) => e.state?.status === "live";

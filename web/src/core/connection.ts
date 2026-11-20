@@ -1,12 +1,12 @@
-// The WebSocket to the hub: live state in, action calls out. Reconnects with backoff;
+// The WebSocket to the hub: live state in, operation calls out. Reconnects with backoff;
 // stops when the hub says this client isn't paired (close code 4401).
-import type { ApiError, CallMsg, ServerMessage } from "@shelter/sdk";
+import type { CallMsg, ChannelMsg, ErrorOut, HubMessage } from "@shelter/sdk";
 
 export type ConnStatus = "connecting" | "online" | "offline" | "unpaired";
 
 export class CallFailed extends Error {
   readonly code: string;
-  constructor(error: ApiError) {
+  constructor(error: ErrorOut) {
     super(error.message);
     this.name = "CallFailed";
     this.code = error.code;
@@ -14,11 +14,13 @@ export class CallFailed extends Error {
 }
 
 interface Handlers {
-  message(msg: ServerMessage): void;
+  message(msg: HubMessage): void;
   status(status: ConnStatus): void;
 }
 
 const UNPAIRED = 4401;
+/** The hub answers every message on this channel; the answer proves the socket works. */
+const PING_CHANNEL = "ping";
 const PING_MS = 25_000;
 const PONG_TIMEOUT_MS = 10_000;
 /** After waking up, a socket that can't answer a ping this fast is treated as dead. */
@@ -81,7 +83,7 @@ export class Connection {
     this.open();
   }
 
-  /** Send a message that expects no `result` (screen reports). False when not connected. */
+  /** Send a message that expects no `result`. False when not connected. */
   send(msg: object): boolean {
     const ws = this.ws;
     if (!ws || ws.readyState !== WebSocket.OPEN) return false;
@@ -89,13 +91,13 @@ export class Connection {
     return true;
   }
 
-  call(action: string, args: Record<string, unknown>, confirmed = false): Promise<unknown> {
+  call(op: string, args: Record<string, unknown>, confirmed = false): Promise<unknown> {
     const ws = this.ws;
     if (!ws || ws.readyState !== WebSocket.OPEN) {
       return Promise.reject(new CallFailed({ code: "offline", message: "not connected" }));
     }
     const id = this.nextId++;
-    const msg: CallMsg = { type: "call", id, action, args, confirmed };
+    const msg: CallMsg = { type: "call", id, op, args, confirmed };
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
       ws.send(JSON.stringify(msg));
@@ -115,13 +117,13 @@ export class Connection {
       this.pingTimer = setInterval(() => this.ping(), PING_MS);
     };
     ws.onmessage = (ev: MessageEvent<string>) => {
-      let msg: ServerMessage;
+      let msg: HubMessage;
       try {
-        msg = JSON.parse(ev.data) as ServerMessage;
+        msg = JSON.parse(ev.data) as HubMessage;
       } catch {
         return;
       }
-      if (msg.type === "pong") {
+      if (msg.type === "channel" && msg.channel === PING_CHANNEL) {
         clearTimeout(this.pongTimer);
         return;
       }
@@ -178,7 +180,8 @@ export class Connection {
   private ping(timeoutMs = PONG_TIMEOUT_MS): void {
     const ws = this.ws;
     if (ws?.readyState !== WebSocket.OPEN) return;
-    ws.send(JSON.stringify({ type: "ping" }));
+    const ping: ChannelMsg = { type: "channel", channel: PING_CHANNEL };
+    ws.send(JSON.stringify(ping));
     clearTimeout(this.pongTimer);
     // A socket can stay "open" through sleep or a network change without working.
     this.pongTimer = setTimeout(() => this.abandon(ws), timeoutMs);

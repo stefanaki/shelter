@@ -6,7 +6,8 @@ import {
   setFocus,
   useFocusable,
 } from "@noriginmedia/norigin-spatial-navigation";
-import { handleBack, PageRouteContext, Pressable, SurfaceContext, useNow, type Page } from "@shelter/sdk";
+import { handleBack, PageRouteContext, Pressable, SurfaceContext, useNow } from "@shelter/sdk";
+import type { Page } from "@shelter/sdk/v1";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ConnectionBanner, Notices } from "../host/Notices";
 import { PairingScreen } from "../host/PairingScreen";

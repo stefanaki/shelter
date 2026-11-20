@@ -90,7 +90,8 @@ hub/                 shelter: the kernel, the API, the DB and migrations, and th
 plugins/<p>/         shelter-<p>: depends on shelter-core + its own libraries
                      (python-kasa, aiowebostv…); ui/ next to its Python; tests/ with its
                      I/O-edge doubles
-web/  web/sdk/       the shell and @shelter/sdk (unchanged here; UI changes come later)
+web/  web/sdk/       the shell and @shelter/sdk (v1's, on the v2 wire protocol; UI changes
+                     come later)
 webos/               thin launcher
 ```
 
@@ -415,6 +416,9 @@ client → hub
   browsers cannot send ping frames; a client that gets no answer in time drops the socket.
 - `locale` in `hello` is `[hub] locale` from `config.toml`. The shell uses it unless the
   person chose a language on the device; before pairing, it uses the browser's language.
+- The web's types are generated from these models: `shelter typegen` prints their JSON
+  Schema, `make typegen` writes `web/sdk/src/api.gen.ts`, and `make check` fails when it is
+  out of date.
 - **Admin work is operations too** (D12): managing connections, clients, pairing approvals,
   agent history and automations are owner-only operations with `agent=False`, in the one
   registry. The kernel's are `connections.plugins|list|get|add|change|set_enabled|remove|
@@ -586,4 +590,7 @@ Migrations from the first commit (Alembic), nightly backup of the DB and config,
 
 The UI (the shell, `@shelter/sdk` and the plugin UIs) is a separate milestone with its own
 document. Until then the web side keeps v1's design, adapted only to the wire protocol in
-§5.4.
+§5.4. The parts the v2 hub does not offer yet (pages, data sources, plugin UIs, media,
+screen, agent, push, the connections screen) keep v1's types in `web/sdk/src/v1.ts`, imported
+from `@shelter/sdk/v1`, and v1's REST calls. The slice that moves a part removes its types
+there.

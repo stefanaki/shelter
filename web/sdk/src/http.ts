@@ -1,5 +1,4 @@
 // REST client. Auth is the HttpOnly cookie set when pairing finished; same origin only.
-import type { ActionResultOut, HubInfo } from "./api.gen";
 
 export class ApiFailure extends Error {
   constructor(
@@ -52,8 +51,3 @@ export const http = {
   patch: <T>(path: string, body: unknown = {}) => request<T>("PATCH", path, body),
   delete: <T>(path: string) => request<T>("DELETE", path),
 };
-
-export const info = () => http.get<HubInfo>("/api/info");
-
-export const callAction = (action: string, args: Record<string, unknown>, confirmed = false) =>
-  http.post<ActionResultOut>(`/api/actions/${encodeURIComponent(action)}`, { args, confirmed });

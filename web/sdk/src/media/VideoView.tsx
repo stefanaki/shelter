@@ -5,7 +5,8 @@
 // screen and the page is visible, so the camera is on only while someone watches.
 import { useFocusable } from "@noriginmedia/norigin-spatial-navigation";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import type { EntityOut, VideoValue } from "../api.gen";
+import type { EntityOut } from "../api.gen";
+import type { VideoValue } from "../v1";
 import { useBackHandler } from "../back";
 import { stateOf, useSurface } from "../hooks";
 import { defineMessages } from "../i18n";

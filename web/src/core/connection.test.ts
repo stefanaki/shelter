@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ServerMessage } from "@shelter/sdk";
+import type { HubMessage } from "@shelter/sdk";
 import { CallFailed, Connection, type ConnStatus } from "./connection";
 
 class FakeSocket {
@@ -27,7 +27,7 @@ class FakeSocket {
 
 let sockets: FakeSocket[];
 let statuses: ConnStatus[];
-let messages: ServerMessage[];
+let messages: HubMessage[];
 let conn: Connection;
 
 beforeEach(() => {
@@ -56,8 +56,8 @@ test("calls resolve with their result", async () => {
   conn.start();
   sockets[0]!.open();
   const p = conn.call("light.set", { entity: "a" });
-  const sent = JSON.parse(sockets[0]!.sent[0]!) as { id: number; action: string };
-  expect(sent).toMatchObject({ type: "call", action: "light.set" });
+  const sent = JSON.parse(sockets[0]!.sent[0]!) as { id: number; op: string };
+  expect(sent).toEqual({ type: "call", id: sent.id, op: "light.set", args: { entity: "a" }, confirmed: false });
   sockets[0]!.receive({ type: "result", id: sent.id, ok: true, result: 42, error: null });
   await expect(p).resolves.toBe(42);
 });
@@ -120,7 +120,7 @@ test("waking up pings a socket that looks open and replaces it if it doesn't ans
   sockets[0]!.open();
   zombify(sockets[0]!);
   conn.nudge();
-  expect(JSON.parse(sockets[0]!.sent.at(-1)!)).toEqual({ type: "ping" });
+  expect(JSON.parse(sockets[0]!.sent.at(-1)!)).toEqual({ type: "channel", channel: "ping" });
   vi.advanceTimersByTime(4_001);
   expect(statuses.at(-1)).toBe("offline");
   vi.advanceTimersByTime(1000);
@@ -131,7 +131,7 @@ test("waking up keeps a socket that answers the ping", () => {
   conn.start();
   sockets[0]!.open();
   conn.nudge();
-  sockets[0]!.receive({ type: "pong" });
+  sockets[0]!.receive({ type: "channel", channel: "ping" });
   vi.advanceTimersByTime(5_000);
   expect(sockets).toHaveLength(1);
   expect(statuses.at(-1)).toBe("online");
@@ -157,4 +157,12 @@ test("a connection attempt that hangs is given up quickly, then with more patien
   expect(statuses.at(-1)).toBe("connecting"); // second try waits 6 s
   vi.advanceTimersByTime(1_001);
   expect(statuses.at(-1)).toBe("offline");
+});
+
+test("the ping's answer is not passed on; other messages are", () => {
+  conn.start();
+  sockets[0]!.open();
+  sockets[0]!.receive({ type: "channel", channel: "ping" });
+  sockets[0]!.receive({ type: "channel", channel: "pairing", pending: [] });
+  expect(messages).toEqual([{ type: "channel", channel: "pairing", pending: [] }]);
 });

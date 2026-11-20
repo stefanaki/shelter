@@ -4,7 +4,8 @@
 // Back stop. Track changes go through the hub (media.select_track), which either tells us to
 // switch locally or sends a new stream (a transcode's audio, burned-in subtitles).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { clock, type MediaTrack } from "@shelter/sdk";
+import { clock } from "@shelter/sdk";
+import type { MediaTrack } from "@shelter/sdk/v1";
 import { screen, useHub } from "../core/hub";
 import { setAudio, setSubtitle, useScreen, type Playing } from "../core/screen";
 import { KEY } from "../core/webos";

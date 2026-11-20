@@ -58,7 +58,7 @@ export {
   type PageRoute,
   type Surface,
 } from "./host";
-export { ApiFailure, callAction, http, info } from "./http";
+export { ApiFailure, http } from "./http";
 export {
   defineMessages,
   intlTag,
