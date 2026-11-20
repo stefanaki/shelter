@@ -72,7 +72,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 20c | Agent: the `agent` channel and its operations | done (badec45) |
 | 20d | Web: the chat on the `agent` channel | done (ccfe5e3) |
 | 21 | Push | split → 21a, 21b |
-| 21a | Core and kernel: plugin routes | todo |
+| 21a | Core and kernel: plugin routes | done (ddb13c7) |
 | 21b | Push | todo |
 | 22 | Deploy and cutover | todo |
 
@@ -850,6 +850,11 @@ the shell's push on new routes.
 - **From slice 8:** the shell's push (`web/src/core/push.ts`, Settings) calls v1's
   `/api/push*`; move it to the plugin's routes (`/api/notify/…`) and drop `PushInfoOut` from
   `web/sdk/src/v1.ts`.
+- **From slice 21a:** register routes in the connection's `__init__` with
+  `self.routes.get(path, handler, guests=)` and `post(path, handler, body=Model)`; a
+  handler gets a `RouteCaller` (`client` id, `name`, `role`) and returns a model or `None`
+  (204). Routes are owner-only by default and answer 503 while the plugin is not running.
+  `Clients.on_revoke` tells who was unpaired.
 - **Done when:** hub tests with a push service double encrypt to RFC 8291's example, send
   to a subscription, forget a gone one, and run an automation step `notify.push`; web tests
   subscribe through the new routes; an automation step pushes to the owner's phone.
