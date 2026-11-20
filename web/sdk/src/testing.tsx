@@ -126,10 +126,19 @@ export function fakeHost(entities: EntityOut[] = [], opts: FakeHostOptions = {})
   };
 }
 
-/** A plugin UI's card for one entity, redrawn as the host's entity changes. */
+/** A plugin UI's card for one entity at its type's default size, redrawn as the host's
+ * entity changes. */
 export function Card({ ui, id, surface = "mobile" }: { ui: PluginUi; id: string; surface?: "tv" | "mobile" }) {
   const e = useEntity(id);
-  return e ? <>{ui({ slot: "card", entity: e, surface })}</> : null;
+  if (!e || !ui.card) return null;
+  const [w, h] = ui.sizes?.[e.type]?.default ?? [4, 2];
+  return <ui.card entity={e} size={{ w, h }} surface={surface} />;
+}
+
+/** A plugin UI's detail view for one entity. */
+export function Detail({ ui, id, surface = "mobile" }: { ui: PluginUi; id: string; surface?: "tv" | "mobile" }) {
+  const e = useEntity(id);
+  return e && ui.detail ? <ui.detail entity={e} surface={surface} /> : null;
 }
 
 /** Calls as sent, and a host whose calls never answer (optimistic patches stay). */

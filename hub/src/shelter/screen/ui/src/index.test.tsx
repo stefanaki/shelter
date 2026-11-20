@@ -1,3 +1,4 @@
+import type { PluginUi } from "@shelter/sdk";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { Card, entity, recordingHost } from "@shelter/sdk/testing";
@@ -22,7 +23,7 @@ test("a screen player's card shows what plays and pauses it", () => {
 
 test("pages, the idle screen and other entities are not drawn", () => {
   const host = recordingHost([entity(PLAYER, "media_player"), entity("screen.x", "tv")]);
-  expect(ScreenUi({ slot: "page", page: PLAYER, surface: "mobile" })).toBeNull();
-  expect(ScreenUi({ slot: "idle", entity: host.entity(PLAYER), surface: "tv" })).toBeNull();
-  expect(ScreenUi({ slot: "card", entity: host.entity("screen.x"), surface: "mobile" })).toBeNull();
+  expect((ScreenUi as PluginUi).page).toBeUndefined();
+  expect((ScreenUi as PluginUi).idle).toBeUndefined();
+  expect(ScreenUi.card!({ entity: host.entity("screen.x"), size: { w: 4, h: 2 }, surface: "mobile" })).toBeNull();
 });

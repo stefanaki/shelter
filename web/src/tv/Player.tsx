@@ -1,11 +1,15 @@
 // Fullscreen video on the TV, for streams the hub sends this screen (core/screen.ts).
 //
-// Remote: OK (or ▶‖) pause/play · ◀ ▶ seek 10 s (hold to repeat) · ▲ ▼ audio & subtitles ·
-// Back stop. Track changes go through the hub (media.select_track), which either tells us to
-// switch locally or sends a new stream (a transcode's audio, burned-in subtitles).
+// Remote: OK (or play/pause) pauses and plays; left and right seek 10 s (hold to repeat); up
+// and down choose audio and subtitles; Back stops. Track changes go through the hub
+// (media.select_track), which either tells us to switch locally or sends a new stream (a
+// transcode's audio, burned-in subtitles).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { clock } from "@shelter/sdk";
-import type { MediaTrack } from "@shelter/sdk";
+import { clock, Progress, type MediaTrack } from "@shelter/sdk";
+import { cn } from "@shelter/sdk/lib/utils";
+import { Badge } from "@shelter/sdk/ui/badge";
+import { Kbd } from "@shelter/sdk/ui/kbd";
+import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, CornerDownLeft, Undo2 } from "lucide-react";
 import { screen, useHub } from "../core/hub";
 import { setAudio, setSubtitle, useScreen, type Playing } from "../core/screen";
 import { KEY } from "../core/webos";
@@ -201,46 +205,86 @@ function Player({ playing }: { playing: Playing }) {
 
   const subtitles = (stream.subtitles ?? []).filter((s) => s.url);
   const progress = time.of > 0 ? Math.min(1, time.at / time.of) : 0;
+  const shown = osd || paused || panel !== null;
   return (
-    <div className={`player ${osd || paused || panel !== null ? "with-osd" : ""}`}>
-      <video ref={video} className="player-video" src={stream.url} crossOrigin="anonymous" autoPlay playsInline>
+    <div className="fixed inset-0 z-40 bg-background" data-player data-osd={shown || undefined}>
+      <video ref={video} className="h-full w-full object-contain" src={stream.url} crossOrigin="anonymous" autoPlay playsInline>
         {subtitles.map((s) => (
           <track key={s.id} data-id={s.id} kind="subtitles" src={s.url ?? undefined} label={s.label} srcLang={s.language ?? undefined} />
         ))}
       </video>
-      {!started && <div className="player-loading">{t("player.loading")}</div>}
-      <div className="player-osd">
-        <div className="player-title">
-          <span>{item?.title ?? ""}</span>
-          {item?.subtitle && <span className="muted">{item.subtitle}</span>}
-          {paused && <span className="player-paused">{t("player.paused")}</span>}
+      {!started && (
+        <div className="absolute inset-0 flex items-center justify-center text-xl text-muted-foreground">
+          <span className="animate-pulse">{t("player.loading")}</span>
         </div>
-        <div className="player-bar">
+      )}
+      <div
+        className={cn(
+          "absolute inset-x-0 bottom-0 flex flex-col gap-4 bg-gradient-to-t from-background via-background/80 to-transparent px-12 pb-10 pt-24 opacity-0",
+          shown && "opacity-100",
+        )}
+      >
+        <div className="flex min-w-0 items-baseline gap-4">
+          <span className="truncate text-2xl font-semibold">{item?.title ?? ""}</span>
+          {item?.subtitle && <span className="truncate text-lg text-muted-foreground">{item.subtitle}</span>}
+          {paused && <Badge variant="secondary">{t("player.paused")}</Badge>}
+        </div>
+        <div className="flex items-center gap-4 font-mono text-sm tabular-nums">
           <span>{clock(time.at)}</span>
-          <div className="player-track">
-            <div className="player-fill" style={{ width: `${(progress * 100).toFixed(2)}%` }} />
-          </div>
+          <Progress value={progress * 100} className="h-1.5 flex-1" />
           <span>{clock(time.of)}</span>
         </div>
-        <div className="player-hint muted">{t("player.hint")}</div>
+        <div className="flex flex-wrap items-center gap-6 text-sm text-muted-foreground">
+          <Hint keys={[<CornerDownLeft key="ok" />]} label={t("player.hintPause")} />
+          <Hint keys={[<ChevronLeft key="l" />, <ChevronRight key="r" />]} label={t("player.hintSeek")} />
+          <Hint keys={[<ChevronsUpDown key="ud" />]} label={t("player.hintTracks")} />
+          <Hint keys={[<Undo2 key="back" />]} label={t("player.hintStop")} />
+        </div>
       </div>
       {panel !== null && (
-        <div className="player-panel">
+        <div data-panel className="absolute right-12 top-1/2 flex w-96 -translate-y-1/2 flex-col gap-1 rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg">
           {choices.map((c, i) => {
             const header =
               i === 0 || choices[i - 1]?.kind !== c.kind ? (
-                <div className="player-panel-head">{t(c.kind === "audio" ? "player.audio" : "player.subtitles")}</div>
+                <div className="px-3 pb-1 pt-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  {t(c.kind === "audio" ? "player.audio" : "player.subtitles")}
+                </div>
               ) : null;
             const selected = c.kind === "audio" ? c.track === playing.audio : c.track === playing.subtitle;
             return (
               <div key={`${c.kind}:${c.track ?? "off"}`}>
                 {header}
-                <div className={`player-choice ${i === panel ? "focused" : ""} ${selected ? "selected" : ""}`}>{c.label}</div>
+                <div
+                  data-choice
+                  data-focused={i === panel || undefined}
+                  aria-selected={selected}
+                  className={cn(
+                    "flex items-center gap-2 rounded-md px-3 py-2 text-base",
+                    i === panel && "bg-accent text-accent-foreground ring-2 ring-ring",
+                  )}
+                >
+                  <Check className={cn("h-4 w-4", !selected && "invisible")} aria-hidden />
+                  {c.label}
+                </div>
               </div>
             );
           })}
         </div>
       )}
     </div>
+  );
+}
+
+/** A remote key and what it does, in the player's hint line. */
+function Hint({ keys, label }: { keys: React.ReactNode[]; label: string }) {
+  return (
+    <span className="flex items-center gap-2">
+      {keys.map((k, i) => (
+        <Kbd key={i} className="h-6 min-w-6 px-1.5 [&_svg]:h-4 [&_svg]:w-4">
+          {k}
+        </Kbd>
+      ))}
+      {label}
+    </span>
   );
 }

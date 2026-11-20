@@ -1,5 +1,6 @@
 // The frame every entity card is drawn in: name, status, availability, a main action.
-import { FocusContext, useFocusable } from "@noriginmedia/norigin-spatial-navigation";
+import { FocusContext } from "@noriginmedia/norigin-spatial-navigation";
+import { useFocusable } from "../components/shelter/focus";
 import type { CSSProperties, ReactNode } from "react";
 import type { EntityOut } from "../api.gen";
 import { isLive } from "../hooks";
@@ -39,7 +40,7 @@ export function CardShell({ entity, className, title, subtitle, action, accent, 
           hasFocusedChild && "has-focus",
           focused && "focused",
         )}
-        style={accent ? ({ "--accent": accent } as CSSProperties) : undefined}
+        style={accent ? ({ "--glow": accent } as CSSProperties) : undefined}
         data-entity={entity.id}
       >
         <header className="card-head">

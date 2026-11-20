@@ -1,12 +1,14 @@
 // The lgtv plugin's UI: the TV's card.
-import { SurfaceContext, type UiProps } from "@shelter/sdk";
+import { SurfaceContext, type PluginUi } from "@shelter/sdk";
+import { Tv } from "lucide-react";
 import { TvCard } from "./TvCard";
 
-export default function LgtvUi(props: UiProps) {
-  if (props.slot !== "card") return null;
-  return (
-    <SurfaceContext.Provider value={props.surface}>
-      <TvCard entity={props.entity} />
+export default {
+  sizes: { tv: { min: [3, 3], default: [4, 5], max: [6, 8] } },
+  icon: () => Tv,
+  card: ({ entity, surface }) => (
+    <SurfaceContext.Provider value={surface}>
+      <TvCard entity={entity} />
     </SurfaceContext.Provider>
-  );
-}
+  ),
+} satisfies PluginUi;

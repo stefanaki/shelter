@@ -1,5 +1,6 @@
 // The forecast on the TV's idle screen: now (beside the clock), the next hours and the next
 // days (below it), and the sky tinted by the weather (ported from the prototype).
+import { Sunrise, Sunset } from "lucide-react";
 import { IdleArea, IdleSky, intlTag, stateOf, useLocale, type EntityOut, type Sky } from "@shelter/sdk";
 import { useT, wmoKey, type Translate } from "./i18n";
 import type { Forecast } from "./types.gen";
@@ -58,7 +59,7 @@ function Now({ w, t }: { w: Forecast; t: Translate }) {
         <span>{t("weather.wind", { value: Math.round(c.wind_speed), unit: w.units.wind_speed })}</span>
         {today && (
           <span>
-            ↑ <b>{hm(today.sunrise)}</b> ↓ <b>{hm(today.sunset)}</b>
+            <Sunrise size="1em" aria-hidden /> <b>{hm(today.sunrise)}</b> <Sunset size="1em" aria-hidden /> <b>{hm(today.sunset)}</b>
           </span>
         )}
       </div>

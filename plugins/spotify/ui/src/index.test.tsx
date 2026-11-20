@@ -1,3 +1,4 @@
+import type { PluginUi } from "@shelter/sdk";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { Card, entity, fakeHost, recordingHost } from "@shelter/sdk/testing";
 import { expect, test } from "vitest";
@@ -20,7 +21,7 @@ test("the library's card is the media browser, with artwork through the hub", as
       };
     },
   });
-  const { container } = render(<>{SpotifyUi({ slot: "card", entity: host.entity(LIB), surface: "mobile" })}</>);
+  const { container } = render(<>{SpotifyUi.card!({ entity: host.entity(LIB), size: { w: 4, h: 2 }, surface: "mobile" })}</>);
 
   expect(await screen.findByText("Pastel Blues")).toBeTruthy();
   expect(container.querySelector("h3")?.textContent).toBe("Music");
@@ -49,7 +50,7 @@ test("a player's card shows what plays and pauses it", () => {
 
 test("pages, the idle screen and other entities are not drawn", () => {
   const host = fakeHost([entity(LIB, "media_source"), entity("spotify.x", "tv")]);
-  expect(SpotifyUi({ slot: "card", entity: host.entity("spotify.x"), surface: "mobile" })).toBeNull();
-  expect(SpotifyUi({ slot: "page", page: LIB, surface: "mobile" })).toBeNull();
-  expect(SpotifyUi({ slot: "idle", entity: host.entity(LIB), surface: "tv" })).toBeNull();
+  expect(SpotifyUi.card!({ entity: host.entity("spotify.x"), size: { w: 4, h: 2 }, surface: "mobile" })).toBeNull();
+  expect((SpotifyUi as PluginUi).page).toBeUndefined();
+  expect((SpotifyUi as PluginUi).idle).toBeUndefined();
 });

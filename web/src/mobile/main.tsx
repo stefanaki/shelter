@@ -1,13 +1,9 @@
 import { init, pause } from "@noriginmedia/norigin-spatial-navigation";
-import "@fontsource/outfit/300.css";
-import "@fontsource/outfit/400.css";
-import "@fontsource/outfit/500.css";
-import "@fontsource/commissioner/greek-300.css"; // Outfit has no Greek
-import "@fontsource/commissioner/greek-400.css";
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
+import "@fontsource/commissioner/greek-400.css"; // Geist has no Greek
 import "@fontsource/commissioner/greek-500.css";
-import "@shelter/sdk/tokens.css";
-import "../styles/base.css";
-import "../styles/mobile.css";
+import "../styles/app.css";
 import { startHub } from "../core/hub";
 import { exposeSharedModules } from "../host/expose";
 import { mount } from "../core/mount";

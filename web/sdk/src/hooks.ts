@@ -37,7 +37,7 @@ export function useEntities(filter: EntityFilter): EntityOut[] {
   );
 }
 
-/** A page this client may see, by its id (`UiProps.page`). */
+/** A page this client may see, by its id (`PluginUi.page`). */
 export function usePage(id: string): PageOut | undefined {
   return useHost((s) => s.pages.find((p) => p.id === id));
 }

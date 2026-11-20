@@ -37,7 +37,7 @@ v1 works, but it is hard to follow and larger than it needs to be:
 | D1 | Rewrite allowed. Python, pydantic, FastAPI stay. |
 | D2 | Plugins run **in-process** and are fully trusted (Python and UI). A plugin may talk to anything: a LAN device, a cloud API, an account. No "could run remotely" ceremony. |
 | D3 | A plugin can have **many connections** (one per Tapo device, two Spotify accounts). |
-| D4 | **Plugins ship their UI** as microfrontends over the shared SDK, loaded at runtime (as v1). |
+| D4 | **Plugins ship their UI** as microfrontends over the shared SDK, loaded at runtime (as v1). The module's default export is a `PluginUi` object (`docs/ui.md` §7). |
 | D5 | **uv workspace**: plugins are separate projects that depend on `shelter-core` only. No plugin imports another plugin or the hub. |
 | D6 | **One package for plugins**, `shelter-core`: the SDK and the contract types together. |
 | D7 | **No fakes, no fake mode, no demo mode.** Tests mock at the I/O edge inside each plugin's project. No contract test suite: typed state and pyright cover it. |
@@ -475,7 +475,9 @@ client → hub
   manifest that does not parse, names a missing file, was built for another SDK major or
   cannot be read is the UI's problem: its connections show it in their health, `degraded`
   while they run. `shelter typegen` also writes each plugin's own entity types into its UI's
-  `src/types.gen.ts` when the UI's sources are in the repository.
+  `src/types.gen.ts` when the UI's sources are in the repository. The module's default
+  export is a `PluginUi` (`sizes`, `icon`, `card`, `detail`, `page`, `idle`); `docs/ui.md`
+  §7 is its contract.
 - **Channels**: a handler implements `opened(client, hello)`, `message(client, msg)` and
   `closed(client)`. A client's first message on a channel opens it (that message is `hello`);
   the socket closing closes all its channels. The handler methods are sync and must be cheap;

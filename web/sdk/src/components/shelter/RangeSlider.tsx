@@ -1,0 +1,88 @@
+// A slider bound to one of an entity's `ranges`. It shows the draft while it moves, sends at
+// most every 400 ms and always the last value, then follows the hub again.
+import { useEffect, useRef, useState } from "react";
+import type { EntityOut } from "../../api.gen";
+import { cn } from "../../lib/utils";
+import { Slider } from "../ui/slider";
+import { FOCUS_RING, useTvFocus } from "./focus";
+
+export interface RangeSliderProps {
+  entity: EntityOut;
+  /** The key in `entity.ranges` that bounds it. */
+  range: string;
+  label: string;
+  value: number | null;
+  step?: number;
+  onCommit(value: number): void;
+  format?(value: number): string;
+  disabled?: boolean;
+}
+
+const SEND_EVERY_MS = 400;
+const SETTLE_MS = 1500;
+
+/** Sends at most every SEND_EVERY_MS while it changes, and always the last value. */
+function useThrottled(send: (v: number) => void) {
+  const last = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const latest = useRef(send);
+  latest.current = send;
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return (v: number) => {
+    clearTimeout(timer.current);
+    const wait = last.current + SEND_EVERY_MS - Date.now();
+    const fire = () => {
+      last.current = Date.now();
+      latest.current(v);
+    };
+    if (wait <= 0) fire();
+    else timer.current = setTimeout(fire, wait);
+  };
+}
+
+export function RangeSlider({ entity, range, label, value, step = 1, onCommit, format, disabled }: RangeSliderProps) {
+  const bounds = entity.ranges[range];
+  const min = bounds?.min ?? 0;
+  const max = bounds?.max ?? 100;
+  const [draft, setDraft] = useState<number | null>(null);
+  const settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const commit = useThrottled(onCommit);
+  useEffect(() => () => clearTimeout(settle.current), []);
+  const shown = draft ?? value ?? min;
+  const change = (v: number) => {
+    const clamped = Math.min(max, Math.max(min, v));
+    setDraft(clamped);
+    commit(clamped);
+    clearTimeout(settle.current);
+    settle.current = setTimeout(() => setDraft(null), SETTLE_MS);
+  };
+  const focus = useTvFocus<HTMLDivElement>({
+    disabled,
+    onPress: () => undefined,
+    onArrowPress: (direction) => {
+      if (direction !== "left" && direction !== "right") return true;
+      const big = Math.max(step, Math.round((max - min) / 10 / step) * step);
+      change(shown + (direction === "right" ? big : -big));
+      return false; // adjust, don't move focus
+    },
+  });
+  return (
+    <div ref={focus.ref} {...focus.focusProps} className={cn("flex min-w-0 flex-col gap-2 rounded-md", FOCUS_RING)}>
+      <div className="flex items-center justify-between gap-2 text-sm">
+        <span className="truncate">{label}</span>
+        <span className="font-mono tabular-nums text-muted-foreground">
+          {value === null && draft === null ? "—" : format ? format(shown) : shown}
+        </span>
+      </div>
+      <Slider
+        aria-label={label}
+        min={min}
+        max={max}
+        step={step}
+        value={[shown]}
+        disabled={disabled}
+        onValueChange={([v]) => v !== undefined && change(v)}
+      />
+    </div>
+  );
+}

@@ -69,11 +69,13 @@ So:
   lacks: `@layer`, `@container`, `:has()`, `:where()`/`:is()` outside the preflight,
   `color-mix()`, `oklch()`/`lab()`, the `translate`/`scale`/`rotate` properties,
   `aspect-ratio`, `dvh`/`svh`/`lvh`. It runs beside `check-tv-syntax.mjs`. Third-party CSS
-  (Sonner, vaul) goes through it too; a component whose CSS fails is not used on the TV or
-  gets a TV variant.
-- Browser-only code (the dashboard grid, the command palette, the chat, charts) may use
-  modern CSS only if it never loads on the TV. The check runs on the TV entry's CSS, so
-  that is enforced.
+  in the built stylesheet goes through it too; a component whose CSS fails is not used on the
+  TV or gets a TV variant. CSS a library injects at run time (Sonner, vaul) is not in the
+  build: Sonner stays out of the TV's bundle, and vaul's was checked by hand.
+- One Tailwind config and one entry serve both surfaces; the TV's page marks
+  `<html class="tv">` for its root size and motion. So every class in the shell and the SDK
+  passes the check, browser-only code too. Third-party CSS loaded only by a browser-only
+  module (the dashboard grid) stays out of the TV entry and may use what it needs.
 
 ## 4. Tokens
 
@@ -117,8 +119,9 @@ These stop the drift and the stray scrollbars.
 - **Nothing scrolls sideways** except an explicit horizontal shelf (TV shelves, media rows),
   which uses `ScrollArea` with a horizontal bar or Carousel. Flex and grid children that hold
   text get `min-w-0`; long text truncates or wraps, never pushes.
-- **Cards never scroll.** A card's body fits its cell size; what does not fit goes to the
-  detail view.
+- **A card scrolls only inside its body.** A card's body is sized for its cell; content
+  taller than that scrolls vertically inside the frame (the header stays), never sideways.
+  The full controls still belong in the detail view.
 - **Widths come from the frame.** Pages use the shell's `Page` container (max width,
   padding). Dialogs and Sheets use shadcn's sizes.
 - **Heights.** The app frame is `h-screen` with `overflow-hidden`; `dvh` is not used (§3).
@@ -142,8 +145,8 @@ Compositions in `shelter/`:
 
 | Component | What it is |
 |---|---|
-| `Stack`, `Inline`, `Grid` | Layout for plugins: vertical, horizontal and grid arrangement with `gap`, `align` and `justify` props bound to the spacing scale (§4); `Grid` takes 1–4 columns |
-| `Text` | Text by role: `title`, `body`, `muted`, `meta`, `value`, `mono`; `truncate` |
+| `Stack`, `Inline`, `Grid` | Layout for plugins: vertical, horizontal and grid arrangement with `gap`, `align` and `justify` props bound to the spacing scale (§4), `grow` to fill the parent and `wrap` (Inline); `Grid` takes 1–4 columns |
+| `Text` | Text by role: `title`, `body`, `muted`, `meta`, `value`, `hero` (a card's hero value, §4), `mono`; `truncate`; `as` for the element (`p`, `span`, `h2`, `h3`, `div`) |
 | `IconButton` | Button `size="icon"` with a lucide icon, a Tooltip and an `aria-label` (U11) |
 | `ResponsiveDialog` | Drawer below `md`, Dialog from `md` and on the TV; one API |
 | `ConfirmDialog` | AlertDialog for operations with `confirm` (architecture §5.4) |
@@ -163,9 +166,15 @@ Rules:
 - A registry component is added with the shadcn CLI, then edited only for Tailwind 3, the TV
   check or the norigin focus manager. Each edit has a one-line comment saying why.
 - Every interactive SDK component is focusable on the TV through `useFocusable` and draws the
-  focus ring.
+  focus ring. Button, Switch and the compositions are wired; each other registry component
+  (Checkbox, Toggle, Tabs, RadioGroup, Select, Input, Slider) is wired in the slice where the
+  TV first uses it.
 - Hand-drawn `icons.tsx`, `controls.tsx`, `CardShell`, `Panel`, `layout.tsx`, `idle.tsx` and
-  the media components are deleted as their replacements land.
+  the media components are deleted as their replacements land. Until then their CSS is a
+  marked legacy block at the end of the Tailwind entry (`web/src/styles/app.css`); each
+  plugin slice deletes what it no longer needs, and slice 30 deletes the rest.
+- On the TV a home tile takes the remote's focus, not the card's controls: the SDK's
+  `useFocusable` is off inside `FocusOffContext`. The controls are in the detail.
 
 ## 7. Plugin UIs
 
@@ -190,13 +199,14 @@ export default {
   whole Vite config: shared modules from the shell, the manifest, Chromium 87, the checks.
 - A slot left out, or one that returns null, gets the shell's fallback. A card with no
   `detail` has no expand button.
-- `size` lets a card show more as it grows. The card picks what to show from `w` and `h`; it
-  never scrolls (§5).
+- `size` lets a card show more as it grows. The card picks what to show from `w` and `h`;
+  what is taller than its cell scrolls inside the body (§5).
 - **Styling (U5).** A plugin UI is markup and logic only. It arranges SDK components with
   `Stack`, `Inline` and `Grid` and sets their props (`variant`, `size`, `gap`, `align`).
-  The SDK's plugin-facing component types leave out `className` and `style`. `pluginUi()`
-  runs no Tailwind and emits no CSS. Its check reads the plugin's `src/` and fails the build
-  on a `className` or `style` prop, a CSS import, or a CSS file.
+  `pluginUi()` runs no Tailwind and emits no CSS. Its check reads the plugin's `src/` and
+  fails the build on a `className` or `style` prop, a CSS import, or a CSS file. The SDK's
+  component types keep `className`: the SDK and the shell style with it, and the build check
+  alone guards plugins.
 - **Growing the SDK.** When a plugin needs a look the SDK lacks, the slice adds a component
   or a prop to the SDK, with its own test, and the plugin uses it. A one-off shape (the LG
   TV's D-pad) is still an SDK component, in `shelter/`, named for what it is.
@@ -237,8 +247,9 @@ desktop / tablet (md and up)                 phone
   entities (opens the detail), scenes (runs them) and "Ask…" (starts a chat). Guests get
   pages and the entities and scenes they see.
 - **Toasts:** Sonner, for operation results and errors, pairing requests (owner) and push
-  messages in the foreground. It replaces `Notices`. The connection banner stays a fixed
-  line under the header.
+  messages in the foreground. It replaces `Notices` on phones and desktops; the TV keeps a
+  token-styled `Notices`, so Sonner stays out of its bundle (§3). The connection banner stays
+  a fixed line under the header.
 
 ### 8.2 The dashboard (pointer devices)
 
@@ -246,7 +257,8 @@ desktop / tablet (md and up)                 phone
   columns; `md` ≥ 768px, 8 columns; `sm` below, 4 columns. Rows are 5rem; the margin is
   the `gap-4` length. Cards snap to cells and resize between their type's `min` and `max`.
 - **Items** are entity cards, keyed by entity id. An entity whose plugin gives no size for
-  its type is not offered.
+  its type is not offered. A plugin with no UI, or a failed one, offers its entities at the
+  fallback card's sizes (§8.3).
 - **Edit mode.** The header's pencil button enters it. Cards show a drag handle, a resize
   corner and a remove `IconButton`; the right sidebar opens as the catalog. Done leaves it.
   Outside edit mode nothing moves, so touch scrolling and taps are safe.
@@ -273,7 +285,7 @@ desktop / tablet (md and up)                 phone
 ### 8.3 Cards
 
 - **Frame (shell).** shadcn Card: header with the plugin's `icon`, the entity name and a
-  status dot (`success` running, `warning` degraded, `muted` offline); the expand
+  status dot (`success` running, `warning` degraded, `muted-foreground` offline); the expand
   `IconButton` when the plugin has a `detail`. Offline entities dim the body and disable its
   controls.
 - **Body (plugin).** The main state and one primary action at the smallest size: a light's

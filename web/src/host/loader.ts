@@ -38,9 +38,9 @@ function load(key: string, importer: Importer): void {
     useModules.setState((s) => ({ byKey: { ...s.byKey, [key]: loaded } }));
   importer().then(
     (mod) =>
-      typeof mod.default === "function"
+      mod.default && typeof mod.default === "object"
         ? settle({ status: "ready", ui: mod.default, key })
-        : settle({ status: "failed", error: `${key}: no default export` }),
+        : settle({ status: "failed", error: `${key}: its default export is not a PluginUi` }),
     (err: unknown) => {
       console.error(`plugin UI ${key} failed to load`, err);
       settle({ status: "failed", error: String(err) });
@@ -66,7 +66,33 @@ function importBuilt(built: UiOut): Importer {
   };
 }
 
-/** A plugin's UI module, loading it the first time it's asked for. */
+/** Where a plugin's module comes from: its key and how to import it, or null for none. */
+function sourceOf(plugin: string, local: Importer | undefined, built: UiOut | undefined): [string, Importer] | null {
+  if (local) return [`local:${plugin}`, local];
+  return built ? [built.entry, importBuilt(built)] : null;
+}
+
+/** Several plugins' UI modules at once, loading each the first time (the dashboard needs
+ * every plugin's `sizes`). */
+export function usePluginUis(plugins: readonly string[]): Record<string, Loaded> {
+  const local = useModules((s) => s.local);
+  const byKey = useModules((s) => s.byKey);
+  const uis = useHub((s) => s.uis);
+  useEffect(() => {
+    for (const plugin of plugins) {
+      const source = sourceOf(plugin, local[plugin], uis[plugin]);
+      if (source && !useModules.getState().byKey[source[0]]) load(...source);
+    }
+  }, [plugins, local, uis]);
+  const out: Record<string, Loaded> = {};
+  for (const plugin of plugins) {
+    const source = sourceOf(plugin, local[plugin], uis[plugin]);
+    out[plugin] = source ? (byKey[source[0]] ?? { status: "loading" }) : { status: "none" };
+  }
+  return out;
+}
+
+/** A plugin's UI module, loading it the first time it's asked for. "" is no plugin. */
 export function usePluginUi(plugin: string): Loaded {
   const local = useModules((s) => s.local[plugin]);
   const built = useHub((s) => s.uis[plugin]);

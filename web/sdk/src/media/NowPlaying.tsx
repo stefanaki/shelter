@@ -1,6 +1,7 @@
 // What's playing, on any media_player (the hub's media contract): a card plugins use for
-// their players, and on the phone a bar at the bottom that opens into full controls.
-import { useState, type ReactNode } from "react";
+// their players, and the full controls the shell's mini-player opens.
+import { Pause, Play, RotateCcw, RotateCw, SkipBack, SkipForward, Square } from "lucide-react";
+import type { ReactNode } from "react";
 import type { EntityOut } from "../api.gen";
 import type { MediaPlayer } from "../api.gen";
 import { usePlayerOutputs, whereItPlays } from "./audio";
@@ -59,7 +60,7 @@ export function MediaPlayerCard({ entity, extra }: { entity: EntityOut; extra?: 
       action={
         active && v ? (
           <Pressable className="button icon" label={v.state === "paused" ? t("media.resumeShort") : t("media.pause")} onPress={() => c.toggle(v)}>
-            {v.state === "paused" ? "▶" : "❚❚"}
+            {v.state === "paused" ? <Play size="1.25em" aria-hidden /> : <Pause size="1.25em" aria-hidden />}
           </Pressable>
         ) : undefined
       }
@@ -85,51 +86,9 @@ function Progress({ v }: { v: MediaPlayer }) {
   );
 }
 
-/** Phone: a bar for whatever plays (the first active player), opening into full controls. */
-export function NowPlayingBar() {
-  const t = useMediaT();
-  const active = useHost((s) =>
-    Object.values(s.entities).find((e) => e.type === "media_player" && isActive(playerValue(e))),
-  );
-  const [expanded, setExpanded] = useState(false);
-  if (!active) return null;
-  const v = playerValue(active)!;
-  const item = v.item!;
-  const art = imageUrl(item.source, item.image, 160);
-  return (
-    <>
-      <div className="np-bar" onClick={() => setExpanded(true)} role="button" aria-label={t("media.nowPlaying")}>
-        {art && <img src={art} alt="" />}
-        <div className="np-bar-text">
-          <strong>{item.title}</strong>
-          <BarWhere player={active} />
-        </div>
-        <BarToggle entity={active} v={v} />
-      </div>
-      {expanded && <NowPlayingSheet entity={active} onClose={() => setExpanded(false)} />}
-    </>
-  );
-}
-
-function BarWhere({ player }: { player: EntityOut }) {
-  const t = useMediaT();
-  const { active } = usePlayerOutputs(player.id);
-  return <span className="muted">{t("media.on", { player: whereItPlays(player, active) })}</span>;
-}
-
-function BarToggle({ entity, v }: { entity: EntityOut; v: MediaPlayer }) {
-  const t = useMediaT();
-  const c = useControls(entity);
-  return (
-    <span onClick={(e) => e.stopPropagation()}>
-      <Pressable className="button icon" label={v.state === "paused" ? t("media.resumeShort") : t("media.pause")} onPress={() => c.toggle(v)}>
-        {v.state === "paused" ? "▶" : "❚❚"}
-      </Pressable>
-    </span>
-  );
-}
-
-function NowPlayingSheet({ entity, onClose }: { entity: EntityOut; onClose(): void }) {
+/** A player's full controls, until the SDK's own player view (slice 28d): the shell shows
+ * them in its detail dialog. `onStop` runs after Stop (the dialog closes). */
+export function NowPlayingControls({ entity, onStop }: { entity: EntityOut; onStop?(): void }) {
   const t = useMediaT();
   const live = useHost((s) => s.entities[entity.id]) ?? entity;
   const v = playerValue(live);
@@ -147,8 +106,8 @@ function NowPlayingSheet({ entity, onClose }: { entity: EntityOut; onClose(): vo
   const subs = v.subtitles ?? [];
   const OFF = "__off";
   return (
-    <div className="media-sheet-backdrop" onClick={onClose}>
-      <div className="media-sheet np-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={item.title}>
+    <div className="flex flex-col gap-3" data-now-playing={entity.id}>
+      <div className="contents">
         {art && <img className="np-art" src={art} alt="" />}
         <h2>{item.title}</h2>
         <p className="muted">{[item.subtitle, t("media.on", { player: whereItPlays(live, output) })].filter(Boolean).join(" · ")}</p>
@@ -167,25 +126,25 @@ function NowPlayingSheet({ entity, onClose }: { entity: EntityOut; onClose(): vo
         <div className="np-buttons">
           {live.capabilities.includes("next_previous") && (
             <Pressable className="button icon" label={t("media.previous")} onPress={() => c.skip(false)}>
-              ⏮
+              <SkipBack size="1.25em" aria-hidden />
             </Pressable>
           )}
           <Pressable className="button icon" label={t("media.back10")} onPress={() => c.seek(pos - SKIP)}>
-            −{SKIP}
+            <RotateCcw size="1.25em" aria-hidden />
           </Pressable>
           <Pressable className="button icon np-big" label={v.state === "paused" ? t("media.resumeShort") : t("media.pause")} onPress={() => c.toggle(v)}>
-            {v.state === "paused" ? "▶" : "❚❚"}
+            {v.state === "paused" ? <Play size="1.25em" aria-hidden /> : <Pause size="1.25em" aria-hidden />}
           </Pressable>
           <Pressable className="button icon" label={t("media.forward10")} onPress={() => c.seek(pos + SKIP)}>
-            +{SKIP}
+            <RotateCw size="1.25em" aria-hidden />
           </Pressable>
           {live.capabilities.includes("next_previous") && (
             <Pressable className="button icon" label={t("media.next")} onPress={() => c.skip(true)}>
-              ⏭
+              <SkipForward size="1.25em" aria-hidden />
             </Pressable>
           )}
-          <Pressable className="button icon" label={t("media.stop")} onPress={() => { c.stop(); onClose(); }}>
-            ■
+          <Pressable className="button icon" label={t("media.stop")} onPress={() => { c.stop(); onStop?.(); }}>
+            <Square size="1.25em" aria-hidden />
           </Pressable>
         </div>
         {live.capabilities.includes("volume") && v.volume != null && (
@@ -224,9 +183,6 @@ function NowPlayingSheet({ entity, onClose }: { entity: EntityOut; onClose(): vo
             />
           </>
         )}
-        <Pressable className="button" onPress={onClose}>
-          {t("media.close")}
-        </Pressable>
       </div>
     </div>
   );

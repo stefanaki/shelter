@@ -1,13 +1,14 @@
 // The media browser: any `media_source`, on the phone and the TV (ARCHITECTURE §8.1 layer 3).
 // Posters, drill-down (library -> series -> season), search, and a sheet to play an item on
 // a player (the first one preselected).
+import { Check, ChevronLeft } from "lucide-react";
 import {
   FocusContext,
   pause,
   resume,
   setFocus,
-  useFocusable,
 } from "@noriginmedia/norigin-spatial-navigation";
+import { useFocusable } from "../components/shelter/focus";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { MediaItem, MediaPage } from "../api.gen";
@@ -103,7 +104,7 @@ export function MediaBrowser({ source, surface }: { source: string; surface: Sur
         <header className="media-head">
           {stack.length > 1 && surface === "mobile" && (
             <button type="button" className="media-up" onClick={up} aria-label={t("media.back")}>
-              ‹
+              <ChevronLeft size="1.25em" aria-hidden />
             </button>
           )}
           <h1 className="media-title">{level.title}</h1>
@@ -150,7 +151,9 @@ function Tile({ item, surface, onPress }: { item: MediaItem; surface: Surface; o
     <Pressable className={`media-tile kind-${item.kind}`} onPress={onPress} label={item.title}>
       <span className="media-poster">
         {src ? <img src={src} alt="" loading="lazy" /> : <span className="media-initial">{item.title.slice(0, 1)}</span>}
-        {item.played && <span className="media-played">✓</span>}
+        {item.played && <span className="media-played">
+            <Check size="1em" aria-hidden />
+          </span>}
         {progress !== null && (
           <span className="media-progress">
             <span style={{ width: `${(progress * 100).toFixed(1)}%` }} />

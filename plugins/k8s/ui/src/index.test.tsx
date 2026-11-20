@@ -1,3 +1,4 @@
+import type { PluginUi } from "@shelter/sdk";
 import { render, screen } from "@testing-library/react";
 import type { PageOut, SeriesData, TableData } from "@shelter/sdk";
 import { entity, fakeHost, type FakeHostOptions } from "@shelter/sdk/testing";
@@ -56,7 +57,7 @@ function host(connection: string, table: TableData, opts: FakeHostOptions = {}) 
 
 test("a guest on the TV sees the cluster's numbers, alerts, charts and unhealthy pods", async () => {
   const h = host("k8s", TABLE, { role: "guest" });
-  render(<>{K8sUi({ slot: "page", page: "k8s.cluster", surface: "tv" })}</>);
+  render(<>{K8sUi.page!({ page: "k8s.cluster", surface: "tv" })}</>);
   expect(screen.getByText("Cluster")).toBeTruthy();
   expect(screen.getByText("CPU")).toBeTruthy();
   expect(screen.getByText("4.8")).toBeTruthy();
@@ -80,7 +81,7 @@ test("a guest on the TV sees the cluster's numbers, alerts, charts and unhealthy
 
 test("a second cluster's page draws its own entities and calls with its connection", async () => {
   const h = host("lab", { ...TABLE, rows: [] });
-  render(<>{K8sUi({ slot: "page", page: "lab.cluster", surface: "mobile" })}</>);
+  render(<>{K8sUi.page!({ page: "lab.cluster", surface: "mobile" })}</>);
   expect(screen.getByText("4.8")).toBeTruthy();
   expect(await screen.findByText("All pods healthy")).toBeTruthy();
   expect(h.asked.every(([, args]) => args.connection === "lab")).toBe(true);
@@ -93,7 +94,7 @@ test("a failed query shows in its panel and raises no notice", async () => {
       throw new Error("connection 'k8s' is not running");
     },
   });
-  render(<>{K8sUi({ slot: "page", page: "k8s.cluster", surface: "mobile" })}</>);
+  render(<>{K8sUi.page!({ page: "k8s.cluster", surface: "mobile" })}</>);
   expect(await screen.findAllByText("connection 'k8s' is not running")).toHaveLength(3);
   expect(screen.getAllByText("Can't load right now")).toHaveLength(3);
   expect(h.notices).toEqual([]);
@@ -101,7 +102,7 @@ test("a failed query shows in its panel and raises no notice", async () => {
 
 test("no query is called before the page arrives", () => {
   const h = fakeHost([sensor("k8s.cpu", 1)]);
-  render(<>{K8sUi({ slot: "page", page: "k8s.cluster", surface: "tv" })}</>);
+  render(<>{K8sUi.page!({ page: "k8s.cluster", surface: "tv" })}</>);
   expect(screen.getByText("1")).toBeTruthy(); // the stat tiles do not wait for it
   expect(h.calls).toEqual([]);
 });
@@ -109,11 +110,11 @@ test("no query is called before the page arrives", () => {
 test("a sensor's card is a stat tile; other slots are left to the shell", () => {
   const cpu = sensor("k8s.cpu", 4.83, "%");
   fakeHost([cpu]);
-  render(<>{K8sUi({ slot: "card", entity: cpu, surface: "tv" })}</>);
+  render(<>{K8sUi.card!({ entity: cpu, size: { w: 4, h: 2 }, surface: "tv" })}</>);
   expect(screen.getByText("4.8")).toBeTruthy();
   expect(screen.getByText("%")).toBeTruthy();
-  expect(K8sUi({ slot: "page", page: "k8s.other", surface: "tv" })).toBeNull();
-  expect(K8sUi({ slot: "idle", entity: cpu, surface: "tv" })).toBeNull();
+  expect(K8sUi.page!({ page: "k8s.other", surface: "tv" })).toBeNull();
+  expect((K8sUi as PluginUi).idle).toBeUndefined();
 });
 
 test("a stat without a live value says why", () => {
@@ -123,8 +124,8 @@ test("a stat without a live value says why", () => {
   fakeHost([restored, offline]);
   render(
     <>
-      {K8sUi({ slot: "card", entity: restored, surface: "mobile" })}
-      {K8sUi({ slot: "card", entity: offline, surface: "mobile" })}
+      {K8sUi.card!({ entity: restored, size: { w: 4, h: 2 }, surface: "mobile" })}
+      {K8sUi.card!({ entity: offline, size: { w: 4, h: 2 }, surface: "mobile" })}
     </>,
   );
   expect(screen.getByText("41")).toBeTruthy();
@@ -145,8 +146,8 @@ test("the alerts card says how long each alert has fired, or that none fire", ()
   fakeHost([firing, quiet]);
   render(
     <>
-      {K8sUi({ slot: "card", entity: firing, surface: "mobile" })}
-      {K8sUi({ slot: "card", entity: quiet, surface: "mobile" })}
+      {K8sUi.card!({ entity: firing, size: { w: 4, h: 2 }, surface: "mobile" })}
+      {K8sUi.card!({ entity: quiet, size: { w: 4, h: 2 }, surface: "mobile" })}
     </>,
   );
   expect(screen.getByText("2 firing")).toBeTruthy();

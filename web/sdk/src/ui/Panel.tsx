@@ -1,6 +1,7 @@
 // A card for view components that aren't entities (charts, tables): a title, and focus
 // so the TV remote can reach it and scroll it into view.
-import { FocusContext, useFocusable } from "@noriginmedia/norigin-spatial-navigation";
+import { FocusContext } from "@noriginmedia/norigin-spatial-navigation";
+import { useFocusable } from "../components/shelter/focus";
 import type { ReactNode } from "react";
 import { cx, reveal } from "./controls";
 

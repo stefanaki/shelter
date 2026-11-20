@@ -1,7 +1,10 @@
 // The page a pairing QR code opens: an owner approves (or denies) a new device.
 import { useState } from "react";
 import type { PendingOut } from "@shelter/sdk";
-import { Chips, Pressable } from "@shelter/sdk";
+import { Button, buttonVariants } from "@shelter/sdk/ui/button";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@shelter/sdk/ui/card";
+import { Label } from "@shelter/sdk/ui/label";
+import { RadioGroup, RadioGroupItem } from "@shelter/sdk/ui/radio-group";
 import { useHub } from "../core/hub";
 import type { MessageKey } from "../core/i18n";
 import { href } from "../core/router";
@@ -17,39 +20,32 @@ export function Approve({ code }: { code: string }) {
   const [outcome, setOutcome] = useState<Outcome>(null);
   const [busy, setBusy] = useState(false);
 
-  if (!owner) return <p className="center">{t("approve.ownersOnly")}</p>;
+  if (!owner) return <p className="p-6 text-center text-muted-foreground">{t("approve.ownersOnly")}</p>;
 
   const back = (
-    <a className="button" href={href({ name: "home" })}>
+    <a className={buttonVariants({ variant: "outline" })} href={href({ name: "home" })}>
       {t("approve.back")}
     </a>
   );
+  const note = (message: string) => (
+    <Card className="mx-auto w-full max-w-md">
+      <CardContent className="flex flex-col items-center gap-4 pt-6 text-center">
+        <p className="text-sm">{message}</p>
+        {back}
+      </CardContent>
+    </Card>
+  );
   if (outcome?.kind === "approved") {
     const roleName = t(`role.${outcome.role}` as MessageKey);
-    return (
-      <section className="panel center">
-        <p>{t("approve.done", { name: outcome.name, role: roleName })}</p>
-        {back}
-      </section>
-    );
+    return note(t("approve.done", { name: outcome.name, role: roleName }));
   }
   if (outcome?.kind === "denied") {
-    return (
-      <section className="panel center">
-        <p>{t("approve.denied")}</p>
-        {back}
-      </section>
-    );
+    return note(t("approve.denied"));
   }
 
   const req = pending?.find((r) => r.code === code);
   if (!req) {
-    return pending ? (
-      <section className="panel center">
-        <p>{t("approve.notFound")}</p>
-        {back}
-      </section>
-    ) : null;
+    return pending ? note(t("approve.notFound")) : null;
   }
 
   const answer = async (approve: boolean) => {
@@ -71,32 +67,37 @@ export function Approve({ code }: { code: string }) {
   };
 
   return (
-    <section className="panel approve">
-      <h1>{t("approve.title")}</h1>
-      <dl>
-        <dt>{t("approve.device")}</dt>
-        <dd>{req.name || "—"}</dd>
-        <dt>{t("approve.code")}</dt>
-        <dd className="mono">{req.code}</dd>
-      </dl>
-      <h2>{t("approve.role")}</h2>
-      <Chips
-        label={t("approve.role")}
-        choices={[
-          { id: "guest", label: t("role.guest") },
-          { id: "owner", label: t("role.owner") },
-        ]}
-        selected={role}
-        onSelect={(r) => setRole(r as Role)}
-      />
-      <div className="actions">
-        <Pressable className="button primary" disabled={busy} onPress={() => void answer(true)}>
+    <Card className="mx-auto w-full max-w-md">
+      <CardHeader>
+        <CardTitle>{t("approve.title")}</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+          <dt className="text-muted-foreground">{t("approve.device")}</dt>
+          <dd className="truncate">{req.name || "—"}</dd>
+          <dt className="text-muted-foreground">{t("approve.code")}</dt>
+          <dd className="font-mono tabular-nums">{req.code}</dd>
+        </dl>
+        <div className="flex flex-col gap-2">
+          <Label id="approve-role">{t("approve.role")}</Label>
+          <RadioGroup aria-labelledby="approve-role" value={role} onValueChange={(r) => setRole(r as Role)}>
+            {(["guest", "owner"] as const).map((r) => (
+              <div key={r} className="flex items-center gap-2">
+                <RadioGroupItem value={r} id={`role-${r}`} />
+                <Label htmlFor={`role-${r}`}>{t(`role.${r}`)}</Label>
+              </div>
+            ))}
+          </RadioGroup>
+        </div>
+      </CardContent>
+      <CardFooter className="flex gap-2">
+        <Button disabled={busy} onClick={() => void answer(true)}>
           {t("approve.approve")}
-        </Pressable>
-        <Pressable className="button" disabled={busy} onPress={() => void answer(false)}>
+        </Button>
+        <Button variant="outline" disabled={busy} onClick={() => void answer(false)}>
           {t("approve.deny")}
-        </Pressable>
-      </div>
-    </section>
+        </Button>
+      </CardFooter>
+    </Card>
   );
 }

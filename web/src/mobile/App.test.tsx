@@ -63,6 +63,6 @@ test("an unpaired phone pairs, connects and shows an empty home in the hub's loc
     socket.receive({ type: "sync", connections: [], entities: [], pages: [] });
   });
 
-  expect(await screen.findByText("Δεν υπάρχει τίποτα ακόμα.")).toBeTruthy();
+  expect(await screen.findByText("Δεν υπάρχουν κάρτες. Επεξεργαστείτε τον πίνακα για να προσθέσετε.")).toBeTruthy();
   expect(socket.sent).toContainEqual({ type: "channel", channel: "pairing" });
 }, 10_000);

@@ -3,22 +3,22 @@
 }
 
 .photo {
-  margin-top: var(--space-5);
+  margin-top: 1.5rem;
 }
 
 .photo img {
   display: block;
   width: 100%;
-  border-radius: var(--radius-sm);
-  margin-top: var(--space-3);
+  border-radius: calc(var(--radius) - 4px);
+  margin-top: 0.75rem;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
+  gap: 0.75rem;
+  margin-top: 1rem;
 }
 
 :global(.tv-app) .page {

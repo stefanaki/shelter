@@ -47,7 +47,7 @@ function page(path: string[], hostOpts: FakeHostOptions = {}, entities = [scene(
   const route: PageRoute = { path, href: (to) => `#/page/automation.automations/${to.join("/")}`, navigate: vi.fn() };
   render(
     <PageRouteContext.Provider value={route}>
-      {AutomationUi({ slot: "page", page: "automation.automations", surface: "mobile" })}
+      {AutomationUi.page!({ page: "automation.automations", surface: "mobile" })}
     </PageRouteContext.Provider>,
   );
   return { ...host, route };
@@ -79,8 +79,8 @@ test("a scene's card says how its last run went", () => {
 test("an automation with triggers has no card: it lives on the page", () => {
   const timed = morning();
   fakeHost([timed]);
-  expect(AutomationUi({ slot: "card", entity: timed, surface: "mobile" })).toBeNull();
-  expect(AutomationUi({ slot: "page", page: "automation.other", surface: "mobile" })).toBeNull();
+  expect(AutomationUi.card!({ entity: timed, size: { w: 4, h: 2 }, surface: "mobile" })).toBeNull();
+  expect(AutomationUi.page!({ page: "automation.other", surface: "mobile" })).toBeNull();
 });
 
 test("the page lists scenes and automations; an owner runs one and switches another", async () => {

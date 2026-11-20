@@ -8,7 +8,7 @@
   font-size: 0.85rem;
   text-transform: uppercase;
   letter-spacing: 0.16em;
-  color: var(--muted);
+  color: rgb(var(--muted-foreground));
 }
 
 .stat-value {
@@ -22,7 +22,7 @@
 .stat-unit {
   margin-left: 0.3rem;
   font-size: 1.1rem;
-  color: var(--muted);
+  color: rgb(var(--muted-foreground));
 }
 
 .timeseries {
@@ -60,7 +60,7 @@
 }
 
 .legend-name {
-  color: var(--muted);
+  color: rgb(var(--muted-foreground));
 }
 
 .legend-value {
@@ -78,14 +78,14 @@
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: var(--muted);
+  color: rgb(var(--muted-foreground));
   padding: 0 0.6rem 0.5rem 0;
   text-align: left;
 }
 
 .data-table td {
   padding: 0.45rem 0.6rem 0.45rem 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid rgb(var(--border));
   overflow-wrap: break-word;
 }
 
@@ -103,7 +103,7 @@
   align-items: flex-start;
   gap: 0.7rem;
   padding: 0.55rem 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid rgb(var(--border));
 }
 
 .alert:first-child {
@@ -115,15 +115,15 @@
   flex: none;
   width: 1rem;
   text-align: center;
-  color: var(--muted);
+  color: rgb(var(--muted-foreground));
 }
 
 .critical .alert-sev {
-  color: var(--danger);
+  color: rgb(var(--destructive));
 }
 
 .warning .alert-sev {
-  color: var(--warm);
+  color: rgb(var(--warning));
 }
 
 .alert-text {

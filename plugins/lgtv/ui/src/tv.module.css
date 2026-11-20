@@ -33,7 +33,7 @@
 .tv-row-label {
   min-width: 4rem;
   text-align: center;
-  color: var(--muted);
+  color: rgb(var(--muted-foreground));
 }
 
 .tv-remote {

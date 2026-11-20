@@ -17,7 +17,7 @@
   font-size: 1.55vw;
   letter-spacing: 0.28em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: rgb(var(--muted-foreground));
 }
 .main {
   display: flex;
@@ -39,7 +39,7 @@
   font-size: 0.42em;
   vertical-align: 0.95em;
   margin-left: 0.04em;
-  color: var(--muted);
+  color: rgb(var(--muted-foreground));
 }
 .cond {
   font-size: 2.5vw;
@@ -52,14 +52,14 @@
   row-gap: 1vh;
   margin-top: 2.8vh;
   font-size: 1.45vw;
-  color: var(--muted);
+  color: rgb(var(--muted-foreground));
   text-align: right;
 }
 .facts span {
   white-space: nowrap;
 }
 .facts b {
-  color: var(--text);
+  color: rgb(var(--foreground));
   font-weight: 400;
 }
 
@@ -68,7 +68,7 @@
   justify-content: space-between;
   align-items: flex-end;
   padding-top: 3vh;
-  border-top: 1px solid var(--faint);
+  border-top: 1px solid rgb(var(--foreground) / 0.14);
 }
 .hour {
   display: flex;
@@ -78,7 +78,7 @@
 }
 .hour .h {
   font-size: 1.25vw;
-  color: var(--muted);
+  color: rgb(var(--muted-foreground));
 }
 .hour svg {
   width: 3.4vw;
@@ -91,17 +91,17 @@
 }
 .hour .p {
   font-size: 1.05vw;
-  color: var(--cool);
+  color: rgb(var(--info));
   height: 1.4em;
   margin-top: 0.3vh;
 }
 .hour.current .h {
-  color: var(--warm);
+  color: rgb(var(--warning));
 }
 
 .days {
   padding-top: 3vh;
-  border-top: 1px solid var(--faint);
+  border-top: 1px solid rgb(var(--foreground) / 0.14);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -114,27 +114,27 @@
   font-size: 1.5vw;
 }
 .day .n {
-  color: var(--muted);
+  color: rgb(var(--muted-foreground));
 }
 .day svg {
   width: 2.6vw;
   height: 2.6vw;
 }
 .day .lo {
-  color: var(--muted);
+  color: rgb(var(--muted-foreground));
   text-align: right;
 }
 .bar {
   position: relative;
   height: 0.55vh;
   border-radius: 1vh;
-  background: var(--faint);
+  background: rgb(var(--foreground) / 0.14);
 }
 .bar i {
   position: absolute;
   top: 0;
   bottom: 0;
   border-radius: 1vh;
-  background: linear-gradient(90deg, var(--cool), var(--warm));
+  background: linear-gradient(90deg, rgb(var(--info)), rgb(var(--warning)));
 }
 

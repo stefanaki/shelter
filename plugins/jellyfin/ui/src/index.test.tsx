@@ -1,3 +1,4 @@
+import type { PluginUi } from "@shelter/sdk";
 import { render, screen } from "@testing-library/react";
 import { entity, fakeHost } from "@shelter/sdk/testing";
 import { expect, test } from "vitest";
@@ -18,7 +19,7 @@ test("the library's card is the media browser, with artwork through the hub", as
       };
     },
   });
-  const { container } = render(<>{JellyfinUi({ slot: "card", entity: host.entity(LIB), surface: "mobile" })}</>);
+  const { container } = render(<>{JellyfinUi.card!({ entity: host.entity(LIB), size: { w: 4, h: 2 }, surface: "mobile" })}</>);
 
   expect(await screen.findByText("Movies")).toBeTruthy();
   expect(container.querySelector("h3")?.textContent).toBe("Films");
@@ -29,7 +30,7 @@ test("the library's card is the media browser, with artwork through the hub", as
 });
 
 test("pages and the idle screen are not drawn", () => {
-  const host = fakeHost([entity(LIB, "media_source")]);
-  expect(JellyfinUi({ slot: "page", page: LIB, surface: "mobile" })).toBeNull();
-  expect(JellyfinUi({ slot: "idle", entity: host.entity(LIB), surface: "tv" })).toBeNull();
+  fakeHost([entity(LIB, "media_source")]);
+  expect((JellyfinUi as PluginUi).page).toBeUndefined();
+  expect((JellyfinUi as PluginUi).idle).toBeUndefined();
 });

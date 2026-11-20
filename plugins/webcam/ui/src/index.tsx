@@ -11,18 +11,20 @@ import {
   useLocale,
   VideoView,
   type EntityOut,
-  type UiProps,
+  type PluginUi,
   type Video,
 } from "@shelter/sdk";
+import { Video as VideoIcon } from "lucide-react";
 import { useState } from "react";
 import css from "./camera.module.css";
 import { useT } from "./i18n";
 
-export default function WebcamUi(props: UiProps) {
-  if (props.slot === "card") return <CameraCard entity={props.entity} />;
-  if (props.slot === "page") return <CameraPage page={props.page} />;
-  return null;
-}
+export default {
+  sizes: { video: { min: [3, 2], default: [4, 3], max: [8, 6] } },
+  icon: () => VideoIcon,
+  card: ({ entity }) => <CameraCard entity={entity} />,
+  page: ({ page }) => <CameraPage page={page} />,
+} satisfies PluginUi;
 
 function CameraCard({ entity }: { entity: EntityOut }) {
   const t = useT();

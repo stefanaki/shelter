@@ -1,3 +1,4 @@
+import type { PluginUi } from "@shelter/sdk";
 import { render } from "@testing-library/react";
 import { entity, fakeHost } from "@shelter/sdk/testing";
 import { expect, test } from "vitest";
@@ -30,7 +31,7 @@ function forecast(state: Forecast | null = value) {
 }
 
 test("the card shows the place, now, today's range and the next six hours", () => {
-  const { container } = render(<>{WeatherUi({ slot: "card", entity: forecast(), surface: "mobile" })}</>);
+  const { container } = render(<>{WeatherUi.card!({ entity: forecast(), size: { w: 4, h: 2 }, surface: "mobile" })}</>);
   expect(container.textContent).toContain("Athens");
   expect(container.textContent).toContain("Partly cloudy");
   expect(container.textContent).toContain("18°");
@@ -39,7 +40,7 @@ test("the card shows the place, now, today's range and the next six hours", () =
 });
 
 test("the idle screen shows now beside the clock and the hours and days below it", () => {
-  const { container } = render(<>{WeatherUi({ slot: "idle", entity: forecast(), surface: "tv" })}</>);
+  const { container } = render(<>{WeatherUi.idle!({ entity: forecast() })}</>);
   expect(container.querySelector(".idle-sky.clear")).toBeTruthy();
   const side = container.querySelector(".idle-side");
   expect(side?.textContent).toContain("Feels 17°");
@@ -50,7 +51,7 @@ test("the idle screen shows now beside the clock and the hours and days below it
 });
 
 test("an entity without a value draws nothing; pages are not drawn", () => {
-  const { container } = render(<>{WeatherUi({ slot: "idle", entity: forecast(null), surface: "tv" })}</>);
+  const { container } = render(<>{WeatherUi.idle!({ entity: forecast(null) })}</>);
   expect(container.textContent).toBe("");
-  expect(WeatherUi({ slot: "page", page: "weather.x", surface: "mobile" })).toBeNull();
+  expect((WeatherUi as PluginUi).page).toBeUndefined();
 });

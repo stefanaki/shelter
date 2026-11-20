@@ -3,14 +3,14 @@
 // the hub, then MJPEG, and remembers for the rest of the session which one worked. It
 // starts muted (browsers block sound that starts by itself) and runs only while it's on
 // screen and the page is visible, so the camera is on only while someone watches.
-import { useFocusable } from "@noriginmedia/norigin-spatial-navigation";
+import { useFocusable } from "../components/shelter/focus";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { EntityOut, Video } from "../api.gen";
 import { useBackHandler } from "../back";
 import { stateOf, useSurface } from "../hooks";
 import { defineMessages } from "../i18n";
 import { cx, Pressable, reveal } from "../ui/controls";
-import { Icon } from "../ui/icons";
+import { Maximize, Minimize, Volume2, VolumeX } from "lucide-react";
 import { mseSupported, playMse } from "./mse";
 import { playWebRtc, streamUrl } from "./webrtc";
 
@@ -302,7 +302,7 @@ export function VideoView({ entity, className }: VideoViewProps) {
           label={muted ? t("video.unmute") : t("video.mute")}
           onPress={toggleSound}
         >
-          <Icon name={muted ? "muted" : "speaker"} />
+          {muted ? <VolumeX size="1.25em" aria-hidden /> : <Volume2 size="1.25em" aria-hidden />}
         </Pressable>
       )}
       {s.status === "live" && (
@@ -311,7 +311,7 @@ export function VideoView({ entity, className }: VideoViewProps) {
           label={full ? t("video.exitFullscreen") : t("video.fullscreen")}
           onPress={full ? leaveFull : enterFull}
         >
-          <Icon name={full ? "exitFullscreen" : "fullscreen"} />
+          {full ? <Minimize size="1.25em" aria-hidden /> : <Maximize size="1.25em" aria-hidden />}
         </Pressable>
       )}
       {s.status === "starting" && <div className="video-note">{t("video.starting")}</div>}

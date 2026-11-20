@@ -1,5 +1,6 @@
 // Page layout: a page's title, and rows of cards that the TV remote moves through.
-import { FocusContext, useFocusable } from "@noriginmedia/norigin-spatial-navigation";
+import { FocusContext } from "@noriginmedia/norigin-spatial-navigation";
+import { useFocusable } from "../components/shelter/focus";
 import type { ReactNode } from "react";
 
 export function PageTitle({ children }: { children: ReactNode }) {

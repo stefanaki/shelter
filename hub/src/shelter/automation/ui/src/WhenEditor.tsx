@@ -1,5 +1,6 @@
 // When an automation runs: its triggers (any one fires it, D18) and the conditions that must
 // hold. Without triggers it is a scene (D14), and conditions do not apply.
+import { X } from "lucide-react";
 import { Pressable } from "@shelter/sdk";
 import type { ReactNode } from "react";
 import type { Condition, Trigger } from "./automations";
@@ -83,7 +84,7 @@ function Items<T>(props: {
           <span className={css.whenHead}>
             <span className="setup-label">{props.label(item)}</span>
             <Pressable className="button icon" label={t("auto.remove")} onPress={() => onChange(items.filter((_, j) => j !== i))}>
-              ✕
+              <X size="1.25em" aria-hidden />
             </Pressable>
           </span>
           {props.form(item, (next) => onChange(items.map((x, j) => (j === i ? next : x))))}

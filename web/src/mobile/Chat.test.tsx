@@ -62,7 +62,7 @@ test("ask, watch a step, approve a confirmation, read the reply", () => {
   agent("show", { entities: ["tapo.strip"] });
   agent("done", { outcome: "ok", answer: "Dimmed the strip." });
   expect(screen.getByText("Dimmed the strip.")).toBeTruthy();
-  expect(document.querySelector(".chat-shown .card")).not.toBeNull(); // the live light card
+  expect(document.querySelector("[data-shown] [data-entity]")).not.toBeNull(); // the live light card
   expect(screen.getByLabelText("Send")).toBeTruthy();
 });
 

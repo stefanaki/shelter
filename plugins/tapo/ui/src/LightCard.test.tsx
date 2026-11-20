@@ -19,7 +19,7 @@ const show = (value: Record<string, unknown>, extra = {}) => {
     ...extra,
   });
   host = fakeHost([strip]);
-  const Card = () => <TapoUi slot="card" surface="mobile" entity={host.entity("tapo.strip")} />;
+  const Card = () => <>{TapoUi.card!({ entity: host.entity("tapo.strip"), size: { w: 4, h: 4 }, surface: "mobile" })}</>;
   const view = render(<Card />);
   host.store.subscribe(() => view.rerender(<Card />));
   return view;
@@ -92,7 +92,7 @@ test("the glow follows the light's own range", () => {
 
 test("the card draws only Tapo lights", () => {
   const plug = entity("tapo.plug", "tapo.plug", { on: true });
-  const view = render(<TapoUi slot="card" surface="mobile" entity={plug} />);
+  const view = render(<>{TapoUi.card!({ entity: plug, size: { w: 4, h: 4 }, surface: "mobile" })}</>);
   expect(view.container.innerHTML).toBe("");
 });
 

@@ -1,5 +1,6 @@
 // Owner settings: devices waiting to pair, paired devices, connections, the assistant,
 // language.
+import { buttonVariants } from "@shelter/sdk/ui/button";
 import { useCallback, useEffect, useState } from "react";
 import type { ClientOut, ConversationOut, Fact, PendingOut } from "@shelter/sdk";
 import { Chips, Pressable, Switch } from "@shelter/sdk";
@@ -50,20 +51,20 @@ export function Settings() {
       : t("settings.never");
 
   return (
-    <section className="settings">
+    <section className="flex flex-col gap-6 [&_h1]:text-xl [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold">
       <h1>{t("settings.title")}</h1>
 
       <h2>{t("settings.pending")}</h2>
       {pending.length === 0 ? (
-        <p className="muted">{t("settings.noPending")}</p>
+        <p className="text-muted-foreground">{t("settings.noPending")}</p>
       ) : (
-        <ul className="list">
+        <ul className="flex flex-col divide-y rounded-lg border [&>li]:flex [&>li]:items-center [&>li]:justify-between [&>li]:gap-3 [&>li]:p-3">
           {pending.map((r) => (
             <li key={r.code}>
               <span>
-                {r.name || "—"} <span className="mono muted">{r.code}</span>
+                {r.name || "—"} <span className="font-mono text-muted-foreground">{r.code}</span>
               </span>
-              <a className="button primary" href={href({ name: "approve", code: r.code })}>
+              <a className={buttonVariants({ size: "sm" })} href={href({ name: "approve", code: r.code })}>
                 {t("approve.approve")}
               </a>
             </li>
@@ -72,12 +73,12 @@ export function Settings() {
       )}
 
       <h2>{t("settings.clients")}</h2>
-      <ul className="list">
+      <ul className="flex flex-col divide-y rounded-lg border [&>li]:flex [&>li]:items-center [&>li]:justify-between [&>li]:gap-3 [&>li]:p-3">
         {clients.map((c) => (
           <li key={c.id}>
             <span>
               {c.name} · {t(`role.${c.role}` as MessageKey)}
-              <span className="muted small block">
+              <span className="block text-xs text-muted-foreground">
                 {c.id === me?.id ? t("settings.thisDevice") : t("settings.lastSeen", { when: when(c.last_seen_at) })}
               </span>
             </span>
@@ -148,15 +149,15 @@ function Notifications() {
     <>
       <h2>{t("push.title")}</h2>
       {support !== "ok" ? (
-        <p className="muted">{t(support === "insecure" ? "push.insecure" : "push.unsupported")}</p>
+        <p className="text-muted-foreground">{t(support === "insecure" ? "push.insecure" : "push.unsupported")}</p>
       ) : (
-        <ul className="list">
+        <ul className="flex flex-col divide-y rounded-lg border [&>li]:flex [&>li]:items-center [&>li]:justify-between [&>li]:gap-3 [&>li]:p-3">
           <li>
             <span>
               {t("push.here")}
-              <span className="muted small block">{t("push.hint")}</span>
+              <span className="block text-xs text-muted-foreground">{t("push.hint")}</span>
             </span>
-            <span className="connection-actions">
+            <span className="flex flex-wrap gap-2">
               {on && (
                 <Pressable className="button" onPress={() => void test()}>
                   {t("push.test")}
@@ -201,7 +202,7 @@ function Assistant() {
   return (
     <>
       <h2>{t("settings.agent")}</h2>
-      <p className="muted">
+      <p className="text-muted-foreground">
         {info.available
           ? t("settings.model", { model: info.model ?? "—" })
           : offText(info, t)}
@@ -209,9 +210,9 @@ function Assistant() {
 
       <h2>{t("settings.facts")}</h2>
       {facts.length === 0 ? (
-        <p className="muted">{t("settings.noFacts")}</p>
+        <p className="text-muted-foreground">{t("settings.noFacts")}</p>
       ) : (
-        <ul className="list">
+        <ul className="flex flex-col divide-y rounded-lg border [&>li]:flex [&>li]:items-center [&>li]:justify-between [&>li]:gap-3 [&>li]:p-3">
           {facts.map((f) => (
             <li key={f.id}>
               <span>{f.text}</span>
@@ -225,14 +226,14 @@ function Assistant() {
 
       <h2>{t("settings.conversations")}</h2>
       {conversations.length === 0 ? (
-        <p className="muted">{t("settings.noConversations")}</p>
+        <p className="text-muted-foreground">{t("settings.noConversations")}</p>
       ) : (
-        <ul className="list conversation-list">
+        <ul className="flex flex-col divide-y rounded-lg border [&>li]:flex [&>li]:items-center [&>li]:justify-between [&>li]:gap-3 [&>li]:p-3">
           {conversations.map((c) => (
             <li key={c.id}>
               <a href={href({ name: "conversation", id: c.id })}>
-                <span className="conversation-list-title">{c.title}</span>
-                <span className="muted small block">{conversationMeta(c, t, intlTag(locale))}</span>
+                <span className="block truncate">{c.title}</span>
+                <span className="block text-xs text-muted-foreground">{conversationMeta(c, t, intlTag(locale))}</span>
               </a>
             </li>
           ))}

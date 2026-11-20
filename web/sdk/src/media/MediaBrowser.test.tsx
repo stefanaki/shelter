@@ -4,7 +4,7 @@ import type { EntityOut, MediaItem, MediaPage } from "../api.gen";
 import { handleBack } from "../back";
 import { fakeHost } from "../testing";
 import { MediaBrowser } from "./MediaBrowser";
-import { NowPlayingBar } from "./NowPlaying";
+import { NowPlayingControls } from "./NowPlaying";
 
 const LIB = "jellyfin.library";
 const item = (id: string, title: string, extra: Partial<MediaItem> = {}): MediaItem => ({
@@ -118,16 +118,14 @@ test("search", async () => {
   expect(calls.at(-1)).toEqual({ action: "media.search", args: { source: LIB, query: "paris" } });
 });
 
-test("the phone's now-playing bar follows the playing player", () => {
-  const { container } = render(<NowPlayingBar />);
-  expect(container.querySelector(".np-bar")).toBeNull();
+test("a player's full controls show what plays, and where", () => {
   act(() =>
     host.setValue("screen.tv", { state: "playing", item: item("item:a", "The 400 Blows"), position: 10, duration: 100 }),
   );
-  expect(container.querySelector(".np-bar")?.textContent).toContain("The 400 Blows");
+  const { container } = render(<NowPlayingControls entity={host.entity("screen.tv")} />);
+  expect(container.textContent).toContain("The 400 Blows");
   expect(container.textContent).toContain("on TV");
-  fireEvent.click(container.querySelector(".np-bar")!);
-  expect(screen.getByRole("dialog").textContent).toContain("The 400 Blows"); // the full controls
+  expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
 });
 
 test("Enter in the search field searches (the TV's on-screen keyboard sends Enter)", async () => {

@@ -26,7 +26,7 @@ test("a camera that fails says why", () => {
 
 test("the page takes a photo from the stream's snapshot", () => {
   fakeHost([camera({})]);
-  const { container } = render(<>{WebcamUi({ slot: "page", page: "webcam.camera", surface: "mobile" })}</>);
+  const { container } = render(<>{WebcamUi.page!({ page: "webcam.camera", surface: "mobile" })}</>);
   fireEvent.click(screen.getByText("Take a photo"));
   const photo = [...container.querySelectorAll("img")].find((i) => i.src.includes("/api/video/webcam.camera/snapshot.jpg"));
   expect(photo).toBeTruthy();

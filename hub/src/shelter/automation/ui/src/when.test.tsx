@@ -41,7 +41,7 @@ function shell(path: string[], definition = EVENING) {
   const route: PageRoute = { path, href: (to) => `#/page/automation.automations/${to.join("/")}`, navigate: vi.fn() };
   render(
     <PageRouteContext.Provider value={route}>
-      {AutomationUi({ slot: "page", page: "automation.automations", surface: "mobile" })}
+      {AutomationUi.page!({ page: "automation.automations", surface: "mobile" })}
     </PageRouteContext.Provider>,
   );
   return { ...host, route, saved };

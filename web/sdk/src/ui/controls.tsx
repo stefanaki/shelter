@@ -1,5 +1,5 @@
 // Controls that work with touch, mouse, and the TV remote (spatial navigation).
-import { useFocusable } from "@noriginmedia/norigin-spatial-navigation";
+import { useFocusable } from "../components/shelter/focus";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(" ");

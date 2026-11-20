@@ -1,16 +1,40 @@
 // The TV's card: power, volume, playback, apps and inputs, and a remote pad (not on the TV
 // itself: it has its own remote).
 import {
+  AudioLines,
+  Captions,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  FastForward,
+  History,
+  House,
+  Info,
+  LayoutList,
+  LogIn,
+  Minus,
+  Pause,
+  Play,
+  Plus,
+  Rewind,
+  SlidersHorizontal,
+  Square,
+  Undo2,
+  Volume2,
+  VolumeX,
+  X,
+  type LucideIcon,
+} from "lucide-react";
+import {
   CardShell,
   Chips,
-  Icon,
   Pressable,
   Slider,
   stateOf,
   useAction,
   useSurface,
   type EntityOut,
-  type IconName,
   type Television,
 } from "@shelter/sdk";
 import { useState } from "react";
@@ -92,14 +116,14 @@ export function TvCard({ entity, maxApps = 12 }: { entity: EntityOut; maxApps?: 
           {can("volume") && (
             <>
               <IconButton
-                icon="minus"
+                icon={Minus}
                 label={t("tv.volumeDown")}
                 repeat
                 disabled={disabled}
                 onPress={() => step(false)}
               />
               <IconButton
-                icon="plus"
+                icon={Plus}
                 label={t("tv.volumeUp")}
                 repeat
                 disabled={disabled}
@@ -109,7 +133,7 @@ export function TvCard({ entity, maxApps = 12 }: { entity: EntityOut; maxApps?: 
           )}
           {can("mute") && (
             <IconButton
-              icon={v.muted ? "muted" : "speaker"}
+              icon={v.muted ? VolumeX : Volume2}
               label={v.muted ? t("tv.unmute") : t("tv.mute")}
               active={v.muted ?? false}
               disabled={disabled}
@@ -124,13 +148,13 @@ export function TvCard({ entity, maxApps = 12 }: { entity: EntityOut; maxApps?: 
         <div className={`${css.tvRow} wrap`} role="group" aria-label={t("tv.playback")}>
           {(
             [
-              ["rewind", "rewind", t("tv.rewind")],
-              ["play", "play", t("tv.play")],
-              ["pause", "pause", t("tv.pause")],
-              ["stop", "stop", t("tv.stop")],
-              ["fast_forward", "forward", t("tv.fastForward")],
-              ["subtitles", "subtitles", t("tv.subtitles")],
-              ["audio_track", "audioTrack", t("tv.audioTrack")],
+              ["rewind", Rewind, t("tv.rewind")],
+              ["play", Play, t("tv.play")],
+              ["pause", Pause, t("tv.pause")],
+              ["stop", Square, t("tv.stop")],
+              ["fast_forward", FastForward, t("tv.fastForward")],
+              ["subtitles", Captions, t("tv.subtitles")],
+              ["audio_track", AudioLines, t("tv.audioTrack")],
             ] as const
           ).map(([command, icon, label]) => (
             <IconButton
@@ -172,14 +196,14 @@ export function TvCard({ entity, maxApps = 12 }: { entity: EntityOut; maxApps?: 
       {v.on && can("channels") && liveTv && (
         <div className={css.tvRow} role="group" aria-label={t("tv.channels")}>
           <IconButton
-            icon="minus"
+            icon={Minus}
             label={t("tv.channelDown")}
             disabled={disabled}
             onPress={() => press("channel_down")}
           />
           <span className={css.tvRowLabel}>{t("tv.channels")}</span>
           <IconButton
-            icon="plus"
+            icon={Plus}
             label={t("tv.channelUp")}
             disabled={disabled}
             onPress={() => press("channel_up")}
@@ -229,7 +253,7 @@ const ARROWS = new Set(["up", "down", "left", "right"]);
 
 function RemotePad({ disabled, press }: { disabled: boolean; press(command: string): void }) {
   const t = useT();
-  const key = (command: string, icon: IconName, label: string, className?: string) => (
+  const key = (command: string, icon: LucideIcon, label: string, className?: string) => (
     <IconButton
       icon={icon}
       label={label}
@@ -242,8 +266,8 @@ function RemotePad({ disabled, press }: { disabled: boolean; press(command: stri
   return (
     <div className={css.tvRemote} role="group" aria-label={t("tv.remote")}>
       <div className={css.tvDpad}>
-        {key("up", "up", t("tv.up"), "up")}
-        {key("left", "left", t("tv.left"), "left")}
+        {key("up", ChevronUp, t("tv.up"), "up")}
+        {key("left", ChevronLeft, t("tv.left"), "left")}
         <Pressable
           className="button ok"
           label={t("tv.ok")}
@@ -252,25 +276,25 @@ function RemotePad({ disabled, press }: { disabled: boolean; press(command: stri
         >
           OK
         </Pressable>
-        {key("right", "right", t("tv.right"), "right")}
-        {key("down", "down", t("tv.down"), "down")}
+        {key("right", ChevronRight, t("tv.right"), "right")}
+        {key("down", ChevronDown, t("tv.down"), "down")}
       </div>
       <div className={css.tvRemoteSide}>
-        {key("back", "back", t("tv.back"))}
-        {key("exit", "exit", t("tv.exit"))}
-        {key("home", "home", t("tv.home"))}
-        {key("recent", "recent", t("tv.recent"))}
-        {key("source", "source", t("tv.source"))}
-        {key("settings", "settings", t("tv.settings"))}
-        {key("info", "info", t("tv.info"))}
-        {key("guide", "guide", t("tv.guide"))}
+        {key("back", Undo2, t("tv.back"))}
+        {key("exit", X, t("tv.exit"))}
+        {key("home", House, t("tv.home"))}
+        {key("recent", History, t("tv.recent"))}
+        {key("source", LogIn, t("tv.source"))}
+        {key("settings", SlidersHorizontal, t("tv.settings"))}
+        {key("info", Info, t("tv.info"))}
+        {key("guide", LayoutList, t("tv.guide"))}
       </div>
     </div>
   );
 }
 
 function IconButton(props: {
-  icon: IconName;
+  icon: LucideIcon;
   label: string;
   onPress(): void;
   disabled?: boolean;
@@ -287,7 +311,7 @@ function IconButton(props: {
       disabled={props.disabled}
       onPress={props.onPress}
     >
-      <Icon name={props.icon} />
+      <props.icon size="1.25em" aria-hidden />
     </Pressable>
   );
 }

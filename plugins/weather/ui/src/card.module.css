@@ -17,7 +17,7 @@
 }
 
 .weather-range {
-  color: var(--muted);
+  color: rgb(var(--muted-foreground));
 }
 
 .weather-hours {
@@ -33,7 +33,7 @@
 }
 
 .weather-hour span:first-child {
-  color: var(--muted);
+  color: rgb(var(--muted-foreground));
 }
 
 .weather-hour svg {

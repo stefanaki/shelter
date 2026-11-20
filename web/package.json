@@ -5,22 +5,32 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run typecheck && vite build && node scripts/build-shims.mjs && node scripts/check-tv-syntax.mjs",
+    "build": "npm run typecheck && vite build && node scripts/build-shims.mjs && node scripts/brand-icons.mjs web dist && node scripts/check-tv-syntax.mjs && node scripts/check-tv-css.mjs",
     "preview": "vite preview",
     "test": "vitest run --root .. --project web",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json"
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && tsc -p e2e/tsconfig.json",
+    "e2e": "playwright test",
+    "e2e:baseline": "playwright test --update-snapshots"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/geist-mono": "^5.3.0",
     "@fontsource/commissioner": "^5.3.0",
-    "@fontsource/outfit": "^5.3.0",
     "@noriginmedia/norigin-spatial-navigation": "^3.4.0",
+    "@shelter/sdk": "*",
+    "lucide-react": "^1.77.0",
+    "postcss": "^8.5.33",
     "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "zustand": "^5.1.0",
-    "@shelter/sdk": "*"
+    "react-grid-layout": "^2.3.0",
+    "sonner": "^2.0.8",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@resvg/resvg-js": "^2.6.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",

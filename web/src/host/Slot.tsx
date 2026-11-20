@@ -1,22 +1,55 @@
-// Where plugin UIs are drawn (plugin-ui-plan decisions 2-5): an entity's card, a plugin's
-// page, the TV's idle screen. Each slot asks the entity's (or page's) plugin UI to draw it,
-// inside an error boundary. While the module loads, if it fails, or if it draws nothing, the
-// shell's fallback shows instead.
-import { FallbackCard, SurfaceContext, type EntityOut, type PageOut, type PluginUi, type UiProps } from "@shelter/sdk";
+// Where plugin UIs are drawn (docs/ui.md §7): an entity's card and detail, a plugin's page,
+// the TV's idle screen. Each slot asks the entity's (or page's) plugin UI to draw it, inside
+// an error boundary. While the module loads, if it fails, if it lacks the slot, or if the
+// slot draws nothing, the shell's fallback shows instead.
+import {
+  FallbackCard,
+  SurfaceContext,
+  type CardSize,
+  type CardSizes,
+  type EntityOut,
+  type PageOut,
+  type PluginUi,
+} from "@shelter/sdk";
 import { Component, useContext, type ReactNode } from "react";
 import { useHub } from "../core/hub";
 import { text } from "../core/view";
 import { usePluginUi } from "./loader";
 
+/** The sizes of the shell's fallback card (a plugin with no UI, or a failed one). */
+export const FALLBACK_SIZES: CardSizes = { min: [2, 2], default: [4, 2], max: [6, 4] };
+
+/** The size an entity's card is drawn at by default. */
+export function defaultSize(ui: PluginUi | null, entity: EntityOut): CardSize {
+  const [w, h] = ui?.sizes?.[entity.type]?.default ?? FALLBACK_SIZES.default;
+  return { w, h };
+}
+
 /** An entity's card, drawn by its plugin. */
-export function EntityCard({ entityId }: { entityId: string }) {
+export function EntityCard({ entityId, size }: { entityId: string; size?: CardSize }) {
   const entity = useHub((s) => s.entities[entityId]);
   const surface = useContext(SurfaceContext);
+  const loaded = usePluginUi(entity?.plugin ?? "");
   if (!entity) return null;
+  const ui = loaded.status === "ready" ? loaded.ui : null;
   return (
     <Slot
       plugin={entity.plugin}
-      props={{ slot: "card", entity, surface }}
+      draw={ui?.card && (() => ui.card!({ entity, surface, size: size ?? defaultSize(ui, entity) }))}
+      fallback={<FallbackCard entity={entity} />}
+    />
+  );
+}
+
+/** An entity's full controls, drawn by its plugin's `detail`. */
+export function EntityDetail({ entity }: { entity: EntityOut }) {
+  const surface = useContext(SurfaceContext);
+  const loaded = usePluginUi(entity.plugin);
+  const ui = loaded.status === "ready" ? loaded.ui : null;
+  return (
+    <Slot
+      plugin={entity.plugin}
+      draw={ui?.detail && (() => ui.detail!({ entity, surface }))}
       fallback={<FallbackCard entity={entity} />}
     />
   );
@@ -26,11 +59,13 @@ export function EntityCard({ entityId }: { entityId: string }) {
 export function PageSlot({ page }: { page: PageOut }) {
   const plugin = useHub((s) => pluginOfPage(s.connections, page));
   const surface = useContext(SurfaceContext);
+  const loaded = usePluginUi(plugin);
+  const ui = loaded.status === "ready" ? loaded.ui : null;
   return (
-    <section className="plugin-page" data-page={page.id}>
+    <section className="min-w-0" data-page={page.id}>
       <Slot
         plugin={plugin}
-        props={{ slot: "page", page: page.id, surface }}
+        draw={ui?.page && (() => ui.page!({ page: page.id, surface }))}
         fallback={<FallbackPage page={page} />}
       />
     </section>
@@ -42,10 +77,16 @@ export function IdleSlots({ entities }: { entities: EntityOut[] }) {
   return (
     <>
       {entities.map((entity) => (
-        <Slot key={entity.id} plugin={entity.plugin} props={{ slot: "idle", entity, surface: "tv" }} fallback={null} />
+        <IdleSlot key={entity.id} entity={entity} />
       ))}
     </>
   );
+}
+
+function IdleSlot({ entity }: { entity: EntityOut }) {
+  const loaded = usePluginUi(entity.plugin);
+  const ui = loaded.status === "ready" ? loaded.ui : null;
+  return <Slot plugin={entity.plugin} draw={ui?.idle && (() => ui.idle!({ entity }))} fallback={null} />;
 }
 
 function pluginOfPage(connections: { id: string; plugin: string }[], page: PageOut): string {
@@ -56,34 +97,32 @@ function FallbackPage({ page }: { page: PageOut }) {
   const locale = useHub((s) => s.locale);
   const t = useHub((s) => s.t);
   return (
-    <div className="fallback-page">
-      <h1 className="view-title">{text(page.title, locale)}</h1>
-      <p className="muted">{t("page.unavailable")}</p>
+    <div className="flex flex-col gap-2 p-4">
+      <h1 className="text-xl font-semibold">{text(page.title, locale)}</h1>
+      <p className="text-sm text-muted-foreground">{t("page.unavailable")}</p>
     </div>
   );
 }
 
-function Slot({ plugin, props, fallback }: { plugin: string; props: UiProps; fallback: ReactNode }) {
+/** `draw` calls one slot of the plugin's module; missing, it is the fallback. */
+function Slot({ plugin, draw, fallback }: { plugin: string; draw: (() => ReactNode) | undefined; fallback: ReactNode }) {
   const loaded = usePluginUi(plugin);
-  if (loaded.status !== "ready") return <>{fallback}</>;
+  if (loaded.status !== "ready" || !draw) return <>{fallback}</>;
   return (
     <Boundary key={loaded.key} plugin={plugin} fallback={fallback}>
-      <Draw ui={loaded.ui} props={props} fallback={fallback} />
+      <Draw draw={draw} fallback={fallback} />
     </Boundary>
   );
 }
 
-/** Calls the plugin's function itself, so "nothing to draw" (null) can fall back. Its hooks
- * belong to this component, which always calls the same function. */
-function Draw({ ui, props, fallback }: { ui: PluginUi; props: UiProps; fallback: ReactNode }) {
-  const out = ui(props);
+/** Calls the slot itself, so "nothing to draw" (null) can fall back. Its hooks belong to
+ * this component, which always calls the same slot of the same module. */
+function Draw({ draw, fallback }: { draw: () => ReactNode; fallback: ReactNode }) {
+  const out = draw();
   return <>{out ?? fallback}</>;
 }
 
-class Boundary extends Component<
-  { plugin: string; fallback: ReactNode; children: ReactNode },
-  { failed: boolean }
-> {
+class Boundary extends Component<{ plugin: string; fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
 
   static getDerivedStateFromError(): { failed: boolean } {

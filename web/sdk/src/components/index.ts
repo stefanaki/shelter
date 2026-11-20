@@ -1,0 +1,147 @@
+// The components plugin UIs get (docs/ui.md §6, §7). A rebuilt plugin sets their props only;
+// the preset's build check refuses `className` and `style` in its source (U5).
+export {
+  Alert,
+  AlertTitle,
+  AlertDescription,
+} from "./ui/alert";
+export {
+  Avatar,
+  AvatarImage,
+  AvatarFallback,
+} from "./ui/avatar";
+export {
+  Badge,
+} from "./ui/badge";
+export {
+  Button,
+} from "./ui/button";
+export {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+} from "./ui/card";
+export {
+  Checkbox,
+} from "./ui/checkbox";
+export {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuCheckboxItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+} from "./ui/dropdown-menu";
+export {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  EmptyDescription,
+  EmptyContent,
+} from "./ui/empty";
+export {
+  Field,
+  FieldLabel,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLegend,
+  FieldSeparator,
+  FieldSet,
+  FieldContent,
+  FieldTitle,
+} from "./ui/field";
+export {
+  Input,
+} from "./ui/input";
+export {
+  Kbd,
+} from "./ui/kbd";
+export {
+  Label,
+} from "./ui/label";
+export {
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+} from "./ui/popover";
+export {
+  Progress,
+} from "./ui/progress";
+export {
+  RadioGroup,
+  RadioGroupItem,
+} from "./ui/radio-group";
+export {
+  ScrollArea,
+  ScrollBar,
+} from "./ui/scroll-area";
+export {
+  Select,
+  SelectGroup,
+  SelectValue,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectLabel,
+} from "./ui/select";
+export {
+  Separator,
+} from "./ui/separator";
+export {
+  Skeleton,
+} from "./ui/skeleton";
+export {
+  Spinner,
+} from "./ui/spinner";
+export {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+  TableCaption,
+} from "./ui/table";
+export {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+} from "./ui/tabs";
+export {
+  Textarea,
+} from "./ui/textarea";
+export {
+  Toggle,
+} from "./ui/toggle";
+export {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "./ui/toggle-group";
+export {
+  Tooltip,
+  TooltipProvider,
+  TooltipTrigger,
+  TooltipContent,
+} from "./ui/tooltip";
+export { IconButton, type IconButtonProps } from "./shelter/IconButton";
+
+export { ColourSwatches, type ColourSwatchesProps } from "./shelter/ColourSwatches";
+export { ConfirmDialog, type ConfirmDialogProps } from "./shelter/ConfirmDialog";
+export { FOCUS_RING, FocusOffContext, useFocusable, useTvFocus } from "./shelter/focus";
+export { Grid, Inline, Stack, Text, type Align, type FlexProps, type Gap, type Justify, type TextRole } from "./shelter/layout";
+export { Markdown } from "./shelter/Markdown";
+export { MD_UP, useMediaQuery } from "./shelter/media-query";
+export { Page, PageHeader, Section } from "./shelter/Page";
+export { RangeSlider, type RangeSliderProps } from "./shelter/RangeSlider";
+export { ResponsiveDialog, type ResponsiveDialogProps } from "./shelter/ResponsiveDialog";
+export { EmptyState, ErrorState, LoadingState } from "./shelter/states";
+export { Stat, ValueRow } from "./shelter/values";

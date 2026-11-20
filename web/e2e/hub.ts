@@ -1,0 +1,182 @@
+// A scripted hub: the WebSocket answers with fixture `hello`, `sync` and call results; plugin
+// UIs are the repository's builds; other /api requests fail as a hub without data would.
+import type { Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const REPO = join(import.meta.dirname, "..", "..");
+const NOW = Date.UTC(2026, 10, 20, 10, 30) / 1000;
+
+type Json = Record<string, unknown>;
+
+/** Where each plugin's UI is built (the hub reads the same manifests). */
+const UI_DIRS: Record<string, string> = {
+  tapo: "plugins/tapo/ui",
+  weather: "plugins/weather/ui",
+  k8s: "plugins/k8s/ui",
+  spotify: "plugins/spotify/ui",
+  screen: "hub/src/shelter/screen/ui",
+  automation: "hub/src/shelter/automation/ui",
+};
+
+function ui(plugin: string): { entry: string; css: string[] } {
+  const dist = join(REPO, UI_DIRS[plugin]!, "dist");
+  const m = JSON.parse(readFileSync(join(dist, "manifest.json"), "utf8")) as { entry: string; css: string[] };
+  const base = `/plugins/${plugin}/ui/`;
+  return { entry: base + m.entry, css: m.css.map((c) => base + c) };
+}
+
+function connection(id: string, plugin: string, name: string): Json {
+  return { id, plugin, name, status: "running", health: { level: "ok", problem: null }, ui: ui(plugin) };
+}
+
+function entity(id: string, plugin: string, type: string, name: string, value: Json, extra: Json = {}): Json {
+  return {
+    id,
+    plugin,
+    connection: id.split(".")[0],
+    type,
+    name,
+    capabilities: [],
+    options: {},
+    ranges: {},
+    guests: true,
+    state: { value, status: "live", at: NOW },
+    ...extra,
+  };
+}
+
+const HOURS = Array.from({ length: 24 }, (_, i) => ({
+  time: `2026-11-20T${String((12 + i) % 24).padStart(2, "0")}:00`,
+  temperature: 18 - i / 4,
+  code: 2,
+  precip_prob: 10,
+  is_day: i < 5,
+}));
+
+export const ENTITIES: Json[] = [
+  entity("tapo_desk.light", "tapo", "tapo.light", "Desk lamp", { on: true, brightness: 70, color_temp: 2700, color: null, effect: null }, {
+    capabilities: ["brightness", "color_temp", "color"],
+    ranges: { brightness: { min: 1, max: 100 }, color_temp: { min: 2500, max: 6500 } },
+    options: { colors: ["#ff6b5e", "#ffc94d", "#7fb8ff"] },
+  }),
+  entity("weather.home", "weather", "weather.forecast", "Athens", {
+    location: "Athens",
+    units: { temperature: "°C", wind_speed: "km/h" },
+    current: { time: "2026-11-20T12:15", temperature: 18.4, apparent: 17, humidity: 61, code: 2, wind_speed: 11.2, is_day: true },
+    hourly: HOURS,
+    daily: [
+      { date: "2026-11-20", code: 2, max: 21, min: 11, precip_prob: 10, sunrise: "2026-11-20T07:05", sunset: "2026-11-20T17:10" },
+      { date: "2026-11-21", code: 61, max: 19.5, min: 12.5, precip_prob: 80, sunrise: "2026-11-21T07:06", sunset: "2026-11-21T17:09" },
+    ],
+  }),
+  entity("k8s.cpu", "k8s", "k8s.sensor", "CPU", { value: 23.4, unit: "%" }, { capabilities: ["numeric"] }),
+  entity("k8s.pods", "k8s", "k8s.sensor", "Pods", { value: 42, unit: null }, { capabilities: ["numeric"] }),
+  entity("spotify.pc", "spotify", "media_player", "Desk speakers", {
+    state: "playing",
+    position: 61,
+    duration: 214,
+    volume: 40,
+    item: { id: "spotify.library:track:1", source: "spotify.library", kind: "track", title: "So What", subtitle: "Miles Davis" },
+  }),
+  entity("automation.movie_night", "automation", "automation", "Movie night", {
+    enabled: true,
+    triggers: 0,
+    steps: 3,
+    summary: "Dim the lights and start the TV",
+    running: false,
+    next_run: null,
+    last_run: null,
+    last_outcome: null,
+  }),
+];
+
+export const CONNECTIONS: Json[] = [
+  connection("tapo_desk", "tapo", "Desk lamp"),
+  connection("weather", "weather", "Weather"),
+  connection("k8s", "k8s", "Kubernetes"),
+  connection("spotify", "spotify", "Spotify"),
+  connection("automation", "automation", "Automations"),
+];
+
+export const PAGES: Json[] = [
+  { id: "automation.automations", connection: "automation", title: { en: "Automations" }, icon: "workflow", entities: [], queries: [] },
+];
+
+const CLIENT = (role: "owner" | "guest") => ({ id: "c1", name: "Test device", role, created_at: NOW - 86400, last_seen_at: NOW });
+
+/** Results of calls and queries by operation; anything else fails as not found. */
+const RESULTS: Record<string, unknown> = {
+  "clients.list": [CLIENT("owner"), { id: "c2", name: "Living room TV", role: "guest", created_at: NOW - 3 * 86400, last_seen_at: NOW - 600 }],
+  "connections.list": [],
+  "connections.plugins": [],
+  "agent.facts": [],
+  "agent.conversations": [],
+  "automation.runs": [],
+};
+
+export interface HubOptions {
+  role?: "owner" | "guest";
+  /** The hub says this device is not paired. */
+  unpaired?: boolean;
+  pending?: Json[];
+  /** The TV: the hub sends this screen a film to play (it never loads, so it stays on its
+   * first frame's overlay). */
+  play?: boolean;
+}
+
+const FILM = {
+  url: "/media/film.mkv",
+  start: 0,
+  duration: 5940,
+  audio_tracks: [],
+  subtitles: [{ id: "3", label: "English", url: null }],
+  subtitle: null,
+  item: { id: "jellyfin.library:item:x", source: "jellyfin.library", kind: "movie", title: "The 400 Blows", subtitle: "1959" },
+};
+
+/** Answer the shell as a hub would, then open `path`. */
+export async function openShell(page: Page, path: string, options: HubOptions = {}): Promise<void> {
+  const role = options.role ?? "owner";
+  await page.clock.setFixedTime(NOW * 1000);
+  await page.routeWebSocket(/\/api\/ws$/, (ws) => {
+    if (options.unpaired) {
+      void ws.close({ code: 4401, reason: "unpaired" });
+      return;
+    }
+    ws.send(JSON.stringify({ type: "hello", client: CLIENT(role), version: "0.1.0", locale: "en" }));
+    ws.send(JSON.stringify({ type: "sync", connections: CONNECTIONS, entities: ENTITIES, pages: role === "owner" ? PAGES : [] }));
+    ws.onMessage((raw) => {
+      const msg = JSON.parse(String(raw)) as Json;
+      if (msg.type === "channel" && msg.channel === "screen" && options.play && "profile" in msg) {
+        ws.send(JSON.stringify({ type: "channel", channel: "screen", player: "screen.tv" }));
+        ws.send(JSON.stringify({ type: "channel", channel: "screen", id: 1, command: "play", stream: FILM }));
+      } else if (msg.type === "channel" && msg.channel === "pairing") {
+        ws.send(JSON.stringify({ type: "channel", channel: "pairing", pending: options.pending ?? [] }));
+      } else if (msg.type === "call") {
+        const op = String(msg.op);
+        const ok = op in RESULTS;
+        ws.send(
+          JSON.stringify(
+            ok
+              ? { type: "result", id: msg.id, ok: true, result: RESULTS[op] }
+              : { type: "result", id: msg.id, ok: false, error: { code: "not_found", message: op } },
+          ),
+        );
+      }
+    });
+  });
+  await page.route(/\/plugins\/([a-z0-9_]+)\/ui\/(.+)$/, (route, request) => {
+    const [, plugin, file] = /\/plugins\/([a-z0-9_]+)\/ui\/(.+)$/.exec(new URL(request.url()).pathname)!;
+    void route.fulfill({ path: join(REPO, UI_DIRS[plugin!]!, "dist", file!) });
+  });
+  await page.route(/\/media\/film\.mkv$/, () => undefined); // never answers: the film stays loading
+  await page.route(/\/api\/(?!ws$).*/, (route, request) => {
+    const path = new URL(request.url()).pathname;
+    if (path === "/api/pair")
+      return route.fulfill({ json: { request_id: "r1", secret: "s", code: "482913", expires_at: NOW + 600, approve_url: null } });
+    if (path === "/api/pair/check") return route.fulfill({ json: { status: "pending" } });
+    return route.fulfill({ status: 404, json: { code: "not_found", message: path } });
+  });
+  await page.goto(path);
+}

@@ -24,6 +24,8 @@ export interface Notice {
 export interface HubState {
   status: ConnStatus;
   everOnline: boolean;
+  /** The hub's first `sync` has arrived: the entities are all here. */
+  synced: boolean;
   client: ClientOut | null;
   /** Entities as the UI should show them: hub value + optimistic patches. */
   entities: Record<string, EntityOut>;
@@ -162,6 +164,7 @@ export function createHubStore(conn: () => Connection | null) {
     return {
       status: "connecting",
       everOnline: false,
+      synced: false,
       client: null,
       entities: {},
       order: [],
@@ -185,6 +188,7 @@ export function createHubStore(conn: () => Connection | null) {
             for (const e of msg.entities) raw[e.id] = e;
             const overlays = get().overlays.filter((o) => o.entityId in raw);
             set({
+              synced: true,
               raw,
               overlays,
               order: msg.entities.map((e) => e.id),

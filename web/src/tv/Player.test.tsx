@@ -55,7 +55,7 @@ const key = (keyCode: number) => fireEvent.keyDown(window, { keyCode });
 
 test("a stream plays fullscreen over the shell, with its title and subtitles", () => {
   const { container } = render(<TvShell />);
-  const video = container.querySelector("video.player-video");
+  const video = container.querySelector("video");
   expect(video?.getAttribute("src")).toBe("http://jf/film.mkv");
   expect(video?.getAttribute("crossorigin")).toBe("anonymous"); // or WebVTT never loads (spike 1)
   expect(container.querySelector("track")?.getAttribute("src")).toBe("http://jf/3.vtt");
@@ -70,18 +70,18 @@ test("a stream plays fullscreen over the shell, with its title and subtitles", (
 test("the remote drives the player, not the shell; Back stops", () => {
   const { container } = render(<TvShell />);
   key(40); // ▼ opens audio & subtitles, it doesn't wake the controls behind
-  expect(container.querySelector(".player-panel")).toBeTruthy();
-  expect(container.querySelector(".tv-control")).toBeNull();
-  expect([...container.querySelectorAll(".player-choice")].map((c) => c.textContent)).toEqual([
+  expect(container.querySelector("[data-panel]")).toBeTruthy();
+  expect(container.querySelector('[data-mode="control"]')).toBeNull();
+  expect([...container.querySelectorAll("[data-choice]")].map((c) => c.textContent?.trim())).toEqual([
     "AAC",
     "AC3",
     "Off",
     "English",
   ]);
   key(461); // Back closes the panel first
-  expect(container.querySelector(".player-panel")).toBeNull();
+  expect(container.querySelector("[data-panel]")).toBeNull();
   key(461); // then stops, failing the play that hasn't started before going idle
-  expect(container.querySelector(".player")).toBeNull();
+  expect(container.querySelector("[data-player]")).toBeNull();
   expect(sent).toEqual([
     { type: "channel", channel: "screen", reply: 1, error: "stopped" },
     { type: "channel", channel: "screen", state: "idle", position: null, duration: null, error: null },

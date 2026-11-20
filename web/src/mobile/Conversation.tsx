@@ -1,4 +1,5 @@
 // One past conversation with the assistant, opened from Settings: read it, or delete it.
+import { ChevronLeft } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Pressable } from "@shelter/sdk";
 import { fromRun } from "../core/agent";
@@ -49,15 +50,15 @@ export function ConversationPage({ id }: { id: string }) {
   };
 
   const back = (
-    <a className="conversation-back" href={href({ name: "settings" })}>
-      ‹ {t("conversation.back")}
+    <a className="flex items-center gap-1 text-sm text-muted-foreground" href={href({ name: "settings" })}>
+      <ChevronLeft size="1em" aria-hidden /> {t("conversation.back")}
     </a>
   );
   if (load.state !== "ok") {
     return (
-      <section className="chat conversation">
+      <section className="flex flex-col gap-4">
         {back}
-        <p className="muted">
+        <p className="text-muted-foreground">
           {load.state === "loading"
             ? t("conn.connecting")
             : load.state === "missing"
@@ -70,18 +71,18 @@ export function ConversationPage({ id }: { id: string }) {
 
   const { conversation, runs } = load.data;
   return (
-    <section className="chat conversation">
+    <section className="flex flex-col gap-4">
       {back}
-      <h1 className="view-title conversation-title">{conversation.title}</h1>
-      <p className="muted small">{conversationMeta(conversation, t, intlTag(locale))}</p>
+      <h1 className="text-xl font-semibold">{conversation.title}</h1>
+      <p className="text-xs text-muted-foreground">{conversationMeta(conversation, t, intlTag(locale))}</p>
       {runs.map((run) => (
         <Turn key={run.id} turn={fromRun(run)} />
       ))}
-      <div className="conversation-delete">
+      <div className="flex flex-wrap items-center gap-2">
         {confirming ? (
-          <div className="chat-confirm" role="alertdialog" aria-label={t("conversation.delete")}>
+          <div className="flex flex-col gap-3 rounded-lg border border-warning bg-accent p-4" role="alertdialog" aria-label={t("conversation.delete")}>
             <p>{t("conversation.confirmDelete")}</p>
-            <div className="actions">
+            <div className="flex flex-wrap gap-2">
               <Pressable className="button danger" disabled={deleting} onPress={() => void remove()}>
                 {t("conversation.deleteYes")}
               </Pressable>

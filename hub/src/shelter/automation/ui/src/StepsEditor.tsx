@@ -1,4 +1,5 @@
 // The steps of a scene or an automation: operation calls and waits, in order.
+import { ArrowDown, ArrowUp, X } from "lucide-react";
 import { Pressable, stepLabel, useHost } from "@shelter/sdk";
 import { useEffect, useState } from "react";
 import { isDelay, type Step } from "./automations";
@@ -74,7 +75,7 @@ export function StepsEditor({ steps, onChange }: { steps: Step[]; onChange(steps
                 </button>
                 <span className={css.stepTools}>
                   <Pressable className="button icon" label={t("auto.up")} disabled={busy || i === 0} onPress={() => move(i, -1)}>
-                    ↑
+                    <ArrowUp size="1.25em" aria-hidden />
                   </Pressable>
                   <Pressable
                     className="button icon"
@@ -82,10 +83,10 @@ export function StepsEditor({ steps, onChange }: { steps: Step[]; onChange(steps
                     disabled={busy || i === steps.length - 1}
                     onPress={() => move(i, 1)}
                   >
-                    ↓
+                    <ArrowDown size="1.25em" aria-hidden />
                   </Pressable>
                   <Pressable className="button icon" label={t("auto.remove")} disabled={busy} onPress={() => remove(i)}>
-                    ✕
+                    <X size="1.25em" aria-hidden />
                   </Pressable>
                 </span>
               </div>

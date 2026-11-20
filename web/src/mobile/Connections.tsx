@@ -7,6 +7,10 @@ import { useHub } from "../core/hub";
 import { leave } from "../core/router";
 import { fieldText, setupChange, setupFields, type SetupField } from "@shelter/sdk";
 
+/** A setup field and its input, until slice 26 rebuilds the forms. */
+const FIELD =
+  "flex flex-col gap-1.5 [&_input]:rounded-md [&_input]:border [&_input]:border-input [&_input]:bg-transparent [&_input]:px-3 [&_input]:py-2 [&_select]:rounded-md [&_select]:border [&_select]:border-input [&_select]:bg-transparent [&_select]:px-3 [&_select]:py-2 [&_textarea]:rounded-md [&_textarea]:border [&_textarea]:border-input [&_textarea]:bg-transparent [&_textarea]:px-3 [&_textarea]:py-2 [&_textarea]:font-mono [&_textarea]:text-sm";
+
 type Settings = Record<string, unknown>;
 
 export function Connections() {
@@ -65,18 +69,18 @@ export function Connections() {
   return (
     <>
       <h2>{t("settings.connections")}</h2>
-      <ul className="list connections">
+      <ul className="flex flex-col divide-y rounded-lg border">
         {shown.map((c) => {
           const plugin = byId.get(c.plugin);
           return (
-            <li key={c.id} className="connection">
-              <div className="connection-row">
+            <li key={c.id} className="flex flex-col gap-2 p-3">
+              <div className="flex min-w-0 items-start justify-between gap-3">
                 <span>
                   {c.name}
-                  {c.id !== c.plugin && <span className="muted"> · {c.id}</span>}
-                  <span className="muted small block">{describe(c, t)}</span>
+                  {c.id !== c.plugin && <span className="text-muted-foreground"> · {c.id}</span>}
+                  <span className="block text-xs text-muted-foreground">{describe(c, t)}</span>
                 </span>
-                <span className="connection-actions">
+                <span className="flex flex-wrap gap-2">
                   {plugin?.oauth && c.enabled && c.status === "running" && (
                     // The hub cannot tell whether an account is set: a plugin without one
                     // reports it in its health.
@@ -110,7 +114,7 @@ export function Connections() {
                 />
               )}
               {open === c.id && !plugin && (
-                <div className="actions">
+                <div className="flex flex-wrap gap-2">
                   <Pressable className="button" onPress={() => void remove(c.id)}>
                     {t("settings.revoke")}
                   </Pressable>
@@ -180,7 +184,7 @@ function SetupForm(props: {
 
   return (
     <form
-      className="setup-form"
+      className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         const change = setupChange(fields, texts, props.stored);
@@ -197,16 +201,16 @@ function SetupForm(props: {
       }}
     >
       {fields.map((f) => (
-        <label key={f.name} className={invalid.includes(f.name) ? "setup-field invalid" : "setup-field"}>
-          <span className="setup-label">
+        <label key={f.name} className={invalid.includes(f.name) ? `${FIELD} text-destructive` : FIELD}>
+          <span className="text-sm font-medium">
             {f.name}
             {f.required && " *"}
           </span>
           <FieldInput field={f} value={text(f)} secretSet={props.secretsSet.includes(f.name)} onChange={(v) => edit(f, v)} />
-          {f.description && <span className="muted small block">{f.description}</span>}
+          {f.description && <span className="block text-xs text-muted-foreground">{f.description}</span>}
         </label>
       ))}
-      <div className="actions">
+      <div className="flex flex-wrap gap-2">
         <button type="submit" className="pressable button primary">
           {props.saveLabel ?? t("settings.save")}
         </button>
@@ -287,9 +291,9 @@ function AddConnection(props: {
   const [id, setId] = useState("");
   const plugin = props.plugins.find((p) => p.id === pluginId);
   return (
-    <div className="setup-form">
-      <label className="setup-field">
-        <span className="setup-label">{t("settings.plugin")}</span>
+    <div className="flex flex-col gap-4">
+      <label className={FIELD}>
+        <span className="text-sm font-medium">{t("settings.plugin")}</span>
         <select value={pluginId} onChange={(e) => setPluginId(e.target.value)}>
           {props.plugins.map((p) => (
             <option key={p.id} value={p.id}>
@@ -298,15 +302,15 @@ function AddConnection(props: {
           ))}
         </select>
       </label>
-      <label className="setup-field">
-        <span className="setup-label">{t("settings.connectionId")}</span>
+      <label className={FIELD}>
+        <span className="text-sm font-medium">{t("settings.connectionId")}</span>
         <input
           type="text"
           value={id}
           placeholder={plugin && nextId(plugin.id, props.taken)}
           onChange={(e) => setId(e.target.value.trim())}
         />
-        <span className="muted small block">{t("settings.connectionIdHint")}</span>
+        <span className="block text-xs text-muted-foreground">{t("settings.connectionIdHint")}</span>
       </label>
       {plugin && (
         <SetupForm

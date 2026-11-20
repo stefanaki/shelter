@@ -3,7 +3,7 @@
 }
 
 :global(.card).scene.warn :global(.card-sub) {
-  color: var(--warm);
+  color: rgb(var(--warning));
 }
 
 :global(.mobile-app) .grow {
@@ -31,7 +31,7 @@
 }
 
 :global(.mobile-app) .runs .run-error {
-  color: var(--warm);
+  color: rgb(var(--warning));
   margin-top: 0.2rem;
 }
 
@@ -44,7 +44,7 @@
 }
 
 :global(.mobile-app) .step {
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid rgb(var(--border));
 }
 
 :global(.mobile-app) .step-row {
@@ -72,7 +72,7 @@
 :global(.mobile-app) .step-n {
   flex: none;
   min-width: 1.2em;
-  color: var(--muted);
+  color: rgb(var(--muted-foreground));
   font-variant-numeric: tabular-nums;
 }
 
@@ -121,7 +121,7 @@
   padding: 0.55rem 0.75rem;
   border: 0;
   border-radius: 0.6rem;
-  background: var(--faint);
+  background: rgb(var(--foreground) / 0.14);
   color: inherit;
   font: inherit;
   font-size: 1rem;

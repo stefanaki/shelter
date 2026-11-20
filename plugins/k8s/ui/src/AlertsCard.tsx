@@ -1,22 +1,23 @@
 // Firing alerts (`k8s.alerts`). Severity shows as an icon and a word, never as color alone.
 import { CardShell, cx, stateOf, useNow, type EntityOut } from "@shelter/sdk";
+import { CircleAlert, Info, OctagonAlert, type LucideIcon } from "lucide-react";
 import { useT, type MessageKey, type Translate } from "./i18n";
 import type { Alerts } from "./types.gen";
 import css from "./k8s.module.css";
 
 interface Severity {
   key: MessageKey;
-  icon: string;
+  icon: LucideIcon;
   className?: string;
 }
 
 const SEVERITY: Record<string, Severity> = {
-  critical: { key: "alerts.critical", icon: "▲", className: css.critical },
-  error: { key: "alerts.critical", icon: "▲", className: css.critical },
-  warning: { key: "alerts.warning", icon: "◆", className: css.warning },
-  info: { key: "alerts.info", icon: "●" },
+  critical: { key: "alerts.critical", icon: OctagonAlert, className: css.critical },
+  error: { key: "alerts.critical", icon: OctagonAlert, className: css.critical },
+  warning: { key: "alerts.warning", icon: CircleAlert, className: css.warning },
+  info: { key: "alerts.info", icon: Info },
 };
-const OTHER: Severity = { key: "alerts.info", icon: "●" };
+const OTHER: Severity = { key: "alerts.info", icon: Info };
 
 /** How long ago `seconds` (unix) was, at `now` (ms). */
 export function since(seconds: number, now: number, t: Translate): string {
@@ -41,7 +42,7 @@ export function AlertsCard({ entity }: { entity: EntityOut }) {
             return (
               <li key={a.id} className={cx(css.alert, sev.className)}>
                 <span className={css.alertSev} aria-hidden="true">
-                  {sev.icon}
+                  <sev.icon size="1em" aria-hidden />
                 </span>
                 <div className={css.alertText}>
                   <p className={css.alertName}>

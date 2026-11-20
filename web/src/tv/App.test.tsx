@@ -1,7 +1,8 @@
+import { setFocus } from "@noriginmedia/norigin-spatial-navigation";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, test } from "vitest";
 import { useHub } from "../core/hub";
-import type { PageOut, UiProps } from "@shelter/sdk";
+import type { PageOut, PluginUi } from "@shelter/sdk";
 import { connection, thing } from "../core/testing";
 import { setLocalUis } from "../host/loader";
 import { TvShell } from "./App";
@@ -30,19 +31,23 @@ const key = (keyCode: number) => fireEvent.keyDown(window, { keyCode });
 
 test("idle until a key, back to idle with Back or after a while", async () => {
   const { container } = render(<TvShell idleAfterMs={200} />);
-  expect(container.querySelector(".idle")).toBeTruthy();
+  expect(container.querySelector("[data-idle]")).toBeTruthy();
 
   key(40); // any key wakes the controls...
-  expect(container.querySelector(".tv-control")).toBeTruthy();
-  expect(screen.getByText("tapo.bulb")).toBeTruthy();
+  expect(container.querySelector('[data-mode="control"]')).toBeTruthy();
+  expect(container.querySelector('[data-tile="tapo.bulb"]')).toBeTruthy();
 
-  key(461); // ...Back returns to idle
-  expect(container.querySelector(".idle")).toBeTruthy();
+  await act(() => setFocus("tile-tapo.bulb"));
+  key(461); // ...Back goes to the rail, then to idle
+  expect(container.querySelector("[data-idle]")).toBeNull();
+  await act(() => new Promise((r) => setTimeout(r, 0))); // norigin moves focus asynchronously
+  key(461);
+  expect(container.querySelector("[data-idle]")).toBeTruthy();
 
   key(13);
-  expect(container.querySelector(".tv-control")).toBeTruthy();
+  expect(container.querySelector('[data-mode="control"]')).toBeTruthy();
   await act(() => new Promise((r) => setTimeout(r, 300)));
-  expect(container.querySelector(".idle")).toBeTruthy();
+  expect(container.querySelector("[data-idle]")).toBeTruthy();
 });
 
 test("Back in idle stays in the app and shows a hint", () => {
@@ -52,33 +57,34 @@ test("Back in idle stays in the app and shows a hint", () => {
     window.dispatchEvent(ev);
   });
   expect(ev.defaultPrevented).toBe(true);
-  expect(container.querySelector(".idle-hint.show")).toBeTruthy();
+  expect(container.querySelector("[data-hint]")).toBeTruthy();
 });
 
-test("home has a row per plugin; tabs open plugin pages; Back goes home, then idle", async () => {
+test("home has a shelf per plugin; the rail opens plugin pages; Back goes home, then idle", async () => {
   // The k8s plugin's UI draws its page; tapo has none here, so its card is the fallback.
-  const K8s = (props: UiProps) => (props.slot === "page" ? <p>the cluster page</p> : null);
+  const K8s: PluginUi = { page: () => <p>the cluster page</p> };
   setLocalUis({ k8s: () => Promise.resolve({ default: K8s }) });
   const { container } = render(<TvShell />);
   key(40);
-  expect(screen.getByText("TP-Link Tapo")).toBeTruthy(); // the plugin's row
-  expect(container.querySelector('[data-entity="tapo.bulb"].fallback')).toBeTruthy();
-  expect(container.querySelector('[data-entity="k8s.cpu"]')).toBeNull(); // it's on its page
+  expect(container.querySelector('[data-shelf="tapo"]')?.textContent).toContain("TP-Link Tapo");
+  expect(container.querySelector('[data-tile="tapo.bulb"] [data-entity="tapo.bulb"].fallback')).toBeTruthy();
+  expect(container.querySelector('[data-tile="k8s.cpu"]')).toBeNull(); // it's on its page
 
-  act(() => screen.getByText("Cluster").click());
+  act(() => screen.getByRole("button", { name: "Cluster" }).click());
   expect(await screen.findByText("the cluster page")).toBeTruthy();
 
-  key(461);
+  await act(() => setFocus("rail-k8s.cluster"));
+  key(461); // Back from the rail: home
   expect(container.querySelector('[data-view="home"]')).toBeTruthy();
   key(461);
-  expect(container.querySelector(".idle")).toBeTruthy();
+  expect(container.querySelector("[data-idle]")).toBeTruthy();
 });
 
 test("a page goes when its connection's slice comes without it", () => {
   render(<TvShell />);
   key(40);
-  act(() => screen.getByText("Cluster").click());
-  expect(screen.getByText("Cluster", { selector: ".view-title" })).toBeTruthy(); // fallback page
+  act(() => screen.getByRole("button", { name: "Cluster" }).click());
+  expect(screen.getByText("Cluster", { selector: "h1" })).toBeTruthy(); // fallback page
 
   act(() =>
     useHub.getState().handle({
@@ -89,6 +95,6 @@ test("a page goes when its connection's slice comes without it", () => {
       pages: [],
     }),
   );
-  expect(screen.queryByText("Cluster")).toBeNull();
-  expect(screen.getByText("Kubernetes")).toBeTruthy(); // home again, with k8s.cpu in its row
+  expect(screen.queryByRole("button", { name: "Cluster" })).toBeNull();
+  expect(screen.getByText("Kubernetes")).toBeTruthy(); // home again, with k8s.cpu on its shelf
 });

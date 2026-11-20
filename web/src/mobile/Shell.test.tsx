@@ -1,0 +1,103 @@
+import type { PageOut } from "@shelter/sdk";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, test } from "vitest";
+import { useHub } from "../core/hub";
+import { parseRoute } from "../core/router";
+import { connection, thing } from "../core/testing";
+import { resetDashboard } from "../dashboard/store";
+import { useDetail } from "../host/Detail";
+import { setLocalUis } from "../host/loader";
+import { Shell } from "./App";
+import { usePalette } from "./Palette";
+
+const CLUSTER: PageOut = { id: "k8s.cluster", title: "Cluster", icon: "chart-line", connection: "k8s", entities: [], queries: [] };
+
+const player = (id: string, name: string, title: string | null) =>
+  thing(id, title ? { state: "playing", position: 5, duration: 100, item: { id: `${id}:1`, source: "x", kind: "track", title } } : { state: "off" }, {
+    type: "media_player",
+    name,
+  });
+
+function hub(role: "owner" | "guest", entities = [thing("tapo.desk", { on: true }, { name: "Desk lamp" })]) {
+  act(() => {
+    useHub.getState().handle({ type: "hello", client: { id: "c1", name: "phone", role, created_at: 0, last_seen_at: null }, version: "1", locale: "en" });
+    useHub.getState().handle({
+      type: "sync",
+      entities: [
+        ...entities,
+        thing("automation.movie", { triggers: 0, steps: 2 }, { type: "automation", name: "Movie night" }),
+      ],
+      connections: [connection("tapo"), connection("spotify"), connection("automation"), connection("k8s")],
+      pages: [CLUSTER],
+    });
+  });
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  resetDashboard();
+  setLocalUis({});
+  useDetail.getState().close();
+  usePalette.getState().setOpen(false);
+  useHub.getState().setLocale("en");
+});
+
+describe("the mini-player", () => {
+  test("shows the one playing player and opens its detail", () => {
+    hub("owner", [player("spotify.pc", "Desk speakers", "So What"), player("spotify.tv", "TV", null)]);
+    const { container } = render(<Shell route={parseRoute("#/settings")} />);
+    const mini = container.querySelector("[data-mini-player]")!;
+    expect(mini.textContent).toContain("So What");
+    expect(within(mini as HTMLElement).queryByRole("button", { name: "Switch player" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Now playing: So What" }));
+    expect(useDetail.getState().entity).toBe("spotify.pc");
+  });
+
+  test("offers a switcher when two play", () => {
+    hub("owner", [player("spotify.pc", "Desk speakers", "So What"), player("screen.tv", "TV", "The 400 Blows")]);
+    const { container } = render(<Shell route={parseRoute("#/settings")} />);
+    expect(container.querySelector("[data-mini-player]")?.getAttribute("data-mini-player")).toBe("spotify.pc");
+    expect(screen.getByRole("button", { name: "Switch player" })).toBeTruthy();
+  });
+
+  test("is hidden in the chat, and when nothing plays", () => {
+    hub("owner", [player("spotify.pc", "Desk speakers", "So What")]);
+    const { container, rerender } = render(<Shell route={parseRoute("#/chat")} />);
+    expect(container.querySelector("[data-mini-player]")).toBeNull();
+    hub("owner", [player("spotify.pc", "Desk speakers", null)]);
+    rerender(<Shell route={parseRoute("#/settings")} />);
+    expect(container.querySelector("[data-mini-player]")).toBeNull();
+  });
+});
+
+describe("the command palette", () => {
+  const openPalette = () => fireEvent.keyDown(window, { key: "k", metaKey: true });
+  const search = (text: string) => fireEvent.change(screen.getByPlaceholderText(/Search pages/), { target: { value: text } });
+  const options = () => screen.queryAllByRole("option").map((o) => o.textContent);
+
+  test("finds a page, an entity and a scene", () => {
+    hub("owner");
+    render(<Shell route={parseRoute("#/settings")} />);
+    openPalette();
+    search("clus");
+    expect(options()).toContain("Cluster");
+    search("desk");
+    expect(options()).toContain("Desk lamp");
+    fireEvent.click(screen.getByRole("option", { name: "Desk lamp" }));
+    expect(useDetail.getState().entity).toBe("tapo.desk");
+    openPalette();
+    search("movie");
+    expect(options()).toContain("Movie night");
+  });
+
+  test("hides owner-only entries from a guest", () => {
+    hub("guest");
+    render(<Shell route={parseRoute("#/")} />);
+    openPalette();
+    expect(options()).toEqual(expect.arrayContaining(["Home", "Cluster", "Desk lamp", "Movie night"]));
+    expect(options()).not.toContain("Settings");
+    expect(options().some((o) => o?.startsWith("Ask"))).toBe(false);
+    hub("owner");
+    expect(options()).toEqual(expect.arrayContaining(["Settings", "Ask the assistant"]));
+  });
+});

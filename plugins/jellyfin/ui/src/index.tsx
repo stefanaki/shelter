@@ -1,15 +1,17 @@
 // The jellyfin plugin's UI: the library's card, the SDK's media browser. Players are the
 // screen's (and any other stream player's), so it draws no player cards.
-// Pages come with slice 17; until then the library is drawn in its entity's card.
-import { MediaBrowser, Panel, SurfaceContext, type UiProps } from "@shelter/sdk";
+import { MediaBrowser, Panel, SurfaceContext, type PluginUi } from "@shelter/sdk";
+import { Film } from "lucide-react";
 
-export default function JellyfinUi(props: UiProps) {
-  if (props.slot !== "card" || props.entity.type !== "media_source") return null;
-  return (
-    <SurfaceContext.Provider value={props.surface}>
-      <Panel title={props.entity.name}>
-        <MediaBrowser source={props.entity.id} surface={props.surface} />
-      </Panel>
-    </SurfaceContext.Provider>
-  );
-}
+export default {
+  sizes: { media_source: { min: [4, 4], default: [6, 6], max: [12, 10] } },
+  icon: () => Film,
+  card: ({ entity, surface }) =>
+    entity.type === "media_source" ? (
+      <SurfaceContext.Provider value={surface}>
+        <Panel title={entity.name}>
+          <MediaBrowser source={entity.id} surface={surface} />
+        </Panel>
+      </SurfaceContext.Provider>
+    ) : null,
+} satisfies PluginUi;

@@ -1038,10 +1038,9 @@ and the list goes.
 ### 24c. UI: the plugin UI module
 - **Build:** the `PluginUi` type (`sizes`, `icon`, `card`, `detail`, `page`, `idle`) in
   place of the slot function; the shell's slots read it, with fallbacks for missing slots.
-  The SDK's plugin-facing component types without `className` and `style`. `pluginUi()`
-  emits no CSS and fails on a `className` or `style` prop, a CSS import or a CSS file in the
-  plugin's `src/`. The check covers the plugins named in the preset's `REBUILT` list; each
-  plugin's slice adds it there. Every plugin's `index.tsx` exports a `PluginUi` object
+  `pluginUi()` emits no CSS and fails on a `className` or `style` prop, a CSS import or a
+  CSS file in the plugin's `src/`. The check covers the plugins named in the preset's
+  `REBUILT` list; each plugin's slice adds it there. Every plugin's `index.tsx` exports a `PluginUi` object
   without changing its look.
 - **Architecture:** UI §7; architecture §5.4 (`ui`) and D4 point to UI §7.
 - **v1:** none.

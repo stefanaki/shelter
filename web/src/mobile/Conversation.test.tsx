@@ -94,5 +94,5 @@ test("a conversation that is gone says so", async () => {
   hub({});
   render(<ConversationPage id="s1" />);
   expect(await screen.findByText("This conversation no longer exists.")).toBeTruthy();
-  expect(screen.getByText("‹ Settings").getAttribute("href")).toBe("#/settings");
+  expect(screen.getByRole("link", { name: "Settings" }).getAttribute("href")).toBe("#/settings");
 });

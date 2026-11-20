@@ -1,5 +1,6 @@
 // One automation or scene: when it runs and its steps to change, run it now, switch it,
 // delete it, and its runs; and `NewScene` and `NewAutomation`, the same frame for a new one.
+import { ArrowLeft } from "lucide-react";
 import { isLive, Pressable, Switch, useAction, useEntity, useHost, useLocale, useNow, usePageRoute } from "@shelter/sdk";
 import { useState, type ReactNode } from "react";
 import { isScene, localId, status, stepCount, valueOf } from "./automations";
@@ -147,7 +148,9 @@ function Frame(props: {
   return (
     <section className={`settings ${css.view}`}>
       <p>
-        <a href={route.href([])}>← {t("auto.back")}</a>
+        <a href={route.href([])}>
+          <ArrowLeft size="1em" aria-hidden /> {t("auto.back")}
+        </a>
       </p>
       <div className={css.head}>
         <h1 className={css.grow}>{props.title}</h1>
@@ -189,7 +192,9 @@ function NotFound() {
     <section className="settings">
       <p className="muted">{t("auto.notFound")}</p>
       <p>
-        <a href={route.href([])}>← {t("auto.back")}</a>
+        <a href={route.href([])}>
+          <ArrowLeft size="1em" aria-hidden /> {t("auto.back")}
+        </a>
       </p>
     </section>
   );

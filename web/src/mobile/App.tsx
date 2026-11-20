@@ -1,16 +1,26 @@
-import { NowPlayingBar, PageRouteContext, SurfaceContext } from "@shelter/sdk";
-import { useMemo } from "react";
-import { ConnectionBanner, Notices } from "../host/Notices";
-import { PairingScreen } from "../host/PairingScreen";
+// The shell on phones and desktops: pairing, the splash, then the frame around the view the
+// route names.
+import { Page, PageRouteContext, SurfaceContext } from "@shelter/sdk";
+import { useMemo, type ReactNode } from "react";
 import { reconnect, useHub } from "../core/hub";
-import { href, navigate, useRoute } from "../core/router";
+import { href, navigate, useRoute, type Route } from "../core/router";
 import { text } from "../core/view";
-import { Home as HomeRows, useHomeRows } from "../host/Home";
+import { CatalogPanel, CatalogSheet } from "../dashboard/Catalog";
+import { Dashboard, DashboardActions } from "../dashboard/Dashboard";
+import { useDashboard } from "../dashboard/store";
+import { DetailDialog } from "../host/Detail";
+import { Splash } from "../host/Notices";
+import { PairingScreen } from "../host/PairingScreen";
 import { PageSlot } from "../host/Slot";
 import { Approve } from "./Approve";
 import { Chat } from "./Chat";
 import { ConversationPage } from "./Conversation";
+import { Frame } from "./Frame";
+import { MiniPlayer } from "./MiniPlayer";
+import { CommandPalette, PaletteButton } from "./Palette";
+import { useNav } from "./nav";
 import { Settings } from "./Settings";
+import { Toasts } from "./Toasts";
 
 export function MobileApp() {
   const status = useHub((s) => s.status);
@@ -24,82 +34,96 @@ export function MobileApp() {
     const note = route.name === "approve" ? t("pair.approveNeedsOwner") : undefined;
     return <PairingScreen surface="mobile" onPaired={reconnect} note={note} />;
   }
-  if (!everOnline) {
-    return (
-      <main className="splash">
-        <h1>{t("app.name")}</h1>
-        <p className="muted">{t("conn.connecting")}</p>
-      </main>
-    );
-  }
+  if (!everOnline) return <Splash />;
   return (
     <SurfaceContext.Provider value="mobile">
-      <div className="mobile-app">
-        <Header />
-        <ConnectionBanner />
-        <main className="mobile-main">
-          {route.name === "approve" ? (
-            <Approve code={route.code} />
-          ) : route.name === "settings" ? (
-            <Settings />
-          ) : route.name === "page" ? (
-            <PluginPage id={route.id} path={route.path} />
-          ) : route.name === "conversation" ? (
-            <ConversationPage id={route.id} />
-          ) : route.name === "chat" ? (
-            <Chat />
-          ) : (
-            <Home />
-          )}
-        </main>
-        {route.name !== "chat" && <NowPlayingBar />}
-        <Notices />
-      </div>
+      <Shell route={route} />
+      <Toasts />
     </SurfaceContext.Provider>
   );
 }
 
-function Header() {
-  const t = useHub((s) => s.t);
-  const owner = useHub((s) => s.client?.role === "owner");
-  const pending = useHub((s) => s.pending?.length ?? 0);
-  const pages = useHub((s) => s.pages);
-  const locale = useHub((s) => s.locale);
-  const route = useRoute();
+export function Shell({ route }: { route: Route }) {
+  const nav = useNav(route);
+  const title = useTitle(route);
+  const home = route.name === "home";
+  const editing = useDashboard((s) => s.editing && home);
   return (
-    <header className="mobile-header">
-      <a className="brand" href={href({ name: "home" })}>
-        {t("app.name")}
-      </a>
-      <nav>
-        {route.name !== "home" && <a href={href({ name: "home" })}>{t("nav.home")}</a>}
-        {owner && route.name !== "chat" && <a href={href({ name: "chat" })}>{t("nav.chat")}</a>}
-        {pages.map(
-          (p) =>
-            !(route.name === "page" && route.id === p.id && route.path.length === 0) && (
-              <a key={p.id} href={href({ name: "page", id: p.id, path: [] })}>
-                {text(p.title, locale)}
-              </a>
-            ),
-        )}
-        {owner && route.name !== "settings" && (
-          <a href={href({ name: "settings" })}>
-            {t("nav.settings")}
-            {pending > 0 && <span className="badge">{pending}</span>}
-          </a>
-        )}
-      </nav>
-    </header>
+    <Frame
+      nav={nav}
+      title={title}
+      actions={
+        <>
+          {home && <DashboardActions />}
+          <PaletteButton />
+        </>
+      }
+      aside={editing ? <CatalogPanel /> : undefined}
+      footer={route.name === "chat" ? undefined : <MiniPlayer />}
+    >
+      <View route={route} />
+      {home && <CatalogSheet />}
+      <CommandPalette nav={nav} />
+      <DetailDialog />
+    </Frame>
   );
 }
 
-function Home() {
+function useTitle(route: Route): string {
   const t = useHub((s) => s.t);
-  const rows = useHomeRows();
-  if (rows.length === 0) {
-    return <p className="muted center">{t("home.empty")}</p>;
+  const locale = useHub((s) => s.locale);
+  const page = useHub((s) => (route.name === "page" ? s.pages.find((p) => p.id === route.id) : undefined));
+  switch (route.name) {
+    case "approve":
+      return t("approve.title");
+    case "settings":
+    case "conversation":
+      return t("nav.settings");
+    case "chat":
+      return t("nav.chat");
+    case "page":
+      return page ? text(page.title, locale) : t("app.name");
+    default:
+      return t("nav.home");
   }
-  return <HomeRows rows={rows} />;
+}
+
+function View({ route }: { route: Route }): ReactNode {
+  switch (route.name) {
+    case "approve":
+      return (
+        <Page>
+          <Approve code={route.code} />
+        </Page>
+      );
+    case "settings":
+      return (
+        <Page>
+          <Settings />
+        </Page>
+      );
+    case "page":
+      return <PluginPage id={route.id} path={route.path} />;
+    case "conversation":
+      return (
+        <Page>
+          <ConversationPage id={route.id} />
+        </Page>
+      );
+    case "chat":
+      return (
+        <Page>
+          <Chat />
+        </Page>
+      );
+    default:
+      // Full width: the grid's columns follow the main column.
+      return (
+        <div className="p-4 md:p-6">
+          <Dashboard />
+        </div>
+      );
+  }
 }
 
 function PluginPage({ id, path }: { id: string; path: string[] }) {
@@ -114,10 +138,12 @@ function PluginPage({ id, path }: { id: string; path: string[] }) {
     }),
     [id, key],
   );
-  if (!page) return <p className="muted center">{t("home.empty")}</p>;
+  if (!page) return <p className="p-6 text-center text-muted-foreground">{t("home.empty")}</p>;
   return (
-    <PageRouteContext.Provider value={route}>
-      <PageSlot page={page} />
-    </PageRouteContext.Provider>
+    <Page>
+      <PageRouteContext.Provider value={route}>
+        <PageSlot page={page} />
+      </PageRouteContext.Provider>
+    </Page>
   );
 }

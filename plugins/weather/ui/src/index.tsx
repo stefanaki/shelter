@@ -1,10 +1,12 @@
 // The weather plugin's UI: the forecast's card, and the forecast on the TV's idle screen.
-import type { UiProps } from "@shelter/sdk";
+import type { PluginUi } from "@shelter/sdk";
+import { CloudSun } from "lucide-react";
 import { IdleForecast } from "./IdleForecast";
 import { WeatherCard } from "./WeatherCard";
 
-export default function WeatherUi(props: UiProps) {
-  if (props.slot === "card") return <WeatherCard entity={props.entity} />;
-  if (props.slot === "idle") return <IdleForecast entity={props.entity} />;
-  return null;
-}
+export default {
+  sizes: { "weather.forecast": { min: [3, 2], default: [4, 3], max: [8, 5] } },
+  icon: () => CloudSun,
+  card: ({ entity }) => <WeatherCard entity={entity} />,
+  idle: ({ entity }) => <IdleForecast entity={entity} />,
+} satisfies PluginUi;
