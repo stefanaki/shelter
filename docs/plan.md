@@ -28,7 +28,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 8 | Web shell on v2 | done (05f645f) |
 | 9 | Weather (tracer bullet) | split → 9a, 9b, 9c |
 | 9a | Kernel: plugin UIs | done (76aa532) |
-| 9b | Web: connections screen on v2 | todo |
+| 9b | Web: connections screen on v2 | done (e809fff) |
 | 9c | Weather | todo |
 | 10 | Tapo | todo |
 | 11 | LG TV and the `tv` contract | todo |
@@ -334,6 +334,9 @@ wire protocol and the shell besides building the plugin.
 - **From slice 2a:** add `processes` to the `Scope` protocol and `Connection`.
 - **From slice 8:** put back the Connections screen's Connect button (v1's
   `/api/connections/<id>/oauth/start` and the `account` field).
+- **From slice 9b:** the screen runs on `connections.*` operations; the OAuth button's
+  messages (`settings.connect`, `reconnect`, `connected`, `notConnected`) are still in the
+  catalogs, unused until then.
 - **Done when:** tests cover adopt, restart on a changed spec, fatal exit and sweep; an OAuth
   round trip passes against a mock provider.
 
