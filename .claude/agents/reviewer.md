@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Reviews a finished slice's changes against CLAUDE.md, docs/architecture.md and the slice's entry in docs/plan.md. Give it the slice number and the base commit.
+description: Reviews a finished slice's changes against CLAUDE.md, docs/architecture.md, docs/ui.md and the slice's entry in docs/plan.md. Give it the slice number and the base commit.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -13,8 +13,8 @@ The slice number and the base commit. The changes are `git diff <base>` plus unt
 
 ## Steps
 
-1. Read `CLAUDE.md`, the slice's entry in `docs/plan.md`, and the architecture sections it
-   names.
+1. Read `CLAUDE.md`, the slice's entry in `docs/plan.md`, and the sections of
+   `docs/architecture.md` and `docs/ui.md` ("UI §n") it names.
 2. Read every changed file in full, not only the hunks.
 3. Apply every rule below to every changed file.
 
@@ -22,8 +22,8 @@ Done when every changed file is read and every rule is applied to it.
 
 ## Rules
 
-- **Contract:** names, signatures and behaviour match `docs/architecture.md`. A deviation is
-  must-fix unless the same change updates the document.
+- **Contract:** names, signatures and behaviour match `docs/architecture.md` and
+  `docs/ui.md`. A deviation is must-fix unless the same change updates the document.
 - **v1 carry-over:** no structure from v1 that §9 of the architecture lists as replaced
   (`PluginContext`, bus plumbing, class factories, fakes, untyped state).
 - **Scope:** the change does what the slice's entry asks, and only that.

@@ -2,8 +2,9 @@
 
 A self-hosted home hub: plugins bring devices, media and data sources; a web shell and a webOS
 app use them; an agent has the same abilities. `docs/architecture.md` is the contract: the
-kernel, the plugin SDK, the wire protocol and decisions D1–D19. `docs/plan.md` is the build
-order, one slice at a time.
+kernel, the plugin SDK, the wire protocol and decisions D1–D19. `docs/ui.md` is the same for
+the shell, the SDK and the plugin UIs (decisions U1–U18). `docs/plan.md` is the build order,
+one slice at a time.
 
 ## Working here
 

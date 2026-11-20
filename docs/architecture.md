@@ -835,7 +835,7 @@ Migrations from the first commit (Alembic), nightly backup of the DB and config,
 
 ## 10. Next
 
-The UI (the shell, `@shelter/sdk` and the plugin UIs) is a separate milestone with its own
-document. Until then the web side keeps v1's design, adapted only to the wire protocol in
-§5.4. Every part of the shell is on the v2 hub; the v1 hub's types (`web/sdk/src/v1.ts`)
-are gone.
+The UI (the shell, `@shelter/sdk` and the plugin UIs) is a separate milestone. Its contract
+is `docs/ui.md`; its slices are 24–30 in `docs/plan.md`. Until a slice rebuilds an area, that
+area keeps v1's design, adapted only to the wire protocol in §5.4. Every part of the shell is
+on the v2 hub; the v1 hub's types (`web/sdk/src/v1.ts`) are gone.

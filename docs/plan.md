@@ -82,6 +82,27 @@ v1 paths are relative to `~/dev/shelter`.
 | 23b | Core and kernel: entity ranges | done (5bc493e) |
 | 23c | Tapo: the card from the device | done (fef0bf5) |
 | 22b | Cutover: run the checklist | todo |
+| 24a | UI: toolchain and tokens | todo |
+| 24b | UI: SDK components and icons | todo |
+| 24c | UI: the plugin UI module | todo |
+| 25a | Shell: frame, navigation and screenshots | todo |
+| 25b | Shell: the dashboard | todo |
+| 25c | Shell: mini-player and command palette | todo |
+| 25d | Shell: the TV and the launcher icons | todo |
+| 26 | Settings and forms | todo |
+| 27a | UI: Tapo, PipeWire, weather and screen cards | todo |
+| 27b | UI: LG TV | todo |
+| 27c | UI: webcam | todo |
+| 27d | UI: Kubernetes | todo |
+| 27e | UI: automations | todo |
+| 28a | Core: media detail, home and player state | todo |
+| 28b | Jellyfin: detail, home and watched state | todo |
+| 28c | Spotify: detail, home, queue and library | todo |
+| 28d | SDK: media components | todo |
+| 28e | UI: Jellyfin page and cards | todo |
+| 28f | UI: Spotify page and cards | todo |
+| 29 | Chat on AI Elements | todo |
+| 30 | UI: finish | todo |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
 
@@ -974,3 +995,257 @@ database (D17) needs no migration.
 - **Done when:** UI tests draw the card from entities with different ranges and presets, and
   with none; plugin tests show ranges and colours from the fake device and an out-of-range
   temperature refused. The strip reaches its top white from the phone.
+
+## The UI redesign (slices 24–30)
+
+`docs/ui.md` is the contract for these slices; "UI §n" below names its sections. Each slice
+re-implements its area from that document; it does not patch the old look (U17). A slice that
+changes a screen commits its Playwright baselines. Plugin UIs not rebuilt yet stay outside
+the `REBUILT` list (24c) and keep their CSS until their slice; in 30 every plugin is on it
+and the list goes.
+
+### 24a. UI: toolchain and tokens
+- **Build:** Tailwind 3.4, PostCSS and `tailwindcss-animate` in the shell and the SDK.
+  `web/sdk/src/theme.css` with shadcn's `neutral` dark tokens as RGB channels, plus
+  `success`, `warning`, `info`. The preset `@shelter/sdk/tailwind`: colours from tokens only,
+  Tailwind's palette removed. `components.json` in `web/sdk/` for the shadcn CLI pinned to
+  its Tailwind 3 styles. Geist Sans and Mono through `@fontsource-variable`. The TV entry
+  sets the root font size to 24px. `web/scripts/check-tv-css.mjs` (UI §3) runs in the build
+  beside `check-tv-syntax.mjs`. `base.css`, `mobile.css` and `tv.css` shrink to what the
+  current screens still need until their slices replace them; `tokens.css` goes.
+- **Architecture:** UI §2, §3, §4.
+- **v1:** none.
+- **Done when:** a test feeds the CSS check each forbidden feature and sees it refused, and
+  passes Tailwind 3 output of the preset; `make build` passes with the check on; the TV
+  (`make tv`) draws the current screens in Geist with the new tokens.
+
+### 24b. UI: SDK components and icons
+- **Build:** the registry components of UI §6 in `web/sdk/src/components/ui/` through the
+  CLI; Empty, Field, Kbd and Spinner ported from the Tailwind 4 registry. The compositions
+  of UI §6 that have no media or data in them: `IconButton`, `ResponsiveDialog`,
+  `ConfirmDialog`, `Page`, `PageHeader`, `Section`, `Stat`, `ValueRow`, `RangeSlider`,
+  `ColourSwatches`, `Markdown`, `EmptyState`, `ErrorState`, `LoadingState`, and the layout
+  primitives `Stack`, `Inline`, `Grid` and `Text`. Each interactive one is focusable through
+  norigin. `lucide-react` replaces `icons.tsx`; every
+  `Icon` use in the shell and plugins moves to lucide.
+- **Architecture:** UI §2 (U10, U11), §4, §5, §6.
+- **v1:** none.
+- **Done when:** SDK tests show `IconButton` naming itself through its tooltip and
+  `aria-label`, `ResponsiveDialog` as a Drawer below `md` and a Dialog above, `ConfirmDialog`
+  passing `confirmed`, and a focusable component taking norigin focus; the CSS check passes
+  on the SDK's CSS; `icons.tsx` is gone.
+
+### 24c. UI: the plugin UI module
+- **Build:** the `PluginUi` type (`sizes`, `icon`, `card`, `detail`, `page`, `idle`) in
+  place of the slot function; the shell's slots read it, with fallbacks for missing slots.
+  The SDK's plugin-facing component types without `className` and `style`. `pluginUi()`
+  emits no CSS and fails on a `className` or `style` prop, a CSS import or a CSS file in the
+  plugin's `src/`. The check covers the plugins named in the preset's `REBUILT` list; each
+  plugin's slice adds it there. Every plugin's `index.tsx` exports a `PluginUi` object
+  without changing its look.
+- **Architecture:** UI §7; architecture §5.4 (`ui`) and D4 point to UI §7.
+- **v1:** none.
+- **Done when:** preset tests build fixture plugins and see each forbidden case refused and
+  a styling-free one pass; shell tests draw a card, a detail and a fallback from a
+  `PluginUi` module; every plugin builds.
+
+### 25a. Shell: frame, navigation and screenshots
+- **Build:** the frame of UI §8.1 for phone and desktop: Sidebar with the icon rail and
+  tooltips, the phone's tab bar and pages Sheet, the header with title and actions, the main
+  column as the one scroll region. `Page.icon` as a lucide name through `DynamicIcon`.
+  Sonner replaces `Notices`; the connection banner moves under the header. Pairing, the
+  splash and the approve page on the new components. The Playwright harness of UI §12: the
+  scripted hub, the three sizes, the overflow and scrollbar checks, baselines,
+  `make ui-baseline`, Playwright in `make check`. Home keeps today's rows, inside the new
+  frame, until 25b.
+- **Architecture:** UI §5, §8.1, §12.
+- **v1:** none.
+- **Done when:** web tests show the nav for an owner (Home, Chat, pages, Settings with the
+  pending count) and a guest (Home, pages); Playwright passes at phone and desktop sizes for
+  home, a page, settings and pairing, with no sideways overflow; `mobile.css` is gone.
+
+### 25b. Shell: the dashboard
+- **Build:** UI §8.2 and §8.3: the grid with react-grid-layout, the breakpoints, edit mode,
+  the catalog sidebar (Sheet on the phone) with search, drag-in and add, first-run
+  placement, new-entity marks, missing-entity placeholders, the per-breakpoint layouts
+  derived from the next wider one, and the `localStorage` store read through zod. The card
+  frame (shell) around the plugin's body, with the expand button opening the detail in a
+  `ResponsiveDialog`. Home's rows on phone and desktop go.
+- **Architecture:** UI §8.2, §8.3.
+- **v1:** none.
+- **Done when:** web tests show first-run placement in hub order, a new entity in the catalog
+  only, a missing entity kept and returned, a bad stored value replaced, a layout derived for
+  a narrower breakpoint, and sizes clamped to the type's min and max; Playwright shows the
+  dashboard and edit mode at phone and desktop sizes. On the phone, cards can be added,
+  moved and resized, and the layout survives a reload.
+
+### 25c. Shell: mini-player and command palette
+- **Build:** the mini-player of UI §8.1 (the players the client sees, a switcher, opens the
+  player's detail) with the SDK's current player view until 28d. The command palette over
+  pages, entities, scenes and "Ask…", filtered by role; ⌘K and the phone's header button.
+  `NowPlayingBar` goes.
+- **Architecture:** UI §8.1.
+- **v1:** none.
+- **Done when:** web tests show the mini-player for one and for two playing players and
+  hidden in the chat, and the palette finding a page, an entity and a scene, with owner-only
+  entries hidden from a guest; Playwright covers both at phone and desktop sizes.
+
+### 25d. Shell: the TV and the launcher icons
+- **Build:** UI §8.4: the rail, the shelves of tiles at default size, the detail Dialog with
+  its focus boundary and Back, the idle screen and the full-screen player rebuilt with
+  tokens and lucide. `tv.css` and `base.css` go. The brand SVG; `make-icons.py` is replaced
+  by a script that renders `icon.png` and `largeIcon.png` from it with `@resvg/resvg-js`;
+  the favicon and PWA icons come from the same SVG; `appinfo.json`'s `bgColor` is the
+  `background` token.
+- **Architecture:** UI §8.4.
+- **v1:** none.
+- **Done when:** TV tests show focus moving along and between shelves, OK opening a detail
+  and Back closing it then reaching the rail; Playwright passes at 1920×1080 for home, a
+  detail, idle and the player; `make tv` shows the launcher icon in the TV's app bar and the
+  new home on the TV.
+
+### 26. Settings and forms
+- **Build:** `web/sdk/src/forms/`: JSON Schema to zod and to shadcn Form fields
+  (`writeOnly` secrets, enums as Select, `suggestions`, nested objects as Sections), with
+  react-hook-form. `setupForm.ts` goes. Settings as in UI §8.5: Connections (list, add,
+  change, enable, remove, guest overrides, OAuth start), Devices, Pairing, Agent (facts,
+  conversations), Language. Confirmations through `ConfirmDialog`.
+- **Architecture:** UI §8.5 (U12); architecture §5.4 (admin operations) unchanged.
+- **v1:** none.
+- **Done when:** SDK tests turn fixture schemas into forms that validate, keep a stored secret
+  when left empty and send only changed fields; web tests add, change and remove a connection
+  and approve a pairing; Playwright covers each tab at phone and desktop sizes.
+
+### 27a. UI: Tapo, PipeWire, weather and screen cards
+- **Build:** each plugin's `sizes`, `icon`, `card` by size and `detail`, with no styling of
+  its own (UI §7):
+  the Tapo light (switch; brightness, temperature, swatches, effects as size grows), the
+  PipeWire output (volume, mute; outputs in the detail), the weather card and its TV `idle`
+  forecast (lucide weather icons; `WeatherIcon.tsx` goes), the screen's player card. Their
+  CSS modules go and they join `REBUILT`.
+- **Architecture:** UI §7, §8.3.
+- **v1:** none.
+- **Done when:** UI tests draw each card at its min, default and max size and its detail;
+  Playwright shows them on the dashboard and the TV with no overflow; their builds pass the
+  no-styling check.
+
+### 27b. UI: LG TV
+- **Build:** UI §11: `DPad` and `Rocker` in the SDK; the card by size and the centred
+  physical-remote detail composed from them, with held keys repeating. `tv.module.css`
+  goes; lgtv joins `REBUILT`.
+- **Architecture:** UI §11.
+- **v1:** none.
+- **Done when:** UI tests press each key and see its `tv.remote` call, see a held key repeat,
+  and see power and input on the card; Playwright shows the detail centred at phone, desktop
+  and TV sizes.
+
+### 27c. UI: webcam
+- **Build:** the camera card (snapshot at small sizes, live `VideoView` from the default size)
+  and its detail (live, full width, fullscreen `IconButton`). `VideoView` is restyled in the
+  SDK. `camera.module.css` goes; webcam joins `REBUILT`.
+- **Architecture:** UI §6, §7.
+- **v1:** none.
+- **Done when:** UI tests show snapshot and live by size and the detail's fullscreen; the
+  CSS check passes on the TV.
+
+### 27d. UI: Kubernetes
+- **Build:** the cluster page on `Page`, `Section`, `Stat`, `DataTable` and
+  `TimeSeriesChart` (shadcn Chart, chart tokens); the alerts card. `DataTable.tsx`,
+  `TimeSeries.tsx`, `Stat.tsx` and `k8s.module.css` go; k8s joins `REBUILT`.
+- **Architecture:** UI §6 (U14).
+- **v1:** none.
+- **Done when:** UI tests draw the page from fixture `SeriesData` and `TableData`, empty and
+  failed queries included; Playwright shows the page at phone and desktop sizes with tables
+  scrolling only inside their own area.
+
+### 27e. UI: automations
+- **Build:** the automations page and the editor on the forms of slice 26: triggers, `when`,
+  steps and scenes as Form sections; scenes as dashboard cards (run as the primary action).
+  `automations.module.css` goes; automations joins `REBUILT`.
+- **Architecture:** UI §8.5; architecture §6.1 unchanged.
+- **v1:** none.
+- **Done when:** the editor's existing behaviour tests pass on the new components; UI tests
+  run a scene from its card; Playwright covers the page and the editor at phone and desktop
+  sizes.
+
+### 28a. Core: media detail, home and player state
+- **Build:** the contract changes of UI §10.1: `media.detail` and `media.home` on
+  `media.Source` (with defaults that refuse), `MediaDetail` and `MediaSection`,
+  `MediaItem.backdrop` and `saved`, `MediaPlayer.shuffle` and `repeat`. Typegen updates the
+  web types.
+- **Architecture:** §4.4 (the media contract), §5.4 (generated types); record the new
+  operations and fields there.
+- **v1:** none.
+- **Done when:** core tests define a source with and without the new methods; kernel tests
+  run `media.detail` and `media.home` through the registry for a guest; the generated types
+  have the new fields.
+
+### 28b. Jellyfin: detail, home and watched state
+- **Build:** `media.home` (Continue watching, Next up, Latest per library), `media.detail`
+  (overview, facts, people, seasons, episodes with progress), backdrops,
+  `jellyfin.set_played`.
+- **Architecture:** §4.4.
+- **v1:** none.
+- **Done when:** plugin tests with the fake Jellyfin HTTP server show each section, a movie's
+  and a series' detail, and an item marked played and unplayed.
+
+### 28c. Spotify: detail, home, queue and library
+- **Build:** `media.home` (Recently played, Playlists, Saved albums, Liked songs),
+  `media.detail` (album, playlist, artist with top tracks and albums), `spotify.queue`,
+  `spotify.save` and `MediaItem.saved`, shuffle and repeat in each player's state (Soloist
+  and Connect players).
+- **Architecture:** §4.4.
+- **v1:** none.
+- **Done when:** plugin tests with the fake Web API and the fake Soloist socket show each
+  section, each detail kind, the queue, saving and unsaving, and shuffle and repeat in the
+  state after a change.
+
+### 28d. SDK: media components
+- **Build:** `MediaArt`, `MediaRow`, `MediaGrid`, `TrackList`, `NowPlaying`,
+  `PlayerControls` (shuffle and repeat when the state has them), `SeekBar`, `VolumeControl`,
+  `PlayerPicker`, and hooks for `media.home` and `media.detail`. `MediaBrowser` and
+  `NowPlaying.tsx` go; the mini-player's detail and the screen card move to the new
+  `NowPlaying`.
+- **Architecture:** UI §6, §10.2.
+- **v1:** none.
+- **Done when:** SDK tests drive each control to its operation, show shuffle and repeat only
+  when the state has them, and pick a player; the CSS check passes on the TV.
+
+### 28e. UI: Jellyfin page and cards
+- **Build:** the Jellyfin `Page` (guests allowed) and the page slot of UI §10.2 with its
+  sub-routes; the source card of UI §10.3.
+- **Architecture:** UI §10.2, §10.3; §4.5 for the page.
+- **v1:** none.
+- **Done when:** UI tests walk home → series → season → play on a chosen screen, resume and
+  play from start, and mark watched; Playwright shows each view at phone, desktop and TV
+  sizes.
+
+### 28f. UI: Spotify page and cards
+- **Build:** the Spotify `Page` (guests allowed) and the page slot of UI §10.2; the player
+  and source cards of UI §10.3.
+- **Architecture:** UI §10.2, §10.3; §4.5 for the page.
+- **v1:** none.
+- **Done when:** UI tests search, open an album, play it shuffled, add a track to the queue,
+  save it, and move playback to another device; Playwright shows each view at phone and
+  desktop sizes.
+
+### 29. Chat on AI Elements
+- **Build:** UI §9: the AI Elements components ported to Tailwind 3 in the shell, driven by
+  the `agent` channel's events; tool steps collapsed; confirmations as cards; `show` cards;
+  PromptInput with the microphone and read-aloud; suggestions; the conversation list as a
+  Sheet or a left panel. `Chat.tsx` and `Conversation.tsx` are replaced.
+- **Architecture:** UI §9; architecture §5.8 unchanged.
+- **v1:** none.
+- **Done when:** web tests replay a run's events and see the answer, a collapsed step that
+  expands, a confirmation approved and denied, and a shown card; Playwright shows a long run
+  with a wide table and a code block at phone and desktop sizes with no sideways overflow.
+
+### 30. UI: finish
+- **Build:** the `REBUILT` list goes (the check covers every plugin), and so does every CSS
+  file but the token sheet and the Tailwind entries. No hand-drawn SVG is left. Architecture
+  §3's `web/` line drops "UI changes come later" and §10 records the milestone done.
+- **Architecture:** UI §2; architecture §3, §10.
+- **v1:** none.
+- **Done when:** a repository check finds no `.css` outside the allowed files and no `<svg`
+  in TSX outside lucide; `make check` and `make tv` pass and every screen is checked on the
+  TV once.
