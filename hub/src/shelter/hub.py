@@ -28,6 +28,7 @@ from shelter.sessions import Sessions
 from shelter.state import State
 from shelter.supervisor import Supervisor
 from shelter.uis import PluginUis, UiLocator, find_ui
+from shelter.video import VideoRegistry
 from shelter.view import View
 
 log = logging.getLogger(__name__)
@@ -64,6 +65,7 @@ class Hub:
         self.pairing = Pairing(clock)
         rows = ConnectionRows(self._db, clock)
         self.channels = Channels()
+        self.video = VideoRegistry(self.operations)
         self._supervisor = Supervisor(
             state=self.state,
             operations=self.operations,
@@ -71,8 +73,10 @@ class Hub:
             kv=ConnectionKV(self._db),
             save_settings=rows.save_settings,
             channels=self.channels,
+            video=self.video,
             processes=processes,
         )
+        self._supervisor.on_change(lambda _: self._settle())
         self.connections = Connections(
             plugins=plugins,
             rows=rows,
@@ -116,6 +120,10 @@ class Hub:
         self.connections.on_change(self.sessions.changed)
         self.clients.on_revoke(self.sessions.revoked)
 
+    def _settle(self) -> None:
+        if self._supervisor.settled():
+            self.video.settle()
+
     @asynccontextmanager
     async def running(self) -> AsyncGenerator[None]:
         """Run until the block exits, then stop every connection and save their states."""
@@ -127,6 +135,7 @@ class Hub:
             log.info("restored the last state of %d entities", await self._persister.restore())
             await self.connections.load()
             await self.connections.sweep_processes()
+            self._settle()
             if not self.clients.owners_exist():
                 log.warning(
                     "no owner paired yet: open the hub in a browser, then run "

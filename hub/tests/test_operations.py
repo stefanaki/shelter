@@ -32,6 +32,7 @@ from shelter_core import (
     Scope,
     Settings,
     Store,
+    Streams,
     action,
     query,
 )
@@ -173,6 +174,10 @@ class _Scope:
 
     @property
     def processes(self) -> Processes:
+        raise NotImplementedError
+
+    @property
+    def streams(self) -> Streams:
         raise NotImplementedError
 
     def every(

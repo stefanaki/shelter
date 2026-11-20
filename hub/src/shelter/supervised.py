@@ -30,6 +30,8 @@ class Supervised:
         self.stored = stored
         self.guests = guests
         self.status: RunStatus = "stopped"
+        # Its first start is over, or it never began; the stream registry waits for this.
+        self.settled = False
         self.problem: str | None = None
         # Validated from `stored` when supervision begins; `save_settings` replaces it.
         self.settings: Settings | None = None

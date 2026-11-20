@@ -17,6 +17,7 @@ from shelter.http import (
     oauth_router,
     pairing_router,
     plugin_ui_router,
+    video_router,
     ws_router,
 )
 from shelter.hub import Hub
@@ -44,6 +45,7 @@ def create_app(hub: Hub, *, web_dir: Path = DEFAULT_WEB_DIR) -> FastAPI:
     app.include_router(ws_router(hub.sessions, hub.clients, auth))
     app.include_router(plugin_ui_router(hub.uis))
     app.include_router(media_router(hub.media, auth))
+    app.include_router(video_router(hub.video, hub.clients, auth))
     app.include_router(oauth_router(hub.logins))
     install_shell(app, web_dir)
     return app

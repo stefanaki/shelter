@@ -19,6 +19,7 @@ from shelter_core import (
     Ref,
     Settings,
     Store,
+    Streams,
     action,
     query,
 )
@@ -231,6 +232,10 @@ class StubScope:
 
     @property
     def processes(self) -> Processes:
+        raise NotImplementedError
+
+    @property
+    def streams(self) -> Streams:
         raise NotImplementedError
 
     def every(

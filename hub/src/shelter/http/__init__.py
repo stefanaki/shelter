@@ -7,6 +7,7 @@ from shelter.http.oauth import oauth_router
 from shelter.http.pairing import pairing_router
 from shelter.http.plugin_ui import plugin_ui_router
 from shelter.http.shell import DEFAULT_WEB_DIR, install_shell
+from shelter.http.video import video_router
 from shelter.http.ws import ws_router
 
 __all__ = [
@@ -18,5 +19,6 @@ __all__ = [
     "oauth_router",
     "pairing_router",
     "plugin_ui_router",
+    "video_router",
     "ws_router",
 ]

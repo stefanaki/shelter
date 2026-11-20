@@ -149,13 +149,13 @@ PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
 | `self.every(seconds, job, now=)` | polling, first at once or (`now=False`) after one interval; failures make health `degraded` and the job keeps running |
 | `self.spawn(coro)` | a long-lived loop (push subscription); if it raises, the connection crashed |
 | `self.processes.ensure(name, argv, env=, fatal_exit_codes=, restart_seconds=)`, `keep`, `stop`, `state` | a program that outlives the hub (§5.6) |
-| `self.streams.publish(local_id, name, Source)` | live video (§5.7) |
+| `self.streams.publish(local_id, name, Source, guests=)`, `report` | live video (§5.7) |
 | `async def health()` (override) | optional extra health check: a problem to show, or `None` |
 | `def pages()` (override) | its pages (§4.5), read at start and when its entities change |
 
 The kernel builds a connection as `Connection(scope, settings)`. `scope` implements the
 `Scope` protocol in `shelter-core` (connection id, log, http, store, entities, `every`,
-`spawn`, `save_settings`, `processes`, and the advanced tier's `hub` and `clients`); the members above
+`spawn`, `save_settings`, `processes`, `streams`, and the advanced tier's `hub` and `clients`); the members above
 delegate to it. A plugin id must not be the namespace of a contract it implements.
 
 ### 4.2 Entity types are state models
@@ -321,6 +321,7 @@ security boundary (D2); they are the part of the SDK third-party authors rarely 
 | `self.hub.run(op, args)` | run any operation as the hub (owner, no confirmation) | screen, automations |
 | `self.hub.stream(request)`, `self.hub.progress(item, …)` | a media source's hub-only `stream` and `progress`, for the source the item names | screen |
 | `self.hub.catalog` | operation metadata, `validate(op, args)`; arrives with automations | automations |
+| `self.streams.serve(engine)` | serve every published stream through an `Engine` until cancelled; one engine at a time | streams |
 | `self.clients.register(channel, handler)`, `self.clients.broadcast(channel, msg, role=)` | client channels (§5.4); broadcast only on its own | screen |
 | `self.routes` | HTTP routes mounted under `/api/<plugin>/`, with the caller's role | push (subscribe) |
 | own tables | only for plugins shipped with the hub; in the hub's migrations | automations, push |
@@ -539,12 +540,25 @@ The kernel keeps a small **stream registry**: published sources, each `video` en
 may watch it). The **streams** plugin (single, §6.2) attaches the engine that does the media
 work.
 
-- A plugin publishes with one call, `self.streams.publish("desk", "Desk", Source.device(...))`,
-  which creates the `video` entity. The hub owns its state; the plugin can only
-  `self.streams.report(local_id, error)`.
-- `Source.device | url | program` as in v1 (`frames` stays for tests).
-- Routes under `/api/video/<entity>/` check access, wake the status polling, and relay to the
-  engine.
+- A plugin publishes with one call, `self.streams.publish("desk", "Desk", Source.device(...),
+  guests=)`, which adds the `video` entity (capabilities `live`, `snapshot`, and `audio` when
+  the source has sound). The hub owns its state; the plugin can only
+  `self.streams.report(local_id, error)`. A connection that stops takes its streams with it.
+- `Source.device | url | program` as in v1 (`frames` stays for tests). `Source`, `Video`, the
+  `Engine` and `Duplex` protocols, `StreamStatus` and `MjpegStream` are in
+  `shelter_core.video`; only `Streams` is exported at the top, since `media.Source` is
+  another thing.
+- The streams plugin runs `self.streams.serve(engine)` (§4.7). The registry syncs the engine's
+  list after a quiet second, the first time only once every connection has had its first
+  start (20 s at most). It reads the engine's status every 2 s while something streams, and
+  for 15 s after a request to watch.
+- Routes under `/api/video/<entity>/` (`POST webrtc` `{sdp}` → `{sdp}`, `mjpeg`,
+  `snapshot.jpg`, the `mse` WebSocket) check access, wake the status polling, and relay to the
+  engine. A guest asking for an entity it may not see, or one of a stopped connection, gets
+  404; an owner gets 503 for a stopped connection, a reported error, no engine or an engine
+  problem. A failed engine call is 500, one that times out 504. The `mse` socket refuses with
+  close code 4000 + that status. A failed engine call is the stream's `error` until it next
+  streams.
 
 ### 5.8 Agent
 

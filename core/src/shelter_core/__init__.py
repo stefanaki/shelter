@@ -1,6 +1,6 @@
 """The Shelter plugin SDK."""
 
-from shelter_core import audio, media, tv
+from shelter_core import audio, media, tv, video
 from shelter_core.connection import Connection, Entities, EntityHandle, Scope, Store
 from shelter_core.contract import Contract
 from shelter_core.entities import Entity, EntityType, Option, Ref
@@ -51,6 +51,7 @@ from shelter_core.processes import Processes, ProcessState, ProcessStatus
 from shelter_core.settings import PublicSettings, Secret, Settings
 from shelter_core.steps import Step
 from shelter_core.values import Color, Percent, Value
+from shelter_core.video import Streams
 
 __all__ = [
     "Body",
@@ -100,6 +101,7 @@ __all__ = [
     "StateListener",
     "Step",
     "Store",
+    "Streams",
     "TableColumn",
     "TableData",
     "Text",
@@ -112,4 +114,5 @@ __all__ = [
     "query",
     "read_operation",
     "tv",
+    "video",
 ]

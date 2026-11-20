@@ -13,6 +13,7 @@ from shelter.db import ConnectionKV, Database
 from shelter.operations import Operations
 from shelter.state import State
 from shelter.supervisor import Supervisor
+from shelter.video import VideoRegistry
 from shelter.wire import EntityStatus
 from shelter_core import (
     Connection,
@@ -204,6 +205,7 @@ async def supervisor(
             kv=ConnectionKV(db),
             save_settings=save,
             channels=Channels(),
+            video=VideoRegistry(ops),
             backoff=backoff,
         )
         task = asyncio.create_task(supervisor.run())
@@ -474,6 +476,7 @@ async def test_connections_started_before_run_start_with_it(
             kv=ConnectionKV(db),
             save_settings=save,
             channels=Channels(),
+            video=VideoRegistry(ops),
         )
         supervisor.start("home", HELLO, {}, {})
         task = asyncio.create_task(supervisor.run())

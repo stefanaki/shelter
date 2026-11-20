@@ -22,6 +22,7 @@ from shelter.operations import Operations
 from shelter.pages import ShownPage, read_pages
 from shelter.processes import ConnectionProcesses
 from shelter.state import State
+from shelter.video import ConnectionStreams, VideoRegistry
 
 # `stop()` may release devices over the network; it does not hold up a restart for longer.
 STOP_TIMEOUT = 10.0
@@ -54,6 +55,7 @@ class Scope:
         hub: HubAccess,
         clients: ScopeClients,
         processes: ConnectionProcesses,
+        video: VideoRegistry,
     ) -> None:
         self._connection = connection
         self._plugin = plugin
@@ -71,6 +73,7 @@ class Scope:
         self._hub = hub
         self._clients = clients
         self._processes = processes
+        self._streams = ConnectionStreams(connection, self._entities, video)
         # Per `every` call: "<job name>: <last error>", while it fails.
         self._failing: dict[int, str] = {}
         self._jobs = 0
@@ -113,6 +116,10 @@ class Scope:
     @property
     def processes(self) -> ConnectionProcesses:
         return self._processes
+
+    @property
+    def streams(self) -> ConnectionStreams:
+        return self._streams
 
     def every(
         self, seconds: float, job: Callable[[], Awaitable[None]], *, now: bool = True
@@ -194,6 +201,7 @@ class Scope:
         self._hub.close()
         self._clients.close()
         self._processes.close()
+        self._streams.close()
         try:
             async with asyncio.timeout(STOP_TIMEOUT):
                 await self._instance.stop()

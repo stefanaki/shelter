@@ -21,6 +21,7 @@ from shelter.db import (
 from shelter.operations import Operations
 from shelter.state import State
 from shelter.supervisor import Supervisor
+from shelter.video import VideoRegistry
 from shelter_core import (
     Connection,
     ConnectionUnavailable,
@@ -168,6 +169,7 @@ async def make(
                 kv=ConnectionKV(db),
                 save_settings=gate.save_settings,
                 channels=Channels(),
+                video=VideoRegistry(ops),
                 backoff=Backoff(base=0.01, max=0.01),
             )
             connections = Connections(

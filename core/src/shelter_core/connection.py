@@ -13,6 +13,7 @@ from shelter_core.hub import Clients, Hub
 from shelter_core.pages import Page
 from shelter_core.processes import Processes
 from shelter_core.settings import Settings
+from shelter_core.video import Streams
 
 
 class Store(Protocol):
@@ -80,6 +81,8 @@ class Scope(Protocol):
     def clients(self) -> Clients: ...
     @property
     def processes(self) -> Processes: ...
+    @property
+    def streams(self) -> Streams: ...
 
     def every(
         self, seconds: float, job: Callable[[], Awaitable[None]], *, now: bool = True
@@ -140,6 +143,11 @@ class Connection(ABC, Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare
     def processes(self) -> Processes:
         """Programs that outlive the hub, as systemd user units (§5.6)."""
         return self._scope.processes
+
+    @property
+    def streams(self) -> Streams:
+        """Live video (§5.7)."""
+        return self._scope.streams
 
     def every(
         self, seconds: float, job: Callable[[], Awaitable[None]], *, now: bool = True

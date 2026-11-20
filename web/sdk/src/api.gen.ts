@@ -76,6 +76,7 @@ export interface ShelterApi {
   Stream: Stream;
   TableData: TableData;
   Television: Television;
+  Video: Video;
 }
 /**
  * Speakers or a headset. `connect`: reached over Bluetooth. Options: `connections`
@@ -643,4 +644,36 @@ export interface TvInput {
    */
   id: string;
   name: string;
+}
+/**
+ * A live picture: a camera or a screen. The hub keeps its value, never the plugin.
+ *
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "Video".
+ */
+export interface Video {
+  /**
+   * It has sound
+   */
+  audio?: boolean;
+  /**
+   * How it is encoded, e.g. h264
+   */
+  codec?: string | null;
+  /**
+   * Why it does not work, in plain words
+   */
+  error?: string | null;
+  /**
+   * Picture size, e.g. 1280x720
+   */
+  size?: string | null;
+  /**
+   * On: someone is watching
+   */
+  streaming?: boolean;
+  /**
+   * How many are watching
+   */
+  viewers?: number;
 }

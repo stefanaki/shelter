@@ -29,6 +29,7 @@ from shelter.scope import Scope
 from shelter.state import State
 from shelter.supervised import ConnectionStatus, Supervised
 from shelter.validation import explain
+from shelter.video import VideoRegistry
 from shelter.wire import Health, RunStatus
 
 log = logging.getLogger(__name__)
@@ -47,12 +48,14 @@ class Supervisor:
         kv: ConnectionKV,
         save_settings: SaveSettings,
         channels: Channels,
+        video: VideoRegistry,
         processes: ProcessRunner | None = None,
         backoff: Backoff | None = None,
     ) -> None:
         self._state = state
         self._processes = processes or NoProcesses()
         self._channels = channels
+        self._video = video
         self._operations = operations
         self._http = http
         self._kv = kv
@@ -135,6 +138,10 @@ class Supervisor:
         if supervised is None or supervised.shown is None:
             return ()
         return supervised.shown.pages
+
+    def settled(self) -> bool:
+        """Every connection has had its first start, or has stopped."""
+        return all(s.settled for s in self._supervised.values())
 
     def status(self, connection: str) -> ConnectionStatus:
         supervised = self._get(connection)
@@ -223,6 +230,7 @@ class Supervisor:
                     ),
                     clients=ScopeClients(supervised.id, self._channels),
                     processes=ConnectionProcesses(self._processes, supervised.id),
+                    video=self._video,
                 )
                 timeout = supervised.plugin.start_timeout
                 deadline = asyncio.timeout(timeout)
@@ -270,6 +278,7 @@ class Supervisor:
         changed = (supervised.status, supervised.problem) != (status, problem)
         supervised.status = status
         supervised.problem = problem
+        supervised.settled = supervised.settled or status != "starting"
         if changed:
             self._changed(supervised.id)
 
