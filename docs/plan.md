@@ -32,7 +32,9 @@ v1 paths are relative to `~/dev/shelter`.
 | 9c | Weather | done (7d1235d) |
 | 10 | Tapo | done (62a8d91) |
 | 11 | LG TV and the `tv` contract | done (6ecb00f) |
-| 12 | Media contracts and Jellyfin | todo |
+| 12 | Media contracts and Jellyfin | split → 12a, 12b |
+| 12a | Kernel: media images and types | todo |
+| 12b | Jellyfin | todo |
 | 13 | Screen | todo |
 | 14 | Processes and OAuth | todo |
 | 15 | Spotify | todo |
@@ -298,17 +300,30 @@ wire protocol and the shell besides building the plugin.
 - **Done when:** power, inputs, apps and the remote work from the phone.
 
 ### 12. Media contracts and Jellyfin
-- **Build:** the media image route and cache; `plugins/jellyfin` implementing `media.Source`
-  (browse, search, stream, image, progress), with its UI and the SDK media components.
+Split into 12a and 12b: the whole slice was about 1600 lines, and it changed the kernel's
+HTTP side and the SDK besides building the plugin.
+
+### 12a. Kernel: media images and types
+- **Build:** the media image route and its cache; the media contract's values through
+  `shelter typegen`; the SDK media code on the generated types and the v2 image route.
 - **Architecture:** §4.4, §5.4 (HTTP table).
-- **v1:** `hub/shelter/core/media.py`, `plugins/jellyfin/`, `web/sdk/src/media/`.
-- **From slice 2b:** port v1's `IMAGE_TYPES`, `image_width` and the image cache with the route;
-  the contract types and `media.Source.image` are in core.
+- **v1:** `hub/shelter/core/media.py` (`IMAGE_TYPES`, `image_width`, `_ImageCache`,
+  `MediaService.image`), `api/routes.py` (`media_image`), `web/sdk/src/media/`.
+- **From slice 2b:** the contract types and `media.Source.image` are in core.
 - **From slice 8:** the SDK media code reads `MediaItem`, `MediaPage`, `MediaPlayerValue`,
   `MediaTrack` and `MediaInfoOut` from `web/sdk/src/v1.ts` and calls `/api/media/images/…`
   and `/api/media`; generate the contract types and move the calls.
 - **From slice 11:** contract types' values reach the web through `_MODELS` in
   `shelter/typegen.py` (`Television` is there); add the media ones the same way.
+- **Done when:** tests show a source's artwork served and cached, a type that is not an image
+  refused, a source hidden from guests not served to them, and the SDK media code typed from
+  `api.gen.ts`.
+
+### 12b. Jellyfin
+- **Build:** `plugins/jellyfin` implementing `media.Source` (browse, search, stream, image,
+  progress), with its UI on the SDK's `MediaBrowser`; tests with `httpx.MockTransport`.
+- **Architecture:** §4.4.
+- **v1:** `hub/shelter/plugins/jellyfin/` (`server.py` ports as is).
 - **Done when:** the library browses with artwork on the phone.
 
 ### 13. Screen
