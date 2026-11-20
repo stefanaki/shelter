@@ -307,6 +307,8 @@ wire protocol and the shell besides building the plugin.
 - **From slice 8:** the SDK media code reads `MediaItem`, `MediaPage`, `MediaPlayerValue`,
   `MediaTrack` and `MediaInfoOut` from `web/sdk/src/v1.ts` and calls `/api/media/images/…`
   and `/api/media`; generate the contract types and move the calls.
+- **From slice 11:** contract types' values reach the web through `_MODELS` in
+  `shelter/typegen.py` (`Television` is there); add the media ones the same way.
 - **Done when:** the library browses with artwork on the phone.
 
 ### 13. Screen
