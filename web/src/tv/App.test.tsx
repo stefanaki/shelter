@@ -1,8 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, test } from "vitest";
 import { useHub } from "../core/hub";
-import type { UiProps } from "@shelter/sdk";
-import type { Page } from "@shelter/sdk/v1";
+import type { PageOut, UiProps } from "@shelter/sdk";
 import { connection, thing } from "../core/testing";
 import { setLocalUis } from "../host/loader";
 import { TvShell } from "./App";
@@ -14,19 +13,17 @@ beforeEach(() => {
     type: "sync",
     entities: [thing("tapo.bulb", { on: false, brightness: 30 }), thing("k8s.cpu", { value: 4 })],
     connections: [connection("tapo", "TP-Link Tapo"), connection("k8s", "Kubernetes")],
-    pages: [],
+    pages: [CLUSTER],
   });
-  // The store does not read `sync`'s pages yet (slice 17b).
-  useHub.setState({ pages: [CLUSTER] });
 });
 
-const CLUSTER: Page = {
+const CLUSTER: PageOut = {
   id: "k8s.cluster",
   title: { en: "Cluster", el: "Cluster" },
   icon: null,
-  roles: ["owner", "guest"],
+  connection: "k8s",
   entities: ["k8s.cpu"],
-  sources: [],
+  queries: ["k8s.cpu_history"],
 };
 
 const key = (keyCode: number) => fireEvent.keyDown(window, { keyCode });
@@ -75,4 +72,23 @@ test("home has a row per connection; tabs open plugin pages; Back goes home, the
   expect(container.querySelector('[data-view="home"]')).toBeTruthy();
   key(461);
   expect(container.querySelector(".idle")).toBeTruthy();
+});
+
+test("a page goes when its connection's slice comes without it", () => {
+  render(<TvShell />);
+  key(40);
+  act(() => screen.getByText("Cluster").click());
+  expect(screen.getByText("Cluster", { selector: ".view-title" })).toBeTruthy(); // fallback page
+
+  act(() =>
+    useHub.getState().handle({
+      type: "connection",
+      id: "k8s",
+      connection: connection("k8s", "Kubernetes"),
+      entities: [thing("k8s.cpu", { value: 4 })],
+      pages: [],
+    }),
+  );
+  expect(screen.queryByText("Cluster")).toBeNull();
+  expect(screen.getByText("Kubernetes")).toBeTruthy(); // home again, with k8s.cpu in its row
 });

@@ -5,6 +5,14 @@ import { connection, fakeHub, thing } from "./testing";
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const sync = (entities: EntityOut[], connections = [connection("t")]) =>
   ({ type: "sync", entities, connections, pages: [] as PageOut[] }) as const;
+const page = (id: string): PageOut => ({
+  id,
+  connection: id.split(".")[0] ?? "",
+  title: id,
+  icon: null,
+  entities: [],
+  queries: [],
+});
 const state = (id: string, value: Record<string, unknown> | null, status: "live" | "offline" = "live") =>
   ({ type: "state", id, value, status, at: 1 }) as const;
 
@@ -97,6 +105,32 @@ describe("hub store", () => {
     send({ type: "connection", id: "tapo", connection: null, entities: [], pages: [] });
     send({ type: "connection", id: "tapo_2", connection: null, entities: [], pages: [] });
     expect(store.getState().uis).toEqual({ k8s: rebuilt });
+  });
+
+  test("pages come with sync; a connection slice replaces its own in place", () => {
+    const { store, send } = fakeHub();
+    const [a, b] = [connection("a"), connection("b")];
+    send({ ...sync([], [a, b]), pages: [page("a.one"), page("b.one"), page("b.two"), page("a.two")] });
+    expect(store.getState().pages.map((p) => p.id)).toEqual(["a.one", "b.one", "b.two", "a.two"]);
+
+    send({ type: "connection", id: "b", connection: b, entities: [], pages: [page("b.three")] });
+    expect(store.getState().pages.map((p) => p.id)).toEqual(["a.one", "b.three", "a.two"]);
+
+    send({ type: "connection", id: "a", connection: a, entities: [], pages: [] });
+    expect(store.getState().pages.map((p) => p.id)).toEqual(["b.three"]);
+
+    send({ type: "connection", id: "c", connection: connection("c"), entities: [], pages: [page("c.one")] });
+    send({ type: "connection", id: "b", connection: null, entities: [], pages: [] });
+    expect(store.getState().pages.map((p) => p.id)).toEqual(["c.one"]);
+  });
+
+  test("a query is a call whose failure shows no notice", async () => {
+    const { store, calls } = fakeHub();
+    const done = store.getState().query("k8s.cpu", { connection: "k8s", hours: 6 });
+    expect(calls[0]?.op).toBe("k8s.cpu");
+    calls[0]?.reject();
+    await expect(done).rejects.toThrow("nope");
+    expect(store.getState().notices).toEqual([]);
   });
 
   test("pending pairings come on the pairing channel", () => {

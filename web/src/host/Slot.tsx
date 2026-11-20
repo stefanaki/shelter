@@ -2,8 +2,7 @@
 // page, the TV's idle screen. Each slot asks the entity's (or page's) plugin UI to draw it,
 // inside an error boundary. While the module loads, if it fails, or if it draws nothing, the
 // shell's fallback shows instead.
-import { FallbackCard, SurfaceContext, type EntityOut, type PluginUi, type UiProps } from "@shelter/sdk";
-import type { Page } from "@shelter/sdk/v1";
+import { FallbackCard, SurfaceContext, type EntityOut, type PageOut, type PluginUi, type UiProps } from "@shelter/sdk";
 import { Component, useContext, type ReactNode } from "react";
 import { useHub } from "../core/hub";
 import { text } from "../core/view";
@@ -23,8 +22,8 @@ export function EntityCard({ entityId }: { entityId: string }) {
   );
 }
 
-/** A plugin page. Pages are named `<connection>.<id>`; the connection names the plugin. */
-export function PageSlot({ page }: { page: Page }) {
+/** A plugin page, drawn by its connection's plugin. */
+export function PageSlot({ page }: { page: PageOut }) {
   const plugin = useHub((s) => pluginOfPage(s.connections, page));
   const surface = useContext(SurfaceContext);
   return (
@@ -49,12 +48,11 @@ export function IdleSlots({ entities }: { entities: EntityOut[] }) {
   );
 }
 
-export function pluginOfPage(connections: { id: string; plugin: string }[], page: Page): string {
-  const connection = page.id.split(".")[0] ?? "";
-  return connections.find((c) => c.id === connection)?.plugin ?? connection;
+function pluginOfPage(connections: { id: string; plugin: string }[], page: PageOut): string {
+  return connections.find((c) => c.id === page.connection)?.plugin ?? page.connection;
 }
 
-function FallbackPage({ page }: { page: Page }) {
+function FallbackPage({ page }: { page: PageOut }) {
   const locale = useHub((s) => s.locale);
   const t = useHub((s) => s.t);
   return (

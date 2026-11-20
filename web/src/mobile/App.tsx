@@ -1,5 +1,4 @@
 import { NowPlayingBar, PageRouteContext, SurfaceContext } from "@shelter/sdk";
-import type { Page } from "@shelter/sdk/v1";
 import { useMemo } from "react";
 import { ConnectionBanner, Notices } from "../host/Notices";
 import { PairingScreen } from "../host/PairingScreen";
@@ -105,7 +104,7 @@ function Home() {
 
 function PluginPage({ id, path }: { id: string; path: string[] }) {
   const t = useHub((s) => s.t);
-  const page = useHub((s) => s.pages.find((p: Page) => p.id === id));
+  const page = useHub((s) => s.pages.find((p) => p.id === id));
   const key = path.join("/");
   const route = useMemo(
     () => ({

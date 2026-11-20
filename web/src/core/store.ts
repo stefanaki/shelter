@@ -7,11 +7,11 @@ import type {
   ConnectionOut,
   EntityOut,
   HubMessage,
+  PageOut,
   PairingNotice,
   PendingOut,
   UiOut,
 } from "@shelter/sdk";
-import type { Page } from "@shelter/sdk/v1";
 import { CallFailed, Connection, type ConnStatus } from "./connection";
 import { isLocale, translator, type Locale, type Translate } from "./i18n";
 import * as overlay from "./overlay";
@@ -28,8 +28,8 @@ export interface HubState {
   /** Entities as the UI should show them: hub value + optimistic patches. */
   entities: Record<string, EntityOut>;
   order: string[];
-  /** Plugin pages this client may see. Not yet read from the hub's `sync`. */
-  pages: Page[];
+  /** Plugin pages this client may see, in the hub's order. */
+  pages: PageOut[];
   /** Plugins' UI modules, by plugin id, from the connections this client sees. */
   uis: Record<string, UiOut | undefined>;
   /** Connections with something this client sees, in the hub's order (home's rows). */
@@ -55,6 +55,8 @@ export interface HubActions {
     args: Record<string, unknown>,
     optimistic?: { entityId: string; patch: overlay.Patch },
   ): Promise<unknown>;
+  /** Run a query; its caller shows a failure, so no notice. */
+  query(op: string, args: Record<string, unknown>): Promise<unknown>;
   notify(text: string): void;
   /** Tell the person something they asked for didn't work, and why. */
   fail(err: unknown): void;
@@ -101,6 +103,15 @@ function withOverlays(
   return out;
 }
 
+/** `list` with the items `mine` picks replaced by `items`, at the place of the first one
+ * (or at the end). */
+function replaceIn<T>(list: T[], mine: (item: T) => boolean, items: T[]): T[] {
+  const kept = list.filter((x) => !mine(x));
+  const first = list.findIndex(mine);
+  const at = first < 0 ? kept.length : first;
+  return [...kept.slice(0, at), ...items, ...kept.slice(at)];
+}
+
 function uisOf(connections: ConnectionOut[]): Record<string, UiOut> {
   const uis: Record<string, UiOut> = {};
   for (const c of connections) if (c.ui) uis[c.plugin] = c.ui;
@@ -116,19 +127,21 @@ export function createHubStore(conn: () => Connection | null) {
       ids: Iterable<string>,
     ) => set({ raw, overlays, entities: withOverlays(raw, overlays, ids, get().entities) });
 
-    // A connection's slice replaces its entities and itself; null means it left the view.
-    const replaceSlice = (id: string, connection: ConnectionOut | null, entities: EntityOut[]) => {
+    // A connection's slice replaces its entities, pages and itself; null means it left the
+    // view. The slice takes its old place in each list; a new connection's goes last.
+    const replaceSlice = (
+      id: string,
+      connection: ConnectionOut | null,
+      entities: EntityOut[],
+      pages: PageOut[],
+    ) => {
       const { raw: before, order: oldOrder, connections: oldConnections } = get();
       const mine = (e: string) => before[e]?.connection === id;
       const gone = oldOrder.filter(mine);
       const raw = { ...before };
       for (const e of gone) delete raw[e];
       for (const e of entities) raw[e.id] = e;
-      // The slice takes its old place in the order; a new connection's goes last.
-      const kept = oldOrder.filter((e) => !mine(e));
-      const first = oldOrder.findIndex(mine);
-      const at = first < 0 ? kept.length : first;
-      const order = [...kept.slice(0, at), ...entities.map((e) => e.id), ...kept.slice(at)];
+      const order = replaceIn(oldOrder, mine, entities.map((e) => e.id));
       const index = oldConnections.findIndex((c) => c.id === id);
       const connections =
         connection === null
@@ -136,7 +149,12 @@ export function createHubStore(conn: () => Connection | null) {
           : index < 0
             ? [...oldConnections, connection]
             : oldConnections.map((c, i) => (i === index ? connection : c));
-      set({ order, connections, uis: uisOf(connections) });
+      set({
+        order,
+        connections,
+        uis: uisOf(connections),
+        pages: replaceIn(get().pages, (p) => p.connection === id, pages),
+      });
       refresh(raw, get().overlays.filter((o) => o.entityId in raw), [...gone, ...entities.map((e) => e.id)]);
     };
 
@@ -171,12 +189,13 @@ export function createHubStore(conn: () => Connection | null) {
               order: msg.entities.map((e) => e.id),
               connections: msg.connections,
               uis: uisOf(msg.connections),
+              pages: msg.pages,
               entities: withOverlays(raw, overlays, Object.keys(raw), {}),
             });
             break;
           }
           case "connection":
-            replaceSlice(msg.id, msg.connection, msg.entities);
+            replaceSlice(msg.id, msg.connection, msg.entities, msg.pages);
             break;
           case "state": {
             const old = get().raw[msg.id];
@@ -228,6 +247,12 @@ export function createHubStore(conn: () => Connection | null) {
           else get().fail(err);
           throw err;
         }
+      },
+
+      query(op, args) {
+        const c = conn();
+        if (!c) return Promise.reject(new CallFailed({ code: "offline", message: "not connected" }));
+        return c.call(op, args);
       },
 
       notify(text) {

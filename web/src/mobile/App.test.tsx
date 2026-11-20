@@ -60,7 +60,7 @@ test("an unpaired phone pairs, connects and shows an empty home in the hub's loc
   act(() => {
     socket.open();
     socket.receive({ type: "hello", client: OWNER, version: "0.1.0", locale: "el" });
-    socket.receive({ type: "sync", connections: [], entities: [] });
+    socket.receive({ type: "sync", connections: [], entities: [], pages: [] });
   });
 
   expect(await screen.findByText("Δεν υπάρχει τίποτα ακόμα.")).toBeTruthy();

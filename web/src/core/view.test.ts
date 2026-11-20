@@ -1,6 +1,5 @@
 import { expect, test } from "vitest";
-import type { ConnectionOut } from "@shelter/sdk";
-import type { Page } from "@shelter/sdk/v1";
+import type { ConnectionOut, PageOut } from "@shelter/sdk";
 import { connection, thing } from "./testing";
 import { homeRows, text } from "./view";
 
@@ -21,13 +20,13 @@ test("home has a row per connection, in the hub's order, entities in theirs", ()
 });
 
 test("entities shown on a page are left off home, and empty rows go", () => {
-  const cluster: Page = {
+  const cluster: PageOut = {
     id: "k8s.cluster",
     title: "Cluster",
     icon: null,
-    roles: ["owner", "guest"],
+    connection: "k8s",
     entities: ["k8s.cpu", "k8s.alerts"],
-    sources: [],
+    queries: [],
   };
   const rows = homeRows(order, entities, [conn("k8s"), conn("weather")], [cluster]);
   expect(rows.map((r) => r.connection.id)).toEqual(["weather"]);

@@ -6,8 +6,7 @@ import {
   setFocus,
   useFocusable,
 } from "@noriginmedia/norigin-spatial-navigation";
-import { handleBack, PageRouteContext, Pressable, SurfaceContext, useNow } from "@shelter/sdk";
-import type { Page } from "@shelter/sdk/v1";
+import { handleBack, PageRouteContext, Pressable, SurfaceContext, useNow, type PageOut } from "@shelter/sdk";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ConnectionBanner, Notices } from "../host/Notices";
 import { PairingScreen } from "../host/PairingScreen";
@@ -182,7 +181,7 @@ function Control({ page, onPage }: { page: string; onPage(id: string): void }) {
 }
 
 /** A plugin page. Its own sub-route lives here (the TV has no address bar). */
-function TvPage({ page }: { page: Page }) {
+function TvPage({ page }: { page: PageOut }) {
   const [path, setPath] = useState<string[]>([]);
   const route = useMemo(() => ({ path, href: () => "#", navigate: setPath }), [path]);
   return (
