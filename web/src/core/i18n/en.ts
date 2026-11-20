@@ -48,8 +48,6 @@ export const en = {
   "settings.plugin": "Plugin",
   "settings.connectionId": "Id",
   "settings.connectionIdHint": "Lowercase, like tapo_office. Leave it empty for the next free one.",
-  "settings.connected": "Connected",
-  "settings.notConnected": "Not connected",
   "settings.connect": "Connect",
   "settings.reconnect": "Reconnect",
   "settings.title": "Settings",

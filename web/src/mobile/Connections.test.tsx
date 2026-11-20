@@ -4,7 +4,10 @@ import type { ConnectionAdminOut, PluginOut } from "@shelter/sdk";
 import type { Connection } from "../core/connection";
 import { CallFailed } from "../core/connection";
 import { useConnectionForTests, useHub } from "../core/hub";
+import { leave } from "../core/router";
 import { Connections } from "./Connections";
+
+vi.mock("../core/router", async (original) => ({ ...(await original<object>()), leave: vi.fn() }));
 
 // Shaped like the hub's schema for a settings model with a `Secret[str] | None` field.
 const TAPO: PluginOut = {
@@ -23,6 +26,7 @@ const TAPO: PluginOut = {
   oauth: false,
 };
 const SCREEN: PluginOut = { id: "screen", name: "Screen", single: true, settings: {}, oauth: false };
+const SPOTIFY: PluginOut = { id: "spotify", name: "Spotify", single: false, settings: {}, oauth: true };
 
 const conn = (id: string, extra: Partial<ConnectionAdminOut> = {}): ConnectionAdminOut => ({
   id,
@@ -55,7 +59,8 @@ beforeEach(() => {
       calls.push({ op, args });
       if (op === failing) return Promise.reject(new CallFailed({ code: "invalid_settings", message: "bad host" }));
       if (op === "connections.list") return Promise.resolve(listed);
-      if (op === "connections.plugins") return Promise.resolve([TAPO, SCREEN]);
+      if (op === "connections.plugins") return Promise.resolve([TAPO, SCREEN, SPOTIFY]);
+      if (op === "connections.oauth_start") return Promise.resolve({ url: "https://accounts.example/authorize?state=s1" });
       if (op === "connections.remove") return Promise.resolve(null);
       return Promise.resolve(conn(String(args.id ?? "tapo_2")));
     },
@@ -66,6 +71,7 @@ beforeEach(() => {
 afterEach(() => {
   useConnectionForTests(null);
   vi.restoreAllMocks();
+  vi.mocked(leave).mockClear();
 });
 
 const changes = () => calls.filter((c) => c.op !== "connections.list" && c.op !== "connections.plugins");
@@ -176,4 +182,32 @@ test("a connection whose plugin is gone can still be removed", async () => {
   fireEvent.click(await screen.findByText("Edit"));
   fireEvent.click(screen.getByText("Remove"));
   await waitFor(() => expect(changes()).toEqual([{ op: "connections.remove", args: { id: "hue" } }]));
+});
+
+const spotify = (extra: Partial<ConnectionAdminOut> = {}) =>
+  conn("spotify", { plugin: "spotify", name: "Spotify", settings: { values: {}, secrets_set: [] }, ...extra });
+
+test("connect starts the login and sends the browser to the provider", async () => {
+  listed = [spotify({ health: { level: "degraded", problem: "no account connected" } })];
+  render(<Connections />);
+  fireEvent.click(await screen.findByText("Connect"));
+  await waitFor(() => expect(leave).toHaveBeenCalledWith("https://accounts.example/authorize?state=s1"));
+  expect(changes()).toEqual([{ op: "connections.oauth_start", args: { id: "spotify" } }]);
+});
+
+test("a healthy account offers to reconnect; other plugins and stopped connections offer nothing", async () => {
+  listed = [spotify(), conn("tapo"), spotify({ id: "spotify_2", status: "error", health: { level: "error", problem: "down" } })];
+  render(<Connections />);
+  expect(await screen.findByText("Reconnect")).toBeTruthy();
+  expect(screen.queryByText("Connect")).toBeNull();
+  expect(screen.getAllByText("Reconnect")).toHaveLength(1);
+});
+
+test("a refused login stays on the screen and tells the person why", async () => {
+  failing = "connections.oauth_start";
+  listed = [spotify()];
+  render(<Connections />);
+  fireEvent.click(await screen.findByText("Reconnect"));
+  await waitFor(() => expect(useHub.getState().notices[0]?.text).toContain("bad host"));
+  expect(leave).not.toHaveBeenCalled();
 });

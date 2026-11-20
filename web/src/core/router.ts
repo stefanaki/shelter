@@ -51,3 +51,8 @@ export function useRoute(): Route {
 export function navigate(route: Route): void {
   location.hash = href(route);
 }
+
+/** Leave the shell for another site, e.g. a provider's login page. */
+export function leave(url: string): void {
+  location.assign(url);
+}

@@ -1,9 +1,10 @@
 // Owner settings: connections (configured copies of plugins). Add one for an installed
-// plugin, change its setup, switch it off, remove it.
+// plugin, change its setup, switch it off, remove it, log it in to its account.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ConnectionAdminOut, JsonValue, PluginOut } from "@shelter/sdk";
+import type { ConnectionAdminOut, JsonValue, OAuthStartOut, PluginOut } from "@shelter/sdk";
 import { Pressable, Switch } from "@shelter/sdk";
 import { useHub } from "../core/hub";
+import { leave } from "../core/router";
 import { fieldText, setupChange, setupFields, type SetupField } from "@shelter/sdk";
 
 type Settings = Record<string, unknown>;
@@ -48,6 +49,15 @@ export function Connections() {
     return true;
   };
 
+  const connect = async (id: string) => {
+    try {
+      const { url } = (await call("connections.oauth_start", { id })) as OAuthStartOut;
+      leave(url);
+    } catch {
+      /* the store told the person */
+    }
+  };
+
   const byId = new Map(plugins.map((p) => [p.id, p]));
   const shown = connections.filter((c) => !c.single);
   if (shown.length === 0 && plugins.length === 0) return null;
@@ -67,6 +77,16 @@ export function Connections() {
                   <span className="muted small block">{describe(c, t)}</span>
                 </span>
                 <span className="connection-actions">
+                  {plugin?.oauth && c.enabled && c.status === "running" && (
+                    // The hub cannot tell whether an account is set: a plugin without one
+                    // reports it in its health.
+                    <Pressable
+                      className={c.health.level === "ok" ? "button" : "button primary"}
+                      onPress={() => void connect(c.id)}
+                    >
+                      {c.health.level === "ok" ? t("settings.reconnect") : t("settings.connect")}
+                    </Pressable>
+                  )}
                   <Pressable className="button" onPress={() => setOpen(open === c.id ? null : c.id)}>
                     {t("settings.edit")}
                   </Pressable>

@@ -50,8 +50,6 @@ export const el: Record<MessageKey, string> = {
   "settings.plugin": "Πρόσθετο",
   "settings.connectionId": "Αναγνωριστικό",
   "settings.connectionIdHint": "Πεζά, όπως tapo_office. Αφήστε το κενό για το επόμενο ελεύθερο.",
-  "settings.connected": "Συνδεδεμένος",
-  "settings.notConnected": "Δεν έχει συνδεθεί",
   "settings.connect": "Σύνδεση",
   "settings.reconnect": "Νέα σύνδεση",
   "settings.title": "Ρυθμίσεις",
