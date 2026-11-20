@@ -124,7 +124,9 @@ These stop the drift and the stray scrollbars.
   The full controls still belong in the detail view.
 - **Widths come from the frame.** Pages use the shell's `Page` container (max width,
   padding). Dialogs and Sheets use shadcn's sizes.
-- **Heights.** The app frame is `h-screen` with `overflow-hidden`; `dvh` is not used (§3).
+- **Heights.** The app frame is `fixed inset-0` with `overflow-hidden`, so it fills the visible
+  area between a phone's browser toolbars. Not `h-screen`: on phones `100vh` is the height
+  with the toolbars hidden. `dvh` is not used (§3).
 - **Layers.** Only shadcn's portalled layers (Popover, Tooltip, Dialog, Sheet, Drawer,
   toasts) stack above content. No `z-index` in plugin code.
 
