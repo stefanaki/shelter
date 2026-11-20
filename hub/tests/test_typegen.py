@@ -83,3 +83,5 @@ def test_the_contract_types_values_are_in_the_schema() -> None:
 
     assert {"Television", "TvApp", "TvInput"} <= defs.keys()
     assert "on" in defs["Television"]["required"]
+    media = {"MediaSource", "MediaPlayer", "MediaPage", "MediaItem", "MediaTrack"}
+    assert media | {"Stream", "SubtitleTrack"} <= defs.keys()

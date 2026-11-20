@@ -52,12 +52,16 @@ export interface ShelterApi {
   ClientMessage: ClientMessage;
   ConnectionAdminOut: ConnectionAdminOut;
   HubMessage: HubMessage;
+  MediaPage: MediaPage;
+  MediaPlayer: MediaPlayer;
+  MediaSource: MediaSource;
   PairCheck: PairCheck;
   PairCheckOut: PairCheckOut;
   PairStart: PairStart;
   PairStartOut: PairStartOut;
   PairingNotice: PairingNotice;
   PluginOut: PluginOut;
+  Stream: Stream;
   Television: Television;
 }
 /**
@@ -257,6 +261,120 @@ export interface ErrorOut {
   message: string;
 }
 /**
+ * One page of a browse or search result.
+ *
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "MediaPage".
+ */
+export interface MediaPage {
+  items: MediaItem[];
+  /**
+   * Cursor for the next page, if any
+   */
+  next?: string | null;
+  /**
+   * Item id browsed; None for the root
+   */
+  node?: string | null;
+  source: string;
+  title?: string | null;
+}
+/**
+ * Something in a media source: playable (a movie, a track), browsable (a series, a
+ * playlist), or both (an album).
+ *
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "MediaItem".
+ */
+export interface MediaItem {
+  browsable?: boolean;
+  /**
+   * Seconds
+   */
+  duration?: number | null;
+  /**
+   * '<source entity id>:<native id>'; pass to media.play/browse
+   */
+  id: string;
+  /**
+   * Artwork ref for the image proxy
+   */
+  image?: string | null;
+  kind:
+    | "movie"
+    | "series"
+    | "season"
+    | "episode"
+    | "video"
+    | "folder"
+    | "collection"
+    | "album"
+    | "track"
+    | "playlist"
+    | "artist"
+    | "podcast";
+  playable?: boolean;
+  played?: boolean;
+  /**
+   * Seconds to resume from, if started
+   */
+  resume?: number | null;
+  /**
+   * Source entity id
+   */
+  source: string;
+  /**
+   * Year, artist, 'S1 E3', …
+   */
+  subtitle?: string | null;
+  title: string;
+}
+/**
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "MediaPlayer".
+ */
+export interface MediaPlayer {
+  audio_track?: string | null;
+  audio_tracks?: MediaTrack[];
+  duration?: number | null;
+  item?: MediaItem | null;
+  muted?: boolean | null;
+  position?: number | null;
+  position_at?: number | null;
+  /**
+   * Source's playback session, opaque
+   */
+  session?: string | null;
+  state: "off" | "idle" | "buffering" | "playing" | "paused";
+  /**
+   * Subtitle track shown; None for off
+   */
+  subtitle?: string | null;
+  subtitles?: MediaTrack[];
+  volume?: number | null;
+}
+/**
+ * An audio or subtitle track of what's playing.
+ *
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "MediaTrack".
+ */
+export interface MediaTrack {
+  id: string;
+  label: string;
+  language?: string | null;
+}
+/**
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "MediaSource".
+ */
+export interface MediaSource {
+  /**
+   * What it's connected to, for display
+   */
+  server?: string | null;
+}
+/**
  * This interface was referenced by `ShelterApi`'s JSON-Schema
  * via the `definition` "PairCheck".
  */
@@ -322,6 +440,51 @@ export interface PluginOut {
     [k: string]: JsonValue | undefined;
   };
   single: boolean;
+}
+/**
+ * How a stream player plays an item. `kind` leaves room for WebRTC (screen casting).
+ *
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "Stream".
+ */
+export interface Stream {
+  audio_track?: string | null;
+  audio_tracks?: MediaTrack[];
+  duration?: number | null;
+  /**
+   * What's playing, for display
+   */
+  item?: MediaItem | null;
+  kind?: "url";
+  /**
+   * e.g. video/mp4
+   */
+  mime?: string | null;
+  /**
+   * Source's playback session, opaque
+   */
+  session?: string | null;
+  start?: number;
+  subtitle?: string | null;
+  subtitles?: SubtitleTrack[];
+  /**
+   * Encoded for this player: another audio track needs a reload
+   */
+  transcoded?: boolean;
+  url: string;
+}
+/**
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "SubtitleTrack".
+ */
+export interface SubtitleTrack {
+  id: string;
+  label: string;
+  language?: string | null;
+  /**
+   * External WebVTT; None if burned in
+   */
+  url?: string | null;
 }
 /**
  * A TV. Options: `apps` and `inputs`, the ids `tv.open` takes.

@@ -1,6 +1,7 @@
 /* v1's generated hub types, frozen (shelter v1 at 4dc737e). For the parts of the shell that
  * the v2 hub does not offer yet: each slice that moves a part to v2 removes its types here.
  * Import them from "@shelter/sdk/v1". */
+import type { Stream } from "./api.gen";
 
 /**
  * `GET /api/data/{source_id}`: what a data source returned.
@@ -210,121 +211,6 @@ export interface TableColumn {
       };
 }
 /**
- * Media settings a client needs. Only sources and players it may see are listed.
- *
- * This interface was referenced by `ShelterApi`'s JSON-Schema
- * via the `definition` "MediaInfoOut".
- */
-export interface MediaInfoOut {
-  default_players: {
-    [k: string]: string | undefined;
-  };
-}
-/**
- * Something in a media source: playable (a movie, a track), browsable (a series, a
- * playlist), or both (an album).
- *
- * This interface was referenced by `ShelterApi`'s JSON-Schema
- * via the `definition` "MediaItem".
- */
-export interface MediaItem {
-  browsable?: boolean;
-  /**
-   * Seconds
-   */
-  duration?: number | null;
-  /**
-   * '<source entity id>:<native id>'; pass to media.play/browse
-   */
-  id: string;
-  /**
-   * Artwork ref for the image proxy
-   */
-  image?: string | null;
-  kind:
-    | "movie"
-    | "series"
-    | "season"
-    | "episode"
-    | "video"
-    | "folder"
-    | "collection"
-    | "album"
-    | "track"
-    | "playlist"
-    | "artist"
-    | "podcast";
-  playable?: boolean;
-  played?: boolean;
-  /**
-   * Seconds to resume from, if started
-   */
-  resume?: number | null;
-  /**
-   * Source entity id
-   */
-  source: string;
-  /**
-   * Year, artist, 'S1 E3', …
-   */
-  subtitle?: string | null;
-  title: string;
-}
-/**
- * One page of a browse or search result.
- *
- * This interface was referenced by `ShelterApi`'s JSON-Schema
- * via the `definition` "MediaPage".
- */
-export interface MediaPage {
-  items: MediaItem[];
-  /**
-   * Cursor for the next page, if any
-   */
-  next?: string | null;
-  /**
-   * Item id browsed; None for the root
-   */
-  node?: string | null;
-  source: string;
-  title?: string | null;
-}
-/**
- * This interface was referenced by `ShelterApi`'s JSON-Schema
- * via the `definition` "MediaPlayerValue".
- */
-export interface MediaPlayerValue {
-  audio_track?: string | null;
-  audio_tracks?: MediaTrack[];
-  duration?: number | null;
-  item?: MediaItem | null;
-  muted?: boolean | null;
-  position?: number | null;
-  position_at?: number | null;
-  /**
-   * Source's playback session, opaque
-   */
-  session?: string | null;
-  state: "off" | "idle" | "buffering" | "playing" | "paused";
-  /**
-   * Subtitle track shown; None for off
-   */
-  subtitle?: string | null;
-  subtitles?: MediaTrack[];
-  volume?: number | null;
-}
-/**
- * An audio or subtitle track of what's playing.
- *
- * This interface was referenced by `ShelterApi`'s JSON-Schema
- * via the `definition` "MediaTrack".
- */
-export interface MediaTrack {
-  id: string;
-  label: string;
-  language?: string | null;
-}
-/**
  * A page in the app's navigation, drawn by its plugin's UI. `id` is
  * `<connection>.<local id>` (`ctx.id_of(local id)`).
  *
@@ -369,48 +255,6 @@ export interface ScreenCommandMsg {
   stream: Stream | null;
   track: string | null;
   type: "screen_command";
-}
-/**
- * How a stream player plays an item. `kind` leaves room for WebRTC (screen casting).
- *
- * This interface was referenced by `ShelterApi`'s JSON-Schema
- * via the `definition` "Stream".
- */
-export interface Stream {
-  audio_track?: string | null;
-  audio_tracks?: MediaTrack[];
-  duration?: number | null;
-  /**
-   * What's playing, for display
-   */
-  item?: MediaItem | null;
-  kind?: "url";
-  mime?: string | null;
-  /**
-   * Source's playback session, opaque
-   */
-  session?: string | null;
-  start?: number;
-  subtitle?: string | null;
-  subtitles?: SubtitleTrack[];
-  /**
-   * Encoded for this player: another audio track needs a reload
-   */
-  transcoded?: boolean;
-  url: string;
-}
-/**
- * This interface was referenced by `ShelterApi`'s JSON-Schema
- * via the `definition` "SubtitleTrack".
- */
-export interface SubtitleTrack {
-  id: string;
-  label: string;
-  language?: string | null;
-  /**
-   * External WebVTT; None if burned in
-   */
-  url?: string | null;
 }
 /**
  * Answer to `screen_hello`: the media player entity this client now is, or None if it

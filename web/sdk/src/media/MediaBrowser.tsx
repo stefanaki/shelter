@@ -1,6 +1,6 @@
 // The media browser: any `media_source`, on the phone and the TV (ARCHITECTURE §8.1 layer 3).
 // Posters, drill-down (library -> series -> season), search, and a sheet to play an item on
-// a player (the source's default preselected).
+// a player (the first one preselected).
 import {
   FocusContext,
   pause,
@@ -10,7 +10,7 @@ import {
 } from "@noriginmedia/norigin-spatial-navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import type { MediaItem, MediaPage } from "../v1";
+import type { MediaItem, MediaPage } from "../api.gen";
 import { useBackHandler } from "../back";
 import { useHost } from "../host";
 import { useAction } from "../hooks";
@@ -19,11 +19,9 @@ import {
   browse,
   clock,
   imageUrl,
-  pickPlayer,
   playersFor,
   progressOf,
   search,
-  useDefaultPlayers,
 } from "./media";
 import { Pressable, reveal } from "../ui/controls";
 
@@ -48,7 +46,6 @@ export function MediaBrowser({ source, surface }: { source: string; surface: Sur
   const [open, setOpen] = useState<MediaItem | null>(null);
   const level = stack[stack.length - 1] ?? stack[0]!;
   const seq = useRef(0);
-  const defaults = useDefaultPlayers(); // loaded now, so the sheet opens with it
 
   const load = useCallback(
     async (lvl: Level, cursor: string | null) => {
@@ -134,7 +131,6 @@ export function MediaBrowser({ source, surface }: { source: string; surface: Sur
             item={open}
             source={source}
             surface={surface}
-            preferred={defaults[source]}
             onClose={() => setOpen(null)}
             onBrowse={() => {
               setOpen(null);
@@ -211,14 +207,12 @@ function ItemSheet({
   item,
   source,
   surface,
-  preferred,
   onClose,
   onBrowse,
 }: {
   item: MediaItem;
   source: string;
   surface: Surface;
-  preferred: string | undefined;
   onClose(): void;
   onBrowse(): void;
 }) {
@@ -232,7 +226,7 @@ function ItemSheet({
     }),
   );
   const [player, setPlayer] = useState<string | null>(null);
-  const chosen = player ?? pickPlayer(players, preferred);
+  const chosen = player ?? players[0]?.id ?? null;
   const { ref, focusKey } = useFocusable<object, HTMLDivElement>({
     focusKey: "media-sheet",
     isFocusBoundary: true,

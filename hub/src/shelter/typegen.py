@@ -11,7 +11,7 @@ from typing import Annotated, Any, Literal, cast
 
 from pydantic import BaseModel, Field, RootModel
 from pydantic.json_schema import models_json_schema
-from shelter_core import Plugin, tv
+from shelter_core import Plugin, media, tv
 
 from shelter import wire
 from shelter.http import pairing
@@ -48,6 +48,10 @@ _MODELS: list[tuple[type[BaseModel], _Mode]] = [
     (pairing.PairCheckOut, "serialization"),
     # Contract types' values, for any plugin UI that draws them.
     (tv.Television, "serialization"),
+    (media.MediaSource, "serialization"),
+    (media.MediaPlayer, "serialization"),
+    (media.MediaPage, "serialization"),
+    (media.Stream, "serialization"),
 ]
 
 

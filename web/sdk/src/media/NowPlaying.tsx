@@ -2,7 +2,7 @@
 // their players, and on the phone a bar at the bottom that opens into full controls.
 import { useState, type ReactNode } from "react";
 import type { EntityOut } from "../api.gen";
-import type { MediaPlayerValue } from "../v1";
+import type { MediaPlayer } from "../api.gen";
 import { usePlayerOutputs, whereItPlays } from "./audio";
 import { useHost } from "../host";
 import { isLive, useAction } from "../hooks";
@@ -16,12 +16,12 @@ const SKIP = 10;
 
 function useControls(entity: EntityOut) {
   const call = useAction();
-  const run = (action: string, args: Record<string, unknown>, patch?: Partial<MediaPlayerValue>) =>
+  const run = (action: string, args: Record<string, unknown>, patch?: Partial<MediaPlayer>) =>
     void call(action, { player: entity.id, ...args }, patch ? { entityId: entity.id, patch } : undefined).catch(
       () => undefined,
     );
   return {
-    toggle: (v: MediaPlayerValue) =>
+    toggle: (v: MediaPlayer) =>
       run("media.control", { command: "toggle" }, { state: v.state === "paused" ? "playing" : "paused" }),
     stop: () => run("media.control", { command: "stop" }),
     skip: (forward: boolean) => run("media.control", { command: forward ? "next" : "previous" }),
@@ -32,7 +32,7 @@ function useControls(entity: EntityOut) {
   };
 }
 
-function useStatus(entity: EntityOut, v: MediaPlayerValue | null): string {
+function useStatus(entity: EntityOut, v: MediaPlayer | null): string {
   const t = useMediaT();
   if (!isLive(entity)) return t("entity.unavailable");
   if (!v || v.state === "off") return t("media.off");
@@ -70,7 +70,7 @@ export function MediaPlayerCard({ entity, extra }: { entity: EntityOut; extra?: 
   );
 }
 
-function Progress({ v }: { v: MediaPlayerValue }) {
+function Progress({ v }: { v: MediaPlayer }) {
   const now = useNow(1000);
   const pos = livePosition(v, now.getTime());
   const of = v.duration ?? 0;
@@ -117,7 +117,7 @@ function BarWhere({ player }: { player: EntityOut }) {
   return <span className="muted">{t("media.on", { player: whereItPlays(player, active) })}</span>;
 }
 
-function BarToggle({ entity, v }: { entity: EntityOut; v: MediaPlayerValue }) {
+function BarToggle({ entity, v }: { entity: EntityOut; v: MediaPlayer }) {
   const t = useMediaT();
   const c = useControls(entity);
   return (

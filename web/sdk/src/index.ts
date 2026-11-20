@@ -121,10 +121,8 @@ export {
   imageUrl,
   isActive,
   livePosition,
-  pickPlayer,
   playersFor,
   playerValue,
   progressOf,
-  useDefaultPlayers,
 } from "./media/media";
 export { FocusContext, setFocus, useFocusable } from "@noriginmedia/norigin-spatial-navigation";

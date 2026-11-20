@@ -593,13 +593,14 @@ Migrations from the first commit (Alembic), nightly backup of the DB and config,
 | `notify.py` alert toasts, the weather-location lookup by plugin name | an automation with trigger references; `[automation]` location |
 | Per-type describers in `agent/snapshot.py` | `EntityType.describe()` |
 | Derived guest visibility | explicit per-entity visibility (D10) |
+| `[media] default_players` and `GET /api/media` | the media browser preselects the first player that can play |
 | Child-process runner at runtime | systemd user units only (D16) |
 
 ## 10. Next
 
 The UI (the shell, `@shelter/sdk` and the plugin UIs) is a separate milestone with its own
 document. Until then the web side keeps v1's design, adapted only to the wire protocol in
-§5.4. The parts the v2 hub does not offer yet (pages, data sources, media,
+§5.4. The parts the v2 hub does not offer yet (pages, data sources, the
 screen, agent, push) keep v1's types in `web/sdk/src/v1.ts`, imported
 from `@shelter/sdk/v1`, and v1's REST calls. The slice that moves a part removes its types
 there.

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { ScreenCommandMsg, Stream } from "@shelter/sdk/v1";
+import type { Stream } from "@shelter/sdk";
+import type { ScreenCommandMsg } from "@shelter/sdk/v1";
 import { ScreenClient, useScreen, type ScreenOut, type VideoLike } from "./screen";
 
 const STREAM: Stream = {

@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { Stream } from "@shelter/sdk/v1";
+import type { Stream } from "@shelter/sdk";
 import { useHub, useScreenClientForTests } from "../core/hub";
 import { ScreenClient, useScreen, type ScreenOut } from "../core/screen";
 import { thing } from "../core/testing";

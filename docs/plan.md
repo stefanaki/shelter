@@ -325,6 +325,11 @@ HTTP side and the SDK besides building the plugin.
 - **Architecture:** §4.4.
 - **v1:** `hub/shelter/plugins/jellyfin/` (`server.py` ports as is).
 - **Done when:** the library browses with artwork on the phone.
+- **From slice 12a:** the image route calls `media.Source.image` and caches by
+  `(source, ref, width)`, so a ref must name one version of an image (v1's `id/kind/tag`).
+  Pages come with slice 17: until then the UI draws the library (`MediaBrowser`) in the
+  `media_source` entity's `card` slot, inside an SDK `Panel`. Progress has no player yet
+  (slice 13): test `progress()` directly.
 
 ### 13. Screen
 - **Build:** the `screen` plugin (single) on the `screen` channel; TV address matching; play,
@@ -342,6 +347,10 @@ HTTP side and the SDK besides building the plugin.
 - **From slice 8:** `web/src/core/hub.ts` no longer passes hub messages to `ScreenClient`;
   move `screen.ts` (`screen_hello`, `screen_state`, `screen_done`, `screen_command`) to the
   `screen` channel and drop its types from `web/sdk/src/v1.ts`.
+- **From slice 12a:** reach a source's hub-only `stream` and `progress` as
+  `MediaImages.image` reaches `image`: `Operations.target(entity_id)` gives the entity and
+  its running connection, `bounded(what, seconds, call)` maps its errors. `Stream` and
+  `MediaTrack` are generated in `api.gen.ts`; `ScreenCommandMsg` in `v1.ts` imports `Stream`.
 - **Done when:** a movie picked on the phone plays on the TV and its progress reaches
   Jellyfin.
 

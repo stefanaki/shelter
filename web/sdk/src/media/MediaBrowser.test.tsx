@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { EntityOut } from "../api.gen";
-import type { MediaItem, MediaPage } from "../v1";
+import { beforeEach, expect, test } from "vitest";
+import type { EntityOut, MediaItem, MediaPage } from "../api.gen";
 import { handleBack } from "../back";
 import { fakeHost } from "../testing";
 import { MediaBrowser } from "./MediaBrowser";
@@ -52,9 +51,6 @@ let host: ReturnType<typeof fakeHost>;
 
 beforeEach(() => {
   calls = [];
-  vi.spyOn(globalThis, "fetch").mockResolvedValue(
-    new Response(JSON.stringify({ default_players: { [LIB]: "screen.tv" } }), { status: 200 }),
-  );
   host = fakeHost(
     [
       entity(LIB, "media_source", ["browse", "search", "stream"]),
@@ -74,10 +70,6 @@ beforeEach(() => {
   );
 });
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
 test("browse into a library, see progress and played marks, step back", async () => {
   const { container } = render(<MediaBrowser source={LIB} surface="mobile" />);
   fireEvent.click(await screen.findByText("Movies"));
@@ -85,7 +77,7 @@ test("browse into a library, see progress and played marks, step back", async ()
   expect(container.querySelector(".media-progress span")?.getAttribute("style")).toContain("10.1%");
   expect(container.querySelector(".media-played")).toBeTruthy();
   const img = container.querySelector(".media-poster img");
-  expect(img?.getAttribute("src")).toBe("/api/media/images/jellyfin.library/a/Primary/1?w=240");
+  expect(img?.getAttribute("src")).toBe("/api/media/jellyfin.library/image/a/Primary/1?w=240");
   expect(screen.getByText("More")).toBeTruthy();
 
   act(() => void handleBack()); // the TV's Back: out of the folder
@@ -97,24 +89,22 @@ test("browse into a library, see progress and played marks, step back", async ()
   expect(handled).toBe(false); // at the top: the shell's turn
 });
 
-test("play from the sheet: resume or start over, on the default player", async () => {
+test("play from the sheet: resume or start over, on the first player or another", async () => {
   render(<MediaBrowser source={LIB} surface="mobile" />);
   fireEvent.click(await screen.findByText("Movies"));
   fireEvent.click(await screen.findByText("The 400 Blows"));
-  // Only players that can stream Jellyfin are offered; the configured default is picked.
-  await waitFor(() =>
-    expect(screen.getAllByRole("button", { pressed: true }).map((c) => c.textContent)).toContain("TV"),
-  );
+  // Only players that can stream Jellyfin are offered; the first is picked.
+  expect(screen.getAllByRole("button", { pressed: true }).map((c) => c.textContent)).toEqual(["other.box"]);
   expect(screen.queryByText("spotify.pc")).toBeNull();
 
   fireEvent.click(screen.getByText("Resume from 10:00"));
   await waitFor(() => expect(calls.at(-1)?.action).toBe("media.play"));
-  expect(calls.at(-1)?.args).toEqual({ player: "screen.tv", item: `${LIB}:item:a`, resume: true });
+  expect(calls.at(-1)?.args).toEqual({ player: "other.box", item: `${LIB}:item:a`, resume: true });
 
   fireEvent.click(screen.getByText("The 400 Blows"));
-  fireEvent.click(await screen.findByText("other.box"));
+  fireEvent.click(await screen.findByText("TV"));
   fireEvent.click(screen.getByText("From the start"));
-  await waitFor(() => expect(calls.at(-1)?.args).toEqual({ player: "other.box", item: `${LIB}:item:a`, resume: false }));
+  await waitFor(() => expect(calls.at(-1)?.args).toEqual({ player: "screen.tv", item: `${LIB}:item:a`, resume: false }));
 });
 
 test("search", async () => {
