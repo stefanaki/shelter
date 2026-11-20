@@ -780,6 +780,6 @@ Migrations from the first commit (Alembic), nightly backup of the DB and config,
 
 The UI (the shell, `@shelter/sdk` and the plugin UIs) is a separate milestone with its own
 document. Until then the web side keeps v1's design, adapted only to the wire protocol in
-§5.4. The parts the web does not take from the v2 hub yet (streams, agent, push) keep v1's
+§5.4. The parts the web does not take from the v2 hub yet (push) keep v1's
 types in `web/sdk/src/v1.ts`, imported from `@shelter/sdk/v1`, and v1's REST calls. The
 slice that moves a part removes its types there.

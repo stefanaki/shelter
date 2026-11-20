@@ -1,10 +1,10 @@
 // Owner settings: devices waiting to pair, paired devices, connections, the assistant,
 // language.
 import { useCallback, useEffect, useState } from "react";
-import type { ClientOut, PendingOut } from "@shelter/sdk";
-import type { AgentConversationOut, AgentFactOut, AgentInfoOut } from "@shelter/sdk/v1";
+import type { ClientOut, ConversationOut, Fact, PendingOut } from "@shelter/sdk";
 import { Chips, Pressable, Switch } from "@shelter/sdk";
-import { useHub } from "../core/hub";
+import { offText } from "../core/agent";
+import { useAgent, useHub } from "../core/hub";
 import { http } from "@shelter/sdk";
 import { intlTag, LOCALES, type Locale, type MessageKey } from "../core/i18n";
 import { disablePush, enablePush, pushEnabled, pushSupport } from "../core/push";
@@ -176,23 +176,26 @@ function Notifications() {
 function Assistant() {
   const t = useHub((s) => s.t);
   const locale = useHub((s) => s.locale);
-  const [info, setInfo] = useState<AgentInfoOut | null>(null);
-  const [facts, setFacts] = useState<AgentFactOut[]>([]);
-  const [conversations, setConversations] = useState<AgentConversationOut[]>([]);
+  const online = useHub((s) => s.status === "online");
+  const info = useAgent((s) => s.info);
+  const [facts, setFacts] = useState<Fact[]>([]);
+  const [conversations, setConversations] = useState<ConversationOut[]>([]);
 
   useEffect(() => {
-    http.get<AgentInfoOut>("/api/agent").then(setInfo).catch(() => undefined);
-    http.get<AgentFactOut[]>("/api/agent/facts").then(setFacts).catch(() => undefined);
-    http.get<AgentConversationOut[]>("/api/agent/conversations").then(setConversations).catch(() => undefined);
-  }, []);
+    if (!online) return;
+    const hub = useHub.getState();
+    useAgent.getState().open();
+    hub.query("agent.facts", {}).then((f) => setFacts(f as Fact[]), () => undefined);
+    hub.query("agent.conversations", {}).then((c) => setConversations(c as ConversationOut[]), () => undefined);
+  }, [online]);
   if (!info) return null;
 
-  const forget = async (fact: AgentFactOut) => {
+  const forget = async (fact: Fact) => {
     try {
-      await http.delete(`/api/agent/facts/${fact.id}`);
+      await useHub.getState().call("agent.forget", { id: fact.id });
       setFacts((all) => all.filter((f) => f.id !== fact.id));
-    } catch (err) {
-      useHub.getState().fail(err);
+    } catch {
+      /* the store has told the person */
     }
   };
 
@@ -202,7 +205,7 @@ function Assistant() {
       <p className="muted">
         {info.available
           ? t("settings.model", { model: info.model ?? "—" })
-          : t(`chat.off.${info.reason ?? "disabled"}` as MessageKey)}
+          : offText(info, t)}
       </p>
 
       <h2>{t("settings.facts")}</h2>

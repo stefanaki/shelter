@@ -112,7 +112,7 @@ export const en = {
   "chat.stopped": "Stopped.",
   "chat.failed": "The assistant couldn't answer: {message}",
   "chat.off.disabled": "The assistant is switched off on this hub.",
-  "chat.off.not_configured": "The assistant has no model yet. Set [llm] model in config.toml and the API key in secrets.toml, then restart the hub.",
+  "chat.off.unavailable": "The assistant isn't available: {message}",
   "chat.off.guests": "The assistant is only for the home's owners.",
   "settings.agent": "Assistant",
   "settings.model": "Model: {model}",

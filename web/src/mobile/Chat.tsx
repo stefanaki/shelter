@@ -4,7 +4,7 @@ import { memo, useEffect, useRef, useState } from "react";
 import { cx, Pressable, stepLabel } from "@shelter/sdk";
 import { RichText } from "@shelter/sdk";
 import { EntityCard } from "../host/Slot";
-import type { ChatStep, ChatTurn } from "../core/agent";
+import { offText, type ChatStep, type ChatTurn } from "../core/agent";
 import { useAgent, useHub } from "../core/hub";
 import type { MessageKey } from "../core/i18n";
 import { canListen, listen, stopSpeaking, type Listening } from "../core/speech";
@@ -22,7 +22,7 @@ export function Chat() {
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (online) void useAgent.getState().load();
+    if (online) useAgent.getState().open();
   }, [online]);
   useEffect(() => () => stopSpeaking(), []);
   // Keep the newest step in view while a reply grows.
@@ -37,16 +37,14 @@ export function Chat() {
     return (
       <section className="chat">
         <h1 className="view-title">{t("chat.title")}</h1>
-        <p className="muted">{t(`chat.off.${info.reason ?? "disabled"}` as MessageKey)}</p>
+        <p className="muted">{offText(info, t)}</p>
       </section>
     );
   }
 
-  const newChat = () =>
-    useAgent
-      .getState()
-      .newChat()
-      .catch(() => useHub.getState().notify(t("error.offline")));
+  const newChat = () => {
+    if (!useAgent.getState().newChat()) useHub.getState().notify(t("error.offline"));
+  };
 
   return (
     <section className="chat">
@@ -55,7 +53,7 @@ export function Chat() {
         <div className="chat-head-actions">
           <ReadAloud />
           {turns.length > 0 && (
-            <Pressable className="button" disabled={busy} onPress={() => void newChat()}>
+            <Pressable className="button" disabled={busy} onPress={newChat}>
               {t("chat.new")}
             </Pressable>
           )}
@@ -117,7 +115,7 @@ export const Turn = memo(function Turn({ turn }: { turn: ChatTurn }) {
           <div className="chat-confirm" role="alertdialog" aria-label={t("chat.confirm")}>
             <strong>{t("chat.confirm")}</strong>
             <p>{turn.confirm.description}</p>
-            <p className="mono small muted">{summary(turn.confirm.action, turn.confirm.args)}</p>
+            <p className="mono small muted">{summary(turn.confirm.operation, turn.confirm.args)}</p>
             <div className="actions">
               <Pressable className="button primary" onPress={() => useAgent.getState().decide(true)}>
                 {t("chat.allow")}
@@ -142,7 +140,8 @@ export const Turn = memo(function Turn({ turn }: { turn: ChatTurn }) {
 
 function Step({ step }: { step: ChatStep }) {
   const t = useHub((s) => s.t);
-  const label = useHub((s) => stepLabel(step, s.entities)); // re-renders only when it changes
+  // Re-renders only when the label changes.
+  const label = useHub((s) => stepLabel({ action: step.operation, args: step.args }, s.entities));
   const mark = { running: "…", ok: "✓", failed: "✕", denied: "–" }[step.status];
   return (
     <li className={cx("chat-step", step.status)}>
@@ -158,9 +157,9 @@ function Step({ step }: { step: ChatStep }) {
   );
 }
 
-function summary(action: string, args: Record<string, unknown>): string {
+function summary(operation: string, args: Record<string, unknown>): string {
   const rest = Object.keys(args).length ? ` ${JSON.stringify(args)}` : "";
-  return `${action}${rest}`;
+  return `${operation}${rest}`;
 }
 
 const STOP_GRACE_MS = 1000;

@@ -1,58 +1,93 @@
-// The conversation with the assistant: what was asked, what it did, what it said.
-// Requests go out over the hub WebSocket (agent_send); steps come back as `agent` messages.
+// The conversation with the assistant: what was asked, what it did, what it said. It runs
+// on the hub's `agent` channel (ARCHITECTURE §5.4): requests go out, the run's events and
+// the client's status come back.
 import { create } from "zustand";
-import type { AgentInfoOut, AgentMsg, AgentRunOut, AgentShownOut, AgentStepOut } from "@shelter/sdk/v1";
-import { ApiFailure, http } from "@shelter/sdk";
-import type { Locale } from "./i18n";
+import type {
+  AgentEvent,
+  AgentMessage,
+  AgentRequest,
+  AgentRunOut,
+  ChannelMsg,
+  ErrorOut,
+  RunOutcome,
+  Shown,
+  Step,
+} from "@shelter/sdk";
+import type { Locale, Translate } from "./i18n";
 import { plainText } from "@shelter/sdk";
 
-export type ChatStep = Pick<AgentStepOut, "call" | "action" | "args" | "status" | "error">;
+export const AGENT_CHANNEL = "agent";
+
+export type ChatStep = Pick<Step, "call" | "operation" | "args" | "status" | "error">;
 
 export interface Confirm {
   call: string;
-  action: string;
+  operation: string;
   args: Record<string, unknown>;
   description: string;
 }
 
 export interface ChatTurn {
-  key: string; // ours; sent as the message id and echoed back as `request`
+  key: string; // ours; sent as the request id and echoed back as `request`
   run: string | null; // the hub's id, once it started
   request: string;
   spoken: boolean;
   aloud: boolean; // the reply is read out when it arrives
   text: string;
   steps: ChatStep[];
-  shown: AgentShownOut[];
+  shown: Shown[];
   confirm: Confirm | null; // waiting for the person
-  outcome: AgentRunOut["outcome"] | null; // null while it runs
+  outcome: RunOutcome | null; // null while it runs
   error: string | null;
+}
+
+export interface AgentInfo {
+  available: boolean;
+  /** Why this client may not ask, while it may not. */
+  reason: ErrorOut | null;
+  /** For owners. */
+  model: string | null;
 }
 
 export interface AgentState {
   /** null until the hub said whether this client may use the assistant. */
-  info: Pick<AgentInfoOut, "available" | "reason" | "model"> | null;
+  info: AgentInfo | null;
+  /** The conversation the next request continues. */
+  session: string | null;
   turns: ChatTurn[];
   busy: boolean;
   /** Read every reply aloud, not only answers to spoken requests (this device). */
   readAloud: boolean;
   setReadAloud(on: boolean): void;
-  load(): Promise<void>;
+  /** Open the channel, now and on every socket after this one. */
+  open(): void;
   /** False when it couldn't be sent (offline, or a request is still running). */
   send(text: string, spoken?: boolean): boolean;
   decide(approve: boolean): void;
   cancel(): void;
-  newChat(): Promise<void>;
-  handle(msg: AgentMsg): void;
+  /** False when it couldn't be sent. */
+  newChat(): boolean;
+  /** Every message the hub sends on the channel. */
+  handle(msg: AgentMessage): void;
+  /** A new socket said hello: it has no channels open. */
+  connected(): void;
   disconnected(): void;
 }
 
 interface Deps {
-  send(msg: object): boolean;
+  /** Send a message on the socket; false when not connected. */
+  send(msg: ChannelMsg): boolean;
   locale(): Locale;
   /** Read a reply aloud (requests that were spoken, or all of them with read-aloud on). */
   speak?(text: string, locale: Locale): void;
   stopSpeaking?(): void;
+}
+
+/** Why the assistant is off for this client: the hub's reason, in words for a guest. */
+export function offText(info: AgentInfo, t: Translate): string {
+  if (info.reason?.code === "permission_denied") return t("chat.off.guests");
+  if (!info.reason) return t("chat.off.disabled");
+  return t("chat.off.unavailable", { message: info.reason.message });
 }
 
 let seq = 0;
@@ -88,8 +123,74 @@ export function createAgentStore(deps: Deps) {
     const update = (match: (t: ChatTurn) => boolean, change: (t: ChatTurn) => ChatTurn) =>
       set({ turns: get().turns.map((t) => (match(t) ? change(t) : t)) });
 
+    let wanted = false; // a view uses the assistant: keep the channel open
+    let ready = false; // the current socket said hello
+    let opened = false; // on the current socket
+    // The first message on a socket opens the channel; an empty one asks only for the status.
+    const post = (body: AgentRequest | Record<string, never>): boolean => {
+      const sent = deps.send({ type: "channel", channel: AGENT_CHANNEL, ...body });
+      if (sent) opened = true;
+      return sent;
+    };
+
+    const event = (msg: AgentEvent) => {
+      const mine = (t: ChatTurn) => (msg.run ? t.run === msg.run : t.key === msg.request);
+      switch (msg.event) {
+        case "started":
+          update((t) => t.key === msg.request, (t) => ({ ...t, run: msg.run }));
+          if (msg.session) set({ session: msg.session });
+          break;
+        case "text":
+          update(mine, (t) => ({ ...t, text: t.text + (msg.text ?? "") }));
+          break;
+        case "step": {
+          const step: ChatStep = {
+            call: msg.call ?? "",
+            operation: msg.operation ?? "",
+            args: msg.args ?? {},
+            status: msg.status ?? "running",
+            error: msg.error,
+          };
+          update(mine, (t) => ({
+            ...t,
+            // Text written before a tool call is a separate line from what follows.
+            text: t.text && !t.text.endsWith("\n") ? `${t.text}\n` : t.text,
+            confirm: t.confirm?.call === step.call ? null : t.confirm,
+            steps: t.steps.some((s) => s.call === step.call)
+              ? t.steps.map((s) => (s.call === step.call ? step : s))
+              : [...t.steps, step],
+          }));
+          break;
+        }
+        case "confirm":
+          update(mine, (t) => ({
+            ...t,
+            confirm: {
+              call: msg.call ?? "",
+              operation: msg.operation ?? "",
+              args: msg.args ?? {},
+              description: msg.description ?? "",
+            },
+          }));
+          break;
+        case "show":
+          update(mine, (t) => ({ ...t, shown: [...t.shown, { entities: msg.entities ?? [] }] }));
+          break;
+        case "done": {
+          const turn = get().turns.find(mine);
+          if (!turn) break;
+          const text = (msg.answer ?? turn.text).trim();
+          update(mine, (t) => ({ ...t, text, confirm: null, outcome: msg.outcome ?? "error", error: msg.error }));
+          set({ busy: false });
+          if (turn.aloud && msg.outcome === "ok" && text) deps.speak?.(plainText(text), deps.locale());
+          break;
+        }
+      }
+    };
+
     return {
       info: null,
+      session: null,
       turns: [],
       busy: false,
       readAloud: savedReadAloud(),
@@ -104,29 +205,19 @@ export function createAgentStore(deps: Deps) {
         set({ readAloud: on });
       },
 
-      async load() {
-        try {
-          const info = await http.get<AgentInfoOut>("/api/agent");
-          const { available, reason, model } = info;
-          // A run in progress here is newer than what the hub has saved.
-          if (get().busy) set({ info: { available, reason, model } });
-          else set({ info: { available, reason, model }, turns: info.runs.map(fromRun) });
-        } catch (err) {
-          // A hub without the assistant (older than this page) answers 404: say it's off
-          // rather than wait forever. Offline: keep what we have.
-          if (err instanceof ApiFailure && err.status === 404) {
-            set({ info: { available: false, reason: "disabled", model: null } });
-          }
-        }
+      open() {
+        wanted = true;
+        // Before hello, `connected` opens it.
+        if (ready && !opened) post({});
       },
 
       send(text, spoken = false) {
         const request = text.trim();
         if (!request || get().busy) return false;
+        wanted = true;
         const key = `${Date.now().toString(36)}-${++seq}`;
         const aloud = spoken || get().readAloud;
-        const sent = deps.send({ type: "agent_send", id: key, text: request, spoken, aloud, locale: deps.locale() });
-        if (!sent) return false;
+        if (!post({ do: "ask", text: request, request: key, spoken, aloud })) return false;
         const turn: ChatTurn = {
           key,
           run: null,
@@ -146,77 +237,43 @@ export function createAgentStore(deps: Deps) {
 
       decide(approve) {
         const turn = get().turns.find((t) => t.confirm && t.run);
-        if (!turn?.confirm) return;
-        deps.send({ type: "agent_decide", run: turn.run, call: turn.confirm.call, approve });
+        if (!turn?.confirm || !turn.run) return;
+        post({ do: "decide", run: turn.run, call: turn.confirm.call, approve });
         update((t) => t === turn, (t) => ({ ...t, confirm: null }));
       },
 
       cancel() {
         const turn = get().turns.find((t) => t.outcome === null && t.run);
-        if (turn) deps.send({ type: "agent_cancel", run: turn.run });
+        if (turn) post({ do: "cancel", run: turn.run });
       },
 
-      async newChat() {
-        if (get().busy) return;
-        await http.post("/api/agent/session");
+      newChat() {
+        // The hub keeps the conversation while a request runs.
+        if (get().busy || !post({ do: "new" })) return false;
         set({ turns: [] });
+        return true;
       },
 
       handle(msg) {
-        const mine = (t: ChatTurn) => (msg.run ? t.run === msg.run : t.key === msg.request);
-        switch (msg.event) {
-          case "started":
-            update((t) => t.key === msg.request, (t) => ({ ...t, run: msg.run }));
-            break;
-          case "text":
-            update(mine, (t) => ({ ...t, text: t.text + (msg.text ?? "") }));
-            break;
-          case "tool": {
-            const step: ChatStep = {
-              call: msg.call ?? "",
-              action: msg.action ?? "",
-              args: msg.args ?? {},
-              status: msg.status ?? "running",
-              error: msg.error,
-            };
-            update(mine, (t) => ({
-              ...t,
-              // Text written before a tool call is a separate line from what follows.
-              text: t.text && !t.text.endsWith("\n") ? `${t.text}\n` : t.text,
-              confirm: t.confirm?.call === step.call ? null : t.confirm,
-              steps: t.steps.some((s) => s.call === step.call)
-                ? t.steps.map((s) => (s.call === step.call ? step : s))
-                : [...t.steps, step],
-            }));
-            break;
-          }
-          case "confirm":
-            update(mine, (t) => ({
-              ...t,
-              confirm: {
-                call: msg.call ?? "",
-                action: msg.action ?? "",
-                args: msg.args ?? {},
-                description: msg.description ?? "",
-              },
-            }));
-            break;
-          case "show":
-            update(mine, (t) => ({ ...t, shown: [...t.shown, { entities: msg.entities ?? [] }] }));
-            break;
-          case "done": {
-            const turn = get().turns.find(mine);
-            if (!turn) break;
-            const text = (msg.reply ?? turn.text).trim();
-            update(mine, (t) => ({ ...t, text, confirm: null, outcome: msg.outcome ?? "error", error: msg.error }));
-            set({ busy: false });
-            if (turn.aloud && msg.outcome === "ok" && text) deps.speak?.(plainText(text), deps.locale());
-            break;
-          }
+        if (msg.event !== "status") {
+          event(msg);
+          return;
         }
+        const { available, reason, model, session, runs } = msg;
+        // A run in progress here is newer than what the hub has saved.
+        if (get().busy) set({ info: { available, reason, model }, session });
+        else set({ info: { available, reason, model }, session, turns: runs.map(fromRun) });
+      },
+
+      connected() {
+        ready = true;
+        // A request sent before hello opened it already.
+        if (wanted && !opened) post({});
       },
 
       disconnected() {
+        ready = false;
+        opened = false;
         if (!get().busy) return;
         // The hub stops a run when its socket drops; what it did is in the saved run.
         update((t) => t.outcome === null, (t) => ({ ...t, confirm: null, outcome: "error", error: "offline" }));

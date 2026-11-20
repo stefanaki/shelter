@@ -114,7 +114,7 @@ export const el: Record<MessageKey, string> = {
   "chat.stopped": "Σταμάτησε.",
   "chat.failed": "Ο βοηθός δεν μπόρεσε να απαντήσει: {message}",
   "chat.off.disabled": "Ο βοηθός είναι απενεργοποιημένος σε αυτόν τον κόμβο.",
-  "chat.off.not_configured": "Ο βοηθός δεν έχει ακόμα μοντέλο. Όρισε [llm] model στο config.toml και το κλειδί API στο secrets.toml, και επανεκκίνησε τον κόμβο.",
+  "chat.off.unavailable": "Ο βοηθός δεν είναι διαθέσιμος: {message}",
   "chat.off.guests": "Ο βοηθός είναι μόνο για τους ιδιοκτήτες του σπιτιού.",
   "settings.agent": "Βοηθός",
   "settings.model": "Μοντέλο: {model}",

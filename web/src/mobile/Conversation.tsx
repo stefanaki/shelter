@@ -2,46 +2,50 @@
 import { useEffect, useState } from "react";
 import { Pressable } from "@shelter/sdk";
 import { fromRun } from "../core/agent";
-import type { AgentConversationDetailOut, AgentConversationOut } from "@shelter/sdk/v1";
+import type { ConversationDetailOut, ConversationOut } from "@shelter/sdk";
+import { CallFailed } from "../core/connection";
 import { useAgent, useHub } from "../core/hub";
-import { ApiFailure, http } from "@shelter/sdk";
 import { intlTag, type Translate } from "../core/i18n";
 import { href, navigate } from "../core/router";
 import { Turn } from "./Chat";
 
-type Load = { state: "loading" } | { state: "missing" } | { state: "failed" } | { state: "ok"; data: AgentConversationDetailOut };
+type Load = { state: "loading" } | { state: "missing" } | { state: "failed" } | { state: "ok"; data: ConversationDetailOut };
 
 export function ConversationPage({ id }: { id: string }) {
   const t = useHub((s) => s.t);
   const locale = useHub((s) => s.locale);
+  const online = useHub((s) => s.status === "online");
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
+    if (!online) return;
     let live = true;
     setLoad({ state: "loading" });
-    http
-      .get<AgentConversationDetailOut>(`/api/agent/conversations/${encodeURIComponent(id)}`)
-      .then((data) => live && setLoad({ state: "ok", data }))
-      .catch((err) => live && setLoad({ state: err instanceof ApiFailure && err.status === 404 ? "missing" : "failed" }));
+    useHub
+      .getState()
+      .query("agent.conversation", { id })
+      .then((data) => live && setLoad({ state: "ok", data: data as ConversationDetailOut }))
+      .catch((err) => live && setLoad({ state: err instanceof CallFailed && err.code === "not_found" ? "missing" : "failed" }));
     return () => {
       live = false;
     };
-  }, [id]);
+  }, [id, online]);
 
   const remove = async () => {
     setDeleting(true);
     try {
-      await http.delete(`/api/agent/conversations/${encodeURIComponent(id)}`);
-      // If it was the conversation open in the chat, the chat starts afresh.
-      void useAgent.getState().load();
-      navigate({ name: "settings" });
-    } catch (err) {
+      await useHub.getState().call("agent.delete_conversation", { id });
+    } catch {
+      // `call` told the person why.
       setDeleting(false);
       setConfirming(false);
-      useHub.getState().fail(err);
+      return;
     }
+    // The chat on this device continued it: start afresh there.
+    if (useAgent.getState().session === id) useAgent.getState().newChat();
+    navigate({ name: "settings" });
   };
 
   const back = (
@@ -97,7 +101,7 @@ export function ConversationPage({ id }: { id: string }) {
 }
 
 /** "Phone · 17 Nov, 19:20 · 3 requests" */
-export function conversationMeta(c: AgentConversationOut, t: Translate, tag: string): string {
+export function conversationMeta(c: ConversationOut, t: Translate, tag: string): string {
   const when = new Intl.DateTimeFormat(tag, { dateStyle: "medium", timeStyle: "short" }).format(
     new Date(c.last_at * 1000),
   );

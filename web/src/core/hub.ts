@@ -1,6 +1,6 @@
 // The app's one hub connection and store.
-import { provideHost, type ChannelMsg } from "@shelter/sdk";
-import { createAgentStore } from "./agent";
+import { provideHost, type AgentMessage, type ChannelMsg } from "@shelter/sdk";
+import { AGENT_CHANNEL, createAgentStore } from "./agent";
 import { Connection } from "./connection";
 import { browserLocale } from "./i18n";
 import { ScreenClient, type ScreenProfile } from "./screen";
@@ -35,7 +35,6 @@ export function startHub(opts: { screen?: ScreenProfile } = {}): void {
   // Until the hub says which locale it runs in; a choice made on this device wins.
   useHub.getState().setLocale(savedLocale() ?? browserLocale());
 
-  // The agent gets no messages until it moves to its channel.
   connection = new Connection({
     message(msg) {
       useHub.getState().handle(msg);
@@ -43,6 +42,9 @@ export function startHub(opts: { screen?: ScreenProfile } = {}): void {
       if (msg.type === "hello") {
         if (!savedLocale()) useHub.getState().setLocale(msg.locale);
         if (msg.client.role === "owner") connection?.send(openPairing);
+        useAgent.getState().connected();
+      } else if (msg.type === "channel" && msg.channel === AGENT_CHANNEL) {
+        useAgent.getState().handle(msg as ChannelMsg & AgentMessage);
       }
     },
     status: (s) => {
