@@ -3,5 +3,6 @@ import type { UiProps } from "@shelter/sdk";
 import { LightCard } from "./LightCard";
 
 export default function TapoUi(props: UiProps) {
-  return props.slot === "card" ? <LightCard entity={props.entity} /> : null;
+  if (props.slot !== "card") return null;
+  return props.entity.type === "tapo.light" ? <LightCard entity={props.entity} /> : null;
 }

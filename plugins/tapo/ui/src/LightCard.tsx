@@ -1,23 +1,13 @@
 // A Tapo light's card: on/off, brightness, white, color and effects, as it supports them.
-import { CardShell, Chips, isLive, Slider, stateOf, Switch, useAction, type Choice, type EntityOut } from "@shelter/sdk";
+// Bounds and colours come from the entity, as the device reports them.
+import { CardShell, Chips, isLive, Slider, stateOf, Switch, useAction, type Choice, type EntityOut, type RangeOut } from "@shelter/sdk";
+import { useEffect, useRef } from "react";
 import { useT } from "./i18n";
 import type { Light } from "./types.gen";
 import css from "./light.module.css";
 
-export const SWATCHES: Choice[] = [
-  { id: "#ff3b30", label: "Red", swatch: "#ff3b30" },
-  { id: "#ff9500", label: "Orange", swatch: "#ff9500" },
-  { id: "#ffcc00", label: "Yellow", swatch: "#ffcc00" },
-  { id: "#34c759", label: "Green", swatch: "#34c759" },
-  { id: "#00c7be", label: "Teal", swatch: "#00c7be" },
-  { id: "#007aff", label: "Blue", swatch: "#007aff" },
-  { id: "#af52de", label: "Purple", swatch: "#af52de" },
-  { id: "#ff2d55", label: "Pink", swatch: "#ff2d55" },
-];
-const TEMP_MIN = 2500;
-// The range every Tapo light has; the strip alone goes on to 9000 K.
-const TEMP_MAX = 6500;
 const NO_EFFECT = "";
+const TEMP_STEP = 100;
 
 export function LightCard({ entity }: { entity: EntityOut }) {
   const t = useT();
@@ -27,6 +17,9 @@ export function LightCard({ entity }: { entity: EntityOut }) {
   const can = (cap: string) => entity.capabilities.includes(cap);
   // A restored value may be out of date, but the light may well answer.
   const disabled = entity.state?.status === "offline";
+  const brightness = entity.ranges.brightness;
+  const temps = entity.ranges.color_temp;
+  const white = temps ? middleWhite(temps) : null;
 
   // Each control sends set_light and shows the expected result right away.
   const set = (args: Partial<Light>, patch: Partial<Light> = args) =>
@@ -34,22 +27,25 @@ export function LightCard({ entity }: { entity: EntityOut }) {
       entityId: entity.id,
       patch: { on: true, ...patch },
     }).catch(() => undefined);
+  const setColor = (color: string) => set({ color }, { color, color_temp: null, effect: null });
 
+  const colors = entity.options.colors ?? [];
+  const swatches: Choice[] = colors.map((c) => ({ id: c, label: c, swatch: c }));
   const effects = entity.options.effects ?? [];
   const effectChoices: Choice[] = [
     { id: NO_EFFECT, label: t("light.noEffect") },
     ...effects.map((e) => ({ id: e, label: e })),
   ];
-  const stopEffect = () =>
-    v.color
-      ? set({ color: v.color }, { color: v.color, effect: null })
-      : set({ color_temp: v.color_temp ?? 4000 }, { effect: null });
+  const stopEffect = () => {
+    if (v.color) setColor(v.color);
+    else if (white != null) set({ color_temp: v.color_temp ?? white }, { effect: null });
+  };
 
   return (
     <CardShell
       entity={entity}
       className={v.on ? "light on" : "light"}
-      accent={v.on ? (v.color ?? kelvinTint(v.color_temp)) : undefined}
+      accent={v.on ? (v.color ?? kelvinTint(v.color_temp, temps)) : undefined}
       action={
         <Switch
           on={v.on}
@@ -70,39 +66,48 @@ export function LightCard({ entity }: { entity: EntityOut }) {
           : t("light.off")
       }
     >
-      {can("brightness") && (
+      {can("brightness") && brightness && (
         <Slider
           label={t("light.brightness")}
-          value={v.brightness ?? 50}
-          min={1}
-          max={100}
+          value={v.brightness ?? brightness.max}
+          // Brightness 0 turns the light off; the switch does that.
+          min={Math.max(1, brightness.min)}
+          max={brightness.max}
           step={1}
           format={(b) => `${b}%`}
           disabled={disabled}
           onCommit={(brightness) => set({ brightness })}
         />
       )}
-      {can("color_temp") && (
+      {can("color_temp") && temps && white != null && (
         <Slider
           className={css.kelvin}
           label={t("light.colorTemp")}
-          value={v.color_temp ?? 4000}
+          value={v.color_temp ?? white}
           inactive={v.color_temp == null}
-          min={TEMP_MIN}
-          max={TEMP_MAX}
-          step={100}
+          min={temps.min}
+          max={temps.max}
+          step={TEMP_STEP}
           format={(k) => `${k} K`}
           disabled={disabled}
           onCommit={(color_temp) => set({ color_temp }, { color_temp, color: null, effect: null })}
         />
       )}
-      {can("color") && (
+      {can("color") && swatches.length > 0 && (
         <Chips
           label={t("light.color")}
-          choices={SWATCHES}
-          selected={v.color && !v.effect ? nearestSwatch(v.color) : null}
+          choices={swatches}
+          selected={v.color && !v.effect ? nearestColor(v.color, colors) : null}
           disabled={disabled}
-          onSelect={(color) => set({ color }, { color, color_temp: null, effect: null })}
+          onSelect={setColor}
+        />
+      )}
+      {can("color") && swatches.length === 0 && (
+        <ColorInput
+          label={t("light.color")}
+          value={v.color && !v.effect ? v.color : "#ffffff"}
+          disabled={disabled}
+          onPick={setColor}
         />
       )}
       {can("effects") && effects.length > 0 && (
@@ -118,10 +123,36 @@ export function LightCard({ entity }: { entity: EntityOut }) {
   );
 }
 
-/** An approximate color for a white temperature, for the card's glow. */
-export function kelvinTint(k: number | null | undefined): string {
-  if (!k) return "#ffd9a0";
-  const f = Math.min(1, Math.max(0, (k - TEMP_MIN) / (TEMP_MAX - TEMP_MIN)));
+/** A colour picker that sends once the person has picked, not on every move. */
+function ColorInput(props: { label: string; value: string; disabled: boolean; onPick(color: string): void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const pick = useRef(props.onPick);
+  pick.current = props.onPick;
+  useEffect(() => {
+    const input = ref.current;
+    if (!input) return;
+    // React's onChange fires on every move; the native event fires when the picker closes.
+    const picked = () => pick.current(input.value);
+    input.addEventListener("change", picked);
+    return () => input.removeEventListener("change", picked);
+  }, []);
+  return (
+    <label className={css.colorInput}>
+      <span>{props.label}</span>
+      <input ref={ref} key={props.value} type="color" defaultValue={props.value} disabled={props.disabled} />
+    </label>
+  );
+}
+
+/** The white in the middle of the light's range, on the slider's step. */
+export function middleWhite(range: RangeOut): number {
+  return Math.round((range.min + range.max) / 2 / TEMP_STEP) * TEMP_STEP;
+}
+
+/** An approximate color for a white temperature within the light's range, for the glow. */
+export function kelvinTint(k: number | null | undefined, range: RangeOut | undefined): string {
+  if (!k || !range || range.max <= range.min) return "#ffd9a0";
+  const f = Math.min(1, Math.max(0, (k - range.min) / (range.max - range.min)));
   const mix = (a: number, b: number) => Math.round(a + (b - a) * f);
   return `rgb(${mix(255, 220)}, ${mix(190, 232)}, ${mix(120, 255)})`;
 }
@@ -146,15 +177,15 @@ export function hexToHs(hex: string): [number, number] {
 }
 
 /**
- * The swatch a light's color came from. Lights store hue and saturation, so the hex they
+ * The colour a light's color came from. Lights store hue and saturation, so the hex they
  * report back is close to the one sent, not equal.
  */
-export function nearestSwatch(color: string): string | null {
+export function nearestColor(color: string, colors: string[]): string | null {
   const [h, s] = hexToHs(color);
-  for (const sw of SWATCHES) {
-    const [sh, ss] = hexToHs(sw.id);
-    const dh = Math.min(Math.abs(h - sh), 360 - Math.abs(h - sh));
-    if (dh <= 6 && Math.abs(s - ss) <= 8) return sw.id;
+  for (const c of colors) {
+    const [ch, cs] = hexToHs(c);
+    const dh = Math.min(Math.abs(h - ch), 360 - Math.abs(h - ch));
+    if (dh <= 6 && Math.abs(s - cs) <= 8) return c;
   }
   return null;
 }
