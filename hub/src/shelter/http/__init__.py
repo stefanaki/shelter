@@ -2,6 +2,7 @@
 
 from shelter.http.auth import Auth
 from shelter.http.errors import install_error_handler
+from shelter.http.media import media_router
 from shelter.http.pairing import pairing_router
 from shelter.http.plugin_ui import plugin_ui_router
 from shelter.http.shell import DEFAULT_WEB_DIR, install_shell
@@ -12,6 +13,7 @@ __all__ = [
     "Auth",
     "install_error_handler",
     "install_shell",
+    "media_router",
     "pairing_router",
     "plugin_ui_router",
     "ws_router",

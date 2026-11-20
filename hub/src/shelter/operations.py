@@ -165,17 +165,19 @@ class Operations:
         if spec.meta.confirm and not confirmed:
             raise ConfirmationRequired(f"{op} needs a person's approval")
         method = self._kernel.get(op) or self._method(call)
-        deadline = asyncio.timeout(spec.meta.timeout)
-        try:
-            async with deadline:
-                return await method(**call.kwargs)
-        except ShelterError:
-            raise
-        except Exception as err:
-            if isinstance(err, TimeoutError) and deadline.expired():
-                raise OperationTimeout(f"{op} timed out after {spec.meta.timeout} s") from None
-            log.exception("%s failed for %s", op, caller.name)
-            raise OperationFailed(f"{op} failed: {describe_error(err)}") from err
+        return await bounded(f"{op} for {caller.name}", spec.meta.timeout, method(**call.kwargs))
+
+    def target(self, entity_id: str) -> tuple[Entity, Connection[Settings]]:
+        """An entity and its running connection, for the hub's own calls into a plugin
+        (a contract's hub-only methods)."""
+        connection, _, local_id = entity_id.partition(".")
+        running = self._running.get(connection)
+        entity = running.entity(local_id) if running is not None else None
+        if entity is not None and running is not None:
+            return entity, running.instance
+        if running is None and connection in self._known:
+            raise ConnectionUnavailable(f"connection {connection!r} is not running")
+        raise NotFound(f"no entity {entity_id!r}")
 
     def _entity(self, spec: OperationSpec, entity_id: str) -> Entity:
         connection, _, local_id = entity_id.partition(".")
@@ -213,3 +215,19 @@ class Operations:
         if len(serving) > 1:
             raise InvalidArguments(f"{op}: give {CONNECTION_ARG}, one of {', '.join(serving)}")
         return serving[0]
+
+
+async def bounded[T](what: str, seconds: float, call: Awaitable[T]) -> T:
+    """Await a plugin's code under a deadline. An error that is not a `ShelterError` becomes
+    `OperationFailed`; the deadline passing is `OperationTimeout`."""
+    deadline = asyncio.timeout(seconds)
+    try:
+        async with deadline:
+            return await call
+    except ShelterError:
+        raise
+    except Exception as err:
+        if isinstance(err, TimeoutError) and deadline.expired():
+            raise OperationTimeout(f"{what} timed out after {seconds} s") from None
+        log.exception("%s failed", what)
+        raise OperationFailed(f"{what} failed: {describe_error(err)}") from err

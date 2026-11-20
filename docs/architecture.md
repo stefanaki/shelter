@@ -441,7 +441,7 @@ client → hub
 |---|---|
 | `POST /api/pair`, `/api/pair/check` | before a client has a token |
 | `GET /api/oauth/<plugin>/callback` | the provider redirects the browser |
-| `GET /api/media/<source>/image/<ref>` | bytes for `<img>` (in-memory LRU, image types only) |
+| `GET /api/media/<source>/image/<ref>?w=` | bytes for `<img>`: in-memory LRU, widths rounded up to a few sizes, image types only, sources the caller may see |
 | `/api/video/<entity>/webrtc · mse · mjpeg · snapshot.jpg` | video (§5.7) |
 | `/api/<plugin>/…` | a single plugin's own routes (push subscribe) |
 | `/`, `/tv/`, `/sw.js`, `/assets/*`, `/sdk/v1/*`, `/plugins/<plugin>/ui/*` | the shell (built into `web/dist`), shared modules, plugin UIs |

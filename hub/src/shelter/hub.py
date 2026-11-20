@@ -17,6 +17,7 @@ from shelter.config import Config, Paths
 from shelter.connections import Connections
 from shelter.db import ClientRows, ConnectionKV, ConnectionRows, Database, LastStates
 from shelter.discovery import entity_types
+from shelter.media import MediaImages
 from shelter.operations import Operations
 from shelter.pairing_channel import PAIRING_CHANNEL, PairingChannel
 from shelter.persister import Persister
@@ -52,6 +53,7 @@ class Hub:
         self._http = httpx.AsyncClient(timeout=30.0, transport=transport)
         self.state = State(clock)
         self.operations = Operations()
+        self.media = MediaImages(self.operations)
         self.clients = Clients(ClientRows(self._db), clock)
         self.pairing = Pairing(clock)
         rows = ConnectionRows(self._db, clock)

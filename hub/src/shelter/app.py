@@ -13,6 +13,7 @@ from shelter.http import (
     Auth,
     install_error_handler,
     install_shell,
+    media_router,
     pairing_router,
     plugin_ui_router,
     ws_router,
@@ -41,5 +42,6 @@ def create_app(hub: Hub, *, web_dir: Path = DEFAULT_WEB_DIR) -> FastAPI:
     app.include_router(pairing_router(hub.pairing, hub.clients, auth))
     app.include_router(ws_router(hub.sessions, hub.clients, auth))
     app.include_router(plugin_ui_router(hub.uis))
+    app.include_router(media_router(hub.media, auth))
     install_shell(app, web_dir)
     return app
