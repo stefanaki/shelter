@@ -1,5 +1,5 @@
 // The card frame (docs/ui.md §8.3, U6): the shell's header around the plugin's body, with
-// the plugin's icon, the entity's name, its status, and the expand button that opens the
+// the plugin's icon, the entity's name, its status when not running, and the expand button that opens the
 // detail (the shell's one DetailDialog). Offline entities dim the body and disable its
 // controls.
 import { IconButton, type CardSize, type EntityOut, type PluginUi } from "@shelter/sdk";
@@ -14,7 +14,8 @@ import { EntityCard } from "./Slot";
 
 export type CardStatus = "running" | "degraded" | "offline";
 
-const DOT: Record<CardStatus, string> = { running: "bg-success", degraded: "bg-warning", offline: "bg-muted-foreground" };
+// Running is the normal case and draws nothing, so a dot on the dashboard means a problem.
+const DOT: Record<Exclude<CardStatus, "running">, string> = { degraded: "bg-warning", offline: "bg-muted-foreground" };
 
 /** Running when live on a healthy connection; degraded when stale or its connection has a
  * problem; offline without a value. */
@@ -59,7 +60,9 @@ export function CardFrame({
       >
         <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
         <span className="min-w-0 flex-1 truncate text-sm font-medium">{entity.name}</span>
-        <span role="img" aria-label={t(`status.${status}` as MessageKey)} className={cn("mr-2 h-2 w-2 shrink-0 rounded-full", DOT[status])} />
+        {status !== "running" && (
+          <span role="img" aria-label={t(`status.${status}` as MessageKey)} className={cn("mr-2 h-2 w-2 shrink-0 rounded-full", DOT[status])} />
+        )}
         {ui?.detail && !editing && (
           <IconButton icon={Maximize2} size="sm" label={t("card.expand", { name: entity.name })} onClick={() => openDetail(entity.id)} />
         )}

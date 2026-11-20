@@ -85,7 +85,6 @@ export const el: Record<MessageKey, string> = {
   "card.expand": "Άνοιγμα {name}",
   "card.remove": "Αφαίρεση {name}",
   "card.missing": "Μη διαθέσιμο τώρα",
-  "status.running": "Λειτουργεί",
   "status.degraded": "Με προβλήματα",
   "status.offline": "Εκτός σύνδεσης",
   "player.play": "Αναπαραγωγή",

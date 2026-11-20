@@ -294,7 +294,7 @@ desktop / tablet (md and up)                 phone
 ### 8.3 Cards
 
 - **Frame (shell).** shadcn Card: header with the plugin's `icon`, the entity name and a
-  status dot (`success` running, `warning` degraded, `muted-foreground` offline); the expand
+  status dot when it is not running (`warning` degraded, `muted-foreground` offline); the expand
   `IconButton` when the plugin has a `detail`. Offline entities dim the body and disable its
   controls.
 - **Body (plugin).** The main state and one primary action at the smallest size: a light's

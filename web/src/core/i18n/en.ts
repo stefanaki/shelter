@@ -83,7 +83,6 @@ export const en = {
   "card.expand": "Open {name}",
   "card.remove": "Remove {name}",
   "card.missing": "Not available now",
-  "status.running": "Running",
   "status.degraded": "Degraded",
   "status.offline": "Offline",
   "player.play": "Play",
