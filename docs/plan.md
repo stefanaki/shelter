@@ -82,13 +82,13 @@ v1 paths are relative to `~/dev/shelter`.
 | 23b | Core and kernel: entity ranges | done (5bc493e) |
 | 23c | Tapo: the card from the device | done (fef0bf5) |
 | 22b | Cutover: run the checklist | todo |
-| 24a | UI: toolchain and tokens | todo |
-| 24b | UI: SDK components and icons | todo |
-| 24c | UI: the plugin UI module | todo |
-| 25a | Shell: frame, navigation and screenshots | todo |
-| 25b | Shell: the dashboard | todo |
-| 25c | Shell: mini-player and command palette | todo |
-| 25d | Shell: the TV and the launcher icons | todo |
+| 24a | UI: toolchain and tokens | done (d4ae093) |
+| 24b | UI: SDK components and icons | done (d4ae093) |
+| 24c | UI: the plugin UI module | done (d4ae093) |
+| 25a | Shell: frame, navigation and screenshots | done (d4ae093) |
+| 25b | Shell: the dashboard | done (d4ae093) |
+| 25c | Shell: mini-player and command palette | done (d4ae093) |
+| 25d | Shell: the TV and the launcher icons | done (eea6be8) |
 | 26 | Settings and forms | todo |
 | 27a | UI: Tapo, PipeWire, weather and screen cards | todo |
 | 27b | UI: LG TV | todo |
