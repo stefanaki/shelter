@@ -160,7 +160,9 @@ class _Scope:
     def entities(self) -> Entities:
         raise NotImplementedError
 
-    def every(self, seconds: float, job: Callable[[], Awaitable[None]]) -> None:
+    def every(
+        self, seconds: float, job: Callable[[], Awaitable[None]], *, now: bool = True
+    ) -> None:
         raise NotImplementedError
 
     def spawn(self, coro: Coroutine[object, object, None]) -> None:

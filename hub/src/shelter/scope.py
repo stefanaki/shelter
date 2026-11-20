@@ -92,13 +92,15 @@ class Scope:
     def entities(self) -> "_Entities":
         return self._entities
 
-    def every(self, seconds: float, job: Callable[[], Awaitable[None]]) -> None:
+    def every(
+        self, seconds: float, job: Callable[[], Awaitable[None]], *, now: bool = True
+    ) -> None:
         if seconds <= 0:
             raise PluginContractError(f"{self._connection}: every() needs a positive interval")
         self._check_open()
         name = getattr(job, "__name__", "job")
         self._jobs += 1
-        work = self._repeat(seconds, job, self._jobs, name)
+        work = self._repeat(seconds, job, self._jobs, name, now)
         self._tasks.create_task(work, name=f"{self._connection}:{name}")
 
     def spawn(self, coro: Coroutine[object, object, None]) -> None:
@@ -159,8 +161,15 @@ class Scope:
             raise ConnectionUnavailable(f"connection {self._connection!r} has stopped")
 
     async def _repeat(
-        self, seconds: float, job: Callable[[], Awaitable[None]], key: int, name: str
+        self,
+        seconds: float,
+        job: Callable[[], Awaitable[None]],
+        key: int,
+        name: str,
+        now: bool,
     ) -> None:
+        if not now:
+            await asyncio.sleep(seconds)
         while True:
             try:
                 await job()

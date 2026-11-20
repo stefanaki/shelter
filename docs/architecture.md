@@ -146,7 +146,7 @@ PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
 | `self.store` | key-value storage scoped to the connection (persisted) |
 | `await self.save_settings(**changes)` | e.g. a refreshed OAuth token; validated, stored, and in `self.settings` at once and on later starts |
 | `self.entities` | `add(local_id, Type, name, capabilities=, options=, guests=)`, `[local_id]`, `remove(local_id)` |
-| `self.every(seconds, job)` | polling; failures make health `degraded` and the job keeps running |
+| `self.every(seconds, job, now=)` | polling, first at once or (`now=False`) after one interval; failures make health `degraded` and the job keeps running |
 | `self.spawn(coro)` | a long-lived loop (push subscription); if it raises, the connection crashed |
 | `self.processes.ensure(name, argv, env=, fatal_exit_codes=)` | a program that outlives the hub (§5.6) |
 | `self.streams.publish(local_id, name, Source)` | live video (§5.7) |

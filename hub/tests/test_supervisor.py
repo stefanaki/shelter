@@ -53,6 +53,7 @@ class HelloSettings(Settings):
     crash_soon: bool = False
     problem: str | None = None
     poll_seconds: float = Field(default=0.01, gt=0)
+    poll_now: bool = True
 
 
 class Hello(Connection[HelloSettings]):
@@ -70,7 +71,7 @@ class Hello(Connection[HelloSettings]):
         self.entities.add("desk", Lamp, "Desk", guests=True).set(Lamp(on=False))
         self.entities.add("hall", Lamp, "Hall").set(Lamp(on=False))
         self.entities.add("meter", Meter, "Meter").set(Meter(count=0))
-        self.every(self.settings.poll_seconds, self.poll)
+        self.every(self.settings.poll_seconds, self.poll, now=self.settings.poll_now)
         if self.settings.crash_soon:
             self.spawn(self.crash_later())
 
@@ -398,6 +399,19 @@ async def test_a_failing_job_degrades_health_until_it_passes(
     assert supervisor.status("home").status == "running"
     await ops.run("hello.break_poll", {"broken": False}, OWNER)
     await until(lambda: level_is("ok"))
+
+
+@pytest.mark.parametrize(("now", "polls"), [(True, 1), (False, 0)])
+async def test_a_job_runs_at_once_unless_it_waits_for_its_interval(
+    supervisor: Supervisor, state: State, now: bool, polls: int
+) -> None:
+    supervisor.start("home", HELLO, {"poll_seconds": 60, "poll_now": now}, {})
+    await until_status(supervisor, "home", "running")
+    await asyncio.sleep(0.05)
+
+    meter = state.get("home.meter")
+    assert meter is not None
+    assert meter.value == Meter(count=polls)
 
 
 async def test_the_plugin_reports_its_own_problem(supervisor: Supervisor) -> None:

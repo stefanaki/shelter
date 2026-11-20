@@ -72,7 +72,9 @@ class Scope(Protocol):
     @property
     def entities(self) -> Entities: ...
 
-    def every(self, seconds: float, job: Callable[[], Awaitable[None]]) -> None: ...
+    def every(
+        self, seconds: float, job: Callable[[], Awaitable[None]], *, now: bool = True
+    ) -> None: ...
     def spawn(self, coro: Coroutine[object, object, None]) -> None: ...
     async def save_settings(self, changes: Mapping[str, object]) -> Settings:
         """Validate `changes` merged into the settings, store them and return the result."""
@@ -115,9 +117,12 @@ class Connection(ABC, Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare
     def entities(self) -> Entities:
         return self._scope.entities
 
-    def every(self, seconds: float, job: Callable[[], Awaitable[None]]) -> None:
-        """Run `job` every `seconds`. A failure makes health `degraded`; the job keeps running."""
-        self._scope.every(seconds, job)
+    def every(
+        self, seconds: float, job: Callable[[], Awaitable[None]], *, now: bool = True
+    ) -> None:
+        """Run `job` every `seconds`, first at once or, with `now=False`, after `seconds`.
+        A failure makes health `degraded`; the job keeps running."""
+        self._scope.every(seconds, job, now=now)
 
     def spawn(self, coro: Coroutine[object, object, None]) -> None:
         """Run a long-lived loop. If it raises, the connection has crashed."""

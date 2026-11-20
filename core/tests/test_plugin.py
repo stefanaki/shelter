@@ -215,11 +215,13 @@ class StubScope:
         self.store: Store = MemoryStore()
         self.entities = entities
         self.saved: list[Mapping[str, object]] = []
-        self.jobs: list[tuple[float, Callable[[], Awaitable[None]]]] = []
+        self.jobs: list[tuple[float, Callable[[], Awaitable[None]], bool]] = []
         self.spawned: list[Coroutine[object, object, None]] = []
 
-    def every(self, seconds: float, job: Callable[[], Awaitable[None]]) -> None:
-        self.jobs.append((seconds, job))
+    def every(
+        self, seconds: float, job: Callable[[], Awaitable[None]], *, now: bool = True
+    ) -> None:
+        self.jobs.append((seconds, job, now))
 
     def spawn(self, coro: Coroutine[object, object, None]) -> None:
         self.spawned.append(coro)
@@ -299,11 +301,12 @@ class TestConnection:
         async def job() -> None: ...
 
         box.every(15, job)
+        box.every(60, job, now=False)
         await box.save_settings(host="10.0.0.2")
         coro = job()
         box.spawn(coro)
         coro.close()
-        assert scope.jobs == [(15, job)]
+        assert scope.jobs == [(15, job, True), (60, job, False)]
         assert scope.saved == [{"host": "10.0.0.2"}]
         assert box.settings.host == "10.0.0.2"
 
