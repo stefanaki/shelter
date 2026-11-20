@@ -9,13 +9,17 @@ const entities = Object.fromEntries(
 );
 const order = Object.keys(entities);
 
-test("home has a row per connection, in the hub's order, entities in theirs", () => {
-  const rows = homeRows(order, entities, [conn("tapo"), conn("tapo_office"), conn("weather"), conn("k8s")], []);
-  expect(rows.map((r) => [r.connection.id, r.entities])).toEqual([
-    ["tapo", ["tapo.strip", "tapo.bulb"]],
-    ["tapo_office", ["tapo_office.lamp"]],
-    ["weather", ["weather.home"]],
-    ["k8s", ["k8s.cpu", "k8s.alerts"]],
+test("home has a row per plugin, in the hub's connection order, entities in theirs", () => {
+  const rows = homeRows(
+    order,
+    entities,
+    [conn("tapo_office", "TP-Link Tapo"), conn("weather"), conn("tapo", "TP-Link Tapo"), conn("k8s")],
+    [],
+  );
+  expect(rows.map((r) => [r.plugin, r.name, r.entities])).toEqual([
+    ["tapo", "TP-Link Tapo", ["tapo_office.lamp", "tapo.strip", "tapo.bulb"]],
+    ["weather", "weather", ["weather.home"]],
+    ["k8s", "k8s", ["k8s.cpu", "k8s.alerts"]],
   ]);
 });
 
@@ -29,7 +33,7 @@ test("entities shown on a page are left off home, and empty rows go", () => {
     queries: [],
   };
   const rows = homeRows(order, entities, [conn("k8s"), conn("weather")], [cluster]);
-  expect(rows.map((r) => r.connection.id)).toEqual(["weather"]);
+  expect(rows.map((r) => r.plugin)).toEqual(["weather"]);
 });
 
 test("text picks the locale, then English, then anything", () => {

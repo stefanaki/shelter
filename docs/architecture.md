@@ -455,6 +455,9 @@ client → hub
   left this client's view; a guest sees a connection only through an entity it may see or a
   page for guests, and sees its health level without the problem. `pages` are the pages of
   that connection the client may see (§4.5).
+- A connection's `name` is its plugin's name; clients tell connections of one plugin apart
+  by `id`. Home draws one row per plugin, titled with that name: its cards follow the
+  connection order, then each connection's entity order.
 - `ui` is the plugin's built UI, `{entry, css}` as URLs under `/plugins/<plugin>/ui/`, or
   null: no UI, or a broken one (the shell draws its fallback). A plugin's UI is the `ui/`
   folder in its module's directory or the nearest one above it, up to the directory with its

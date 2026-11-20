@@ -138,12 +138,10 @@ class View:
         return with_ui_problem(health, self._uis.problem(info.plugin))
 
     def _out(self, role: Role, info: ConnectionInfo, health: Health) -> ConnectionOut:
-        name = self._names.get(info.plugin, info.plugin)
         return ConnectionOut(
             id=info.id,
             plugin=info.plugin,
-            # Two connections of one plugin (two Tapo accounts) are told apart by id.
-            name=name if info.id == info.plugin else f"{name} ({info.id})",
+            name=self._names.get(info.plugin, info.plugin),
             status=info.status,
             # A problem names hosts and accounts; guests get the level only.
             health=health if role == "owner" else Health(level=health.level),

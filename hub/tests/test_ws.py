@@ -19,6 +19,7 @@ from live import (
     receive_until,
     send_channel,
     serve,
+    started,
     synced,
     texts,
 )
@@ -45,6 +46,17 @@ async def test_an_owner_gets_hello_then_sync_of_every_connection_and_entity(
         shopping = next(e for e in sync["entities"] if e["id"] == "notes.shopping")
         assert shopping["type"] == "notes.note"
         assert shopping["state"]["status"] == "live"
+
+
+async def test_a_second_connection_of_a_plugin_carries_the_plugin_s_name(
+    running: Running,
+) -> None:
+    added = await running.hub.connections.add("notes", {})
+    await started(running.hub, added)
+    ws, sync = await synced(running)
+    async with ws:
+        names = {c["id"]: c["name"] for c in sync["connections"]}
+        assert names == {"notes": "Notes", added: "Notes"}
 
 
 async def test_hello_names_the_client_the_hub_version_and_its_locale(tmp_path: Path) -> None:

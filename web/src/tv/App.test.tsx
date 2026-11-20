@@ -55,13 +55,13 @@ test("Back in idle stays in the app and shows a hint", () => {
   expect(container.querySelector(".idle-hint.show")).toBeTruthy();
 });
 
-test("home has a row per connection; tabs open plugin pages; Back goes home, then idle", async () => {
+test("home has a row per plugin; tabs open plugin pages; Back goes home, then idle", async () => {
   // The k8s plugin's UI draws its page; tapo has none here, so its card is the fallback.
   const K8s = (props: UiProps) => (props.slot === "page" ? <p>the cluster page</p> : null);
   setLocalUis({ k8s: () => Promise.resolve({ default: K8s }) });
   const { container } = render(<TvShell />);
   key(40);
-  expect(screen.getByText("TP-Link Tapo")).toBeTruthy(); // the connection's row
+  expect(screen.getByText("TP-Link Tapo")).toBeTruthy(); // the plugin's row
   expect(container.querySelector('[data-entity="tapo.bulb"].fallback')).toBeTruthy();
   expect(container.querySelector('[data-entity="k8s.cpu"]')).toBeNull(); // it's on its page
 

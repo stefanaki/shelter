@@ -1,4 +1,4 @@
-// The home screen, on both surfaces: a row per connection, each entity drawn by its
+// The home screen, on both surfaces: a row per plugin, each entity drawn by its
 // plugin's card.
 import { FocusContext, useFocusable } from "@shelter/sdk";
 import { useMemo } from "react";
@@ -21,7 +21,7 @@ export function Home({ rows }: { rows: HomeRow[] }) {
   return (
     <section className="view-page" data-view="home">
       {rows.map((row) => (
-        <Row key={row.connection.id} row={row} />
+        <Row key={row.plugin} row={row} />
       ))}
     </section>
   );
@@ -34,8 +34,8 @@ function Row({ row }: { row: HomeRow }) {
   });
   return (
     <FocusContext.Provider value={focusKey}>
-      <div ref={ref} className="view-row" data-connection={row.connection.id}>
-        <h2 className="view-row-title">{row.connection.name}</h2>
+      <div ref={ref} className="view-row" data-plugin={row.plugin}>
+        <h2 className="view-row-title">{row.name}</h2>
         <div className="view-row-items">
           {row.entities.map((id) => (
             <EntityCard key={id} entityId={id} />
