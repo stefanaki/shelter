@@ -34,7 +34,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 11 | LG TV and the `tv` contract | done (6ecb00f) |
 | 12 | Media contracts and Jellyfin | split → 12a, 12b |
 | 12a | Kernel: media images and types | done (69cec41) |
-| 12b | Jellyfin | todo |
+| 12b | Jellyfin | done (dea8b86) |
 | 13 | Screen | todo |
 | 14 | Processes and OAuth | todo |
 | 15 | Spotify | todo |
@@ -336,6 +336,8 @@ HTTP side and the SDK besides building the plugin.
   control, seek, volume, track changes with reload; `progress()` to the source; its UI.
 - **Architecture:** §6.3, §5.4 (channels).
 - **v1:** `hub/shelter/screen/`, `web/src/tv/Player.tsx`, `web/src/core/screen.ts`.
+- **From slice 12b:** call `progress()` on each position report and with `stopped` at the
+  end, passing back the `Stream.session` the source gave; Jellyfin throttles the reports.
 - **From slice 2b:** port v1's `PlayerProfile` constants (`BROWSER`, `WEBOS_22`) from
   `core/media.py`; `PlayerProfile` itself is in core.
 - **From slice 4:** the plugin's settings model for `config.toml [screen]` (v1's
