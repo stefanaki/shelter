@@ -1,0 +1,154 @@
+// A connection's dialogs: add one, change its settings, choose what guests see.
+import { X } from "lucide-react";
+import { useMemo, useState } from "react";
+import type { ConnectionAdminOut, EntityOut, JsonValue, PluginOut } from "@shelter/sdk";
+import { IconButton, ResponsiveDialog, SchemaForm } from "@shelter/sdk";
+import { Input } from "@shelter/sdk/ui/input";
+import { Label } from "@shelter/sdk/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shelter/sdk/ui/select";
+import { useHub } from "../../core/hub";
+import { List, ListRow, Nothing } from "./List";
+
+type Settings = Record<string, JsonValue>;
+type Guests = "plugin" | "shown" | "hidden";
+
+export function AddDialog(props: {
+  plugins: PluginOut[];
+  taken: string[];
+  onAdd(args: { plugin: string; id?: string; settings: Settings }): Promise<void>;
+  onClose(): void;
+}) {
+  const t = useHub((s) => s.t);
+  const [pluginId, setPluginId] = useState(props.plugins[0]?.id ?? "");
+  const [id, setId] = useState("");
+  const plugin = props.plugins.find((p) => p.id === pluginId);
+  return (
+    <ResponsiveDialog open onOpenChange={(open) => !open && props.onClose()} title={t("settings.addConnection")}>
+      {plugin ? (
+        <SchemaForm
+          key={plugin.id}
+          schema={plugin.settings}
+          submitLabel={t("settings.add")}
+          onCancel={props.onClose}
+          onSubmit={(settings) => props.onAdd({ plugin: plugin.id, ...(id ? { id } : {}), settings })}
+        >
+          <div className="flex flex-col gap-1.5">
+            <Label id="add-plugin">{t("settings.plugin")}</Label>
+            <Select value={pluginId} onValueChange={setPluginId}>
+              <SelectTrigger aria-labelledby="add-plugin">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {props.plugins.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="add-id">{t("settings.connectionId")}</Label>
+            <Input id="add-id" value={id} placeholder={nextId(plugin.id, props.taken)} onChange={(e) => setId(e.target.value.trim())} />
+            <p className="text-xs text-muted-foreground">{t("settings.connectionIdHint")}</p>
+          </div>
+        </SchemaForm>
+      ) : null}
+    </ResponsiveDialog>
+  );
+}
+
+export function ChangeDialog(props: { connection: ConnectionAdminOut; plugin: PluginOut; onSave(settings: Settings): Promise<void>; onClose(): void }) {
+  const t = useHub((s) => s.t);
+  const c = props.connection;
+  return (
+    <ResponsiveDialog open onOpenChange={(open) => !open && props.onClose()} title={t("settings.changeTitle", { name: c.id })}>
+      <SchemaForm
+        schema={props.plugin.settings}
+        stored={c.settings.values}
+        secretsSet={c.settings.secrets_set}
+        onCancel={props.onClose}
+        onSubmit={props.onSave}
+      />
+    </ResponsiveDialog>
+  );
+}
+
+/** Per entity: shown to guests, hidden, or as the plugin chose (D10). */
+export function GuestsDialog(props: { connection: ConnectionAdminOut; onSet(entity: string, guests: boolean | null): Promise<boolean>; onClose(): void }) {
+  const t = useHub((s) => s.t);
+  const c = props.connection;
+  const all = useHub((s) => s.entities);
+  const order = useHub((s) => s.order);
+  const entities = useMemo(() => order.flatMap((id) => {
+    const e = all[id];
+    return e?.connection === c.id ? [e] : [];
+  }), [all, order, c.id]);
+  const [overrides, setOverrides] = useState(c.guests);
+  const local = (e: EntityOut) => e.id.slice(c.id.length + 1);
+  // Overrides of entities the connection no longer has: they can only be cleared.
+  const stale = Object.keys(overrides).filter((key) => !entities.some((e) => local(e) === key));
+  const choiceOf = (e: EntityOut): Guests => {
+    const o = overrides[local(e)];
+    return o === undefined ? "plugin" : o ? "shown" : "hidden";
+  };
+  const choose = async (key: string, choice: Guests) => {
+    const guests = choice === "plugin" ? null : choice === "shown";
+    if (!(await props.onSet(`${c.id}.${key}`, guests))) return;
+    setOverrides((now) => {
+      const { [key]: _old, ...rest } = now;
+      return guests === null ? rest : { ...rest, [key]: guests };
+    });
+  };
+  return (
+    <ResponsiveDialog
+      open
+      onOpenChange={(open) => !open && props.onClose()}
+      title={t("settings.guestsTitle", { name: c.id })}
+      description={t("settings.guestsText")}
+    >
+      {entities.length === 0 && stale.length === 0 ? (
+        <Nothing>{t("settings.noEntities")}</Nothing>
+      ) : (
+        <List>
+          {entities.map((e) => (
+            <ListRow
+              key={e.id}
+              title={e.name}
+              meta={e.guests ? t("settings.guestsNow") : t("settings.ownersNow")}
+              actions={
+                <Select value={choiceOf(e)} onValueChange={(v) => void choose(local(e), v as Guests)}>
+                  <SelectTrigger className="w-36" aria-label={t("settings.guestsFor", { name: e.name })}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="plugin">{t("settings.guestsPlugin")}</SelectItem>
+                    <SelectItem value="shown">{t("settings.guestsShown")}</SelectItem>
+                    <SelectItem value="hidden">{t("settings.guestsHidden")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              }
+            />
+          ))}
+          {stale.map((key) => (
+            <ListRow
+              key={key}
+              title={`${c.id}.${key}`}
+              meta={t("settings.guestsGone")}
+              actions={<IconButton icon={X} label={t("settings.guestsClear", { name: `${c.id}.${key}` })} onClick={() => void choose(key, "plugin")} />}
+            />
+          ))}
+        </List>
+      )}
+    </ResponsiveDialog>
+  );
+}
+
+/** A guess at the id the hub gives a new connection when none is typed (§5.1); the hub
+ * also skips reserved namespaces. */
+function nextId(plugin: string, taken: string[]): string {
+  if (!taken.includes(plugin)) return plugin;
+  let n = 2;
+  while (taken.includes(`${plugin}_${n}`)) n++;
+  return `${plugin}_${n}`;
+}

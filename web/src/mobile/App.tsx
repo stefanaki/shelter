@@ -23,7 +23,7 @@ import { Frame } from "./Frame";
 import { MiniPlayer } from "./MiniPlayer";
 import { CommandPalette, PaletteButton } from "./Palette";
 import { useNav } from "./nav";
-import { Settings } from "./Settings";
+import { Settings } from "./settings/Settings";
 import { Toasts } from "./Toasts";
 
 export function MobileApp() {
@@ -125,7 +125,7 @@ function View({ route }: { route: Route }): ReactNode {
     case "settings":
       return (
         <Page>
-          <Settings />
+          <Settings tab={route.tab} />
         </Page>
       );
     case "page":

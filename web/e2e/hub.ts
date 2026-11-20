@@ -105,13 +105,51 @@ export const PAGES: Json[] = [
 
 const CLIENT = (role: "owner" | "guest") => ({ id: "c1", name: "Test device", role, created_at: NOW - 86400, last_seen_at: NOW });
 
+const TAPO_SETTINGS = {
+  type: "object",
+  required: ["username", "password", "mac"],
+  properties: {
+    username: { description: "Tapo account email", title: "Username", type: "string", writeOnly: true },
+    password: { description: "Tapo account password", title: "Password", type: "string", writeOnly: true },
+    mac: { description: "The device's MAC address, as the Tapo app shows it", title: "Mac", type: "string" },
+    host: { anyOf: [{ type: "string" }, { type: "null" }], default: null, description: "The device's address, to try when broadcast misses it", title: "Host" },
+    poll_seconds: { default: 15, maximum: 300, minimum: 5, title: "Poll Seconds", type: "integer" },
+  },
+};
+
+function admin(id: string, plugin: string, name: string, extra: Json = {}): Json {
+  return {
+    ...connection(id, plugin, name),
+    enabled: true,
+    single: false,
+    settings: { values: {}, secrets_set: [] },
+    guests: {},
+    ...extra,
+  };
+}
+
 /** Results of calls and queries by operation; anything else fails as not found. */
 const RESULTS: Record<string, unknown> = {
   "clients.list": [CLIENT("owner"), { id: "c2", name: "Living room TV", role: "guest", created_at: NOW - 3 * 86400, last_seen_at: NOW - 600 }],
-  "connections.list": [],
-  "connections.plugins": [],
-  "agent.facts": [],
-  "agent.conversations": [],
+  "connections.list": [
+    admin("tapo_desk", "tapo", "TP-Link Tapo", {
+      settings: { values: { mac: "AA:BB:CC:DD:EE:01", poll_seconds: 15 }, secrets_set: ["username", "password"] },
+      guests: { light: true },
+    }),
+    admin("weather", "weather", "Weather", { health: { level: "degraded", problem: "Open-Meteo did not answer; showing the last forecast" } }),
+    admin("spotify", "spotify", "Spotify"),
+    admin("k8s", "k8s", "Kubernetes", { enabled: false, status: "stopped" }),
+  ],
+  "connections.plugins": [
+    { id: "tapo", name: "TP-Link Tapo", single: false, oauth: false, settings: TAPO_SETTINGS },
+    { id: "weather", name: "Weather", single: false, oauth: false, settings: { type: "object", properties: {} } },
+    { id: "spotify", name: "Spotify", single: false, oauth: true, settings: { type: "object", properties: {} } },
+    { id: "k8s", name: "Kubernetes", single: false, oauth: false, settings: { type: "object", properties: {} } },
+  ],
+  "agent.facts": [{ id: 1, text: "The cat is called Miso and must not be let onto the balcony at night", created_at: NOW - 86400, run: null }],
+  "agent.conversations": [
+    { id: "s1", client: "c1", client_name: "Test device", created_at: NOW - 7200, last_at: NOW - 7000, title: "Dim the lights for a film", runs: 2 },
+  ],
   "automation.runs": [],
 };
 
@@ -123,6 +161,8 @@ export interface HubOptions {
   /** The TV: the hub sends this screen a film to play (it never loads, so it stays on its
    * first frame's overlay). */
   play?: boolean;
+  /** The assistant answers its channel as available. */
+  agent?: boolean;
 }
 
 const FILM = {
@@ -151,6 +191,8 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
       if (msg.type === "channel" && msg.channel === "screen" && options.play && "profile" in msg) {
         ws.send(JSON.stringify({ type: "channel", channel: "screen", player: "screen.tv" }));
         ws.send(JSON.stringify({ type: "channel", channel: "screen", id: 1, command: "play", stream: FILM }));
+      } else if (msg.type === "channel" && msg.channel === "agent" && options.agent && !("do" in msg)) {
+        ws.send(JSON.stringify({ type: "channel", channel: "agent", event: "status", available: true, reason: null, model: "qwen3:14b", session: null, runs: [] }));
       } else if (msg.type === "channel" && msg.channel === "pairing") {
         ws.send(JSON.stringify({ type: "channel", channel: "pairing", pending: options.pending ?? [] }));
       } else if (msg.type === "call") {

@@ -3,13 +3,11 @@ import { useState } from "react";
 import type { PendingOut } from "@shelter/sdk";
 import { Button, buttonVariants } from "@shelter/sdk/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@shelter/sdk/ui/card";
-import { Label } from "@shelter/sdk/ui/label";
-import { RadioGroup, RadioGroupItem } from "@shelter/sdk/ui/radio-group";
 import { useHub } from "../core/hub";
 import type { MessageKey } from "../core/i18n";
 import { href } from "../core/router";
+import { RoleChoice, type Role } from "./settings/Pairing";
 
-type Role = "owner" | "guest";
 type Outcome = { kind: "approved"; name: string; role: Role } | { kind: "denied" } | null;
 
 export function Approve({ code }: { code: string }) {
@@ -78,17 +76,7 @@ export function Approve({ code }: { code: string }) {
           <dt className="text-muted-foreground">{t("approve.code")}</dt>
           <dd className="font-mono tabular-nums">{req.code}</dd>
         </dl>
-        <div className="flex flex-col gap-2">
-          <Label id="approve-role">{t("approve.role")}</Label>
-          <RadioGroup aria-labelledby="approve-role" value={role} onValueChange={(r) => setRole(r as Role)}>
-            {(["guest", "owner"] as const).map((r) => (
-              <div key={r} className="flex items-center gap-2">
-                <RadioGroupItem value={r} id={`role-${r}`} />
-                <Label htmlFor={`role-${r}`}>{t(`role.${r}`)}</Label>
-              </div>
-            ))}
-          </RadioGroup>
-        </div>
+        <RoleChoice value={role} onChange={setRole} />
       </CardContent>
       <CardFooter className="flex gap-2">
         <Button disabled={busy} onClick={() => void answer(true)}>

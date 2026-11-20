@@ -1,0 +1,86 @@
+// Owner settings: a page of tabs, the open one in the route (docs/ui.md §8.5).
+import { Bot, Languages, MonitorSmartphone, Plug, QrCode, type LucideIcon } from "lucide-react";
+import { Badge } from "@shelter/sdk/ui/badge";
+import { Label } from "@shelter/sdk/ui/label";
+import { RadioGroup, RadioGroupItem } from "@shelter/sdk/ui/radio-group";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@shelter/sdk/ui/tabs";
+import { Section } from "@shelter/sdk";
+import { useHub } from "../../core/hub";
+import { LOCALES, type Locale, type MessageKey } from "../../core/i18n";
+import { navigate, SETTINGS_TABS, type SettingsTab } from "../../core/router";
+import { Agent } from "./Agent";
+import { Connections } from "./Connections";
+import { Devices } from "./Devices";
+import { Pairing } from "./Pairing";
+
+const ICONS: Record<SettingsTab, LucideIcon> = {
+  connections: Plug,
+  devices: MonitorSmartphone,
+  pairing: QrCode,
+  agent: Bot,
+  language: Languages,
+};
+const LANGUAGE_NAMES: Record<Locale, string> = { en: "English", el: "Ελληνικά" };
+
+export function Settings({ tab = "connections" }: { tab?: SettingsTab }) {
+  const t = useHub((s) => s.t);
+  const waiting = useHub((s) => s.pending?.length ?? 0);
+  return (
+    <Tabs value={tab} onValueChange={(v) => navigate({ name: "settings", tab: v as SettingsTab })} className="flex min-w-0 flex-col gap-4">
+      {/* Five tabs fit a phone only as icons over short labels. */}
+      <TabsList className="grid h-auto w-full grid-cols-5 md:flex md:w-fit">
+        {SETTINGS_TABS.map((id) => {
+          const Icon = ICONS[id];
+          const waits = id === "pairing" && waiting > 0;
+          return (
+            <TabsTrigger key={id} value={id} className="min-w-0 flex-col gap-1 px-1 text-xs md:flex-row md:gap-2 md:px-3 md:text-sm">
+              <span className="relative">
+                <Icon aria-hidden className="h-4 w-4 shrink-0" />
+                {waits ? <span aria-hidden className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-primary md:hidden" /> : null}
+              </span>
+              <span className="max-w-full truncate">{t(`settings.tab.${id}` as MessageKey)}</span>
+              {waits ? <span className="sr-only">{t("settings.waiting", { count: waiting })}</span> : null}
+              {waits ? (
+                <Badge aria-hidden className="hidden px-1.5 md:inline-flex">
+                  {waiting}
+                </Badge>
+              ) : null}
+            </TabsTrigger>
+          );
+        })}
+      </TabsList>
+      <TabsContent value="connections" className="mt-0">
+        <Connections />
+      </TabsContent>
+      <TabsContent value="devices" className="mt-0">
+        <Devices />
+      </TabsContent>
+      <TabsContent value="pairing" className="mt-0">
+        <Pairing />
+      </TabsContent>
+      <TabsContent value="agent" className="mt-0">
+        <Agent />
+      </TabsContent>
+      <TabsContent value="language" className="mt-0">
+        <Language />
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+function Language() {
+  const t = useHub((s) => s.t);
+  const locale = useHub((s) => s.locale);
+  return (
+    <Section title={t("settings.language")}>
+      <RadioGroup aria-label={t("settings.language")} value={locale} onValueChange={(l) => useHub.getState().setLocale(l as Locale, true)}>
+        {LOCALES.map((l) => (
+          <div key={l} className="flex items-center gap-2">
+            <RadioGroupItem value={l} id={`locale-${l}`} />
+            <Label htmlFor={`locale-${l}`}>{LANGUAGE_NAMES[l]}</Label>
+          </div>
+        ))}
+      </RadioGroup>
+    </Section>
+  );
+}

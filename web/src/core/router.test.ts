@@ -5,6 +5,11 @@ test("routes round-trip through the hash", () => {
   expect(parseRoute("#/approve/123456")).toEqual({ name: "approve", code: "123456" });
   expect(parseRoute("")).toEqual({ name: "home" });
   expect(parseRoute(href({ name: "settings" }))).toEqual({ name: "settings" });
+  expect(parseRoute(href({ name: "settings", tab: "pairing" }))).toEqual({ name: "settings", tab: "pairing" });
+});
+
+test("an unknown settings tab opens the first one", () => {
+  expect(parseRoute("#/settings/nope")).toEqual({ name: "settings" });
 });
 
 test("a hash no route matches is missing, not home", () => {

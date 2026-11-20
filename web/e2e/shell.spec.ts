@@ -17,12 +17,6 @@ test("a page", async ({ page }) => {
   await checkScreen(page, "page");
 });
 
-test("settings", async ({ page }) => {
-  await openShell(page, "/#/settings", { pending: [{ code: "482913", name: "Kitchen tablet", created_at: 0, expires_at: 9e9 }] });
-  await expect(page.getByText("Living room TV")).toBeVisible();
-  await checkScreen(page, "settings");
-});
-
 test("pairing", async ({ page }) => {
   await openShell(page, "/#/", { unpaired: true });
   await expect(page.getByLabel("pairing code")).toHaveText("482 913");

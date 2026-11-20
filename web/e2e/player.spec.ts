@@ -13,7 +13,7 @@ test("the mini-player opens the player's detail", async ({ page }) => {
 });
 
 test("the command palette finds an entity", async ({ page }, info) => {
-  await openShell(page, "/#/settings");
+  await openShell(page, "/#/settings/devices");
   await expect(page.getByText("Living room TV")).toBeVisible();
   if (info.project.name === "phone") await page.getByRole("button", { name: "Search" }).click();
   else await page.keyboard.press("ControlOrMeta+k");

@@ -109,14 +109,6 @@ export {
   type SchemaFormProps,
   type Values,
 } from "./forms";
-export {
-  fieldText,
-  parseField,
-  setupChange,
-  setupFields,
-  type FieldKind as SetupFieldKind,
-  type SetupField,
-} from "./setupForm";
 export { type DataSource, type QueryData, type SourceState } from "./source";
 export { stepLabel } from "./steps";
 export { CardShell, FallbackCard, mainValue, type CardShellProps } from "./ui/CardShell";

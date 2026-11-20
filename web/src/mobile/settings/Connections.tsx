@@ -1,0 +1,167 @@
+// Connections (configured copies of plugins): add one, change its settings, switch it off,
+// choose what guests see, remove it, log it in to its account.
+import { Plus, SlidersHorizontal, Trash2, Users } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ConnectionAdminOut, OAuthStartOut, PluginOut } from "@shelter/sdk";
+import { ConfirmDialog, IconButton, Section } from "@shelter/sdk";
+import { Button } from "@shelter/sdk/ui/button";
+import { Switch } from "@shelter/sdk/ui/switch";
+import { useHub } from "../../core/hub";
+import type { Translate } from "../../core/i18n";
+import { leave } from "../../core/router";
+import { AddDialog, ChangeDialog, GuestsDialog } from "./ConnectionDialogs";
+import { List, ListRow, Nothing } from "./List";
+
+type Open = { kind: "add" } | { kind: "change" | "guests"; connection: ConnectionAdminOut } | null;
+
+export function Connections() {
+  const t = useHub((s) => s.t);
+  const statuses = useHub((s) => s.connections); // a new list when one changes
+  const [connections, setConnections] = useState<ConnectionAdminOut[] | null>(null);
+  const [plugins, setPlugins] = useState<PluginOut[]>([]);
+  const [open, setOpen] = useState<Open>(null);
+  // The target stays set while the dialog closes, so its title does not empty mid-fade.
+  const [removing, setRemoving] = useState<ConnectionAdminOut | null>(null);
+  const [asking, setAsking] = useState(false);
+  const ask = (target: ConnectionAdminOut) => {
+    setRemoving(target);
+    setAsking(true);
+  };
+
+  const loads = useRef(0);
+  const load = useCallback(async () => {
+    const seq = ++loads.current;
+    try {
+      const { query } = useHub.getState();
+      const [c, p] = await Promise.all([query("connections.list", {}), query("connections.plugins", {})]);
+      if (seq !== loads.current) return; // a later load has newer data
+      setConnections((c as ConnectionAdminOut[]).filter((x) => !x.single));
+      setPlugins((p as PluginOut[]).filter((x) => !x.single));
+    } catch (err) {
+      useHub.getState().fail(err);
+      setConnections((now) => now ?? []);
+    }
+  }, []);
+  useEffect(() => {
+    void load();
+  }, [load, statuses]);
+
+  /** Runs an admin operation; the store tells the person when it fails. */
+  const run = async (op: string, args: Record<string, unknown>): Promise<boolean> => {
+    try {
+      await useHub.getState().call(op, args);
+    } catch {
+      return false;
+    }
+    await load();
+    return true;
+  };
+
+  const connect = async (id: string) => {
+    try {
+      const { url } = (await useHub.getState().call("connections.oauth_start", { id })) as OAuthStartOut;
+      leave(url);
+    } catch {
+      /* the store told the person */
+    }
+  };
+
+  const byId = new Map(plugins.map((p) => [p.id, p]));
+  const close = () => setOpen(null);
+  const taken = connections?.map((c) => c.id) ?? [];
+
+  return (
+    <Section
+      title={t("settings.connections")}
+      actions={
+        plugins.length ? <IconButton icon={Plus} label={t("settings.addConnection")} onClick={() => setOpen({ kind: "add" })} /> : null
+      }
+    >
+      {connections?.length === 0 ? <Nothing>{t("settings.noConnections")}</Nothing> : null}
+      {connections?.length ? (
+        <List label={t("settings.connections")}>
+          {connections.map((c) => {
+            const plugin = byId.get(c.plugin);
+            const loginShown = plugin?.oauth && c.enabled && c.status === "running";
+            return (
+              <ListRow
+                key={c.id}
+                title={c.id === c.plugin ? c.name : `${c.name} · ${c.id}`}
+                meta={describe(c, plugin, t)}
+                actions={
+                  <>
+                    {plugin ? (
+                      <>
+                        <IconButton icon={SlidersHorizontal} label={t("settings.change")} onClick={() => setOpen({ kind: "change", connection: c })} />
+                        <IconButton icon={Users} label={t("settings.guests")} onClick={() => setOpen({ kind: "guests", connection: c })} />
+                      </>
+                    ) : null}
+                    <IconButton icon={Trash2} label={t("settings.remove")} onClick={() => ask(c)} />
+                    <Switch
+                      checked={c.enabled}
+                      aria-label={t("settings.enabled")}
+                      onCheckedChange={(on) => void run("connections.set_enabled", { id: c.id, enabled: on })}
+                    />
+                  </>
+                }
+              >
+                {loginShown ? (
+                  // The hub cannot tell whether an account is set: a plugin without one
+                  // reports it in its health.
+                  <div>
+                    <Button size="sm" variant={c.health.level === "ok" ? "outline" : "default"} onClick={() => void connect(c.id)}>
+                      {c.health.level === "ok" ? t("settings.reconnect") : t("settings.connect")}
+                    </Button>
+                  </div>
+                ) : null}
+              </ListRow>
+            );
+          })}
+        </List>
+      ) : null}
+
+      {open?.kind === "add" ? (
+        <AddDialog
+          plugins={plugins}
+          taken={taken}
+          onClose={close}
+          onAdd={async (args) => {
+            if (await run("connections.add", args)) close();
+          }}
+        />
+      ) : null}
+      {open?.kind === "change" && byId.get(open.connection.plugin) ? (
+        <ChangeDialog
+          connection={open.connection}
+          plugin={byId.get(open.connection.plugin)!}
+          onClose={close}
+          onSave={async (settings) => {
+            if (await run("connections.change", { id: open.connection.id, settings })) close();
+          }}
+        />
+      ) : null}
+      {open?.kind === "guests" ? (
+        <GuestsDialog connection={open.connection} onClose={close} onSet={(entity, guests) => run("connections.set_guests", { entity, guests })} />
+      ) : null}
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title={t("settings.removeTitle", { name: removing?.id ?? "" })}
+        description={t("settings.removeText")}
+        action="connections.remove"
+        args={{ id: removing?.id ?? "" }}
+        confirmText={t("settings.remove")}
+        destructive
+        onDone={() => void load()}
+      />
+    </Section>
+  );
+}
+
+function describe(c: ConnectionAdminOut, plugin: PluginOut | undefined, t: Translate): string {
+  if (!plugin) return t("settings.pluginGone");
+  if (!c.enabled) return t("settings.off");
+  if (c.status === "running") return c.health.problem ?? t("settings.running");
+  if (c.status === "starting") return t("settings.starting");
+  return c.health.problem ?? t(c.status === "error" ? "settings.failed" : "settings.stopped");
+}
