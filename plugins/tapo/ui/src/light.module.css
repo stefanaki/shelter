@@ -1,0 +1,4 @@
+/* The white slider's track runs from warm to cool, as the light does. */
+:global(.slider).kelvin input[type="range"] {
+  background: linear-gradient(90deg, #ffb46b, #fff4e5 55%, #cfe2ff);
+}
