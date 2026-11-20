@@ -67,7 +67,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 19d2b | Automations UI: steps and scenes | done (6e50efc) |
 | 19d2c | Automations UI: triggers and conditions | done (a713bd2) |
 | 20 | Agent | split → 20a, 20b, 20c, 20d |
-| 20a | Agent: the model and the store | todo |
+| 20a | Agent: the model and the store | done (8bbbb44) |
 | 20b | Agent: the loop and its tools | todo |
 | 20c | Agent: the `agent` channel and its operations | todo |
 | 20d | Web: the chat on the `agent` channel | todo |
