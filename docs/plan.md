@@ -59,7 +59,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 19 | Automations | split → 19a, 19b, 19c, 19d |
 | 19a | Core and kernel: the catalog and the `automation` type | done (97afed1) |
 | 19b | Automations: model, store and operations | done (5b79a38) |
-| 19c | Automations: triggers and conditions | todo |
+| 19c | Automations: triggers and conditions | done (df0fd15) |
 | 19d | Automations UI | todo |
 | 20 | Agent | todo |
 | 21 | Push | todo |
