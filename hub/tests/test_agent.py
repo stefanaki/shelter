@@ -1,21 +1,15 @@
 """The agent's loop: a scripted model at the `LLM` seam drives real operations (§5.8)."""
 
 import asyncio
-import json
-from collections.abc import AsyncIterator, Callable, Sequence
+from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 
 import pytest
+from scripted import Scripted, calls, say
 from shelter.agent import (
     Agent,
     AgentEvent,
     Ask,
-    Message,
-    OnText,
-    SystemMessage,
-    ToolCall,
-    ToolDef,
-    Turn,
 )
 from shelter.config import AgentSettings, Config, Paths
 from shelter.hub import Hub
@@ -107,54 +101,6 @@ class Cinema(Connection[NoSettings], media.Player, media.Source):
 
 
 CINEMA = Plugin("cinema", "Cinema", Cinema)
-
-
-class Scripted:
-    """The model: answers with the given turns in order, and keeps what it was sent."""
-
-    def __init__(self, *turns: Turn) -> None:
-        self._turns = list(turns)
-        self.sent: list[tuple[list[Message], list[str]]] = []
-
-    @property
-    def model(self) -> str:
-        return "scripted"
-
-    def add(self, *turns: Turn) -> None:
-        self._turns += turns
-
-    async def complete(
-        self,
-        messages: Sequence[Message],
-        tools: Sequence[ToolDef],
-        *,
-        max_tokens: int,
-        on_text: OnText,
-    ) -> Turn:
-        self.sent.append((list(messages), [t.name for t in tools]))
-        turn = self._turns.pop(0)
-        if turn.text:
-            await on_text(turn.text)
-        return turn
-
-    def tools(self, call: int) -> list[str]:
-        return self.sent[call][1]
-
-    def system(self, call: int) -> str:
-        return "\n".join(m.content for m in self.sent[call][0] if isinstance(m, SystemMessage))
-
-
-def calls(*calls: tuple[str, dict[str, object]]) -> Turn:
-    return Turn(
-        tool_calls=tuple(
-            ToolCall(id=f"c{n}-{name}", name=name, arguments=json.dumps(args))
-            for n, (name, args) in enumerate(calls)
-        )
-    )
-
-
-def say(text: str) -> Turn:
-    return Turn(text=text)
 
 
 def ask(text: str, role: Role = "owner") -> Ask:
