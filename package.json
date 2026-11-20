@@ -6,7 +6,8 @@
   "workspaces": [
     "web/sdk",
     "web",
-    "plugins/*/ui"
+    "plugins/*/ui",
+    "hub/src/shelter/*/ui"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",

@@ -10,6 +10,7 @@ from pathlib import Path
 import httpx
 import pytest
 from live import NOTES, receive_until, serve, synced
+from shelter import screen
 from shelter.uis import SDK_MAJOR, find_ui
 from shelter_core import Plugin
 
@@ -143,6 +144,10 @@ def test_a_plugin_s_ui_is_found_beside_its_code_up_to_its_project(
     (project / "pyproject.toml").write_text("[project]\nname = 'shelter-demo'\n")
     plugin = load_demo(project / "src" / "shelter_demo", monkeypatch)
     assert find_ui(plugin) == project / "ui"
+
+
+def test_the_screen_plugin_s_ui_sits_in_its_package() -> None:
+    assert find_ui(screen.PLUGIN) == Path(screen.__file__).parent / "ui"
 
 
 def test_the_search_stops_at_the_plugin_s_project(

@@ -21,7 +21,7 @@ export default defineConfig({
         plugins: [react()],
         test: {
           name: "plugins",
-          include: ["plugins/*/ui/src/**/*.test.{ts,tsx}"],
+          include: ["{plugins/*,hub/src/shelter/*}/ui/src/**/*.test.{ts,tsx}"],
           environment: "jsdom",
           setupFiles: [setup],
         },

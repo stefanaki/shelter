@@ -1,0 +1,18 @@
+{
+  "name": "@shelter-plugin/screen-ui",
+  "private": true,
+  "type": "module",
+  "description": "The screen plugin's UI (built into dist/, served by the hub).",
+  "shelter": {
+    "plugins": [
+      "screen"
+    ]
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@shelter/sdk": "*"
+  }
+}

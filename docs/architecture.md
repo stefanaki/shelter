@@ -582,6 +582,8 @@ hub → client   {player}               the player this client is; null: none (y
   fails it itself after 40 s, inside the hub's 45 s. A new play, a stop or Back fails a play
   still loading. A dropped socket forgets the pending request: its id means nothing to the
   next socket.
+- The screen's UI (`shelter/screen/ui/`, an npm workspace like `plugins/*/ui`) draws a
+  player's card with the SDK's `MediaPlayerCard`.
 
 ### 6.4 Push (`notify`)
 
