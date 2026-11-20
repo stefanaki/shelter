@@ -49,7 +49,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 16 | PipeWire | done (d781dd0) |
 | 17 | Kubernetes | split → 17a, 17b, 17c, 17d |
 | 17a | Core and kernel: pages and query data | done (ac38540) |
-| 17b | Web: pages and queries on v2 | todo |
+| 17b | Web: pages and queries on v2 | done (deac897) |
 | 17c | Kubernetes | todo |
 | 17d | Kubernetes UI | todo |
 | 18 | Streams and webcam | todo |
