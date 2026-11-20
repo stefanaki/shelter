@@ -134,6 +134,11 @@ class Operations:
             key=lambda spec: spec.id,
         )
 
+    def running_plugins(self) -> list[Plugin]:
+        """The plugins with a running connection, by id."""
+        plugins = {r.plugin.id: r.plugin for r in self._running.values()}
+        return [plugins[id] for id in sorted(plugins)]
+
     def serving(self, op: str) -> list[str]:
         """The running connections that serve `op`, by id."""
         return sorted(r.id for r in self._running.values() if op in r.plugin.operations)
