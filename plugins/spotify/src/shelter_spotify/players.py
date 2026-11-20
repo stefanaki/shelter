@@ -8,19 +8,25 @@ those go through the Web API to the Soloist's Connect device.
 import asyncio
 import os
 from pathlib import Path
-from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 from shelter_core import ConnectionUnavailable
 from shelter_core.media import MediaPlayer, PlayerState
 
+from shelter_spotify.driver import (
+    LOCAL_ID,
+    RESTART_AFTER,
+    SEEK_SLACK_MS,
+    Command,
+    Now,
+    Repeat,
+)
 from shelter_spotify.items import Items, image_ref, in_context
 from shelter_spotify.models import Devices
 from shelter_spotify.soloist import SoloistClient
 from shelter_spotify.soloist_state import SoloistState
 from shelter_spotify.webapi import WebApi
 
-LOCAL_ID = r"^[a-z][a-z0-9_]*$"
 EXIT_EXPIRED = 10
 FATAL_EXITS = {EXIT_EXPIRED: "Soloist's build expired: install a new one"}
 RESTART_SECONDS = 10.0
@@ -28,20 +34,14 @@ KEY_ENV = "SOLOIST_API_KEY"
 # Soloist takes its API key only as an argument: a shell puts it there from the
 # environment, so the key stays out of the unit's command line.
 LAUNCH = 'exec "$0" "$@" --api-key "$' + KEY_ENV + '"'
-CAPABILITIES = ("play", "pause", "seek", "volume", "next_previous")
 CONFIRM = 3.0  # seconds to wait for a Soloist's events to show a change
 QUICK_CONFIRM = 1.5
 SETTLE = 0.5  # Spotify takes a moment to list a device it was just told of
-SEEK_SLACK_MS = 3000
-RESTART_AFTER = 3.0  # "previous" more than this far into a track restarts it
 SHOWN_STATES: dict[str, PlayerState] = {
     "playing": "playing",
     "paused": "paused",
     "buffering": "buffering",
 }
-
-type Repeat = Literal["off", "context", "track"]
-type Command = Literal["play", "pause", "stop", "next", "previous"]
 
 
 class SoloistPlayer(BaseModel):
@@ -116,14 +116,13 @@ def player_value(state: SoloistState, items: Items) -> MediaPlayer | None:
 
 
 class SoloistDriver:
-    """One Soloist player, as the playback operations drive it. Each command waits until
-    the player's events show the change, or gives up quietly after a moment."""
+    """One Soloist player, as the playback operations drive it (a `Driver`). Each command
+    waits until the player's events show the change, or gives up quietly after a moment."""
 
     def __init__(self, name: str, client: SoloistClient, api: WebApi) -> None:
         self.name = name
         self.client = client
         self._api = api
-        self._before_mute: int | None = None
 
     def _live(self) -> SoloistClient:
         """Its socket, when it can take commands."""
@@ -135,13 +134,11 @@ class SoloistDriver:
             raise ConnectionUnavailable(unpaired(self.name))
         return client
 
-    @property
-    def now(self) -> SoloistState:
-        return self._live().state
+    async def now(self) -> Now:
+        state = self._live().state
+        return Now(state.playing, state.item_uri, state.position_now(), state.volume)
 
     async def play(self, native: str, context: str | None, track: str | None) -> None:
-        """Play `native`: a track, a context, or (`context` and `track`) a context from one
-        of its tracks. `track` is what should play then; None for a whole context."""
         client = self._live()
         if context is not None or native.startswith("spotify:artist:"):
             device = await self._device()
@@ -174,13 +171,10 @@ class SoloistDriver:
                 await asyncio.sleep(SETTLE)
         return None
 
-    async def control(self, command: Command) -> None:
+    async def control(self, command: Command, now: Now) -> None:
         client = self._live()
-        now = client.state
-        uri = now.item_uri
+        uri = now.uri
         if command == "previous":
-            if now.position_now() > RESTART_AFTER:
-                return await self.seek(0)
             await client.command("skip_prev")
             await client.wait_for(
                 lambda st: st.item_uri != uri or st.position_now() < RESTART_AFTER, CONFIRM
@@ -191,7 +185,7 @@ class SoloistDriver:
         elif command == "play":
             if now.playing:
                 return
-            if not now.is_active:
+            if not client.state.is_active:
                 await client.command("activate")
             await client.command("play")
             await client.wait_for(lambda st: st.playing, CONFIRM)
@@ -210,16 +204,6 @@ class SoloistDriver:
         client = self._live()
         await client.command("set_volume", volume=level)
         await client.wait_for(lambda st: st.volume == level, QUICK_CONFIRM)
-
-    async def mute(self, muted: bool) -> None:
-        """Soloist has no mute: muting sets the volume to 0, unmuting sets it back."""
-        if muted:
-            if current := self._live().state.volume:
-                self._before_mute = current
-            await self.volume(0)
-        elif self._before_mute is not None:
-            await self.volume(self._before_mute)
-            self._before_mute = None
 
     async def shuffle(self, on: bool) -> None:
         client = self._live()

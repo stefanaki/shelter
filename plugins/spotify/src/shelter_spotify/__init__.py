@@ -1,8 +1,10 @@
-"""Spotify: an account's library as a `media_source` entity, and Soloist players as
-`media_player` entities. Log in to the account, then browse its playlists, albums and liked
-songs, search, show the artwork, and play on this machine's Soloist players."""
+"""Spotify: an account's library as a `media_source` entity, and its players as
+`media_player` entities: this machine's Soloist players and the account's other Connect
+devices (a phone). Log in to the account, then browse its playlists, albums and liked songs,
+search, show the artwork, and play."""
 
 import asyncio
+import contextlib
 import os
 from collections.abc import Mapping
 from pathlib import Path
@@ -37,12 +39,15 @@ from shelter_core.media import (
 )
 
 from shelter_spotify import players
+from shelter_spotify.driver import CAPABILITIES, RESTART_AFTER, Driver, Repeat
 from shelter_spotify.items import IMAGE_REF, URI, Items
 from shelter_spotify.library import Library
-from shelter_spotify.players import Repeat, SoloistDriver
+from shelter_spotify.players import SoloistDriver
 from shelter_spotify.settings import LIBRARY, SpotifySettings
 from shelter_spotify.soloist import SoloistClient, websocket_connect
 from shelter_spotify.soloist_state import SoloistState
+from shelter_spotify.web_driver import WebDriver
+from shelter_spotify.web_players import POLL, WebPlayers
 from shelter_spotify.webapi import WebApi, authorize_url
 
 # Asks whose account it is until it knows; after that a run asks nothing.
@@ -72,6 +77,15 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
                 self.log,
             )
             self._players[player.id] = SoloistDriver(player.name, client, self.api)
+        self._web = WebPlayers(
+            self.api,
+            self.entities,
+            self.store,
+            self._items,
+            reserved=[LIBRARY, *self._players],
+            not_web=[*(p.name for p in settings.players), *settings.ignore],
+        )
+        self._before_mute: dict[str, int] = {}
 
     async def start(self) -> None:
         # Starts without an account: the owner connects one on the running connection.
@@ -88,11 +102,16 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
                 player.id,
                 MediaPlayer,
                 player.name,
-                capabilities=players.CAPABILITIES,
+                capabilities=CAPABILITIES,
                 guests=True,
             ).offline()
         if self._players and self._soloist_problem() is None:
             await self._run_players()
+        if self.settings.other_devices:
+            await self._web.restore()
+            self.every(POLL, self._web.poll)
+        else:
+            await self._web.forget()
 
     def _soloist_problem(self) -> str | None:
         """What keeps the Soloist players from running, if anything."""
@@ -169,6 +188,9 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
         except ShelterError as err:
             # The login worked; the account job shows the name later.
             self.log.warning("reading the account after its login: %s", err)
+        if self.settings.other_devices:
+            with contextlib.suppress(ShelterError):  # polling lists them later
+                await self._web.refresh()
 
     # -- browse and search --
 
@@ -214,11 +236,12 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
 
     # -- playing --
 
-    def _player(self, player: Ref[MediaPlayer]) -> SoloistDriver:
-        found = self._players.get(player.local_id)
-        if found is None:
-            raise InvalidArguments(f"{player.id} is not a Spotify player")
-        return found
+    def _player(self, player: Ref[MediaPlayer]) -> Driver:
+        if (soloist := self._players.get(player.local_id)) is not None:
+            return soloist
+        if (name := self._web.name(player.local_id)) is not None:
+            return WebDriver(player.local_id, name, self._web, self.api)
+        raise InvalidArguments(f"{player.id} is not a Spotify player")
 
     def _own(self, item: str) -> str:
         source, native = split_item_id(item)
@@ -241,9 +264,12 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
 
     async def control(self, player: Ref[MediaPlayer], command: media.Command) -> None:
         driver = self._player(player)
+        now = await driver.now()
         if command == "toggle":
-            command = "pause" if driver.now.playing else "play"
-        await driver.control(command)
+            command = "pause" if now.playing else "play"
+        if command == "previous" and now.position > RESTART_AFTER:
+            return await driver.seek(0)
+        await driver.control(command, now)
 
     async def seek(self, player: Ref[MediaPlayer], position: media.Position) -> None:
         await self._player(player).seek(position * 1000)
@@ -251,10 +277,16 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
     async def volume(
         self, player: Ref[MediaPlayer], level: int | None = None, muted: bool | None = None
     ) -> None:
+        # Spotify has no mute: muting sets the volume to 0, unmuting sets it back.
         driver = self._player(player)
-        if muted is not None:
-            await driver.mute(muted)
-        if level is not None and not muted:
+        if muted:
+            if current := (await driver.now()).volume:
+                self._before_mute[player.local_id] = current
+            return await driver.volume(0)
+        if level is None and muted is False:
+            level = self._before_mute.get(player.local_id)
+        if level is not None:
+            self._before_mute.pop(player.local_id, None)
             await driver.volume(level)
 
     async def select_track(

@@ -103,10 +103,26 @@ class Device(Dto):
 
     id: str | None = None
     name: str = ""
+    volume_percent: int | None = None
 
 
 class Devices(Dto):
     devices: list[Device]
+
+
+class Context(Dto):
+    uri: str
+
+
+class Playback(Dto):
+    """What plays on the account, and on which device."""
+
+    device: Device | None = None
+    is_playing: bool = False
+    progress_ms: int | None = None
+    # null for an episode, an ad, or while Spotify is between tracks
+    item: Track | None = None
+    context: Context | None = None
 
 
 class ErrorBody(Dto):

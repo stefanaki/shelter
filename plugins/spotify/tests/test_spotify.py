@@ -221,7 +221,9 @@ async def settled(hub: Hub) -> ConnectionInfo:
 
 
 async def add(hub: Hub, **settings: JsonValue) -> Hub:
-    await hub.connections.add("spotify", {"client_id": CLIENT_ID, **settings})
+    # Other Connect devices are polled; test_web_players.py covers them.
+    values: dict[str, JsonValue] = {"client_id": CLIENT_ID, "other_devices": False}
+    await hub.connections.add("spotify", values | settings)
     info = await settled(hub)
     assert info.status == "running", info.problem
     return hub

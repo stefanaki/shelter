@@ -1,4 +1,5 @@
-"""A Spotify connection's settings: the account, and the Soloist players to run."""
+"""A Spotify connection's settings: the account, the Soloist players to run, and which other
+Connect devices are players."""
 
 from pathlib import Path
 from typing import Self
@@ -28,6 +29,12 @@ class SpotifySettings(Settings):
     )
     soloist_binary: Path = Field(
         default=Path("~/.local/bin/soloist"), description="The Soloist program"
+    )
+    other_devices: bool = Field(
+        default=True, description="Show other Spotify Connect devices (a phone) as players"
+    )
+    ignore: list[str] = Field(
+        default_factory=list[str], description="Spotify device names never shown as players"
     )
 
     @model_validator(mode="after")

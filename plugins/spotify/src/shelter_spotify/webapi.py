@@ -104,6 +104,13 @@ class WebApi:
             raise OperationFailed(f"Spotify sent nothing for {path}")
         return _read(model, response)
 
+    async def find[M: BaseModel](
+        self, model: type[M], path: str, params: Params | None = None
+    ) -> M | None:
+        """As `get`, but None for an empty answer, such as `/me/player` while nothing plays."""
+        response = await self._call("GET", path, params, None)
+        return None if response is None else _read(model, response)
+
     async def send(
         self, method: Method, path: str, params: Params | None = None, json: JsonValue = None
     ) -> None:

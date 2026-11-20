@@ -298,6 +298,7 @@ def settings(soloist: FakeSoloist, binary: Path, **more: JsonValue) -> dict[str,
         "soloist_api_key": KEY,
         "soloist_binary": str(binary),
         "players": [pc_player(soloist)],
+        "other_devices": False,  # polled; test_web_players.py covers them
     }
     return values | more
 
