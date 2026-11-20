@@ -151,6 +151,7 @@ PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
 | `self.processes.ensure(name, argv, env=, fatal_exit_codes=, restart_seconds=)`, `keep`, `stop`, `state` | a program that outlives the hub (§5.6) |
 | `self.streams.publish(local_id, name, Source)` | live video (§5.7) |
 | `async def health()` (override) | optional extra health check: a problem to show, or `None` |
+| `def pages()` (override) | its pages (§4.5), read at start and when its entities change |
 
 The kernel builds a connection as `Connection(scope, settings)`. `scope` implements the
 `Scope` protocol in `shelter-core` (connection id, log, http, store, entities, `every`,
@@ -264,9 +265,20 @@ playing item's source.
 
 ### 4.5 Pages
 
-`pages()` returns `Page(id, title, icon, roles, entities, queries)` drawn by the plugin's UI
-`page` slot (as v1). With explicit visibility (D10), a page no longer widens what guests see:
-entities on a guest page must be guest-visible themselves.
+A connection's `pages()` returns `Page(id, title, icon, guests, entities, queries)`, drawn by
+the plugin's UI `page` slot (as v1). The kernel reads it when the connection starts and again
+when its entities change; a page shows while its connection's last run's entities do.
+
+- The wire id is `<connection>.<id>`. `title` is a string or one per locale. `entities` are
+  local ids. `queries` name the connection's `@query` methods; the wire gives their operation
+  ids, which the UI calls.
+- `guests` (D10) shows the page to guests too, instead of v1's `roles`. A page never widens
+  what guests see: a guest gets only its guest-visible entities, and every query of a guest
+  page must be `guests=True`.
+- A bad page id, a repeated one, or a query that is missing, not a query, or owner-only on a
+  guest page fails the start. On a later read it is logged and the last good pages stay.
+- Queries for charts and tables return `SeriesData` (series on one time axis) or `TableData`
+  (columns and rows), both in `shelter-core` and in the web's generated types.
 
 ### 4.6 OAuth
 
@@ -407,7 +419,7 @@ hub → client
   hello       {client, version, locale}
   sync        {connections:[{id, plugin, name, status, health, ui}], entities:[…], pages:[…]}
   connection  {id, connection: {id, plugin, name, status, health, ui} | null,
-               entities, pages?}                          replaces that connection's slice
+               entities, pages}                           replaces that connection's slice
   state       {id, value, status, at}                     coalesced
   result      {id, ok, result, error}                     the one that does not apply is null
   channel     {channel, …}
@@ -418,8 +430,9 @@ client → hub
 ```
 
 - Every message carries its `type`. `connection: null` means the connection is gone or has
-  left this client's view; a guest sees a connection only through an entity it may see, and
-  sees its health level without the problem. `pages` arrive with the slice that adds pages.
+  left this client's view; a guest sees a connection only through an entity it may see or a
+  page for guests, and sees its health level without the problem. `pages` are the pages of
+  that connection the client may see (§4.5).
 - `ui` is the plugin's built UI, `{entry, css}` as URLs under `/plugins/<plugin>/ui/`, or
   null: no UI, or a broken one (the shell draws its fallback). A plugin's UI is the `ui/`
   folder in its module's directory or the nearest one above it, up to the directory with its
@@ -671,7 +684,7 @@ Migrations from the first commit (Alembic), nightly backup of the DB and config,
 
 The UI (the shell, `@shelter/sdk` and the plugin UIs) is a separate milestone with its own
 document. Until then the web side keeps v1's design, adapted only to the wire protocol in
-§5.4. The parts the v2 hub does not offer yet (pages, data sources, the
+§5.4. The parts the web does not take from the v2 hub yet (pages, data sources, the
 screen, agent, push) keep v1's types in `web/sdk/src/v1.ts`, imported
 from `@shelter/sdk/v1`, and v1's REST calls. The slice that moves a part removes its types
 there.

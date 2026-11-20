@@ -23,6 +23,7 @@ from shelter.channels import Channels
 from shelter.db import ConnectionKV
 from shelter.health import connection_health
 from shelter.operations import Operations
+from shelter.pages import ShownPage
 from shelter.processes import ConnectionProcesses, NoProcesses, ProcessRunner
 from shelter.scope import Scope
 from shelter.state import State
@@ -127,6 +128,13 @@ class Supervisor:
         if supervised is None or supervised.shown is None:
             return []
         return supervised.shown.entities.all()
+
+    def pages(self, connection: str) -> tuple[ShownPage, ...]:
+        """The pages of its last published run, as its entities."""
+        supervised = self._supervised.get(connection)
+        if supervised is None or supervised.shown is None:
+            return ()
+        return supervised.shown.pages
 
     def status(self, connection: str) -> ConnectionStatus:
         supervised = self._get(connection)

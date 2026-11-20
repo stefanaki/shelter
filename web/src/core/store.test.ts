@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vitest";
-import type { EntityOut } from "@shelter/sdk";
+import type { EntityOut, PageOut } from "@shelter/sdk";
 import { connection, fakeHub, thing } from "./testing";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const sync = (entities: EntityOut[], connections = [connection("t")]) =>
-  ({ type: "sync", entities, connections }) as const;
+  ({ type: "sync", entities, connections, pages: [] as PageOut[] }) as const;
 const state = (id: string, value: Record<string, unknown> | null, status: "live" | "offline" = "live") =>
   ({ type: "state", id, value, status, at: 1 }) as const;
 
@@ -68,17 +68,17 @@ describe("hub store", () => {
     const [a, b] = [connection("a"), connection("b")];
     send(sync([thing("a.one", {}), thing("b.one", {}), thing("b.two", {})], [a, b]));
     const renamed = { ...b, name: "Bee", status: "error" as const };
-    send({ type: "connection", id: "b", connection: renamed, entities: [thing("b.three", {}), thing("b.one", { x: 1 })] });
+    send({ type: "connection", id: "b", connection: renamed, entities: [thing("b.three", {}), thing("b.one", { x: 1 })], pages: [] });
     expect(store.getState().order).toEqual(["a.one", "b.three", "b.one"]);
     expect(store.getState().entities["b.two"]).toBeUndefined();
     expect(store.getState().entities["b.one"]?.state?.value).toEqual({ x: 1 });
     expect(store.getState().connections).toEqual([a, renamed]);
 
-    send({ type: "connection", id: "a", connection: null, entities: [] });
+    send({ type: "connection", id: "a", connection: null, entities: [], pages: [] });
     expect(store.getState().order).toEqual(["b.three", "b.one"]);
     expect(store.getState().connections).toEqual([renamed]);
 
-    send({ type: "connection", id: "c", connection: connection("c"), entities: [thing("c.one", {})] });
+    send({ type: "connection", id: "c", connection: connection("c"), entities: [thing("c.one", {})], pages: [] });
     expect(store.getState().order).toEqual(["b.three", "b.one", "c.one"]);
     expect(store.getState().connections.map((c) => c.id)).toEqual(["b", "c"]);
   });
@@ -91,11 +91,11 @@ describe("hub store", () => {
     expect(store.getState().uis).toEqual({ tapo: ui });
 
     const rebuilt = { entry: "/plugins/k8s/ui/index-3c.js", css: [] };
-    send({ type: "connection", id: "k8s", connection: { ...connection("k8s"), ui: rebuilt }, entities: [] });
+    send({ type: "connection", id: "k8s", connection: { ...connection("k8s"), ui: rebuilt }, entities: [], pages: [] });
     expect(store.getState().uis).toEqual({ tapo: ui, k8s: rebuilt });
 
-    send({ type: "connection", id: "tapo", connection: null, entities: [] });
-    send({ type: "connection", id: "tapo_2", connection: null, entities: [] });
+    send({ type: "connection", id: "tapo", connection: null, entities: [], pages: [] });
+    send({ type: "connection", id: "tapo_2", connection: null, entities: [], pages: [] });
     expect(store.getState().uis).toEqual({ k8s: rebuilt });
   });
 

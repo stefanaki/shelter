@@ -24,7 +24,7 @@ beforeEach(() => {
   const hub = useHub.getState();
   hub.setLocale("en");
   hub.setStatus("online");
-  hub.handle({ type: "sync", connections: [], entities: [thing("tapo.strip", { on: true }, { name: "Strip" })] });
+  hub.handle({ type: "sync", connections: [], pages: [], entities: [thing("tapo.strip", { on: true }, { name: "Strip" })] });
 });
 afterEach(() => {
   vi.restoreAllMocks();

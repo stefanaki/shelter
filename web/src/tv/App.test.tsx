@@ -14,8 +14,9 @@ beforeEach(() => {
     type: "sync",
     entities: [thing("tapo.bulb", { on: false, brightness: 30 }), thing("k8s.cpu", { value: 4 })],
     connections: [connection("tapo", "TP-Link Tapo"), connection("k8s", "Kubernetes")],
+    pages: [],
   });
-  // The v2 hub sends no pages yet.
+  // The store does not read `sync`'s pages yet (slice 17b).
   useHub.setState({ pages: [CLUSTER] });
 });
 

@@ -30,7 +30,7 @@ beforeEach(() => {
   const client = new ScreenClient("webos22", (m) => sent.push(m));
   useScreenClientForTests(client);
   useHub.getState().setLocale("en");
-  useHub.getState().handle({ type: "sync", entities: [thing("tapo.bulb", { on: false })], connections: [] });
+  useHub.getState().handle({ type: "sync", entities: [thing("tapo.bulb", { on: false })], connections: [], pages: [] });
   useScreen.setState({ player: null, playing: null });
   client.hubMessage({
     type: "hello",

@@ -491,15 +491,14 @@ the shell still fetches data sources over v1's REST, and v1's plugin with its UI
 1600 lines before tests.
 
 ### 17a. Core and kernel: pages and query data
-- **Build:** `Page` in `shelter-core` and the plugin's pages, checked when the `Plugin` is
-  defined; `SeriesData` and `TableData` as query results; `pages` in `sync` and
-  `connection`, per role; both models in `api.gen.ts`.
+- **Build:** `Page` in `shelter-core` and a connection's `pages()`, checked by the kernel;
+  `SeriesData` and `TableData` as query results; `pages` in `sync` and `connection`, per
+  role; both models in `api.gen.ts`.
 - **Architecture:** §4.3 (`@query`), §4.5, §5.4.
-- **v1:** `hub/shelter/core/pages.py`, `sdk` (`Page`, `SeriesData`, `TableData`).
+- **v1:** `hub/shelter/core/pages.py` (`Page`, `SeriesData`, `TableData`).
 - **Done when:** kernel tests show a plugin's pages in `sync` and `connection` for an owner,
   a guest page with only its guest-visible entities for a guest, an owner page hidden from
-  guests, and a page that names a missing or owner-only query refused when the `Plugin` is
-  defined.
+  guests, and a page that names a missing or owner-only query failing its connection's start.
 
 ### 17b. Web: pages and queries on v2
 - **Build:** the shell's store fills `pages` from `sync` and `connection`; the SDK's
@@ -509,6 +508,10 @@ the shell still fetches data sources over v1's REST, and v1's plugin with its UI
 - **From slice 8:** `pages` in `sync` (the store keeps an empty list) and data sources: the
   SDK's `useDataSource` fetches v1's `/api/data/<id>`; move it to a `call` of the `@query`.
   `Page` and `DataOut` leave `web/sdk/src/v1.ts`.
+- **From slice 17a:** the wire's `PageOut` is not v1's `Page`: it has `connection` and
+  `queries` (operation ids) and no `roles` or `sources`; a guest gets only guest pages. A
+  query of a connection's plugin takes `connection` while the plugin has several running
+  (§4.3). `SeriesData` and `TableData` are in `api.gen.ts`.
 - **Done when:** web tests draw a page from `sync`, drop it on a `connection` without it,
   and fetch a query's data through a `call`.
 

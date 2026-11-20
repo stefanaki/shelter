@@ -28,7 +28,7 @@ export interface HubState {
   /** Entities as the UI should show them: hub value + optimistic patches. */
   entities: Record<string, EntityOut>;
   order: string[];
-  /** Plugin pages this client may see. The v2 hub sends none yet. */
+  /** Plugin pages this client may see. Not yet read from the hub's `sync`. */
   pages: Page[];
   /** Plugins' UI modules, by plugin id, from the connections this client sees. */
   uis: Record<string, UiOut | undefined>;

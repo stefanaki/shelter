@@ -11,7 +11,7 @@ from typing import Annotated, Any, Literal, cast
 
 from pydantic import BaseModel, Field, RootModel
 from pydantic.json_schema import models_json_schema
-from shelter_core import Plugin, audio, media, tv
+from shelter_core import Plugin, SeriesData, TableData, audio, media, tv
 
 from shelter import wire
 from shelter.http import pairing
@@ -54,6 +54,9 @@ _MODELS: list[tuple[type[BaseModel], _Mode]] = [
     (media.MediaPage, "serialization"),
     (media.Stream, "serialization"),
     (audio.AudioOutput, "serialization"),
+    # What a page's queries return, for the charts and tables of plugin UIs.
+    (SeriesData, "serialization"),
+    (TableData, "serialization"),
 ]
 
 

@@ -111,6 +111,21 @@ class ConnectionOut(_Wire):
     ui: UiOut | None
 
 
+class PageOut(_Wire):
+    """A page drawn by its connection's plugin UI."""
+
+    # `<connection>.<local id>`
+    id: str
+    connection: str
+    # One string, or one per locale.
+    title: str | dict[str, str]
+    icon: str | None
+    # The entities on it that this client sees.
+    entities: list[str]
+    # The operation ids of its queries.
+    queries: list[str]
+
+
 class SettingsOut(_Wire):
     """A connection's settings for its form. Secret values never leave the hub."""
 
@@ -160,16 +175,18 @@ class SyncMsg(_Wire):
     type: Literal["sync"] = "sync"
     connections: list[ConnectionOut]
     entities: list[EntityOut]
+    pages: list[PageOut]
 
 
 class ConnectionMsg(_Wire):
-    """Replaces what the client knows of one connection and its entities. `connection` is
-    None when it is gone, or no longer in this client's view."""
+    """Replaces what the client knows of one connection, its entities and its pages.
+    `connection` is None when it is gone, or no longer in this client's view."""
 
     type: Literal["connection"] = "connection"
     id: str
     connection: ConnectionOut | None
     entities: list[EntityOut]
+    pages: list[PageOut]
 
 
 class StateMsg(_Wire):
