@@ -24,7 +24,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 7 | Kernel: clients and wire protocol | split → 7a, 7b, 7c |
 | 7a | Kernel: WebSocket session and sync | done (9626300) |
 | 7b | Kernel: channels | done (0b660b0) |
-| 7c | Kernel: admin operations | todo |
+| 7c | Kernel: admin operations | done (e46d47e) |
 | 8 | Web shell on v2 | todo |
 | 9 | Weather (tracer bullet) | todo |
 | 10 | Tapo | todo |
