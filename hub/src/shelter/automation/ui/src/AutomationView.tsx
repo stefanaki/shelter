@@ -1,8 +1,12 @@
-// One automation or scene: what it does, run it now, switch it, delete it, and its runs.
-import { isLive, Pressable, Switch, useAction, useEntity, useLocale, useNow, usePageRoute } from "@shelter/sdk";
-import { isScene, status, stepCount, valueOf } from "./automations";
+// One automation or scene: what it does and its steps to change, run it now, switch it,
+// delete it, and its runs; and `NewScene`, the same frame for a new one.
+import { isLive, Pressable, Switch, useAction, useEntity, useHost, useLocale, useNow, usePageRoute } from "@shelter/sdk";
+import { useState, type ReactNode } from "react";
+import { isScene, localId, status, stepCount, valueOf } from "./automations";
+import { useDraft, type DraftState } from "./draft";
 import { useT } from "./i18n";
 import { Runs } from "./Runs";
+import { StepsEditor } from "./StepsEditor";
 import css from "./automations.module.css";
 
 export function AutomationView({ id }: { id: string }) {
@@ -11,6 +15,7 @@ export function AutomationView({ id }: { id: string }) {
   const route = usePageRoute();
   const call = useAction();
   const entity = useEntity(id);
+  const editing = useDraft(id);
   useNow(60_000);
   const v = valueOf(entity);
   if (!entity || !v) return <NotFound />;
@@ -28,13 +33,10 @@ export function AutomationView({ id }: { id: string }) {
   };
 
   return (
-    <section className={`settings ${css.view}`}>
-      <p>
-        <a href={route.href([])}>← {t("auto.back")}</a>
-      </p>
-      <div className={css.head}>
-        <h1 className={css.grow}>{entity.name}</h1>
-        {!scene && (
+    <Frame
+      title={entity.name}
+      head={
+        !scene && (
           <Switch
             on={on}
             label={t("auto.enabled")}
@@ -46,25 +48,115 @@ export function AutomationView({ id }: { id: string }) {
               ).catch(() => undefined)
             }
           />
-        )}
-      </div>
-      {v.summary && <p className={css.summary}>{v.summary}</p>}
-      <p className="muted small">
-        {stepCount(v.steps ?? 0, t)} · {status(v, locale, t)}
-      </p>
-      <div className="actions wrap">
-        <Pressable
-          className="button primary"
-          disabled={!!v.running || !isLive(entity)}
-          onPress={() => void call("automation.run", { automation: id }).catch(() => undefined)}
-        >
-          {t("auto.runNow")}
-        </Pressable>
-        <Pressable className="button danger" onPress={() => void remove()}>
-          {t("auto.delete")}
-        </Pressable>
-      </div>
+        )
+      }
+      intro={
+        <>
+          {v.summary && <p className={css.summary}>{v.summary}</p>}
+          <p className="muted small">
+            {stepCount(v.steps ?? 0, t)} · {status(v, locale, t)}
+          </p>
+        </>
+      }
+      editing={editing}
+      onSaved={() => undefined}
+      actions={
+        <>
+          <Pressable
+            className="button"
+            disabled={!!v.running || !isLive(entity) || editing.dirty}
+            onPress={() => void call("automation.run", { automation: id }).catch(() => undefined)}
+          >
+            {t("auto.runNow")}
+          </Pressable>
+          <Pressable className="button danger" onPress={() => void remove()}>
+            {t("auto.delete")}
+          </Pressable>
+        </>
+      }
+    >
+      {editing.dirty && <p className="muted small">{t("auto.saveFirst")}</p>}
       <Runs automation={id} lastRun={v.last_run ?? null} />
+    </Frame>
+  );
+}
+
+export function NewScene() {
+  const t = useT();
+  const route = usePageRoute();
+  const editing = useDraft(null);
+  return (
+    <Frame
+      title={t("auto.newScene")}
+      editing={editing}
+      onSaved={(saved) => route.navigate(["automation", localId(saved)])}
+    />
+  );
+}
+
+/** The name and the steps to change and save, between a view's head and its own parts
+ * (`actions` beside Save, `children` below). */
+function Frame(props: {
+  title: string;
+  head?: ReactNode;
+  intro?: ReactNode;
+  editing: DraftState;
+  onSaved(saved: string): void;
+  actions?: ReactNode;
+  children?: ReactNode;
+}) {
+  const t = useT();
+  const route = usePageRoute();
+  const notify = useHost((s) => s.notify);
+  const [busy, setBusy] = useState(false);
+  const { draft, error, dirty, canSave, change } = props.editing;
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      const saved = await props.editing.save();
+      notify(t("auto.saved"));
+      props.onSaved(saved);
+    } catch {
+      // the shell has shown why
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className={`settings ${css.view}`}>
+      <p>
+        <a href={route.href([])}>← {t("auto.back")}</a>
+      </p>
+      <div className={css.head}>
+        <h1 className={css.grow}>{props.title}</h1>
+        {props.head}
+      </div>
+      {props.intro}
+      {error !== null && <p className="muted">{error}</p>}
+      {draft && (
+        <>
+          <label className="setup-field">
+            <span className="setup-label">{t("auto.name")}</span>
+            <input
+              type="text"
+              value={draft.name}
+              maxLength={60}
+              placeholder={t("auto.namePlaceholder")}
+              onChange={(e) => change({ name: e.target.value })}
+            />
+          </label>
+          <StepsEditor steps={draft.steps} onChange={(steps) => change({ steps })} />
+        </>
+      )}
+      <div className={`actions wrap ${css.actions}`}>
+        <Pressable className="button primary" disabled={busy || !canSave || !dirty} onPress={() => void save()}>
+          {t("auto.save")}
+        </Pressable>
+        {props.actions}
+      </div>
+      {props.children}
     </section>
   );
 }

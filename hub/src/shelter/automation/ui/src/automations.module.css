@@ -34,3 +34,55 @@
   color: var(--warm);
   margin-top: 0.2rem;
 }
+
+:global(.mobile-app) .actions {
+  margin-top: 1.6rem;
+}
+
+:global(.mobile-app) .steps {
+  list-style: none;
+}
+
+:global(.mobile-app) .step {
+  border-bottom: 1px solid var(--line);
+}
+
+:global(.mobile-app) .step-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+}
+
+:global(.mobile-app) .step-what {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.45rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+:global(.mobile-app) .step-n {
+  flex: none;
+  min-width: 1.2em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+:global(.mobile-app) .step-tools {
+  display: flex;
+  flex: none;
+  gap: 0.3rem;
+}
+
+:global(.mobile-app) .step-tools :global(.button):global(.icon) {
+  width: 2.2rem;
+  height: 2.2rem;
+}

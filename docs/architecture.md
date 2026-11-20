@@ -486,7 +486,9 @@ client → hub
   socket.
 - **Confirmation from a UI:** a call of an operation with `confirm` carries `confirmed`
   only after the person agreed to it on screen. The SDK's `call(op, args, optimistic,
-  confirmed)` sends it; a plugin UI asks first (a dialog), then passes `true`.
+  confirmed)` sends it; a plugin UI asks first (a dialog), then passes `true`. An editor that
+  shows all it saves asks nothing more: pressing its Save is the consent (the automation
+  editor's `automation.save`).
 
 **HTTP**
 

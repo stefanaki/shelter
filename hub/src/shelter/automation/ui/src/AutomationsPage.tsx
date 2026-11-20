@@ -47,6 +47,11 @@ export function AutomationsPage() {
           );
         })}
       </ul>
+      <p>
+        <a className="button" href={route.href(["new"])}>
+          {t("auto.newScene")}
+        </a>
+      </p>
 
       <h2>{t("auto.automations")}</h2>
       {automations.length === 0 && <p className="muted">{t("auto.noAutomations")}</p>}

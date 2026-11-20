@@ -3,7 +3,7 @@ import { PageRouteContext, type PageRoute } from "@shelter/sdk";
 import { Card, entity, fakeHost, type FakeHostOptions } from "@shelter/sdk/testing";
 import { afterEach, expect, test, vi } from "vitest";
 import AutomationUi from "./index";
-import type { Run } from "./types.gen";
+import type { Run, SavedAutomation } from "./types.gen";
 
 const scene = (value: Record<string, unknown> = {}) =>
   entity("automation.movie_night", "automation", { triggers: 0, steps: 3, enabled: true, ...value }, {
@@ -18,6 +18,15 @@ const morning = (value: Record<string, unknown> = {}) =>
     { triggers: 1, steps: 2, enabled: true, summary: "weekdays at 07:30: tapo.set_light", ...value },
     { name: "Morning", plugin: "automation" },
   );
+
+const MOVIE: SavedAutomation = {
+  id: "movie_night",
+  name: "Movie night",
+  enabled: true,
+  triggers: [],
+  conditions: [],
+  steps: [{ op: "tapo.set_light", args: { entity: "tapo.strip", brightness: 10 } }],
+};
 
 const RUN: Run = {
   id: "r1",
@@ -104,7 +113,7 @@ test("an automation's view shows its runs with the steps that failed, and loads 
     answer(op, args) {
       if (op === "automation.run") ran.push(args);
       if (op === "automation.runs") asked.push(args);
-      return op === "automation.runs" ? [RUN] : null;
+      return op === "automation.runs" ? [RUN] : op === "automation.definition" ? MOVIE : null;
     },
   });
   expect(screen.getByRole("heading", { name: "Morning" })).toBeTruthy();
@@ -120,7 +129,7 @@ test("an automation's view shows its runs with the steps that failed, and loads 
 });
 
 test("a scene that never ran says so", async () => {
-  page(["automation", "movie_night"], { answer: () => [] });
+  page(["automation", "movie_night"], { answer: (op) => (op === "automation.definition" ? MOVIE : []) });
   expect(await screen.findByText("It hasn't run yet.")).toBeTruthy();
   expect(screen.queryByLabelText("On")).toBeNull(); // a scene has no triggers to switch
 });
@@ -130,20 +139,20 @@ test.each([
   ["movie_night", "Movie night"],
 ])("deleting %s asks the person first, then calls with their consent and goes back", async (local, name) => {
   const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
-  const host = page(["automation", local]);
-  host.calls.shift()?.resolve([]); // the runs
+  const deleted: [Record<string, unknown>, boolean][] = [];
+  const host = page(["automation", local], {
+    answer(op, args, confirmed) {
+      if (op === "automation.delete") deleted.push([args, confirmed]);
+      return op === "automation.definition" ? MOVIE : op === "automation.runs" ? [] : null;
+    },
+  });
 
   fireEvent.click(screen.getByText("Delete"));
   expect(confirm).toHaveBeenCalledWith(`Delete ${name}?`);
-  expect(host.calls).toEqual([]);
+  expect(deleted).toEqual([]);
 
-  fireEvent.click(screen.getByText("Delete"));
-  expect(host.calls[0]).toMatchObject({
-    action: "automation.delete",
-    args: { automation: `automation.${local}` },
-    confirmed: true,
-  });
-  await act(async () => host.calls[0]!.resolve());
+  await act(async () => fireEvent.click(screen.getByText("Delete")));
+  expect(deleted).toEqual([[{ automation: `automation.${local}` }, true]]);
   expect(host.route.navigate).toHaveBeenCalledWith([]);
 });
 

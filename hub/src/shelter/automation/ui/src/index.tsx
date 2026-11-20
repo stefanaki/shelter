@@ -1,7 +1,7 @@
 // The automation plugin's UI: a scene's card on home, and the owners' Automations page.
 import { usePageRoute, type UiProps } from "@shelter/sdk";
 import { AutomationsPage } from "./AutomationsPage";
-import { AutomationView } from "./AutomationView";
+import { AutomationView, NewScene } from "./AutomationView";
 import { isScene } from "./automations";
 import { SceneCard } from "./SceneCard";
 
@@ -11,10 +11,12 @@ export default function AutomationUi(props: UiProps) {
   return null;
 }
 
-/** The page's own routes: [] the list, ["automation", <local id>] one of them. */
+/** The page's own routes: [] the list, ["automation", <local id>] one of them, ["new"] a new
+ * scene. */
 function Page() {
   const { path } = usePageRoute();
   const [kind, local] = path;
   if (kind === "automation" && local) return <AutomationView key={local} id={`automation.${local}`} />;
+  if (kind === "new") return <NewScene />;
   return <AutomationsPage />;
 }
