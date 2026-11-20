@@ -152,6 +152,17 @@ class Operations:
             connection = entity.connection
         return Call(spec, entity, connection, kwargs)
 
+    def check(self, op: str, args: Mapping[str, JsonValue]) -> None:
+        """`validate` for a call that runs later (a saved step): an entity whose connection
+        exists but is down passes once the arguments parse."""
+        try:
+            call = self.validate(op, args)
+        except ConnectionUnavailable:
+            return
+        known = call.connection is None or call.connection in self._known
+        if call.entity is None and not known:
+            raise InvalidArguments(f"{op}: no connection {call.connection!r}")
+
     async def run(
         self, op: str, args: Mapping[str, JsonValue], caller: Caller, *, confirmed: bool = False
     ) -> object:

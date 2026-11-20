@@ -1,5 +1,5 @@
 """The advanced tier (§4.7): a connection reaches other connections' entities, operations,
-media sources and clients through `self.hub` and `self.clients`."""
+the catalog, media sources and clients through `self.hub` and `self.clients`."""
 
 import asyncio
 from collections.abc import AsyncIterator
@@ -12,6 +12,8 @@ from shelter_core import (
     ChannelClient,
     Connection,
     EntityState,
+    InvalidArguments,
+    NotFound,
     Plugin,
     PluginContractError,
     Ref,
@@ -219,3 +221,43 @@ async def test_a_stopped_connection_s_channel_and_listeners_are_gone(home: Runni
         greeting = (await receive_until(ws, "channel", channel="watch"))[-1]
         assert greeting["hello"] == {"n": 2}
     assert len(stopped.topology) == heard
+
+
+async def test_the_catalog_checks_a_call_without_running_it(home: Running) -> None:
+    catalog = watcher(home).hub.catalog
+    catalog.validate("notes.write", {"note": "notes.diary", "text": "x"})
+
+    assert catalog.spec("notes.write").meta.guests
+    diary = home.hub.state.get("notes.diary")
+    assert diary is not None
+    assert diary.value == Note(text="secret")
+    with pytest.raises(NotFound):
+        catalog.spec("notes.erase")
+    with pytest.raises(NotFound):
+        catalog.validate("notes.erase", {})
+    refused = [
+        {"note": "notes.diary"},
+        {"note": "notes.diary", "text": "x", "colour": "red"},
+        {"note": "notes.nothing", "text": "x"},
+        {"note": "ghost.diary", "text": "x"},
+        {"note": "library.films", "text": "x"},
+    ]
+    for args in refused:
+        with pytest.raises(InvalidArguments):
+            catalog.validate("notes.write", args)
+
+
+async def test_the_catalog_accepts_an_entity_of_a_stopped_connection(home: Running) -> None:
+    catalog = watcher(home).hub.catalog
+    await home.hub.connections.set_enabled("notes", False)
+    await until_status(home, "notes", "stopped")
+
+    catalog.validate("notes.write", {"note": "notes.diary", "text": "x"})
+    catalog.validate("notes.ping", {})
+    catalog.validate("notes.ping", {"connection": "notes"})
+    with pytest.raises(InvalidArguments):
+        catalog.validate("notes.write", {"note": "notes.diary"})
+    with pytest.raises(InvalidArguments):
+        catalog.validate("notes.write", {"note": "ghost.diary", "text": "x"})
+    with pytest.raises(InvalidArguments):
+        catalog.validate("notes.ping", {"connection": "ghost"})

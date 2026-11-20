@@ -322,7 +322,7 @@ security boundary (D2); they are the part of the SDK third-party authors rarely 
 | `self.hub.on_entities(fn)` | hear that a connection's status or entities changed | screen |
 | `self.hub.run(op, args)` | run any operation as the hub (owner, no confirmation) | screen, automations |
 | `self.hub.stream(request)`, `self.hub.progress(item, …)` | a media source's hub-only `stream` and `progress`, for the source the item names | screen |
-| `self.hub.catalog` | operation metadata, `validate(op, args)`; arrives with automations | automations |
+| `self.hub.catalog` | `spec(op)` (an operation's metadata) and `validate(op, args)`, which checks a call without running it and passes an entity whose connection exists but is down | automations |
 | `self.streams.serve(engine)` | serve every published stream through an `Engine` until cancelled; one engine at a time | streams |
 | `self.clients.register(channel, handler)`, `self.clients.broadcast(channel, msg, role=)` | client channels (§5.4); broadcast only on its own | screen |
 | `self.routes` | HTTP routes mounted under `/api/<plugin>/`, with the caller's role | push (subscribe) |
@@ -393,7 +393,10 @@ stop/crash  scope.close(): cancel tasks → stop() → drop from indexes → ent
 - An entity id that names no connection is `InvalidArguments`; one whose connection exists
   but is not running is `ConnectionUnavailable`.
 - An operation's metadata is known from the plugin class, so automations can be saved
-  while a connection is down.
+  while a connection is down. The catalog's `validate` (§4.7) is `validate` for such a
+  saved call: an entity of a connection that exists but is down passes once the arguments
+  parse, since its type and options are known only while it runs. A `connection` argument
+  must name a connection that exists.
 
 ### 5.3 State and how changes travel
 

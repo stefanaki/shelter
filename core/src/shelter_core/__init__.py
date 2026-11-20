@@ -19,6 +19,7 @@ from shelter_core.errors import (
 )
 from shelter_core.hub import (
     Body,
+    Catalog,
     ChannelClient,
     ChannelHandler,
     Clients,
@@ -55,6 +56,7 @@ from shelter_core.video import Streams
 
 __all__ = [
     "Body",
+    "Catalog",
     "ChannelClient",
     "ChannelHandler",
     "Clients",

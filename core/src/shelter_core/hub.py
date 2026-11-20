@@ -10,6 +10,7 @@ from pydantic import JsonValue
 from shelter_core.entities import Entity, EntityType
 from shelter_core.media.contracts import PlayState
 from shelter_core.media.values import Stream, StreamRequest
+from shelter_core.operations import OperationSpec
 
 type Role = Literal["owner", "guest"]
 # `restored`: the last known value from the DB, not yet confirmed by the plugin.
@@ -28,8 +29,25 @@ class EntityState:
 type StateListener = Callable[[str, EntityState | None, EntityState], None]
 
 
+class Catalog(Protocol):
+    """Every installed plugin's operations, known also while their connections are down."""
+
+    def spec(self, op: str) -> OperationSpec:
+        """The operation's metadata. Raises `NotFound`."""
+        ...
+
+    def validate(self, op: str, args: Mapping[str, JsonValue]) -> None:
+        """Check a call without running it: parse the arguments, resolve the target entity,
+        check its type and options. An entity whose connection exists but is not running
+        passes once the arguments parse. Raises `NotFound` or `InvalidArguments`."""
+        ...
+
+
 class Hub(Protocol):
     """The home as the hub sees it. Calls run as the hub: owner, no confirmation."""
+
+    @property
+    def catalog(self) -> Catalog: ...
 
     def state(self, entity_id: str) -> EntityState | None: ...
 

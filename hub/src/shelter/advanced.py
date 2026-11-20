@@ -10,6 +10,7 @@ from shelter_core import (
     ConnectionUnavailable,
     Entity,
     EntityType,
+    OperationSpec,
     PluginContractError,
     Role,
     StateListener,
@@ -61,6 +62,19 @@ class _Removers:
             remove()
 
 
+class OperationCatalog:
+    """`self.hub.catalog`: the operation registry's metadata and checks, without running."""
+
+    def __init__(self, operations: Operations) -> None:
+        self._operations = operations
+
+    def spec(self, op: str) -> OperationSpec:
+        return self._operations.spec(op)
+
+    def validate(self, op: str, args: Mapping[str, JsonValue]) -> None:
+        self._operations.check(op, args)
+
+
 class HubAccess:
     """A connection's `self.hub`. Its calls run as an owner named after the connection,
     confirmed: the plugin ships with the hub or was installed by an owner (D2)."""
@@ -73,6 +87,11 @@ class HubAccess:
         self._topology = topology
         self._caller = Caller("owner", connection)
         self._removers = _Removers(connection)
+        self._catalog = OperationCatalog(operations)
+
+    @property
+    def catalog(self) -> OperationCatalog:
+        return self._catalog
 
     def state(self, entity_id: str) -> EntityState | None:
         return self._state.get(entity_id)
