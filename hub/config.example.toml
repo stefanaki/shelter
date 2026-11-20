@@ -27,3 +27,12 @@ keep_days = 30       # saved runs older than this are deleted
 
 # [screen]           # the Shelter app on each TV as a media player
 # allow_any = false  # any client may be a screen; development only (stream URLs hold tokens)
+
+# [streams]          # live video through go2rtc (a prerequisite, with ffmpeg)
+# go2rtc = "go2rtc"  # a path, or a name on the hub's PATH
+# api_port = 1984    # API and RTSP listen on 127.0.0.1 only
+# rtsp_port = 8554
+# webrtc_port = 8555 # on every interface, for viewers
+# interfaces = []    # unset: the LAN interfaces and Tailscale's
+# candidates = []    # more "host:port" addresses to offer viewers
+# encoder = "auto"   # auto | h264_nvenc | h264_v4l2m2m | libx264

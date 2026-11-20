@@ -18,6 +18,7 @@ shelter = "shelter.cli:main"
 
 [project.entry-points."shelter.plugins"]
 screen = "shelter.screen"
+streams = "shelter.streams"
 
 [tool.uv.sources]
 shelter-core = { workspace = true }

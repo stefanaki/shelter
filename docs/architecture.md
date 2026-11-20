@@ -615,7 +615,11 @@ debounces rewrites, and waits for connections to settle before the first one. It
 go2rtc's status every 2 s only while something streams, and attaches the engine to the
 kernel's stream registry. Encoder chosen by trying them (NVENC, V4L2 M2M, libx264).
 WebRTC candidates are the LAN and Tailscale addresses. Settings in `config.toml [streams]`;
-go2rtc's API credentials are generated and kept in the DB.
+go2rtc's API credentials are generated once and kept in the connection's store (the DB). Its
+config file (0600) and frame lists go in `self.processes.directory`. A missing
+ffmpeg or go2rtc does not fail the start: the engine serves with that `problem`, so each
+`video` entity and the health (`degraded`) say what to install. A sync that fails (go2rtc
+cannot start) is the engine's problem the same way until one works.
 
 ### 6.3 Screen (`screen`)
 
