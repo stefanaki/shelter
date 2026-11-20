@@ -25,7 +25,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 7a | Kernel: WebSocket session and sync | done (9626300) |
 | 7b | Kernel: channels | done (0b660b0) |
 | 7c | Kernel: admin operations | done (e46d47e) |
-| 8 | Web shell on v2 | todo |
+| 8 | Web shell on v2 | done (05f645f) |
 | 9 | Weather (tracer bullet) | todo |
 | 10 | Tapo | todo |
 | 11 | LG TV and the `tv` contract | todo |
