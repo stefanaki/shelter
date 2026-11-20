@@ -30,6 +30,9 @@ keep_days = 30       # saved runs older than this are deleted
 # longitude = 23.73
 # keep_days = 30     # runs older than this are deleted
 
+# [notify]           # Web Push to owners' phones
+# subject = "mailto:shelter@localhost"   # whom push services may contact (mailto: or https:)
+
 # [screen]           # the Shelter app on each TV as a media player
 # allow_any = false  # any client may be a screen; development only (stream URLs hold tokens)
 

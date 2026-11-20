@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "aiosqlite>=0.22.1",
     "alembic>=1.20.1",
+    "cryptography>=50.0.2",
     "fastapi>=0.165.0",
     "shelter-core",
     "sqlalchemy[asyncio]>=2.0.36",
@@ -18,6 +19,7 @@ shelter = "shelter.cli:main"
 
 [project.entry-points."shelter.plugins"]
 automation = "shelter.automation"
+notify = "shelter.notify"
 screen = "shelter.screen"
 streams = "shelter.streams"
 

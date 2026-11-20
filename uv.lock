@@ -1329,6 +1329,7 @@ source = { editable = "hub" }
 dependencies = [
     { name = "aiosqlite" },
     { name = "alembic" },
+    { name = "cryptography" },
     { name = "fastapi" },
     { name = "shelter-core" },
     { name = "sqlalchemy", extra = ["asyncio"] },
@@ -1340,6 +1341,7 @@ dependencies = [
 requires-dist = [
     { name = "aiosqlite", specifier = ">=0.22.1" },
     { name = "alembic", specifier = ">=1.20.1" },
+    { name = "cryptography", specifier = ">=50.0.2" },
     { name = "fastapi", specifier = ">=0.165.0" },
     { name = "shelter-core", editable = "core" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.36" },

@@ -739,16 +739,30 @@ hub → client   {player}               the player this client is; null: none (y
 
 ### 6.4 Push (`notify`)
 
-The hub is its own Web Push sender: VAPID key generated into the DB, RFC 8291 encryption
-(v1's code kept), subscriptions in a table, gone subscriptions (404/410) forgotten.
-Operation `notify.push {message, title}` for automations; `/api/notify/subscribe` and
-`unsubscribe` routes.
+The hub is its own Web Push sender: VAPID key generated once into the connection's store
+(the DB), RFC 8291 encryption (v1's code kept), subscriptions in the hub's
+`push_subscriptions` table, gone subscriptions (404/410) forgotten. Each send is posted
+with a 15 s bound and a TTL of a day.
+
+- **Operation** `notify.push {message, title}` (an agent tool, and an automation step): to
+  every subscription; when none got it, it fails with the push service's reason, or
+  `not_found` when there is no subscription.
+- **Routes** (owners only): `GET /api/notify/subscriptions` → `{public_key, subscribed}`
+  (this client's count), `POST subscribe` (a browser's `PushSubscription.toJSON()`; an
+  endpoint already known moves to the caller), `POST unsubscribe {endpoint}` (the
+  caller's own), `POST test {message}` → `{delivered}` (the caller's devices only). Their
+  models are in the web's generated types.
+- **Unpaired clients:** a subscription belongs to a client. Those of a client that is no
+  longer paired are forgotten when the connection starts and before each send, so a
+  revoked phone gets nothing, even one revoked while `notify` was down.
+- `config.toml [notify]` `subject`: the VAPID contact (`mailto:` or `https:`), default
+  `mailto:shelter@localhost`.
 
 ## 7. Storage
 
 | What | Where |
 |---|---|
-| Machine settings: port, public URL, locale, `[streams]`, `[screen]`, `[automation]` location and run retention, `[llm]` base URL, model **and API key**, `[agent]` limits | `~/.config/shelter/config.toml`, 0600, written only by the person; `config.example.toml` in git |
+| Machine settings: port, public URL, locale, `[streams]`, `[screen]`, `[notify]` subject, `[automation]` location and run retention, `[llm]` base URL, model **and API key**, `[agent]` limits | `~/.config/shelter/config.toml`, 0600, written only by the person; `config.example.toml` in git |
 | Connections (settings + secrets, enabled, visibility overrides), connection key-value storage, last states, clients, automations and runs, agent sessions/runs/facts, push subscriptions, generated secrets (VAPID, go2rtc) | `~/.local/share/shelter/shelter.db` (SQLite, WAL), 0600 |
 | The admin socket (`admin.sock`, 0600) | `$XDG_RUNTIME_DIR/shelter/`, else `run/` in the data directory; `SHELTER_RUNTIME_DIR` overrides |
 | The single-hub locks (`hub.lock`) | the data directory and the runtime directory |

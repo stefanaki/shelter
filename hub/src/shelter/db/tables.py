@@ -134,3 +134,16 @@ class AgentFactRow(Base):
     text: Mapped[str] = mapped_column(String(300))
     created_at: Mapped[float] = mapped_column(Float)
     run_id: Mapped[str | None] = mapped_column(String(32))
+
+
+class PushSubscriptionRow(Base):
+    """A browser's Web Push subscription, kept by the `notify` plugin. The id is the SHA-256
+    of the endpoint."""
+
+    __tablename__ = "push_subscriptions"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    client_id: Mapped[str] = mapped_column(String(32), index=True)
+    endpoint: Mapped[str] = mapped_column(Text)
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))
+    created_at: Mapped[float] = mapped_column(Float)
