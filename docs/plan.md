@@ -77,7 +77,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 22 | Deploy and cutover | split → 22a, 22b |
 | 22a | Deploy: the service, backups and the launcher | done (b862f93) |
 | 23 | Tapo per device | split → 23a, 23b, 23c |
-| 23a | Tapo: one device per connection | todo |
+| 23a | Tapo: one device per connection | done (737766e) |
 | 23b | Core and kernel: entity ranges | todo |
 | 23c | Tapo: the card from the device | todo |
 | 22b | Cutover: run the checklist | todo |
