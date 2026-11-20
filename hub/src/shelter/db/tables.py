@@ -1,7 +1,7 @@
 """The hub's tables. Times are Unix epoch seconds, as in the state store."""
 
 from pydantic import JsonValue
-from sqlalchemy import JSON, Boolean, Float, MetaData, String
+from sqlalchemy import JSON, Boolean, Float, Integer, MetaData, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 # Stable constraint names, so SQLite batch migrations can refer to them.
@@ -91,3 +91,46 @@ class AutomationRunRow(Base):
     duration: Mapped[float] = mapped_column(Float)
     outcome: Mapped[str] = mapped_column(String(16))
     steps: Mapped[list[JsonValue]] = mapped_column(JSON)
+
+
+class AgentSessionRow(Base):
+    """A conversation with the agent. A client has one current session at a time."""
+
+    __tablename__ = "agent_sessions"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    client_id: Mapped[str] = mapped_column(String(32), index=True)
+    created_at: Mapped[float] = mapped_column(Float)
+    last_at: Mapped[float] = mapped_column(Float)
+
+
+class AgentRunRow(Base):
+    """One request to the agent and everything it did."""
+
+    __tablename__ = "agent_runs"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    session_id: Mapped[str] = mapped_column(String(32), index=True)
+    client_id: Mapped[str] = mapped_column(String(32))
+    role: Mapped[str] = mapped_column(String(16))
+    model: Mapped[str] = mapped_column(String(200))
+    started_at: Mapped[float] = mapped_column(Float, index=True)
+    duration: Mapped[float] = mapped_column(Float)
+    outcome: Mapped[str] = mapped_column(String(16))
+    error: Mapped[str] = mapped_column(Text)
+    spoken: Mapped[bool] = mapped_column(Boolean)
+    request: Mapped[str] = mapped_column(Text)
+    reply: Mapped[str] = mapped_column(Text)
+    messages: Mapped[list[JsonValue]] = mapped_column(JSON)
+    steps: Mapped[list[JsonValue]] = mapped_column(JSON)
+    shown: Mapped[list[JsonValue]] = mapped_column(JSON)
+    input_tokens: Mapped[int] = mapped_column(Integer)
+    output_tokens: Mapped[int] = mapped_column(Integer)
+
+
+class AgentFactRow(Base):
+    """Something an owner asked the agent to remember."""
+
+    __tablename__ = "agent_facts"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    text: Mapped[str] = mapped_column(String(300))
+    created_at: Mapped[float] = mapped_column(Float)
+    run_id: Mapped[str | None] = mapped_column(String(32))

@@ -43,6 +43,9 @@ async def test_migrations_run_from_empty_and_match_the_tables(db: Database, tmp_
         "clients",
         "automations",
         "automation_runs",
+        "agent_sessions",
+        "agent_runs",
+        "agent_facts",
     } <= tables
 
 

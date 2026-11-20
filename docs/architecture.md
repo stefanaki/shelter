@@ -596,6 +596,8 @@ Changes:
   client, not a provider SDK. Its failures are core errors: an endpoint out of reach is
   `ConnectionUnavailable`, a slow reply `OperationTimeout`, a refusal or a bad answer
   `OperationFailed`.
+- A run saves its messages, its steps and what `show` put in the reply: entity ids, which a
+  client draws as their cards.
 
 ## 6. Plugins shipped with the hub
 
