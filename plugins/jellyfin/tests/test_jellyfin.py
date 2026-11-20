@@ -15,6 +15,7 @@ from shelter.config import Config, Paths
 from shelter.connections import ConnectionInfo
 from shelter.discovery import installed
 from shelter.hub import Hub
+from shelter.uis import find_ui
 from shelter_core import InvalidArguments, NotFound, PermissionDenied, Ref
 from shelter_core.media import MediaPage, MediaSource, PlayerProfile, PlayState, StreamRequest
 from shelter_jellyfin import PLUGIN, WARM_TIMEOUT, Jellyfin
@@ -538,5 +539,6 @@ class TestProgress:
             await jellyfin.progress(source, f"other.lib:item:{FILM}", 1, "playing", None)
 
 
-def test_the_hub_finds_the_plugin() -> None:
+def test_the_hub_finds_the_plugin_and_its_ui() -> None:
     assert PLUGIN in installed()
+    assert find_ui(PLUGIN) == Path(__file__).resolve().parents[1] / "ui"
