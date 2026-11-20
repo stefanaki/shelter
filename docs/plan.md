@@ -60,7 +60,9 @@ v1 paths are relative to `~/dev/shelter`.
 | 19a | Core and kernel: the catalog and the `automation` type | done (97afed1) |
 | 19b | Automations: model, store and operations | done (5b79a38) |
 | 19c | Automations: triggers and conditions | done (df0fd15) |
-| 19d | Automations UI | todo |
+| 19d | Automations UI | split → 19d1, 19d2 |
+| 19d1 | Automations UI: the page and scene cards | todo |
+| 19d2 | Automations UI: the editor | todo |
 | 20 | Agent | todo |
 | 21 | Push | todo |
 | 22 | Deploy and cutover | todo |
@@ -650,15 +652,37 @@ are about 1200 lines of Python and 1400 of UI before tests.
   DST tests pass.
 
 ### 19d. Automations UI
-- **Build:** the plugin's UI (`hub/src/shelter/automation/ui/`): the automations page,
-  the editor for triggers, conditions and steps, the runs list, and scene cards on home,
-  on the v2 wire (`call` of `automation.*`, the generated `Automation` type).
-- **v1:** `hub/shelter/automations/ui/`.
+Split into 19d1 and 19d2: v1's UI is about 1700 lines with its styles, texts and tests, and
+the editor needs what the wire does not offer yet (each automation's definition, the
+operations a step may use with their argument schemas, a way for a UI to send `confirmed`).
+
+### 19d1. Automations UI: the page and scene cards
+- **Build:** the plugin's UI (`hub/src/shelter/automation/ui/`) and its `pages()`: the
+  owners' Automations page (scenes and automations with their summaries, run, switch on and
+  off), one automation's view (run, delete, its runs), scene cards on home; `Run` in the UI's
+  `types.gen.ts`; the SDK's `call` sends `confirmed` for an operation the person agreed to
+  (`automation.delete`).
+- **Architecture:** §4.5, §5.4, §6.1, D14.
+- **v1:** `hub/shelter/automations/ui/` (`AutomationsPage.tsx`, `Runs.tsx`,
+  `SceneCard.tsx`, `automations.ts`, `i18n.ts`, `automations.module.css`).
 - **From slice 19b:** the plugin has no `pages()` yet; `automation.runs` returns `Run`
-  records and `automation.save` takes the model in `shelter/automation/model.py`: export
-  them in `typegen` for the editor and the runs list.
-- **Done when:** an owner makes, edits, runs and deletes an automation and a scene from the
-  shell, and a guest runs a scene from home.
+  records: export it in `typegen` for the runs list.
+- **Done when:** web tests show an owner running, switching and deleting an automation and
+  a scene from the page and seeing its runs, and a guest running a scene from home; hub
+  tests show the page to an owner only, with the automations that have triggers (scenes
+  stay on home).
+
+### 19d2. Automations UI: the editor
+- **Build:** one editor for automations and scenes (D14): name, triggers (several, D18),
+  conditions and steps; an automation's definition for the editor (a query of the
+  plugin's); the operations a step may use with their argument schemas, as an owner-only
+  operation on the wire; the saved model exported in `typegen`.
+- **Architecture:** §5.4, §6.1, D14, D18.
+- **v1:** `hub/shelter/automations/ui/` (`AutomationEditor.tsx`, `StepsEditor.tsx`,
+  `SceneEditor.tsx`).
+- **From slice 19b:** `automation.save` takes the model in `shelter/automation/model.py`:
+  export it in `typegen` for the editor.
+- **Done when:** an owner makes and edits an automation and a scene from the shell.
 
 ### 20. Agent
 - **Build:** the agent on the `agent` channel; tools from the catalog with on-demand loading;
