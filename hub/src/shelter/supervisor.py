@@ -3,6 +3,7 @@
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable, Mapping
+from pathlib import Path
 from typing import Never, cast
 
 import httpx
@@ -49,6 +50,7 @@ class Supervisor:
         save_settings: SaveSettings,
         channels: Channels,
         video: VideoRegistry,
+        files: Path,
         processes: ProcessRunner | None = None,
         backoff: Backoff | None = None,
     ) -> None:
@@ -56,6 +58,8 @@ class Supervisor:
         self._processes = processes or NoProcesses()
         self._channels = channels
         self._video = video
+        # In the runtime directory, so a test hub never writes the real hub's files.
+        self._files = files
         self._operations = operations
         self._http = http
         self._kv = kv
@@ -229,7 +233,9 @@ class Supervisor:
                         topology=self,
                     ),
                     clients=ScopeClients(supervised.id, self._channels),
-                    processes=ConnectionProcesses(self._processes, supervised.id),
+                    processes=ConnectionProcesses(
+                        self._processes, supervised.id, self._files / supervised.id
+                    ),
                     video=self._video,
                 )
                 timeout = supervised.plugin.start_timeout

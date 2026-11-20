@@ -191,7 +191,7 @@ def backoff() -> Backoff:
 
 @pytest.fixture
 async def supervisor(
-    db: Database, state: State, ops: Operations, saved: Saved, backoff: Backoff
+    db: Database, state: State, ops: Operations, saved: Saved, backoff: Backoff, tmp_path: Path
 ) -> AsyncIterator[Supervisor]:
     async def save(connection: str, settings: dict[str, JsonValue]) -> None:
         saved.append((connection, settings))
@@ -206,6 +206,7 @@ async def supervisor(
             save_settings=save,
             channels=Channels(),
             video=VideoRegistry(ops),
+            files=tmp_path / "processes",
             backoff=backoff,
         )
         task = asyncio.create_task(supervisor.run())
@@ -464,7 +465,7 @@ async def test_a_stopped_connection_can_start_again(
 
 
 async def test_connections_started_before_run_start_with_it(
-    db: Database, state: State, ops: Operations
+    db: Database, state: State, ops: Operations, tmp_path: Path
 ) -> None:
     async def save(connection: str, settings: dict[str, JsonValue]) -> None: ...
 
@@ -477,6 +478,7 @@ async def test_connections_started_before_run_start_with_it(
             save_settings=save,
             channels=Channels(),
             video=VideoRegistry(ops),
+            files=tmp_path / "processes",
         )
         supervisor.start("home", HELLO, {}, {})
         task = asyncio.create_task(supervisor.run())

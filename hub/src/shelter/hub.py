@@ -74,6 +74,7 @@ class Hub:
             save_settings=rows.save_settings,
             channels=self.channels,
             video=self.video,
+            files=paths.runtime_dir / "processes",
             processes=processes,
         )
         self._supervisor.on_change(lambda _: self._settle())

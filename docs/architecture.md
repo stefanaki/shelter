@@ -148,7 +148,7 @@ PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
 | `self.entities` | `add(local_id, Type, name, capabilities=, options=, guests=)`, `[local_id]`, `remove(local_id)` |
 | `self.every(seconds, job, now=)` | polling, first at once or (`now=False`) after one interval; failures make health `degraded` and the job keeps running |
 | `self.spawn(coro)` | a long-lived loop (push subscription); if it raises, the connection crashed |
-| `self.processes.ensure(name, argv, env=, fatal_exit_codes=, restart_seconds=)`, `keep`, `stop`, `state` | a program that outlives the hub (§5.6) |
+| `self.processes.ensure(name, argv, env=, fatal_exit_codes=, restart_seconds=)`, `keep`, `stop`, `state`, `directory` | a program that outlives the hub (§5.6) |
 | `self.streams.publish(local_id, name, Source, guests=)`, `report` | live video (§5.7) |
 | `async def health()` (override) | optional extra health check: a problem to show, or `None` |
 | `def pages()` (override) | its pages (§4.5), read at start and when its entities change |
@@ -525,6 +525,9 @@ fatal_exit_codes=, restart_seconds=)` runs a transient systemd user unit
 - A fatal exit (a code the plugin names) is not restarted; health shows the plugin's message
   as `error`. A unit that systemd restarts makes health `degraded`.
 - Secrets reach the process by environment (passed by name to `systemd-run`), never argv.
+- `self.processes.directory` is where the connection's processes' files go (a config they
+  read): `processes/<connection>/` in the hub's runtime directory, so a test hub never writes
+  the real one's. The plugin creates it.
 - `shelter serve` uses the user manager; `SHELTER_PROCESSES=off` runs none, and a connection
   that needs one fails to start. Tests use a fake user manager at the command seam
   (`systemctl` and `systemd-run`).

@@ -149,7 +149,12 @@ def gate(rows: ConnectionRows) -> Gate:
 
 @pytest.fixture
 async def make(
-    db: Database, state: State, ops: Operations, rows: ConnectionRows, gate: Gate
+    db: Database,
+    state: State,
+    ops: Operations,
+    rows: ConnectionRows,
+    gate: Gate,
+    tmp_path: Path,
 ) -> AsyncIterator[Make]:
     """Connections over a running supervisor, loaded with `config` as config.toml's tables.
     Calling it again restarts the hub on the same database."""
@@ -170,6 +175,7 @@ async def make(
                 save_settings=gate.save_settings,
                 channels=Channels(),
                 video=VideoRegistry(ops),
+                files=tmp_path / "processes",
                 backoff=Backoff(base=0.01, max=0.01),
             )
             connections = Connections(

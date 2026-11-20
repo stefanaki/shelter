@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Literal, Protocol
 
 type ProcessStatus = Literal["running", "restarting", "failed", "stopped"]
@@ -18,6 +19,12 @@ class ProcessState:
 
 class Processes(Protocol):
     """A connection's processes, by name: lowercase letters, digits and `_`."""
+
+    @property
+    def directory(self) -> Path:
+        """Where its processes' files go (a config they read). Only this hub and connection
+        use it; it is in the hub's runtime directory and may not exist yet."""
+        ...
 
     async def ensure(
         self,

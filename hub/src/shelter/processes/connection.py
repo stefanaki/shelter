@@ -3,6 +3,7 @@
 import asyncio
 import logging
 from collections.abc import Callable, Mapping, Sequence
+from pathlib import Path
 
 from shelter_core import ConnectionUnavailable, OperationFailed, ProcessState
 
@@ -14,12 +15,17 @@ log = logging.getLogger(__name__)
 class ConnectionProcesses:
     """Implements `shelter_core.Processes` for one attempt at running a connection."""
 
-    def __init__(self, runner: ProcessRunner, connection: str) -> None:
+    def __init__(self, runner: ProcessRunner, connection: str, directory: Path) -> None:
         self._runner = runner
         self._connection = connection
+        self._directory = directory
         # Names ensured or kept since this attempt began; the sweep stops the others.
         self._wanted: set[str] = set()
         self._closed = False
+
+    @property
+    def directory(self) -> Path:
+        return self._directory
 
     async def ensure(
         self,
