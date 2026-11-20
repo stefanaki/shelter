@@ -62,7 +62,10 @@ v1 paths are relative to `~/dev/shelter`.
 | 19c | Automations: triggers and conditions | done (df0fd15) |
 | 19d | Automations UI | split → 19d1, 19d2 |
 | 19d1 | Automations UI: the page and scene cards | done (aa1af7b) |
-| 19d2 | Automations UI: the editor | todo |
+| 19d2 | Automations UI: the editor | split → 19d2a, 19d2b, 19d2c |
+| 19d2a | Core and automations: what the editor reads | todo |
+| 19d2b | Automations UI: steps and scenes | todo |
+| 19d2c | Automations UI: triggers and conditions | todo |
 | 20 | Agent | todo |
 | 21 | Push | todo |
 | 22 | Deploy and cutover | todo |
@@ -673,22 +676,53 @@ operations a step may use with their argument schemas, a way for a UI to send `c
   triggers (scenes stay on home).
 
 ### 19d2. Automations UI: the editor
-- **Build:** one editor for automations and scenes (D14): name, triggers (several, D18),
-  conditions and steps; an automation's definition for the editor (a query of the
-  plugin's); the operations a step may use with their argument schemas, as an owner-only
-  operation on the wire; the saved model exported in `typegen`.
-- **Architecture:** §5.4, §6.1, D14, D18.
-- **v1:** `hub/shelter/automations/ui/` (`AutomationEditor.tsx`, `StepsEditor.tsx`,
-  `SceneEditor.tsx`).
+Split into 19d2a, 19d2b and 19d2c: v1's editor is about 800 lines with its texts before
+tests, and the wire offers neither an automation's definition nor the operations a step may
+use.
+
+### 19d2a. Core and automations: what the editor reads
+- **Build:** `catalog.operations()` and `catalog.schema(op)` in core's `Catalog` and the
+  kernel's `OperationCatalog`: every operation's spec, and its argument schema with the
+  entities it may target (and the `connection` argument while its plugin has more than one
+  running connection) as enums; the plugin's owner-only queries `automation.definition`
+  (the saved model) and `automation.operations` (the actions a step may use, with their
+  schemas, by the same rule saving checks); both records in the UI's `types.gen.ts`.
+- **Architecture:** §4.7, §5.4, §6.1.
 - **From slice 19b:** `automation.save` takes the model in `shelter/automation/model.py`:
   export it in `typegen` for the editor.
+- **From slice 7c:** an operation's schema adds the implicit `connection` argument (an enum)
+  while its plugin has more than one running connection; build it here in `catalog.schema`
+  and reuse it for the agent's tools.
+- **Done when:** kernel tests show `catalog.schema` with entity and connection enums; hub
+  tests show an owner reading an automation's definition and the step operations (no
+  kernel operation, none that asks first, no query), and a guest refused; `typegen`
+  writes the saved model and the step operation into the UI's `types.gen.ts`.
+
+### 19d2b. Automations UI: steps and scenes
+- **Build:** the editor's frame (name, save with consent, run, delete) and its steps (pick
+  an operation, fill its arguments from its schema, waits, reorder, remove); routes for a
+  new scene and for editing one from its view.
+- **Architecture:** §5.4, §6.1, D14.
+- **v1:** `hub/shelter/automations/ui/` (`StepsEditor.tsx`, `SceneEditor.tsx`,
+  `automations.ts`, `i18n.ts`).
 - **From slice 19d1:** the page is `automation.automations` (routes `[]` and
-  `["automation", <local id>]`); the list shows the hub's English `summary` until the
-  editor has the definition to describe it in the UI language. An automation's view runs,
-  switches and deletes it; add the editor there and a route for a new one. v1's sun times
-  (`/api/automations/info`) and "add the devices as they are now" for scenes are not
-  ported yet. `fakeHost`'s `answer` does not see `confirmed`.
-- **Done when:** an owner makes and edits an automation and a scene from the shell.
+  `["automation", <local id>]`). An automation's view runs, switches and deletes it; add the
+  editor there and a route for a new one. `fakeHost`'s `answer` does not see `confirmed`.
+- **Done when:** web tests show an owner making a scene and editing its steps from the
+  shell.
+
+### 19d2c. Automations UI: triggers and conditions
+- **Build:** the automation editor on 19d2b's frame: several triggers (time, sun, state;
+  D18), conditions, the on/off switch; the list describes each automation in the UI
+  language from its definition.
+- **Architecture:** §6.1, D14, D18.
+- **v1:** `hub/shelter/automations/ui/` (`AutomationEditor.tsx`, `automations.ts`
+  `describe*`, `i18n.ts`).
+- **From slice 19d1:** the list shows the hub's English `summary` until the editor has the
+  definition to describe it in the UI language. v1's sun times (`/api/automations/info`)
+  and "add the devices as they are now" for scenes are not ported yet.
+- **Done when:** web tests show an owner making an automation with two triggers and a
+  condition and editing it from the shell.
 
 ### 20. Agent
 - **Build:** the agent on the `agent` channel; tools from the catalog with on-demand loading;
