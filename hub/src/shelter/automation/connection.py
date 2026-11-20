@@ -10,6 +10,7 @@ import asyncio
 import logging
 import time
 import uuid
+from collections.abc import Sequence
 from datetime import tzinfo
 from typing import Annotated, ClassVar
 
@@ -19,6 +20,7 @@ from shelter_core import (
     EntityState,
     NotFound,
     OperationFailed,
+    Page,
     Ref,
     Scope,
     action,
@@ -86,6 +88,18 @@ class Automations(Connection[AutomationSettings]):
 
     async def stop(self) -> None:
         self._stopped = True
+
+    def pages(self) -> Sequence[Page]:
+        # Scenes stay on home, where guests run them too.
+        return [
+            Page(
+                "automations",
+                {"en": "Automations", "el": "Αυτοματισμοί"},
+                icon="automation",
+                entities=[local for local, saved in self._saved.items() if not saved.scene],
+                queries=["runs"],
+            )
+        ]
 
     # -- operations ---------------------------------------------------------------------
 

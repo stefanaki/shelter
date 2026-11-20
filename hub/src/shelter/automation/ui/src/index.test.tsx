@@ -1,0 +1,153 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { PageRouteContext, type PageRoute } from "@shelter/sdk";
+import { Card, entity, fakeHost, type FakeHostOptions } from "@shelter/sdk/testing";
+import { afterEach, expect, test, vi } from "vitest";
+import AutomationUi from "./index";
+import type { Run } from "./types.gen";
+
+const scene = (value: Record<string, unknown> = {}) =>
+  entity("automation.movie_night", "automation", { triggers: 0, steps: 3, enabled: true, ...value }, {
+    name: "Movie night",
+    plugin: "automation",
+    guests: true,
+  });
+const morning = (value: Record<string, unknown> = {}) =>
+  entity(
+    "automation.morning",
+    "automation",
+    { triggers: 1, steps: 2, enabled: true, summary: "weekdays at 07:30: tapo.set_light", ...value },
+    { name: "Morning", plugin: "automation" },
+  );
+
+const RUN: Run = {
+  id: "r1",
+  automation: "automation.morning",
+  name: "Morning",
+  cause: "by hand",
+  started_at: Date.now() / 1000 - 60,
+  duration: 1,
+  outcome: "partial",
+  steps: [
+    { op: "tapo.set_light", args: { entity: "tapo.lamp", on: true }, ok: true, duration: 0.1 },
+    { op: "lgtv.toast", args: { entity: "lgtv.tv", message: "hi" }, ok: false, error: "lgtv.tv is not running", duration: 0 },
+  ],
+};
+
+function page(path: string[], hostOpts: FakeHostOptions = {}, entities = [scene(), morning()]) {
+  const host = fakeHost(entities, hostOpts);
+  const route: PageRoute = { path, href: (to) => `#/page/automation.automations/${to.join("/")}`, navigate: vi.fn() };
+  render(
+    <PageRouteContext.Provider value={route}>
+      {AutomationUi({ slot: "page", page: "automation.automations", surface: "mobile" })}
+    </PageRouteContext.Provider>,
+  );
+  return { ...host, route };
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+test("a guest runs a scene from its card on home, which says it runs until it is done", async () => {
+  const host = fakeHost([scene()], { role: "guest" });
+  render(<Card ui={AutomationUi} id="automation.movie_night" />);
+  expect(screen.getByText("3 steps")).toBeTruthy();
+  fireEvent.click(screen.getByText("Run"));
+  expect(host.calls[0]).toMatchObject({
+    action: "automation.run",
+    args: { automation: "automation.movie_night" },
+    confirmed: false,
+  });
+  expect(screen.getByText("Running…")).toBeTruthy();
+  await act(async () => host.calls[0]!.resolve());
+  expect(screen.queryByText("Running…")).toBeNull();
+});
+
+test("a scene's card says how its last run went", () => {
+  fakeHost([scene({ last_run: Date.now() / 1000 - 120, last_outcome: "partial", last_error: "lgtv.tv is not running" })]);
+  render(<Card ui={AutomationUi} id="automation.movie_night" />);
+  expect(screen.getByText("Some steps failed: lgtv.tv is not running")).toBeTruthy();
+});
+
+test("an automation with triggers has no card: it lives on the page", () => {
+  const timed = morning();
+  fakeHost([timed]);
+  expect(AutomationUi({ slot: "card", entity: timed, surface: "mobile" })).toBeNull();
+  expect(AutomationUi({ slot: "page", page: "automation.other", surface: "mobile" })).toBeNull();
+});
+
+test("the page lists scenes and automations; an owner runs one and switches another", async () => {
+  const host = page([]);
+  expect(screen.getByText("Movie night")).toBeTruthy();
+  expect(screen.getByText("weekdays at 07:30: tapo.set_light")).toBeTruthy();
+  expect(screen.getByText("Morning").getAttribute("href")).toBe("#/page/automation.automations/automation/morning");
+
+  fireEvent.click(screen.getByText("Run"));
+  expect(host.calls[0]).toMatchObject({ action: "automation.run", args: { automation: "automation.movie_night" } });
+
+  fireEvent.click(screen.getByLabelText("On"));
+  expect(host.calls[1]).toMatchObject({
+    action: "automation.enable",
+    args: { automation: "automation.morning", enabled: false },
+  });
+  expect(host.entity("automation.morning").state?.value?.enabled).toBe(false); // shown at once
+});
+
+test("an empty page says what scenes and automations are", () => {
+  page([], {}, []);
+  expect(screen.getByText(/No scenes yet/)).toBeTruthy();
+  expect(screen.getByText(/No automations yet/)).toBeTruthy();
+});
+
+test("an automation's view shows its runs with the steps that failed, and loads them again after a run", async () => {
+  const asked: Record<string, unknown>[] = [];
+  const ran: Record<string, unknown>[] = [];
+  const host = page(["automation", "morning"], {
+    answer(op, args) {
+      if (op === "automation.run") ran.push(args);
+      if (op === "automation.runs") asked.push(args);
+      return op === "automation.runs" ? [RUN] : null;
+    },
+  });
+  expect(screen.getByRole("heading", { name: "Morning" })).toBeTruthy();
+  expect(await screen.findByText(/Some steps failed/)).toBeTruthy();
+  expect(screen.getByText("by hand")).toBeTruthy();
+  expect(screen.getByText("lgtv.toast · lgtv.tv · message hi: lgtv.tv is not running")).toBeTruthy();
+  expect(asked).toEqual([{ automation: "automation.morning", limit: 10 }]);
+
+  fireEvent.click(screen.getByText("Run now"));
+  expect(ran).toEqual([{ automation: "automation.morning" }]);
+  await act(async () => host.setValue("automation.morning", { ...host.entity("automation.morning").state!.value, last_run: 5 }));
+  expect(asked).toHaveLength(2);
+});
+
+test("a scene that never ran says so", async () => {
+  page(["automation", "movie_night"], { answer: () => [] });
+  expect(await screen.findByText("It hasn't run yet.")).toBeTruthy();
+  expect(screen.queryByLabelText("On")).toBeNull(); // a scene has no triggers to switch
+});
+
+test.each([
+  ["morning", "Morning"],
+  ["movie_night", "Movie night"],
+])("deleting %s asks the person first, then calls with their consent and goes back", async (local, name) => {
+  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+  const host = page(["automation", local]);
+  host.calls.shift()?.resolve([]); // the runs
+
+  fireEvent.click(screen.getByText("Delete"));
+  expect(confirm).toHaveBeenCalledWith(`Delete ${name}?`);
+  expect(host.calls).toEqual([]);
+
+  fireEvent.click(screen.getByText("Delete"));
+  expect(host.calls[0]).toMatchObject({
+    action: "automation.delete",
+    args: { automation: `automation.${local}` },
+    confirmed: true,
+  });
+  await act(async () => host.calls[0]!.resolve());
+  expect(host.route.navigate).toHaveBeenCalledWith([]);
+});
+
+test("a deleted automation's view says it is gone", () => {
+  page(["automation", "gone"]);
+  expect(screen.getByText("Not found. It may have been deleted.")).toBeTruthy();
+});

@@ -636,6 +636,10 @@ Changes:
 - The location for sun times comes from `config.toml [automation]` `latitude` and
   `longitude` (v1 also looked for a weather connection by name; that coupling goes). A sun
   trigger or condition without it is refused when saved.
+- **UI:** an owner-only page, `automation.automations`, lists scenes and automations and
+  holds the automations that have triggers; scenes stay on home as cards, where guests run
+  them. Its query `automation.runs` returns `Run`, which `typegen` writes into the UI's
+  `types.gen.ts` with the other records of shipped plugins' queries.
 
 ### 6.2 Streams (`streams`)
 

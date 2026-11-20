@@ -1,0 +1,44 @@
+// What the page, its views and the scene card share: the entity's value and times in words.
+import { intlTag, stateOf, type Automation, type EntityOut, type Locale } from "@shelter/sdk";
+import type { Translate } from "./i18n";
+
+export const valueOf = (e: EntityOut | undefined) => stateOf<Automation>(e);
+
+/** No triggers: it runs only when asked, guests included (D14). */
+export function isScene(e: EntityOut): boolean {
+  const v = valueOf(e);
+  return e.type === "automation" && !!v && (v.triggers ?? 0) === 0;
+}
+
+/** `automation.movie_night` -> `movie_night`, the page's route to it. */
+export const localId = (entityId: string) => entityId.slice(entityId.indexOf(".") + 1);
+
+export const stepCount = (n: number, t: Translate) => (n === 1 ? t("scene.step") : t("scene.steps", { count: n }));
+
+/** "just now", "5 minutes ago", "yesterday", in the UI language. */
+export function ago(ts: number, locale: Locale, t: Translate, now = Date.now()): string {
+  const seconds = Math.round(ts - now / 1000);
+  const fmt = new Intl.RelativeTimeFormat(intlTag(locale), { numeric: "auto" });
+  const abs = Math.abs(seconds);
+  if (abs < 60) return t("auto.justNow");
+  if (abs < 3600) return fmt.format(Math.round(seconds / 60), "minute");
+  if (abs < 86400) return fmt.format(Math.round(seconds / 3600), "hour");
+  return fmt.format(Math.round(seconds / 86400), "day");
+}
+
+/** "Mon 07:30" within the week, else a short date and time. */
+export function when(ts: number, locale: Locale, now = Date.now()): string {
+  const soon = Math.abs(ts * 1000 - now) < 6 * 86400_000;
+  const opts: Intl.DateTimeFormatOptions = soon
+    ? { weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }
+    : { dateStyle: "medium", timeStyle: "short", hour12: false };
+  return new Intl.DateTimeFormat(intlTag(locale), opts).format(new Date(ts * 1000));
+}
+
+/** "next Mon 07:30 · ran 5 minutes ago", or "Running…". */
+export function status(v: Automation, locale: Locale, t: Translate): string {
+  if (v.running) return t("scene.running");
+  const next = v.enabled !== false && v.next_run ? t("auto.next", { when: when(v.next_run, locale) }) : null;
+  const ran = v.last_run ? t("auto.last", { when: ago(v.last_run, locale, t) }) : t("auto.never");
+  return [next, ran].filter(Boolean).join(" · ");
+}

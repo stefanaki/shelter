@@ -1,0 +1,36 @@
+:global(.card).scene :global(.card-head) :global(.button) {
+  flex: none;
+}
+
+:global(.card).scene.warn :global(.card-sub) {
+  color: var(--warm);
+}
+
+:global(.mobile-app) .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+:global(.mobile-app) :global(.list) li > a.grow {
+  color: inherit;
+  text-decoration: none;
+}
+
+:global(.mobile-app) .view > p:first-child {
+  margin-bottom: 0.9rem;
+}
+
+:global(.mobile-app) .head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+:global(.mobile-app) .summary {
+  overflow-wrap: anywhere;
+}
+
+:global(.mobile-app) .runs .run-error {
+  color: var(--warm);
+  margin-top: 0.2rem;
+}
