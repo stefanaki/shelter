@@ -4,6 +4,7 @@ from typing import Annotated
 import pytest
 from pydantic import BaseModel, ValidationError
 from shelter_core import (
+    Color,
     Entity,
     EntityType,
     OperationMeta,
@@ -201,6 +202,15 @@ class TestSignature:
             async def op(self, hours: int) -> None: ...
 
         assert read_operation("x.op", Thing.op, META).params == ("hours",)
+
+    def test_a_color_is_hex_rrggbb(self) -> None:
+        async def paint(color: Color) -> None: ...
+
+        args = read_operation("x.paint", paint, META).args
+        assert args.model_validate({"color": "#00c7Be"}).model_dump() == {"color": "#00c7Be"}
+        for wrong in ("00c7be", "#0c7", "#00c7bz", "blue"):
+            with pytest.raises(ValidationError):
+                args.model_validate({"color": wrong})
 
     def test_unsupported_type_is_a_contract_error(self) -> None:
         class Opaque:

@@ -5,6 +5,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field
 
 Percent = Annotated[int, Field(ge=0, le=100)]
+Color = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$", description="Hex color, #rrggbb")]
 
 
 class Value(BaseModel):

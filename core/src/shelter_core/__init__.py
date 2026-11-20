@@ -29,9 +29,10 @@ from shelter_core.operations import (
 from shelter_core.plugin import Plugin
 from shelter_core.settings import PublicSettings, Secret, Settings
 from shelter_core.steps import Step
-from shelter_core.values import Percent, Value
+from shelter_core.values import Color, Percent, Value
 
 __all__ = [
+    "Color",
     "ConfigError",
     "ConfirmationRequired",
     "Connection",
