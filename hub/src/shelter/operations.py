@@ -69,8 +69,8 @@ class Operations:
         self._plugins: dict[str, Plugin] = {}
         self._specs: dict[str, OperationSpec] = {}
         self._running: dict[str, RunningConnection] = {}
-        # Every connection the hub knows, running or not.
-        self._known: set[str] = set()
+        # Every connection the hub knows, running or not, with its plugin's id.
+        self._known: dict[str, str] = {}
         self._kernel: dict[str, Callable[..., Awaitable[object]]] = {}
 
     def add_kernel(self, namespace: str, handlers: object) -> None:
@@ -103,18 +103,19 @@ class Operations:
             # Plugins that implement one contract share its specs.
             self._specs.setdefault(spec.id, spec)
 
-    def add_connection(self, connection: str) -> None:
-        """A connection exists: its entities are unavailable while it is down, not unknown."""
-        self._known.add(connection)
+    def add_connection(self, connection: str, plugin: str) -> None:
+        """A connection of `plugin` exists: its entities are unavailable while it is down,
+        not unknown."""
+        self._known[connection] = plugin
 
     def remove_connection(self, connection: str) -> None:
-        self._known.discard(connection)
+        self._known.pop(connection, None)
 
     def attach(self, running: RunningConnection) -> None:
         if running.id in self._running:
             raise RuntimeError(f"connection {running.id!r} is already attached")
         self.add_plugin(running.plugin)
-        self.add_connection(running.id)
+        self.add_connection(running.id, running.plugin.id)
         self._running[running.id] = running
 
     def detach(self, connection: str) -> None:
@@ -159,9 +160,11 @@ class Operations:
             call = self.validate(op, args)
         except ConnectionUnavailable:
             return
-        known = call.connection is None or call.connection in self._known
-        if call.entity is None and not known:
-            raise InvalidArguments(f"{op}: no connection {call.connection!r}")
+        if call.entity is not None or call.connection is None:
+            return
+        plugin = self._plugins.get(self._known.get(call.connection, ""))
+        if plugin is None or op not in plugin.operations:
+            raise InvalidArguments(f"{op}: no connection {call.connection!r} serves it")
 
     async def run(
         self, op: str, args: Mapping[str, JsonValue], caller: Caller, *, confirmed: bool = False

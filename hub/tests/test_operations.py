@@ -362,7 +362,7 @@ async def test_an_entity_of_a_stopped_connection_is_unavailable(ops: Operations)
 async def test_an_entity_of_a_known_connection_is_unavailable_while_it_is_down(
     ops: Operations,
 ) -> None:
-    ops.add_connection("cabin")
+    ops.add_connection("cabin", "hello")
 
     with pytest.raises(ConnectionUnavailable, match="cabin"):
         await ops.run("hello.set_lamp", {"lamp": "cabin.desk", "on": True}, OWNER)

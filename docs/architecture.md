@@ -396,7 +396,7 @@ stop/crash  scope.close(): cancel tasks → stop() → drop from indexes → ent
   while a connection is down. The catalog's `validate` (§4.7) is `validate` for such a
   saved call: an entity of a connection that exists but is down passes once the arguments
   parse, since its type and options are known only while it runs. A `connection` argument
-  must name a connection that exists.
+  must name a connection that exists and whose plugin serves the operation.
 
 ### 5.3 State and how changes travel
 

@@ -261,3 +261,15 @@ async def test_the_catalog_accepts_an_entity_of_a_stopped_connection(home: Runni
         catalog.validate("notes.write", {"note": "ghost.diary", "text": "x"})
     with pytest.raises(InvalidArguments):
         catalog.validate("notes.ping", {"connection": "ghost"})
+
+
+async def test_the_catalog_refuses_a_connection_whose_plugin_lacks_the_operation(
+    home: Running,
+) -> None:
+    catalog = watcher(home).hub.catalog
+    await home.hub.connections.set_enabled("library", False)
+    await until_status(home, "library", "stopped")
+
+    for connection in ("library", "watcher"):
+        with pytest.raises(InvalidArguments):
+            catalog.validate("notes.ping", {"connection": connection})

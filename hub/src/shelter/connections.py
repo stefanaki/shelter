@@ -90,13 +90,13 @@ class Connections:
             if single in self._singles:
                 log.warning("connection %s: clashes with single plugin %s; ignored", row.id, single)
                 continue
-            self._operations.add_connection(row.id)
+            self._operations.add_connection(row.id, row.plugin)
             if plugin is None:
                 log.warning("connection %s: plugin %s is not installed", row.id, row.plugin)
             elif row.enabled:
                 self._supervisor.start(row.id, plugin, row.settings, row.guests)
         for plugin in self._singles.values():
-            self._operations.add_connection(plugin.id)
+            self._operations.add_connection(plugin.id, plugin.id)
             self._supervisor.start(plugin.id, plugin, self._config.get(plugin.id, {}), {})
         for table in self._config.keys() - self._singles.keys():
             log.warning("config.toml [%s]: no single plugin %r is installed", table, table)
@@ -134,7 +134,7 @@ class Connections:
             stored = _validated(installed, connection, settings)
             row = StoredConnection(connection, plugin, enabled, stored, {})
             await self._rows.add(row)
-            self._operations.add_connection(connection)
+            self._operations.add_connection(connection, plugin)
             if enabled:
                 self._supervisor.start(connection, installed, stored, {})
             self._changed(connection)
