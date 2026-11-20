@@ -1,9 +1,10 @@
-import { render, screen } from "@testing-library/react";
-import { entity, fakeHost } from "@shelter/sdk/testing";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { Card, entity, fakeHost, recordingHost } from "@shelter/sdk/testing";
 import { expect, test } from "vitest";
 import SpotifyUi from "./index";
 
 const LIB = "spotify.library";
+const PC = "spotify.pc";
 const COVER = "ab67616d0000b2731111";
 
 test("the library's card is the media browser, with artwork through the hub", async () => {
@@ -29,9 +30,26 @@ test("the library's card is the media browser, with artwork through the hub", as
   );
 });
 
-test("players, pages and the idle screen are not drawn yet", () => {
-  const host = fakeHost([entity(LIB, "media_source"), entity("spotify.pc", "media_player", { state: "idle" })]);
-  expect(SpotifyUi({ slot: "card", entity: host.entity("spotify.pc"), surface: "mobile" })).toBeNull();
+test("a player's card shows what plays and pauses it", () => {
+  const playing = {
+    state: "playing",
+    position: 30,
+    position_at: Date.now() / 1000,
+    duration: 200,
+    volume: 50,
+    item: { id: `${LIB}:spotify:track:1`, source: LIB, kind: "track", title: "Sinnerman", subtitle: "Nina Simone" },
+  };
+  const host = recordingHost([entity(PC, "media_player", playing, { name: "PC" })]);
+  render(<Card ui={SpotifyUi} id={PC} />);
+
+  expect(screen.getByText(/Sinnerman/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+  expect(host.sent).toEqual([{ action: "media.control", args: { player: PC, command: "toggle" } }]);
+});
+
+test("pages, the idle screen and other entities are not drawn", () => {
+  const host = fakeHost([entity(LIB, "media_source"), entity("spotify.x", "tv")]);
+  expect(SpotifyUi({ slot: "card", entity: host.entity("spotify.x"), surface: "mobile" })).toBeNull();
   expect(SpotifyUi({ slot: "page", page: LIB, surface: "mobile" })).toBeNull();
   expect(SpotifyUi({ slot: "idle", entity: host.entity(LIB), surface: "tv" })).toBeNull();
 });
