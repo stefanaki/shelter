@@ -1,0 +1,66 @@
+"""The built web shell, served by the hub: HTML never cached, hashed assets forever."""
+
+from collections.abc import AsyncIterator
+from pathlib import Path
+
+import httpx
+import pytest
+from fastapi import FastAPI
+from shelter.http import install_error_handler, install_shell
+
+HUB = "http://hub.local"
+
+
+@pytest.fixture
+def built(tmp_path: Path) -> Path:
+    web = tmp_path / "dist"
+    (web / "tv").mkdir(parents=True)
+    (web / "assets").mkdir()
+    (web / "index.html").write_text("<p>phone</p>")
+    (web / "tv" / "index.html").write_text("<p>tv</p>")
+    (web / "sw.js").write_text("self.skipWaiting()")
+    (web / "assets" / "app-1a2b.js").write_text("console.log(1)")
+    return web
+
+
+async def client_for(web: Path) -> AsyncIterator[httpx.AsyncClient]:
+    app = FastAPI()
+    install_error_handler(app)
+    install_shell(app, web)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url=HUB) as http:
+        yield http
+
+
+@pytest.fixture
+async def http(built: Path) -> AsyncIterator[httpx.AsyncClient]:
+    async for http in client_for(built):
+        yield http
+
+
+async def test_the_phone_and_tv_pages_are_served_and_never_cached(
+    http: httpx.AsyncClient,
+) -> None:
+    phone = await http.get("/")
+    assert phone.text == "<p>phone</p>"
+    assert phone.headers["cache-control"] == "no-store"
+    for path in ("/tv", "/tv/"):
+        tv = await http.get(path)
+        assert tv.text == "<p>tv</p>"
+        assert tv.headers["cache-control"] == "no-store"
+
+
+async def test_the_service_worker_is_served_from_the_root(http: httpx.AsyncClient) -> None:
+    worker = await http.get("/sw.js")
+    assert worker.headers["content-type"].startswith("text/javascript")
+    assert worker.headers["cache-control"] == "no-store"
+
+
+async def test_hashed_assets_are_served(http: httpx.AsyncClient) -> None:
+    asset = await http.get("/assets/app-1a2b.js")
+    assert asset.text == "console.log(1)"
+    assert (await http.get("/assets/missing.js")).status_code == 404
+
+
+async def test_an_unbuilt_shell_serves_nothing(tmp_path: Path) -> None:
+    async for http in client_for(tmp_path / "missing"):
+        assert (await http.get("/")).status_code == 404

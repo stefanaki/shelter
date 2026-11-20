@@ -432,7 +432,7 @@ client → hub
 | `GET /api/media/<source>/image/<ref>` | bytes for `<img>` (in-memory LRU, image types only) |
 | `/api/video/<entity>/webrtc · mse · mjpeg · snapshot.jpg` | video (§5.7) |
 | `/api/<plugin>/…` | a single plugin's own routes (push subscribe) |
-| `/`, `/tv/`, `/sdk/v1/*`, `/plugins/<plugin>/ui/*` | the shell, shared modules, plugin UIs |
+| `/`, `/tv/`, `/sw.js`, `/assets/*`, `/sdk/v1/*`, `/plugins/<plugin>/ui/*` | the shell (built into `web/dist`), shared modules, plugin UIs |
 
 Origin checks, `SameSite=Strict` cookies, close codes 4401/4403 and revocation closing
 sockets carry over from v1. A client that takes no message for 30 s is closed with 1013; it

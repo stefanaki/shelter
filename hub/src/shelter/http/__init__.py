@@ -3,6 +3,14 @@
 from shelter.http.auth import Auth
 from shelter.http.errors import install_error_handler
 from shelter.http.pairing import pairing_router
+from shelter.http.shell import DEFAULT_WEB_DIR, install_shell
 from shelter.http.ws import ws_router
 
-__all__ = ["Auth", "install_error_handler", "pairing_router", "ws_router"]
+__all__ = [
+    "DEFAULT_WEB_DIR",
+    "Auth",
+    "install_error_handler",
+    "install_shell",
+    "pairing_router",
+    "ws_router",
+]

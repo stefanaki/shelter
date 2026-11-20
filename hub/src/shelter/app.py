@@ -3,15 +3,23 @@
 import asyncio
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 
 from shelter.admin import AdminServer, admin_app, claim
-from shelter.http import Auth, install_error_handler, pairing_router, ws_router
+from shelter.http import (
+    DEFAULT_WEB_DIR,
+    Auth,
+    install_error_handler,
+    install_shell,
+    pairing_router,
+    ws_router,
+)
 from shelter.hub import Hub
 
 
-def create_app(hub: Hub) -> FastAPI:
+def create_app(hub: Hub, *, web_dir: Path = DEFAULT_WEB_DIR) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
         # First: a second hub must not touch the database the first one runs on.
@@ -31,4 +39,5 @@ def create_app(hub: Hub) -> FastAPI:
     auth = Auth(hub.clients, public_url=hub.config.hub.public_url)
     app.include_router(pairing_router(hub.pairing, hub.clients, auth))
     app.include_router(ws_router(hub.sessions, hub.clients, auth))
+    install_shell(app, web_dir)
     return app
