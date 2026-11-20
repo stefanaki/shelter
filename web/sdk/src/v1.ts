@@ -1,7 +1,6 @@
 /* v1's generated hub types, frozen (shelter v1 at 4dc737e). For the parts of the shell that
  * the v2 hub does not offer yet: each slice that moves a part to v2 removes its types here.
  * Import them from "@shelter/sdk/v1". */
-import type { Stream } from "./api.gen";
 
 /**
  * `GET /api/data/{source_id}`: what a data source returned.
@@ -155,18 +154,6 @@ export interface AudioOutputValue {
   volume?: number | null;
 }
 /**
- * This interface was referenced by `ShelterApi`'s JSON-Schema
- * via the `definition` "ScreenReport".
- */
-export interface ScreenReport {
-  audio_track?: string | null;
-  duration?: number | null;
-  error?: string | null;
-  position?: number | null;
-  state: "idle" | "buffering" | "playing" | "paused";
-  subtitle?: string | null;
-}
-/**
  * Series sharing one time axis (unix seconds).
  *
  * This interface was referenced by `ShelterApi`'s JSON-Schema
@@ -238,35 +225,6 @@ export interface Page {
 export interface PushInfoOut {
   public_key: string;
   subscribed: number;
-}
-/**
- * To a screen: do something with its video. Answer with `screen_done` and this id.
- *
- * This interface was referenced by `ShelterApi`'s JSON-Schema
- * via the `definition` "ScreenCommandMsg".
- */
-export interface ScreenCommandMsg {
-  command: "play" | "pause" | "resume" | "stop" | "seek" | "volume" | "select_track";
-  id: number;
-  kind: ("audio" | "subtitle") | null;
-  level: number | null;
-  muted: boolean | null;
-  position: number | null;
-  stream: Stream | null;
-  track: string | null;
-  type: "screen_command";
-}
-/**
- * Answer to `screen_hello`: the media player entity this client now is, or None if it
- * may not be a screen (it isn't at the address of a TV the hub controls). A client refused
- * while the TV's plugin was still starting gets a second answer once it runs.
- *
- * This interface was referenced by `ShelterApi`'s JSON-Schema
- * via the `definition` "ScreenMsg".
- */
-export interface ScreenMsg {
-  player: string | null;
-  type: "screen";
 }
 /**
  * A live picture (shelter/core/streams.py). Kept by the hub, never by the plugin.

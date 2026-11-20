@@ -1,24 +1,46 @@
-// This client as a media player ("screen"), when it's the TV renderer: the hub sends
-// `screen_command`s, we play the stream in a <video> and report back (hub: shelter/screen.py).
+// This client as a media player ("screen"), when it's the TV renderer: the hub's screen
+// plugin sends requests on the `screen` channel, we play the stream in a <video>, answer
+// each request and report where playback is (architecture §6.3).
 //
-// The command logic lives here, away from React, so it can be tested with a fake video;
+// The request logic lives here, away from React, so it can be tested with a fake video;
 // tv/Player.tsx owns the <video> element and calls `attach`, `started`, `failed`, `ended`.
 import { create } from "zustand";
-import type { Stream } from "@shelter/sdk";
-import type { ScreenCommandMsg, ScreenMsg, ScreenReport } from "@shelter/sdk/v1";
+import type { ChannelMsg, HubMessage, Stream } from "@shelter/sdk";
+
+export const SCREEN_CHANNEL = "screen";
+/** Under the hub's own 45 s, so the viewer sees why and the hub gets our answer. */
+export const PLAY_TIMEOUT_MS = 40_000;
 
 export type ScreenProfile = "webos22" | "browser";
 
-/** What the client sends on the socket (a subset of ClientMessage). */
+export interface ScreenReport {
+  state: "idle" | "buffering" | "playing" | "paused";
+  position?: number | null;
+  duration?: number | null;
+  audio_track?: string | null;
+  subtitle?: string | null;
+  error?: string | null;
+}
+
+export type ScreenRequest = { id: number } & (
+  | { command: "play"; stream: Stream }
+  | { command: "pause" | "resume" | "stop" }
+  | { command: "seek"; position: number }
+  | { command: "volume"; level?: number | null; muted?: boolean | null }
+  | { command: "select_track"; kind: "audio" | "subtitle"; track: string | null }
+);
+
+type Out<T> = { type: "channel"; channel: typeof SCREEN_CHANNEL } & T;
+
 export type ScreenOut =
-  | { type: "screen_hello"; profile: ScreenProfile }
-  | { type: "screen_state"; state: ScreenReport }
-  | { type: "screen_done"; id: number; ok: boolean; error?: string | null };
+  | Out<{ profile: ScreenProfile }>
+  | Out<ScreenReport>
+  | Out<{ reply: number; error: string | null }>;
 
 export interface Playing {
-  /** Changes for every play command, so the player remounts with a fresh <video>. */
+  /** Changes for every play request, so the player remounts with a fresh <video>. */
   key: number;
-  cmdId: number | null; // the play command to answer once the video starts
+  playId: number | null; // the play request to answer once the video starts
   stream: Stream;
   audio: string | null;
   subtitle: string | null;
@@ -52,48 +74,68 @@ let playKey = 0;
 
 export class ScreenClient {
   private video: VideoLike | null = null;
+  private playTimer: ReturnType<typeof setTimeout> | undefined;
+  // The hub takes a channel's first message as its hello: nothing else may go first.
+  private open = false;
 
-  constructor(private readonly send: (msg: ScreenOut) => void) {}
+  constructor(
+    private readonly profile: ScreenProfile,
+    private readonly send: (msg: ScreenOut) => void,
+  ) {}
 
-  hello(profile: ScreenProfile): void {
-    this.send({ type: "screen_hello", profile });
+  /** Every message from the hub: its `hello` opens the channel on each new socket. */
+  hubMessage(msg: HubMessage): void {
+    if (msg.type === "hello") {
+      this.open = true;
+      this.send({ type: "channel", channel: SCREEN_CHANNEL, profile: this.profile });
+    } else if (msg.type === "channel" && msg.channel === SCREEN_CHANNEL) {
+      this.handle(msg);
+    }
   }
 
-  handle(msg: ScreenMsg | ScreenCommandMsg): void {
-    if (msg.type === "screen") useScreen.setState({ player: msg.player });
-    else if (msg.type === "screen_command") this.command(msg);
+  private handle(msg: ChannelMsg): void {
+    if (typeof msg.id === "number" && typeof msg.command === "string") {
+      this.request(msg as ChannelMsg & ScreenRequest);
+    } else if ("player" in msg) {
+      useScreen.setState({ player: typeof msg.player === "string" ? msg.player : null });
+    }
   }
 
-  /** The socket dropped: whatever plays keeps playing, but the hub forgot it. */
+  /** The socket dropped: whatever plays keeps playing, but the hub forgot it and its
+   * pending request. A reply on the next socket would answer the wrong request. */
   disconnected(): void {
+    this.open = false;
+    this.update({ playId: null });
     useScreen.setState({ player: null });
   }
 
   // -- from the hub -----------------------------------------------------------------
 
-  private command(cmd: ScreenCommandMsg): void {
-    if (cmd.command === "play") {
-      if (!cmd.stream) return this.ack(cmd.id, false, "no stream");
-      const s = cmd.stream;
+  private request(req: ScreenRequest): void {
+    if (req.command === "play") {
+      if (typeof req.stream?.url !== "string") return this.reply(req.id, "no stream");
+      this.answerPlay("replaced by another stream");
+      const s = req.stream;
       useScreen.setState({
         playing: {
           key: ++playKey,
-          cmdId: cmd.id,
+          playId: req.id,
           stream: s,
           audio: s.audio_track ?? null,
           subtitle: s.subtitle ?? null,
         },
       });
+      this.playTimer = setTimeout(() => this.failed("the video didn't start in time"), PLAY_TIMEOUT_MS);
       return; // answered by started() / failed()
     }
-    if (cmd.command === "stop") {
-      this.finish();
-      return this.ack(cmd.id, true);
+    if (req.command === "stop") {
+      if (useScreen.getState().playing) this.finish();
+      return this.reply(req.id, null);
     }
     const v = this.video;
     const playing = useScreen.getState().playing;
-    if (!v || !playing) return this.ack(cmd.id, false, "nothing is playing");
-    switch (cmd.command) {
+    if (!v || !playing) return this.reply(req.id, "nothing is playing");
+    switch (req.command) {
       case "pause":
         v.pause();
         break;
@@ -101,24 +143,27 @@ export class ScreenClient {
         void v.play().catch(() => undefined);
         break;
       case "seek":
-        if (cmd.position != null) v.currentTime = cmd.position;
+        if (!Number.isFinite(req.position)) return this.reply(req.id, "no position");
+        v.currentTime = req.position;
         break;
       case "volume":
-        if (cmd.level != null) v.volume = cmd.level / 100;
-        if (cmd.muted != null) v.muted = cmd.muted;
+        if (req.level != null) v.volume = req.level / 100;
+        if (req.muted != null) v.muted = req.muted;
         break;
       case "select_track":
-        if (cmd.kind === "audio") {
-          setAudio(v, playing.stream, cmd.track);
-          this.update({ audio: cmd.track });
+        if (req.kind === "audio") {
+          setAudio(v, playing.stream, req.track);
+          this.update({ audio: req.track });
         } else {
-          setSubtitle(v, cmd.track);
-          this.update({ subtitle: cmd.track });
+          setSubtitle(v, req.track);
+          this.update({ subtitle: req.track });
         }
         this.report();
         break;
+      default:
+        return this.reply(req.id, `unknown command ${String((req as { command: unknown }).command)}`);
     }
-    this.ack(cmd.id, true);
+    this.reply(req.id, null);
   }
 
   private update(change: Partial<Playing>): void {
@@ -126,8 +171,20 @@ export class ScreenClient {
     if (playing) useScreen.setState({ playing: { ...playing, ...change } });
   }
 
-  private ack(id: number, ok: boolean, error?: string): void {
-    this.send({ type: "screen_done", id, ok, error: error ?? null });
+  private reply(id: number, error: string | null): void {
+    if (this.open) this.send({ type: "channel", channel: SCREEN_CHANNEL, reply: id, error });
+  }
+
+  private answerPlay(error: string | null): void {
+    clearTimeout(this.playTimer);
+    const id = useScreen.getState().playing?.playId;
+    if (id == null) return;
+    this.update({ playId: null });
+    this.reply(id, error);
+  }
+
+  private reportState(report: ScreenReport): void {
+    if (this.open) this.send({ type: "channel", channel: SCREEN_CHANNEL, ...report });
   }
 
   // -- from the player --------------------------------------------------------------
@@ -136,19 +193,14 @@ export class ScreenClient {
     this.video = video;
   }
 
-  /** The video plays: answer the play command (once). */
+  /** The video plays: answer the play request (once). */
   started(): void {
-    const playing = useScreen.getState().playing;
-    if (playing?.cmdId != null) {
-      this.ack(playing.cmdId, true);
-      this.update({ cmdId: null });
-    }
+    this.answerPlay(null);
     this.report();
   }
 
+  /** The video can't play: the play request (if still open) fails, then the screen idles. */
   failed(error: string): void {
-    const playing = useScreen.getState().playing;
-    if (playing?.cmdId != null) this.ack(playing.cmdId, false, error);
     this.finish(error);
   }
 
@@ -162,36 +214,28 @@ export class ScreenClient {
     const v = this.video;
     const playing = useScreen.getState().playing;
     if (!v || !playing) return;
-    const state = v.paused ? "paused" : "playing";
-    this.send({
-      type: "screen_state",
-      state: {
-        state,
-        position: finite(v.currentTime),
-        duration: finite(v.duration) ?? playing.stream.duration ?? null,
-        audio_track: playing.audio,
-        subtitle: playing.subtitle,
-        error: null,
-      },
+    this.reportState({
+      state: v.paused ? "paused" : "playing",
+      position: finite(v.currentTime),
+      duration: finite(v.duration) ?? playing.stream.duration ?? null,
+      audio_track: playing.audio,
+      subtitle: playing.subtitle,
+      error: null,
     });
   }
 
   buffering(): void {
     const v = this.video;
     if (!v || !useScreen.getState().playing) return;
-    this.send({
-      type: "screen_state",
-      state: { state: "buffering", position: finite(v.currentTime), duration: null, error: null },
-    });
+    this.reportState({ state: "buffering", position: finite(v.currentTime), duration: null, error: null });
   }
 
   private finish(error?: string): void {
+    // The reply comes first: a refused play must not reach the source as a stop.
+    this.answerPlay(error ?? "stopped");
     this.video?.pause();
     useScreen.setState({ playing: null });
-    this.send({
-      type: "screen_state",
-      state: { state: "idle", position: null, duration: null, error: error ?? null },
-    });
+    this.reportState({ state: "idle", position: null, duration: null, error: error ?? null });
   }
 }
 

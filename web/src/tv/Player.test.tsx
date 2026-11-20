@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Stream } from "@shelter/sdk";
-import { useHub, useScreenClientForTests } from "../core/hub";
+import { screen, useHub, useScreenClientForTests } from "../core/hub";
 import { ScreenClient, useScreen, type ScreenOut } from "../core/screen";
 import { thing } from "../core/testing";
 import { TvShell } from "./App";
@@ -27,20 +27,26 @@ beforeEach(() => {
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
   vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => undefined);
   sent = [];
-  const client = new ScreenClient((m) => sent.push(m));
+  const client = new ScreenClient("webos22", (m) => sent.push(m));
   useScreenClientForTests(client);
   useHub.getState().setLocale("en");
   useHub.getState().handle({ type: "sync", entities: [thing("tapo.bulb", { on: false })], connections: [] });
-  useScreen.setState({ player: "screen.tv", playing: null });
-  client.handle({
-    type: "screen_command", id: 1, command: "play", stream: STREAM,
-    position: null, level: null, muted: null, kind: null, track: null,
+  useScreen.setState({ player: null, playing: null });
+  client.hubMessage({
+    type: "hello",
+    client: { id: "c1", name: "TV", role: "guest", created_at: 0, last_seen_at: null },
+    version: "2",
+    locale: "en",
   });
+  client.hubMessage({ type: "channel", channel: "screen", player: "screen.tv" });
+  client.hubMessage({ type: "channel", channel: "screen", id: 1, command: "play", stream: STREAM });
+  sent = [];
 });
 
 afterEach(() => {
   cleanup(); // unmount while play/pause are still stubbed
   vi.restoreAllMocks();
+  screen?.ended(); // drop a pending play's timer
   useScreenClientForTests(null);
   useScreen.setState({ player: null, playing: null });
 });
@@ -58,7 +64,7 @@ test("a stream plays fullscreen over the shell, with its title and subtitles", (
   act(() => {
     video?.dispatchEvent(new Event("playing"));
   });
-  expect(sent).toContainEqual({ type: "screen_done", id: 1, ok: true, error: null });
+  expect(sent).toContainEqual({ type: "channel", channel: "screen", reply: 1, error: null });
 });
 
 test("the remote drives the player, not the shell; Back stops", () => {
@@ -74,7 +80,10 @@ test("the remote drives the player, not the shell; Back stops", () => {
   ]);
   key(461); // Back closes the panel first
   expect(container.querySelector(".player-panel")).toBeNull();
-  key(461); // then stops
+  key(461); // then stops, failing the play that hasn't started before going idle
   expect(container.querySelector(".player")).toBeNull();
-  expect(sent.at(-1)).toMatchObject({ type: "screen_state", state: { state: "idle" } });
+  expect(sent).toEqual([
+    { type: "channel", channel: "screen", reply: 1, error: "stopped" },
+    { type: "channel", channel: "screen", state: "idle", position: null, duration: null, error: null },
+  ]);
 });

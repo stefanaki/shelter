@@ -564,10 +564,10 @@ The `screen` channel:
 client → hub   hello (first message)  {profile: "webos22" | "browser"}
                report                 {state: idle|buffering|playing|paused, position?,
                                        duration?, audio_track?, subtitle?, error?}
+               reply                  {error}: null when done
 hub → client   {player}               the player this client is; null: none (yet)
                request {command, …}   play {stream} · pause · resume · stop · seek {position}
                                       · volume {level, muted} · select_track {kind, track}
-               reply                  {error}: null when done
 ```
 
 - A client at no TV's address gets `{player: null}` and is tried again when a TV appears or
@@ -577,6 +577,11 @@ hub → client   {player}               the player this client is; null: none (y
   report, a new play, a reload and a closed socket send `stopped`. A play the app refused
   sends nothing. Reports go out one at a time, in order, apart from the player's events.
 - Screen players are visible to guests, as in v1.
+- The TV app (`web/src/core/screen.ts`) says `hello` first on every new socket and sends
+  nothing on the channel before it. It answers `play` once the video plays or fails, and
+  fails it itself after 40 s, inside the hub's 45 s. A new play, a stop or Back fails a play
+  still loading. A dropped socket forgets the pending request: its id means nothing to the
+  next socket.
 
 ### 6.4 Push (`notify`)
 

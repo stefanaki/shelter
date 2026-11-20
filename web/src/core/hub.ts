@@ -31,17 +31,17 @@ export function startHub(opts: { screen?: ScreenProfile } = {}): void {
   if (started) return;
   started = true;
   const profile = opts.screen;
-  if (profile) screen = new ScreenClient((msg) => connection?.send(msg));
+  if (profile) screen = new ScreenClient(profile, (msg) => connection?.send(msg));
   // Until the hub says which locale it runs in; a choice made on this device wins.
   useHub.getState().setLocale(savedLocale() ?? browserLocale());
 
-  // The screen and the agent get no messages until they move to their channels.
+  // The agent gets no messages until it moves to its channel.
   connection = new Connection({
     message(msg) {
       useHub.getState().handle(msg);
+      screen?.hubMessage(msg);
       if (msg.type === "hello") {
         if (!savedLocale()) useHub.getState().setLocale(msg.locale);
-        if (profile) screen?.hello(profile);
         if (msg.client.role === "owner") connection?.send(openPairing);
       }
     },
