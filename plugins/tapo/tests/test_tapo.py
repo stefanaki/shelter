@@ -57,6 +57,9 @@ class Lamp:
     alias: str
     effects: tuple[str, ...] = ()
     temp_range: tuple[int, int] | None = (2500, 6500)
+    brightness_range: tuple[int, int] = (0, 100)
+    # The colour presets, as python-kasa reads them: (hue, saturation, color_temp).
+    presets: tuple[tuple[int | None, int | None, int | None], ...] = ()
     colors: bool = True
     light: bool = True
     on: bool = False
@@ -85,6 +88,11 @@ class FakeLightModule:
 
     def has_feature(self, name: str) -> bool:
         return name == "brightness" or (name == "hsv" and self._lamp.colors)
+
+    def get_feature(self, name: str) -> "FakeFeature | None":
+        if name != "brightness":
+            return None
+        return FakeFeature(*self._lamp.brightness_range)
 
     @property
     def brightness(self) -> int:
@@ -130,6 +138,17 @@ class FakeLightEffect:
 
 
 @dataclass(frozen=True, slots=True)
+class FakeFeature:
+    minimum_value: int
+    maximum_value: int
+
+
+@dataclass(frozen=True, slots=True)
+class FakeLightPreset:
+    preset_states_list: tuple[LightState, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class FakeColorTemperature:
     valid_temperature_range: ColorTempRange
 
@@ -150,6 +169,13 @@ class FakeDevice:
         if lamp.temp_range:
             self.modules[Module.ColorTemperature] = FakeColorTemperature(
                 ColorTempRange(*lamp.temp_range)
+            )
+        if lamp.presets:
+            self.modules[Module.LightPreset] = FakeLightPreset(
+                tuple(
+                    LightState(brightness=50, hue=h, saturation=s, color_temp=t)
+                    for h, s, t in lamp.presets
+                )
             )
 
     def request(self, name: str, **args: object) -> None:
@@ -196,7 +222,9 @@ class Home:
 
     def __init__(self) -> None:
         self.bulb = Lamp("L530", BULB_MAC, "192.0.2.10", "Bulb", ("Party", "Relax"))
-        self.strip = Lamp("L900", STRIP_MAC, "192.0.2.11", "Strip", ("Aurora", "Sunset"))
+        self.strip = Lamp(
+            "L900", STRIP_MAC, "192.0.2.11", "Strip", ("Aurora", "Sunset"), temp_range=(2500, 9000)
+        )
         self.lamps = [self.bulb, self.strip]
         self.missed: set[str] = set()
         self.connections: list[Tapo] = []
@@ -315,6 +343,7 @@ class TestStart:
         assert (strip.type_id, strip.name, strip.guests) == ("tapo.light", "Strip", True)
         assert strip.capabilities == ALL_CAPS
         assert strip.options == {"effects": ("Aurora", "Sunset")}
+        assert strip.ranges == {"brightness": (0, 100), "color_temp": (2500, 9000)}
         assert light(hub, STRIP) == Light(on=False, brightness=60, color_temp=2700)
         # The other device answered the broadcast; it is let go without a login.
         assert (home.bulb.requests, home.bulb.disconnects) == ([], 1)
@@ -334,7 +363,16 @@ class TestStart:
 
         bulb = entity(hub, BULB)
         assert (bulb.capabilities, bulb.options) == (frozenset({"brightness"}), {})
+        assert bulb.ranges == {"brightness": (0, 100)}
         assert light(hub, BULB) == Light(on=False, brightness=60)
+
+    async def test_the_colour_presets_are_the_light_s_colours(self, hub: Hub, home: Home) -> None:
+        # Red, a repeat of it, a white preset and a brightness-only preset.
+        home.bulb.presets = ((0, 100, 0), (0, 100, None), (30, 0, 2700), (None, None, None))
+        home.bulb.effects = ()
+        await started(hub)
+
+        assert entity(hub, BULB).options == {"colors": ("#ff0000",)}
 
     async def test_a_device_broadcast_misses_is_found_at_its_host(
         self, hub: Hub, home: Home
@@ -434,15 +472,22 @@ class TestOperations:
         ]
         assert light(hub, STRIP) == Light(on=True, brightness=60, color=hs_to_hex(hue, saturation))
 
-    async def test_a_color_temperature_is_kept_in_the_lights_range(
+    async def test_a_color_temperature_outside_the_light_s_range_is_refused(
         self, hub: Hub, home: Home
     ) -> None:
         await started(hub)
 
-        await set_light(hub, light=BULB, color_temp=9000, brightness=30)
+        with pytest.raises(InvalidArguments, match="color_temp=9000 is outside 2500 to 6500"):
+            await set_light(hub, light=BULB, color_temp=9000)
+        assert home.bulb.changes() == []
 
-        assert home.bulb.changes() == [("set_state", {"brightness": 30, "color_temp": 6500})]
-        assert light(hub, BULB) == Light(on=True, brightness=30, color_temp=6500)
+    async def test_the_strip_reaches_its_top_white(self, hub: Hub, home: Home) -> None:
+        await started(hub, "strip", STRIP_MAC)
+
+        await set_light(hub, light=STRIP, color_temp=9000, brightness=30)
+
+        assert home.strip.changes() == [("set_state", {"brightness": 30, "color_temp": 9000})]
+        assert light(hub, STRIP) == Light(on=True, brightness=30, color_temp=9000)
 
     async def test_a_color_stops_the_running_effect_first(self, hub: Hub, home: Home) -> None:
         home.strip.on, home.strip.effect = True, "Aurora"

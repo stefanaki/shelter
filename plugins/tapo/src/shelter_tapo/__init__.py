@@ -15,6 +15,7 @@ from collections.abc import Mapping, Sequence
 from typing import Annotated
 
 from kasa import Device
+from pydantic import Field
 from shelter_core import (
     Color,
     Connection,
@@ -22,6 +23,7 @@ from shelter_core import (
     Option,
     Percent,
     Plugin,
+    Range,
     Ref,
     Scope,
     action,
@@ -29,7 +31,7 @@ from shelter_core import (
 )
 
 from shelter_tapo.lan import DEVICE_TIMEOUT, KasaLan, close, quiet_session_expiry, scan
-from shelter_tapo.light import LOCAL_ID, KasaLight, Kelvin, Light
+from shelter_tapo.light import LOCAL_ID, KasaLight, Light
 from shelter_tapo.settings import TapoSettings
 
 # One call makes up to four requests; the strip's first one after a pause logs in again.
@@ -55,7 +57,8 @@ class Tapo(Connection[TapoSettings]):
             Light,
             light.name,
             capabilities=light.capabilities,
-            options={"effects": light.effects} if light.effects else None,
+            options=light.options,
+            ranges=light.ranges,
             guests=True,
         )
         self.entities[LOCAL_ID].set(light.value())
@@ -121,7 +124,10 @@ class Tapo(Connection[TapoSettings]):
         on: bool | None = None,
         color: Color | None = None,
         brightness: Percent | None = None,
-        color_temp: Kelvin | None = None,
+        color_temp: Annotated[
+            int, Range("color_temp"), Field(description="Color temperature in kelvin")
+        ]
+        | None = None,
         effect: Annotated[str, Option("effects")] | None = None,
     ) -> None:
         async with self._lock:

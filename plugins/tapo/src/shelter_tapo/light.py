@@ -1,7 +1,6 @@
 """Tapo lights: the `tapo.light` entity type, and `KasaLight`, a light through python-kasa."""
 
 import colorsys
-from typing import Annotated
 
 from kasa import Device, Module
 from kasa.interfaces import Light as LightModule
@@ -11,8 +10,6 @@ from shelter_core import Color, EntityType, InvalidArguments, Percent, Ref, Step
 
 LOCAL_ID = "light"
 EFFECT_OFF = LightEffect.LIGHT_EFFECTS_OFF
-
-Kelvin = Annotated[int, Field(ge=1500, le=9000, description="Color temperature in kelvin")]
 
 
 class Light(EntityType, capabilities={"brightness", "color", "color_temp", "effects"}):
@@ -97,6 +94,34 @@ class KasaLight:
         return (ct.valid_temperature_range.min, ct.valid_temperature_range.max) if ct else None
 
     @property
+    def ranges(self) -> dict[str, tuple[int, int]]:
+        """The bounds the device reports for brightness and white."""
+        ranges: dict[str, tuple[int, int]] = {}
+        brightness = self._light.get_feature("brightness")  # pyright: ignore[reportUnknownMemberType]
+        if brightness is not None:
+            ranges["brightness"] = (brightness.minimum_value, brightness.maximum_value)
+        if self.temp_range:
+            ranges["color_temp"] = self.temp_range
+        return ranges
+
+    @property
+    def colors(self) -> tuple[str, ...]:
+        """The device's colour presets as #rrggbb; white and brightness presets are left out."""
+        presets = self._dev.modules.get(Module.LightPreset)
+        if presets is None or "color" not in self.capabilities:
+            return ()
+        found: dict[str, None] = {}
+        for state in presets.preset_states_list:
+            if state.hue is not None and state.saturation is not None and not state.color_temp:
+                found[hs_to_hex(state.hue, state.saturation)] = None
+        return tuple(found)
+
+    @property
+    def options(self) -> dict[str, tuple[str, ...]]:
+        options = {"effects": self.effects, "colors": self.colors}
+        return {key: values for key, values in options.items() if values}
+
+    @property
     def _effect(self) -> str | None:
         fx = self._effects
         return fx.effect if fx and fx.effect != EFFECT_OFF else None
@@ -148,8 +173,7 @@ class KasaLight:
                 hue, saturation = hex_to_hs(color)
                 temp = 0 if "color_temp" in caps else None  # 0 is color mode
             if color_temp is not None:
-                low, high = self.temp_range or (color_temp, color_temp)
-                temp = min(max(color_temp, low), high)
+                temp = color_temp
             if (color or color_temp) and self._effect:
                 await self._set_effect(None)
             if any(v is not None for v in (on, brightness, hue, temp)):
