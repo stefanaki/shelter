@@ -1,0 +1,28 @@
+.page {
+  max-width: 60rem;
+}
+
+.photo {
+  margin-top: var(--space-5);
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-sm);
+  margin-top: var(--space-3);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+:global(.tv-app) .page {
+  max-width: none;
+  width: 72vw;
+  margin: 0 auto;
+}
