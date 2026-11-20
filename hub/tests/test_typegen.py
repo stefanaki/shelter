@@ -1,11 +1,14 @@
 """`shelter typegen`: the JSON Schema the web's TypeScript types are generated from."""
 
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
+from live import NOTES
 from shelter.cli import main
-from shelter.typegen import SDK_TYPES, api_schema
+from shelter.discovery import installed
+from shelter.typegen import SDK_TYPES, all_schemas, api_schema, plugin_schemas
 
 
 def test_the_cli_prints_the_api_schema_by_the_file_it_generates(
@@ -14,7 +17,32 @@ def test_the_cli_prints_the_api_schema_by_the_file_it_generates(
     main(["typegen"])
 
     printed = json.loads(capsys.readouterr().out)
-    assert printed == {"files": {SDK_TYPES: api_schema()}}
+    assert printed == all_schemas(installed())
+    assert printed["files"][SDK_TYPES] == api_schema()
+
+
+def test_a_plugin_s_entity_types_go_to_its_ui_in_the_repository(tmp_path: Path) -> None:
+    ui = tmp_path / "plugins" / "notes" / "ui"
+    (ui / "src").mkdir(parents=True)
+
+    schemas = plugin_schemas([NOTES], repo=tmp_path, locate=lambda _: ui)
+
+    (schema,) = schemas.values()
+    assert list(schemas) == ["plugins/notes/ui/src/types.gen.ts"]
+    assert schema["title"] == "NotesTypes"
+    assert schema["required"] == ["Note"]
+    assert schema["$defs"]["Note"]["properties"] == {"text": {"type": "string"}}
+
+
+def test_a_plugin_without_ui_sources_in_the_repository_gets_no_types(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    built_only = repo / "plugins" / "notes" / "ui"
+    built_only.mkdir(parents=True)
+    elsewhere = tmp_path / "elsewhere" / "ui"
+    (elsewhere / "src").mkdir(parents=True)
+
+    for ui in (None, built_only, elsewhere):
+        assert plugin_schemas([NOTES], repo=repo, locate=lambda _, ui=ui: ui) == {}
 
 
 def test_every_message_both_ways_is_in_the_schema() -> None:

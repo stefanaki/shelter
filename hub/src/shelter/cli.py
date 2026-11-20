@@ -31,7 +31,7 @@ def main(argv: list[str] | None = None) -> None:
         _serve(paths, args.host, args.port)
         return
     if args.cmd == "typegen":
-        print(json.dumps(all_schemas(), indent=2, sort_keys=True))
+        print(json.dumps(all_schemas(discovery.installed()), indent=2, sort_keys=True))
         return
     _clients(paths, args)
 
