@@ -81,7 +81,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 23d | Web: home rows by plugin | done (f0dc4c5) |
 | 23b | Core and kernel: entity ranges | done (5bc493e) |
 | 23c | Tapo: the card from the device | done (fef0bf5) |
-| 22b | Cutover: run the checklist | todo |
+| 22b | Cutover: run the checklist | done |
 | 24a | UI: toolchain and tokens | done (d4ae093) |
 | 24b | UI: SDK components and icons | done (d4ae093) |
 | 24c | UI: the plugin UI module | done (d4ae093) |
@@ -89,7 +89,10 @@ v1 paths are relative to `~/dev/shelter`.
 | 25b | Shell: the dashboard | done (d4ae093) |
 | 25c | Shell: mini-player and command palette | done (d4ae093) |
 | 25d | Shell: the TV and the launcher icons | done (eea6be8) |
-| 26 | Settings and forms | todo |
+| 26 | Settings and forms | split → 26a, 26b, 26c |
+| 26a | SDK: forms from JSON Schema | todo |
+| 26b | Settings: tabs, devices, pairing, agent, language | todo |
+| 26c | Settings: connections on the forms | todo |
 | 27a | UI: Tapo, PipeWire, weather and screen cards | todo |
 | 27b | UI: LG TV | todo |
 | 27c | UI: webcam | todo |
@@ -1104,16 +1107,49 @@ and the list goes.
   new home on the TV.
 
 ### 26. Settings and forms
-- **Build:** `web/sdk/src/forms/`: JSON Schema to zod and to shadcn Form fields
-  (`writeOnly` secrets, enums as Select, `suggestions`, nested objects as Sections), with
-  react-hook-form. `setupForm.ts` goes. Settings as in UI §8.5: Connections (list, add,
-  change, enable, remove, guest overrides, OAuth start), Devices, Pairing, Agent (facts,
-  conversations), Language. Confirmations through `ConfirmDialog`.
-- **Architecture:** UI §8.5 (U12); architecture §5.4 (admin operations) unchanged.
+Split into 26a, 26b and 26c: the forms library, the Settings page with its plain tabs, then
+the Connections tab on the forms. Each is too large to share a session.
+
+### 26a. SDK: forms from JSON Schema
+- **Build:** `web/sdk/src/forms/`: JSON Schema (pydantic's, with `$ref`/`$defs` and
+  `anyOf` with null) to field specs, to a zod schema, and to shadcn Form fields with
+  react-hook-form: text, number and integer inputs, a Switch for booleans, enums as Select,
+  `suggestions` as a Command list that still takes free text, `writeOnly` secrets as password
+  inputs, nested objects as Sections, lists and maps as JSON in a Textarea. A `SchemaForm`
+  takes the schema, the stored values and the names of the stored secrets, and gives back
+  the values to send: the stored ones, plus the fields the person changed, without the ones
+  cleared; a secret left empty is left out, so the hub keeps it. `setupForm.ts` goes; the
+  automation `StepForm` reads its fields through the new module and keeps its look until 27e.
+- **Architecture:** UI §8.5 (U12).
 - **v1:** none.
-- **Done when:** SDK tests turn fixture schemas into forms that validate, keep a stored secret
-  when left empty and send only changed fields; web tests add, change and remove a connection
-  and approve a pairing; Playwright covers each tab at phone and desktop sizes.
+- **Done when:** SDK tests turn fixture schemas (each field kind, a nested model, a nullable
+  field, a secret) into forms that validate and refuse bad input, keep a stored secret when
+  left empty, and send only changed fields; the automation editor's tests pass.
+
+### 26b. Settings: tabs, devices, pairing, agent, language
+- **Build:** Settings as in UI §8.5: a page with Tabs, the selected tab in the route.
+  Devices (paired clients, revoke through `ConfirmDialog`; this device's push switch and
+  test), Pairing (pending requests, approve with a role and a name, deny), Agent (model,
+  facts with forget, conversations with open and delete through `ConfirmDialog`), Language.
+  Connections keeps today's list as its tab until 26c. Built from SDK components, no
+  hand-written list CSS.
+- **Architecture:** UI §8.5; architecture §5.4 (admin operations) unchanged.
+- **v1:** none.
+- **Done when:** web tests approve and deny a pairing, revoke a device after confirming,
+  forget a fact, delete a conversation and change the language; Playwright covers each tab
+  at phone and desktop sizes.
+
+### 26c. Settings: connections on the forms
+- **Build:** the Connections tab on 26a's forms: the list with status and health, add (the
+  plugin, an optional id, its settings form), change, enable, remove through
+  `ConfirmDialog`, OAuth start, and guest overrides per entity (`connections.set_guests`:
+  shown, hidden, or the plugin's choice). The add and change forms open in a
+  `ResponsiveDialog`. `Connections.tsx`'s hand-built form goes.
+- **Architecture:** UI §8.5; architecture §5.4 (admin operations) unchanged.
+- **v1:** none.
+- **Done when:** web tests add, change and remove a connection, keep a stored secret, start
+  an OAuth login and set an entity's guest override; Playwright covers the tab and the form
+  at phone and desktop sizes.
 
 ### 27a. UI: Tapo, PipeWire, weather and screen cards
 - **Build:** each plugin's `sizes`, `icon`, `card` by size and `detail`, with no styling of
