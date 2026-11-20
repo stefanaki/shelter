@@ -1,0 +1,232 @@
+"""Jellyfin: a media server's library as a `media_source` entity. Browse and search it, stream
+its films to screen players, serve its artwork, and report what was watched."""
+
+import asyncio
+import secrets
+
+from pydantic import Field
+from shelter_core import (
+    Connection,
+    InvalidArguments,
+    NotFound,
+    Plugin,
+    Ref,
+    Scope,
+    Secret,
+    Settings,
+    describe_error,
+    media,
+)
+from shelter_core.media import (
+    Cursor,
+    Image,
+    ItemId,
+    MediaItem,
+    MediaPage,
+    MediaSource,
+    PlayState,
+    SearchText,
+    Stream,
+    StreamRequest,
+    offset_cursor,
+    split_item_id,
+)
+
+from shelter_jellyfin import items, streams
+from shelter_jellyfin.items import SHELVES, jellyfin_id, media_item
+from shelter_jellyfin.progress import Progress
+from shelter_jellyfin.server import Item, Params, Server
+
+VERSION = "0.1.0"
+LOCAL_ID = "library"
+STORE_DEVICE = "device_id"
+PAGE = 60
+SEARCH_PAGE = 30
+SHELF = 30  # Continue watching, Recently added, Next up
+PING_SECONDS = 60.0
+WARM_TIMEOUT = 60.0
+# What browsing a library lists, by Jellyfin collection type: flat, not the folder tree.
+LIBRARY_LISTS: dict[str, str] = {"movies": "Movie", "tvshows": "Series", "boxsets": "BoxSet"}
+URL = r"^https?://\S+$"
+
+
+class JellyfinSettings(Settings):
+    url: str = Field(pattern=URL, description="Server URL for the hub, e.g. http://10.0.0.5:8096")
+    stream_url: str | None = Field(
+        default=None,
+        pattern=URL,
+        description="Server URL players stream from, if different (a LAN address)",
+    )
+    username: str = Field(default="shelter", description="A Jellyfin user without admin rights")
+    password: Secret[str] = Field(description="That user's password")
+    name: str = Field(default="Jellyfin", description="Shown in the UI")
+
+
+class Jellyfin(Connection[JellyfinSettings], media.Source):
+    def __init__(self, scope: Scope, settings: JellyfinSettings) -> None:
+        super().__init__(scope, settings)
+        self.server = Server(
+            self.http,
+            settings.url,
+            settings.username,
+            settings.password.get_secret_value(),
+            version=VERSION,
+        )
+        self._progress = Progress(self.server, self.log)
+        self._source = f"{self.id}.{LOCAL_ID}"
+
+    async def start(self) -> None:
+        # A wrong password or no server fails the start.
+        await self.server.login(await self._device_id())
+        info = await self.server.info()
+        # Everyone at home may browse the films and play them on the TV.
+        library = self.entities.add(
+            LOCAL_ID,
+            MediaSource,
+            self.settings.name,
+            capabilities=("browse", "search", "stream"),
+            guests=True,
+        )
+        library.set(
+            MediaSource(server=f"{info.server_name or 'Jellyfin'} (Jellyfin {info.version or '?'})")
+        )
+        self.every(PING_SECONDS, self._ping, now=False)
+
+    async def _device_id(self) -> str:
+        """Jellyfin lists a session per device: keep one id across restarts."""
+        stored = await self.store.get(STORE_DEVICE)
+        if isinstance(stored, str) and stored:
+            return stored
+        device_id = f"shelter-hub-{secrets.token_hex(6)}"
+        await self.store.set(STORE_DEVICE, device_id)
+        return device_id
+
+    async def _ping(self) -> None:
+        await self.server.info()
+
+    @property
+    def _stream_base(self) -> str:
+        return (self.settings.stream_url or self.settings.url).rstrip("/")
+
+    def _native(self, source: Ref[MediaSource], item: str) -> str:
+        source_id, native = split_item_id(item)
+        if source_id != source.id:
+            raise InvalidArguments(f"{item} is not from {source.id}")
+        return native
+
+    def _page(
+        self, found: list[Item], node: str | None, title: str | None, nxt: str | None = None
+    ) -> MediaPage:
+        shown = tuple(media_item(self._source, dto) for dto in found)
+        return MediaPage(source=self._source, node=node, title=title, items=shown, next=nxt)
+
+    # -- browse and search --
+
+    async def browse(
+        self, source: Ref[MediaSource], node: ItemId | None = None, cursor: Cursor | None = None
+    ) -> MediaPage:
+        if node is None:
+            return await self._root()
+        native = self._native(source, node)
+        start = offset_cursor(cursor)
+        if native in SHELVES:
+            shelf = {
+                "resume": self.server.resume,
+                "latest": self.server.latest,
+                "nextup": self.server.next_up,
+            }[native]
+            return self._page(items.unique(await shelf(SHELF)), node, SHELVES[native])
+        params: dict[str, str | int]
+        if native.startswith("view:"):
+            view_id = jellyfin_id(native, "view:")
+            view = next((v for v in await self.server.views() if v.id == view_id), None)
+            if view is None:
+                raise NotFound(f"no Jellyfin library {view_id}")
+            params = {"ParentId": view_id, "SortBy": "SortName"}
+            if listed := LIBRARY_LISTS.get(view.collection_type or ""):
+                params |= {"Recursive": "true", "IncludeItemTypes": listed}
+            title = view.name
+            page = await self.server.items(_paged(params, start, PAGE))
+        else:
+            parent = jellyfin_id(native, "item:")
+            params = {"ParentId": parent, "SortBy": "ParentIndexNumber,IndexNumber,SortName"}
+            dto, page = await asyncio.gather(
+                self.server.item(parent), self.server.items(_paged(params, start, PAGE))
+            )
+            title = dto.name
+        nxt = str(start + PAGE) if start + PAGE < page.total else None
+        return self._page(page.items, node, title, nxt)
+
+    async def _root(self) -> MediaPage:
+        resume, views = await asyncio.gather(self.server.resume(1), self.server.views())
+        shown: list[MediaItem] = []
+        if resume:
+            shown.append(items.folder(self._source, "resume", SHELVES["resume"]))
+        shown.append(items.folder(self._source, "latest", SHELVES["latest"]))
+        if any(v.collection_type == "tvshows" for v in views):
+            shown.append(items.folder(self._source, "nextup", SHELVES["nextup"]))
+        shown += [items.view_item(self._source, v) for v in views]
+        return MediaPage(source=self._source, title=self.settings.name, items=tuple(shown))
+
+    async def search(
+        self, source: Ref[MediaSource], query: SearchText, cursor: Cursor | None = None
+    ) -> MediaPage:
+        start = offset_cursor(cursor)
+        params: Params = {
+            "searchTerm": query,
+            "Recursive": "true",
+            "IncludeItemTypes": "Movie,Series,Episode,BoxSet",
+        }
+        page = await self.server.items(_paged(params, start, SEARCH_PAGE))
+        nxt = str(start + SEARCH_PAGE) if start + SEARCH_PAGE < page.total else None
+        return self._page(page.items, None, query, nxt)
+
+    # -- hub-only --
+
+    async def stream(self, source: Ref[MediaSource], request: StreamRequest) -> Stream:
+        jf = jellyfin_id(self._native(source, request.item), "item:")
+        picked = await streams.pick(self.server, self._source, jf, request, self._stream_base)
+        if picked.warm is not None:
+            self.spawn(self._warm(picked.warm))
+        return picked.stream
+
+    async def _warm(self, path: str) -> None:
+        """An extraction can take longer than a player waits. A failed warm-up does not matter."""
+        try:
+            await self.server.fetch(path, WARM_TIMEOUT)
+        except Exception as err:
+            self.log.debug("warming a subtitle up: %s", describe_error(err))
+
+    async def image(self, source: Ref[MediaSource], ref: str, width: int | None) -> Image:
+        found = items.parse_image_ref(ref)
+        if found is None:
+            raise NotFound(f"no image {ref!r}")
+        data, content_type = await self.server.image(found.item, found.kind, found.tag, width)
+        return Image(data, content_type)
+
+    async def progress(
+        self,
+        source: Ref[MediaSource],
+        item: ItemId,
+        position: float,
+        state: PlayState,
+        session: str | None,
+    ) -> None:
+        jf = jellyfin_id(self._native(source, item), "item:")
+        await self._progress.update(jf, position, state, session)
+
+
+def _paged(params: Params, start: int, limit: int) -> Params:
+    return {**params, "StartIndex": start, "Limit": limit}
+
+
+PLUGIN = Plugin(
+    "jellyfin",
+    "Jellyfin",
+    Jellyfin,
+    guidance=(
+        "The film and series library. Find a title with media.search; browse only when asked "
+        "what there is. Films resume where they were left unless resume is false. Its items "
+        "play on screen players (the Shelter app on a TV), not on Spotify devices."
+    ),
+)
