@@ -1,6 +1,7 @@
 """The `shelter` command: run the hub, and manage a running one over its admin socket."""
 
 import argparse
+import json
 import logging
 import os
 import sys
@@ -16,6 +17,7 @@ from shelter import discovery
 from shelter.app import create_app
 from shelter.config import Paths, load_config
 from shelter.hub import Hub
+from shelter.typegen import all_schemas
 from shelter.wire import ClientOut, PendingOut
 
 # Seconds the CLI waits for the hub to answer.
@@ -27,6 +29,9 @@ def main(argv: list[str] | None = None) -> None:
     paths = Paths.from_env(os.environ, Path.home())
     if args.cmd == "serve":
         _serve(paths, args.host, args.port)
+        return
+    if args.cmd == "typegen":
+        print(json.dumps(all_schemas(), indent=2, sort_keys=True))
         return
     _clients(paths, args)
 
@@ -51,6 +56,8 @@ def _parser() -> argparse.ArgumentParser:
     csub.add_parser("list", help="paired clients")
     revoke = csub.add_parser("revoke", help="unpair a client (its id from `clients list`)")
     revoke.add_argument("client")
+
+    sub.add_parser("typegen", help="print the JSON Schemas the web's types are generated from")
     return parser
 
 

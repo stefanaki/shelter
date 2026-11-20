@@ -15,7 +15,10 @@ type RunStatus = Literal["starting", "running", "error", "stopped"]
 
 
 class _Wire(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    # Defaults required in the schema: the hub always sends every field.
+    model_config = ConfigDict(
+        extra="forbid", frozen=True, json_schema_serialization_defaults_required=True
+    )
 
 
 class Health(_Wire):
