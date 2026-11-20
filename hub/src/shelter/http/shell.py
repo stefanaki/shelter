@@ -1,5 +1,5 @@
-"""`/`, `/tv/`, `/sdk/v1/*`: the built web shell (§5.4). HTML is never cached, so updates
-reach phones."""
+"""`/`, `/tv/`, `/sdk/v1/*`, the brand icons: the built web shell (§5.4). HTML is never
+cached, so updates reach phones."""
 
 from pathlib import Path
 
@@ -15,6 +15,14 @@ DEFAULT_WEB_DIR = Path(__file__).resolve().parents[4] / "web" / "dist"
 _NO_STORE = {"Cache-Control": "no-store"}
 # Plugin UIs import these by a fixed name, so the browser asks again each time.
 _REVALIDATE = {"Cache-Control": "no-cache"}
+# The brand and the web app manifest, rendered at build time (docs/ui.md §8.4).
+_BRAND = {
+    "brand.svg": "image/svg+xml",
+    "icon-192.png": "image/png",
+    "icon-512.png": "image/png",
+    "apple-touch-icon.png": "image/png",
+    "manifest.webmanifest": "application/manifest+json",
+}
 
 
 def install_shell(app: FastAPI, web_dir: Path) -> None:
@@ -37,6 +45,10 @@ def install_shell(app: FastAPI, web_dir: Path) -> None:
         # At the root, so its scope is the whole shell.
         return FileResponse(web_dir / "sw.js", media_type="text/javascript", headers=_NO_STORE)
 
+    for name, media_type in _BRAND.items():
+        if (web_dir / name).is_file():
+            _serve_brand(app, web_dir / name, media_type)
+
     # Hashed file names: the browser may cache them.
     app.mount("/assets", StaticFiles(directory=web_dir / "assets"), name="assets")
 
@@ -49,3 +61,9 @@ def install_shell(app: FastAPI, web_dir: Path) -> None:
         if "/" in name or not name.endswith(".js") or not path.is_file():
             raise NotFound(f"no SDK module {name!r}")
         return FileResponse(path, media_type="text/javascript", headers=_REVALIDATE)
+
+
+def _serve_brand(app: FastAPI, path: Path, media_type: str) -> None:
+    @app.get(f"/{path.name}", include_in_schema=False)
+    async def brand_file() -> FileResponse:
+        return FileResponse(path, media_type=media_type, headers=_REVALIDATE)

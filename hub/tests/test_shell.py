@@ -76,3 +76,17 @@ async def test_the_sdk_modules_plugin_uis_import_are_served(built: Path) -> None
         assert react.headers["cache-control"] == "no-cache"
         assert (await http.get("/sdk/v1/vue.js")).status_code == 404
         assert (await http.get("/sdk/v1/react.css")).status_code == 404
+
+
+async def test_the_brand_icons_and_the_manifest_are_served(built: Path) -> None:
+    (built / "brand.svg").write_text("<svg/>")
+    (built / "icon-192.png").write_bytes(b"png")
+    (built / "manifest.webmanifest").write_text("{}")
+    async for http in client_for(built):
+        svg = await http.get("/brand.svg")
+        assert svg.headers["content-type"].startswith("image/svg+xml")
+        assert svg.headers["cache-control"] == "no-cache"
+        assert (await http.get("/icon-192.png")).content == b"png"
+        manifest = await http.get("/manifest.webmanifest")
+        assert manifest.headers["content-type"].startswith("application/manifest+json")
+        assert (await http.get("/icon-512.png")).status_code == 404  # not built
