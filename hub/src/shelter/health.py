@@ -5,6 +5,7 @@ import asyncio
 
 from shelter_core import describe_error
 
+from shelter.processes import problems
 from shelter.scope import Scope
 from shelter.wire import Health, RunStatus
 
@@ -13,9 +14,17 @@ HEALTH_TIMEOUT = 5.0
 
 
 async def connection_health(status: RunStatus, problem: str | None, scope: Scope | None) -> Health:
-    """`error` unless running; `degraded` by a failing job or the plugin's own check."""
+    """`error` unless running or by a process's fatal exit; `degraded` by a failing job, the
+    plugin's own check or a process that systemd restarts."""
     if status != "running" or scope is None:
         return Health(level="error", problem=problem or status)
+    try:
+        async with asyncio.timeout(HEALTH_TIMEOUT):
+            failed, down = problems(await scope.processes.states())
+    except Exception as err:
+        failed, down = None, f"cannot read its processes: {describe_error(err)}"
+    if failed is not None:
+        return Health(level="error", problem=failed)
     if failing := scope.failing:
         return Health(level="degraded", problem="; ".join(failing))
     try:
@@ -23,8 +32,8 @@ async def connection_health(status: RunStatus, problem: str | None, scope: Scope
             found = await scope.instance.health()
     except Exception as err:
         return Health(level="error", problem=f"health check failed: {describe_error(err)}")
-    if found is not None:
-        return Health(level="degraded", problem=found)
+    if found is not None or down is not None:
+        return Health(level="degraded", problem="; ".join(p for p in (found, down) if p))
     return Health(level="ok")
 
 

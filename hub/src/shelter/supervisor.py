@@ -3,7 +3,6 @@
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import dataclass
 from typing import Never, cast
 
 import httpx
@@ -24,8 +23,10 @@ from shelter.channels import Channels
 from shelter.db import ConnectionKV
 from shelter.health import connection_health
 from shelter.operations import Operations
+from shelter.processes import ConnectionProcesses, NoProcesses, ProcessRunner
 from shelter.scope import Scope
 from shelter.state import State
+from shelter.supervised import ConnectionStatus, Supervised
 from shelter.validation import explain
 from shelter.wire import Health, RunStatus
 
@@ -33,37 +34,6 @@ log = logging.getLogger(__name__)
 
 # Stores a connection's whole settings, secrets in clear (`Settings.stored()`).
 type SaveSettings = Callable[[str, dict[str, JsonValue]], Awaitable[None]]
-
-
-@dataclass(frozen=True, slots=True)
-class ConnectionStatus:
-    id: str
-    plugin: str
-    status: RunStatus
-    # Why it is in `error`.
-    problem: str | None = None
-
-
-class _Supervised:
-    """One connection the supervisor runs, across its attempts."""
-
-    def __init__(
-        self, connection: str, plugin: Plugin, stored: dict[str, JsonValue], guests: dict[str, bool]
-    ) -> None:
-        self.id = connection
-        self.plugin = plugin
-        self.stored = stored
-        self.guests = guests
-        self.status: RunStatus = "stopped"
-        self.problem: str | None = None
-        # Validated from `stored` when supervision begins; `save_settings` replaces it.
-        self.settings: Settings | None = None
-        self.scope: Scope | None = None
-        # The last scope that published: its entities stay in view while it restarts.
-        self.shown: Scope | None = None
-        self.task: asyncio.Task[None] | None = None
-        # Two saves at once would each start from the same settings.
-        self.saving = asyncio.Lock()
 
 
 class Supervisor:
@@ -76,16 +46,18 @@ class Supervisor:
         kv: ConnectionKV,
         save_settings: SaveSettings,
         channels: Channels,
+        processes: ProcessRunner | None = None,
         backoff: Backoff | None = None,
     ) -> None:
         self._state = state
+        self._processes = processes or NoProcesses()
         self._channels = channels
         self._operations = operations
         self._http = http
         self._kv = kv
         self._save_settings = save_settings
         self._backoff = backoff or Backoff()
-        self._supervised: dict[str, _Supervised] = {}
+        self._supervised: dict[str, Supervised] = {}
         self._group: asyncio.TaskGroup | None = None
         self._listeners: list[Callable[[str], None]] = []
 
@@ -123,7 +95,7 @@ class Supervisor:
         visibility overrides by local id. Starting one twice is a programming error."""
         if connection in self._supervised:
             raise RuntimeError(f"connection {connection!r} is already supervised")
-        supervised = _Supervised(connection, plugin, dict(settings), dict(guests))
+        supervised = Supervised(connection, plugin, dict(settings), dict(guests))
         self._supervised[connection] = supervised
         if self._group is not None:
             self._launch(supervised)
@@ -181,19 +153,19 @@ class Supervisor:
                 scope.entities.override(local_id, guests)
         self._changed(connection)
 
-    def _get(self, connection: str) -> _Supervised:
+    def _get(self, connection: str) -> Supervised:
         try:
             return self._supervised[connection]
         except KeyError:
             raise NotFound(f"no connection {connection!r} is supervised") from None
 
-    def _launch(self, supervised: _Supervised) -> None:
+    def _launch(self, supervised: Supervised) -> None:
         assert self._group is not None
         supervised.task = self._group.create_task(
             self._supervise(supervised), name=f"supervise:{supervised.id}"
         )
 
-    async def _supervise(self, supervised: _Supervised) -> None:
+    async def _supervise(self, supervised: Supervised) -> None:
         """Never raises: one connection's failure must not end the others' group."""
         # Retrying does not fix stored settings; a change to them restarts it.
         try:
@@ -215,7 +187,7 @@ class Supervisor:
             if supervised.status != "error":
                 self._set(supervised, "stopped")
 
-    async def _attempt(self, supervised: _Supervised) -> bool:
+    async def _attempt(self, supervised: Supervised) -> bool:
         """Start the connection and run it until a spawned task fails. True if it ran."""
         assert supervised.settings is not None
         self._set(supervised, "starting")
@@ -242,6 +214,7 @@ class Supervisor:
                         topology=self,
                     ),
                     clients=ScopeClients(supervised.id, self._channels),
+                    processes=ConnectionProcesses(self._processes, supervised.id),
                 )
                 timeout = supervised.plugin.start_timeout
                 deadline = asyncio.timeout(timeout)
@@ -252,6 +225,7 @@ class Supervisor:
                     if deadline.expired():
                         raise OperationTimeout(f"start timed out after {timeout} s") from None
                     raise
+                await _sweep(scope)
                 scope.publish()
                 supervised.shown = scope
                 self._set(supervised, "running")
@@ -269,7 +243,7 @@ class Supervisor:
             if scope is not None:
                 await scope.close()
 
-    async def _save(self, supervised: _Supervised, changes: Mapping[str, object]) -> Settings:
+    async def _save(self, supervised: Supervised, changes: Mapping[str, object]) -> Settings:
         """A connection's own settings change; later attempts start with it too."""
         async with supervised.saving:
             assert supervised.settings is not None
@@ -284,7 +258,7 @@ class Supervisor:
             supervised.stored = new.stored()
             return new
 
-    def _set(self, supervised: _Supervised, status: RunStatus, problem: str | None = None) -> None:
+    def _set(self, supervised: Supervised, status: RunStatus, problem: str | None = None) -> None:
         changed = (supervised.status, supervised.problem) != (status, problem)
         supervised.status = status
         supervised.problem = problem
@@ -297,6 +271,14 @@ class Supervisor:
                 listener(connection)
             except Exception:
                 log.exception("connection listener failed on %s", connection)
+
+
+async def _sweep(scope: Scope) -> None:
+    """Stop the processes its start no longer asks for. A failure does not stop it."""
+    try:
+        await scope.processes.sweep()
+    except Exception as err:
+        scope.log.warning("stopping old processes failed: %s", describe_error(err))
 
 
 async def _forever() -> Never:

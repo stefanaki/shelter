@@ -15,6 +15,7 @@ def test_serve_starts_on_an_empty_config_and_stops_cleanly(tmp_path: Path) -> No
         "SHELTER_CONFIG_DIR": str(tmp_path / "config"),
         "SHELTER_DATA_DIR": str(tmp_path / "data"),
         "SHELTER_RUNTIME_DIR": str(tmp_path / "run"),
+        "SHELTER_PROCESSES": "off",
     }
     cli = [sys.executable, "-m", "shelter"]
     hub = subprocess.Popen(

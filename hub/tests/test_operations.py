@@ -27,6 +27,7 @@ from shelter_core import (
     PermissionDenied,
     Plugin,
     PluginContractError,
+    Processes,
     Ref,
     Scope,
     Settings,
@@ -168,6 +169,10 @@ class _Scope:
 
     @property
     def clients(self) -> Clients:
+        raise NotImplementedError
+
+    @property
+    def processes(self) -> Processes:
         raise NotImplementedError
 
     def every(

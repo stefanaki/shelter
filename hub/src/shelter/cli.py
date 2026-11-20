@@ -17,6 +17,7 @@ from shelter import discovery
 from shelter.app import create_app
 from shelter.config import Paths, load_config
 from shelter.hub import Hub
+from shelter.processes import SystemdRunner, hub_key, run_command
 from shelter.typegen import all_schemas
 from shelter.wire import ClientOut, PendingOut
 
@@ -74,7 +75,15 @@ def _serve(paths: Paths, host: str | None, port: int | None) -> None:
         config = load_config(paths.config_file)
     except ShelterError as err:
         _fail(str(err))
-    hub = Hub(config=config, paths=paths, plugins=discovery.installed())
+    # `off` keeps a test hub away from the user's systemd manager.
+    match os.environ.get("SHELTER_PROCESSES", "systemd"):
+        case "systemd":
+            processes = SystemdRunner(run_command, hub=hub_key(paths.data_dir))
+        case "off":
+            processes = None
+        case other:
+            _fail(f"SHELTER_PROCESSES={other}: use systemd or off")
+    hub = Hub(config=config, paths=paths, plugins=discovery.installed(), processes=processes)
     uvicorn.run(
         create_app(hub),
         host=config.hub.host if host is None else host,

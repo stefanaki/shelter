@@ -22,6 +22,7 @@ from shelter.operations import Operations
 from shelter.pairing_channel import PAIRING_CHANNEL, PairingChannel
 from shelter.persister import Persister
 from shelter.ping_channel import PING_CHANNEL, PingChannel
+from shelter.processes import NoProcesses, ProcessRunner
 from shelter.sessions import Sessions
 from shelter.state import State
 from shelter.supervisor import Supervisor
@@ -33,7 +34,8 @@ log = logging.getLogger(__name__)
 
 class Hub:
     """The parts are built here without I/O, so routes can take them before the hub runs.
-    `running` opens the database, loads what is stored and runs the background work."""
+    `running` opens the database, loads what is stored and runs the background work.
+    Without `processes` the hub runs none: a connection that needs one fails to start."""
 
     def __init__(
         self,
@@ -44,10 +46,12 @@ class Hub:
         clock: Callable[[], float] = time.time,
         locate_ui: UiLocator = find_ui,
         transport: httpx.AsyncBaseTransport | None = None,
+        processes: ProcessRunner | None = None,
     ) -> None:
         self.config = config
         self.paths = paths
         self._db = Database(paths.database)
+        processes = processes or NoProcesses()
         # Plugins bound each call with `asyncio.timeout`; this only bounds a stuck socket.
         # `transport` replaces the network, for tests of plugins against their services.
         self._http = httpx.AsyncClient(timeout=30.0, transport=transport)
@@ -65,6 +69,7 @@ class Hub:
             kv=ConnectionKV(self._db),
             save_settings=rows.save_settings,
             channels=self.channels,
+            processes=processes,
         )
         self.connections = Connections(
             plugins=plugins,
@@ -73,6 +78,7 @@ class Hub:
             operations=self.operations,
             state=self.state,
             config=config.plugins,
+            processes=processes,
         )
         self._persister = Persister(self.state, LastStates(self._db), entity_types(plugins))
         self.uis = PluginUis(plugins, locate_ui)
@@ -117,6 +123,7 @@ class Hub:
             # Before connections start, so a plugin's first value replaces the restored one.
             log.info("restored the last state of %d entities", await self._persister.restore())
             await self.connections.load()
+            await self.connections.sweep_processes()
             if not self.clients.owners_exist():
                 log.warning(
                     "no owner paired yet: open the hub in a browser, then run "

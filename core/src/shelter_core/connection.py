@@ -10,6 +10,7 @@ from pydantic import JsonValue
 
 from shelter_core.entities import Entity, EntityType
 from shelter_core.hub import Clients, Hub
+from shelter_core.processes import Processes
 from shelter_core.settings import Settings
 
 
@@ -76,6 +77,8 @@ class Scope(Protocol):
     def hub(self) -> Hub: ...
     @property
     def clients(self) -> Clients: ...
+    @property
+    def processes(self) -> Processes: ...
 
     def every(
         self, seconds: float, job: Callable[[], Awaitable[None]], *, now: bool = True
@@ -131,6 +134,11 @@ class Connection(ABC, Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare
     def clients(self) -> Clients:
         """Client channels (§4.7)."""
         return self._scope.clients
+
+    @property
+    def processes(self) -> Processes:
+        """Programs that outlive the hub, as systemd user units (§5.6)."""
+        return self._scope.processes
 
     def every(
         self, seconds: float, job: Callable[[], Awaitable[None]], *, now: bool = True

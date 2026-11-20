@@ -38,6 +38,7 @@ from shelter_core.operations import (
     read_operation,
 )
 from shelter_core.plugin import Plugin
+from shelter_core.processes import Processes, ProcessState, ProcessStatus
 from shelter_core.settings import PublicSettings, Secret, Settings
 from shelter_core.steps import Step
 from shelter_core.values import Color, Percent, Value
@@ -72,6 +73,9 @@ __all__ = [
     "PermissionDenied",
     "Plugin",
     "PluginContractError",
+    "ProcessState",
+    "ProcessStatus",
+    "Processes",
     "PublicSettings",
     "Ref",
     "Role",

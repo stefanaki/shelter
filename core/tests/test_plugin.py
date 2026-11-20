@@ -15,6 +15,7 @@ from shelter_core import (
     Hub,
     Plugin,
     PluginContractError,
+    Processes,
     Ref,
     Settings,
     Store,
@@ -226,6 +227,10 @@ class StubScope:
 
     @property
     def clients(self) -> Clients:
+        raise NotImplementedError
+
+    @property
+    def processes(self) -> Processes:
         raise NotImplementedError
 
     def every(

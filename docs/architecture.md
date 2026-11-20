@@ -49,7 +49,7 @@ v1 works, but it is hard to follow and larger than it needs to be:
 | D13 | **One model for plugins and built-in features.** Screen, streams, automations and push are plugins that ship with the hub (`single=True`), using the SDK's advanced tier. The agent, pairing and the API are the kernel. |
 | D14 | **Scenes are automations without a trigger.** One model, one table, one entity type, one editor. |
 | D15 | **Step arguments can reference the trigger** (`{new.summary}`), so notify-style automations can say what happened. `notify.py` (alert toasts) is deleted; it becomes an automation. |
-| D16 | **Processes run as systemd user units only.** The child-process runner moves to tests. |
+| D16 | **Processes run as systemd user units only.** No child-process runner: tests use a fake user manager at the command seam. |
 | D17 | **v2 starts with an empty DB.** No import from v1: connections, automations and pairings are set up again. |
 | D18 | **An automation can have several triggers**; any one of them fires it. |
 | D19 | **The agent loads plugin tools on demand**: a small core set plus `load_tools(plugin)` from the start (§5.8). |
@@ -148,13 +148,13 @@ PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
 | `self.entities` | `add(local_id, Type, name, capabilities=, options=, guests=)`, `[local_id]`, `remove(local_id)` |
 | `self.every(seconds, job, now=)` | polling, first at once or (`now=False`) after one interval; failures make health `degraded` and the job keeps running |
 | `self.spawn(coro)` | a long-lived loop (push subscription); if it raises, the connection crashed |
-| `self.processes.ensure(name, argv, env=, fatal_exit_codes=)` | a program that outlives the hub (§5.6) |
+| `self.processes.ensure(name, argv, env=, fatal_exit_codes=, restart_seconds=)`, `keep`, `stop`, `state` | a program that outlives the hub (§5.6) |
 | `self.streams.publish(local_id, name, Source)` | live video (§5.7) |
 | `async def health()` (override) | optional extra health check: a problem to show, or `None` |
 
 The kernel builds a connection as `Connection(scope, settings)`. `scope` implements the
 `Scope` protocol in `shelter-core` (connection id, log, http, store, entities, `every`,
-`spawn`, `save_settings`, and the advanced tier's `hub` and `clients`); the members above
+`spawn`, `save_settings`, `processes`, and the advanced tier's `hub` and `clients`); the members above
 delegate to it. A plugin id must not be the namespace of a contract it implements.
 
 ### 4.2 Entity types are state models
@@ -326,8 +326,9 @@ stop/crash  scope.close(): cancel tasks → stop() → drop from indexes → ent
   jobs only make health `degraded`.
 - Health of a connection is computed in one place: start status, failing jobs, processes,
   the plugin's `health()`, and its UI bundle's problem if any. Its level is `ok`,
-  `degraded` (running, with a problem: a failing job, the plugin's own `health()`) or
-  `error` (not running, or its health check failed).
+  `degraded` (running, with a problem: a failing job, the plugin's own `health()`, a process
+  that systemd restarts) or `error` (not running, its health check failed, or a process
+  exited with a fatal code).
 - A failed start or a crash is retried with exponential backoff (2 s doubling to 5 min);
   `stop()` runs after either. The backoff resets only after a run as long as its maximum.
   Stored settings that do not validate are an error without retries, until they change.
@@ -475,11 +476,25 @@ replaced.
 ### 5.6 Processes
 
 As in v1, minus the child runner (D16): `self.processes.ensure(name, argv, env=,
-fatal_exit_codes=)` runs a transient systemd user unit `shelter-<connection>-<name>.service`
-that outlives the hub. A spec hash in its description decides adopt-or-restart on the next
-start. Units of connections that are gone or off are stopped. A fatal exit shows in health
-with the plugin's message, without a restart loop. Secrets reach the process by environment
-(passed by name to `systemd-run`). Tests use the child runner as a double.
+fatal_exit_codes=, restart_seconds=)` runs a transient systemd user unit
+`shelter-<connection>-<name>.service` that outlives the hub.
+
+- The unit's description names the hub (a hash of its data directory) and the hash of the
+  spec. On the next `ensure`, an equal description adopts the unit, another one of this hub
+  restarts it. A unit of the same name that this hub did not start is refused, so a test hub
+  on the same machine never touches the real one's units.
+- `ensure` and `state` return a `ProcessState`: `running`, `restarting`, `failed` or
+  `stopped`, with the exit code and, when it is not running, why in plain words.
+- After a start, the connection's processes that it neither ensured nor `keep`-ed are
+  stopped. When the hub starts, units of connections that are gone or off are stopped;
+  switching a connection off or removing it stops its units. A settings change keeps them:
+  the next start ensures the new spec.
+- A fatal exit (a code the plugin names) is not restarted; health shows the plugin's message
+  as `error`. A unit that systemd restarts makes health `degraded`.
+- Secrets reach the process by environment (passed by name to `systemd-run`), never argv.
+- `shelter serve` uses the user manager; `SHELTER_PROCESSES=off` runs none, and a connection
+  that needs one fails to start. Tests use a fake user manager at the command seam
+  (`systemctl` and `systemd-run`).
 
 ### 5.7 Streams
 
@@ -610,7 +625,7 @@ Migrations from the first commit (Alembic), nightly backup of the DB and config,
   for HTTP services (weather, k8s, jellyfin, Spotify Web API) and a small fake client for
   device libraries (kasa, webOS, PipeWire, Soloist's socket). The connection runs in a real
   `Hub`; `Hub(transport=…)` sends the shared `http` client's requests to the double.
-- **Engine, LLM, processes:** test doubles for go2rtc, the model, and the child runner live in
+- **Engine, LLM, processes:** test doubles for go2rtc, the model, and the user manager live in
   the hub's tests, never in the runtime.
 
 ## 9. What goes away from v1

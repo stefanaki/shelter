@@ -20,6 +20,7 @@ from shelter_core import (
 
 from shelter.advanced import HubAccess, ScopeClients
 from shelter.operations import Operations
+from shelter.processes import ConnectionProcesses
 from shelter.state import State
 
 # `stop()` may release devices over the network; it does not hold up a restart for longer.
@@ -52,6 +53,7 @@ class Scope:
         changed: Callable[[], None],
         hub: HubAccess,
         clients: ScopeClients,
+        processes: ConnectionProcesses,
     ) -> None:
         self._connection = connection
         self._plugin = plugin
@@ -68,6 +70,7 @@ class Scope:
         self._changed = changed
         self._hub = hub
         self._clients = clients
+        self._processes = processes
         # Per `every` call: "<job name>: <last error>", while it fails.
         self._failing: dict[int, str] = {}
         self._jobs = 0
@@ -104,6 +107,10 @@ class Scope:
     @property
     def clients(self) -> ScopeClients:
         return self._clients
+
+    @property
+    def processes(self) -> ConnectionProcesses:
+        return self._processes
 
     def every(
         self, seconds: float, job: Callable[[], Awaitable[None]], *, now: bool = True
@@ -163,6 +170,7 @@ class Scope:
         # First, so nothing calls into a connection while it stops.
         self._hub.close()
         self._clients.close()
+        self._processes.close()
         try:
             async with asyncio.timeout(STOP_TIMEOUT):
                 await self._instance.stop()

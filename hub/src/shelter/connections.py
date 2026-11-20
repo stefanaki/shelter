@@ -7,11 +7,12 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from pydantic import JsonValue
-from shelter_core import InvalidArguments, NotFound, Plugin
+from shelter_core import InvalidArguments, NotFound, Plugin, describe_error
 
 from shelter.db import ConnectionRows, StoredConnection
 from shelter.discovery import contract_operations
 from shelter.operations import Operations
+from shelter.processes import NoProcesses, ProcessRunner, stop_except
 from shelter.state import State
 from shelter.supervisor import Supervisor
 from shelter.validation import explain
@@ -57,7 +58,9 @@ class Connections:
         operations: Operations,
         state: State,
         config: Mapping[str, Mapping[str, JsonValue]],
+        processes: ProcessRunner | None = None,
     ) -> None:
+        self._processes = processes or NoProcesses()
         self._plugins = {p.id: p for p in plugins}
         self._singles = {p.id: p for p in plugins if p.single}
         self._rows = rows
@@ -167,6 +170,7 @@ class Connections:
                 await self._start(connection)
             else:
                 await self._supervisor.stop(connection)
+                await self._stop_processes(connection)
             self._changed(connection)
 
     async def set_guests(self, entity_id: str, guests: bool | None) -> None:
@@ -195,11 +199,29 @@ class Connections:
         async with self._lock:
             await self._row(connection)
             await self._supervisor.stop(connection)
+            await self._stop_processes(connection)
             # Before the rows go: a flush meanwhile would write its last states back.
             self._state.forget_connection(connection)
             await self._rows.remove(connection)
             self._operations.remove_connection(connection)
             self._changed(connection)
+
+    async def sweep_processes(self) -> None:
+        """Stop the processes of connections that are gone or off. Once, after `load`."""
+        running = set(self._supervisor.connections())
+        try:
+            await stop_except(self._processes, lambda connection, _: connection in running)
+        except Exception as err:
+            log.warning("cannot check for leftover processes: %s", describe_error(err))
+
+    async def _stop_processes(self, connection: str) -> None:
+        # Stopping a connection to restart it leaves them running; switching it off does not.
+        try:
+            await stop_except(self._processes, lambda c, _: c != connection)
+        except Exception as err:
+            log.warning(
+                "connection %s: stopping its processes failed: %s", connection, describe_error(err)
+            )
 
     async def _row(self, connection: str) -> StoredConnection:
         if connection in self._singles:
