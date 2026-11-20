@@ -57,6 +57,8 @@ test("another light's range moves the bounds and the default white", () => {
   expect(white.getAttribute("value")).toBe(String(middleWhite(ranges.color_temp)));
   expect(screen.getByRole("slider", { name: "Brightness" }).getAttribute("min")).toBe("10");
   expect(middleWhite(ranges.color_temp)).toBe(4600);
+  expect(middleWhite({ min: 2550, max: 6550 })).toBe(4550);
+  expect(middleWhite({ min: 2550, max: 2560 })).toBe(2550);
 });
 
 test("a light without ranges draws no sliders", () => {
@@ -75,7 +77,11 @@ test("a light without presets gets a colour input", () => {
   expect(screen.queryByRole("group", { name: "Color" })).toBeNull();
   const input = screen.getByLabelText("Color") as HTMLInputElement;
   fireEvent.change(input, { target: { value: "#00ff00" } });
-  expect(sent()).toEqual([{ action: "tapo.set_light", args: { light: "tapo.strip", color: "#00ff00" } }]);
+  fireEvent.change(screen.getByLabelText("Color"), { target: { value: "#0000ff" } });
+  expect(sent()).toEqual([
+    { action: "tapo.set_light", args: { light: "tapo.strip", color: "#00ff00" } },
+    { action: "tapo.set_light", args: { light: "tapo.strip", color: "#0000ff" } },
+  ]);
 });
 
 test("the glow follows the light's own range", () => {

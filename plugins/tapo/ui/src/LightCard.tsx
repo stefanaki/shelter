@@ -104,6 +104,8 @@ export function LightCard({ entity }: { entity: EntityOut }) {
       )}
       {can("color") && swatches.length === 0 && (
         <ColorInput
+          // A new value remounts the picker, so its listener sits on the new input.
+          key={v.color && !v.effect ? v.color : ""}
           label={t("light.color")}
           value={v.color && !v.effect ? v.color : "#ffffff"}
           disabled={disabled}
@@ -139,14 +141,15 @@ function ColorInput(props: { label: string; value: string; disabled: boolean; on
   return (
     <label className={css.colorInput}>
       <span>{props.label}</span>
-      <input ref={ref} key={props.value} type="color" defaultValue={props.value} disabled={props.disabled} />
+      <input ref={ref} type="color" defaultValue={props.value} disabled={props.disabled} />
     </label>
   );
 }
 
-/** The white in the middle of the light's range, on the slider's step. */
+/** The white in the middle of the light's range, on the slider's step (counted from its min). */
 export function middleWhite(range: RangeOut): number {
-  return Math.round((range.min + range.max) / 2 / TEMP_STEP) * TEMP_STEP;
+  const steps = Math.round((range.max - range.min) / 2 / TEMP_STEP);
+  return Math.min(range.max, range.min + steps * TEMP_STEP);
 }
 
 /** An approximate color for a white temperature within the light's range, for the glow. */
