@@ -1,10 +1,9 @@
 // Which audio outputs a media player's sound goes through (the pipewire plugin lists the
 // players in each output's `players` option), and which one is in use.
 import { useShallow } from "zustand/react/shallow";
-import type { EntityOut } from "../api.gen";
+import type { AudioOutput, EntityOut } from "../api.gen";
 import { isLive } from "../hooks";
 import { useHost } from "../host";
-import type { AudioOutputValue } from "../v1";
 
 export function outputsOf(entities: Record<string, EntityOut>, order: string[], playerId: string): EntityOut[] {
   return order
@@ -13,7 +12,7 @@ export function outputsOf(entities: Record<string, EntityOut>, order: string[], 
 }
 
 export function isInUse(e: EntityOut): boolean {
-  return isLive(e) && Boolean((e.state?.value as unknown as AudioOutputValue | null)?.active);
+  return isLive(e) && Boolean((e.state?.value as unknown as AudioOutput | null)?.active);
 }
 
 /** The outputs of a player, and the one its sound goes to now. */

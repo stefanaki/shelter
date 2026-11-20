@@ -132,28 +132,6 @@ export interface AgentMsg {
   type: "agent";
 }
 /**
- * Speakers or a headset that a machine's sound can go to.
- *
- * This interface was referenced by `ShelterApi`'s JSON-Schema
- * via the `definition` "AudioOutputValue".
- */
-export interface AudioOutputValue {
-  /**
-   * The sound goes here now
-   */
-  active: boolean;
-  /**
-   * Reachable now: Bluetooth connected, or cable present
-   */
-  connected: boolean;
-  /**
-   * Which of the output's connections is in use, e.g. wired
-   */
-  connection?: string | null;
-  muted?: boolean | null;
-  volume?: number | null;
-}
-/**
  * Series sharing one time axis (unix seconds).
  *
  * This interface was referenced by `ShelterApi`'s JSON-Schema
