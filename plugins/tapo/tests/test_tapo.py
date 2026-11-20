@@ -3,9 +3,10 @@ devices it finds. The plugin's own kasa code runs for real."""
 
 import asyncio
 import dataclasses
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import cast
 
 import pytest
 from kasa import AuthenticationError, Credentials, Discover, Module
@@ -17,6 +18,7 @@ from shelter.connections import ConnectionInfo
 from shelter.discovery import installed
 from shelter.hub import Hub
 from shelter.uis import find_ui
+from shelter.wire import PluginOut
 from shelter_core import (
     Entity,
     InvalidArguments,
@@ -36,7 +38,8 @@ OWNER = Caller("owner", "phone")
 GUEST = Caller("guest", "guest phone")
 ACCOUNT: dict[str, JsonValue] = {"username": "me@example.com", "password": "pw"}
 ALL_CAPS = frozenset({"brightness", "color", "color_temp", "effects"})
-BULB, STRIP = "tapo.l530_000001", "tapo.l900_000002"
+BULB_MAC, STRIP_MAC = "00:00:00:00:00:01", "00:00:00:00:00:02"
+BULB, STRIP = "bulb.light", "strip.light"
 EFFECT_OFF = "Off"
 
 type Request = tuple[str, dict[str, object]]
@@ -45,7 +48,8 @@ type Request = tuple[str, dict[str, object]]
 @dataclass
 class Lamp:
     """A device on the LAN and its state, which outlives each kasa `Device` made for it.
-    `account`: the Tapo account it logs in with; None is any."""
+    `account`: the Tapo account it logs in with; None is any. `answers`: False when it
+    answers a broadcast but no request. `hangs`: its login never ends."""
 
     model: str
     mac: str
@@ -62,14 +66,11 @@ class Lamp:
     color_temp: int = 2700  # 0 in color mode
     effect: str | None = None
     reachable: bool = True
+    answers: bool = True
+    hangs: bool = False
     account: str | None = None
     requests: list[Request] = field(default_factory=list[Request])
     disconnects: int = 0
-
-    def request(self, name: str, **args: object) -> None:
-        if not self.reachable:
-            raise ConnectionError(f"{self.host} is unreachable")
-        self.requests.append((name, args))
 
     def changes(self) -> list[Request]:
         return [r for r in self.requests if r[0] != "update"]
@@ -78,8 +79,9 @@ class Lamp:
 class FakeLightModule:
     """kasa's `Light` interface."""
 
-    def __init__(self, lamp: Lamp) -> None:
-        self._lamp = lamp
+    def __init__(self, device: "FakeDevice") -> None:
+        self._device = device
+        self._lamp = device.lamp
 
     def has_feature(self, name: str) -> bool:
         return name == "brightness" or (name == "hsv" and self._lamp.colors)
@@ -98,7 +100,7 @@ class FakeLightModule:
 
     async def set_state(self, state: LightState) -> None:
         given = {k: v for k, v in dataclasses.asdict(state).items() if v is not None}
-        self._lamp.request("set_state", **given)
+        self._device.request("set_state", **given)
         lamp = self._lamp
         lamp.on = state.light_on is not False
         lamp.brightness = lamp.brightness if state.brightness is None else state.brightness
@@ -108,8 +110,9 @@ class FakeLightModule:
 
 
 class FakeLightEffect:
-    def __init__(self, lamp: Lamp) -> None:
-        self._lamp = lamp
+    def __init__(self, device: "FakeDevice") -> None:
+        self._device = device
+        self._lamp = device.lamp
 
     @property
     def effect_list(self) -> list[str]:
@@ -120,7 +123,7 @@ class FakeLightEffect:
         return self._lamp.effect or EFFECT_OFF
 
     async def set_effect(self, effect: str, *, brightness: int | None = None) -> None:
-        self._lamp.request("set_effect", effect=effect, brightness=brightness)
+        self._device.request("set_effect", effect=effect, brightness=brightness)
         self._lamp.effect = None if effect == EFFECT_OFF else effect
         if brightness is not None:
             self._lamp.brightness = brightness
@@ -132,53 +135,59 @@ class FakeColorTemperature:
 
 
 class FakeDevice:
-    """kasa's `Device`, as discovery returns it: one per discovery of a lamp."""
+    """kasa's `Device`, as discovery returns it: one per discovery of a lamp. It talks to
+    the address the lamp had then."""
 
     def __init__(self, lamp: Lamp, credentials: Credentials | None) -> None:
-        self._lamp = lamp
+        self.lamp = lamp
+        self.host = lamp.host
         self._credentials = credentials
         self.modules: dict[object, object] = {}
         if lamp.light:
-            self.modules[Module.Light] = FakeLightModule(lamp)
+            self.modules[Module.Light] = FakeLightModule(self)
         if lamp.effects:
-            self.modules[Module.LightEffect] = FakeLightEffect(lamp)
+            self.modules[Module.LightEffect] = FakeLightEffect(self)
         if lamp.temp_range:
             self.modules[Module.ColorTemperature] = FakeColorTemperature(
                 ColorTempRange(*lamp.temp_range)
             )
 
-    @property
-    def host(self) -> str:
-        return self._lamp.host
+    def request(self, name: str, **args: object) -> None:
+        lamp = self.lamp
+        if not (lamp.reachable and lamp.answers) or lamp.host != self.host:
+            raise ConnectionError(f"{self.host} is unreachable")
+        lamp.requests.append((name, args))
 
     @property
     def model(self) -> str:
-        return self._lamp.model
+        return self.lamp.model
 
     @property
     def mac(self) -> str:
-        return self._lamp.mac
+        return self.lamp.mac
 
     @property
     def alias(self) -> str:
-        return self._lamp.alias
+        return self.lamp.alias
 
     @property
     def is_on(self) -> bool:
-        return self._lamp.on
+        return self.lamp.on
 
     async def update(self) -> None:
         username = self._credentials.username if self._credentials else None
-        self._lamp.request("update")
-        if self._lamp.account not in (None, username):
+        self.request("update")
+        if self.lamp.hangs:
+            await asyncio.Event().wait()
+        if self.lamp.account not in (None, username):
             raise AuthenticationError("login refused")
 
     async def turn_off(self) -> None:
-        self._lamp.request("turn_off")
-        self._lamp.on = False
+        self.request("turn_off")
+        self.lamp.on = False
 
     async def disconnect(self) -> None:
-        self._lamp.disconnects += 1
+        self.lamp.disconnects += 1
 
 
 class Home:
@@ -186,10 +195,8 @@ class Home:
     `connections`: every Tapo connection made, to run its jobs."""
 
     def __init__(self) -> None:
-        self.bulb = Lamp("L530", "00:00:00:00:00:01", "192.0.2.10", "Bulb", ("Party", "Relax"))
-        self.strip = Lamp(
-            "L900", "00:00:00:00:00:02", "192.0.2.11", "Strip", ("Aurora", "Sunset"), (2500, 9000)
-        )
+        self.bulb = Lamp("L530", BULB_MAC, "192.0.2.10", "Bulb", ("Party", "Relax"))
+        self.strip = Lamp("L900", STRIP_MAC, "192.0.2.11", "Strip", ("Aurora", "Sunset"))
         self.lamps = [self.bulb, self.strip]
         self.missed: set[str] = set()
         self.connections: list[Tapo] = []
@@ -210,6 +217,9 @@ class Home:
             if lamp.host == host and lamp.reachable:
                 return FakeDevice(lamp, credentials)
         raise TimeoutError(f"no answer from {host}")
+
+    def connection(self, connection: str) -> Tapo:
+        return next(c for c in reversed(self.connections) if c.id == connection)
 
 
 def recording(home: Home) -> Plugin:
@@ -239,17 +249,44 @@ async def hub(tmp_path: Path, home: Home) -> AsyncIterator[Hub]:
         yield hub
 
 
-async def settled(hub: Hub, connection: str = "tapo") -> ConnectionInfo:
+def device(mac: str, **more: JsonValue) -> dict[str, JsonValue]:
+    return {**ACCOUNT, "mac": mac, **more}
+
+
+async def until(done: Callable[[], object]) -> None:
+    async with asyncio.timeout(WAIT):
+        while not done():  # noqa: ASYNC110
+            await asyncio.sleep(0.01)
+
+
+async def settled(hub: Hub, connection: str) -> ConnectionInfo:
     async with asyncio.timeout(WAIT):
         while (info := await hub.connections.get(connection)).status == "starting":  # noqa: ASYNC110
             await asyncio.sleep(0.01)
     return info
 
 
-async def started(hub: Hub, settings: Mapping[str, JsonValue] = ACCOUNT) -> str:
-    connection = await hub.connections.add("tapo", settings)
-    assert (await settled(hub, connection)).status == "running"
-    return connection
+async def added(hub: Hub, connection: str, settings: Mapping[str, JsonValue]) -> ConnectionInfo:
+    await hub.connections.add("tapo", settings, connection=connection)
+    return await settled(hub, connection)
+
+
+async def started(hub: Hub, connection: str = "bulb", mac: str = BULB_MAC) -> None:
+    assert (await added(hub, connection, device(mac))).status == "running"
+
+
+async def failed(hub: Hub, settings: Mapping[str, JsonValue]) -> str:
+    """The problem of a connection with these settings, which fails its start."""
+    info = await added(hub, "bulb", settings)
+    assert info.status == "error"
+    assert info.problem is not None
+    return info.problem
+
+
+def status(hub: Hub, entity_id: str) -> str:
+    state = hub.state.get(entity_id)
+    assert state is not None
+    return state.status
 
 
 def light(hub: Hub, entity_id: str) -> Light:
@@ -271,16 +308,25 @@ async def set_light(hub: Hub, caller: Caller = OWNER, **args: JsonValue) -> None
 
 
 class TestStart:
-    async def test_each_light_is_an_entity_with_its_capabilities_and_effects(
-        self, hub: Hub
-    ) -> None:
-        await started(hub)
+    async def test_a_connection_finds_its_device_by_mac(self, hub: Hub, home: Home) -> None:
+        await started(hub, "strip", STRIP_MAC.lower().replace(":", "-"))
 
         strip = entity(hub, STRIP)
         assert (strip.type_id, strip.name, strip.guests) == ("tapo.light", "Strip", True)
         assert strip.capabilities == ALL_CAPS
         assert strip.options == {"effects": ("Aurora", "Sunset")}
-        assert light(hub, BULB) == Light(on=False, brightness=60, color_temp=2700)
+        assert light(hub, STRIP) == Light(on=False, brightness=60, color_temp=2700)
+        # The other device answered the broadcast; it is let go without a login.
+        assert (home.bulb.requests, home.bulb.disconnects) == ([], 1)
+
+    async def test_two_devices_are_two_connections(self, hub: Hub, home: Home) -> None:
+        home.strip.account = "other@example.com"
+        await started(hub)
+        strip = device(STRIP_MAC, username="other@example.com")
+        assert (await added(hub, "strip", strip)).status == "running"
+
+        assert entity(hub, BULB).name == "Bulb"
+        assert entity(hub, STRIP).name == "Strip"
 
     async def test_a_bulb_without_color_has_no_color_capability(self, hub: Hub, home: Home) -> None:
         home.bulb.colors, home.bulb.effects, home.bulb.temp_range = False, (), None
@@ -290,68 +336,95 @@ class TestStart:
         assert (bulb.capabilities, bulb.options) == (frozenset({"brightness"}), {})
         assert light(hub, BULB) == Light(on=False, brightness=60)
 
-    async def test_no_lights_fails_the_start_with_the_setup_help(
+    async def test_a_device_broadcast_misses_is_found_at_its_host(
         self, hub: Hub, home: Home
     ) -> None:
-        home.lamps = []
-        connection = await hub.connections.add("tapo", ACCOUNT)
+        home.missed = {home.bulb.host}
+        problem = await failed(hub, device(BULB_MAC))
+        assert f"no Tapo device with MAC {BULB_MAC} answered the broadcast" in problem
 
-        info = await settled(hub, connection)
-        assert info.status == "error"
-        assert info.problem is not None
-        assert "no Tapo lights found" in info.problem
-        assert "Third-Party Compatibility" in info.problem
+        await hub.connections.change("bulb", device(BULB_MAC, host=home.bulb.host))
 
-    async def test_lights_that_refuse_the_login_fail_the_start(self, hub: Hub, home: Home) -> None:
-        for lamp in home.lamps:
-            lamp.account = "someone@example.com"
-        connection = await hub.connections.add("tapo", ACCOUNT)
+        assert (await settled(hub, "bulb")).status == "running"
+        assert light(hub, BULB).on is False
 
-        info = await settled(hub, connection)
-        assert info.status == "error"
-        assert info.problem is not None
-        assert "2 Tapo light(s) refused this login" in info.problem
+    async def test_a_host_with_another_device_does_not_count(self, hub: Hub, home: Home) -> None:
+        home.missed = {home.bulb.host}
 
-    async def test_two_accounts_each_get_their_own_lights(self, hub: Hub, home: Home) -> None:
-        home.bulb.account = "me@example.com"
-        home.strip.account = "other@example.com"
-        await started(hub)
-        other = await started(hub, {"username": "other@example.com", "password": "pw"})
+        problem = await failed(hub, device(BULB_MAC, host=home.strip.host))
 
-        assert light(hub, BULB) == light(hub, f"{other}.l900_000002")
-        assert (hub.state.get(STRIP), hub.state.get(f"{other}.l530_000001")) == (None, None)
+        assert "or at 192.0.2.11" in problem
+        assert home.strip.disconnects == 2  # after the broadcast, then after the probe
 
-    async def test_a_light_broadcast_misses_is_found_at_its_given_host(
+    async def test_a_device_that_refuses_the_login_fails_the_start(
         self, hub: Hub, home: Home
     ) -> None:
-        home.missed = {home.strip.host}
-        await started(hub)
-        assert hub.state.get(STRIP) is None
+        home.bulb.account = "someone@example.com"
 
-        await hub.connections.change("tapo", {**ACCOUNT, "hosts": [home.strip.host]})
+        problem = await failed(hub, device(BULB_MAC))
 
-        assert (await settled(hub)).status == "running"
-        assert light(hub, STRIP).on is False
+        assert "L530 at 192.0.2.10 refused this login" in problem
+        assert "Third-Party Compatibility" in problem
+        assert home.bulb.disconnects == 1
 
-    async def test_a_device_that_is_not_a_light_is_left_out(self, hub: Hub, home: Home) -> None:
+    async def test_a_device_that_does_not_answer_fails_the_start(
+        self, hub: Hub, home: Home
+    ) -> None:
+        home.bulb.answers = False
+
+        problem = await failed(hub, device(BULB_MAC))
+
+        assert "L530 at 192.0.2.10 did not answer: 192.0.2.10 is unreachable" in problem
+
+    async def test_a_device_that_is_not_a_light_fails_the_start(self, hub: Hub, home: Home) -> None:
         plug = Lamp("P110", "00:00:00:00:00:03", "192.0.2.12", "Plug", light=False)
         home.lamps.append(plug)
-        await started(hub)
 
-        assert hub.state.get("tapo.p110_000003") is None
+        problem = await failed(hub, device(plug.mac))
+
+        assert problem.endswith("P110 at 192.0.2.12 is not a light")
         assert plug.disconnects == 1
 
-    async def test_stop_disconnects_every_light(self, hub: Hub, home: Home) -> None:
+    async def test_a_start_stopped_during_the_login_disconnects_the_device(
+        self, hub: Hub, home: Home
+    ) -> None:
+        home.bulb.hangs = True
+        await hub.connections.add("tapo", device(BULB_MAC), connection="bulb")
+        await until(lambda: home.bulb.requests)
+
+        await hub.connections.set_enabled("bulb", False)
+
+        await until(lambda: home.bulb.disconnects == 1)
+
+    async def test_a_mac_that_is_not_one_is_refused(self, hub: Hub) -> None:
+        with pytest.raises(InvalidArguments):
+            await hub.connections.add("tapo", device("00:00:00:00:01"))
+
+    async def test_stop_disconnects_the_device(self, hub: Hub, home: Home) -> None:
         await started(hub)
+        before = home.bulb.disconnects
 
-        await hub.connections.set_enabled("tapo", False)
+        await hub.connections.set_enabled("bulb", False)
 
-        assert (home.bulb.disconnects, home.strip.disconnects) == (1, 1)
+        assert home.bulb.disconnects == before + 1
+
+
+async def test_the_settings_form_suggests_the_devices_that_answer(hub: Hub) -> None:
+    plugins = await hub.operations.run("connections.plugins", {}, OWNER)
+
+    assert isinstance(plugins, list)
+    (tapo,) = (p for p in cast(list[PluginOut], plugins) if p.id == "tapo")
+    properties = cast(dict[str, dict[str, JsonValue]], tapo.settings["properties"])
+    mac = properties["mac"]
+    assert mac["suggestions"] == [
+        {"value": BULB_MAC, "label": f"L530 at 192.0.2.10 ({BULB_MAC})"},
+        {"value": STRIP_MAC, "label": f"L900 at 192.0.2.11 ({STRIP_MAC})"},
+    ]
 
 
 class TestOperations:
     async def test_a_color_turns_the_light_on_in_color_mode(self, hub: Hub, home: Home) -> None:
-        await started(hub)
+        await started(hub, "strip", STRIP_MAC)
 
         await set_light(hub, light=STRIP, color="#007aff")
 
@@ -373,7 +446,7 @@ class TestOperations:
 
     async def test_a_color_stops_the_running_effect_first(self, hub: Hub, home: Home) -> None:
         home.strip.on, home.strip.effect = True, "Aurora"
-        await started(hub)
+        await started(hub, "strip", STRIP_MAC)
 
         await set_light(hub, light=STRIP, color="#ff0000")
 
@@ -382,7 +455,7 @@ class TestOperations:
         assert light(hub, STRIP).effect is None
 
     async def test_an_effect_on_a_light_that_is_off_turns_it_on(self, hub: Hub, home: Home) -> None:
-        await started(hub)
+        await started(hub, "strip", STRIP_MAC)
 
         await set_light(hub, light=STRIP, effect="Sunset", brightness=70)
 
@@ -415,7 +488,7 @@ class TestOperations:
         assert home.bulb.changes() == [("turn_off", {})]
         assert not light(hub, BULB).on
 
-    async def test_a_guest_toggles_and_changes_a_light(self, hub: Hub, home: Home) -> None:
+    async def test_a_guest_toggles_and_changes_a_light(self, hub: Hub) -> None:
         await started(hub)
 
         await hub.operations.run("tapo.toggle", {"light": BULB}, GUEST)
@@ -440,59 +513,42 @@ class TestOperations:
             await hub.operations.run("tapo.toggle", {"light": BULB}, OWNER)
 
 
-class TestPollingAndRediscovery:
-    async def test_a_poll_follows_changes_and_marks_a_silent_light_offline(
-        self, hub: Hub, home: Home
-    ) -> None:
+class TestPolling:
+    async def test_a_poll_follows_changes(self, hub: Hub, home: Home) -> None:
         await started(hub)
-        (tapo,) = home.connections
         home.bulb.on, home.bulb.brightness = True, 10
         home.bulb.hue, home.bulb.saturation, home.bulb.color_temp = 120, 100, 0
-        home.strip.reachable = False
 
-        with pytest.raises(OperationFailed, match=r"l900_000002: 192\.0\.2\.11 is unreachable"):
-            await tapo.poll()
+        await home.connection("bulb").poll()
 
         assert light(hub, BULB) == Light(on=True, brightness=10, color="#00ff00")
-        strip = hub.state.get(STRIP)
-        assert strip is not None
-        assert strip.status == "offline"
 
-    async def test_a_known_light_missing_at_start_is_offline_until_found_again(
+    async def test_a_device_at_a_new_address_is_found_again(self, hub: Hub, home: Home) -> None:
+        await started(hub)
+        home.bulb.host, home.bulb.on = "192.0.2.99", True  # a new DHCP lease
+        before = home.bulb.disconnects
+
+        await home.connection("bulb").poll()
+
+        assert light(hub, BULB).on
+        # The device at the old address is let go.
+        assert home.bulb.disconnects == before + 1
+
+    async def test_a_silent_device_is_offline_until_it_answers_again(
         self, hub: Hub, home: Home
     ) -> None:
         await started(hub)
-        await hub.connections.set_enabled("tapo", False)
-        home.strip.reachable = False
-        home.strip.host = "192.0.2.99"  # a new DHCP lease
-        await hub.connections.set_enabled("tapo", True)
-        assert (await settled(hub)).status == "running"
-        tapo = home.connections[-1]
+        tapo = home.connection("bulb")
+        home.bulb.reachable = False
 
-        strip = hub.state.get(STRIP)
-        assert strip is not None
-        assert strip.status == "offline"
-        assert entity(hub, STRIP).capabilities == ALL_CAPS
-        with pytest.raises(OperationFailed, match="not reachable: l900_000002"):
-            await tapo.rediscover()
+        with pytest.raises(ConnectionError, match=r"192\.0\.2\.10 is unreachable"):
+            await tapo.poll()
+        assert status(hub, BULB) == "offline"
 
-        home.strip.reachable = True
-        await tapo.rediscover()
+        home.bulb.reachable = True
+        await tapo.poll()
 
-        assert light(hub, STRIP) == Light(on=False, brightness=60, color_temp=2700)
-        # Let go at the stop, then as a duplicate in each rediscovery: it answered all along.
-        assert home.bulb.disconnects == 3
-
-    async def test_rediscovery_does_nothing_while_every_light_answers(
-        self, hub: Hub, home: Home
-    ) -> None:
-        await started(hub)
-        (tapo,) = home.connections
-        requests = len(home.bulb.requests)
-
-        await tapo.rediscover()
-
-        assert len(home.bulb.requests) == requests
+        assert status(hub, BULB) == "live"
 
 
 def test_capture_gives_the_step_that_brings_the_light_back() -> None:

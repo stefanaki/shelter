@@ -1,12 +1,16 @@
-"""The tapo plugin's entity type, `tapo.light`, and its value from a light's reading."""
+"""Tapo lights: the `tapo.light` entity type, and `KasaLight`, a light through python-kasa."""
 
 import colorsys
 from typing import Annotated
 
+from kasa import Device, Module
+from kasa.interfaces import Light as LightModule
+from kasa.interfaces import LightEffect, LightState
 from pydantic import Field, JsonValue
-from shelter_core import Color, EntityType, Percent, Ref, Step
+from shelter_core import Color, EntityType, InvalidArguments, Percent, Ref, Step
 
-from shelter_tapo.device import Reading
+LOCAL_ID = "light"
+EFFECT_OFF = LightEffect.LIGHT_EFFECTS_OFF
 
 Kelvin = Annotated[int, Field(ge=1500, le=9000, description="Color temperature in kelvin")]
 
@@ -47,18 +51,142 @@ class Light(EntityType, capabilities={"brightness", "color", "color_temp", "effe
         return Step(op=f"{entity.entity.plugin}.set_light", args=args)
 
 
-def light_value(r: Reading, capabilities: frozenset[str]) -> Light:
-    """A light shows `color` in color mode and `color_temp` in white mode."""
-    in_color = r.hue is not None and r.saturation is not None and not r.color_temp
-    return Light(
-        on=r.on,
-        brightness=r.brightness if "brightness" in capabilities else None,
-        color=hs_to_hex(r.hue or 0, r.saturation or 0)
-        if "color" in capabilities and in_color
-        else None,
-        color_temp=(r.color_temp or None) if "color_temp" in capabilities else None,
-        effect=r.effect if "effects" in capabilities else None,
-    )
+class KasaLight:
+    """A Tapo light through python-kasa (KLAP; needs Third-Party Compatibility on).
+
+    Its state is the device's as of the last `update()`, which the connection makes."""
+
+    def __init__(self, device: Device, light: LightModule) -> None:
+        self._dev = device
+        self._light = light
+
+    @classmethod
+    def of(cls, device: Device) -> "KasaLight | None":
+        """The device as a light, if it is one. The device has been updated."""
+        light = device.modules.get(Module.Light)
+        return None if light is None else cls(device, light)
+
+    @property
+    def name(self) -> str:
+        return self._dev.alias or self._dev.model
+
+    @property
+    def _effects(self) -> LightEffect | None:
+        return self._dev.modules.get(Module.LightEffect)
+
+    @property
+    def capabilities(self) -> frozenset[str]:
+        caps: set[str] = set()
+        for cap, attr in (("brightness", "brightness"), ("color", "hsv")):
+            if self._light.has_feature(attr):  # pyright: ignore[reportUnknownMemberType]
+                caps.add(cap)
+        if self.temp_range:
+            caps.add("color_temp")
+        if self.effects:
+            caps.add("effects")
+        return frozenset(caps)
+
+    @property
+    def effects(self) -> tuple[str, ...]:
+        fx = self._effects
+        return tuple(e for e in fx.effect_list if e != EFFECT_OFF) if fx else ()
+
+    @property
+    def temp_range(self) -> tuple[int, int] | None:
+        ct = self._dev.modules.get(Module.ColorTemperature)
+        return (ct.valid_temperature_range.min, ct.valid_temperature_range.max) if ct else None
+
+    @property
+    def _effect(self) -> str | None:
+        fx = self._effects
+        return fx.effect if fx and fx.effect != EFFECT_OFF else None
+
+    def value(self) -> Light:
+        """`color` in color mode, `color_temp` in white mode. The light reports a
+        temperature of 0 in color mode."""
+        caps, light = self.capabilities, self._light
+        temp = light.color_temp if "color_temp" in caps else 0
+        hsv = light.hsv if "color" in caps and not temp else None
+        return Light(
+            on=self._dev.is_on,
+            brightness=light.brightness if "brightness" in caps else None,
+            color=hs_to_hex(hsv.hue, hsv.saturation) if hsv else None,
+            color_temp=temp or None,
+            effect=self._effect,
+        )
+
+    async def change(
+        self,
+        *,
+        on: bool | None,
+        color: str | None,
+        brightness: int | None,
+        color_temp: int | None,
+        effect: str | None,
+    ) -> None:
+        """Only the given fields change. Brightness 0 turns the light off."""
+        caps = self.capabilities
+        for value, cap in (
+            (color, "color"),
+            (color_temp, "color_temp"),
+            (brightness, "brightness"),
+        ):
+            if value is not None and cap not in caps:
+                raise InvalidArguments(f"{self.name} does not support {cap}")
+        if brightness == 0:
+            on, brightness = False, None
+
+        if on is False:
+            await self._set_state(on=False)
+        elif effect is not None:
+            await self._set_effect(effect, brightness)
+            if not self._dev.is_on:
+                await self._set_state(on=True)
+        else:
+            hue = saturation = temp = None
+            if color is not None:
+                hue, saturation = hex_to_hs(color)
+                temp = 0 if "color_temp" in caps else None  # 0 is color mode
+            if color_temp is not None:
+                low, high = self.temp_range or (color_temp, color_temp)
+                temp = min(max(color_temp, low), high)
+            if (color or color_temp) and self._effect:
+                await self._set_effect(None)
+            if any(v is not None for v in (on, brightness, hue, temp)):
+                await self._set_state(
+                    on=on, brightness=brightness, hue=hue, saturation=saturation, color_temp=temp
+                )
+
+    async def toggle(self) -> None:
+        await self._set_state(on=not self._dev.is_on)
+
+    async def _set_state(
+        self,
+        *,
+        on: bool | None = None,
+        brightness: int | None = None,
+        hue: int | None = None,
+        saturation: int | None = None,
+        color_temp: int | None = None,
+    ) -> None:
+        """One request. Any light field without `on` turns the light on."""
+        if on is False:
+            await self._dev.turn_off()  # pyright: ignore[reportUnknownMemberType]
+            return
+        state = LightState(
+            light_on=on,
+            brightness=brightness,
+            hue=hue,
+            saturation=saturation,
+            color_temp=color_temp,
+        )
+        await self._light.set_state(state)  # pyright: ignore[reportUnknownMemberType]
+
+    async def _set_effect(self, effect: str | None, brightness: int | None = None) -> None:
+        fx = self._effects
+        if fx is None:
+            raise InvalidArguments(f"{self.name} has no effects")
+        await fx.set_effect(effect or EFFECT_OFF, brightness=brightness)  # pyright: ignore[reportUnknownMemberType]
 
 
 def hex_to_hs(color: str) -> tuple[int, int]:
