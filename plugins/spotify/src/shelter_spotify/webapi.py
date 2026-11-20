@@ -2,7 +2,8 @@
 
 Errors come out as the SDK's own, with Spotify's reason, so the person and the agent see why:
 refusals (e.g. Development Mode limits) as `InvalidArguments`, a missing item as `NotFound`,
-no account, rate limits and anything else as `OperationFailed`.
+a device Spotify does not see as `ConnectionUnavailable`, no account, rate limits and anything
+else as `OperationFailed`.
 """
 
 import asyncio
@@ -14,6 +15,7 @@ from typing import Literal
 import httpx
 from pydantic import BaseModel, JsonValue, ValidationError
 from shelter_core import (
+    ConnectionUnavailable,
     InvalidArguments,
     NotFound,
     OperationFailed,
@@ -127,6 +129,8 @@ class WebApi:
             return None if response.status_code in (202, 204) or not response.content else response
         message = _message(response)
         if response.status_code == 404:
+            if "device" in message.casefold():  # e.g. NO_ACTIVE_DEVICE: no app has it open
+                raise ConnectionUnavailable(f"Spotify: {message}")
             raise NotFound(f"Spotify: {message}")
         if response.status_code in (400, 403):
             raise InvalidArguments(f"Spotify: {message}")

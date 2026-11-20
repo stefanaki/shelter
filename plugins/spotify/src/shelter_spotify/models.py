@@ -98,6 +98,17 @@ class SearchResult(Dto):
     tracks: Page[Track] | None = None
 
 
+class Device(Dto):
+    """A Spotify Connect device; Spotify gives some of them no id."""
+
+    id: str | None = None
+    name: str = ""
+
+
+class Devices(Dto):
+    devices: list[Device]
+
+
 class ErrorBody(Dto):
     status: int | None = None
     message: str | None = None

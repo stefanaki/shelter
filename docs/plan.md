@@ -467,6 +467,10 @@ Split into 15a, 15b and 15c: v1's plugin is about 1600 lines before tests (`plug
   device list and playback polled, discovered players kept in `self.store`, the same
   `media.*` controls.
 - **v1:** `hub/shelter/plugins/spotify/plugin.py` (`_WebDriver`, `_refresh`).
+- **From slice 15b:** a device named like one of the connection's Soloist players is not a
+  web player. "Previous" well into a track restarts it in `SoloistDriver`, and mute is the
+  volume set to 0 there; give both kinds of player one driver interface. `Spotify._player`
+  knows only Soloists.
 - **Done when:** a phone running Spotify shows as a player, and its controls pass against a
   Web API double.
 
@@ -547,4 +551,8 @@ Split into 15a, 15b and 15c: v1's plugin is about 1600 lines before tests (`plug
 - **From slice 6b:** when a background task in the lifespan (supervisor, persister, admin
   server) fails, uvicorn logs it and keeps serving HTTP without a kernel; make the process
   exit so systemd restarts it. The hub's `httpx` client is closed only by `Hub.running()`.
+- **From slice 15b:** v1's running Soloist unit `shelter-spotify-pc.service` is not this
+  hub's, so v2 refuses it: stop it at the cutover. The first player keeps Soloist's own data
+  dir, so it stays paired. Port v1's `docs/soloist.md` (install, API key, players, the
+  90-day build expiry) to v2's settings.
 - **Done when:** v2 runs the home and v1 is stopped.

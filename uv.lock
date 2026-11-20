@@ -1419,6 +1419,7 @@ dependencies = [
     { name = "httpx" },
     { name = "pydantic" },
     { name = "shelter-core" },
+    { name = "websockets" },
 ]
 
 [package.dev-dependencies]
@@ -1431,6 +1432,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "pydantic", specifier = ">=2.9" },
     { name = "shelter-core", editable = "core" },
+    { name = "websockets", specifier = ">=15" },
 ]
 
 [package.metadata.requires-dev]

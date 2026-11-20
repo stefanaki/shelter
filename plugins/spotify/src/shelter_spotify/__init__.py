@@ -1,11 +1,13 @@
-"""Spotify: an account's library as a `media_source` entity. Log in to the account, then
-browse its playlists, albums and liked songs, search, and show the artwork."""
+"""Spotify: an account's library as a `media_source` entity, and Soloist players as
+`media_player` entities. Log in to the account, then browse its playlists, albums and liked
+songs, search, show the artwork, and play on this machine's Soloist players."""
 
 import asyncio
+import os
 from collections.abc import Mapping
+from pathlib import Path
 
 import httpx
-from pydantic import Field
 from shelter_core import (
     Connection,
     InvalidArguments,
@@ -17,9 +19,8 @@ from shelter_core import (
     Plugin,
     Ref,
     Scope,
-    Secret,
-    Settings,
     ShelterError,
+    action,
     describe_error,
     media,
 )
@@ -28,17 +29,22 @@ from shelter_core.media import (
     Image,
     ItemId,
     MediaPage,
+    MediaPlayer,
     MediaSource,
     SearchText,
     offset_cursor,
     split_item_id,
 )
 
-from shelter_spotify.items import IMAGE_REF
+from shelter_spotify import players
+from shelter_spotify.items import IMAGE_REF, URI, Items
 from shelter_spotify.library import Library
+from shelter_spotify.players import Repeat, SoloistDriver
+from shelter_spotify.settings import LIBRARY, SpotifySettings
+from shelter_spotify.soloist import SoloistClient, websocket_connect
+from shelter_spotify.soloist_state import SoloistState
 from shelter_spotify.webapi import WebApi, authorize_url
 
-LOCAL_ID = "library"
 # Asks whose account it is until it knows; after that a run asks nothing.
 ACCOUNT_SECONDS = 60.0
 IMAGES = "https://i.scdn.co/image"
@@ -47,45 +53,95 @@ IMAGE_TIMEOUT = 10.0
 MAX_LOGINS = 8
 
 
-class SpotifySettings(Settings):
-    client_id: str = Field(
-        min_length=1, max_length=100, description="Your Spotify developer app's client id"
-    )
-    refresh_token: Secret[str] | None = Field(
-        default=None, description="Set by connecting the account"
-    )
-    name: str = Field(default="Spotify", min_length=1, max_length=64, description="Shown in the UI")
-
-
-class Spotify(Connection[SpotifySettings], media.Source, OAuth):
+class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
     def __init__(self, scope: Scope, settings: SpotifySettings) -> None:
         super().__init__(scope, settings)
         token = settings.refresh_token.get_secret_value() if settings.refresh_token else None
         self.api = WebApi(self.http, settings.client_id, token, self._keep_refresh_token)
-        self._source = f"{self.id}.{LOCAL_ID}"
+        self._source = f"{self.id}.{LIBRARY}"
         self.library = Library(self.api, self._source, settings.name)
         self._logins: dict[str, Pkce] = {}
+        self._items = Items(self._source)
+        self._players: dict[str, SoloistDriver] = {}
+        self._data_dirs: dict[str, Path] = {}
+        for i, player in enumerate(settings.players):
+            data = self._data_dirs[player.id] = players.data_dir(player, first=i == 0)
+            client = SoloistClient(
+                websocket_connect(data),
+                lambda state, local_id=player.id: self._soloist_changed(local_id, state),
+                self.log,
+            )
+            self._players[player.id] = SoloistDriver(player.name, client, self.api)
 
     async def start(self) -> None:
         # Starts without an account: the owner connects one on the running connection.
         self.entities.add(
-            LOCAL_ID,
+            LIBRARY,
             MediaSource,
             self.settings.name,
             capabilities=("browse", "search"),
             guests=True,
         ).set(MediaSource())
         self.every(ACCOUNT_SECONDS, self._account)
+        for player in self.settings.players:
+            self.entities.add(
+                player.id,
+                MediaPlayer,
+                player.name,
+                capabilities=players.CAPABILITIES,
+                guests=True,
+            ).offline()
+        if self._players and self._soloist_problem() is None:
+            await self._run_players()
+
+    def _soloist_problem(self) -> str | None:
+        """What keeps the Soloist players from running, if anything."""
+        if self.settings.soloist_api_key is None:
+            return "add the Soloist API key (soloist_api_key)"
+        binary = self.settings.soloist_binary.expanduser()
+        if not os.access(binary, os.X_OK):
+            return f"no Soloist program at {binary}"
+        return None
+
+    async def _run_players(self) -> None:
+        assert self.settings.soloist_api_key is not None
+        env = {players.KEY_ENV: self.settings.soloist_api_key.get_secret_value()}
+        for i, player in enumerate(self.settings.players):
+            data = self._data_dirs[player.id]
+            await self.processes.ensure(
+                player.id,
+                players.argv(self.settings.soloist_binary, player, data, first=i == 0),
+                env=env,
+                fatal_exit_codes=players.FATAL_EXITS,
+                restart_seconds=players.RESTART_SECONDS,
+            )
+            self.spawn(self._players[player.id].client.run())
 
     async def health(self) -> str | None:
-        return self.api.problem
+        found = [self.api.problem]
+        if self._players:
+            found.append(self._soloist_problem())
+        found += [
+            players.unpaired(p.name)
+            for p in self._players.values()
+            if p.client.state.logged_in is False
+        ]
+        return "; ".join(p for p in found if p) or None
+
+    def _soloist_changed(self, local_id: str, state: SoloistState) -> None:
+        handle = self.entities[local_id]
+        value = players.player_value(state, self._items)
+        if value is None:
+            handle.offline()  # starting, stopped, or not paired (health says which)
+        else:
+            handle.set(value)
 
     async def _account(self, *, again: bool = False) -> None:
         """Show which account the library is; a revoked login shows in health."""
         if self.api.problem is not None:
             return
         me = await self.library.me(again=again)
-        self.entities[LOCAL_ID].set(MediaSource(server=me.display_name or me.id))
+        self.entities[LIBRARY].set(MediaSource(server=me.display_name or me.id))
 
     async def _keep_refresh_token(self, token: str) -> None:
         await self.save_settings(refresh_token=token)
@@ -156,13 +212,93 @@ class Spotify(Connection[SpotifySettings], media.Source, OAuth):
         content_type = response.headers.get("content-type", "image/jpeg").split(";")[0].strip()
         return Image(response.content, content_type)
 
+    # -- playing --
+
+    def _player(self, player: Ref[MediaPlayer]) -> SoloistDriver:
+        found = self._players.get(player.local_id)
+        if found is None:
+            raise InvalidArguments(f"{player.id} is not a Spotify player")
+        return found
+
+    def _own(self, item: str) -> str:
+        source, native = split_item_id(item)
+        if source != self._source:
+            raise InvalidArguments("Spotify players play Spotify items only")
+        return native
+
+    async def play(self, player: Ref[MediaPlayer], item: ItemId, resume: bool = True) -> None:
+        driver = self._player(player)
+        native = self._own(item)
+        context, _, track = native.partition("|")
+        if track:
+            await driver.play(native, context, track)
+        elif native.startswith("spotify:track:"):
+            await driver.play(native, None, native)
+        elif URI.match(native):
+            await driver.play(native, None, None)
+        else:
+            raise InvalidArguments(f"{native!r} can't be played")
+
+    async def control(self, player: Ref[MediaPlayer], command: media.Command) -> None:
+        driver = self._player(player)
+        if command == "toggle":
+            command = "pause" if driver.now.playing else "play"
+        await driver.control(command)
+
+    async def seek(self, player: Ref[MediaPlayer], position: media.Position) -> None:
+        await self._player(player).seek(position * 1000)
+
+    async def volume(
+        self, player: Ref[MediaPlayer], level: int | None = None, muted: bool | None = None
+    ) -> None:
+        driver = self._player(player)
+        if muted is not None:
+            await driver.mute(muted)
+        if level is not None and not muted:
+            await driver.volume(level)
+
+    async def select_track(
+        self, player: Ref[MediaPlayer], kind: media.TrackKind, track: media.Track | None = None
+    ) -> None:
+        raise InvalidArguments(f"{player.id} has no audio or subtitle tracks to choose")
+
+    @action("Turn shuffle on or off on a Spotify player.", guests=True)
+    async def shuffle(self, player: Ref[MediaPlayer], on: bool) -> None:
+        await self._player(player).shuffle(on)
+
+    @action(
+        "Repeat nothing, the whole album or playlist (context), or the track on a Spotify player.",
+        guests=True,
+    )
+    async def repeat(self, player: Ref[MediaPlayer], mode: Repeat) -> None:
+        await self._player(player).repeat(mode)
+
+    @action("Play a Spotify track after the current one on a Spotify player.", guests=True)
+    async def add_to_queue(self, player: Ref[MediaPlayer], item: ItemId) -> None:
+        driver = self._player(player)
+        native = self._own(item)
+        uri = native.partition("|")[2] or native
+        if not uri.startswith("spotify:track:"):
+            raise InvalidArguments("only Spotify tracks can be queued")
+        await driver.queue(uri)
+
+    @action(
+        "Make a Spotify player the one Spotify plays on, without starting playback.",
+        guests=True,
+    )
+    async def activate(self, player: Ref[MediaPlayer]) -> None:
+        await self._player(player).activate()
+
 
 PLUGIN = Plugin(
     "spotify",
     "Spotify",
     Spotify,
     guidance=(
-        "Music. Playlists the person only follows show, but their tracks can't be listed. "
-        "Search returns at most 10 results per type."
+        "Music. Its items play only on Spotify players. Playing an album, playlist or "
+        "artist plays all of it; a track found inside one continues with the rest. "
+        "Playlists the person only follows can be played, but their tracks can't be listed. "
+        "Search returns at most 10 results per type. spotify.shuffle, spotify.repeat and "
+        "spotify.add_to_queue change what plays next."
     ),
 )

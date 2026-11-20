@@ -1,12 +1,13 @@
 [project]
 name = "shelter-spotify"
 version = "0.1.0"
-description = "Shelter plugin: a Spotify account's library and search"
+description = "Shelter plugin: a Spotify account's library, search and Soloist players"
 requires-python = ">=3.12"
 dependencies = [
     "httpx>=0.28.1",
     "pydantic>=2.9",
     "shelter-core",
+    "websockets>=15",
 ]
 
 [project.entry-points."shelter.plugins"]
