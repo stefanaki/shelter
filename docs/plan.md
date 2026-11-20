@@ -38,7 +38,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 13 | Screen | split → 13a, 13b, 13c |
 | 13a | Core and kernel: the advanced tier | done (d174981) |
 | 13b | Screen | done (6c625ff) |
-| 13c | Web: the TV player on the screen channel | todo |
+| 13c | Web: the TV player on the screen channel | done (e8c7250) |
 | 14 | Processes and OAuth | todo |
 | 15 | Spotify | todo |
 | 16 | PipeWire | todo |
