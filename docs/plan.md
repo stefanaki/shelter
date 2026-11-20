@@ -756,7 +756,7 @@ Settings section still speak v1's REST and `agent_*` messages.
 - **v1:** `hub/shelter/agent/llm.py`, `store.py`, `db/models.py` (`AgentSession`,
   `AgentRun`, `AgentFact`).
 - **Done when:** hub tests stream text and tool calls from an endpoint double
-  (`httpx.MockTransport`) and turn its refusals, timeouts and bad answers into `LLMError`;
+  (`httpx.MockTransport`) and turn its refusals, timeouts and bad answers into core errors;
   store tests keep a session until it idles, save and list runs and conversations, prune
   old ones, and refuse the 51st fact; the migration matches the tables.
 
@@ -775,6 +775,12 @@ Settings section still speak v1's REST and `agent_*` messages.
   running connection. §4.3 stands: `connection` is required only then. Slice 19d2a built
   it: `OperationSpec.json_schema(entities, connections=)`, as `OperationCatalog.schema`
   calls it.
+- **From slice 20a:** `shelter.agent` has the `LLM` seam (`complete(messages, tools,
+  max_tokens=, on_text=)` returns a `Turn`), `OpenAICompatible` (not built by the hub yet:
+  build it from `[llm]`, none while `model` or `api_key` is unset) and `AgentStore`. The
+  client does not retry. `add_fact` counts then inserts: serialize memory writes so two
+  calls cannot race to the cap; check a fact's 300 characters in the memory tool. The
+  one-run-per-client rule must hold before `current_session`, or two calls make two sessions.
 - **Done when:** hub tests with a scripted model (the double at the `LLM` seam) run "play a
   movie and dim the lights" through `load_tools`, `media.*` and a light operation, wait for
   the person on an operation that asks first and honour a denial, show entities a guest may
