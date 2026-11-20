@@ -76,8 +76,9 @@ v1 paths are relative to `~/dev/shelter`.
 | 21b | Push | done (7bbda5c) |
 | 22 | Deploy and cutover | split → 22a, 22b |
 | 22a | Deploy: the service, backups and the launcher | done (b862f93) |
-| 23 | Tapo per device | split → 23a, 23b, 23c |
+| 23 | Tapo per device | split → 23a, 23d, 23b, 23c |
 | 23a | Tapo: one device per connection | done (737766e) |
+| 23d | Web: home rows by plugin | todo |
 | 23b | Core and kernel: entity ranges | todo |
 | 23c | Tapo: the card from the device | todo |
 | 22b | Cutover: run the checklist | todo |
@@ -909,7 +910,7 @@ checklist on the live machine.
 - **Done when:** v2 runs the home and v1 is stopped.
 
 ### 23. Tapo per device
-Split into 23a, 23b and 23c. One Tapo device is one connection, and the light's card draws
+Split into 23a, 23d, 23b and 23c, built in that order. One Tapo device is one connection, and the light's card draws
 only what the device reports. The slices land before the cutover (22b), so v2's empty
 database (D17) needs no migration.
 
@@ -930,6 +931,21 @@ database (D17) needs no migration.
   by MAC, by `host` when broadcast misses it, and again after its address changes; a device
   that refuses the login or does not answer failing the start; the suggestions listing the
   devices found. Both lights work from the phone as two connections, also as a guest.
+
+### 23d. Web: home rows by plugin
+- **Build:** home draws one row per plugin, not per connection, titled with the plugin's
+  name. Its cards follow the hub's connection order, then each connection's entity order. A
+  connection's `name` on the wire is its plugin's name, without the `(<id>)` suffix
+  (`view.py`); the connections screen already shows the id beside it. Rows keep their
+  focus behaviour on the TV.
+- **Architecture:** §5.4 (`name` in `sync` and `connection`); record that home groups by
+  plugin.
+- **v1:** none.
+- **From slice 23a:** with one connection per device, rows per connection repeat "TP-Link
+  Tapo" per light and show `(tapo_2)` in the title.
+- **Done when:** web tests show two connections of one plugin in one row, in order, and an
+  entity on a page left out; a kernel test shows a second connection's `name` without its
+  id. Both lights sit in one "TP-Link Tapo" row on the phone and the TV.
 
 ### 23b. Core and kernel: entity ranges
 - **Build:** `ranges` on entities beside `options`: integer bounds per key, given as
