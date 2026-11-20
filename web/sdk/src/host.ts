@@ -3,7 +3,7 @@
 // internals, only this interface and the hooks built on it.
 import { createContext } from "react";
 import { useStore, type StoreApi } from "zustand";
-import type { ClientOut, EntityOut } from "./api.gen";
+import type { ClientOut, EntityOut, PageOut } from "./api.gen";
 import type { Locale } from "./i18n";
 
 /** A change an action is expected to make, shown right away and rolled back if it fails. */
@@ -20,8 +20,12 @@ export interface HostState {
   order: string[];
   locale: Locale;
   client: ClientOut | null;
+  /** The plugin pages this client may see, in the hub's order. */
+  pages: PageOut[];
   /** Run an action as this client. Failures are shown to the person and rethrown. */
   call(action: string, args: Record<string, unknown>, optimistic?: Optimistic): Promise<unknown>;
+  /** Run a query as this client. Failures are rethrown only: the caller shows them. */
+  query(op: string, args: Record<string, unknown>): Promise<unknown>;
   /** A short message at the bottom of the screen. */
   notify(text: string): void;
 }

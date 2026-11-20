@@ -1,6 +1,6 @@
 // Test helpers for plugin UIs: a host store without a hub. Calls wait until the test
 // resolves or rejects them (or answer at once through `answer`); an optimistic patch is
-// shown until its call is rejected.
+// shown until its call is rejected. Queries go the same way but show no notice.
 //
 //     const host = fakeHost([entity("tapo.strip", "tapo.light", { on: false })]);
 //     render(<LightCard entity={host.entity("tapo.strip")} />);
@@ -8,7 +8,7 @@
 import { createStore } from "zustand/vanilla";
 import { useEntity } from "./hooks";
 import type { PluginUi } from "./index";
-import type { EntityOut } from "./api.gen";
+import type { EntityOut, PageOut } from "./api.gen";
 import { provideHost, type HostState, type Optimistic } from "./host";
 import type { Locale } from "./i18n";
 
@@ -22,7 +22,8 @@ export interface FakeCall {
 export interface FakeHostOptions {
   locale?: Locale;
   role?: "owner" | "guest";
-  /** Answer calls right away: return a value (or a promise); throw to fail. */
+  pages?: PageOut[];
+  /** Answer calls and queries right away: return a value (or a promise); throw to fail. */
   answer?(action: string, args: Record<string, unknown>): unknown;
 }
 
@@ -50,6 +51,15 @@ export function entity(
 export function fakeHost(entities: EntityOut[] = [], opts: FakeHostOptions = {}) {
   const calls: FakeCall[] = [];
   const notices: string[] = [];
+  const waitFor = (action: string, args: Record<string, unknown>) =>
+    new Promise((resolve, reject) =>
+      calls.push({
+        action,
+        args,
+        resolve: (v) => resolve(v),
+        reject: (message = "failed") => reject(new Error(message)),
+      }),
+    );
   const store = createStore<HostState>()((set, get) => {
     const patch = (o: Optimistic, undo = false) => {
       const e = get().entities[o.entityId];
@@ -62,6 +72,7 @@ export function fakeHost(entities: EntityOut[] = [], opts: FakeHostOptions = {})
       order: entities.map((e) => e.id),
       locale: opts.locale ?? "en",
       client: { id: "c1", name: "test", role: opts.role ?? "owner", created_at: 0, last_seen_at: null },
+      pages: opts.pages ?? [],
       notify: (text) => void notices.push(text),
       async call(action, args, optimistic) {
         const before = optimistic ? get().entities[optimistic.entityId] : undefined;
@@ -71,19 +82,16 @@ export function fakeHost(entities: EntityOut[] = [], opts: FakeHostOptions = {})
         };
         try {
           if (opts.answer) return await opts.answer(action, args);
-          return await new Promise((resolve, reject) =>
-            calls.push({
-              action,
-              args,
-              resolve: (v) => resolve(v),
-              reject: (message = "failed") => reject(new Error(message)),
-            }),
-          );
+          return await waitFor(action, args);
         } catch (err) {
           restore();
           get().notify(String(err));
           throw err;
         }
+      },
+      async query(op, args) {
+        if (opts.answer) return await opts.answer(op, args);
+        return await waitFor(op, args);
       },
     };
   });
@@ -104,6 +112,9 @@ export function fakeHost(entities: EntityOut[] = [], opts: FakeHostOptions = {})
         entities: Object.fromEntries(list.map((e) => [e.id, e])),
         order: list.map((e) => e.id),
       });
+    },
+    setPages(pages: PageOut[]) {
+      store.setState({ pages });
     },
     setLocale(locale: Locale) {
       store.setState({ locale });

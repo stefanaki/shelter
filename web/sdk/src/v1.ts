@@ -3,13 +3,6 @@
  * Import them from "@shelter/sdk/v1". */
 
 /**
- * `GET /api/data/{source_id}`: what a data source returned.
- *
- * This interface was referenced by `ShelterApi`'s JSON-Schema
- * via the `definition` "DataOut".
- */
-export type DataOut = SeriesData | TableData;
-/**
  * This interface was referenced by `ShelterApi`'s JSON-Schema
  * via the `definition` "AgentConversationDetailOut".
  */
@@ -130,69 +123,6 @@ export interface AgentMsg {
   status: ("running" | "ok" | "failed" | "denied") | null;
   text: string | null;
   type: "agent";
-}
-/**
- * Series sharing one time axis (unix seconds).
- *
- * This interface was referenced by `ShelterApi`'s JSON-Schema
- * via the `definition` "SeriesData".
- */
-export interface SeriesData {
-  kind: "series";
-  series: Series[];
-  times: number[];
-  unit: string | null;
-}
-/**
- * This interface was referenced by `ShelterApi`'s JSON-Schema
- * via the `definition` "Series".
- */
-export interface Series {
-  name: string;
-  values: (number | null)[];
-}
-/**
- * This interface was referenced by `ShelterApi`'s JSON-Schema
- * via the `definition` "TableData".
- */
-export interface TableData {
-  columns: TableColumn[];
-  kind: "table";
-  rows: {
-    [k: string]: string | number | null | undefined;
-  }[];
-}
-/**
- * This interface was referenced by `ShelterApi`'s JSON-Schema
- * via the `definition` "TableColumn".
- */
-export interface TableColumn {
-  align: "start" | "end";
-  key: string;
-  label:
-    | string
-    | {
-        [k: string]: string | undefined;
-      };
-}
-/**
- * A page in the app's navigation, drawn by its plugin's UI. `id` is
- * `<connection>.<local id>` (`ctx.id_of(local id)`).
- *
- * This interface was referenced by `ShelterApi`'s JSON-Schema
- * via the `definition` "Page".
- */
-export interface Page {
-  entities: string[];
-  icon: string | null;
-  id: string;
-  roles: ("owner" | "guest")[];
-  sources: string[];
-  title:
-    | string
-    | {
-        [k: string]: string | undefined;
-      };
 }
 /**
  * Web Push: the hub's key to subscribe with, and this device's subscriptions.

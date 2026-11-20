@@ -15,7 +15,7 @@ export const SDK_MAJOR = 1;
 
 /** What the shell asks a plugin UI to draw:
  * - `card`: an entity's card, wherever it shows (home, a page, the assistant's replies).
- * - `page`: one of the plugin's pages (Python `Page`), by id.
+ * - `page`: one of the plugin's pages (Python `Page`), by id; `usePage` gives its `PageOut`.
  * - `idle`: the TV's idle screen, beside the clock, for an entity (e.g. the forecast).
  *   Return null for entities you have nothing to show for. TV only.
  * Return null for a slot the plugin doesn't draw: the shell shows its fallback. */
@@ -41,6 +41,7 @@ export {
   useEntities,
   useEntity,
   useNow,
+  usePage,
   usePageRoute,
   useRole,
   useSurface,
@@ -81,7 +82,7 @@ export {
   type FieldKind,
   type SetupField,
 } from "./setupForm";
-export { sourceUrl, type SourceState } from "./source";
+export { type DataSource, type QueryData, type SourceState } from "./source";
 export { stepLabel } from "./steps";
 export { CardShell, FallbackCard, mainValue, type CardShellProps } from "./ui/CardShell";
 export {

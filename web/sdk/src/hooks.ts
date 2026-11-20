@@ -1,7 +1,7 @@
 // What a plugin UI reads and does: entities, actions, the client's role, the surface.
 import { useContext } from "react";
 import { useShallow } from "zustand/react/shallow";
-import type { ClientOut, EntityOut } from "./api.gen";
+import type { ClientOut, EntityOut, PageOut } from "./api.gen";
 import { PageRouteContext, SurfaceContext, useHost, type HostState, type PageRoute, type Surface } from "./host";
 
 export { useBackHandler as useBack } from "./back";
@@ -35,6 +35,11 @@ export function useEntities(filter: EntityFilter): EntityOut[] {
       }),
     ),
   );
+}
+
+/** A page this client may see, by its id (`UiProps.page`). */
+export function usePage(id: string): PageOut | undefined {
+  return useHost((s) => s.pages.find((p) => p.id === id));
 }
 
 /** Run an action: `call(action, args, {entityId, patch}?)`. Failures are already shown to

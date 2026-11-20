@@ -279,6 +279,11 @@ when its entities change; a page shows while its connection's last run's entitie
   guest page fails the start. On a later read it is logged and the last good pages stay.
 - Queries for charts and tables return `SeriesData` (series on one time axis) or `TableData`
   (columns and rows), both in `shelter-core` and in the web's generated types.
+- A page's UI finds its `PageOut` with the SDK's `usePage(id)` and draws a query's data with
+  `useDataSource({connection, query, args, refresh, kind})`: a `call` with the page's
+  `connection`, made again every `refresh` seconds while the browser tab is visible. It waits
+  while `connection` or `query` is unset (the page has not arrived). A failed
+  query shows in its panel, not as a notice.
 
 ### 4.6 OAuth
 
@@ -684,7 +689,6 @@ Migrations from the first commit (Alembic), nightly backup of the DB and config,
 
 The UI (the shell, `@shelter/sdk` and the plugin UIs) is a separate milestone with its own
 document. Until then the web side keeps v1's design, adapted only to the wire protocol in
-§5.4. The parts the web does not take from the v2 hub yet (pages, data sources, the
-screen, agent, push) keep v1's types in `web/sdk/src/v1.ts`, imported
-from `@shelter/sdk/v1`, and v1's REST calls. The slice that moves a part removes its types
-there.
+§5.4. The parts the web does not take from the v2 hub yet (streams, agent, push) keep v1's
+types in `web/sdk/src/v1.ts`, imported from `@shelter/sdk/v1`, and v1's REST calls. The
+slice that moves a part removes its types there.
