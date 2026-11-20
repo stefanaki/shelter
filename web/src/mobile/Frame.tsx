@@ -76,10 +76,11 @@ function AppSidebar({ nav }: { nav: Nav }) {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip={t("app.name")}>
+            <SidebarMenuButton asChild size="lg" tooltip={t("app.name")}>
               <a href={nav.main[0]?.href}>
-                <span className="flex h-4 w-4 items-center justify-center rounded-sm bg-primary text-primary-foreground [&_svg]:h-3 [&_svg]:w-3">
-                  <House aria-hidden />
+                {/* The brand tile (web/public/brand.svg), as wide as the icon rail's buttons. */}
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                  <House className="h-4 w-4" aria-hidden />
                 </span>
                 <span className="font-semibold">{t("app.name")}</span>
               </a>
