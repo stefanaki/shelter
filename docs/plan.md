@@ -46,7 +46,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 15a | Spotify: account and library | done (53cad2a) |
 | 15b | Spotify: Soloist players | done (d63f2ba) |
 | 15c | Spotify: other Connect devices | done (3e67806) |
-| 16 | PipeWire | todo |
+| 16 | PipeWire | done (d781dd0) |
 | 17 | Kubernetes | todo |
 | 18 | Streams and webcam | todo |
 | 19 | Automations | todo |
