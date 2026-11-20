@@ -73,7 +73,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 20d | Web: the chat on the `agent` channel | done (ccfe5e3) |
 | 21 | Push | split → 21a, 21b |
 | 21a | Core and kernel: plugin routes | done (ddb13c7) |
-| 21b | Push | todo |
+| 21b | Push | done (7bbda5c) |
 | 22 | Deploy and cutover | todo |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
@@ -854,7 +854,7 @@ the shell's push on new routes.
   `self.routes.get(path, handler, guests=)` and `post(path, handler, body=Model)`; a
   handler gets a `RouteCaller` (`client` id, `name`, `role`) and returns a model or `None`
   (204). Routes are owner-only by default and answer 503 while the plugin is not running.
-  `Clients.on_revoke` tells who was unpaired.
+  The plugin finds unpaired clients in the tables, not through a revoke listener (§6.4).
 - **Done when:** hub tests with a push service double encrypt to RFC 8291's example, send
   to a subscription, forget a gone one, and run an automation step `notify.push`; web tests
   subscribe through the new routes; an automation step pushes to the owner's phone.
