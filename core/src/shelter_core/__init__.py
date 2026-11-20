@@ -28,7 +28,7 @@ from shelter_core.hub import (
     Role,
     StateListener,
 )
-from shelter_core.oauth import OAuth
+from shelter_core.oauth import OAuth, Pkce
 from shelter_core.operations import (
     OperationMeta,
     OperationSpec,
@@ -71,6 +71,7 @@ __all__ = [
     "Option",
     "Percent",
     "PermissionDenied",
+    "Pkce",
     "Plugin",
     "PluginContractError",
     "ProcessState",

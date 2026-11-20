@@ -1,7 +1,10 @@
+import base64
+import hashlib
+import re
 from collections.abc import Mapping
 
 import pytest
-from shelter_core import Connection, OAuth, Plugin, PluginContractError, Settings
+from shelter_core import Connection, OAuth, Pkce, Plugin, PluginContractError, Settings
 
 
 class Account(Connection[Settings], OAuth):
@@ -28,3 +31,13 @@ def test_a_missing_method_is_refused() -> None:
 
     with pytest.raises(PluginContractError, match="oauth_finish"):
         Plugin("half", "Half", Half)
+
+
+def test_a_pkce_challenge_is_the_s256_of_its_verifier() -> None:
+    pkce = Pkce.new()
+
+    digest = hashlib.sha256(pkce.verifier.encode()).digest()
+    assert pkce.challenge == base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
+    # RFC 7636: 43 to 128 unreserved characters.
+    assert re.fullmatch(r"[A-Za-z0-9._~-]{43,128}", pkce.verifier)
+    assert Pkce.new().verifier != pkce.verifier

@@ -1,7 +1,11 @@
 """The `OAuth` base: a connection that logs in to an account (authorization code)."""
 
+import base64
+import hashlib
+import secrets
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
+from dataclasses import dataclass
 
 
 class OAuth(ABC):
@@ -18,3 +22,18 @@ class OAuth(ABC):
     async def oauth_finish(self, redirect_uri: str, params: Mapping[str, str]) -> None:
         """Handle the callback's query (`code`, `state` or `error`): exchange the code and
         keep the tokens with `save_settings`. Raise `InvalidArguments` for a bad callback."""
+
+
+@dataclass(frozen=True, slots=True)
+class Pkce:
+    """A PKCE pair (RFC 7636, S256). A plugin sends `challenge` in the login URL and keeps
+    the pair by the hub's `state` until `oauth_finish` sends `verifier` with the code."""
+
+    verifier: str
+    challenge: str
+
+    @classmethod
+    def new(cls) -> "Pkce":
+        verifier = secrets.token_urlsafe(64)
+        digest = hashlib.sha256(verifier.encode()).digest()
+        return cls(verifier, base64.urlsafe_b64encode(digest).rstrip(b"=").decode())
