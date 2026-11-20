@@ -39,7 +39,9 @@ v1 paths are relative to `~/dev/shelter`.
 | 13a | Core and kernel: the advanced tier | done (d174981) |
 | 13b | Screen | done (6c625ff) |
 | 13c | Web: the TV player on the screen channel | done (e8c7250) |
-| 14 | Processes and OAuth | todo |
+| 14 | Processes and OAuth | split → 14a, 14b |
+| 14a | Processes | todo |
+| 14b | OAuth | todo |
 | 15 | Spotify | todo |
 | 16 | PipeWire | todo |
 | 17 | Kubernetes | todo |
@@ -392,20 +394,35 @@ Split into 13a, 13b and 13c: the whole slice was well over 1500 lines, and it ch
   Jellyfin.
 
 ### 14. Processes and OAuth
-- **Build:** systemd user units with spec-hash adoption and fatal exit codes; health from
-  processes; OAuth start and the per-plugin callback.
-- **Architecture:** §5.6, §4.6, D16.
-- **v1:** `hub/shelter/core/processes.py`, `core/oauth.py`.
+Split into 14a and 14b: the whole slice was about 1500 lines, and it changed `shelter-core`'s
+`Scope`, the kernel and the shell.
+
+### 14a. Processes
+- **Build:** in `shelter-core`, `self.processes` (`ensure`, `stop`, `state`) with
+  `ProcessState`; in the kernel, the systemd user unit runner with spec-hash adoption and
+  fatal exit codes, behind a command-runner seam; a connection's processes in its health;
+  the sweep of units whose connection is gone or off; the child runner as a test double.
+- **Architecture:** §5.6, §4.1, D16.
+- **v1:** `hub/shelter/core/processes.py`.
+- **From slice 2a:** add `processes` to the `Scope` protocol and `Connection`.
+- **Done when:** tests cover adopt, restart on a changed spec, fatal exit in health and the
+  sweep.
+
+### 14b. OAuth
+- **Build:** OAuth start as an owner operation and the per-plugin callback
+  `/api/oauth/<plugin>/callback`; the single-use `state` naming the connection; `Pkce` in
+  `shelter-core`; the Connections screen's Connect button.
+- **Architecture:** §4.6, §5.4.
+- **v1:** `hub/shelter/core/oauth.py`, `api/routes.py` (OAuth routes).
 - **From slice 2b:** the hub makes the `state` passed to `OAuth.oauth_start`; port `Pkce` for
   plugins to use.
-- **From slice 2a:** add `processes` to the `Scope` protocol and `Connection`.
 - **From slice 8:** put back the Connections screen's Connect button (v1's
   `/api/connections/<id>/oauth/start` and the `account` field).
 - **From slice 9b:** the screen runs on `connections.*` operations; the OAuth button's
   messages (`settings.connect`, `reconnect`, `connected`, `notConnected`) are still in the
   catalogs, unused until then.
-- **Done when:** tests cover adopt, restart on a changed spec, fatal exit and sweep; an OAuth
-  round trip passes against a mock provider.
+- **Done when:** an OAuth round trip passes against a mock provider, and a web test starts it
+  from the Connections screen.
 
 ### 15. Spotify
 - **Build:** `plugins/spotify` implementing `media.Player` and `media.Source`; Soloist players
