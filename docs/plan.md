@@ -33,7 +33,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 10 | Tapo | done (62a8d91) |
 | 11 | LG TV and the `tv` contract | done (6ecb00f) |
 | 12 | Media contracts and Jellyfin | split → 12a, 12b |
-| 12a | Kernel: media images and types | todo |
+| 12a | Kernel: media images and types | done (69cec41) |
 | 12b | Jellyfin | todo |
 | 13 | Screen | todo |
 | 14 | Processes and OAuth | todo |
