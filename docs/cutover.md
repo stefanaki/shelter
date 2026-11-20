@@ -1,0 +1,154 @@
+# Cutover: from v1 to v2
+
+The steps that switch the home from v1 (`~/dev/shelter`) to v2 (`~/dev/shelter-v2`), in
+order. This is slice 22b in `plan.md`. v2 starts with an empty database (D17): connections,
+automations, pairings and push subscriptions are set up again. Plan about two hours. The
+music and the webcam stop for a few minutes in part 2.
+
+Both hubs use the same places: `shelter.service`, port 8080, go2rtc's ports 1984, 8554 and
+8555, `~/.config/shelter/` and `~/.local/share/shelter/`. They cannot run side by side.
+
+## 1. Prepare (v1 keeps running)
+
+1. **Gate.** In `~/dev/shelter-v2`: `make install && make check`, then `make build`.
+2. **Back up v1.** `cd ~/dev/shelter/hub && uv run shelter backup`. Copy the archive it
+   names somewhere safe.
+3. **Note v1's settings** that v2 needs again, from `~/.config/shelter/config.toml` and the
+   v1 app (Settings → Connections): `[hub] public_url` and `locale`; `[llm]` base URL, model
+   and key; `[streams]` ports and encoder; `[backup] path` and `keep`; the home's latitude
+   and longitude; each connection's settings and secrets (Tapo account, LG TV address,
+   Jellyfin URL and API key, Spotify client id and Soloist API key, the kubeconfig,
+   weather place, webcam device).
+4. **Install the v2 launcher on the TV.** `make tv` in `~/dev/shelter-v2` (needs the TV's
+   Developer Mode and `ares-setup-device --list` showing `lgtv`; set `HUB_URL=` when the
+   LAN address is not the one the Makefile finds). The new launcher opens `/tv/`, which v1
+   serves too, so the TV keeps working on v1. v1's launcher probes `/api/health`, which v2
+   does not serve: without this step the TV shows "Hub offline" after part 2.
+5. **Write v2's config.** Do this in part 2, step 4, not now: v1 reads the same file.
+   Prepare it as `~/shelter-v2-config.toml` from `hub/config.example.toml`, with the values
+   from step 3:
+
+   ```toml
+   [hub]
+   public_url = "https://<this pc>.<tailnet>.ts.net"
+   locale = "el"
+
+   [llm]
+   model = "…"
+   api_key = "…"
+
+   [backup]
+   path = "/mnt/<share>/shelter-v2"   # a new folder (see below)
+   keep = 14
+
+   [automation]
+   latitude = 37.98
+   longitude = 23.73
+
+   [streams]
+   go2rtc = "~/.local/share/shelter/bin/go2rtc"   # v1's copy; not on the user PATH
+   ```
+
+   Use a new backup folder: v2's archives have v1's names, so v2 would prune v1's
+   archives in a shared folder. The user manager's `PATH` is `/usr/local/bin:/usr/bin`:
+   give go2rtc and any other program outside it by full path. `chmod 600` the file.
+
+## 2. Switch
+
+1. **Stop v1 and its units.**
+
+   ```sh
+   cd ~/dev/shelter/hub && uv run shelter service uninstall
+   systemctl --user list-units --all 'shelter*'
+   ```
+
+   `uninstall` stops `shelter.service`, removes it with `shelter-backup.service` and
+   `shelter-backup.timer`, and stops the units v1 started: `shelter-spotify-pc.service`
+   (Soloist) and `shelter-streams-go2rtc.service` (go2rtc). The listing must show none of
+   them. Stop any left with `systemctl --user stop <unit>`. v2 refuses a unit of the same
+   name that it did not start, so none may stay.
+2. **Check the ports are free:** `ss -ltnp | grep -E ':(8080|1984|8554|8555)\b'` shows
+   nothing.
+3. **Move v1's files aside** (v2 must start on an empty database):
+
+   ```sh
+   mkdir -p ~/shelter-v1
+   mv ~/.local/share/shelter/shelter.db* ~/.local/share/shelter/shelter-before-*.db* ~/shelter-v1/
+   mv ~/.config/shelter/config.toml* ~/.config/shelter/secrets.toml ~/shelter-v1/
+   ```
+
+   Keep `~/.local/share/shelter/bin/go2rtc`.
+4. **Put v2's config in place:**
+   `install -m 600 ~/shelter-v2-config.toml ~/.config/shelter/config.toml`.
+5. **Deploy v2.** In `~/dev/shelter-v2`: `make deploy`. It builds the shell, syncs the
+   environment, writes the units and starts `shelter.service` and the backup timer. Watch
+   `journalctl --user -u shelter -f`: it says "no owner paired yet".
+6. **Linger** is off on this machine, so the hub stops at logout and starts only at login.
+   To run it from boot: `loginctl enable-linger`.
+7. **Tailscale.** v1 set `tailscale serve --bg 8080`, which tailscaled keeps; v2 listens on
+   the same port. Check with `tailscale serve status`. If it is missing:
+   `make tailscale`, and set the URL it prints as `[hub] public_url`.
+
+## 3. Pair and set up
+
+1. **The first owner.** Open the hub on the phone (the tailnet URL). It shows a code: run
+   `uv run shelter clients approve <code>` in `~/dev/shelter-v2`. If the phone shows the
+   old shell, close the app and open it again.
+2. **The other devices.** Every phone, and the TV, pairs again: approve each from the
+   first phone, or with `shelter clients approve <code> [--role guest]`.
+3. **Connections**, in Settings → Connections, with the values from part 1, step 3: Tapo,
+   LG TV (accept the prompt on the TV), Jellyfin, Spotify (connect the account; give the
+   Soloist player v1's device name, `[{"id": "pc", "name": "Shelter"}]`, so the phone sees
+   the same device), PipeWire, Kubernetes, weather, webcam. See `soloist.md` for Soloist.
+4. **Push.** v2 has a new VAPID key, so v1's subscriptions are dead. On each owner's phone:
+   Settings → Notifications, switch it on (off and on again if it shows on). Send the
+   test notification.
+5. **Automations and scenes** from v1, again in the Automations page.
+
+## 4. Check by hand
+
+These are the checks earlier slices owe: each was tested against doubles only.
+
+- [ ] Weather: the forecast shows on the phone and on the TV idle screen (9c).
+- [ ] Tapo: both lights work from the phone, also as a guest (10).
+- [ ] LG TV: power, inputs, apps and the remote work from the phone (11).
+- [ ] Jellyfin: the library browses with artwork on the phone (12b).
+- [ ] Screen: a movie picked on the phone plays on the TV, and its progress reaches
+      Jellyfin (13c).
+- [ ] Spotify: music plays on the PC from the phone, and the controls work without the
+      agent (15b). `soloist ctl status` says logged in: the first player kept Soloist's
+      data directory, so no pairing again.
+- [ ] Spotify: a phone running Spotify shows as a player (15c).
+- [ ] PipeWire: switching between the speakers and the headset works from the phone (16).
+- [ ] Kubernetes: the Cluster page shows on the TV as a guest (17d).
+- [ ] Webcam: it plays on the phone over WebRTC, then MSE and MJPEG, and on the TV; a
+      snapshot saves (18c, and 18b's check against a real go2rtc).
+- [ ] Agent: "play a movie and dim the lights" works by voice from the phone (20d).
+- [ ] Push: an automation step `notify.push` reaches the owner's phone (21b).
+- [ ] Processes outlive a deploy: `systemctl --user restart shelter` while music plays;
+      the music keeps playing, and the journal shows no new start of
+      `shelter-spotify-pc.service`.
+- [ ] Backup: `uv run shelter backup` writes an archive into the new folder;
+      `systemctl --user list-timers shelter-backup.timer` shows the next run.
+- [ ] The hub restarts after a failure: `systemctl --user kill -s KILL shelter`; it is
+      back within 5 s.
+
+## 5. Finish
+
+When every check passes, mark 22b done in `plan.md`. Keep `~/shelter-v1/` and v1's backup
+archives for a while; delete them later by hand.
+
+## Roll back
+
+If v2 cannot run the home:
+
+```sh
+cd ~/dev/shelter-v2 && uv run shelter service uninstall   # stops v2 and its processes
+mkdir -p ~/shelter-v2-failed && mv ~/.local/share/shelter/shelter.db* ~/.config/shelter/config.toml ~/shelter-v2-failed/
+mv ~/shelter-v1/shelter.db* ~/.local/share/shelter/
+mv ~/shelter-v1/config.toml ~/shelter-v1/secrets.toml ~/.config/shelter/
+cd ~/dev/shelter && make deploy
+```
+
+v1 starts its Soloist and go2rtc units again. The v2 launcher on the TV works with v1.
+Phones paired to v2 pair again with v1.
