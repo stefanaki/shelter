@@ -592,6 +592,10 @@ Changes:
   per-type describers in `agent/snapshot.py` go away.
 - Settings in `config.toml [llm]` and `[agent]`, the API key included (D8). The fake LLM is
   a test double.
+- The model is a seam (`LLM`). Its client speaks chat completions over the hub's `httpx`
+  client, not a provider SDK. Its failures are core errors: an endpoint out of reach is
+  `ConnectionUnavailable`, a slow reply `OperationTimeout`, a refusal or a bad answer
+  `OperationFailed`.
 
 ## 6. Plugins shipped with the hub
 
