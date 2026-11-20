@@ -147,8 +147,10 @@ function Grid({ offers, uis }: { offers: Offer[]; uis: ReturnType<typeof useOffe
             // A button on the card (remove) does not start a drag.
             dragConfig={{ enabled: editing, handle: "[data-drag-handle], [data-drag-area]", cancel: "button", bounded: false, threshold: 4 }}
             resizeConfig={{ enabled: editing, handles: ["se"] }}
-            // The cards a hovering catalog entry pushes are a preview; only its drop commits.
-            onLayoutChange={(next) => editing && !drop && commit(next)}
+            // Only a person's gesture commits (drag, resize, drop, keys): the grid follows the
+            // `layout` prop, and committing its own echoes back can loop between two layouts.
+            onDragStop={(next) => commit(next)}
+            onResizeStop={(next) => commit(next)}
           >
             {shown.map((it) => {
               const l = layout.find((x) => x.i === it.entity)!;
