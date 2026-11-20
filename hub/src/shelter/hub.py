@@ -11,6 +11,7 @@ import httpx
 from shelter_core import Plugin
 
 from shelter.admin_ops import add_admin_operations
+from shelter.agent import LLM, Agent, AgentStore, OpenAICompatible, Toolbox
 from shelter.auth import Clients, Pairing
 from shelter.channels import Channels
 from shelter.config import Config, Paths
@@ -37,7 +38,8 @@ log = logging.getLogger(__name__)
 class Hub:
     """The parts are built here without I/O, so routes can take them before the hub runs.
     `running` opens the database, loads what is stored and runs the background work.
-    Without `processes` the hub runs none: a connection that needs one fails to start."""
+    Without `processes` the hub runs none: a connection that needs one fails to start.
+    Without `llm` the agent's model comes from `[llm]`."""
 
     def __init__(
         self,
@@ -49,6 +51,7 @@ class Hub:
         locate_ui: UiLocator = find_ui,
         transport: httpx.AsyncBaseTransport | None = None,
         processes: ProcessRunner | None = None,
+        llm: LLM | None = None,
     ) -> None:
         self.config = config
         self.paths = paths
@@ -117,6 +120,17 @@ class Hub:
             version=importlib.metadata.version("shelter"),
             locale=config.hub.locale,
         )
+        self.agent_store = AgentStore(self._db, clock)
+        self.agent = Agent(
+            operations=self.operations,
+            toolbox=Toolbox(self.operations, self._supervisor),
+            store=self.agent_store,
+            state=self.state,
+            settings=config.agent,
+            llm=llm or _model(config, self._http),
+            clock=clock,
+            locale=config.hub.locale,
+        )
         self.state.on_change(self.sessions.state_changed)
         self.connections.on_change(self.sessions.changed)
         self.clients.on_revoke(self.sessions.revoked)
@@ -157,3 +171,13 @@ class Hub:
         finally:
             await self._http.aclose()
             await self._db.close()
+
+
+def _model(config: Config, http: httpx.AsyncClient) -> LLM | None:
+    """The model `[llm]` names; none until it names one and its key."""
+    llm = config.llm
+    if not llm.model or llm.api_key is None:
+        return None
+    return OpenAICompatible(
+        http, base_url=llm.base_url, api_key=llm.api_key.get_secret_value(), model=llm.model
+    )

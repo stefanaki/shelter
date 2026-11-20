@@ -598,6 +598,20 @@ Changes:
   `OperationFailed`.
 - A run saves its messages, its steps and what `show` put in the reply: entity ids, which a
   client draws as their cards.
+- A tool is named after its operation with the dot as an underscore (`media_play`). The
+  agent's own tools are `show` (while the role sees an entity), `remember` and `forget`
+  (owners only) and `load_tools` (while a plugin has tools to load). An
+  operation is a tool for a role only while a running connection serves it and, if it
+  targets an entity, the role may see one it can target.
+- A conversation's loaded plugins are the `load_tools` steps of its saved runs, so they
+  outlast a restart. The system prompt lists each running plugin, marked loaded or
+  loadable; a plugin's `guidance` is in it once the plugin is loaded, or from the start
+  when it has no tools of its own to load (a media source).
+- A run sends events (`started`, `text`, `step`, `confirm`, `show`, `done`) to an `Emit`
+  callback. A refused request raises before it starts: `PermissionDenied` for a guest
+  while `[agent] guests` is off, `ConnectionUnavailable` when the agent is off, has no
+  model, is at its daily limit or is busy with the client's last request, and
+  `InvalidArguments` for an empty request.
 
 ## 6. Plugins shipped with the hub
 

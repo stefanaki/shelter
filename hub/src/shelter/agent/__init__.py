@@ -1,5 +1,7 @@
-"""The agent (§5.8): the model it talks to and what it keeps."""
+"""The agent (§5.8): its loop and tools, the model it talks to, and what it keeps."""
 
+from shelter.agent.agent import Agent
+from shelter.agent.events import AgentEvent
 from shelter.agent.llm import LLM, OnText, OpenAICompatible
 from shelter.agent.messages import (
     AssistantMessage,
@@ -12,15 +14,21 @@ from shelter.agent.messages import (
     UserMessage,
 )
 from shelter.agent.records import AgentRun, Conversation, Fact, Outcome, Shown, Step, StepStatus
+from shelter.agent.run import Ask, Emit
 from shelter.agent.store import MAX_FACTS, AgentStore
+from shelter.agent.tools import Toolbox
 
 __all__ = [
     "LLM",
     "MAX_FACTS",
+    "Agent",
+    "AgentEvent",
     "AgentRun",
     "AgentStore",
+    "Ask",
     "AssistantMessage",
     "Conversation",
+    "Emit",
     "Fact",
     "Message",
     "OnText",
@@ -33,6 +41,7 @@ __all__ = [
     "ToolCall",
     "ToolDef",
     "ToolMessage",
+    "Toolbox",
     "Turn",
     "UserMessage",
 ]
