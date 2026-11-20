@@ -1,0 +1,165 @@
+/* The k8s plugin's own look, from the shell's tokens. */
+.stat {
+  justify-content: space-between;
+  min-height: 6.5rem;
+}
+
+.stat-label {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+
+.stat-value {
+  margin-top: 0.4rem;
+  font-size: 2.6rem;
+  font-weight: 200;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-unit {
+  margin-left: 0.3rem;
+  font-size: 1.1rem;
+  color: var(--muted);
+}
+
+.timeseries {
+  min-width: 0;
+}
+
+.chart-plot {
+  height: 14rem;
+  margin: 0 -0.3rem;
+}
+
+.chart-plot :global(.u-over) {
+  cursor: crosshair;
+}
+
+.chart-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+}
+
+.chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.swatch {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 0.2rem;
+}
+
+.legend-name {
+  color: var(--muted);
+}
+
+.legend-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.data-table th {
+  font-weight: 400;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  padding: 0 0.6rem 0.5rem 0;
+  text-align: left;
+}
+
+.data-table td {
+  padding: 0.45rem 0.6rem 0.45rem 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: break-word;
+}
+
+.data-table .align-end {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.alert-list {
+  list-style: none;
+}
+
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.alert:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.alert-sev {
+  flex: none;
+  width: 1rem;
+  text-align: center;
+  color: var(--muted);
+}
+
+.critical .alert-sev {
+  color: var(--danger);
+}
+
+.warning .alert-sev {
+  color: var(--warm);
+}
+
+.alert-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.alert-name {
+  font-size: 0.95rem;
+}
+
+.alert-summary {
+  font-size: 0.8rem;
+  margin-top: 0.1rem;
+}
+
+.alert-meta {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 0.75rem;
+}
+
+.critical .alert-sevword {
+  font-weight: 500;
+}
+
+/* On the TV, stat tiles and the alerts card share a row's width instead of a card's. */
+:global(.tv-control) :global(.view-row-items) > .stat,
+:global(.tv-control) :global(.view-row-items) > .alerts {
+  width: auto;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+:global(.mobile-app) :global(.view-row-items) > .stat {
+  flex: 1 1 40%;
+}
