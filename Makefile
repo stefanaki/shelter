@@ -1,7 +1,7 @@
 # Shelter v2 dev commands.
 .DEFAULT_GOAL := help
 
-.PHONY: help install check lint fmt test typegen typegen-check build dev-web
+.PHONY: help install check lint fmt test typegen typegen-check build dev-web deploy tailscale tv
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -38,3 +38,20 @@ build: ## Build the shell for the hub to serve
 
 dev-web: ## Run the Vite dev server (proxies /api to the hub on :8080)
 	cd web && npm run dev
+
+deploy: build ## Build the shell and (re)start the hub as a systemd user service
+	uv sync --locked --all-packages
+	uv run --locked shelter service install
+
+tailscale: ## Serve the hub on this machine's tailnet https URL
+	uv run --locked shelter service tailscale
+
+# This PC's LAN address as the TV sees it. Override: make tv HUB_URL=http://10.0.0.5:8080
+LAN_IP = $(shell ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')
+HUB_URL ?= http://$(LAN_IP):8080
+TV_DEVICE ?= lgtv
+
+tv: ## Package the webOS launcher for HUB_URL, install it on the TV and launch it
+	webos/scripts/package.sh $(HUB_URL)
+	ares-install --device $(TV_DEVICE) webos/build/*.ipk
+	ares-launch --device $(TV_DEVICE) org.shelter.tv

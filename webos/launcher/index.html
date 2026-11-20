@@ -1,0 +1,37 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Shelter</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1020; color: #f4f1ea;
+    font-family: "LG Smart UI", sans-serif; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; flex-direction: column; }
+  h1 { font-weight: 300; font-size: 72px; letter-spacing: 2px; margin: 0 0 40px; }
+  .dot { width: 18px; height: 18px; border-radius: 50%; background: #f4f1ea; opacity: .25;
+    margin-bottom: 40px; animation: pulse 1.6s ease-in-out infinite; }
+  .offline .dot { background: #e8a33d; animation: none; opacity: .9; }
+  @keyframes pulse { 50% { opacity: .9; transform: scale(1.4); } }
+  #status { font-size: 36px; margin: 0 0 16px; }
+  #detail { font-size: 26px; opacity: .55; margin: 0 0 8px; }
+  #hint { font-size: 24px; opacity: .4; margin: 48px 0 0; visibility: hidden; }
+  .offline #hint { visibility: visible; }
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<h1>Shelter</h1>
+<div class="dot"></div>
+<p id="status"></p>
+<p id="detail"></p>
+<p id="hint"></p>
+<script src="launcher.js"></script>
+<script>
+  // config.js, written at package time, names the hubs.
+  window.startLauncher({
+    hubs: window.SHELTER_HUBS,
+    open: function (url) { location.replace(url); },
+  });
+</script>
+</body>
+</html>

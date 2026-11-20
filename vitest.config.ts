@@ -26,6 +26,13 @@ export default defineConfig({
           setupFiles: [setup],
         },
       },
+      {
+        test: {
+          name: "webos",
+          include: ["webos/launcher/*.test.js"],
+          environment: "jsdom",
+        },
+      },
     ],
   },
 });

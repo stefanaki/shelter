@@ -20,6 +20,7 @@ dist/
 
 # webOS packaging
 *.ipk
+webos/build/
 
 # Editors / OS
 .idea/

@@ -1,0 +1,13 @@
+{
+  "id": "org.shelter.tv",
+  "version": "0.1.0",
+  "vendor": "Shelter",
+  "type": "web",
+  "main": "index.html",
+  "title": "Shelter",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "bgColor": "#0b1020",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true
+}
