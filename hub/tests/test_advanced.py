@@ -247,6 +247,40 @@ async def test_the_catalog_checks_a_call_without_running_it(home: Running) -> No
             catalog.validate("notes.write", args)
 
 
+async def test_the_catalog_lists_the_plugins_operations_without_the_kernels(
+    home: Running,
+) -> None:
+    ids = [spec.id for spec in watcher(home).hub.catalog.operations()]
+
+    assert ids == sorted(ids)
+    assert {"notes.write", "notes.ping", "media.browse"} <= set(ids)
+    assert not [op for op in ids if op.partition(".")[0] in {"connections", "clients", "pairing"}]
+
+
+async def test_the_catalog_schema_offers_the_entities_and_connections_that_serve_it(
+    home: Running,
+) -> None:
+    catalog = watcher(home).hub.catalog
+    write = catalog.schema("notes.write")
+    assert write["properties"]["note"]["enum"] == ["notes.diary", "notes.shopping"]  # type: ignore[index]
+    assert "connection" not in catalog.schema("notes.ping")["properties"]  # type: ignore[operator]
+
+    await home.hub.connections.add("notes", {}, connection="notes_2")
+    await until_status(home, "notes_2", "running")
+
+    ping = catalog.schema("notes.ping")
+    assert ping["properties"]["connection"]["enum"] == ["notes", "notes_2"]  # type: ignore[index]
+    assert ping["required"] == ["connection"]
+    assert catalog.schema("notes.write")["properties"]["note"]["enum"] == [  # type: ignore[index]
+        "notes.diary",
+        "notes.shopping",
+        "notes_2.diary",
+        "notes_2.shopping",
+    ]
+    with pytest.raises(NotFound):
+        catalog.schema("notes.erase")
+
+
 async def test_the_catalog_accepts_an_entity_of_a_stopped_connection(home: Running) -> None:
     catalog = watcher(home).hub.catalog
     await home.hub.connections.set_enabled("notes", False)

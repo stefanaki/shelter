@@ -100,13 +100,25 @@ class OperationSpec:
     # Parameter name -> the entity option key its allowed values come from.
     options: Mapping[str, str] = field(default_factory=dict[str, str], hash=False)
 
-    def json_schema(self, entities: Sequence[Entity]) -> dict[str, JsonValue]:
-        """The args schema, with enums from `entities` (those this operation may target)."""
+    def json_schema(
+        self, entities: Sequence[Entity], *, connections: Sequence[str] = ()
+    ) -> dict[str, JsonValue]:
+        """The args schema, with enums from `entities` (those this operation may target).
+        Without an entity target, more than one of `connections` (the running ones that
+        serve it) adds the implicit `connection` argument, required (§4.3)."""
         schema: dict[str, JsonValue] = copy.deepcopy(self.args.model_json_schema())
         properties = schema.get("properties")
         assert isinstance(properties, dict)
         if self.entity_param:
             _set_enum(properties[self.entity_param], [e.id for e in entities])
+        elif len(connections) > 1:
+            properties[CONNECTION_ARG] = {
+                "description": "The connection to run it on",
+                "enum": list[JsonValue](connections),
+                "type": "string",
+            }
+            required = schema.get("required")
+            schema["required"] = [*(required if isinstance(required, list) else []), CONNECTION_ARG]
         for param, key in self.options.items():
             values = sorted({value for e in entities for value in e.options.get(key, ())})
             _set_enum(properties[param], values)

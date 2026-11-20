@@ -322,7 +322,7 @@ security boundary (D2); they are the part of the SDK third-party authors rarely 
 | `self.hub.on_entities(fn)` | hear that a connection's status or entities changed | screen |
 | `self.hub.run(op, args)` | run any operation as the hub (owner, no confirmation) | screen, automations |
 | `self.hub.stream(request)`, `self.hub.progress(item, …)` | a media source's hub-only `stream` and `progress`, for the source the item names | screen |
-| `self.hub.catalog` | `spec(op)` (an operation's metadata) and `validate(op, args)`, which checks a call without running it and passes an entity whose connection exists but is down | automations |
+| `self.hub.catalog` | `spec(op)` (an operation's metadata), `validate(op, args)`, which checks a call without running it and passes an entity whose connection exists but is down, `operations()` (every plugin operation's spec; the kernel's are not among them) and `schema(op)` (its argument schema with the entities it may target now, and the running connections while more than one serves it, as enums) | automations |
 | `self.streams.serve(engine)` | serve every published stream through an `Engine` until cancelled; one engine at a time | streams |
 | `self.clients.register(channel, handler)`, `self.clients.broadcast(channel, msg, role=)` | client channels (§5.4); broadcast only on its own | screen |
 | `self.routes` | HTTP routes mounted under `/api/<plugin>/`, with the caller's role | push (subscribe) |

@@ -135,6 +135,21 @@ class TestEntityParameter:
             "hours": {"default": 6, "title": "Hours", "type": "integer"}
         }
 
+    def test_schema_asks_for_the_connection_while_more_than_one_runs(self) -> None:
+        spec = spec_of(cpu)
+        schema = spec.json_schema([], connections=["k8s_home", "k8s_lab"])
+        assert schema["properties"]["connection"] == {  # type: ignore[index]
+            "description": "The connection to run it on",
+            "enum": ["k8s_home", "k8s_lab"],
+            "type": "string",
+        }
+        assert schema["required"] == ["connection"]
+        assert "connection" not in spec.json_schema([], connections=["k8s_home"])["properties"]  # type: ignore[operator]
+
+    def test_schema_takes_no_connection_with_an_entity(self) -> None:
+        schema = spec_of(set_light).json_schema([], connections=["tapo_home", "tapo_lab"])
+        assert "connection" not in schema["properties"]  # type: ignore[operator]
+
     def test_connection_is_reserved_without_an_entity(self) -> None:
         async def scan(connection: str) -> None: ...
 

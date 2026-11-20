@@ -42,6 +42,16 @@ class Catalog(Protocol):
         passes once the arguments parse. Raises `NotFound` or `InvalidArguments`."""
         ...
 
+    def operations(self) -> list[OperationSpec]:
+        """Every plugin's operations, by id; the kernel's own are not among them."""
+        ...
+
+    def schema(self, op: str) -> dict[str, JsonValue]:
+        """The operation's argument schema as a person fills it in: the entities it may
+        target now, and the running connections while more than one serves it, as enums.
+        Raises `NotFound`."""
+        ...
+
 
 class Hub(Protocol):
     """The home as the hub sees it. Calls run as the hub: owner, no confirmation."""

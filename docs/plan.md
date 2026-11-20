@@ -731,7 +731,9 @@ use.
 - **v1:** `hub/shelter/agent/` (`llm.py`, `prompt.py`, `store.py` port mostly as is).
 - **From slice 7c:** an operation's schema for agent tools (and clients, if one needs it)
   adds the implicit `connection` argument (an enum) while its plugin has more than one
-  running connection. §4.3 stands: `connection` is required only then.
+  running connection. §4.3 stands: `connection` is required only then. Slice 19d2a built
+  it: `OperationSpec.json_schema(entities, connections=)`, as `OperationCatalog.schema`
+  calls it.
 - **From slice 8:** the shell's agent store (`web/src/core/agent.ts`) still sends v1's
   `agent_*` messages and calls `/api/agent/*`, and gets no messages; the Settings assistant
   section and conversations too. Drop the `Agent*` types from `web/sdk/src/v1.ts`.

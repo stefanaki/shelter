@@ -65,14 +65,34 @@ class _Removers:
 class OperationCatalog:
     """`self.hub.catalog`: the operation registry's metadata and checks, without running."""
 
-    def __init__(self, operations: Operations) -> None:
+    def __init__(self, operations: Operations, topology: Topology) -> None:
         self._operations = operations
+        self._topology = topology
 
     def spec(self, op: str) -> OperationSpec:
         return self._operations.spec(op)
 
     def validate(self, op: str, args: Mapping[str, JsonValue]) -> None:
         self._operations.check(op, args)
+
+    def operations(self) -> list[OperationSpec]:
+        return self._operations.plugin_specs()
+
+    def schema(self, op: str) -> dict[str, JsonValue]:
+        spec = self._operations.spec(op)
+        serving = self._operations.serving(op)
+        entities: list[Entity] = []
+        if spec.entity_type is not None:
+            entities = sorted(
+                (
+                    e
+                    for c in serving
+                    for e in self._topology.entities(c)
+                    if issubclass(e.type, spec.entity_type)
+                ),
+                key=lambda e: e.id,
+            )
+        return spec.json_schema(entities, connections=serving)
 
 
 class HubAccess:
@@ -87,7 +107,7 @@ class HubAccess:
         self._topology = topology
         self._caller = Caller("owner", connection)
         self._removers = _Removers(connection)
-        self._catalog = OperationCatalog(operations)
+        self._catalog = OperationCatalog(operations, topology)
 
     @property
     def catalog(self) -> OperationCatalog:

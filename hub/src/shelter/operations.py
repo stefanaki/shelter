@@ -127,6 +127,17 @@ class Operations:
         except KeyError:
             raise NotFound(f"no operation {op!r}") from None
 
+    def plugin_specs(self) -> list[OperationSpec]:
+        """Every plugin operation's spec, by id."""
+        return sorted(
+            (spec for op, spec in self._specs.items() if op not in self._kernel),
+            key=lambda spec: spec.id,
+        )
+
+    def serving(self, op: str) -> list[str]:
+        """The running connections that serve `op`, by id."""
+        return sorted(r.id for r in self._running.values() if op in r.plugin.operations)
+
     def validate(self, op: str, args: Mapping[str, JsonValue]) -> Call:
         """Parse `args`, resolve the target entity, check its type and options."""
         spec = self.spec(op)
@@ -232,7 +243,7 @@ class Operations:
 
     def _only(self, op: str) -> str:
         """The one running connection that serves `op`."""
-        serving = sorted(r.id for r in self._running.values() if op in r.plugin.operations)
+        serving = self.serving(op)
         if not serving:
             raise ConnectionUnavailable(f"{op}: no connection is running")
         if len(serving) > 1:
