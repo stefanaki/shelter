@@ -256,7 +256,7 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth): .
 | `media_player` | `media.Player` | `media.play`, `media.control`, `media.seek`, `media.volume`, `media.select_track` | screen, spotify |
 | `audio_output` | `audio.Output` | `audio.set_output`, `audio.set_volume`, `audio.connect` | pipewire |
 | `video` | — (§5.7) | — | any plugin through `self.streams` |
-| `automation` | — | `automation.run`, `automation.save`, … | automations (§6.1) |
+| `automation` | — (`shelter_core.automation`) | `automation.run`, `automation.save`, … | automations (§6.1) |
 
 A contract type is added only when a second plugin, or the hub, has to reach the first one's
 entities. Otherwise a type belongs to its plugin.
@@ -593,9 +593,11 @@ Changes:
 ### 6.1 Automations (`automation`)
 
 - **One model** (D14): `Automation {name, triggers, conditions, steps}`. Any trigger fires it
-  (D18). With no triggers it is what v1 called a scene: shown on home and runnable by guests. Entity type
-  `automation`; operations `automation.run` (guests), `automation.enable`,
-  `automation.save` / `automation.delete` (confirm, so the agent asks a person first).
+  (D18). With no triggers it is what v1 called a scene: shown on home and runnable by
+  guests. Entity type `automation` (`shelter_core.automation`; its value counts `triggers`,
+  so 0 is a scene, and keeps `summary`, `running`, `next_run` and the last run); operations
+  `automation.run` (guests), `automation.enable`, `automation.save` / `automation.delete`
+  (confirm, so the agent asks a person first).
 - **Triggers:** time (at, days), sun (sunrise/sunset ± minutes), state (entity, field,
   was/to). State triggers are indexed by entity. Time and sun are checked by a minute ticker
   against local wall time; missed minutes aren't replayed; a repeated wall time at the end of

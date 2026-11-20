@@ -1,6 +1,6 @@
 """The Shelter plugin SDK."""
 
-from shelter_core import audio, media, tv, video
+from shelter_core import audio, automation, media, tv, video
 from shelter_core.connection import Connection, Entities, EntityHandle, Scope, Store
 from shelter_core.contract import Contract
 from shelter_core.entities import Entity, EntityType, Option, Ref
@@ -110,6 +110,7 @@ __all__ = [
     "Value",
     "action",
     "audio",
+    "automation",
     "describe_error",
     "media",
     "operation_meta",
