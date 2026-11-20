@@ -44,7 +44,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 14b | OAuth | done (870f132) |
 | 15 | Spotify | split → 15a, 15b, 15c |
 | 15a | Spotify: account and library | done (53cad2a) |
-| 15b | Spotify: Soloist players | todo |
+| 15b | Spotify: Soloist players | done (d63f2ba) |
 | 15c | Spotify: other Connect devices | todo |
 | 16 | PipeWire | todo |
 | 17 | Kubernetes | todo |
