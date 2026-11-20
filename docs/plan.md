@@ -31,7 +31,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 9b | Web: connections screen on v2 | done (e809fff) |
 | 9c | Weather | done (7d1235d) |
 | 10 | Tapo | done (62a8d91) |
-| 11 | LG TV and the `tv` contract | todo |
+| 11 | LG TV and the `tv` contract | done (6ecb00f) |
 | 12 | Media contracts and Jellyfin | todo |
 | 13 | Screen | todo |
 | 14 | Processes and OAuth | todo |
