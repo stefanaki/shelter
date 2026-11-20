@@ -95,12 +95,21 @@ class EntityOut(_Wire):
     state: StateOut | None
 
 
+class UiOut(_Wire):
+    """A plugin's built UI module: the URLs of its entry and its CSS."""
+
+    entry: str
+    css: list[str]
+
+
 class ConnectionOut(_Wire):
     id: str
     plugin: str
     name: str
     status: RunStatus
     health: Health
+    # Its plugin's UI; None draws the shell's fallback.
+    ui: UiOut | None
 
 
 class SettingsOut(_Wire):

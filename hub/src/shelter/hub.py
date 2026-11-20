@@ -24,6 +24,7 @@ from shelter.ping_channel import PING_CHANNEL, PingChannel
 from shelter.sessions import Sessions
 from shelter.state import State
 from shelter.supervisor import Supervisor
+from shelter.uis import PluginUis, UiLocator, find_ui
 from shelter.view import View
 
 log = logging.getLogger(__name__)
@@ -40,6 +41,7 @@ class Hub:
         paths: Paths,
         plugins: Sequence[Plugin],
         clock: Callable[[], float] = time.time,
+        locate_ui: UiLocator = find_ui,
     ) -> None:
         self.config = config
         self.paths = paths
@@ -67,11 +69,13 @@ class Hub:
             config=config.plugins,
         )
         self._persister = Persister(self.state, LastStates(self._db), entity_types(plugins))
+        self.uis = PluginUis(plugins, locate_ui)
         view = View(
             plugins=plugins,
             connections=self.connections,
             supervisor=self._supervisor,
             state=self.state,
+            uis=self.uis,
         )
         add_admin_operations(
             self.operations,
@@ -104,6 +108,7 @@ class Hub:
         try:
             await self._db.prepare()
             await self.clients.load()
+            await asyncio.to_thread(self.uis.load)
             # Before connections start, so a plugin's first value replaces the restored one.
             log.info("restored the last state of %d entities", await self._persister.restore())
             await self.connections.load()

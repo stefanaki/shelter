@@ -21,7 +21,14 @@ export function thing(id: string, value: Record<string, unknown>, extra: Partial
 
 /** A running, healthy connection of a plugin named by the id's first part. */
 export function connection(id: string, name = id): ConnectionOut {
-  return { id, plugin: id.split("_")[0] ?? id, name, status: "running", health: { level: "ok", problem: null } };
+  return {
+    id,
+    plugin: id.split("_")[0] ?? id,
+    name,
+    status: "running",
+    health: { level: "ok", problem: null },
+    ui: null,
+  };
 }
 
 export interface FakeCall {

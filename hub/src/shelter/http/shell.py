@@ -1,14 +1,20 @@
-"""`/`, `/tv/`: the built web shell (§5.4). HTML is never cached, so updates reach phones."""
+"""`/`, `/tv/`, `/sdk/v1/*`: the built web shell (§5.4). HTML is never cached, so updates
+reach phones."""
 
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from shelter_core import NotFound
+
+from shelter.uis import SDK_MAJOR
 
 # In a checkout, `npm run build` puts the shell next to the hub.
 DEFAULT_WEB_DIR = Path(__file__).resolve().parents[4] / "web" / "dist"
 _NO_STORE = {"Cache-Control": "no-store"}
+# Plugin UIs import these by a fixed name, so the browser asks again each time.
+_REVALIDATE = {"Cache-Control": "no-cache"}
 
 
 def install_shell(app: FastAPI, web_dir: Path) -> None:
@@ -33,3 +39,13 @@ def install_shell(app: FastAPI, web_dir: Path) -> None:
 
     # Hashed file names: the browser may cache them.
     app.mount("/assets", StaticFiles(directory=web_dir / "assets"), name="assets")
+
+    # What built plugin UIs import React, the focus manager and the SDK from.
+    sdk_dir = web_dir / "sdk" / f"v{SDK_MAJOR}"
+
+    @app.get(f"/sdk/v{SDK_MAJOR}/{{name}}", include_in_schema=False)
+    async def sdk_module(name: str) -> FileResponse:
+        path = sdk_dir / name
+        if "/" in name or not name.endswith(".js") or not path.is_file():
+            raise NotFound(f"no SDK module {name!r}")
+        return FileResponse(path, media_type="text/javascript", headers=_REVALIDATE)

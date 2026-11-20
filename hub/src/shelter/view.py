@@ -7,8 +7,10 @@ from shelter_core import Entity, NotFound, Plugin
 
 from shelter.caller import Role
 from shelter.connections import ConnectionInfo, Connections
+from shelter.health import with_ui_problem
 from shelter.state import State
 from shelter.supervisor import Supervisor
+from shelter.uis import PluginUis
 from shelter.wire import ConnectionMsg, ConnectionOut, EntityOut, Health, StateOut, SyncMsg
 
 ROLES: tuple[Role, ...] = ("owner", "guest")
@@ -25,11 +27,13 @@ class View:
         connections: Connections,
         supervisor: Supervisor,
         state: State,
+        uis: PluginUis,
     ) -> None:
         self._names = {p.id: p.name for p in plugins}
         self._connections = connections
         self._supervisor = supervisor
         self._state = state
+        self._uis = uis
         self._visible: dict[Role, frozenset[str]] = {role: frozenset() for role in ROLES}
 
     def visible(self, role: Role, entity_id: str) -> bool:
@@ -100,10 +104,11 @@ class View:
 
     async def _health(self, info: ConnectionInfo) -> Health:
         try:
-            return await self._supervisor.health(info.id)
+            health = await self._supervisor.health(info.id)
         except NotFound:
             # Not supervised: disabled, or its plugin is missing.
-            return Health(level="error", problem=info.problem or info.status)
+            health = Health(level="error", problem=info.problem or info.status)
+        return with_ui_problem(health, self._uis.problem(info.plugin))
 
     def _out(self, role: Role, info: ConnectionInfo, health: Health) -> ConnectionOut:
         name = self._names.get(info.plugin, info.plugin)
@@ -115,6 +120,7 @@ class View:
             status=info.status,
             # A problem names hosts and accounts; guests get the level only.
             health=health if role == "owner" else Health(level=health.level),
+            ui=self._uis.out(info.plugin),
         )
 
 

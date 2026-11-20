@@ -64,3 +64,15 @@ async def test_hashed_assets_are_served(http: httpx.AsyncClient) -> None:
 async def test_an_unbuilt_shell_serves_nothing(tmp_path: Path) -> None:
     async for http in client_for(tmp_path / "missing"):
         assert (await http.get("/")).status_code == 404
+
+
+async def test_the_sdk_modules_plugin_uis_import_are_served(built: Path) -> None:
+    (built / "sdk" / "v1").mkdir(parents=True)
+    (built / "sdk" / "v1" / "react.js").write_text("export default window.__shelter.react")
+    async for http in client_for(built):
+        react = await http.get("/sdk/v1/react.js")
+        assert react.text == "export default window.__shelter.react"
+        assert react.headers["content-type"].startswith("text/javascript")
+        assert react.headers["cache-control"] == "no-cache"
+        assert (await http.get("/sdk/v1/vue.js")).status_code == 404
+        assert (await http.get("/sdk/v1/react.css")).status_code == 404

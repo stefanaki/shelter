@@ -381,7 +381,7 @@ client channels ◄────────────────────�
 hub → client
   hello       {client, version, locale}
   sync        {connections:[{id, plugin, name, status, health, ui}], entities:[…], pages:[…]}
-  connection  {id, connection: {id, plugin, name, status, health} | null,
+  connection  {id, connection: {id, plugin, name, status, health, ui} | null,
                entities, pages?}                          replaces that connection's slice
   state       {id, value, status, at}                     coalesced
   result      {id, ok, result, error}                     the one that does not apply is null
@@ -394,10 +394,16 @@ client → hub
 
 - Every message carries its `type`. `connection: null` means the connection is gone or has
   left this client's view; a guest sees a connection only through an entity it may see, and
-  sees its health level without the problem. `pages` and `ui` arrive with the slices that add
-  pages and plugin UIs.
-- A `call` that does not parse is answered with `invalid_arguments` when it has an `id`, and
-  dropped otherwise.
+  sees its health level without the problem. `pages` arrive with the slice that adds pages.
+- `ui` is the plugin's built UI, `{entry, css}` as URLs under `/plugins/<plugin>/ui/`, or
+  null: no UI, or a broken one (the shell draws its fallback). A plugin's UI is the `ui/`
+  folder in its module's directory or the nearest one above it, up to the directory with its
+  `pyproject.toml`; the search stops at site-packages. The SDK's Vite preset builds it into `ui/dist/`
+  with a `manifest.json` (entry, CSS, SDK major); the hub reads that once when it starts. A
+  manifest that does not parse, names a missing file, was built for another SDK major or
+  cannot be read is the UI's problem: its connections show it in their health, `degraded`
+  while they run. `shelter typegen` also writes each plugin's own entity types into its UI's
+  `src/types.gen.ts` when the UI's sources are in the repository.
 - **Channels**: a handler implements `opened(client, hello)`, `message(client, msg)` and
   `closed(client)`. A client's first message on a channel opens it (that message is `hello`);
   the socket closing closes all its channels. The handler methods are sync and must be cheap;
@@ -590,7 +596,7 @@ Migrations from the first commit (Alembic), nightly backup of the DB and config,
 
 The UI (the shell, `@shelter/sdk` and the plugin UIs) is a separate milestone with its own
 document. Until then the web side keeps v1's design, adapted only to the wire protocol in
-§5.4. The parts the v2 hub does not offer yet (pages, data sources, plugin UIs, media,
+§5.4. The parts the v2 hub does not offer yet (pages, data sources, media,
 screen, agent, push, the connections screen) keep v1's types in `web/sdk/src/v1.ts`, imported
 from `@shelter/sdk/v1`, and v1's REST calls. The slice that moves a part removes its types
 there.

@@ -13,6 +13,7 @@ import uvicorn
 from shelter.app import create_app
 from shelter.config import Config, Paths
 from shelter.hub import Hub
+from shelter.uis import UiLocator, find_ui
 from shelter.wire import WireMessage
 from shelter_core import Connection, EntityType, Plugin, Ref, Settings, action
 from websockets.asyncio.client import ClientConnection, connect
@@ -79,11 +80,15 @@ class Running:
 
 @contextlib.asynccontextmanager
 async def serve(
-    tmp_path: Path, plugins: Sequence[Plugin], config: Config | None = None
+    tmp_path: Path,
+    plugins: Sequence[Plugin],
+    config: Config | None = None,
+    *,
+    locate_ui: UiLocator = find_ui,
 ) -> AsyncGenerator[Running]:
     """A hub with `plugins` and a `notes` connection, served until the block exits."""
     paths = Paths(tmp_path / "config", tmp_path / "data", tmp_path / "run")
-    hub = Hub(config=config or Config(), paths=paths, plugins=plugins)
+    hub = Hub(config=config or Config(), paths=paths, plugins=plugins, locate_ui=locate_ui)
     server = uvicorn.Server(uvicorn.Config(create_app(hub), log_config=None))
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))

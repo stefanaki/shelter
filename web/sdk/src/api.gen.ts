@@ -104,6 +104,7 @@ export interface ConnectionAdminOut {
   settings: SettingsOut;
   single: boolean;
   status: RunStatus;
+  ui: UiOut | null;
 }
 /**
  * This interface was referenced by `ShelterApi`'s JSON-Schema
@@ -124,6 +125,16 @@ export interface SettingsOut {
   values: {
     [k: string]: JsonValue | undefined;
   };
+}
+/**
+ * A plugin's built UI module: the URLs of its entry and its CSS.
+ *
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "UiOut".
+ */
+export interface UiOut {
+  css: string[];
+  entry: string;
 }
 /**
  * This interface was referenced by `ShelterApi`'s JSON-Schema
@@ -167,6 +178,7 @@ export interface ConnectionOut {
   name: string;
   plugin: string;
   status: RunStatus;
+  ui: UiOut | null;
 }
 /**
  * This interface was referenced by `ShelterApi`'s JSON-Schema
