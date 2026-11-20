@@ -20,8 +20,9 @@ const TAPO: PluginOut = {
       poll_seconds: { type: "integer", default: 15 },
     },
   },
+  oauth: false,
 };
-const SCREEN: PluginOut = { id: "screen", name: "Screen", single: true, settings: {} };
+const SCREEN: PluginOut = { id: "screen", name: "Screen", single: true, settings: {}, oauth: false };
 
 const conn = (id: string, extra: Partial<ConnectionAdminOut> = {}): ConnectionAdminOut => ({
   id,

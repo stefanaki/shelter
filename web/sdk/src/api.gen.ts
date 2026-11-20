@@ -55,6 +55,7 @@ export interface ShelterApi {
   MediaPage: MediaPage;
   MediaPlayer: MediaPlayer;
   MediaSource: MediaSource;
+  OAuthStartOut: OAuthStartOut;
   PairCheck: PairCheck;
   PairCheckOut: PairCheckOut;
   PairStart: PairStart;
@@ -376,6 +377,13 @@ export interface MediaSource {
 }
 /**
  * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "OAuthStartOut".
+ */
+export interface OAuthStartOut {
+  url: string;
+}
+/**
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
  * via the `definition` "PairCheck".
  */
 export interface PairCheck {
@@ -436,6 +444,7 @@ export interface PendingOut {
 export interface PluginOut {
   id: string;
   name: string;
+  oauth: boolean;
   settings: {
     [k: string]: JsonValue | undefined;
   };

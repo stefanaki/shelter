@@ -278,6 +278,19 @@ it. A connection with no account reports it through `health()` (v1's `oauth_conn
 away). A connection that leaves either method out is refused when the `Plugin` is defined. v1's
 "first connection keeps the plugin's id for the provider's URL" rule goes away.
 
+- An owner starts a login with `connections.oauth_start(id)` → `{url}`, on a running
+  connection. The redirect URI is `[hub] public_url` (https, which providers require) plus the
+  callback path; without it the call is refused.
+- The `state` lives in memory for 10 minutes and is used once: the callback consumes it before
+  the plugin sees the redirect, and refuses a state that another plugin's login made. A hub
+  restart cancels logins in flight.
+- The callback redirects to the shell's settings (`/#/settings`); an error is a short HTML
+  page, since a person reads it in a browser.
+- `shelter-core` has `Pkce.new()` (verifier and S256 challenge) for plugins to keep by `state`.
+- `connections.plugins` marks a plugin whose connections log in with `oauth`. The hub cannot
+  tell whether an account is set, so the Connections screen offers **Connect** while the
+  connection's health has a problem and **Reconnect** while it is ok.
+
 ### 4.7 The advanced tier (plugins shipped with the hub)
 
 The same Connection class, plus abilities a normal device plugin doesn't need. They aren't a
@@ -441,8 +454,9 @@ client → hub
 - **Admin work is operations too** (D12): managing connections, clients, pairing approvals,
   agent history and automations are owner-only operations with `agent=False`, in the one
   registry. The kernel's are `connections.plugins|list|get|add|change|set_enabled|remove|
-  set_guests`, `clients.list|revoke` and `pairing.pending|approve|deny`. The settings schema in
-  `connections.plugins` marks each secret field `writeOnly` at its top level. An owner's view of
+  set_guests|oauth_start`, `clients.list|revoke` and `pairing.pending|approve|deny`. The
+  settings schema in `connections.plugins` marks each secret field `writeOnly` at its top
+  level. An owner's view of
   a connection adds `enabled`, `single`, its settings without secret values (as stored when
   they no longer validate) and its guest overrides. REST keeps only what isn't JSON over a
   socket.

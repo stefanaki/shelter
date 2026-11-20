@@ -135,6 +135,13 @@ class PluginOut(_Wire):
     single: bool
     # The JSON Schema of its settings form; secret fields are `writeOnly`.
     settings: dict[str, JsonValue]
+    # Its connections log in to an account: `connections.oauth_start`.
+    oauth: bool
+
+
+class OAuthStartOut(_Wire):
+    # The provider's login page; the callback returns the browser to the settings.
+    url: str
 
 
 # -- hub → client --

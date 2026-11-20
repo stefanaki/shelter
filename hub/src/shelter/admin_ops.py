@@ -8,16 +8,18 @@ import asyncio
 from collections.abc import Mapping, Sequence
 
 from pydantic import JsonValue
-from shelter_core import NotFound, Plugin, action, query
+from shelter_core import NotFound, OAuth, Plugin, action, query
 
 from shelter.auth import Clients, Pairing
 from shelter.caller import Role
 from shelter.connections import ConnectionInfo, Connections
+from shelter.oauth import Logins
 from shelter.operations import Operations
 from shelter.view import View
 from shelter.wire import (
     ClientOut,
     ConnectionAdminOut,
+    OAuthStartOut,
     PendingOut,
     PluginOut,
     SettingsOut,
@@ -35,10 +37,11 @@ def add_admin_operations(
     plugins: Sequence[Plugin],
     connections: Connections,
     view: View,
+    logins: Logins,
     clients: Clients,
     pairing: Pairing,
 ) -> None:
-    operations.add_kernel("connections", ConnectionOps(plugins, connections, view))
+    operations.add_kernel("connections", ConnectionOps(plugins, connections, view, logins))
     operations.add_kernel("clients", ClientOps(clients))
     operations.add_kernel("pairing", PairingOps(pairing))
 
@@ -62,16 +65,23 @@ def public_settings(plugin: Plugin | None, stored: Mapping[str, JsonValue]) -> S
 
 
 class ConnectionOps:
-    def __init__(self, plugins: Sequence[Plugin], connections: Connections, view: View) -> None:
+    def __init__(
+        self, plugins: Sequence[Plugin], connections: Connections, view: View, logins: Logins
+    ) -> None:
         self._plugins = {p.id: p for p in plugins}
         self._connections = connections
         self._view = view
+        self._logins = logins
 
     @query("Installed plugins, with the settings form to add a connection of each.")
     async def plugins(self) -> list[PluginOut]:
         return [
             PluginOut(
-                id=p.id, name=p.name, single=p.single, settings=p.settings.model_json_schema()
+                id=p.id,
+                name=p.name,
+                single=p.single,
+                settings=p.settings.model_json_schema(),
+                oauth=issubclass(p.connection, OAuth),
             )
             for p in self._plugins.values()
         ]
@@ -112,6 +122,13 @@ class ConnectionOps:
     )
     async def remove(self, id: str) -> None:
         await self._connections.remove(id)
+
+    @action(
+        "Start logging a running connection in to its account: the provider's login URL.",
+        agent=False,
+    )
+    async def oauth_start(self, id: str) -> OAuthStartOut:
+        return OAuthStartOut(url=await self._logins.start(id))
 
     @action("Show an entity to guests or hide it; null restores the plugin's choice.", agent=False)
     async def set_guests(self, entity: str, guests: bool | None) -> None:

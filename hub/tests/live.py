@@ -4,10 +4,12 @@ import asyncio
 import contextlib
 import json
 import socket
-from collections.abc import AsyncGenerator, Sequence
+import time
+from collections.abc import AsyncGenerator, Callable, Sequence
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 import uvicorn
 from shelter.app import create_app
@@ -85,10 +87,19 @@ async def serve(
     config: Config | None = None,
     *,
     locate_ui: UiLocator = find_ui,
+    clock: Callable[[], float] = time.time,
+    transport: httpx.AsyncBaseTransport | None = None,
 ) -> AsyncGenerator[Running]:
     """A hub with `plugins` and a `notes` connection, served until the block exits."""
     paths = Paths(tmp_path / "config", tmp_path / "data", tmp_path / "run")
-    hub = Hub(config=config or Config(), paths=paths, plugins=plugins, locate_ui=locate_ui)
+    hub = Hub(
+        config=config or Config(),
+        paths=paths,
+        plugins=plugins,
+        locate_ui=locate_ui,
+        clock=clock,
+        transport=transport,
+    )
     server = uvicorn.Server(uvicorn.Config(create_app(hub), log_config=None))
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))

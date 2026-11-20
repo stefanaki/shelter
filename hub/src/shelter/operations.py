@@ -167,6 +167,15 @@ class Operations:
         method = self._kernel.get(op) or self._method(call)
         return await bounded(f"{op} for {caller.name}", spec.meta.timeout, method(**call.kwargs))
 
+    def running(self, connection: str) -> RunningConnection:
+        """A running connection, for the hub's own calls into it."""
+        running = self._running.get(connection)
+        if running is not None:
+            return running
+        if connection in self._known:
+            raise ConnectionUnavailable(f"connection {connection!r} is not running")
+        raise NotFound(f"no connection {connection!r}")
+
     def target(self, entity_id: str) -> tuple[Entity, Connection[Settings]]:
         """An entity and its running connection, for the hub's own calls into a plugin
         (a contract's hub-only methods)."""
