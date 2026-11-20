@@ -18,7 +18,8 @@ Both hubs use the same places: `shelter.service`, port 8080, go2rtc's ports 1984
    and key; `[streams]` ports and encoder; `[backup] path` and `keep`; the home's latitude
    and longitude; each connection's settings and secrets (Tapo account, LG TV address,
    Jellyfin URL and API key, Spotify client id and Soloist API key, the kubeconfig,
-   weather place, webcam device).
+   weather place, webcam device). For each Tapo light, note its MAC and address from the
+   Tapo app (device settings > Device Info).
 4. **Install the v2 launcher on the TV.** `make tv` in `~/dev/shelter-v2` (needs the TV's
    Developer Mode and `ares-setup-device --list` showing `lgtv`; set `HUB_URL=` when the
    LAN address is not the one the Makefile finds). The new launcher opens `/tv/`, which v1
@@ -97,7 +98,9 @@ Both hubs use the same places: `shelter.service`, port 8080, go2rtc's ports 1984
 2. **The other devices.** Every phone, and the TV, pairs again: approve each from the
    first phone, or with `shelter clients approve <code> [--role guest]`.
 3. **Connections**, in Settings → Connections, with the values from part 1, step 3: Tapo,
-   LG TV (accept the prompt on the TV), Jellyfin, Spotify (connect the account; give the
+   one connection per light (name them, e.g. `bulb` and `strip`; pick the MAC from the
+   suggestions, and give the address too if the light is not among them), LG TV (accept
+   the prompt on the TV), Jellyfin, Spotify (connect the account; give the
    Soloist player v1's device name, `[{"id": "pc", "name": "Shelter"}]`, so the phone sees
    the same device), PipeWire, Kubernetes, weather, webcam. See `soloist.md` for Soloist.
 4. **Push.** v2 has a new VAPID key, so v1's subscriptions are dead. On each owner's phone:
@@ -110,7 +113,7 @@ Both hubs use the same places: `shelter.service`, port 8080, go2rtc's ports 1984
 These are the checks earlier slices owe: each was tested against doubles only.
 
 - [ ] Weather: the forecast shows on the phone and on the TV idle screen (9c).
-- [ ] Tapo: both lights work from the phone, also as a guest (10).
+- [ ] Tapo: both lights work from the phone as two connections, also as a guest (10, 23a).
 - [ ] LG TV: power, inputs, apps and the remote work from the phone (11).
 - [ ] Jellyfin: the library browses with artwork on the phone (12b).
 - [ ] Screen: a movie picked on the phone plays on the TV, and its progress reaches
