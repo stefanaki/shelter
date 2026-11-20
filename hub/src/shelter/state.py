@@ -7,6 +7,7 @@ from typing import Never, cast
 
 from pydantic import ValidationError
 from shelter_core import Entity, EntityType, PluginContractError, Ref, Step
+from shelter_core import EntityState as PluginState
 
 from shelter.wire import EntityStatus, StateMsg
 
@@ -14,11 +15,7 @@ log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
-class EntityState:
-    id: str
-    value: EntityType | None
-    status: EntityStatus
-    at: float
+class EntityState(PluginState):
     # The `state` message body, encoded once per change for every client.
     encoded: str = field(repr=False, compare=False)
 

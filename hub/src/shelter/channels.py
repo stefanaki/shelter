@@ -5,17 +5,20 @@ import itertools
 import json
 import logging
 from collections.abc import Callable, Mapping
-from typing import Protocol
 
 from pydantic import JsonValue
-from shelter_core import ConnectionUnavailable, OperationTimeout, PluginContractError
+from shelter_core import (
+    Body,
+    ChannelHandler,
+    ConnectionUnavailable,
+    OperationTimeout,
+    PluginContractError,
+)
 
 from shelter.auth import Client
 from shelter.caller import Role
 from shelter.outbox import Outbox
 from shelter.wire import ChannelMsg
-
-type Body = dict[str, JsonValue]
 
 # The kernel's own keys on a channel message; a body may not use them.
 _RESERVED = frozenset(ChannelMsg.model_fields)
@@ -23,49 +26,14 @@ _RESERVED = frozenset(ChannelMsg.model_fields)
 log = logging.getLogger(__name__)
 
 
-class ChannelHandler(Protocol):
-    """Called on the event loop as messages arrive, so each call must be cheap; slow work
-    goes to the handler's own tasks. A client's first message on a channel opens it."""
-
-    def opened(self, client: "ChannelClient", hello: Body) -> None: ...
-    def message(self, client: "ChannelClient", msg: Body) -> None: ...
-    def closed(self, client: "ChannelClient") -> None:
-        """The client's socket closed. Its open requests have failed."""
-        ...
-
-
-class ChannelClient(Protocol):
-    """One client's socket, as a channel handler sees it."""
-
-    @property
-    def id(self) -> str: ...
-    @property
-    def name(self) -> str: ...
-    @property
-    def role(self) -> Role: ...
-
-    def send(self, channel: str, msg: Mapping[str, JsonValue]) -> None: ...
-
-    async def request(
-        self,
-        channel: str,
-        msg: Mapping[str, JsonValue],
-        *,
-        timeout: float,  # noqa: ASYNC109
-    ) -> Body:
-        """Send `msg` and return the client's reply. Raises `OperationTimeout` without a
-        reply in time, `ConnectionUnavailable` when the socket closes first. The timeout is
-        the request's own, apart from the caller's deadline."""
-        ...
-
-
 class SocketClient:
     """A `ChannelClient` on one session's outbox. The session and `Channels` drive the rest."""
 
-    def __init__(self, client: Client, outbox: Outbox) -> None:
+    def __init__(self, client: Client, outbox: Outbox, address: str | None) -> None:
         self.id = client.id
         self.name = client.name
         self.role: Role = client.role
+        self.address = address
         self._outbox = outbox
         self._ids = itertools.count(1)
         self._waiting: dict[tuple[str, int], asyncio.Future[Body]] = {}
@@ -141,6 +109,12 @@ class Channels:
             raise PluginContractError(f"channel {channel!r} is already registered")
         self._handlers[channel] = handler
         self._open[channel] = set()
+
+    def unregister(self, channel: str) -> None:
+        """Drop the handler. A client that writes on the channel again opens it anew, with
+        the handler registered by then."""
+        self._handlers.pop(channel, None)
+        self._open.pop(channel, None)
 
     def broadcast(
         self, channel: str, msg: Mapping[str, JsonValue], *, role: Role | None = None

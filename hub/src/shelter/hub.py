@@ -57,12 +57,14 @@ class Hub:
         self.clients = Clients(ClientRows(self._db), clock)
         self.pairing = Pairing(clock)
         rows = ConnectionRows(self._db, clock)
+        self.channels = Channels()
         self._supervisor = Supervisor(
             state=self.state,
             operations=self.operations,
             http=self._http,
             kv=ConnectionKV(self._db),
             save_settings=rows.save_settings,
+            channels=self.channels,
         )
         self.connections = Connections(
             plugins=plugins,
@@ -89,7 +91,6 @@ class Hub:
             clients=self.clients,
             pairing=self.pairing,
         )
-        self.channels = Channels()
         pairing_channel = PairingChannel(self.pairing, self.channels)
         self.channels.register(PAIRING_CHANNEL, pairing_channel)
         self.channels.register(PING_CHANNEL, PingChannel())

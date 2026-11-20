@@ -10,6 +10,7 @@ from pydantic import JsonValue
 from shelter.caller import Caller
 from shelter.operations import Operations
 from shelter_core import (
+    Clients,
     ConfirmationRequired,
     Connection,
     ConnectionUnavailable,
@@ -17,6 +18,7 @@ from shelter_core import (
     Entities,
     Entity,
     EntityType,
+    Hub,
     InvalidArguments,
     NotFound,
     OperationFailed,
@@ -158,6 +160,14 @@ class _Scope:
 
     @property
     def entities(self) -> Entities:
+        raise NotImplementedError
+
+    @property
+    def hub(self) -> Hub:
+        raise NotImplementedError
+
+    @property
+    def clients(self) -> Clients:
         raise NotImplementedError
 
     def every(

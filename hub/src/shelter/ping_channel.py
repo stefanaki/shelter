@@ -1,6 +1,6 @@
 """The `ping` channel: a client finds out whether its socket still works (§5.4)."""
 
-from shelter.channels import Body, ChannelClient
+from shelter_core import Body, ChannelClient
 
 PING_CHANNEL = "ping"
 

@@ -24,9 +24,8 @@ from live import (
 )
 from pydantic import JsonValue
 from shelter import sessions
-from shelter.channels import ChannelClient
 from shelter.config import Config, HubSettings
-from shelter_core import ConnectionUnavailable, OperationTimeout
+from shelter_core import ChannelClient, ConnectionUnavailable, OperationTimeout
 from websockets.asyncio.client import ClientConnection
 from websockets.exceptions import ConnectionClosed
 
@@ -194,6 +193,7 @@ class _Socket:
         self.says = [json.dumps(m) for m in says or []]
         self.taken = 0
         self.closed: int | None = None
+        self.client = None
 
     async def send_text(self, text: str) -> None:
         if self.taken == self.takes:

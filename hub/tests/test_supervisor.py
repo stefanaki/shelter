@@ -8,6 +8,7 @@ import pytest
 from pydantic import Field, JsonValue, field_validator
 from shelter.backoff import Backoff
 from shelter.caller import Caller
+from shelter.channels import Channels
 from shelter.db import ConnectionKV, Database
 from shelter.operations import Operations
 from shelter.state import State
@@ -202,6 +203,7 @@ async def supervisor(
             http=http,
             kv=ConnectionKV(db),
             save_settings=save,
+            channels=Channels(),
             backoff=backoff,
         )
         task = asyncio.create_task(supervisor.run())
@@ -466,7 +468,12 @@ async def test_connections_started_before_run_start_with_it(
 
     async with httpx.AsyncClient() as http:
         supervisor = Supervisor(
-            state=state, operations=ops, http=http, kv=ConnectionKV(db), save_settings=save
+            state=state,
+            operations=ops,
+            http=http,
+            kv=ConnectionKV(db),
+            save_settings=save,
+            channels=Channels(),
         )
         supervisor.start("home", HELLO, {}, {})
         task = asyncio.create_task(supervisor.run())

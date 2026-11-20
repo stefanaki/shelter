@@ -6,11 +6,13 @@ import httpx
 import pytest
 from pydantic import BaseModel, JsonValue
 from shelter_core import (
+    Clients,
     Connection,
     Contract,
     Entity,
     EntityHandle,
     EntityType,
+    Hub,
     Plugin,
     PluginContractError,
     Ref,
@@ -217,6 +219,14 @@ class StubScope:
         self.saved: list[Mapping[str, object]] = []
         self.jobs: list[tuple[float, Callable[[], Awaitable[None]], bool]] = []
         self.spawned: list[Coroutine[object, object, None]] = []
+
+    @property
+    def hub(self) -> Hub:
+        raise NotImplementedError
+
+    @property
+    def clients(self) -> Clients:
+        raise NotImplementedError
 
     def every(
         self, seconds: float, job: Callable[[], Awaitable[None]], *, now: bool = True

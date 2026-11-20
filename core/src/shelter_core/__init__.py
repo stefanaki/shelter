@@ -17,6 +17,17 @@ from shelter_core.errors import (
     ShelterError,
     describe_error,
 )
+from shelter_core.hub import (
+    Body,
+    ChannelClient,
+    ChannelHandler,
+    Clients,
+    EntityState,
+    EntityStatus,
+    Hub,
+    Role,
+    StateListener,
+)
 from shelter_core.oauth import OAuth
 from shelter_core.operations import (
     OperationMeta,
@@ -32,6 +43,10 @@ from shelter_core.steps import Step
 from shelter_core.values import Color, Percent, Value
 
 __all__ = [
+    "Body",
+    "ChannelClient",
+    "ChannelHandler",
+    "Clients",
     "Color",
     "ConfigError",
     "ConfirmationRequired",
@@ -41,7 +56,10 @@ __all__ = [
     "Entities",
     "Entity",
     "EntityHandle",
+    "EntityState",
+    "EntityStatus",
     "EntityType",
+    "Hub",
     "InvalidArguments",
     "NotFound",
     "OAuth",
@@ -56,10 +74,12 @@ __all__ = [
     "PluginContractError",
     "PublicSettings",
     "Ref",
+    "Role",
     "Scope",
     "Secret",
     "Settings",
     "ShelterError",
+    "StateListener",
     "Step",
     "Store",
     "Value",

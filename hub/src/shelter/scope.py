@@ -18,6 +18,7 @@ from shelter_core import (
     describe_error,
 )
 
+from shelter.advanced import HubAccess, ScopeClients
 from shelter.operations import Operations
 from shelter.state import State
 
@@ -49,6 +50,8 @@ class Scope:
         save_settings: SaveSettings,
         guests: Mapping[str, bool],
         changed: Callable[[], None],
+        hub: HubAccess,
+        clients: ScopeClients,
     ) -> None:
         self._connection = connection
         self._plugin = plugin
@@ -63,6 +66,8 @@ class Scope:
         )
         self._entities = _Entities(connection, plugin, state, guests)
         self._changed = changed
+        self._hub = hub
+        self._clients = clients
         # Per `every` call: "<job name>: <last error>", while it fails.
         self._failing: dict[int, str] = {}
         self._jobs = 0
@@ -91,6 +96,14 @@ class Scope:
     @property
     def entities(self) -> "_Entities":
         return self._entities
+
+    @property
+    def hub(self) -> HubAccess:
+        return self._hub
+
+    @property
+    def clients(self) -> ScopeClients:
+        return self._clients
 
     def every(
         self, seconds: float, job: Callable[[], Awaitable[None]], *, now: bool = True
@@ -144,9 +157,12 @@ class Scope:
         self._entities.changed = self._changed
 
     async def close(self) -> None:
-        """After its tasks have ended: stop the connection, take it out of the indexes and
-        mark its entities offline."""
+        """After its tasks have ended: drop its channels and listeners, stop the connection,
+        take it out of the indexes and mark its entities offline."""
         self._closed = True
+        # First, so nothing calls into a connection while it stops.
+        self._hub.close()
+        self._clients.close()
         try:
             async with asyncio.timeout(STOP_TIMEOUT):
                 await self._instance.stop()

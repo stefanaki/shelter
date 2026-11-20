@@ -1,9 +1,8 @@
 """Who runs an operation."""
 
 from dataclasses import dataclass
-from typing import Literal
 
-type Role = Literal["owner", "guest"]
+from shelter_core import Role as Role
 
 
 @dataclass(frozen=True, slots=True)

@@ -3,8 +3,8 @@
 
 from collections import OrderedDict
 
-from shelter_core import ConnectionUnavailable, NotFound, OperationFailed, Ref, media
-from shelter_core.media import Image, MediaSource
+from shelter_core import ConnectionUnavailable, Entity, NotFound, OperationFailed, Ref, media
+from shelter_core.media import Image, MediaSource, PlayState, Stream, StreamRequest
 
 from shelter.caller import Role
 from shelter.operations import Operations, bounded
@@ -13,6 +13,9 @@ from shelter.operations import Operations, bounded
 IMAGE_TYPES = frozenset({"image/jpeg", "image/png", "image/webp", "image/gif"})
 IMAGE_WIDTHS = (160, 320, 480, 640, 960, 1280)
 IMAGE_TIMEOUT = 10.0
+# A source may have to start a transcode before it answers.
+STREAM_TIMEOUT = 30.0
+PROGRESS_TIMEOUT = 10.0
 CACHE_BYTES = 64 * 1024 * 1024
 
 type _Key = tuple[str, str, int | None]
@@ -60,17 +63,14 @@ class MediaImages:
         """The artwork `ref` of a source `role` may see, about `width` pixels wide."""
         width = image_width(width)
         try:
-            entity, connection = self._operations.target(source_id)
+            entity, connection = running_source(self._operations, source_id)
         except ConnectionUnavailable:
             # Its entities are unknown while it is down: a guest learns nothing of it.
             if role == "guest":
                 raise NotFound(f"no media source {source_id!r}") from None
             raise
-        hidden = role == "guest" and not entity.guests
-        if hidden or not issubclass(entity.type, MediaSource):
+        if role == "guest" and not entity.guests:
             raise NotFound(f"no media source {source_id!r}")
-        if not isinstance(connection, media.Source):
-            raise NotFound(f"{source_id} has no images")
         key = (source_id, ref, width)
         if cached := self._cache.get(key):
             return cached
@@ -80,3 +80,29 @@ class MediaImages:
             raise OperationFailed(f"{what} has type {image.content_type!r}")
         self._cache.put(key, image)
         return image
+
+
+async def stream(operations: Operations, request: StreamRequest) -> Stream:
+    """How a stream player plays `request.item`, from the item's source."""
+    source_id, _ = media.split_item_id(request.item)
+    entity, connection = running_source(operations, source_id)
+    call = connection.stream(Ref(entity), request)
+    return await bounded(f"{source_id} stream", STREAM_TIMEOUT, call)
+
+
+async def progress(
+    operations: Operations, item: str, position: float, state: PlayState, session: str | None
+) -> None:
+    """Tell `item`'s source where a stream player is in it."""
+    source_id, _ = media.split_item_id(item)
+    entity, connection = running_source(operations, source_id)
+    call = connection.progress(Ref(entity), item, position, state, session)
+    await bounded(f"{source_id} progress", PROGRESS_TIMEOUT, call)
+
+
+def running_source(operations: Operations, source_id: str) -> tuple[Entity, media.Source]:
+    """A `media_source` entity and its running connection."""
+    entity, connection = operations.target(source_id)
+    if not issubclass(entity.type, MediaSource) or not isinstance(connection, media.Source):
+        raise NotFound(f"no media source {source_id!r}")
+    return entity, connection

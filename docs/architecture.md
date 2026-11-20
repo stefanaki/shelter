@@ -154,8 +154,8 @@ PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
 
 The kernel builds a connection as `Connection(scope, settings)`. `scope` implements the
 `Scope` protocol in `shelter-core` (connection id, log, http, store, entities, `every`,
-`spawn`, `save_settings`); the members above delegate to it. A plugin id must not be the
-namespace of a contract it implements.
+`spawn`, `save_settings`, and the advanced tier's `hub` and `clients`); the members above
+delegate to it. A plugin id must not be the namespace of a contract it implements.
 
 ### 4.2 Entity types are state models
 
@@ -286,12 +286,21 @@ security boundary (D2); they are the part of the SDK third-party authors rarely 
 | Member | What | Used by |
 |---|---|---|
 | `single=True` on `Plugin` | exactly one connection, id = plugin id, always on, not removable; settings from `config.toml [<plugin id>]`, so `save_settings` is refused (`NotFound`) | screen, streams, automations, push |
-| `self.hub.state(id)`, `self.hub.on_change(fn, type=, entity=)` | read any entity, follow changes | screen, automations |
+| `self.hub.state(id)`, `self.hub.entities(type)`, `self.hub.on_change(fn, type=, entity=)` | read any entity, list them by type, follow changes | screen, automations |
+| `self.hub.on_entities(fn)` | hear that a connection's status or entities changed | screen |
 | `self.hub.run(op, args)` | run any operation as the hub (owner, no confirmation) | screen, automations |
-| `self.hub.catalog` | operation metadata, `validate(op, args)` | automations |
-| `self.clients.register(channel, handler)` | client channels (§5.3) | screen |
+| `self.hub.stream(request)`, `self.hub.progress(item, …)` | a media source's hub-only `stream` and `progress`, for the source the item names | screen |
+| `self.hub.catalog` | operation metadata, `validate(op, args)`; arrives with automations | automations |
+| `self.clients.register(channel, handler)`, `self.clients.broadcast(channel, msg, role=)` | client channels (§5.4); broadcast only on its own | screen |
 | `self.routes` | HTTP routes mounted under `/api/<plugin>/`, with the caller's role | push (subscribe) |
 | own tables | only for plugins shipped with the hub; in the hub's migrations | automations, push |
+
+Every connection has `hub` and `clients`; the tier is a convention, not a gate (D2). The
+hub's calls run as an owner named after the connection. `on_change` and `on_entities`
+return a remover. A connection that stops loses its listeners and its channels: a client
+that writes on such a channel again opens it anew, with the handler registered by then.
+The channel handler and client protocols (`ChannelHandler`, `ChannelClient`) are in
+`shelter-core`; a client also gives its socket's peer `address`.
 
 ## 5. The kernel
 

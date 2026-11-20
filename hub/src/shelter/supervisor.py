@@ -18,7 +18,9 @@ from shelter_core import (
     describe_error,
 )
 
+from shelter.advanced import HubAccess, ScopeClients
 from shelter.backoff import Backoff
+from shelter.channels import Channels
 from shelter.db import ConnectionKV
 from shelter.health import connection_health
 from shelter.operations import Operations
@@ -73,9 +75,11 @@ class Supervisor:
         http: httpx.AsyncClient,
         kv: ConnectionKV,
         save_settings: SaveSettings,
+        channels: Channels,
         backoff: Backoff | None = None,
     ) -> None:
         self._state = state
+        self._channels = channels
         self._operations = operations
         self._http = http
         self._kv = kv
@@ -85,9 +89,16 @@ class Supervisor:
         self._group: asyncio.TaskGroup | None = None
         self._listeners: list[Callable[[str], None]] = []
 
-    def on_change(self, listener: Callable[[str], None]) -> None:
-        """Call `listener(connection)` when its status or its published entities change."""
+    def on_change(self, listener: Callable[[str], None]) -> Callable[[], None]:
+        """Call `listener(connection)` when its status or its published entities change.
+        Returns the remover."""
         self._listeners.append(listener)
+
+        def remove() -> None:
+            if listener in self._listeners:
+                self._listeners.remove(listener)
+
+        return remove
 
     async def run(self) -> None:
         """Supervise until cancelled, then stop every connection. Connections given to
@@ -224,6 +235,13 @@ class Supervisor:
                     save_settings=lambda changes: self._save(supervised, changes),
                     guests=supervised.guests,
                     changed=lambda: self._changed(supervised.id),
+                    hub=HubAccess(
+                        supervised.id,
+                        state=self._state,
+                        operations=self._operations,
+                        topology=self,
+                    ),
+                    clients=ScopeClients(supervised.id, self._channels),
                 )
                 timeout = supervised.plugin.start_timeout
                 deadline = asyncio.timeout(timeout)

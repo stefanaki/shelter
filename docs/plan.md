@@ -369,6 +369,9 @@ Split into 13a, 13b and 13c: the whole slice was well over 1500 lines, and it ch
   `core/media.py`; `PlayerProfile` itself is in core.
 - **From slice 4:** the plugin's settings model for `config.toml [screen]` (v1's
   `ScreenSettings`); the kernel passes the raw table from `Config.plugins`.
+- **From slice 13a:** `self.hub.on_entities` tells of TVs that come and go (a removed
+  entity has no state change); `self.hub.stream` and `progress` reach the item's source.
+  The screen uses `self.hub` and `self.clients` only, never `shelter.*`.
 - **Done when:** tests with a TV plugin, a source and a channel client as doubles show a play
   turn the TV on, open the app, load the stream on the client, follow its reports into the
   player's state and pass progress to the source.
@@ -443,6 +446,8 @@ Split into 13a, 13b and 13c: the whole slice was well over 1500 lines, and it ch
   runs kept 30 days; `notify`-style steps.
 - **Architecture:** §6.1, D14, D15, D18.
 - **v1:** `hub/shelter/automations/` (`sun.py` ports as is).
+- **From slice 13a:** `self.hub` has no `catalog` yet; add it to core's `Hub` protocol and
+  the kernel's `HubAccess` (`shelter.advanced`).
 - **From slice 3:** `Operations.validate` resolves an entity through its running connection,
   so a step on an entity of a stopped connection fails with `ConnectionUnavailable`; saving
   must still work then (§5.2).

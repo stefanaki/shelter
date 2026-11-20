@@ -134,7 +134,8 @@ class _Session:
         self.client = client
         self.role: Role = client.role
         self.outbox = Outbox()
-        self.channel_client = SocketClient(client, self.outbox)
+        address = ws.client.host if ws.client else None
+        self.channel_client = SocketClient(client, self.outbox, address)
         self._operations = operations
         self._channels = channels
         # Connections this client was shown, so it is told only of those that leave its view.

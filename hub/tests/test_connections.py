@@ -8,6 +8,7 @@ import pytest
 from pydantic import JsonValue
 from shelter.backoff import Backoff
 from shelter.caller import Caller
+from shelter.channels import Channels
 from shelter.connections import Connections
 from shelter.db import (
     ConnectionKV,
@@ -166,6 +167,7 @@ async def make(
                 http=http,
                 kv=ConnectionKV(db),
                 save_settings=gate.save_settings,
+                channels=Channels(),
                 backoff=Backoff(base=0.01, max=0.01),
             )
             connections = Connections(

@@ -9,6 +9,7 @@ import httpx
 from pydantic import JsonValue
 
 from shelter_core.entities import Entity, EntityType
+from shelter_core.hub import Clients, Hub
 from shelter_core.settings import Settings
 
 
@@ -71,6 +72,10 @@ class Scope(Protocol):
     def store(self) -> Store: ...
     @property
     def entities(self) -> Entities: ...
+    @property
+    def hub(self) -> Hub: ...
+    @property
+    def clients(self) -> Clients: ...
 
     def every(
         self, seconds: float, job: Callable[[], Awaitable[None]], *, now: bool = True
@@ -116,6 +121,16 @@ class Connection(ABC, Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare
     @property
     def entities(self) -> Entities:
         return self._scope.entities
+
+    @property
+    def hub(self) -> Hub:
+        """Other connections' entities, any operation, sources' streams (§4.7)."""
+        return self._scope.hub
+
+    @property
+    def clients(self) -> Clients:
+        """Client channels (§4.7)."""
+        return self._scope.clients
 
     def every(
         self, seconds: float, job: Callable[[], Awaitable[None]], *, now: bool = True

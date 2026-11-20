@@ -1,7 +1,9 @@
 """The `pairing` channel: owners see the pending pairing requests as they change (§5.5)."""
 
+from shelter_core import Body, ChannelClient
+
 from shelter.auth import Pairing
-from shelter.channels import Body, ChannelClient, Channels
+from shelter.channels import Channels
 from shelter.wire import PairingNotice, pending_out
 
 PAIRING_CHANNEL = "pairing"
