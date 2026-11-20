@@ -296,8 +296,11 @@ class StubEntities:
         capabilities: Iterable[str] = (),
         options: Mapping[str, Iterable[str]] | None = None,
         guests: bool = False,
+        ranges: Mapping[str, tuple[int, int]] | None = None,
     ) -> EntityHandle[T]:
-        entity = Entity.create("box", "box", local_id, type, name, capabilities, options, guests)
+        entity = Entity.create(
+            "box", "box", local_id, type, name, capabilities, options, guests, ranges
+        )
         handle = StubHandle[T](entity)
         self.handles[local_id] = handle  # type: ignore[assignment]
         return handle

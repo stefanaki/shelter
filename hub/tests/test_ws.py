@@ -45,6 +45,7 @@ async def test_an_owner_gets_hello_then_sync_of_every_connection_and_entity(
         assert texts(sync["entities"]) == {"notes.shopping": "milk", "notes.diary": "secret"}
         shopping = next(e for e in sync["entities"] if e["id"] == "notes.shopping")
         assert shopping["type"] == "notes.note"
+        assert shopping["ranges"] == {"length": {"min": 0, "max": 100}}
         assert shopping["state"]["status"] == "live"
 
 

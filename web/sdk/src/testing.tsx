@@ -44,6 +44,7 @@ export function entity(
     name: id,
     capabilities: [],
     options: {},
+    ranges: {},
     guests: false,
     state: { value, status: "live", at: 0 },
     ...extra,

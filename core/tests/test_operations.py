@@ -11,6 +11,7 @@ from shelter_core import (
     OperationSpec,
     Option,
     PluginContractError,
+    Range,
     Ref,
     action,
     operation_meta,
@@ -43,6 +44,18 @@ async def set_light(
     on: bool | None = None,
     effect: Annotated[str, Option("effects")] | None = None,
 ) -> None: ...
+
+
+@action("Change a light's white")
+async def set_white(
+    light: Ref[Light], kelvin: Annotated[int, Range("color_temp")] | None = None
+) -> None: ...
+
+
+def white(local_id: str, low: int, high: int) -> Entity:
+    return Entity.create(
+        "tapo_home", "tapo", local_id, Light, local_id, ranges={"color_temp": (low, high)}
+    )
 
 
 @query("CPU use", timeout=30)
@@ -247,3 +260,41 @@ class TestSignature:
 
         with pytest.raises(PluginContractError, match="type"):
             read_operation("x.untyped", untyped, META)  # pyright: ignore[reportUnknownArgumentType]
+
+
+class TestRangeParameter:
+    def test_range_key_is_read(self) -> None:
+        assert spec_of(set_white).ranges == {"kelvin": "color_temp"}
+        assert spec_of(set_light).ranges == {}
+
+    def test_schema_bounds_join_the_entities_ranges(self) -> None:
+        entities = [white("strip", 2500, 6500), white("bulb", 2700, 9000), light("desk", [])]
+        kelvin = spec_of(set_white).json_schema(entities)["properties"]["kelvin"]  # type: ignore[index]
+        assert kelvin["anyOf"] == [  # type: ignore[index]
+            {"maximum": 9000, "minimum": 2500, "type": "integer"},
+            {"type": "null"},
+        ]
+
+    def test_schema_without_ranges_has_no_bounds(self) -> None:
+        kelvin = spec_of(set_white).json_schema([light("desk", [])])["properties"]["kelvin"]  # type: ignore[index]
+        assert kelvin["anyOf"] == [{"type": "integer"}, {"type": "null"}]  # type: ignore[index]
+
+    def test_range_needs_an_entity(self) -> None:
+        async def loose(kelvin: Annotated[int, Range("color_temp")]) -> None: ...
+
+        with pytest.raises(PluginContractError, match="Range"):
+            read_operation("x.loose", loose, META)
+
+    def test_range_on_a_non_int_is_refused(self) -> None:
+        async def level(light: Ref[Light], level: Annotated[float, Range("levels")]) -> None: ...
+
+        with pytest.raises(PluginContractError, match="Range"):
+            read_operation("x.level", level, META)
+
+    def test_range_in_a_list_is_refused(self) -> None:
+        async def levels(
+            light: Ref[Light], levels: list[Annotated[int, Range("levels")]]
+        ) -> None: ...
+
+        with pytest.raises(PluginContractError, match="Range"):
+            read_operation("x.levels", levels, META)

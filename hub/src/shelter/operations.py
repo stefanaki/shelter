@@ -144,7 +144,7 @@ class Operations:
         return sorted(r.id for r in self._running.values() if op in r.plugin.operations)
 
     def validate(self, op: str, args: Mapping[str, JsonValue]) -> Call:
-        """Parse `args`, resolve the target entity, check its type and options."""
+        """Parse `args`, resolve the target entity, check its type, options and ranges."""
         spec = self.spec(op)
         values = dict(args)
         connection: str | None = None
@@ -166,6 +166,13 @@ class Operations:
                 value = kwargs[param]
                 if value is not None and value not in entity.options.get(key, ()):
                     raise InvalidArguments(f"{op}: {param}={value!r} is not offered by {entity.id}")
+            for param, key in spec.ranges.items():
+                value, bounds = kwargs[param], entity.ranges.get(key)
+                if isinstance(value, int) and bounds and not bounds[0] <= value <= bounds[1]:
+                    low, high = bounds
+                    raise InvalidArguments(
+                        f"{op}: {param}={value} is outside {low} to {high} for {entity.id}"
+                    )
             connection = entity.connection
         return Call(spec, entity, connection, kwargs)
 

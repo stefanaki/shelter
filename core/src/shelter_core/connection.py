@@ -56,6 +56,7 @@ class Entities(Protocol):
         capabilities: Iterable[str] = (),
         options: Mapping[str, Iterable[str]] | None = None,
         guests: bool = False,
+        ranges: Mapping[str, tuple[int, int]] | None = None,
     ) -> EntityHandle[T]: ...
 
     def __getitem__(self, local_id: str) -> EntityHandle[EntityType]: ...

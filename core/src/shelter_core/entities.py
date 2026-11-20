@@ -97,6 +97,10 @@ class Entity:
         default_factory=dict[str, tuple[str, ...]], hash=False
     )
     guests: bool = False
+    # Integer bounds that differ per device, e.g. {"color_temp": (2500, 6500)}; see `Range`.
+    ranges: Mapping[str, tuple[int, int]] = field(
+        default_factory=dict[str, tuple[int, int]], hash=False
+    )
 
     @classmethod
     def create(
@@ -109,10 +113,16 @@ class Entity:
         capabilities: Iterable[str] = (),
         options: Mapping[str, Iterable[str]] | None = None,
         guests: bool = False,
+        ranges: Mapping[str, tuple[int, int]] | None = None,
     ) -> "Entity":
         """An entity of `connection`, checked against its type."""
         if any(isinstance(values, str) for values in (options or {}).values()):
             raise PluginContractError(f"{connection}: option values must be a list, not a str")
+        for key, (low, high) in (ranges or {}).items():
+            if not (_is_int(low) and _is_int(high) and low <= high):
+                raise PluginContractError(
+                    f"{connection}: range {key!r} must be two integers, low first"
+                )
         if not local_id or "." in local_id:
             raise PluginContractError(
                 f"{connection}: local id {local_id!r} must be non-empty and have no dots"
@@ -126,6 +136,7 @@ class Entity:
             capabilities=type.check_capabilities(capabilities),
             options={key: tuple(values) for key, values in (options or {}).items()},
             guests=guests,
+            ranges={key: (low, high) for key, (low, high) in (ranges or {}).items()},
         )
 
     @property
@@ -171,3 +182,17 @@ class Option:
     """
 
     key: str
+
+
+@dataclass(frozen=True, slots=True)
+class Range:
+    """Parameter metadata: the value lies within the target entity's `ranges[key]`.
+
+    `kelvin: Annotated[int, Range("color_temp")]`
+    """
+
+    key: str
+
+
+def _is_int(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)

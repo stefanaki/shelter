@@ -10,7 +10,7 @@ from typing import Literal, Union, cast, get_args, get_origin
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, PydanticUserError, create_model
 
-from shelter_core.entities import Entity, EntityType, Option, Ref
+from shelter_core.entities import Entity, EntityType, Option, Range, Ref
 from shelter_core.errors import PluginContractError
 
 type OperationFn = Callable[..., Awaitable[object]]
@@ -99,6 +99,8 @@ class OperationSpec:
     entity_type: type[EntityType] | None = None
     # Parameter name -> the entity option key its allowed values come from.
     options: Mapping[str, str] = field(default_factory=dict[str, str], hash=False)
+    # Parameter name -> the entity range key that bounds its value.
+    ranges: Mapping[str, str] = field(default_factory=dict[str, str], hash=False)
 
     def json_schema(
         self, entities: Sequence[Entity], *, connections: Sequence[str] = ()
@@ -122,6 +124,11 @@ class OperationSpec:
         for param, key in self.options.items():
             values = sorted({value for e in entities for value in e.options.get(key, ())})
             _set_enum(properties[param], values)
+        for param, key in self.ranges.items():
+            bounds = [e.ranges[key] for e in entities if key in e.ranges]
+            if bounds:
+                low, high = min(b[0] for b in bounds), max(b[1] for b in bounds)
+                _set_bounds(properties[param], low, high)
         return schema
 
 
@@ -133,6 +140,16 @@ def _set_enum(prop: JsonValue, values: list[str]) -> None:
     for variant in variants if isinstance(variants, list) else []:
         if isinstance(variant, dict) and variant.get("type") == "string":
             variant["enum"] = list[JsonValue](values)
+
+
+def _set_bounds(prop: JsonValue, low: int, high: int) -> None:
+    """Add bounds to an integer property, also when it is optional (`anyOf`)."""
+    if not isinstance(prop, dict):
+        return
+    variants = prop.get("anyOf", [prop])
+    for variant in variants if isinstance(variants, list) else []:
+        if isinstance(variant, dict) and variant.get("type") == "integer":
+            variant["minimum"], variant["maximum"] = low, high
 
 
 def _inner(hint: object) -> list[object]:
@@ -155,18 +172,19 @@ def _ref_type(op_id: str, hint: object) -> type[EntityType] | None:
     return target
 
 
-def _option_key(op_id: str, hint: object) -> str | None:
-    """The key of `Annotated[str, Option(key)]`, also as `... | None`."""
+def _metadata_key(
+    op_id: str, hint: object, kind: type[Option] | type[Range], base: type
+) -> str | None:
+    """The key of `Annotated[base, kind(key)]`, also as `... | None`."""
     members = get_args(hint) if get_origin(hint) in (Union, UnionType) else (hint,)
     for member in members:
-        option = next(
-            (m for m in getattr(member, "__metadata__", ()) if isinstance(m, Option)), None
-        )
-        if option is not None and get_args(member)[0] is str:
-            return option.key
-    if any(isinstance(inner, Option) for inner in _inner(hint)):
+        found = next((m for m in getattr(member, "__metadata__", ()) if isinstance(m, kind)), None)
+        if found is not None and get_args(member)[0] is base:
+            return found.key
+    if any(isinstance(inner, kind) for inner in _inner(hint)):
+        name = kind.__name__
         raise PluginContractError(
-            f"{op_id}: write an Option as Annotated[str, Option(key)], or that | None"
+            f"{op_id}: write a {name} as Annotated[{base.__name__}, {name}(key)], or that | None"
         )
     return None
 
@@ -184,6 +202,7 @@ def read_operation(op_id: str, fn: OperationFn, meta: OperationMeta) -> Operatio
     entity_param: str | None = None
     entity_type: type[EntityType] | None = None
     options: dict[str, str] = {}
+    ranges: dict[str, str] = {}
     for param in inspect.signature(fn).parameters.values():
         if param.name == "self":
             continue
@@ -200,12 +219,16 @@ def read_operation(op_id: str, fn: OperationFn, meta: OperationMeta) -> Operatio
             entity_param, entity_type = param.name, target
             fields[param.name] = (str, Field(default, description="Entity id"))
             continue
-        if (key := _option_key(op_id, hint)) is not None:
+        if (key := _metadata_key(op_id, hint, Option, str)) is not None:
             options[param.name] = key
+        if (key := _metadata_key(op_id, hint, Range, int)) is not None:
+            ranges[param.name] = key
         fields[param.name] = (hint, default)
 
     if options and not entity_param:
         raise PluginContractError(f"{op_id}: an Option parameter needs a Ref parameter")
+    if ranges and not entity_param:
+        raise PluginContractError(f"{op_id}: a Range parameter needs a Ref parameter")
     if not entity_param and CONNECTION_ARG in params:
         raise PluginContractError(
             f"{op_id}: {CONNECTION_ARG!r} is the implicit argument of an operation without a Ref"
@@ -230,4 +253,5 @@ def read_operation(op_id: str, fn: OperationFn, meta: OperationMeta) -> Operatio
         entity_param=entity_param,
         entity_type=entity_type,
         options=options,
+        ranges=ranges,
     )

@@ -7,6 +7,7 @@ from shelter_core import (
     EntityType,
     Option,
     PluginContractError,
+    Range,
     Ref,
     Step,
 )
@@ -117,6 +118,16 @@ class TestEntity:
         with pytest.raises(PluginContractError):
             light(options={"effects": "Aurora"})
 
+    def test_ranges_are_integer_bounds(self) -> None:
+        entity = light(ranges={"color_temp": (2500, 6500)})
+        assert entity.ranges == {"color_temp": (2500, 6500)}
+        assert light().ranges == {}
+
+    @pytest.mark.parametrize("bounds", [(6500, 2500), (1.5, 3)])
+    def test_a_range_must_be_ordered_integers(self, bounds: tuple[int, int]) -> None:
+        with pytest.raises(PluginContractError, match="range"):
+            light(ranges={"color_temp": bounds})
+
     def test_is_hashable(self) -> None:
         assert len({light(options={"effects": ["A"]}), light(options={"effects": ["A"]})}) == 1
 
@@ -163,3 +174,6 @@ class TestRefAndOption:
 
     def test_option_is_annotation_metadata(self) -> None:
         assert get_args(Annotated[str, Option("effects")])[1] == Option("effects")
+
+    def test_range_is_annotation_metadata(self) -> None:
+        assert get_args(Annotated[int, Range("color_temp")])[1] == Range("color_temp")

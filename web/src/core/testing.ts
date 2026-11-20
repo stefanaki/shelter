@@ -13,6 +13,7 @@ export function thing(id: string, value: Record<string, unknown>, extra: Partial
     name: id,
     capabilities: [],
     options: {},
+    ranges: {},
     guests: false,
     state: { value, status: "live", at: 0 },
     ...extra,

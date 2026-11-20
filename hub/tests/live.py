@@ -35,7 +35,10 @@ class NoteSettings(Settings):
 
 class Notes(Connection[NoteSettings]):
     async def start(self) -> None:
-        self.entities.add("shopping", Note, "Shopping", guests=True).set(Note(text="milk"))
+        shopping = self.entities.add(
+            "shopping", Note, "Shopping", guests=True, ranges={"length": (0, 100)}
+        )
+        shopping.set(Note(text="milk"))
         self.entities.add("diary", Note, "Diary").set(Note(text="secret"))
 
     @action("Write a note.", guests=True)

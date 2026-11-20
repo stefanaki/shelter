@@ -148,7 +148,7 @@ PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
 | `self.http` | the shared `httpx.AsyncClient`; a connection that needs its own TLS trust (a cluster CA) builds its own client and closes it in `stop` |
 | `self.store` | key-value storage scoped to the connection (persisted) |
 | `await self.save_settings(**changes)` | e.g. a refreshed OAuth token; validated, stored, and in `self.settings` at once and on later starts |
-| `self.entities` | `add(local_id, Type, name, capabilities=, options=, guests=)`, `[local_id]`, `remove(local_id)` |
+| `self.entities` | `add(local_id, Type, name, capabilities=, options=, ranges=, guests=)`, `[local_id]`, `remove(local_id)` |
 | `self.every(seconds, job, now=)` | polling, first at once or (`now=False`) after one interval; failures make health `degraded` and the job keeps running |
 | `self.spawn(coro)` | a long-lived loop (push subscription); if it raises, the connection crashed |
 | `self.processes.ensure(name, argv, env=, fatal_exit_codes=, restart_seconds=)`, `keep`, `stop`, `state`, `directory` | a program that outlives the hub (§5.6) |
@@ -177,8 +177,10 @@ class Light(EntityType, capabilities={"brightness", "color", "color_temp", "effe
 
 - The model is the type. Its id is `<plugin>.<snake_name>` (`tapo.light`) for a plugin's own
   types and bare for contract types (`media_player`). It is exported to TypeScript for UIs.
-- An entity is `Entity(id, connection, plugin, type, name, capabilities, options, guests)`;
-  ids stay `<connection>.<local_id>`.
+- An entity is `Entity(id, connection, plugin, type, name, capabilities, options, guests,
+  ranges)`; ids stay `<connection>.<local_id>`. `options` are allowed values per key and
+  `ranges` integer bounds per key (`{"color_temp": (2500, 6500)}`), both as the device
+  reports them.
 - `entity.set(Light(...))` replaces the value (validated; an equal value does nothing),
   `entity.update(brightness=40)` merges, `entity.offline()` marks it unreachable.
 - Status is one of **`live`**, **`offline`** or **`restored`** (last known value from the DB,
@@ -204,6 +206,9 @@ async def cpu(self, hours: int = 6) -> SeriesData: ...
   (refused without a person's approval), `timeout` (default 10 s), `agent`, `ui`.
 - The target entity type comes from the `Ref[...]` annotation, not a string. `Option("key")`
   makes allowed values come from the entity's `options[key]` (a JSON Schema enum).
+  `Annotated[int, Range("key")]` bounds the value by the entity's `ranges[key]` (JSON Schema
+  `minimum` and `maximum`, joined over the entities); an entity without that range bounds
+  nothing.
 - **Ids are per plugin** (D9): `tapo.set_light`, whichever connection owns the light. An
   operation without an entity target takes its connection as an implicit argument
   `connection`, required only while the plugin has more than one running connection; such an
@@ -394,9 +399,9 @@ stop/crash  scope.close(): cancel tasks → stop() → drop from indexes → ent
 ### 5.2 Operations
 
 - One registry, filled by scopes. `validate(op, args)` (parse arguments, resolve the entity,
-  check its type, check options) and `run(op, args, caller, confirmed=False)` (role check,
-  validate, guest visibility, confirmation, route to the owning connection, timeout, error
-  mapping) are the only two entry points. The UI, the agent and automations all use them.
+  check its type, options and ranges) and `run(op, args, caller, confirmed=False)` (role
+  check, validate, guest visibility, confirmation, route to the owning connection, timeout,
+  error mapping) are the only two entry points. The UI, the agent and automations all use them.
   `run` validates before it checks visibility and confirmation: visibility needs the resolved
   entity, and a person approves only a valid call.
 - A plugin error that is not a `ShelterError` becomes `OperationFailed`; a `ShelterError`
@@ -406,8 +411,8 @@ stop/crash  scope.close(): cancel tasks → stop() → drop from indexes → ent
 - An operation's metadata is known from the plugin class, so automations can be saved
   while a connection is down. The catalog's `validate` (§4.7) is `validate` for such a
   saved call: an entity of a connection that exists but is down passes once the arguments
-  parse, since its type and options are known only while it runs. A `connection` argument
-  must name a connection that exists and whose plugin serves the operation.
+  parse, since its type, options and ranges are known only while it runs. A `connection`
+  argument must name a connection that exists and whose plugin serves the operation.
 
 ### 5.3 State and how changes travel
 

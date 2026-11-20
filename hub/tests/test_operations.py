@@ -28,6 +28,7 @@ from shelter_core import (
     Plugin,
     PluginContractError,
     Processes,
+    Range,
     Ref,
     Routes,
     Scope,
@@ -80,6 +81,10 @@ class Hello(Connection[HelloSettings], Speakers):
     ) -> str:
         self.calls.append(f"set_lamp {lamp.id} {on} {effect}")
         return f"{self.id}: {lamp.local_id} {on}"
+
+    @action("Change a lamp's white")
+    async def set_white(self, lamp: Ref[Lamp], kelvin: Annotated[int, Range("color_temp")]) -> None:
+        self.calls.append(f"set_white {lamp.id} {kelvin}")
 
     @action("Unlock a door", confirm=True)
     async def unlock(self, door: Ref[Door]) -> None:
@@ -214,9 +219,17 @@ class Running:
         *,
         options: Mapping[str, Iterable[str]] | None = None,
         guests: bool = False,
+        ranges: Mapping[str, tuple[int, int]] | None = None,
     ) -> Entity:
         entity = Entity.create(
-            self.id, self.plugin.id, local_id, type, local_id, options=options, guests=guests
+            self.id,
+            self.plugin.id,
+            local_id,
+            type,
+            local_id,
+            options=options,
+            guests=guests,
+            ranges=ranges,
         )
         self.owned[local_id] = entity
         return entity
@@ -232,7 +245,13 @@ async def running(connection: str, plugin: Plugin) -> Running:
 @pytest.fixture
 async def home() -> Running:
     home = await running("home", HELLO)
-    home.add("desk", Lamp, options={"effects": ["Aurora"]}, guests=True)
+    home.add(
+        "desk",
+        Lamp,
+        options={"effects": ["Aurora"]},
+        guests=True,
+        ranges={"color_temp": (2500, 6500)},
+    )
     home.add("hall", Lamp)
     home.add("front", Door, guests=True)
     home.add("radio", Speaker, guests=True)
@@ -334,6 +353,34 @@ async def test_invalid_arguments_are_refused(
     with pytest.raises(InvalidArguments, match=error):
         await ops.run("hello.set_lamp", args, OWNER)
     assert home.instance.calls == []
+
+
+@pytest.mark.parametrize("kelvin", [2499, 6501])
+async def test_a_value_outside_the_entity_s_range_is_refused(
+    ops: Operations, home: Running, kelvin: int
+) -> None:
+    with pytest.raises(InvalidArguments, match=f"kelvin={kelvin}"):
+        await ops.run("hello.set_white", {"lamp": "home.desk", "kelvin": kelvin}, OWNER)
+    assert home.instance.calls == []
+
+
+async def test_a_value_inside_the_entity_s_range_passes(ops: Operations, home: Running) -> None:
+    for kelvin in (2500, 6500):
+        await ops.run("hello.set_white", {"lamp": "home.desk", "kelvin": kelvin}, OWNER)
+
+    assert home.instance.calls == ["set_white home.desk 2500", "set_white home.desk 6500"]
+
+
+async def test_an_entity_without_the_range_bounds_nothing(ops: Operations, home: Running) -> None:
+    await ops.run("hello.set_white", {"lamp": "home.hall", "kelvin": 9000}, OWNER)
+
+    assert home.instance.calls == ["set_white home.hall 9000"]
+
+
+def test_a_saved_call_on_a_down_connection_passes_its_range(ops: Operations) -> None:
+    ops.add_connection("cabin", "hello")
+
+    ops.check("hello.set_white", {"lamp": "cabin.desk", "kelvin": 99999})
 
 
 async def test_an_entity_of_another_plugin_is_refused(ops: Operations) -> None:

@@ -522,8 +522,21 @@ export interface EntityOut {
     [k: string]: string[] | undefined;
   };
   plugin: string;
+  ranges: {
+    [k: string]: RangeOut | undefined;
+  };
   state: StateOut | null;
   type: string;
+}
+/**
+ * Integer bounds, both included.
+ *
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "RangeOut".
+ */
+export interface RangeOut {
+  max: number;
+  min: number;
 }
 /**
  * This interface was referenced by `ShelterApi`'s JSON-Schema

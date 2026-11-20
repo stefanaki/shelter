@@ -41,6 +41,7 @@ function entity(id: string, type: string, caps: string[], value: Record<string, 
     name: id === "screen.tv" ? "TV" : id,
     capabilities: caps,
     options: {},
+    ranges: {},
     guests: false,
     state: { value, status: "live", at: 0 },
   };

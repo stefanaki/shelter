@@ -17,6 +17,7 @@ from shelter.wire import (
     EntityOut,
     Health,
     PageOut,
+    RangeOut,
     StateOut,
     SyncMsg,
 )
@@ -125,6 +126,7 @@ class View:
             name=entity.name,
             capabilities=sorted(entity.capabilities),
             options={key: list(values) for key, values in entity.options.items()},
+            ranges={key: RangeOut(min=low, max=high) for key, (low, high) in entity.ranges.items()},
             guests=entity.guests,
             state=state,
         )

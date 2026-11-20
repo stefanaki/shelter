@@ -32,6 +32,7 @@ class ConnectionEntities:
         capabilities: Iterable[str] = (),
         options: Mapping[str, Iterable[str]] | None = None,
         guests: bool = False,
+        ranges: Mapping[str, tuple[int, int]] | None = None,
     ) -> "_Handle[T]":
         if not type.contract and type not in self._plugin.types:
             raise PluginContractError(
@@ -46,6 +47,7 @@ class ConnectionEntities:
             capabilities,
             options,
             self._guests.get(local_id, guests),
+            ranges,
         )
         self._defaults[local_id] = guests
         self.changed()

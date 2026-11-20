@@ -82,6 +82,13 @@ class StateOut(_Wire):
     at: float
 
 
+class RangeOut(_Wire):
+    """Integer bounds, both included."""
+
+    min: int
+    max: int
+
+
 class EntityOut(_Wire):
     id: str
     connection: str
@@ -90,6 +97,7 @@ class EntityOut(_Wire):
     name: str
     capabilities: list[str]
     options: dict[str, list[str]]
+    ranges: dict[str, RangeOut]
     guests: bool
     state: StateOut | None
 
