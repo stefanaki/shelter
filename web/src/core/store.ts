@@ -9,8 +9,9 @@ import type {
   HubMessage,
   PairingNotice,
   PendingOut,
+  UiOut,
 } from "@shelter/sdk";
-import type { Page, PluginUiOut } from "@shelter/sdk/v1";
+import type { Page } from "@shelter/sdk/v1";
 import { CallFailed, Connection, type ConnStatus } from "./connection";
 import { isLocale, translator, type Locale, type Translate } from "./i18n";
 import * as overlay from "./overlay";
@@ -29,8 +30,8 @@ export interface HubState {
   order: string[];
   /** Plugin pages this client may see. The v2 hub sends none yet. */
   pages: Page[];
-  /** Plugins' UI modules, by plugin id. The v2 hub sends none yet. */
-  uis: Record<string, PluginUiOut | undefined>;
+  /** Plugins' UI modules, by plugin id, from the connections this client sees. */
+  uis: Record<string, UiOut | undefined>;
   /** Connections with something this client sees, in the hub's order (home's rows). */
   connections: ConnectionOut[];
   /** Pairing requests waiting for an owner; null until the `pairing` channel answers. */
@@ -100,6 +101,12 @@ function withOverlays(
   return out;
 }
 
+function uisOf(connections: ConnectionOut[]): Record<string, UiOut> {
+  const uis: Record<string, UiOut> = {};
+  for (const c of connections) if (c.ui) uis[c.plugin] = c.ui;
+  return uis;
+}
+
 export function createHubStore(conn: () => Connection | null) {
   return create<Store>()((set, get) => {
     // Recompute the shown entities for some ids after raw or overlays changed.
@@ -129,7 +136,7 @@ export function createHubStore(conn: () => Connection | null) {
           : index < 0
             ? [...oldConnections, connection]
             : oldConnections.map((c, i) => (i === index ? connection : c));
-      set({ order, connections });
+      set({ order, connections, uis: uisOf(connections) });
       refresh(raw, get().overlays.filter((o) => o.entityId in raw), [...gone, ...entities.map((e) => e.id)]);
     };
 
@@ -163,6 +170,7 @@ export function createHubStore(conn: () => Connection | null) {
               overlays,
               order: msg.entities.map((e) => e.id),
               connections: msg.connections,
+              uis: uisOf(msg.connections),
               entities: withOverlays(raw, overlays, Object.keys(raw), {}),
             });
             break;

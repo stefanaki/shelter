@@ -83,6 +83,22 @@ describe("hub store", () => {
     expect(store.getState().connections.map((c) => c.id)).toEqual(["b", "c"]);
   });
 
+  test("each plugin's UI comes with its connections", () => {
+    const { store, send } = fakeHub();
+    const ui = { entry: "/plugins/tapo/ui/index-1a.js", css: ["/plugins/tapo/ui/index-2b.css"] };
+    const tapo = { ...connection("tapo"), ui };
+    send(sync([], [tapo, { ...connection("tapo_2"), ui }, connection("k8s")]));
+    expect(store.getState().uis).toEqual({ tapo: ui });
+
+    const rebuilt = { entry: "/plugins/k8s/ui/index-3c.js", css: [] };
+    send({ type: "connection", id: "k8s", connection: { ...connection("k8s"), ui: rebuilt }, entities: [] });
+    expect(store.getState().uis).toEqual({ tapo: ui, k8s: rebuilt });
+
+    send({ type: "connection", id: "tapo", connection: null, entities: [] });
+    send({ type: "connection", id: "tapo_2", connection: null, entities: [] });
+    expect(store.getState().uis).toEqual({ k8s: rebuilt });
+  });
+
   test("pending pairings come on the pairing channel", () => {
     const { store, send } = fakeHub();
     expect(store.getState().pending).toBeNull();

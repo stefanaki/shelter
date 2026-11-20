@@ -1,12 +1,11 @@
-// Loads plugin UI modules (plugin-ui-plan decisions 4, 18-20). The snapshot names each
-// plugin's built entry (`/plugins/tapo/ui/index-3f2a.js`) and CSS; the module is imported
-// once per URL, so a new URL (the plugin was updated) loads the new build and every slot of
-// that plugin redraws with it.
+// Loads plugin UI modules (plugin-ui-plan decisions 4, 18-20). `sync` and `connection`
+// name each plugin's built entry (`/plugins/tapo/ui/index-3f2a.js`) and CSS; the module is
+// imported once per URL, so a new URL (the plugin was updated) loads the new build and every
+// slot of that plugin redraws with it.
 //
 // In the dev server, plugins' UI sources are imported instead of their builds, so editing
 // one hot-reloads (sources.ts). Tests register modules directly (`setLocalUis`).
-import type { PluginUi } from "@shelter/sdk";
-import type { PluginUiOut } from "@shelter/sdk/v1";
+import type { PluginUi, UiOut } from "@shelter/sdk";
 import { useEffect } from "react";
 import { create } from "zustand";
 import { useHub } from "../core/hub";
@@ -60,10 +59,10 @@ function addStyles(urls: string[]): void {
   }
 }
 
-function importBuilt(entry: PluginUiOut): Importer {
+function importBuilt(built: UiOut): Importer {
   return () => {
-    addStyles(entry.css);
-    return import(/* @vite-ignore */ entry.ui) as Promise<{ default: PluginUi }>;
+    addStyles(built.css);
+    return import(/* @vite-ignore */ built.entry) as Promise<{ default: PluginUi }>;
   };
 }
 
@@ -71,7 +70,7 @@ function importBuilt(entry: PluginUiOut): Importer {
 export function usePluginUi(plugin: string): Loaded {
   const local = useModules((s) => s.local[plugin]);
   const built = useHub((s) => s.uis[plugin]);
-  const key = local ? `local:${plugin}` : built?.ui;
+  const key = local ? `local:${plugin}` : built?.entry;
   const loaded = useModules((s) => (key ? s.byKey[key] : undefined));
   useEffect(() => {
     // The store update re-renders every slot of this plugin when it's in.

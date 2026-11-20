@@ -389,16 +389,6 @@ export interface PluginOut {
   version: string;
 }
 /**
- * A plugin's UI module: the shell imports `ui` and loads `css` with it.
- *
- * This interface was referenced by `ShelterApi`'s JSON-Schema
- * via the `definition` "PluginUiOut".
- */
-export interface PluginUiOut {
-  css: string[];
-  ui: string;
-}
-/**
  * Web Push: the hub's key to subscribe with, and this device's subscriptions.
  *
  * This interface was referenced by `ShelterApi`'s JSON-Schema

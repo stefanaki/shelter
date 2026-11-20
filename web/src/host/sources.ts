@@ -8,11 +8,11 @@ import { setLocalUis } from "./loader";
 type Importer = () => Promise<{ default: PluginUi }>;
 
 export function loadSourceUis(): void {
-  const packages = import.meta.glob<{ shelter?: { plugins?: string[] } }>("../../../hub/**/ui/package.json", {
+  const packages = import.meta.glob<{ shelter?: { plugins?: string[] } }>("../../../{hub,plugins}/**/ui/package.json", {
     eager: true,
     import: "default",
   });
-  const entries = import.meta.glob<{ default: PluginUi }>("../../../hub/**/ui/src/index.tsx");
+  const entries = import.meta.glob<{ default: PluginUi }>("../../../{hub,plugins}/**/ui/src/index.tsx");
   const local: Record<string, Importer> = {};
   for (const [path, info] of Object.entries(packages)) {
     const entry = entries[path.replace(/package\.json$/, "src/index.tsx")];
