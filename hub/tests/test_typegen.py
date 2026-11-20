@@ -35,13 +35,15 @@ def test_a_plugin_s_entity_types_go_to_its_ui_in_the_repository(tmp_path: Path) 
     assert schema["$defs"]["Note"]["properties"] == {"text": {"type": "string"}}
 
 
-def test_the_automations_ui_gets_the_runs_its_query_returns() -> None:
+def test_the_automations_ui_gets_the_records_its_queries_return() -> None:
     schemas = plugin_schemas([AUTOMATION])
 
     schema = schemas["hub/src/shelter/automation/ui/src/types.gen.ts"]
     assert schema["title"] == "AutomationTypes"
-    assert schema["required"] == ["Run"]
-    assert {"Run", "StepResult"} <= schema["$defs"].keys()
+    assert schema["required"] == ["Run", "SavedAutomation", "StepOperation"]
+    assert {"StepResult", "TimeTrigger", "StateCondition", "Delay", "Step"} <= schema[
+        "$defs"
+    ].keys()
 
 
 def test_a_plugin_without_ui_sources_in_the_repository_gets_no_types(tmp_path: Path) -> None:

@@ -35,6 +35,7 @@ from shelter.automation.references import fill
 from shelter.automation.runs import Run, outcome, run_steps
 from shelter.automation.schedule import Schedule
 from shelter.automation.settings import AutomationSettings
+from shelter.automation.steps import StepOperation, step_operations
 from shelter.automation.store import AutomationStore
 from shelter.automation.summary import summary
 from shelter.automation.ticker import MINUTE, Ticker, minute_of
@@ -97,7 +98,7 @@ class Automations(Connection[AutomationSettings]):
                 {"en": "Automations", "el": "Αυτοματισμοί"},
                 icon="automation",
                 entities=[local for local, saved in self._saved.items() if not saved.scene],
-                queries=["runs"],
+                queries=["runs", "definition", "operations"],
             )
         ]
 
@@ -184,6 +185,14 @@ class Automations(Connection[AutomationSettings]):
         self, automation: Ref[Automation], limit: Annotated[int, Field(ge=1, le=100)] = 20
     ) -> list[Run]:
         return await self._store.runs(self._known(automation.id), limit)
+
+    @query("An automation or a scene as saved, in the shape `save` takes", ui=False)
+    async def definition(self, automation: Ref[Automation]) -> SavedAutomation:
+        return self._saved[self._known(automation.id)]
+
+    @query("The actions a step may use, with the JSON Schema of their arguments", ui=False)
+    async def operations(self) -> list[StepOperation]:
+        return step_operations(self.hub.catalog)
 
     # -- saving -------------------------------------------------------------------------
 

@@ -623,7 +623,10 @@ Changes:
 - **Operations:** `automation.save {name, steps, triggers, conditions, enabled, automation}`
   (without `automation` a new one, its id made from the name), `automation.delete`,
   `automation.enable`, `automation.run` (the steps now, without the trigger and
-  conditions) and the query `automation.runs` (newest first). Conditions need a trigger.
+  conditions) and the queries `automation.runs` (newest first), `automation.definition`
+  (one as saved, the shape `save` takes) and `automation.operations` (the actions a step
+  may use: shown in forms, no confirmation, no kernel operation; each with
+  `catalog.schema`). Conditions need a trigger.
 - **Trigger references** (D15): string arguments may contain `{entity}`, `{old.<path>}` and
   `{new.<path>}` (dotted keys, or list indexes, into the value's JSON), filled in from the
   trigger's state change at run time. A path the value lacks, and every reference of a run
@@ -638,8 +641,8 @@ Changes:
   trigger or condition without it is refused when saved.
 - **UI:** an owner-only page, `automation.automations`, lists scenes and automations and
   holds the automations that have triggers; scenes stay on home as cards, where guests run
-  them. Its query `automation.runs` returns `Run`, which `typegen` writes into the UI's
-  `types.gen.ts` with the other records of shipped plugins' queries.
+  them. Its queries return `Run`, `SavedAutomation` and `StepOperation`, which `typegen`
+  writes into the UI's `types.gen.ts` with the other records of shipped plugins' queries.
 
 ### 6.2 Streams (`streams`)
 

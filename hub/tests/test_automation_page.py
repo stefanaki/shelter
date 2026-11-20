@@ -34,7 +34,11 @@ async def test_owners_get_the_page_with_the_automations_that_have_triggers(
                     "title": {"en": "Automations", "el": "Αυτοματισμοί"},
                     "icon": "automation",
                     "entities": [timed],
-                    "queries": ["automation.runs"],
+                    "queries": [
+                        "automation.runs",
+                        "automation.definition",
+                        "automation.operations",
+                    ],
                 }
             ]
             assert automation_pages(theirs) == []

@@ -14,7 +14,9 @@ from pydantic.json_schema import models_json_schema
 from shelter_core import Plugin, SeriesData, TableData, audio, automation, media, tv, video
 
 from shelter import wire
+from shelter.automation.model import SavedAutomation
 from shelter.automation.runs import Run
+from shelter.automation.steps import StepOperation
 from shelter.http import pairing
 from shelter.uis import UiLocator, find_ui
 
@@ -37,7 +39,9 @@ class ClientMessage(RootModel[Annotated[wire.ClientMessage, Field(discriminator=
 
 
 # Records the queries of plugins shipped with the hub return, for their UIs, by plugin id.
-SHIPPED_RECORDS: Mapping[str, tuple[type[BaseModel], ...]] = {"automation": (Run,)}
+SHIPPED_RECORDS: Mapping[str, tuple[type[BaseModel], ...]] = {
+    "automation": (Run, SavedAutomation, StepOperation)
+}
 
 # What a client receives is read as serialized; what it sends, as the hub validates it.
 _MODELS: list[tuple[type[BaseModel], _Mode]] = [

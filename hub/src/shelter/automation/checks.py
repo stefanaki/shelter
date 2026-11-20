@@ -13,7 +13,7 @@ from shelter.automation.model import (
     SunTrigger,
     Trigger,
 )
-from shelter.operations import KERNEL_NAMESPACES
+from shelter.automation.steps import refusal
 
 
 def check(
@@ -67,10 +67,8 @@ def _check_steps(hub: Hub, steps: Sequence[Step | Delay]) -> None:
             spec = catalog.spec(step.op)
         except NotFound:
             raise InvalidArguments(f"{where}: no such operation") from None
-        if step.op.partition(".")[0] in KERNEL_NAMESPACES:
-            raise InvalidArguments(f"{where}: the hub's own operations cannot be steps")
-        if spec.meta.confirm:
-            raise InvalidArguments(f"{where}: it asks a person first, so it cannot run alone")
+        if (why := refusal(spec)) is not None:
+            raise InvalidArguments(f"{where}: {why}")
         try:
             catalog.validate(step.op, step.args)
         except (InvalidArguments, NotFound) as err:

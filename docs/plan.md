@@ -686,7 +686,8 @@ use.
   entities it may target (and the `connection` argument while its plugin has more than one
   running connection) as enums; the plugin's owner-only queries `automation.definition`
   (the saved model) and `automation.operations` (the actions a step may use, with their
-  schemas, by the same rule saving checks); both records in the UI's `types.gen.ts`.
+  schemas: shown in forms, no confirmation, no kernel operation); both records in the
+  UI's `types.gen.ts`.
 - **Architecture:** §4.7, §5.4, §6.1.
 - **From slice 19b:** `automation.save` takes the model in `shelter/automation/model.py`:
   export it in `typegen` for the editor.
@@ -708,6 +709,12 @@ use.
 - **From slice 19d1:** the page is `automation.automations` (routes `[]` and
   `["automation", <local id>]`). An automation's view runs, switches and deletes it; add the
   editor there and a route for a new one. `fakeHost`'s `answer` does not see `confirmed`.
+- **From slice 19d2a:** the page's queries `automation.definition {automation}` (a
+  `SavedAutomation`; send it back to `automation.save` without `id`, with `automation` set)
+  and `automation.operations` (`StepOperation[]`: `id`, `description`, `args` as a JSON
+  Schema for `setupFields`) are in the UI's `types.gen.ts`. An entity of a stopped
+  connection is not in a schema's enum: keep a step's stored value selectable. An enum
+  may be empty (no entity of that type runs yet).
 - **Done when:** web tests show an owner making a scene and editing its steps from the
   shell.
 
