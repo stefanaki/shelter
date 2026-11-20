@@ -54,7 +54,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 17d | Kubernetes UI | done (7f7bbc7) |
 | 18 | Streams and webcam | split → 18a, 18b, 18c |
 | 18a | Core and kernel: the stream registry and video routes | done (6adcd65) |
-| 18b | Streams: the go2rtc engine | todo |
+| 18b | Streams: the go2rtc engine | done (4ec9ea9) |
 | 18c | Webcam | todo |
 | 19 | Automations | todo |
 | 20 | Agent | todo |
@@ -579,6 +579,9 @@ about 1300 lines before tests.
   v1's `VideoValue`. The routes are under `/api/video/<entity>/`; `webrtc` takes and gives
   `{sdp}`. A plugin can still add a `Video` entity or set its value through
   `self.entities`; only `self.streams` should.
+- **From slice 18b:** a manual check against a real go2rtc is still owed (the engine is
+  tested against doubles only). go2rtc's default ports (1984, 8554, 8555) are v1's; v1 and
+  v2 cannot both run go2rtc on one machine until cutover.
 - **Done when:** the webcam plays on the phone (WebRTC) and the TV.
 
 ### 19. Automations
