@@ -7,6 +7,7 @@ from shelter_core import ShelterError
 
 from shelter.auth import Client, PairingRequest
 from shelter.caller import Role
+from shelter.config import Locale
 
 # `restored`: the last known value from the DB, not yet confirmed by the plugin.
 type EntityStatus = Literal["live", "offline", "restored"]
@@ -132,6 +133,7 @@ class HelloMsg(_Wire):
     type: Literal["hello"] = "hello"
     client: ClientOut
     version: str
+    locale: Locale
 
 
 class SyncMsg(_Wire):

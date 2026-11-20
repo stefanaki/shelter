@@ -78,10 +78,12 @@ class Running:
 
 
 @contextlib.asynccontextmanager
-async def serve(tmp_path: Path, plugins: Sequence[Plugin]) -> AsyncGenerator[Running]:
+async def serve(
+    tmp_path: Path, plugins: Sequence[Plugin], config: Config | None = None
+) -> AsyncGenerator[Running]:
     """A hub with `plugins` and a `notes` connection, served until the block exits."""
     paths = Paths(tmp_path / "config", tmp_path / "data", tmp_path / "run")
-    hub = Hub(config=Config(), paths=paths, plugins=plugins)
+    hub = Hub(config=config or Config(), paths=paths, plugins=plugins)
     server = uvicorn.Server(uvicorn.Config(create_app(hub), log_config=None))
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))

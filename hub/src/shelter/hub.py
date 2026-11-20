@@ -20,6 +20,7 @@ from shelter.discovery import entity_types
 from shelter.operations import Operations
 from shelter.pairing_channel import PAIRING_CHANNEL, PairingChannel
 from shelter.persister import Persister
+from shelter.ping_channel import PING_CHANNEL, PingChannel
 from shelter.sessions import Sessions
 from shelter.state import State
 from shelter.supervisor import Supervisor
@@ -83,6 +84,7 @@ class Hub:
         self.channels = Channels()
         pairing_channel = PairingChannel(self.pairing, self.channels)
         self.channels.register(PAIRING_CHANNEL, pairing_channel)
+        self.channels.register(PING_CHANNEL, PingChannel())
         self.pairing.on_change(pairing_channel.changed)
         self.sessions = Sessions(
             view=view,
@@ -90,6 +92,7 @@ class Hub:
             clients=self.clients,
             channels=self.channels,
             version=importlib.metadata.version("shelter"),
+            locale=config.hub.locale,
         )
         self.state.on_change(self.sessions.state_changed)
         self.connections.on_change(self.sessions.changed)

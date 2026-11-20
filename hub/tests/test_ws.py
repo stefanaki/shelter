@@ -3,12 +3,14 @@ closing."""
 
 import asyncio
 import json
+from pathlib import Path
 from typing import Any, cast
 
 import httpx
 import pytest
 from fastapi import WebSocket
 from live import (
+    NOTES,
     WAIT,
     Running,
     call,
@@ -16,12 +18,14 @@ from live import (
     receive,
     receive_until,
     send_channel,
+    serve,
     synced,
     texts,
 )
 from pydantic import JsonValue
 from shelter import sessions
 from shelter.channels import ChannelClient
+from shelter.config import Config, HubSettings
 from shelter_core import ConnectionUnavailable, OperationTimeout
 from websockets.asyncio.client import ClientConnection
 from websockets.exceptions import ConnectionClosed
@@ -42,6 +46,18 @@ async def test_an_owner_gets_hello_then_sync_of_every_connection_and_entity(
         shopping = next(e for e in sync["entities"] if e["id"] == "notes.shopping")
         assert shopping["type"] == "notes.note"
         assert shopping["state"]["status"] == "live"
+
+
+async def test_hello_names_the_client_the_hub_version_and_its_locale(tmp_path: Path) -> None:
+    config = Config(hub=HubSettings(locale="el"))
+    async with (
+        serve(tmp_path, [NOTES], config) as running,
+        await running.connect(await running.token()) as ws,
+    ):
+        hello = await receive(ws)
+        assert hello["client"]["name"] == "owner phone"
+        assert hello["version"]
+        assert hello["locale"] == "el"
 
 
 async def test_a_guest_sees_only_guest_entities_and_their_changes(running: Running) -> None:
@@ -343,3 +359,14 @@ async def test_pending_pairings_reach_owners_on_the_pairing_channel(running: Run
         running.hub.pairing.deny(started["code"])
         notice = (await receive_until(owner, "channel", channel="pairing"))[-1]
         assert notice["pending"] == []
+
+
+async def test_the_hub_answers_every_ping_so_a_client_can_tell_its_socket_works(
+    running: Running,
+) -> None:
+    ws, _ = await synced(running)
+    async with ws:
+        for _ in range(2):
+            await send_channel(ws, "ping")
+            pong = (await receive_until(ws, "channel"))[-1]
+            assert pong == {"type": "channel", "channel": "ping"}

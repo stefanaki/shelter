@@ -15,6 +15,7 @@ from shelter_core import InvalidArguments, OperationFailed, ShelterError, descri
 from shelter.auth import Client, Clients
 from shelter.caller import Role
 from shelter.channels import Channels, SocketClient
+from shelter.config import Locale
 from shelter.operations import Operations
 from shelter.outbox import Outbox
 from shelter.state import EntityState
@@ -56,12 +57,14 @@ class Sessions:
         clients: Clients,
         channels: Channels,
         version: str,
+        locale: Locale,
     ) -> None:
         self._view = view
         self._clients = clients
         self._operations = operations
         self._channels = channels
         self._version = version
+        self._locale: Locale = locale
         self._sessions: set[_Session] = set()
         self._dirty: set[str] = set()
         self._wake = asyncio.Event()
@@ -112,7 +115,7 @@ class Sessions:
         # Before the sync is built, so no change after it is missed.
         self._sessions.add(session)
         try:
-            hello = HelloMsg(client=client_out(client), version=self._version)
+            hello = HelloMsg(client=client_out(client), version=self._version, locale=self._locale)
             await session.run(hello, lambda: self._view.sync(client.role))
         finally:
             self._sessions.discard(session)

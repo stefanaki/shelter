@@ -52,6 +52,9 @@ class Paths:
         return self.runtime_dir / "admin.sock"
 
 
+type Locale = Literal["en", "el"]
+
+
 class _Section(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -59,7 +62,7 @@ class _Section(BaseModel):
 class HubSettings(_Section):
     host: str = "0.0.0.0"
     port: int = Field(default=8080, ge=1, le=65535)
-    locale: Literal["en", "el"] = "en"
+    locale: Locale = "en"
     # How owners' phones reach the hub (e.g. the tailnet https URL); used in pairing QR codes.
     public_url: str | None = None
 

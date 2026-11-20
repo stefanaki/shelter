@@ -378,7 +378,7 @@ client channels ◄────────────────────�
 
 ```
 hub → client
-  hello       {client, version}
+  hello       {client, version, locale}
   sync        {connections:[{id, plugin, name, status, health, ui}], entities:[…], pages:[…]}
   connection  {id, connection: {id, plugin, name, status, health} | null,
                entities, pages?}                          replaces that connection's slice
@@ -410,6 +410,11 @@ client → hub
 - **The `pairing` channel**: an owner that opens it gets every pending request,
   `{pending: [{code, name, created_at, expires_at}]}`, and again after each create, approve
   or deny. Guests get nothing on it.
+- **The `ping` channel**: the hub answers every message on it with an empty one. A socket
+  can look open after a phone sleeps or changes network while nothing gets through, and
+  browsers cannot send ping frames; a client that gets no answer in time drops the socket.
+- `locale` in `hello` is `[hub] locale` from `config.toml`. The shell uses it unless the
+  person chose a language on the device; before pairing, it uses the browser's language.
 - **Admin work is operations too** (D12): managing connections, clients, pairing approvals,
   agent history and automations are owner-only operations with `agent=False`, in the one
   registry. The kernel's are `connections.plugins|list|get|add|change|set_enabled|remove|
