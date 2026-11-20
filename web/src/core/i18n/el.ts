@@ -89,6 +89,7 @@ export const el: Record<MessageKey, string> = {
   "player.mini": "Παίζει: {title}",
   "player.switch": "Αλλαγή συσκευής",
   "palette.open": "Αναζήτηση",
+  "palette.cancel": "Άκυρο",
   "palette.placeholder": "Αναζήτηση σε σελίδες, συσκευές, σκηνές…",
   "palette.pages": "Σελίδες",
   "palette.entities": "Συσκευές",

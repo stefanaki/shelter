@@ -87,6 +87,7 @@ export const en = {
   "player.mini": "Now playing: {title}",
   "player.switch": "Switch player",
   "palette.open": "Search",
+  "palette.cancel": "Cancel",
   "palette.placeholder": "Search pages, devices, scenes…",
   "palette.pages": "Pages",
   "palette.entities": "Devices",

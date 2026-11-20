@@ -244,9 +244,11 @@ desktop / tablet (md and up)                 phone
 - **Mini-player:** shown while any player the client sees is playing or paused. One line:
   art, title, play/pause, and a switcher when several play. It opens that player's detail.
   Hidden in the chat.
-- **Command palette (⌘K, and a header button on the phone):** shadcn Command over pages,
-  entities (opens the detail), scenes (runs them) and "Ask…" (starts a chat). Guests get
-  pages and the entities and scenes they see.
+- **Command palette:** ⌘K (Ctrl K), or the header's search button: an icon on the phone,
+  a search field look with the shortcut from `md`. shadcn Command over pages, entities
+  (opens the detail), scenes (runs them) and "Ask…" (starts a chat). Guests get pages and
+  the entities and scenes they see. On the phone it fills the visual viewport, so the
+  on-screen keyboard never covers the results; from `md` it is a dialog held near the top.
 - **Toasts:** Sonner, for operation results and errors, pairing requests (owner) and push
   messages in the foreground. It replaces `Notices` on phones and desktops; the TV keeps a
   token-styled `Notices`, so Sonner stays out of its bundle (§3). The connection banner stays
