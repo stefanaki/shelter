@@ -98,11 +98,23 @@ export {
   type Vars,
 } from "./i18n";
 export {
+  inputText,
+  parseText,
+  SchemaForm,
+  schemaFields,
+  settingsToSend,
+  type FieldKind,
+  type FieldSpec,
+  type JsonSchema,
+  type SchemaFormProps,
+  type Values,
+} from "./forms";
+export {
   fieldText,
   parseField,
   setupChange,
   setupFields,
-  type FieldKind,
+  type FieldKind as SetupFieldKind,
   type SetupField,
 } from "./setupForm";
 export { type DataSource, type QueryData, type SourceState } from "./source";

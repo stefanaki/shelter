@@ -24,6 +24,11 @@ globalThis.ResizeObserver ??= class {
 
 // jsdom lacks scrollIntoView; cmdk keeps the selected item in view with it.
 if (dom) Element.prototype.scrollIntoView ??= () => undefined;
+// jsdom lacks pointer capture; Radix Select calls it as it opens.
+if (dom) {
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.releasePointerCapture ??= () => undefined;
+}
 
 // The apps call init() before rendering; components need it.
 if (dom) init();

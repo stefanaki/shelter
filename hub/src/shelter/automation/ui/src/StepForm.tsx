@@ -1,6 +1,6 @@
 // The form for one step: an operation and its arguments, read from the operation's JSON
 // Schema (the same reader as a connection's setup form), or a wait.
-import { fieldText, parseField, Pressable, setupFields, useHost, type EntityOut, type SetupField } from "@shelter/sdk";
+import { inputText, parseText, Pressable, schemaFields, useHost, type EntityOut, type FieldSpec, type JsonValue } from "@shelter/sdk";
 import { useMemo, useState } from "react";
 import { useT } from "./i18n";
 import type { Step, StepOperation } from "./types.gen";
@@ -36,9 +36,9 @@ export function StepForm(props: {
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [invalid, setInvalid] = useState<string[]>([]);
   const operation = props.operations.find((o) => o.id === opId);
-  const fields = useMemo(() => (operation ? setupFields(operation.args, []) : []), [operation]);
+  const fields = useMemo(() => (operation ? schemaFields(operation.args) : []), [operation]);
   const stored = props.initial && props.initial.op === opId ? (props.initial.args ?? {}) : {};
-  const text = (f: SetupField) => texts[f.name] ?? fieldText(f, stored[f.name]);
+  const text = (f: FieldSpec) => texts[f.name] ?? inputText(f, stored[f.name] as JsonValue | undefined);
   // A stored step's operation may be gone for now (its connection stopped): keep it.
   const choices = props.initial && !props.operations.some((o) => o.id === props.initial?.op)
     ? [props.initial.op, ...props.operations.map((o) => o.id)]
@@ -57,9 +57,14 @@ export function StepForm(props: {
         if (f.required) bad.push(f.name);
         continue;
       }
-      const parsed = parseField(f, typed);
+      // An entity of a stopped connection is not in the enum: an untouched value stays.
+      if (texts[f.name] === undefined && stored[f.name] !== undefined) {
+        args[f.name] = stored[f.name];
+        continue;
+      }
+      const parsed = parseText(f, typed);
       if (!parsed.ok) bad.push(f.name);
-      else if (!("empty" in parsed)) args[f.name] = parsed.value;
+      else if (parsed.value !== undefined) args[f.name] = parsed.value;
     }
     setInvalid(bad);
     if (bad.length === 0) props.onDone({ op: opId, args });
@@ -109,7 +114,7 @@ export function StepForm(props: {
 }
 
 function ArgInput(props: {
-  field: SetupField;
+  field: FieldSpec;
   value: string;
   stored: unknown;
   entities: Record<string, EntityOut>;
@@ -139,6 +144,9 @@ function ArgInput(props: {
         </select>
       );
     }
+    case "list":
+    case "object":
+    case "objects":
     case "json":
       return <textarea rows={3} value={value} spellCheck={false} onChange={(e) => onChange(e.target.value)} />;
     default:
