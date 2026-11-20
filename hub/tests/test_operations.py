@@ -29,6 +29,7 @@ from shelter_core import (
     PluginContractError,
     Processes,
     Ref,
+    Routes,
     Scope,
     Settings,
     Store,
@@ -178,6 +179,10 @@ class _Scope:
 
     @property
     def streams(self) -> Streams:
+        raise NotImplementedError
+
+    @property
+    def routes(self) -> Routes:
         raise NotImplementedError
 
     def every(

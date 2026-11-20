@@ -17,6 +17,7 @@ from shelter_core import (
     PluginContractError,
     Processes,
     Ref,
+    Routes,
     Settings,
     Store,
     Streams,
@@ -236,6 +237,10 @@ class StubScope:
 
     @property
     def streams(self) -> Streams:
+        raise NotImplementedError
+
+    @property
+    def routes(self) -> Routes:
         raise NotImplementedError
 
     def every(

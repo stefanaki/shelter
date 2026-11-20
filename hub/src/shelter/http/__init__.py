@@ -5,6 +5,7 @@ from shelter.http.errors import install_error_handler
 from shelter.http.media import media_router
 from shelter.http.oauth import oauth_router
 from shelter.http.pairing import pairing_router
+from shelter.http.plugin_routes import plugin_routes_router
 from shelter.http.plugin_ui import plugin_ui_router
 from shelter.http.shell import DEFAULT_WEB_DIR, install_shell
 from shelter.http.video import video_router
@@ -18,6 +19,7 @@ __all__ = [
     "media_router",
     "oauth_router",
     "pairing_router",
+    "plugin_routes_router",
     "plugin_ui_router",
     "video_router",
     "ws_router",

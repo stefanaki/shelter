@@ -157,8 +157,9 @@ PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
 
 The kernel builds a connection as `Connection(scope, settings)`. `scope` implements the
 `Scope` protocol in `shelter-core` (connection id, log, http, store, entities, `every`,
-`spawn`, `save_settings`, `processes`, `streams`, and the advanced tier's `hub` and `clients`); the members above
-delegate to it. A plugin id must not be the namespace of a contract it implements.
+`spawn`, `save_settings`, `processes`, `streams`, and the advanced tier's `hub`, `clients`
+and `routes`); the members above delegate to it. A plugin id must not be the namespace of a
+contract it implements.
 
 ### 4.2 Entity types are state models
 
@@ -325,7 +326,7 @@ security boundary (D2); they are the part of the SDK third-party authors rarely 
 | `self.hub.catalog` | `spec(op)` (an operation's metadata), `validate(op, args)`, which checks a call without running it and passes an entity whose connection exists but is down, `operations()` (every plugin operation's spec; the kernel's are not among them) and `schema(op)` (its argument schema with the entities it may target now, and the running connections while more than one serves it, as enums) | automations |
 | `self.streams.serve(engine)` | serve every published stream through an `Engine` until cancelled; one engine at a time | streams |
 | `self.clients.register(channel, handler)`, `self.clients.broadcast(channel, msg, role=)` | client channels (§5.4); broadcast only on its own | screen |
-| `self.routes` | HTTP routes mounted under `/api/<plugin>/`, with the caller's role | push (subscribe) |
+| `self.routes.get(path, handler, guests=, timeout=)`, `post(path, handler, body=, …)` | JSON HTTP routes under `/api/<plugin>/`, for a single plugin only; the handler gets a `RouteCaller` (client id, name, role) and, for `post`, the body as its pydantic model | push (subscribe) |
 | own tables | only for plugins shipped with the hub; in the hub's migrations, reached with `shelter.scope.hub_database(scope)` in the connection's `__init__` | automations, push |
 
 Every connection has `hub` and `clients`; the tier is a convention, not a gate (D2). The
@@ -334,6 +335,15 @@ return a remover. A connection that stops loses its listeners and its channels: 
 that writes on such a channel again opens it anew, with the handler registered by then.
 The channel handler and client protocols (`ChannelHandler`, `ChannelClient`) are in
 `shelter-core`; a client also gives its socket's peer `address`.
+
+A plugin's routes are owner-only unless one says `guests`. The kernel serves them while
+the connection runs, behind the same auth and origin check as its own routes: an unknown
+route is 404, a single plugin that is not running 503, a body that does not validate 400
+(at most 64 KiB), a handler past its `timeout` (10 s) 504; other `ShelterError`s keep their
+status and any other error is `OperationFailed`. A reply is the handler's model as JSON, or
+204 for `None`; nothing is cached. A path is lowercase segments joined by `/`. Registering
+a route fails a plugin that is not single, or one named like a kernel route (`pair`, `ws`,
+`oauth`, `media`, `video`), since the kernel's routes are matched first.
 
 ## 5. The kernel
 

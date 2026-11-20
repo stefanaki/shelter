@@ -34,6 +34,7 @@ from shelter.pairing_channel import PAIRING_CHANNEL, PairingChannel
 from shelter.persister import Persister
 from shelter.ping_channel import PING_CHANNEL, PingChannel
 from shelter.processes import NoProcesses, ProcessRunner
+from shelter.routes import PluginRoutes
 from shelter.sessions import Sessions
 from shelter.state import State
 from shelter.supervisor import Supervisor
@@ -78,6 +79,7 @@ class Hub:
         rows = ConnectionRows(self._db, clock)
         self.channels = Channels()
         self.video = VideoRegistry(self.operations)
+        self.routes = PluginRoutes(plugins)
         self._supervisor = Supervisor(
             state=self.state,
             operations=self.operations,
@@ -86,6 +88,7 @@ class Hub:
             save_settings=rows.save_settings,
             channels=self.channels,
             video=self.video,
+            routes=self.routes,
             files=paths.runtime_dir / "processes",
             processes=processes,
         )

@@ -11,6 +11,7 @@ from shelter.caller import Caller
 from shelter.channels import Channels
 from shelter.db import ConnectionKV, Database
 from shelter.operations import Operations
+from shelter.routes import PluginRoutes
 from shelter.state import State
 from shelter.supervisor import Supervisor
 from shelter.video import VideoRegistry
@@ -206,6 +207,7 @@ async def supervisor(
             save_settings=save,
             channels=Channels(),
             video=VideoRegistry(ops),
+            routes=PluginRoutes([]),
             files=tmp_path / "processes",
             backoff=backoff,
         )
@@ -478,6 +480,7 @@ async def test_connections_started_before_run_start_with_it(
             save_settings=save,
             channels=Channels(),
             video=VideoRegistry(ops),
+            routes=PluginRoutes([]),
             files=tmp_path / "processes",
         )
         supervisor.start("home", HELLO, {}, {})

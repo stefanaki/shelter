@@ -19,6 +19,7 @@ from shelter.db import (
     StoredState,
 )
 from shelter.operations import Operations
+from shelter.routes import PluginRoutes
 from shelter.state import State
 from shelter.supervisor import Supervisor
 from shelter.video import VideoRegistry
@@ -175,6 +176,7 @@ async def make(
                 save_settings=gate.save_settings,
                 channels=Channels(),
                 video=VideoRegistry(ops),
+                routes=PluginRoutes([]),
                 files=tmp_path / "processes",
                 backoff=Backoff(base=0.01, max=0.01),
             )

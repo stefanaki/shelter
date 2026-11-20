@@ -16,6 +16,7 @@ from shelter.http import (
     media_router,
     oauth_router,
     pairing_router,
+    plugin_routes_router,
     plugin_ui_router,
     video_router,
     ws_router,
@@ -47,5 +48,7 @@ def create_app(hub: Hub, *, web_dir: Path = DEFAULT_WEB_DIR) -> FastAPI:
     app.include_router(media_router(hub.media, auth))
     app.include_router(video_router(hub.video, hub.clients, auth))
     app.include_router(oauth_router(hub.logins))
+    # Last under /api/: it takes any /api/<plugin>/… the kernel's routes did not.
+    app.include_router(plugin_routes_router(hub.routes, auth))
     install_shell(app, web_dir)
     return app

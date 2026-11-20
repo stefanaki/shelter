@@ -49,6 +49,7 @@ from shelter_core.pages import (
 )
 from shelter_core.plugin import Plugin
 from shelter_core.processes import Processes, ProcessState, ProcessStatus
+from shelter_core.routes import RouteCaller, Routes
 from shelter_core.settings import PublicSettings, Secret, Settings
 from shelter_core.steps import Step
 from shelter_core.values import Color, Percent, Value
@@ -94,6 +95,8 @@ __all__ = [
     "PublicSettings",
     "Ref",
     "Role",
+    "RouteCaller",
+    "Routes",
     "Scope",
     "Secret",
     "Series",

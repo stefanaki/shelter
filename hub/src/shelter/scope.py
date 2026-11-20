@@ -23,6 +23,7 @@ from shelter.db import Database
 from shelter.operations import Operations
 from shelter.pages import ShownPage, read_pages
 from shelter.processes import ConnectionProcesses
+from shelter.routes import PluginRoutes, ScopeRoutes
 from shelter.state import State
 from shelter.video import ConnectionStreams, VideoRegistry
 
@@ -59,6 +60,7 @@ class Scope:
         clients: ScopeClients,
         processes: ConnectionProcesses,
         video: VideoRegistry,
+        routes: PluginRoutes,
     ) -> None:
         self._connection = connection
         self._plugin = plugin
@@ -78,6 +80,8 @@ class Scope:
         self._clients = clients
         self._processes = processes
         self._streams = ConnectionStreams(connection, self._entities, video)
+        self._plugin_routes = routes
+        self._routes = ScopeRoutes(connection, plugin)
         # Per `every` call: "<job name>: <last error>", while it fails.
         self._failing: dict[int, str] = {}
         self._jobs = 0
@@ -124,6 +128,10 @@ class Scope:
     @property
     def streams(self) -> ConnectionStreams:
         return self._streams
+
+    @property
+    def routes(self) -> ScopeRoutes:
+        return self._routes
 
     def every(
         self, seconds: float, job: Callable[[], Awaitable[None]], *, now: bool = True
@@ -192,6 +200,7 @@ class Scope:
         removes from now on change what clients see. Raises if its pages are wrong."""
         self._pages = self._read_pages()
         self._operations.attach(self)
+        self._plugin_routes.attach(self._plugin.id, self._routes)
         self._entities.changed = self._entities_changed
 
     def _read_pages(self) -> tuple[ShownPage, ...]:
@@ -211,6 +220,8 @@ class Scope:
         self._clients.close()
         self._processes.close()
         self._streams.close()
+        self._plugin_routes.detach(self._plugin.id, self._routes)
+        self._routes.close()
         try:
             async with asyncio.timeout(STOP_TIMEOUT):
                 await self._instance.stop()

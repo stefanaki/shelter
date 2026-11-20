@@ -12,6 +12,7 @@ from shelter_core.entities import Entity, EntityType
 from shelter_core.hub import Clients, Hub
 from shelter_core.pages import Page
 from shelter_core.processes import Processes
+from shelter_core.routes import Routes
 from shelter_core.settings import Settings
 from shelter_core.video import Streams
 
@@ -83,6 +84,8 @@ class Scope(Protocol):
     def processes(self) -> Processes: ...
     @property
     def streams(self) -> Streams: ...
+    @property
+    def routes(self) -> Routes: ...
 
     def every(
         self, seconds: float, job: Callable[[], Awaitable[None]], *, now: bool = True
@@ -148,6 +151,11 @@ class Connection(ABC, Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare
     def streams(self) -> Streams:
         """Live video (§5.7)."""
         return self._scope.streams
+
+    @property
+    def routes(self) -> Routes:
+        """HTTP routes under `/api/<plugin>/`, for a single plugin only (§4.7)."""
+        return self._scope.routes
 
     def every(
         self, seconds: float, job: Callable[[], Awaitable[None]], *, now: bool = True

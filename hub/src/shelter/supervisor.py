@@ -26,6 +26,7 @@ from shelter.health import connection_health
 from shelter.operations import Operations
 from shelter.pages import ShownPage
 from shelter.processes import ConnectionProcesses, NoProcesses, ProcessRunner
+from shelter.routes import PluginRoutes
 from shelter.scope import Scope
 from shelter.state import State
 from shelter.supervised import ConnectionStatus, Supervised
@@ -50,6 +51,7 @@ class Supervisor:
         save_settings: SaveSettings,
         channels: Channels,
         video: VideoRegistry,
+        routes: PluginRoutes,
         files: Path,
         processes: ProcessRunner | None = None,
         backoff: Backoff | None = None,
@@ -58,6 +60,7 @@ class Supervisor:
         self._processes = processes or NoProcesses()
         self._channels = channels
         self._video = video
+        self._routes = routes
         # In the runtime directory, so a test hub never writes the real hub's files.
         self._files = files
         self._operations = operations
@@ -239,6 +242,7 @@ class Supervisor:
                         self._processes, supervised.id, self._files / supervised.id
                     ),
                     video=self._video,
+                    routes=self._routes,
                 )
                 timeout = supervised.plugin.start_timeout
                 deadline = asyncio.timeout(timeout)
