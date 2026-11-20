@@ -133,6 +133,13 @@ describe("hub store", () => {
     expect(store.getState().notices).toEqual([]);
   });
 
+  test("a call says the person agreed only when the caller says so", () => {
+    const { store, calls } = fakeHub();
+    void store.getState().call("automation.run", { automation: "automation.a" }).catch(() => undefined);
+    void store.getState().call("automation.delete", { automation: "automation.a" }, undefined, true).catch(() => undefined);
+    expect(calls.map((c) => c.confirmed)).toEqual([false, true]);
+  });
+
   test("pending pairings come on the pairing channel", () => {
     const { store, send } = fakeHub();
     expect(store.getState().pending).toBeNull();

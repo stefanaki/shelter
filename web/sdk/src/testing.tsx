@@ -15,6 +15,7 @@ import type { Locale } from "./i18n";
 export interface FakeCall {
   action: string;
   args: Record<string, unknown>;
+  confirmed: boolean;
   resolve(value?: unknown): void;
   reject(message?: string): void;
 }
@@ -51,11 +52,12 @@ export function entity(
 export function fakeHost(entities: EntityOut[] = [], opts: FakeHostOptions = {}) {
   const calls: FakeCall[] = [];
   const notices: string[] = [];
-  const waitFor = (action: string, args: Record<string, unknown>) =>
+  const waitFor = (action: string, args: Record<string, unknown>, confirmed = false) =>
     new Promise((resolve, reject) =>
       calls.push({
         action,
         args,
+        confirmed,
         resolve: (v) => resolve(v),
         reject: (message = "failed") => reject(new Error(message)),
       }),
@@ -74,7 +76,7 @@ export function fakeHost(entities: EntityOut[] = [], opts: FakeHostOptions = {})
       client: { id: "c1", name: "test", role: opts.role ?? "owner", created_at: 0, last_seen_at: null },
       pages: opts.pages ?? [],
       notify: (text) => void notices.push(text),
-      async call(action, args, optimistic) {
+      async call(action, args, optimistic, confirmed = false) {
         const before = optimistic ? get().entities[optimistic.entityId] : undefined;
         if (optimistic) patch(optimistic);
         const restore = () => {
@@ -82,7 +84,7 @@ export function fakeHost(entities: EntityOut[] = [], opts: FakeHostOptions = {})
         };
         try {
           if (opts.answer) return await opts.answer(action, args);
-          return await waitFor(action, args);
+          return await waitFor(action, args, confirmed);
         } catch (err) {
           restore();
           get().notify(String(err));

@@ -54,6 +54,7 @@ export interface HubActions {
     op: string,
     args: Record<string, unknown>,
     optimistic?: { entityId: string; patch: overlay.Patch },
+    confirmed?: boolean,
   ): Promise<unknown>;
   /** Run a query; its caller shows a failure, so no notice. */
   query(op: string, args: Record<string, unknown>): Promise<unknown>;
@@ -219,7 +220,7 @@ export function createHubStore(conn: () => Connection | null) {
         set(status === "online" ? { status, everOnline: true } : { status });
       },
 
-      async call(op, args, optimistic) {
+      async call(op, args, optimistic, confirmed = false) {
         const c = conn();
         const callId = ++callSeq;
         if (optimistic) {
@@ -238,7 +239,7 @@ export function createHubStore(conn: () => Connection | null) {
         };
         try {
           if (!c) throw new CallFailed({ code: "offline", message: "not connected" });
-          const result = await c.call(op, args);
+          const result = await c.call(op, args, confirmed);
           settle(true);
           return result;
         } catch (err) {

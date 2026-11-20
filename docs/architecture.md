@@ -484,6 +484,9 @@ client → hub
   a connection adds `enabled`, `single`, its settings without secret values (as stored when
   they no longer validate) and its guest overrides. REST keeps only what isn't JSON over a
   socket.
+- **Confirmation from a UI:** a call of an operation with `confirm` carries `confirmed`
+  only after the person agreed to it on screen. The SDK's `call(op, args, optimistic,
+  confirmed)` sends it; a plugin UI asks first (a dialog), then passes `true`.
 
 **HTTP**
 

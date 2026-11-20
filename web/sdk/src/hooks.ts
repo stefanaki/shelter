@@ -42,8 +42,9 @@ export function usePage(id: string): PageOut | undefined {
   return useHost((s) => s.pages.find((p) => p.id === id));
 }
 
-/** Run an action: `call(action, args, {entityId, patch}?)`. Failures are already shown to
- * the person; the returned promise still rejects, so `.catch(() => undefined)` it. */
+/** Run an action: `call(action, args, {entityId, patch}?, confirmed?)`. Pass `confirmed`
+ * only after the person agreed to an operation that asks first. Failures are already shown
+ * to the person; the returned promise still rejects, so `.catch(() => undefined)` it. */
 export function useAction(): HostState["call"] {
   return useHost((s) => s.call);
 }

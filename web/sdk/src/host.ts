@@ -22,8 +22,14 @@ export interface HostState {
   client: ClientOut | null;
   /** The plugin pages this client may see, in the hub's order. */
   pages: PageOut[];
-  /** Run an action as this client. Failures are shown to the person and rethrown. */
-  call(action: string, args: Record<string, unknown>, optimistic?: Optimistic): Promise<unknown>;
+  /** Run an action as this client. Failures are shown to the person and rethrown.
+   * `confirmed`: the person agreed to it, for an operation that asks first (`confirm`). */
+  call(
+    action: string,
+    args: Record<string, unknown>,
+    optimistic?: Optimistic,
+    confirmed?: boolean,
+  ): Promise<unknown>;
   /** Run a query as this client. Failures are rethrown only: the caller shows them. */
   query(op: string, args: Record<string, unknown>): Promise<unknown>;
   /** A short message at the bottom of the screen. */

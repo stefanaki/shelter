@@ -34,6 +34,7 @@ export function connection(id: string, name = id): ConnectionOut {
 export interface FakeCall {
   op: string;
   args: Record<string, unknown>;
+  confirmed: boolean;
   resolve(v?: unknown): void;
   reject(code?: string): void;
 }
@@ -42,11 +43,12 @@ export interface FakeCall {
 export function fakeHub() {
   const calls: FakeCall[] = [];
   const conn = {
-    call(op: string, args: Record<string, unknown>) {
+    call(op: string, args: Record<string, unknown>, confirmed = false) {
       return new Promise((resolve, reject) => {
         calls.push({
           op,
           args,
+          confirmed,
           resolve: (v) => resolve(v),
           reject: (code = "failed") => reject(new CallFailed({ code, message: "nope" })),
         });
