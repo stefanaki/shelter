@@ -76,3 +76,10 @@ def test_fields_carry_no_titles_and_free_json_is_unknown() -> None:
     assert all("title" not in field for field in defs["EntityOut"]["properties"].values())
     assert defs["ResultMsg"]["properties"]["result"]["$ref"] == "#/$defs/JsonValue"
     assert defs["JsonValue"]["tsType"] == "unknown"
+
+
+def test_the_contract_types_values_are_in_the_schema() -> None:
+    defs: dict[str, Any] = api_schema()["$defs"]
+
+    assert {"Television", "TvApp", "TvInput"} <= defs.keys()
+    assert "on" in defs["Television"]["required"]

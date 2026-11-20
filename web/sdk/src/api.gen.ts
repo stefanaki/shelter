@@ -58,6 +58,7 @@ export interface ShelterApi {
   PairStartOut: PairStartOut;
   PairingNotice: PairingNotice;
   PluginOut: PluginOut;
+  Television: Television;
 }
 /**
  * This interface was referenced by `ShelterApi`'s JSON-Schema
@@ -321,4 +322,52 @@ export interface PluginOut {
     [k: string]: JsonValue | undefined;
   };
   single: boolean;
+}
+/**
+ * A TV. Options: `apps` and `inputs`, the ids `tv.open` takes.
+ *
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "Television".
+ */
+export interface Television {
+  /**
+   * The TV on the network (host name or IP): the Shelter app connecting from there is this TV's screen player
+   */
+  address?: string | null;
+  app?: string | null;
+  app_name?: string | null;
+  apps?: TvApp[];
+  devmode_hours_left?: number | null;
+  /**
+   * Input on screen, if any
+   */
+  input?: string | null;
+  inputs?: TvInput[];
+  muted?: boolean | null;
+  on: boolean;
+  sound_output?: string | null;
+  volume?: number | null;
+}
+/**
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "TvApp".
+ */
+export interface TvApp {
+  id: string;
+  name: string;
+}
+/**
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "TvInput".
+ */
+export interface TvInput {
+  /**
+   * Something is plugged in
+   */
+  connected: boolean;
+  /**
+   * e.g. HDMI_1
+   */
+  id: string;
+  name: string;
 }

@@ -1,5 +1,5 @@
-"""The JSON Schema of the wire models and the plugins' entity types, for the web's generated
-TypeScript types.
+"""The JSON Schema of the wire models, the contract types and the plugins' entity types, for
+the web's generated TypeScript types.
 
 `shelter typegen` prints {"files": {path: schema}}; `web/scripts/typegen.mjs` turns each schema
 into a .ts file. Paths are relative to the repository root.
@@ -11,7 +11,7 @@ from typing import Annotated, Any, Literal, cast
 
 from pydantic import BaseModel, Field, RootModel
 from pydantic.json_schema import models_json_schema
-from shelter_core import Plugin
+from shelter_core import Plugin, tv
 
 from shelter import wire
 from shelter.http import pairing
@@ -46,6 +46,8 @@ _MODELS: list[tuple[type[BaseModel], _Mode]] = [
     (pairing.PairCheck, "validation"),
     (pairing.PairStartOut, "serialization"),
     (pairing.PairCheckOut, "serialization"),
+    # Contract types' values, for any plugin UI that draws them.
+    (tv.Television, "serialization"),
 ]
 
 

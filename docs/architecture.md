@@ -422,7 +422,8 @@ client → hub
   browsers cannot send ping frames; a client that gets no answer in time drops the socket.
 - `locale` in `hello` is `[hub] locale` from `config.toml`. The shell uses it unless the
   person chose a language on the device; before pairing, it uses the browser's language.
-- The web's types are generated from these models: `shelter typegen` prints their JSON
+- The web's types are generated from these models and from the contract types' values
+  (`Television`, …), which any plugin UI may draw: `shelter typegen` prints their JSON
   Schema, `make typegen` writes `web/sdk/src/api.gen.ts`, and `make check` fails when it is
   out of date.
 - **Admin work is operations too** (D12): managing connections, clients, pairing approvals,
