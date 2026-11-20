@@ -1,0 +1,13 @@
+{
+  "name": "@shelter-plugin/spotify-ui",
+  "private": true,
+  "type": "module",
+  "description": "The spotify plugin's UI (built into dist/, served by the hub).",
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@shelter/sdk": "*"
+  }
+}

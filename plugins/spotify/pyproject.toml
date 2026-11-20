@@ -1,0 +1,25 @@
+[project]
+name = "shelter-spotify"
+version = "0.1.0"
+description = "Shelter plugin: a Spotify account's library and search"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28.1",
+    "pydantic>=2.9",
+    "shelter-core",
+]
+
+[project.entry-points."shelter.plugins"]
+spotify = "shelter_spotify"
+
+[dependency-groups]
+# The tests run the connection in a real hub.
+dev = ["shelter"]
+
+[tool.uv.sources]
+shelter-core = { workspace = true }
+shelter = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"

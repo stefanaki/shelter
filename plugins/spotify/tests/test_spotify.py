@@ -1,0 +1,623 @@
+"""The spotify plugin in a real hub, against a double of Spotify's accounts service, Web API
+and image server."""
+
+import asyncio
+import base64
+import hashlib
+from collections.abc import AsyncIterator, Callable
+from pathlib import Path
+from typing import Any
+from urllib.parse import parse_qs, urlsplit
+
+import httpx
+import pytest
+from pydantic import JsonValue
+from shelter.caller import Caller
+from shelter.config import Config, HubSettings, Paths
+from shelter.connections import ConnectionInfo
+from shelter.discovery import installed
+from shelter.hub import Hub
+from shelter.uis import find_ui
+from shelter.wire import OAuthStartOut
+from shelter_core import InvalidArguments, NotFound, OperationFailed, PermissionDenied
+from shelter_core.media import MediaPage, MediaSource
+from shelter_spotify import PLUGIN, Spotify
+
+WAIT = 5.0
+OWNER = Caller("owner", "phone")
+GUEST = Caller("guest", "guest phone")
+PUBLIC_URL = "https://hub.example"
+CALLBACK = f"{PUBLIC_URL}/api/oauth/spotify/callback"
+CLIENT_ID = "c" * 32
+LIB = "spotify.library"
+ME = "giorgos"
+COVER = "ab67616d0000b273" + "1" * 24
+SMALL = "ab67616d00004851" + "2" * 24
+
+type Json = dict[str, Any]
+
+
+def uri(kind: str, n: int) -> str:
+    return f"spotify:{kind}:{kind[:2]}{n:020d}"
+
+
+def images() -> list[Json]:
+    return [
+        {"url": f"https://i.scdn.co/image/{SMALL}", "width": 64},
+        {"url": f"https://i.scdn.co/image/{COVER}", "width": 300},
+    ]
+
+
+def album(n: int) -> Json:
+    return {
+        "uri": uri("album", n),
+        "name": f"Album {n}",
+        "images": images(),
+        "artists": [{"name": "Nina Simone"}],
+    }
+
+
+def track(n: int, *, with_album: bool = True) -> Json:
+    body: Json = {
+        "uri": uri("track", n),
+        "name": f"Track {n}",
+        "duration_ms": 200_000,
+        "artists": [{"name": "Nina Simone"}, {"name": "Duke"}],
+    }
+    if with_album:
+        body["album"] = album(1)
+    return body
+
+
+def playlist(n: int, owner: str = ME, collaborative: bool = False) -> Json:
+    return {
+        "uri": uri("playlist", n),
+        "name": f"Playlist {n}",
+        "images": None,
+        "owner": {"id": owner, "display_name": owner.title()},
+        "collaborative": collaborative,
+    }
+
+
+def paged(items: list[Any], request: httpx.Request) -> Json:
+    q = request.url.params
+    start, limit = int(q.get("offset", 0)), int(q.get("limit", 20))
+    more = start + limit < len(items)
+    return {"items": items[start : start + limit], "next": "https://next" if more else None}
+
+
+class FakeSpotify:
+    """The accounts service, the Web API and the image server: one account, every request
+    kept. A code is good once, for the PKCE challenge it was handed out with."""
+
+    def __init__(self) -> None:
+        self.requests: list[httpx.Request] = []
+        self.challenges: dict[str, str] = {}
+        self.refresh_tokens = {"saved"}
+        self.access = ""
+        self.issued = 0
+        self.expires_in = 3600
+        self.rotate = False
+        self.playlists = [playlist(n) for n in range(60)] + [playlist(60, owner="someone")]
+        self.answers: dict[str, httpx.Response] = {}
+        self.down = False
+
+    def authorize(self, url: str) -> dict[str, str]:
+        """The owner logs in: the callback's query."""
+        query = {k: v[0] for k, v in parse_qs(urlsplit(url).query).items()}
+        assert query["code_challenge_method"] == "S256"
+        assert query["redirect_uri"] == CALLBACK
+        code = f"code{len(self.challenges)}"
+        self.challenges[code] = query["code_challenge"]
+        return {"code": code, "state": query["state"]}
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        if self.down:
+            raise httpx.ConnectError("no route", request=request)
+        host, path = request.url.host, request.url.path
+        if host == "accounts.spotify.com" and path == "/api/token":
+            return self._token({k: v[0] for k, v in parse_qs(request.content.decode()).items()})
+        if host == "i.scdn.co":
+            ref = path.rsplit("/", 1)[-1]
+            if ref != COVER:
+                return httpx.Response(404)
+            return httpx.Response(200, content=b"jpeg", headers={"content-type": "image/jpeg"})
+        assert host == "api.spotify.com"
+        if request.headers.get("authorization") != f"Bearer {self.access}":
+            return httpx.Response(401, json={"error": {"status": 401, "message": "expired"}})
+        if path in self.answers:
+            return self.answers[path]
+        return httpx.Response(200, json=self._api(path.removeprefix("/v1"), request))
+
+    def _token(self, form: dict[str, str]) -> httpx.Response:
+        assert form["client_id"] == CLIENT_ID
+        if form["grant_type"] == "authorization_code":
+            challenge = self.challenges.pop(form["code"], None)
+            digest = hashlib.sha256(form["code_verifier"].encode()).digest()
+            if challenge != base64.urlsafe_b64encode(digest).rstrip(b"=").decode():
+                return httpx.Response(400, json={"error": "invalid_grant"})
+            assert form["redirect_uri"] == CALLBACK
+            refresh: str | None = f"login{len(self.refresh_tokens)}"
+        elif form["refresh_token"] in self.refresh_tokens:
+            refresh = f"rotated{self.issued}" if self.rotate else None
+        else:
+            return httpx.Response(
+                400, json={"error": "invalid_grant", "error_description": "Refresh token revoked"}
+            )
+        if refresh:
+            self.refresh_tokens.add(refresh)
+        self.issued += 1
+        self.access = f"access{self.issued}"
+        body: Json = {"access_token": self.access, "expires_in": self.expires_in}
+        return httpx.Response(200, json=body | ({"refresh_token": refresh} if refresh else {}))
+
+    def _api(self, path: str, request: httpx.Request) -> Json:
+        if path == "/me":
+            return {"id": ME, "display_name": "Giorgos"}
+        if path == "/me/playlists":
+            return paged(self.playlists, request)
+        if path == "/me/albums":
+            return paged([{"album": album(n)} for n in range(3)], request)
+        if path == "/me/tracks":
+            return paged([{"track": track(n)} for n in range(2)], request)
+        if path == "/me/player/recently-played":
+            return {"items": [{"track": track(1)}, {"track": track(2)}, {"track": track(1)}]}
+        if path.startswith("/playlists/"):
+            entries: list[Json | None] = [
+                {"item": track(1)},
+                {"track": track(2)},
+                {"item": {"uri": "spotify:episode:ep00000000000001", "name": "An episode"}},
+                {"item": {"uri": "spotify:local:a:b:c:1", "name": "A local file"}},
+                None,
+            ]
+            return paged(entries, request)
+        if path.startswith("/albums/") and path.endswith("/tracks"):
+            return paged([track(n, with_album=False) for n in range(3)], request)
+        if path.startswith("/albums/"):
+            return album(1)
+        if path.startswith("/artists/"):
+            return paged([album(n) for n in range(2)], request)
+        if path == "/search":
+            return {
+                "artists": {
+                    "items": [{"uri": uri("artist", 1), "name": "Nina Simone"}],
+                    "next": None,
+                },
+                "albums": {"items": [album(1)], "next": None},
+                "playlists": {"items": [playlist(1, owner="someone"), None], "next": None},
+                "tracks": {"items": [track(1)], "next": "https://next"},
+            }
+        raise AssertionError(f"unexpected {path}")
+
+    def api_paths(self) -> list[str]:
+        return [r.url.path for r in self.requests if r.url.host == "api.spotify.com"]
+
+    def token_grants(self) -> list[str]:
+        forms = [parse_qs(r.content.decode()) for r in self.requests if r.url.path == "/api/token"]
+        return [f["grant_type"][0] for f in forms]
+
+
+@pytest.fixture
+def spotify() -> FakeSpotify:
+    return FakeSpotify()
+
+
+@pytest.fixture
+async def hub(tmp_path: Path, spotify: FakeSpotify) -> AsyncIterator[Hub]:
+    paths = Paths(tmp_path / "config", tmp_path / "data", tmp_path / "run")
+    config = Config(hub=HubSettings(public_url=PUBLIC_URL))
+    transport = httpx.MockTransport(spotify)
+    hub = Hub(config=config, paths=paths, plugins=[PLUGIN], transport=transport)
+    async with hub.running():
+        yield hub
+
+
+async def settled(hub: Hub) -> ConnectionInfo:
+    async with asyncio.timeout(WAIT):
+        while (info := await hub.connections.get("spotify")).status == "starting":  # noqa: ASYNC110
+            await asyncio.sleep(0.01)
+    return info
+
+
+async def add(hub: Hub, **settings: JsonValue) -> Hub:
+    await hub.connections.add("spotify", {"client_id": CLIENT_ID, **settings})
+    info = await settled(hub)
+    assert info.status == "running", info.problem
+    return hub
+
+
+@pytest.fixture
+async def running(hub: Hub) -> Hub:
+    """Connected to an account: its refresh token is stored, and the start has asked whose."""
+    await add(hub, refresh_token="saved")
+    await eventually(lambda: library(hub) == MediaSource(server="Giorgos"))
+    return hub
+
+
+def instance(hub: Hub) -> Spotify:
+    _, connection = hub.operations.target(LIB)
+    assert isinstance(connection, Spotify)
+    return connection
+
+
+async def browse(hub: Hub, caller: Caller = OWNER, **args: JsonValue) -> MediaPage:
+    page = await hub.operations.run("media.browse", {"source": LIB, **args}, caller)
+    assert isinstance(page, MediaPage)
+    return page
+
+
+async def search(hub: Hub, caller: Caller = OWNER, **args: JsonValue) -> MediaPage:
+    page = await hub.operations.run("media.search", {"source": LIB, **args}, caller)
+    assert isinstance(page, MediaPage)
+    return page
+
+
+async def eventually(check: Callable[[], bool]) -> None:
+    async with asyncio.timeout(WAIT):
+        while not check():  # noqa: ASYNC110
+            await asyncio.sleep(0.01)
+
+
+def library(hub: Hub) -> MediaSource | None:
+    state = hub.state.get(LIB)
+    assert state is not None
+    assert isinstance(state.value, MediaSource)
+    return state.value
+
+
+async def login_url(hub: Hub) -> str:
+    started = await hub.operations.run("connections.oauth_start", {"id": "spotify"}, OWNER)
+    assert isinstance(started, OAuthStartOut)
+    return started.url
+
+
+async def login(hub: Hub, spotify: FakeSpotify) -> None:
+    await hub.logins.finish("spotify", spotify.authorize(await login_url(hub)))
+
+
+async def stored_token(hub: Hub) -> JsonValue:
+    return (await hub.connections.get("spotify")).settings.get("refresh_token")
+
+
+class TestAccount:
+    async def test_it_runs_without_an_account_and_says_so_in_health(
+        self, hub: Hub, spotify: FakeSpotify
+    ) -> None:
+        await add(hub)
+
+        assert await instance(hub).health() == (
+            "no Spotify account connected: connect it in Settings"
+        )
+        assert library(hub) == MediaSource()
+        entity, _ = hub.operations.target(LIB)
+        assert (entity.name, entity.guests, entity.capabilities) == (
+            "Spotify",
+            True,
+            {"browse", "search"},
+        )
+        with pytest.raises(OperationFailed, match="no Spotify account"):
+            await browse(hub, node=f"{LIB}:folder:playlists")
+        assert spotify.requests == []
+
+    async def test_the_login_url_asks_for_the_account_with_pkce(self, hub: Hub) -> None:
+        await add(hub)
+        url = urlsplit(await login_url(hub))
+        query = {k: v[0] for k, v in parse_qs(url.query).items()}
+
+        assert (url.scheme, url.netloc, url.path) == ("https", "accounts.spotify.com", "/authorize")
+        assert (query["client_id"], query["response_type"]) == (CLIENT_ID, "code")
+        assert (query["redirect_uri"], query["code_challenge_method"]) == (CALLBACK, "S256")
+        assert "playlist-read-private" in query["scope"].split()
+        assert query["state"]
+
+    async def test_a_login_round_trip_stores_the_account(
+        self, hub: Hub, spotify: FakeSpotify
+    ) -> None:
+        await add(hub)
+
+        await login(hub, spotify)
+
+        assert await stored_token(hub) == "login1"
+        assert await instance(hub).health() is None
+        assert library(hub) == MediaSource(server="Giorgos")
+        assert (await browse(hub, node=f"{LIB}:folder:albums")).items
+
+    async def test_the_saved_account_is_used_from_the_start(
+        self, running: Hub, spotify: FakeSpotify
+    ) -> None:
+        assert await instance(running).health() is None
+        assert spotify.api_paths() == ["/v1/me"]
+
+    async def test_a_login_the_person_refused_is_an_error(
+        self, hub: Hub, spotify: FakeSpotify
+    ) -> None:
+        await add(hub)
+        state = spotify.authorize(await login_url(hub))["state"]
+
+        with pytest.raises(InvalidArguments, match="access_denied"):
+            await hub.logins.finish("spotify", {"error": "access_denied", "state": state})
+        assert await stored_token(hub) is None
+
+    async def test_a_code_with_the_wrong_verifier_is_refused(
+        self, hub: Hub, spotify: FakeSpotify
+    ) -> None:
+        await add(hub)
+        back = spotify.authorize(await login_url(hub))
+        spotify.challenges[back["code"]] = "another"
+
+        with pytest.raises(InvalidArguments, match="refused the login"):
+            await hub.logins.finish("spotify", back)
+        assert await stored_token(hub) is None
+
+    async def test_a_rotated_refresh_token_is_kept_for_later_starts(
+        self, running: Hub, spotify: FakeSpotify
+    ) -> None:
+        spotify.rotate = True
+        spotify.access = "expired"
+
+        await browse(running, node=f"{LIB}:folder:albums")
+
+        rotated = await stored_token(running)
+        assert isinstance(rotated, str)
+        assert rotated.startswith("rotated")
+        spotify.refresh_tokens = {rotated}
+        spotify.rotate = False
+        await running.connections.set_enabled("spotify", False)
+        await running.connections.set_enabled("spotify", True)
+        await settled(running)
+        assert (await browse(running, node=f"{LIB}:folder:albums")).items
+
+    async def test_a_revoked_login_shows_in_health_and_stops_asking(
+        self, running: Hub, spotify: FakeSpotify
+    ) -> None:
+        spotify.refresh_tokens = set()
+        spotify.access = "revoked"
+
+        with pytest.raises(OperationFailed, match="refused the saved login"):
+            await browse(running, node=f"{LIB}:folder:albums")
+        with pytest.raises(OperationFailed, match="refused the saved login"):
+            await browse(running, node=f"{LIB}:folder:albums")
+
+        assert spotify.token_grants() == ["refresh_token", "refresh_token"]
+        problem = await instance(running).health()
+        assert problem is not None
+        assert "Refresh token revoked" in problem
+
+        await login(running, spotify)
+        assert await instance(running).health() is None
+        assert (await browse(running, node=f"{LIB}:folder:albums")).items
+
+    async def test_an_access_token_is_refreshed_when_it_expires(
+        self, hub: Hub, spotify: FakeSpotify
+    ) -> None:
+        spotify.expires_in = 60  # within the margin: stale at once
+        await add(hub, refresh_token="saved")
+        await eventually(lambda: spotify.issued == 1)
+
+        await browse(hub, node=f"{LIB}:folder:albums")
+        await browse(hub, node=f"{LIB}:folder:albums")
+
+        assert spotify.token_grants() == ["refresh_token"] * 3
+
+    async def test_a_token_the_api_refuses_is_refreshed_once(
+        self, running: Hub, spotify: FakeSpotify
+    ) -> None:
+        await browse(running, node=f"{LIB}:folder:albums")
+        grants = len(spotify.token_grants())
+        spotify.access = "revoked by Spotify"
+
+        assert (await browse(running, node=f"{LIB}:folder:albums")).items
+        assert len(spotify.token_grants()) == grants + 1
+
+    async def test_after_a_rate_limit_it_waits_without_asking(
+        self, running: Hub, spotify: FakeSpotify
+    ) -> None:
+        spotify.answers["/v1/me/albums"] = httpx.Response(429, headers={"Retry-After": "30"})
+        with pytest.raises(OperationFailed, match="slow down; try again in 30 s"):
+            await browse(running, node=f"{LIB}:folder:albums")
+        asked = len(spotify.api_paths())
+
+        with pytest.raises(OperationFailed, match="slow down"):
+            await browse(running, node=f"{LIB}:folder:liked")
+        assert len(spotify.api_paths()) == asked
+
+    async def test_an_unreachable_spotify_is_an_operation_failure(
+        self, running: Hub, spotify: FakeSpotify
+    ) -> None:
+        spotify.down = True
+        with pytest.raises(OperationFailed, match="cannot be reached: no route"):
+            await browse(running, node=f"{LIB}:folder:albums")
+
+
+class TestBrowse:
+    async def test_the_top_level_is_the_folders(self, running: Hub) -> None:
+        page = await browse(running)
+
+        assert (page.source, page.node, page.title) == (LIB, None, "Spotify")
+        assert [(i.id, i.title) for i in page.items] == [
+            (f"{LIB}:folder:playlists", "Your playlists"),
+            (f"{LIB}:folder:liked", "Liked songs"),
+            (f"{LIB}:folder:albums", "Saved albums"),
+            (f"{LIB}:folder:recent", "Recently played"),
+        ]
+        assert all(i.browsable and not i.playable and i.kind == "folder" for i in page.items)
+
+    async def test_playlists_come_in_pages_and_only_own_ones_open(self, running: Hub) -> None:
+        node = f"{LIB}:folder:playlists"
+        page = await browse(running, node=node)
+
+        assert (page.title, len(page.items), page.next) == ("Your playlists", 50, "50")
+        first = page.items[0]
+        assert (first.id, first.kind, first.subtitle) == (
+            f"{LIB}:{uri('playlist', 0)}",
+            "playlist",
+            "Giorgos",
+        )
+        assert first.playable and first.browsable
+
+        rest = await browse(running, node=node, cursor="50")
+        assert (len(rest.items), rest.next) == (11, None)
+        followed = rest.items[-1]
+        assert followed.playable and not followed.browsable
+
+    async def test_a_playlist_lists_its_tracks_to_play_in_it(self, running: Hub) -> None:
+        context = uri("playlist", 3)
+        page = await browse(running, node=f"{LIB}:{context}")
+
+        assert [i.id for i in page.items] == [
+            f"{LIB}:{context}|{uri('track', 1)}",
+            f"{LIB}:{context}|{uri('track', 2)}",
+        ]
+        item = page.items[0]
+        assert (item.kind, item.title, item.subtitle, item.duration) == (
+            "track",
+            "Track 1",
+            "Nina Simone, Duke",
+            200,
+        )
+        assert item.image == COVER
+        assert item.playable and not item.browsable
+
+    async def test_an_album_lists_its_tracks_with_its_cover(
+        self, running: Hub, spotify: FakeSpotify
+    ) -> None:
+        context = uri("album", 1)
+        page = await browse(running, node=f"{LIB}:{context}")
+
+        assert page.title == "Album 1"
+        assert page.items[0].id == f"{LIB}:{context}|{uri('track', 0)}"
+        assert {i.image for i in page.items} == {COVER}
+        assert {i.subtitle for i in page.items} == {"Nina Simone, Duke"}
+        tracks = next(r for r in spotify.requests if r.url.path.endswith("/tracks"))
+        assert (tracks.url.params["limit"], tracks.url.params["offset"]) == ("50", "0")
+
+    async def test_an_artist_lists_albums_and_singles(
+        self, running: Hub, spotify: FakeSpotify
+    ) -> None:
+        page = await browse(running, node=f"{LIB}:{uri('artist', 1)}")
+
+        assert [(i.title, i.kind, i.subtitle) for i in page.items] == [
+            ("Album 0", "album", "Nina Simone"),
+            ("Album 1", "album", "Nina Simone"),
+        ]
+        assert spotify.requests[-1].url.params["include_groups"] == "album,single"
+
+    async def test_liked_songs_play_in_the_liked_songs_context(self, running: Hub) -> None:
+        page = await browse(running, node=f"{LIB}:folder:liked")
+
+        liked = f"spotify:user:{ME}:collection"
+        assert [i.id for i in page.items] == [
+            f"{LIB}:{liked}|{uri('track', 0)}",
+            f"{LIB}:{liked}|{uri('track', 1)}",
+        ]
+
+    async def test_saved_albums_open(self, running: Hub) -> None:
+        page = await browse(running, node=f"{LIB}:folder:albums")
+        first = page.items[0]
+        assert (first.id, first.browsable) == (f"{LIB}:{uri('album', 0)}", True)
+
+    async def test_recently_played_lists_each_track_once(self, running: Hub) -> None:
+        page = await browse(running, node=f"{LIB}:folder:recent")
+        assert ([i.title for i in page.items], page.next) == (["Track 1", "Track 2"], None)
+
+    @pytest.mark.parametrize(
+        "native",
+        [uri("track", 1), "spotify:show:sh00000000000000000001", "nothing", "a|b"],
+    )
+    async def test_what_cannot_be_browsed_is_refused(self, running: Hub, native: str) -> None:
+        with pytest.raises(InvalidArguments, match="can't be browsed"):
+            await browse(running, node=f"{LIB}:{native}")
+
+    async def test_a_node_of_another_source_is_refused(self, running: Hub) -> None:
+        with pytest.raises(InvalidArguments, match="is not from"):
+            await browse(running, node=f"other.library:{uri('album', 1)}")
+
+    async def test_an_unknown_folder_is_not_found(self, running: Hub) -> None:
+        with pytest.raises(NotFound, match="no folder"):
+            await browse(running, node=f"{LIB}:folder:podcasts")
+
+    async def test_spotify_errors_keep_their_reason(
+        self, running: Hub, spotify: FakeSpotify
+    ) -> None:
+        refusal = {"error": {"status": 403, "message": "Forbidden", "reason": "DEVELOPMENT_MODE"}}
+        spotify.answers["/v1/me/albums"] = httpx.Response(403, json=refusal)
+        spotify.answers["/v1/me/tracks"] = httpx.Response(404, json={"error": {"message": "gone"}})
+        spotify.answers["/v1/me/playlists"] = httpx.Response(502)
+
+        with pytest.raises(InvalidArguments, match=r"Forbidden \(DEVELOPMENT_MODE\)"):
+            await browse(running, node=f"{LIB}:folder:albums")
+        with pytest.raises(NotFound, match="gone"):
+            await browse(running, node=f"{LIB}:folder:liked")
+        with pytest.raises(OperationFailed, match="502"):
+            await browse(running, node=f"{LIB}:folder:playlists")
+
+    async def test_a_guest_browses_and_searches(self, running: Hub) -> None:
+        assert (await browse(running, GUEST, node=f"{LIB}:folder:albums")).items
+        assert (await search(running, GUEST, query="nina")).items
+
+    async def test_a_guest_does_not_browse_a_library_the_owner_hid(self, running: Hub) -> None:
+        await running.connections.set_guests(LIB, False)
+        with pytest.raises(PermissionDenied):
+            await browse(running, GUEST)
+
+
+class TestSearch:
+    async def test_search_finds_artists_albums_playlists_and_tracks(
+        self, running: Hub, spotify: FakeSpotify
+    ) -> None:
+        page = await search(running, query="nina")
+
+        assert (page.title, page.next) == ("nina", "10")
+        assert [(i.kind, i.title) for i in page.items] == [
+            ("artist", "Nina Simone"),
+            ("album", "Album 1"),
+            ("playlist", "Playlist 1"),
+            ("track", "Track 1"),
+        ]
+        artist, _, followed, found = page.items
+        assert artist.browsable and artist.playable
+        assert not followed.browsable
+        assert found.id == f"{LIB}:{uri('track', 1)}"
+        q = spotify.requests[-1].url.params
+        assert (q["q"], q["type"], q["limit"], q["offset"]) == (
+            "nina",
+            "artist,album,playlist,track",
+            "10",
+            "0",
+        )
+
+    async def test_the_next_page_starts_where_the_last_ended(
+        self, running: Hub, spotify: FakeSpotify
+    ) -> None:
+        await search(running, query="nina", cursor="10")
+        assert spotify.requests[-1].url.params["offset"] == "10"
+
+
+class TestImages:
+    async def test_artwork_is_served_and_cached_by_the_hub(
+        self, running: Hub, spotify: FakeSpotify
+    ) -> None:
+        image = await running.media.image(LIB, COVER, 300, "guest")
+        again = await running.media.image(LIB, COVER, 300, "guest")
+
+        assert image == again
+        assert (image.data, image.content_type) == (b"jpeg", "image/jpeg")
+        assert len([r for r in spotify.requests if r.url.host == "i.scdn.co"]) == 1
+
+    async def test_a_missing_image_is_not_found(self, running: Hub) -> None:
+        with pytest.raises(NotFound):
+            await running.media.image(LIB, SMALL, None, "owner")
+
+    @pytest.mark.parametrize("ref", ["../v1/me", "ABC", "1" * 100])
+    async def test_a_ref_that_is_not_an_image_id_is_not_asked_for(
+        self, running: Hub, spotify: FakeSpotify, ref: str
+    ) -> None:
+        with pytest.raises(NotFound):
+            await running.media.image(LIB, ref, None, "owner")
+        assert not [r for r in spotify.requests if r.url.host == "i.scdn.co"]
+
+
+def test_the_hub_finds_the_plugin_and_its_ui() -> None:
+    assert PLUGIN in installed()
+    assert find_ui(PLUGIN) == Path(__file__).resolve().parents[1] / "ui"

@@ -8,6 +8,7 @@ members = [
     "shelter-core",
     "shelter-jellyfin",
     "shelter-lgtv",
+    "shelter-spotify",
     "shelter-tapo",
     "shelter-weather",
     "shelter-workspace",
@@ -1403,6 +1404,31 @@ dev = [
 requires-dist = [
     { name = "aiowebostv", specifier = ">=1.1.0" },
     { name = "httpx", specifier = ">=0.27" },
+    { name = "pydantic", specifier = ">=2.9" },
+    { name = "shelter-core", editable = "core" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "shelter", editable = "hub" }]
+
+[[package]]
+name = "shelter-spotify"
+version = "0.1.0"
+source = { editable = "plugins/spotify" }
+dependencies = [
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "shelter-core" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "shelter" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.28.1" },
     { name = "pydantic", specifier = ">=2.9" },
     { name = "shelter-core", editable = "core" },
 ]
