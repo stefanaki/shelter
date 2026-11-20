@@ -56,7 +56,11 @@ v1 paths are relative to `~/dev/shelter`.
 | 18a | Core and kernel: the stream registry and video routes | done (6adcd65) |
 | 18b | Streams: the go2rtc engine | done (4ec9ea9) |
 | 18c | Webcam | done (c35b29f) |
-| 19 | Automations | todo |
+| 19 | Automations | split → 19a, 19b, 19c, 19d |
+| 19a | Core and kernel: the catalog and the `automation` type | todo |
+| 19b | Automations: model, store and operations | todo |
+| 19c | Automations: triggers and conditions | todo |
+| 19d | Automations UI | todo |
 | 20 | Agent | todo |
 | 21 | Push | todo |
 | 22 | Deploy and cutover | todo |
@@ -588,19 +592,62 @@ about 1300 lines before tests.
   go2rtc, which cannot run beside v1's; it moves to slice 22.
 
 ### 19. Automations
-- **Build:** the `automation` plugin (single): one model with triggers (time, sun, state),
-  conditions, steps, trigger references; the minute ticker; state triggers indexed by entity;
-  runs kept 30 days; `notify`-style steps.
-- **Architecture:** §6.1, D14, D15, D18.
-- **v1:** `hub/shelter/automations/` (`sun.py` ports as is).
+Split into 19a, 19b, 19c and 19d: the catalog and the `automation` type exist in neither core
+nor the kernel yet, a shipped plugin cannot reach the hub's database, and v1's automations
+are about 1200 lines of Python and 1400 of UI before tests.
+
+### 19a. Core and kernel: the catalog and the `automation` type
+- **Build:** `self.hub.catalog` in core's `Hub` protocol and the kernel's `HubAccess`
+  (`shelter.advanced`): `spec(op)` (an operation's metadata) and `validate(op, args)`, which
+  parses the arguments and resolves the entity, and accepts an entity whose connection
+  exists but is not running (§5.2); the `automation` contract type in
+  `shelter_core.automation` and its value in `api.gen.ts`.
+- **Architecture:** §4.4, §4.7, §5.2, §6.1.
+- **v1:** `hub/shelter/automations/service.py` (`check_steps`), `core/values.py`
+  (`AutomationValue`, `SceneValue`).
 - **From slice 13a:** `self.hub` has no `catalog` yet; add it to core's `Hub` protocol and
   the kernel's `HubAccess` (`shelter.advanced`).
 - **From slice 3:** `Operations.validate` resolves an entity through its running connection,
   so a step on an entity of a stopped connection fails with `ConnectionUnavailable`; saving
   must still work then (§5.2).
+- **Done when:** kernel tests show `catalog.validate` refusing an unknown operation, bad
+  arguments, an unknown entity and a wrong entity type, and accepting a step on an entity
+  of a stopped connection; `typegen` exports the `automation` value.
+
+### 19b. Automations: model, store and operations
+- **Build:** the `automation` plugin (single) in `hub/src/shelter/automation/`: the one
+  model (triggers, conditions, steps; no trigger is a scene, D14, D18); its tables and
+  migration, and the way a plugin shipped with the hub reaches the hub's database (§4.7);
+  `automation.save`, `delete`, `enable` and `run` with steps checked by `catalog.validate`
+  and run through `hub.run`; an `automation` entity per automation; runs kept `keep_days`;
+  its settings model for `config.toml [automation]`.
+- **Architecture:** §4.7, §6.1, §7, D14, D18.
+- **v1:** `hub/shelter/automations/` (`model.py`, `store.py`, `plugins.py`, the saving and
+  step runner of `service.py`).
 - **From slice 4:** the plugin's settings model for `config.toml [automation]` (location,
-  `keep_days`; v1's `AutomationSettings`); the kernel passes the raw table from `Config.plugins`.
-- **Done when:** the morning automation and the k8s alert toast run; DST tests pass.
+  `keep_days`; v1's `AutomationSettings`); the kernel passes the raw table from
+  `Config.plugins`.
+- **Done when:** hub tests save, run, enable and delete an automation and a scene through
+  the operations, a step on a stopped connection's entity saves, and runs older than
+  `keep_days` are dropped.
+
+### 19c. Automations: triggers and conditions
+- **Build:** the minute ticker (time and sun triggers against local wall time, no replay
+  of missed minutes, a repeated wall time fires once); state triggers indexed by entity;
+  conditions; trigger references (`{entity}`, `{old.<path>}`, `{new.<path>}`, D15);
+  `next_run` in the entity's value.
+- **Architecture:** §6.1, D15, D18.
+- **v1:** `hub/shelter/automations/service.py` (the engine), `sun.py` (ports as is).
+- **Done when:** the morning automation and the k8s alert toast run (against doubles);
+  DST tests pass.
+
+### 19d. Automations UI
+- **Build:** the plugin's UI (`hub/src/shelter/automation/ui/`): the automations page,
+  the editor for triggers, conditions and steps, the runs list, and scene cards on home,
+  on the v2 wire (`call` of `automation.*`, the generated `Automation` type).
+- **v1:** `hub/shelter/automations/ui/`.
+- **Done when:** an owner makes, edits, runs and deletes an automation and a scene from the
+  shell, and a guest runs a scene from home.
 
 ### 20. Agent
 - **Build:** the agent on the `agent` channel; tools from the catalog with on-demand loading;
