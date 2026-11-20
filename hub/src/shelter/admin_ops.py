@@ -5,10 +5,12 @@ They run through the one operation registry, as `connections.*`, `clients.*` and
 """
 
 import asyncio
+import logging
 from collections.abc import Mapping, Sequence
+from typing import cast
 
 from pydantic import JsonValue
-from shelter_core import NotFound, OAuth, Plugin, action, query
+from shelter_core import NotFound, OAuth, Plugin, action, describe_error, query
 
 from shelter.auth import Clients, Pairing
 from shelter.caller import Role
@@ -27,8 +29,12 @@ from shelter.wire import (
     pending_out,
 )
 
+log = logging.getLogger(__name__)
+
 # Changing a connection waits for it to stop.
 _CHANGE_TIMEOUT = 30.0
+# Finding suggestions (cameras plugged in now) must not hold up the form.
+_SUGGESTIONS_TIMEOUT = 3.0
 
 
 def add_admin_operations(
@@ -64,6 +70,29 @@ def public_settings(plugin: Plugin | None, stored: Mapping[str, JsonValue]) -> S
     return SettingsOut(values=public.values, secrets_set=sorted(public.secrets_set))
 
 
+async def _settings_form(plugin: Plugin) -> dict[str, JsonValue]:
+    """The settings' JSON Schema, with the plugin's suggestions on their fields as
+    `suggestions: [{value, label}]`. Suggestions that fail are left out."""
+    schema = plugin.settings.model_json_schema()
+    if plugin.suggestions is None:
+        return schema
+    try:
+        async with asyncio.timeout(_SUGGESTIONS_TIMEOUT):
+            found = await plugin.suggestions()
+    except Exception as err:
+        log.warning("%s: no suggestions for its settings: %s", plugin.id, describe_error(err))
+        return schema
+    properties = schema.get("properties")
+    if not isinstance(properties, dict):
+        return schema
+    fields = cast(dict[str, JsonValue], properties)
+    for name, pairs in found.items():
+        field = fields.get(name)
+        if isinstance(field, dict):
+            field["suggestions"] = [{"value": v, "label": label} for v, label in pairs]
+    return schema
+
+
 class ConnectionOps:
     def __init__(
         self, plugins: Sequence[Plugin], connections: Connections, view: View, logins: Logins
@@ -75,15 +104,17 @@ class ConnectionOps:
 
     @query("Installed plugins, with the settings form to add a connection of each.")
     async def plugins(self) -> list[PluginOut]:
+        plugins = list(self._plugins.values())
+        forms = await asyncio.gather(*(_settings_form(p) for p in plugins))
         return [
             PluginOut(
                 id=p.id,
                 name=p.name,
                 single=p.single,
-                settings=p.settings.model_json_schema(),
+                settings=form,
                 oauth=issubclass(p.connection, OAuth),
             )
-            for p in self._plugins.values()
+            for p, form in zip(plugins, forms, strict=True)
         ]
 
     @query("A connection with its settings, health and guest overrides.")
