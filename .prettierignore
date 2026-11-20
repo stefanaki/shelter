@@ -1,0 +1,4 @@
+# The repository does not format JavaScript or TypeScript with Prettier: the code keeps the
+# line width it reads best at, and `make check` does not check it. This keeps editors and
+# tools from rewrapping whole files.
+*
