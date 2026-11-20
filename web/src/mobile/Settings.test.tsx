@@ -24,7 +24,7 @@ const ANSWERS: Record<string, unknown> = {
 beforeEach(() => {
   calls = [];
   sent = [];
-  // Push is still on v1's REST, and finds nothing.
+  // Push needs a secure context, which jsdom is not; any request finds nothing.
   vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 404 }));
   useConnectionForTests({
     call: (op: string, args: Record<string, unknown>) => {

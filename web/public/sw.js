@@ -1,4 +1,4 @@
-// Shelter's service worker: shows the hub's push notifications (hub/shelter/push.py) and
+// Shelter's service worker: shows the hub's push notifications (the `notify` plugin) and
 // opens the app when one is tapped. Nothing is cached here.
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));

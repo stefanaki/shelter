@@ -112,6 +112,11 @@ export interface ShelterApi {
   PairStartOut: PairStartOut;
   PairingNotice: PairingNotice;
   PluginOut: PluginOut;
+  PushInfo: PushInfo;
+  PushSent: PushSent;
+  PushSubscriptionIn: PushSubscriptionIn;
+  PushTestIn: PushTestIn;
+  PushUnsubscribeIn: PushUnsubscribeIn;
   SeriesData: SeriesData;
   Stream: Stream;
   TableData: TableData;
@@ -777,6 +782,57 @@ export interface PluginOut {
     [k: string]: JsonValue | undefined;
   };
   single: boolean;
+}
+/**
+ * The hub's key to subscribe with, and how many subscriptions this client has.
+ *
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "PushInfo".
+ */
+export interface PushInfo {
+  public_key: string;
+  subscribed: number;
+}
+/**
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "PushSent".
+ */
+export interface PushSent {
+  delivered: number;
+}
+/**
+ * A browser's `PushSubscription.toJSON()`; other fields are ignored.
+ *
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "PushSubscriptionIn".
+ */
+export interface PushSubscriptionIn {
+  endpoint: string;
+  keys: PushKeys;
+}
+/**
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "PushKeys".
+ */
+export interface PushKeys {
+  auth: string;
+  p256dh: string;
+}
+/**
+ * The text of a test notification, in the device's language.
+ *
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "PushTestIn".
+ */
+export interface PushTestIn {
+  message: string;
+}
+/**
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "PushUnsubscribeIn".
+ */
+export interface PushUnsubscribeIn {
+  endpoint: string;
 }
 /**
  * Series sharing one time axis (unix seconds): a query's result for a chart.

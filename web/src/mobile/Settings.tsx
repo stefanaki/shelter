@@ -5,9 +5,8 @@ import type { ClientOut, ConversationOut, Fact, PendingOut } from "@shelter/sdk"
 import { Chips, Pressable, Switch } from "@shelter/sdk";
 import { offText } from "../core/agent";
 import { useAgent, useHub } from "../core/hub";
-import { http } from "@shelter/sdk";
 import { intlTag, LOCALES, type Locale, type MessageKey } from "../core/i18n";
-import { disablePush, enablePush, pushEnabled, pushSupport } from "../core/push";
+import { disablePush, enablePush, pushEnabled, pushSupport, testPush } from "../core/push";
 import { href } from "../core/router";
 import { Connections } from "./Connections";
 import { conversationMeta } from "./Conversation";
@@ -138,7 +137,7 @@ function Notifications() {
   };
   const test = async () => {
     try {
-      await http.post("/api/push/test", { message: t("push.testText") });
+      await testPush(t("push.testText"));
       notify(t("push.sent"));
     } catch (err) {
       fail(err);

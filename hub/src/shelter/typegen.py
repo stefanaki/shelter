@@ -20,6 +20,7 @@ from shelter.automation.model import SavedAutomation
 from shelter.automation.runs import Run
 from shelter.automation.steps import StepOperation
 from shelter.http import pairing
+from shelter.notify import models as notify
 from shelter.uis import UiLocator, find_ui
 
 REPO = Path(__file__).resolve().parents[3]
@@ -70,6 +71,12 @@ _MODELS: list[tuple[type[BaseModel], _Mode]] = [
     (pairing.PairCheck, "validation"),
     (pairing.PairStartOut, "serialization"),
     (pairing.PairCheckOut, "serialization"),
+    # The shell's push switch, on the `notify` plugin's routes.
+    (notify.PushInfo, "serialization"),
+    (notify.PushSubscriptionIn, "validation"),
+    (notify.PushUnsubscribeIn, "validation"),
+    (notify.PushTestIn, "validation"),
+    (notify.PushSent, "serialization"),
     # Contract types' values, for any plugin UI that draws them.
     (tv.Television, "serialization"),
     (media.MediaSource, "serialization"),
