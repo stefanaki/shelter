@@ -52,7 +52,6 @@ export const el: Record<MessageKey, string> = {
   "settings.connectionIdHint": "Πεζά, όπως tapo_office. Αφήστε το κενό για το επόμενο ελεύθερο.",
   "settings.connect": "Σύνδεση",
   "settings.reconnect": "Νέα σύνδεση",
-  "settings.title": "Ρυθμίσεις",
   "settings.pending": "Αναμένουν σύζευξη",
   "settings.noPending": "Καμία συσκευή δεν περιμένει.",
   "settings.clients": "Συζευγμένες συσκευές",
@@ -99,6 +98,9 @@ export const el: Record<MessageKey, string> = {
   "palette.none": "Κανένα αποτέλεσμα.",
   "palette.ran": "Εκτελέστηκε: {name}",
   "home.empty": "Δεν υπάρχει τίποτα ακόμα.",
+  "missing.title": "Η σελίδα δεν βρέθηκε",
+  "missing.text": "Δεν υπάρχει τίποτα σε αυτή τη διεύθυνση.",
+  "missing.home": "Αρχική",
 
   "page.unavailable": "Αυτή η σελίδα δεν μπορεί να εμφανιστεί τώρα.",
 
@@ -125,7 +127,6 @@ export const el: Record<MessageKey, string> = {
   "player.hintStop": "διακοπή",
 
   "nav.chat": "Βοηθός",
-  "chat.title": "Βοηθός",
   "chat.new": "Νέα συζήτηση",
   "chat.aloud": "Ανάγνωση",
   "chat.readAloud": "Διάβαζε φωναχτά κάθε απάντηση",

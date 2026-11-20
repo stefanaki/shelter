@@ -8,7 +8,9 @@ export type Route =
   | { name: "settings" }
   | { name: "conversation"; id: string }
   | { name: "chat" }
-  | { name: "page"; id: string; path: string[] };
+  | { name: "page"; id: string; path: string[] }
+  /** A hash no route matches. */
+  | { name: "missing" };
 
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
@@ -18,7 +20,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === "settings") return { name: "settings" };
   if (parts[0] === "chat") return { name: "chat" };
   if (parts[0] === "page" && parts[1]) return { name: "page", id: parts[1], path: parts.slice(2) };
-  return { name: "home" };
+  return parts.length === 0 ? { name: "home" } : { name: "missing" };
 }
 
 export function href(route: Route): string {

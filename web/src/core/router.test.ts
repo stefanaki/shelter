@@ -7,6 +7,12 @@ test("routes round-trip through the hash", () => {
   expect(parseRoute(href({ name: "settings" }))).toEqual({ name: "settings" });
 });
 
+test("a hash no route matches is missing, not home", () => {
+  expect(parseRoute("#/")).toEqual({ name: "home" });
+  expect(parseRoute("#/assistant")).toEqual({ name: "missing" });
+  expect(href({ name: "missing" })).toBe("#/");
+});
+
 test("a plugin page keeps its own path", () => {
   const route: Route = { name: "page", id: "automation.automations", path: ["scene", "movie night"] };
   expect(href(route)).toBe("#/page/automation.automations/scene/movie%20night");

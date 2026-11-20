@@ -50,7 +50,6 @@ export const en = {
   "settings.connectionIdHint": "Lowercase, like tapo_office. Leave it empty for the next free one.",
   "settings.connect": "Connect",
   "settings.reconnect": "Reconnect",
-  "settings.title": "Settings",
   "settings.pending": "Waiting to pair",
   "settings.noPending": "No devices are waiting.",
   "settings.clients": "Paired devices",
@@ -97,6 +96,9 @@ export const en = {
   "palette.none": "No results.",
   "palette.ran": "Ran {name}",
   "home.empty": "Nothing to show yet.",
+  "missing.title": "Page not found",
+  "missing.text": "Nothing lives at this address.",
+  "missing.home": "Go home",
 
   "page.unavailable": "This page can't be shown right now.",
 
@@ -123,7 +125,6 @@ export const en = {
   "player.hintStop": "stop",
 
   "nav.chat": "Assistant",
-  "chat.title": "Assistant",
   "chat.new": "New chat",
   "chat.aloud": "Read aloud",
   "chat.readAloud": "Read every reply aloud",

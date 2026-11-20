@@ -2,7 +2,7 @@
 // entity whose plugin gives its type a size, and every entity of a plugin with no UI or a
 // failed one, at the fallback card's sizes (§8.3).
 import type { EntityOut, PluginUi } from "@shelter/sdk";
-import { useMemo } from "react";
+import { createContext, createElement, useContext, useMemo, type ReactNode } from "react";
 import { useHub } from "../core/hub";
 import { homeRows, type HomeRow } from "../core/view";
 import { usePluginUis, type Loaded } from "../host/loader";
@@ -43,7 +43,7 @@ export function offersFrom(
   return { offers, groups, uis };
 }
 
-export function useOffers(): Offers {
+function useOffersOf(): Offers {
   const synced = useHub((s) => s.synced);
   const order = useHub((s) => s.order);
   const connections = useHub((s) => s.connections);
@@ -57,4 +57,18 @@ export function useOffers(): Offers {
     return { ready, ...offersFrom(rows, useHub.getState().entities, loaded) };
     // `key` stands for `loaded`, which is a new object on every render.
   }, [synced, rows, plugins, key]);
+}
+
+const OffersContext = createContext<Offers | null>(null);
+
+/** Computes the offers once for the shell; the grid, the catalog, the header and the palette
+ * read them with `useOffers`. */
+export function OffersProvider({ children }: { children: ReactNode }) {
+  return createElement(OffersContext.Provider, { value: useOffersOf() }, children);
+}
+
+export function useOffers(): Offers {
+  const offers = useContext(OffersContext);
+  if (!offers) throw new Error("useOffers outside OffersProvider");
+  return offers;
 }

@@ -239,7 +239,8 @@ desktop / tablet (md and up)                 phone
 - `Page.icon` is a lucide icon name in kebab-case (`chart-line`). The shell draws it with
   lucide's `DynamicIcon`; an unknown name draws a default.
 - **Header:** the view's title and its actions as `IconButton`s (the dashboard's edit
-  button, a page's own actions).
+  button, a page's own actions). The header is the view's only title; views draw none of
+  their own. A hash no route matches shows a not-found state with a link home.
 - **Mini-player:** shown while any player the client sees is playing or paused. One line:
   art, title, play/pause, and a switcher when several play. It opens that player's detail.
   Hidden in the chat.

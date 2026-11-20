@@ -36,7 +36,6 @@ export function Chat() {
   if (!info.available) {
     return (
       <section className="flex min-h-full flex-col gap-4">
-        <h1 className="text-xl font-semibold">{t("chat.title")}</h1>
         <p className="text-muted-foreground">{offText(info, t)}</p>
       </section>
     );
@@ -48,8 +47,8 @@ export function Chat() {
 
   return (
     <section className="flex min-h-full flex-col gap-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-xl font-semibold">{t("chat.title")}</h1>
+      {/* The frame's header names the page; this row holds the chat's own controls. */}
+      <div className="flex items-center justify-end gap-4">
         <div className="flex gap-2">
           <ReadAloud />
           {turns.length > 0 && (

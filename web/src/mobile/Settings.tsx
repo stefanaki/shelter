@@ -51,9 +51,7 @@ export function Settings() {
       : t("settings.never");
 
   return (
-    <section className="flex flex-col gap-6 [&_h1]:text-xl [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold">
-      <h1>{t("settings.title")}</h1>
-
+    <section className="flex flex-col gap-6 [&_h2]:text-base [&_h2]:font-semibold">
       <h2>{t("settings.pending")}</h2>
       {pending.length === 0 ? (
         <p className="text-muted-foreground">{t("settings.noPending")}</p>

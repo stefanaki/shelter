@@ -1,13 +1,16 @@
 // The shell on phones and desktops: pairing, the splash, then the frame around the view the
 // route names.
-import { Page, PageRouteContext, SurfaceContext } from "@shelter/sdk";
-import { useMemo, type ReactNode } from "react";
+import { EmptyState, Page, PageRouteContext, SurfaceContext } from "@shelter/sdk";
+import { Button } from "@shelter/sdk/ui/button";
+import { MapPinOff } from "lucide-react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { reconnect, useHub } from "../core/hub";
 import { href, navigate, useRoute, type Route } from "../core/router";
 import { text } from "../core/view";
 import { CatalogPanel, CatalogSheet } from "../dashboard/Catalog";
 import { CatalogDnd } from "../dashboard/drag";
 import { Dashboard, DashboardActions } from "../dashboard/Dashboard";
+import { OffersProvider, useOffers } from "../dashboard/offers";
 import { useDashboard } from "../dashboard/store";
 import { DetailDialog } from "../host/Detail";
 import { Splash } from "../host/Notices";
@@ -45,10 +48,19 @@ export function MobileApp() {
 }
 
 export function Shell({ route }: { route: Route }) {
+  return (
+    <OffersProvider>
+      <ShellFrame route={route} />
+    </OffersProvider>
+  );
+}
+
+function ShellFrame({ route }: { route: Route }) {
   const nav = useNav(route);
   const title = useTitle(route);
   const home = route.name === "home";
   const editing = useDashboard((s) => s.editing && home);
+  useDoneOffHome(home);
   return (
     <CatalogDnd>
       <Frame
@@ -72,6 +84,15 @@ export function Shell({ route }: { route: Route }) {
   );
 }
 
+/** Leaving Home ends edit mode, so the layout is stored and does not wait for Done. */
+function useDoneOffHome(home: boolean): void {
+  const { offers } = useOffers();
+  useEffect(() => {
+    const { editing, done } = useDashboard.getState();
+    if (!home && editing) done(offers);
+  }, [home, offers]);
+}
+
 function useTitle(route: Route): string {
   const t = useHub((s) => s.t);
   const locale = useHub((s) => s.locale);
@@ -86,6 +107,8 @@ function useTitle(route: Route): string {
       return t("nav.chat");
     case "page":
       return page ? text(page.title, locale) : t("app.name");
+    case "missing":
+      return t("missing.title");
     default:
       return t("nav.home");
   }
@@ -119,6 +142,8 @@ function View({ route }: { route: Route }): ReactNode {
           <Chat />
         </Page>
       );
+    case "missing":
+      return <NotFound />;
     default:
       // Full width: the grid's columns follow the main column.
       return (
@@ -127,6 +152,24 @@ function View({ route }: { route: Route }): ReactNode {
         </div>
       );
   }
+}
+
+function NotFound() {
+  const t = useHub((s) => s.t);
+  return (
+    <Page>
+      <EmptyState
+        icon={MapPinOff}
+        title={t("missing.title")}
+        description={t("missing.text")}
+        action={
+          <Button asChild variant="secondary">
+            <a href={href({ name: "home" })}>{t("missing.home")}</a>
+          </Button>
+        }
+      />
+    </Page>
+  );
 }
 
 function PluginPage({ id, path }: { id: string; path: string[] }) {
