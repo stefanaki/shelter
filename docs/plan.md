@@ -51,7 +51,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 17a | Core and kernel: pages and query data | done (ac38540) |
 | 17b | Web: pages and queries on v2 | done (deac897) |
 | 17c | Kubernetes | done (8656a78) |
-| 17d | Kubernetes UI | todo |
+| 17d | Kubernetes UI | done (7f7bbc7) |
 | 18 | Streams and webcam | todo |
 | 19 | Automations | todo |
 | 20 | Agent | todo |
