@@ -76,6 +76,10 @@ v1 paths are relative to `~/dev/shelter`.
 | 21b | Push | done (7bbda5c) |
 | 22 | Deploy and cutover | split → 22a, 22b |
 | 22a | Deploy: the service, backups and the launcher | done (b862f93) |
+| 23 | Tapo per device | split → 23a, 23b, 23c |
+| 23a | Tapo: one device per connection | todo |
+| 23b | Core and kernel: entity ranges | todo |
+| 23c | Tapo: the card from the device | todo |
 | 22b | Cutover: run the checklist | todo |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
@@ -891,6 +895,7 @@ checklist on the live machine.
   saved before the agent stops, and the launcher opens the first hub that answers.
 
 ### 22b. Cutover: run the checklist
+- **Runs after slice 23**, so the Tapo connections are set up per device from the start.
 - **Build:** nothing new: run `docs/cutover.md` on the live machine. Stop v1 and its units
   (`shelter.service`, `shelter-backup.timer`, `shelter-spotify-pc.service`,
   `shelter-streams-go2rtc.service`), deploy v2, pair the phones and the TV again, set up the
@@ -902,3 +907,54 @@ checklist on the live machine.
   the phone (WebRTC, then MSE and MJPEG) and the TV, and a snapshot saves; this is also
   18b's owed check against a real go2rtc.
 - **Done when:** v2 runs the home and v1 is stopped.
+
+### 23. Tapo per device
+Split into 23a, 23b and 23c. One Tapo device is one connection, and the light's card draws
+only what the device reports. The slices land before the cutover (22b), so v2's empty
+database (D17) needs no migration.
+
+### 23a. Tapo: one device per connection
+- **Build:** `TapoSettings` names one device: `username`, `password`, `mac`, an optional
+  `host` to probe when broadcast misses it, `poll_seconds`. `start()` finds the device by MAC
+  and adds the entity types its python-kasa modules call for; today only `tapo.light`, local
+  id `light`. A device that refuses the login or does not answer fails the start, so the
+  kernel's backoff replaces `rediscover`, the `KnownLight` store and `_log_refused`. A failed
+  read finds the device again by MAC before it reports the failure (a DHCP change). The
+  plugin's `suggestions` list the Tapo devices that answer a broadcast (model, address, MAC)
+  for the `mac` field. Light-specific code stays in `light.py`, so a later device type adds
+  files beside it. Update the `TapoSettings` example in §4.1 and the Tapo steps in
+  `docs/cutover.md`.
+- **Architecture:** §4.1, §5.1.
+- **v1:** none.
+- **Done when:** plugin tests with the fake kasa client show a connection finding its device
+  by MAC, by `host` when broadcast misses it, and again after its address changes; a device
+  that refuses the login or does not answer failing the start; the suggestions listing the
+  devices found. Both lights work from the phone as two connections, also as a guest.
+
+### 23b. Core and kernel: entity ranges
+- **Build:** `ranges` on entities beside `options`: integer bounds per key, given as
+  `entities.add(…, ranges={"color_temp": (2500, 6500)})`, on `Entity`, `EntityOut` and the
+  generated web types. `Range("key")` on an operation parameter bounds its value by the
+  target entity's `ranges[key]`; `validate` checks it where it checks `Option` and refuses a
+  value outside with `InvalidArguments`. A saved call whose entity's connection is down
+  passes, as with options.
+- **Architecture:** §4.1, §4.2, §4.3, §5.2; record `ranges` and `Range` there.
+- **v1:** none.
+- **Done when:** core and kernel tests show a value outside an entity's range refused, one
+  inside passing, and `ranges` on the wire and in the generated types.
+
+### 23c. Tapo: the card from the device
+- **Build:** the connection publishes what python-kasa reports: `ranges` for `brightness` and
+  `color_temp` (their features' minimum and maximum), `options.colors` from the device's
+  colour presets (`Module.LightPreset`, as `#rrggbb`), `options.effects` as now. `set_light`
+  takes `Annotated[int, Range("color_temp")]` instead of `Kelvin` and no longer clamps.
+  `LightCard` reads only the entity: slider bounds and `kelvinTint` from `ranges`, the default
+  white in the middle of the range, swatches from `options.colors`, a colour input when the
+  device has no presets. No device constants stay in the UI. `index.tsx` picks the card by
+  `entity.type`.
+- **Architecture:** §4.2, §4.3.
+- **v1:** none.
+- **From slice 23b:** `ranges` and `Range`.
+- **Done when:** UI tests draw the card from entities with different ranges and presets, and
+  with none; plugin tests show ranges and colours from the fake device and an out-of-range
+  temperature refused. The strip reaches its top white from the phone.
