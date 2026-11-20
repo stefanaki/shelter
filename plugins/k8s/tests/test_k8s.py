@@ -442,7 +442,7 @@ async def test_the_cluster_page_reaches_a_guest_in_sync(
                 "id": "k8s.cluster",
                 "connection": "k8s",
                 "title": {"en": "Cluster", "el": "Cluster"},
-                "icon": "cluster",
+                "icon": "server",
                 "entities": [
                     "k8s.cpu",
                     "k8s.memory",

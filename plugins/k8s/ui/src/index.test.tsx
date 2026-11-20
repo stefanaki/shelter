@@ -11,7 +11,7 @@ const page = (connection: string): PageOut => ({
   id: `${connection}.cluster`,
   connection,
   title: { en: "Cluster", el: "Cluster" },
-  icon: "cluster",
+  icon: "server",
   entities: ["cpu", "memory", "pods", "pods_unhealthy", "nodes", "alerts"].map((l) => `${connection}.${l}`),
   queries: ["k8s.cpu_by_namespace", "k8s.memory_by_namespace", "k8s.unhealthy_pods"],
 });
