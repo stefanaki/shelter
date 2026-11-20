@@ -47,7 +47,11 @@ v1 paths are relative to `~/dev/shelter`.
 | 15b | Spotify: Soloist players | done (d63f2ba) |
 | 15c | Spotify: other Connect devices | done (3e67806) |
 | 16 | PipeWire | done (d781dd0) |
-| 17 | Kubernetes | todo |
+| 17 | Kubernetes | split → 17a, 17b, 17c, 17d |
+| 17a | Core and kernel: pages and query data | todo |
+| 17b | Web: pages and queries on v2 | todo |
+| 17c | Kubernetes | todo |
+| 17d | Kubernetes UI | todo |
 | 18 | Streams and webcam | todo |
 | 19 | Automations | todo |
 | 20 | Agent | todo |
@@ -482,13 +486,45 @@ Split into 15a, 15b and 15c: v1's plugin is about 1600 lines before tests (`plug
 - **Done when:** switching between the speakers and the headset works from the phone.
 
 ### 17. Kubernetes
-- **Build:** `plugins/k8s` with queries, the Cluster page and the alerts entity (with a
-  `latest` field for automations), with its UI.
-- **Architecture:** §4.3 (`@query`), §4.5.
-- **v1:** `hub/shelter/plugins/k8s/` (`cluster.py` ports as is).
+Split into 17a, 17b, 17c and 17d: pages exist in neither core, the kernel nor the wire yet,
+the shell still fetches data sources over v1's REST, and v1's plugin with its UI is about
+1600 lines before tests.
+
+### 17a. Core and kernel: pages and query data
+- **Build:** `Page` in `shelter-core` and the plugin's pages, checked when the `Plugin` is
+  defined; `SeriesData` and `TableData` as query results; `pages` in `sync` and
+  `connection`, per role; both models in `api.gen.ts`.
+- **Architecture:** §4.3 (`@query`), §4.5, §5.4.
+- **v1:** `hub/shelter/core/pages.py`, `sdk` (`Page`, `SeriesData`, `TableData`).
+- **Done when:** kernel tests show a plugin's pages in `sync` and `connection` for an owner,
+  a guest page with only its guest-visible entities for a guest, an owner page hidden from
+  guests, and a page that names a missing or owner-only query refused when the `Plugin` is
+  defined.
+
+### 17b. Web: pages and queries on v2
+- **Build:** the shell's store fills `pages` from `sync` and `connection`; the SDK's
+  `useDataSource` becomes a `call` of the page's `@query`; `Page` and `DataOut` leave
+  `web/sdk/src/v1.ts`.
+- **Architecture:** §4.5, §5.4.
 - **From slice 8:** `pages` in `sync` (the store keeps an empty list) and data sources: the
   SDK's `useDataSource` fetches v1's `/api/data/<id>`; move it to a `call` of the `@query`.
   `Page` and `DataOut` leave `web/sdk/src/v1.ts`.
+- **Done when:** web tests draw a page from `sync`, drop it on a `connection` without it,
+  and fetch a query's data through a `call`.
+
+### 17c. Kubernetes
+- **Build:** `plugins/k8s`: the cluster client, the sensors, the alerts entity (with a
+  `latest` field for automations), the queries and the Cluster page; tests with
+  `httpx.MockTransport`.
+- **Architecture:** §4.3 (`@query`), §4.5.
+- **v1:** `hub/shelter/plugins/k8s/` (`cluster.py` ports as is; `plugin.py`, `types.py`).
+- **Done when:** polling, alerts and the queries pass against a Kubernetes API double, and
+  the Cluster page reaches a guest in `sync`.
+
+### 17d. Kubernetes UI
+- **Build:** the k8s plugin's UI: the Cluster page, the stat tiles, the alerts card, the
+  time series and the table, on the 17b SDK.
+- **v1:** `hub/shelter/plugins/k8s/ui/`.
 - **Done when:** the Cluster page shows on the TV as a guest.
 
 ### 18. Streams and webcam
