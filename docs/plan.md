@@ -30,7 +30,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 9a | Kernel: plugin UIs | done (76aa532) |
 | 9b | Web: connections screen on v2 | done (e809fff) |
 | 9c | Weather | done (7d1235d) |
-| 10 | Tapo | todo |
+| 10 | Tapo | done (62a8d91) |
 | 11 | LG TV and the `tv` contract | todo |
 | 12 | Media contracts and Jellyfin | todo |
 | 13 | Screen | todo |
