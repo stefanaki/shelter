@@ -50,7 +50,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 17 | Kubernetes | split → 17a, 17b, 17c, 17d |
 | 17a | Core and kernel: pages and query data | done (ac38540) |
 | 17b | Web: pages and queries on v2 | done (deac897) |
-| 17c | Kubernetes | todo |
+| 17c | Kubernetes | done (8656a78) |
 | 17d | Kubernetes UI | todo |
 | 18 | Streams and webcam | todo |
 | 19 | Automations | todo |
@@ -528,6 +528,11 @@ the shell still fetches data sources over v1's REST, and v1's plugin with its UI
 - **Build:** the k8s plugin's UI: the Cluster page, the stat tiles, the alerts card, the
   time series and the table, on the 17b SDK.
 - **v1:** `hub/shelter/plugins/k8s/ui/`.
+- **From slice 17c:** the entities are `k8s.sensor` (`value`, `unit`; local ids `cpu`,
+  `memory`, `pods`, `pods_unhealthy`, `nodes`) and `k8s.alerts` (`alerts`, `latest`), all
+  guest-visible. The queries are `k8s.cpu_by_namespace` and `k8s.memory_by_namespace`
+  (`range`: `1h`, `6h`, `24h`, `7d`) and `k8s.unhealthy_pods`; `k8s.refresh` polls now.
+  The UI's `types.gen.ts` is not generated yet.
 - **Done when:** the Cluster page shows on the TV as a guest.
 
 ### 18. Streams and webcam
