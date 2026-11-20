@@ -57,7 +57,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 18b | Streams: the go2rtc engine | done (4ec9ea9) |
 | 18c | Webcam | done (c35b29f) |
 | 19 | Automations | split → 19a, 19b, 19c, 19d |
-| 19a | Core and kernel: the catalog and the `automation` type | todo |
+| 19a | Core and kernel: the catalog and the `automation` type | done (97afed1) |
 | 19b | Automations: model, store and operations | todo |
 | 19c | Automations: triggers and conditions | todo |
 | 19d | Automations UI | todo |
@@ -627,6 +627,10 @@ are about 1200 lines of Python and 1400 of UI before tests.
 - **From slice 4:** the plugin's settings model for `config.toml [automation]` (location,
   `keep_days`; v1's `AutomationSettings`); the kernel passes the raw table from
   `Config.plugins`.
+- **From slice 19a:** `catalog.validate` checks that a `connection` argument names a
+  connection that exists, not that its plugin serves the operation: `notes.ping
+  {connection: "library"}` would save and then fail on every run. Keep each known
+  connection's plugin in `Operations` and refuse it if the step needs that.
 - **Done when:** hub tests save, run, enable and delete an automation and a scene through
   the operations, a step on a stopped connection's entity saves, and runs older than
   `keep_days` are dropped.
