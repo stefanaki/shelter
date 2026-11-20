@@ -599,14 +599,20 @@ Changes:
   `automation.run` (guests), `automation.enable`, `automation.save` / `automation.delete`
   (confirm, so the agent asks a person first).
 - **Triggers:** time (at, days), sun (sunrise/sunset ± minutes), state (entity, field,
-  was/to). State triggers are indexed by entity. Time and sun are checked by a minute ticker
-  against local wall time; missed minutes aren't replayed; a repeated wall time at the end of
-  DST fires once.
+  was/to). State triggers are indexed by entity and fire on a change between two live
+  values: a restored value turning live, or an entity going offline or coming back, is no
+  change. Time and sun are checked by a minute ticker against the system's local wall time;
+  a tick up to 2 minutes late fires the minutes it missed, a longer gap is not replayed; a
+  repeated wall time at the end of DST fires once, and a wall time the clocks skip when DST
+  starts does not fire. A fired run whose conditions hold runs in a task of the
+  connection's, so a stop ends it; one that fires while its automation runs is skipped.
 - **Conditions:** state (is, is_not, above, below), time window, sun up/down.
 - **Steps:** `{op, args}` or `{delay}` (up to 600 s each, 1800 s in all). They are checked
   with `catalog.validate` when saved and run through `hub.run` as the hub (an owner approved
   them by saving). A run that lasts 3000 s fails its remaining steps and is recorded, under
-  `automation.run`'s 3600 s. An automation may run other automations; steps that need
+  `automation.run`'s 3600 s. Saving also checks that the entity of each state trigger and
+  state condition has a state and the named field; an entity of a stopped connection keeps
+  its state, so it passes. An automation may run other automations; steps that need
   confirmation, and kernel operations, are refused. A failed step is recorded and the next
   one runs; a run is `ok`, `partial` or `failed`. An automation that is running refuses
   another run, so a loop fails at its second turn. An edit, a switch or a delete during a
@@ -616,7 +622,10 @@ Changes:
   `automation.enable`, `automation.run` (the steps now, without the trigger and
   conditions) and the query `automation.runs` (newest first). Conditions need a trigger.
 - **Trigger references** (D15): string arguments may contain `{entity}`, `{old.<path>}` and
-  `{new.<path>}`, filled in from the trigger's state change at run time. Example: the k8s
+  `{new.<path>}` (dotted keys, or list indexes, into the value's JSON), filled in from the
+  trigger's state change at run time. A path the value lacks, and every reference of a run
+  without a state change (by hand, time, sun), becomes empty. Saving checks the arguments
+  as written, so an entity argument cannot be a reference. Example: the k8s
   alert toast is an automation on `k8s.alerts` changing with
   `tv.toast {message: "⚠ {new.latest.name}: {new.latest.summary}"}`.
 - Runs (why, when, every step's result) are kept `keep_days` (30) days, in the hub's

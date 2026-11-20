@@ -5,6 +5,8 @@ from typing import Self
 from pydantic import Field, model_validator
 from shelter_core import Settings
 
+from shelter.automation.sun import Location
+
 
 class AutomationSettings(Settings):
     # Where the home is, for sunrise and sunset.
@@ -20,4 +22,10 @@ class AutomationSettings(Settings):
 
     @property
     def located(self) -> bool:
-        return self.latitude is not None
+        return self.location is not None
+
+    @property
+    def location(self) -> Location | None:
+        if self.latitude is None or self.longitude is None:
+            return None
+        return Location(self.latitude, self.longitude)

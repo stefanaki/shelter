@@ -2,45 +2,41 @@
 operations save, change, run and delete them (§6.1).
 
 Steps are checked with `catalog.validate` when saved and run through `hub.run`: as the hub,
-since an owner approved them by saving.
+since an owner approved them by saving. Time and sun triggers are checked once a minute
+against local wall time; state triggers fire on a change of a watched entity's value.
 """
 
 import asyncio
 import logging
 import time
 import uuid
+from datetime import tzinfo
 from typing import Annotated, ClassVar
 
 from pydantic import Field
 from shelter_core import (
     Connection,
-    InvalidArguments,
+    EntityState,
     NotFound,
     OperationFailed,
     Ref,
     Scope,
-    Step,
     action,
     query,
 )
 from shelter_core.automation import Automation
 
-from shelter.automation.model import (
-    Conditions,
-    Delay,
-    Name,
-    SavedAutomation,
-    Steps,
-    SunCondition,
-    SunTrigger,
-    Triggers,
-    slug,
-)
+from shelter.automation.checks import check
+from shelter.automation.conditions import holds
+from shelter.automation.model import Conditions, Name, SavedAutomation, Steps, Triggers, slug
+from shelter.automation.references import fill
 from shelter.automation.runs import Run, outcome, run_steps
+from shelter.automation.schedule import Schedule
 from shelter.automation.settings import AutomationSettings
 from shelter.automation.store import AutomationStore
 from shelter.automation.summary import summary
-from shelter.operations import KERNEL_NAMESPACES
+from shelter.automation.ticker import MINUTE, Ticker, minute_of
+from shelter.automation.triggers import Change, StateTriggers, change_of
 from shelter.scope import hub_database
 
 DAY = 86400.0
@@ -49,10 +45,15 @@ DAY = 86400.0
 class Automations(Connection[AutomationSettings]):
     # Under `automation.run`'s timeout, so a run by hand that runs long is still recorded.
     run_seconds: ClassVar[float] = 3000.0
+    # The home's time zone (None: the system's); a seam for tests, as `now` is.
+    tz: ClassVar[tzinfo | None] = None
 
     def __init__(self, scope: Scope, settings: AutomationSettings) -> None:
         super().__init__(scope, settings)
         self._store = AutomationStore(hub_database(scope), self.id)
+        self._schedule = Schedule(self.tz, settings.location)
+        self._ticker = Ticker(self._schedule)
+        self._state_triggers = StateTriggers()
         self._saved: dict[str, SavedAutomation] = {}
         self._last: dict[str, Run] = {}
         # Local id -> a token made when the id was saved new, so a run outlived by a delete
@@ -69,6 +70,9 @@ class Automations(Connection[AutomationSettings]):
     def now(self) -> float:
         return time.time()
 
+    async def next_minute(self) -> None:  # the ticker's clock seam, for tests
+        await asyncio.sleep(MINUTE - self.now() % MINUTE + 0.05)
+
     async def start(self) -> None:
         await self._store.drop_runs(before=self._keep_after())
         self._last = await self._store.last_runs()
@@ -76,6 +80,9 @@ class Automations(Connection[AutomationSettings]):
             self._saved[saved.id] = saved
             self._made[saved.id] = object()
             self._publish(saved, added=True)
+        self._state_triggers.index(self._saved.values())
+        self.hub.on_change(self._changed)
+        self.spawn(self._minutes())
 
     async def stop(self) -> None:
         self._stopped = True
@@ -100,17 +107,13 @@ class Automations(Connection[AutomationSettings]):
         ] = None,
     ) -> dict[str, str]:
         triggers, conditions = triggers or [], conditions or []
-        if conditions and not triggers:
-            raise InvalidArguments("conditions need a trigger: a scene runs only when asked")
-        sun = any(isinstance(t, SunTrigger) for t in triggers) or any(
-            isinstance(c, SunCondition) for c in conditions
+        check(
+            self.hub,
+            located=self.settings.located,
+            triggers=triggers,
+            conditions=conditions,
+            steps=steps,
         )
-        if sun and not self.settings.located:
-            raise InvalidArguments(
-                "sunrise and sunset need the home's location: set latitude and longitude "
-                "in config.toml [automation]"
-            )
-        self._check_steps(steps)
         async with self._lock:
             local = self._known(automation) if automation else slug(name, set(self._saved))
             if enabled is None:
@@ -127,6 +130,7 @@ class Automations(Connection[AutomationSettings]):
             await self._store.put(saved, self.now())
             self._saved[local] = saved
             self._made.setdefault(local, object())
+            self._state_triggers.index(self._saved.values())
             self._publish(saved, added=True)
         return {"saved": f"{self.id}.{local}"}
 
@@ -139,6 +143,7 @@ class Automations(Connection[AutomationSettings]):
             del self._made[local]
             self._running.pop(local, None)
             self._last.pop(local, None)
+            self._state_triggers.index(self._saved.values())
             self.entities.remove(local)
 
     @action("Switch an automation's triggers on or off")
@@ -148,6 +153,7 @@ class Automations(Connection[AutomationSettings]):
             saved = self._saved[local].model_copy(update={"enabled": enabled})
             await self._store.put(saved, self.now())
             self._saved[local] = saved
+            self._state_triggers.index(self._saved.values())
             self._publish(saved)
 
     @action(
@@ -167,25 +173,6 @@ class Automations(Connection[AutomationSettings]):
 
     # -- saving -------------------------------------------------------------------------
 
-    def _check_steps(self, steps: list[Step | Delay]) -> None:
-        catalog = self.hub.catalog
-        for n, step in enumerate(steps, 1):
-            if isinstance(step, Delay):
-                continue
-            where = f"step {n} ({step.op})"
-            try:
-                spec = catalog.spec(step.op)
-            except NotFound:
-                raise InvalidArguments(f"{where}: no such operation") from None
-            if step.op.partition(".")[0] in KERNEL_NAMESPACES:
-                raise InvalidArguments(f"{where}: the hub's own operations cannot be steps")
-            if spec.meta.confirm:
-                raise InvalidArguments(f"{where}: it asks a person first, so it cannot run alone")
-            try:
-                catalog.validate(step.op, step.args)
-            except (InvalidArguments, NotFound) as err:
-                raise InvalidArguments(f"step {n}: {err}") from None
-
     def _known(self, ref: str) -> str:
         """The local id of a saved automation, from it or its entity id."""
         prefix = f"{self.id}."
@@ -194,9 +181,58 @@ class Automations(Connection[AutomationSettings]):
             raise NotFound(f"no automation {ref!r}")
         return local
 
+    # -- triggers -----------------------------------------------------------------------
+
+    async def _minutes(self) -> None:
+        previous = minute_of(self.now())  # the minute it starts in does not fire
+        while True:
+            await self.next_minute()
+            minute = minute_of(self.now())
+            for firing in self._ticker.tick(previous, minute, self._saved.values()):
+                try:
+                    self._fire(firing.automation, firing.cause, None)
+                except Exception:  # one automation's bug must not stop the ticker
+                    self.log.exception("%s (%s): firing failed", firing.automation, firing.cause)
+            previous = max(previous, minute)
+            for saved in self._saved.values():
+                self._publish(saved)  # next_run moves on
+
+    def _changed(self, entity: str, old: EntityState | None, new: EntityState) -> None:
+        if not self._state_triggers.watches(entity):
+            return
+        change = change_of(entity, old, new)
+        if change is None:
+            return
+        for firing in self._state_triggers.fired(change):
+            self._fire(firing.automation, firing.cause, firing.change)
+
+    def _fire(self, local: str, cause: str, change: Change | None) -> None:
+        """A trigger fired: if the conditions hold, run in a task of the connection's, so a
+        stop ends it."""
+        saved = self._saved[local]
+        if local in self._running:
+            self.log.info("%s (%s): skipped, it is still running", local, cause)
+            return
+        now = self.now()
+        if not all(holds(c, self.hub.state, self._schedule, now) for c in saved.conditions):
+            self.log.debug("%s (%s): its conditions do not hold", local, cause)
+            return
+        self.spawn(self._fired(local, cause, change))
+
+    async def _fired(self, local: str, cause: str, change: Change | None) -> None:
+        # Raising here would crash the connection.
+        if local not in self._saved:
+            return
+        try:
+            await self._run(local, cause, change)
+        except OperationFailed as err:  # fired twice at once: the other run won
+            self.log.info("%s (%s): skipped: %s", local, cause, err)
+        except Exception:
+            self.log.exception("%s (%s): the run failed", local, cause)
+
     # -- running ------------------------------------------------------------------------
 
-    async def _run(self, local: str, cause: str) -> Run:
+    async def _run(self, local: str, cause: str, change: Change | None = None) -> Run:
         saved = self._saved[local]
         if local in self._running:
             raise OperationFailed(f"{saved.name} is already running")
@@ -205,7 +241,8 @@ class Automations(Connection[AutomationSettings]):
         self._republish(local)
         started, clock = self.now(), time.monotonic()
         try:
-            results = await run_steps(self.hub, saved.steps, seconds=self.run_seconds)
+            steps = fill(saved.steps, change)
+            results = await run_steps(self.hub, steps, seconds=self.run_seconds)
         finally:
             if self._running.get(local) is token:
                 del self._running[local]
@@ -258,6 +295,9 @@ class Automations(Connection[AutomationSettings]):
                 steps=len(saved.steps),
                 summary=summary(saved),
                 running=saved.id in self._running,
+                next_run=self._schedule.next_run(saved.triggers, self.now())
+                if saved.enabled
+                else None,
                 last_run=last.started_at if last else None,
                 last_outcome=last.outcome if last else None,
                 last_error=last.error if last else None,

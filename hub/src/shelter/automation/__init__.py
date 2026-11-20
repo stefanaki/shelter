@@ -20,7 +20,9 @@ PLUGIN = Plugin(
         "to}. Conditions: state {kind: state, entity, field, op: is|is_not|above|below, "
         "value}, time {kind: time, after, before, days}, sun {kind: sun, sun: up|down}. "
         "Steps are {op, args} with an operation id and its arguments exactly as for its "
-        "tool, or {delay: seconds} (up to 600 each, 1800 in all), run in order. An edit "
+        "tool, or {delay: seconds} (up to 600 each, 1800 in all), run in order. A string "
+        "argument may say what a state trigger saw: {entity}, {old.<field>}, {new.<field>} "
+        "(e.g. {new.latest.name}). An edit "
         "keeps `enabled` unless it is given. Making, changing or deleting one asks the "
         "person first; do it only when asked, and say in a sentence what it will do."
     ),

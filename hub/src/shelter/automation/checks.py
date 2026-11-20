@@ -1,0 +1,77 @@
+"""What saving checks: that an automation can run as saved (§6.1)."""
+
+from collections.abc import Sequence
+
+from shelter_core import Hub, InvalidArguments, NotFound, Step
+
+from shelter.automation.model import (
+    Condition,
+    Delay,
+    StateCondition,
+    StateTrigger,
+    SunCondition,
+    SunTrigger,
+    Trigger,
+)
+from shelter.operations import KERNEL_NAMESPACES
+
+
+def check(
+    hub: Hub,
+    *,
+    located: bool,
+    triggers: Sequence[Trigger],
+    conditions: Sequence[Condition],
+    steps: Sequence[Step | Delay],
+) -> None:
+    """Raises `InvalidArguments` for what cannot run."""
+    if conditions and not triggers:
+        raise InvalidArguments("conditions need a trigger: a scene runs only when asked")
+    sun = any(isinstance(t, SunTrigger) for t in triggers) or any(
+        isinstance(c, SunCondition) for c in conditions
+    )
+    if sun and not located:
+        raise InvalidArguments(
+            "sunrise and sunset need the home's location: set latitude and longitude "
+            "in config.toml [automation]"
+        )
+    for n, trigger in enumerate(triggers, 1):
+        if isinstance(trigger, StateTrigger):
+            _check_entity(hub, trigger.entity, trigger.field, f"trigger {n}")
+    for n, condition in enumerate(conditions, 1):
+        if isinstance(condition, StateCondition):
+            _check_entity(hub, condition.entity, condition.field, f"condition {n}")
+    _check_steps(hub, steps)
+
+
+def _check_entity(hub: Hub, entity: str, field: str | None, where: str) -> None:
+    # A state is kept for an entity of a stopped connection, so that one still passes.
+    state = hub.state(entity)
+    if state is None:
+        raise InvalidArguments(f"{where}: no entity {entity!r}")
+    if (
+        field is not None
+        and state.value is not None
+        and field not in type(state.value).model_fields
+    ):
+        raise InvalidArguments(f"{where}: {entity} has no field {field!r}")
+
+
+def _check_steps(hub: Hub, steps: Sequence[Step | Delay]) -> None:
+    catalog = hub.catalog
+    for n, step in enumerate(steps, 1):
+        if isinstance(step, Delay):
+            continue
+        where = f"step {n} ({step.op})"
+        try:
+            spec = catalog.spec(step.op)
+        except NotFound:
+            raise InvalidArguments(f"{where}: no such operation") from None
+        if step.op.partition(".")[0] in KERNEL_NAMESPACES:
+            raise InvalidArguments(f"{where}: the hub's own operations cannot be steps")
+        if spec.meta.confirm:
+            raise InvalidArguments(f"{where}: it asks a person first, so it cannot run alone")
+        try:
+            catalog.validate(step.op, step.args)
+        except (InvalidArguments, NotFound) as err:
+            raise InvalidArguments(f"step {n}: {err}") from None
