@@ -16,6 +16,9 @@ dependencies = [
 [project.scripts]
 shelter = "shelter.cli:main"
 
+[project.entry-points."shelter.plugins"]
+screen = "shelter.screen"
+
 [tool.uv.sources]
 shelter-core = { workspace = true }
 

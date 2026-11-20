@@ -558,6 +558,26 @@ screen's decoder profile → `client.request("play", …)` → follow the app's 
 player's state, and call `Source.progress()`. Volume is the TV's (`tv.remote`). Audio-track or
 subtitle changes that only the source can make reload the stream at the current position.
 
+The `screen` channel:
+
+```
+client → hub   hello (first message)  {profile: "webos22" | "browser"}
+               report                 {state: idle|buffering|playing|paused, position?,
+                                       duration?, audio_track?, subtitle?, error?}
+hub → client   {player}               the player this client is; null: none (yet)
+               request {command, …}   play {stream} · pause · resume · stop · seek {position}
+                                      · volume {level, muted} · select_track {kind, track}
+               reply                  {error}: null when done
+```
+
+- A client at no TV's address gets `{player: null}` and is tried again when a TV appears or
+  its `address` changes. Without a TV it is a player only with `allow_any`, named after the
+  client; that player is offline while its client is gone, a TV's is `off`.
+- Each playing or paused report with a position goes to the source as progress; an `idle`
+  report, a new play, a reload and a closed socket send `stopped`. A play the app refused
+  sends nothing. Reports go out one at a time, in order, apart from the player's events.
+- Screen players are visible to guests, as in v1.
+
 ### 6.4 Push (`notify`)
 
 The hub is its own Web Push sender: VAPID key generated into the DB, RFC 8291 encryption

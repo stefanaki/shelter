@@ -24,3 +24,6 @@ keep_days = 30       # saved runs older than this are deleted
 
 # Plugins shipped with the hub read the table named after their id, e.g. [automation],
 # [screen], [streams]. Their keys are listed with each plugin.
+
+# [screen]           # the Shelter app on each TV as a media player
+# allow_any = false  # any client may be a screen; development only (stream URLs hold tokens)

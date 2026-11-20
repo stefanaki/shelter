@@ -385,6 +385,9 @@ Split into 13a, 13b and 13c: the whole slice was well over 1500 lines, and it ch
   `screen` channel and drop its types from `web/sdk/src/v1.ts`.
 - **From slice 12a:** `Stream` and `MediaTrack` are generated in `api.gen.ts`;
   `ScreenCommandMsg` in `v1.ts` imports `Stream`.
+- **From slice 13b:** the channel's messages are in §6.3 (`hello {profile}`, `{player}`,
+  requests answered with `{error}`, reports). A `play` request is answered once the video
+  plays or fails; answer within the screen's `play_timeout` (45 s).
 - **Done when:** a movie picked on the phone plays on the TV and its progress reaches
   Jellyfin.
 
