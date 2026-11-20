@@ -64,7 +64,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 19d1 | Automations UI: the page and scene cards | done (aa1af7b) |
 | 19d2 | Automations UI: the editor | split → 19d2a, 19d2b, 19d2c |
 | 19d2a | Core and automations: what the editor reads | done (ebaf7ef) |
-| 19d2b | Automations UI: steps and scenes | todo |
+| 19d2b | Automations UI: steps and scenes | done (6e50efc) |
 | 19d2c | Automations UI: triggers and conditions | todo |
 | 20 | Agent | todo |
 | 21 | Push | todo |
@@ -728,6 +728,11 @@ use.
 - **From slice 19d1:** the list shows the hub's English `summary` until the editor has the
   definition to describe it in the UI language. v1's sun times (`/api/automations/info`)
   and "add the devices as they are now" for scenes are not ported yet.
+- **From slice 19d2b:** the editor is `AutomationView` (route `["automation", <local id>]`)
+  and `NewScene` (route `["new"]`) on one `Frame`; `useDraft` (`draft.ts`) keeps triggers
+  and conditions as loaded and leaves `enabled` to the hub. Save is the consent (§5.4).
+  Add a route for a new automation. Open nits: the 1800 s total of waits is checked only by
+  the hub; text arguments are trimmed; edits made while a save runs look saved.
 - **Done when:** web tests show an owner making an automation with two triggers and a
   condition and editing it from the shell.
 
