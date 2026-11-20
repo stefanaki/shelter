@@ -260,13 +260,14 @@ class Automations(Connection[AutomationSettings]):
         async with self._lock:
             if self._made.get(local) is not made:
                 return run
-            self._last[local] = run
-            self._republish(local)
+            # Stored before its entity says it ran, so a UI that reloads the runs finds it.
             try:
                 await self._store.add_run(local, run)
                 await self._store.drop_runs(before=self._keep_after())
             except Exception:
                 self.log.exception("could not keep the run of %s", local)
+            self._last[local] = run
+            self._republish(local)
         error = f": {run.error}" if run.error else ""
         level = logging.INFO if run.outcome == "ok" else logging.WARNING
         self.log.log(level, "%s (%s): %s%s", local, cause, run.outcome, error)
