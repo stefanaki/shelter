@@ -21,7 +21,7 @@ from shelter_core import (
 from shelter.advanced import HubAccess, ScopeClients
 from shelter.backoff import Backoff
 from shelter.channels import Channels
-from shelter.db import ConnectionKV
+from shelter.db import ConnectionKV, Database
 from shelter.health import connection_health
 from shelter.operations import Operations
 from shelter.pages import ShownPage
@@ -46,7 +46,7 @@ class Supervisor:
         state: State,
         operations: Operations,
         http: httpx.AsyncClient,
-        kv: ConnectionKV,
+        database: Database,
         save_settings: SaveSettings,
         channels: Channels,
         video: VideoRegistry,
@@ -62,7 +62,8 @@ class Supervisor:
         self._files = files
         self._operations = operations
         self._http = http
-        self._kv = kv
+        self._database = database
+        self._kv = ConnectionKV(database)
         self._save_settings = save_settings
         self._backoff = backoff or Backoff()
         self._supervised: dict[str, Supervised] = {}
@@ -222,6 +223,7 @@ class Supervisor:
                     operations=self._operations,
                     http=self._http,
                     store=self._kv.store(supervised.id),
+                    database=self._database,
                     tasks=tasks,
                     save_settings=lambda changes: self._save(supervised, changes),
                     guests=supervised.guests,

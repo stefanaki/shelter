@@ -5,6 +5,7 @@ import logging
 from collections.abc import Awaitable, Callable, Coroutine, Mapping
 
 import httpx
+import shelter_core
 from shelter_core import (
     Connection,
     ConnectionUnavailable,
@@ -18,6 +19,7 @@ from shelter_core import (
 
 from shelter.advanced import HubAccess, ScopeClients
 from shelter.connection_entities import ConnectionEntities
+from shelter.db import Database
 from shelter.operations import Operations
 from shelter.pages import ShownPage, read_pages
 from shelter.processes import ConnectionProcesses
@@ -48,6 +50,7 @@ class Scope:
         operations: Operations,
         http: httpx.AsyncClient,
         store: Store,
+        database: Database,
         tasks: asyncio.TaskGroup,
         save_settings: SaveSettings,
         guests: Mapping[str, bool],
@@ -62,6 +65,7 @@ class Scope:
         self._operations = operations
         self._http = http
         self._store = store
+        self._database = database
         self._tasks = tasks
         self._save_settings = save_settings
         logger = f"shelter.plugins.{plugin.id}"
@@ -143,6 +147,11 @@ class Scope:
     async def save_settings(self, changes: Mapping[str, object]) -> Settings:
         self._check_open()
         return await self._save_settings(changes)
+
+    @property
+    def database(self) -> Database:
+        """The hub's database, for a plugin shipped with the hub that keeps its own tables."""
+        return self._database
 
     # -- what the kernel uses (shelter.operations.RunningConnection) --
 
@@ -234,3 +243,10 @@ class Scope:
                     self._log.warning("%s failed: %s", name, describe_error(err), exc_info=True)
                 self._failing[key] = f"{name}: {describe_error(err)}"
             await asyncio.sleep(seconds)
+
+
+def hub_database(scope: shelter_core.Scope) -> Database:
+    """The hub's database, from the scope a plugin shipped with the hub was built with (§4.7)."""
+    if not isinstance(scope, Scope):
+        raise PluginContractError("only the hub's own scope reaches its database")
+    return scope.database

@@ -171,7 +171,7 @@ async def make(
                 state=state,
                 operations=ops,
                 http=http,
-                kv=ConnectionKV(db),
+                database=db,
                 save_settings=gate.save_settings,
                 channels=Channels(),
                 video=VideoRegistry(ops),

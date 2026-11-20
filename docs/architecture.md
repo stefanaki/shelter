@@ -326,7 +326,7 @@ security boundary (D2); they are the part of the SDK third-party authors rarely 
 | `self.streams.serve(engine)` | serve every published stream through an `Engine` until cancelled; one engine at a time | streams |
 | `self.clients.register(channel, handler)`, `self.clients.broadcast(channel, msg, role=)` | client channels (§5.4); broadcast only on its own | screen |
 | `self.routes` | HTTP routes mounted under `/api/<plugin>/`, with the caller's role | push (subscribe) |
-| own tables | only for plugins shipped with the hub; in the hub's migrations | automations, push |
+| own tables | only for plugins shipped with the hub; in the hub's migrations, reached with `shelter.scope.hub_database(scope)` in the connection's `__init__` | automations, push |
 
 Every connection has `hub` and `clients`; the tier is a convention, not a gate (D2). The
 hub's calls run as an owner named after the connection. `on_change` and `on_entities`

@@ -15,7 +15,7 @@ from shelter.auth import Clients, Pairing
 from shelter.channels import Channels
 from shelter.config import Config, Paths
 from shelter.connections import Connections
-from shelter.db import ClientRows, ConnectionKV, ConnectionRows, Database, LastStates
+from shelter.db import ClientRows, ConnectionRows, Database, LastStates
 from shelter.discovery import entity_types
 from shelter.media import MediaImages
 from shelter.oauth import Logins
@@ -70,7 +70,7 @@ class Hub:
             state=self.state,
             operations=self.operations,
             http=self._http,
-            kv=ConnectionKV(self._db),
+            database=self._db,
             save_settings=rows.save_settings,
             channels=self.channels,
             video=self.video,
