@@ -1,0 +1,14 @@
+import { expect, test } from "vitest";
+import { href, parseRoute, type Route } from "./router";
+
+test("routes round-trip through the hash", () => {
+  expect(parseRoute("#/approve/123456")).toEqual({ name: "approve", code: "123456" });
+  expect(parseRoute("")).toEqual({ name: "home" });
+  expect(parseRoute(href({ name: "settings" }))).toEqual({ name: "settings" });
+});
+
+test("a plugin page keeps its own path", () => {
+  const route: Route = { name: "page", id: "automation.automations", path: ["scene", "movie night"] };
+  expect(href(route)).toBe("#/page/automation.automations/scene/movie%20night");
+  expect(parseRoute(href(route))).toEqual(route);
+});

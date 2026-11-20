@@ -1,0 +1,69 @@
+// What a plugin UI reads and does: entities, actions, the client's role, the surface.
+import { useContext } from "react";
+import { useShallow } from "zustand/react/shallow";
+import type { ClientOut, EntityOut } from "./api.gen";
+import { PageRouteContext, SurfaceContext, useHost, type HostState, type PageRoute, type Surface } from "./host";
+
+export { useBackHandler as useBack } from "./back";
+export { useSource as useDataSource } from "./source";
+export { useNow } from "./time";
+
+export function useEntity(id: string): EntityOut | undefined {
+  return useHost((s) => s.entities[id]);
+}
+
+export type EntityFilter =
+  | { type?: string; connection?: string; plugin?: string }
+  | ((e: EntityOut) => boolean);
+
+export function matches(e: EntityOut, filter: EntityFilter): boolean {
+  if (typeof filter === "function") return filter(e);
+  return (
+    (filter.type === undefined || e.type === filter.type) &&
+    (filter.connection === undefined || e.connection === filter.connection) &&
+    (filter.plugin === undefined || e.plugin === filter.plugin)
+  );
+}
+
+/** Entities matching `filter`, in the hub's order. Pass a stable filter function. */
+export function useEntities(filter: EntityFilter): EntityOut[] {
+  return useHost(
+    useShallow((s: HostState) =>
+      s.order.flatMap((id) => {
+        const e = s.entities[id];
+        return e && matches(e, filter) ? [e] : [];
+      }),
+    ),
+  );
+}
+
+/** Run an action: `call(action, args, {entityId, patch}?)`. Failures are already shown to
+ * the person; the returned promise still rejects, so `.catch(() => undefined)` it. */
+export function useAction(): HostState["call"] {
+  return useHost((s) => s.call);
+}
+
+export function useClient(): ClientOut | null {
+  return useHost((s) => s.client);
+}
+
+export function useRole(): ClientOut["role"] | null {
+  return useHost((s) => s.client?.role ?? null);
+}
+
+export function useSurface(): Surface {
+  return useContext(SurfaceContext);
+}
+
+/** Inside a plugin page: the page's own sub-route (see `PageRoute`). */
+export function usePageRoute(): PageRoute {
+  return useContext(PageRouteContext);
+}
+
+/** An entity's state value, typed by the caller (`stateOf<LightValue>(entity)`). */
+export function stateOf<T>(e: EntityOut | undefined): T | null {
+  return e?.state ? (e.state.value as unknown as T) : null;
+}
+
+/** Live means: the plugin reported it, and it isn't a value restored after a restart. */
+export const isLive = (e: EntityOut) => Boolean(e.state?.available && !e.state.stale);

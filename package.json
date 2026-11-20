@@ -1,0 +1,16 @@
+{
+  "name": "shelter",
+  "private": true,
+  "type": "module",
+  "description": "npm workspaces: the web shell, the plugin UI SDK, and each plugin's UI. One lockfile.",
+  "workspaces": [
+    "web/sdk",
+    "web",
+    "plugins/*/ui"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "vitest run",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  }
+}

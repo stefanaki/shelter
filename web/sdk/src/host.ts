@@ -1,0 +1,67 @@
+// The shell this SDK runs in. The shell provides its store once at startup
+// (`provideHost`); every hook here reads from it. A plugin UI never sees the shell's
+// internals, only this interface and the hooks built on it.
+import { createContext } from "react";
+import { useStore, type StoreApi } from "zustand";
+import type { ClientOut, EntityOut } from "./api.gen";
+import type { Locale } from "./i18n";
+
+/** A change an action is expected to make, shown right away and rolled back if it fails. */
+export interface Optimistic {
+  entityId: string;
+  patch: Record<string, unknown>;
+}
+
+/** What the shell's store offers plugin UIs. */
+export interface HostState {
+  /** Entities as the UI should show them: the hub's value with optimistic patches. */
+  entities: Record<string, EntityOut>;
+  /** Entity ids in the hub's order. */
+  order: string[];
+  locale: Locale;
+  client: ClientOut | null;
+  /** Run an action as this client. Failures are shown to the person and rethrown. */
+  call(action: string, args: Record<string, unknown>, optimistic?: Optimistic): Promise<unknown>;
+  /** A short message at the bottom of the screen. */
+  notify(text: string): void;
+}
+
+export type HostStore = Pick<StoreApi<HostState>, "getState" | "getInitialState" | "subscribe">;
+
+let host: HostStore | null = null;
+
+export function provideHost(store: HostStore): void {
+  host = store;
+}
+
+function currentHost(): HostStore {
+  if (!host) throw new Error("@shelter/sdk: no host (the shell calls provideHost at startup)");
+  return host;
+}
+
+export function useHost<T>(selector: (s: HostState) => T): T {
+  return useStore(currentHost(), selector);
+}
+
+export function hostState(): HostState {
+  return currentHost().getState();
+}
+
+/** Where the UI is drawn: the TV (remote, large type) or a phone (touch). */
+export type Surface = "tv" | "mobile";
+export const SurfaceContext = createContext<Surface>("mobile");
+
+/** Where a plugin page is: the part of the shell's route after the page's own (e.g. on
+ * the phone `#/page/automation.automations/scene/morning` is ["scene", "morning"]). A page
+ * moves within itself with `href` (for links) and `navigate`; Back goes to the last place. */
+export interface PageRoute {
+  path: string[];
+  href(path: string[]): string;
+  navigate(path: string[]): void;
+}
+
+export const PageRouteContext = createContext<PageRoute>({
+  path: [],
+  href: () => "#",
+  navigate: () => undefined,
+});

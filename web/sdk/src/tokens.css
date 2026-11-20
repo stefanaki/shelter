@@ -1,0 +1,51 @@
+/* Design tokens: the one place the look is defined (plugin-ui-plan decision 8). The shell
+   and every plugin UI use only these. Sizes are in rem: the TV and the phone set the root
+   font size (tv.css: 1.25vw, 24px at 1920; mobile.css: 16px), so every rem token has a TV
+   value and a phone value. Targets Chromium 87. */
+:root {
+  /* color */
+  --text: #f4f1ea;
+  --muted: rgba(244, 241, 234, 0.6);
+  --faint: rgba(244, 241, 234, 0.14);
+  --line: rgba(244, 241, 234, 0.1);
+  --card: rgba(255, 255, 255, 0.055);
+  --card-on: rgba(255, 255, 255, 0.09);
+  --warm: #ffc94d;
+  --cool: #7fb8ff;
+  --focus: #ffc94d;
+  --danger: #ff6b5e;
+  --bg-a: #0b1020;
+  --bg-b: #141b33;
+
+  /* shape */
+  --radius: 1.1rem;
+  --radius-sm: 0.6rem;
+  --radius-pill: 999px;
+
+  /* space */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  /* type */
+  --font: "Outfit", "Commissioner", "LG Smart UI", "Segoe UI", Roboto, sans-serif;
+  --weight-light: 300;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --text-xs: 0.75rem;
+  --text-sm: 0.85rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+  --text-2xl: 2.5rem;
+
+  /* motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --fast: 120ms;
+  --slow: 300ms;
+
+  color-scheme: dark;
+}

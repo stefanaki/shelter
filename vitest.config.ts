@@ -1,0 +1,31 @@
+// One Vitest run for the shell, the SDK and every plugin UI (`npm test` at the root).
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vitest/config";
+
+const setup = "web/sdk/src/test-setup.ts";
+
+export default defineConfig({
+  test: {
+    projects: [
+      "web/vite.config.ts",
+      {
+        plugins: [react()],
+        test: {
+          name: "sdk",
+          root: "web/sdk",
+          environment: "jsdom",
+          setupFiles: ["src/test-setup.ts"],
+        },
+      },
+      {
+        plugins: [react()],
+        test: {
+          name: "plugins",
+          include: ["plugins/*/ui/src/**/*.test.{ts,tsx}"],
+          environment: "jsdom",
+          setupFiles: [setup],
+        },
+      },
+    ],
+  },
+});

@@ -1,0 +1,53 @@
+// Hash routes (#/approve/123456), so the hub serves one page per renderer. A plugin page
+// owns everything after its id: #/page/automation.automations/scene/morning.
+import { useSyncExternalStore } from "react";
+
+export type Route =
+  | { name: "home" }
+  | { name: "approve"; code: string }
+  | { name: "settings" }
+  | { name: "conversation"; id: string }
+  | { name: "chat" }
+  | { name: "page"; id: string; path: string[] };
+
+export function parseRoute(hash: string): Route {
+  const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
+  if (parts[0] === "approve" && parts[1]) return { name: "approve", code: parts[1] };
+  if (parts[0] === "settings" && parts[1] === "conversations" && parts[2])
+    return { name: "conversation", id: parts[2] };
+  if (parts[0] === "settings") return { name: "settings" };
+  if (parts[0] === "chat") return { name: "chat" };
+  if (parts[0] === "page" && parts[1]) return { name: "page", id: parts[1], path: parts.slice(2) };
+  return { name: "home" };
+}
+
+export function href(route: Route): string {
+  switch (route.name) {
+    case "approve":
+      return `#/approve/${route.code}`;
+    case "settings":
+      return "#/settings";
+    case "conversation":
+      return `#/settings/conversations/${encodeURIComponent(route.id)}`;
+    case "chat":
+      return "#/chat";
+    case "page":
+      return ["#/page", route.id, ...route.path].map((p, i) => (i ? encodeURIComponent(p) : p)).join("/");
+    default:
+      return "#/";
+  }
+}
+
+const subscribe = (cb: () => void) => {
+  window.addEventListener("hashchange", cb);
+  return () => window.removeEventListener("hashchange", cb);
+};
+
+export function useRoute(): Route {
+  const hash = useSyncExternalStore(subscribe, () => location.hash);
+  return parseRoute(hash);
+}
+
+export function navigate(route: Route): void {
+  location.hash = href(route);
+}
