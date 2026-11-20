@@ -75,7 +75,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 21a | Core and kernel: plugin routes | done (ddb13c7) |
 | 21b | Push | done (7bbda5c) |
 | 22 | Deploy and cutover | split → 22a, 22b |
-| 22a | Deploy: the service, backups and the launcher | todo |
+| 22a | Deploy: the service, backups and the launcher | done (b862f93) |
 | 22b | Cutover: run the checklist | todo |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
