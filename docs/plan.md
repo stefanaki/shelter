@@ -74,7 +74,9 @@ v1 paths are relative to `~/dev/shelter`.
 | 21 | Push | split → 21a, 21b |
 | 21a | Core and kernel: plugin routes | done (ddb13c7) |
 | 21b | Push | done (7bbda5c) |
-| 22 | Deploy and cutover | todo |
+| 22 | Deploy and cutover | split → 22a, 22b |
+| 22a | Deploy: the service, backups and the launcher | todo |
+| 22b | Cutover: run the checklist | todo |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
 
@@ -860,9 +862,18 @@ the shell's push on new routes.
   subscribe through the new routes; an automation step pushes to the owner's phone.
 
 ### 22. Deploy and cutover
-- **Build:** the hub's systemd service, deploy and nightly backup; the webOS launcher; a
-  checklist for switching the home from v1 to v2.
-- **v1:** `hub/shelter/deploy.py`, `backup.py`, `webos/`.
+Split into 22a and 22b: v1 runs the home, and the switch is done by hand, with v1 stopped,
+once the build is ready. 22a builds and tests everything with doubles; 22b runs the
+checklist on the live machine.
+
+### 22a. Deploy: the service, backups and the launcher
+- **Build:** the hub's systemd user service with `shelter service install|uninstall` and
+  `make deploy`; `shelter service tailscale`; the nightly backup (`shelter backup`, its
+  timer, `[backup]` in `config.toml`); the webOS launcher in `webos/` with `make tv`;
+  `docs/soloist.md`; the cutover checklist `docs/cutover.md`.
+- **Architecture:** §3, §7.
+- **v1:** `hub/shelter/deploy.py`, `backup.py`, `cli.py` (`backup`, `service`), `webos/`,
+  `Makefile` (`deploy`, `tailscale`, `tv`), `docs/soloist.md`.
 - **From slice 20c:** at shutdown, a run its socket already cancelled is cancelled again
   during its shielded save; that save can outlast `AgentChannel.run` and meet a closed
   database. Have the channel wait for such saves before a clean stop matters.
@@ -872,10 +883,21 @@ the shell's push on new routes.
 - **From slice 6b:** when a background task in the lifespan (supervisor, persister, admin
   server) fails, uvicorn logs it and keeps serving HTTP without a kernel; make the process
   exit so systemd restarts it. The hub's `httpx` client is closed only by `Hub.running()`.
+- **From slice 15b:** port v1's `docs/soloist.md` (install, API key, players, the 90-day
+  build expiry) to v2's settings.
+- **Done when:** tests with a fake user manager install and uninstall the units (the hub's
+  own processes stopped, others left), a backup archives a live database and the config and
+  prunes old archives, a failed background task stops the server, a run cancelled twice is
+  saved before the agent stops, and the launcher opens the first hub that answers.
+
+### 22b. Cutover: run the checklist
+- **Build:** nothing new: run `docs/cutover.md` on the live machine. Stop v1 and its units
+  (`shelter.service`, `shelter-backup.timer`, `shelter-spotify-pc.service`,
+  `shelter-streams-go2rtc.service`), deploy v2, pair the phones and the TV again, set up the
+  connections, re-enable push on each phone, and run every manual check the checklist lists.
 - **From slice 15b:** v1's running Soloist unit `shelter-spotify-pc.service` is not this
   hub's, so v2 refuses it: stop it at the cutover. The first player keeps Soloist's own data
-  dir, so it stays paired. Port v1's `docs/soloist.md` (install, API key, players, the
-  90-day build expiry) to v2's settings.
+  dir, so it stays paired.
 - **From slice 18c:** once v1's go2rtc is stopped, check by hand that the webcam plays on
   the phone (WebRTC, then MSE and MJPEG) and the TV, and a snapshot saves; this is also
   18b's owed check against a real go2rtc.
