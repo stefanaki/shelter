@@ -105,7 +105,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 28f | UI: Spotify page and cards | done (8e9f3e2) |
 | 29 | Chat on AI Elements | done (d9a36cd) |
 | 30 | UI: finish | split → 30a, 30b |
-| 30a | Media: sort and filter a library | todo |
+| 30a | Media: sort and filter a library | done (6088705) |
 | 30b | UI: finish | todo |
 | 31 | Automations: thresholds and paths | done (53e5c1b) |
 | 32 | Weather: alert fields | done (3659042) |
@@ -1371,6 +1371,9 @@ deletions of legacy CSS and components.
   `cx`), which nothing imports on 2026-11-21: delete them with the CSS. The automation
   editor's fields have no max width on desktop. A vitest test failed once in about 20 runs
   after the 28f merge, which one is unknown: find and fix it if it shows.
+- **From slice 30a:** the flaky test is likely in `plugins/spotify/ui/src/index.test.tsx`: in
+  one full `npm test` run a `getByRole("button", { name: /Feeling Good/ })` found nothing,
+  and it passed alone five times out of five.
 - **Found while splitting:** `web/src/dashboard/grid.css` restyles react-grid-layout for
   the browser-only dashboard, and `web/sdk/src/ui/Qr.tsx` draws its QR code as an `<svg>`
   from data, not by hand. Fold the first into the Tailwind entry or allow it by name, and
