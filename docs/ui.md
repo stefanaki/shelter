@@ -148,15 +148,15 @@ Compositions in `shelter/`:
 
 | Component | What it is |
 |---|---|
-| `Stack`, `Inline`, `Grid` | Layout for plugins: vertical, horizontal and grid arrangement with `gap`, `align` and `justify` props bound to the spacing scale (§4), `grow` to fill the parent and `wrap` (Inline); `Grid` takes 1–4 columns |
+| `Stack`, `Inline`, `Grid` | Layout for plugins: vertical, horizontal and grid arrangement with `gap`, `align` and `justify` props bound to the spacing scale (§4), `grow` to fill the parent and `wrap` (Inline); `Grid` takes 1–6 columns, and `narrow` columns below `md` |
 | `Text` | Text by role: `title`, `body`, `muted`, `meta`, `value`, `hero` (a card's hero value, §4), `mono`; `truncate`; `as` for the element (`p`, `span`, `h2`, `h3`, `div`) |
 | `IconButton` | Button `size="icon"` with a lucide icon, a Tooltip and an `aria-label` (U11); `repeat` keeps clicking while held |
-| `Icon` | A lucide icon shown as content (a weather condition), at `sm` to `xl`, `muted` or not |
+| `Icon` | A lucide icon shown as content (a weather condition), at `sm` to `xl`; its tone is `default`, `muted` or a status (`info`, `warning`, `destructive`) |
 | `Choices` | One of a few named choices (an effect, a connection): ToggleGroup items that wrap |
 | `ResponsiveDialog` | Drawer below `md`, Dialog from `md` and on the TV; one API |
 | `ConfirmDialog` | AlertDialog for operations with `confirm` (architecture §5.4) |
 | `Page`, `PageHeader`, `Section` | The page container, its title row (title, actions) and titled sections |
-| `Stat`, `ValueRow` | A labelled value; a label-value row in a detail view |
+| `Stat`, `ValueRow` | A labelled value (no label on a card, whose frame names it; `card` puts a page's headline number in a Card the remote can focus); a label-value row in a detail view |
 | `RangeSlider`, `ColourSwatches`, `ColourInput` | Slider bound to an entity's `ranges`; swatches from its `options`; a colour picker that reports once picked |
 | `RangeBars` | Rows of low-to-high ranges on one scale (a forecast's days) |
 | `DPad`, `Rocker` | A remote's round direction pad with OK, and its vertical up/down rocker (§11) |
@@ -164,7 +164,7 @@ Compositions in `shelter/`:
 | `NowPlaying`, `PlayerControls`, `SeekBar`, `VolumeControl` | Player pieces from a `media_player` entity |
 | `PlayerCard` | A `media_player`'s card body by size (§10.3) |
 | `PlayerPicker` | Choose where an item plays (players the person may use) |
-| `DataTable`, `TimeSeriesChart` | `TableData` and `SeriesData` drawn with Table and Chart |
+| `DataTable`, `TimeSeriesChart` | A query's `TableData` and `SeriesData` (`useDataSource`'s state) in a titled Card, with its loading, failed and empty states; the remote can focus it. The table scrolls inside its own area off the TV, at most `max-h-96` tall; long text wraps, other cells keep to one line. The chart draws lines or stacked areas in the five chart tokens (so a query returns at most five named series), "other" in `muted-foreground`, with a legend of each series' latest value |
 | `VideoView` | A `video` entity's live picture, with its LIVE badge and its sound and full-screen `IconButton`s; `still` shows a snapshot renewed every 30 s while on screen instead; `fill` takes the parent's height (a card's body) and letterboxes the picture; otherwise the frame has the picture's shape, at most 75vh tall. Full screen is the browser's, or on the TV a second player on the body (a dialog's transform would hold a fixed frame) |
 | `Photo` | A picture at its parent's width (a photo taken from a camera) |
 | `Markdown` | The SDK's markdown parser drawn with tokens (chat, plugin text) |

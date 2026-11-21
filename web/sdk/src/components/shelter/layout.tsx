@@ -29,7 +29,23 @@ const JUSTIFY: Record<Justify, string> = {
   end: "justify-end",
   between: "justify-between",
 };
-const COLUMNS = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4" } as const;
+type Columns = 1 | 2 | 3 | 4 | 5 | 6;
+const COLUMNS: Record<Columns, string> = {
+  1: "grid-cols-1",
+  2: "grid-cols-2",
+  3: "grid-cols-3",
+  4: "grid-cols-4",
+  5: "grid-cols-5",
+  6: "grid-cols-6",
+};
+const MD_COLUMNS: Record<Columns, string> = {
+  1: "md:grid-cols-1",
+  2: "md:grid-cols-2",
+  3: "md:grid-cols-3",
+  4: "md:grid-cols-4",
+  5: "md:grid-cols-5",
+  6: "md:grid-cols-6",
+};
 
 export interface FlexProps {
   gap?: Gap;
@@ -69,9 +85,10 @@ export function Inline({ gap = 2, align = "center", justify = "start", wrap, gro
   );
 }
 
-/** Children in 1 to 4 equal columns. */
-export function Grid({ columns = 2, gap = 2, children }: { columns?: 1 | 2 | 3 | 4; gap?: Gap; children?: ReactNode }) {
-  return <div className={cn("grid min-w-0", COLUMNS[columns], GAP[gap])}>{children}</div>;
+/** Children in 1 to 6 equal columns; `narrow` columns below `md`, if fewer fit there. */
+export function Grid({ columns = 2, narrow, gap = 2, children }: { columns?: Columns; narrow?: Columns; gap?: Gap; children?: ReactNode }) {
+  const layout = narrow ? [COLUMNS[narrow], MD_COLUMNS[columns]] : [COLUMNS[columns]];
+  return <div className={cn("grid min-w-0", ...layout, GAP[gap])}>{children}</div>;
 }
 
 export type TextRole = "title" | "body" | "muted" | "meta" | "value" | "hero" | "mono";

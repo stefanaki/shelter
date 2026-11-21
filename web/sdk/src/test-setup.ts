@@ -5,7 +5,7 @@ import { afterEach } from "vitest";
 // Node-environment tests (build scripts) have no DOM to set up.
 const dom = typeof window !== "undefined";
 
-// jsdom lacks matchMedia and ResizeObserver; uPlot uses both (matchMedia at import).
+// jsdom lacks matchMedia and ResizeObserver; media queries and Recharts use them.
 if (dom) window.matchMedia ??= ((query: string) => ({
   matches: false,
   media: query,

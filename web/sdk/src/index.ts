@@ -85,6 +85,7 @@ export {
 export { ApiFailure, http } from "./http";
 export {
   defineMessages,
+  formatNumber,
   intlTag,
   isLocale,
   LOCALES,

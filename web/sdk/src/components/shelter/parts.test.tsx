@@ -5,9 +5,11 @@ import { entity, fakeHost, recordingHost } from "../../testing";
 import { Choices } from "./Choices";
 import { ColourInput } from "./ColourInput";
 import { Icon } from "./Icon";
+import { Grid } from "./layout";
 import { PlayerCard } from "./PlayerCard";
 import { RangeBars } from "./RangeBars";
 import { RangeSlider } from "./RangeSlider";
+import { Stat } from "./values";
 
 describe("Icon", () => {
   it("is hidden from screen readers unless it has a label", () => {
@@ -15,6 +17,30 @@ describe("Icon", () => {
     expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
     render(<Icon icon={Sun} label="Clear" />);
     expect(screen.getByRole("img", { name: "Clear" })).toBeTruthy();
+  });
+
+  it("takes a status tone", () => {
+    render(<Icon icon={Sun} tone="destructive" label="Critical" />);
+    expect(screen.getByRole("img", { name: "Critical" }).getAttribute("class")).toContain("text-destructive");
+  });
+});
+
+describe("Grid", () => {
+  it("keeps to its narrow columns below md", () => {
+    const { container } = render(
+      <Grid columns={5} narrow={2}>
+        <span />
+      </Grid>,
+    );
+    expect((container.firstChild as HTMLElement).className.split(" ")).toEqual(expect.arrayContaining(["grid-cols-2", "md:grid-cols-5"]));
+  });
+});
+
+describe("Stat", () => {
+  it("leaves out its label on a card, whose frame names it", () => {
+    const { container } = render(<Stat value="4.8" unit="%" />);
+    expect(container.textContent).toBe("4.8%");
+    expect(container.firstElementChild!.children).toHaveLength(1); // the value row only
   });
 });
 

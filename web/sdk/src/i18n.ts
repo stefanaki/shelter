@@ -23,6 +23,16 @@ export function text(value: Text | null | undefined, locale: Locale): string {
   return value[locale] ?? value.en ?? Object.values(value)[0] ?? "";
 }
 
+/** A number as cards, charts and tables show it: fewer decimals as it grows; "—" when
+ * missing; `unit` after a space. */
+export function formatNumber(value: number | null | undefined, locale: Locale, unit?: string | null): string {
+  if (value == null) return "—";
+  const size = Math.abs(value);
+  const digits = size >= 10 ? 0 : size >= 1 ? 1 : 2;
+  const n = new Intl.NumberFormat(intlTag(locale), { maximumFractionDigits: digits }).format(value);
+  return unit ? `${n} ${unit}` : n;
+}
+
 export type Vars = Record<string, string | number>;
 export type Translate<K extends string> = (key: K, vars?: Vars) => string;
 
@@ -78,6 +88,8 @@ export const useSdkT = defineMessages({
     "state.loading": "Loading",
     "state.error": "Something went wrong",
     "state.empty": "Nothing here yet",
+    "query.failed": "Can't load right now",
+    "query.empty": "No data",
     "form.save": "Save",
     "form.choose": "Choose…",
     "form.secretSet": "Set (type to change)",
@@ -108,6 +120,8 @@ export const useSdkT = defineMessages({
     "state.loading": "Φόρτωση",
     "state.error": "Κάτι πήγε στραβά",
     "state.empty": "Τίποτα ακόμα",
+    "query.failed": "Δεν φορτώνει αυτή τη στιγμή",
+    "query.empty": "Δεν υπάρχουν δεδομένα",
     "form.save": "Αποθήκευση",
     "form.choose": "Επιλογή…",
     "form.secretSet": "Ορισμένο (γράψτε για αλλαγή)",

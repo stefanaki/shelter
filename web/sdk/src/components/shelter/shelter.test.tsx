@@ -7,6 +7,7 @@ import { fakeHost } from "../../testing";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { IconButton } from "./IconButton";
 import { ResponsiveDialog } from "./ResponsiveDialog";
+import { Stat } from "./values";
 
 function screenWidth(px: number) {
   vi.spyOn(window, "matchMedia").mockImplementation(
@@ -142,6 +143,14 @@ describe("ConfirmDialog", () => {
 });
 
 describe("focus on the TV", () => {
+  it("lets norigin focus a page's headline number", async () => {
+    fakeHost();
+    const { container } = render(<Stat label="CPU" value="23" card focusKey="cpu" />);
+    const card = container.firstElementChild as HTMLElement;
+    await act(async () => setFocus("cpu"));
+    await waitFor(() => expect(card.dataset.focused).toBe("true"));
+  });
+
   it("lets norigin focus an SDK control", async () => {
     fakeHost();
     render(<IconButton icon={Power} label="Power" focusKey="power" />);
