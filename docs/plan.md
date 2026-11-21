@@ -117,6 +117,8 @@ v1 paths are relative to `~/dev/shelter`.
 | 35d | UI: one look | done (5f10de4) |
 | 35e | Shell: the installable app and the system bars | done (16e0fbb) |
 | 35f | UI: the light scheme | done (6239863) |
+| 36a | Core and SDK: topics on plugin channels | todo |
+| 36b | Spotify: a Soloist player's spectrum | todo |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
 
@@ -1628,3 +1630,36 @@ icons, so the icon set changes first.
   TV; styling-check tests pass the light query and refuse another; Playwright sees
   `theme-color` follow the scheme, passes `phone-light` and `desktop-light` for the shell,
   cards and settings, and the dark baselines do not change.
+
+## Live sound (slices 36a–36b)
+
+A Soloist player's card shows its sound as bars while it plays, as in the visualizer
+prototype. Frames come about 30 times a second, so they travel on a plugin channel, not in
+entity state, and only while a card watches them.
+
+### 36a. Core and SDK: topics on plugin channels
+- **Build:** `ChannelClient.send(…, latest=key)` puts a channel message on the outbox's
+  replace path. `shelter_core.Topics` is a channel handler for live streams: clients watch
+  and unwatch topics, the plugin hears a topic's first and last watcher and publishes to its
+  watchers. The shell's `TopicWatches` counts watches, sends them again after each `hello`
+  and unwatches while the page is hidden; `HostState.watch` and the SDK's `useTopic` reach
+  it. The SDK's `Spectrum` draws a topic's `bands` on a canvas.
+- **Architecture:** §4.7 (clients), §5.4 (channels, topics); UI §6 (`Spectrum`), §7 (live
+  streams).
+- **v1:** none.
+- **Done when:** an outbox test keeps only a key's newest unsent channel message; core
+  tests watch, unwatch, close, publish and refuse topics; shell tests share, resend and
+  pause watches; SDK tests see `Spectrum` watch while mounted and draw a bar per band.
+
+### 36b. Spotify: a Soloist player's spectrum
+- **Build:** `media_player` gains the `spectrum` capability. Spotify's Soloist players have
+  it; `SpectrumFeed` serves `<connection>.spectrum`, running `pw-record` on the monitor of
+  the player's sink while its topic is watched, and `Spectrum` (numpy) turns the sound into
+  64 bands 30 times a second. `PlayerCard` shows `Spectrum` while such a player plays, as
+  tall as the card leaves room for, in place of the position on a card two cells tall.
+- **Architecture:** §4.4 (`spectrum`); UI §10.3.
+- **v1:** none.
+- **Done when:** analysis tests light a tone's band, read silence as zero and make a frame
+  per 1/30 s; feed tests record only watched players and retry a failed recorder; a hub
+  test with a fake `pw-record` delivers frames from the player's sink; `PlayerCard` tests
+  show the bars only while a capable player plays.
