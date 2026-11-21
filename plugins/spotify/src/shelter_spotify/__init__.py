@@ -315,14 +315,9 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
     ) -> None:
         raise InvalidArguments(f"{player.id} has no audio or subtitle tracks to choose")
 
-    @action("Turn shuffle on or off on a Spotify player.", guests=True)
     async def shuffle(self, player: Ref[MediaPlayer], on: bool) -> None:
         await self._player(player).shuffle(on)
 
-    @action(
-        "Repeat nothing, the whole album or playlist (context), or the track on a Spotify player.",
-        guests=True,
-    )
     async def repeat(self, player: Ref[MediaPlayer], mode: Repeat) -> None:
         await self._player(player).repeat(mode)
 
@@ -362,7 +357,7 @@ PLUGIN = Plugin(
         "artist plays all of it; a track found inside one continues with the rest. "
         "Playlists the person only follows can be played, but their tracks can't be listed. "
         "Search returns at most 10 results per type. spotify.queue lists what plays next; "
-        "spotify.shuffle, spotify.repeat and spotify.add_to_queue change it. spotify.save "
+        "media.shuffle, media.repeat and spotify.add_to_queue change it. spotify.save "
         "adds a track or album to the account's library."
     ),
 )

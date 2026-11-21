@@ -276,9 +276,9 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth): .
   the item is in the person's library (None: the source has none, or did not look; Spotify
   looks in a detail and in its own Liked songs and Saved albums). `MediaPlayer.shuffle`
   and `MediaPlayer.repeat` (`Repeat`: `off`, `context`, `track`) are None on a player
-  without them, or with nothing loaded. A player with them is set by its plugin's
-  `<plugin>.shuffle(player, on)` and `<plugin>.repeat(player, mode)` actions, which the
-  SDK's `PlayerControls` calls.
+  without them, or with nothing loaded. `media.shuffle(player, on)` and
+  `media.repeat(player, mode)` set them; both are `@default` and refuse with
+  `invalid_arguments` on a player that leaves them out (the screen).
 - The screen calls `progress()` on each position report from the player, and with `stopped`
   when playback ends. The source decides how often to pass it on.
 - A plugin implements an operation by overriding it **without** a decorator. A
@@ -289,7 +289,7 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth): .
 |---|---|---|---|
 | `tv` | `tv.Tv` | `tv.power`, `tv.open`, `tv.remote`, `tv.toast` | lgtv |
 | `media_source` | `media.Source` | `media.browse`, `media.search`, `media.detail`, `media.home` (+ hub-only `stream`, `image`, `progress`) | jellyfin, spotify |
-| `media_player` | `media.Player` | `media.play`, `media.control`, `media.seek`, `media.volume`, `media.select_track` | screen, spotify |
+| `media_player` | `media.Player` | `media.play`, `media.control`, `media.seek`, `media.volume`, `media.select_track`, `media.shuffle`, `media.repeat` | screen, spotify |
 | `audio_output` | `audio.Output` | `audio.set_output`, `audio.set_volume`, `audio.connect` | pipewire |
 | `video` | — (§5.7) | — | any plugin through `self.streams` |
 | `automation` | — (`shelter_core.automation`) | `automation.run`, `automation.save`, … | automations (§6.1) |

@@ -615,9 +615,9 @@ class TestControls:
     async def test_shuffle_repeat_queue_and_activate(
         self, playing: Hub, soloist: FakeSoloist
     ) -> None:
-        await run(playing, "spotify.shuffle", GUEST, on=True)
-        await run(playing, "spotify.repeat", mode="track")
-        await run(playing, "spotify.repeat", mode="context")
+        await run(playing, "media.shuffle", GUEST, on=True)
+        await run(playing, "media.repeat", mode="track")
+        await run(playing, "media.repeat", mode="context")
         await run(playing, "spotify.add_to_queue", item=f"{LIB}:{PLAYLIST}|{TRACKS[0]}")
         await run(playing, "spotify.activate")
 
@@ -635,9 +635,9 @@ class TestControls:
     async def test_shuffle_and_repeat_show_in_the_state_after_a_change(self, playing: Hub) -> None:
         assert (v := player(playing)) is not None and (v.shuffle, v.repeat) == (False, "off")
 
-        await run(playing, "spotify.shuffle", on=True)
+        await run(playing, "media.shuffle", on=True)
         assert (v := player(playing)) is not None and v.shuffle is True
-        await run(playing, "spotify.repeat", mode="track")
+        await run(playing, "media.repeat", mode="track")
         assert (v := player(playing)) is not None and v.repeat == "track"
 
     async def test_the_queue_lists_what_plays_next(

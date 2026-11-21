@@ -448,8 +448,8 @@ class TestControls:
     async def test_shuffle_repeat_queue_and_activate(
         self, running: Hub, connect: FakeConnect
     ) -> None:
-        await run(running, "spotify.shuffle", GUEST, on=True)
-        await run(running, "spotify.repeat", mode="context")
+        await run(running, "media.shuffle", GUEST, on=True)
+        await run(running, "media.repeat", mode="context")
         await run(running, "spotify.add_to_queue", item=f"{LIB}:{PLAYLIST}|{TRACKS[0]}")
         await run(running, "spotify.activate")
 
@@ -466,9 +466,9 @@ class TestControls:
     ) -> None:
         connect.play(TRACKS[0], PLAYLIST)
 
-        await run(running, "spotify.shuffle", on=True)
+        await run(running, "media.shuffle", on=True)
         assert (v := value(running)) is not None and (v.shuffle, v.repeat) == (True, "off")
-        await run(running, "spotify.repeat", mode="context")
+        await run(running, "media.repeat", mode="context")
         assert (v := value(running)) is not None and (v.shuffle, v.repeat) == (True, "context")
 
     async def test_the_queue_lists_the_tracks_that_play_next_on_the_phone(

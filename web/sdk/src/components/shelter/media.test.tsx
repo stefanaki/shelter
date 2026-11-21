@@ -151,13 +151,13 @@ describe("PlayerControls", () => {
     fireEvent.click(screen.getByRole("button", { name: "Shuffle" }));
     fireEvent.click(screen.getByRole("button", { name: "Repeat: off" }));
     expect(host.sent).toEqual([
-      { action: "spotify.shuffle", args: { player: PLAYER, on: true } },
-      { action: "spotify.repeat", args: { player: PLAYER, mode: "context" } },
+      { action: "media.shuffle", args: { player: PLAYER, on: true } },
+      { action: "media.repeat", args: { player: PLAYER, mode: "context" } },
     ]);
     view.rerender(<PlayerControls entity={host.entity(PLAYER)} />);
     expect(screen.getByRole("button", { name: "Shuffle" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Repeat: all" }));
-    expect(host.sent.at(-1)).toEqual({ action: "spotify.repeat", args: { player: PLAYER, mode: "track" } });
+    expect(host.sent.at(-1)).toEqual({ action: "media.repeat", args: { player: PLAYER, mode: "track" } });
 
     view.rerender(<PlayerControls entity={host.entity(PLAYER)} compact />);
     expect(screen.queryByRole("button", { name: "Shuffle" })).toBeNull();

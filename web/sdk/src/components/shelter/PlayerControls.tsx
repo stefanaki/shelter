@@ -1,6 +1,5 @@
 // A media_player's transport buttons, by what the player can do. The full set adds stop, and
-// shuffle and repeat when the player's state has them; those two are the player's plugin's
-// operations (`<plugin>.shuffle`, `<plugin>.repeat`), as the media contract has none.
+// shuffle and repeat when the player's state has them.
 import {
   Pause,
   Play,
@@ -53,7 +52,7 @@ export function PlayerControls({ entity, compact, onStop }: PlayerControlsProps)
           icon={Shuffle}
           label={t("media.shuffle")}
           pressed={v.shuffle}
-          onClick={() => run(`${entity.plugin}.shuffle`, { on: !v.shuffle }, { shuffle: !v.shuffle })}
+          onClick={() => run("media.shuffle", { on: !v.shuffle }, { shuffle: !v.shuffle })}
         />
       ) : null}
       {can("next_previous") ? <IconButton icon={SkipBack} label={t("media.previous")} onClick={() => control("previous")} /> : null}
@@ -76,7 +75,7 @@ export function PlayerControls({ entity, compact, onStop }: PlayerControlsProps)
           icon={repeat === "track" ? Repeat1 : Repeat}
           label={t(`media.repeat.${repeat}`)}
           pressed={repeat !== "off"}
-          onClick={() => run(`${entity.plugin}.repeat`, { mode: NEXT_REPEAT[repeat] }, { repeat: NEXT_REPEAT[repeat] })}
+          onClick={() => run("media.repeat", { mode: NEXT_REPEAT[repeat] }, { repeat: NEXT_REPEAT[repeat] })}
         />
       ) : null}
       {!compact && can("stop") ? (
