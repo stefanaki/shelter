@@ -392,12 +392,12 @@ The pages need data the hub does not send yet. Slice 28a fixes the final shape i
 | Need | Change | Where |
 |---|---|---|
 | Item detail (overview, year, runtime, genres, rating, backdrop, people) and its children (seasons, episodes, tracks, an artist's albums and top tracks) | `media.detail(source, item) → MediaDetail` query with `sections` | `media.Source` contract |
-| Home shelves in one call (Continue watching, Next up, Latest; Recently played, Playlists, Saved albums) | `media.home(source) → tuple[MediaSection, …]`, each section a title, items and a node to browse for more | `media.Source` contract |
+| Home shelves in one call (Continue watching, Next up, Latest; Recently played, Playlists, Saved albums, Liked songs) | `media.home(source) → tuple[MediaSection, …]`, each section a title, items and a node to browse for more | `media.Source` contract |
 | Wide artwork | `MediaItem.backdrop` | contract value |
 | Shuffle and repeat state | `MediaPlayer.shuffle: bool \| None`, `MediaPlayer.repeat: Repeat \| None` (None: not supported) | contract value |
 | Spotify queue | `spotify.queue(player) → MediaPage` | Spotify plugin |
-| Save to library | `spotify.save(item, saved)`; `MediaItem.saved: bool \| None` | Spotify plugin, contract value |
-| Watched state | `jellyfin.set_played(item, played)` | Jellyfin plugin |
+| Save to library | `spotify.save(source, item, saved)`; `MediaItem.saved: bool \| None` | Spotify plugin, contract value |
+| Watched state | `jellyfin.set_played(source, item, played)` | Jellyfin plugin |
 
 Playing somewhere else already exists: Spotify's Connect devices and the TV screens are
 `media_player` entities, and `spotify.activate` moves playback.

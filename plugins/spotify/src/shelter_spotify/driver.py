@@ -8,13 +8,16 @@ operations'; a driver only sends a command and waits until the player shows it.
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
+from shelter_core.media import MediaItem, Repeat
+
 LOCAL_ID = r"^[a-z][a-z0-9_]*$"
 CAPABILITIES = ("play", "pause", "seek", "volume", "next_previous")
 RESTART_AFTER = 3.0  # "previous" more than this far into a track restarts it
 SEEK_SLACK_MS = 3000  # a seek shows when the position is this close
 
-type Repeat = Literal["off", "context", "track"]
 type Command = Literal["play", "pause", "stop", "next", "previous"]
+# What players report as repeat, to the contract's values; anything else shows as None.
+REPEATS: dict[str, Repeat] = {"off": "off", "context": "context", "track": "track"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,6 +52,10 @@ class Driver(Protocol):
 
     async def repeat(self, mode: Repeat) -> None: ...
 
-    async def queue(self, uri: str) -> None: ...
+    async def add_to_queue(self, uri: str) -> None: ...
+
+    async def queue(self) -> tuple[MediaItem, ...]:
+        """What plays next on it; nothing while it is not the account's active player."""
+        ...
 
     async def activate(self) -> None: ...

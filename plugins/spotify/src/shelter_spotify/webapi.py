@@ -29,7 +29,8 @@ API = "https://api.spotify.com/v1"
 ACCOUNTS = "https://accounts.spotify.com"
 SCOPES = (
     "user-read-playback-state user-modify-playback-state user-read-currently-playing "
-    "playlist-read-private playlist-read-collaborative user-library-read user-read-recently-played"
+    "playlist-read-private playlist-read-collaborative user-library-read user-read-recently-played "
+    "user-library-modify"
 )
 TIMEOUT = 10.0
 # An access token is refreshed this long before Spotify says it expires.
@@ -75,6 +76,7 @@ class WebApi:
         self._expires = 0.0
         self._token_lock = asyncio.Lock()
         self._refused: str | None = None
+        self._granted: frozenset[str] | None = None  # None: Spotify has not said yet
         self.rate_limited_until = 0.0
 
     @property
@@ -83,6 +85,13 @@ class WebApi:
         if self._refresh is not None:
             return None
         return self._refused or NO_ACCOUNT
+
+    @property
+    def missing_scopes(self) -> tuple[str, ...]:
+        """What the login lacks of `SCOPES`: it was granted before the plugin asked for more."""
+        if self._granted is None or self._refresh is None:
+            return ()
+        return tuple(s for s in SCOPES.split() if s not in self._granted)
 
     async def log_in(self, code: str, verifier: str, redirect_uri: str) -> None:
         """Exchange an authorization code for the account's tokens."""
@@ -184,6 +193,8 @@ class WebApi:
         token = _read(Token, response)
         self._access = token.access_token
         self._expires = self._clock() + token.expires_in - EXPIRY_MARGIN
+        if token.scope is not None:
+            self._granted = frozenset(token.scope.split())
         if token.refresh_token and token.refresh_token != self._refresh:
             self._refresh = token.refresh_token
             await self._on_refresh_token(token.refresh_token)

@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from typing import get_args, get_origin
 
 from shelter_core.connection import Connection
-from shelter_core.contract import contract_namespace
+from shelter_core.contract import contract_namespace, has_default
 from shelter_core.entities import EntityType
 from shelter_core.errors import PluginContractError
 from shelter_core.operations import OperationSpec, operation_meta, read_operation
@@ -84,7 +84,7 @@ def _read_operations(plugin: str, cls: type[Connection[Settings]]) -> dict[str, 
         meta = operation_meta(fn)
         assert meta is not None
         namespace = contract_namespace(owner)
-        if namespace is not None and getattr(cls, name) is fn:
+        if namespace is not None and getattr(cls, name) is fn and not has_default(fn):
             raise PluginContractError(f"{plugin}: does not implement {namespace}.{name}")
         if namespace is None and getattr(cls, name) is not fn:
             raise PluginContractError(

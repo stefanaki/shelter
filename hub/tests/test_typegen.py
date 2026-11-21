@@ -97,5 +97,8 @@ def test_the_contract_types_values_are_in_the_schema() -> None:
     assert "on" in defs["Television"]["required"]
     media = {"MediaSource", "MediaPlayer", "MediaPage", "MediaItem", "MediaTrack"}
     assert media | {"Stream", "SubtitleTrack"} <= defs.keys()
+    assert {"MediaDetail", "MediaSection", "MediaPerson"} <= defs.keys()
+    assert {"backdrop", "saved"} <= defs["MediaItem"]["properties"].keys()
+    assert {"shuffle", "repeat"} <= defs["MediaPlayer"]["properties"].keys()
     assert "active" in defs["AudioOutput"]["required"]
     assert "triggers" in defs["Automation"]["properties"]

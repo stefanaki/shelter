@@ -5,9 +5,11 @@ from collections.abc import Callable
 
 from pydantic import JsonValue
 from shelter_core import ConnectionUnavailable, InvalidArguments, ShelterError
+from shelter_core.media import MediaItem, Repeat
 
-from shelter_spotify.driver import SEEK_SLACK_MS, Command, Now, Repeat
-from shelter_spotify.models import Playback
+from shelter_spotify.driver import SEEK_SLACK_MS, Command, Now
+from shelter_spotify.items import Items
+from shelter_spotify.models import Playback, Queue
 from shelter_spotify.web_players import WebPlayers
 from shelter_spotify.webapi import WebApi
 
@@ -19,11 +21,14 @@ class WebDriver:
     """A web player, as the playback operations drive it (a `Driver`). Spotify shows a
     change after a moment, so a command re-reads what plays until it shows."""
 
-    def __init__(self, local_id: str, name: str, players: WebPlayers, api: WebApi) -> None:
+    def __init__(
+        self, local_id: str, name: str, players: WebPlayers, api: WebApi, items: Items
+    ) -> None:
         self.local_id = local_id
         self.name = name
         self._players = players
         self._api = api
+        self._items = items
 
     def _device(self) -> str:
         """Its Spotify device id as last listed."""
@@ -122,13 +127,24 @@ class WebDriver:
         await self._api.send(
             "PUT", "/me/player/shuffle", {"state": str(on).lower(), "device_id": device}
         )
+        await self._confirm(lambda pb: pb is not None and pb.shuffle_state == on)
 
     async def repeat(self, mode: Repeat) -> None:
         params = {"state": mode, "device_id": self._device()}
         await self._api.send("PUT", "/me/player/repeat", params)
+        await self._confirm(lambda pb: pb is not None and pb.repeat_state == mode)
 
-    async def queue(self, uri: str) -> None:
+    async def add_to_queue(self, uri: str) -> None:
         await self._api.send("POST", "/me/player/queue", {"uri": uri, "device_id": self._device()})
+
+    async def queue(self) -> tuple[MediaItem, ...]:
+        # The Web API has one queue, the account's: it is this player's only while it plays here.
+        if (await self.now()).uri is None:
+            return ()
+        found = await self._api.get(Queue, "/me/player/queue")
+        tracks = [t for t in found.queue if t is not None and t.uri.startswith("spotify:track:")]
+        # The Web API does not say which entries come from the context: each plays alone.
+        return tuple(self._items.track(t) for t in tracks)
 
     async def activate(self) -> None:
         device = await self._found()

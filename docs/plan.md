@@ -97,9 +97,9 @@ v1 paths are relative to `~/dev/shelter`.
 | 27c | UI: webcam | done (ac4ded5) |
 | 27d | UI: Kubernetes | done (6250aa8) |
 | 27e | UI: automations | done (0be20e9) |
-| 28a | Core: media detail, home and player state | todo |
-| 28b | Jellyfin: detail, home and watched state | todo |
-| 28c | Spotify: detail, home, queue and library | todo |
+| 28a | Core: media detail, home and player state | done (554a8ea) |
+| 28b | Jellyfin: detail, home and watched state | done (878119b) |
+| 28c | Spotify: detail, home, queue and library | done (d0f9025) |
 | 28d | SDK: media components | todo |
 | 28e | UI: Jellyfin page and cards | todo |
 | 28f | UI: Spotify page and cards | todo |
@@ -1258,6 +1258,8 @@ and the list goes.
 - **Done when:** plugin tests with the fake Web API and the fake Soloist socket show each
   section, each detail kind, the queue, saving and unsaving, and shuffle and repeat in the
   state after a change.
+- **From slice 28a:** `shelter_spotify.driver.Repeat` duplicates `shelter_core.media.Repeat`;
+  import the core type.
 
 ### 28d. SDK: media components
 - **Build:** `MediaArt`, `MediaRow`, `MediaGrid`, `TrackList`, `NowPlaying`,
@@ -1287,6 +1289,10 @@ and the list goes.
 - **Done when:** UI tests search, open an album, play it shuffled, add a track to the queue,
   save it, and move playback to another device; Playwright shows each view at phone and
   desktop sizes.
+- **From slice 28c:** `MediaItem.saved` is set only in `media.detail` and the Liked songs
+  and Saved albums shelves; search and Recently played leave it None, so the save button
+  belongs on the detail views. Only tracks and albums can be saved. Saving needs a login
+  made after 28c (health asks for it). Shuffle and repeat are None on an idle player.
 
 ### 29. Chat on AI Elements
 - **Build:** UI §9: the AI Elements components ported to Tailwind 3 in the shell, driven by
