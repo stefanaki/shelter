@@ -2,7 +2,8 @@
 // `make ui-e2e` builds first; `make ui-baseline` rewrites the screenshots.
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 4173;
+// A worktree running beside another sets its own port, so neither reuses the other's server.
+const PORT = Number(process.env.SHELTER_E2E_PORT ?? 4173);
 
 export default defineConfig({
   testDir: "e2e",
