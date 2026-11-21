@@ -136,10 +136,11 @@ registry components as the shadcn CLI writes them (its `components.json` lives i
 there is one copy at runtime (the `/sdk/v2/` shims).
 
 From the Tailwind 4 registry (`new-york-v4`): Alert, AlertDialog, Avatar, Badge, Breadcrumb,
-Button, Card, Carousel, Chart, Checkbox, Command, Dialog, Drawer, DropdownMenu, Empty, Field,
-Form, Input, Kbd, Label, Popover, Progress, RadioGroup, ScrollArea, Select, Separator, Sheet,
-Sidebar, Skeleton, Slider, Sonner, Spinner, Switch, Table, Tabs, Textarea, Toggle,
-ToggleGroup, Tooltip. They import Radix from `radix-ui` and draw charts with Recharts 3.
+Button, Card, Carousel, Chart, Checkbox, Collapsible, Command, Dialog, Drawer, DropdownMenu,
+Empty, Field, Form, Input, InputGroup, Kbd, Label, Popover, Progress, RadioGroup, ScrollArea,
+Select, Separator, Sheet, Sidebar, Skeleton, Slider, Sonner, Spinner, Switch, Table, Tabs,
+Textarea, Toggle, ToggleGroup, Tooltip. They import Radix from `radix-ui` and draw charts
+with Recharts 3.
 
 Compositions in `shelter/`:
 
