@@ -164,6 +164,48 @@ test("libraries list their items a page at a time, and search shows what it foun
   expect(sent.filter((s) => s.action === "media.browse").map((s) => s.cursor ?? s.node ?? "top")).toEqual(["top", films, "60", shows]);
 });
 
+test("a library's sort and unwatched filter ask media.browse with them, and live in the route", async () => {
+  const films = `${LIB}:view:${"8".repeat(32)}`;
+  const shows = `${LIB}:view:${"9".repeat(32)}`;
+  const sent: Record<string, unknown>[] = [];
+  fakeHost([entity(LIB, "media_source", {}, { connection: "jellyfin" })], {
+    pages: [PAGE],
+    answer(action, args) {
+      if (action !== "media.browse") return null;
+      if (args.node === undefined) {
+        const lib = (n: string, title: string) => ({ id: n, source: LIB, kind: "folder", title, browsable: true, playable: false });
+        return { source: LIB, items: [lib(films, "Films"), lib(shows, "Shows")] };
+      }
+      sent.push(args);
+      return { source: LIB, items: args.unwatched ? [item("a", "Aguirre")] : [FILM] };
+    },
+  });
+  const { unmount } = render(<Routed start={["libraries"]} />);
+
+  expect(await screen.findByRole("button", { name: /The 400 Blows/ })).toBeTruthy();
+  expect(screen.getByRole("radio", { name: "A–Z" }).getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(screen.getByRole("radio", { name: "Date added" }));
+  await waitFor(() => expect(sent).toHaveLength(2));
+  fireEvent.click(screen.getByRole("switch", { name: "Unwatched only" }));
+  expect(await screen.findByRole("button", { name: "Aguirre" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("radio", { name: "Shows" }));
+  await waitFor(() => expect(sent).toHaveLength(4));
+  expect(sent).toEqual([
+    { source: LIB, node: films, sort: "title" },
+    { source: LIB, node: films, sort: "added" },
+    { source: LIB, node: films, sort: "added", unwatched: true },
+    { source: LIB, node: shows, sort: "added", unwatched: true },
+  ]);
+  unmount();
+
+  // Back to the place: the same library, sort and filter.
+  render(<Routed start={["libraries", films, "rating", "unwatched"]} />);
+  expect(await screen.findByRole("button", { name: "Aguirre" })).toBeTruthy();
+  expect(screen.getByRole("radio", { name: "Rating" }).getAttribute("aria-checked")).toBe("true");
+  expect(screen.getByRole("switch", { name: "Unwatched only" }).getAttribute("aria-checked")).toBe("true");
+  expect(sent.at(-1)).toEqual({ source: LIB, node: films, sort: "rating", unwatched: true });
+});
+
 test("the card shows the first shelf; a tile opens its item in the page, More the shelf", async () => {
   hub();
   const openPage = vi.fn();

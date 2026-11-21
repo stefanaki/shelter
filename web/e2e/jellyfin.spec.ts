@@ -46,6 +46,23 @@ test("a library's grid, and search", async ({ page }) => {
   await checkScreen(page, "jellyfin-search");
 });
 
+test("a library sorted by release date, unwatched only, and back to it from a film", async ({ page }) => {
+  await openShell(page, at("libraries"), { jellyfin: true });
+  const lib = page.locator(`[data-page="${LIB}"]`);
+  await lib.getByRole("radio", { name: "Release date" }).click();
+  await lib.getByRole("switch", { name: "Unwatched only" }).click();
+  await expect(lib.getByRole("button", { name: /Stalker/ })).toHaveCount(0);
+  await expect(lib.getByRole("button").filter({ hasText: /\d{4}/ }).first()).toContainText("Wings of Desire");
+  await expect(lib.getByRole("switch", { name: "Unwatched only" })).toBeChecked();
+  await checkScreen(page, "jellyfin-libraries-sorted");
+
+  await lib.getByRole("button", { name: /^The 400 Blows/ }).click();
+  await expect(lib.getByRole("button", { name: "Resume from 20:00" })).toBeVisible();
+  await page.goBack();
+  await expect(lib.getByRole("radio", { name: "Release date" })).toHaveAttribute("aria-checked", "true");
+  await expect(lib.getByRole("switch", { name: "Unwatched only" })).toBeChecked();
+});
+
 test("the library's card opens an item in the page", async ({ page }) => {
   await openShell(page, "/#/", { jellyfin: true });
   const card = page.locator(`[data-card="${LIB}"]`);

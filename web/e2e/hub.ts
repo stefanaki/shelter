@@ -427,6 +427,14 @@ const FILM = {
   item: { id: "jellyfin.library:item:x", source: "jellyfin.library", kind: "movie", title: "The 400 Blows", subtitle: "1959" },
 };
 
+/** A key on the TV's remote. The clock stands still, so it moves on past the throttle norigin
+ * puts between presses. */
+export async function pressRemote(page: Page, key: string): Promise<void> {
+  const now = await page.evaluate(() => Date.now());
+  await page.clock.setFixedTime(now + 200);
+  await page.keyboard.press(key);
+}
+
 /** Answer the shell as a hub would, then open `path`. */
 export async function openShell(page: Page, path: string, options: HubOptions = {}): Promise<void> {
   const role = options.role ?? "owner";

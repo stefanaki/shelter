@@ -414,10 +414,11 @@ Both plugins add a `Page` (guests allowed) drawn by their `page` slot, with sub-
 through `usePageRoute`.
 
 - **Jellyfin:** Home (shelves from `media.home`, backdrop hero for the first Continue
-  watching item); Libraries (grid per library; sort and filter wait for a `media.browse`
-  argument, plan slice 30a); Search; Movie detail (backdrop, overview, facts, Resume / Play
-  from start, `PlayerPicker`, mark watched); Series detail (seasons as Tabs, episodes with
-  progress, next-up highlighted).
+  watching item); Libraries (grid per library, sorted by title, date added, release date
+  or rating and filtered to what is unwatched, through `media.browse`'s `sort` and
+  `unwatched`; the route keeps both); Search; Movie detail (backdrop, overview, facts,
+  Resume / Play from start, `PlayerPicker`, mark watched); Series detail (seasons as Tabs,
+  episodes with progress, next-up highlighted).
 - **Spotify:** Home (shelves, each with "more" to browse all of it); Search (`Choices`:
   songs, albums, artists, playlists); Album and playlist detail (`TrackList`, play,
   shuffle-play, add to queue, save); Artist detail (top tracks, albums); Queue; Devices (the
@@ -429,9 +430,9 @@ through `usePageRoute`.
   `VolumeControl`, the audio outputs, audio and subtitle tracks for video, the queue when the
   plugin has one (the plugin's detail passes it to `NowPlaying` as children). The SDK's
   `useMediaHome` and `useMediaDetail` ask for `media.home` and `media.detail`;
-  `useMediaBrowse` and `useMediaSearch` list `media.browse` and `media.search` a page at a
-  time; `useHubQuery(op, args)` asks any query once per set of arguments (a queue, or
-  Spotify's one-page search).
+  `useMediaBrowse` (with an optional sort and unwatched filter) and `useMediaSearch` list
+  `media.browse` and `media.search` a page at a time; `useHubQuery(op, args)` asks any
+  query once per set of arguments (a queue, or Spotify's one-page search).
 
 ### 10.3 Cards
 

@@ -1,6 +1,6 @@
 // Places in the library's page (its `PageRoute.path`): ["item", id] is an item's detail,
-// ["browse", id] a folder (a library, a shelf), and the tabs are [], ["libraries", id?] and
-// ["search", text?].
+// ["browse", id] a folder (a library, a shelf), and the tabs are [], ["libraries", id?, sort?,
+// "unwatched"?] and ["search", text?].
 import { Button, Inline, usePageRoute, type MediaItem } from "@shelter/sdk";
 import { ArrowLeft } from "lucide-react";
 import { useT } from "./i18n";

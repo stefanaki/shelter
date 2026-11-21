@@ -115,7 +115,9 @@ function browse(args: Json): Json {
     return { source: LIB, title: "Jellyfin", items: [folder(`${LIB}:latest`, "Recently added"), folder(FILM_VIEW, "Films"), folder(SHOW_VIEW, "Shows")] };
   }
   if (args.node === SHOW_VIEW) return { source: LIB, node: SHOW_VIEW, title: "Shows", items: SHOWS };
-  return { source: LIB, node: args.node, title: "Films", items: FILMS, next: args.cursor ? null : "60" };
+  let films = args.unwatched ? FILMS.filter((f) => !f.played) : FILMS;
+  if (args.sort === "released") films = [...films].sort((a, b) => String(b.subtitle).localeCompare(String(a.subtitle)));
+  return { source: LIB, node: args.node, title: "Films", items: films, next: args.cursor ? null : "60" };
 }
 
 /** The answers to the library's operations, by operation; undefined: not the library's. */

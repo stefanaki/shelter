@@ -1,8 +1,8 @@
 // The Jellyfin page on the TV at 1920×1080 (slice 28e). The library's card is not on the
 // TV's home: an entity its page lists lives on that page.
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { checkScreen } from "./checks";
-import { openShell } from "./hub";
+import { openShell, pressRemote } from "./hub";
 import { LIB } from "./jellyfin";
 
 test("the library's home, a series and a film", async ({ page }) => {
@@ -42,4 +42,37 @@ test("a library's grid and search", async ({ page }) => {
   await expect(lib.getByRole("tab", { name: "Search", selected: true })).toBeVisible();
   await expect(lib.getByRole("button", { name: /^The 400 Blows/ })).toBeVisible();
   await checkScreen(page, "tv-jellyfin-search");
+});
+
+/** Presses `key` until the remote's focus is on `target`. */
+async function moveTo(page: Page, target: Locator, key: string): Promise<void> {
+  for (let i = 0; i < 6 && (await target.getAttribute("data-focused")) === null; i++) await pressRemote(page, key);
+  await expect(target).toHaveAttribute("data-focused", "true");
+}
+
+test("the remote reaches a library's sort and the unwatched switch", async ({ page }) => {
+  await openShell(page, "/tv/", { jellyfin: true });
+  await expect(page.locator("[data-idle]")).toBeVisible();
+  await page.keyboard.press("ArrowDown"); // wakes the controls
+  // The rail, then the page, by the remote alone: a click would leave no focus to move from.
+  await moveTo(page, page.getByRole("button", { name: "Home", exact: true }), "ArrowLeft");
+  await moveTo(page, page.getByRole("button", { name: "Jellyfin" }), "ArrowDown");
+  await pressRemote(page, "Enter");
+  const lib = page.locator(`[data-page="${LIB}"]`);
+  await moveTo(page, lib.getByRole("tab", { name: "Home" }), "ArrowRight");
+  await moveTo(page, lib.getByRole("tab", { name: "Libraries" }), "ArrowRight");
+  await pressRemote(page, "Enter");
+  await expect(lib.getByRole("button", { name: /Stalker/ })).toBeVisible();
+
+  const released = lib.getByRole("radio", { name: "Release date" });
+  await moveTo(page, lib.getByRole("radio", { name: "Date added" }), "ArrowDown");
+  await moveTo(page, released, "ArrowRight");
+  await pressRemote(page, "Enter");
+  await expect(released).toHaveAttribute("aria-checked", "true");
+  const unwatched = lib.getByRole("switch", { name: "Unwatched only" });
+  await moveTo(page, unwatched, "ArrowRight");
+  await pressRemote(page, "Enter");
+  await expect(unwatched).toBeChecked();
+  await expect(lib.getByRole("button", { name: /Stalker/ })).toHaveCount(0);
+  await checkScreen(page, "tv-jellyfin-libraries-sorted");
 });

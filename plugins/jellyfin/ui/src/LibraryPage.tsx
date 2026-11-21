@@ -4,6 +4,8 @@ import {
   Choices,
   EmptyState,
   ErrorState,
+  Inline,
+  Label,
   LoadingState,
   MediaGrid,
   MediaHero,
@@ -11,6 +13,7 @@ import {
   PageHeader,
   SearchField,
   Stack,
+  Switch,
   Tabs,
   TabsList,
   TabsTrigger,
@@ -19,15 +22,20 @@ import {
   useMediaSearch,
   usePage,
   usePageRoute,
+  type BrowseOrder,
   type MediaList,
+  type MediaSort,
 } from "@shelter/sdk";
 import { Film, SearchX } from "lucide-react";
+import { useId } from "react";
 import { useT } from "./i18n";
 import { ItemView } from "./ItemView";
 import { BackButton, useOpen } from "./nav";
 
 type Tab = "home" | "libraries" | "search";
 const TABS: readonly Tab[] = ["home", "libraries", "search"];
+const SORTS: readonly MediaSort[] = ["title", "added", "released", "rating"];
+const UNWATCHED = "unwatched";
 
 export function LibraryPage({ page }: { page: string }) {
   const t = useT();
@@ -42,7 +50,7 @@ export function LibraryPage({ page }: { page: string }) {
     <Stack gap={4}>
       <TabBar tab={tab} />
       {tab === "home" && <HomeView source={source} />}
-      {tab === "libraries" && <LibrariesView source={source} library={arg} />}
+      {tab === "libraries" && <LibrariesView source={source} place={path.slice(1)} />}
       {tab === "search" && <SearchView key={arg} source={source} query={arg} />}
     </Stack>
   );
@@ -88,30 +96,55 @@ function HomeView({ source }: { source: string }) {
   );
 }
 
-function LibrariesView({ source, library }: { source: string; library: string | null }) {
+/** `place` is [library, sort, "unwatched"], each part optional from the end. */
+function LibrariesView({ source, place }: { source: string; place: string[] }) {
   const t = useT();
   const route = usePageRoute();
+  const switchId = useId();
   const top = useMediaBrowse(source, null);
+  const [library, sortPart, filter] = place;
+  const sort = SORTS.find((s) => s === sortPart) ?? "title";
+  const unwatched = filter === UNWATCHED;
   const libraries = top.items.filter((i) => i.id.includes(":view:"));
   const shown = libraries.find((l) => l.id === library) ?? libraries[0];
   if (top.loading) return <LoadingState />;
   if (top.error) return <ErrorState message={top.error} />;
   if (!shown) return <EmptyState icon={Film} title={t("jf.empty")} />;
+  const go = (to: { library?: string; sort?: MediaSort; unwatched?: boolean }) => {
+    const next = { library: shown.id, sort, unwatched, ...to };
+    if (next.library === shown.id && next.sort === sort && next.unwatched === unwatched) return;
+    route.navigate(["libraries", next.library, next.sort, ...(next.unwatched ? [UNWATCHED] : [])]);
+  };
   return (
     <Stack gap={4}>
       <Choices
         label={t("jf.libraries")}
         choices={libraries.map((l) => ({ id: l.id, label: l.title }))}
         selected={shown.id}
-        onSelect={(id) => route.navigate(["libraries", id])}
+        onSelect={(id) => go({ library: id })}
       />
-      <Listed key={shown.id} source={source} node={shown.id} />
+      <Inline gap={4} wrap>
+        <Choices
+          label={t("jf.sort")}
+          choices={SORTS.map((s) => ({ id: s, label: t(`jf.sort.${s}`) }))}
+          selected={sort}
+          onSelect={(id) => {
+            const picked = SORTS.find((s) => s === id);
+            if (picked) go({ sort: picked });
+          }}
+        />
+        <Inline gap={2}>
+          <Switch id={switchId} checked={unwatched} onCheckedChange={(on) => go({ unwatched: on })} />
+          <Label htmlFor={switchId}>{t("jf.unwatched")}</Label>
+        </Inline>
+      </Inline>
+      <Listed key={shown.id} source={source} node={shown.id} order={{ sort, unwatched }} />
     </Stack>
   );
 }
 
-function Listed({ source, node }: { source: string; node: string }) {
-  return <Items list={useMediaBrowse(source, node)} />;
+function Listed({ source, node, order }: { source: string; node: string; order: BrowseOrder }) {
+  return <Items list={useMediaBrowse(source, node, order)} />;
 }
 
 function SearchView({ source, query }: { source: string; query: string | null }) {
