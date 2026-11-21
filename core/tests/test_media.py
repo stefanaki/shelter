@@ -14,9 +14,12 @@ from shelter_core.media import (
     Command,
     Image,
     ItemId,
+    MediaDetail,
     MediaItem,
     MediaPage,
+    MediaPerson,
     MediaPlayer,
+    MediaSection,
     MediaSource,
     Player,
     PlayerProfile,
@@ -64,9 +67,15 @@ class Spotify(Connection[Settings], Player, Source):
 
 
 class Jellyfin(Connection[Settings], Source):
-    """A source that streams, has artwork and takes progress reports."""
+    """A source with detail and home that streams, has artwork and takes progress reports."""
 
     async def start(self) -> None: ...
+
+    async def detail(self, source: Ref[MediaSource], item: ItemId) -> MediaDetail:
+        return MediaDetail(item=SERIES, sections=(SEASONS,))
+
+    async def home(self, source: Ref[MediaSource]) -> tuple[MediaSection, ...]:
+        return (SEASONS,)
 
     async def browse(
         self, source: Ref[MediaSource], node: ItemId | None = None, cursor: str | None = None
@@ -94,6 +103,22 @@ class Jellyfin(Connection[Settings], Source):
     ) -> None: ...
 
 
+SERIES = MediaItem(
+    id="jellyfin.library:s1",
+    source="jellyfin.library",
+    kind="series",
+    title="The Wire",
+    backdrop="s1/Backdrop/0",
+    playable=False,
+    browsable=True,
+)
+SEASONS = MediaSection(
+    id="seasons",
+    title="Seasons",
+    items=(SERIES.model_copy(update={"id": "jellyfin.library:s1x1", "kind": "season"}),),
+)
+
+
 @pytest.fixture
 def ops() -> dict[str, OperationSpec]:
     return dict(Plugin("spotify", "Spotify", Spotify).operations)
@@ -110,6 +135,8 @@ class TestOperations:
         assert sorted(ops) == [
             "media.browse",
             "media.control",
+            "media.detail",
+            "media.home",
             "media.play",
             "media.search",
             "media.seek",
@@ -118,19 +145,29 @@ class TestOperations:
         ]
 
     def test_metadata(self, ops: dict[str, OperationSpec]) -> None:
-        assert all(op.meta.guests and op.meta.agent for op in ops.values())
+        assert all(op.meta.guests for op in ops.values())
+        # Home is for the pages; browse gives the agent the same shelves.
+        assert {op_id for op_id, op in ops.items() if not op.meta.agent} == {"media.home"}
         timeouts = {op_id: op.meta.timeout for op_id, op in ops.items() if op.meta.timeout != 10}
-        assert timeouts == {"media.play": 90, "media.browse": 20, "media.search": 20}
+        assert timeouts == {
+            "media.play": 90,
+            "media.browse": 20,
+            "media.search": 20,
+            "media.detail": 20,
+            "media.home": 20,
+        }
         kinds = {op_id: op.meta.kind for op_id, op in ops.items() if op.meta.kind == "query"}
-        assert set(kinds) == {"media.browse", "media.search"}
+        assert set(kinds) == {"media.browse", "media.search", "media.detail", "media.home"}
 
     def test_targets(self, ops: dict[str, OperationSpec]) -> None:
         targets = {op_id: (op.entity_param, op.entity_type) for op_id, op in ops.items()}
         assert targets["media.browse"] == ("source", MediaSource)
+        assert targets["media.detail"] == ("source", MediaSource)
+        assert targets["media.home"] == ("source", MediaSource)
         assert targets["media.play"] == ("player", MediaPlayer)
 
     def test_argument_bounds(self, ops: dict[str, OperationSpec]) -> None:
-        refused = [
+        refused: list[tuple[str, dict[str, object]]] = [
             ("media.play", {"item": "x" * 501}),
             ("media.seek", {"position": -1}),
             ("media.volume", {"level": 101}),
@@ -139,6 +176,8 @@ class TestOperations:
             ("media.search", {"query": ""}),
             ("media.browse", {"cursor": "x" * 501}),
             ("media.browse", {"node": "x" * 501}),
+            ("media.detail", {"item": "x" * 501}),
+            ("media.detail", {}),
             ("media.search", {"query": "x" * 201}),
             ("media.select_track", {"kind": "audio", "track": "x" * 101}),
         ]
@@ -167,8 +206,47 @@ class TestHubOnlyMethods:
     def test_are_not_operations(self) -> None:
         assert set(Plugin("jellyfin", "Jellyfin", Jellyfin).operations) == {
             "media.browse",
+            "media.detail",
+            "media.home",
             "media.search",
         }
+
+
+class TestDetailAndHome:
+    async def test_a_source_without_them_refuses(self) -> None:
+        source = Spotify.__new__(Spotify)
+        with pytest.raises(InvalidArguments, match="has no detail"):
+            await source.detail(LIBRARY, "spotify.library:1")
+        with pytest.raises(InvalidArguments, match="has no home"):
+            await source.home(LIBRARY)
+
+    async def test_a_source_with_them_answers(self) -> None:
+        source = Jellyfin.__new__(Jellyfin)
+        detail = await source.detail(LIBRARY, SERIES.id)
+        assert detail.item.backdrop == "s1/Backdrop/0"
+        assert detail.sections[0].items[0].kind == "season"
+        assert await source.home(LIBRARY) == (SEASONS,)
+
+    def test_detail_defaults(self) -> None:
+        detail = MediaDetail(item=SERIES)
+        assert detail.model_dump(exclude={"item"}) == {
+            "overview": None,
+            "year": None,
+            "genres": (),
+            "rating": None,
+            "age_rating": None,
+            "people": (),
+            "sections": (),
+        }
+
+    def test_people_and_sections(self) -> None:
+        director = MediaPerson(name="Michael Mann", role="Director", image="p1/Primary/0")
+        more = MediaSection(id="latest", title="Latest", items=(), node="jellyfin.library:v1")
+        detail = MediaDetail(item=SERIES, people=(director,), sections=(more,), rating=8.3)
+        assert detail.people[0].role == "Director"
+        assert detail.sections[0].node == "jellyfin.library:v1"
+        with pytest.raises(ValidationError):
+            MediaDetail(item=SERIES, rating=11)
 
 
 class TestItemIds:
@@ -219,6 +297,17 @@ class TestPlayer:
         other = MOVIE.model_copy(update={"title": "Ronin"})
         assert MediaPlayer.model_validate(dumped | {"item": other}).title == "Ronin"
         assert MediaPlayer(state="idle").title is None
+
+    def test_shuffle_and_repeat_are_unknown_by_default(self) -> None:
+        idle = MediaPlayer(state="idle")
+        assert (idle.shuffle, idle.repeat) == (None, None)
+        assert MediaPlayer(state="playing", shuffle=True, repeat="context").repeat == "context"
+        with pytest.raises(ValidationError):
+            MediaPlayer(state="playing", repeat="always")  # pyright: ignore[reportArgumentType]
+
+    def test_item_backdrop_and_saved_are_unknown_by_default(self) -> None:
+        assert (MOVIE.backdrop, MOVIE.saved) == (None, None)
+        assert MOVIE.model_copy(update={"saved": True}).saved
 
     def test_types_are_contract_types(self) -> None:
         assert MediaPlayer.type_id("spotify") == "media_player"

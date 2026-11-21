@@ -82,6 +82,8 @@ _MODELS: list[tuple[type[BaseModel], _Mode]] = [
     (media.MediaSource, "serialization"),
     (media.MediaPlayer, "serialization"),
     (media.MediaPage, "serialization"),
+    (media.MediaDetail, "serialization"),
+    (media.MediaSection, "serialization"),
     (media.Stream, "serialization"),
     (audio.AudioOutput, "serialization"),
     (video.Video, "serialization"),

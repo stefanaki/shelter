@@ -109,8 +109,10 @@ export interface ShelterApi {
   ConversationOut: ConversationOut;
   Fact: Fact;
   HubMessage: HubMessage;
+  MediaDetail: MediaDetail;
   MediaPage: MediaPage;
   MediaPlayer: MediaPlayer;
+  MediaSection: MediaSection;
   MediaSource: MediaSource;
   OAuthStartOut: OAuthStartOut;
   PairCheck: PairCheck;
@@ -615,23 +617,29 @@ export interface ResultMsg {
   type: "result";
 }
 /**
- * One page of a browse or search result.
+ * One item as its page shows it. Runtime, artwork and progress are on `item`.
  *
  * This interface was referenced by `ShelterApi`'s JSON-Schema
- * via the `definition` "MediaPage".
+ * via the `definition` "MediaDetail".
  */
-export interface MediaPage {
-  items: MediaItem[];
+export interface MediaDetail {
   /**
-   * Cursor for the next page, if any
+   * e.g. PG-13, 16
    */
-  next?: string | null;
+  age_rating?: string | null;
+  genres?: string[];
+  item: MediaItem;
+  overview?: string | null;
+  people?: MediaPerson[];
   /**
-   * Item id browsed; None for the root
+   * Community rating out of 10
    */
-  node?: string | null;
-  source: string;
-  title?: string | null;
+  rating?: number | null;
+  /**
+   * Seasons, episodes, tracks, an artist's top tracks and albums
+   */
+  sections?: MediaSection[];
+  year?: number | null;
 }
 /**
  * Something in a media source: playable (a movie, a track), browsable (a series, a
@@ -641,6 +649,10 @@ export interface MediaPage {
  * via the `definition` "MediaItem".
  */
 export interface MediaItem {
+  /**
+   * Wide artwork ref, for a hero
+   */
+  backdrop?: string | null;
   browsable?: boolean;
   /**
    * Seconds
@@ -674,6 +686,10 @@ export interface MediaItem {
    */
   resume?: number | null;
   /**
+   * In the person's library; None: the source has no library
+   */
+  saved?: boolean | null;
+  /**
    * Source entity id
    */
   source: string;
@@ -682,6 +698,58 @@ export interface MediaItem {
    */
   subtitle?: string | null;
   title: string;
+}
+/**
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "MediaPerson".
+ */
+export interface MediaPerson {
+  /**
+   * Artwork ref for the image proxy
+   */
+  image?: string | null;
+  name: string;
+  /**
+   * 'Director', a character's name, …
+   */
+  role?: string | null;
+}
+/**
+ * A titled row of items: a home shelf, a detail's seasons, episodes or tracks.
+ *
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "MediaSection".
+ */
+export interface MediaSection {
+  /**
+   * Stable within the source, e.g. 'continue', 'season:2'
+   */
+  id: string;
+  items: MediaItem[];
+  /**
+   * Item id to media.browse for more
+   */
+  node?: string | null;
+  title: string;
+}
+/**
+ * One page of a browse or search result.
+ *
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "MediaPage".
+ */
+export interface MediaPage {
+  items: MediaItem[];
+  /**
+   * Cursor for the next page, if any
+   */
+  next?: string | null;
+  /**
+   * Item id browsed; None for the root
+   */
+  node?: string | null;
+  source: string;
+  title?: string | null;
 }
 /**
  * This interface was referenced by `ShelterApi`'s JSON-Schema
@@ -696,9 +764,17 @@ export interface MediaPlayer {
   position?: number | null;
   position_at?: Timestamp | null;
   /**
+   * None: the player has no repeat
+   */
+  repeat?: ("off" | "context" | "track") | null;
+  /**
    * Source's playback session, opaque
    */
   session?: string | null;
+  /**
+   * None: the player has no shuffle
+   */
+  shuffle?: boolean | null;
   state: "off" | "idle" | "buffering" | "playing" | "paused";
   /**
    * Subtitle track shown; None for off
