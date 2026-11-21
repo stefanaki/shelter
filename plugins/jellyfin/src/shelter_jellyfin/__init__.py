@@ -1,15 +1,17 @@
-"""Jellyfin: a media server's library as a `media_source` entity. Browse and search it, show its
-home and an item's detail, stream its films to screen players, serve its artwork, and report and
-set what was watched."""
+"""Jellyfin: a media server's library as a `media_source` entity and a page. Browse and search
+it, show its home and an item's detail, stream its films to screen players, serve its artwork,
+and report and set what was watched."""
 
 import asyncio
 import secrets
+from collections.abc import Sequence
 
 from pydantic import Field
 from shelter_core import (
     Connection,
     InvalidArguments,
     NotFound,
+    Page,
     Plugin,
     Ref,
     Scope,
@@ -98,6 +100,9 @@ class Jellyfin(Connection[JellyfinSettings], media.Source):
             MediaSource(server=f"{info.server_name or 'Jellyfin'} (Jellyfin {info.version or '?'})")
         )
         self.every(PING_SECONDS, self._ping, now=False)
+
+    def pages(self) -> Sequence[Page]:
+        return [Page(LOCAL_ID, self.settings.name, icon="film", guests=True, entities=[LOCAL_ID])]
 
     async def _device_id(self) -> str:
         """Jellyfin lists a session per device: keep one id across restarts."""

@@ -9,6 +9,7 @@ from typing import Any, cast
 
 import httpx
 import pytest
+from live import NOTES, serve, synced
 from pydantic import JsonValue
 from shelter.caller import Caller
 from shelter.config import Config, Paths
@@ -356,6 +357,25 @@ class TestStart:
         assert info.status == "error"
         assert info.problem is not None
         assert "Jellyfin cannot be reached" in info.problem
+
+
+async def test_the_library_page_reaches_a_guest_with_the_library(
+    tmp_path: Path, server: FakeJellyfin
+) -> None:
+    async with serve(tmp_path, [NOTES, PLUGIN], transport=httpx.MockTransport(server)) as live:
+        await live.hub.connections.add("jellyfin", SETTINGS)
+        assert (await settled(live.hub)).status == "running"
+        ws, sync = await synced(live, "guest")
+        async with ws:
+            (page,) = [p for p in sync["pages"] if p["connection"] == "jellyfin"]
+            assert page == {
+                "id": LIB,
+                "connection": "jellyfin",
+                "title": "Jellyfin",
+                "icon": "film",
+                "entities": [LIB],
+                "queries": [],
+            }
 
 
 class TestBrowse:
