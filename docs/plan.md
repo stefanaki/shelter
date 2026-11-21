@@ -1772,15 +1772,17 @@ they are far past one session.
   Tailwind's palette, with the radii, fonts, `shadow-popover` and the tone's utilities; it
   names the SDK's sources. `tw-animate-css` replaces `tailwindcss-animate`. The tokens take
   the registry's form, a whole colour (`--background: rgb(9 9 11)`), so the code that read
-  channels (`Spectrum`, the theme colour, `TimeSeriesChart`, the sidebar's ring) reads the
-  colour. The JS configs and the PostCSS config go. Tailwind's upgrade tool renames the
-  classes whose scale moved (`shadow-sm`, `ring`, `outline-none`, `flex-shrink-0`, `[--x]`).
-  `components.json` points the CLI at the CSS preset. The styling check allows the preset.
+  channels (`Spectrum`, the theme colour, `TimeSeriesChart`, the sidebar, the grid's sheet)
+  reads the colour. The JS configs and the PostCSS config go. Tailwind's upgrade tool renames
+  the classes whose scale or syntax moved (`shadow-sm`, `outline-none`, `break-words`,
+  `[--x]`). `tailwind-merge` 3 follows Tailwind 4. `components.json` points the CLI at the
+  CSS preset. The styling check allows the preset.
 - **Architecture:** UI U3, U4, §3 (one entry), §4 (tokens, preset, motion).
 - **v1:** none.
-- **Done when:** the theme test reads whole colours; the styling check allows the preset and
-  no other new sheet; the shell builds on Tailwind 4; Playwright passes at every size with
-  no baseline changed.
+- **Done when:** the theme test reads whole colours and the preset's map; the styling check
+  allows the preset and no other new sheet; the shell builds on Tailwind 4; Playwright
+  passes at every size, with a baseline changed only where Tailwind 4 itself draws
+  differently (its preflight, its gradients, `tailwind-merge` 3).
 
 ### 37d2. UI: the Tailwind 4 registry
 - **Build:** every registry component in `web/sdk/src/components/ui/` is added again with
