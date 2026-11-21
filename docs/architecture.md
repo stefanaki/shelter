@@ -665,24 +665,32 @@ Changes:
   `automation.run` (guests), `automation.enable`, `automation.save` / `automation.delete`
   (confirm, so the agent asks a person first).
 - **Triggers:** time (at, days), sun (sunrise/sunset ± minutes), state (entity, field,
-  was/to). State triggers are indexed by entity and fire on a change between two live
-  values: a restored value turning live, or an entity going offline or coming back, is no
-  change. Time and sun are checked by a minute ticker against the system's local wall time;
-  a tick up to 2 minutes late fires the minutes it missed, a longer gap is not replayed; a
-  repeated wall time at the end of DST fires once, and a wall time the clocks skip when DST
-  starts does not fire. A fired run whose conditions hold runs in a task of the
-  connection's, so a stop ends it; one that fires while its automation runs is skipped.
-- **Conditions:** state (is, is_not, above, below), time window, sun up/down.
+  was/to or above/below). State triggers are indexed by entity and fire on a change between
+  two live values: a restored value turning live, or an entity going offline or coming back,
+  is no change. A state trigger's `field` is a key of the value or a dotted path into it
+  (`current.temperature`, `daily.0.precip_prob`), read as trigger references read paths.
+  `above` and `below` are a line: the trigger fires when the number crosses it (`above: 4`
+  on 4 or less to more than 4) and not again until the value has gone back. A non-number
+  counts as below every line. A line needs a field, and a trigger has a line or was/to, not
+  both, and one line at most. The run's cause names the path and both values. Time and sun
+  are checked by a minute ticker against the system's local wall time; a tick up to 2
+  minutes late fires the minutes it missed, a longer gap is not replayed; a repeated wall
+  time at the end of DST fires once, and a wall time the clocks skip when DST starts does
+  not fire. A fired run whose conditions hold runs in a task of the connection's, so a stop
+  ends it; one that fires while its automation runs is skipped.
+- **Conditions:** state (is, is_not, above, below; its `field` a key or a dotted path, as
+  for a trigger), time window, sun up/down.
 - **Steps:** `{op, args}` or `{delay}` (up to 600 s each, 1800 s in all). They are checked
   with `catalog.validate` when saved and run through `hub.run` as the hub (an owner approved
   them by saving). A run that lasts 3000 s fails its remaining steps and is recorded, under
   `automation.run`'s 3600 s. Saving also checks that the entity of each state trigger and
-  state condition has a state and the named field; an entity of a stopped connection keeps
-  its state, so it passes. An automation may run other automations; steps that need
-  confirmation, and kernel operations, are refused. A failed step is recorded and the next
-  one runs; a run is `ok`, `partial` or `failed`. An automation that is running refuses
-  another run, so a loop fails at its second turn. An edit, a switch or a delete during a
-  run leaves it running; the run is kept unless its automation was deleted.
+  state condition has a state, and that its value has something at the named path (null
+  counts; a path on through a null, or a list index past the end, does not); an entity of a
+  stopped connection keeps its state, so it passes. An automation may run other automations;
+  steps that need confirmation, and kernel operations, are refused. A failed step is
+  recorded and the next one runs; a run is `ok`, `partial` or `failed`. An automation that
+  is running refuses another run, so a loop fails at its second turn. An edit, a switch or a
+  delete during a run leaves it running; the run is kept unless its automation was deleted.
 - **Operations:** `automation.save {name, steps, triggers, conditions, enabled, automation}`
   (without `automation` a new one, its id made from the name), `automation.delete`,
   `automation.enable`, `automation.run` (the steps now, without the trigger and

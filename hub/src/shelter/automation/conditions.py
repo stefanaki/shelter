@@ -5,8 +5,9 @@ from collections.abc import Callable
 from shelter_core import EntityState
 
 from shelter.automation.model import Condition, StateCondition, TimeCondition
+from shelter.automation.references import resolve
 from shelter.automation.schedule import Schedule
-from shelter.automation.triggers import same
+from shelter.automation.triggers import number, same
 
 type Lookup = Callable[[str], EntityState | None]
 
@@ -25,14 +26,10 @@ def holds(condition: Condition, state: Lookup, schedule: Schedule, now: float) -
 def _state_holds(condition: StateCondition, current: EntityState | None) -> bool:
     if current is None or current.status == "offline" or current.value is None:
         return False
-    value = current.value.model_dump(mode="json").get(condition.field)
+    value = resolve(current.value.model_dump(mode="json"), condition.field)
     if condition.op in ("is", "is_not"):
         return same(value, condition.value) == (condition.op == "is")
-    a, b = _number(value), _number(condition.value)
+    a, b = number(value), number(condition.value)
     if a is None or b is None:
         return False
     return a > b if condition.op == "above" else a < b
-
-
-def _number(value: object) -> float | None:
-    return float(value) if isinstance(value, int | float) and not isinstance(value, bool) else None

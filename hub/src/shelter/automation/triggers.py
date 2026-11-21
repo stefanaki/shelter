@@ -1,24 +1,15 @@
 """State triggers, indexed by entity: which automations a change of an entity's value fires."""
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 from dataclasses import dataclass
 
-from pydantic import JsonValue
 from shelter_core import EntityState
 
 from shelter.automation.model import SavedAutomation, StateTrigger
+from shelter.automation.references import Change, resolve
 
 CAUSE_LIMIT = 300  # the runs table's `cause` column
 VALUE_LIMIT = 80
-
-
-@dataclass(frozen=True, slots=True)
-class Change:
-    """A change of an entity's value: what trigger references are filled from."""
-
-    entity: str
-    old: Mapping[str, JsonValue]
-    new: Mapping[str, JsonValue]
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,6 +22,11 @@ class StateFiring:
 def same(a: object, b: object) -> bool:
     """Equal, without True == 1."""
     return a == b and isinstance(a, bool) == isinstance(b, bool)
+
+
+def number(value: object) -> float | None:
+    """The value as a number, or None for anything else (true is not 1)."""
+    return float(value) if isinstance(value, int | float) and not isinstance(value, bool) else None
 
 
 def show(value: object) -> str:
@@ -84,11 +80,31 @@ class StateTriggers:
 def _cause(trigger: StateTrigger, change: Change) -> str | None:
     if trigger.field is None:
         return None if change.old == change.new else f"{change.entity} changed"
-    was, now = change.old.get(trigger.field), change.new.get(trigger.field)
+    was, now = resolve(change.old, trigger.field), resolve(change.new, trigger.field)
     if same(was, now):
         return None
     if trigger.was is not None and not same(was, trigger.was):
         return None
     if trigger.to is not None and not same(now, trigger.to):
         return None
-    return f"{change.entity} {trigger.field}: {show(was)} → {show(now)}"
+    cause = f"{change.entity} {trigger.field}: {show(was)} → {show(now)}"
+    if trigger.above is not None:
+        line = trigger.above
+        crossed = not _above(was, line) and _above(now, line)
+        return f"{cause} (above {line:g})" if crossed else None
+    if trigger.below is not None:
+        line = trigger.below
+        crossed = not _below(was, line) and _below(now, line)
+        return f"{cause} (below {line:g})" if crossed else None
+    return cause
+
+
+# No number counts as below every line.
+def _above(value: object, line: float) -> bool:
+    n = number(value)
+    return n is not None and n > line
+
+
+def _below(value: object, line: float) -> bool:
+    n = number(value)
+    return n is None or n < line
