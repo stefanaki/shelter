@@ -342,6 +342,8 @@ desktop / tablet (md and up)                 phone
   password inputs that keep the stored value when left empty, `suggestions` as a Select or
   Command list). It replaces `setupForm.ts`.
 - The automation editor uses the same Form pieces (U12).
+- A schema form gives `bool | None = None` three states (unset, yes, no) as a Select, and
+  names a choice by the field's `suggestions` when one has its value (an entity's name).
 - Owner-only operations with `confirm` ask through `ConfirmDialog`.
 
 ## 9. Chat

@@ -189,6 +189,33 @@ describe("SchemaForm", () => {
     });
   });
 
+  it("names choices by their suggestions, and gives `bool | None` three states", async () => {
+    const schema: JsonSchema = {
+      type: "object",
+      properties: {
+        light: { type: "string", title: "Light", enum: ["tapo.strip", "tapo.bulb"], suggestions: [{ value: "tapo.bulb", label: "Bulb" }] },
+        on: { anyOf: [{ type: "boolean" }, { type: "null" }], default: null, title: "On" },
+        dim: { anyOf: [{ type: "boolean" }, { type: "null" }], default: null, title: "Dim" },
+        fade: { anyOf: [{ type: "boolean" }, { type: "null" }], default: true, title: "Fade" },
+      },
+    };
+    const pick = async (name: RegExp, option: string) => {
+      fireEvent.keyDown(screen.getByRole("combobox", { name }), { key: "Enter" });
+      fireEvent.click(await screen.findByRole("option", { name: option }));
+    };
+    render(<SchemaForm schema={schema} stored={{ dim: true }} onSubmit={submit} />);
+    expect(screen.getByRole("combobox", { name: /Dim/ }).textContent).toBe("Yes");
+    await pick(/Light/, "Bulb");
+    await pick(/^On/, "No");
+    await pick(/Dim/, "—");
+    fireEvent.keyDown(screen.getByRole("combobox", { name: /Fade/ }), { key: "Enter" });
+    expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["Yes", "No"]); // empty is its default
+    fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
+    save();
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toEqual({ light: "tapo.bulb", on: false });
+  });
+
   it("refuses a bad item inside a list, and removes an item", async () => {
     render(<SchemaForm schema={OUTPUTS} stored={{ outputs: [{ id: "Bad Id", name: "A" }, { id: "b", name: "B" }] }} onSubmit={submit} />);
     save();
