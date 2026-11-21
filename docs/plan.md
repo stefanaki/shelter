@@ -126,7 +126,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 37d1 | UI: Tailwind 4 toolchain and tokens | done (9e9684b) |
 | 37d2 | UI: the Tailwind 4 registry | done (02b0d7f) |
 | 37d3 | UI: no Chromium 87 layout | done (789f17d) |
-| 37d4 | UI: AI Elements from the registry | todo |
+| 37d4 | UI: AI Elements from the registry | done (7249875) |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
 
