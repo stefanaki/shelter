@@ -60,6 +60,13 @@ describe("the mini-player", () => {
     expect(screen.getByRole("button", { name: "Switch player" })).toBeTruthy();
   });
 
+  test("names a camera a screen shows live", () => {
+    const camera = thing("screen.tv", { state: "playing", video: "webcam.desk", title: "Desk" }, { type: "media_player", name: "TV" });
+    hub("owner", [camera]);
+    render(<Shell route={parseRoute("#/settings")} />);
+    expect(screen.getByRole("button", { name: "Now playing: Desk" })).toBeTruthy();
+  });
+
   test("is hidden in the chat, and when nothing plays", () => {
     hub("owner", [player("spotify.pc", "Desk speakers", "So What")]);
     const { container, rerender } = render(<Shell route={parseRoute("#/chat")} />);
