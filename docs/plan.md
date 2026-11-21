@@ -102,7 +102,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 28c | Spotify: detail, home, queue and library | done (d0f9025) |
 | 28d | SDK: media components | done (0c24989) |
 | 28e | UI: Jellyfin page and cards | todo |
-| 28f | UI: Spotify page and cards | todo |
+| 28f | UI: Spotify page and cards | done (8e9f3e2) |
 | 29 | Chat on AI Elements | done (d9a36cd) |
 | 30 | UI: finish | todo |
 | 31 | Automations: thresholds and paths | done (53e5c1b) |
@@ -1282,6 +1282,10 @@ and the list goes.
   sizes.
 - **From slice 28d:** `MediaBrowser` and its legacy `media-*` CSS stay while a source card
   still browses through it; of 28e and 28f, the one that lands second deletes them.
+- **From slice 28f:** 28f did not delete them, as the Jellyfin card still used
+  `MediaBrowser`. The SDK now has `HostState.openPage(page, path)` for the source card,
+  `useHubQuery(op, args)` for search, a TV-reachable `Input`, and `data-media-row`, which
+  the screen check lets scroll sideways.
 
 ### 28f. UI: Spotify page and cards
 - **Build:** the Spotify `Page` (guests allowed) and the page slot of UI §10.2; the player
