@@ -31,7 +31,7 @@ router, the screen channel, the media and stream hooks, i18n).
 | U1 | **shadcn/ui is the design system.** Its token names, its components (on Radix) and its registry. A component comes from the registry before anyone writes one. |
 | U2 | **One look, in the system's scheme.** shadcn tuned: a surface ramp, one "on" colour, tinted borders. Dark, and light where the system is light; the TV is always dark. No theme switch, setting, build flag or per-look branch. |
 | U3 | **Tailwind CSS 3.4**, not 4, because the TV runs Chromium 87 (§3). Tokens are RGB channels so opacity modifiers work. |
-| U4 | **All styling lives in the SDK and the shell.** No CSS files apart from the theme (`web/sdk/src/theme.css`, custom properties only, with the light scheme's media query), the Tailwind entry and the dashboard grid's sheet (§3). No hex, px or arbitrary values (`[13px]`) outside registry components. `web/scripts/check-styling.mjs` (in `make lint`) refuses any other stylesheet in the repository and a declaration in the theme that is not a custom property. |
+| U4 | **All styling lives in the SDK and the shell.** No CSS files apart from the theme (`web/sdk/src/theme.css`, custom properties only, with the light scheme's media query), the Tailwind entry and the dashboard grid's sheet (§3). No hex, px or arbitrary values (`[13px]`) outside registry components. The SDK and the shell set `style` only for values that come from data (a size, a position, an opacity, a colour), including custom properties that carry data for the theme to read (a card's `--tone`, U19). `web/scripts/check-styling.mjs` (in `make lint`) refuses any other stylesheet in the repository and a declaration in the theme that is not a custom property. |
 | U5 | **Plugin UIs write no styling.** A plugin UI composes SDK components and layout primitives, choosing only their props. No `className`, no `style`, no CSS, no Tailwind. What a plugin needs and the SDK lacks becomes an SDK component. |
 | U6 | **The shell owns the card frame.** Name, icon, status, the expand button and the edit handles are the shell's. A plugin draws the card's body and its detail view. |
 | U7 | **Composable dashboard on pointer devices.** A grid of entity cards that a person places and resizes, one layout per breakpoint, stored in the device's `localStorage`. |
@@ -46,6 +46,7 @@ router, the screen channel, the media and stream hooks, i18n).
 | U16 | **Media plugins get a page each** (Spotify, Jellyfin) for browse, search, detail, queue and devices. Their cards stay compact. Backend gaps are filled (§10). |
 | U17 | **Replace in place.** Slices land on `main` one area at a time. An area not rebuilt yet looks rough but works. |
 | U18 | **Screenshot tests** with Playwright at phone, desktop and TV sizes guard layout, spacing and scrollbars. The baselines are local to each checkout and are not committed. |
+| U19 | **Entity tone.** A plugin gives an entity a tone, `PluginUi.tone(entity) → {rgb, level?} \| null`: the colour of what it is doing (a light's colour, a player that plays) and how strongly, 0–1. The card frame sets it as data (`data-tone`, `--tone`, `--tone-level`, and the tone as it reads at 3:1 on each scheme's card, `--tone-on-dark` and `--tone-on-light`) and draws its border in it; the theme decides the rest, through properties on `[data-tone]` (§4). An offline entity has no tone. |
 
 ## 3. The TV constraint
 
@@ -86,11 +87,11 @@ So:
 
 The theme, `web/sdk/src/theme.css` (`@shelter/sdk/theme.css`), sets the tokens. It sets
 custom properties only: the dark set on `:root`, and the light set in
-`@media (prefers-color-scheme: light)` on `:root:not(.tv)`, so the TV stays dark. The light
-set names only tokens the dark set has; the chart colours read on both and are not
-repeated. The Tailwind entry imports the theme and sets `color-scheme: light dark` (the TV:
-`dark`). Colour tokens are RGB channels (`--background: 9 9 11`), so opacity modifiers
-work.
+`@media (prefers-color-scheme: light)` on `:root:not(.tv)`, so the TV stays dark; a toned
+card's properties sit on `[data-tone]` in each (U19). The light set names only tokens the dark set
+has; the chart colours read on both and are not repeated. The Tailwind entry imports the
+theme and sets `color-scheme: light dark` (the TV: `dark`). Colour tokens are RGB channels
+(`--background: 9 9 11`), so opacity modifiers work.
 
 | Group | Variables |
 |---|---|
@@ -103,18 +104,20 @@ work.
 | State | `on` (with `on-foreground`), the colour of what is on; `offline` |
 | Shape | `radius` (0.75rem); `rounded-sm/md/lg/xl` derive from it |
 | Fonts | `font-sans`, `font-mono` (U15) |
+| Tone | On `[data-tone]` (U19), from `tone` (`r g b`), `tone-on-dark`, `tone-on-light` and `tone-level` that the card frame sets: `tone-wash` (a whole background, a faint wash from the top, in the tone itself), and `tone-line`, `tone-fg` and `on` set again to the tone as it reads on the scheme's card, so a toned card's border, icon, switch and slider take its colour and a pale or deep tone still reads. `on-foreground` turns black (dark) or white (light) to hold 3:1 on it. A property that reads `--tone` is declared on the element that sets it, not on `:root` |
 | Shadow | `shadow-popover`, and `shadow-lift` for a dragged card: borders, not shadows, so nothing else casts one |
 
 - `@shelter/sdk/tailwind` is the preset. It maps every colour to its token and **replaces**
   Tailwind's colour palette, so `bg-red-500` does not exist. Spacing, type sizes, radii and
   shadows are Tailwind's scales; nothing else is added but the utilities below.
 - **Utilities.** The preset sets `darkMode: "media"`, so a `dark:` class follows the
-  system's scheme. It adds `shadow-popover` and `fontFamily` from the font properties. Card is
-  `bg-card` with a border and no shadow; the frame is `bg-background`, with the header, the
-  sidebar, the tab bar and the mini-player `bg-sidebar` (the TV's rail too); a checked
-  Switch and a Slider's range are `bg-on`, with the Switch's thumb `on-foreground`; Popover,
-  Dialog, AlertDialog and Sheet are `shadow-popover`; the dashboard's catalog is
-  `bg-sidebar`.
+  system's scheme. It adds `shadow-popover`, the tone's `bg-tone-wash`, `opacity-tone`
+  (`--tone-level`), `text-tone` (`--tone-fg`) and `border-tone` (`--tone-line`, with opacity
+  modifiers), and `fontFamily` from the font properties. Card is `bg-card` with a border and
+  no shadow; the frame is `bg-background`, with the header, the sidebar, the tab bar and the
+  mini-player `bg-sidebar` (the TV's rail too); a checked Switch and a Slider's range are
+  `bg-on`, with the Switch's thumb `on-foreground`; Popover, Dialog, AlertDialog and Sheet
+  are `shadow-popover`; the dashboard's catalog is `bg-sidebar`.
 - **Scale by surface.** The TV sets the root font size to 24px (phones and desktops 16px).
   Spacing and type are in `rem`, so one component is right at both distances.
 - **Type.** `font-sans` for text, `font-mono` for numbers that change in place (times,
@@ -219,6 +222,7 @@ export default {
   // Per entity type: its cards' sizes in grid cells; omit a type to keep it off the dashboard.
   sizes: { "tapo.light": { min: [2, 2], default: [3, 2], max: [4, 4] } },
   icon: (entity) => Lightbulb,               // Phosphor component for the frame and the catalog
+  tone: (entity) => lightTone(entity),       // optional: what it is doing, as a colour (U19)
   card: ({ entity, size, surface }) => …,    // the body only (U6); size is {w, h} in cells
   detail: ({ entity, surface }) => …,        // optional: full controls in the ResponsiveDialog
   page: ({ page, surface }) => …,
@@ -245,6 +249,11 @@ export default {
   TV's D-pad) is still an SDK component, in `shelter/`, named for what it is.
 - **Icons.** A plugin imports `@phosphor-icons/react` and bundles the icons it uses; their type,
   `IconType`, comes from the SDK. Phosphor is not a shared module.
+- **Tone (U19).** `tone(entity)` gives `{rgb: [r, g, b], level?: 0–1}` or null. The SDK
+  makes one with `hexTone(hex, level?)`, `kelvinTone(kelvin, level?)` (a white light's colour
+  from its temperature) and `playerTone(entity)` (one fixed colour while a player plays, else
+  null). Tapo gives a light that is on its colour, or its white, at its brightness; Spotify
+  and the screen give `playerTone`.
 - **Opening a page from a card.** `useOpenPage()(page, path)` opens one of the plugin's
   pages at a place in it (a `usePageRoute` path) and closes the detail it was called from:
   the hash route on phones and desktops, the page on the TV.
@@ -349,6 +358,12 @@ desktop / tablet (md and up)                 phone
   status dot when it is not running (`warning` degraded, `offline` offline); the expand
   `IconButton` when the plugin has a `detail`. Offline entities dim the body and disable its
   controls.
+- **Tone (U19).** When the plugin's `tone` gives a value and the entity is not offline, the
+  frame sets `data-tone`, and `--tone`, `--tone-on-dark`, `--tone-on-light` and `--tone-level`
+  through `style`; it draws its border in the tone at 30% (`border-tone/30`), the header icon
+  at Phosphor's `duotone` weight in `text-tone`, and one `aria-hidden` wash layer
+  (`bg-tone-wash opacity-tone`) between the card's surface and its content. The theme does
+  the rest (§4). TV tiles are frames, so they show tone too; the focus ring does not change.
 - **Body (plugin).** The main state and one primary action at the smallest size: a light's
   switch, a player's play/pause, a scene's run, an automation's on/off switch (with when it
   runs; owners only). Larger sizes add controls.

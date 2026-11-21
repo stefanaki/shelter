@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import postcss from "postcss";
 import { describe, expect, it } from "vitest";
+import { CARDS } from "../src/host/toneInk";
 
 const theme = postcss.parse(readFileSync(join(import.meta.dirname, "..", "sdk", "src", "theme.css"), "utf8"));
 
@@ -23,5 +24,23 @@ describe("the theme", () => {
     const light = tokens("(prefers-color-scheme: light)", ":root:not(.tv)");
     expect(light.length).toBeGreaterThan(0);
     expect(light.filter((name) => !dark.includes(name))).toEqual([]);
+  });
+
+  it("tones a card in both schemes, and keeps the light tone off the TV", () => {
+    const dark = tokens(null, "[data-tone]");
+    const light = tokens("(prefers-color-scheme: light)", ":root:not(.tv) [data-tone]");
+    const toned = ["--tone-wash", "--tone-line", "--tone-fg", "--on", "--on-foreground"];
+    expect(dark).toEqual(expect.arrayContaining(toned));
+    expect(light).toEqual(expect.arrayContaining(toned));
+    expect(light.filter((name) => !dark.includes(name) && !tokens(null, ":root").includes(name))).toEqual([]);
+  });
+
+  it("has the cards a tone's ink is measured against", () => {
+    const cards: Record<string, string> = {};
+    theme.walkDecls("--card", (decl) => {
+      const rule = decl.parent;
+      if (rule?.type === "rule") cards[rule.selector] = decl.value;
+    });
+    expect(cards).toEqual({ ":root": CARDS.dark.join(" "), ":root:not(.tv)": CARDS.light.join(" ") });
   });
 });

@@ -5,6 +5,7 @@
 //     export default {
 //       sizes: { "tapo.light": { min: [2, 2], default: [3, 2], max: [4, 4] } },
 //       icon: () => Lightbulb,
+//       tone: (entity) => lightTone(entity),
 //       card: ({ entity, size }) => <LightBody entity={entity} size={size} />,
 //       detail: ({ entity }) => <LightControls entity={entity} />,
 //     } satisfies PluginUi;
@@ -14,6 +15,7 @@ import type { Icon as IconType } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import type { EntityOut } from "./api.gen";
 import type { Surface } from "./host";
+import type { Tone } from "./tone";
 
 export const SDK_MAJOR = 1;
 
@@ -44,6 +46,9 @@ export interface PluginUi {
   sizes?: Readonly<Record<string, CardSizes>>;
   /** The icon of an entity, for the card frame and the catalog. */
   icon?(entity: EntityOut): IconType | null;
+  /** What the entity is doing, as a colour and a level, for the card frame (docs/ui.md U19);
+   * null when it does nothing to show. `hexTone`, `kelvinTone` and `playerTone` make one. */
+  tone?(entity: EntityOut): Tone | null;
   /** A card's body at `size`. Taller content scrolls inside the frame's body (docs/ui.md §5). */
   card?(props: { entity: EntityOut; size: CardSize; surface: Surface }): ReactNode;
   /** The entity's full controls, in the shell's ResponsiveDialog. Its presence adds the
@@ -120,6 +125,7 @@ export {
 } from "./forms";
 export { type DataSource, type QueryData, type SourceState } from "./source";
 export { stepLabel } from "./steps";
+export { hexTone, kelvinTone, playerTone, type Tone } from "./tone";
 // Named apart from the Inline component.
 export { parseMarkdown, plainText, type Block as MarkdownBlock, type Inline as MarkdownInline } from "./ui/markdown";
 export { Qr } from "./ui/Qr";

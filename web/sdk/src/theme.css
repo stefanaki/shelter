@@ -54,6 +54,17 @@
   --shadow-lift: 0 1.5rem 3rem -1rem rgb(0 0 0 / 0.7);
 }
 
+/* A toned card (docs/ui.md U19): a faint wash from the top, and its border, icon, switch and
+   slider in its tone as it reads on the dark card, with a black thumb. These read properties
+   the card frame sets on the same element, so they are declared there. */
+[data-tone] {
+  --tone-wash: linear-gradient(180deg, rgb(var(--tone) / 0.14) 0%, rgb(var(--tone) / 0) 70%);
+  --tone-line: var(--tone-on-dark);
+  --tone-fg: rgb(var(--tone-on-dark));
+  --on: var(--tone-on-dark);
+  --on-foreground: 0 0 0;
+}
+
 /* The chart colours read on both, so they stay. */
 @media (prefers-color-scheme: light) {
   :root:not(.tv) {
@@ -96,5 +107,14 @@
 
     --shadow-popover: 0 1rem 2.5rem rgb(0 0 0 / 0.12);
     --shadow-lift: 0 1.5rem 3rem -1rem rgb(0 0 0 / 0.25);
+  }
+
+  /* On the white card the tone is darkened to read, so the switch's thumb turns white. */
+  :root:not(.tv) [data-tone] {
+    --tone-wash: linear-gradient(180deg, rgb(var(--tone) / 0.2) 0%, rgb(var(--tone) / 0) 70%);
+    --tone-line: var(--tone-on-light);
+    --tone-fg: rgb(var(--tone-on-light));
+    --on: var(--tone-on-light);
+    --on-foreground: 255 255 255;
   }
 }

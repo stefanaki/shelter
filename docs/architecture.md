@@ -507,7 +507,7 @@ client → hub
   cannot be read is the UI's problem: its connections show it in their health, `degraded`
   while they run. `shelter typegen` also writes each plugin's own entity types into its UI's
   `src/types.gen.ts` when the UI's sources are in the repository. The module's default
-  export is a `PluginUi` (`sizes`, `icon`, `card`, `detail`, `page`, `idle`); `docs/ui.md`
+  export is a `PluginUi` (`sizes`, `icon`, `tone`, `card`, `detail`, `page`, `idle`); `docs/ui.md`
   §7 is its contract.
 - **Channels**: a handler implements `opened(client, hello)`, `message(client, msg)` and
   `closed(client)`. A client's first message on a channel opens it (that message is `hello`);
