@@ -1749,6 +1749,9 @@ replaces U3.
   Elements ports go back to the registry's code; registry components are added again with
   the CLI and keep only the edits §6 still allows. Tokens may move from RGB channels to the
   registry's form. Plugin UIs write no styling (U5), so they change only through the SDK.
+  The Chromium 87 workarounds 37b left go too: fixed sizes and padding for `aspect-ratio`
+  (`MediaArt`, `MediaHero`, `VideoFrame`), `visualViewport` for `dvh`, the textarea
+  that grows by script, and the registry edits that name Chromium 87.
 - **Architecture:** UI U3, §3 (goes), §4 (tokens, preset), §6 (the registry rule), §9.
 - **v1:** none.
 - **Done when:** the styling check passes on Tailwind 4; no ported component keeps a
