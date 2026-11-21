@@ -28,6 +28,13 @@ Checked read-only on the live machine, without the owner:
   connection: `tapo_2` is gone, and the journal shows both lights under `tapo`.
 - No automations.
 
+Done with the owner on 2026-11-21: steps 1–4 below. `make deploy` restarted the hub at
+12:23 on current main, and the journal shows both lights under `tapo`. Spotify needed its
+dashboard to list v2's redirect URI, `<public_url>/api/oauth/spotify/callback` (v1 used
+`/api/plugins/spotify/oauth/callback`); after that the login worked. `[backup] path` is
+`~/backups/shelter-v2`, and `shelter backup` wrote its first archive there. Steps 5 and 6
+are open.
+
 The owner's steps, in order:
 
 1. **Restart onto current main.** The hub started at 04:30 on older code. In
@@ -137,8 +144,10 @@ The owner's steps, in order:
 3. **Connections**, in Settings → Connections, with the values from part 1, step 3: Tapo,
    one connection with the account (it finds every light the account can log in to; add a
    light's address to `hosts` only if it does not show up), LG TV (accept the prompt on
-   the TV), Jellyfin, Spotify (connect the account; give the Soloist player v1's device
-   name, `[{"id": "pc", "name": "Shelter"}]`, so the phone sees the same device),
+   the TV), Jellyfin, Spotify (first add `<public_url>/api/oauth/spotify/callback` to the
+   app's redirect URIs in the Spotify dashboard, then connect the account; give the Soloist
+   player v1's device name, `[{"id": "pc", "name": "Shelter"}]`, so the phone sees the same
+   device),
    PipeWire, Kubernetes, weather, webcam. See `soloist.md` for Soloist.
 4. **Push.** v2 has a new VAPID key, so v1's subscriptions are dead. On each owner's phone:
    Settings → Notifications, switch it on (off and on again if it shows on). Send the
