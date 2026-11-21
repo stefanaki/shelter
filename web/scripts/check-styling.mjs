@@ -1,6 +1,7 @@
 // Fails when the repository holds styling outside the SDK and the shell's sheets (docs/ui.md
 // U4, U10): a stylesheet but the allowed ones, a theme that sets more than custom
-// properties, hand-drawn SVG in TSX, or an icon set other than Phosphor.
+// properties or holds an at-rule but the light scheme's, hand-drawn SVG in TSX, or an icon
+// set other than Phosphor.
 //
 //     node web/scripts/check-styling.mjs       every file git tracks or would add
 import { execFileSync } from "node:child_process";
@@ -17,12 +18,13 @@ export const ALLOWED_CSS = [
 
 const STYLESHEET = /\.(css|scss|sass|less|styl)$/;
 export const THEME = "web/sdk/src/theme.css";
+const LIGHT = "(prefers-color-scheme: light)";
 const SVG = /<svg\b/;
 const SCRIPT = /\.(ts|tsx|js|jsx|mjs)$/;
 // An import or export line, the last line of a multi-line one, or a dynamic import.
 const LUCIDE = /(?:^\s*(?:import|export)\b.*|^\s*\}?\s*from\s*|\bimport\s*\(\s*)["']lucide-react(?:\/[^"']*)?["']/;
 
-/** The theme's declarations that are not custom properties, and its at-rules. */
+/** The theme's declarations that are not custom properties, and its at-rules but the light scheme's. */
 function themeProblems(path, css) {
   const problems = [];
   const root = postcss.parse(css, { from: path });
@@ -31,6 +33,7 @@ function themeProblems(path, css) {
       problems.push(`${path}:${decl.source?.start?.line ?? 0}: sets ${decl.prop}; the theme sets custom properties only`);
   });
   root.walkAtRules((rule) => {
+    if (rule.name === "media" && rule.params === LIGHT) return;
     problems.push(`${path}:${rule.source?.start?.line ?? 0}: @${rule.name}; the theme sets custom properties only`);
   });
   return problems;

@@ -8,8 +8,8 @@ const pair = (name: string) => ({ DEFAULT: token(name), foreground: token(`${nam
 
 const preset = {
   content: [],
-  // Dark only (U2): `dark:` classes always apply, with no :is() selector Chromium 87 lacks.
-  darkMode: ["variant", "&"],
+  // The system's scheme (U2), as a media query: no :is() selector Chromium 87 lacks.
+  darkMode: "media",
   theme: {
     colors: {
       transparent: "transparent",

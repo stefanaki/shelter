@@ -116,6 +116,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 35c | UI: entity tone | todo |
 | 35d | UI: one look | todo |
 | 35e | Shell: the installable app and the system bars | todo |
+| 35f | UI: the light scheme | todo |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
 
@@ -1610,3 +1611,20 @@ icons, so the icon set changes first.
 - **Done when:** script tests give the bar colours from the theme, the manifest, and a
   worker whose cache name changes with the build's files; the hub serves the maskable icon;
   Chromium reports no installability errors and opens the cached shell offline.
+
+### 35f. UI: the light scheme
+- **Build:** the theme gains a light set in `@media (prefers-color-scheme: light)` on
+  `:root:not(.tv)`: zinc surfaces (a pale grey ground, white cards and popovers, a
+  near-white sidebar), a near-black primary, status colours dark enough for text on white,
+  a deeper amber `on`, lighter shadows. The TV stays dark. `color-scheme: light dark`; the
+  preset's `darkMode` becomes `"media"`; Sonner follows the system; the dashboard's drag
+  shadow becomes `--shadow-lift`. `themeColor.ts` keeps the `theme-color` tag on the live
+  `sidebar` token, so the status bar follows the scheme. The manifest stays dark: Chrome on
+  Android paints an installed app's navigation bar and splash from it, and ignores a dark
+  override in it. The styling check allows that one media query in the theme. No setting.
+- **Architecture:** UI §2 (U2, U4), §4, §8.1 (system bars), §12 (light projects).
+- **v1:** none.
+- **Done when:** a theme test finds the light set naming only dark tokens and kept off the
+  TV; styling-check tests pass the light query and refuse another; Playwright sees
+  `theme-color` follow the scheme, passes `phone-light` and `desktop-light` for the shell,
+  cards and settings, and the dark baselines do not change.

@@ -1,6 +1,7 @@
 /* The tokens (docs/ui.md §4): shadcn tuned, with a surface ramp, one "on" colour and tinted
-   borders. Colour tokens are RGB channels, so Tailwind 3's opacity modifiers work on
-   Chromium 87 (no color-mix). Custom properties only. */
+   borders. Dark, and light where the system is light; the TV stays dark. Colour tokens are
+   RGB channels, so Tailwind 3's opacity modifiers work on Chromium 87 (no color-mix).
+   Custom properties only. */
 :root {
   --background: 9 9 11;
   --foreground: 244 244 245;
@@ -48,6 +49,52 @@
   --font-sans: "Geist Variable", "Commissioner", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
 
-  /* Borders, not shadows: only popovers and dialogs cast one. */
+  /* Borders, not shadows: only popovers, dialogs and a dragged card cast one. */
   --shadow-popover: 0 1rem 2.5rem rgb(0 0 0 / 0.5);
+  --shadow-lift: 0 1.5rem 3rem -1rem rgb(0 0 0 / 0.7);
+}
+
+/* The chart colours read on both, so they stay. */
+@media (prefers-color-scheme: light) {
+  :root:not(.tv) {
+    --background: 247 247 248;
+    --foreground: 9 9 11;
+    --card: 255 255 255;
+    --card-foreground: 9 9 11;
+    --popover: 255 255 255;
+    --popover-foreground: 9 9 11;
+    --primary: 24 24 27;
+    --primary-foreground: 250 250 250;
+    --secondary: 238 238 240;
+    --secondary-foreground: 24 24 27;
+    --muted: 238 238 240;
+    --muted-foreground: 106 106 115;
+    --accent: 238 238 240;
+    --accent-foreground: 24 24 27;
+    --destructive: 220 38 38;
+    --destructive-foreground: 250 250 250;
+    --border: 226 226 230;
+    --input: 212 212 218;
+    --ring: 113 113 122;
+    --sidebar: 251 251 252;
+    --sidebar-foreground: 63 63 70;
+    --sidebar-primary: 24 24 27;
+    --sidebar-primary-foreground: 250 250 250;
+    --sidebar-accent: 238 238 240;
+    --sidebar-accent-foreground: 24 24 27;
+    --sidebar-border: 226 226 230;
+    --sidebar-ring: 113 113 122;
+    --success: 21 128 61;
+    --success-foreground: 255 255 255;
+    --warning: 194 65 12;
+    --warning-foreground: 255 255 255;
+    --info: 29 78 216;
+    --info-foreground: 255 255 255;
+    --on: 245 158 11;
+    --on-foreground: 26 18 6;
+    --offline: 161 161 170;
+
+    --shadow-popover: 0 1rem 2.5rem rgb(0 0 0 / 0.12);
+    --shadow-lift: 0 1.5rem 3rem -1rem rgb(0 0 0 / 0.25);
+  }
 }

@@ -16,7 +16,7 @@
 }
 .react-grid-item.react-draggable-dragging > [data-card] {
   cursor: grabbing;
-  box-shadow: 0 24px 48px -16px rgb(0 0 0 / 0.7);
+  box-shadow: var(--shadow-lift);
   transform: scale(1.02);
 }
 .react-grid-item > [data-card] {

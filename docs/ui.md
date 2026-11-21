@@ -29,9 +29,9 @@ router, the screen channel, the media and stream hooks, i18n).
 | # | Decision |
 |---|---|
 | U1 | **shadcn/ui is the design system.** Its token names, its components (on Radix) and its registry. A component comes from the registry before anyone writes one. |
-| U2 | **Dark only, one look.** shadcn tuned: a surface ramp, one "on" colour, tinted borders. No theme switch, build flag or per-look branch. |
+| U2 | **One look, in the system's scheme.** shadcn tuned: a surface ramp, one "on" colour, tinted borders. Dark, and light where the system is light; the TV is always dark. No theme switch, setting, build flag or per-look branch. |
 | U3 | **Tailwind CSS 3.4**, not 4, because the TV runs Chromium 87 (§3). Tokens are RGB channels so opacity modifiers work. |
-| U4 | **All styling lives in the SDK and the shell.** No CSS files apart from the theme (`web/sdk/src/theme.css`, custom properties only), the Tailwind entry and the dashboard grid's sheet (§3). No hex, px or arbitrary values (`[13px]`) outside registry components. `web/scripts/check-styling.mjs` (in `make lint`) refuses any other stylesheet in the repository and a declaration in the theme that is not a custom property. |
+| U4 | **All styling lives in the SDK and the shell.** No CSS files apart from the theme (`web/sdk/src/theme.css`, custom properties only, with the light scheme's media query), the Tailwind entry and the dashboard grid's sheet (§3). No hex, px or arbitrary values (`[13px]`) outside registry components. `web/scripts/check-styling.mjs` (in `make lint`) refuses any other stylesheet in the repository and a declaration in the theme that is not a custom property. |
 | U5 | **Plugin UIs write no styling.** A plugin UI composes SDK components and layout primitives, choosing only their props. No `className`, no `style`, no CSS, no Tailwind. What a plugin needs and the SDK lacks becomes an SDK component. |
 | U6 | **The shell owns the card frame.** Name, icon, status, the expand button and the edit handles are the shell's. A plugin draws the card's body and its detail view. |
 | U7 | **Composable dashboard on pointer devices.** A grid of entity cards that a person places and resizes, one layout per breakpoint, stored in the device's `localStorage`. |
@@ -85,8 +85,12 @@ So:
 ## 4. Tokens
 
 The theme, `web/sdk/src/theme.css` (`@shelter/sdk/theme.css`), sets the tokens. It sets
-custom properties only, on `:root`. The Tailwind entry imports it. Colour tokens are RGB
-channels (`--background: 9 9 11`), so opacity modifiers work.
+custom properties only: the dark set on `:root`, and the light set in
+`@media (prefers-color-scheme: light)` on `:root:not(.tv)`, so the TV stays dark. The light
+set names only tokens the dark set has; the chart colours read on both and are not
+repeated. The Tailwind entry imports the theme and sets `color-scheme: light dark` (the TV:
+`dark`). Colour tokens are RGB channels (`--background: 9 9 11`), so opacity modifiers
+work.
 
 | Group | Variables |
 |---|---|
@@ -99,13 +103,14 @@ channels (`--background: 9 9 11`), so opacity modifiers work.
 | State | `on` (with `on-foreground`), the colour of what is on; `offline` |
 | Shape | `radius` (0.75rem); `rounded-sm/md/lg/xl` derive from it |
 | Fonts | `font-sans`, `font-mono` (U15) |
-| Shadow | `shadow-popover`: borders, not shadows, so only popovers and dialogs cast one |
+| Shadow | `shadow-popover`, and `shadow-lift` for a dragged card: borders, not shadows, so nothing else casts one |
 
 - `@shelter/sdk/tailwind` is the preset. It maps every colour to its token and **replaces**
   Tailwind's colour palette, so `bg-red-500` does not exist. Spacing, type sizes, radii and
   shadows are Tailwind's scales; nothing else is added but the utilities below.
-- **Utilities.** The preset adds `shadow-popover` and `fontFamily` from the font
-  properties. Card is `bg-card` with a border and no shadow; the frame is `bg-background`, with the header, the
+- **Utilities.** The preset sets `darkMode: "media"`, so a `dark:` class follows the
+  system's scheme. It adds `shadow-popover` and `fontFamily` from the font properties. Card is
+  `bg-card` with a border and no shadow; the frame is `bg-background`, with the header, the
   sidebar, the tab bar and the mini-player `bg-sidebar` (the TV's rail too); a checked
   Switch and a Slider's range are `bg-on`, with the Switch's thumb `on-foreground`; Popover,
   Dialog, AlertDialog and Sheet are `shadow-popover`; the dashboard's catalog is
@@ -275,10 +280,13 @@ desktop / tablet (md and up)                 phone
   their own. A plugin page's sub-view (one automation of the Automations page) is the
   exception: the header names the page, and a `PageHeader` names the item it shows, with
   a way back to the page. A hash no route matches shows a not-found state with a link home.
-- **System bars.** The status bar takes the header's colour: the build writes the
-  `sidebar` token as `theme-color`. Chrome on Android paints an installed app's navigation
-  bar and splash from the manifest, fixed at install; the page cannot reach them. Chrome
-  does not draw an installed app edge to edge (Chrome 157, Android 15).
+- **System bars.** The status bar takes the header's colour: the build writes the dark
+  `sidebar` token as `theme-color`, and `web/src/core/themeColor.ts` keeps the tag on the
+  live token as the system's scheme changes. Chrome on Android paints an installed app's
+  navigation bar and splash from the manifest, fixed at install; the page cannot reach
+  them. They are dark (`sidebar` and `background`) in both schemes. Chrome does not draw an
+  installed app edge to edge, and ignores a `theme-color` tag's `media` and the manifest's
+  `user_preferences.color_scheme_dark` (Chrome 157, Android 15).
 - **Installable app.** `web/scripts/pwa.mjs` builds the web app manifest (standalone, the
   theme's `sidebar` and `background` colours, the brand icons with a maskable one) and the
   service worker `sw.js` from `web/src/sw.js`. The worker keeps the build's assets and the
@@ -505,7 +513,8 @@ through `usePageRoute`.
 - **Playwright** (`web/e2e/`) drives the built shell with a scripted hub: the WebSocket is
   answered by `page.routeWebSocket` from fixture `sync` and `state` messages, and plugin UIs
   are the repository's builds. It runs at three sizes: 390×844 (phone), 1440×900
-  (desktop), 1920×1080 (TV, the `/tv/` entry).
+  (desktop), 1920×1080 (TV, the `/tv/` entry). `phone-light` and `desktop-light` run the
+  shell, card and settings screens in the light scheme.
 - Each screen test checks: no horizontal overflow (`scrollWidth ≤ clientWidth` on the
   document and on every card, but for a `MediaRow`'s shelf), no vertical scrollbar outside
   the main column, and a screenshot against its baseline (Playwright's bundled Chromium,

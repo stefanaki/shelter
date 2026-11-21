@@ -1,7 +1,7 @@
 // The installable app (docs/ui.md §8.1): the web app manifest, the service worker and the
-// theme colour, from the theme's `sidebar` (the header and the tab bar) and `background`.
-// Chrome on Android paints an installed app's navigation bar and splash from the manifest,
-// fixed at install.
+// theme colour, from the dark theme. Chrome on Android paints an installed app's navigation
+// bar and splash from the manifest, fixed at install; the page sets the status bar's colour
+// per scheme (src/core/themeColor.ts).
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -10,7 +10,7 @@ import postcss from "postcss";
 const WORKER = join(import.meta.dirname, "..", "src", "sw.js");
 const THEME = join(import.meta.dirname, "..", "sdk", "src", "theme.css");
 
-/** `--name` on the theme's `:root` as `#rrggbb`; it holds RGB channels. */
+/** `--name` on the theme's `:root` (the dark set) as `#rrggbb`; it holds RGB channels. */
 function rootColor(css, name) {
   let value;
   postcss.parse(css).walkRules(":root", (rule) => {

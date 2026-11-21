@@ -7,8 +7,8 @@ type ToasterProps = React.ComponentProps<typeof Sonner>
 const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
-      // Dark only (U2): no next-themes.
-      theme="dark"
+      // The system's scheme (U2): no next-themes.
+      theme="system"
       className="toaster group"
       toastOptions={{
         classNames: {

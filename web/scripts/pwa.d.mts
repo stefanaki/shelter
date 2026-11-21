@@ -1,9 +1,9 @@
 import type { Plugin } from "vite";
 
 export interface AppColors {
-  /** The system bars: the theme's `sidebar`. */
+  /** The system bars: the dark theme's `sidebar`. */
   bars: string;
-  /** The splash screen: the theme's `background`. */
+  /** The splash screen: the dark theme's `background`. */
   background: string;
 }
 export function appColors(css: string): AppColors;

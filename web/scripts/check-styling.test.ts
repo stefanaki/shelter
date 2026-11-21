@@ -19,6 +19,16 @@ describe("the styling check", () => {
     expect(stylingProblems([THEME], text)).toEqual([`${THEME}:3: sets color; the theme sets custom properties only`]);
   });
 
+  it("passes the light scheme's media query in the theme", () => {
+    const text = () => ":root { --background: 9 9 11; }\n@media (prefers-color-scheme: light) {\n  :root:not(.tv) { --background: 247 247 248; }\n}\n";
+    expect(stylingProblems([THEME], text)).toEqual([]);
+  });
+
+  it("refuses another media query in the theme", () => {
+    const text = () => ":root { --radius: 1rem; }\n@media (min-width: 48rem) {\n  :root { --radius: 2rem; }\n}\n";
+    expect(stylingProblems([THEME], text)).toEqual([`${THEME}:2: @media; the theme sets custom properties only`]);
+  });
+
   it("refuses an at-rule in the theme", () => {
     const text = () => '@import "extra.css";\n:root { --radius: 1rem; }\n';
     expect(stylingProblems([THEME], text)).toEqual([`${THEME}:1: @import; the theme sets custom properties only`]);

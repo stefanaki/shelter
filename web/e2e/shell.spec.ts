@@ -29,3 +29,12 @@ test("a guest sees no chat or settings", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Settings" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Assistant" })).toHaveCount(0);
 });
+
+test("the browser's bars take the header's colour and follow the system's scheme", async ({ page }) => {
+  await openShell(page, "/#/");
+  const colour = page.locator('meta[name="theme-color"]');
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(colour).toHaveAttribute("content", "rgb(251, 251, 252)");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(colour).toHaveAttribute("content", "rgb(12, 12, 14)");
+});

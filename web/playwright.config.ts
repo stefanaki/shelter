@@ -4,6 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 // A worktree running beside another sets its own port, so neither reuses the other's server.
 const PORT = Number(process.env.SHELTER_E2E_PORT ?? 4173);
+const LIGHT_SPECS = /(shell|cards|settings)\.spec/;
 
 export default defineConfig({
   testDir: "e2e",
@@ -20,6 +21,17 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 }, hasTouch: true },
     },
     { name: "desktop", testIgnore: /tv\.spec/, use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+    // Light where the system is light (docs/ui.md U2): the frame, the cards and the forms.
+    {
+      name: "phone-light",
+      testMatch: LIGHT_SPECS,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 }, hasTouch: true, colorScheme: "light" },
+    },
+    {
+      name: "desktop-light",
+      testMatch: LIGHT_SPECS,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, colorScheme: "light" },
+    },
     { name: "tv", testMatch: /tv\.spec/, use: { ...devices["Desktop Chrome"], viewport: { width: 1920, height: 1080 } } },
   ],
   webServer: {
