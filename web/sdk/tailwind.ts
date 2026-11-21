@@ -1,5 +1,5 @@
 // The Tailwind 3 preset of the shell and the SDK (docs/ui.md §4). Colours come from the
-// token sheet only: it replaces Tailwind's palette, so `bg-red-500` does not exist.
+// flavour's sheet only: it replaces Tailwind's palette, so `bg-red-500` does not exist.
 import type { Config } from "tailwindcss";
 import animate from "tailwindcss-animate";
 
@@ -30,6 +30,8 @@ const preset = {
       success: pair("success"),
       warning: pair("warning"),
       info: pair("info"),
+      on: pair("on"),
+      offline: token("offline"),
       chart: {
         1: token("chart-1"),
         2: token("chart-2"),
@@ -51,17 +53,22 @@ const preset = {
     extend: {
       // The TV's focus lift (docs/ui.md §4).
       scale: { 104: "1.04" },
+      // The flavour's surfaces are whole values, so a flavour may make them translucent.
+      backgroundColor: {
+        app: "var(--surface-app-color)",
+        chrome: "var(--surface-chrome)",
+        surface: "var(--surface-card)",
+      },
+      backgroundImage: { app: "var(--surface-app-image)" },
+      borderColor: { card: "var(--card-border)" },
+      boxShadow: { card: "var(--card-shadow)", popover: "var(--shadow-popover)" },
       borderRadius: {
         xl: "calc(var(--radius) + 4px)",
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
-      fontFamily: {
-        // Geist has no Greek; Commissioner draws it.
-        sans: ["Geist Variable", "Commissioner", "ui-sans-serif", "system-ui", "sans-serif"],
-        mono: ["Geist Mono Variable", "ui-monospace", "monospace"],
-      },
+      fontFamily: { sans: "var(--font-sans)", mono: "var(--font-mono)" },
       keyframes: {
         "accordion-down": { from: { height: "0" }, to: { height: "var(--radix-accordion-content-height)" } },
         "accordion-up": { from: { height: "var(--radix-accordion-content-height)" }, to: { height: "0" } },

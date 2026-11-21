@@ -9,7 +9,8 @@ const Card = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "rounded-xl border bg-card text-card-foreground shadow",
+      // The flavour draws the card's surface, border and shadow (docs/ui.md §4).
+      "rounded-xl border border-card bg-surface text-card-foreground shadow-card",
       className
     )}
     {...props}

@@ -25,7 +25,7 @@ export function cardBox(size: CardSize): { width: string; height: string } {
 }
 
 // Running is the normal case and draws nothing, so a dot on the dashboard means a problem.
-const DOT: Record<Exclude<CardStatus, "running">, string> = { degraded: "bg-warning", offline: "bg-muted-foreground" };
+const DOT: Record<Exclude<CardStatus, "running">, string> = { degraded: "bg-warning", offline: "bg-offline" };
 
 /** Running when live on a healthy connection; degraded when stale or its connection has a
  * problem; offline without a value. */

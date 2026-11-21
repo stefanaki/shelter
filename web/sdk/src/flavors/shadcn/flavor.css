@@ -1,0 +1,59 @@
+/* The shadcn flavour (docs/ui.md §4): shadcn tuned, with a surface ramp, one "on" colour and
+   tinted borders. Colour tokens are RGB channels, so Tailwind 3's opacity modifiers work on
+   Chromium 87 (no color-mix). Custom properties only. */
+:root {
+  --background: 9 9 11;
+  --foreground: 244 244 245;
+  --card: 17 17 19;
+  --card-foreground: 244 244 245;
+  --popover: 20 20 23;
+  --popover-foreground: 244 244 245;
+  --primary: 244 244 245;
+  --primary-foreground: 24 24 27;
+  --secondary: 28 28 32;
+  --secondary-foreground: 244 244 245;
+  --muted: 28 28 32;
+  --muted-foreground: 161 161 170;
+  --accent: 28 28 32;
+  --accent-foreground: 244 244 245;
+  --destructive: 248 113 113;
+  --destructive-foreground: 24 24 27;
+  --border: 39 39 44;
+  --input: 46 46 52;
+  --ring: 212 212 216;
+  --chart-1: 20 71 230;
+  --chart-2: 0 188 125;
+  --chart-3: 253 154 0;
+  --chart-4: 173 70 255;
+  --chart-5: 255 32 86;
+  --sidebar: 12 12 14;
+  --sidebar-foreground: 212 212 216;
+  --sidebar-primary: 244 244 245;
+  --sidebar-primary-foreground: 24 24 27;
+  --sidebar-accent: 28 28 32;
+  --sidebar-accent-foreground: 244 244 245;
+  --sidebar-border: 28 28 32;
+  --sidebar-ring: 212 212 216;
+  --success: 74 222 128;
+  --success-foreground: 5 46 22;
+  --warning: 251 146 60;
+  --warning-foreground: 24 24 27;
+  --info: 96 165 250;
+  --info-foreground: 24 24 27;
+  --on: 245 181 68;
+  --on-foreground: 26 18 6;
+  --offline: 113 113 122;
+
+  --radius: 0.75rem;
+  --font-sans: "Geist Variable", "Commissioner", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+
+  --surface-app-color: rgb(var(--background));
+  --surface-app-image: none;
+  --surface-chrome: rgb(var(--sidebar));
+  --surface-card: rgb(var(--card));
+  --card-border: rgb(var(--border));
+  /* Borders, not shadows: only popovers and dialogs cast one. A shadow list cannot hold `none`. */
+  --card-shadow: 0 0 transparent;
+  --shadow-popover: 0 1rem 2.5rem rgb(0 0 0 / 0.5);
+}

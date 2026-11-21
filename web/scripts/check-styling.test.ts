@@ -5,9 +5,35 @@ import { ALLOWED_CSS, stylingProblems } from "./check-styling.mjs";
 const none = () => "";
 
 describe("the styling check", () => {
-  it("allows the token sheet, the Tailwind entry and the dashboard grid's sheet", () => {
+  it("allows the Tailwind entry and the dashboard grid's sheet", () => {
     expect(stylingProblems(ALLOWED_CSS, none)).toEqual([]);
   });
+
+  it("passes a flavour sheet that sets only custom properties", () => {
+    const text = () => ':root { --background: 9 9 11; }\nhtml[data-daypart="night"] { --surface-app-image: none; }\n';
+    expect(stylingProblems(["web/sdk/src/flavors/shadcn/flavor.css"], text)).toEqual([]);
+  });
+
+  it("refuses a flavour sheet that sets color, by line", () => {
+    const text = () => ":root {\n  --foreground: 244 244 245;\n  color: white;\n}\n";
+    expect(stylingProblems(["web/sdk/src/flavors/dusk/flavor.css"], text)).toEqual([
+      "web/sdk/src/flavors/dusk/flavor.css:3: sets color; a flavour sheet sets custom properties only",
+    ]);
+  });
+
+  it("refuses an at-rule in a flavour sheet", () => {
+    const text = () => '@import "extra.css";\n:root { --radius: 1rem; }\n';
+    expect(stylingProblems(["web/sdk/src/flavors/dusk/flavor.css"], text)).toEqual([
+      "web/sdk/src/flavors/dusk/flavor.css:1: @import; a flavour sheet sets custom properties only",
+    ]);
+  });
+
+  it.each(["web/sdk/src/theme.css", "web/sdk/src/flavors/dusk/extra.css", "web/sdk/src/flavors/flavor.css"])(
+    "refuses the stylesheet %s beside the flavour sheets",
+    (path) => {
+      expect(stylingProblems([path], none)).toEqual([`${path}: a stylesheet; styling lives in the SDK and the Tailwind entry`]);
+    },
+  );
 
   it.each(["plugins/tapo/ui/src/card.module.css", "web/src/styles/tv.css", "web/sdk/src/look.scss"])("refuses the stylesheet %s", (path) => {
     expect(stylingProblems([path], none)).toEqual([`${path}: a stylesheet; styling lives in the SDK and the Tailwind entry`]);

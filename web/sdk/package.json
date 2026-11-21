@@ -9,7 +9,6 @@
     "./vite": "./vite.ts",
     "./testing": "./src/testing.tsx",
     "./tsconfig.plugin.json": "./tsconfig.plugin.json",
-    "./theme.css": "./src/theme.css",
     "./tailwind": "./tailwind.ts",
     "./ui/*": "./src/components/ui/*.tsx",
     "./shelter/*": "./src/components/shelter/*.tsx",

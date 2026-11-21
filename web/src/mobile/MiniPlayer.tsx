@@ -49,7 +49,7 @@ function Line({ player, playing, onChoose }: { player: EntityOut; playing: strin
       { entityId: player.id, patch: { state: paused ? "playing" : "paused" } },
     ).catch(() => undefined);
   return (
-    <div className="flex h-14 shrink-0 items-center gap-2 border-t bg-card px-2" data-mini-player={player.id}>
+    <div className="flex h-14 shrink-0 items-center gap-2 border-t bg-chrome px-2" data-mini-player={player.id}>
       <button
         type="button"
         className="flex min-w-0 flex-1 items-center gap-3 rounded-md p-1 text-left hover:bg-accent"

@@ -1,8 +1,5 @@
 import { init, pause } from "@noriginmedia/norigin-spatial-navigation";
-import "@fontsource-variable/geist";
-import "@fontsource-variable/geist-mono";
-import "@fontsource/commissioner/greek-400.css"; // Geist has no Greek
-import "@fontsource/commissioner/greek-500.css";
+import "@shelter/flavor";
 import "../styles/app.css";
 import { followDaypart } from "../core/daypart";
 import { startHub } from "../core/hub";
