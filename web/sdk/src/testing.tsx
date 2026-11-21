@@ -3,11 +3,11 @@
 // shown until its call is rejected. Queries go the same way but show no notice.
 //
 //     const host = fakeHost([entity("tapo.strip", "tapo.light", { on: false })]);
-//     render(<LightCard entity={host.entity("tapo.strip")} />);
+//     render(<Card ui={TapoUi} id="tapo.strip" size="min" />);
 //     host.calls[0]!.resolve();
 import { createStore } from "zustand/vanilla";
 import { useEntity } from "./hooks";
-import type { PluginUi } from "./index";
+import type { CardSizes, PluginUi } from "./index";
 import type { EntityOut, PageOut } from "./api.gen";
 import { provideHost, type HostState, type Optimistic } from "./host";
 import type { Locale } from "./i18n";
@@ -126,12 +126,22 @@ export function fakeHost(entities: EntityOut[] = [], opts: FakeHostOptions = {})
   };
 }
 
-/** A plugin UI's card for one entity at its type's default size, redrawn as the host's
- * entity changes. */
-export function Card({ ui, id, surface = "mobile" }: { ui: PluginUi; id: string; surface?: "tv" | "mobile" }) {
+/** A plugin UI's card for one entity at one of its type's sizes (the default one unless
+ * `size` says), redrawn as the host's entity changes. */
+export function Card({
+  ui,
+  id,
+  size = "default",
+  surface = "mobile",
+}: {
+  ui: PluginUi;
+  id: string;
+  size?: keyof CardSizes;
+  surface?: "tv" | "mobile";
+}) {
   const e = useEntity(id);
   if (!e || !ui.card) return null;
-  const [w, h] = ui.sizes?.[e.type]?.default ?? [4, 2];
+  const [w, h] = ui.sizes?.[e.type]?.[size] ?? [4, 2];
   return <ui.card entity={e} size={{ w, h }} surface={surface} />;
 }
 

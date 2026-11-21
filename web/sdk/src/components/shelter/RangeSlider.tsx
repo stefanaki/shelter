@@ -8,10 +8,13 @@ import { FOCUS_RING, useTvFocus } from "./focus";
 
 export interface RangeSliderProps {
   entity: EntityOut;
-  /** The key in `entity.ranges` that bounds it. */
+  /** The key in `entity.ranges` that bounds it; an entity without it gets 0 to 100 (a percent). */
   range: string;
   label: string;
   value: number | null;
+  /** Narrow the entity's range, e.g. leave out a light's 0 (off). */
+  min?: number;
+  max?: number;
   step?: number;
   onCommit(value: number): void;
   format?(value: number): string;
@@ -40,10 +43,10 @@ function useThrottled(send: (v: number) => void) {
   };
 }
 
-export function RangeSlider({ entity, range, label, value, step = 1, onCommit, format, disabled }: RangeSliderProps) {
+export function RangeSlider({ entity, range, label, value, step = 1, onCommit, format, disabled, ...narrow }: RangeSliderProps) {
   const bounds = entity.ranges[range];
-  const min = bounds?.min ?? 0;
-  const max = bounds?.max ?? 100;
+  const min = Math.max(bounds?.min ?? 0, narrow.min ?? -Infinity);
+  const max = Math.min(bounds?.max ?? 100, narrow.max ?? Infinity);
   const [draft, setDraft] = useState<number | null>(null);
   const settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const commit = useThrottled(onCommit);

@@ -21,7 +21,13 @@ export function ResponsiveDialog({ open, onOpenChange, title, description, foote
   if (wide || tv) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent data-dialog="dialog" className="max-h-screen overflow-y-auto">
+        <DialogContent
+          data-dialog="dialog"
+          className="max-h-screen overflow-y-auto outline-none"
+          // On the TV the remote's focus is norigin's; a DOM focus on the first control would
+          // draw a second ring, so the dialog itself holds it.
+          onOpenAutoFocus={tv ? keepFocusOnDialog : undefined}
+        >
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             {description ? <DialogDescription>{description}</DialogDescription> : null}
@@ -44,4 +50,9 @@ export function ResponsiveDialog({ open, onOpenChange, title, description, foote
       </DrawerContent>
     </Drawer>
   );
+}
+
+function keepFocusOnDialog(event: Event) {
+  event.preventDefault();
+  if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
 }

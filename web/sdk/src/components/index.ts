@@ -134,13 +134,18 @@ export {
 } from "./ui/tooltip";
 export { IconButton, type IconButtonProps } from "./shelter/IconButton";
 
+export { Choices, type ChoicesProps } from "./shelter/Choices";
+export { ColourInput, type ColourInputProps } from "./shelter/ColourInput";
 export { ColourSwatches, type ColourSwatchesProps } from "./shelter/ColourSwatches";
 export { ConfirmDialog, type ConfirmDialogProps } from "./shelter/ConfirmDialog";
 export { FOCUS_RING, FocusOffContext, useFocusable, useTvFocus } from "./shelter/focus";
+export { Icon, type IconSize, type IconTone } from "./shelter/Icon";
 export { Grid, Inline, Stack, Text, type Align, type FlexProps, type Gap, type Justify, type TextRole } from "./shelter/layout";
 export { Markdown } from "./shelter/Markdown";
 export { MD_UP, useMediaQuery } from "./shelter/media-query";
 export { Page, PageHeader, Section } from "./shelter/Page";
+export { PlayerCard } from "./shelter/PlayerCard";
+export { RangeBars, type RangeRow } from "./shelter/RangeBars";
 export { RangeSlider, type RangeSliderProps } from "./shelter/RangeSlider";
 export { ResponsiveDialog, type ResponsiveDialogProps } from "./shelter/ResponsiveDialog";
 export { EmptyState, ErrorState, LoadingState } from "./shelter/states";

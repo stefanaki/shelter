@@ -69,6 +69,25 @@ describe("ResponsiveDialog", () => {
     dialog("tv");
     expect(document.querySelector('[data-dialog="dialog"]')).not.toBeNull();
   });
+
+  it("on the TV keeps the DOM focus on the dialog, not its first control", async () => {
+    const focused = async (surface: "mobile" | "tv") => {
+      screenWidth(1440);
+      const view = render(
+        <SurfaceContext.Provider value={surface}>
+          <ResponsiveDialog open onOpenChange={() => undefined} title="Desk lamp">
+            <button type="button">Power</button>
+          </ResponsiveDialog>
+        </SurfaceContext.Provider>,
+      );
+      await act(() => new Promise((r) => setTimeout(r, 0)));
+      const active = document.activeElement;
+      view.unmount();
+      return active?.textContent === "Power" ? "control" : active?.getAttribute("data-dialog");
+    };
+    expect(await focused("mobile")).toBe("control");
+    expect(await focused("tv")).toBe("dialog");
+  });
 });
 
 describe("ConfirmDialog", () => {

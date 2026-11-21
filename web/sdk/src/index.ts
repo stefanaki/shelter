@@ -93,7 +93,8 @@ export {
   useLocale,
   useText,
   type Locale,
-  type Text,
+  // Named apart from the Text component.
+  type Text as HubText,
   type Translate,
   type Vars,
 } from "./i18n";
@@ -124,7 +125,8 @@ export {
   type Choice,
 } from "./ui/controls";
 export { IdleArea, IdleSky, type Sky } from "./ui/idle";
-export { parseMarkdown, plainText, type Block, type Inline } from "./ui/markdown";
+// Named apart from the Inline component.
+export { parseMarkdown, plainText, type Block as MarkdownBlock, type Inline as MarkdownInline } from "./ui/markdown";
 export { PageTitle, Row } from "./ui/layout";
 export { Panel } from "./ui/Panel";
 export { Qr, qrPath } from "./ui/Qr";

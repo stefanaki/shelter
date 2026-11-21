@@ -36,7 +36,7 @@ router, the screen channel, the media and stream hooks, i18n).
 | U6 | **The shell owns the card frame.** Name, icon, status, the expand button and the edit handles are the shell's. A plugin draws the card's body and its detail view. |
 | U7 | **Composable dashboard on pointer devices.** A grid of entity cards that a person places and resizes, one layout per breakpoint, stored in the device's `localStorage`. |
 | U8 | **The TV keeps a fixed home**: shelves of tiles by plugin, driven by the remote. Same tokens and components, scaled for distance. |
-| U9 | **Tile plus detail.** A card shows the main state and one primary action. Its full controls open in a detail view: a Drawer on a phone, a Dialog on wider screens and the TV. A plugin writes a `detail` only for what its largest card cannot hold; without one, the detail view draws that card. |
+| U9 | **Tile plus detail.** A card shows the main state and one primary action. Its full controls open in a detail view: a Drawer on a phone, a Dialog on wider screens and the TV. A plugin writes a `detail` only for what its largest card cannot hold, or to give its smaller cards the expand button; without one, the detail view draws that card. |
 | U10 | **lucide is the only icon set.** `lucide-react` in the shell, the SDK and plugins. No hand-drawn SVG. |
 | U11 | **Icon buttons carry a tooltip**, not a label. Text buttons are for the main action of a dialog or form. |
 | U12 | **Forms are shadcn Form, react-hook-form and zod.** Zod schemas come from the hub's JSON Schema. |
@@ -150,13 +150,17 @@ Compositions in `shelter/`:
 | `Stack`, `Inline`, `Grid` | Layout for plugins: vertical, horizontal and grid arrangement with `gap`, `align` and `justify` props bound to the spacing scale (§4), `grow` to fill the parent and `wrap` (Inline); `Grid` takes 1–4 columns |
 | `Text` | Text by role: `title`, `body`, `muted`, `meta`, `value`, `hero` (a card's hero value, §4), `mono`; `truncate`; `as` for the element (`p`, `span`, `h2`, `h3`, `div`) |
 | `IconButton` | Button `size="icon"` with a lucide icon, a Tooltip and an `aria-label` (U11) |
+| `Icon` | A lucide icon shown as content (a weather condition), at `sm` to `xl`, `muted` or not |
+| `Choices` | One of a few named choices (an effect, a connection): ToggleGroup items that wrap |
 | `ResponsiveDialog` | Drawer below `md`, Dialog from `md` and on the TV; one API |
 | `ConfirmDialog` | AlertDialog for operations with `confirm` (architecture §5.4) |
 | `Page`, `PageHeader`, `Section` | The page container, its title row (title, actions) and titled sections |
 | `Stat`, `ValueRow` | A labelled value; a label-value row in a detail view |
-| `RangeSlider`, `ColourSwatches` | Slider bound to an entity's `ranges`; swatches from its `options` |
+| `RangeSlider`, `ColourSwatches`, `ColourInput` | Slider bound to an entity's `ranges`; swatches from its `options`; a colour picker that reports once picked |
+| `RangeBars` | Rows of low-to-high ranges on one scale (a forecast's days) |
 | `MediaArt`, `MediaRow`, `MediaGrid`, `TrackList` | Artwork through the image route; a horizontal shelf; a grid; a track table |
 | `NowPlaying`, `PlayerControls`, `SeekBar`, `VolumeControl` | Player pieces from a `media_player` entity |
+| `PlayerCard` | A `media_player`'s card body by size (§10.3) |
 | `PlayerPicker` | Choose where an item plays (players the person may use) |
 | `DataTable`, `TimeSeriesChart` | `TableData` and `SeriesData` drawn with Table and Chart |
 | `VideoView` | The stream player, restyled |
@@ -166,7 +170,8 @@ Compositions in `shelter/`:
 Rules:
 
 - A registry component is added with the shadcn CLI, then edited only for Tailwind 3, the TV
-  check or the norigin focus manager. Each edit has a one-line comment saying why.
+  check, the norigin focus manager or a name screen readers miss (Slider names its thumb).
+  Each edit has a one-line comment saying why.
 - Every interactive SDK component is focusable on the TV through `useFocusable` and draws the
   focus ring. Button, Switch and the compositions are wired; each other registry component
   (Checkbox, Toggle, Tabs, RadioGroup, Select, Input, Slider) is wired in the slice where the
@@ -396,7 +401,8 @@ through `usePageRoute`.
 
 ### 10.3 Cards
 
-- Player card: art, title, play/pause; larger sizes add the seek bar and next/previous.
+- Player card: art, title, play/pause; larger sizes add the progress and next/previous
+  (28d's `SeekBar` replaces the progress).
 - Source card: the first `media.home` section as a small `MediaRow`; it opens the page.
 
 ## 11. LG TV

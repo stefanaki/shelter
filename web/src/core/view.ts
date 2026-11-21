@@ -2,7 +2,7 @@
 // UIs). Home is built here from the sync (plugin-ui-plan decision 10).
 import type { ConnectionOut, EntityOut, PageOut } from "@shelter/sdk";
 
-export { text, type Text } from "@shelter/sdk";
+export { text } from "@shelter/sdk";
 
 export const HOME_ID = "home";
 
