@@ -6,7 +6,7 @@ search, show the artwork, save tracks and albums, and play."""
 import asyncio
 import contextlib
 import os
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import httpx
@@ -17,6 +17,7 @@ from shelter_core import (
     OAuth,
     OperationFailed,
     OperationTimeout,
+    Page,
     Pkce,
     Plugin,
     Ref,
@@ -61,6 +62,7 @@ IMAGES = "https://i.scdn.co/image"
 IMAGE_TIMEOUT = 10.0
 # Logins started and not finished; the hub forgets a login after 10 minutes anyway.
 MAX_LOGINS = 8
+PAGE = "music"
 
 
 class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
@@ -117,6 +119,18 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
             self.every(POLL, self._web.poll)
         else:
             await self._web.forget()
+
+    def pages(self) -> Sequence[Page]:
+        return [
+            Page(
+                PAGE,
+                self.settings.name,
+                icon="music",
+                guests=True,
+                entities=[LIBRARY, *self._players, *self._web.local_ids()],
+                queries=["home", "browse", "search", "detail", "queue"],
+            )
+        ]
 
     def _soloist_problem(self) -> str | None:
         """What keeps the Soloist players from running, if anything."""
@@ -315,14 +329,9 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
     ) -> None:
         raise InvalidArguments(f"{player.id} has no audio or subtitle tracks to choose")
 
-    @action("Turn shuffle on or off on a Spotify player.", guests=True)
     async def shuffle(self, player: Ref[MediaPlayer], on: bool) -> None:
         await self._player(player).shuffle(on)
 
-    @action(
-        "Repeat nothing, the whole album or playlist (context), or the track on a Spotify player.",
-        guests=True,
-    )
     async def repeat(self, player: Ref[MediaPlayer], mode: Repeat) -> None:
         await self._player(player).repeat(mode)
 
@@ -362,7 +371,7 @@ PLUGIN = Plugin(
         "artist plays all of it; a track found inside one continues with the rest. "
         "Playlists the person only follows can be played, but their tracks can't be listed. "
         "Search returns at most 10 results per type. spotify.queue lists what plays next; "
-        "spotify.shuffle, spotify.repeat and spotify.add_to_queue change it. spotify.save "
+        "media.shuffle, media.repeat and spotify.add_to_queue change it. spotify.save "
         "adds a track or album to the account's library."
     ),
 )

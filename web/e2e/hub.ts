@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { artwork, JELLYFIN_PAGE, JELLYFIN_RESULTS, LIB } from "./jellyfin";
+import { COVER, QUEUE, LIB as SPOTIFY_LIB, SPOTIFY_PAGE, SPOTIFY_RESULTS } from "./spotify";
 
 const REPO = join(import.meta.dirname, "..", "..");
 const NOW = Date.UTC(2026, 10, 20, 10, 30) / 1000;
@@ -84,7 +85,7 @@ export const ENTITIES: Json[] = [
     volume: 40,
     shuffle: true,
     repeat: "off",
-    item: { id: "spotify.library:track:1", source: "spotify.library", kind: "track", title: "So What", subtitle: "Miles Davis" },
+    item: { id: "spotify.library:spotify:track:t0", source: "spotify.library", kind: "track", title: "So What", subtitle: "Miles Davis" },
   }, { capabilities: ["seek", "volume", "next_previous"] }),
   entity("automation.movie_night", "automation", "automation", "Movie night", {
     enabled: true,
@@ -375,6 +376,7 @@ const RESULTS: Record<string, unknown> = {
   "k8s.cpu_by_namespace": cluster([1.8, 0.9, 0.6, 0.4, 0.3, 0.5], "cores"),
   "k8s.memory_by_namespace": cluster([6.2, 3.1, 1.4, 1.1, 2.3, 1.9], "GiB"),
   "k8s.unhealthy_pods": UNHEALTHY,
+  "spotify.queue": QUEUE,
 };
 
 export interface HubOptions {
@@ -397,7 +399,17 @@ export interface HubOptions {
   automations?: boolean;
   /** Add the Jellyfin library, its page and two screens to play on (slice 28e). */
   jellyfin?: boolean;
+  /** Add the Spotify library, a second player and the Spotify page (slice 28f). */
+  spotify?: boolean;
 }
+
+/** The Spotify library and a second player (slice 28f). */
+const SPOTIFY_ENTITIES: Json[] = [
+  entity(SPOTIFY_LIB, "spotify", "media_source", "Spotify", { server: "Giorgos" }, { capabilities: ["browse", "search"] }),
+  entity("spotify.pixel_8", "spotify", "media_player", "Pixel 8", { state: "idle", volume: 70 }, {
+    capabilities: ["play", "pause", "seek", "volume", "next_previous"],
+  }),
+];
 
 const JELLYFIN_ENTITIES: Json[] = [
   entity(LIB, "jellyfin", "media_source", "Jellyfin", { server: "Den (Jellyfin 10.10.3)" }, { capabilities: ["browse", "search", "stream"] }),
@@ -436,8 +448,14 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
       ...(options.cluster ? CLUSTER_ENTITIES : []),
       ...(options.automations ? [MORNING] : []),
       ...(options.jellyfin ? JELLYFIN_ENTITIES : []),
+      ...(options.spotify ? SPOTIFY_ENTITIES : []),
     ];
-    const pages = [...(role === "owner" ? PAGES : []), ...(options.cluster ? [CLUSTER_PAGE] : []), ...(options.jellyfin ? [JELLYFIN_PAGE] : [])];
+    const pages = [
+      ...(role === "owner" ? PAGES : []),
+      ...(options.cluster ? [CLUSTER_PAGE] : []),
+      ...(options.jellyfin ? [JELLYFIN_PAGE] : []),
+      ...(options.spotify ? [SPOTIFY_PAGE] : []),
+    ];
     ws.send(JSON.stringify({ type: "sync", connections, entities, pages }));
     ws.onMessage((raw) => {
       const msg = JSON.parse(String(raw)) as Json;
@@ -451,7 +469,7 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
       } else if (msg.type === "call") {
         const op = String(msg.op);
         const library = options.jellyfin && JSON.stringify(msg.args ?? {}).includes(LIB);
-        const found = (library && JELLYFIN_RESULTS[op]) || RESULTS[op];
+        const found = (library && JELLYFIN_RESULTS[op]) || (options.spotify ? SPOTIFY_RESULTS[op] : undefined) || RESULTS[op];
         const result = typeof found === "function" ? (found as (args: Json) => unknown)((msg.args ?? {}) as Json) : found;
         ws.send(
           JSON.stringify(
@@ -475,6 +493,7 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
       return route.fulfill({ json: { request_id: "r1", secret: "s", code: "482913", expires_at: NOW + 600, approve_url: null } });
     if (path === "/api/pair/check") return route.fulfill({ json: { status: "pending" } });
     if (/^\/api\/video\/[^/]+\/(snapshot\.jpg|mjpeg)$/.test(path)) return route.fulfill({ contentType: "image/svg+xml", body: PICTURE });
+    if (path.startsWith(`/api/media/${SPOTIFY_LIB}/image/`)) return route.fulfill({ contentType: "image/svg+xml", body: COVER });
     if (path.startsWith("/api/media/")) return route.fulfill({ contentType: "image/svg+xml", body: artwork(path) });
     return route.fulfill({ status: 404, json: { code: "not_found", message: path } });
   });

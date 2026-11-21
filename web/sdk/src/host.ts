@@ -34,6 +34,8 @@ export interface HostState {
   query(op: string, args: Record<string, unknown>): Promise<unknown>;
   /** A short message at the bottom of the screen. */
   notify(text: string): void;
+  /** Show one of this client's pages, at `path` inside it (a card opening its page). */
+  openPage(page: string, path?: string[]): void;
 }
 
 export type HostStore = Pick<StoreApi<HostState>, "getState" | "getInitialState" | "subscribe">;

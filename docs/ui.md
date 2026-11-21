@@ -400,7 +400,7 @@ The pages need data the hub does not send yet. Slice 28a fixes the final shape i
 | Item detail (overview, year, runtime, genres, rating, backdrop, people) and its children (seasons, episodes, tracks, an artist's albums and top tracks) | `media.detail(source, item) → MediaDetail` query with `sections` | `media.Source` contract |
 | Home shelves in one call (Continue watching, Next up, Latest; Recently played, Playlists, Saved albums, Liked songs) | `media.home(source) → tuple[MediaSection, …]`, each section a title, items and a node to browse for more | `media.Source` contract |
 | Wide artwork | `MediaItem.backdrop` | contract value |
-| Shuffle and repeat state | `MediaPlayer.shuffle: bool \| None`, `MediaPlayer.repeat: Repeat \| None` (None: not supported); set through the player's plugin's `<plugin>.shuffle(player, on)` and `<plugin>.repeat(player, mode)` | contract value, player's plugin |
+| Shuffle and repeat state | `MediaPlayer.shuffle: bool \| None`, `MediaPlayer.repeat: Repeat \| None` (None: not supported); set through `media.shuffle(player, on)` and `media.repeat(player, mode)` (`@default`) | `media.Player` contract |
 | Spotify queue | `spotify.queue(player) → MediaPage` | Spotify plugin |
 | Save to library | `spotify.save(source, item, saved)`; `MediaItem.saved: bool \| None` | Spotify plugin, contract value |
 | Watched state | `jellyfin.set_played(source, item, played)` | Jellyfin plugin |
@@ -418,22 +418,27 @@ through `usePageRoute`.
   argument, plan slice 30); Search; Movie detail (backdrop, overview, facts, Resume / Play
   from start, `PlayerPicker`, mark watched); Series detail (seasons as Tabs, episodes with
   progress, next-up highlighted).
-- **Spotify:** Home (shelves); Search (Tabs: tracks, albums, artists, playlists); Album and
-  playlist detail (`TrackList`, play, shuffle-play, add to queue, save); Artist detail (top
-  tracks, albums); Queue; Devices (the account's Connect players, `activate`).
+- **Spotify:** Home (shelves, each with "more" to browse all of it); Search (`Choices`:
+  songs, albums, artists, playlists); Album and playlist detail (`TrackList`, play,
+  shuffle-play, add to queue, save); Artist detail (top tracks, albums); Queue; Devices (the
+  account's Connect players, `activate`). The views are `Choices` too, which the remote
+  reaches, with one `PlayerPicker` for all of them; Back walks the views the page came
+  through.
 - **Now playing** (the SDK's, used by the mini-player's detail and the player cards): art,
   title, `SeekBar`, `PlayerControls` (with shuffle and repeat when the state has them),
   `VolumeControl`, the audio outputs, audio and subtitle tracks for video, the queue when the
   plugin has one (the plugin's detail passes it to `NowPlaying` as children). The SDK's
   `useMediaHome` and `useMediaDetail` ask for `media.home` and `media.detail`;
   `useMediaBrowse` and `useMediaSearch` list `media.browse` and `media.search` a page at a
-  time.
+  time; `useHubQuery(op, args)` asks any other query (a queue) the same way.
 
 ### 10.3 Cards
 
 - Player card: art, title, play/pause; larger sizes add the progress and next/previous
   (28d's `SeekBar` replaces the progress).
-- Source card: the first `media.home` section as a small `MediaRow`; it opens the page.
+- Source card: the first `media.home` section as a small `MediaRow`; it opens the page,
+  at the item a tile shows, through the host's `openPage(page, path)`, a hash route (the TV
+  reads it into its page state and clears it). Its detail has every section.
 
 ## 11. LG TV
 
@@ -475,9 +480,9 @@ through `usePageRoute`.
   are the repository's builds. It runs at three sizes: 390×844 (phone), 1440×900
   (desktop), 1920×1080 (TV, the `/tv/` entry).
 - Each screen test checks: no horizontal overflow (`scrollWidth ≤ clientWidth` on the
-  document and on every card), no vertical scrollbar outside the main column, and a
-  screenshot against its baseline (Playwright's bundled Chromium, Geist self-hosted, so
-  renders are stable on one machine).
+  document and on every card, but for a `MediaRow`'s shelf), no vertical scrollbar outside
+  the main column, and a screenshot against its baseline (Playwright's bundled Chromium,
+  Geist self-hosted, so renders are stable on one machine).
 - `make check` runs the Playwright suite after `npm test`. Baselines are git-ignored: a run
   writes the ones that are missing, so a fresh checkout starts with its own. `make
   ui-baseline` rewrites them after an intended change of look.

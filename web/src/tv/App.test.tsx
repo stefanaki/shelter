@@ -154,3 +154,21 @@ function Places() {
     </>
   );
 }
+
+test("a card opens its plugin's page at a place inside it", async () => {
+  const K8s: PluginUi = {
+    page: function Page() {
+      return <p>at {usePageRoute().path.join("/") || "the top"}</p>;
+    },
+  };
+  setLocalUis({ k8s: () => Promise.resolve({ default: K8s }) });
+  render(<TvShell />);
+  key(40);
+
+  act(() => useHub.getState().openPage(CLUSTER.id, ["pod", "web-1"]));
+  expect(await screen.findByText("at pod/web-1")).toBeTruthy();
+  expect(location.hash).toBe("");
+  act(() => screen.getByRole("button", { name: "Home" }).click());
+  act(() => screen.getByRole("button", { name: "Cluster" }).click());
+  expect(await screen.findByText("at the top")).toBeTruthy();
+});

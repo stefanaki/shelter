@@ -21,6 +21,7 @@ import { Button } from "@shelter/sdk/ui/button";
 import { House, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import { reconnect, useHub } from "../core/hub";
+import { parseRoute } from "../core/router";
 import { useScreen } from "../core/screen";
 import { HOME_ID, text } from "../core/view";
 import { KEY } from "../core/webos";
@@ -103,6 +104,19 @@ export function TvShell({ idleAfterMs = IDLE_AFTER_MS }: { idleAfterMs?: number 
     clearTimeout(idleTimer.current);
     idleTimer.current = setTimeout(toIdle, idleAfterMs);
   }, [toIdle, idleAfterMs]);
+
+  // A card opens a page through the hash (the store's `openPage`). The TV keeps no address,
+  // so the hash is read once and cleared, and the same page can be opened again.
+  useEffect(() => {
+    const onHash = () => {
+      const route = parseRoute(location.hash);
+      if (route.name !== "page") return;
+      history.replaceState(null, "", location.pathname + location.search);
+      openPage(route.id, route.path);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [openPage]);
 
   const playing = useScreen((s) => s.playing !== null);
   useEffect(() => {

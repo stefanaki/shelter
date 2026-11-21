@@ -22,6 +22,7 @@ from shelter_core.media.values import (
     MediaPage,
     MediaPlayer,
     MediaSource,
+    Repeat,
     Stream,
     StreamRequest,
 )
@@ -68,6 +69,23 @@ class Player(Contract, namespace="media", entity_type=MediaPlayer):
     async def select_track(
         self, player: Ref[MediaPlayer], kind: TrackKind, track: Track | None = None
     ) -> None: ...
+
+    @default
+    @action(
+        "Turn shuffle on or off on a player whose state has `shuffle`.",
+        guests=True,
+    )
+    async def shuffle(self, player: Ref[MediaPlayer], on: bool) -> None:
+        raise InvalidArguments(f"{player.id} has no shuffle")
+
+    @default
+    @action(
+        "Repeat nothing, the whole album or playlist (context), or the track, on a player "
+        "whose state has `repeat`.",
+        guests=True,
+    )
+    async def repeat(self, player: Ref[MediaPlayer], mode: Repeat) -> None:
+        raise InvalidArguments(f"{player.id} has no repeat")
 
 
 class Source(Contract, namespace="media", entity_type=MediaSource):

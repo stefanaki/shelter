@@ -57,7 +57,7 @@ export function MediaRow({ title, onMore, items, onSelect, shape, size = "md" }:
   const t = useMediaT();
   const each = tileShape(items, shape);
   return (
-    <section className="flex min-w-0 flex-col gap-2">
+    <section className="flex min-w-0 flex-col gap-2" data-media-row>
       {title || onMore ? (
         <div className="flex min-w-0 items-center justify-between gap-2">
           {title ? <h2 className="truncate text-base font-medium">{title}</h2> : <span />}

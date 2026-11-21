@@ -362,6 +362,18 @@ class TestDiscovery:
         assert name(running, PHONE) is None
 
 
+class TestPage:
+    async def test_the_page_shows_the_library_and_every_player_to_guests(
+        self, running: Hub
+    ) -> None:
+        _, connection = running.operations.target(LIB)
+        (page,) = connection.pages()
+
+        assert (page.id, page.title, page.icon, page.guests) == ("music", "Spotify", "music", True)
+        assert list(page.entities) == ["library", "pixel_8", "pc", "living_room_tv"]
+        assert list(page.queries) == ["home", "browse", "search", "detail", "queue"]
+
+
 class TestControls:
     async def test_a_track_plays_on_the_phone(self, running: Hub, connect: FakeConnect) -> None:
         await run(running, "media.play", GUEST, item=f"{LIB}:{TRACKS[2]}")
@@ -448,8 +460,8 @@ class TestControls:
     async def test_shuffle_repeat_queue_and_activate(
         self, running: Hub, connect: FakeConnect
     ) -> None:
-        await run(running, "spotify.shuffle", GUEST, on=True)
-        await run(running, "spotify.repeat", mode="context")
+        await run(running, "media.shuffle", GUEST, on=True)
+        await run(running, "media.repeat", mode="context")
         await run(running, "spotify.add_to_queue", item=f"{LIB}:{PLAYLIST}|{TRACKS[0]}")
         await run(running, "spotify.activate")
 
@@ -466,9 +478,9 @@ class TestControls:
     ) -> None:
         connect.play(TRACKS[0], PLAYLIST)
 
-        await run(running, "spotify.shuffle", on=True)
+        await run(running, "media.shuffle", on=True)
         assert (v := value(running)) is not None and (v.shuffle, v.repeat) == (True, "off")
-        await run(running, "spotify.repeat", mode="context")
+        await run(running, "media.repeat", mode="context")
         assert (v := value(running)) is not None and (v.shuffle, v.repeat) == (True, "context")
 
     async def test_the_queue_lists_the_tracks_that_play_next_on_the_phone(

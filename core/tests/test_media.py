@@ -138,9 +138,11 @@ class TestOperations:
             "media.detail",
             "media.home",
             "media.play",
+            "media.repeat",
             "media.search",
             "media.seek",
             "media.select_track",
+            "media.shuffle",
             "media.volume",
         ]
 
@@ -180,6 +182,8 @@ class TestOperations:
             ("media.detail", {}),
             ("media.search", {"query": "x" * 201}),
             ("media.select_track", {"kind": "audio", "track": "x" * 101}),
+            ("media.shuffle", {}),
+            ("media.repeat", {"mode": "all"}),
         ]
         for op_id, bad in refused:
             target = ops[op_id].entity_param
@@ -210,6 +214,23 @@ class TestHubOnlyMethods:
             "media.home",
             "media.search",
         }
+
+
+class TestShuffleAndRepeat:
+    async def test_a_player_without_them_refuses(self) -> None:
+        player = Spotify.__new__(Spotify)
+        pc = Ref[MediaPlayer](Entity.create("spotify", "spotify", "pc", MediaPlayer, "PC"))
+        with pytest.raises(InvalidArguments, match="has no shuffle"):
+            await player.shuffle(pc, True)
+        with pytest.raises(InvalidArguments, match="has no repeat"):
+            await player.repeat(pc, "track")
+
+    def test_args(self, ops: dict[str, OperationSpec]) -> None:
+        on = {"player": "spotify.pc", "on": True}
+        mode = {"player": "spotify.pc", "mode": "context"}
+        assert ops["media.shuffle"].args.model_validate(on).model_dump() == on
+        assert ops["media.repeat"].args.model_validate(mode).model_dump() == mode
+        assert ops["media.shuffle"].entity_type is MediaPlayer
 
 
 class TestDetailAndHome:
