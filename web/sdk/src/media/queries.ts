@@ -2,7 +2,7 @@
 // item's detail, a browsed or searched list. `reload` asks again (after marking an item
 // watched) and keeps the old answer until the new one comes.
 import { useCallback, useEffect, useState } from "react";
-import type { MediaDetail, MediaItem, MediaPage, MediaSection } from "../api.gen";
+import type { MediaDetail, MediaItem, MediaPage, MediaSection, MediaSort } from "../api.gen";
 import { hostState } from "../host";
 import type { SourceState } from "../source";
 
@@ -68,7 +68,9 @@ interface Pages {
   loading: boolean;
 }
 
-function useMediaPages(op: string, args: Record<string, string> | null): MediaList {
+type Args = Record<string, string | boolean>;
+
+function useMediaPages(op: string, args: Args | null): MediaList {
   const key = args ? JSON.stringify(args) : null;
   const [pages, setPages] = useState<Pages | null>(null);
   const [cursor, setCursor] = useState<{ key: string; at: string } | null>(null);
@@ -85,7 +87,7 @@ function useMediaPages(op: string, args: Record<string, string> | null): MediaLi
     setPages((p) => (p?.key === key ? { ...p, loading: true, error: null } : { key, items: [], title: null, next: null, error: null, loading: true }));
     const ask = async () => {
       try {
-        const page = (await hostState().query(op, { ...(JSON.parse(key) as Record<string, string>), ...(at ? { cursor: at } : {}) })) as MediaPage;
+        const page = (await hostState().query(op, { ...(JSON.parse(key) as Args), ...(at ? { cursor: at } : {}) })) as MediaPage;
         if (!alive) return;
         setPages((p) => ({
           key,
@@ -119,9 +121,19 @@ function useMediaPages(op: string, args: Record<string, string> | null): MediaLi
   };
 }
 
+/** How `media.browse` lists a library or a folder; a source refuses either where it cannot. */
+export interface BrowseOrder {
+  sort?: MediaSort;
+  /** Only what was not watched. */
+  unwatched?: boolean;
+}
+
 /** `media.browse` of a node (a library, a shelf, a series); no node, the source's top. */
-export function useMediaBrowse(source: string, node: string | null): MediaList {
-  return useMediaPages("media.browse", node ? { source, node } : { source });
+export function useMediaBrowse(source: string, node: string | null, order: BrowseOrder = {}): MediaList {
+  const args: Args = node ? { source, node } : { source };
+  if (order.sort) args.sort = order.sort;
+  if (order.unwatched) args.unwatched = true;
+  return useMediaPages("media.browse", args);
 }
 
 /** `media.search`; no query, no call. */

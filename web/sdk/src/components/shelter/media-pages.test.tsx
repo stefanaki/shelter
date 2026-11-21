@@ -123,6 +123,22 @@ describe("useMediaBrowse and useMediaSearch", () => {
     expect(result.current.more).toBeNull();
   });
 
+  it("asks for a sort and the unwatched filter, and starts over when they change", async () => {
+    const host = fakeHost([entity(LIB, "media_source")]);
+    const node = `${LIB}:view:1`;
+    const { result, rerender } = renderHook(({ unwatched }: { unwatched: boolean }) => useMediaBrowse(LIB, node, { sort: "added", unwatched }), {
+      initialProps: { unwatched: false },
+    });
+    expect(host.calls[0]!.args).toEqual({ source: LIB, node, sort: "added" });
+    await act(async () => host.calls[0]!.resolve({ source: LIB, items: [film("a")], next: "60" }));
+    act(() => result.current.more!());
+    expect(host.calls[1]!.args).toEqual({ source: LIB, node, sort: "added", cursor: "60" });
+    rerender({ unwatched: true });
+    await waitFor(() => expect(host.calls).toHaveLength(3));
+    expect(host.calls[2]!.args).toEqual({ source: LIB, node, sort: "added", unwatched: true });
+    expect(result.current.items).toEqual([]);
+  });
+
   it("searches only once there is text, and shows a failure", async () => {
     const host = fakeHost([entity(LIB, "media_source")]);
     const { result, rerender } = renderHook(({ q }: { q: string | null }) => useMediaSearch(LIB, q), { initialProps: { q: null as string | null } });
