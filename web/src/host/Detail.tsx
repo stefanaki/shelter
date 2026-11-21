@@ -1,6 +1,6 @@
 // The one detail dialog (docs/ui.md §8.3): an entity's full controls, opened by a card's
 // expand button, the mini-player or the command palette.
-import { NowPlayingControls, ResponsiveDialog } from "@shelter/sdk";
+import { NowPlaying, ResponsiveDialog } from "@shelter/sdk";
 import { create } from "zustand";
 import { useHub } from "../core/hub";
 import { usePluginUi } from "./loader";
@@ -28,7 +28,7 @@ export function DetailDialog() {
   return (
     <ResponsiveDialog open onOpenChange={(open) => !open && close()} title={entity.name}>
       {entity.type === "media_player" && !pluginDetail ? (
-        <NowPlayingControls entity={entity} onStop={close} />
+        <NowPlaying entity={entity} onStop={close} />
       ) : (
         <EntityDetail entity={entity} />
       )}

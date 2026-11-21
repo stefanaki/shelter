@@ -80,8 +80,10 @@ export const ENTITIES: Json[] = [
     position: 61,
     duration: 214,
     volume: 40,
+    shuffle: true,
+    repeat: "off",
     item: { id: "spotify.library:track:1", source: "spotify.library", kind: "track", title: "So What", subtitle: "Miles Davis" },
-  }),
+  }, { capabilities: ["seek", "volume", "next_previous"] }),
   entity("automation.movie_night", "automation", "automation", "Movie night", {
     enabled: true,
     triggers: 0,
