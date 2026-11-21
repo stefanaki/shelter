@@ -51,6 +51,5 @@ export const SPOTIFY_RESULTS: Record<string, unknown> = {
 /** What plays next; the player's detail asks for it with or without the page. */
 export const QUEUE: Json = { source: LIB, title: "Queue", items: KIND_OF_BLUE.slice(1) };
 
-/** Every cover. */
 export const COVER = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
 <rect width="300" height="300" fill="#1f3b5c"/><circle cx="150" cy="150" r="96" fill="#2f5d8a"/><circle cx="150" cy="150" r="18" fill="#e8c86a"/></svg>`;

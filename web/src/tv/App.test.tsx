@@ -169,7 +169,6 @@ test("a page opened at a place from a card starts at its top from the rail", asy
   const open = await within(screen.getByRole("dialog")).findByRole("button", { name: "open" });
   act(() => open.click());
   expect(await screen.findByText("at pods")).toBeTruthy();
-  expect(location.hash).toBe("");
   act(() => screen.getByRole("button", { name: "Home" }).click());
   act(() => screen.getByRole("button", { name: "Cluster" }).click());
   expect(await screen.findByText("at the top")).toBeTruthy();

@@ -103,7 +103,7 @@ function useDoneOffHome(home: boolean): void {
   }, [home, offers]);
 }
 
-/** A detail stays over its own view only (a card in it opened a page, or Back). */
+/** A detail stays over its own view only: Back, or any other way off it, closes it. */
 function useCloseDetailOnRoute(route: Route): void {
   const at = href(route);
   useEffect(() => useDetail.getState().close(), [at]);

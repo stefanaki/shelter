@@ -104,7 +104,6 @@ export function TvShell({ idleAfterMs = IDLE_AFTER_MS }: { idleAfterMs?: number 
     idleTimer.current = setTimeout(toIdle, idleAfterMs);
   }, [toIdle, idleAfterMs]);
 
-
   const playing = useScreen((s) => s.playing !== null);
   useEffect(() => {
     if (mode === "idle" || playing) pause();
