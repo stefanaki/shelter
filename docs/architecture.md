@@ -260,10 +260,13 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth): .
   `Player` and `Source`.
 - A contract's entity parameter is named after its type: `tv`, `player`, `source`, `output`.
 - Hub-only methods have defaults: `stream` and `image` refuse, `progress` does nothing.
+- A contract operation marked `@default` (from `shelter_core.contract`) may be left out;
+  its body runs instead. A contract refuses the mark on a hub-only method.
 - The screen calls `progress()` on each position report from the player, and with `stopped`
   when playback ends. The source decides how often to pass it on.
 - A plugin implements an operation by overriding it **without** a decorator. A
-  re-decorated override, or one left unimplemented, is refused when the `Plugin` is defined.
+  re-decorated override, or one left unimplemented without a `@default`, is refused when the
+  `Plugin` is defined.
 
 | Contract type | Interface | Operations | Implemented by |
 |---|---|---|---|
