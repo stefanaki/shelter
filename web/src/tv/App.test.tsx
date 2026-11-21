@@ -1,5 +1,5 @@
-import { setFocus } from "@noriginmedia/norigin-spatial-navigation";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { getCurrentFocusKey, setFocus } from "@noriginmedia/norigin-spatial-navigation";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, test } from "vitest";
 import { useHub } from "../core/hub";
 import type { PageOut, PluginUi } from "@shelter/sdk";
@@ -37,6 +37,8 @@ test("idle until a key, back to idle with Back or after a while", async () => {
   expect(container.querySelector('[data-mode="control"]')).toBeTruthy();
   expect(container.querySelector('[data-tile="tapo.bulb"]')).toBeTruthy();
 
+  // Home takes focus a frame after it appears; under load that frame comes late.
+  await waitFor(() => expect(getCurrentFocusKey()).toMatch(/^tile-/));
   await act(() => setFocus("tile-tapo.bulb"));
   key(461); // ...Back goes to the rail, then to idle
   expect(container.querySelector("[data-idle]")).toBeNull();
