@@ -1,4 +1,4 @@
-"""`/`, `/sw.js`, `/sdk/v1/*`, the brand icons: the built web shell; `/tv/`: the built TV app
+"""`/`, `/sw.js`, `/sdk/v2/*`, the brand icons: the built web shell; `/tv/`: the built TV app
 (§5.4). HTML is never cached, so updates reach phones and the TV."""
 
 from pathlib import Path
@@ -50,7 +50,7 @@ def install_shell(app: FastAPI, web_dir: Path) -> None:
     # Hashed file names: the browser may cache them.
     app.mount("/assets", StaticFiles(directory=web_dir / "assets"), name="assets")
 
-    # What built plugin UIs import React, the focus manager and the SDK from.
+    # What built plugin UIs import React and the SDK from.
     sdk_dir = web_dir / "sdk" / f"v{SDK_MAJOR}"
 
     @app.get(f"/sdk/v{SDK_MAJOR}/{{name}}", include_in_schema=False)
