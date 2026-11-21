@@ -600,7 +600,7 @@ input {
   box-shadow: none;
 }
 
-/* Legacy on the TV: the remote's focus, posters, the idle sky. */
+/* Legacy on the TV: the remote's focus, posters. */
 /* focus ring for anything the remote can reach */
 .tv .focused {
   box-shadow: 0 0 0 0.2rem rgb(var(--ring));
@@ -621,33 +621,6 @@ input {
   transform: none;
 }
 
-/* A plugin's tint of the sky (IdleSky in the SDK), e.g. the forecast's. */
-.idle-sky {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: -1;
-  background-image: radial-gradient(120% 90% at 15% 10%, rgb(var(--card)) 0%, rgb(var(--background)) 65%);
-  transition: background 60s linear;
-}
-.idle-sky.night {
-  --bg-a: #070b18;
-  --bg-b: #121a35;
-}
-.idle-sky.clear {
-  --bg-a: #0d1a2e;
-  --bg-b: #1d3556;
-}
-.idle-sky.storm {
-  --bg-a: #0c0f17;
-  --bg-b: #20242f;
-}
-.idle-sky.grey {
-  --bg-a: #10151f;
-  --bg-b: #232b3a;
-}
 /* TV: bigger posters, more per row; the sheet floats in the middle. */
 .media-tv .media-tile {
   width: calc((100% - 6rem) / 7);

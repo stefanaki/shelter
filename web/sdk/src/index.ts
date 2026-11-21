@@ -123,7 +123,6 @@ export {
   Slider,
   type Choice,
 } from "./ui/controls";
-export { IdleArea, IdleSky, type Sky } from "./ui/idle";
 // Named apart from the Inline component.
 export { parseMarkdown, plainText, type Block as MarkdownBlock, type Inline as MarkdownInline } from "./ui/markdown";
 export { PageTitle, Row } from "./ui/layout";

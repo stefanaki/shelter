@@ -1,4 +1,4 @@
-// Weather icons by WMO code, from lucide.
+// Weather conditions by WMO code, as lucide icons.
 import {
   Cloud,
   CloudDrizzle,
@@ -27,7 +27,7 @@ export function kindOf(code: number): Kind {
   return "cloudy";
 }
 
-const ICON: Record<Kind, LucideIcon> = {
+const DAY: Record<Kind, LucideIcon> = {
   clear: Sun,
   partly: CloudSun,
   cloudy: Cloud,
@@ -38,8 +38,11 @@ const ICON: Record<Kind, LucideIcon> = {
   storm: CloudLightning,
 };
 
-export function WeatherIcon({ code, day = true, className }: { code: number; day?: boolean; className?: string }) {
+/** The icon for a WMO code; at night a clear sky shows the moon. */
+export function iconFor(code: number, day = true): LucideIcon {
   const kind = kindOf(code);
-  const Icon = day ? ICON[kind] : kind === "clear" ? Moon : kind === "partly" ? CloudMoon : ICON[kind];
-  return <Icon className={className} size="1.5em" aria-hidden />;
+  if (day) return DAY[kind];
+  return kind === "clear" ? Moon : kind === "partly" ? CloudMoon : DAY[kind];
 }
+
+export const deg = (n: number) => `${Math.round(n)}°`;
