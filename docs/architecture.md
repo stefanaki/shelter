@@ -1,6 +1,6 @@
 # Shelter v2 — Hub architecture
 
-Status: agreed with the owner on 2026-11-19, backend only. The UI is a later milestone.
+Status: agreed with the owner on 2026-11-19. `docs/ui.md` is the same contract for the UI.
 v2 is a rewrite. v1 (the checkout at `~/dev/shelter`, its `ARCHITECTURE.md`) is the working
 prototype it learns from. This document is the contract v2 is built against; when code and
 document disagree, fix one of them on purpose. The build order is in `docs/plan.md`.
@@ -91,8 +91,7 @@ hub/                 shelter: the kernel, the API, the DB and migrations, and th
 plugins/<p>/         shelter-<p>: depends on shelter-core + its own libraries
                      (python-kasa, aiowebostv…); ui/ next to its Python; tests/ with its
                      I/O-edge doubles
-web/  web/sdk/       the shell and @shelter/sdk (v1's, on the v2 wire protocol; UI changes
-                     come later)
+web/  web/sdk/       the shell and @shelter/sdk, on the v2 wire protocol (docs/ui.md)
 webos/               thin launcher: opens the first hub that answers at `/tv/`
 ```
 
@@ -497,7 +496,8 @@ client → hub
 - A connection's `name` is its plugin's name; clients tell connections of one plugin apart
   by `id`. Home draws one row per plugin, titled with that name: its cards follow the
   connection order, then each connection's entity order.
-- `ui` is the plugin's built UI, `{entry, css}` as URLs under `/plugins/<plugin>/ui/`, or
+- `ui` is the plugin's built UI, `{entry, css}` as URLs under `/plugins/<plugin>/ui/` (`css`
+  is empty: plugin UIs carry no styling, docs/ui.md U5), or
   null: no UI, or a broken one (the shell draws its placeholder). A plugin's UI is the `ui/`
   folder in its module's directory or the nearest one above it, up to the directory with its
   `pyproject.toml`; the search stops at site-packages. The SDK's Vite preset builds it into `ui/dist/`
@@ -892,7 +892,7 @@ Migrations from the first commit (Alembic), nightly backup of the DB and config,
 
 ## 10. Next
 
-The UI (the shell, `@shelter/sdk` and the plugin UIs) is a separate milestone. Its contract
-is `docs/ui.md`; its slices are 24–30 in `docs/plan.md`. Until a slice rebuilds an area, that
-area keeps v1's design, adapted only to the wire protocol in §5.4. Every part of the shell is
-on the v2 hub; the v1 hub's types (`web/sdk/src/v1.ts`) are gone.
+The UI milestone (the shell, `@shelter/sdk` and the plugin UIs) is done: slices 24–30 in
+`docs/plan.md` rebuilt every area on `docs/ui.md`, its contract. No area keeps v1's design,
+and every part of the shell is on the v2 hub. What is left is the cutover (slice 22b,
+`docs/cutover.md`).
