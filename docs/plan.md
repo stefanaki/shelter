@@ -99,7 +99,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 27e | UI: automations | todo |
 | 28a | Core: media detail, home and player state | done (554a8ea) |
 | 28b | Jellyfin: detail, home and watched state | done (878119b) |
-| 28c | Spotify: detail, home, queue and library | todo |
+| 28c | Spotify: detail, home, queue and library | done (d0f9025) |
 | 28d | SDK: media components | todo |
 | 28e | UI: Jellyfin page and cards | todo |
 | 28f | UI: Spotify page and cards | todo |
@@ -1289,6 +1289,10 @@ and the list goes.
 - **Done when:** UI tests search, open an album, play it shuffled, add a track to the queue,
   save it, and move playback to another device; Playwright shows each view at phone and
   desktop sizes.
+- **From slice 28c:** `MediaItem.saved` is set only in `media.detail` and the Liked songs
+  and Saved albums shelves; search and Recently played leave it None, so the save button
+  belongs on the detail views. Only tracks and albums can be saved. Saving needs a login
+  made after 28c (health asks for it). Shuffle and repeat are None on an idle player.
 
 ### 29. Chat on AI Elements
 - **Build:** UI §9: the AI Elements components ported to Tailwind 3 in the shell, driven by
