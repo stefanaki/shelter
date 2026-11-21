@@ -135,11 +135,11 @@ registry components as the shadcn CLI writes them (its `components.json` lives i
 `web/sdk/`); `shelter/` holds compositions of them. Plugins get them through the SDK, so
 there is one copy at runtime (the `/sdk/v2/` shims).
 
-From the registry: Alert, AlertDialog, Avatar, Badge, Breadcrumb, Button, Card, Carousel,
-Chart, Checkbox, Command, Dialog, Drawer, DropdownMenu, Form, Input, Label, Popover,
-Progress, RadioGroup, ScrollArea, Select, Separator, Sheet, Sidebar, Skeleton, Slider,
-Sonner, Switch, Table, Tabs, Textarea, Toggle, ToggleGroup, Tooltip. Ported from the
-Tailwind 4 registry: Empty, Field, Kbd, Spinner.
+From the Tailwind 4 registry (`new-york-v4`): Alert, AlertDialog, Avatar, Badge, Breadcrumb,
+Button, Card, Carousel, Chart, Checkbox, Command, Dialog, Drawer, DropdownMenu, Empty, Field,
+Form, Input, Kbd, Label, Popover, Progress, RadioGroup, ScrollArea, Select, Separator, Sheet,
+Sidebar, Skeleton, Slider, Sonner, Spinner, Switch, Table, Tabs, Textarea, Toggle,
+ToggleGroup, Tooltip. They import Radix from `radix-ui` and draw charts with Recharts 3.
 
 Compositions in `shelter/`:
 
@@ -174,12 +174,14 @@ Compositions in `shelter/`:
 Rules:
 
 - A registry component is added with the shadcn CLI, then edited only for the icon set, a
-  name screen readers miss (Slider names its thumb), the one focus ring or the theme's
-  utilities (§4). Each edit has a one-line comment saying why; an icon import needs none.
-  Until 37d2, edits for Tailwind 3 and Chromium 87 are allowed too: registry components keep
-  shadcn's Tailwind 3 markup, with the classes whose scale or syntax moved renamed by
-  Tailwind's upgrade tool, and a component only the Tailwind 4 registry has (Empty, Field,
-  Kbd, Spinner) is a port: markup and behaviour kept, classes rewritten.
+  name screen readers miss (Slider names its thumb), the one focus ring, the theme's tokens
+  and utilities (§4: no palette, no card shadow, `on`, `shadow-popover`) or the system's
+  scheme (Sonner without `next-themes`). Each edit has a one-line comment saying why.
+- Imports need no comment. The SDK has no `@/` alias, so the CLI runs in a scratch project
+  with this `components.json` and its output is copied in: imports become relative, `cn`
+  comes from `lib/utils` in place of the `cn` package, and Phosphor icons replace lucide's.
+- A composition or the shell styles a registry component through `className` only: it
+  never edits the component for its own layout.
 - The v1 components (`icons.tsx`, `controls.tsx`, `CardShell`, `Panel`, `layout.tsx`,
   `idle.tsx`, the media components) and their CSS are gone (slice 30b).
 

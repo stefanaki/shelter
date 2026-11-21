@@ -3,7 +3,7 @@
 // and "other" the muted colour; a legend names each one with its latest value, so identity
 // never rests on colour alone.
 import { useMemo, type ReactNode } from "react";
-import { Area, AreaChart, CartesianGrid, Line, LineChart, XAxis, YAxis, type TooltipProps } from "recharts";
+import { Area, AreaChart, CartesianGrid, Line, LineChart, XAxis, YAxis, type TooltipContentProps } from "recharts";
 import type { Series, SeriesData } from "../../api.gen";
 import { formatNumber, intlTag, useLocale, type Locale } from "../../i18n";
 import type { SourceState } from "../../source";
@@ -131,7 +131,7 @@ function timeFormat(locale: Locale, options: Intl.DateTimeFormatOptions): (secon
 }
 
 /** The values at the pointer, in the legend's order. */
-function Tip({ active, label, data, locale, when }: TooltipProps<number, string> & { data: SeriesData; locale: Locale; when(s: number): string }): ReactNode {
+function Tip({ active, label, data, locale, when }: Partial<Pick<TooltipContentProps<number, string>, "active" | "label">> & { data: SeriesData; locale: Locale; when(s: number): string }): ReactNode {
   if (!active || typeof label !== "number") return null;
   const at = data.times.indexOf(label);
   return (
