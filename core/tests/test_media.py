@@ -361,3 +361,6 @@ class TestPlayer:
         assert MediaPlayer.type_id("spotify") == "media_player"
         assert MediaSource.type_id("spotify") == "media_source"
         assert MediaPlayer.check_capabilities({"seek", "stream", "tracks"})
+
+    def test_a_player_may_show_its_sound(self) -> None:
+        assert MediaPlayer.check_capabilities({"play", "spectrum"}) == {"play", "spectrum"}

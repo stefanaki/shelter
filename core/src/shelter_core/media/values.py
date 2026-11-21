@@ -82,7 +82,8 @@ class MediaPlayer(
     EntityType,
     contract=True,
     # `stream`: plays streams resolved from any source (the Shelter app on a TV); without
-    # it, a player plays only its own plugin's items (a Spotify Connect device).
+    # it, a player plays only its own plugin's items (a Spotify Connect device). `spectrum`:
+    # its sound is the topic of its id on the `<connection>.spectrum` channel (§5.4).
     capabilities={
         "play",
         "pause",
@@ -93,6 +94,7 @@ class MediaPlayer(
         "next_previous",
         "tracks",
         "stream",
+        "spectrum",
     },
 ):
     state: PlayerState

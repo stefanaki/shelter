@@ -283,6 +283,13 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth): .
   without them, or with nothing loaded. `media.shuffle(player, on)` and
   `media.repeat(player, mode)` set them; both are `@default` and refuse with
   `invalid_arguments` on a player that leaves them out (the screen).
+- A `media_player` with the `spectrum` capability shows its sound: its id is a topic on the
+  `<connection>.spectrum` channel (§5.4), whose frames are `{bands}`, 64 levels 0–255,
+  log-spaced from 40 Hz to 16 kHz, about 30 a second. Spotify's Soloist players have it:
+  while one is watched, the connection runs `pw-record` on the monitor of the sink the
+  player plays to (`pipewire_device`, else the default output) and computes the bands with
+  numpy. The monitor carries everything on that sink, not the player's sound alone, and
+  `audio.set_output` moving the player elsewhere leaves the bars reading the configured sink.
 - The screen calls `progress()` on each position report from the player, and with `stopped`
   when playback ends. The source decides how often to pass it on.
 - A plugin implements an operation by overriding it **without** a decorator. A
