@@ -275,6 +275,16 @@ desktop / tablet (md and up)                 phone
   their own. A plugin page's sub-view (one automation of the Automations page) is the
   exception: the header names the page, and a `PageHeader` names the item it shows, with
   a way back to the page. A hash no route matches shows a not-found state with a link home.
+- **System bars.** The status bar takes the header's colour: the build writes the
+  `sidebar` token as `theme-color`. Chrome on Android paints an installed app's navigation
+  bar and splash from the manifest, fixed at install; the page cannot reach them. Chrome
+  does not draw an installed app edge to edge (Chrome 157, Android 15).
+- **Installable app.** `web/scripts/pwa.mjs` builds the web app manifest (standalone, the
+  theme's `sidebar` and `background` colours, the brand icons with a maskable one) and the
+  service worker `sw.js` from `web/src/sw.js`. The worker keeps the build's assets and the
+  phone's page in a cache named by the build, loads the page from the network first and
+  falls back to the kept one, and never touches `/api`. It also shows push notifications.
+  The phone's shell registers it on a secure origin; the TV does not.
 - **Mini-player:** shown while any player the client sees is playing or paused. One line:
   art, title, play/pause, and a switcher when several play. It opens that player's detail.
   Hidden in the chat.
@@ -355,7 +365,8 @@ desktop / tablet (md and up)                 phone
   a minute without keys; the full-screen player with its controls bar.
 - **Brand.** The launcher's `icon.png` (80px) and `largeIcon.png` (130px) are Phosphor's
   `house-fill` glyph in `primary-foreground` on a `primary` rounded tile, rendered from SVG at
-  package time (`@resvg/resvg-js`). The shell's favicon and PWA icons come from the same SVG.
+  package time (`@resvg/resvg-js`). The shell's favicon and PWA icons come from the same SVG;
+  the maskable icon squares the tile's corners.
 
 ### 8.5 Settings and forms
 

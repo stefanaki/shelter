@@ -12,7 +12,7 @@ export default defineConfig({
   fullyParallel: true,
   reporter: [["list"]],
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.002 } },
-  use: { baseURL: `http://127.0.0.1:${PORT}`, colorScheme: "dark", reducedMotion: "reduce", locale: "en-GB", timezoneId: "Europe/Athens" },
+  use: { baseURL: `http://127.0.0.1:${PORT}`, colorScheme: "dark", reducedMotion: "reduce", locale: "en-GB", timezoneId: "Europe/Athens", serviceWorkers: "block" },
   projects: [
     {
       name: "phone",

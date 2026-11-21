@@ -20,6 +20,7 @@ _BRAND = {
     "brand.svg": "image/svg+xml",
     "icon-192.png": "image/png",
     "icon-512.png": "image/png",
+    "icon-maskable-512.png": "image/png",
     "apple-touch-icon.png": "image/png",
     "manifest.webmanifest": "application/manifest+json",
 }

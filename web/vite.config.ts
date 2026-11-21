@@ -2,6 +2,7 @@ import legacy from "@vitejs/plugin-legacy";
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
+import { pwa } from "./scripts/pwa.mjs";
 
 // The TV runs webOS 22 (~Chromium 87). It supports ES modules, so it gets the
 // modern bundle, transpiled for Chromium 87 with the polyfills it lacks.
@@ -16,6 +17,7 @@ export default defineConfig({
       modernPolyfills: true,
       renderLegacyChunks: false,
     }),
+    pwa(),
   ],
   build: {
     cssTarget: "chrome87",

@@ -115,6 +115,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 35b | UI: build-time flavours | done (c05bdeb) |
 | 35c | UI: entity tone | todo |
 | 35d | UI: one look | todo |
+| 35e | Shell: the installable app and the system bars | todo |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
 
@@ -1595,3 +1596,17 @@ icons, so the icon set changes first.
 - **Done when:** no `flavo`, `dusk` or `daypart` is left in `web/`, the Makefile or the UI
   doc; styling-check tests guard the theme; the TV CSS check passes the theme; Playwright
   passes at the three sizes against one set of baselines.
+
+### 35e. Shell: the installable app and the system bars
+- **Build:** `web/scripts/pwa.mjs`, a Vite plugin, builds the web app manifest and the
+  service worker from `web/src/sw.js` (UI §8.1) and sets `theme-color`, all from the
+  theme's `sidebar` and `background` tokens. The worker keeps the build's assets and the
+  phone's page in a cache named by the build, loads the page from the network first, and
+  never touches `/api`. The phone's shell registers it on a secure origin.
+  `brand-icons.mjs` renders a maskable icon; the hub serves it. Playwright blocks service
+  workers.
+- **Architecture:** UI §8.1 (system bars, installable app), §8.4 (the maskable icon).
+- **v1:** none.
+- **Done when:** script tests give the bar colours from the theme, the manifest, and a
+  worker whose cache name changes with the build's files; the hub serves the maskable icon;
+  Chromium reports no installability errors and opens the cached shell offline.
