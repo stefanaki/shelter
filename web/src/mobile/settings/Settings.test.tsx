@@ -106,7 +106,7 @@ test("the assistant tab shows the model, forgets a fact and deletes a conversati
   );
   expect(await screen.findByText("The cat is called Miso")).toBeTruthy();
   expect(screen.getByText("Model: qwen3")).toBeTruthy();
-  expect(screen.getByText("Dim the lights").closest("a")?.getAttribute("href")).toBe("#/settings/conversations/s1");
+  expect(screen.getByText("Dim the lights").closest("a")?.getAttribute("href")).toBe("#/chat/s1");
 
   fireEvent.click(screen.getByRole("button", { name: "Forget" }));
   await waitFor(() => expect(screen.queryByText("The cat is called Miso")).toBeNull());

@@ -358,10 +358,18 @@ with the SDK's `Markdown`.
 | PromptInput | the input: text, the microphone (`speech.ts`), "read aloud", send/stop |
 | Suggestion | starters on an empty conversation |
 
+- The ports live in `web/src/chat/elements/`. They take no new dependency: Tool expands
+  with a button (`aria-expanded`) instead of Collapsible, Conversation sticks to the bottom
+  with its own code on the ScrollArea's viewport instead of `use-stick-to-bottom`, and
+  suggestions wrap instead of scrolling sideways.
+- The chat fills the main column: the conversation scrolls in its own ScrollArea and the
+  input stays below it.
 - `show` events draw entity cards in the answer, with the card frame at the type's default
-  size.
+  size (narrowed to the message on a phone).
 - **Conversation list:** a Sheet (phone) or the chat's own left panel (desktop): past
-  conversations from `agent.conversations`, open, delete (`ConfirmDialog`), and New.
+  conversations from `agent.conversations`, open, delete (`ConfirmDialog`), and New. A past
+  conversation opens read only at `#/chat/<id>`, under the header "Chat", with a line in
+  place of the input naming its device, time and requests; the live one opens as the chat.
 - **No sideways scroll:** code blocks wrap; tables in answers sit in a horizontal
   `ScrollArea` inside the message.
 - Message actions (copy, read aloud) are `IconButton`s that show on hover and focus.

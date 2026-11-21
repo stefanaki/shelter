@@ -18,7 +18,8 @@ import { plainText } from "@shelter/sdk";
 
 export const AGENT_CHANNEL = "agent";
 
-export type ChatStep = Pick<Step, "call" | "operation" | "args" | "status" | "error">;
+/** A tool call. Only a saved run has its `result`: the live event does not carry it. */
+export type ChatStep = Pick<Step, "call" | "operation" | "args" | "status" | "error"> & { result?: string | null };
 
 export interface Confirm {
   call: string;

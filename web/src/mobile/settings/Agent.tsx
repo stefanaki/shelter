@@ -7,7 +7,7 @@ import { offText } from "../../core/agent";
 import { useAgent, useHub } from "../../core/hub";
 import { intlTag } from "../../core/i18n";
 import { href } from "../../core/router";
-import { conversationMeta } from "../Conversation";
+import { conversationMeta } from "../../chat/Conversations";
 import { List, ListRow, Nothing } from "./List";
 
 export function Agent() {
@@ -72,7 +72,7 @@ export function Agent() {
               <ListRow
                 key={c.id}
                 title={
-                  <a className="hover:underline" href={href({ name: "conversation", id: c.id })}>
+                  <a className="hover:underline" href={href({ name: "chat", conversation: c.id })}>
                     {c.title}
                   </a>
                 }

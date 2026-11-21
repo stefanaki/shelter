@@ -4,6 +4,7 @@ import { EmptyState, Page, PageRouteContext, SurfaceContext } from "@shelter/sdk
 import { Button } from "@shelter/sdk/ui/button";
 import { MapPinOff } from "lucide-react";
 import { useEffect, useMemo, type ReactNode } from "react";
+import { Chat, ChatActions } from "../chat/Chat";
 import { reconnect, useHub } from "../core/hub";
 import { href, navigate, useRoute, type Route } from "../core/router";
 import { text } from "../core/view";
@@ -17,8 +18,6 @@ import { Splash } from "../host/Notices";
 import { PairingScreen } from "../host/PairingScreen";
 import { PageSlot } from "../host/Slot";
 import { Approve } from "./Approve";
-import { Chat } from "./Chat";
-import { ConversationPage } from "./Conversation";
 import { Frame } from "./Frame";
 import { MiniPlayer } from "./MiniPlayer";
 import { CommandPalette, PaletteButton } from "./Palette";
@@ -59,6 +58,7 @@ function ShellFrame({ route }: { route: Route }) {
   const nav = useNav(route);
   const title = useTitle(route);
   const home = route.name === "home";
+  const chat = route.name === "chat";
   const editing = useDashboard((s) => s.editing && home);
   useDoneOffHome(home);
   return (
@@ -69,11 +69,13 @@ function ShellFrame({ route }: { route: Route }) {
         actions={
           <>
             {home && <DashboardActions />}
+            {chat && <ChatActions conversation={route.conversation} />}
             <PaletteButton />
           </>
         }
         aside={editing ? <CatalogPanel /> : undefined}
-        footer={route.name === "chat" ? undefined : <MiniPlayer />}
+        footer={chat ? undefined : <MiniPlayer />}
+        scroll={!chat}
       >
         <View route={route} />
         {home && <CatalogSheet />}
@@ -101,7 +103,6 @@ function useTitle(route: Route): string {
     case "approve":
       return t("approve.title");
     case "settings":
-    case "conversation":
       return t("nav.settings");
     case "chat":
       return t("nav.chat");
@@ -130,18 +131,8 @@ function View({ route }: { route: Route }): ReactNode {
       );
     case "page":
       return <PluginPage id={route.id} path={route.path} />;
-    case "conversation":
-      return (
-        <Page>
-          <ConversationPage id={route.id} />
-        </Page>
-      );
     case "chat":
-      return (
-        <Page>
-          <Chat />
-        </Page>
-      );
+      return <Chat conversation={route.conversation} />;
     case "missing":
       return <NotFound />;
     default:
