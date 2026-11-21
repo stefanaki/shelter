@@ -4,16 +4,13 @@ import {
   Choices,
   EmptyState,
   ErrorState,
-  IconButton,
-  Inline,
-  Input,
   LoadingState,
   MediaGrid,
+  SearchField,
   Stack,
   Text,
-  useHubQuery,
-  type MediaItem,
-  type MediaPage,
+  useMediaSearch,
+  type MediaList,
 } from "@shelter/sdk";
 import { Search } from "lucide-react";
 import { useState } from "react";
@@ -36,45 +33,32 @@ export function SearchView({
   ...on
 }: { source: string; text: string; onSearch(text: string): void } & ItemHandlers) {
   const t = useT();
-  const [draft, setDraft] = useState(text);
-  const found = useHubQuery<MediaPage>("media.search", text ? { source, query: text } : null);
+  const found = useMediaSearch(source, text || null);
   return (
     <Stack gap={4}>
-      <form
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const asked = draft.trim();
-          if (asked) onSearch(asked);
-        }}
-      >
-        <Inline gap={2}>
-          <Input
-            type="search"
-            aria-label={t("search.label")}
-            placeholder={t("search.placeholder")}
-            value={draft}
-            maxLength={200}
-            onChange={(e) => setDraft(e.target.value)}
-          />
-          <IconButton icon={Search} label={t("search.go")} type="submit" variant="secondary" />
-        </Inline>
-      </form>
+      <SearchField
+        label={t("search.label")}
+        placeholder={t("search.placeholder")}
+        maxLength={200}
+        defaultValue={text}
+        onSearch={onSearch}
+      />
       {!text ? <Text role="muted">{t("search.hint")}</Text> : null}
       {text && found.error !== null ? <ErrorState title={t("failed")} message={found.error} onRetry={found.reload} /> : null}
-      {text && found.loading ? <LoadingState /> : null}
-      {text && found.data ? <Results text={text} items={found.data.items} {...on} /> : null}
+      {text && found.loading && found.items.length === 0 ? <LoadingState /> : null}
+      {text && (found.items.length > 0 || (!found.loading && found.error === null)) ? <Results text={text} found={found} {...on} /> : null}
     </Stack>
   );
 }
 
-function Results({ text, items, ...on }: { text: string; items: readonly MediaItem[] } & ItemHandlers) {
+function Results({ text, found, ...on }: { text: string; found: MediaList } & ItemHandlers) {
   const t = useT();
-  const kinds = KINDS.filter((k) => items.some((i) => i.kind === k));
+  const kinds = KINDS.filter((k) => found.items.some((i) => i.kind === k));
   const [picked, setPicked] = useState<Kind | null>(null);
   const kind = picked && kinds.includes(picked) ? picked : kinds[0];
   if (!kind) return <EmptyState icon={Search} title={t("search.none", { text })} />;
-  const shown = items.filter((i) => i.kind === kind);
+  const shown = found.items.filter((i) => i.kind === kind);
+  const more = found.more ?? undefined;
   return (
     <Stack gap={4}>
       <Choices
@@ -83,7 +67,7 @@ function Results({ text, items, ...on }: { text: string; items: readonly MediaIt
         selected={kind}
         onSelect={(id) => setPicked(id as Kind)}
       />
-      {kind === "track" ? <Tracks items={shown} {...on} /> : <MediaGrid items={shown} onSelect={on.onOpen} />}
+      {kind === "track" ? <Tracks items={shown} more={more} {...on} /> : <MediaGrid items={shown} onSelect={on.onOpen} onMore={more} />}
     </Stack>
   );
 }

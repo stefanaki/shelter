@@ -84,8 +84,11 @@ function answers(op: string, args: Record<string, unknown>): unknown {
   return undefined;
 }
 
-function spotify(pc: Record<string, unknown> = IDLE, phone: Record<string, unknown> = IDLE, start: string[] = []) {
+/** `fail` names the queries that fail once before they answer. */
+function spotify(pc: Record<string, unknown> = IDLE, phone: Record<string, unknown> = IDLE, start: string[] = [], fail: string[] = []) {
   const actions: { action: string; args: Record<string, unknown> }[] = [];
+  const asked: { op: string; args: Record<string, unknown> }[] = [];
+  const failing = new Set(fail);
   const host = fakeHost(
     [
       entity(LIB, "media_source", { server: "Giorgos" }, { name: "Spotify", capabilities: ["browse", "search"], guests: true }),
@@ -96,7 +99,9 @@ function spotify(pc: Record<string, unknown> = IDLE, phone: Record<string, unkno
       pages: [PAGE],
       role: "guest",
       answer(action, args) {
+        if (failing.delete(action)) throw new Error("Spotify is down");
         const answer = answers(action, args);
+        if (answer !== undefined) asked.push({ op: action, args });
         if (answer !== undefined) return answer;
         actions.push({ action, args });
         return null;
@@ -104,7 +109,7 @@ function spotify(pc: Record<string, unknown> = IDLE, phone: Record<string, unkno
     },
   );
   render(<Routed start={start} />);
-  return { ...host, actions };
+  return { ...host, actions, asked };
 }
 
 function Routed({ start }: { start: string[] }) {
@@ -154,15 +159,19 @@ test("an artist's albums are not the saved ones; a track list's more lists all o
 });
 
 test("search finds every kind; songs show first, the others by their choice", async () => {
-  spotify();
+  const host = spotify();
   fireEvent.click(screen.getByRole("radio", { name: "Search" }));
-  fireEvent.change(screen.getByRole("searchbox", { name: "Search Spotify" }), { target: { value: "nina" } });
+  const field = screen.getByRole("searchbox", { name: "Search Spotify" });
+  expect(field.getAttribute("placeholder")).toBe("Songs, albums, artists, playlists");
+  expect(field.getAttribute("maxlength")).toBe("200");
+  fireEvent.change(field, { target: { value: " nina " } });
   fireEvent.submit(screen.getByRole("search"));
 
   expect(path()).toBe("search/nina");
   const kinds = await screen.findByRole("radiogroup", { name: "Results" });
   expect(within(kinds).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Songs", "Albums", "Artists", "Playlists"]);
   expect(screen.getByRole("button", { name: /Feeling Good/ })).toBeTruthy();
+  expect(host.asked.filter((a) => a.op === "media.search").map((a) => a.args)).toEqual([{ source: LIB, query: "nina" }]);
 
   fireEvent.click(within(kinds).getByRole("radio", { name: "Albums" }));
   fireEvent.click(screen.getByRole("button", { name: /Pastel Blues/ }));
@@ -234,6 +243,19 @@ test("the queue view shows what plays and what plays next", async () => {
   spotify(PLAYING, IDLE, ["queue"]);
   expect(screen.getByRole("heading", { name: "Sinnerman" })).toBeTruthy();
   expect(await screen.findByRole("button", { name: /Feeling Good/ })).toBeTruthy();
+});
+
+test("a failed search offers Try again, which asks again", async () => {
+  spotify(IDLE, IDLE, ["search", "nina"], ["media.search"]);
+  fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+  expect(await screen.findByRole("radiogroup", { name: "Results" })).toBeTruthy();
+});
+
+test("a shelf that failed to load offers Try again, which lists it", async () => {
+  spotify(IDLE, IDLE, ["browse", `${LIB}:folder:playlists`], ["media.browse"]);
+  fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+  expect(await screen.findByRole("button", { name: /Evening/ })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
 });
 
 test("a shelf's more lists all of it", async () => {

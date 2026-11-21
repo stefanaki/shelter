@@ -1,9 +1,12 @@
 // Items as the page draws them: tracks as a track list with their row actions, anything else
 // as a shelf of tiles.
 import {
+  Button,
   IconButton,
+  Inline,
   MediaRow,
   Section,
+  Stack,
   TrackList,
   type MediaItem,
   type MediaSection,
@@ -41,14 +44,34 @@ export function ItemSection({ section, ...on }: { section: MediaSection } & Item
   );
 }
 
-export function Tracks({ items, playback, playing, saved, onSave }: { items: readonly MediaItem[] } & ItemHandlers) {
-  return (
+/** A track list; `more` adds a button under it for the next page. */
+export function Tracks({
+  items,
+  more,
+  playback,
+  playing,
+  saved,
+  onSave,
+}: { items: readonly MediaItem[]; more?: () => void } & ItemHandlers) {
+  const t = useT();
+  const list = (
     <TrackList
       items={items}
       current={currentIn(items, playing)}
       onPlay={playback.play}
       actions={(item) => <TrackActions item={item} playback={playback} saved={saved(item)} onSave={onSave} />}
     />
+  );
+  if (!more) return list;
+  return (
+    <Stack gap={4}>
+      {list}
+      <Inline>
+        <Button variant="outline" size="sm" onClick={more}>
+          {t("more")}
+        </Button>
+      </Inline>
+    </Stack>
   );
 }
 
