@@ -123,6 +123,7 @@ These are the checks earlier slices owe: each was tested against doubles only.
       data directory, so no pairing again.
 - [ ] Spotify: a phone running Spotify shows as a player (15c).
 - [ ] PipeWire: switching between the speakers and the headset works from the phone (16).
+- [ ] PipeWire: a headset the hub never paired is added from the Bluetooth page (23f).
 - [ ] Kubernetes: the Cluster page shows on the TV as a guest (17d).
 - [ ] Webcam: it plays on the phone over WebRTC, then MSE and MJPEG, and on the TV; a
       snapshot saves (18c, and 18b's check against a real go2rtc).

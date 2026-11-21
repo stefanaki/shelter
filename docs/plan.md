@@ -82,6 +82,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 23b | Core and kernel: entity ranges | done (5bc493e) |
 | 23c | Tapo: the card from the device | done (fef0bf5) |
 | 23e | Tapo: one connection per account | todo |
+| 23f | PipeWire: add a Bluetooth device | done (0148dfd) |
 | 22b | Cutover: run the checklist | todo |
 | 24a | UI: toolchain and tokens | done (d4ae093) |
 | 24b | UI: SDK components and icons | done (d4ae093) |
@@ -1030,6 +1031,26 @@ database (D17) needs no migration.
   start failing with no lights known and none found, and with a refused login; a device of
   another account not adopted. Both lights work from the phone in one connection, also as
   a guest.
+
+### 23f. PipeWire: add a Bluetooth device
+- **Build:** owners add a headset or speaker the hub has never paired, from the phone. The
+  connection adds an owner-only `pipewire.bluetooth` entity, `{scanning, devices: [{address,
+  name, paired, rssi}]}`, and a "Bluetooth" page that shows it. `pipewire.scan_bluetooth`
+  lists the audio devices BlueZ knows, then runs `bluetoothctl --timeout <s> scan on` and
+  sets the entity as each device appears, so the list fills over the socket. Audio devices
+  are those whose BlueZ icon is `audio-*`; outputs already added are left out.
+  `pipewire.add_bluetooth(address, name?)` pairs with `--agent NoInputNoOutput` (no PIN),
+  trusts, appends the output with `save_settings` (no restart), adds its entity and
+  connects it. A device BlueZ forgot since the scan is found again first. Both actions are
+  owner-only and not agent tools. The page's Scan button shows the list as it fills; Add
+  pairs one device at a time.
+- **Architecture:** none; entities, actions, pages and `save_settings` as they are.
+- **v1:** none.
+- **Done when:** plugin tests with the fake `bluetoothctl` (BlueZ 5.88 output, colours
+  included) show the list while the scan runs; a device added, paired, trusted, connected
+  and kept after a restart; a paired device only trusted; a device out of pairing mode or
+  refusing to pair adding nothing; an output's device refused; guests refused. UI tests
+  show the list as it fills and one Add at a time. A new headset pairs from the phone.
 
 ## The UI redesign (slices 24–30)
 
