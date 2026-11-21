@@ -136,7 +136,8 @@ export interface Report {
   subtitle?: string | null;
 }
 /**
- * How a stream player plays an item. `kind` leaves room for WebRTC (screen casting).
+ * How a stream player plays something. `url`: an item from its source. `live`: a `video`
+ * entity through the hub's `mse` socket (§5.7), with no duration, no seek and no progress.
  *
  * This interface was referenced by `ShelterTvApi`'s JSON-Schema
  * via the `definition` "Stream".
@@ -149,7 +150,7 @@ export interface Stream {
    * What's playing, for display
    */
   item?: MediaItem | null;
-  kind?: "url";
+  kind?: "url" | "live";
   /**
    * e.g. video/mp4
    */
@@ -162,10 +163,21 @@ export interface Stream {
   subtitle?: string | null;
   subtitles?: SubtitleTrack[];
   /**
+   * The video's name, for `live`
+   */
+  title?: string | null;
+  /**
    * Encoded for this player: another audio track needs a reload
    */
   transcoded?: boolean;
+  /**
+   * For `live`, the hub's path of the video's `mse` socket
+   */
   url: string;
+  /**
+   * The video entity, for `live`
+   */
+  video?: string | null;
 }
 /**
  * An audio or subtitle track of what's playing.

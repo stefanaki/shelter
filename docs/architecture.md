@@ -299,6 +299,10 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth): .
   `audio.set_output` moving the player elsewhere leaves the bars reading the configured sink.
 - The screen calls `progress()` on each position report from the player, and with `stopped`
   when playback ends. The source decides how often to pass it on.
+- A `Stream` is a `url` (an item from its source) or `live`: a `video` entity (`video`, its
+  name in `title`) played through the hub's `mse` socket, whose path is the `url`. A live
+  stream has no duration, no seek and no progress to a source. While a player shows one,
+  its `MediaPlayer.video` names the entity and `title` is its name; `item` is None.
 - A plugin implements an operation by overriding it **without** a decorator. A
   re-decorated override, or one left unimplemented without a `@default`, is refused when the
   `Plugin` is defined.

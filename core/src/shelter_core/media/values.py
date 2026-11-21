@@ -99,7 +99,9 @@ class MediaPlayer(
 ):
     state: PlayerState
     item: MediaItem | None = None
-    title: str | None = Field(default=None, description="The item's title; set from `item`")
+    title: str | None = Field(
+        default=None, description="The item's title, set from `item`; or the live video's name"
+    )
     # Position at `position_at`. While playing, clients advance it themselves.
     position: float | None = None
     position_at: Timestamp | None = None
@@ -111,6 +113,9 @@ class MediaPlayer(
     subtitles: tuple[MediaTrack, ...] = ()
     subtitle: str | None = Field(default=None, description="Subtitle track shown; None for off")
     session: str | None = Field(default=None, description="Source's playback session, opaque")
+    video: str | None = Field(
+        default=None, description="The video entity shown live; None while an item plays"
+    )
     shuffle: bool | None = Field(default=None, description="None: the player has no shuffle")
     repeat: Repeat | None = Field(default=None, description="None: the player has no repeat")
 
@@ -126,6 +131,8 @@ class MediaPlayer(
             title: object = item.title
         elif isinstance(item, dict):
             title = cast(dict[str, object], item).get("title")
+        elif fields.get("video") is not None:  # a live picture has no item: its name stays
+            title = fields.get("title")
         else:
             title = None
         return {**fields, "title": title}
@@ -179,11 +186,14 @@ class SubtitleTrack(MediaTrack):
 
 
 class Stream(Value):
-    """How a stream player plays an item. `kind` leaves room for WebRTC (screen casting)."""
+    """How a stream player plays something. `url`: an item from its source. `live`: a `video`
+    entity through the hub's `mse` socket (§5.7), with no duration, no seek and no progress."""
 
-    kind: Literal["url"] = "url"
+    kind: Literal["url", "live"] = "url"
     item: MediaItem | None = Field(default=None, description="What's playing, for display")
-    url: str
+    video: str | None = Field(default=None, description="The video entity, for `live`")
+    title: str | None = Field(default=None, description="The video's name, for `live`")
+    url: str = Field(description="For `live`, the hub's path of the video's `mse` socket")
     mime: str | None = Field(default=None, description="e.g. video/mp4")
     start: float = 0.0
     duration: float | None = None
@@ -195,6 +205,12 @@ class Stream(Value):
         default=False, description="Encoded for this player: another audio track needs a reload"
     )
     session: str | None = Field(default=None, description="Source's playback session, opaque")
+
+    @model_validator(mode="after")
+    def _live_names_its_video(self) -> "Stream":
+        if self.kind == "live" and self.video is None:
+            raise ValueError("a live stream names its video")
+        return self
 
 
 @dataclass(frozen=True, slots=True)
