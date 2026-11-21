@@ -108,7 +108,7 @@ function LibrariesView({ source, place }: { source: string; place: string[] }) {
   const libraries = top.items.filter((i) => i.id.includes(":view:"));
   const shown = libraries.find((l) => l.id === library) ?? libraries[0];
   if (top.loading) return <LoadingState />;
-  if (top.error) return <ErrorState message={top.error} />;
+  if (top.error) return <ErrorState message={top.error} onRetry={top.reload} />;
   if (!shown) return <EmptyState icon={Film} title={t("jf.empty")} />;
   const go = (to: { library?: string; sort?: MediaSort; unwatched?: boolean }) => {
     const next = { library: shown.id, sort, unwatched, ...to };
@@ -173,13 +173,13 @@ function BrowseView({ source, node }: { source: string; node: string }) {
 function Items({ list, none }: { list: MediaList; none?: string }) {
   const t = useT();
   const open = useOpen();
-  if (list.error && list.items.length === 0) return <ErrorState message={list.error} />;
+  if (list.error && list.items.length === 0) return <ErrorState message={list.error} onRetry={list.reload} />;
   if (list.loading && list.items.length === 0) return <LoadingState />;
   if (list.items.length === 0) return <EmptyState icon={SearchX} title={none ?? t("jf.empty")} />;
   return (
     <Stack gap={4}>
       <MediaGrid items={list.items} onSelect={open} onMore={list.more ?? undefined} />
-      {list.error && <ErrorState message={list.error} />}
+      {list.error && <ErrorState message={list.error} onRetry={list.reload} />}
     </Stack>
   );
 }
