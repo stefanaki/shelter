@@ -6,7 +6,7 @@ import base64
 import hashlib
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
@@ -20,8 +20,9 @@ from shelter.hub import Hub
 from shelter.uis import find_ui
 from shelter.wire import OAuthStartOut
 from shelter_core import InvalidArguments, NotFound, OperationFailed, PermissionDenied
-from shelter_core.media import MediaPage, MediaSource
+from shelter_core.media import MediaDetail, MediaItem, MediaPage, MediaSection, MediaSource
 from shelter_spotify import PLUGIN, Spotify
+from shelter_spotify.webapi import SCOPES
 
 WAIT = 5.0
 OWNER = Caller("owner", "phone")
@@ -48,21 +49,26 @@ def images() -> list[Json]:
     ]
 
 
+NINA = uri("artist", 1)
+
+
 def album(n: int) -> Json:
     return {
         "uri": uri("album", n),
         "name": f"Album {n}",
         "images": images(),
-        "artists": [{"name": "Nina Simone"}],
+        "artists": [{"name": "Nina Simone", "uri": NINA}],
+        "release_date": "1965-06",
+        "genres": [],
     }
 
 
-def track(n: int, *, with_album: bool = True) -> Json:
+def track(n: int, *, with_album: bool = True, by: str = NINA) -> Json:
     body: Json = {
         "uri": uri("track", n),
         "name": f"Track {n}",
         "duration_ms": 200_000,
-        "artists": [{"name": "Nina Simone"}, {"name": "Duke"}],
+        "artists": [{"name": "Nina Simone", "uri": by}, {"name": "Duke"}],
     }
     if with_album:
         body["album"] = album(1)
@@ -101,6 +107,8 @@ class FakeSpotify:
         self.playlists = [playlist(n) for n in range(60)] + [playlist(60, owner="someone")]
         self.answers: dict[str, httpx.Response] = {}
         self.down = False
+        self.scope = SCOPES
+        self.saved = {uri("track", 0), uri("album", 1)}
 
     def authorize(self, url: str) -> dict[str, str]:
         """The owner logs in: the callback's query."""
@@ -128,6 +136,11 @@ class FakeSpotify:
             return httpx.Response(401, json={"error": {"status": 401, "message": "expired"}})
         if path in self.answers:
             return self.answers[path]
+        if path == "/v1/me/library" and request.method in ("PUT", "DELETE"):
+            uris = set(request.url.params["uris"].split(","))
+            self.saved = self.saved | uris if request.method == "PUT" else self.saved - uris
+            return httpx.Response(200)
+        assert request.method == "GET"
         return httpx.Response(200, json=self._api(path.removeprefix("/v1"), request))
 
     def _token(self, form: dict[str, str]) -> httpx.Response:
@@ -149,10 +162,18 @@ class FakeSpotify:
             self.refresh_tokens.add(refresh)
         self.issued += 1
         self.access = f"access{self.issued}"
-        body: Json = {"access_token": self.access, "expires_in": self.expires_in}
+        body: Json = {
+            "access_token": self.access,
+            "expires_in": self.expires_in,
+            "scope": self.scope,
+        }
         return httpx.Response(200, json=body | ({"refresh_token": refresh} if refresh else {}))
 
-    def _api(self, path: str, request: httpx.Request) -> Json:
+    def _api(self, path: str, request: httpx.Request) -> Json | list[bool]:
+        if path == "/me/library/contains":
+            uris = request.url.params["uris"].split(",")
+            assert len(uris) <= 40
+            return [u in self.saved for u in uris]
         if path == "/me":
             return {"id": ME, "display_name": "Giorgos"}
         if path == "/me/playlists":
@@ -163,6 +184,11 @@ class FakeSpotify:
             return paged([{"track": track(n)} for n in range(2)], request)
         if path == "/me/player/recently-played":
             return {"items": [{"track": track(1)}, {"track": track(2)}, {"track": track(1)}]}
+        if path.startswith("/playlists/") and not path.endswith("/items"):
+            n = int(path.removeprefix("/playlists/pl"))
+            owner = "someone" if n == 60 else ME
+            description = 'Songs by <a href="spotify:artist:x">Nina</a> &amp; friends'
+            return playlist(n, owner=owner) | {"description": description}
         if path.startswith("/playlists/"):
             entries: list[Json | None] = [
                 {"item": track(1)},
@@ -175,9 +201,16 @@ class FakeSpotify:
         if path.startswith("/albums/") and path.endswith("/tracks"):
             return paged([track(n, with_album=False) for n in range(3)], request)
         if path.startswith("/albums/"):
-            return album(1)
-        if path.startswith("/artists/"):
+            tracks = [track(n, with_album=False) for n in range(3)]
+            return album(1) | {"genres": ["jazz"], "tracks": {"items": tracks, "next": None}}
+        if path.startswith("/artists/") and path.endswith("/albums"):
             return paged([album(n) for n in range(2)], request)
+        if path.startswith("/artists/"):
+            return {"uri": NINA, "name": "Nina Simone", "images": images(), "genres": ["soul"]}
+        if path.startswith("/tracks/"):
+            return track(1)
+        if path == "/search" and request.url.params["type"] == "track":
+            return {"tracks": {"items": [track(3), track(4, by=uri("artist", 2))], "next": None}}
         if path == "/search":
             return {
                 "artists": {
@@ -253,6 +286,29 @@ async def search(hub: Hub, caller: Caller = OWNER, **args: JsonValue) -> MediaPa
     page = await hub.operations.run("media.search", {"source": LIB, **args}, caller)
     assert isinstance(page, MediaPage)
     return page
+
+
+async def home(hub: Hub, caller: Caller = OWNER) -> tuple[MediaSection, ...]:
+    shelves = await hub.operations.run("media.home", {"source": LIB}, caller)
+    assert isinstance(shelves, tuple)
+    return cast(tuple[MediaSection, ...], shelves)
+
+
+async def detail(hub: Hub, native: str, caller: Caller = OWNER) -> MediaDetail:
+    found = await hub.operations.run(
+        "media.detail", {"source": LIB, "item": f"{LIB}:{native}"}, caller
+    )
+    assert isinstance(found, MediaDetail)
+    return found
+
+
+async def save(hub: Hub, native: str, saved: bool, caller: Caller = OWNER) -> None:
+    args: dict[str, JsonValue] = {"source": LIB, "item": f"{LIB}:{native}", "saved": saved}
+    await hub.operations.run("spotify.save", args, caller)
+
+
+def ids(items: tuple[MediaItem, ...]) -> list[str]:
+    return [i.id.removeprefix(f"{LIB}:") for i in items]
 
 
 async def eventually(check: Callable[[], bool]) -> None:
@@ -594,6 +650,182 @@ class TestSearch:
     ) -> None:
         await search(running, query="nina", cursor="10")
         assert spotify.requests[-1].url.params["offset"] == "10"
+
+
+class TestHome:
+    async def test_the_shelves_are_the_folders_first_items(
+        self, running: Hub, spotify: FakeSpotify
+    ) -> None:
+        shelves = await home(running, GUEST)
+
+        assert [(s.id, s.title, s.node) for s in shelves] == [
+            ("recent", "Recently played", f"{LIB}:folder:recent"),
+            ("playlists", "Your playlists", f"{LIB}:folder:playlists"),
+            ("albums", "Saved albums", f"{LIB}:folder:albums"),
+            ("liked", "Liked songs", f"{LIB}:folder:liked"),
+        ]
+        recent, playlists, albums, liked = shelves
+        assert ids(recent.items) == [uri("track", 1), uri("track", 2)]
+        assert len(playlists.items) == 20
+        assert [i.title for i in albums.items] == ["Album 0", "Album 1", "Album 2"]
+        liked_context = f"spotify:user:{ME}:collection"
+        assert ids(liked.items) == [f"{liked_context}|{uri('track', n)}" for n in range(2)]
+        assert {i.saved for i in albums.items + liked.items} == {True}
+        assert {i.saved for i in recent.items + playlists.items} == {None}
+        asked = {r.url.path: r.url.params.get("limit") for r in spotify.requests}
+        assert asked["/v1/me/playlists"] == asked["/v1/me/albums"] == "20"
+
+    async def test_an_empty_folder_has_no_shelf(self, running: Hub, spotify: FakeSpotify) -> None:
+        spotify.playlists = []
+        assert [s.id for s in await home(running)] == ["recent", "albums", "liked"]
+
+    async def test_saved_albums_and_liked_songs_show_as_saved_when_browsed(
+        self, running: Hub
+    ) -> None:
+        for folder in ("albums", "liked"):
+            page = await browse(running, node=f"{LIB}:folder:{folder}")
+            assert {i.saved for i in page.items} == {True}
+
+
+class TestDetail:
+    async def test_an_album_has_its_tracks_artists_and_facts(
+        self, running: Hub, spotify: FakeSpotify
+    ) -> None:
+        album_uri = uri("album", 1)
+        found = await detail(running, album_uri, GUEST)
+
+        assert (found.item.id, found.item.kind, found.item.saved) == (
+            f"{LIB}:{album_uri}",
+            "album",
+            True,
+        )
+        assert (found.year, found.genres) == (1965, ("jazz",))
+        tracks, artists = found.sections
+        assert (tracks.id, tracks.title, tracks.node) == ("tracks", "Tracks", f"{LIB}:{album_uri}")
+        assert ids(tracks.items) == [f"{album_uri}|{uri('track', n)}" for n in range(3)]
+        assert [i.saved for i in tracks.items] == [True, False, False]
+        assert {i.image for i in tracks.items} == {COVER}
+        assert (artists.id, ids(artists.items)) == ("artists", [NINA])
+        assert artists.items[0].browsable
+        contains = [r for r in spotify.requests if r.url.path == "/v1/me/library/contains"]
+        assert len(contains) == 1  # the album's tracks come with it
+
+    async def test_an_own_playlist_has_its_description_and_tracks(
+        self, running: Hub, spotify: FakeSpotify
+    ) -> None:
+        playlist_uri = uri("playlist", 3)
+        found = await detail(running, playlist_uri)
+
+        assert found.overview == "Songs by Nina & friends"
+        assert found.item.browsable
+        (tracks,) = found.sections
+        assert ids(tracks.items) == [f"{playlist_uri}|{uri('track', n)}" for n in (1, 2)]
+        assert [i.saved for i in tracks.items] == [False, False]
+        asked = next(
+            r for r in spotify.requests if r.url.path.endswith("/playlists/pl" + "0" * 19 + "3")
+        )
+        assert "owner(id,display_name)" in asked.url.params["fields"]
+
+    async def test_a_followed_playlist_has_no_tracks_to_list(
+        self, running: Hub, spotify: FakeSpotify
+    ) -> None:
+        found = await detail(running, uri("playlist", 60))
+
+        assert (found.item.browsable, found.sections) == (False, ())
+        assert not [r for r in spotify.requests if r.url.path.endswith("/items")]
+
+    async def test_an_artist_has_popular_tracks_and_albums(
+        self, running: Hub, spotify: FakeSpotify
+    ) -> None:
+        found = await detail(running, NINA)
+
+        assert (found.item.title, found.item.kind, found.genres) == (
+            "Nina Simone",
+            "artist",
+            ("soul",),
+        )
+        popular, albums = found.sections
+        assert (popular.id, popular.title, ids(popular.items)) == (
+            "top",
+            "Popular",
+            [uri("track", 3)],
+        )
+        assert (albums.id, albums.node) == ("albums", f"{LIB}:{NINA}")
+        assert [(i.title, i.saved) for i in albums.items] == [
+            ("Album 0", False),
+            ("Album 1", True),
+        ]
+        searched = next(r for r in spotify.requests if r.url.path == "/v1/search")
+        assert searched.url.params["q"] == 'artist:"Nina Simone"'
+
+    async def test_a_track_in_a_playlist_keeps_its_id_and_has_its_album(self, running: Hub) -> None:
+        native = f"{uri('playlist', 3)}|{uri('track', 1)}"
+        found = await detail(running, native)
+
+        assert (ids((found.item,)), found.item.saved, found.year) == ([native], False, 1965)
+        album, artists = found.sections
+        assert (album.id, ids(album.items), album.items[0].saved) == (
+            "album",
+            [uri("album", 1)],
+            True,
+        )
+        assert ids(artists.items) == [NINA]
+
+    @pytest.mark.parametrize("native", ["folder:liked", "spotify:show:sh00000000000000000001"])
+    async def test_what_has_no_detail_is_refused(self, running: Hub, native: str) -> None:
+        with pytest.raises(InvalidArguments, match="has no detail"):
+            await detail(running, native)
+
+    async def test_an_item_of_another_source_is_refused(self, running: Hub) -> None:
+        with pytest.raises(InvalidArguments, match="is not from"):
+            await running.operations.run(
+                "media.detail", {"source": LIB, "item": f"other.library:{NINA}"}, OWNER
+            )
+
+
+class TestSave:
+    async def test_a_track_and_an_album_are_saved_and_removed(
+        self, running: Hub, spotify: FakeSpotify
+    ) -> None:
+        playlist_uri = uri("playlist", 3)
+        track_uri = uri("track", 1)
+
+        await save(running, f"{playlist_uri}|{track_uri}", True, GUEST)
+        await save(running, uri("album", 1), False)
+
+        assert spotify.saved == {uri("track", 0), track_uri}
+        found = await detail(running, playlist_uri)
+        assert [i.saved for i in found.sections[0].items] == [True, False]
+        writes = [
+            (r.method, r.url.params["uris"])
+            for r in spotify.requests
+            if r.method != "GET" and r.url.host == "api.spotify.com"
+        ]
+        assert writes == [("PUT", track_uri), ("DELETE", uri("album", 1))]
+
+    @pytest.mark.parametrize("native", [uri("playlist", 3), NINA, "folder:liked"])
+    async def test_only_tracks_and_albums_are_saved(self, running: Hub, native: str) -> None:
+        with pytest.raises(InvalidArguments, match="only Spotify tracks and albums"):
+            await save(running, native, True)
+
+    async def test_a_login_from_before_saving_asks_to_connect_again(
+        self, hub: Hub, spotify: FakeSpotify
+    ) -> None:
+        spotify.scope = SCOPES.replace(" user-library-modify", "")
+        await add(hub, refresh_token="saved")
+        await eventually(lambda: library(hub) == MediaSource(server="Giorgos"))
+
+        assert await instance(hub).health() == (
+            "connect the Spotify account again to allow user-library-modify"
+        )
+        with pytest.raises(InvalidArguments, match="connect it again"):
+            await save(hub, uri("track", 1), True)
+        assert not [r for r in spotify.requests if r.method == "PUT"]
+
+        spotify.scope = SCOPES  # a new login grants what the plugin asks for
+        await login(hub, spotify)
+        assert await instance(hub).health() is None
+        await save(hub, uri("track", 1), True)
 
 
 class TestImages:

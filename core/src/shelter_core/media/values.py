@@ -51,7 +51,7 @@ class MediaItem(Value):
     resume: float | None = Field(default=None, description="Seconds to resume from, if started")
     played: bool = False
     saved: bool | None = Field(
-        default=None, description="In the person's library; None: the source has no library"
+        default=None, description="In the person's library; None: no library, or not looked up"
     )
 
 

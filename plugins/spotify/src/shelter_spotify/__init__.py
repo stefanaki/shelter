@@ -1,7 +1,7 @@
 """Spotify: an account's library as a `media_source` entity, and its players as
 `media_player` entities: this machine's Soloist players and the account's other Connect
 devices (a phone). Log in to the account, then browse its playlists, albums and liked songs,
-search, show the artwork, and play."""
+search, show the artwork, save tracks and albums, and play."""
 
 import asyncio
 import contextlib
@@ -30,8 +30,10 @@ from shelter_core.media import (
     Cursor,
     Image,
     ItemId,
+    MediaDetail,
     MediaPage,
     MediaPlayer,
+    MediaSection,
     MediaSource,
     SearchText,
     offset_cursor,
@@ -39,8 +41,9 @@ from shelter_core.media import (
 )
 
 from shelter_spotify import players
+from shelter_spotify.detail import detail
 from shelter_spotify.driver import CAPABILITIES, RESTART_AFTER, Driver, Repeat
-from shelter_spotify.items import IMAGE_REF, URI, Items
+from shelter_spotify.items import IMAGE_REF, URI, Items, track_uri
 from shelter_spotify.library import Library
 from shelter_spotify.players import SoloistDriver
 from shelter_spotify.settings import LIBRARY, SpotifySettings
@@ -138,6 +141,8 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
 
     async def health(self) -> str | None:
         found = [self.api.problem]
+        if missing := self.api.missing_scopes:
+            found.append(f"connect the Spotify account again to allow {', '.join(missing)}")
         if self._players:
             found.append(self._soloist_problem())
         found += [
@@ -211,6 +216,20 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
         self, source: Ref[MediaSource], query: SearchText, cursor: Cursor | None = None
     ) -> MediaPage:
         return await self.library.search(query, offset_cursor(cursor))
+
+    async def detail(self, source: Ref[MediaSource], item: ItemId) -> MediaDetail:
+        return await detail(self.library, self._native(source, item))
+
+    async def home(self, source: Ref[MediaSource]) -> tuple[MediaSection, ...]:
+        return await self.library.home()
+
+    @action(
+        "Save a Spotify track or album to the account's library (a liked song, a saved "
+        "album), or remove it.",
+        guests=True,
+    )
+    async def save(self, source: Ref[MediaSource], item: ItemId, saved: bool) -> None:
+        await self.library.save(self._native(source, item), saved)
 
     async def image(self, source: Ref[MediaSource], ref: str, width: int | None) -> Image:
         # Spotify has a few fixed sizes; the items name the one near a cover's.
@@ -309,7 +328,7 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
     async def add_to_queue(self, player: Ref[MediaPlayer], item: ItemId) -> None:
         driver = self._player(player)
         native = self._own(item)
-        uri = native.partition("|")[2] or native
+        uri = track_uri(native)
         if not uri.startswith("spotify:track:"):
             raise InvalidArguments("only Spotify tracks can be queued")
         await driver.queue(uri)
@@ -331,6 +350,7 @@ PLUGIN = Plugin(
         "artist plays all of it; a track found inside one continues with the rest. "
         "Playlists the person only follows can be played, but their tracks can't be listed. "
         "Search returns at most 10 results per type. spotify.shuffle, spotify.repeat and "
-        "spotify.add_to_queue change what plays next."
+        "spotify.add_to_queue change what plays next. spotify.save adds a track or album to "
+        "the account's library."
     ),
 )

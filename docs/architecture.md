@@ -273,7 +273,8 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth): .
   shelves. A `MediaSection` is an `id` stable within the source, a title, items and a
   `node` to browse for more; a detail's seasons, episodes and tracks are sections too.
 - `MediaItem.backdrop` is wide artwork for the image route; `MediaItem.saved` is whether
-  the item is in the person's library (None: the source has none). `MediaPlayer.shuffle`
+  the item is in the person's library (None: the source has none, or did not look; Spotify
+  looks in a detail and in its own Liked songs and Saved albums). `MediaPlayer.shuffle`
   and `MediaPlayer.repeat` (`Repeat`: `off`, `context`, `track`) are None on a player
   without them.
 - The screen calls `progress()` on each position report from the player, and with `stopped`

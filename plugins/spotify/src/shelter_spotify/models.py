@@ -1,6 +1,6 @@
 """The Spotify Web API's JSON, as far as the plugin reads it."""
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, RootModel, field_validator
 
 
 class Dto(BaseModel):
@@ -13,6 +13,7 @@ class Token(Dto):
     access_token: str
     expires_in: float = 3600
     refresh_token: str | None = None
+    scope: str | None = None  # space-separated; the scopes the account granted
 
 
 class User(Dto):
@@ -27,6 +28,7 @@ class Image(Dto):
 
 class Named(Dto):
     name: str = ""
+    uri: str = ""
 
 
 class Album(Dto):
@@ -35,12 +37,15 @@ class Album(Dto):
     # Spotify sends null for a list it has nothing in.
     images: list[Image] | None = None
     artists: list[Named] | None = None
+    release_date: str | None = None  # "1965", "1965-06" or "1965-06-01"
+    genres: list[str] | None = None
 
 
 class Artist(Dto):
     uri: str
     name: str = ""
     images: list[Image] | None = None
+    genres: list[str] | None = None
 
 
 class Playlist(Dto):
@@ -49,6 +54,7 @@ class Playlist(Dto):
     images: list[Image] | None = None
     owner: User | None = None
     collaborative: bool = False
+    description: str | None = None  # may hold HTML links and entities
 
 
 class Track(Dto):
@@ -71,6 +77,12 @@ class Page[T](Dto):
     @classmethod
     def _drop_nulls(cls, items: object) -> object:
         return [i for i in items if i is not None] if isinstance(items, list) else items  # pyright: ignore[reportUnknownVariableType]
+
+
+class FullAlbum(Album):
+    """An album as `/albums/{id}` sends it: with its first page of tracks."""
+
+    tracks: Page[Track] | None = None
 
 
 class SavedAlbum(Dto):
@@ -123,6 +135,12 @@ class Playback(Dto):
     # null for an episode, an ad, or while Spotify is between tracks
     item: Track | None = None
     context: Context | None = None
+
+
+class Contains(RootModel[list[bool]]):
+    """Whether each URI asked about is in the library, in the order asked."""
+
+    model_config = ConfigDict(frozen=True)
 
 
 class ErrorBody(Dto):
