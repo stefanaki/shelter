@@ -106,7 +106,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 29 | Chat on AI Elements | done (d9a36cd) |
 | 30 | UI: finish | split → 30a, 30b |
 | 30a | Media: sort and filter a library | done (6088705) |
-| 30b | UI: finish | todo |
+| 30b | UI: finish | done (cc08f90) |
 | 31 | Automations: thresholds and paths | done (53e5c1b) |
 | 32 | Weather: alert fields | done (3659042) |
 | 33 | Agent: the `state` tool and the prompt order | done (14bc7bc) |
@@ -1379,6 +1379,8 @@ deletions of legacy CSS and components.
   from data, not by hand. Fold the first into the Tailwind entry or allow it by name, and
   draw the QR code without JSX `<svg>` (an `<img>` of generated SVG) or allow it by name;
   record the choice in UI §3 or U4.
+- **Left for the cutover:** `make tv`'s package step passed; installing it and checking
+  every screen on the real TV is a check in `docs/cutover.md` (22b).
 
 ## Agent state and alerts (slices 31–34)
 
