@@ -1,4 +1,4 @@
-// The rebuilt plugins' cards at each size, and their details (slices 27a–27c).
+// The rebuilt plugins' cards at each size, and their details (slices 27a–27e).
 import { expect, test, type Page } from "@playwright/test";
 import { checkScreen, expectCentred } from "./checks";
 import { openShell, SIZED } from "./hub";
