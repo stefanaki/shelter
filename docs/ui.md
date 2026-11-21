@@ -365,7 +365,9 @@ desktop / tablet (md and up)                 phone
   at night. A key shows "Use the Shelter app on your phone" for a few seconds.
 - **Player.** Full screen, with a controls bar: the title, the progress and the keys. The
   remote acts only on the player: OK pauses and resumes, left and right seek 10 s, Back
-  stops. Back never closes the app. Audio and subtitles are chosen on the phone. Paused for
+  stops. Back never closes the app. Audio and subtitles are chosen on the phone. A camera
+  (`screen.watch`) plays over the hub's `mse` socket, marked live, with no progress; left and
+  right do nothing, and paused, its socket closes until it resumes at the live edge. Paused for
   a minute, the idle screen covers the picture and names what is paused, so a still frame
   does not burn in; the next key uncovers the picture and does nothing else.
 - **Brand.** The launcher's `icon.png` (80px) and `largeIcon.png` (130px) are Phosphor's

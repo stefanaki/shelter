@@ -198,10 +198,11 @@ export class ScreenClient {
     const v = this.video;
     const playing = this.state.getState().playing;
     if (!v || !playing) return;
+    const live = playing.stream.kind === "live"; // no position: the picture is always now
     this.reportState({
       state: v.paused ? "paused" : "playing",
-      position: finite(v.currentTime),
-      duration: finite(v.duration) ?? playing.stream.duration ?? null,
+      position: live ? null : finite(v.currentTime),
+      duration: live ? null : (finite(v.duration) ?? playing.stream.duration ?? null),
       audio_track: playing.audio,
       subtitle: playing.subtitle,
       error: null,

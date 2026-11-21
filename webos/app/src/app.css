@@ -6,6 +6,8 @@
   --popover: rgb(20 20 23);
   --muted: rgb(28 28 32);
   --muted-foreground: rgb(161 161 170);
+  --destructive: rgb(248 113 113);
+  --destructive-foreground: rgb(24 24 27);
   --primary: rgb(244 244 245);
   --primary-foreground: rgb(24 24 27);
   --border: rgb(39 39 44);
@@ -72,6 +74,13 @@ p {
   padding: 4px 16px;
   font-size: 20px;
   font-weight: 500;
+}
+
+.badge.live {
+  background: var(--destructive);
+  color: var(--destructive-foreground);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 kbd {

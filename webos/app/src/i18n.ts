@@ -19,6 +19,7 @@ const en = {
 
   "player.loading": "Loading…",
   "player.paused": "Paused",
+  "player.live": "Live",
   "player.hintPause": "pause",
   "player.hintSeek": "seek",
   "player.hintStop": "stop",
@@ -47,6 +48,7 @@ const el: Record<MessageKey, string> = {
 
   "player.loading": "Φόρτωση…",
   "player.paused": "Σε παύση",
+  "player.live": "Ζωντανά",
   "player.hintPause": "παύση",
   "player.hintSeek": "μετακίνηση",
   "player.hintStop": "διακοπή",

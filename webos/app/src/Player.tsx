@@ -3,10 +3,14 @@
 // Remote: OK (or play/pause) pauses and resumes; left and right seek 10 s; Back stops. Audio
 // and subtitles are the phone's to choose: the hub sends them as `select_track`. Paused for a
 // minute, the idle screen covers the picture; the next key uncovers it.
+//
+// A `live` stream (a camera) plays over MSE (live.ts): it has no position, so left and right
+// do nothing. Paused, its socket closes; resumed, it starts again at the live edge.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Locale } from "./api.gen";
 import type { Translate } from "./i18n";
 import { Idle } from "./Idle";
+import { playLive, type Live } from "./live";
 import { setAudio, setSubtitle, type Playing, type ScreenClient } from "./screen";
 import { clock } from "./time";
 import { KEY } from "./webos";
@@ -40,6 +44,7 @@ export function Player({
   asleepRef.current = asleep;
   const { stream } = playing;
   const item = stream.item ?? null;
+  const isLive = stream.kind === "live";
 
   const showOsd = useCallback(() => {
     setOsd(true);
@@ -53,6 +58,11 @@ export function Player({
     if (!v) return;
     client.attach(v);
     let first = true;
+    let live: Live | null = null;
+    const connect = () => {
+      live = playLive(stream.url, v, (error) => client.failed(error));
+    };
+    if (isLive) connect();
     const onMeta = () => {
       const start = stream.start ?? 0;
       if (start > 0 && Math.abs(v.currentTime - start) > 1) v.currentTime = start;
@@ -70,6 +80,11 @@ export function Player({
     const onPause = () => {
       setPaused(true);
       client.report();
+      live?.stop();
+      live = null;
+    };
+    const onPlay = () => {
+      if (isLive && !live) connect();
     };
     const onTime = () =>
       setTime({ at: v.currentTime, of: Number.isFinite(v.duration) ? v.duration : (stream.duration ?? 0) });
@@ -80,6 +95,7 @@ export function Player({
     v.addEventListener("loadedmetadata", onMeta);
     v.addEventListener("playing", onPlaying);
     v.addEventListener("pause", onPause);
+    v.addEventListener("play", onPlay);
     v.addEventListener("timeupdate", onTime);
     v.addEventListener("error", onError);
     v.addEventListener("ended", onEnded);
@@ -94,12 +110,14 @@ export function Player({
       v.removeEventListener("loadedmetadata", onMeta);
       v.removeEventListener("playing", onPlaying);
       v.removeEventListener("pause", onPause);
+      v.removeEventListener("play", onPlay);
       v.removeEventListener("timeupdate", onTime);
       v.removeEventListener("error", onError);
       v.removeEventListener("ended", onEnded);
       v.removeEventListener("seeked", onSeeked);
       v.removeEventListener("waiting", onWaiting);
       client.attach(null);
+      live?.stop();
       v.pause();
       v.removeAttribute("src");
       v.load(); // release the decoder
@@ -147,11 +165,11 @@ export function Player({
           break;
         case KEY.LEFT:
         case KEY.REWIND:
-          v.currentTime = Math.max(0, v.currentTime - SEEK_STEP);
+          if (!isLive) v.currentTime = Math.max(0, v.currentTime - SEEK_STEP);
           break;
         case KEY.RIGHT:
         case KEY.FAST_FORWARD:
-          v.currentTime = Math.min(v.duration || Infinity, v.currentTime + SEEK_STEP);
+          if (!isLive) v.currentTime = Math.min(v.duration || Infinity, v.currentTime + SEEK_STEP);
           break;
         case KEY.BACK:
         case KEY.ESCAPE:
@@ -162,14 +180,14 @@ export function Player({
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [client, showOsd]);
+  }, [client, showOsd, isLive]);
 
   const subtitles = (stream.subtitles ?? []).filter((s) => s.url);
   const progress = time.of > 0 ? Math.min(1, time.at / time.of) : 0;
   const shown = osd || paused;
   return (
     <div className="player" data-player>
-      <video ref={video} className="video" src={stream.url} crossOrigin="anonymous" autoPlay playsInline>
+      <video ref={video} className="video" src={isLive ? undefined : stream.url} crossOrigin="anonymous" autoPlay playsInline>
         {subtitles.map((s) => (
           <track key={s.id} data-id={s.id} kind="subtitles" src={s.url ?? undefined} label={s.label} srcLang={s.language ?? undefined} />
         ))}
@@ -181,20 +199,23 @@ export function Player({
       )}
       <div className="osd" data-osd={shown || undefined}>
         <div className="osd-title">
-          <span className="title">{item?.title ?? ""}</span>
+          <span className="title">{item?.title ?? stream.title ?? ""}</span>
           {item?.subtitle && <span className="muted">{item.subtitle}</span>}
+          {isLive && !paused && <span className="badge live">{t("player.live")}</span>}
           {paused && <span className="badge">{t("player.paused")}</span>}
         </div>
-        <div className="osd-time">
-          <span>{clock(time.at)}</span>
-          <div className="bar">
-            <div className="bar-fill" style={{ width: `${progress * 100}%` }} />
+        {!isLive && (
+          <div className="osd-time">
+            <span>{clock(time.at)}</span>
+            <div className="bar">
+              <div className="bar-fill" style={{ width: `${progress * 100}%` }} />
+            </div>
+            <span>{clock(time.of)}</span>
           </div>
-          <span>{clock(time.of)}</span>
-        </div>
+        )}
         <div className="osd-hints">
           <Hint keys={[t("key.ok")]} label={t("player.hintPause")} />
-          <Hint keys={["◀", "▶"]} label={t("player.hintSeek")} />
+          {!isLive && <Hint keys={["◀", "▶"]} label={t("player.hintSeek")} />}
           <Hint keys={[t("key.back")]} label={t("player.hintStop")} />
         </div>
       </div>

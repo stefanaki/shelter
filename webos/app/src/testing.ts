@@ -104,3 +104,102 @@ export function fakeVideo() {
   };
   return { v, tracks, audio };
 }
+
+export const LIVE: Stream = { kind: "live", url: "/api/video/webcam.desk/mse", video: "webcam.desk", title: "Desk" };
+
+/** A SourceBuffer that takes one segment at a time; `done` ends the append in progress. */
+export class FakeSourceBuffer extends EventTarget {
+  mode = "sequence";
+  updating = false;
+  appended: ArrayBuffer[] = [];
+  removed: [number, number][] = [];
+  ranges: [number, number][] = [];
+  get buffered() {
+    const r = this.ranges;
+    return { length: r.length, start: (i: number) => r[i]![0], end: (i: number) => r[i]![1] };
+  }
+  appendBuffer(data: ArrayBuffer) {
+    this.appended.push(data);
+    this.updating = true;
+  }
+  remove(start: number, end: number) {
+    this.removed.push([start, end]);
+  }
+  done(ranges: [number, number][] = this.ranges) {
+    this.ranges = ranges;
+    this.updating = false;
+    this.dispatchEvent(new Event("updateend"));
+  }
+}
+
+/** The page's MediaSource. It plays the codecs in `supported`. */
+export class FakeMediaSource extends EventTarget {
+  static made: FakeMediaSource[] = [];
+  static supported = ["avc1.640029", "mp4a.40.2"];
+  static isTypeSupported(type: string) {
+    return FakeMediaSource.supported.some((c) => type.includes(c));
+  }
+  buffers: FakeSourceBuffer[] = [];
+  constructor() {
+    super();
+    FakeMediaSource.made.push(this);
+  }
+  addSourceBuffer(type: string) {
+    if (!FakeMediaSource.supported.some((c) => type.includes(c))) throw new Error("NotSupportedError");
+    const b = new FakeSourceBuffer();
+    this.buffers.push(b);
+    return b;
+  }
+  open() {
+    this.dispatchEvent(new Event("sourceopen"));
+  }
+}
+
+/** The hub's end of the `mse` socket. */
+export class FakeLiveSocket {
+  static OPEN = 1; // the hub connection reads it from the global, which this replaces
+  static made: FakeLiveSocket[] = [];
+  binaryType = "blob";
+  closed = false;
+  sent: string[] = [];
+  onopen: (() => void) | null = null;
+  onmessage: ((ev: { data: string | ArrayBuffer }) => void) | null = null;
+  onclose: ((ev: { code: number; reason: string }) => void) | null = null;
+  constructor(readonly url: string) {
+    FakeLiveSocket.made.push(this);
+  }
+  send(data: string) {
+    this.sent.push(data);
+  }
+  close() {
+    this.closed = true;
+  }
+  open() {
+    this.onopen?.();
+  }
+  /** The hub picked a type, or sent a segment. */
+  receive(data: string | ArrayBuffer) {
+    this.onmessage?.({ data });
+  }
+  /** The hub closed it, as it does to refuse (4404, 4503) or when the stream ends. */
+  drop(code: number, reason = "") {
+    this.onclose?.({ code, reason });
+  }
+}
+
+/** The MSE doubles in place of the page's, through `vi.stubGlobal`. */
+export function fakeMse(stub: (name: string, value: unknown) => void) {
+  FakeMediaSource.made = [];
+  FakeMediaSource.supported = ["avc1.640029", "mp4a.40.2"];
+  FakeLiveSocket.made = [];
+  stub("MediaSource", FakeMediaSource);
+  stub("WebSocket", FakeLiveSocket);
+  let n = 0;
+  URL.createObjectURL = () => `blob:live/${++n}`;
+  URL.revokeObjectURL = () => undefined;
+  return {
+    source: () => last(FakeMediaSource.made)!,
+    socket: () => last(FakeLiveSocket.made)!,
+    sockets: () => FakeLiveSocket.made,
+  };
+}

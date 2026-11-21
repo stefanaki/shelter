@@ -858,7 +858,8 @@ hub → client   {player}               the player this client is; null: none (y
   nothing on the channel before it. It answers `play` once the video plays or fails, and
   fails it itself after 40 s, inside the hub's 45 s. A new play, a stop or Back fails a play
   still loading. A dropped socket forgets the pending request: its id means nothing to the
-  next socket.
+  next socket. A `live` stream plays through MSE (`webos/app/src/live.ts`) and reports no
+  position; a refusal of the `mse` socket fails the play with the hub's reason.
 - The screen's UI (`shelter/screen/ui/`, an npm workspace like `plugins/*/ui`) draws a
   player's card with the SDK's `PlayerCard`.
 
