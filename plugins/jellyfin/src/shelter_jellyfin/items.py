@@ -19,7 +19,7 @@ from typing import Literal
 from shelter_core import InvalidArguments
 from shelter_core.media import MediaItem, MediaKind
 
-from shelter_jellyfin.server import Item
+from shelter_jellyfin.dto import Item
 
 TICKS = 10_000_000  # Jellyfin ticks per second
 

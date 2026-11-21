@@ -33,9 +33,10 @@ from shelter_core.media import (
 )
 
 from shelter_jellyfin import items, streams
+from shelter_jellyfin.dto import Item
 from shelter_jellyfin.items import SHELVES, jellyfin_id, media_item
 from shelter_jellyfin.progress import Progress
-from shelter_jellyfin.server import Item, Params, Server
+from shelter_jellyfin.server import Params, Server
 
 VERSION = "0.1.0"
 LOCAL_ID = "library"
