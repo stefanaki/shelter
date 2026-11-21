@@ -123,11 +123,28 @@ class TestEntityParameter:
         }
         assert schema["required"] == ["light"]
 
-    def test_two_entity_parameters_are_refused(self) -> None:
-        async def two(a: Ref[Light], b: Ref[Light]) -> None: ...
+    def test_a_later_ref_names_another_entity(self) -> None:
+        async def follow(light: Ref[Light], leader: Ref[Light], on: bool = True) -> None: ...
 
-        with pytest.raises(PluginContractError, match="one Ref"):
-            read_operation("x.two", two, META)
+        spec = read_operation("x.follow", follow, META)
+        assert (spec.entity_param, spec.entity_type) == ("light", Light)
+        assert spec.refs == {"leader": Light}
+        args = spec.args.model_validate({"light": "tapo_home.desk", "leader": "tapo_home.hall"})
+        assert args.model_dump() == {
+            "light": "tapo_home.desk",
+            "leader": "tapo_home.hall",
+            "on": True,
+        }
+
+    def test_a_later_ref_has_no_enum(self) -> None:
+        async def follow(light: Ref[Light], leader: Ref[Light]) -> None: ...
+
+        schema = read_operation("x.follow", follow, META).json_schema([light("desk", [])])
+        assert schema["properties"]["leader"] == {  # type: ignore[index]
+            "description": "Entity id",
+            "title": "Leader",
+            "type": "string",
+        }
 
     def test_optional_ref_is_refused(self) -> None:
         async def maybe(light: Ref[Light] | None = None) -> None: ...

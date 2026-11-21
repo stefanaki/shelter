@@ -97,6 +97,10 @@ class OperationSpec:
     args: type[BaseModel] = field(repr=False)
     entity_param: str | None = None
     entity_type: type[EntityType] | None = None
+    # A later `Ref` parameter's name -> its type: another entity the call names, not its target.
+    refs: Mapping[str, type[EntityType]] = field(
+        default_factory=dict[str, type[EntityType]], hash=False
+    )
     # Parameter name -> the entity option key its allowed values come from.
     options: Mapping[str, str] = field(default_factory=dict[str, str], hash=False)
     # Parameter name -> the entity range key that bounds its value.
@@ -191,7 +195,7 @@ def _metadata_key(
 
 def read_operation(op_id: str, fn: OperationFn, meta: OperationMeta) -> OperationSpec:
     """Read `fn`'s signature into an `OperationSpec`. A `Ref[T]` parameter is sent as an
-    entity id."""
+    entity id; the first is the target."""
     try:
         hints = typing.get_type_hints(fn, include_extras=True)
     except Exception as err:
@@ -201,6 +205,7 @@ def read_operation(op_id: str, fn: OperationFn, meta: OperationMeta) -> Operatio
     params: list[str] = []
     entity_param: str | None = None
     entity_type: type[EntityType] | None = None
+    refs: dict[str, type[EntityType]] = {}
     options: dict[str, str] = {}
     ranges: dict[str, str] = {}
     for param in inspect.signature(fn).parameters.values():
@@ -215,8 +220,9 @@ def read_operation(op_id: str, fn: OperationFn, meta: OperationMeta) -> Operatio
         params.append(param.name)
         if (target := _ref_type(op_id, hint)) is not None:
             if entity_param:
-                raise PluginContractError(f"{op_id}: only one Ref parameter is allowed")
-            entity_param, entity_type = param.name, target
+                refs[param.name] = target
+            else:
+                entity_param, entity_type = param.name, target
             fields[param.name] = (str, Field(default, description="Entity id"))
             continue
         if (key := _metadata_key(op_id, hint, Option, str)) is not None:
@@ -252,6 +258,7 @@ def read_operation(op_id: str, fn: OperationFn, meta: OperationMeta) -> Operatio
         args=args,
         entity_param=entity_param,
         entity_type=entity_type,
+        refs=refs,
         options=options,
         ranges=ranges,
     )

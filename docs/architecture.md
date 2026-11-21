@@ -224,8 +224,12 @@ async def cpu(self, hours: int = 6) -> SeriesData: ...
   operation without an entity target takes its connection as an implicit argument
   `connection`, required only while the plugin has more than one running connection; such an
   operation may not have a parameter of that name. Kernel operations (§5.4) take none.
-- A guest may call an operation only if it is `guests=True` **and** the target entity is
-  visible to guests.
+- The first `Ref` parameter is the target: it routes the call and takes `Option` and `Range`.
+  A later `Ref[T]` names another entity the call uses, of any connection (`screen.watch(player,
+  video: Ref[Video])`). The kernel resolves it as it resolves the target and checks its type;
+  its schema has no enum.
+- A guest may call an operation only if it is `guests=True` **and** every entity it names
+  (the target and each later `Ref`) is visible to guests.
 
 ### 4.4 Contracts
 
