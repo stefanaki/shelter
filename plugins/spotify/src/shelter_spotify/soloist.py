@@ -12,7 +12,9 @@ Soloist listens on 127.0.0.1 with an OS-assigned port, which it writes to
 
 On connect the server sends `auth_state` (and `playback_state` once logged in). There are
 no request ids, so the client sends one command at a time and takes the next
-`command_result` for it (or the next `error`) as its answer. The API has no authentication:
+`command_result` for it (or the next `error`) as its answer. A query, such as `get_queue`,
+is answered by an event instead (`queue_changed`); a broadcast of that event, sent as the
+queue changes, may be taken for the answer, with at most 10 entries. The API has no authentication:
 it stays on loopback, and the client refuses any other address.
 """
 
@@ -114,7 +116,8 @@ class SoloistClient:
         self.last_error = ""
         self._transport: Transport | None = None
         self._lock = asyncio.Lock()  # one command in flight: answers carry no ids
-        self._pending: tuple[str, asyncio.Future[None]] | None = None
+        # The command in flight, the event type that answers it, and its answer.
+        self._pending: tuple[str, str, asyncio.Future[Event]] | None = None
         self._changed = asyncio.Event()
 
     async def run(self) -> None:
@@ -148,8 +151,8 @@ class SoloistClient:
         if self.state.connected or message != self.last_error:
             self._log.debug("Soloist connection: %s", message)
         self.last_error = message
-        if self._pending and not self._pending[1].done():
-            self._pending[1].set_exception(ConnectionUnavailable("the player's connection dropped"))
+        if self._pending and not self._pending[2].done():
+            self._pending[2].set_exception(ConnectionUnavailable("the player's connection dropped"))
         if self.state.connected:
             self._set(replace(self.state, connected=False))
 
@@ -159,17 +162,19 @@ class SoloistClient:
         except ValidationError as err:
             self._log.debug("Soloist sent an unexpected message: %s", err)
             return
-        if event.type in ("command_result", "error"):
-            pending = self._pending
-            if pending is None or pending[1].done():
-                if event.type == "error":
-                    self._log.debug("Soloist: %s", event.message)
-                return
-            if event.type == "error":
-                pending[1].set_exception(InvalidArguments(f"Soloist: {event.message}"))
-            elif event.command == pending[0]:
-                pending[1].set_result(None)
+        pending = self._pending if self._pending and not self._pending[2].done() else None
+        if event.type == "error":
+            if pending is None:
+                self._log.debug("Soloist: %s", event.message)
+            else:
+                pending[2].set_exception(InvalidArguments(f"Soloist: {event.message}"))
             return
+        if (
+            pending is not None
+            and event.type == pending[1]
+            and (event.type != "command_result" or event.command == pending[0])
+        ):
+            pending[2].set_result(event)
         if (changed := self.state.apply(event)) is not None:
             self._set(changed)
 
@@ -181,6 +186,10 @@ class SoloistClient:
     async def command(self, name: str, **fields: str | int | bool) -> None:
         """Send a command and wait until Soloist accepts it (not until it's done: use
         `wait_for` for that)."""
+        await self.ask(name, "command_result", **fields)
+
+    async def ask(self, name: str, answer: str, **fields: str | int | bool) -> Event:
+        """Send a command and wait for the event of type `answer` that answers it."""
         async with self._lock:
             transport = self._transport
             if transport is None:
@@ -188,11 +197,11 @@ class SoloistClient:
                     f"the player isn't running ({self.last_error or 'starting'})"
                 )
             done = asyncio.get_running_loop().create_future()
-            self._pending = (name, done)
+            self._pending = (name, answer, done)
             try:
                 async with asyncio.timeout(COMMAND_TIMEOUT):
                     await transport.send(_command(name, **fields))
-                    await done
+                    return await done
             except TimeoutError:
                 raise OperationTimeout(f"Soloist didn't answer {name}") from None
             except (ConnectionClosed, OSError) as err:

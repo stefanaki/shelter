@@ -99,11 +99,11 @@ v1 paths are relative to `~/dev/shelter`.
 | 27e | UI: automations | done (0be20e9) |
 | 28a | Core: media detail, home and player state | done (554a8ea) |
 | 28b | Jellyfin: detail, home and watched state | done (878119b) |
-| 28c | Spotify: detail, home, queue and library | todo |
+| 28c | Spotify: detail, home, queue and library | done (d0f9025) |
 | 28d | SDK: media components | done (0c24989) |
 | 28e | UI: Jellyfin page and cards | todo |
 | 28f | UI: Spotify page and cards | todo |
-| 29 | Chat on AI Elements | todo |
+| 29 | Chat on AI Elements | done (d9a36cd) |
 | 30 | UI: finish | todo |
 | 31 | Automations: thresholds and paths | done (53e5c1b) |
 | 32 | Weather: alert fields | done (3659042) |
@@ -1291,6 +1291,10 @@ and the list goes.
 - **Done when:** UI tests search, open an album, play it shuffled, add a track to the queue,
   save it, and move playback to another device; Playwright shows each view at phone and
   desktop sizes.
+- **From slice 28c:** `MediaItem.saved` is set only in `media.detail` and the Liked songs
+  and Saved albums shelves; search and Recently played leave it None, so the save button
+  belongs on the detail views. Only tracks and albums can be saved. Saving needs a login
+  made after 28c (health asks for it). Shuffle and repeat are None on an idle player.
 - **From slice 28d:** `MediaBrowser` and its legacy `media-*` CSS stay while a source card
   still browses through it; of 28e and 28f, the one that lands second deletes them. The
   player's detail passes its queue to `NowPlaying` as children. `PlayerControls` calls

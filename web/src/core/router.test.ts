@@ -6,6 +6,8 @@ test("routes round-trip through the hash", () => {
   expect(parseRoute("")).toEqual({ name: "home" });
   expect(parseRoute(href({ name: "settings" }))).toEqual({ name: "settings" });
   expect(parseRoute(href({ name: "settings", tab: "pairing" }))).toEqual({ name: "settings", tab: "pairing" });
+  expect(parseRoute(href({ name: "chat" }))).toEqual({ name: "chat" });
+  expect(parseRoute(href({ name: "chat", conversation: "a/b" }))).toEqual({ name: "chat", conversation: "a/b" });
 });
 
 test("an unknown settings tab opens the first one", () => {

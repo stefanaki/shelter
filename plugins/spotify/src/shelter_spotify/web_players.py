@@ -14,7 +14,7 @@ from pydantic import JsonValue, TypeAdapter, ValidationError
 from shelter_core import Entities, Store
 from shelter_core.media import MediaPlayer
 
-from shelter_spotify.driver import CAPABILITIES, LOCAL_ID
+from shelter_spotify.driver import CAPABILITIES, LOCAL_ID, REPEATS
 from shelter_spotify.items import Items, in_context
 from shelter_spotify.models import Device, Devices, Playback
 from shelter_spotify.webapi import WebApi
@@ -167,6 +167,8 @@ class WebPlayers:
             position_at=time.time(),
             duration=item.duration,
             volume=playback.device.volume_percent,
+            shuffle=playback.shuffle_state,
+            repeat=REPEATS.get(playback.repeat_state or ""),
         )
         shown = self._shown.get(local_id)
         if not playback.is_playing and shown is not None:

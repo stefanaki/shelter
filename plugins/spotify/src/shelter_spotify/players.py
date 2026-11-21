@@ -11,20 +11,20 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 from shelter_core import ConnectionUnavailable
-from shelter_core.media import MediaPlayer, PlayerState
+from shelter_core.media import MediaItem, MediaPlayer, PlayerState, Repeat
 
 from shelter_spotify.driver import (
     LOCAL_ID,
+    REPEATS,
     RESTART_AFTER,
     SEEK_SLACK_MS,
     Command,
     Now,
-    Repeat,
 )
 from shelter_spotify.items import Items, image_ref, in_context
 from shelter_spotify.models import Devices
 from shelter_spotify.soloist import SoloistClient
-from shelter_spotify.soloist_state import SoloistState
+from shelter_spotify.soloist_state import Item, SoloistState
 from shelter_spotify.webapi import WebApi
 
 EXIT_EXPIRED = 10
@@ -42,6 +42,7 @@ SHOWN_STATES: dict[str, PlayerState] = {
     "paused": "paused",
     "buffering": "buffering",
 }
+QUEUE = 50  # entries asked for; Soloist's own broadcasts carry 10
 
 
 class SoloistPlayer(BaseModel):
@@ -95,23 +96,29 @@ def player_value(state: SoloistState, items: Items) -> MediaPlayer | None:
     if not state.is_active or shown is None or state.item is None:
         return MediaPlayer(state="idle", volume=state.volume)
     item = state.item
+    return MediaPlayer(
+        state=shown,
+        item=media_item(items, item, state.context),
+        position=state.position_ms / 1000,
+        position_at=state.timestamp_ms / 1000,
+        duration=item.duration,
+        volume=state.volume,
+        shuffle=state.options.shuffle,
+        repeat=REPEATS.get(state.options.repeat),
+    )
+
+
+def media_item(items: Items, item: Item, context: str | None) -> MediaItem:
+    """A track or an episode as Soloist describes it; `context` is what it plays in."""
     kind = "episode" if item.entity_type == "episode" else "track"
     parent = item.parent
-    playing = items.make(
-        in_context(state.context, item.uri),
+    return items.make(
+        in_context(context, item.uri),
         kind,
         item.name,
         subtitle=item.creators or (parent.name if parent else "") or None,
         image=image_ref(item.cover),
         duration=item.duration,
-    )
-    return MediaPlayer(
-        state=shown,
-        item=playing,
-        position=state.position_ms / 1000,
-        position_at=state.timestamp_ms / 1000,
-        duration=item.duration,
-        volume=state.volume,
     )
 
 
@@ -119,10 +126,11 @@ class SoloistDriver:
     """One Soloist player, as the playback operations drive it (a `Driver`). Each command
     waits until the player's events show the change, or gives up quietly after a moment."""
 
-    def __init__(self, name: str, client: SoloistClient, api: WebApi) -> None:
+    def __init__(self, name: str, client: SoloistClient, api: WebApi, items: Items) -> None:
         self.name = name
         self.client = client
         self._api = api
+        self._items = items
 
     def _live(self) -> SoloistClient:
         """Its socket, when it can take commands."""
@@ -221,8 +229,21 @@ class SoloistDriver:
             await client.command("set_repeat_context", enabled=mode == "context")
         await client.wait_for(lambda st: st.options.repeat == mode, QUICK_CONFIRM)
 
-    async def queue(self, uri: str) -> None:
+    async def add_to_queue(self, uri: str) -> None:
         await self._live().command("add_to_queue", uri=uri)
+
+    async def queue(self) -> tuple[MediaItem, ...]:
+        client = self._live()
+        if not client.state.is_active or client.state.item is None:
+            return ()
+        answer = await client.ask("get_queue", "queue_changed", limit=QUEUE)
+        # A track from the context plays on in it; one queued by hand plays alone.
+        context = client.state.context
+        return tuple(
+            media_item(self._items, e.item, context if e.source == "context" else None)
+            for e in answer.upcoming or ()
+            if e.item is not None and e.item.uri
+        )
 
     async def activate(self) -> None:
         client = self._live()

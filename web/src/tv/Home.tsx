@@ -6,7 +6,7 @@ import { cn } from "@shelter/sdk/lib/utils";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useHub } from "../core/hub";
 import { homeRows, type HomeRow } from "../core/view";
-import { CardFrame } from "../host/CardFrame";
+import { CardFrame, cardBox } from "../host/CardFrame";
 import { useDetail } from "../host/Detail";
 import { usePluginUis } from "../host/loader";
 import { defaultSize } from "../host/Slot";
@@ -69,10 +69,6 @@ function Shelf({ title, plugin, children }: { title: string; plugin: string; chi
   );
 }
 
-const REM_PER_CELL = 5;
-const REM_GAP = 1;
-const span = (cells: number) => cells * REM_PER_CELL + (cells - 1) * REM_GAP;
-
 /** A plugin's card at its type's default size. OK opens its detail; its own controls are
  * in the detail, so nothing inside takes the remote's focus. */
 function Tile({ id, ui }: { id: string; ui: PluginUi | null }) {
@@ -94,8 +90,7 @@ function Tile({ id, ui }: { id: string; ui: PluginUi | null }) {
         "shrink-0 rounded-xl transition-transform",
         focused && "scale-104 ring-2 ring-ring ring-offset-2 ring-offset-background",
       )}
-      // The tile's size in grid cells, as the dashboard draws it.
-      style={{ width: `${span(size.w)}rem`, height: `${span(size.h)}rem` }}
+      style={cardBox(size)}
       onClick={() => open(id)}
     >
       <FocusOffContext.Provider value>

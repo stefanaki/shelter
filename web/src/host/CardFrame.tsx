@@ -14,6 +14,16 @@ import { EntityCard } from "./Slot";
 
 export type CardStatus = "running" | "degraded" | "offline";
 
+const CELL_REM = 5;
+const GAP_REM = 1;
+const span = (cells: number) => `${cells * CELL_REM + (cells - 1) * GAP_REM}rem`;
+
+/** A card's box outside the grid (a TV tile, a card in the chat): its size in cells, as the
+ * dashboard draws it. */
+export function cardBox(size: CardSize): { width: string; height: string } {
+  return { width: span(size.w), height: span(size.h) };
+}
+
 // Running is the normal case and draws nothing, so a dot on the dashboard means a problem.
 const DOT: Record<Exclude<CardStatus, "running">, string> = { degraded: "bg-warning", offline: "bg-muted-foreground" };
 

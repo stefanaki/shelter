@@ -1,0 +1,143 @@
+// One request and what the agent did with it (docs/ui.md §9): the request, its tool steps
+// collapsed to a line each, a confirmation while one waits, the cards `show` put in the
+// answer, and the answer with its actions.
+import { Markdown, plainText, stepLabel, type EntityOut } from "@shelter/sdk";
+import { Copy, Volume2 } from "lucide-react";
+import { memo } from "react";
+import type { ChatStep, ChatTurn } from "../core/agent";
+import { useAgent, useHub } from "../core/hub";
+import type { Translate } from "../core/i18n";
+import { speak } from "../core/speech";
+import { CardFrame, cardBox } from "../host/CardFrame";
+import { usePluginUi } from "../host/loader";
+import { defaultSize } from "../host/Slot";
+import {
+  Confirmation,
+  ConfirmationAction,
+  ConfirmationActions,
+  ConfirmationRequest,
+} from "./elements/confirmation";
+import { Message, MessageAction, MessageActions, MessageContent } from "./elements/message";
+import { Tool, ToolBlock, ToolContent, ToolHeader } from "./elements/tool";
+
+// Memoized: the agent store keeps unchanged turns, so a streamed token re-renders one run.
+export const Run = memo(function Run({ turn }: { turn: ChatTurn }) {
+  const t = useHub((s) => s.t);
+  const running = turn.outcome === null;
+  const problem = problemText(turn, t);
+  return (
+    <article className="flex min-w-0 flex-col gap-4" data-run={turn.key}>
+      <Message from="user">
+        <MessageContent from="user">{turn.request}</MessageContent>
+      </Message>
+      <Message from="assistant" aria-busy={running}>
+        <MessageContent from="assistant">
+          {turn.steps.length > 0 && (
+            <div className="flex flex-col gap-1">
+              {turn.steps.map((step) => (
+                <Step key={step.call} step={step} />
+              ))}
+            </div>
+          )}
+          {turn.confirm && (
+            <Confirmation title={t("chat.confirm")}>
+              <ConfirmationRequest className="flex flex-col gap-1">
+                <p>{turn.confirm.description}</p>
+                <p className="break-all font-mono text-xs text-muted-foreground">{summary(turn.confirm.operation, turn.confirm.args)}</p>
+              </ConfirmationRequest>
+              <ConfirmationActions>
+                <ConfirmationAction variant="outline" onClick={() => useAgent.getState().decide(false)}>
+                  {t("chat.deny")}
+                </ConfirmationAction>
+                <ConfirmationAction onClick={() => useAgent.getState().decide(true)}>{t("chat.allow")}</ConfirmationAction>
+              </ConfirmationActions>
+            </Confirmation>
+          )}
+          {turn.shown.map((shown, i) => (
+            <div key={i} className="flex min-w-0 flex-wrap gap-4" data-shown>
+              {shown.entities.map((id) => (
+                <ShownCard key={id} id={id} />
+              ))}
+            </div>
+          ))}
+          {turn.text && <Markdown source={turn.text} />}
+          {running && !turn.confirm && !turn.text && (
+            <p className="animate-pulse text-muted-foreground" role="status">
+              {t("chat.working")}
+            </p>
+          )}
+          {problem && <p className="text-destructive">{problem}</p>}
+        </MessageContent>
+        {!running && turn.text && <Actions text={turn.text} />}
+      </Message>
+    </article>
+  );
+});
+
+function problemText(turn: ChatTurn, t: Translate): string | null {
+  switch (turn.outcome) {
+    case "limit":
+      return t("chat.limit");
+    case "cancelled":
+      return t("chat.stopped");
+    case "error":
+      return turn.error === "offline" ? t("error.offline") : t("chat.failed", { message: turn.error ?? "" });
+    default:
+      return null;
+  }
+}
+
+function Step({ step }: { step: ChatStep }) {
+  const t = useHub((s) => s.t);
+  // Re-renders only when the label changes.
+  const label = useHub((s) => stepLabel({ action: step.operation, args: step.args }, s.entities));
+  return (
+    <Tool status={step.status} data-step={step.call}>
+      <ToolHeader status={step.status} title={label} />
+      {step.status === "denied" && <p className="pl-6 text-xs text-muted-foreground">{t("chat.denied")}</p>}
+      {step.status === "failed" && step.error && <p className="break-words pl-6 text-xs text-muted-foreground">{step.error}</p>}
+      <ToolContent>
+        <ToolBlock label={t("chat.args")} text={JSON.stringify(step.args, null, 2)} />
+        {step.result && <ToolBlock label={t("chat.result")} text={step.result} />}
+      </ToolContent>
+    </Tool>
+  );
+}
+
+/** An entity `show` put in the answer: its card in the shell's frame, at the type's default
+ * size, narrowed to the message on a phone. */
+function ShownCard({ id }: { id: string }) {
+  const entity: EntityOut | undefined = useHub((s) => s.entities[id]);
+  const loaded = usePluginUi(entity?.plugin ?? "");
+  if (!entity) return null;
+  const ui = loaded.status === "ready" ? loaded.ui : null;
+  const size = defaultSize(ui, entity);
+  return (
+    <div className="max-w-full" style={cardBox(size)}>
+      <CardFrame entity={entity} ui={ui} size={size} />
+    </div>
+  );
+}
+
+function Actions({ text }: { text: string }) {
+  const t = useHub((s) => s.t);
+  const copy = () => {
+    const notify = useHub.getState().notify;
+    navigator.clipboard.writeText(text).then(
+      () => notify(t("chat.copied")),
+      () => notify(t("chat.copyFailed")),
+    );
+  };
+  return (
+    <MessageActions>
+      {/* The clipboard needs a secure page: a hub on plain http in the LAN has none. */}
+      {navigator.clipboard && <MessageAction icon={Copy} label={t("chat.copy")} onClick={copy} />}
+      <MessageAction icon={Volume2} label={t("chat.aloud")} onClick={() => speak(plainText(text), useHub.getState().locale)} />
+    </MessageActions>
+  );
+}
+
+function summary(operation: string, args: Record<string, unknown>): string {
+  const rest = Object.keys(args).length ? ` ${JSON.stringify(args)}` : "";
+  return `${operation}${rest}`;
+}

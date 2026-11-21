@@ -30,6 +30,7 @@ export function Frame({
   actions,
   aside,
   footer,
+  scroll = true,
   children,
 }: {
   nav: Nav;
@@ -40,6 +41,8 @@ export function Frame({
   aside?: ReactNode;
   /** Above the tab bar: the mini-player. */
   footer?: ReactNode;
+  /** False for a view that fills the column and scrolls its own parts (the chat). */
+  scroll?: boolean;
   children: ReactNode;
 }) {
   const t = useHub((s) => s.t);
@@ -57,9 +60,13 @@ export function Frame({
         <ConnectionBanner />
         <div className="flex min-h-0 flex-1">
           <main className="flex min-w-0 flex-1 flex-col">
-            <ScrollRegion className="flex-1" data-scroll="main">
-              {children}
-            </ScrollRegion>
+            {scroll ? (
+              <ScrollRegion className="flex-1" data-scroll="main">
+                {children}
+              </ScrollRegion>
+            ) : (
+              <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+            )}
           </main>
           {aside}
         </div>

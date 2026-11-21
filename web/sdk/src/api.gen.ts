@@ -686,7 +686,7 @@ export interface MediaItem {
    */
   resume?: number | null;
   /**
-   * In the person's library; None: the source has no library
+   * In the person's library; None: no library, or not looked up
    */
   saved?: boolean | null;
   /**

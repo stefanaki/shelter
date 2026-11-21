@@ -9,8 +9,8 @@ export type Route =
   | { name: "home" }
   | { name: "approve"; code: string }
   | { name: "settings"; tab?: SettingsTab }
-  | { name: "conversation"; id: string }
-  | { name: "chat" }
+  /** The live chat, or a past conversation by id. */
+  | { name: "chat"; conversation?: string }
   | { name: "page"; id: string; path: string[] }
   /** A hash no route matches. */
   | { name: "missing" };
@@ -18,13 +18,11 @@ export type Route =
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
   if (parts[0] === "approve" && parts[1]) return { name: "approve", code: parts[1] };
-  if (parts[0] === "settings" && parts[1] === "conversations" && parts[2])
-    return { name: "conversation", id: parts[2] };
   if (parts[0] === "settings") {
     const tab = SETTINGS_TABS.find((t) => t === parts[1]);
     return tab ? { name: "settings", tab } : { name: "settings" };
   }
-  if (parts[0] === "chat") return { name: "chat" };
+  if (parts[0] === "chat") return parts[1] ? { name: "chat", conversation: parts[1] } : { name: "chat" };
   if (parts[0] === "page" && parts[1]) return { name: "page", id: parts[1], path: parts.slice(2) };
   return parts.length === 0 ? { name: "home" } : { name: "missing" };
 }
@@ -35,10 +33,8 @@ export function href(route: Route): string {
       return `#/approve/${route.code}`;
     case "settings":
       return route.tab ? `#/settings/${route.tab}` : "#/settings";
-    case "conversation":
-      return `#/settings/conversations/${encodeURIComponent(route.id)}`;
     case "chat":
-      return "#/chat";
+      return route.conversation ? `#/chat/${encodeURIComponent(route.conversation)}` : "#/chat";
     case "page":
       return ["#/page", route.id, ...route.path].map((p, i) => (i ? encodeURIComponent(p) : p)).join("/");
     default:

@@ -49,7 +49,7 @@ export function useNav(route: Route): Nav {
           label: t("nav.settings"),
           href: href({ name: "settings" }),
           icon: Settings,
-          active: route.name === "settings" || route.name === "conversation",
+          active: route.name === "settings",
           badge: pending > 0 ? pending : undefined,
         }
       : null;

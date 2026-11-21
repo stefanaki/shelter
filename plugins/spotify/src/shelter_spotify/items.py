@@ -7,6 +7,9 @@ Native ids (after `<source entity id>:`):
     <context uri>|<track uri>      a track inside a playlist or album: plays the context from it
 
 An image ref is the id in an `i.scdn.co/image/<id>` URL; the hub fetches artwork by it.
+
+`MediaItem.saved` is set on tracks and albums where the plugin knows it: in a detail, and in
+the Liked songs and Saved albums folders. Elsewhere it is None.
 """
 
 import re
@@ -28,6 +31,11 @@ COVER_WIDTH = 300
 
 def uri_id(uri: str) -> str:
     return uri.rsplit(":", 1)[-1]
+
+
+def track_uri(native: str) -> str:
+    """The URI a native id plays: a track inside a context is the track."""
+    return native.partition("|")[2] or native
 
 
 def in_context(context: str | None, uri: str) -> str:
@@ -76,6 +84,7 @@ class Items:
         duration: float | None = None,
         playable: bool = True,
         browsable: bool = False,
+        saved: bool | None = None,
     ) -> MediaItem:
         return MediaItem(
             id=f"{self.source}:{native}",
@@ -87,12 +96,15 @@ class Items:
             duration=duration,
             playable=playable,
             browsable=browsable,
+            saved=saved,
         )
 
     def folder(self, name: str) -> MediaItem:
         return self.make(f"folder:{name}", "folder", FOLDERS[name], playable=False, browsable=True)
 
-    def track(self, track: Track, native: str | None = None) -> MediaItem:
+    def track(
+        self, track: Track, native: str | None = None, *, saved: bool | None = None
+    ) -> MediaItem:
         album = track.album
         return self.make(
             native or track.uri,
@@ -101,9 +113,10 @@ class Items:
             subtitle=_names(track.artists) or (album.name if album else None) or None,
             image=cover(album.images if album else None),
             duration=track.duration_ms / 1000 if track.duration_ms else None,
+            saved=saved,
         )
 
-    def album(self, album: Album) -> MediaItem:
+    def album(self, album: Album, *, saved: bool | None = None) -> MediaItem:
         return self.make(
             album.uri,
             "album",
@@ -111,6 +124,7 @@ class Items:
             subtitle=_names(album.artists) or None,
             image=cover(album.images),
             browsable=True,
+            saved=saved,
         )
 
     def artist(self, artist: Artist) -> MediaItem:

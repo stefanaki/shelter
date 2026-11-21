@@ -385,6 +385,8 @@ export interface HubOptions {
   play?: boolean;
   /** The assistant answers its channel as available. */
   agent?: boolean;
+  /** The saved runs of this client's conversation, sent with the assistant's status. */
+  runs?: Json[];
   /** Add a card of each plugin rebuilt in slices 27a–27c and 27e at each of its sizes (SIZED). */
   cards?: boolean;
   /** Add the Cluster page and its entities. */
@@ -430,7 +432,7 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
         ws.send(JSON.stringify({ type: "channel", channel: "screen", player: "screen.tv" }));
         ws.send(JSON.stringify({ type: "channel", channel: "screen", id: 1, command: "play", stream: FILM }));
       } else if (msg.type === "channel" && msg.channel === "agent" && options.agent && !("do" in msg)) {
-        ws.send(JSON.stringify({ type: "channel", channel: "agent", event: "status", available: true, reason: null, model: "qwen3:14b", session: null, runs: [] }));
+        ws.send(JSON.stringify({ type: "channel", channel: "agent", event: "status", available: true, reason: null, model: "qwen3:14b", session: options.runs ? "s1" : null, runs: options.runs ?? [] }));
       } else if (msg.type === "channel" && msg.channel === "pairing") {
         ws.send(JSON.stringify({ type: "channel", channel: "pairing", pending: options.pending ?? [] }));
       } else if (msg.type === "call") {
