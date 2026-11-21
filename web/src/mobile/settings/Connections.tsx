@@ -3,14 +3,14 @@
 import { Plus, SlidersHorizontal, Trash2, Users } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ConnectionAdminOut, OAuthStartOut, PluginOut } from "@shelter/sdk";
-import { ConfirmDialog, IconButton, Section } from "@shelter/sdk";
+import { ConfirmDialog, IconButton, List, ListRow, Section } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { Switch } from "@shelter/sdk/ui/switch";
 import { useHub } from "../../core/hub";
 import type { Translate } from "../../core/i18n";
 import { leave } from "../../core/router";
 import { AddDialog, ChangeDialog, GuestsDialog } from "./ConnectionDialogs";
-import { List, ListRow, Nothing } from "./List";
+import { Nothing } from "./List";
 
 type Open = { kind: "add" } | { kind: "change" | "guests"; connection: ConnectionAdminOut } | null;
 

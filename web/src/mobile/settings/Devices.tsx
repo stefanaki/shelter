@@ -2,13 +2,13 @@
 import { Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import type { ClientOut } from "@shelter/sdk";
-import { ConfirmDialog, IconButton, Section } from "@shelter/sdk";
+import { ConfirmDialog, IconButton, List, ListRow, Section } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { Switch } from "@shelter/sdk/ui/switch";
 import { useHub } from "../../core/hub";
 import { intlTag, type MessageKey } from "../../core/i18n";
 import { disablePush, enablePush, pushEnabled, pushSupport, testPush } from "../../core/push";
-import { List, ListRow, Nothing } from "./List";
+import { Nothing } from "./List";
 
 export function Devices() {
   const t = useHub((s) => s.t);

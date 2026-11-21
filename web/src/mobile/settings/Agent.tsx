@@ -2,13 +2,13 @@
 import { Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ConversationOut, Fact } from "@shelter/sdk";
-import { ConfirmDialog, IconButton, LoadingState, Section } from "@shelter/sdk";
+import { ConfirmDialog, IconButton, List, ListRow, LoadingState, Section } from "@shelter/sdk";
 import { offText } from "../../core/agent";
 import { useAgent, useHub } from "../../core/hub";
 import { intlTag } from "../../core/i18n";
 import { href } from "../../core/router";
 import { conversationMeta } from "../Conversation";
-import { List, ListRow, Nothing } from "./List";
+import { Nothing } from "./List";
 
 export function Agent() {
   const t = useHub((s) => s.t);

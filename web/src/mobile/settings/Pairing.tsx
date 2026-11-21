@@ -1,13 +1,13 @@
 // Devices waiting to pair: approve one with a role and a name, or deny it.
 import { useState } from "react";
 import type { PendingOut } from "@shelter/sdk";
-import { LoadingState, ResponsiveDialog, Section } from "@shelter/sdk";
+import { List, ListRow, LoadingState, ResponsiveDialog, Section } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { Input } from "@shelter/sdk/ui/input";
 import { Label } from "@shelter/sdk/ui/label";
 import { RadioGroup, RadioGroupItem } from "@shelter/sdk/ui/radio-group";
 import { useHub } from "../../core/hub";
-import { List, ListRow, Nothing } from "./List";
+import { Nothing } from "./List";
 
 export type Role = "owner" | "guest";
 
