@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { handleBack, OpenPageContext, playerTone, PageRouteContext, type MediaDetail, type MediaItem, type MediaSection, type PageOut, type PageRoute } from "@shelter/sdk";
+import { OpenPageContext, playerTone, PageRouteContext, type MediaDetail, type MediaItem, type MediaSection, type PageOut, type PageRoute } from "@shelter/sdk";
 import { Card, Detail, entity, fakeHost } from "@shelter/sdk/testing";
 import { useState } from "react";
 import { expect, test, vi } from "vitest";
@@ -117,7 +117,7 @@ function Routed({ start }: { start: string[] }) {
   const route: PageRoute = { path, href: (to) => `#/${to.join("/")}`, navigate };
   return (
     <PageRouteContext.Provider value={route}>
-      <div data-path={path.join("/")}>{SpotifyUi.page!({ page: PAGE.id, surface: "mobile" })}</div>
+      <div data-path={path.join("/")}>{SpotifyUi.page!({ page: PAGE.id })}</div>
     </PageRouteContext.Provider>
   );
 }
@@ -136,13 +136,6 @@ test("home shows the shelves, translated, and a tile opens its album", async () 
 
   fireEvent.click(screen.getByRole("button", { name: "Back" }));
   expect(path()).toBe("");
-});
-
-test("the remote's Back is the shell's: the page does not take it", async () => {
-  spotify();
-  fireEvent.click(await screen.findByRole("button", { name: /Pastel Blues/ }));
-  expect(handleBack()).toBe(false);
-  expect(path()).toBe(`item/${ALBUM.id}`);
 });
 
 test("an artist's albums are not the saved ones; a track list's more lists all of it", async () => {

@@ -168,16 +168,12 @@ test("full screen: the browser's own, and leaving it", async () => {
   await waitFor(() => expect(frame.dataset.full).toBeUndefined());
 });
 
-test("on the TV, full screen plays over the whole app, and Back leaves it", async () => {
-  const { handleBack } = await import("../../back");
-  const { SurfaceContext } = await import("../../host");
+test("full screen without the browser's: a copy over the app, and leaving it", async () => {
   fetchMock.mockImplementation(() => answer({ sdp: "v=0 answer" }));
   fakeHost([desk()]);
-  const { container } = render(
-    <SurfaceContext.Provider value="tv">
-      <VideoView entity={desk()} />
-    </SurfaceContext.Provider>,
-  );
+  const { container } = render(<VideoView entity={desk()} />);
+  const frame = container.querySelector<HTMLElement>("[data-video]")!;
+  Object.defineProperty(frame, "requestFullscreen", { value: undefined });
   const video = await waitFor(() => {
     const v = container.querySelector("video");
     expect(v).toBeTruthy();
@@ -195,14 +191,18 @@ test("on the TV, full screen plays over the whole app, and Back leaves it", asyn
   });
   await waitFor(() => expect(FakePeer.made[0]!.closed).toBe(true));
   expect(container.querySelector("video")).toBeNull();
-  await waitFor(() => expect(over.querySelector("video")).toBeTruthy());
+  const copy = await waitFor(() => {
+    const v = over.querySelector("video");
+    expect(v).toBeTruthy();
+    return v!;
+  });
+  await waitFor(() => expect(FakePeer.made.length).toBeGreaterThan(1));
+  await waitFor(() => expect(FakePeer.made.at(-1)?.remote).toBeTruthy());
+  act(() => void copy.dispatchEvent(new Event("playing")));
 
-  let took = false;
-  act(() => void (took = handleBack()));
-  expect(took).toBe(true);
+  fireEvent.click(await screen.findByLabelText("Leave full screen"));
   expect(document.body.querySelector("[data-full]")).toBeNull();
   await waitFor(() => expect(container.querySelector("video")).toBeTruthy()); // playing in place again
-  expect(handleBack()).toBe(false); // not full screen: Back goes on to the shell
 });
 
 test("a still is a photo from the stream, renewed while on screen", () => {

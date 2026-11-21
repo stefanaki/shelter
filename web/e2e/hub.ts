@@ -384,9 +384,6 @@ export interface HubOptions {
   /** The hub says this device is not paired. */
   unpaired?: boolean;
   pending?: Json[];
-  /** The TV: the hub sends this screen a film to play (it never loads, so it stays on its
-   * first frame's overlay). */
-  play?: boolean;
   /** The assistant answers its channel as available. */
   agent?: boolean;
   /** The saved runs of this client's conversation, sent with the assistant's status. */
@@ -416,24 +413,6 @@ const JELLYFIN_ENTITIES: Json[] = [
   entity("screen.living", "screen", "media_player", "Living room TV", { state: "idle" }, { capabilities: ["stream", "seek", "volume"] }),
   entity("screen.bedroom", "screen", "media_player", "Bedroom TV", { state: "idle" }, { capabilities: ["stream", "seek", "volume"] }),
 ];
-
-const FILM = {
-  url: "/media/film.mkv",
-  start: 0,
-  duration: 5940,
-  audio_tracks: [],
-  subtitles: [{ id: "3", label: "English", url: null }],
-  subtitle: null,
-  item: { id: "jellyfin.library:item:x", source: "jellyfin.library", kind: "movie", title: "The 400 Blows", subtitle: "1959" },
-};
-
-/** A key on the TV's remote. The clock stands still, so it moves on past the throttle norigin
- * puts between presses. */
-export async function pressRemote(page: Page, key: string): Promise<void> {
-  const now = await page.evaluate(() => Date.now());
-  await page.clock.setFixedTime(now + 200);
-  await page.keyboard.press(key);
-}
 
 /** Answer the shell as a hub would, then open `path`. */
 export async function openShell(page: Page, path: string, options: HubOptions = {}): Promise<void> {
@@ -467,10 +446,7 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
     ws.send(JSON.stringify({ type: "sync", connections, entities, pages }));
     ws.onMessage((raw) => {
       const msg = JSON.parse(String(raw)) as Json;
-      if (msg.type === "channel" && msg.channel === "screen" && options.play && "profile" in msg) {
-        ws.send(JSON.stringify({ type: "channel", channel: "screen", player: "screen.tv" }));
-        ws.send(JSON.stringify({ type: "channel", channel: "screen", id: 1, command: "play", stream: FILM }));
-      } else if (msg.type === "channel" && msg.channel === "agent" && options.agent && !("do" in msg)) {
+      if (msg.type === "channel" && msg.channel === "agent" && options.agent && !("do" in msg)) {
         ws.send(JSON.stringify({ type: "channel", channel: "agent", event: "status", available: true, reason: null, model: "qwen3:14b", session: options.runs ? "s1" : null, runs: options.runs ?? [] }));
       } else if (msg.type === "channel" && msg.channel === "pairing") {
         ws.send(JSON.stringify({ type: "channel", channel: "pairing", pending: options.pending ?? [] }));
@@ -493,7 +469,6 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
     const [, plugin, file] = /\/plugins\/([a-z0-9_]+)\/ui\/(.+)$/.exec(new URL(request.url()).pathname)!;
     void route.fulfill({ path: join(REPO, UI_DIRS[plugin!]!, "dist", file!) });
   });
-  await page.route(/\/media\/film\.mkv$/, () => undefined); // never answers: the film stays loading
   await page.routeWebSocket(/\/api\/video\/[^/]+\/mse$/, (ws) => void ws.close());
   await page.route(/\/api\/(?!ws$).*/, (route, request) => {
     const path = new URL(request.url()).pathname;

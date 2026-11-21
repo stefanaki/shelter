@@ -79,16 +79,8 @@ test("a clear night shows the moon", () => {
   expect(iconFor(61, false)).toBe(CloudRain);
 });
 
-test("the idle screen shows the place, now, the details, the next hours and the days", () => {
-  const { container } = render(<>{WeatherUi.idle({ entity: forecast() })}</>);
-  expect(container.textContent).toContain("Athens");
-  expect(container.textContent).toContain("Feels 17°");
-  expect(screen.getAllByText(/^(Now|\d\d)$/)).toHaveLength(8);
-  expect(screen.getAllByRole("row")[0]?.textContent).toBe("Today11°21°");
-});
-
 test("an entity without a value draws nothing; pages and details are not drawn", () => {
-  const { container } = render(<>{WeatherUi.idle({ entity: forecast(null) })}</>);
+  const { container } = render(<>{WeatherUi.card({ entity: forecast(null), size: { w: 4, h: 5 } })}</>);
   expect(container.textContent).toBe("");
   expect((WeatherUi as PluginUi).page).toBeUndefined();
   expect((WeatherUi as PluginUi).detail).toBeUndefined();

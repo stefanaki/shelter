@@ -66,7 +66,7 @@ async def test_a_plugin_without_a_built_ui_has_none(tmp_path: Path) -> None:
 
 
 BROKEN: list[tuple[Callable[[Path], object], str]] = [
-    (lambda ui: build_ui(ui, sdk=SDK_MAJOR + 1), "built for SDK v2"),
+    (lambda ui: build_ui(ui, sdk=SDK_MAJOR - 1), "built for SDK v1"),
     (lambda ui: build_ui(ui, entry="gone-0000.js"), "missing 'gone-0000.js'"),
     (lambda ui: build_ui(ui, entry="../secret.js"), "missing '../secret.js'"),
     (broken_manifest, "manifest is broken"),
@@ -175,14 +175,14 @@ async def test_an_unreadable_ui_shows_in_health_and_the_hub_still_starts(tmp_pat
 
 
 async def test_a_stopped_connection_still_names_its_broken_ui(tmp_path: Path) -> None:
-    ui = build_ui(tmp_path / "notes-ui", sdk=SDK_MAJOR + 1)
+    ui = build_ui(tmp_path / "notes-ui", sdk=SDK_MAJOR - 1)
     async with serve(tmp_path, [NOTES], locate_ui=at(ui)) as running:
         await running.hub.connections.set_enabled("notes", False)
         ws, sync = await synced(running)
         async with ws:
             health = sync["connections"][0]["health"]
             assert health["level"] == "error"
-            assert "built for SDK v2" in health["problem"]
+            assert "built for SDK v1" in health["problem"]
 
 
 def test_an_installed_plugin_s_search_stops_at_site_packages(

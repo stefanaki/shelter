@@ -10,7 +10,7 @@ describe("the styling check", () => {
   });
 
   it("passes the theme when it sets only custom properties", () => {
-    const text = () => ":root { --background: 9 9 11; }\nhtml.tv { --radius: 1rem; }\n";
+    const text = () => ":root { --background: 9 9 11; }\n[data-tone] { --tone-fg: rgb(var(--tone)); }\n";
     expect(stylingProblems([THEME], text)).toEqual([]);
   });
 
@@ -20,7 +20,7 @@ describe("the styling check", () => {
   });
 
   it("passes the light scheme's media query in the theme", () => {
-    const text = () => ":root { --background: 9 9 11; }\n@media (prefers-color-scheme: light) {\n  :root:not(.tv) { --background: 247 247 248; }\n}\n";
+    const text = () => ":root { --background: 9 9 11; }\n@media (prefers-color-scheme: light) {\n  :root { --background: 247 247 248; }\n}\n";
     expect(stylingProblems([THEME], text)).toEqual([]);
   });
 
@@ -38,7 +38,7 @@ describe("the styling check", () => {
     expect(stylingProblems([path], none)).toEqual([`${path}: a stylesheet; styling lives in the SDK and the Tailwind entry`]);
   });
 
-  it.each(["plugins/tapo/ui/src/card.module.css", "web/src/styles/tv.css", "web/sdk/src/look.scss"])("refuses the stylesheet %s", (path) => {
+  it.each(["plugins/tapo/ui/src/card.module.css", "web/src/styles/mobile.css", "web/sdk/src/look.scss"])("refuses the stylesheet %s", (path) => {
     expect(stylingProblems([path], none)).toEqual([`${path}: a stylesheet; styling lives in the SDK and the Tailwind entry`]);
   });
 

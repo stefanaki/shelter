@@ -26,11 +26,9 @@ const POLL_MS = 2000;
 
 export function PairingScreen({
   onPaired,
-  surface,
   note,
 }: {
   onPaired(): void;
-  surface: "tv" | "mobile";
   note?: string;
 }) {
   const t = useHub((s) => s.t);
@@ -92,7 +90,7 @@ export function PairingScreen({
   };
 
   return (
-    <main className="flex h-screen items-center justify-center overflow-y-auto bg-background p-4" data-surface={surface}>
+    <main className="flex h-screen items-center justify-center overflow-y-auto bg-background p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="items-center text-center">
           <CardTitle className="text-xl">{t("pair.title")}</CardTitle>
@@ -121,7 +119,7 @@ export function PairingScreen({
                     ? t("pair.expired")
                     : t("pair.error", { message: phase.message })}
               </p>
-              <Button focusKey="pair-retry" onClick={retry}>
+              <Button onClick={retry}>
                 {t("pair.retry")}
               </Button>
             </>

@@ -1,6 +1,5 @@
-// One dialog API: a Drawer below `md`, a Dialog from `md` and on the TV (U9).
-import { useContext, type ReactNode } from "react";
-import { SurfaceContext } from "../../host";
+// One dialog API: a Drawer below `md`, a Dialog from `md` (U9).
+import type { ReactNode } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "../ui/drawer";
 import { MD_UP, useMediaQuery } from "./media-query";
@@ -17,17 +16,10 @@ export interface ResponsiveDialogProps {
 
 export function ResponsiveDialog({ open, onOpenChange, title, description, footer, children }: ResponsiveDialogProps) {
   const wide = useMediaQuery(MD_UP);
-  const tv = useContext(SurfaceContext) === "tv";
-  if (wide || tv) {
+  if (wide) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent
-          data-dialog="dialog"
-          className="max-h-screen overflow-y-auto outline-none"
-          // On the TV the remote's focus is norigin's; a DOM focus on the first control would
-          // draw a second ring, so the dialog itself holds it.
-          onOpenAutoFocus={tv ? keepFocusOnDialog : undefined}
-        >
+        <DialogContent data-dialog="dialog" className="max-h-screen overflow-y-auto outline-none">
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             {description ? <DialogDescription>{description}</DialogDescription> : null}
@@ -50,9 +42,4 @@ export function ResponsiveDialog({ open, onOpenChange, title, description, foote
       </DrawerContent>
     </Drawer>
   );
-}
-
-function keepFocusOnDialog(event: Event) {
-  event.preventDefault();
-  if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
 }

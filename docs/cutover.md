@@ -158,7 +158,7 @@ The owner's steps, in order:
 
 These are the checks earlier slices owe: each was tested against doubles only.
 
-- [ ] Weather: the forecast shows on the phone and on the TV idle screen (9c).
+- [ ] Weather: the forecast shows on the phone (9c).
 - [ ] Tapo: both lights work from the phone in one connection, also as a guest (10, 23e).
 - [ ] LG TV: power, inputs, apps and the remote work from the phone (11).
 - [ ] Jellyfin: the library browses with artwork on the phone (12b).
@@ -170,31 +170,21 @@ These are the checks earlier slices owe: each was tested against doubles only.
 - [ ] Spotify: a phone running Spotify shows as a player (15c).
 - [ ] PipeWire: switching between the speakers and the headset works from the phone (16).
 - [ ] PipeWire: a headset the hub never paired is added from the Bluetooth page (23f).
-- [ ] Kubernetes: the Cluster page shows on the TV as a guest (17d).
-- [ ] Webcam: it plays on the phone over WebRTC, then MSE and MJPEG, and on the TV; a
-      snapshot saves (18c, and 18b's check against a real go2rtc).
+- [ ] Kubernetes: the Cluster page shows on a guest's phone (17d).
+- [ ] Webcam: it plays on the phone over WebRTC, then MSE and MJPEG; a snapshot saves (18c,
+      and 18b's check against a real go2rtc).
 - [ ] Agent: "play a movie and dim the lights" works by voice from the phone (20d).
 - [ ] Push: an automation step `notify.push` reaches the owner's phone (21b).
-- [ ] Cards on the TV (`make tv`): the light, output, forecast and screen tiles fit their
-      shelves; OK opens the light's and the output's detail and the remote reaches every
-      control; the idle screen shows the forecast below the clock (27a).
 - [ ] LG TV remote: on the phone, each key of the TV's detail acts on the real TV, and
-      holding volume up or an arrow repeats until released; on the TV (`make tv`) the TV's
-      tile fits its shelf and its detail opens centred (27b).
+      holding volume up or an arrow repeats until released (27b).
 - [ ] Webcam: on the phone the camera's small card shows a still and the default one plays
-      live; the detail's full-screen button fills the screen. On the TV (`make tv`) the
-      camera's page shows the whole picture on screen, and OK on it fills the app until
-      Back (27c).
+      live; the detail's full-screen button fills the screen (27c).
 - [ ] Kubernetes: against the real cluster, the Cluster page shows its numbers, both charts
       with a legend per namespace, the alerts and the unhealthy pods; on the phone a wide
-      table scrolls sideways inside its card only. On the TV (`make tv`) the charts draw,
-      and the remote moves between the charts and tables and brings each into view (27d).
-- [ ] Every screen on the real TV (`make tv`), once, as Playwright draws it at 1920×1080
-      (`web/e2e/*tv.spec.ts`): pairing with its QR code, idle, home and each tile's detail,
-      the player, and the Spotify, Jellyfin, Automations and Cluster pages. Spotify's search:
-      OK on the field opens the keyboard, the arrows stay in the field while typing, and
-      the keyboard's OK sends it. On the Automations page OK on an automation opens its
-      editor. Nothing is cut off or misplaced; Geist draws the text (30b).
+      table scrolls sideways inside its card only (27d).
+- [ ] Playback on the TV (`make tv`): the TV app pairs with its QR code and shows the idle
+      screen. A film picked on the phone plays on the TV, and pauses, seeks and stops from
+      the phone and from the remote; Back never closes the app (37a, 37b).
 - [ ] Processes outlive a deploy: `systemctl --user restart shelter` while music plays;
       the music keeps playing, and the journal shows no new start of
       `shelter-spotify-pc.service`. Seen on 2026-11-21: the hub restarted 19 times after

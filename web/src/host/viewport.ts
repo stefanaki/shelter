@@ -1,6 +1,6 @@
 // The part of the page the person can see. An on-screen keyboard shrinks it but not the
 // layout viewport, so a panel sized by it stays above the keyboard. CSS `dvh` would do the
-// same, but the shared stylesheet must parse on Chromium 87 (docs/ui.md §3).
+// same; the stylesheet keeps to Chromium 87 (docs/ui.md §3).
 import { useEffect, useState } from "react";
 
 export interface VisibleArea {

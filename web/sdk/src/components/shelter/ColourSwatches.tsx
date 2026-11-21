@@ -1,7 +1,7 @@
 // Colour swatches from one of an entity's `options` (CSS colours), one of them selected.
 import type { EntityOut } from "../../api.gen";
 import { cn } from "../../lib/utils";
-import { FOCUS_RING, useTvFocus } from "./focus";
+import { FOCUS_RING } from "./focus";
 
 export interface ColourSwatchesProps {
   entity: EntityOut;
@@ -31,11 +31,8 @@ export function ColourSwatches({ entity, option, label, selected, onSelect, disa
 }
 
 function Swatch({ colour, selected, disabled, onSelect }: { colour: string; selected: boolean; disabled?: boolean; onSelect(): void }) {
-  const focus = useTvFocus<HTMLButtonElement>({ disabled });
   return (
     <button
-      ref={focus.ref}
-      {...focus.focusProps}
       type="button"
       role="radio"
       aria-checked={selected}

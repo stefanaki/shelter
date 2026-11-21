@@ -47,7 +47,7 @@ function page(path: string[], hostOpts: FakeHostOptions = {}, entities = [scene(
   const route: PageRoute = { path, href: (to) => `#/page/automation.automations/${to.join("/")}`, navigate: vi.fn() };
   render(
     <PageRouteContext.Provider value={route}>
-      {AutomationUi.page!({ page: "automation.automations", surface: "mobile" })}
+      {AutomationUi.page!({ page: "automation.automations" })}
     </PageRouteContext.Provider>,
   );
   return { ...host, route };
@@ -83,7 +83,7 @@ test("an automation's card says whether it is on and when it runs, and switches 
   await act(async () => fireEvent.click(screen.getByRole("switch", { name: "On" })));
   expect(screen.getByText("Off")).toBeTruthy(); // shown at once
   expect(host.entity("automation.morning").state?.value?.enabled).toBe(false);
-  expect(AutomationUi.page!({ page: "automation.other", surface: "mobile" })).toBeNull();
+  expect(AutomationUi.page!({ page: "automation.other" })).toBeNull();
 });
 
 test("a guest shown an automation sees whether it is on, not its switch", () => {

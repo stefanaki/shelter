@@ -1,8 +1,8 @@
 // A few named choices (a light's effect, an output's connection, an automation's days): a row
-// of toggles that wraps, reachable with the TV remote. One of them, or with `multiple` any.
+// of toggles that wraps. One of them, or with `multiple` any.
 import { cn } from "../../lib/utils";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
-import { FOCUS_RING, useTvFocus } from "./focus";
+import { FOCUS_RING } from "./focus";
 
 interface Choice {
   id: string;
@@ -28,8 +28,6 @@ export function Choices({ label, choices, onSelect, disabled, ...pick }: Choices
     variant: "outline",
     size: "sm",
     disabled,
-    // norigin moves the TV's focus; Radix's own arrow keys would move a second one.
-    rovingFocus: false,
     className: "flex-wrap justify-start",
   } as const;
   const items = choices.map((choice) => (
@@ -47,11 +45,8 @@ export function Choices({ label, choices, onSelect, disabled, ...pick }: Choices
 }
 
 function Item({ choice, disabled, onSelect }: { choice: Choice; disabled?: boolean; onSelect(): void }) {
-  const focus = useTvFocus<HTMLButtonElement>({ disabled });
   return (
     <ToggleGroupItem
-      ref={focus.ref}
-      {...focus.focusProps}
       value={choice.id}
       aria-label={choice.name}
       disabled={disabled}

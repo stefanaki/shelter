@@ -67,7 +67,7 @@ test("the detail plays live at full width, says whether the camera is on, and go
 
 test("the page takes a photo from the stream's snapshot", () => {
   fakeHost([camera({})]);
-  const { container } = render(<>{WebcamUi.page!({ page: "webcam.camera", surface: "mobile" })}</>);
+  const { container } = render(<>{WebcamUi.page!({ page: "webcam.camera" })}</>);
   fireEvent.click(screen.getByRole("button", { name: "Take a photo" }));
   const photo = [...container.querySelectorAll("img")].find((i) => i.src.includes("/api/video/webcam.camera/snapshot.jpg"));
   expect(photo).toBeTruthy();

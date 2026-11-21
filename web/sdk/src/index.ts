@@ -10,14 +10,13 @@
 //       detail: ({ entity }) => <LightControls entity={entity} />,
 //     } satisfies PluginUi;
 //
-// Versioned by major: plugins built for v1 import it from /sdk/v1/.
+// Versioned by major: plugins built for v2 import it from /sdk/v2/.
 import type { Icon as IconType } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import type { EntityOut } from "./api.gen";
-import type { Surface } from "./host";
 import type { Tone } from "./tone";
 
-export const SDK_MAJOR = 1;
+export const SDK_MAJOR = 2;
 
 /** An icon: a Phosphor component. A plugin imports the ones it draws from
  * `@phosphor-icons/react` and bundles them. */
@@ -50,24 +49,20 @@ export interface PluginUi {
    * null when it does nothing to show. `hexTone`, `kelvinTone` and `playerTone` make one. */
   tone?(entity: EntityOut): Tone | null;
   /** A card's body at `size`. Taller content scrolls inside the frame's body (docs/ui.md §5). */
-  card?(props: { entity: EntityOut; size: CardSize; surface: Surface }): ReactNode;
+  card?(props: { entity: EntityOut; size: CardSize }): ReactNode;
   /** The entity's full controls, in the shell's ResponsiveDialog. Its presence adds the
    * expand button. */
-  detail?(props: { entity: EntityOut; surface: Surface }): ReactNode;
+  detail?(props: { entity: EntityOut }): ReactNode;
   /** One of the plugin's pages (Python `Page`), by id; `usePage` gives its `PageOut`. */
-  page?(props: { page: string; surface: Surface }): ReactNode;
-  /** The TV's idle screen, beside the clock, for an entity (e.g. the forecast). */
-  idle?(props: { entity: EntityOut }): ReactNode;
+  page?(props: { page: string }): ReactNode;
 }
 
 export type * from "./api.gen";
-export { useBackHandler, handleBack } from "./back";
 export {
   isLive,
   matches,
   stateOf,
   useAction,
-  useBack,
   useClient,
   useDataSource,
   useEntities,
@@ -77,7 +72,6 @@ export {
   usePage,
   usePageRoute,
   useRole,
-  useSurface,
   useTopic,
   type EntityFilter,
 } from "./hooks";
@@ -86,14 +80,12 @@ export {
   OpenPageContext,
   PageRouteContext,
   provideHost,
-  SurfaceContext,
   useHost,
   type HostState,
   type HostStore,
   type OpenPage,
   type Optimistic,
   type PageRoute,
-  type Surface,
 } from "./host";
 export { ApiFailure, http } from "./http";
 export {
@@ -160,4 +152,3 @@ export {
   progressOf,
 } from "./media/media";
 export * from "./components";
-export { FocusContext, setFocus } from "@noriginmedia/norigin-spatial-navigation";

@@ -1,6 +1,6 @@
-// The cards on home. A scene's: how its last run went, and Run. Guests run scenes too (the TV
-// is a guest); owners make and change them on the Automations page. An automation's: whether
-// it is on, when it runs, and its switch.
+// The cards on home. A scene's: how its last run went, and Run. Guests run scenes too; owners
+// make and change them on the Automations page. An automation's: whether it is on, when it
+// runs, and its switch.
 import {
   Button,
   Inline,

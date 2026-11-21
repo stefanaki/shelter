@@ -1,7 +1,6 @@
 /* The tokens (docs/ui.md §4): shadcn tuned, with a surface ramp, one "on" colour and tinted
-   borders. Dark, and light where the system is light; the TV stays dark. Colour tokens are
-   RGB channels, so Tailwind 3's opacity modifiers work on Chromium 87 (no color-mix).
-   Custom properties only. */
+   borders. Dark, and light where the system is light. Colour tokens are RGB channels, so
+   Tailwind 3's opacity modifiers work. Custom properties only. */
 :root {
   --background: 9 9 11;
   --foreground: 244 244 245;
@@ -67,7 +66,7 @@
 
 /* The chart colours read on both, so they stay. */
 @media (prefers-color-scheme: light) {
-  :root:not(.tv) {
+  :root {
     --background: 247 247 248;
     --foreground: 9 9 11;
     --card: 255 255 255;
@@ -110,7 +109,7 @@
   }
 
   /* On the white card the tone is darkened to read, so the switch's thumb turns white. */
-  :root:not(.tv) [data-tone] {
+  [data-tone] {
     --tone-wash: linear-gradient(180deg, rgb(var(--tone) / 0.2) 0%, rgb(var(--tone) / 0) 70%);
     --tone-line: var(--tone-on-light);
     --tone-fg: rgb(var(--tone-on-light));

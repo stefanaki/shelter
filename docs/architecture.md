@@ -515,12 +515,15 @@ client → hub
   null: no UI, or a broken one (the shell draws its placeholder). A plugin's UI is the `ui/`
   folder in its module's directory or the nearest one above it, up to the directory with its
   `pyproject.toml`; the search stops at site-packages. The SDK's Vite preset builds it into `ui/dist/`
-  with a `manifest.json` (entry, CSS, SDK major); the hub reads that once when it starts. A
+  with a `manifest.json` (entry, CSS, SDK major); the hub reads that once when it starts. The
+  built UI imports React and the SDK from the shell's shared modules, `/sdk/v<major>/`; the
+  major is 2 since the focus manager left them (`SDK_MAJOR` in `shelter.uis`,
+  `web/sdk/vite.ts` and `web/sdk/src/index.ts`). A
   manifest that does not parse, names a missing file, was built for another SDK major or
   cannot be read is the UI's problem: its connections show it in their health, `degraded`
   while they run. `shelter typegen` also writes each plugin's own entity types into its UI's
   `src/types.gen.ts` when the UI's sources are in the repository. The module's default
-  export is a `PluginUi` (`sizes`, `icon`, `tone`, `card`, `detail`, `page`, `idle`); `docs/ui.md`
+  export is a `PluginUi` (`sizes`, `icon`, `tone`, `card`, `detail`, `page`); `docs/ui.md`
   §7 is its contract.
 - **Channels**: a handler implements `opened(client, hello)`, `message(client, msg)` and
   `closed(client)`. A client's first message on a channel opens it (that message is `hello`);
@@ -592,7 +595,7 @@ client → hub
 | `GET /api/media/<source>/image/<ref>?w=` | bytes for `<img>`: in-memory LRU, widths rounded up to a few sizes, image types only, sources the caller may see |
 | `/api/video/<entity>/webrtc · mse · mjpeg · snapshot.jpg` | video (§5.7) |
 | `/api/<plugin>/…` | a single plugin's own routes (push subscribe) |
-| `/`, `/sw.js`, `/assets/*`, `/sdk/v1/*`, `/plugins/<plugin>/ui/*` | the shell (built into `web/dist`), shared modules, plugin UIs |
+| `/`, `/sw.js`, `/assets/*`, `/sdk/v2/*`, `/plugins/<plugin>/ui/*` | the shell (built into `web/dist`), shared modules, plugin UIs |
 | `/tv/`, `/tv/assets/*` | the TV app (built into `webos/app/dist`), the page the webOS launcher opens |
 | `/brand.svg`, `/icon-192.png`, `/icon-512.png`, `/apple-touch-icon.png`, `/manifest.webmanifest` | the brand icons and the web app manifest (`docs/ui.md` §8.4) |
 

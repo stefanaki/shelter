@@ -1,7 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { SeriesData, TableData } from "../../api.gen";
-import { SurfaceContext } from "../../host";
 import { formatNumber } from "../../i18n";
 import type { SourceState } from "../../source";
 import { fakeHost } from "../../testing";
@@ -53,17 +52,10 @@ describe("DataTable", () => {
     expect(screen.getAllByRole("row")).toHaveLength(3);
   });
 
-  it("scrolls inside its own area off the TV, and flows with the page on it", () => {
+  it("scrolls inside its own area", () => {
     fakeHost();
-    const { unmount } = render(<DataTable title="Pods" source={ok(TABLE)} />);
+    render(<DataTable title="Pods" source={ok(TABLE)} />);
     expect(screen.getByRole("table").closest("[data-radix-scroll-area-viewport]")).not.toBeNull();
-    unmount();
-    render(
-      <SurfaceContext.Provider value="tv">
-        <DataTable title="Pods" source={ok(TABLE)} />
-      </SurfaceContext.Provider>,
-    );
-    expect(screen.getByRole("table").closest("[data-radix-scroll-area-viewport]")).toBeNull();
   });
 
   it("says when it has no rows, is loading, or failed", () => {

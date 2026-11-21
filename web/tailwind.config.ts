@@ -1,4 +1,3 @@
-// Both surfaces share one stylesheet, so every class here passes the TV CSS check.
 import preset from "@shelter/sdk/tailwind";
 import type { Config } from "tailwindcss";
 

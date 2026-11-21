@@ -2,9 +2,7 @@
 // most every 400 ms and always the last value, then follows the hub again.
 import { useEffect, useRef, useState } from "react";
 import type { EntityOut } from "../../api.gen";
-import { cn } from "../../lib/utils";
 import { Slider } from "../ui/slider";
-import { FOCUS_RING, useTvFocus } from "./focus";
 
 export interface RangeSliderProps {
   entity: EntityOut;
@@ -59,18 +57,8 @@ export function RangeSlider({ entity, range, label, value, step = 1, onCommit, f
     clearTimeout(settle.current);
     settle.current = setTimeout(() => setDraft(null), SETTLE_MS);
   };
-  const focus = useTvFocus<HTMLDivElement>({
-    disabled,
-    onPress: () => undefined,
-    onArrowPress: (direction) => {
-      if (direction !== "left" && direction !== "right") return true;
-      const big = Math.max(step, Math.round((max - min) / 10 / step) * step);
-      change(shown + (direction === "right" ? big : -big));
-      return false; // adjust, don't move focus
-    },
-  });
   return (
-    <div ref={focus.ref} {...focus.focusProps} className={cn("flex min-w-0 flex-col gap-2 rounded-md", FOCUS_RING)}>
+    <div className="flex min-w-0 flex-col gap-2">
       <div className="flex items-center justify-between gap-2 text-sm">
         <span className="truncate">{label}</span>
         <span className="font-mono tabular-nums text-muted-foreground">

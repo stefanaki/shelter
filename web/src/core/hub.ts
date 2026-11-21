@@ -3,14 +3,10 @@ import { provideHost, type AgentMessage, type ChannelMsg } from "@shelter/sdk";
 import { AGENT_CHANNEL, createAgentStore } from "./agent";
 import { Connection } from "./connection";
 import { browserLocale } from "./i18n";
-import { ScreenClient, type ScreenProfile } from "./screen";
 import { speak, stopSpeaking } from "./speech";
 import { createHubStore, PAIRING_CHANNEL, savedLocale } from "./store";
 
 let connection: Connection | null = null;
-
-/** Set when this client plays media for the hub (the TV renderer). */
-export let screen: ScreenClient | null = null;
 
 export const useHub = createHubStore(() => connection);
 // Plugin UIs read entities and run actions through the SDK, which reads this store.
@@ -27,18 +23,15 @@ export const useAgent = createAgentStore({
 let started = false;
 const openPairing: ChannelMsg = { type: "channel", channel: PAIRING_CHANNEL };
 
-export function startHub(opts: { screen?: ScreenProfile } = {}): void {
+export function startHub(): void {
   if (started) return;
   started = true;
-  const profile = opts.screen;
-  if (profile) screen = new ScreenClient(profile, (msg) => connection?.send(msg));
   // Until the hub says which locale it runs in; a choice made on this device wins.
   useHub.getState().setLocale(savedLocale() ?? browserLocale());
 
   connection = new Connection({
     message(msg) {
       useHub.getState().handle(msg);
-      screen?.hubMessage(msg);
       if (msg.type === "hello") {
         if (!savedLocale()) useHub.getState().setLocale(msg.locale);
         if (msg.client.role === "owner") connection?.send(openPairing);
@@ -48,10 +41,7 @@ export function startHub(opts: { screen?: ScreenProfile } = {}): void {
       }
     },
     status: (s) => {
-      if (s !== "online") {
-        screen?.disconnected();
-        useAgent.getState().disconnected();
-      }
+      if (s !== "online") useAgent.getState().disconnected();
       useHub.getState().setStatus(s);
     },
   });
@@ -67,11 +57,6 @@ export function startHub(opts: { screen?: ScreenProfile } = {}): void {
   window.addEventListener("pageshow", (ev) => {
     if (ev.persisted) connection?.nudge();
   });
-}
-
-/** Tests: act as a screen without a socket. */
-export function useScreenClientForTests(client: ScreenClient | null): void {
-  screen = client;
 }
 
 /** Tests: route calls to a fake connection. */

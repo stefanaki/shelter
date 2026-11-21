@@ -1,6 +1,6 @@
 // A media item's artwork through the hub's image route, at a fixed size by shape: posters
 // for films and series, squares for music, wide frames for episodes and backdrops. Fixed
-// sizes stand in for `aspect-ratio`, which the TV lacks (docs/ui.md §3).
+// sizes stand in for `aspect-ratio` (docs/ui.md §3).
 import { Check, Disc, FilmSlate, FilmStrip, Folder, Microphone, MusicNotes, Playlist, Television, User, type Icon as IconType } from "@phosphor-icons/react";
 import type { MediaItem } from "../../api.gen";
 import { cn } from "../../lib/utils";

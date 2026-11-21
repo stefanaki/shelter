@@ -1,4 +1,3 @@
-import { init } from "@noriginmedia/norigin-spatial-navigation";
 import { cleanup } from "@testing-library/react";
 import { afterEach } from "vitest";
 
@@ -30,6 +29,4 @@ if (dom) {
   Element.prototype.releasePointerCapture ??= () => undefined;
 }
 
-// The apps call init() before rendering; components need it.
-if (dom) init();
 afterEach(() => cleanup());

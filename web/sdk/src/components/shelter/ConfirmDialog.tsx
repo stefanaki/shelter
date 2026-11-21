@@ -63,16 +63,14 @@ export function ConfirmDialog({
           {description ? <AlertDialogDescription>{description}</AlertDialogDescription> : null}
         </AlertDialogHeader>
         <AlertDialogFooter>
-          {/* The SDK's Button, so the TV remote reaches both. */}
           <AlertDialogCancel asChild>
-            <Button variant="outline" focusKey="confirm-cancel" disabled={busy}>
+            <Button variant="outline" disabled={busy}>
               {t("action.cancel")}
             </Button>
           </AlertDialogCancel>
           {/* The variant goes on the wrapper: its default-variant classes would win through asChild. */}
           <AlertDialogAction asChild className={destructive ? buttonVariants({ variant: "destructive" }) : undefined}>
             <Button
-              focusKey="confirm-action"
               disabled={busy}
               onClick={(e) => {
                 e.preventDefault(); // stay open until the call settles

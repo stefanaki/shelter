@@ -78,7 +78,7 @@ function hub(role: "owner" | "guest" = "owner") {
 function Routed({ start = [] }: { start?: string[] }) {
   const [path, setPath] = useState(start);
   const route = useMemo(() => ({ path, href: (to: string[]) => `#/page/${LIB}/${to.join("/")}`, navigate: setPath }), [path]);
-  return <PageRouteContext.Provider value={route}>{JellyfinUi.page({ page: LIB, surface: "mobile" })}</PageRouteContext.Provider>;
+  return <PageRouteContext.Provider value={route}>{JellyfinUi.page({ page: LIB })}</PageRouteContext.Provider>;
 }
 
 test("home, then a series, a season and an episode played on the screen chosen", async () => {

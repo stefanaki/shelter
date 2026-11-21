@@ -149,23 +149,21 @@ export function Card({
   ui,
   id,
   size = "default",
-  surface = "mobile",
 }: {
   ui: PluginUi;
   id: string;
   size?: keyof CardSizes;
-  surface?: "tv" | "mobile";
 }) {
   const e = useEntity(id);
   if (!e || !ui.card) return null;
   const [w, h] = ui.sizes?.[e.type]?.[size] ?? [4, 2];
-  return <ui.card entity={e} size={{ w, h }} surface={surface} />;
+  return <ui.card entity={e} size={{ w, h }} />;
 }
 
 /** A plugin UI's detail view for one entity. */
-export function Detail({ ui, id, surface = "mobile" }: { ui: PluginUi; id: string; surface?: "tv" | "mobile" }) {
+export function Detail({ ui, id }: { ui: PluginUi; id: string }) {
   const e = useEntity(id);
-  return e && ui.detail ? <ui.detail entity={e} surface={surface} /> : null;
+  return e && ui.detail ? <ui.detail entity={e} /> : null;
 }
 
 /** Calls as sent, and a host whose calls never answer (optimistic patches stay). */

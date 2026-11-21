@@ -1,11 +1,11 @@
 // One item's wide artwork across the page with its title over it: a media page's hero
-// (docs/ui.md §10.2). Fixed heights stand in for `aspect-ratio`, which the TV lacks (§3).
+// (docs/ui.md §10.2). Fixed heights stand in for `aspect-ratio` (§3).
 import type { MediaItem } from "../../api.gen";
 import { cn } from "../../lib/utils";
 import { imageUrl, progressOf } from "../../media/media";
 import { useMediaT } from "../../media/messages";
 import { Progress } from "../ui/progress";
-import { FOCUS_RING, useTvFocus } from "./focus";
+import { FOCUS_RING } from "./focus";
 
 /** What the image route scales the backdrop to: the page's widest column. */
 const PIXELS = 1280;
@@ -19,7 +19,6 @@ export interface MediaHeroProps {
 
 export function MediaHero({ item, onSelect }: MediaHeroProps) {
   const t = useMediaT();
-  const focus = useTvFocus<HTMLButtonElement>({ disabled: !onSelect });
   const src = imageUrl(item.source, item.backdrop ?? item.image, PIXELS);
   const progress = progressOf(item);
   const Title = onSelect ? "span" : "h1";
@@ -38,7 +37,7 @@ export function MediaHero({ item, onSelect }: MediaHeroProps) {
   );
   const box = "relative flex h-48 w-full min-w-0 shrink-0 items-end overflow-hidden rounded-xl bg-muted text-left md:h-72";
   return onSelect ? (
-    <button ref={focus.ref} {...focus.focusProps} type="button" onClick={() => onSelect(item)} className={cn(box, FOCUS_RING)}>
+    <button type="button" onClick={() => onSelect(item)} className={cn(box, FOCUS_RING)}>
       {body}
     </button>
   ) : (

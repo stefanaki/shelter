@@ -51,8 +51,6 @@ const preset = {
       },
     },
     extend: {
-      // The TV's focus lift (docs/ui.md §4).
-      scale: { 104: "1.04" },
       boxShadow: { popover: "var(--shadow-popover)" },
       // A card's tone (docs/ui.md U19): the theme draws it from `--tone` on `[data-tone]`.
       backgroundImage: { "tone-wash": "var(--tone-wash)" },

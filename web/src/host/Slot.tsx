@@ -1,16 +1,15 @@
-// Where plugin UIs are drawn (docs/ui.md §7): an entity's card and detail, a plugin's page,
-// the TV's idle screen. Each slot asks the entity's (or page's) plugin UI to draw it, inside
+// Where plugin UIs are drawn (docs/ui.md §7): an entity's card and detail, and a plugin's
+// page. Each slot asks the entity's (or page's) plugin UI to draw it, inside
 // an error boundary. While the module loads it draws nothing; if it fails, lacks the slot,
 // or the slot draws nothing, the shell's placeholder shows instead.
 import {
-  SurfaceContext,
   type CardSize,
   type CardSizes,
   type EntityOut,
   type PageOut,
   type PluginUi,
 } from "@shelter/sdk";
-import { Component, useContext, type ReactNode } from "react";
+import { Component, type ReactNode } from "react";
 import { useHub } from "../core/hub";
 import { text } from "../core/view";
 import { usePluginUi } from "./loader";
@@ -27,14 +26,13 @@ export function defaultSize(ui: PluginUi | null, entity: EntityOut): CardSize {
 /** An entity's card, drawn by its plugin. */
 export function EntityCard({ entityId, size }: { entityId: string; size?: CardSize }) {
   const entity = useHub((s) => s.entities[entityId]);
-  const surface = useContext(SurfaceContext);
   const loaded = usePluginUi(entity?.plugin ?? "");
   if (!entity) return null;
   const ui = loaded.status === "ready" ? loaded.ui : null;
   return (
     <Slot
       plugin={entity.plugin}
-      draw={ui?.card && (() => ui.card!({ entity, surface, size: size ?? defaultSize(ui, entity) }))}
+      draw={ui?.card && (() => ui.card!({ entity, size: size ?? defaultSize(ui, entity) }))}
       fallback={<Placeholder entity={entity} />}
     />
   );
@@ -49,13 +47,12 @@ export function largestSize(ui: PluginUi | null, entity: EntityOut): CardSize {
 /** An entity's full controls: its plugin's `detail`, else its card at the largest size,
  * else the shell's placeholder. */
 export function EntityDetail({ entity }: { entity: EntityOut }) {
-  const surface = useContext(SurfaceContext);
   const loaded = usePluginUi(entity.plugin);
   const ui = loaded.status === "ready" ? loaded.ui : null;
   return (
     <Slot
       plugin={entity.plugin}
-      draw={ui?.detail && (() => ui.detail!({ entity, surface }))}
+      draw={ui?.detail && (() => ui.detail!({ entity }))}
       fallback={<EntityCard entityId={entity.id} size={largestSize(ui, entity)} />}
     />
   );
@@ -64,35 +61,17 @@ export function EntityDetail({ entity }: { entity: EntityOut }) {
 /** A plugin page, drawn by its connection's plugin. */
 export function PageSlot({ page }: { page: PageOut }) {
   const plugin = useHub((s) => pluginOfPage(s.connections, page));
-  const surface = useContext(SurfaceContext);
   const loaded = usePluginUi(plugin);
   const ui = loaded.status === "ready" ? loaded.ui : null;
   return (
     <section className="min-w-0" data-page={page.id}>
       <Slot
         plugin={plugin}
-        draw={ui?.page && (() => ui.page!({ page: page.id, surface }))}
+        draw={ui?.page && (() => ui.page!({ page: page.id }))}
         fallback={<FallbackPage page={page} />}
       />
     </section>
   );
-}
-
-/** The TV's idle screen: what plugins draw there for their entities (e.g. the forecast). */
-export function IdleSlots({ entities }: { entities: EntityOut[] }) {
-  return (
-    <>
-      {entities.map((entity) => (
-        <IdleSlot key={entity.id} entity={entity} />
-      ))}
-    </>
-  );
-}
-
-function IdleSlot({ entity }: { entity: EntityOut }) {
-  const loaded = usePluginUi(entity.plugin);
-  const ui = loaded.status === "ready" ? loaded.ui : null;
-  return <Slot plugin={entity.plugin} draw={ui?.idle && (() => ui.idle!({ entity }))} fallback={null} />;
 }
 
 function pluginOfPage(connections: { id: string; plugin: string }[], page: PageOut): string {

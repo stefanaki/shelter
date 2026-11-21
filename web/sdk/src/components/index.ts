@@ -143,7 +143,7 @@ export { ColourSwatches, type ColourSwatchesProps } from "./shelter/ColourSwatch
 export { ConfirmDialog, type ConfirmDialogProps } from "./shelter/ConfirmDialog";
 export { DataTable, type DataTableProps } from "./shelter/DataTable";
 export { DPad, type DPadKey, type DPadProps } from "./shelter/DPad";
-export { FOCUS_RING, FocusOffContext, useFocusable, useTvFocus } from "./shelter/focus";
+export { FOCUS_RING } from "./shelter/focus";
 export { Icon, type IconSize, type IconTone } from "./shelter/Icon";
 export { Grid, Inline, Stack, Text, type Align, type FlexProps, type Gap, type Justify, type StackProps, type TextRole } from "./shelter/layout";
 export { List, ListRow, type ListRowProps } from "./shelter/List";

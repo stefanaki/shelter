@@ -1,10 +1,9 @@
-// What a plugin UI reads and does: entities, actions, the client's role, the surface.
+// What a plugin UI reads and does: entities, actions, the client's role, its page.
 import { useContext, useEffect, useLayoutEffect, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { ChannelMsg, ClientOut, EntityOut, PageOut } from "./api.gen";
-import { hostState, OpenPageContext, PageRouteContext, SurfaceContext, useHost, type HostState, type OpenPage, type PageRoute, type Surface } from "./host";
+import { hostState, OpenPageContext, PageRouteContext, useHost, type HostState, type OpenPage, type PageRoute } from "./host";
 
-export { useBackHandler as useBack } from "./back";
 export { useSource as useDataSource } from "./source";
 export { useNow } from "./time";
 
@@ -55,10 +54,6 @@ export function useClient(): ClientOut | null {
 
 export function useRole(): ClientOut["role"] | null {
   return useHost((s) => s.client?.role ?? null);
-}
-
-export function useSurface(): Surface {
-  return useContext(SurfaceContext);
 }
 
 /** Inside a plugin page: the page's own sub-route (see `PageRoute`). */

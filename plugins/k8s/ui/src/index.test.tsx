@@ -1,7 +1,6 @@
 import type { PluginUi } from "@shelter/sdk";
 import { render, screen, within } from "@testing-library/react";
 import type { PageOut, SeriesData, TableData } from "@shelter/sdk";
-import { SurfaceContext } from "@shelter/sdk";
 import { entity, fakeHost, type FakeHostOptions } from "@shelter/sdk/testing";
 import { expect, test } from "vitest";
 import K8sUi from "./index";
@@ -55,9 +54,9 @@ function host(connection: string, table: TableData, opts: FakeHostOptions = {}) 
   return { ...h, asked };
 }
 
-test("a guest on the TV sees the cluster's numbers, charts, alerts and unhealthy pods", async () => {
+test("a guest sees the cluster's numbers, charts, alerts and unhealthy pods", async () => {
   const h = host("k8s", TABLE, { role: "guest" });
-  render(<SurfaceContext.Provider value="tv">{K8sUi.page!({ page: "k8s.cluster", surface: "tv" })}</SurfaceContext.Provider>);
+  render(<>{K8sUi.page!({ page: "k8s.cluster" })}</>);
   expect(screen.getByText("CPU")).toBeTruthy();
   expect(screen.getByText("4.8")).toBeTruthy();
   expect(screen.getByText("Nodes")).toBeTruthy();
@@ -69,7 +68,6 @@ test("a guest on the TV sees the cluster's numbers, charts, alerts and unhealthy
   expect(await screen.findByRole("cell", { name: "crashy-7d9f" })).toBeTruthy();
   expect(screen.getByRole("columnheader", { name: "Restarts" })).toBeTruthy();
   expect(screen.getByRole("cell", { name: "12" })).toBeTruthy();
-  expect(document.querySelector("[data-radix-scroll-area-viewport]")).toBeNull(); // tables flow with the page
   expect((await screen.findAllByText("kube-system")).length).toBe(2); // CPU and memory charts
   expect(screen.getAllByText("1.5 cores")).toHaveLength(2); // each legend at the last point
   expect(h.asked).toEqual(
@@ -83,7 +81,7 @@ test("a guest on the TV sees the cluster's numbers, charts, alerts and unhealthy
 
 test("a second cluster's page draws its own entities and calls with its connection", async () => {
   const h = host("lab", { ...TABLE, rows: [] });
-  render(<>{K8sUi.page!({ page: "lab.cluster", surface: "mobile" })}</>);
+  render(<>{K8sUi.page!({ page: "lab.cluster" })}</>);
   expect(screen.getByText("4.8")).toBeTruthy();
   expect(await screen.findByText("All pods healthy")).toBeTruthy();
   expect(h.asked.every(([, args]) => args.connection === "lab")).toBe(true);
@@ -94,7 +92,7 @@ test("empty series and no alerts say so in their cards", async () => {
     pages: [page("k8s")],
     answer: (op) => (op.endsWith(".unhealthy_pods") ? TABLE : { ...SERIES, series: [] }),
   });
-  render(<>{K8sUi.page!({ page: "k8s.cluster", surface: "mobile" })}</>);
+  render(<>{K8sUi.page!({ page: "k8s.cluster" })}</>);
   expect(await screen.findAllByText("No data")).toHaveLength(2);
   expect(screen.getByText("No alerts")).toBeTruthy();
 });
@@ -106,7 +104,7 @@ test("a failed query shows in its card and raises no notice", async () => {
       throw new Error("connection 'k8s' is not running");
     },
   });
-  render(<>{K8sUi.page!({ page: "k8s.cluster", surface: "mobile" })}</>);
+  render(<>{K8sUi.page!({ page: "k8s.cluster" })}</>);
   expect(await screen.findAllByText("connection 'k8s' is not running")).toHaveLength(3);
   expect(screen.getAllByText("Can't load right now")).toHaveLength(3);
   expect(h.notices).toEqual([]);
@@ -114,7 +112,7 @@ test("a failed query shows in its card and raises no notice", async () => {
 
 test("no query is called before the page arrives", () => {
   const h = fakeHost([sensor("k8s.cpu", 1)]);
-  render(<>{K8sUi.page!({ page: "k8s.cluster", surface: "tv" })}</>);
+  render(<>{K8sUi.page!({ page: "k8s.cluster" })}</>);
   expect(screen.getByText("1")).toBeTruthy(); // the numbers do not wait for it
   expect(h.calls).toEqual([]);
 });
@@ -122,12 +120,11 @@ test("no query is called before the page arrives", () => {
 test("a sensor's card is its number; other slots are left to the shell", () => {
   const cpu = sensor("k8s.cpu", 4.83, "%");
   fakeHost([cpu]);
-  render(<>{K8sUi.card!({ entity: cpu, size: { w: 2, h: 2 }, surface: "tv" })}</>);
+  render(<>{K8sUi.card!({ entity: cpu, size: { w: 2, h: 2 } })}</>);
   expect(screen.getByText("4.8")).toBeTruthy();
   expect(screen.getByText("%")).toBeTruthy();
   expect(screen.queryByText("k8s.cpu")).toBeNull(); // the frame names it
-  expect(K8sUi.page!({ page: "k8s.other", surface: "tv" })).toBeNull();
-  expect((K8sUi as PluginUi).idle).toBeUndefined();
+  expect(K8sUi.page!({ page: "k8s.other" })).toBeNull();
   expect((K8sUi as PluginUi).detail).toBeUndefined();
 });
 
@@ -138,8 +135,8 @@ test("a number without a live value says why", () => {
   fakeHost([restored, offline]);
   render(
     <>
-      {K8sUi.card!({ entity: restored, size: { w: 2, h: 2 }, surface: "mobile" })}
-      {K8sUi.card!({ entity: offline, size: { w: 2, h: 2 }, surface: "mobile" })}
+      {K8sUi.card!({ entity: restored, size: { w: 2, h: 2 } })}
+      {K8sUi.card!({ entity: offline, size: { w: 2, h: 2 } })}
     </>,
   );
   expect(screen.getByText("41")).toBeTruthy();
@@ -160,8 +157,8 @@ test("the alerts card says how long each alert has fired, or that none fire", ()
   fakeHost([firing, quiet]);
   render(
     <>
-      {K8sUi.card!({ entity: firing, size: { w: 4, h: 3 }, surface: "mobile" })}
-      {K8sUi.card!({ entity: quiet, size: { w: 3, h: 2 }, surface: "mobile" })}
+      {K8sUi.card!({ entity: firing, size: { w: 4, h: 3 } })}
+      {K8sUi.card!({ entity: quiet, size: { w: 3, h: 2 } })}
     </>,
   );
   expect(screen.getByText("2 firing")).toBeTruthy();
@@ -179,7 +176,7 @@ test("a narrow alerts card leaves the summaries to wider sizes", () => {
     alerts: [{ id: "a", name: "NodeDown", severity: "critical", since: 0, summary: "A node is gone." }],
   });
   fakeHost([firing]);
-  render(<>{K8sUi.card!({ entity: firing, size: { w: 3, h: 2 }, surface: "mobile" })}</>);
+  render(<>{K8sUi.card!({ entity: firing, size: { w: 3, h: 2 } })}</>);
   expect(screen.getByText("NodeDown")).toBeTruthy();
   expect(screen.getByText("Critical")).toBeTruthy();
   expect(screen.queryByText("A node is gone.")).toBeNull();

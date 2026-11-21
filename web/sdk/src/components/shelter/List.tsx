@@ -2,7 +2,7 @@
 // actions on the right and anything else below.
 import type { ReactNode } from "react";
 import { cn } from "../../lib/utils";
-import { FOCUS_RING, useTvFocus } from "./focus";
+import { FOCUS_RING } from "./focus";
 
 export function List({ label, children }: { label?: string; children?: ReactNode }) {
   return (
@@ -18,15 +18,13 @@ export interface ListRowProps {
   meta?: ReactNode;
   /** The title and meta open this. */
   href?: string;
-  /** norigin's key for the link, to move the TV's focus there. */
-  focusKey?: string;
   /** The title wraps instead of being cut to one line. */
   wrap?: boolean;
   actions?: ReactNode;
   children?: ReactNode;
 }
 
-export function ListRow({ title, meta, href, focusKey, wrap, actions, children }: ListRowProps) {
+export function ListRow({ title, meta, href, wrap, actions, children }: ListRowProps) {
   const text = (
     <>
       <span className={cn("text-sm font-medium", wrap ? "break-words" : "truncate")}>{title}</span>
@@ -37,9 +35,9 @@ export function ListRow({ title, meta, href, focusKey, wrap, actions, children }
     <li className="flex min-w-0 flex-col gap-2 p-3">
       <div className="flex min-w-0 items-center justify-between gap-3">
         {href ? (
-          <RowLink href={href} focusKey={focusKey}>
+          <a href={href} className={cn("-m-1 flex min-w-0 flex-1 flex-col gap-1 rounded-md p-1 hover:bg-accent/50", FOCUS_RING)}>
             {text}
-          </RowLink>
+          </a>
         ) : (
           <div className="flex min-w-0 flex-1 flex-col gap-1">{text}</div>
         )}
@@ -47,20 +45,5 @@ export function ListRow({ title, meta, href, focusKey, wrap, actions, children }
       </div>
       {children}
     </li>
-  );
-}
-
-/** The title and meta as a link, reachable with the TV remote. */
-function RowLink({ href, focusKey, children }: { href: string; focusKey?: string; children: ReactNode }) {
-  const focus = useTvFocus<HTMLAnchorElement>({ focusKey });
-  return (
-    <a
-      ref={focus.ref}
-      {...focus.focusProps}
-      href={href}
-      className={cn("-m-1 flex min-w-0 flex-1 flex-col gap-1 rounded-md p-1 hover:bg-accent/50", FOCUS_RING)}
-    >
-      {children}
-    </a>
   );
 }

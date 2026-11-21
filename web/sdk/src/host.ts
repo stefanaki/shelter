@@ -60,10 +60,6 @@ export function hostState(): HostState {
   return currentHost().getState();
 }
 
-/** Where the UI is drawn: the TV (remote, large type) or a phone (touch). */
-export type Surface = "tv" | "mobile";
-export const SurfaceContext = createContext<Surface>("mobile");
-
 /** Where a plugin page is: the part of the shell's route after the page's own (e.g. on
  * the phone `#/page/automation.automations/scene/morning` is ["scene", "morning"]). A page
  * moves within itself with `href` (for links) and `navigate`; Back goes to the last place. */

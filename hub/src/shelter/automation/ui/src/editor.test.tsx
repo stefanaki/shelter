@@ -72,7 +72,7 @@ function shell(path: string[], entities = lights, definition = MOVIE) {
   const route: PageRoute = { path, href: (to) => `#/page/automation.automations/${to.join("/")}`, navigate: vi.fn() };
   render(
     <PageRouteContext.Provider value={route}>
-      {AutomationUi.page!({ page: "automation.automations", surface: "mobile" })}
+      {AutomationUi.page!({ page: "automation.automations" })}
     </PageRouteContext.Provider>,
   );
   return { ...host, route, saved };

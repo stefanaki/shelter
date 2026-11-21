@@ -1,8 +1,6 @@
-// A query's `TableData` in a titled card. Off the TV the table scrolls inside its own area,
-// both ways, so a long or wide table never moves the page. On the TV the page scrolls,
-// since the remote cannot reach a scroll area, so a table there must fit its width.
+// A query's `TableData` in a titled card. The table scrolls inside its own area, both ways,
+// so a long or wide table never moves the page.
 import type { TableColumn, TableData } from "../../api.gen";
-import { useSurface } from "../../hooks";
 import { formatNumber, text, useLocale } from "../../i18n";
 import type { SourceState } from "../../source";
 import { cn } from "../../lib/utils";
@@ -19,20 +17,15 @@ export interface DataTableProps {
 }
 
 export function DataTable({ title, source, empty }: DataTableProps) {
-  const tv = useSurface() === "tv";
   return (
     <QueryCard title={title} source={source} empty={empty} isEmpty={(d) => d.rows.length === 0}>
-      {(data) =>
-        tv ? (
+      {(data) => (
+        // Radix sizes the viewport to the root, so the cap goes on the viewport.
+        <ScrollArea className="[&>[data-radix-scroll-area-viewport]]:max-h-96">
           <Rows data={data} />
-        ) : (
-          // Radix sizes the viewport to the root, so the cap goes on the viewport.
-          <ScrollArea className="[&>[data-radix-scroll-area-viewport]]:max-h-96">
-            <Rows data={data} />
-            <ScrollBar orientation="horizontal" />
-          </ScrollArea>
-        )
-      }
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
+      )}
     </QueryCard>
   );
 }

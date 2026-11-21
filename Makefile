@@ -20,7 +20,6 @@ lint: typegen-check ## Lint, check formatting, type-check, and check the generat
 	uv run --locked pyright
 	npm run -s typecheck
 	node web/scripts/check-styling.mjs
-	node web/scripts/check-tv-css.mjs web/sdk/src/theme.css
 
 fmt: ## Format and fix lint where ruff can
 	uv run --locked ruff check --fix
@@ -62,8 +61,9 @@ LAN_IP = $(shell ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]
 HUB_URL ?= http://$(LAN_IP):8080
 TV_DEVICE ?= lgtv
 
-# The TV loads the shell the hub serves, so `tv` builds it first.
-tv: build ## Build the shell, package the webOS launcher for HUB_URL, install it on the TV and launch it
+# The TV loads its app from the hub, so `tv` builds it first.
+tv: ## Build the TV app, package the webOS launcher for HUB_URL, install it on the TV and launch it
+	npm run -w webos/app build
 	webos/scripts/package.sh $(HUB_URL)
 	ares-install --device $(TV_DEVICE) webos/build/*.ipk
 	ares-launch --device $(TV_DEVICE) org.shelter.tv

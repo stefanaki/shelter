@@ -1,21 +1,17 @@
 // The picture of a `video` entity (a camera, a screen), wherever it shows: live, or a still
 // that renews while on screen. Live, it starts muted (browsers block sound that starts by
-// itself). Full screen is the browser's own on phones and computers (the system player on an
-// iPhone, which can't make anything else full screen) and fills the app on the TV. On the TV
-// the picture is focusable: OK opens full screen, and there turns the sound on and off; Back
-// leaves full screen.
+// itself). Full screen is the browser's own (the system player on an iPhone, which can't make
+// anything else full screen), else the picture fills the app.
 import { ArrowsIn, ArrowsOut, SpeakerHigh, SpeakerX } from "@phosphor-icons/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { EntityOut, Video } from "../../api.gen";
-import { useBackHandler } from "../../back";
-import { stateOf, useSurface } from "../../hooks";
+import { stateOf } from "../../hooks";
 import { defineMessages } from "../../i18n";
 import { cn } from "../../lib/utils";
 import { ratioOf, snapshotUrl, useOnScreen, useStream } from "../../media/stream";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
-import { mergeRefs, reveal, useFocusable } from "./focus";
 import { IconButton } from "./IconButton";
 import { Frame, Note, PICTURE } from "./VideoFrame";
 
@@ -76,11 +72,6 @@ function Live({ entity, fill, className }: Omit<VideoViewProps, "still">) {
     if (full === "browser" && document.fullscreenElement) void document.exitFullscreen?.();
     setFull(null);
   };
-  useBackHandler(() => {
-    if (!full) return false;
-    leave();
-    return true;
-  });
   const shared = { entity, full, muted, onSound: () => setMuted((m) => !m), onFull: setFull, onLeave: leave };
   return (
     <>
@@ -107,7 +98,6 @@ interface PlayerProps {
 
 function Player({ entity, full, overApp = false, fill, className, muted, onSound, onFull, onLeave }: PlayerProps) {
   const t = useT();
-  const tv = useSurface() === "tv";
   const v = stateOf<Video>(entity);
   const box = useRef<HTMLDivElement | null>(null);
   const onScreen = useOnScreen(box);
@@ -118,7 +108,7 @@ function Player({ entity, full, overApp = false, fill, className, muted, onSound
 
   const enterFull = () => {
     const el = box.current;
-    if (!tv && el && typeof el.requestFullscreen === "function" && document.fullscreenEnabled !== false) {
+    if (el && typeof el.requestFullscreen === "function" && document.fullscreenEnabled !== false) {
       el.requestFullscreen().then(
         () => onFull("browser"),
         () => onFull("app"),
@@ -126,21 +116,12 @@ function Player({ entity, full, overApp = false, fill, className, muted, onSound
       return;
     }
     const video = s.videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
-    if (!tv && video?.webkitEnterFullscreen && s.method !== "mjpeg") {
+    if (video?.webkitEnterFullscreen && s.method !== "mjpeg") {
       video.webkitEnterFullscreen(); // iPhone: its own player, sound button included
       return;
     }
     onFull("app");
   };
-  const { ref, focused } = useFocusable<object, HTMLDivElement>({
-    focusable: !overApp,
-    onEnterPress: () => {
-      if (!full) enterFull();
-      else if (hasAudio) onSound();
-    },
-    onFocus: reveal,
-  });
-  const frameRef = useMemo(() => mergeRefs(box, ref), [ref]);
   useEffect(() => {
     if (s.videoRef.current) s.videoRef.current.muted = muted;
   }, [muted, s.videoRef, s.status]);
@@ -153,12 +134,11 @@ function Player({ entity, full, overApp = false, fill, className, muted, onSound
   const note = s.status === "failed" ? (s.error ?? v?.error ?? t("video.failed")) : null;
   return (
     <Frame
-      ref={frameRef}
+      ref={box}
       kind="live"
       ratio={shape ?? ratioOf(v?.size)}
       fill={fill}
       full={isFull}
-      focused={focused}
       method={s.method}
       className={className}
     >

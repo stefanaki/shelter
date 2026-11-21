@@ -7,7 +7,7 @@ import { cn } from "../../lib/utils";
 import { clock } from "../../media/media";
 import { useMediaT } from "../../media/messages";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
-import { FOCUS_RING, useTvFocus } from "./focus";
+import { FOCUS_RING } from "./focus";
 
 export interface TrackListProps {
   items: readonly MediaItem[];
@@ -57,7 +57,6 @@ function Row({
   actions: TrackListProps["actions"];
 }) {
   const t = useMediaT();
-  const focus = useTvFocus<HTMLButtonElement>({ disabled: item.playable === false });
   return (
     <TableRow aria-current={playing || undefined}>
       <TableCell className="text-right font-mono tabular-nums text-muted-foreground">
@@ -71,8 +70,6 @@ function Row({
       </TableCell>
       <TableCell>
         <button
-          ref={focus.ref}
-          {...focus.focusProps}
           type="button"
           disabled={item.playable === false}
           onClick={() => onPlay(item)}

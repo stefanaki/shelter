@@ -1,21 +1,10 @@
-import { pause, resume, setFocus } from "@noriginmedia/norigin-spatial-navigation";
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
-import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { MediaItem } from "../../api.gen";
-import { SurfaceContext } from "../../host";
 import { useMediaBrowse, useMediaSearch } from "../../media/queries";
 import { entity, fakeHost } from "../../testing";
-import { Tabs, TabsList, TabsTrigger } from "../ui/tabs";
 import { MediaHero } from "./MediaHero";
 import { SearchField } from "./SearchField";
-
-// The field pauses spatial navigation while typed in; the spies say when.
-vi.mock("@noriginmedia/norigin-spatial-navigation", async (original) => ({
-  ...(await original<typeof import("@noriginmedia/norigin-spatial-navigation")>()),
-  pause: vi.fn(),
-  resume: vi.fn(),
-}));
 
 const LIB = "jellyfin.library";
 const film = (n: string, extra: Partial<MediaItem> = {}): MediaItem => ({ id: `${LIB}:item:${n}`, source: LIB, kind: "movie", title: `Film ${n}`, ...extra });
@@ -57,65 +46,6 @@ describe("SearchField", () => {
     const field = screen.getByRole("searchbox", { name: "Search Spotify" });
     expect(field.getAttribute("placeholder")).toBe("Songs, albums…");
     expect(field.getAttribute("maxlength")).toBe("200");
-  });
-
-  it("Enter sends it, on the TV too (its keyboard's OK)", () => {
-    fakeHost();
-    const onSearch = vi.fn();
-    render(
-      <SurfaceContext.Provider value="tv">
-        <SearchField label="Search" onSearch={onSearch} />
-      </SurfaceContext.Provider>,
-    );
-    const field = screen.getByRole("searchbox", { name: "Search" });
-    fireEvent.change(field, { target: { value: "aguirre" } });
-    const outside = vi.fn();
-    window.addEventListener("keydown", outside);
-    fireEvent.keyDown(field, { key: "Enter", keyCode: 13 });
-    window.removeEventListener("keydown", outside);
-    expect(onSearch).toHaveBeenCalledWith("aguirre");
-    expect(outside).not.toHaveBeenCalled(); // spatial navigation never sees that OK
-  });
-
-  it("on the TV, typing pauses the remote, and the field gives it back even when removed", () => {
-    fakeHost();
-    vi.mocked(pause).mockClear();
-    vi.mocked(resume).mockClear();
-    const { unmount } = render(
-      <SurfaceContext.Provider value="tv">
-        <SearchField label="Search" onSearch={() => undefined} />
-      </SurfaceContext.Provider>,
-    );
-    fireEvent.focus(screen.getByRole("searchbox", { name: "Search" }));
-    expect(pause).toHaveBeenCalledOnce();
-    unmount();
-    expect(resume).toHaveBeenCalledOnce();
-  });
-});
-
-describe("Tabs", () => {
-  it("lets the TV remote choose a tab, and leaves the arrows to the remote", async () => {
-    function Seasons() {
-      const [value, setValue] = useState("one");
-      return (
-        <Tabs value={value} onValueChange={setValue}>
-          <TabsList>
-            <TabsTrigger value="one">Season 1</TabsTrigger>
-            <TabsTrigger value="two" focusKey="two">
-              Season 2
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-      );
-    }
-    render(<Seasons />);
-    const two = screen.getByRole("tab", { name: "Season 2" });
-    await act(() => setFocus("two"));
-    await waitFor(() => expect(two.dataset.focused).toBe("true"));
-    fireEvent.keyDown(window, { keyCode: 13 });
-    await waitFor(() => expect(two.getAttribute("aria-selected")).toBe("true"));
-    // Radix focuses a pressed tab; its own arrow keys would then switch tabs under the remote.
-    expect(document.activeElement).not.toBe(two);
   });
 });
 

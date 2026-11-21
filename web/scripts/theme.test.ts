@@ -19,16 +19,16 @@ function tokens(media: string | null, selector: string): string[] {
 }
 
 describe("the theme", () => {
-  it("gives the light scheme only tokens the dark one has, and keeps it off the TV", () => {
+  it("gives the light scheme only tokens the dark one has", () => {
     const dark = tokens(null, ":root");
-    const light = tokens("(prefers-color-scheme: light)", ":root:not(.tv)");
+    const light = tokens("(prefers-color-scheme: light)", ":root");
     expect(light.length).toBeGreaterThan(0);
     expect(light.filter((name) => !dark.includes(name))).toEqual([]);
   });
 
-  it("tones a card in both schemes, and keeps the light tone off the TV", () => {
+  it("tones a card in both schemes", () => {
     const dark = tokens(null, "[data-tone]");
-    const light = tokens("(prefers-color-scheme: light)", ":root:not(.tv) [data-tone]");
+    const light = tokens("(prefers-color-scheme: light)", "[data-tone]");
     const toned = ["--tone-wash", "--tone-line", "--tone-fg", "--on", "--on-foreground"];
     expect(dark).toEqual(expect.arrayContaining(toned));
     expect(light).toEqual(expect.arrayContaining(toned));
@@ -39,8 +39,9 @@ describe("the theme", () => {
     const cards: Record<string, string> = {};
     theme.walkDecls("--card", (decl) => {
       const rule = decl.parent;
-      if (rule?.type === "rule") cards[rule.selector] = decl.value;
+      const query = rule?.parent?.type === "atrule" && "params" in rule.parent ? String(rule.parent.params) : "dark";
+      if (rule?.type === "rule") cards[query] = decl.value;
     });
-    expect(cards).toEqual({ ":root": CARDS.dark.join(" "), ":root:not(.tv)": CARDS.light.join(" ") });
+    expect(cards).toEqual({ dark: CARDS.dark.join(" "), "(prefers-color-scheme: light)": CARDS.light.join(" ") });
   });
 });

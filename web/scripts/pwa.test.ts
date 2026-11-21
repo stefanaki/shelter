@@ -13,8 +13,8 @@ describe("the installable app", () => {
 
   it("reads the tokens on the top-level :root only", () => {
     const css = `:root { --sidebar: 1 2 3; --background: 0 0 0; }
-      html.tv { --sidebar: 255 255 255; }
-      @media (prefers-color-scheme: light) { :root:not(.tv) { --sidebar: 250 250 250; } }`;
+      [data-tone] { --sidebar: 255 255 255; }
+      @media (prefers-color-scheme: light) { :root { --sidebar: 250 250 250; } }`;
     expect(appColors(css)).toEqual({ bars: "#010203", background: "#000000" });
   });
 
