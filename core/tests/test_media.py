@@ -18,7 +18,6 @@ from shelter_core.media import (
     MediaPage,
     MediaPlayer,
     MediaSource,
-    MediaTrack,
     Player,
     PlayerProfile,
     PlayState,
@@ -211,25 +210,15 @@ class TestPlayer:
         assert paused.position_now(105) == 10
         assert MediaPlayer(state="idle").position_now(105) is None
 
-    def test_describe(self) -> None:
-        assert MediaPlayer(state="off").describe() == "off"
-        tracks = (MediaTrack(id="1", label="English", language="eng"),)
-        paused = MediaPlayer(
-            state="paused",
-            item=MOVIE,
-            position=75,
-            duration=7200,
-            subtitles=tracks,
-            volume=30,
-        )
-        assert paused.describe() == (
-            'paused "Heat (1995)" [movie, id jellyfin.library:m1], at 1:15 of 2:00:00, '
-            'subtitle tracks [1 "English" (eng)], showing none, volume 30'
-        )
-
-    def test_source_describe(self) -> None:
-        assert MediaSource().describe() == "ready"
-        assert MediaSource(server="jf.home").describe() == "connected to jf.home"
+    def test_title_follows_the_item(self) -> None:
+        playing = MediaPlayer(state="playing", item=MOVIE, title="stale")
+        assert playing.title == MOVIE.title
+        dumped = playing.model_dump()
+        assert MediaPlayer.model_validate(dumped).title == MOVIE.title
+        assert MediaPlayer.model_validate(dumped | {"item": None}).title is None
+        other = MOVIE.model_copy(update={"title": "Ronin"})
+        assert MediaPlayer.model_validate(dumped | {"item": other}).title == "Ronin"
+        assert MediaPlayer(state="idle").title is None
 
     def test_types_are_contract_types(self) -> None:
         assert MediaPlayer.type_id("spotify") == "media_player"

@@ -71,11 +71,6 @@ class EntityType(BaseModel):
             raise PluginContractError(f"{cls._name} has no capabilities {sorted(unknown)}")
         return given
 
-    def describe(self) -> str:
-        """One line for the agent's home snapshot. Default: the fields that are set."""
-        set_fields = self.model_dump(mode="json", exclude_none=True)
-        return ", ".join(f"{key}={value}" for key, value in set_fields.items())
-
     # `Ref[Never]` lets each type narrow the parameter to its own `Ref["Light"]`.
     def capture(self, entity: "Ref[Never]") -> Step | None:
         """A step that puts `entity` back in this state ("add as it is now"), if there is one."""

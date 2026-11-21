@@ -7,7 +7,7 @@ from pydantic import Field
 from shelter_core.contract import Contract
 from shelter_core.entities import EntityType, Option, Ref
 from shelter_core.operations import action
-from shelter_core.values import Percent, with_volume
+from shelter_core.values import Percent
 
 
 class AudioOutput(EntityType, contract=True, capabilities={"volume", "mute", "connect"}):
@@ -21,15 +21,6 @@ class AudioOutput(EntityType, contract=True, capabilities={"volume", "mute", "co
     )
     volume: Percent | None = None
     muted: bool | None = None
-
-    def describe(self) -> str:
-        if self.active:
-            parts = ["in use (the sound plays here)"]
-        else:
-            parts = ["connected" if self.connected else "not connected"]
-        if self.connection:
-            parts.append(f"via {self.connection}")
-        return ", ".join(with_volume(parts, self.volume, self.muted))
 
 
 class Output(Contract, namespace="audio", entity_type=AudioOutput):

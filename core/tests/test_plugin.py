@@ -13,6 +13,7 @@ from shelter_core import (
     EntityHandle,
     EntityType,
     Hub,
+    Locale,
     Plugin,
     PluginContractError,
     Processes,
@@ -214,6 +215,7 @@ class StubScope:
 
     def __init__(self, entities: "StubEntities") -> None:
         self.connection = "box"
+        self.locale: Locale = "el"
         self.log = logging.getLogger("test.box")
         # Only its identity is checked; the transport keeps it off the network.
         self.http = httpx.AsyncClient(transport=httpx.MockTransport(lambda _: httpx.Response(500)))
@@ -321,6 +323,7 @@ class TestConnection:
     async def test_members_come_from_the_scope(self) -> None:
         box, scope = new_box()
         assert (box.id, box.settings.host, box.log.name) == ("box", "box.local", "test.box")
+        assert box.locale == "el"
         assert box.http is scope.http and box.store is scope.store
 
     async def test_background_work_and_settings_go_to_the_scope(self) -> None:

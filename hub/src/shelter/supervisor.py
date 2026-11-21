@@ -10,6 +10,7 @@ import httpx
 from pydantic import JsonValue
 from shelter_core import (
     Entity,
+    Locale,
     NotFound,
     OperationTimeout,
     Plugin,
@@ -53,10 +54,12 @@ class Supervisor:
         video: VideoRegistry,
         routes: PluginRoutes,
         files: Path,
+        locale: Locale = "en",
         processes: ProcessRunner | None = None,
         backoff: Backoff | None = None,
     ) -> None:
         self._state = state
+        self._locale: Locale = locale
         self._processes = processes or NoProcesses()
         self._channels = channels
         self._video = video
@@ -220,6 +223,7 @@ class Supervisor:
             async with asyncio.TaskGroup() as tasks:
                 scope = supervised.scope = Scope(
                     connection=supervised.id,
+                    locale=self._locale,
                     plugin=supervised.plugin,
                     settings=supervised.settings,
                     state=self._state,

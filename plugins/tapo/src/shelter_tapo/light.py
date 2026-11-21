@@ -19,20 +19,6 @@ class Light(EntityType, capabilities={"brightness", "color", "color_temp", "effe
     color_temp: int | None = Field(default=None, description="Kelvin, in white mode")
     effect: str | None = Field(default=None, description="The running effect, if any")
 
-    def describe(self) -> str:
-        if not self.on:
-            return "off"
-        parts = ["on"]
-        if self.brightness is not None:
-            parts.append(f"brightness {self.brightness}")
-        if self.effect:
-            parts.append(f"effect {self.effect}")
-        elif self.color:
-            parts.append(f"color {self.color}")
-        elif self.color_temp:
-            parts.append(f"white {self.color_temp}K")
-        return ", ".join(parts)
-
     def capture(self, entity: Ref["Light"]) -> Step | None:
         args: dict[str, JsonValue] = {"light": entity.id, "on": self.on}
         if self.on:

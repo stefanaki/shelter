@@ -187,7 +187,7 @@ def _own_tools(role: Role, entities: tuple[Entity, ...], loadable: list[str]) ->
             _own(
                 STATE,
                 "Read entities' full current values as JSON: what the 'Home right now' "
-                "summary leaves out, such as a forecast's hours and days.",
+                "summary leaves out, such as a forecast's hours or a player's tracks.",
                 schema,
             )
         )

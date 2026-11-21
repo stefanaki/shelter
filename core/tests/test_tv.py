@@ -90,9 +90,3 @@ def test_toast_message_is_bounded(ops: dict[str, OperationSpec]) -> None:
 def test_type_is_the_contract_type_tv() -> None:
     assert Television.type_id("lgtv") == "tv"
     assert Television.check_capabilities({"power", "toast"})
-
-
-def test_describe() -> None:
-    assert Television(on=False).describe() == "off"
-    on = Television(on=True, app="netflix", app_name="Netflix", volume=12, muted=True)
-    assert on.describe() == "on, showing Netflix, volume 12 (muted)"

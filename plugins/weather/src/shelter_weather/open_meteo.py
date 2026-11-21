@@ -5,9 +5,10 @@ from typing import Literal
 
 import httpx
 from pydantic import BaseModel, ValidationError
-from shelter_core import OperationFailed, OperationTimeout, describe_error
+from shelter_core import Locale, OperationFailed, OperationTimeout, describe_error
 
 from shelter_weather.forecast import Forecast, WeatherDay, WeatherHour, WeatherNow, WeatherUnits
+from shelter_weather.window import window
 
 URL = "https://api.open-meteo.com/v1/forecast"
 HOURS = 24
@@ -17,7 +18,10 @@ TIMEOUT = 15.0
 _CURRENT = (
     "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day"
 )
-_HOURLY = "temperature_2m,weather_code,precipitation_probability,is_day"
+_HOURLY = (
+    "temperature_2m,weather_code,precipitation_probability,precipitation,snowfall,"
+    "wind_gusts_10m,is_day"
+)
 _DAILY = (
     "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,"
     "sunrise,sunset"
@@ -44,6 +48,10 @@ class _Hourly(BaseModel):
     temperature_2m: list[float]
     weather_code: list[int]
     precipitation_probability: list[float | None]
+    # A model past its horizon sends null; such an hour counts as none.
+    precipitation: list[float | None]  # mm
+    snowfall: list[float | None]  # cm
+    wind_gusts_10m: list[float | None]
     is_day: list[int]
 
 
@@ -76,8 +84,11 @@ async def fetch(
     longitude: float,
     timezone: str,
     temperature_unit: Literal["celsius", "fahrenheit"],
+    alert_hours: int,
+    locale: Locale,
 ) -> Forecast:
-    """The forecast for one place. Times are local to `timezone`."""
+    """The forecast for one place. Times are local to `timezone`; the alert fields cover
+    the next `alert_hours` hours, and the alert line is in `locale`."""
     params: dict[str, str | int | float] = {
         "latitude": latitude,
         "longitude": longitude,
@@ -101,7 +112,8 @@ async def fetch(
     if not response.is_success:
         raise OperationFailed(f"Open-Meteo answered {response.status_code}")
     try:
-        return _forecast(_Response.model_validate_json(response.content), location)
+        read = _Response.model_validate_json(response.content)
+        return _forecast(read, location, alert_hours, locale)
     except ValueError as err:  # a ValidationError, or series of different lengths
         raise OperationFailed(f"Open-Meteo sent an unexpected forecast: {err}") from err
 
@@ -113,13 +125,36 @@ def _reason(response: httpx.Response) -> str:
         return response.text[:200]
 
 
-def _forecast(read: _Response, location: str) -> Forecast:
+def _forecast(read: _Response, location: str, alert_hours: int, locale: Locale) -> Forecast:
     now, h, d = read.current, read.hourly, read.daily
     # The hourly series starts at midnight; keep the next HOURS from the current hour.
     first = next((i for i, t in enumerate(h.time) if t[:13] >= now.time[:13]), 0)
-    hours = zip(
-        h.time, h.temperature_2m, h.weather_code, h.precipitation_probability, h.is_day, strict=True
+    series = zip(
+        h.time,
+        h.temperature_2m,
+        h.weather_code,
+        h.precipitation_probability,
+        h.precipitation,
+        h.snowfall,
+        h.wind_gusts_10m,
+        h.is_day,
+        strict=True,
     )
+    hours = [
+        WeatherHour(
+            time=t,
+            temperature=temp,
+            code=code,
+            precip_prob=prob,
+            precip_mm=mm or 0,
+            snow_cm=cm or 0,
+            gust=gust or 0,
+            is_day=bool(day),
+        )
+        for t, temp, code, prob, mm, cm, gust, day in list(series)[first : first + HOURS]
+    ]
+    wind_unit = read.current_units.wind_speed_10m
+    ahead = window(hours[:alert_hours], wind_unit=wind_unit, locale=locale)
     days = zip(
         d.time,
         d.weather_code,
@@ -132,10 +167,15 @@ def _forecast(read: _Response, location: str) -> Forecast:
     )
     return Forecast(
         location=location,
-        units=WeatherUnits(
-            temperature=read.current_units.temperature_2m,
-            wind_speed=read.current_units.wind_speed_10m,
-        ),
+        temperature=now.temperature_2m,
+        code=now.weather_code,
+        rain_peak_mm=ahead.rain_peak_mm,
+        rain_prob=ahead.rain_prob,
+        snow_cm=ahead.snow_cm,
+        gust_max=ahead.gust_max,
+        thunder=ahead.thunder,
+        alert=ahead.alert,
+        units=WeatherUnits(temperature=read.current_units.temperature_2m, wind_speed=wind_unit),
         current=WeatherNow(
             time=now.time,
             temperature=now.temperature_2m,
@@ -145,10 +185,7 @@ def _forecast(read: _Response, location: str) -> Forecast:
             wind_speed=now.wind_speed_10m,
             is_day=bool(now.is_day),
         ),
-        hourly=[
-            WeatherHour(time=t, temperature=temp, code=code, precip_prob=rain, is_day=bool(day))
-            for t, temp, code, rain, day in list(hours)[first : first + HOURS]
-        ],
+        hourly=hours,
         daily=[
             WeatherDay(
                 date=date, code=code, max=hi, min=lo, precip_prob=rain, sunrise=rise, sunset=set_

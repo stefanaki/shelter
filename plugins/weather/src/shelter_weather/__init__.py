@@ -18,6 +18,7 @@ class WeatherSettings(Settings):
     timezone: str = Field("auto", description="IANA name, e.g. Europe/Athens, or auto")
     temperature_unit: Literal["celsius", "fahrenheit"] = "celsius"
     poll_minutes: int = Field(10, ge=1, le=120)
+    alert_hours: int = Field(6, ge=1, le=24, description="Hours ahead that the alert fields cover")
 
 
 class Weather(Connection[WeatherSettings]):
@@ -35,6 +36,8 @@ class Weather(Connection[WeatherSettings]):
             longitude=self.settings.longitude,
             timezone=self.settings.timezone,
             temperature_unit=self.settings.temperature_unit,
+            alert_hours=self.settings.alert_hours,
+            locale=self.locale,
         )
         self.entities[LOCAL_ID].set(forecast)
 
@@ -48,5 +51,11 @@ PLUGIN = Plugin(
     "Weather (Open-Meteo)",
     Weather,
     types=[Forecast],
-    guidance="weather.forecast entities hold the current conditions, the next 24 h and 6 days.",
+    guidance=(
+        "A weather.forecast's snapshot line shows the temperature and WMO code now and, for "
+        "the next few hours, rain_peak_mm (mm/h), rain_prob (%), snow_cm, gust_max, thunder "
+        "and `alert`, one line on rain, snow, thunder or strong gusts (empty when dry and "
+        "calm; a long one only in the full value). Call state for the full value: also the "
+        "next 24 hours (`hourly`) and 6 days (`daily`)."
+    ),
 )

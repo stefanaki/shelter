@@ -117,9 +117,6 @@ class Hour(Value):
 class Forecast(EntityType):
     hourly: list[Hour]
 
-    def describe(self) -> str:
-        return f"{len(self.hourly)} hours"
-
 
 def forecast(hours: int) -> Forecast:
     return Forecast(
@@ -202,6 +199,9 @@ async def test_a_request_loads_a_plugin_s_tools_and_runs_media_and_a_light(home:
     assert "Lights are dimmable." in home.model.system(1)
     assert home.value("cinema.tv") == MediaPlayer(state="playing", item=ALIEN)
     assert home.value("home.living") == Light(on=True, brightness=25)
+    snapshot = home.model.sent[3][0][-1].content
+    assert '- cinema.tv: {"state":"playing","title":"Alien"}' in snapshot
+    assert '- home.living: {"on":true,"brightness":25}' in snapshot
     assert run.outcome == "ok"
     assert run.reply == "Playing Alien with the lights dimmed."
     assert [(s.operation, s.status) for s in run.steps] == [

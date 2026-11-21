@@ -1,14 +1,13 @@
 """Media values: items, pages, streams, and the `media_player` and `media_source` types."""
 
-import time
 from dataclasses import dataclass
-from typing import Annotated, Literal
+from typing import Annotated, Literal, cast
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from shelter_core.entities import EntityType, Ref
 from shelter_core.errors import InvalidArguments
-from shelter_core.values import Percent, Value, with_volume
+from shelter_core.values import Percent, Timestamp, Value
 
 ItemId = Annotated[
     str,
@@ -72,8 +71,6 @@ class MediaTrack(Value):
 
 PlayerState = Literal["off", "idle", "buffering", "playing", "paused"]
 
-_MAX_TRACKS = 20
-
 
 class MediaPlayer(
     EntityType,
@@ -94,9 +91,10 @@ class MediaPlayer(
 ):
     state: PlayerState
     item: MediaItem | None = None
-    # Position at `position_at` (unix seconds). While playing, clients advance it themselves.
+    title: str | None = Field(default=None, description="The item's title; set from `item`")
+    # Position at `position_at`. While playing, clients advance it themselves.
     position: float | None = None
-    position_at: float | None = None
+    position_at: Timestamp | None = None
     duration: float | None = None
     volume: Percent | None = None
     muted: bool | None = None
@@ -106,8 +104,24 @@ class MediaPlayer(
     subtitle: str | None = Field(default=None, description="Subtitle track shown; None for off")
     session: str | None = Field(default=None, description="Source's playback session, opaque")
 
+    @model_validator(mode="before")
+    @classmethod
+    def _title_of_item(cls, data: object) -> object:
+        # A flat copy of the item's title, for the agent's snapshot and state triggers.
+        if not isinstance(data, dict):
+            return data
+        fields = cast(dict[str, object], data)
+        item = fields.get("item")
+        if isinstance(item, MediaItem):
+            title: object = item.title
+        elif isinstance(item, dict):
+            title = cast(dict[str, object], item).get("title")
+        else:
+            title = None
+        return {**fields, "title": title}
+
     def position_now(self, at: float) -> float | None:
-        """The position at `at` (unix seconds), advanced from `position_at` while playing."""
+        """The position at `at`, advanced from `position_at` while playing."""
         if self.position is None:
             return None
         position = self.position
@@ -115,43 +129,9 @@ class MediaPlayer(
             position += max(0.0, at - self.position_at)
         return min(position, self.duration) if self.duration else position
 
-    def describe(self) -> str:
-        parts = [self.state]
-        if self.item and self.state not in ("off", "idle"):
-            title = self.item.title + (f" ({self.item.subtitle})" if self.item.subtitle else "")
-            parts[0] = f'{self.state} "{title}" [{self.item.kind}, id {self.item.id}]'
-            if (position := self.position_now(time.time())) is not None:
-                at = _clock(position)
-                parts.append(f"at {at} of {_clock(self.duration)}" if self.duration else f"at {at}")
-            if self.subtitles:
-                shown = self.subtitle or "none"
-                parts.append(f"subtitle tracks {_tracks(self.subtitles)}, showing {shown}")
-            if len(self.audio_tracks) > 1:
-                playing = self.audio_track or "unknown"
-                parts.append(f"audio tracks {_tracks(self.audio_tracks)}, playing {playing}")
-        return ", ".join(with_volume(parts, self.volume, self.muted))
-
-
-def _clock(seconds: float) -> str:
-    s = int(seconds)
-    return f"{s // 3600}:{s % 3600 // 60:02}:{s % 60:02}" if s >= 3600 else f"{s // 60}:{s % 60:02}"
-
-
-def _tracks(tracks: tuple[MediaTrack, ...]) -> str:
-    """`[id "label" (language); …]`: the ids are what media.select_track takes."""
-    out: list[str] = []
-    for t in tracks[:_MAX_TRACKS]:
-        known = t.language and t.language not in ("und", "unknown")
-        out.append(f'{t.id} "{t.label}"' + (f" ({t.language})" if known else ""))
-    more = f", and {len(tracks) - _MAX_TRACKS} more" if len(tracks) > _MAX_TRACKS else ""
-    return "[" + "; ".join(out) + more + "]"
-
 
 class MediaSource(EntityType, contract=True, capabilities={"browse", "search", "stream"}):
     server: str | None = Field(default=None, description="What it's connected to, for display")
-
-    def describe(self) -> str:
-        return f"connected to {self.server}" if self.server else "ready"
 
 
 # -- streams ----------------------------------------------------------------------

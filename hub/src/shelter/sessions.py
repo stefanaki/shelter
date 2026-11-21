@@ -10,12 +10,11 @@ from typing import cast
 from fastapi import WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 from pydantic_core import to_jsonable_python
-from shelter_core import InvalidArguments, OperationFailed, ShelterError, describe_error
+from shelter_core import InvalidArguments, Locale, OperationFailed, ShelterError, describe_error
 
 from shelter.auth import Client, Clients
 from shelter.caller import Role
 from shelter.channels import Channels, SocketClient
-from shelter.config import Locale
 from shelter.operations import Operations
 from shelter.outbox import Outbox
 from shelter.state import EntityState

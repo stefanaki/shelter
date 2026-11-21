@@ -24,9 +24,3 @@ def test_a_program_and_frames_need_something_to_run() -> None:
     with pytest.raises(ValueError, match="picture"):
         Source.frames([])
     assert Source.frames(["a.jpg"], fps=5) == Source("frames", ("a.jpg",), "h264", fps=5)
-
-
-def test_describe_says_whether_it_works_and_who_watches() -> None:
-    assert Video(error="unplugged").describe() == "not working: unplugged"
-    assert Video(streaming=True, viewers=2).describe() == "on, 2 watching"
-    assert Video().describe() == "off (it turns on while someone watches it)"

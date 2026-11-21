@@ -20,6 +20,7 @@ from shelter_core import (
     EntityType,
     Hub,
     InvalidArguments,
+    Locale,
     NotFound,
     OperationFailed,
     OperationTimeout,
@@ -153,6 +154,10 @@ class _Scope:
     @property
     def connection(self) -> str:
         return self._connection
+
+    @property
+    def locale(self) -> Locale:
+        return "en"
 
     @property
     def log(self) -> logging.Logger:

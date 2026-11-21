@@ -11,10 +11,18 @@ export interface WeatherTypes {
  * via the `definition` "Forecast".
  */
 export interface Forecast {
+  alert: string;
+  code: number;
   current: WeatherNow;
   daily: WeatherDay[];
+  gust_max: number;
   hourly: WeatherHour[];
   location: string;
+  rain_peak_mm: number;
+  rain_prob: number;
+  snow_cm: number;
+  temperature: number;
+  thunder: boolean;
   units: WeatherUnits;
 }
 /**
@@ -49,8 +57,11 @@ export interface WeatherDay {
  */
 export interface WeatherHour {
   code: number;
+  gust: number;
   is_day: boolean;
+  precip_mm: number;
   precip_prob: number | null;
+  snow_cm: number;
   temperature: number;
   time: string;
 }

@@ -9,6 +9,9 @@ from pydantic import ConfigDict
 
 from shelter_core.values import Value
 
+# The languages the hub and its clients speak.
+type Locale = Literal["en", "el"]
+
 # Text shown to people: one string, or one per locale ({"en": "Memory", "el": "Μνήμη"}).
 # `Text` in a page; `LocalText` in a query's result, which pydantic validates.
 type Text = str | Mapping[str, str]

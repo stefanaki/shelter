@@ -17,9 +17,6 @@ class Light(EntityType, capabilities={"brightness", "effects"}):
     on: bool
     brightness: int | None = None
 
-    def describe(self) -> str:
-        return "on" if self.on else "off"
-
     def capture(self, entity: Ref["Light"]) -> Step | None:
         return Step(op="tapo.set_light", args={"light": entity.id, "on": self.on})
 
@@ -149,12 +146,6 @@ class TestValues:
         value = Light(on=True)
         with pytest.raises(ValidationError):
             value.on = False
-
-    def test_describe(self) -> None:
-        assert Light(on=True).describe() == "on"
-
-    def test_default_describe_lists_set_fields(self) -> None:
-        assert HTTPSensor(value=2.5).describe() == "value=2.5"
 
     def test_capture_returns_a_step(self) -> None:
         step = Light(on=False).capture(Ref(light()))

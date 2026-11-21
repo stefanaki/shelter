@@ -29,13 +29,6 @@ class Video(EntityType, contract=True, capabilities={"live", "snapshot", "audio"
     audio: bool = Field(default=False, description="It has sound")
     error: str | None = Field(default=None, description="Why it does not work, in plain words")
 
-    def describe(self) -> str:
-        if self.error:
-            return f"not working: {self.error}"
-        if self.streaming:
-            return f"on, {self.viewers} watching"
-        return "off (it turns on while someone watches it)"
-
 
 @dataclass(frozen=True, slots=True)
 class Source:

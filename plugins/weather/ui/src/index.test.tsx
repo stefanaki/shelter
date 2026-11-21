@@ -13,11 +13,22 @@ const hours = Array.from({ length: 24 }, (_, i) => ({
   temperature: 18 - i / 4,
   code: 61,
   precip_prob: 40,
+  precip_mm: 0.4,
+  snow_cm: 0,
+  gust: 18,
   is_day: i < 4,
 }));
 
 const value: Forecast = {
   location: "Athens",
+  temperature: 18.4,
+  code: 2,
+  rain_peak_mm: 0.4,
+  rain_prob: 40,
+  snow_cm: 0,
+  gust_max: 18,
+  thunder: false,
+  alert: "Rain from 14:00, up to 0.4 mm/h (40%)",
   units: { temperature: "°C", wind_speed: "km/h" },
   current: { time: "2026-11-20T14:15", temperature: 18.4, apparent: 17, humidity: 61, code: 2, wind_speed: 11.2, is_day: true },
   hourly: hours,

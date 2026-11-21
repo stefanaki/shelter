@@ -90,6 +90,7 @@ class Hub:
             video=self.video,
             routes=self.routes,
             files=paths.runtime_dir / "processes",
+            locale=config.hub.locale,
             processes=processes,
         )
         self._supervisor.on_change(lambda _: self._settle())

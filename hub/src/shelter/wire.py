@@ -4,11 +4,10 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter
 from shelter_core import EntityStatus as EntityStatus
-from shelter_core import ShelterError
+from shelter_core import Locale, ShelterError
 
 from shelter.auth import Client, PairingRequest
 from shelter.caller import Role
-from shelter.config import Locale
 
 type RunStatus = Literal["starting", "running", "error", "stopped"]
 

@@ -40,9 +40,6 @@ class Bluetooth(EntityType, name="bluetooth"):
     scanning: bool = False
     devices: list[BluetoothDevice] = Field(default_factory=list[BluetoothDevice])
 
-    def describe(self) -> str:
-        return "scanning" if self.scanning else f"{len(self.devices)} devices found"
-
 
 @dataclass(frozen=True, slots=True)
 class _Seen:

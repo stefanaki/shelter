@@ -748,8 +748,6 @@ def test_capture_gives_the_step_that_brings_the_light_back() -> None:
     assert Light(on=False, brightness=40).capture(Ref(strip)) == Step(
         op="tapo.set_light", args={"light": "tapo.strip", "on": False}
     )
-    assert on.describe() == "on, brightness 40, effect Aurora"
-    assert Light(on=True, color_temp=2700).describe() == "on, white 2700K"
 
 
 def test_the_hub_finds_the_plugin_and_its_ui() -> None:
