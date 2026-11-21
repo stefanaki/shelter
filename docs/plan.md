@@ -122,7 +122,11 @@ v1 paths are relative to `~/dev/shelter`.
 | 37a | TV: the playback app | done (00d0e8c) |
 | 37b | Web: no TV surface | done (78ebb7e) |
 | 37c | Screen: a camera on the TV | done (3a98ef7) |
-| 37d | UI: Tailwind 4 | todo |
+| 37d | UI: Tailwind 4 | split → 37d1, 37d2, 37d3, 37d4 |
+| 37d1 | UI: Tailwind 4 toolchain and tokens | todo |
+| 37d2 | UI: the Tailwind 4 registry | todo |
+| 37d3 | UI: no Chromium 87 layout | todo |
+| 37d4 | UI: AI Elements from the registry | todo |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
 
@@ -1757,3 +1761,54 @@ replaces U3.
 - **Done when:** the styling check passes on Tailwind 4; no ported component keeps a
   Tailwind 3 rewrite; Playwright passes at phone and desktop sizes with baselines changed
   only where the registry's look changed.
+
+Split into 37d1–37d4: the toolchain moves every class in the shell and the SDK, the registry
+comes back as some 4000 generated lines, and the chat's ports are a third source. Together
+they are far past one session.
+
+### 37d1. UI: Tailwind 4 toolchain and tokens
+- **Build:** the shell builds with Tailwind 4 through `@tailwindcss/vite`. The preset becomes
+  CSS, `@shelter/sdk/tailwind.css`: `@theme inline` maps every colour to its token and drops
+  Tailwind's palette, with the radii, fonts, `shadow-popover` and the tone's utilities; it
+  names the SDK's sources. `tw-animate-css` replaces `tailwindcss-animate`. The tokens take
+  the registry's form, a whole colour (`--background: rgb(9 9 11)`), so the code that read
+  channels (`Spectrum`, the theme colour, `TimeSeriesChart`, the sidebar's ring) reads the
+  colour. The JS configs and the PostCSS config go. Tailwind's upgrade tool renames the
+  classes whose scale moved (`shadow-sm`, `ring`, `outline-none`, `flex-shrink-0`, `[--x]`).
+  `components.json` points the CLI at the CSS preset. The styling check allows the preset.
+- **Architecture:** UI U3, U4, §3 (one entry), §4 (tokens, preset, motion).
+- **v1:** none.
+- **Done when:** the theme test reads whole colours; the styling check allows the preset and
+  no other new sheet; the shell builds on Tailwind 4; Playwright passes at every size with
+  no baseline changed.
+
+### 37d2. UI: the Tailwind 4 registry
+- **Build:** every registry component in `web/sdk/src/components/ui/` is added again with
+  the shadcn CLI from the Tailwind 4 registry (`new-york-v4`), Field, Empty, Spinner and Kbd
+  among them, and keeps only the edits §6 allows. The edits that name Chromium 87 or
+  Tailwind 3 go (Avatar, RadioGroup, Sidebar, Chart, Table). Compositions and the shell
+  follow the registry's changed props and markup.
+- **Architecture:** UI §6 (the registry rule, the list).
+- **v1:** none.
+- **Done when:** no file in `ui/` names Tailwind 3 or Chromium 87; the SDK's tests pass on
+  the new components; Playwright passes with baselines changed only where the registry's
+  look changed.
+
+### 37d3. UI: no Chromium 87 layout
+- **Build:** `MediaArt`, `MediaHero` and `VideoFrame` size by `aspect-ratio` in place of
+  fixed sizes and padding; the app frame takes `h-dvh` in place of `visualViewport`
+  (`web/src/host/viewport.ts` goes).
+- **Architecture:** UI §3 (goes), §5 (heights), §6 (`MediaArt`).
+- **v1:** none.
+- **Done when:** no SDK composition or shell module names Chromium 87; the media and video
+  tests pass; Playwright passes with baselines changed only where a shape changed.
+
+### 37d4. UI: AI Elements from the registry
+- **Build:** the chat's elements in `web/src/chat/elements/` go back to AI Elements'
+  registry code, adapted to the `agent` channel as §9 says. PromptInput's textarea grows by
+  `field-sizing` in place of script.
+- **Architecture:** UI §9.
+- **v1:** none.
+- **Done when:** no chat element names Tailwind 3 or Chromium 87; the chat's tests pass;
+  Playwright passes with the chat's baselines changed only where the registry's look
+  changed.
