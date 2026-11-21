@@ -591,6 +591,15 @@ class TestBrowse:
         with pytest.raises(InvalidArguments, match="is not from"):
             await browse(running, node=f"other.library:{uri('album', 1)}")
 
+    @pytest.mark.parametrize("node", [None, f"{LIB}:folder:albums", f"{LIB}:{uri('album', 1)}"])
+    @pytest.mark.parametrize("asked", [{"sort": "added"}, {"unwatched": True}])
+    async def test_nothing_is_sorted_or_filtered(
+        self, running: Hub, node: str | None, asked: dict[str, JsonValue]
+    ) -> None:
+        where: dict[str, JsonValue] = {"node": node} if node else {}
+        with pytest.raises(InvalidArguments, match="can't be sorted or filtered"):
+            await running.operations.run("media.browse", {"source": LIB, **where, **asked}, OWNER)
+
     async def test_an_unknown_folder_is_not_found(self, running: Hub) -> None:
         with pytest.raises(NotFound, match="no folder"):
             await browse(running, node=f"{LIB}:folder:podcasts")

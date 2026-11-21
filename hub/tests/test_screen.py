@@ -140,6 +140,8 @@ class Library(Connection[LibrarySettings], media.Source):
         source: Ref[MediaSource],
         node: media.ItemId | None = None,
         cursor: media.Cursor | None = None,
+        sort: media.MediaSort | None = None,
+        unwatched: bool = False,
     ) -> MediaPage:
         return MediaPage(source=source.id, items=())
 

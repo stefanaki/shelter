@@ -29,6 +29,7 @@ from shelter_core.media import (
     MediaItem,
     MediaPage,
     MediaSection,
+    MediaSort,
     MediaSource,
     PlayState,
     SearchText,
@@ -45,7 +46,7 @@ from shelter_jellyfin.home import SHELF
 from shelter_jellyfin.home import home as shelves
 from shelter_jellyfin.items import SHELVES, jellyfin_id, media_item
 from shelter_jellyfin.progress import Progress
-from shelter_jellyfin.server import CHILD_ORDER, Params, Server
+from shelter_jellyfin.server import CHILD_ORDER, Params, Server, order
 
 VERSION = "0.1.0"
 LOCAL_ID = "library"
@@ -139,13 +140,21 @@ class Jellyfin(Connection[JellyfinSettings], media.Source):
     # -- browse and search --
 
     async def browse(
-        self, source: Ref[MediaSource], node: ItemId | None = None, cursor: Cursor | None = None
+        self,
+        source: Ref[MediaSource],
+        node: ItemId | None = None,
+        cursor: Cursor | None = None,
+        sort: MediaSort | None = None,
+        unwatched: bool = False,
     ) -> MediaPage:
+        ordered = order(sort, unwatched)
         if node is None:
+            _unordered(ordered, "The top level of the library")
             return await self._root()
         native = self._native(source, node)
         start = offset_cursor(cursor)
         if native in SHELVES:
+            _unordered(ordered, SHELVES[native])
             shelf = {
                 "resume": self.server.resume,
                 "latest": self.server.latest,
@@ -162,12 +171,12 @@ class Jellyfin(Connection[JellyfinSettings], media.Source):
             if listed := LIBRARY_LISTS.get(view.collection_type or ""):
                 params |= {"Recursive": "true", "IncludeItemTypes": listed}
             title = view.name
-            page = await self.server.items(_paged(params, start, PAGE))
+            page = await self.server.items(_paged(params | ordered, start, PAGE))
         else:
             parent = jellyfin_id(native, "item:")
             params = {"ParentId": parent, "SortBy": CHILD_ORDER}
             dto, page = await asyncio.gather(
-                self.server.item(parent), self.server.items(_paged(params, start, PAGE))
+                self.server.item(parent), self.server.items(_paged(params | ordered, start, PAGE))
             )
             title = dto.name
         nxt = str(start + PAGE) if start + PAGE < page.total else None
@@ -245,6 +254,11 @@ class Jellyfin(Connection[JellyfinSettings], media.Source):
         await self._progress.update(self._item(source, item), position, state, session)
 
 
+def _unordered(ordered: Params, what: str) -> None:
+    if ordered:
+        raise InvalidArguments(f"{what} can't be sorted or filtered")
+
+
 def _paged(params: Params, start: int, limit: int) -> Params:
     return {**params, "StartIndex": start, "Limit": limit}
 
@@ -255,7 +269,8 @@ PLUGIN = Plugin(
     Jellyfin,
     guidance=(
         "The film and series library. Find a title with media.search; browse only when asked "
-        "what there is. media.detail tells what a title is about and lists a series' episodes. "
+        "what there is; to find what is new or not yet watched, browse a library with `sort` "
+        "or `unwatched`. media.detail tells what a title is about and lists a series' episodes. "
         "Films resume where they were left unless resume is false. Its items "
         "play on screen players (the Shelter app on a TV), not on Spotify devices."
     ),

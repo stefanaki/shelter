@@ -12,6 +12,7 @@ from shelter_core import (
     OperationTimeout,
     describe_error,
 )
+from shelter_core.media import MediaSort
 
 from shelter_jellyfin.dto import Dto, Item, ItemPage, PlaybackInfo, SystemInfo
 
@@ -19,6 +20,13 @@ from shelter_jellyfin.dto import Dto, Item, ItemPage, PlaybackInfo, SystemInfo
 ITEM_FIELDS = "PrimaryImageAspectRatio,ChildCount"
 PLAYABLE_TYPES = "Movie,Episode,Video,MusicVideo"
 CHILD_ORDER = "ParentIndexNumber,IndexNumber,SortName"  # seasons, episodes, then by name
+# A sort's fields; names break ties A to Z, and the other fields run newest or highest first.
+SORT_FIELDS: dict[MediaSort, tuple[str, ...]] = {
+    "title": ("SortName",),
+    "added": ("DateCreated", "SortName"),
+    "released": ("ProductionYear", "PremiereDate", "SortName"),
+    "rating": ("CommunityRating", "SortName"),
+}
 TIMEOUT = 15.0
 
 type Params = Mapping[str, str | int]
@@ -32,6 +40,20 @@ REPORT_PATHS: dict[Report, str] = {
 
 
 _ITEMS = TypeAdapter(list[Item])
+
+
+def order(sort: MediaSort | None, unwatched: bool) -> dict[str, str]:
+    """The `/Items` parameters that sort and filter a list; none for neither."""
+    params: dict[str, str] = {}
+    if sort is not None:
+        fields = SORT_FIELDS[sort]
+        params["SortBy"] = ",".join(fields)
+        params["SortOrder"] = ",".join(
+            "Ascending" if f == "SortName" else "Descending" for f in fields
+        )
+    if unwatched:
+        params["Filters"] = "IsUnplayed"
+    return params
 
 
 class _User(Dto):

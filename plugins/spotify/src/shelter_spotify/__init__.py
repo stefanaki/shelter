@@ -36,6 +36,7 @@ from shelter_core.media import (
     MediaPage,
     MediaPlayer,
     MediaSection,
+    MediaSort,
     MediaSource,
     Repeat,
     SearchText,
@@ -222,8 +223,15 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
         return native
 
     async def browse(
-        self, source: Ref[MediaSource], node: ItemId | None = None, cursor: Cursor | None = None
+        self,
+        source: Ref[MediaSource],
+        node: ItemId | None = None,
+        cursor: Cursor | None = None,
+        sort: MediaSort | None = None,
+        unwatched: bool = False,
     ) -> MediaPage:
+        if sort is not None or unwatched:
+            raise InvalidArguments("Spotify lists can't be sorted or filtered")
         if node is None:
             return self.library.root()
         return await self.library.browse(self._native(source, node), node, offset_cursor(cursor))

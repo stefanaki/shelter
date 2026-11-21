@@ -242,7 +242,8 @@ class Player(Contract, namespace="media", entity_type=MediaPlayer):    # media.*
 class Source(Contract, namespace="media", entity_type=MediaSource):
     @query("List what's in a media library…", guests=True, agent=True)
     async def browse(self, source: Ref[MediaSource], node: ItemId | None = None,
-                     cursor: Cursor | None = None) -> MediaPage: ...
+                     cursor: Cursor | None = None, sort: MediaSort | None = None,
+                     unwatched: bool = False) -> MediaPage: ...
     @default                                       # may be left out: the body refuses
     @query("Details of a media item…", guests=True, agent=True)
     async def detail(self, source: Ref[MediaSource], item: ItemId) -> MediaDetail: ...
@@ -272,6 +273,10 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth): .
   (out of 10), age rating, `people` (`MediaPerson`: name, role, image) and `sections`. `media.home` returns the home's
   shelves. A `MediaSection` is an `id` stable within the source, a title, items and a
   `node` to browse for more; a detail's seasons, episodes and tracks are sections too.
+- `media.browse` takes `sort` (`MediaSort`: `title` A to Z; `added`, `released`, `rating`
+  newest or highest first) and `unwatched` (only what was not watched); None and False keep
+  the source's own order. A source refuses either with `invalid_arguments` where it cannot
+  sort or filter: Jellyfin at its top level and on its shelves, Spotify everywhere.
 - `MediaItem.backdrop` is wide artwork for the image route; `MediaItem.saved` is whether
   the item is in the person's library (None: the source has none, or did not look; Spotify
   looks in a detail and in its own Liked songs and Saved albums). `MediaPlayer.shuffle`

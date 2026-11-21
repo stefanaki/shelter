@@ -49,6 +49,10 @@ class AgentRequest(RootModel[Annotated[agent_wire.AgentRequest, Field(discrimina
     """Every message a client sends on the `agent` channel."""
 
 
+class MediaSort(RootModel[media.MediaSort]):
+    """How `media.browse` orders a library or a folder."""
+
+
 # Records the queries of plugins shipped with the hub return, for their UIs, by plugin id.
 SHIPPED_RECORDS: Mapping[str, tuple[type[BaseModel], ...]] = {
     "automation": (Run, SavedAutomation, StepOperation)
@@ -84,6 +88,7 @@ _MODELS: list[tuple[type[BaseModel], _Mode]] = [
     (media.MediaPage, "serialization"),
     (media.MediaDetail, "serialization"),
     (media.MediaSection, "serialization"),
+    (MediaSort, "validation"),
     (media.Stream, "serialization"),
     (audio.AudioOutput, "serialization"),
     (video.Video, "serialization"),

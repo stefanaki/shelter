@@ -35,6 +35,8 @@ Track = Annotated[str, Field(max_length=100)]
 SearchText = Annotated[str, Field(min_length=1, max_length=200)]
 Position = Annotated[float, Field(ge=0)]
 PlayState = Literal["playing", "paused", "stopped"]
+# `title` runs A to Z; the others newest or highest first.
+MediaSort = Literal["title", "added", "released", "rating"]
 
 
 class Player(Contract, namespace="media", entity_type=MediaPlayer):
@@ -92,13 +94,21 @@ class Source(Contract, namespace="media", entity_type=MediaSource):
     @query(
         "List what's in a media library. Without a node: the top level (e.g. 'Continue "
         "watching', 'Movies', 'Your playlists'). With a node (the id of a browsable item from "
-        "an earlier result): its contents. Pass `cursor` from a result's `next` to get more.",
+        "an earlier result): its contents. Pass `cursor` from a result's `next` to get more. "
+        "`sort` orders a library or folder: by title A to Z, or newest added, newest released "
+        "or highest rated first; `unwatched` lists only what was not watched. A source refuses "
+        "them where it cannot sort or filter: at the top level, on a shelf, or everywhere.",
         guests=True,
         agent=True,
         timeout=20,
     )
     async def browse(
-        self, source: Ref[MediaSource], node: ItemId | None = None, cursor: Cursor | None = None
+        self,
+        source: Ref[MediaSource],
+        node: ItemId | None = None,
+        cursor: Cursor | None = None,
+        sort: MediaSort | None = None,
+        unwatched: bool = False,
     ) -> MediaPage: ...
 
     @query(

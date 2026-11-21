@@ -81,6 +81,13 @@ export type Locale = "en" | "el";
  */
 export type EntityStatus = "live" | "offline" | "restored";
 /**
+ * How `media.browse` orders a library or a folder.
+ *
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "MediaSort".
+ */
+export type MediaSort = "title" | "added" | "released" | "rating";
+/**
  * This interface was referenced by `ShelterApi`'s JSON-Schema
  * via the `definition` "PairingStatus".
  */
@@ -113,6 +120,7 @@ export interface ShelterApi {
   MediaPage: MediaPage;
   MediaPlayer: MediaPlayer;
   MediaSection: MediaSection;
+  MediaSort: MediaSort;
   MediaSource: MediaSource;
   OAuthStartOut: OAuthStartOut;
   PairCheck: PairCheck;

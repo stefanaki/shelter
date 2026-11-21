@@ -20,6 +20,7 @@ from shelter_core.media import (
     MediaPerson,
     MediaPlayer,
     MediaSection,
+    MediaSort,
     MediaSource,
     Player,
     PlayerProfile,
@@ -56,7 +57,12 @@ class Spotify(Connection[Settings], Player, Source):
     ) -> None: ...
 
     async def browse(
-        self, source: Ref[MediaSource], node: ItemId | None = None, cursor: str | None = None
+        self,
+        source: Ref[MediaSource],
+        node: ItemId | None = None,
+        cursor: str | None = None,
+        sort: MediaSort | None = None,
+        unwatched: bool = False,
     ) -> MediaPage:
         return MediaPage(source=source.id, items=())
 
@@ -78,7 +84,12 @@ class Jellyfin(Connection[Settings], Source):
         return (SEASONS,)
 
     async def browse(
-        self, source: Ref[MediaSource], node: ItemId | None = None, cursor: str | None = None
+        self,
+        source: Ref[MediaSource],
+        node: ItemId | None = None,
+        cursor: str | None = None,
+        sort: MediaSort | None = None,
+        unwatched: bool = False,
     ) -> MediaPage:
         return MediaPage(source=source.id, items=())
 
@@ -178,6 +189,8 @@ class TestOperations:
             ("media.search", {"query": ""}),
             ("media.browse", {"cursor": "x" * 501}),
             ("media.browse", {"node": "x" * 501}),
+            ("media.browse", {"sort": "name"}),
+            ("media.browse", {"unwatched": "maybe"}),
             ("media.detail", {"item": "x" * 501}),
             ("media.detail", {}),
             ("media.search", {"query": "x" * 201}),
@@ -189,6 +202,20 @@ class TestOperations:
             target = ops[op_id].entity_param
             with pytest.raises(ValidationError):
                 ops[op_id].args.model_validate({target: "spotify.x", **bad})
+
+    def test_browse_sorts_and_filters_only_when_asked(self, ops: dict[str, OperationSpec]) -> None:
+        args = ops["media.browse"].args
+        plain = args.model_validate({"source": "jellyfin.library"}).model_dump()
+        assert (plain["sort"], plain["unwatched"]) == (None, False)
+        for sort in ("title", "added", "released", "rating"):
+            asked = args.model_validate({"source": "s.x", "sort": sort, "unwatched": True})
+            assert asked.model_dump() == {
+                "source": "s.x",
+                "node": None,
+                "cursor": None,
+                "sort": sort,
+                "unwatched": True,
+            }
 
     def test_track_none_turns_subtitles_off(self, ops: dict[str, OperationSpec]) -> None:
         args = ops["media.select_track"].args.model_validate(

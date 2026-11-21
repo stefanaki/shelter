@@ -245,10 +245,15 @@ class FakeJellyfin:
             found = self.films[1:3]
         else:
             found = []
+        if q.get("Filters") == "IsUnplayed":
+            found = [d for d in found if not d.get("UserData", {}).get("Played")]
         start, limit = int(q.get("StartIndex", 0)), int(q.get("Limit", 100))
         return httpx.Response(
             200, json={"Items": found[start : start + limit], "TotalRecordCount": len(found)}
         )
+
+    def items_asked(self) -> list[httpx.QueryParams]:
+        return [r.url.params for r in self.requests if r.url.path == "/Items"]
 
     def report_paths(self) -> list[str]:
         return [path for path, _ in self.reports]
@@ -447,6 +452,87 @@ class TestBrowse:
             "Recently added",
             ["Film 1", "Film 2"],
         )
+
+    @pytest.mark.parametrize(
+        ("sort", "sort_by", "sort_order"),
+        [
+            ("title", "SortName", "Ascending"),
+            ("added", "DateCreated,SortName", "Descending,Ascending"),
+            (
+                "released",
+                "ProductionYear,PremiereDate,SortName",
+                "Descending,Descending,Ascending",
+            ),
+            ("rating", "CommunityRating,SortName", "Descending,Ascending"),
+        ],
+    )
+    async def test_a_library_is_listed_in_the_order_asked(
+        self, running: Hub, server: FakeJellyfin, sort: str, sort_by: str, sort_order: str
+    ) -> None:
+        page = await browse(running, node=f"{LIB}:view:{MOVIES}", sort=sort)
+
+        assert len(page.items) == 60
+        query = server.items_asked()[-1]
+        assert (query["ParentId"], query["IncludeItemTypes"]) == (MOVIES, "Movie")
+        assert (query["SortBy"], query["SortOrder"]) == (sort_by, sort_order)
+        assert "Filters" not in query
+
+    async def test_unwatched_lists_only_what_was_not_watched(
+        self, running: Hub, server: FakeJellyfin
+    ) -> None:
+        server.films[0]["UserData"] = {"Played": True}
+        node = f"{LIB}:view:{MOVIES}"
+        page = await browse(running, node=node, unwatched=True)
+
+        assert "The 400 Blows" not in [i.title for i in page.items]
+        query = server.items_asked()[-1]
+        assert (query["Filters"], query["SortBy"]) == ("IsUnplayed", "SortName")
+        assert "SortOrder" not in query
+        # The next page keeps both.
+        rest = await browse(running, node=node, cursor="60", sort="added", unwatched=True)
+        assert rest.items == ()
+        query = server.items_asked()[-1]
+        assert (query["StartIndex"], query["Filters"], query["SortBy"]) == (
+            "60",
+            "IsUnplayed",
+            "DateCreated,SortName",
+        )
+
+    async def test_a_folder_sorts_and_filters_its_children(
+        self, running: Hub, server: FakeJellyfin
+    ) -> None:
+        page = await browse(running, node=f"{LIB}:item:{BOXSET}", sort="rating", unwatched=True)
+
+        assert [i.title for i in page.items] == ["Film 1", "Film 2"]
+        query = server.items_asked()[-1]
+        assert (query["ParentId"], query["SortBy"], query["Filters"]) == (
+            BOXSET,
+            "CommunityRating,SortName",
+            "IsUnplayed",
+        )
+
+    async def test_unsorted_lists_keep_the_server_order(
+        self, running: Hub, server: FakeJellyfin
+    ) -> None:
+        await browse(running, node=f"{LIB}:view:{MOVIES}")
+        await browse(running, node=f"{LIB}:item:{SERIES}")
+
+        asked = [(q["SortBy"], "SortOrder" in q, "Filters" in q) for q in server.items_asked()]
+        assert asked == [
+            ("SortName", False, False),
+            ("ParentIndexNumber,IndexNumber,SortName", False, False),
+        ]
+
+    @pytest.mark.parametrize("node", [None, f"{LIB}:resume", f"{LIB}:latest", f"{LIB}:nextup"])
+    @pytest.mark.parametrize("asked", [{"sort": "added"}, {"unwatched": True}])
+    async def test_the_top_level_and_the_shelves_refuse_a_sort_or_filter(
+        self, running: Hub, server: FakeJellyfin, node: str | None, asked: dict[str, JsonValue]
+    ) -> None:
+        before = len(server.requests)
+        where: dict[str, JsonValue] = {"node": node} if node else {}
+        with pytest.raises(InvalidArguments, match="can't be sorted or filtered"):
+            await running.operations.run("media.browse", {"source": LIB, **where, **asked}, OWNER)
+        assert len(server.requests) == before
 
     @pytest.mark.parametrize(
         "node",

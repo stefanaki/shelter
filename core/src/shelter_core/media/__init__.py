@@ -2,6 +2,7 @@
 
 from shelter_core.media.contracts import (
     Command,
+    MediaSort,
     Player,
     PlayState,
     Position,
@@ -46,6 +47,7 @@ __all__ = [
     "MediaPerson",
     "MediaPlayer",
     "MediaSection",
+    "MediaSort",
     "MediaSource",
     "MediaTrack",
     "PlayState",
