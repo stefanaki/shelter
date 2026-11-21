@@ -1,12 +1,13 @@
 // The chat's input (docs/ui.md §9): type or speak a request, read replies aloud, send or
 // stop.
-import { Microphone, SpeakerHigh, SpeakerX } from "@phosphor-icons/react";
+import { MicrophoneIcon, SpeakerHighIcon, SpeakerXIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
-import { IconButton } from "@shelter/sdk";
+import { cn } from "@shelter/sdk/lib/utils";
 import { useAgent, useHub } from "../core/hub";
 import { canListen, listen, stopSpeaking, type Listening } from "../core/speech";
 import {
   PromptInput,
+  PromptInputButton,
   PromptInputFooter,
   PromptInputSubmit,
   PromptInputTextarea,
@@ -62,9 +63,8 @@ export function Composer() {
 
   return (
     <PromptInput
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!listening) submit(draft, false);
+      onSubmit={({ text }) => {
+        if (!listening) submit(text, false);
       }}
     >
       <PromptInputTextarea
@@ -80,29 +80,29 @@ export function Composer() {
       <PromptInputFooter>
         <PromptInputTools>
           {mic && (
-            <IconButton
-              icon={Microphone}
-              size="sm"
+            <PromptInputButton
               variant={listening ? "destructive" : "ghost"}
-              label={t(listening ? "chat.micStop" : "chat.mic")}
-              pressed={!!listening}
+              tooltip={t(listening ? "chat.micStop" : "chat.mic")}
+              aria-pressed={!!listening}
               disabled={busy}
               onClick={toggleMic}
-            />
+            >
+              <MicrophoneIcon />
+            </PromptInputButton>
           )}
-          <IconButton
-            icon={aloud ? SpeakerHigh : SpeakerX}
-            size="sm"
-            label={t("chat.readAloud")}
-            pressed={aloud}
+          <PromptInputButton
+            tooltip={t("chat.readAloud")}
+            aria-pressed={aloud}
+            className={cn(aloud && "bg-accent text-accent-foreground")}
             onClick={() => useAgent.getState().setReadAloud(!aloud)}
-          />
+          >
+            {aloud ? <SpeakerHighIcon /> : <SpeakerXIcon />}
+          </PromptInputButton>
         </PromptInputTools>
         <PromptInputSubmit
-          running={busy}
-          disabled={!draft.trim() || !!listening}
-          sendLabel={t("chat.send")}
-          stopLabel={t("chat.stop")}
+          status={busy ? "streaming" : "ready"}
+          tooltip={t(busy ? "chat.stop" : "chat.send")}
+          disabled={!busy && (!draft.trim() || !!listening)}
           onStop={stop}
         />
       </PromptInputFooter>

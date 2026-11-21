@@ -110,7 +110,8 @@ function AppSidebar({ nav }: { nav: Nav }) {
           </SidebarGroup>
           {nav.pages.length > 0 && (
             <SidebarGroup>
-              <SidebarGroupLabel>{t("nav.pages")}</SidebarGroupLabel>
+              {/* Hidden in the icon rail, it slides over the item above: it must not take its clicks. */}
+              <SidebarGroupLabel className="group-data-[collapsible=icon]:pointer-events-none">{t("nav.pages")}</SidebarGroupLabel>
               <SidebarMenu>{nav.pages.map(railItem)}</SidebarMenu>
             </SidebarGroup>
           )}

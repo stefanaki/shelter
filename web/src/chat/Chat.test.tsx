@@ -103,7 +103,7 @@ test("a run's events draw its steps collapsed, a shown card and the answer", asy
   const shown = document.querySelector("[data-shown]")!;
   expect(shown.querySelector('[data-card="tapo.strip"] [data-placeholder="tapo.strip"]')).not.toBeNull(); // its card, framed
   await act(async () => {
-    fireEvent.click(screen.getByLabelText("Copy"));
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
   });
   expect(writeText).toHaveBeenCalledWith("Dimmed the strip to 25%.");
   expect(screen.getByLabelText("Send")).toBeTruthy();

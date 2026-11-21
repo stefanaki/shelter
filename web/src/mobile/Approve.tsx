@@ -27,7 +27,7 @@ export function Approve({ code }: { code: string }) {
   );
   const note = (message: string) => (
     <Card className="mx-auto w-full max-w-md">
-      <CardContent className="flex flex-col items-center gap-4 pt-6 text-center">
+      <CardContent className="flex flex-col items-center gap-4 text-center">
         <p className="text-sm">{message}</p>
         {back}
       </CardContent>

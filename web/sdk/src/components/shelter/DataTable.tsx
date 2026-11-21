@@ -58,7 +58,7 @@ function Rows({ data }: { data: TableData }) {
               return (
                 <TableCell
                   key={c.key}
-                  className={cn(end(c), long.has(c.key) ? "min-w-64" : "whitespace-nowrap", typeof v === "number" && "tabular-nums")}
+                  className={cn(end(c), long.has(c.key) && "min-w-64 whitespace-normal", typeof v === "number" && "tabular-nums")}
                 >
                   {typeof v === "number" ? formatNumber(v, locale) : (v ?? "")}
                 </TableCell>

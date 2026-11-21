@@ -398,6 +398,8 @@ export interface HubOptions {
   jellyfin?: boolean;
   /** Add the Spotify library, a second player and the Spotify page (slice 28f). */
   spotify?: boolean;
+  /** Let time run on from NOW: the chat's scroll waits on `Date.now`, which a fixed time stops. */
+  runningClock?: boolean;
 }
 
 /** The Spotify library and a second player (slice 28f). */
@@ -417,7 +419,8 @@ const JELLYFIN_ENTITIES: Json[] = [
 /** Answer the shell as a hub would, then open `path`. */
 export async function openShell(page: Page, path: string, options: HubOptions = {}): Promise<void> {
   const role = options.role ?? "owner";
-  await page.clock.setFixedTime(NOW * 1000);
+  if (options.runningClock) await page.clock.setSystemTime(NOW * 1000);
+  else await page.clock.setFixedTime(NOW * 1000);
   await page.routeWebSocket(/\/api\/ws$/, (ws) => {
     if (options.unpaired) {
       void ws.close({ code: 4401, reason: "unpaired" });

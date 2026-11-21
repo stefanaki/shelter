@@ -2,7 +2,7 @@
 // collapsed to a line each, a confirmation while one waits, the cards `show` put in the
 // answer, and the answer with its actions.
 import { Markdown, plainText, stepLabel, type EntityOut } from "@shelter/sdk";
-import { Copy, SpeakerHigh } from "@phosphor-icons/react";
+import { CopyIcon, SpeakerHighIcon } from "@phosphor-icons/react";
 import { memo } from "react";
 import type { ChatStep, ChatTurn } from "../core/agent";
 import { useAgent, useHub } from "../core/hub";
@@ -15,10 +15,10 @@ import {
   Confirmation,
   ConfirmationAction,
   ConfirmationActions,
-  ConfirmationRequest,
+  ConfirmationTitle,
 } from "./elements/confirmation";
 import { Message, MessageAction, MessageActions, MessageContent } from "./elements/message";
-import { Tool, ToolBlock, ToolContent, ToolHeader } from "./elements/tool";
+import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "./elements/tool";
 
 // Memoized: the agent store keeps unchanged turns, so a streamed token re-renders one run.
 export const Run = memo(function Run({ turn }: { turn: ChatTurn }) {
@@ -27,11 +27,11 @@ export const Run = memo(function Run({ turn }: { turn: ChatTurn }) {
   const problem = problemText(turn, t);
   return (
     <article className="flex min-w-0 flex-col gap-4" data-run={turn.key}>
-      <Message from="user">
-        <MessageContent from="user">{turn.request}</MessageContent>
+      <Message from="user" className="md:max-w-prose">
+        <MessageContent className="whitespace-pre-wrap wrap-break-word">{turn.request}</MessageContent>
       </Message>
       <Message from="assistant" aria-busy={running}>
-        <MessageContent from="assistant">
+        <MessageContent className="w-full wrap-break-word">
           {turn.steps.length > 0 && (
             <div className="flex flex-col gap-1">
               {turn.steps.map((step) => (
@@ -40,11 +40,11 @@ export const Run = memo(function Run({ turn }: { turn: ChatTurn }) {
             </div>
           )}
           {turn.confirm && (
-            <Confirmation title={t("chat.confirm")}>
-              <ConfirmationRequest className="flex flex-col gap-1">
-                <p>{turn.confirm.description}</p>
-                <p className="break-all font-mono text-xs text-muted-foreground">{summary(turn.confirm.operation, turn.confirm.args)}</p>
-              </ConfirmationRequest>
+            <Confirmation aria-label={t("chat.confirm")} className="border-warning">
+              <ConfirmationTitle className="flex flex-col gap-1">
+                <p className="text-foreground">{turn.confirm.description}</p>
+                <p className="break-all font-mono text-xs">{summary(turn.confirm.operation, turn.confirm.args)}</p>
+              </ConfirmationTitle>
               <ConfirmationActions>
                 <ConfirmationAction variant="outline" onClick={() => useAgent.getState().decide(false)}>
                   {t("chat.deny")}
@@ -92,13 +92,13 @@ function Step({ step }: { step: ChatStep }) {
   // Re-renders only when the label changes.
   const label = useHub((s) => stepLabel({ action: step.operation, args: step.args }, s.entities));
   return (
-    <Tool status={step.status} data-step={step.call}>
-      <ToolHeader status={step.status} title={label} />
+    <Tool data-step={step.call} data-status={step.status}>
+      <ToolHeader state={step.status} title={label} />
       {step.status === "denied" && <p className="pl-6 text-xs text-muted-foreground">{t("chat.denied")}</p>}
       {step.status === "failed" && step.error && <p className="wrap-break-word pl-6 text-xs text-muted-foreground">{step.error}</p>}
       <ToolContent>
-        <ToolBlock label={t("chat.args")} text={JSON.stringify(step.args, null, 2)} />
-        {step.result && <ToolBlock label={t("chat.result")} text={step.result} />}
+        <ToolInput label={t("chat.args")} input={step.args} />
+        {step.result && <ToolOutput label={t("chat.result")} output={step.result} />}
       </ToolContent>
     </Tool>
   );
@@ -129,10 +129,16 @@ function Actions({ text }: { text: string }) {
     );
   };
   return (
-    <MessageActions>
+    <MessageActions className="opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
       {/* The clipboard needs a secure page: a hub on plain http in the LAN has none. */}
-      {navigator.clipboard && <MessageAction icon={Copy} label={t("chat.copy")} onClick={copy} />}
-      <MessageAction icon={SpeakerHigh} label={t("chat.aloud")} onClick={() => speak(plainText(text), useHub.getState().locale)} />
+      {navigator.clipboard && (
+        <MessageAction tooltip={t("chat.copy")} onClick={copy}>
+          <CopyIcon />
+        </MessageAction>
+      )}
+      <MessageAction tooltip={t("chat.aloud")} onClick={() => speak(plainText(text), useHub.getState().locale)}>
+        <SpeakerHighIcon />
+      </MessageAction>
     </MessageActions>
   );
 }

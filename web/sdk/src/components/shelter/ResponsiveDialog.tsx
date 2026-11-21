@@ -32,12 +32,14 @@ export function ResponsiveDialog({ open, onOpenChange, title, description, foote
   }
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent data-dialog="drawer" className="max-h-dvh">
-        <DrawerHeader className="text-left">
+      <DrawerContent data-dialog="drawer">
+        <DrawerHeader className="group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
           <DrawerTitle>{title}</DrawerTitle>
           {description ? <DrawerDescription>{description}</DrawerDescription> : null}
         </DrawerHeader>
-        <div className="min-h-0 overflow-y-auto px-4 pb-4">{children}</div>
+        <div className="min-h-0 overflow-y-auto px-4 pb-4" data-scroll="dialog">
+          {children}
+        </div>
         {footer ? <DrawerFooter>{footer}</DrawerFooter> : null}
       </DrawerContent>
     </Drawer>

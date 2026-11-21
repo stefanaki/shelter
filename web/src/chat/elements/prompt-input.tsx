@@ -1,87 +1,199 @@
-// AI Elements' PromptInput, ported to Tailwind 3 (docs/ui.md §3, §9): a form around a
-// textarea that grows with its text, and a footer of tools and the send/stop button. Enter
-// sends and Shift+Enter breaks the line. The textarea grows by script: `field-sizing` and
-// `:has()` are past Chromium 87 (docs/ui.md §3).
+// AI Elements' PromptInput (docs/ui.md §9), adapted to the agent channel, which takes text
+// only: no attachments, referenced sources, provider, menus, selects or tabs. The caller owns
+// the text, since speech fills it too, so the form does not reset itself. The textarea grows
+// by `field-sizing`. Enter sends and Shift+Enter breaks the line. The buttons are icons, so
+// each names itself through a tooltip, Submit's included (docs/ui.md U11).
 import { cn } from "@shelter/sdk/lib/utils";
-import { Textarea } from "@shelter/sdk/ui/textarea";
-import { ArrowUp, Stop } from "@phosphor-icons/react";
-import { IconButton } from "@shelter/sdk/shelter/IconButton";
-import { forwardRef, useLayoutEffect, useRef, type ComponentProps, type KeyboardEvent } from "react";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@shelter/sdk/ui/input-group";
+import { Spinner } from "@shelter/sdk/ui/spinner";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@shelter/sdk/ui/tooltip";
+import { ArrowElbowDownLeftIcon, SquareIcon, XIcon } from "@phosphor-icons/react";
+import type {
+  ComponentProps,
+  FormEvent,
+  FormEventHandler,
+  HTMLAttributes,
+  KeyboardEventHandler,
+  MouseEvent,
+  ReactElement,
+  ReactNode,
+} from "react";
+import { Children, useCallback, useState } from "react";
 
-export function PromptInput({ className, ...props }: ComponentProps<"form">) {
+export type ChatStatus = "submitted" | "streaming" | "ready" | "error";
+
+export interface PromptInputMessage {
+  text: string;
+}
+
+export type PromptInputProps = Omit<HTMLAttributes<HTMLFormElement>, "onSubmit"> & {
+  onSubmit: (message: PromptInputMessage, event: FormEvent<HTMLFormElement>) => void;
+};
+
+export const PromptInput = ({ className, onSubmit, children, ...props }: PromptInputProps) => {
+  const handleSubmit: FormEventHandler<HTMLFormElement> = useCallback(
+    (event) => {
+      event.preventDefault();
+      const value = new FormData(event.currentTarget).get("message");
+      const text = typeof value === "string" ? value : "";
+      onSubmit({ text }, event);
+    },
+    [onSubmit],
+  );
+
   return (
-    <form
-      className={cn(
-        "flex w-full min-w-0 flex-col rounded-xl border border-input bg-card shadow-xs focus-within:ring-1 focus-within:ring-ring",
-        className,
-      )}
+    <form className={cn("w-full", className)} onSubmit={handleSubmit} {...props}>
+      <InputGroup className="overflow-hidden">{children}</InputGroup>
+    </form>
+  );
+};
+
+export type PromptInputTextareaProps = ComponentProps<typeof InputGroupTextarea>;
+
+export const PromptInputTextarea = ({ onKeyDown, className, ...props }: PromptInputTextareaProps) => {
+  const [isComposing, setIsComposing] = useState(false);
+
+  const handleKeyDown: KeyboardEventHandler<HTMLTextAreaElement> = useCallback(
+    (e) => {
+      onKeyDown?.(e);
+
+      if (e.defaultPrevented) {
+        return;
+      }
+
+      if (e.key === "Enter") {
+        if (isComposing || e.nativeEvent.isComposing) {
+          return;
+        }
+        if (e.shiftKey) {
+          return;
+        }
+        e.preventDefault();
+
+        const { form } = e.currentTarget;
+        const submitButton = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+        if (submitButton?.disabled) {
+          return;
+        }
+
+        form?.requestSubmit();
+      }
+    },
+    [onKeyDown, isComposing],
+  );
+
+  const handleCompositionEnd = useCallback(() => setIsComposing(false), []);
+  const handleCompositionStart = useCallback(() => setIsComposing(true), []);
+
+  return (
+    <InputGroupTextarea
+      className={cn("field-sizing-content max-h-48 min-h-16", className)}
+      name="message"
+      onCompositionEnd={handleCompositionEnd}
+      onCompositionStart={handleCompositionStart}
+      onKeyDown={handleKeyDown}
       {...props}
     />
   );
-}
+};
 
-export const PromptInputTextarea = forwardRef<HTMLTextAreaElement, ComponentProps<"textarea">>(function PromptInputTextarea(
-  { className, onKeyDown, value, ...props },
-  outer,
-) {
-  const inner = useRef<HTMLTextAreaElement | null>(null);
-  useLayoutEffect(() => {
-    const el = inner.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
-  }, [value]);
-  const keyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    onKeyDown?.(e);
-    if (e.defaultPrevented || e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
-    e.preventDefault();
-    const submit = e.currentTarget.form?.querySelector<HTMLButtonElement>('button[type="submit"]');
-    if (submit && !submit.disabled) e.currentTarget.form?.requestSubmit();
-  };
-  return (
-    <Textarea
-      ref={(el) => {
-        inner.current = el;
-        if (typeof outer === "function") outer(el);
-        else if (outer) outer.current = el;
-      }}
-      rows={1}
-      value={value}
-      onKeyDown={keyDown}
-      className={cn(
-        "max-h-48 min-h-0 resize-none rounded-none border-0 bg-transparent px-4 pt-3 shadow-none focus-visible:ring-0",
-        className,
-      )}
-      {...props}
-    />
-  );
-});
+export type PromptInputFooterProps = Omit<ComponentProps<typeof InputGroupAddon>, "align">;
 
-export function PromptInputFooter({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("flex min-w-0 items-center justify-between gap-1 p-2", className)} {...props} />;
-}
+export const PromptInputFooter = ({ className, ...props }: PromptInputFooterProps) => (
+  <InputGroupAddon align="block-end" className={cn("justify-between gap-1", className)} {...props} />
+);
 
-export function PromptInputTools({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("flex min-w-0 items-center gap-1", className)} {...props} />;
-}
+export type PromptInputToolsProps = HTMLAttributes<HTMLDivElement>;
 
-/** Send while idle; Stop while a request runs. */
-export function PromptInputSubmit({
-  running,
-  disabled,
-  sendLabel,
-  stopLabel,
-  onStop,
-}: {
-  running: boolean;
-  disabled: boolean;
-  sendLabel: string;
-  stopLabel: string;
-  onStop(): void;
-}) {
-  return running ? (
-    <IconButton icon={Stop} label={stopLabel} variant="secondary" size="sm" className="rounded-full" onClick={onStop} />
+export const PromptInputTools = ({ className, ...props }: PromptInputToolsProps) => (
+  <div className={cn("flex min-w-0 items-center gap-1", className)} {...props} />
+);
+
+const withTooltip = (button: ReactElement, tooltip: string | undefined): ReactNode =>
+  tooltip ? (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>{button}</TooltipTrigger>
+        <TooltipContent side="top">{tooltip}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   ) : (
-    <IconButton icon={ArrowUp} label={sendLabel} variant="default" size="sm" type="submit" className="rounded-full" disabled={disabled} />
+    button
   );
-}
+
+export type PromptInputButtonProps = ComponentProps<typeof InputGroupButton> & {
+  tooltip?: string;
+};
+
+export const PromptInputButton = ({ variant = "ghost", className, size, tooltip, ...props }: PromptInputButtonProps) => {
+  const newSize = size ?? (Children.count(props.children) > 1 ? "sm" : "icon-sm");
+
+  return withTooltip(
+    <InputGroupButton
+      aria-label={tooltip}
+      className={cn(className)}
+      size={newSize}
+      type="button"
+      variant={variant}
+      {...props}
+    />,
+    tooltip,
+  );
+};
+
+export type PromptInputSubmitProps = ComponentProps<typeof InputGroupButton> & {
+  status?: ChatStatus;
+  onStop?: () => void;
+  tooltip?: string;
+};
+
+export const PromptInputSubmit = ({
+  className,
+  variant = "default",
+  size = "icon-sm",
+  status,
+  onStop,
+  onClick,
+  tooltip,
+  children,
+  ...props
+}: PromptInputSubmitProps) => {
+  const isGenerating = status === "submitted" || status === "streaming";
+
+  let Icon = <ArrowElbowDownLeftIcon className="size-4" />;
+
+  if (status === "submitted") {
+    Icon = <Spinner />;
+  } else if (status === "streaming") {
+    Icon = <SquareIcon className="size-4" />;
+  } else if (status === "error") {
+    Icon = <XIcon className="size-4" />;
+  }
+
+  const handleClick = useCallback(
+    (e: MouseEvent<HTMLButtonElement>) => {
+      if (isGenerating && onStop) {
+        e.preventDefault();
+        onStop();
+        return;
+      }
+      onClick?.(e);
+    },
+    [isGenerating, onStop, onClick],
+  );
+
+  return withTooltip(
+    <InputGroupButton
+      aria-label={tooltip}
+      className={cn(className)}
+      onClick={handleClick}
+      size={size}
+      type={isGenerating && onStop ? "button" : "submit"}
+      variant={variant}
+      {...props}
+    >
+      {children ?? Icon}
+    </InputGroupButton>,
+    tooltip,
+  );
+};

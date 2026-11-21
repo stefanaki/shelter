@@ -73,7 +73,7 @@ export function CardFrame({
   return (
     <Card
       className={cn(
-        "relative isolate flex h-full min-w-0 flex-col overflow-hidden",
+        "relative isolate flex h-full min-w-0 flex-col gap-0 overflow-hidden py-0",
         tone && "border-tone/30",
         editing && "select-none ring-1 ring-ring/40 hover:ring-ring",
       )}

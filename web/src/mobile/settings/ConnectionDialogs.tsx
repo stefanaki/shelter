@@ -35,7 +35,7 @@ export function AddDialog(props: {
           <div className="flex flex-col gap-1.5">
             <Label id="add-plugin">{t("settings.plugin")}</Label>
             <Select value={pluginId} onValueChange={setPluginId}>
-              <SelectTrigger aria-labelledby="add-plugin">
+              <SelectTrigger className="w-full" aria-labelledby="add-plugin">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

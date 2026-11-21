@@ -1,9 +1,9 @@
 // A button that is only an icon: it names itself through a tooltip and aria-label (U11).
 // Other button attributes pass through, so a Radix trigger (`asChild`) can wrap it.
 import type { Icon as IconType } from "@phosphor-icons/react";
-import { forwardRef, type ButtonHTMLAttributes } from "react";
+import { forwardRef, type ButtonHTMLAttributes, type ComponentProps } from "react";
 import { cn } from "../../lib/utils";
-import { Button, type ButtonProps } from "../ui/button";
+import { Button } from "../ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
 import { useRepeat } from "./repeat";
 
@@ -11,7 +11,7 @@ export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonEle
   icon: IconType;
   /** What it does: the tooltip and the accessible name. */
   label: string;
-  variant?: ButtonProps["variant"];
+  variant?: ComponentProps<typeof Button>["variant"];
   size?: "sm" | "default" | "lg";
   /** Pressed state, for toggles (mute, shuffle). */
   pressed?: boolean;
@@ -20,7 +20,7 @@ export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonEle
   repeat?: boolean;
 }
 
-const SIZE = { sm: "h-8 w-8", default: "h-9 w-9", lg: "h-12 w-12 [&_svg]:h-6 [&_svg]:w-6" } as const;
+const SIZE = { sm: "size-8", default: "size-9", lg: "size-12" } as const;
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
   { icon: Icon, label, variant = "ghost", size = "default", pressed, repeat, className, onClick, ...rest },
@@ -54,7 +54,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
             onLostPointerCapture={both(rest.onLostPointerCapture, held.onLostPointerCapture)}
             onContextMenu={both(rest.onContextMenu, held.onContextMenu)}
           >
-            <Icon aria-hidden />
+            <Icon aria-hidden className={size === "lg" ? "size-6" : undefined} />
           </Button>
         </TooltipTrigger>
         <TooltipContent>{label}</TooltipContent>
