@@ -1,5 +1,5 @@
-// Where an item plays: the players that can play its source's items and that this client
-// may use (the hub sends a client only those).
+// Where an item or a camera plays: the players that can play it and that this client may use
+// (the hub sends a client only those).
 import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { EntityOut } from "../../api.gen";
@@ -37,7 +37,7 @@ export interface PlayerPickerProps {
   onSelect(id: string): void;
 }
 
-/** Spread `usePlayerPick(source)` into it. */
+/** Spread `usePlayerPick(source)` or `useScreenPick()` into it. */
 export function PlayerPicker({ players, player, onSelect }: PlayerPickerProps) {
   const t = useMediaT();
   if (players.length === 0) return <p className="text-sm text-muted-foreground">{t("media.noPlayer")}</p>;
