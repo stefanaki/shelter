@@ -117,8 +117,8 @@ v1 paths are relative to `~/dev/shelter`.
 | 35d | UI: one look | done (5f10de4) |
 | 35e | Shell: the installable app and the system bars | done (16e0fbb) |
 | 35f | UI: the light scheme | done (6239863) |
-| 36a | Core and SDK: topics on plugin channels | todo |
-| 36b | Spotify: a Soloist player's spectrum | todo |
+| 36a | Core and SDK: topics on plugin channels | done (2e43052) |
+| 36b | Spotify: a Soloist player's spectrum | done (2dd9cef) |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
 
