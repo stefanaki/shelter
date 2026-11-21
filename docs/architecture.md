@@ -882,7 +882,7 @@ Migrations from the first commit (Alembic), nightly backup of the DB and config,
 | `notify.py` alert toasts, the weather-location lookup by plugin name | an automation with trigger references; `[automation]` location |
 | Per-type describers in `agent/snapshot.py` | the value's top-level fields as the summary (D20) |
 | Derived guest visibility | explicit per-entity visibility (D10) |
-| `[media] default_players` and `GET /api/media` | the media browser preselects the first player that can play |
+| `[media] default_players` and `GET /api/media` | `PlayerPicker` preselects the first player that can play |
 | Child-process runner at runtime | systemd user units only (D16) |
 
 ## 10. Next

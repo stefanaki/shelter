@@ -1,7 +1,6 @@
-// Media helpers shared by the browser and now-playing (ARCHITECTURE §8.1, layer 3).
-import type { EntityOut, MediaItem, MediaPage, MediaPlayer } from "../api.gen";
+// Media helpers shared by the media components (ARCHITECTURE §8.1, layer 3).
+import type { EntityOut, MediaItem, MediaPlayer } from "../api.gen";
 import { isLive } from "../hooks";
-import { hostState } from "../host";
 
 /** Artwork through the hub's image proxy (sources may be plain-HTTP LAN servers). */
 export function imageUrl(source: string, ref: string | null | undefined, width: number): string | null {
@@ -51,17 +50,4 @@ export function clock(seconds: number | null | undefined): string {
 export function progressOf(item: MediaItem): number | null {
   if (!item.resume || !item.duration) return null;
   return Math.min(1, item.resume / item.duration);
-}
-
-export async function browse(source: string, node: string | null, cursor: string | null): Promise<MediaPage> {
-  const args: Record<string, unknown> = { source };
-  if (node) args.node = node;
-  if (cursor) args.cursor = cursor;
-  return (await hostState().call("media.browse", args)) as MediaPage;
-}
-
-export async function search(source: string, query: string, cursor: string | null): Promise<MediaPage> {
-  const args: Record<string, unknown> = { source, query };
-  if (cursor) args.cursor = cursor;
-  return (await hostState().call("media.search", args)) as MediaPage;
 }

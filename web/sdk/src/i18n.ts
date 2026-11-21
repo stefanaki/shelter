@@ -77,7 +77,7 @@ export function useText(): (value: Text | null | undefined) => string {
   return useCallback((value) => text(value, locale), [locale]);
 }
 
-/** The SDK's own strings (cards' badges, the media browser). */
+/** The SDK's own strings (cards' badges, states, forms). */
 export const useSdkT = defineMessages({
   en: {
     "entity.unavailable": "Unavailable",
