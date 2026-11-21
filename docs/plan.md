@@ -121,7 +121,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 36b | Spotify: a Soloist player's spectrum | done (2dd9cef) |
 | 37a | TV: the playback app | done (00d0e8c) |
 | 37b | Web: no TV surface | done (78ebb7e) |
-| 37c | Screen: a camera on the TV | todo |
+| 37c | Screen: a camera on the TV | done (3a98ef7) |
 | 37d | UI: Tailwind 4 | todo |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
