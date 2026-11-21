@@ -9,6 +9,7 @@ const messages = {
     "light.noEffect": "None",
     "light.off": "Off",
     "light.on": "On",
+    "light.power": "Power",
   },
   el: {
     "light.brightness": "Φωτεινότητα",
@@ -18,6 +19,7 @@ const messages = {
     "light.noEffect": "Κανένα",
     "light.off": "Σβηστό",
     "light.on": "Αναμμένο",
+    "light.power": "Ενεργοποίηση",
   },
 };
 

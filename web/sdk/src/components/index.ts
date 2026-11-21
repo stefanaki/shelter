@@ -102,6 +102,9 @@ export {
   Spinner,
 } from "./ui/spinner";
 export {
+  Switch,
+} from "./ui/switch";
+export {
   Table,
   TableHeader,
   TableBody,

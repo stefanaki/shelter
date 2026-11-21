@@ -1,7 +1,7 @@
 // The frame every entity card is drawn in: name, status, availability, a main action.
 import { FocusContext } from "@noriginmedia/norigin-spatial-navigation";
 import { useFocusable } from "../components/shelter/focus";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { EntityOut } from "../api.gen";
 import { isLive } from "../hooks";
 import { useSdkT } from "../i18n";
@@ -13,11 +13,10 @@ export interface CardShellProps {
   title?: string;
   subtitle?: ReactNode;
   action?: ReactNode;
-  accent?: string; // glow color, e.g. a light's color
   children?: ReactNode;
 }
 
-export function CardShell({ entity, className, title, subtitle, action, accent, children }: CardShellProps) {
+export function CardShell({ entity, className, title, subtitle, action, children }: CardShellProps) {
   const t = useSdkT();
   // A card without controls (e.g. weather) is focused itself, so the remote can reach it.
   const { ref, focusKey, focused, hasFocusedChild } = useFocusable<object, HTMLElement>({
@@ -39,7 +38,6 @@ export function CardShell({ entity, className, title, subtitle, action, accent, 
           hasFocusedChild && "has-focus",
           focused && "focused",
         )}
-        style={accent ? ({ "--glow": accent } as CSSProperties) : undefined}
         data-entity={entity.id}
       >
         <header className="card-head">

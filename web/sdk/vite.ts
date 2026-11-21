@@ -34,7 +34,7 @@ export interface UiManifest {
 
 /** Plugins whose UI is rebuilt on the SDK: their `src/` may hold no styling (docs/ui.md §7).
  * Each plugin's slice adds it; slice 30 removes the list. */
-export const REBUILT: readonly string[] = [];
+export const REBUILT: readonly string[] = ["tapo"];
 
 export interface PluginUiOptions {
   /** Refuse styling in `src/` (docs/ui.md §7). Default: the plugin is in REBUILT. */

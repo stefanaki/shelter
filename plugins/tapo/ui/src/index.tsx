@@ -1,10 +1,13 @@
-// The tapo plugin's UI: a card per light.
+// The tapo plugin's UI: a card per light, by size, and its full controls in the detail.
 import type { PluginUi } from "@shelter/sdk";
 import { Lightbulb } from "lucide-react";
-import { LightCard } from "./LightCard";
+import { LightCard, LightDetail } from "./Light";
+
+const LIGHT = "tapo.light";
 
 export default {
-  sizes: { "tapo.light": { min: [3, 3], default: [4, 4], max: [6, 6] } },
+  sizes: { [LIGHT]: { min: [2, 2], default: [4, 2], max: [4, 4] } },
   icon: () => Lightbulb,
-  card: ({ entity }) => (entity.type === "tapo.light" ? <LightCard entity={entity} /> : null),
+  card: ({ entity, size }) => (entity.type === LIGHT ? <LightCard entity={entity} size={size} /> : null),
+  detail: ({ entity }) => (entity.type === LIGHT ? <LightDetail entity={entity} /> : null),
 } satisfies PluginUi;

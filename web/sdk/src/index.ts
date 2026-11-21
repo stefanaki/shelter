@@ -121,7 +121,6 @@ export {
   REPEAT_EVERY_MS,
   reveal,
   Slider,
-  Switch,
   type Choice,
 } from "./ui/controls";
 export { IdleArea, IdleSky, type Sky } from "./ui/idle";

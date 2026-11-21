@@ -80,9 +80,9 @@ export function AutomationsPage() {
               </a>
               {v && (
                 <Switch
-                  on={on}
-                  label={t("auto.enabled")}
-                  onToggle={() =>
+                  checked={on}
+                  aria-label={t("auto.enabled")}
+                  onCheckedChange={() =>
                     void call(
                       "automation.enable",
                       { automation: e.id, enabled: !on },

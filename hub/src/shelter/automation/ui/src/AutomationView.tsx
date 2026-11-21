@@ -42,9 +42,9 @@ export function AutomationView({ id }: { id: string }) {
       head={
         !scene && (
           <Switch
-            on={on}
-            label={t("auto.enabled")}
-            onToggle={() =>
+            checked={on}
+            aria-label={t("auto.enabled")}
+            onCheckedChange={() =>
               void call(
                 "automation.enable",
                 { automation: id, enabled: !on },
@@ -103,7 +103,7 @@ function New({ kind }: { kind: NewKind }) {
       title={t(kind === "scene" ? "auto.newScene" : "auto.newAutomation")}
       head={
         kind === "automation" && (
-          <Switch on={on} label={t("auto.enabled")} onToggle={() => editing.change({ enabled: !on })} />
+          <Switch checked={on} aria-label={t("auto.enabled")} onCheckedChange={() => editing.change({ enabled: !on })} />
         )
       }
       editing={editing}

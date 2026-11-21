@@ -99,25 +99,6 @@ export function Pressable({
   );
 }
 
-export function Switch(props: {
-  on: boolean;
-  onToggle(): void;
-  disabled?: boolean;
-  label: string;
-}) {
-  return (
-    <Pressable
-      className="switch"
-      active={props.on}
-      disabled={props.disabled}
-      label={props.label}
-      onPress={props.onToggle}
-    >
-      <span className="switch-knob" />
-    </Pressable>
-  );
-}
-
 /** Sends at most every `everyMs` while it changes, and always the last value. */
 function useThrottled(send: (v: number) => void, everyMs = 400) {
   const last = useRef(0);
@@ -225,7 +206,6 @@ export function Slider({
 export interface Choice {
   id: string;
   label: string;
-  swatch?: string; // a color to show instead of text
 }
 
 export function Chips(props: {
@@ -240,13 +220,12 @@ export function Chips(props: {
       {props.choices.map((c) => (
         <Pressable
           key={c.id}
-          className={cx("chip", c.swatch && "swatch")}
+          className="chip"
           active={props.selected === c.id}
           disabled={props.disabled}
-          label={c.swatch ? c.label : undefined}
           onPress={() => props.onSelect(c.id)}
         >
-          {c.swatch ? <span className="swatch-dot" style={{ background: c.swatch }} /> : c.label}
+          {c.label}
         </Pressable>
       ))}
     </div>
