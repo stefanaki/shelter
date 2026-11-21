@@ -39,6 +39,7 @@ from shelter_core.operations import (
     read_operation,
 )
 from shelter_core.pages import (
+    Locale,
     LocalText,
     Page,
     Series,
@@ -76,6 +77,7 @@ __all__ = [
     "Hub",
     "InvalidArguments",
     "LocalText",
+    "Locale",
     "NotFound",
     "OAuth",
     "OperationFailed",

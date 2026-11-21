@@ -10,6 +10,7 @@ from shelter_core import (
     Connection,
     ConnectionUnavailable,
     Entity,
+    Locale,
     Plugin,
     PluginContractError,
     Settings,
@@ -45,6 +46,7 @@ class Scope:
         self,
         *,
         connection: str,
+        locale: Locale,
         plugin: Plugin,
         settings: Settings,
         state: State,
@@ -63,6 +65,7 @@ class Scope:
         routes: PluginRoutes,
     ) -> None:
         self._connection = connection
+        self._locale: Locale = locale
         self._plugin = plugin
         self._operations = operations
         self._http = http
@@ -96,6 +99,10 @@ class Scope:
     @property
     def connection(self) -> str:
         return self._connection
+
+    @property
+    def locale(self) -> Locale:
+        return self._locale
 
     @property
     def log(self) -> logging.Logger:

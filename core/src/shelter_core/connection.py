@@ -10,7 +10,7 @@ from pydantic import JsonValue
 
 from shelter_core.entities import Entity, EntityType
 from shelter_core.hub import Clients, Hub
-from shelter_core.pages import Page
+from shelter_core.pages import Locale, Page
 from shelter_core.processes import Processes
 from shelter_core.routes import Routes
 from shelter_core.settings import Settings
@@ -70,6 +70,8 @@ class Scope(Protocol):
     @property
     def connection(self) -> str: ...
     @property
+    def locale(self) -> Locale: ...
+    @property
     def log(self) -> logging.Logger: ...
     @property
     def http(self) -> httpx.AsyncClient: ...
@@ -115,6 +117,11 @@ class Connection(ABC, Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare
     @property
     def settings(self) -> S:
         return self._settings
+
+    @property
+    def locale(self) -> Locale:
+        """The hub's language, for text the connection writes into values."""
+        return self._scope.locale
 
     @property
     def log(self) -> logging.Logger:

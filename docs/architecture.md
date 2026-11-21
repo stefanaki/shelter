@@ -145,6 +145,7 @@ PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
 |---|---|
 | `self.id` | its connection id |
 | `self.settings` | its validated settings model |
+| `self.locale` | the hub's language (`[hub] locale`), for text the connection writes into a value |
 | `self.log` | logger named after the plugin and connection |
 | `self.http` | the shared `httpx.AsyncClient`; a connection that needs its own TLS trust (a cluster CA) builds its own client and closes it in `stop` |
 | `self.store` | key-value storage scoped to the connection (persisted) |
@@ -158,7 +159,7 @@ PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
 | `def pages()` (override) | its pages (§4.5), read at start and when its entities change |
 
 The kernel builds a connection as `Connection(scope, settings)`. `scope` implements the
-`Scope` protocol in `shelter-core` (connection id, log, http, store, entities, `every`,
+`Scope` protocol in `shelter-core` (connection id, locale, log, http, store, entities, `every`,
 `spawn`, `save_settings`, `processes`, `streams`, and the advanced tier's `hub`, `clients`
 and `routes`); the members above delegate to it. A plugin id must not be the namespace of a
 contract it implements.

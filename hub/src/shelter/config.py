@@ -9,10 +9,9 @@ import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, SecretStr, ValidationError
-from shelter_core import ConfigError
+from shelter_core import ConfigError, Locale
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,9 +50,6 @@ class Paths:
     @property
     def admin_socket(self) -> Path:
         return self.runtime_dir / "admin.sock"
-
-
-type Locale = Literal["en", "el"]
 
 
 class _Section(BaseModel):
