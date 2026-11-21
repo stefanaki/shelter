@@ -1283,9 +1283,10 @@ and the list goes.
 - **From slice 28d:** `MediaBrowser` and its legacy `media-*` CSS stay while a source card
   still browses through it; of 28e and 28f, the one that lands second deletes them.
 - **From slice 28f:** 28f did not delete them, as the Jellyfin card still used
-  `MediaBrowser`. The SDK now has `HostState.openPage(page, path)` for the source card,
+  `MediaBrowser`; the merge of both slices deleted them. The SDK now has
   `useHubQuery(op, args)` for search, a TV-reachable `Input`, and `data-media-row`, which
-  the screen check lets scroll sideways.
+  the screen check lets scroll sideways. 28f's `HostState.openPage` went in that merge:
+  cards open a page with `useOpenPage`.
 
 ### 28f. UI: Spotify page and cards
 - **Build:** the Spotify `Page` (guests allowed) and the page slot of UI §10.2; the player
@@ -1334,6 +1335,12 @@ and the list goes.
 - **From slice 28e:** the Jellyfin Libraries view lists a library in the server's order,
   with no sort or filter: `media.browse` takes neither. Add them to `media.Source` (core),
   to Jellyfin's browse, then to the view, or drop them from UI §10.2.
+- **From the merge of 28e and 28f:** Spotify's `BrowseView` pages `media.browse` by hand
+  and its `SearchView` asks `useHubQuery`; move them to `useMediaBrowse` and
+  `useMediaSearch` (`MediaList` needs a `reload` for their Retry). Its search field is the
+  plain `Input`: on the TV it neither pauses the remote while typed in nor sends on the
+  keyboard's OK, as `SearchField` does. Give `SearchField` a placeholder and a `maxLength`
+  and use it there, then check Spotify's search on the TV.
 
 ## Agent state and alerts (slices 31–34)
 

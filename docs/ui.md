@@ -430,7 +430,8 @@ through `usePageRoute`.
   plugin has one (the plugin's detail passes it to `NowPlaying` as children). The SDK's
   `useMediaHome` and `useMediaDetail` ask for `media.home` and `media.detail`;
   `useMediaBrowse` and `useMediaSearch` list `media.browse` and `media.search` a page at a
-  time; `useHubQuery(op, args)` asks any other query (a queue) the same way.
+  time; `useHubQuery(op, args)` asks any query once per set of arguments (a queue, or
+  Spotify's one-page search).
 
 ### 10.3 Cards
 
