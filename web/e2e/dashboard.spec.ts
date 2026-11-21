@@ -78,12 +78,12 @@ test("on the phone, cards are added, moved and resized, and stay after a reload"
 });
 
 test("a card taller than its cell scrolls inside its body, not the page", async ({ page }) => {
-  // The light at its least height (3 rows): its card is taller than that.
-  const small = { entity: "tapo_desk.light", x: 0, y: 0, w: 4, h: 3 };
-  const stored = { version: 1, layouts: { lg: [small], md: [small], sm: [small] }, known: ["tapo_desk.light"] };
+  // A light with every control, narrow: its effects wrap past the cell.
+  const narrow = { entity: "tapo_desk.max", x: 0, y: 0, w: 2, h: 4 };
+  const stored = { version: 1, layouts: { lg: [narrow], md: [narrow], sm: [narrow] }, known: ["tapo_desk.max"] };
   await page.addInitScript((value) => localStorage.setItem("shelter.dashboard", value), JSON.stringify(stored));
-  await openShell(page, "/#/");
-  const body = card(page, "tapo_desk.light").locator('[data-scroll="card"] [data-radix-scroll-area-viewport]');
+  await openShell(page, "/#/", { cards: true });
+  const body = card(page, "tapo_desk.max").locator('[data-scroll="card"] [data-radix-scroll-area-viewport]');
   await expect(body).toBeVisible();
   const { scrollHeight, clientHeight } = await body.evaluate((e) => ({ scrollHeight: e.scrollHeight, clientHeight: e.clientHeight }));
   expect(scrollHeight).toBeGreaterThan(clientHeight);

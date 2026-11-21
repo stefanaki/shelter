@@ -129,6 +129,9 @@ These are the checks earlier slices owe: each was tested against doubles only.
       snapshot saves (18c, and 18b's check against a real go2rtc).
 - [ ] Agent: "play a movie and dim the lights" works by voice from the phone (20d).
 - [ ] Push: an automation step `notify.push` reaches the owner's phone (21b).
+- [ ] Cards on the TV (`make tv`): the light, output, forecast and screen tiles fit their
+      shelves; OK opens the light's and the output's detail and the remote reaches every
+      control; the idle screen shows the forecast below the clock (27a).
 - [ ] Processes outlive a deploy: `systemctl --user restart shelter` while music plays;
       the music keeps playing, and the journal shows no new start of
       `shelter-spotify-pc.service`.

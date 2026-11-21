@@ -1,0 +1,48 @@
+// The rebuilt plugins' cards at each size, and their details (slice 27a).
+import { expect, test, type Page } from "@playwright/test";
+import { checkScreen } from "./checks";
+import { openShell, SIZED } from "./hub";
+
+/** The sized cards in reading order, wrapped at `columns`. */
+function pack(columns: number) {
+  let x = 0;
+  let y = 0;
+  let row = 0;
+  return SIZED.map(({ entity, cells: [w, h] }) => {
+    if (x + w > columns) {
+      x = 0;
+      y += row;
+      row = 0;
+    }
+    const item = { entity, x, y, w: Math.min(w, columns), h };
+    x += item.w;
+    row = Math.max(row, h);
+    return item;
+  });
+}
+
+async function openCards(page: Page) {
+  const stored = { version: 1, layouts: { lg: pack(12), md: pack(8), sm: pack(4) }, known: SIZED.map((c) => c.entity) };
+  await page.addInitScript((value) => localStorage.setItem("shelter.dashboard", value), JSON.stringify(stored));
+  await openShell(page, "/#/", { cards: true });
+  for (const { entity } of SIZED) await expect(page.locator(`[data-card="${entity}"]`)).toBeVisible();
+}
+
+test("each card at its least, default and largest size", async ({ page }) => {
+  await openCards(page);
+  await checkScreen(page, "cards");
+  for (const { entity } of SIZED) {
+    const card = page.locator(`[data-card="${entity}"]`);
+    await card.scrollIntoViewIfNeeded();
+    await expect(card).toHaveScreenshot(`card-${entity}.png`);
+  }
+});
+
+for (const name of ["Strip (min)", "Speakers (min)"]) {
+  test(`the detail of ${name}`, async ({ page }) => {
+    await openCards(page);
+    await page.getByRole("button", { name: `Open ${name}` }).click();
+    await expect(page.getByRole("dialog", { name })).toBeVisible();
+    await checkScreen(page, `detail-${name.split(" ")[0]!.toLowerCase()}`);
+  });
+}

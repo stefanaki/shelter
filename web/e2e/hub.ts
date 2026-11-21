@@ -12,6 +12,7 @@ type Json = Record<string, unknown>;
 /** Where each plugin's UI is built (the hub reads the same manifests). */
 const UI_DIRS: Record<string, string> = {
   tapo: "plugins/tapo/ui",
+  pipewire: "plugins/pipewire/ui",
   weather: "plugins/weather/ui",
   k8s: "plugins/k8s/ui",
   spotify: "plugins/spotify/ui",
@@ -91,6 +92,54 @@ export const ENTITIES: Json[] = [
   }),
 ];
 
+type Size = "min" | "default" | "max";
+/** The rebuilt plugins' card sizes, as their UIs declare them. */
+const SIZES: Record<string, Record<Size, [number, number]>> = {
+  tapo: { min: [2, 2], default: [4, 2], max: [4, 4] },
+  pipewire: { min: [2, 2], default: [4, 2], max: [4, 3] },
+  weather: { min: [2, 2], default: [4, 2], max: [4, 5] },
+  screen: { min: [3, 2], default: [4, 2], max: [6, 3] },
+};
+
+const SPEAKERS = { active: true, connected: true, connection: "wired", volume: 64, muted: false };
+const FILM_PLAYING = {
+  state: "playing",
+  position: 1200,
+  duration: 5940,
+  item: { id: "jellyfin.library:item:x", source: "jellyfin.library", kind: "movie", title: "The 400 Blows", subtitle: "1959" },
+};
+
+const SIZE_NAMES: Size[] = ["min", "default", "max"];
+
+/** One copy of `base` per size, with the size in its id and name. */
+function sized(base: Json): Json[] {
+  return SIZE_NAMES.map((size) => ({ ...base, id: `${String(base.id).split(".")[0]}.${size}`, name: `${String(base.name)} (${size})` }));
+}
+
+const CARD_ENTITIES: Json[] = [
+  ...sized(
+    entity("tapo_desk.light", "tapo", "tapo.light", "Strip", { on: true, brightness: 70, color_temp: null, color: "#7fb8ff", effect: null }, {
+      capabilities: ["brightness", "color_temp", "color", "effects"],
+      ranges: { brightness: { min: 1, max: 100 }, color_temp: { min: 2500, max: 6500 } },
+      options: { colors: ["#ff6b5e", "#ffc94d", "#7fb8ff"], effects: ["Aurora", "Bubbling Cauldron", "Candy Cane", "Christmas", "Ocean"] },
+    }),
+  ),
+  ...sized(
+    entity("pipewire.speakers", "pipewire", "audio_output", "Speakers", SPEAKERS, {
+      capabilities: ["volume", "mute", "connect"],
+      options: { connections: ["wired", "bluetooth"] },
+    }),
+  ),
+  ...sized(ENTITIES.find((e) => e.id === "weather.home")!),
+  ...sized(entity("screen.tv", "screen", "media_player", "Living room TV", FILM_PLAYING, { capabilities: ["seek", "volume", "mute"] })),
+];
+
+/** One card of a rebuilt plugin per size, for the cards' screens (slice 27a). */
+export const SIZED: { entity: string; size: Size; cells: [number, number] }[] = CARD_ENTITIES.map((e) => {
+  const size = String(e.id).split(".")[1] as Size;
+  return { entity: String(e.id), size, cells: SIZES[String(e.plugin)]![size] };
+});
+
 export const CONNECTIONS: Json[] = [
   connection("tapo_desk", "tapo", "Desk lamp"),
   connection("weather", "weather", "Weather"),
@@ -163,6 +212,8 @@ export interface HubOptions {
   play?: boolean;
   /** The assistant answers its channel as available. */
   agent?: boolean;
+  /** Add a card of each rebuilt plugin at each of its sizes (SIZED). */
+  cards?: boolean;
 }
 
 const FILM = {
@@ -185,7 +236,9 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
       return;
     }
     ws.send(JSON.stringify({ type: "hello", client: CLIENT(role), version: "0.1.0", locale: "en" }));
-    ws.send(JSON.stringify({ type: "sync", connections: CONNECTIONS, entities: ENTITIES, pages: role === "owner" ? PAGES : [] }));
+    const connections = options.cards ? [...CONNECTIONS, connection("pipewire", "pipewire", "PipeWire"), connection("screen", "screen", "Screens")] : CONNECTIONS;
+    const entities = options.cards ? [...ENTITIES, ...CARD_ENTITIES] : ENTITIES;
+    ws.send(JSON.stringify({ type: "sync", connections, entities, pages: role === "owner" ? PAGES : [] }));
     ws.onMessage((raw) => {
       const msg = JSON.parse(String(raw)) as Json;
       if (msg.type === "channel" && msg.channel === "screen" && options.play && "profile" in msg) {
