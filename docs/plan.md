@@ -123,7 +123,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 37b | Web: no TV surface | done (78ebb7e) |
 | 37c | Screen: a camera on the TV | done (3a98ef7) |
 | 37d | UI: Tailwind 4 | split → 37d1, 37d2, 37d3, 37d4 |
-| 37d1 | UI: Tailwind 4 toolchain and tokens | todo |
+| 37d1 | UI: Tailwind 4 toolchain and tokens | done (9e9684b) |
 | 37d2 | UI: the Tailwind 4 registry | todo |
 | 37d3 | UI: no Chromium 87 layout | todo |
 | 37d4 | UI: AI Elements from the registry | todo |
