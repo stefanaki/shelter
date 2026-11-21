@@ -31,8 +31,9 @@ export function screensOf(entities: EntityOut[]): EntityOut[] {
 export const playerValue = (e: EntityOut | undefined): MediaPlayer | null =>
   e?.type === "media_player" && e.state?.value ? (e.state.value as unknown as MediaPlayer) : null;
 
+/** Playing, paused or loading an item, or showing a camera live (`video`). */
 export const isActive = (v: MediaPlayer | null) =>
-  !!v && (v.state === "playing" || v.state === "paused" || v.state === "buffering") && !!v.item;
+  !!v && (v.state === "playing" || v.state === "paused" || v.state === "buffering") && (!!v.item || !!v.video);
 
 /** Where playback is now: the last report, advanced while playing. */
 export function livePosition(v: MediaPlayer, now = Date.now()): number {

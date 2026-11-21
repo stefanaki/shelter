@@ -271,6 +271,18 @@ describe("NowPlaying", () => {
     ]);
   });
 
+  it("shows a camera live by its name, with no position, and stops it", () => {
+    const camera = { state: "playing", video: "webcam.desk", title: "Desk" };
+    const host = recordingHost([entity(TV, "media_player", camera, { name: "TV", capabilities: ["seek", "stop"] })]);
+    render(<NowPlaying entity={host.entity(TV)} />);
+    expect(screen.getByRole("heading", { name: "Desk" })).toBeTruthy();
+    expect(screen.getByText("on TV")).toBeTruthy();
+    expect(screen.queryByRole("slider", { name: "Position" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Forward 10 seconds" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    expect(host.sent).toEqual([{ action: "media.control", args: { player: TV, command: "stop" } }]);
+  });
+
   it("moves the sound to another output", () => {
     const output = (id: string, name: string, active: boolean) =>
       entity(id, "audio_output", { active, connected: true }, { name, options: { players: [TV] } });

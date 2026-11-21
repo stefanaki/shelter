@@ -460,7 +460,9 @@ through `usePageRoute`.
 - **Now playing** (the SDK's, used by the mini-player's detail and the player cards): art,
   title, `SeekBar`, `PlayerControls` (with shuffle and repeat when the state has them),
   `VolumeControl`, the audio outputs, audio and subtitle tracks for video, the queue when the
-  plugin has one (the plugin's detail passes it to `NowPlaying` as children). The SDK's
+  plugin has one (the plugin's detail passes it to `NowPlaying` as children). A camera a
+  screen shows live (`video` set, no item) is named by the player's `title`, with no art,
+  position or seek; it pauses and stops like an item. The SDK's
   `useMediaHome` and `useMediaDetail` ask for `media.home` and `media.detail`;
   `useMediaBrowse` (with an optional sort and unwatched filter) and `useMediaSearch` list
   `media.browse` and `media.search` a page at a time, with `reload` for Retry;
@@ -471,7 +473,8 @@ through `usePageRoute`.
 - Player card: art, title, play/pause; larger sizes add the progress and next/previous
   (28d's `SeekBar` replaces the progress). A player with the `spectrum` capability shows
   `Spectrum` while it plays, filling the height the card leaves; on a card two cells tall
-  it takes the position's place.
+  it takes the position's place. A camera shown live has its name as the title and no
+  position.
 - Source card: the first `media.home` section as a small `MediaRow`; it opens the page,
   at the item a tile shows, through `useOpenPage()` (§7). Its detail has every section.
 

@@ -28,6 +28,9 @@ export function PlayerCard({ entity, size }: { entity: EntityOut; size: CardSize
   const { active: output } = usePlayerOutputs(entity.id);
   const active = v !== null && isActive(v);
   const item = active ? v.item : null;
+  // A camera shown live has no item: its name is the title, and it has no position.
+  const title = item?.title ?? (active ? v.title : null);
+  const live = active && !!v.video;
   const paused = v?.state === "paused";
   const toggle = () =>
     void call(
@@ -56,10 +59,10 @@ export function PlayerCard({ entity, size }: { entity: EntityOut; size: CardSize
         {size.w >= ART && !item ? <NoArt /> : null}
         <Stack gap={0} grow>
           <Text role="body" truncate>
-            {item?.title ?? status}
+            {title ?? status}
           </Text>
           <Text role="meta" truncate>
-            {[item?.subtitle, item && status, output && t("media.on", { player: output.name })].filter(Boolean).join(" · ")}
+            {[item?.subtitle, title && status, output && t("media.on", { player: output.name })].filter(Boolean).join(" · ")}
           </Text>
         </Stack>
         {active && !tall ? (
@@ -67,7 +70,7 @@ export function PlayerCard({ entity, size }: { entity: EntityOut; size: CardSize
         ) : null}
       </Inline>
       {sound ? <Spectrum channel={`${entity.connection}.spectrum`} topic={entity.id} label={t("media.spectrum")} fill /> : null}
-      {active && size.w >= WIDE && (tall || !sound) ? <SeekBar entity={entity} /> : null}
+      {active && !live && size.w >= WIDE && (tall || !sound) ? <SeekBar entity={entity} /> : null}
       {active && tall ? <PlayerControls entity={entity} compact /> : null}
     </Stack>
   );

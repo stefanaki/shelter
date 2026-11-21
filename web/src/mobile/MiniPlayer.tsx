@@ -39,7 +39,7 @@ function Line({ player, playing, onChoose }: { player: EntityOut; playing: strin
   const { active: output } = usePlayerOutputs(player.id);
   const v = playerValue(player)!;
   const item = v.item;
-  const title = item?.title ?? player.name;
+  const title = item?.title ?? v.title ?? player.name;
   const art = item ? imageUrl(item.source, item.image, 96) : null;
   const paused = v.state === "paused";
   const toggle = () =>
@@ -73,7 +73,7 @@ function Line({ player, playing, onChoose }: { player: EntityOut; playing: strin
             <DropdownMenuRadioGroup value={player.id} onValueChange={onChoose}>
               {playing.map((id) => (
                 <DropdownMenuRadioItem key={id} value={id}>
-                  {playerValue(entities[id])?.item?.title ?? entities[id]?.name ?? id} · {entities[id]?.name}
+                  {playerValue(entities[id])?.item?.title ?? playerValue(entities[id])?.title ?? entities[id]?.name ?? id} · {entities[id]?.name}
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>

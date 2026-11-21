@@ -25,7 +25,8 @@ export function PlayerControls({ entity, compact, onStop }: PlayerControlsProps)
   const seek = useSeek(entity.id);
   const v = playerValue(entity);
   if (!v) return null;
-  const can = (capability: string) => entity.capabilities.includes(capability);
+  // A camera shown live (`video`) has no position to seek in.
+  const can = (capability: string) => entity.capabilities.includes(capability) && !(capability === "seek" && v.video);
   const run = (action: string, args: Record<string, unknown>, patch?: Partial<MediaPlayer>) =>
     void call(action, { player: entity.id, ...args }, patch ? { entityId: entity.id, patch } : undefined).catch(
       () => undefined,

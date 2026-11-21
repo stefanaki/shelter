@@ -218,6 +218,16 @@ describe("PlayerCard", () => {
     expect(screen.getByText("1959 · Playing · on Speakers")).toBeTruthy();
   });
 
+  it("a camera shown live is named, can pause and stop, and has no position", () => {
+    const host = show({ w: 6, h: 3 }, { state: "playing", video: "webcam.desk", title: "Desk" }, ["seek", "stop"]);
+    expect(screen.getByText("Desk")).toBeTruthy();
+    expect(screen.getByText("Playing")).toBeTruthy();
+    expect(screen.queryByRole("slider")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Back 10 seconds" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    expect(host.sent).toEqual([{ action: "media.control", args: { player: ID, command: "toggle" } }]);
+  });
+
   it("an idle player says so and offers nothing", () => {
     show({ w: 6, h: 3 }, { state: "idle" });
     expect(screen.getByText("Nothing playing")).toBeTruthy();
