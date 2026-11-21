@@ -57,7 +57,9 @@ export function startHub(opts: { screen?: ScreenProfile } = {}): void {
   });
   connection.start();
   setInterval(() => useHub.getState().tick(), 1000);
+  useHub.getState().setHidden(document.visibilityState === "hidden");
   document.addEventListener("visibilitychange", () => {
+    useHub.getState().setHidden(document.visibilityState === "hidden");
     if (document.visibilityState === "visible") connection?.nudge();
   });
   // Back online after a network change, or restored from the back/forward cache.

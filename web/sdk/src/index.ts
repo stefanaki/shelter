@@ -78,6 +78,7 @@ export {
   usePageRoute,
   useRole,
   useSurface,
+  useTopic,
   type EntityFilter,
 } from "./hooks";
 export {

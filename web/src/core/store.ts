@@ -15,6 +15,7 @@ import type {
 import { CallFailed, Connection, type ConnStatus } from "./connection";
 import { isLocale, translator, type Locale, type Translate } from "./i18n";
 import * as overlay from "./overlay";
+import { TopicWatches, type TopicListener } from "./topics";
 
 export interface Notice {
   id: number;
@@ -66,6 +67,10 @@ export interface HubActions {
   dismiss(id: number): void;
   setLocale(locale: Locale, remember?: boolean): void;
   tick(now?: number): void;
+  /** Watch a topic on a plugin's channel; the returned function stops. */
+  watch(channel: string, topic: string, listener: TopicListener): () => void;
+  /** Whether the page is hidden; while it is, the hub sends no topic frames. */
+  setHidden(hidden: boolean): void;
 }
 
 export type Store = HubState & HubActions & Internal;
@@ -122,6 +127,7 @@ function uisOf(connections: ConnectionOut[]): Record<string, UiOut> {
 }
 
 export function createHubStore(conn: () => Connection | null) {
+  const topics = new TopicWatches((msg) => conn()?.send(msg) ?? false);
   return create<Store>()((set, get) => {
     // Recompute the shown entities for some ids after raw or overlays changed.
     const refresh = (
@@ -182,6 +188,7 @@ export function createHubStore(conn: () => Connection | null) {
         switch (msg.type) {
           case "hello":
             set({ client: msg.client });
+            topics.connected();
             break;
           case "sync": {
             const raw: Record<string, EntityOut> = {};
@@ -201,6 +208,8 @@ export function createHubStore(conn: () => Connection | null) {
           }
           case "connection":
             replaceSlice(msg.id, msg.connection, msg.entities, msg.pages);
+            // Coalesced on the hub, a restart may arrive as `running` alone.
+            if (msg.connection?.status === "running") topics.running(msg.id);
             break;
           case "state": {
             const old = get().raw[msg.id];
@@ -214,6 +223,7 @@ export function createHubStore(conn: () => Connection | null) {
             if (msg.channel === PAIRING_CHANNEL && Array.isArray(msg.pending)) {
               set({ pending: (msg as ChannelMsg & PairingNotice).pending });
             }
+            topics.deliver(msg);
             break;
           default:
             break;
@@ -286,6 +296,10 @@ export function createHubStore(conn: () => Connection | null) {
         set({ locale, t: translator(locale) });
         document.documentElement.lang = locale;
       },
+
+      watch: (channel, topic, listener) => topics.watch(channel, topic, listener),
+
+      setHidden: (hidden) => topics.setHidden(hidden),
 
       tick(now = Date.now()) {
         const before = get().overlays;

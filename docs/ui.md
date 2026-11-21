@@ -254,6 +254,9 @@ export default {
   from its temperature) and `playerTone(entity)` (one fixed colour while a player plays, else
   null). Tapo gives a light that is on its colour, or its white, at its brightness; Spotify
   and the screen give `playerTone`.
+- **Live streams.** `useTopic(channel, topic, onMessage)` gets the messages of a topic on a
+  plugin's channel (architecture §5.4) while both are set and the component is mounted.
+  Frames come often: a component keeps them in a ref and draws outside React (`Spectrum`).
 - **Opening a page from a card.** `useOpenPage()(page, path)` opens one of the plugin's
   pages at a place in it (a `usePageRoute` path) and closes the detail it was called from:
   the hash route on phones and desktops, the page on the TV.

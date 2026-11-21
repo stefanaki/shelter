@@ -40,10 +40,16 @@ export interface FakeCall {
   reject(code?: string): void;
 }
 
-/** A store whose calls wait until the test resolves or rejects them. */
+/** A store whose calls wait until the test resolves or rejects them; what it sends that
+ * expects no result is kept in `sent`. */
 export function fakeHub() {
   const calls: FakeCall[] = [];
+  const sent: object[] = [];
   const conn = {
+    send(msg: object) {
+      sent.push(msg);
+      return true;
+    },
     call(op: string, args: Record<string, unknown>, confirmed = false) {
       return new Promise((resolve, reject) => {
         calls.push({
@@ -58,5 +64,5 @@ export function fakeHub() {
   } as unknown as Connection;
   const store = createHubStore(() => conn);
   const send = (msg: HubMessage) => store.getState().handle(msg);
-  return { store, calls, send };
+  return { store, calls, send, sent };
 }

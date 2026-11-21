@@ -3,7 +3,7 @@
 // internals, only this interface and the hooks built on it.
 import { createContext } from "react";
 import { useStore, type StoreApi } from "zustand";
-import type { ClientOut, EntityOut, PageOut } from "./api.gen";
+import type { ChannelMsg, ClientOut, EntityOut, PageOut } from "./api.gen";
 import type { Locale } from "./i18n";
 
 /** A change an action is expected to make, shown right away and rolled back if it fails. */
@@ -34,6 +34,9 @@ export interface HostState {
   query(op: string, args: Record<string, unknown>): Promise<unknown>;
   /** A short message at the bottom of the screen. */
   notify(text: string): void;
+  /** Watch a topic on a plugin's channel (architecture §5.4): `listener` gets each of its
+   * messages until the returned function is called. */
+  watch(channel: string, topic: string, listener: (msg: ChannelMsg) => void): () => void;
 }
 
 export type HostStore = Pick<StoreApi<HostState>, "getState" | "getInitialState" | "subscribe">;
