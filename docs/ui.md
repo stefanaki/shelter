@@ -121,7 +121,8 @@ These stop the drift and the stray scrollbars.
   text get `min-w-0`; long text truncates or wraps, never pushes.
 - **A card scrolls only inside its body.** A card's body is sized for its cell; content
   taller than that scrolls vertically inside the frame (the header stays), never sideways.
-  The full controls still belong in the detail view.
+  The body is a column at least the cell's height, so content can fill it (`VideoView`'s
+  `fill`). The full controls still belong in the detail view.
 - **Widths come from the frame.** Pages use the shell's `Page` container (max width,
   padding). Dialogs and Sheets use shadcn's sizes.
 - **Heights.** The app frame is `fixed inset-0` with `overflow-hidden`, so it fills the visible

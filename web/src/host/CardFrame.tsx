@@ -68,14 +68,19 @@ export function CardFrame({
         )}
         {editing && onRemove && <IconButton icon={X} size="sm" label={t("card.remove", { name: entity.name })} onClick={onRemove} />}
       </div>
-      {/* Taller content scrolls inside the frame; past its end the page scrolls. */}
+      {/* Taller content scrolls inside the frame; past its end the page scrolls. The body is
+          at least the cell's height, so a picture can fill it (VideoView's `fill`). */}
       <ScrollRegion
-        className={cn("flex-1", (offline || editing) && "pointer-events-none", offline ? "opacity-50" : editing && "opacity-70")}
+        className={cn(
+          "flex-1 [&>[data-radix-scroll-area-viewport]>div]:h-full",
+          (offline || editing) && "pointer-events-none",
+          offline ? "opacity-50" : editing && "opacity-70",
+        )}
         aria-disabled={offline || undefined}
         inert={offline || editing || undefined}
         data-scroll="card"
       >
-        <div className="px-3 pb-3">
+        <div className="flex min-h-full flex-col px-3 pb-3">
           <EntityCard entityId={entity.id} size={size} />
         </div>
       </ScrollRegion>
