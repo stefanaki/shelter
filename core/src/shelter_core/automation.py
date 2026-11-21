@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import Field
 
 from shelter_core.entities import EntityType
+from shelter_core.values import Timestamp
 
 type Outcome = Literal["ok", "partial", "failed"]
 
@@ -18,10 +19,10 @@ class Automation(EntityType, contract=True):
     steps: int = Field(default=0, ge=0, description="How many steps")
     summary: str = Field(default="", description="When and what, in English")
     running: bool = Field(default=False, description="A run is in progress")
-    next_run: float | None = Field(
-        default=None, description="When a time or sun trigger next fires (epoch s)"
+    next_run: Timestamp | None = Field(
+        default=None, description="When a time or sun trigger next fires"
     )
-    last_run: float | None = Field(default=None, description="When it last ran (epoch s)")
+    last_run: Timestamp | None = Field(default=None, description="When it last ran")
     last_outcome: Outcome | None = Field(
         default=None, description="ok, partial (some steps failed) or failed (all did)"
     )

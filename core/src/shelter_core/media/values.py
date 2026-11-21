@@ -2,13 +2,13 @@
 
 import time
 from dataclasses import dataclass
-from typing import Annotated, Literal
+from typing import Annotated, Literal, cast
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from shelter_core.entities import EntityType, Ref
 from shelter_core.errors import InvalidArguments
-from shelter_core.values import Percent, Value, with_volume
+from shelter_core.values import Percent, Timestamp, Value, with_volume
 
 ItemId = Annotated[
     str,
@@ -94,9 +94,10 @@ class MediaPlayer(
 ):
     state: PlayerState
     item: MediaItem | None = None
-    # Position at `position_at` (unix seconds). While playing, clients advance it themselves.
+    title: str | None = Field(default=None, description="The item's title; set from `item`")
+    # Position at `position_at`. While playing, clients advance it themselves.
     position: float | None = None
-    position_at: float | None = None
+    position_at: Timestamp | None = None
     duration: float | None = None
     volume: Percent | None = None
     muted: bool | None = None
@@ -106,8 +107,24 @@ class MediaPlayer(
     subtitle: str | None = Field(default=None, description="Subtitle track shown; None for off")
     session: str | None = Field(default=None, description="Source's playback session, opaque")
 
+    @model_validator(mode="before")
+    @classmethod
+    def _title_of_item(cls, data: object) -> object:
+        # A flat copy of the item's title, for the agent's snapshot and state triggers.
+        if not isinstance(data, dict):
+            return data
+        fields = cast(dict[str, object], data)
+        item = fields.get("item")
+        if isinstance(item, MediaItem):
+            title: object = item.title
+        elif isinstance(item, dict):
+            title = cast(dict[str, object], item).get("title")
+        else:
+            title = None
+        return {**fields, "title": title}
+
     def position_now(self, at: float) -> float | None:
-        """The position at `at` (unix seconds), advanced from `position_at` while playing."""
+        """The position at `at`, advanced from `position_at` while playing."""
         if self.position is None:
             return None
         position = self.position

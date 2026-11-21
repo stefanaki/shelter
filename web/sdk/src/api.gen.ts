@@ -45,6 +45,13 @@ export type AgentRequest = AskMsg | DecideMsg | CancelMsg | NewMsg;
  */
 export type Outcome = "ok" | "partial" | "failed";
 /**
+ * Epoch seconds
+ *
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "Timestamp".
+ */
+export type Timestamp = number;
+/**
  * Every message a client sends on the socket.
  *
  * This interface was referenced by `ShelterApi`'s JSON-Schema
@@ -326,13 +333,13 @@ export interface Automation {
    */
   last_outcome?: Outcome | null;
   /**
-   * When it last ran (epoch s)
+   * When it last ran
    */
-  last_run?: number | null;
+  last_run?: Timestamp | null;
   /**
-   * When a time or sun trigger next fires (epoch s)
+   * When a time or sun trigger next fires
    */
-  next_run?: number | null;
+  next_run?: Timestamp | null;
   /**
    * A run is in progress
    */
@@ -687,7 +694,7 @@ export interface MediaPlayer {
   item?: MediaItem | null;
   muted?: boolean | null;
   position?: number | null;
-  position_at?: number | null;
+  position_at?: Timestamp | null;
   /**
    * Source's playback session, opaque
    */
@@ -698,6 +705,10 @@ export interface MediaPlayer {
    */
   subtitle?: string | null;
   subtitles?: MediaTrack[];
+  /**
+   * The item's title; set from `item`
+   */
+  title?: string | null;
   volume?: number | null;
 }
 /**

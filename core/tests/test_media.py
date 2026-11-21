@@ -231,6 +231,16 @@ class TestPlayer:
         assert MediaSource().describe() == "ready"
         assert MediaSource(server="jf.home").describe() == "connected to jf.home"
 
+    def test_title_follows_the_item(self) -> None:
+        playing = MediaPlayer(state="playing", item=MOVIE, title="stale")
+        assert playing.title == MOVIE.title
+        dumped = playing.model_dump()
+        assert MediaPlayer.model_validate(dumped).title == MOVIE.title
+        assert MediaPlayer.model_validate(dumped | {"item": None}).title is None
+        other = MOVIE.model_copy(update={"title": "Ronin"})
+        assert MediaPlayer.model_validate(dumped | {"item": other}).title == "Ronin"
+        assert MediaPlayer(state="idle").title is None
+
     def test_types_are_contract_types(self) -> None:
         assert MediaPlayer.type_id("spotify") == "media_player"
         assert MediaSource.type_id("spotify") == "media_source"
