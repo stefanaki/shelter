@@ -108,9 +108,14 @@ async def test_watch_turns_the_tv_on_and_sends_the_camera_live(home: Running) ->
         await until(lambda: telly(home).calls[-1:] == [("open", SHELTER_APP)])
         await app.hello()
 
-    launching = asyncio.create_task(launcher())
-    await watch(home, DESK)
-    await launching
+    try:
+        async with asyncio.TaskGroup() as tasks:
+            tasks.create_task(launcher())
+            await watch(home, DESK)
+        await until(lambda: value(home).state == "playing")
+        shown = value(home)
+    finally:
+        await app.close()
 
     assert telly(home).calls[-2:] == [("power", True), ("open", SHELTER_APP)]
     play = app.last()
@@ -122,11 +127,8 @@ async def test_watch_turns_the_tv_on_and_sends_the_camera_live(home: Running) ->
         "title": "Desk",
         "duration": None,
     }
-    await until(lambda: value(home).state == "playing")
-    shown = value(home)
     assert (shown.video, shown.title, shown.item) == (DESK, "Desk", None)
     assert (shown.position, shown.duration) == (None, None)
-    await app.close()
 
 
 async def test_the_app_watches_through_the_hub_s_video_route(home: Running, app: App) -> None:
@@ -178,7 +180,7 @@ async def test_a_tv_paired_as_a_guest_shows_only_what_guests_see(home: Running) 
     async with tv_app(home, "guest") as app:
         with pytest.raises(PermissionDenied, match="paired as a guest"):
             await watch(home, DOOR, OWNER)
-        assert app.commands == []
+        assert (app.commands, telly(home).calls) == ([], [])  # the TV stays as it is
 
         await watch(home, DESK, OWNER)
         assert app.last()["stream"]["video"] == DESK

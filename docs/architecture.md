@@ -831,8 +831,9 @@ player's state, and call `Source.progress()`. `screen.watch(player, video: Ref[V
 a camera the same way, with a `live` stream (§4.4) in place of the source's: the state takes
 no position or duration, `media.seek` and `media.select_track` refuse, and nothing goes to a
 source. A guest may watch only a camera it may see (§4.3); a TV paired as a guest shows only
-a camera guests may see, since the app watches with its own token (§5.7). Volume is the TV's (`tv.remote`). Audio-track or
-subtitle changes that only the source can make reload the stream at the current position.
+a camera guests may see, since the app watches with its own token (§5.7). Volume is the TV's
+(`tv.remote`). Audio-track or subtitle changes that only the source can make reload the
+stream at the current position.
 
 The `screen` channel:
 

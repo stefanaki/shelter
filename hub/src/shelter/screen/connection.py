@@ -128,15 +128,11 @@ class Screen(Connection[ScreenSettings], media.Player):
     )
     async def watch(self, player: Ref[MediaPlayer], video: Ref[Video]) -> None:
         screen = self._screens.player(player.local_id)
+        self._may_show(screen, video)  # before the TV turns on, when the app is known
         try:
             async with asyncio.timeout(self.play_deadline):
                 await self._bring_up(screen)
-                client = screen.client
-                # The app watches with its own token, so the video route checks the TV.
-                if client is not None and client.role == "guest" and not video.entity.guests:
-                    raise PermissionDenied(
-                        f"{screen.name} is paired as a guest: it shows only what guests see"
-                    )
+                self._may_show(screen, video)
                 stream = Stream(
                     kind="live",
                     url=f"/api/video/{video.id}/mse",
@@ -146,6 +142,14 @@ class Screen(Connection[ScreenSettings], media.Player):
                 await self._send(screen, stream, None)
         except TimeoutError:
             raise OperationTimeout(f"{screen.name} didn't start showing in time") from None
+
+    def _may_show(self, screen: Player, video: Ref[Video]) -> None:
+        # The app watches with its own token, so the video route checks the TV.
+        client = screen.client
+        if client is not None and client.role == "guest" and not video.entity.guests:
+            raise PermissionDenied(
+                f"{screen.name} is paired as a guest: it shows only what guests see"
+            )
 
     async def control(self, player: Ref[MediaPlayer], command: media.Command) -> None:
         screen = self._screens.player(player.local_id)
