@@ -50,6 +50,10 @@ def _trigger(t: Trigger) -> str:
 
 def _state_trigger(t: StateTrigger) -> str:
     what = f"{t.entity} {t.field}" if t.field else t.entity
+    if t.above is not None:
+        return f"when {what} rises above {t.above:g}"
+    if t.below is not None:
+        return f"when {what} falls below {t.below:g}"
     was = f" from {_show(t.was)}" if t.was is not None else ""
     to = f" to {_show(t.to)}" if t.to is not None else ""
     return f"when {what} changes{was}{to}"

@@ -37,6 +37,11 @@ test("triggers in a line, in both languages", () => {
     "When TV · on changes to false",
   );
   expect(describeTrigger({ kind: "state", entity: "k8s.alerts" }, en, "en", entities)).toBe("When k8s.alerts changes");
+  const wet: Trigger = { kind: "state", entity: "weather.home", field: "daily.0.rain_mm", above: 4.5 };
+  expect(describeTrigger(wet, en, "en", entities)).toBe("When weather.home · daily.0.rain_mm rises above 4.5");
+  expect(describeTrigger({ ...wet, above: null, below: 2 }, el, "el", entities)).toBe(
+    "Όταν πέσει weather.home · daily.0.rain_mm κάτω από 2",
+  );
 });
 
 test("an automation in a line: any trigger, only if every condition; a scene has none", () => {

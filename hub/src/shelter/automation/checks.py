@@ -13,6 +13,7 @@ from shelter.automation.model import (
     SunTrigger,
     Trigger,
 )
+from shelter.automation.references import reaches
 from shelter.automation.steps import refusal
 
 
@@ -52,7 +53,7 @@ def _check_entity(hub: Hub, entity: str, field: str | None, where: str) -> None:
     if (
         field is not None
         and state.value is not None
-        and field not in type(state.value).model_fields
+        and not reaches(state.value.model_dump(mode="json"), field)
     ):
         raise InvalidArguments(f"{where}: {entity} has no field {field!r}")
 

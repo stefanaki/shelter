@@ -105,7 +105,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 28f | UI: Spotify page and cards | todo |
 | 29 | Chat on AI Elements | todo |
 | 30 | UI: finish | todo |
-| 31 | Automations: thresholds and paths | todo |
+| 31 | Automations: thresholds and paths | done (53e5c1b) |
 | 32 | Weather: alert fields | todo |
 | 33 | Agent: the `state` tool and the prompt order | done (14bc7bc) |
 | 34 | Agent: the snapshot without `describe()` | todo |

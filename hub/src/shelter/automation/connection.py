@@ -31,7 +31,7 @@ from shelter_core.automation import Automation
 from shelter.automation.checks import check
 from shelter.automation.conditions import holds
 from shelter.automation.model import Conditions, Name, SavedAutomation, Steps, Triggers, slug
-from shelter.automation.references import fill
+from shelter.automation.references import Change, fill
 from shelter.automation.runs import Run, outcome, run_steps
 from shelter.automation.schedule import Schedule
 from shelter.automation.settings import AutomationSettings
@@ -39,7 +39,7 @@ from shelter.automation.steps import StepOperation, step_operations
 from shelter.automation.store import AutomationStore
 from shelter.automation.summary import summary
 from shelter.automation.ticker import MINUTE, Ticker, minute_of
-from shelter.automation.triggers import Change, StateTriggers, change_of
+from shelter.automation.triggers import StateTriggers, change_of
 from shelter.scope import hub_database
 
 DAY = 86400.0

@@ -21,6 +21,7 @@ const EVENING: SavedAutomation = {
 };
 
 const tv = entity("lgtv.tv", "tv", { on: true, volume: 10 }, { name: "TV" });
+const forecast = entity("weather.home", "weather", { rain_peak_mm: 2, daily: [{ precip_prob: 30 }, { precip_prob: 60 }] }, { name: "Home" });
 const evening = entity("automation.evening", "automation", { triggers: 2, steps: 1, enabled: true }, {
   name: "Evening",
   plugin: "automation",
@@ -28,7 +29,7 @@ const evening = entity("automation.evening", "automation", { triggers: 2, steps:
 
 function shell(path: string[], definition = EVENING) {
   const saved: [Record<string, unknown>, boolean][] = [];
-  const host = fakeHost([tv, evening], {
+  const host = fakeHost([tv, forecast, evening], {
     answer(op, args, confirmed) {
       if (op === "automation.save") {
         saved.push([args, confirmed]);
@@ -48,6 +49,11 @@ function shell(path: string[], definition = EVENING) {
 }
 
 const saveButton = () => screen.getByText("Save").closest("button")!;
+/** The paths the field input suggests, with what is there now. */
+const suggested = () =>
+  Object.fromEntries(
+    screen.getAllByRole("option", { hidden: true }).flatMap((o) => (o.closest("datalist") ? [[(o as HTMLOptionElement).value, o.getAttribute("label")]] : [])),
+  );
 const items = (name: string) => within(screen.getByRole("list", { name }));
 
 test("an owner makes an automation with two triggers and a condition, switched off", async () => {
@@ -61,7 +67,7 @@ test("an owner makes an automation with two triggers and a condition, switched o
   fireEvent.click(screen.getByText("+ When something changes"));
   fireEvent.change(screen.getByLabelText("Device"), { target: { value: "lgtv.tv" } });
   fireEvent.change(screen.getByLabelText("What"), { target: { value: "on" } });
-  expect(screen.getByRole("option", { name: "volume (10)" })).toBeTruthy();
+  expect(suggested()).toEqual({ on: "true", volume: "10" });
   fireEvent.change(screen.getByLabelText("To (optional)"), { target: { value: "false" } });
 
   expect(screen.getByText("No conditions: it always runs.")).toBeTruthy();
@@ -92,6 +98,29 @@ test("an owner makes an automation with two triggers and a condition, switched o
     ],
   ]);
   expect(host.route.navigate).toHaveBeenCalledWith(["automation", "morning"]);
+});
+
+test("an owner saves a trigger that rises above a number at a path into the value", async () => {
+  const host = shell(["new", "automation"]);
+  fireEvent.change(screen.getByPlaceholderText("Movie night"), { target: { value: "Wet" } });
+  fireEvent.click(items("When").getByLabelText("Remove"));
+  fireEvent.click(screen.getByText("+ When something changes"));
+  fireEvent.change(screen.getByLabelText("Device"), { target: { value: "weather.home" } });
+  expect(suggested()).toEqual({ rain_peak_mm: "2", "daily.0.precip_prob": "30" }); // a list's first item
+  fireEvent.change(screen.getByLabelText("What"), { target: { value: "daily.1.precip_prob" } });
+  fireEvent.change(screen.getByLabelText("To (optional)"), { target: { value: "70" } });
+  fireEvent.change(screen.getByLabelText("How"), { target: { value: "above" } });
+  expect(screen.queryByLabelText("To (optional)")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Number"), { target: { value: "-" } });
+  fireEvent.change(screen.getByLabelText("Number"), { target: { value: "50" } });
+  fireEvent.click(screen.getByText("Add a wait"));
+  fireEvent.click(screen.getByText("OK"));
+
+  await act(async () => fireEvent.click(saveButton()));
+  expect(host.saved[0]![0]).toMatchObject({
+    triggers: [{ kind: "state", entity: "weather.home", field: "daily.1.precip_prob", above: 50 }],
+  });
+  expect((host.saved[0]![0].triggers as object[])[0]).not.toHaveProperty("to");
 });
 
 test("a state trigger needs a device before it saves", () => {

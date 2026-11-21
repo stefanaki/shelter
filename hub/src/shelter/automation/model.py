@@ -17,6 +17,14 @@ HHMM = Annotated[
     str, Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$", description="Local time, HH:MM (24 h)")
 ]
 type Scalar = str | int | float | bool  # a value in an entity's state
+PATH = r"[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*"
+PATH_HELP = (
+    "A key of the entity's value (e.g. on), or a dotted path into it "
+    "(e.g. current.temperature, daily.0.precip_prob)"
+)
+Path = Annotated[str, Field(pattern=f"^{PATH}$")]
+# Not NaN or infinity, which JSON stores as null; not true, which is no number.
+Line = Annotated[float, Field(allow_inf_nan=False, strict=True)]
 Days = Annotated[
     list[Day], Field(min_length=1, description="Days it applies; all week when left out")
 ]
@@ -78,14 +86,37 @@ class SunTrigger(_Def):
 
 
 class StateTrigger(_Def):
-    """When one field of an entity's value changes (e.g. lgtv.tv `on` to false). Without
-    `field`, any change of its value."""
+    """When one field of an entity's value changes (e.g. lgtv.tv `on` to false), or a number
+    crosses a line (e.g. weather.home `rain_peak_mm` above 4). Without `field`, any change
+    of its value."""
 
     kind: Literal["state"]
     entity: str = Field(description="Entity id, e.g. lgtv.tv")
-    field: str | None = Field(default=None, description="A key of the entity's value, e.g. on")
+    field: Path | None = Field(default=None, description=PATH_HELP)
     was: Scalar | None = Field(default=None, description="Only when it changes from this")
     to: Scalar | None = Field(default=None, description="Only when it changes to this")
+    above: Line | None = Field(
+        default=None,
+        description="Only when the number rises above this: from this or less (or no "
+        "number) to more. It fires again only after the value has gone back",
+    )
+    below: Line | None = Field(
+        default=None,
+        description="Only when the number falls below this: from this or more to less, or "
+        "to no number. It fires again only after the value has gone back",
+    )
+
+    @model_validator(mode="after")
+    def _line(self) -> Self:
+        if self.above is None and self.below is None:
+            return self
+        if self.above is not None and self.below is not None:
+            raise ValueError("give above or below, not both")
+        if self.was is not None or self.to is not None:
+            raise ValueError("give above or below, or was and to, not both kinds")
+        if self.field is None:
+            raise ValueError("above and below need a field that holds a number")
+        return self
 
 
 Trigger = Annotated[TimeTrigger | SunTrigger | StateTrigger, Field(discriminator="kind")]
@@ -103,7 +134,7 @@ class StateCondition(_Def):
 
     kind: Literal["state"]
     entity: str = Field(description="Entity id, e.g. tapo.lamp")
-    field: str
+    field: Path = Field(description=PATH_HELP)
     op: Literal["is", "is_not", "above", "below"] = "is"
     value: Scalar
 

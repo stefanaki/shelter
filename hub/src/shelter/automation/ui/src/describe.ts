@@ -33,7 +33,8 @@ const nameOf = (id: string, names: Names) => names[id] ?? id;
 // Sentence case, in Greek too: toLocaleUpperCase("el") would drop the accent.
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** "Weekdays at 07:30", "Every day, 10 min before sunset", "When TV · on changes to false". */
+/** "Weekdays at 07:30", "Every day, 10 min before sunset", "When TV · on changes to false",
+ * "When Home · rain_peak_mm rises above 4". */
 export const describeTrigger = (trigger: Trigger, t: Translate, locale: Locale, names: Names) =>
   capital(triggerPhrase(trigger, t, locale, names));
 
@@ -52,6 +53,8 @@ function triggerPhrase(trigger: Trigger, t: Translate, locale: Locale, names: Na
     case "state": {
       const name = nameOf(trigger.entity, names);
       const what = trigger.field ? `${name} · ${trigger.field}` : name;
+      if (trigger.above != null) return t("auto.sum.above", { what, value: trigger.above });
+      if (trigger.below != null) return t("auto.sum.below", { what, value: trigger.below });
       const was = trigger.was != null ? t("auto.sum.from", { value: showScalar(trigger.was) }) : "";
       const to = trigger.to != null ? t("auto.sum.to", { value: showScalar(trigger.to) }) : "";
       return t("auto.sum.state", { what, change: was + to });

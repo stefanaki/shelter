@@ -115,6 +115,9 @@ export interface StateCondition {
    * Entity id, e.g. tapo.lamp
    */
   entity: string;
+  /**
+   * A key of the entity's value (e.g. on), or a dotted path into it (e.g. current.temperature, daily.0.precip_prob)
+   */
   field: string;
   kind: "state";
   op?: "is" | "is_not" | "above" | "below";
@@ -210,19 +213,28 @@ export interface SunTrigger {
   offset?: number;
 }
 /**
- * When one field of an entity's value changes (e.g. lgtv.tv `on` to false). Without
- * `field`, any change of its value.
+ * When one field of an entity's value changes (e.g. lgtv.tv `on` to false), or a number
+ * crosses a line (e.g. weather.home `rain_peak_mm` above 4). Without `field`, any change
+ * of its value.
  *
  * This interface was referenced by `AutomationTypes`'s JSON-Schema
  * via the `definition` "StateTrigger".
  */
 export interface StateTrigger {
   /**
+   * Only when the number rises above this: from this or less (or no number) to more. It fires again only after the value has gone back
+   */
+  above?: number | null;
+  /**
+   * Only when the number falls below this: from this or more to less, or to no number. It fires again only after the value has gone back
+   */
+  below?: number | null;
+  /**
    * Entity id, e.g. lgtv.tv
    */
   entity: string;
   /**
-   * A key of the entity's value, e.g. on
+   * A key of the entity's value (e.g. on), or a dotted path into it (e.g. current.temperature, daily.0.precip_prob)
    */
   field?: string | null;
   kind: "state";
