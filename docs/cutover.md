@@ -143,6 +143,12 @@ These are the checks earlier slices owe: each was tested against doubles only.
       with a legend per namespace, the alerts and the unhealthy pods; on the phone a wide
       table scrolls sideways inside its card only. On the TV (`make tv`) the charts draw,
       and the remote moves between the charts and tables and brings each into view (27d).
+- [ ] Every screen on the real TV (`make tv`), once, as Playwright draws it at 1920×1080
+      (`web/e2e/*tv.spec.ts`): pairing with its QR code, idle, home and each tile's detail,
+      the player, and the Spotify, Jellyfin, Automations and Cluster pages. Spotify's search:
+      OK on the field opens the keyboard, the arrows stay in the field while typing, and
+      the keyboard's OK sends it. On the Automations page OK on an automation opens its
+      editor. Nothing is cut off or misplaced; Geist draws the text (30b).
 - [ ] Processes outlive a deploy: `systemctl --user restart shelter` while music plays;
       the music keeps playing, and the journal shows no new start of
       `shelter-spotify-pc.service`.
