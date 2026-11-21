@@ -76,11 +76,12 @@ v1 paths are relative to `~/dev/shelter`.
 | 21b | Push | done (7bbda5c) |
 | 22 | Deploy and cutover | split → 22a, 22b |
 | 22a | Deploy: the service, backups and the launcher | done (b862f93) |
-| 23 | Tapo per device | split → 23a, 23d, 23b, 23c |
+| 23 | Tapo per device | split → 23a, 23d, 23b, 23c, 23e |
 | 23a | Tapo: one device per connection | done (737766e) |
 | 23d | Web: home rows by plugin | done (f0dc4c5) |
 | 23b | Core and kernel: entity ranges | done (5bc493e) |
 | 23c | Tapo: the card from the device | done (fef0bf5) |
+| 23e | Tapo: one connection per account | todo |
 | 22b | Cutover: run the checklist | todo |
 | 24a | UI: toolchain and tokens | done (d4ae093) |
 | 24b | UI: SDK components and icons | done (d4ae093) |
@@ -917,7 +918,7 @@ checklist on the live machine.
   saved before the agent stops, and the launcher opens the first hub that answers.
 
 ### 22b. Cutover: run the checklist
-- **Runs after slice 23**, so the Tapo connections are set up per device from the start.
+- **Runs after slice 23**, so the Tapo connection is set up per account from the start.
 - **Build:** nothing new: run `docs/cutover.md` on the live machine. Stop v1 and its units
   (`shelter.service`, `shelter-backup.timer`, `shelter-spotify-pc.service`,
   `shelter-streams-go2rtc.service`), deploy v2, pair the phones and the TV again, set up the
@@ -931,7 +932,7 @@ checklist on the live machine.
 - **Done when:** v2 runs the home and v1 is stopped.
 
 ### 23. Tapo per device
-Split into 23a, 23d, 23b and 23c, built in that order. One Tapo device is one connection, and the light's card draws
+Split into 23a, 23d, 23b, 23c and 23e, built in that order. 23e reverses 23a's grouping. One Tapo device is one connection, and the light's card draws
 only what the device reports. The slices land before the cutover (22b), so v2's empty
 database (D17) needs no migration.
 
@@ -995,6 +996,40 @@ database (D17) needs no migration.
 - **Done when:** UI tests draw the card from entities with different ranges and presets, and
   with none; plugin tests show ranges and colours from the fake device and an out-of-range
   temperature refused. The strip reaches its top white from the phone.
+
+### 23e. Tapo: one connection per account
+- **Build:** one connection holds every Tapo device its account can log in to. Each light
+  stays its own entity, so the dashboard keeps one card per light. `TapoSettings`:
+  `username`, `password`, `hosts` (addresses to probe when broadcast misses a device),
+  `poll_seconds`, `rediscover_seconds`; `mac` and `host` go. `KasaLan` discovers every
+  device that accepts the login, by broadcast and then each of `hosts`. The local id is
+  `<model>_<last 6 hex of the MAC>` (`l530_d9f44f`), stable across address changes. One
+  lock per device; `KasaLight` (23c) does the per-light work unchanged.
+- **One light down, the rest up:** the store keeps each light seen (MAC, name, model). On
+  start, a known light that is not found is added from the store and set `offline()`; its
+  ranges and options come from the device once it answers. A failed poll marks only that
+  light offline and raises, so the connection is `degraded`, not stopped. A `rediscover`
+  job looks again for missing or unreadable lights and adopts new ones, which follows a
+  DHCP change. The start fails only when no light is known and none is found: with
+  "refused this login" when devices refused it, else "no Tapo lights found", both with the
+  Third-Party Compatibility hint. A device that refuses the login is logged at debug level
+  unless this connection knew it (a second account sees the first one's devices).
+- **Settings form:** `suggestions` go; the connection finds the account's devices itself.
+- **Docs:** D3's example back to "two Tapo accounts"; the `TapoSettings` example in §4.1;
+  the Tapo steps in `docs/cutover.md` (one connection with the account; note each light's
+  address only for `hosts`, if broadcast misses it); the checklist line "both lights work
+  from the phone, also as a guest".
+- **Architecture:** D3, §4.1, §5.1.
+- **v1:** none; port from `git show 737766e^:plugins/tapo/src/shelter_tapo/__init__.py`
+  (`KnownLight`, `rediscover`, `_log_refused`) onto 23c's `KasaLight`.
+- **From slice 23a:** the per-device connection, its MAC lookup and its suggestions.
+- **Done when:** plugin tests with the fake kasa client show one connection adding a light
+  per device found, by broadcast and by `hosts`; a known light that is missing at start
+  kept offline and adopted when `rediscover` finds it, also at a new address; one light
+  failing a poll while the other stays online and the connection reports `degraded`; the
+  start failing with no lights known and none found, and with a refused login; a device of
+  another account not adopted. Both lights work from the phone in one connection, also as
+  a guest.
 
 ## The UI redesign (slices 24–30)
 
