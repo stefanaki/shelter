@@ -23,6 +23,11 @@ export function playersFor(source: EntityOut, entities: EntityOut[]): EntityOut[
   );
 }
 
+/** The players that play any stream: the screens. "Off" ones (a TV that can be woken) stay. */
+export function screensOf(entities: EntityOut[]): EntityOut[] {
+  return entities.filter((e) => e.type === "media_player" && isLive(e) && e.capabilities.includes("stream"));
+}
+
 export const playerValue = (e: EntityOut | undefined): MediaPlayer | null =>
   e?.type === "media_player" && e.state?.value ? (e.state.value as unknown as MediaPlayer) : null;
 

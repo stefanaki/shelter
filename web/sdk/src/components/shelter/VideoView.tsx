@@ -1,18 +1,21 @@
 // The picture of a `video` entity (a camera, a screen), wherever it shows: live, or a still
 // that renews while on screen. Live, it starts muted (browsers block sound that starts by
 // itself). Full screen is the browser's own (the system player on an iPhone, which can't make
-// anything else full screen), else the picture fills the app.
-import { ArrowsIn, ArrowsOut, SpeakerHigh, SpeakerX } from "@phosphor-icons/react";
+// anything else full screen), else the picture fills the app. While the home has a screen,
+// "Play on TV" shows the camera there (`screen.watch`).
+import { ArrowsIn, ArrowsOut, Play, SpeakerHigh, SpeakerX, Television } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { EntityOut, Video } from "../../api.gen";
-import { stateOf } from "../../hooks";
+import { stateOf, useAction } from "../../hooks";
 import { defineMessages } from "../../i18n";
 import { cn } from "../../lib/utils";
 import { ratioOf, snapshotUrl, useOnScreen, useStream } from "../../media/stream";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { IconButton } from "./IconButton";
+import { PlayerPicker, useScreenPick } from "./PlayerPicker";
 import { Frame, Note, PICTURE } from "./VideoFrame";
 
 /** How often a still renews while on screen. */
@@ -28,6 +31,8 @@ const useT = defineMessages({
     "video.mute": "Turn the sound off",
     "video.fullscreen": "Full screen",
     "video.exitFullscreen": "Leave full screen",
+    "video.playOnTv": "Play on TV",
+    "video.play": "Play",
   },
   el: {
     "video.live": "Ζωντανά",
@@ -38,6 +43,8 @@ const useT = defineMessages({
     "video.mute": "Κλείσιμο ήχου",
     "video.fullscreen": "Πλήρης οθόνη",
     "video.exitFullscreen": "Έξοδος από πλήρη οθόνη",
+    "video.playOnTv": "Αναπαραγωγή στην τηλεόραση",
+    "video.play": "Αναπαραγωγή",
   },
 });
 
@@ -168,27 +175,9 @@ function Player({ entity, full, overApp = false, fill, className, muted, onSound
         />
       )}
       {s.status === "live" && (
-        <>
-          <Badge variant="destructive" className="absolute left-3 top-3 uppercase tracking-wider">
-            {t("video.live")}
-          </Badge>
-          <div className="absolute bottom-3 right-3 flex gap-2">
-            {hasAudio && (
-              <IconButton
-                icon={muted ? SpeakerX : SpeakerHigh}
-                label={muted ? t("video.unmute") : t("video.mute")}
-                variant="secondary"
-                onClick={onSound}
-              />
-            )}
-            <IconButton
-              icon={isFull ? ArrowsIn : ArrowsOut}
-              label={isFull ? t("video.exitFullscreen") : t("video.fullscreen")}
-              variant="secondary"
-              onClick={isFull ? onLeave : enterFull}
-            />
-          </div>
-        </>
+        <Badge variant="destructive" className="absolute left-3 top-3 uppercase tracking-wider">
+          {t("video.live")}
+        </Badge>
       )}
       {s.status === "starting" && <Note>{t("video.starting")}</Note>}
       {note !== null && (
@@ -199,7 +188,55 @@ function Player({ entity, full, overApp = false, fill, className, muted, onSound
           </Button>
         </Note>
       )}
+      {/* Above the notes: a camera can go to the TV while it does not show here. No popover
+          shows over the browser's full screen. */}
+      <div className="absolute bottom-3 right-3 flex gap-2">
+        {!isFull && <PlayOnTv video={entity.id} />}
+        {s.status === "live" && hasAudio && (
+          <IconButton
+            icon={muted ? SpeakerX : SpeakerHigh}
+            label={muted ? t("video.unmute") : t("video.mute")}
+            variant="secondary"
+            onClick={onSound}
+          />
+        )}
+        {s.status === "live" && (
+          <IconButton
+            icon={isFull ? ArrowsIn : ArrowsOut}
+            label={isFull ? t("video.exitFullscreen") : t("video.fullscreen")}
+            variant="secondary"
+            onClick={isFull ? onLeave : enterFull}
+          />
+        )}
+      </div>
     </Frame>
+  );
+}
+
+/** "Play on TV": a screen picked among them shows the camera, while there is one. */
+function PlayOnTv({ video }: { video: string }) {
+  const t = useT();
+  const call = useAction();
+  const pick = useScreenPick();
+  const [open, setOpen] = useState(false);
+  if (pick.players.length === 0) return null;
+  const watch = () => {
+    setOpen(false);
+    if (pick.player) void call("screen.watch", { player: pick.player, video }).catch(() => undefined);
+  };
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <IconButton icon={Television} label={t("video.playOnTv")} variant="secondary" />
+      </PopoverTrigger>
+      <PopoverContent align="end" className="flex flex-col gap-3">
+        <PlayerPicker {...pick} />
+        <Button onClick={watch} disabled={!pick.player}>
+          <Play aria-hidden />
+          {t("video.play")}
+        </Button>
+      </PopoverContent>
+    </Popover>
   );
 }
 

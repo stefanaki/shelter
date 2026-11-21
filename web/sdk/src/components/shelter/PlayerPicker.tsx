@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { EntityOut } from "../../api.gen";
 import { useHost } from "../../host";
-import { playersFor } from "../../media/media";
+import { playersFor, screensOf } from "../../media/media";
 import { useMediaT } from "../../media/messages";
 import { Choices } from "./Choices";
 
@@ -16,6 +16,16 @@ export function usePlayerPick(source: string): PlayerPickerProps {
       return from ? playersFor(from, s.order.flatMap((id) => s.entities[id] ?? [])) : [];
     }),
   );
+  return usePick(players);
+}
+
+/** The screens, where a camera's live picture can play, and the one chosen. */
+export function useScreenPick(): PlayerPickerProps {
+  const screens = useHost(useShallow((s) => screensOf(s.order.flatMap((id) => s.entities[id] ?? []))));
+  return usePick(screens);
+}
+
+function usePick(players: readonly EntityOut[]): PlayerPickerProps {
   const [picked, onSelect] = useState<string | null>(null);
   const player = players.find((p) => p.id === picked)?.id ?? players[0]?.id ?? null;
   return { players, player, onSelect };
