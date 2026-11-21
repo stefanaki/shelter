@@ -114,9 +114,9 @@ v1 paths are relative to `~/dev/shelter`.
 | 35a | UI: Phosphor icons | done (83be20c) |
 | 35b | UI: build-time flavours | done (c05bdeb) |
 | 35c | UI: entity tone | todo |
-| 35d | UI: one look | todo |
-| 35e | Shell: the installable app and the system bars | todo |
-| 35f | UI: the light scheme | todo |
+| 35d | UI: one look | done (5f10de4) |
+| 35e | Shell: the installable app and the system bars | done (16e0fbb) |
+| 35f | UI: the light scheme | done (6239863) |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
 
