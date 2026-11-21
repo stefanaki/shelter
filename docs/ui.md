@@ -182,10 +182,8 @@ Rules:
   focus ring. Button, Switch and the compositions are wired; each other registry component
   (Checkbox, Toggle, Tabs, RadioGroup, Select, Input, Slider) is wired in the slice where the
   TV first uses it.
-- Hand-drawn `icons.tsx`, `controls.tsx`, `CardShell`, `Panel`, `layout.tsx`, `idle.tsx` and
-  the media components are deleted as their replacements land. Until then their CSS is a
-  marked legacy block at the end of the Tailwind entry (`web/src/styles/app.css`); each
-  plugin slice deletes what it no longer needs, and slice 30b deletes the rest.
+- The v1 components (`icons.tsx`, `controls.tsx`, `CardShell`, `Panel`, `layout.tsx`,
+  `idle.tsx`, the media components) and their CSS are gone (slice 30b).
 - On the TV a home tile takes the remote's focus, not the card's controls: the SDK's
   `useFocusable` is off inside `FocusOffContext`. The controls are in the detail.
 

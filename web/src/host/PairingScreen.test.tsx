@@ -25,7 +25,7 @@ test("shows the code and QR, then finishes when approved", async () => {
   const onPaired = vi.fn();
   render(<PairingScreen surface="mobile" onPaired={onPaired} />);
   expect(await screen.findByLabelText("pairing code")).toHaveProperty("textContent", "123 456");
-  expect(screen.getByRole("img").getAttribute("aria-label")).toBe(`${location.origin}/#/approve/123456`);
+  expect(screen.getByRole("img", { name: `${location.origin}/#/approve/123456` }).getAttribute("src")).toMatch(/^data:image\/svg\+xml,/);
   await waitFor(() => expect(onPaired).toHaveBeenCalled(), { timeout: 6000 });
   expect(posted[1]).toEqual({ url: "/api/pair/check", body: { request_id: "r1", secret: "s" } });
   expect(localStorage.getItem("shelter.pairing")).toBeNull();

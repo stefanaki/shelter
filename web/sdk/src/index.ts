@@ -116,19 +116,9 @@ export {
 } from "./forms";
 export { type DataSource, type QueryData, type SourceState } from "./source";
 export { stepLabel } from "./steps";
-export { CardShell, type CardShellProps } from "./ui/CardShell";
-export {
-  Chips,
-  cx,
-  Pressable,
-  reveal,
-  Slider,
-  type Choice,
-} from "./ui/controls";
 // Named apart from the Inline component.
 export { parseMarkdown, plainText, type Block as MarkdownBlock, type Inline as MarkdownInline } from "./ui/markdown";
-export { Panel } from "./ui/Panel";
-export { Qr, qrPath } from "./ui/Qr";
+export { Qr } from "./ui/Qr";
 export {
   useHubQuery,
   useMediaBrowse,
