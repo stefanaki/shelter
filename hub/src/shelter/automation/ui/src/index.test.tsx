@@ -1,7 +1,7 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { PageRouteContext, type PageRoute } from "@shelter/sdk";
 import { Card, entity, fakeHost, type FakeHostOptions } from "@shelter/sdk/testing";
-import { afterEach, expect, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 import AutomationUi from "./index";
 import type { Run, SavedAutomation } from "./types.gen";
 
@@ -53,8 +53,6 @@ function page(path: string[], hostOpts: FakeHostOptions = {}, entities = [scene(
   return { ...host, route };
 }
 
-afterEach(() => vi.restoreAllMocks());
-
 test("a guest runs a scene from its card on home, which says it runs until it is done", async () => {
   const host = fakeHost([scene()], { role: "guest" });
   render(<Card ui={AutomationUi} id="automation.movie_night" />);
@@ -76,11 +74,25 @@ test("a scene's card says how its last run went", () => {
   expect(screen.getByText("Some steps failed: lgtv.tv is not running")).toBeTruthy();
 });
 
-test("an automation with triggers has no card: it lives on the page", () => {
-  const timed = morning();
-  fakeHost([timed]);
-  expect(AutomationUi.card!({ entity: timed, size: { w: 4, h: 2 }, surface: "mobile" })).toBeNull();
+test("an automation's card says whether it is on and when it runs, and switches it", async () => {
+  const host = fakeHost([morning()], { answer: () => new Promise(() => undefined) }); // the definition never comes
+  render(<Card ui={AutomationUi} id="automation.morning" />);
+  expect(screen.getByText("On")).toBeTruthy();
+  expect(screen.getByText("weekdays at 07:30: tapo.set_light")).toBeTruthy();
+  expect(screen.getByText("never ran")).toBeTruthy();
+  await act(async () => fireEvent.click(screen.getByRole("switch", { name: "On" })));
+  expect(screen.getByText("Off")).toBeTruthy(); // shown at once
+  expect(host.entity("automation.morning").state?.value?.enabled).toBe(false);
   expect(AutomationUi.page!({ page: "automation.other", surface: "mobile" })).toBeNull();
+});
+
+test("a guest shown an automation sees whether it is on, not its switch", () => {
+  const host = fakeHost([morning()], { role: "guest" });
+  render(<Card ui={AutomationUi} id="automation.morning" />);
+  expect(screen.getByText("On")).toBeTruthy();
+  expect(screen.getByText("weekdays at 07:30: tapo.set_light")).toBeTruthy();
+  expect(screen.queryByRole("switch")).toBeNull();
+  expect(host.calls).toEqual([]); // no definition asked for
 });
 
 test("the page lists scenes and automations; an owner runs one and switches another", async () => {
@@ -88,10 +100,10 @@ test("the page lists scenes and automations; an owner runs one and switches anot
   const sent = (action: string) => host.calls.filter((c) => c.action === action);
   expect(screen.getByText("Movie night")).toBeTruthy();
   expect(screen.getByText("weekdays at 07:30: tapo.set_light")).toBeTruthy(); // the hub's, until the definition comes
-  expect(screen.getByText("Morning").getAttribute("href")).toBe("#/page/automation.automations/automation/morning");
+  expect(screen.getByRole("link", { name: /^Morning/ }).getAttribute("href")).toBe("#/page/automation.automations/automation/morning");
   expect(sent("automation.definition").map((c) => c.args)).toEqual([{ automation: "automation.morning" }]);
 
-  fireEvent.click(screen.getByText("Run"));
+  fireEvent.click(screen.getByRole("button", { name: "Run" }));
   expect(sent("automation.run")[0]).toMatchObject({ args: { automation: "automation.movie_night" } });
 
   fireEvent.click(screen.getByLabelText("On"));
@@ -112,11 +124,12 @@ test("the page describes each automation in the UI language from its definition"
     conditions: [{ kind: "sun", sun: "down" }],
     steps: [{ op: "tapo.set_light", args: { entity: "tapo.strip", on: true } }],
   };
-  page([], { locale: "el", answer: (op) => (op === "automation.definition" ? MORNING : null) });
+  const host = page([], { locale: "el", answer: (op) => (op === "automation.definition" ? MORNING : null) });
   expect(
     await screen.findByText("Καθημερινές στις 07:30 ή σαββατοκύριακα, 15 λεπτά πριν την ανατολή, μόνο αν νύχτα"),
   ).toBeTruthy();
-  expect(screen.getByText("Νέος αυτοματισμός").getAttribute("href")).toBe("#/page/automation.automations/new/automation");
+  fireEvent.click(screen.getByRole("button", { name: "Νέος αυτοματισμός" }));
+  expect(host.route.navigate).toHaveBeenCalledWith(["new", "automation"]);
 });
 
 test("an empty page says what scenes and automations are", () => {
@@ -141,7 +154,7 @@ test("an automation's view shows its runs with the steps that failed, and loads 
   expect(screen.getByText("lgtv.toast · lgtv.tv · message hi: lgtv.tv is not running")).toBeTruthy();
   expect(asked).toEqual([{ automation: "automation.morning", limit: 10 }]);
 
-  fireEvent.click(screen.getByText("Run now"));
+  fireEvent.click(screen.getByRole("button", { name: "Run now" }));
   expect(ran).toEqual([{ automation: "automation.morning" }]);
   await act(async () => host.setValue("automation.morning", { ...host.entity("automation.morning").state!.value, last_run: 5 }));
   expect(asked).toHaveLength(2);
@@ -157,7 +170,6 @@ test.each([
   ["morning", "Morning"],
   ["movie_night", "Movie night"],
 ])("deleting %s asks the person first, then calls with their consent and goes back", async (local, name) => {
-  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
   const deleted: [Record<string, unknown>, boolean][] = [];
   const host = page(["automation", local], {
     answer(op, args, confirmed) {
@@ -166,11 +178,16 @@ test.each([
     },
   });
 
-  fireEvent.click(screen.getByText("Delete"));
-  expect(confirm).toHaveBeenCalledWith(`Delete ${name}?`);
+  const ask = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    return within(await screen.findByRole("alertdialog", { name: `Delete ${name}?` }));
+  };
+  fireEvent.click((await ask()).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   expect(deleted).toEqual([]);
 
-  await act(async () => fireEvent.click(screen.getByText("Delete")));
+  const confirm = (await ask()).getByRole("button", { name: "Delete" });
+  await act(async () => fireEvent.click(confirm));
   expect(deleted).toEqual([[{ automation: `automation.${local}` }, true]]);
   expect(host.route.navigate).toHaveBeenCalledWith([]);
 });

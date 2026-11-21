@@ -1,9 +1,13 @@
 // The owners' Automations page: scenes (run them) and automations (switch them on and off),
-// each opening its own view.
+// each opening its own view. The shell's header holds the page's title.
 import {
+  IconButton,
   isLive,
-  Pressable,
-  Switch,
+  List,
+  ListRow,
+  Section,
+  Stack,
+  Text,
   useAction,
   useEntities,
   useLocale,
@@ -11,11 +15,11 @@ import {
   usePageRoute,
   type EntityOut,
 } from "@shelter/sdk";
+import { Play, Plus } from "lucide-react";
 import { isScene, localId, status, stepCount, valueOf } from "./automations";
-import { useDescription } from "./describe";
-import { useDefinition } from "./draft";
+import { EnableSwitch } from "./Cards";
+import { useSummary } from "./describe";
 import { useT } from "./i18n";
-import css from "./automations.module.css";
 
 const SCENES = (e: EntityOut) => e.plugin === "automation" && isScene(e);
 const AUTOMATIONS = (e: EntityOut) => e.plugin === "automation" && e.type === "automation" && !isScene(e);
@@ -30,84 +34,72 @@ export function AutomationsPage() {
   useNow(60_000);
 
   return (
-    <section className="settings">
-      <h1>{t("auto.title")}</h1>
-
-      <h2>{t("auto.scenes")}</h2>
-      {scenes.length === 0 && <p className="muted">{t("auto.noScenes")}</p>}
-      <ul className="list">
-        {scenes.map((e) => {
-          const v = valueOf(e);
-          return (
-            <li key={e.id}>
-              <a className={css.grow} href={route.href(["automation", localId(e.id)])}>
-                {e.name}
-                {v && (
-                  <span className="muted small block">
-                    {stepCount(v.steps ?? 0, t)} · {status(v, locale, t)}
-                  </span>
-                )}
-              </a>
-              <Pressable
-                className="button"
-                disabled={!v || !!v.running || !isLive(e)}
-                onPress={() => void call("automation.run", { automation: e.id }).catch(() => undefined)}
-              >
-                {t("scene.run")}
-              </Pressable>
-            </li>
-          );
-        })}
-      </ul>
-      <p>
-        <a className="button" href={route.href(["new"])}>
-          {t("auto.newScene")}
-        </a>
-      </p>
-
-      <h2>{t("auto.automations")}</h2>
-      {automations.length === 0 && <p className="muted">{t("auto.noAutomations")}</p>}
-      <ul className="list">
-        {automations.map((e) => {
-          const v = valueOf(e);
-          const on = v?.enabled !== false;
-          return (
-            <li key={e.id}>
-              <a className={css.grow} href={route.href(["automation", localId(e.id)])}>
-                {e.name}
-                {v && <Described id={e.id} summary={v.summary ?? null} />}
-                {v && <span className="muted small block">{status(v, locale, t)}</span>}
-              </a>
-              {v && (
-                <Switch
-                  checked={on}
-                  aria-label={t("auto.enabled")}
-                  onCheckedChange={() =>
-                    void call(
-                      "automation.enable",
-                      { automation: e.id, enabled: !on },
-                      { entityId: e.id, patch: { enabled: !on } },
-                    ).catch(() => undefined)
+    <Stack gap={6}>
+      <Section
+        title={t("auto.scenes")}
+        actions={<IconButton icon={Plus} label={t("auto.newScene")} onClick={() => route.navigate(["new"])} />}
+      >
+        {scenes.length === 0 && <Text role="muted">{t("auto.noScenes")}</Text>}
+        {scenes.length > 0 && (
+          <List label={t("auto.scenes")}>
+            {scenes.map((e) => {
+              const v = valueOf(e);
+              return (
+                <ListRow
+                  key={e.id}
+                  title={e.name}
+                  href={route.href(["automation", localId(e.id)])}
+                  meta={v && `${stepCount(v.steps ?? 0, t)} · ${status(v, locale, t)}`}
+                  actions={
+                    <IconButton
+                      icon={Play}
+                      label={t("scene.run")}
+                      disabled={!v || !!v.running || !isLive(e)}
+                      onClick={() => void call("automation.run", { automation: e.id }).catch(() => undefined)}
+                    />
                   }
                 />
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <p>
-        <a className="button" href={route.href(["new", "automation"])}>
-          {t("auto.newAutomation")}
-        </a>
-      </p>
-    </section>
+              );
+            })}
+          </List>
+        )}
+      </Section>
+
+      <Section
+        title={t("auto.automations")}
+        actions={<IconButton icon={Plus} label={t("auto.newAutomation")} onClick={() => route.navigate(["new", "automation"])} />}
+      >
+        {automations.length === 0 && <Text role="muted">{t("auto.noAutomations")}</Text>}
+        {automations.length > 0 && (
+          <List label={t("auto.automations")}>
+            {automations.map((e) => (
+              <AutomationRow key={e.id} entity={e} href={route.href(["automation", localId(e.id)])} />
+            ))}
+          </List>
+        )}
+      </Section>
+    </Stack>
   );
 }
 
-/** When it runs, in the UI language from its definition; the hub's English summary until
- * that arrives (or if it cannot). A save changes the summary, so it loads again. */
-function Described({ id, summary }: { id: string; summary: string | null }) {
-  const { definition } = useDefinition(id, summary);
-  const text = useDescription(definition) ?? summary;
-  return text ? <span className="muted small block">{text}</span> : null;
+function AutomationRow({ entity, href }: { entity: EntityOut; href: string }) {
+  const t = useT();
+  const locale = useLocale();
+  const v = valueOf(entity);
+  const summary = useSummary(entity.id, v?.summary ?? null);
+  return (
+    <ListRow
+      title={entity.name}
+      href={href}
+      meta={
+        v && (
+          <>
+            {summary && <span>{summary}</span>}
+            <span>{status(v, locale, t)}</span>
+          </>
+        )
+      }
+      actions={v && <EnableSwitch id={entity.id} on={v.enabled !== false} />}
+    />
+  );
 }

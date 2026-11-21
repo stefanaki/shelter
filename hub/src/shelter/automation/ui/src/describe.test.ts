@@ -3,7 +3,7 @@ import { daysLabel, describeAutomation, describeTrigger } from "./describe";
 import type { SavedAutomation } from "./types.gen";
 import type { Trigger } from "./automations";
 import { translate } from "./i18n";
-import { parseScalar } from "./triggers";
+import { parseNumber, parseScalar } from "./triggers";
 
 const en = translate("en");
 const el = translate("el");
@@ -13,9 +13,17 @@ test("values typed in a field: booleans, numbers, text", () => {
   expect(parseScalar("true")).toBe(true);
   expect(parseScalar(" 40 ")).toBe(40);
   expect(parseScalar("4.5")).toBe(4.5);
+  expect(parseScalar("4,5")).toBe(4.5);
   expect(parseScalar("4.")).toBe("4.");
   expect(parseScalar("HDMI_1")).toBe("HDMI_1");
   expect(parseScalar("")).toBeNull();
+});
+
+test("numbers typed with a point or a comma", () => {
+  expect(parseNumber("-4,5")).toBe(-4.5);
+  expect(parseNumber(" 50 ")).toBe(50);
+  expect(parseNumber("-")).toBeNull();
+  expect(parseNumber("4.")).toBeNull();
 });
 
 test("days read as people say them", () => {
@@ -42,6 +50,7 @@ test("triggers in a line, in both languages", () => {
   expect(describeTrigger({ ...wet, above: null, below: 2 }, el, "el", entities)).toBe(
     "Όταν πέσει weather.home · daily.0.rain_mm κάτω από 2",
   );
+  expect(describeTrigger(wet, el, "el", entities)).toBe("Όταν ανέβει weather.home · daily.0.rain_mm πάνω από 4,5");
 });
 
 test("an automation in a line: any trigger, only if every condition; a scene has none", () => {

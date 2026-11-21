@@ -1,13 +1,12 @@
 // When an automation runs: its triggers (any one fires it, D18) and the conditions that must
 // hold. Without triggers it is a scene (D14), and conditions do not apply.
-import { X } from "lucide-react";
-import { Pressable } from "@shelter/sdk";
+import { Button, IconButton, Inline, List, ListRow, Section, Text } from "@shelter/sdk";
+import { Plus, X } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Condition, Trigger } from "./automations";
 import { useT } from "./i18n";
 import { ConditionForm, TriggerForm } from "./TriggerForm";
 import { CONDITION_KINDS, MAX_CONDITIONS, MAX_TRIGGERS, newCondition, newTrigger, TRIGGER_KINDS } from "./triggers";
-import css from "./automations.module.css";
 
 export function WhenEditor(props: {
   triggers: Trigger[];
@@ -18,29 +17,26 @@ export function WhenEditor(props: {
   const { triggers, conditions, onChange } = props;
   return (
     <>
-      <h2>{t("auto.when")}</h2>
-      {triggers.length === 0 && <p className="muted">{t("auto.noTriggers")}</p>}
-      <Items
-        name={t("auto.when")}
-        items={triggers}
-        label={(tr) => t(`auto.kind.${tr.kind}`)}
-        form={(tr, change) => <TriggerForm trigger={tr} onChange={change} />}
-        onChange={(next) => onChange({ triggers: next })}
-      />
-      {triggers.length < MAX_TRIGGERS && (
-        <div className="actions wrap">
-          {TRIGGER_KINDS.map((k) => (
-            <Pressable key={k} className="button" onPress={() => onChange({ triggers: [...triggers, newTrigger(k)] })}>
-              + {t(`auto.kind.${k}`)}
-            </Pressable>
-          ))}
-        </div>
-      )}
+      <Section title={t("auto.when")}>
+        {triggers.length === 0 && <Text role="muted">{t("auto.noTriggers")}</Text>}
+        <Items
+          name={t("auto.when")}
+          items={triggers}
+          label={(tr) => t(`auto.kind.${tr.kind}`)}
+          form={(tr, change) => <TriggerForm trigger={tr} onChange={change} />}
+          onChange={(next) => onChange({ triggers: next })}
+        />
+        {triggers.length < MAX_TRIGGERS && (
+          <Adders
+            kinds={TRIGGER_KINDS.map((k) => ({ id: k, label: t(`auto.kind.${k}`) }))}
+            onAdd={(k) => onChange({ triggers: [...triggers, newTrigger(k)] })}
+          />
+        )}
+      </Section>
 
       {triggers.length > 0 && (
-        <>
-          <h2>{t("auto.onlyIf")}</h2>
-          {conditions.length === 0 && <p className="muted">{t("auto.always")}</p>}
+        <Section title={t("auto.onlyIf")}>
+          {conditions.length === 0 && <Text role="muted">{t("auto.always")}</Text>}
           <Items
             name={t("auto.onlyIf")}
             items={conditions}
@@ -49,19 +45,12 @@ export function WhenEditor(props: {
             onChange={(next) => onChange({ conditions: next })}
           />
           {conditions.length < MAX_CONDITIONS && (
-            <div className="actions wrap">
-              {CONDITION_KINDS.map((k) => (
-                <Pressable
-                  key={k}
-                  className="button"
-                  onPress={() => onChange({ conditions: [...conditions, newCondition(k)] })}
-                >
-                  + {t(`auto.cond.${k}`)}
-                </Pressable>
-              ))}
-            </div>
+            <Adders
+              kinds={CONDITION_KINDS.map((k) => ({ id: k, label: t(`auto.cond.${k}`) }))}
+              onAdd={(k) => onChange({ conditions: [...conditions, newCondition(k)] })}
+            />
           )}
-        </>
+        </Section>
       )}
     </>
   );
@@ -77,19 +66,32 @@ function Items<T>(props: {
 }) {
   const t = useT();
   const { items, onChange } = props;
+  if (items.length === 0) return null;
   return (
-    <ul className={`list ${css.whenList}`} aria-label={props.name}>
+    <List label={props.name}>
       {items.map((item, i) => (
-        <li key={i} className={css.when}>
-          <span className={css.whenHead}>
-            <span className="setup-label">{props.label(item)}</span>
-            <Pressable className="button icon" label={t("auto.remove")} onPress={() => onChange(items.filter((_, j) => j !== i))}>
-              <X size="1.25em" aria-hidden />
-            </Pressable>
-          </span>
+        <ListRow
+          key={i}
+          title={props.label(item)}
+          actions={<IconButton icon={X} size="sm" label={t("auto.remove")} onClick={() => onChange(items.filter((_, j) => j !== i))} />}
+        >
           {props.form(item, (next) => onChange(items.map((x, j) => (j === i ? next : x))))}
-        </li>
+        </ListRow>
       ))}
-    </ul>
+    </List>
+  );
+}
+
+/** A button for each kind of item to add. */
+function Adders<K extends string>(props: { kinds: { id: K; label: string }[]; onAdd(kind: K): void }) {
+  return (
+    <Inline gap={2} wrap>
+      {props.kinds.map((k) => (
+        <Button key={k.id} variant="outline" size="sm" onClick={() => props.onAdd(k.id)}>
+          <Plus aria-hidden />
+          {k.label}
+        </Button>
+      ))}
+    </Inline>
   );
 }

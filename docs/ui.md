@@ -253,7 +253,9 @@ desktop / tablet (md and up)                 phone
   lucide's `DynamicIcon`; an unknown name draws a default.
 - **Header:** the view's title and its actions as `IconButton`s (the dashboard's edit
   button, a page's own actions). The header is the view's only title; views draw none of
-  their own. A hash no route matches shows a not-found state with a link home.
+  their own. A plugin page's sub-view (one automation of the Automations page) is the
+  exception: the header names the page, and a `PageHeader` names the item it shows, with
+  a way back to the page. A hash no route matches shows a not-found state with a link home.
 - **Mini-player:** shown while any player the client sees is playing or paused. One line:
   art, title, play/pause, and a switcher when several play. It opens that player's detail.
   Hidden in the chat.
@@ -311,7 +313,8 @@ desktop / tablet (md and up)                 phone
   `IconButton` when the plugin has a `detail`. Offline entities dim the body and disable its
   controls.
 - **Body (plugin).** The main state and one primary action at the smallest size: a light's
-  switch, a player's play/pause, a scene's run. Larger sizes add controls.
+  switch, a player's play/pause, a scene's run, an automation's on/off switch (with when it
+  runs; owners only). Larger sizes add controls.
 - **Detail.** `ResponsiveDialog` titled with the entity's name, drawing the plugin's `detail`
   slot, or its `card` at `max` size when it has none (§7). Back on the TV and swipe-down on
   the phone close it.
@@ -341,7 +344,9 @@ desktop / tablet (md and up)                 phone
   `web/sdk/src/forms/` turns the schema into a zod schema and fields (`writeOnly` secrets as
   password inputs that keep the stored value when left empty, `suggestions` as a Select or
   Command list). It replaces `setupForm.ts`.
-- The automation editor uses the same Form pieces (U12).
+- The automation editor uses the same Form pieces (U12). A step's arguments and a wait are
+  a `SchemaForm` in a `ResponsiveDialog`; the name, triggers and conditions are labelled
+  inputs on the draft, each trigger and condition a `ListRow` holding its fields.
 - A schema form gives `bool | None = None` three states (unset, yes, no) as a Select, and
   names a choice by the field's `suggestions` when one has its value (an entity's name).
 - Owner-only operations with `confirm` ask through `ConfirmDialog`.

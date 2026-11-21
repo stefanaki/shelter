@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { PageRouteContext, type PageRoute } from "@shelter/sdk";
 import { entity, fakeHost } from "@shelter/sdk/testing";
 import { expect, test, vi } from "vitest";
@@ -48,7 +48,19 @@ function shell(path: string[], definition = EVENING) {
   return { ...host, route, saved };
 }
 
-const saveButton = () => screen.getByText("Save").closest("button")!;
+const saveButton = () => screen.getByRole<HTMLButtonElement>("button", { name: "Save" });
+const add = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+/** Opens a Select and picks one of its options. */
+async function choose(trigger: HTMLElement, option: string) {
+  fireEvent.keyDown(trigger, { key: "Enter" });
+  fireEvent.click(await screen.findByRole("option", { name: option }));
+}
+/** Adds a wait of the default length. */
+async function addWait() {
+  add("Add a wait");
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "OK" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+}
 /** The paths the field input suggests, with what is there now. */
 const suggested = () =>
   Object.fromEntries(
@@ -64,21 +76,20 @@ test("an owner makes an automation with two triggers and a condition, switched o
   fireEvent.change(screen.getByLabelText("Time"), { target: { value: "06:45" } });
   fireEvent.click(screen.getByLabelText("Sunday"));
 
-  fireEvent.click(screen.getByText("+ When something changes"));
-  fireEvent.change(screen.getByLabelText("Device"), { target: { value: "lgtv.tv" } });
+  add("When something changes");
+  await choose(screen.getByLabelText("Device"), "TV (lgtv.tv)");
   fireEvent.change(screen.getByLabelText("What"), { target: { value: "on" } });
   expect(suggested()).toEqual({ on: "true", volume: "10" });
   fireEvent.change(screen.getByLabelText("To (optional)"), { target: { value: "false" } });
 
   expect(screen.getByText("No conditions: it always runs.")).toBeTruthy();
-  fireEvent.click(screen.getByText("+ A device's state"));
+  add("A device's state");
   expect(saveButton().disabled).toBe(true); // the condition names no device yet
   fireEvent.click(items("Only if").getByLabelText("Remove"));
-  fireEvent.click(screen.getByText("+ Day or night"));
+  add("Day or night");
   fireEvent.click(screen.getByText("daytime"));
 
-  fireEvent.click(screen.getByText("Add a wait"));
-  fireEvent.click(screen.getByText("OK"));
+  await addWait();
   fireEvent.click(screen.getByLabelText("On"));
 
   await act(async () => fireEvent.click(saveButton()));
@@ -104,50 +115,48 @@ test("an owner saves a trigger that rises above a number at a path into the valu
   const host = shell(["new", "automation"]);
   fireEvent.change(screen.getByPlaceholderText("Movie night"), { target: { value: "Wet" } });
   fireEvent.click(items("When").getByLabelText("Remove"));
-  fireEvent.click(screen.getByText("+ When something changes"));
-  fireEvent.change(screen.getByLabelText("Device"), { target: { value: "weather.home" } });
+  add("When something changes");
+  await choose(screen.getByLabelText("Device"), "Home (weather.home)");
   expect(suggested()).toEqual({ rain_peak_mm: "2", "daily.0.precip_prob": "30" }); // a list's first item
   fireEvent.change(screen.getByLabelText("What"), { target: { value: "daily.1.precip_prob" } });
   fireEvent.change(screen.getByLabelText("To (optional)"), { target: { value: "70" } });
-  fireEvent.change(screen.getByLabelText("How"), { target: { value: "above" } });
+  await choose(screen.getByLabelText("How"), "rises above");
   expect(screen.queryByLabelText("To (optional)")).toBeNull();
   fireEvent.change(screen.getByLabelText("Number"), { target: { value: "-" } });
-  fireEvent.change(screen.getByLabelText("Number"), { target: { value: "50" } });
-  fireEvent.click(screen.getByText("Add a wait"));
-  fireEvent.click(screen.getByText("OK"));
+  fireEvent.change(screen.getByLabelText("Number"), { target: { value: "50,5" } }); // a comma, as in Greek
+  await addWait();
 
   await act(async () => fireEvent.click(saveButton()));
   expect(host.saved[0]![0]).toMatchObject({
-    triggers: [{ kind: "state", entity: "weather.home", field: "daily.1.precip_prob", above: 50 }],
+    triggers: [{ kind: "state", entity: "weather.home", field: "daily.1.precip_prob", above: 50.5 }],
   });
   expect((host.saved[0]![0].triggers as object[])[0]).not.toHaveProperty("to");
 });
 
-test("a state trigger needs a device before it saves", () => {
+test("a state trigger needs a device before it saves", async () => {
   shell(["new", "automation"]);
   fireEvent.change(screen.getByPlaceholderText("Movie night"), { target: { value: "Watch" } });
-  fireEvent.click(screen.getByText("Add a wait"));
-  fireEvent.click(screen.getByText("OK"));
+  await addWait();
   expect(saveButton().disabled).toBe(false);
-  fireEvent.click(screen.getByText("+ When something changes"));
+  add("When something changes");
   expect(saveButton().disabled).toBe(true);
-  fireEvent.change(screen.getByLabelText("Device"), { target: { value: "lgtv.tv" } });
+  await choose(screen.getByLabelText("Device"), "TV (lgtv.tv)");
   expect(saveButton().disabled).toBe(false);
 });
 
 test("an owner edits an automation's triggers and conditions from its view", async () => {
   const host = shell(["automation", "evening"]);
   expect(await screen.findByText("Every day at sunset or when tapo.lamp · on changes to true, only if after 17:00")).toBeTruthy();
-  expect((screen.getByLabelText("Device") as HTMLSelectElement).value).toBe("tapo.lamp"); // stopped, kept
+  expect(screen.getByLabelText("Device").textContent).toBe("tapo.lamp"); // stopped, kept
 
   fireEvent.change(screen.getByLabelText("Minutes before (−) or after (+)"), { target: { value: "-20" } });
   fireEvent.click(screen.getByText("Sunrise"));
   fireEvent.click(items("When").getAllByLabelText("Remove")[1]!);
   fireEvent.change(screen.getByLabelText("Before"), { target: { value: "23:00" } });
-  fireEvent.click(screen.getByText("+ A device's state"));
-  fireEvent.change(screen.getByLabelText("Device"), { target: { value: "lgtv.tv" } });
+  add("A device's state");
+  await choose(screen.getByLabelText("Device"), "TV (lgtv.tv)");
   fireEvent.change(screen.getByLabelText("What"), { target: { value: "volume" } });
-  fireEvent.change(screen.getByLabelText("Compare"), { target: { value: "above" } });
+  await choose(screen.getByLabelText("Compare"), "above");
   fireEvent.change(screen.getByLabelText("Value"), { target: { value: "20" } });
   expect(screen.getByText("Save first, then run it.")).toBeTruthy();
 
@@ -181,15 +190,14 @@ test("without triggers it is a scene: its conditions go, and it saves without th
   expect(host.saved[0]![0]).toMatchObject({ triggers: [], conditions: [] });
 });
 
-test("a cleared value cannot be saved, and removing a condition leaves the next one's value shown", () => {
+test("a cleared value cannot be saved, and removing a condition leaves the next one's value shown", async () => {
   shell(["new", "automation"]);
   fireEvent.change(screen.getByPlaceholderText("Movie night"), { target: { value: "Loud" } });
-  fireEvent.click(screen.getByText("Add a wait"));
-  fireEvent.click(screen.getByText("OK"));
+  await addWait();
   for (const value of ["10", "30"]) {
-    fireEvent.click(screen.getByText("+ A device's state"));
+    add("A device's state");
     const last = <T,>(all: T[]) => all[all.length - 1]!;
-    fireEvent.change(last(screen.getAllByLabelText("Device")), { target: { value: "lgtv.tv" } });
+    await choose(last(screen.getAllByLabelText("Device")), "TV (lgtv.tv)");
     fireEvent.change(last(screen.getAllByLabelText("What")), { target: { value: "volume" } });
     fireEvent.change(last(screen.getAllByLabelText("Value")), { target: { value } });
   }

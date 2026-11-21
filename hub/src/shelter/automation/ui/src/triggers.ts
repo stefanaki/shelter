@@ -33,13 +33,19 @@ export function newCondition(kind: Condition["kind"]): Condition {
   }
 }
 
-/** What was typed into a value field: true or false, a number, or text. Empty is null. */
+/** What was typed into a value field: true or false, a number (with a point or a comma), or
+ * text. Empty is null. */
 export function parseScalar(text: string): Scalar | null {
   const s = text.trim();
   if (s === "") return null;
   if (s === "true" || s === "false") return s === "true";
-  if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
-  return s;
+  return parseNumber(s) ?? s;
+}
+
+/** A number typed with a point or a comma ("4,5" in Greek); null until it is one. */
+export function parseNumber(text: string): number | null {
+  const s = text.trim().replace(",", ".");
+  return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : null;
 }
 
 export type Crossing = "changes" | "above" | "below";
