@@ -147,7 +147,7 @@ function Frame(props: {
   };
 
   return (
-    <Stack gap={6}>
+    <Stack gap={6} width="form">
       <Stack gap={2}>
         <Back />
         <PageHeader title={props.title} description={props.description} actions={props.head} />

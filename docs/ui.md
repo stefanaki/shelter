@@ -351,9 +351,9 @@ desktop / tablet (md and up)                 phone
   `web/sdk/src/forms/` turns the schema into a zod schema and fields (`writeOnly` secrets as
   password inputs that keep the stored value when left empty, `suggestions` as a Select or
   Command list). It replaces `setupForm.ts`.
-- The automation editor uses the same Form pieces (U12). A step's arguments and a wait are
-  a `SchemaForm` in a `ResponsiveDialog`; the name, triggers and conditions are labelled
-  inputs on the draft, each trigger and condition a `ListRow` holding its fields.
+- The automation editor uses the same Form pieces (U12), at a form's width. A step's arguments
+  and a wait are a `SchemaForm` in a `ResponsiveDialog`; the name, triggers and conditions are
+  labelled inputs on the draft, each trigger and condition a `ListRow` holding its fields.
 - A schema form gives `bool | None = None` three states (unset, yes, no) as a Select, and
   names a choice by the field's `suggestions` when one has its value (an entity's name).
 - Owner-only operations with `confirm` ask through `ConfirmDialog`.
