@@ -104,7 +104,9 @@ v1 paths are relative to `~/dev/shelter`.
 | 28e | UI: Jellyfin page and cards | done (929f811) |
 | 28f | UI: Spotify page and cards | done (8e9f3e2) |
 | 29 | Chat on AI Elements | done (d9a36cd) |
-| 30 | UI: finish | todo |
+| 30 | UI: finish | split → 30a, 30b |
+| 30a | Media: sort and filter a library | todo |
+| 30b | UI: finish | todo |
 | 31 | Automations: thresholds and paths | done (53e5c1b) |
 | 32 | Weather: alert fields | done (3659042) |
 | 33 | Agent: the `state` tool and the prompt order | done (14bc7bc) |
@@ -1061,7 +1063,7 @@ database (D17) needs no migration.
 `docs/ui.md` is the contract for these slices; "UI §n" below names its sections. Each slice
 re-implements its area from that document; it does not patch the old look (U17). A slice that
 changes a screen rewrites its local Playwright baselines. Plugin UIs not rebuilt yet stay outside
-the `REBUILT` list (24c) and keep their CSS until their slice; in 30 every plugin is on it
+the `REBUILT` list (24c) and keep their CSS until their slice; in 30b every plugin is on it
 and the list goes.
 
 ### 24a. UI: toolchain and tokens
@@ -1324,6 +1326,31 @@ and the list goes.
   with a wide table and a code block at phone and desktop sizes with no sideways overflow.
 
 ### 30. UI: finish
+Split into 30a and 30b: a library's sort and filter change `shelter-core`'s `media.Source`
+and Jellyfin besides the UI, and with them the slice was about 1400 lines, most of them
+deletions of legacy CSS and components.
+
+### 30a. Media: sort and filter a library
+- **Build:** `media.browse` gets `sort: MediaSort | None = None` (`title`, `added`,
+  `released`, `rating`: titles A to Z, the rest newest or highest first) and `unwatched:
+  bool = False`. Jellyfin sends them as `SortBy`, `SortOrder` and `Filters=IsUnplayed` on a
+  library's items and on a folder's children; its shelves and its top level refuse them
+  with `invalid_arguments`, as Spotify does for every node. The query's description tells
+  the agent both. Typegen updates the web types; `useMediaBrowse` takes them. The Jellyfin
+  Libraries view gets a sort `Choices` (or Select) and an unwatched toggle, both reachable
+  with the remote, kept in the page route so Back returns to them. UI §10.2's Libraries line
+  loses "sort and filter wait for a `media.browse` argument".
+- **Architecture:** §4.4 (the media contract); UI §10.2.
+- **v1:** none.
+- **Done when:** core tests validate the new arguments; plugin tests with the fake Jellyfin
+  HTTP server show each sort and the filter in the request, and a shelf refusing them; a
+  Spotify test sees them refused; a UI test changes the sort and the filter and sees
+  `media.browse` asked with them; Playwright shows the Libraries view with its controls at
+  phone, desktop and TV sizes.
+- **From slice 28e:** the Jellyfin Libraries view lists a library in the server's order,
+  with no sort or filter: `media.browse` takes neither.
+
+### 30b. UI: finish
 - **Build:** the `REBUILT` list goes (the check covers every plugin), and so does every CSS
   file but the token sheet and the Tailwind entries. No hand-drawn SVG is left. Architecture
   §3's `web/` line drops "UI changes come later" and §10 records the milestone done.
@@ -1332,15 +1359,23 @@ and the list goes.
 - **Done when:** a repository check finds no `.css` outside the allowed files and no `<svg`
   in TSX outside lucide; `make check` and `make tv` pass and every screen is checked on the
   TV once.
-- **From slice 28e:** the Jellyfin Libraries view lists a library in the server's order,
-  with no sort or filter: `media.browse` takes neither. Add them to `media.Source` (core),
-  to Jellyfin's browse, then to the view, or drop them from UI §10.2.
 - **From the merge of 28e and 28f:** Spotify's `BrowseView` pages `media.browse` by hand
   and its `SearchView` asks `useHubQuery`; move them to `useMediaBrowse` and
   `useMediaSearch` (`MediaList` needs a `reload` for their Retry). Its search field is the
   plain `Input`: on the TV it neither pauses the remote while typed in nor sends on the
   keyboard's OK, as `SearchField` does. Give `SearchField` a placeholder and a `maxLength`
   and use it there, then check Spotify's search on the TV.
+- **From slices 27e and 28f:** `web/src/styles/app.css` still holds legacy classes
+  (`.panel`, `.card`, `.button`, `.slider`, `.chip`, `.muted`…) for the old SDK
+  components `CardShell`, `Panel` and `ui/controls.tsx` (`Chips`, `Pressable`, `Slider`,
+  `cx`), which nothing imports on 2026-11-21: delete them with the CSS. The automation
+  editor's fields have no max width on desktop. A vitest test failed once in about 20 runs
+  after the 28f merge, which one is unknown: find and fix it if it shows.
+- **Found while splitting:** `web/src/dashboard/grid.css` restyles react-grid-layout for
+  the browser-only dashboard, and `web/sdk/src/ui/Qr.tsx` draws its QR code as an `<svg>`
+  from data, not by hand. Fold the first into the Tailwind entry or allow it by name, and
+  draw the QR code without JSX `<svg>` (an `<img>` of generated SVG) or allow it by name;
+  record the choice in UI §3 or U4.
 
 ## Agent state and alerts (slices 31–34)
 

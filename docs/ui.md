@@ -185,7 +185,7 @@ Rules:
 - Hand-drawn `icons.tsx`, `controls.tsx`, `CardShell`, `Panel`, `layout.tsx`, `idle.tsx` and
   the media components are deleted as their replacements land. Until then their CSS is a
   marked legacy block at the end of the Tailwind entry (`web/src/styles/app.css`); each
-  plugin slice deletes what it no longer needs, and slice 30 deletes the rest.
+  plugin slice deletes what it no longer needs, and slice 30b deletes the rest.
 - On the TV a home tile takes the remote's focus, not the card's controls: the SDK's
   `useFocusable` is off inside `FocusOffContext`. The controls are in the detail.
 
@@ -415,7 +415,7 @@ through `usePageRoute`.
 
 - **Jellyfin:** Home (shelves from `media.home`, backdrop hero for the first Continue
   watching item); Libraries (grid per library; sort and filter wait for a `media.browse`
-  argument, plan slice 30); Search; Movie detail (backdrop, overview, facts, Resume / Play
+  argument, plan slice 30a); Search; Movie detail (backdrop, overview, facts, Resume / Play
   from start, `PlayerPicker`, mark watched); Series detail (seasons as Tabs, episodes with
   progress, next-up highlighted).
 - **Spotify:** Home (shelves, each with "more" to browse all of it); Search (`Choices`:
