@@ -95,7 +95,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 27a | UI: Tapo, PipeWire, weather and screen cards | done (5af9d09) |
 | 27b | UI: LG TV | done (bdf404b) |
 | 27c | UI: webcam | done (ac4ded5) |
-| 27d | UI: Kubernetes | todo |
+| 27d | UI: Kubernetes | done (6250aa8) |
 | 27e | UI: automations | todo |
 | 28a | Core: media detail, home and player state | todo |
 | 28b | Jellyfin: detail, home and watched state | todo |
