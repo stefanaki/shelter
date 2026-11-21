@@ -681,6 +681,10 @@ work.
   hierarchy) is 500, one that times out 504. The `mse` socket refuses with
   close code 4000 + that status. A failed engine call is the stream's `error` until it next
   streams.
+- A screen (§6.3) plays a camera through the same `mse` socket, with the TV app's own token,
+  so the route's access check applies to the TV as to a phone. Chromium 87 on webOS has MSE;
+  should webOS refuse go2rtc's MSE stream, an HLS route from go2rtc goes here behind the same
+  check.
 
 ### 5.8 Agent
 
@@ -823,7 +827,11 @@ channel; the TV whose reported `address` matches the client's address owns it (`
 allow_any` lets any client be a screen while developing). Playing means: `tv.power` →
 `tv.open` (the app) → wait for the channel → `Source.stream()` from the item's source with the
 screen's decoder profile → `client.request("play", …)` → follow the app's reports into the
-player's state, and call `Source.progress()`. Volume is the TV's (`tv.remote`). Audio-track or
+player's state, and call `Source.progress()`. `screen.watch(player, video: Ref[Video])` shows
+a camera the same way, with a `live` stream (§4.4) in place of the source's: the state takes
+no position or duration, `media.seek` and `media.select_track` refuse, and nothing goes to a
+source. A guest may watch only a camera it may see (§4.3); a TV paired as a guest shows only
+a camera guests may see, since the app watches with its own token (§5.7). Volume is the TV's (`tv.remote`). Audio-track or
 subtitle changes that only the source can make reload the stream at the current position.
 
 The `screen` channel:

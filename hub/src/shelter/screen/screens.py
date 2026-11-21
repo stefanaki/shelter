@@ -156,9 +156,12 @@ class Screens:
             self.finish(player, report.position)
             self.show(player, "idle")
             return
-        if player.stream is None or player.request is None:
+        if player.stream is None:
             return  # a late report from something already stopped
         changes: dict[str, object] = {"state": report.state}
+        if player.request is None:  # a live picture: no position, no progress
+            self._entities[player.local_id].update(**changes)
+            return
         if report.position is not None:
             changes["position_at"] = time.time()
         for key in ("position", "duration", "audio_track", "subtitle"):
@@ -217,10 +220,14 @@ class Screens:
 
     # -- what plays -------------------------------------------------------------------
 
-    def load(self, player: Player, stream: Stream, request: StreamRequest) -> None:
+    def load(self, player: Player, stream: Stream, request: StreamRequest | None) -> None:
+        """`request`: what the stream's source made it from; None for a live picture."""
         self.finish(player)
         player.stream, player.request = stream, request
-        self.show(player, "buffering", position=stream.start, position_at=time.time())
+        if request is None:
+            self.show(player, "buffering")
+        else:
+            self.show(player, "buffering", position=stream.start, position_at=time.time())
 
     def finish(self, player: Player, position: float | None = None) -> None:
         """Forget what plays and tell its source it stopped."""
@@ -238,7 +245,9 @@ class Screens:
         value: dict[str, object] = {"state": state}
         if (tv := self.tv_value(player)) is not None:
             value |= {"volume": tv.volume, "muted": tv.muted}
-        if (s := player.stream) is not None:
+        if (s := player.stream) is not None and s.kind == "live":
+            value |= {"video": s.video, "title": s.title}
+        elif s is not None:
             subtitles = [
                 MediaTrack(id=t.id, label=t.label, language=t.language) for t in s.subtitles
             ]
