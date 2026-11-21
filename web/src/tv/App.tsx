@@ -9,10 +9,17 @@ import {
   setFocus,
   useFocusable,
 } from "@noriginmedia/norigin-spatial-navigation";
-import { handleBack, PageRouteContext, SurfaceContext, useNow, type PageOut } from "@shelter/sdk";
+import {
+  handleBack,
+  OpenPageContext,
+  PageRouteContext,
+  SurfaceContext,
+  useNow,
+  type PageOut,
+} from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { House, type LucideIcon } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import { reconnect, useHub } from "../core/hub";
 import { useScreen } from "../core/screen";
 import { HOME_ID, text } from "../core/view";
@@ -63,10 +70,17 @@ export function TvApp() {
 }
 
 type Mode = "idle" | "control";
+/** Where a page starts: its top from the rail, a place in it from a card. Each opening
+ * counts up, so the page starts over there; one opened from a card takes focus. */
+type Start = { path: string[]; opened: number; card: boolean };
+const TOP: Start = { path: [], opened: 0, card: false };
 
 export function TvShell({ idleAfterMs = IDLE_AFTER_MS }: { idleAfterMs?: number }) {
   const [mode, setMode] = useState<Mode>("idle");
   const [page, setPage] = useState(HOME_ID);
+  const [start, setStart] = useState<Start>(TOP);
+  // The page's own Back: after the handlers (a sheet, full screen) and the detail.
+  const pageBack = useRef<() => boolean>(() => false);
   const [hint, setHint] = useState(false);
   useReloadOnNewBuild(mode === "idle");
   const idleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -75,6 +89,15 @@ export function TvShell({ idleAfterMs = IDLE_AFTER_MS }: { idleAfterMs?: number 
     useDetail.getState().close();
     setMode("idle");
     setPage(HOME_ID);
+  }, []);
+  const onPage = useCallback((id: string) => {
+    setStart((s) => ({ path: [], opened: s.opened + 1, card: false }));
+    setPage(id);
+  }, []);
+  const openPage = useCallback((id: string, path: string[] = []) => {
+    useDetail.getState().close();
+    setStart((s) => ({ path, opened: s.opened + 1, card: true }));
+    setPage(id);
   }, []);
   const poke = useCallback(() => {
     clearTimeout(idleTimer.current);
@@ -122,6 +145,7 @@ export function TvShell({ idleAfterMs = IDLE_AFTER_MS }: { idleAfterMs?: number 
         poke();
         if (handleBack()) return;
         if (useDetail.getState().entity) return useDetail.getState().close();
+        if (!inRail(getCurrentFocusKey()) && pageBack.current()) return;
         if (!inRail(getCurrentFocusKey())) return setFocus(RAIL);
         if (page !== HOME_ID) return setPage(HOME_ID);
         return toIdle();
@@ -151,7 +175,9 @@ export function TvShell({ idleAfterMs = IDLE_AFTER_MS }: { idleAfterMs?: number 
 
   return (
     <div className="relative h-screen cursor-none overflow-hidden bg-background" data-mode={mode}>
-      {mode === "idle" ? <Idle hint={hint} /> : <Control page={page} onPage={setPage} />}
+      <OpenPageContext.Provider value={openPage}>
+        {mode === "idle" ? <Idle hint={hint} /> : <Control page={page} start={start} onPage={onPage} pageBack={pageBack} />}
+      </OpenPageContext.Provider>
       <ScreenPlayer />
       <div className="absolute inset-x-0 top-0">
         <ConnectionBanner />
@@ -161,7 +187,17 @@ export function TvShell({ idleAfterMs = IDLE_AFTER_MS }: { idleAfterMs?: number 
   );
 }
 
-function Control({ page, onPage }: { page: string; onPage(id: string): void }) {
+function Control({
+  page,
+  start,
+  onPage,
+  pageBack,
+}: {
+  page: string;
+  start: Start;
+  onPage(id: string): void;
+  pageBack: MutableRefObject<() => boolean>;
+}) {
   const pages = useHub((s) => s.pages);
   const current = pages.find((p) => p.id === page) ?? null;
   return (
@@ -170,7 +206,9 @@ function Control({ page, onPage }: { page: string; onPage(id: string): void }) {
       <Rail pages={pages} current={current?.id ?? HOME_ID} onPage={onPage} />
       <main className="flex min-w-0 flex-1 flex-col">
         <ScrollRegion className="flex-1" data-scroll="main">
-          <div className="p-6">{current ? <TvPage key={current.id} page={current} /> : <Home />}</div>
+          <div className="p-6">
+            {current ? <TvPage key={`${current.id}#${start.opened}`} page={current} start={start} back={pageBack} /> : <Home />}
+          </div>
         </ScrollRegion>
       </main>
       <DetailBoundary />
@@ -233,14 +271,42 @@ function DetailBoundary() {
   ) : null;
 }
 
-/** A plugin page. Its own sub-route lives here (the TV has no address bar). */
-function TvPage({ page }: { page: PageOut }) {
-  const [path, setPath] = useState<string[]>([]);
-  const route = useMemo(() => ({ path, href: () => "#", navigate: setPath }), [path]);
+/** A plugin page. Its own sub-route and its history live here (the TV has no address bar):
+ * Back walks back through the places the page went to. Opened from a card or moved to
+ * another place, it takes focus. */
+function TvPage({ page, start, back }: { page: PageOut; start: Start; back: MutableRefObject<() => boolean> }) {
+  const [history, setHistory] = useState<string[][]>([start.path]);
+  const path = history[history.length - 1] ?? [];
+  const route = useMemo(
+    () => ({ path, href: () => "#", navigate: (to: string[]) => setHistory((h) => [...h, to]) }),
+    [path],
+  );
+  useEffect(() => {
+    back.current = () => {
+      if (history.length < 2) return false;
+      setHistory((h) => h.slice(0, -1));
+      return true;
+    };
+    return () => {
+      back.current = () => false;
+    };
+  }, [back, history.length]);
+  // The place left took the remote's focus with it: give it to the new place.
+  const moved = useRef(false);
+  useEffect(() => {
+    if (!moved.current) {
+      moved.current = true;
+      return;
+    }
+    const id = requestAnimationFrame(() => setFocus("page"));
+    return () => cancelAnimationFrame(id);
+  }, [path]);
   return (
-    <PageRouteContext.Provider value={route}>
-      <PageSlot page={page} />
-    </PageRouteContext.Provider>
+    <Focused focusKey="page" boundary={false} autoFocus={start.card}>
+      <PageRouteContext.Provider value={route}>
+        <PageSlot page={page} />
+      </PageRouteContext.Provider>
+    </Focused>
   );
 }
 

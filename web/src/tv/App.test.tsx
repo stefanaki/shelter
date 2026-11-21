@@ -1,9 +1,11 @@
 import { getCurrentFocusKey, setFocus } from "@noriginmedia/norigin-spatial-navigation";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test } from "vitest";
 import { useHub } from "../core/hub";
-import type { PageOut, PluginUi } from "@shelter/sdk";
+import { Button, useBack, usePageRoute, useOpenPage, type PageOut, type PluginUi } from "@shelter/sdk";
+import { useState } from "react";
 import { connection, thing } from "../core/testing";
+import { useDetail } from "../host/Detail";
 import { setLocalUis } from "../host/loader";
 import { TvShell } from "./App";
 
@@ -100,3 +102,55 @@ test("a page goes when its connection's slice comes without it", () => {
   expect(screen.queryByRole("button", { name: "Cluster" })).toBeNull();
   expect(screen.getByText("Kubernetes")).toBeTruthy(); // home again, with k8s.cpu on its shelf
 });
+
+test("a card in its detail opens its plugin's page at a place in it; Back walks back through the page", async () => {
+  const Tapo: PluginUi = { card: () => <OpenButton /> };
+  const K8s: PluginUi = { page: () => <Places /> };
+  setLocalUis({ tapo: () => Promise.resolve({ default: Tapo }), k8s: () => Promise.resolve({ default: K8s }) });
+  const { container } = render(<TvShell />);
+  key(40);
+  act(() => useDetail.getState().open("tapo.bulb"));
+  const open = await within(screen.getByRole("dialog")).findByRole("button", { name: "open" });
+  act(() => open.click());
+  expect(await screen.findByText("at pods")).toBeTruthy();
+  expect(useDetail.getState().entity).toBeNull();
+
+  await act(() => setFocus("rail-k8s.cluster"));
+  act(() => screen.getByRole("button", { name: "deeper" }).click());
+  expect(screen.getByText("at pods/1")).toBeTruthy();
+  await waitFor(() => expect(getCurrentFocusKey()).toBe("deeper")); // the new place has the remote
+  // A sheet in the page sees Back before the page's own places do.
+  act(() => screen.getByRole("button", { name: "sheet" }).click());
+  key(461);
+  expect(screen.queryByText("the sheet")).toBeNull();
+  expect(screen.getByText("at pods/1")).toBeTruthy();
+  key(461);
+  expect(screen.getByText("at pods")).toBeTruthy();
+  expect(container.querySelector('[data-view="home"]')).toBeNull();
+});
+
+function OpenButton() {
+  const open = useOpenPage();
+  return <button onClick={() => open("k8s.cluster", ["pods"])}>open</button>;
+}
+
+function Places() {
+  const route = usePageRoute();
+  const [sheet, setSheet] = useState(false);
+  // A page's own handler runs before the shell walks the page's places.
+  useBack(() => {
+    if (!sheet) return false;
+    setSheet(false);
+    return true;
+  });
+  return (
+    <>
+      <p>at {route.path.join("/")}</p>
+      <button onClick={() => setSheet(true)}>sheet</button>
+      {sheet && <p>the sheet</p>}
+      <Button focusKey="deeper" onClick={() => route.navigate([...route.path, "1"])}>
+        deeper
+      </Button>
+    </>
+  );
+}

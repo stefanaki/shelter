@@ -1,6 +1,6 @@
 // The shell on phones and desktops: pairing, the splash, then the frame around the view the
 // route names.
-import { EmptyState, Page, PageRouteContext, SurfaceContext } from "@shelter/sdk";
+import { EmptyState, OpenPageContext, Page, PageRouteContext, SurfaceContext } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { MapPinOff } from "lucide-react";
 import { useEffect, useMemo, type ReactNode } from "react";
@@ -13,7 +13,7 @@ import { CatalogDnd } from "../dashboard/drag";
 import { Dashboard, DashboardActions } from "../dashboard/Dashboard";
 import { OffersProvider, useOffers } from "../dashboard/offers";
 import { useDashboard } from "../dashboard/store";
-import { DetailDialog } from "../host/Detail";
+import { DetailDialog, useDetail } from "../host/Detail";
 import { Splash } from "../host/Notices";
 import { PairingScreen } from "../host/PairingScreen";
 import { PageSlot } from "../host/Slot";
@@ -48,10 +48,17 @@ export function MobileApp() {
 
 export function Shell({ route }: { route: Route }) {
   return (
-    <OffersProvider>
-      <ShellFrame route={route} />
-    </OffersProvider>
+    <OpenPageContext.Provider value={openPage}>
+      <OffersProvider>
+        <ShellFrame route={route} />
+      </OffersProvider>
+    </OpenPageContext.Provider>
   );
+}
+
+function openPage(id: string, path: string[] = []): void {
+  useDetail.getState().close();
+  navigate({ name: "page", id, path });
 }
 
 function ShellFrame({ route }: { route: Route }) {

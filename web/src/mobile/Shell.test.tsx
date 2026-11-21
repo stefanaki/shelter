@@ -1,4 +1,4 @@
-import type { PageOut } from "@shelter/sdk";
+import { useOpenPage, type PageOut, type PluginUi } from "@shelter/sdk";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test } from "vitest";
 import { useHub } from "../core/hub";
@@ -101,3 +101,19 @@ describe("the command palette", () => {
     expect(options()).toEqual(expect.arrayContaining(["Settings", "Ask the assistant"]));
   });
 });
+
+test("a card opens its plugin's page at a place in it, closing the detail it is in", async () => {
+  const Tapo: PluginUi = { card: () => <OpenButton /> };
+  setLocalUis({ tapo: () => Promise.resolve({ default: Tapo }) });
+  hub("owner");
+  render(<Shell route={parseRoute("#/settings")} />);
+  act(() => useDetail.getState().open("tapo.desk"));
+  fireEvent.click(await within(screen.getByRole("dialog")).findByRole("button", { name: "open" }));
+  expect(location.hash).toBe("#/page/k8s.cluster/pods");
+  expect(useDetail.getState().entity).toBeNull();
+});
+
+function OpenButton() {
+  const open = useOpenPage();
+  return <button onClick={() => open("k8s.cluster", ["pods"])}>open</button>;
+}
