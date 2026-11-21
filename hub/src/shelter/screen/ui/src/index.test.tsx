@@ -1,4 +1,4 @@
-import type { CardSizes, PluginUi } from "@shelter/sdk";
+import { playerTone, type CardSizes, type PluginUi } from "@shelter/sdk";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { Card, entity, recordingHost } from "@shelter/sdk/testing";
@@ -45,4 +45,10 @@ test("pages, the idle screen, the detail and other entities are not drawn", () =
   expect((ScreenUi as PluginUi).idle).toBeUndefined();
   expect((ScreenUi as PluginUi).detail).toBeUndefined();
   expect(ScreenUi.card({ entity: host.entity("screen.x"), size: { w: 4, h: 2 }, surface: "mobile" })).toBeNull();
+});
+
+test("a screen that plays is toned; one that is idle is not", () => {
+  expect(ScreenUi.tone(entity(PLAYER, "media_player", playing))).toEqual(playerTone(entity(PLAYER, "media_player", playing)));
+  expect(ScreenUi.tone(entity(PLAYER, "media_player", playing))).not.toBeNull();
+  expect(ScreenUi.tone(entity(PLAYER, "media_player", { state: "idle" }))).toBeNull();
 });
