@@ -81,7 +81,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 23d | Web: home rows by plugin | done (f0dc4c5) |
 | 23b | Core and kernel: entity ranges | done (5bc493e) |
 | 23c | Tapo: the card from the device | done (fef0bf5) |
-| 23e | Tapo: one connection per account | todo |
+| 23e | Tapo: one connection per account | done (814d3c7) |
 | 23f | PipeWire: add a Bluetooth device | done (0148dfd) |
 | 22b | Cutover: run the checklist | todo |
 | 24a | UI: toolchain and tokens | done (d4ae093) |
