@@ -117,8 +117,6 @@ export {
   Chips,
   cx,
   Pressable,
-  REPEAT_DELAY_MS,
-  REPEAT_EVERY_MS,
   reveal,
   Slider,
   type Choice,

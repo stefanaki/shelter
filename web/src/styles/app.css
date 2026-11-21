@@ -145,21 +145,11 @@ input {
   visibility: hidden;
 }
 
-/* TV card: icon buttons, rows of them, and the remote pad. */
 .button.icon {
   padding: 0;
   width: 2.75rem;
   height: 2.75rem;
 }
-/* Held down to repeat: no text selection or callout on a long press. */
-.pressable.repeat {
-  touch-action: manipulation;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-}
-/* Digits and color keys: smaller than the icon buttons, so ten fit in two rows. */
-/* Two columns beside the pad: back/exit, home/recent, source/settings, info/guide. */
 
 .chips {
   display: flex;

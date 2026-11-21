@@ -16,48 +16,6 @@ interface PressableProps {
   active?: boolean; // selected / on
   label?: string;
   focusKey?: string;
-  /** Keep pressing while held down (touch or mouse): volume, arrows. */
-  repeat?: boolean;
-}
-
-export const REPEAT_DELAY_MS = 400;
-export const REPEAT_EVERY_MS = 150;
-
-/** Press on pointer down, then again every REPEAT_EVERY_MS while held. The click that
- * follows the pointer up is swallowed; keyboard and remote presses still go through. */
-function useRepeat(onPress: () => void, enabled: boolean) {
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const pressedByPointer = useRef(false);
-  const latest = useRef(onPress);
-  latest.current = onPress;
-  const stop = () => clearTimeout(timer.current);
-  useEffect(() => stop, []);
-  useEffect(() => {
-    if (!enabled) stop();
-  }, [enabled]);
-  if (!enabled) return {};
-  return {
-    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
-      if (e.button !== 0) return;
-      e.currentTarget.setPointerCapture?.(e.pointerId);
-      pressedByPointer.current = true;
-      latest.current();
-      const tick = () => {
-        latest.current();
-        timer.current = setTimeout(tick, REPEAT_EVERY_MS);
-      };
-      stop();
-      timer.current = setTimeout(tick, REPEAT_DELAY_MS);
-    },
-    onPointerUp: stop,
-    onPointerCancel: stop,
-    onLostPointerCapture: stop,
-    onContextMenu: (e: React.MouseEvent) => e.preventDefault(), // long press on Android
-    onClick: () => {
-      if (pressedByPointer.current) pressedByPointer.current = false;
-      else latest.current();
-    },
-  };
 }
 
 export function Pressable({
@@ -68,9 +26,7 @@ export function Pressable({
   active,
   label,
   focusKey,
-  repeat,
 }: PressableProps) {
-  const repeating = useRepeat(onPress, !!repeat && !disabled);
   const { ref, focused } = useFocusable<object, HTMLButtonElement>({
     focusable: !disabled,
     focusKey,
@@ -86,13 +42,11 @@ export function Pressable({
         className,
         focused && "focused",
         active && "active",
-        repeat && "repeat",
       )}
       disabled={disabled}
       aria-pressed={active}
       aria-label={label}
       onClick={onPress}
-      {...repeating}
     >
       {children}
     </button>

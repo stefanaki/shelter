@@ -408,24 +408,32 @@ through `usePageRoute`.
 
 ## 11. LG TV
 
-- **Card:** power, the current app or input, volume down/up, mute. Larger sizes add the D-pad.
-- **Detail:** the physical-remote layout, centred in the Dialog, on a fixed grid:
+- **Card:** what is on (the input, else the app), the volume, the power switch; volume
+  down/up and mute while the TV is on. From four rows high it adds the D-pad.
+- **Detail:** the physical-remote layout in centred rows in the Dialog; below it, the apps
+  and the connected inputs as `Choices`, and the number keys on Live TV:
 
 ```
-          [power]      [input]
+       [power]   [mute]   [input]
 
   [vol +]       ▲          [ch +]
    vol      ◀  (OK)  ▶       ch
   [vol −]       ▼          [ch −]
 
-     [back]   [home]   [menu]
+     [back]   [home]   [settings]
 
-  [⏮]  [⏪]  [▶⏸]  [⏩]  [⏭]
+  [⏪]  [▶]  [⏸]  [⏹]  [⏩]
+
+  [cc]  [audio]  [info]  [guide]  [exit]
 ```
 
-- The D-pad is round, with OK in the centre. Volume and channel are vertical rockers. Keys
-  repeat while held (the current delay and rate). Every key is an `IconButton` with a
-  tooltip naming the TV key.
+- The D-pad is round, with OK in the centre. Volume and channel are vertical rockers. The
+  arrows and the rockers repeat while held (400 ms, then every 150 ms). Every key is an
+  `IconButton` with a tooltip naming the TV key. While the TV is off only power works.
+- webOS has no previous and next keys, and no play/pause toggle: the playback row sends
+  `play`, `pause` and `stop`. The colour keys are left out.
+- The detail shows the remote on every surface, the TV's own too: the Shelter app may run
+  on another screen than the TV it controls.
 - `DPad` and `Rocker` are SDK components (§7, growing the SDK). The plugin only arranges
   them and wires each key to `tv.remote`.
 
