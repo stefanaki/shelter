@@ -10,7 +10,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        // No white in the preset; the dark destructive is light with dark ink, so not dimmed (docs/ui.md §4).
+        // No white in the preset; the dark destructive is light with dark ink, so not dimmed (docs/ui.md §6).
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
         outline:
