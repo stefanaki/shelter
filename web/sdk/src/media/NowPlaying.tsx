@@ -1,17 +1,15 @@
-// What's playing, on any media_player (the hub's media contract): a card plugins use for
-// their players, and the full controls the shell's mini-player opens.
+// What's playing, on any media_player (the hub's media contract): the full controls the
+// shell's player detail shows.
 import { Pause, Play, RotateCcw, RotateCw, SkipBack, SkipForward, Square } from "lucide-react";
-import type { ReactNode } from "react";
 import type { EntityOut } from "../api.gen";
 import type { MediaPlayer } from "../api.gen";
 import { usePlayerOutputs, whereItPlays } from "./audio";
 import { useHost } from "../host";
-import { isLive, useAction } from "../hooks";
+import { useAction } from "../hooks";
 import { useMediaT } from "./messages";
 import { clock, imageUrl, isActive, livePosition, playerValue } from "./media";
 import { useNow } from "../time";
 import { Chips, Pressable, Slider } from "../ui/controls";
-import { CardShell } from "../ui/CardShell";
 
 const SKIP = 10;
 
@@ -31,59 +29,6 @@ function useControls(entity: EntityOut) {
     track: (kind: "audio" | "subtitle", track: string | null) =>
       run("media.select_track", { kind, track }, kind === "audio" ? { audio_track: track } : { subtitle: track }),
   };
-}
-
-function useStatus(entity: EntityOut, v: MediaPlayer | null): string {
-  const t = useMediaT();
-  if (!isLive(entity)) return t("entity.unavailable");
-  if (!v || v.state === "off") return t("media.off");
-  if (!isActive(v)) return t("media.idle");
-  return v.state === "paused" ? t("player.paused") : v.state === "buffering" ? t("player.loading") : t("media.playing");
-}
-
-/** The card for a media player. A plugin's UI may add its own controls (`extra`), e.g.
- * Spotify's shuffle and repeat. */
-export function MediaPlayerCard({ entity, extra }: { entity: EntityOut; extra?: ReactNode }) {
-  const t = useMediaT();
-  const v = playerValue(entity);
-  const c = useControls(entity);
-  const status = useStatus(entity, v);
-  const active = v && isActive(v);
-  const item = v?.item;
-  const { active: output } = usePlayerOutputs(entity.id);
-  return (
-    <CardShell
-      entity={entity}
-      title={whereItPlays(entity, output)}
-      className={active ? "media-player on" : "media-player"}
-      subtitle={active && item ? `${item.title} · ${status}` : status}
-      action={
-        active && v ? (
-          <Pressable className="button icon" label={v.state === "paused" ? t("media.resumeShort") : t("media.pause")} onPress={() => c.toggle(v)}>
-            {v.state === "paused" ? <Play size="1.25em" aria-hidden /> : <Pause size="1.25em" aria-hidden />}
-          </Pressable>
-        ) : undefined
-      }
-    >
-      {active && v ? <Progress v={v} /> : null}
-      {extra}
-    </CardShell>
-  );
-}
-
-function Progress({ v }: { v: MediaPlayer }) {
-  const now = useNow(1000);
-  const pos = livePosition(v, now.getTime());
-  const of = v.duration ?? 0;
-  return (
-    <div className="np-progress">
-      <span>{clock(pos)}</span>
-      <span className="np-track">
-        <span style={{ width: of ? `${((pos / of) * 100).toFixed(2)}%` : "0%" }} />
-      </span>
-      <span>{clock(of)}</span>
-    </div>
-  );
 }
 
 /** A player's full controls, until the SDK's own player view (slice 28d): the shell shows

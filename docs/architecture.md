@@ -756,7 +756,7 @@ hub → client   {player}               the player this client is; null: none (y
   still loading. A dropped socket forgets the pending request: its id means nothing to the
   next socket.
 - The screen's UI (`shelter/screen/ui/`, an npm workspace like `plugins/*/ui`) draws a
-  player's card with the SDK's `MediaPlayerCard`.
+  player's card with the SDK's `PlayerCard`.
 
 ### 6.4 Push (`notify`)
 

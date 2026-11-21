@@ -129,7 +129,7 @@ export { PageTitle, Row } from "./ui/layout";
 export { Panel } from "./ui/Panel";
 export { Qr, qrPath } from "./ui/Qr";
 export { MediaBrowser } from "./media/MediaBrowser";
-export { MediaPlayerCard, NowPlayingControls } from "./media/NowPlaying";
+export { NowPlayingControls } from "./media/NowPlaying";
 export {
   snapshotUrl,
   useOnScreen,

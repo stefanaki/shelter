@@ -1,6 +1,6 @@
 // The spotify plugin's UI: the library's card (the SDK's media browser) and the players'
-// cards.
-import { MediaBrowser, MediaPlayerCard, Panel, SurfaceContext, type PluginUi } from "@shelter/sdk";
+// cards, by size.
+import { MediaBrowser, Panel, PlayerCard, SurfaceContext, type PluginUi } from "@shelter/sdk";
 import { Disc3, Library } from "lucide-react";
 
 export default {
@@ -9,14 +9,8 @@ export default {
     media_source: { min: [4, 4], default: [6, 6], max: [12, 10] },
   },
   icon: (entity) => (entity.type === "media_source" ? Library : Disc3),
-  card: ({ entity, surface }) => {
-    if (entity.type === "media_player") {
-      return (
-        <SurfaceContext.Provider value={surface}>
-          <MediaPlayerCard entity={entity} />
-        </SurfaceContext.Provider>
-      );
-    }
+  card: ({ entity, size, surface }) => {
+    if (entity.type === "media_player") return <PlayerCard entity={entity} size={size} />;
     if (entity.type !== "media_source") return null;
     return (
       <SurfaceContext.Provider value={surface}>

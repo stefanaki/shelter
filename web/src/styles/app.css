@@ -33,9 +33,8 @@
 }
 
 /* Legacy: the classes the SDK's old components (CardShell, controls, Panel, the media
-   browser, the player card, VideoView, IdleSky) and the plugin UIs not rebuilt yet still
-   use. Each plugin's slice (27-30) deletes what it no longer needs; slice 30 deletes the
-   rest (docs/ui.md U17). */
+   browser, VideoView) and the plugin UIs not rebuilt yet still use. Each plugin's slice
+   (27-30) deletes what it no longer needs; slice 30 deletes the rest (docs/ui.md U17). */
 h1,
 h2,
 h3 {
@@ -429,26 +428,6 @@ input {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-}
-.np-progress {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  font-size: 0.8rem;
-  font-variant-numeric: tabular-nums;
-  color: rgb(var(--muted-foreground));
-}
-.np-track {
-  flex: 1;
-  height: 0.25rem;
-  border-radius: 0.2rem;
-  background: rgb(var(--foreground) / 0.14);
-  overflow: hidden;
-}
-.np-track span {
-  display: block;
-  height: 100%;
-  background: rgb(var(--warning));
 }
 .np-bar {
   position: fixed;
