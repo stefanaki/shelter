@@ -1,7 +1,7 @@
-// Fails when the repository holds styling outside the SDK and the shell's sheets (docs/ui.md
-// U4, U10): a stylesheet but the allowed ones, a theme that sets more than custom
-// properties or holds an at-rule but the light scheme's, hand-drawn SVG in TSX, or an icon
-// set other than Phosphor.
+// Fails when the repository holds styling outside the SDK, the shell's sheets and the TV
+// app's sheet (docs/ui.md U4, U10): a stylesheet but the allowed ones, a theme that sets
+// more than custom properties or holds an at-rule but the light scheme's, hand-drawn SVG in
+// TSX, or an icon set other than Phosphor.
 //
 //     node web/scripts/check-styling.mjs       every file git tracks or would add
 import { execFileSync } from "node:child_process";
@@ -14,6 +14,7 @@ import postcss from "postcss";
 export const ALLOWED_CSS = [
   "web/src/styles/app.css", // the Tailwind entry
   "web/src/dashboard/grid.css", // react-grid-layout's classes, for the browser-only dashboard
+  "webos/app/src/app.css", // the TV app's own sheet: it shares nothing with the shell
 ];
 
 const STYLESHEET = /\.(css|scss|sass|less|styl)$/;

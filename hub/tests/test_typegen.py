@@ -9,7 +9,14 @@ from live import NOTES
 from shelter.automation import PLUGIN as AUTOMATION
 from shelter.cli import main
 from shelter.discovery import installed
-from shelter.typegen import SDK_TYPES, all_schemas, api_schema, plugin_schemas
+from shelter.typegen import (
+    SDK_TYPES,
+    TV_TYPES,
+    all_schemas,
+    api_schema,
+    plugin_schemas,
+    tv_schema,
+)
 
 
 def test_the_cli_prints_the_api_schema_by_the_file_it_generates(
@@ -20,6 +27,26 @@ def test_the_cli_prints_the_api_schema_by_the_file_it_generates(
     printed = json.loads(capsys.readouterr().out)
     assert printed == all_schemas(installed())
     assert printed["files"][SDK_TYPES] == api_schema()
+    assert printed["files"][TV_TYPES] == tv_schema()
+
+
+def test_the_tv_app_gets_the_socket_pairing_and_screen_types() -> None:
+    schema = tv_schema()
+
+    assert schema["title"] == "ShelterTvApi"
+    assert set(schema["required"]) == {
+        "HelloMsg",
+        "ChannelMsg",
+        "PairStart",
+        "PairCheck",
+        "PairStartOut",
+        "PairCheckOut",
+        "Stream",
+        "Hello",
+        "Report",
+        "Reply",
+    }
+    assert "SyncMsg" not in schema["$defs"]
 
 
 def test_a_plugin_s_entity_types_go_to_its_ui_in_the_repository(tmp_path: Path) -> None:

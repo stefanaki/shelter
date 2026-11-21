@@ -58,7 +58,7 @@ v1 works, but it is hard to follow and larger than it needs to be:
 ## 3. The shape
 
 ```
- clients: web shell (TV / phone) · webOS launcher · CLI (admin socket)
+ clients: web shell (phone) · TV app (webOS launcher) · CLI (admin socket)
             │  one WebSocket per client (JSON)  ·  HTTP for bytes, pairing, OAuth, static
  ┌──────────▼──────────────────────── kernel (hub/) ─────────────────────────────┐
  │  Clients    sessions, per-socket outbox, channels, visibility per role        │
@@ -92,7 +92,10 @@ plugins/<p>/         shelter-<p>: depends on shelter-core + its own libraries
                      (python-kasa, aiowebostv…); ui/ next to its Python; tests/ with its
                      I/O-edge doubles
 web/  web/sdk/       the shell and @shelter/sdk, on the v2 wire protocol (docs/ui.md)
-webos/               thin launcher: opens the first hub that answers at `/tv/`
+webos/               the TV: app/, the TV app (the hub's screen, its own npm workspace,
+                     built for Chromium 87, nothing shared with web/ at run time);
+                     launcher/, the thin webOS app that opens the first hub that answers
+                     at `/tv/`
 ```
 
 Plugins are found through the `shelter.plugins` entry-point group, as in v1. Device and
@@ -561,7 +564,9 @@ client → hub
 - The web's types are generated from these models and from the contract types' values
   (`Television`, `MediaPage`, `MediaDetail`, `MediaSection`, …), which any plugin UI may
   draw: `shelter typegen` prints their JSON Schema, `make typegen` writes
-  `web/sdk/src/api.gen.ts`, and `make check` fails when it is out of date.
+  `web/sdk/src/api.gen.ts`, and `make check` fails when it is out of date. The TV app gets
+  only the types it uses (`hello`, channel messages, pairing, `Stream` and the `screen`
+  channel's messages) in `webos/app/src/api.gen.ts`, the same way.
 - **Admin work is operations too** (D12): managing connections, clients, pairing approvals,
   agent history and automations are owner-only operations with `agent=False`, in the one
   registry. The kernel's are
@@ -829,7 +834,7 @@ hub → client   {player}               the player this client is; null: none (y
   report, a new play, a reload and a closed socket send `stopped`. A play the app refused
   sends nothing. Reports go out one at a time, in order, apart from the player's events.
 - Screen players are visible to guests, as in v1.
-- The TV app (`web/src/core/screen.ts`) says `hello` first on every new socket and sends
+- The TV app (`webos/app/src/screen.ts`) says `hello` first on every new socket and sends
   nothing on the channel before it. It answers `play` once the video plays or fails, and
   fails it itself after 40 s, inside the hub's 45 s. A new play, a stop or Back fails a play
   still loading. A dropped socket forgets the pending request: its id means nothing to the

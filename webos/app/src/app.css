@@ -1,0 +1,329 @@
+/* The TV app's one stylesheet: the shell's dark tokens (web/sdk/src/theme.css) at 1920×1080,
+   for Chromium 87: no @layer, :is(), :where(), color-mix() or aspect-ratio. */
+:root {
+  --background: rgb(9 9 11);
+  --foreground: rgb(244 244 245);
+  --popover: rgb(20 20 23);
+  --muted: rgb(28 28 32);
+  --muted-foreground: rgb(161 161 170);
+  --primary: rgb(244 244 245);
+  --primary-foreground: rgb(24 24 27);
+  --border: rgb(39 39 44);
+  --ring: rgb(212 212 216);
+  --radius: 0.75rem;
+  --font-sans: "Geist Variable", "Commissioner", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+  cursor: none;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 24px;
+  line-height: 1.4;
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+.muted {
+  color: var(--muted-foreground);
+}
+
+.small {
+  font-size: 18px;
+}
+
+.pulse {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+  }
+}
+
+.badge {
+  border-radius: 9999px;
+  background: var(--muted);
+  padding: 4px 16px;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+kbd {
+  display: inline-flex;
+  min-width: 40px;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--muted);
+  padding: 2px 8px;
+  font-family: var(--font-sans);
+  font-size: 18px;
+  color: var(--foreground);
+}
+
+/* -- the screen ------------------------------------------------------------- */
+
+.screen {
+  position: relative;
+  height: 100%;
+}
+
+.banner {
+  position: absolute;
+  z-index: 2;
+  top: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--popover);
+  padding: 8px 24px;
+  font-size: 20px;
+}
+
+.toast {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--popover);
+  padding: 8px 24px;
+  font-size: 24px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.toast[data-hint] {
+  opacity: 1;
+}
+
+/* -- idle ------------------------------------------------------------------- */
+
+.idle {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--background);
+  padding: 64px;
+}
+
+.clock {
+  display: flex;
+  align-items: baseline;
+  font-family: var(--font-mono);
+  font-size: 128px;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.seconds {
+  margin-left: 16px;
+  font-size: 36px;
+}
+
+.date {
+  margin-top: 8px;
+  font-size: 32px;
+  color: var(--muted-foreground);
+}
+
+.date strong {
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+.paused {
+  display: flex;
+  align-items: baseline;
+  gap: 24px;
+  font-size: 32px;
+}
+
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.night {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: var(--background);
+}
+
+/* -- player ----------------------------------------------------------------- */
+
+.player {
+  position: absolute;
+  inset: 0;
+  background: var(--background);
+}
+
+.video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  color: var(--muted-foreground);
+}
+
+.osd {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: linear-gradient(to top, var(--background), rgba(9, 9, 11, 0.8) 50%, rgba(9, 9, 11, 0));
+  padding: 96px 48px 40px;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.osd[data-osd] {
+  opacity: 1;
+}
+
+.osd-title {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 16px;
+  font-size: 32px;
+}
+
+.osd-time {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--muted);
+}
+
+.bar-fill {
+  height: 100%;
+  background: var(--primary);
+}
+
+.osd-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  font-size: 20px;
+  color: var(--muted-foreground);
+}
+
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* -- pairing ---------------------------------------------------------------- */
+
+.pairing {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+}
+
+.card {
+  display: flex;
+  width: 640px;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--popover);
+  padding: 48px;
+  text-align: center;
+}
+
+.card h1 {
+  font-size: 36px;
+  font-weight: 600;
+}
+
+.qr {
+  width: 288px;
+  height: 288px;
+  border-radius: 8px;
+}
+
+.code {
+  font-family: var(--font-mono);
+  font-size: 56px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+}
+
+.button {
+  border: 0;
+  border-radius: 8px;
+  background: var(--primary);
+  padding: 12px 32px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--primary-foreground);
+}
+
+.button:focus {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}

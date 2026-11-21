@@ -31,18 +31,18 @@ router, the screen channel, the media and stream hooks, i18n).
 | U1 | **shadcn/ui is the design system.** Its token names, its components (on Radix) and its registry. A component comes from the registry before anyone writes one. |
 | U2 | **One look, in the system's scheme.** shadcn tuned: a surface ramp, one "on" colour, tinted borders. Dark, and light where the system is light; the TV is always dark. No theme switch, setting, build flag or per-look branch. |
 | U3 | **Tailwind CSS 3.4**, not 4, because the TV runs Chromium 87 (§3). Tokens are RGB channels so opacity modifiers work. |
-| U4 | **All styling lives in the SDK and the shell.** No CSS files apart from the theme (`web/sdk/src/theme.css`, custom properties only, with the light scheme's media query), the Tailwind entry and the dashboard grid's sheet (§3). No hex, px or arbitrary values (`[13px]`) outside registry components. The SDK and the shell set `style` only for values that come from data (a size, a position, an opacity, a colour), including custom properties that carry data for the theme to read (a card's `--tone`, U19). `web/scripts/check-styling.mjs` (in `make lint`) refuses any other stylesheet in the repository and a declaration in the theme that is not a custom property. |
+| U4 | **All styling lives in the SDK and the shell.** No CSS files apart from the theme (`web/sdk/src/theme.css`, custom properties only, with the light scheme's media query), the Tailwind entry, the dashboard grid's sheet (§3) and the TV app's own sheet (§8.4). No hex, px or arbitrary values (`[13px]`) outside registry components; the TV app's sheet is plain CSS for the TV alone, outside these rules. The SDK and the shell set `style` only for values that come from data (a size, a position, an opacity, a colour), including custom properties that carry data for the theme to read (a card's `--tone`, U19). `web/scripts/check-styling.mjs` (in `make lint`) refuses any other stylesheet in the repository and a declaration in the theme that is not a custom property. |
 | U5 | **Plugin UIs write no styling.** A plugin UI composes SDK components and layout primitives, choosing only their props. No `className`, no `style`, no CSS, no Tailwind. What a plugin needs and the SDK lacks becomes an SDK component. |
 | U6 | **The shell owns the card frame.** Name, icon, status, the expand button and the edit handles are the shell's. A plugin draws the card's body and its detail view. |
 | U7 | **Composable dashboard on pointer devices.** A grid of entity cards that a person places and resizes, one layout per breakpoint, stored in the device's `localStorage`. |
-| U8 | **The TV keeps a fixed home**: shelves of tiles by plugin, driven by the remote. Same tokens and components, scaled for distance. |
+| U8 | **The TV is a screen.** It plays what the phone sends it, and the phone is its remote. Its app (`webos/app/`) has no home, pages or plugin UIs, and shares nothing with `web/` at run time (§8.4). |
 | U9 | **Tile plus detail.** A card shows the main state and one primary action. Its full controls open in a detail view: a Drawer on a phone, a Dialog on wider screens and the TV. A plugin writes a `detail` only for what its largest card cannot hold, or to give its smaller cards the expand button; without one, the detail view draws that card. |
 | U10 | **Phosphor is the only icon set.** `@phosphor-icons/react` in the shell, the SDK and plugins, at the `regular` weight; `fill` marks the active nav item (phone tabs, sidebar, TV rail). No `IconContext`: a plugin's copy of the library would not see it. No hand-drawn SVG: the styling check refuses `<svg` in TSX and a `lucide-react` import. A picture drawn from data (the pairing QR code) is an `<img>` of SVG generated in a `.ts` module. |
 | U11 | **Icon buttons carry a tooltip**, not a label. Text buttons are for the main action of a dialog or form. |
 | U12 | **Forms are shadcn Form, react-hook-form and zod.** Zod schemas come from the hub's JSON Schema. |
 | U13 | **The chat uses AI Elements** (Vercel's shadcn registry), adapted to the `agent` channel. |
 | U14 | **Charts are shadcn Chart** (Recharts). |
-| U15 | **Geist and Geist Mono**, self-hosted, with Commissioner for Greek. `src/mobile/main.tsx` and `src/tv/main.tsx` import them. |
+| U15 | **Geist and Geist Mono**, self-hosted, with Commissioner for Greek. `src/mobile/main.tsx`, `src/tv/main.tsx` and the TV app's `main.tsx` import them. |
 | U16 | **Media plugins get a page each** (Spotify, Jellyfin) for browse, search, detail, queue and devices. Their cards stay compact. Backend gaps are filled (§10). |
 | U17 | **Replace in place.** Slices land on `main` one area at a time. An area not rebuilt yet looks rough but works. |
 | U18 | **Screenshot tests** with Playwright at phone, desktop and TV sizes guard layout, spacing and scrollbars. The baselines are local to each checkout and are not committed. |
@@ -379,17 +379,21 @@ desktop / tablet (md and up)                 phone
 
 ### 8.4 The TV
 
-- **Frame.** A left rail of `IconButton`s: Home and the pages the TV's client sees. It
-  shows labels while it has focus.
-- **Home.** Shelves, one per plugin in hub order, titled with the plugin's name. Each shelf
-  is a horizontal row of tiles: the plugin's `card` at its type's `default` size. Arrows
-  move focus; OK opens the detail Dialog; Back closes it, then goes to the rail.
-- **Focus.** norigin spatial navigation stays. A Dialog gets its own focus boundary and puts
-  focus back where it was on close. A plugin page keeps the places it went to: Back walks back
-  through them before it reaches the rail, and the page takes focus at each new place. A
-  link the page draws with `usePageRoute().href` goes to its place, not to a URL.
-- **Idle screen and player.** Kept, rebuilt with tokens: the clock and the `idle` slots after
-  a minute without keys; the full-screen player with its controls bar.
+- **The app.** `webos/app/` is the TV's own npm workspace: React, its own Vite config for
+  `chrome87` with the ES2021 check on the build, and one small stylesheet with the shell's
+  dark tokens. No shadcn, Tailwind, norigin or `@shelter/sdk`. The hub serves its build at
+  `/tv/`, the page the launcher opens. It holds the hub socket with the `ping` channel,
+  pairing, the `screen` channel client, the player, the idle screen, the reload on a new
+  build (only while nothing plays) and the screensaver block.
+- **Pairing.** Until an owner approves it: the code and its QR code, and "Get a new code"
+  when the request is denied or expires.
+- **Idle screen.** While nothing plays: the clock and the date in the hub's locale, dimmed
+  at night. A key shows "Use the Shelter app on your phone" for a few seconds.
+- **Player.** Full screen, with a controls bar: the title, the progress and the keys. The
+  remote acts only on the player: OK pauses and resumes, left and right seek 10 s, Back
+  stops. Back never closes the app. Audio and subtitles are chosen on the phone. Paused for
+  a minute, the idle screen covers the picture and names what is paused, so a still frame
+  does not burn in; the next key uncovers the picture and does nothing else.
 - **Brand.** The launcher's `icon.png` (80px) and `largeIcon.png` (130px) are Phosphor's
   `house-fill` glyph in `primary-foreground` on a `primary` rounded tile, rendered from SVG at
   package time (`@resvg/resvg-js`). The shell's favicon and PWA icons come from the same SVG;
