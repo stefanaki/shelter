@@ -1,6 +1,7 @@
 // A media player's card body (docs/ui.md §10.3): art, title, where its sound goes and
-// play/pause; wider, the position; taller, the transport buttons. The full controls are in
-// the detail.
+// play/pause; wider, the position; taller, the transport buttons. A player that shows its
+// sound (`spectrum`) does so while it plays, as tall as the card leaves room for, in place of
+// the position on a short card. The full controls are in the detail.
 import { MusicNotes, Pause, Play } from "@phosphor-icons/react";
 import type { EntityOut } from "../../api.gen";
 import { isLive, useAction } from "../../hooks";
@@ -13,6 +14,7 @@ import { Inline, Stack, Text } from "./layout";
 import { MediaArt } from "./MediaArt";
 import { PlayerControls } from "./PlayerControls";
 import { SeekBar } from "./SeekBar";
+import { Spectrum } from "./Spectrum";
 
 /** Art from this width; the position from WIDE; the transport row from TALL. */
 const ART = 3;
@@ -45,8 +47,10 @@ export function PlayerCard({ entity, size }: { entity: EntityOut; size: CardSize
             ? t("player.loading")
             : t("media.playing");
   const tall = size.h >= TALL;
+  // Buffering between tracks keeps it, so the recording does not restart on each track.
+  const sound = active && !paused && entity.capabilities.includes("spectrum");
   return (
-    <Stack gap={3}>
+    <Stack gap={3} grow>
       <Inline gap={3}>
         {size.w >= ART && item ? <MediaArt item={item} shape="square" size="sm" marks={false} /> : null}
         {size.w >= ART && !item ? <NoArt /> : null}
@@ -62,7 +66,8 @@ export function PlayerCard({ entity, size }: { entity: EntityOut; size: CardSize
           <IconButton icon={paused ? Play : Pause} label={paused ? t("media.resumeShort") : t("media.pause")} variant="secondary" onClick={toggle} />
         ) : null}
       </Inline>
-      {active && size.w >= WIDE ? <SeekBar entity={entity} /> : null}
+      {sound ? <Spectrum channel={`${entity.connection}.spectrum`} topic={entity.id} label={t("media.spectrum")} fill /> : null}
+      {active && size.w >= WIDE && (tall || !sound) ? <SeekBar entity={entity} /> : null}
       {active && tall ? <PlayerControls entity={entity} compact /> : null}
     </Stack>
   );

@@ -490,7 +490,9 @@ through `usePageRoute`.
 ### 10.3 Cards
 
 - Player card: art, title, play/pause; larger sizes add the progress and next/previous
-  (28d's `SeekBar` replaces the progress).
+  (28d's `SeekBar` replaces the progress). A player with the `spectrum` capability shows
+  `Spectrum` while it plays, filling the height the card leaves; on a card two cells tall
+  it takes the position's place.
 - Source card: the first `media.home` section as a small `MediaRow`; it opens the page,
   at the item a tile shows, through `useOpenPage()` (§7). Its detail has every section.
 

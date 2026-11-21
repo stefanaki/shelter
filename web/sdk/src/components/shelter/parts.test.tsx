@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Sun } from "@phosphor-icons/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { entity, fakeHost, recordingHost } from "../../testing";
 import { Choices } from "./Choices";
 import { ColourInput } from "./ColourInput";
@@ -137,6 +137,7 @@ describe("RangeBars", () => {
 });
 
 describe("PlayerCard", () => {
+  afterEach(() => vi.restoreAllMocks());
   const ID = "screen.tv";
   const playing = (state = "playing") => ({
     state,
@@ -185,6 +186,29 @@ describe("PlayerCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Play" }));
     view.rerender(<PlayerCard entity={host.entity(ID)} size={{ w: 3, h: 2 }} />);
     expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
+  });
+
+  it("shows the sound of a player that can while it plays, in place of a short card's position", () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    const host = show({ w: 4, h: 2 }, playing(), ["seek", "spectrum"]);
+    expect(screen.getByRole("img", { name: "Sound levels" })).toBeTruthy();
+    expect(screen.queryByRole("slider")).toBeNull();
+    expect(host.watched()).toEqual(["screen.spectrum screen.tv"]);
+    cleanup();
+
+    show({ w: 4, h: 3 }, playing(), ["seek", "spectrum"]);
+    expect(screen.getByRole("slider", { name: "Position" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Sound levels" })).toBeTruthy();
+  });
+
+  it("shows no sound while paused, or for a player that cannot", () => {
+    const paused = show({ w: 4, h: 2 }, playing("paused"), ["seek", "spectrum"]);
+    expect(paused.watched()).toEqual([]);
+    cleanup();
+
+    const plain = show({ w: 4, h: 2 });
+    expect(screen.getByRole("slider", { name: "Position" })).toBeTruthy();
+    expect(plain.watched()).toEqual([]);
   });
 
   it("says where the player's sound goes", () => {
