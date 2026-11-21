@@ -1,5 +1,5 @@
 """An automation in one line of English: when it runs and what it does. The entity's value
-keeps it, for cards and the agent's home snapshot."""
+keeps it, for cards and the agent's `state` tool."""
 
 from collections.abc import Iterable, Mapping, Sequence
 

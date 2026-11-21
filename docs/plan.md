@@ -1379,13 +1379,14 @@ with `state` and a trigger reaches with a dotted path.
 
 ### 34. Agent: the snapshot without `describe()`
 - **Build:** `EntityType.describe()` goes, with every override (core: audio, automation, tv,
-  video, media; plugins: k8s, pipewire, tapo, weather; processes). The snapshot line is `id
-  "name" [type] status: {fields}`, the value's top-level scalar fields as compact JSON;
-  lists, objects, empty values and strings over 60 characters are left out. A core
-  `Timestamp` type (a float of epoch seconds, exported to TypeScript) is shown as local
-  time, to the minute. Values that need a summary get flat fields: `k8s.alerts` `firing`
-  and `critical`; a media player `title` (the item's name); the automation type's times as
-  `Timestamp`. The `capture` example in §4.2 loses `describe`.
+  video, media; plugins: k8s, pipewire, tapo, weather; processes). The snapshot line is `id:
+  {fields}` (the name and type are in the system prompt since 33), the value's top-level
+  scalar fields as compact JSON; lists, objects, empty values and strings over 60
+  characters are left out. A core `Timestamp` type (a float of epoch seconds, exported to
+  TypeScript) is shown as local time, to the minute. Values that need a summary get flat
+  fields: `k8s.alerts` `firing` and `critical`; a media player `title` (the item's name);
+  the automation type's times as `Timestamp`. The `capture` example in §4.2 loses
+  `describe`.
 - **Architecture:** D20 and §4.2, §5.8 (the snapshot).
 - **v1:** none.
 - **Done when:** agent tests show the snapshot of a light, a TV, a playing player with its

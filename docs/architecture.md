@@ -53,7 +53,7 @@ v1 works, but it is hard to follow and larger than it needs to be:
 | D17 | **v2 starts with an empty DB.** No import from v1: connections, automations and pairings are set up again. |
 | D18 | **An automation can have several triggers**; any one of them fires it. |
 | D19 | **The agent loads plugin tools on demand**: a small core set plus `load_tools(plugin)` from the start (§5.8). |
-| D20 | **The agent reads state as a client does**, with its `state` tool; the home snapshot is a summary. The snapshot is the last message, rebuilt each round and never saved, so the prompt before it is a stable, cacheable prefix (§5.8). |
+| D20 | **The agent reads state as a client does**, with its `state` tool; the home snapshot is a summary: each value's top-level scalar fields, the same fields a trigger compares. Nested data is detail, for `state` and dotted paths. The snapshot is the last message, rebuilt each round and never saved, so the prompt before it is a stable, cacheable prefix (§5.8). |
 
 ## 3. The shape
 
@@ -179,6 +179,10 @@ class Light(EntityType, capabilities={"brightness", "color", "color_temp", "effe
 
 - The model is the type. Its id is `<plugin>.<snake_name>` (`tapo.light`) for a plugin's own
   types and bare for contract types (`media_player`). It is exported to TypeScript for UIs.
+- A value's top-level scalar fields are its summary: the agent's snapshot shows them (§5.8)
+  and a trigger compares them. A value that needs a summary gets flat fields (`k8s.alerts`
+  `firing`, a media player's `title`). A time is a `Timestamp`: a float of epoch seconds,
+  a named type in TypeScript, shown to the agent as local time.
 - An entity is `Entity(id, connection, plugin, type, name, capabilities, options, guests,
   ranges)`; ids stay `<connection>.<local_id>`. `options` are allowed values per key and
   `ranges` integer bounds per key (`{"color_temp": (2500, 6500)}`), both as the device
@@ -627,11 +631,14 @@ Changes:
   (`media.*`, `tv.*`, `audio.*`), `automation.run`, `show`, memory, and `load_tools(plugin)`.
   The system prompt lists the running plugins with a line each. `load_tools` adds that
   plugin's operations (and its `guidance`) for the rest of the conversation.
-- The home snapshot uses `EntityType.describe()` for every type, contract types included. The
-  per-type describers in `agent/snapshot.py` go away.
+- **The home snapshot** (`agent/snapshot.py`) shows each entity as `id: {fields}`: its value's
+  top-level scalar fields as compact JSON, a float to two decimals, a `Timestamp` as local
+  time to the minute. Lists, objects, empty values and strings over 60 characters are left
+  out, so a value with only nested data is `{}`. An offline entity is `offline`, a restored
+  one is marked `(last known)`.
 - **The opening** (D20), in order: the system prompt (rules, plugins, guidance, the entities
   the role may see as `id "name" [type]`, facts), which changes only with the topology,
-  loaded plugins and facts; the history; the run's messages; then the snapshot (`id: state`
+  loaded plugins and facts; the history; the run's messages; then the snapshot (`id: {fields}`
   per entity, the time, the UI language) as a user message, last. It is rebuilt each round
   and never saved: a user message, so endpoints do not fold it into the system prompt.
 - **Caching:** `LLM.complete` takes `cache_points`, the messages that end a prefix later
@@ -854,7 +861,7 @@ Migrations from the first commit (Alembic), nightly backup of the DB and config,
 | `/api/actions`, `/api/data`, `/api/entities`, `/api/pages` and most REST | WebSocket `call` (D12) |
 | Separate scenes (model, table, plugin, routes, editor) | automations without a trigger (D14) |
 | `notify.py` alert toasts, the weather-location lookup by plugin name | an automation with trigger references; `[automation]` location |
-| Per-type describers in `agent/snapshot.py` | `EntityType.describe()` |
+| Per-type describers in `agent/snapshot.py` | the value's top-level fields as the summary (D20) |
 | Derived guest visibility | explicit per-entity visibility (D10) |
 | `[media] default_players` and `GET /api/media` | the media browser preselects the first player that can play |
 | Child-process runner at runtime | systemd user units only (D16) |

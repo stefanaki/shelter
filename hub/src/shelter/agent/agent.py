@@ -24,9 +24,10 @@ from shelter_core import (
 from shelter.agent.events import AgentEvent
 from shelter.agent.llm import LLM
 from shelter.agent.messages import Message, SystemMessage, ToolMessage, UserMessage
-from shelter.agent.prompt import home_snapshot, system_prompt
+from shelter.agent.prompt import system_prompt
 from shelter.agent.records import AgentRun, Conversation, RunOutcome
 from shelter.agent.run import Ask, Emit, Run
+from shelter.agent.snapshot import home_snapshot
 from shelter.agent.steps import Steps, closed
 from shelter.agent.store import AgentStore
 from shelter.agent.tools import LOAD_TOOLS, Toolbox
@@ -245,14 +246,9 @@ class Agent:
         return "limit"
 
     def _snapshot(self, run: Run) -> Message:
-        """The home as it is now, rebuilt each round."""
-        entities = run.toolset.entities
+        aloud = run.ask.spoken or run.ask.aloud
         snapshot = home_snapshot(
-            entities,
-            [self._state.get(e.id) for e in entities],
-            now=self._clock(),
-            locale=self._locale,
-            aloud=run.ask.spoken or run.ask.aloud,
+            run.toolset.entities, self._state, now=self._clock(), locale=self._locale, aloud=aloud
         )
         return UserMessage(content=snapshot)
 
