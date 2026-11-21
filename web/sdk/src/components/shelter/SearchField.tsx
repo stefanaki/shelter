@@ -1,11 +1,9 @@
 // A search box that reports what was typed when it is sent. On the TV, OK on it opens the
 // on-screen keyboard, and while it is typed in the remote's keys belong to the field.
 import { pause, resume } from "@noriginmedia/norigin-spatial-navigation";
-import { useContext, useEffect, useMemo, useRef } from "react";
+import { useContext, useEffect, useRef } from "react";
 import { SurfaceContext } from "../../host";
-import { cn } from "../../lib/utils";
 import { Input } from "../ui/input";
-import { FOCUS_RING, mergeRefs, useTvFocus } from "./focus";
 
 export interface SearchFieldProps {
   /** The field's name and placeholder. */
@@ -13,13 +11,13 @@ export interface SearchFieldProps {
   defaultValue?: string;
   /** The text, trimmed; never empty. */
   onSearch(text: string): void;
+  /** The remote's name for the field. */
+  focusKey?: string;
 }
 
-export function SearchField({ label, defaultValue, onSearch }: SearchFieldProps) {
+export function SearchField({ label, defaultValue, onSearch, focusKey }: SearchFieldProps) {
   const tv = useContext(SurfaceContext) === "tv";
   const input = useRef<HTMLInputElement | null>(null);
-  const focus = useTvFocus<HTMLInputElement>({ onPress: () => input.current?.focus() });
-  const refs = useMemo(() => mergeRefs(input, focus.ref), [focus.ref]);
   // Removed while typed in (Back left its place), it hands the remote back.
   const paused = useRef(false);
   useEffect(
@@ -43,14 +41,14 @@ export function SearchField({ label, defaultValue, onSearch }: SearchFieldProps)
       }}
     >
       <Input
-        ref={refs}
-        {...focus.focusProps}
+        ref={input}
+        focusKey={focusKey}
         type="search"
         aria-label={label}
         placeholder={label}
         defaultValue={defaultValue}
         enterKeyHint="search"
-        className={cn("min-w-0", FOCUS_RING)}
+        className="min-w-0"
         // Spatial navigation would act on the arrows and take OK away from the keyboard.
         onFocus={
           tv
