@@ -39,8 +39,14 @@ class SocketClient:
         self._waiting: dict[tuple[str, int], asyncio.Future[Body]] = {}
         self._closed = False
 
-    def send(self, channel: str, msg: Mapping[str, JsonValue]) -> None:
-        self.deliver(encode(channel, msg))
+    def send(
+        self, channel: str, msg: Mapping[str, JsonValue], *, latest: str | None = None
+    ) -> None:
+        text = encode(channel, msg)
+        if latest is None:
+            self.deliver(text)
+        elif not self._closed:
+            self._outbox.put_latest(("channel", f"{channel}\0{latest}"), text)
 
     async def request(
         self,

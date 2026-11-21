@@ -365,7 +365,7 @@ security boundary (D2); they are the part of the SDK third-party authors rarely 
 | `self.hub.stream(request)`, `self.hub.progress(item, …)` | a media source's hub-only `stream` and `progress`, for the source the item names | screen |
 | `self.hub.catalog` | `spec(op)` (an operation's metadata), `validate(op, args)`, which checks a call without running it and passes an entity whose connection exists but is down, `operations()` (every plugin operation's spec; the kernel's are not among them) and `schema(op)` (its argument schema with the entities it may target now, and the running connections while more than one serves it, as enums) | automations |
 | `self.streams.serve(engine)` | serve every published stream through an `Engine` until cancelled; one engine at a time | streams |
-| `self.clients.register(channel, handler)`, `self.clients.broadcast(channel, msg, role=)` | client channels (§5.4); broadcast only on its own | screen |
+| `self.clients.register(channel, handler)`, `self.clients.broadcast(channel, msg, role=)` | client channels (§5.4); broadcast only on its own; `Topics` is a handler for live streams | screen, spotify |
 | `self.routes.get(path, handler, guests=, timeout=)`, `post(path, handler, body=, …)` | JSON HTTP routes under `/api/<plugin>/`, for a single plugin only; the handler gets a `RouteCaller` (client id, name, role) and, for `post`, the body as its pydantic model | push (subscribe) |
 | own tables | only for plugins shipped with the hub; in the hub's migrations, reached with `shelter.scope.hub_database(scope)` in the connection's `__init__` | automations, push |
 
@@ -462,12 +462,15 @@ Connection status, entities, rows ───────►  Clients      one `co
                                             Agent        tool list cache invalidated
                                             Visibility   per-role cache recomputed
 
-client channels ◄────────────────────────►  screen ↔ TV app, agent ↔ chat, pairing notices
+client channels ◄────────────────────────►  screen ↔ TV app, agent ↔ chat, pairing notices,
+                                            live topics (a player's spectrum)
 ```
 
 - Each value is encoded to JSON **once per change**, in the store.
-- **The outbox coalesces**: a dict `entity → latest encoded state` plus a FIFO for everything
-  else. A slow client skips intermediate values and never ends up showing a wrong one.
+- **The outbox coalesces**: a dict `entity → latest encoded state` (also a connection's
+  slice, and a channel message sent with a `latest` key, such as a topic's frame) plus a
+  FIFO for everything else. A slow client skips intermediate values and never ends up
+  showing a wrong one.
 - **Visibility** is a per-role set, recomputed on topology changes only.
 - **Persistence:** dirty values are flushed every 30 s and once on shutdown; on start they are
   restored with status `restored`. Only live values are saved, each with its entity type id;
@@ -518,7 +521,20 @@ client → hub
   and the reply's body is the result. A lapse is `OperationTimeout`; a socket that closes
   first is `ConnectionUnavailable`. `clients.broadcast(channel, msg, role=)` reaches every
   client of a role that has the channel open. A message's body is its fields other than
-  `type`, `channel`, `id` and `reply`.
+  `type`, `channel`, `id` and `reply`. `client.send(channel, msg, latest=key)` sends a
+  message that replaces this channel's unsent one of the same key (§5.3's coalescing), for
+  a live stream whose frames a slow client may skip.
+- **Topics** (`shelter_core.Topics`): a channel handler for live streams that cost something
+  to make. A client sends `{do: "watch", topic}` and `{do: "unwatch", topic}`; its socket
+  closing unwatches everything. `Topics(channel, changed, allowed=)` calls `changed(topic,
+  watched)` when a topic gains its first watcher and loses its last, refuses a topic
+  `allowed(client, topic)` denies, `watched()` gives the topics with a watcher, and
+  `publish(topic, msg)` sends `{…msg, topic}` to the topic's watchers with `latest=topic`. A plugin names such a channel
+  `<connection>.<name>` (`spotify.spectrum`), so two connections of a plugin do not
+  collide. The shell counts watches, so views of one topic send one; it sends them again
+  after each `hello` and each `connection` message that says the connection runs (a new run
+  registers a new handler; a repeated watch counts once), and unwatches while the page is
+  hidden. A plugin UI watches with the SDK's `useTopic(channel, topic, onMessage)`.
 - **The `pairing` channel**: an owner that opens it gets every pending request,
   `{pending: [{code, name, created_at, expires_at}]}`, and again after each create, approve
   or deny. Guests get nothing on it.

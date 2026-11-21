@@ -110,7 +110,12 @@ class ChannelClient(Protocol):
         """The socket's peer IP address, if known."""
         ...
 
-    def send(self, channel: str, msg: Mapping[str, JsonValue]) -> None: ...
+    def send(
+        self, channel: str, msg: Mapping[str, JsonValue], *, latest: str | None = None
+    ) -> None:
+        """Queue `msg` for the client. With `latest`, it replaces this channel's message of
+        the same key that the client has not received yet (a frame of a live stream)."""
+        ...
 
     async def request(
         self,

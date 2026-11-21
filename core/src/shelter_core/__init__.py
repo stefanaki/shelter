@@ -53,6 +53,7 @@ from shelter_core.processes import Processes, ProcessState, ProcessStatus
 from shelter_core.routes import RouteCaller, Routes
 from shelter_core.settings import PublicSettings, Secret, Settings
 from shelter_core.steps import Step
+from shelter_core.topics import TopicAllowed, TopicChanged, Topics
 from shelter_core.values import Color, Percent, Timestamp, Value
 from shelter_core.video import Streams
 
@@ -114,6 +115,9 @@ __all__ = [
     "TableData",
     "Text",
     "Timestamp",
+    "TopicAllowed",
+    "TopicChanged",
+    "Topics",
     "Value",
     "action",
     "audio",

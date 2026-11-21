@@ -3,7 +3,8 @@
 import asyncio
 from collections import deque
 
-# What a newer message replaces: ("state", entity id) or ("connection", connection id).
+# What a newer message replaces: ("state", entity id), ("connection", connection id) or
+# ("channel", "<channel>\0<key>").
 type Key = tuple[str, str]
 
 
