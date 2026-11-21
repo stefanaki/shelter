@@ -5,6 +5,7 @@ description = "Shelter plugin: a Spotify account's library, search and Soloist p
 requires-python = ">=3.12"
 dependencies = [
     "httpx>=0.28.1",
+    "numpy>=2.1",
     "pydantic>=2.9",
     "shelter-core",
     "websockets>=15",

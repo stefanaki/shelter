@@ -1,8 +1,11 @@
 """Soloist players in a real hub: a double of Soloist's WebSocket API on loopback, a fake
-user manager at the process command seam, and a double of the Web API's player calls."""
+user manager at the process command seam, a double of the Web API's player calls, and a
+fake pw-record on the PATH."""
 
 import asyncio
 import json
+import os
+import sys
 import time
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
@@ -12,11 +15,14 @@ import httpx
 import pytest
 from fake_systemd import FakeSystemd
 from pydantic import JsonValue
+from shelter.auth.clients import Client
 from shelter.caller import Caller
+from shelter.channels import SocketClient
 from shelter.config import Config, HubSettings, Paths
 from shelter.hub import Hub
+from shelter.outbox import Outbox
 from shelter.processes import SystemdRunner
-from shelter.wire import ConnectionAdminOut, Health
+from shelter.wire import ChannelMsg, ConnectionAdminOut, Health
 from shelter_core import ConnectionUnavailable, InvalidArguments, ShelterError
 from shelter_core.media import MediaItem, MediaPage, MediaPlayer
 from shelter_spotify import PLUGIN
@@ -670,3 +676,86 @@ class TestControls:
     async def test_there_are_no_tracks_to_choose(self, playing: Hub) -> None:
         with pytest.raises(InvalidArguments, match="no audio or subtitle tracks"):
             await run(playing, "media.select_track", kind="audio", track="1")
+
+
+PW_RECORD = """#!{python}
+import json, math, struct, sys, time
+with open({args!r}, "w") as f:
+    json.dump(sys.argv[1:], f)
+n = 0
+while True:
+    sys.stdout.buffer.write(b"".join(
+        struct.pack("<ff", v, v)
+        for v in (0.5 * math.sin(2 * math.pi * 1000 * (n + i) / 48000) for i in range(1600))
+    ))
+    sys.stdout.buffer.flush()
+    n += 1600
+    time.sleep(1 / 30)
+"""
+
+
+@pytest.fixture
+def pw_record(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """pw-record: keeps its arguments in the returned file, then plays a 1 kHz tone."""
+    folder = tmp_path / "pw-bin"
+    folder.mkdir()
+    args = tmp_path / "pw-record.json"
+    program = folder / "pw-record"
+    program.write_text(PW_RECORD.format(python=sys.executable, args=str(args)))
+    program.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{folder}{os.pathsep}{os.environ['PATH']}")
+    return args
+
+
+def watcher(hub: Hub, topic: str) -> tuple[SocketClient, Outbox]:
+    outbox = Outbox()
+    client = SocketClient(Client("c9", "guest phone", "guest", 0.0, None), outbox, None)
+    msg = ChannelMsg.model_validate({"channel": "spotify.spectrum", "do": "watch", "topic": topic})
+    hub.channels.receive(client, msg)
+    return client, outbox
+
+
+async def frame(outbox: Outbox) -> dict[str, Any]:
+    async with asyncio.timeout(WAIT):
+        sent: dict[str, Any] = json.loads((await outbox.take())[-1])
+    return sent
+
+
+class TestSpectrum:
+    async def test_a_soloist_player_can_show_its_sound(self, running: Hub) -> None:
+        entity, _ = running.operations.target(PC)
+        assert "spectrum" in entity.capabilities
+
+    async def test_a_watcher_gets_frames_of_the_sink_the_player_plays_to(
+        self, hub: Hub, soloist: FakeSoloist, binary: Path, pw_record: Path
+    ) -> None:
+        pc: JsonValue = {
+            "id": "pc",
+            "name": "PC",
+            "data_dir": str(soloist.data),
+            "pipewire_device": "dac",
+        }
+        await add(hub, settings(soloist, binary, players=[pc]))
+
+        client, outbox = watcher(hub, PC)
+        sent = await frame(outbox)
+        hub.channels.closed(client)
+
+        assert (sent["channel"], sent["topic"]) == ("spotify.spectrum", PC)
+        assert len(sent["bands"]) == 64
+        assert max(sent["bands"]) > 200
+        args = json.loads(await asyncio.to_thread(pw_record.read_text))
+        assert args[:2] == ["--raw", "--rate"]
+        assert args[-3:] == ["--target", "dac", "-"]
+
+    async def test_a_topic_that_is_not_a_soloist_player_gets_nothing(
+        self, running: Hub, pw_record: Path
+    ) -> None:
+        client, outbox = watcher(running, "spotify.phone")
+        await asyncio.sleep(0.2)
+        running.channels.closed(client)
+
+        assert not await asyncio.to_thread(pw_record.exists)
+        with pytest.raises(TimeoutError):
+            async with asyncio.timeout(0.05):
+                await outbox.take()
