@@ -152,7 +152,8 @@ T = TypeVar("T", bound=EntityType, covariant=True)
 
 @dataclass(frozen=True, slots=True)
 class Ref(Generic[T]):  # noqa: UP046 (PEP 695 syntax cannot declare variance)
-    """An operation's target entity. `T` is the entity type the operation accepts."""
+    """An entity an operation names: the first `Ref` parameter is its target, a later one
+    another entity it uses. `T` is the entity type the parameter accepts."""
 
     entity: Entity
 
