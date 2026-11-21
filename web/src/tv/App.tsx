@@ -19,7 +19,7 @@ import {
 } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { House, type LucideIcon } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type MutableRefObject, type ReactNode } from "react";
 import { reconnect, useHub } from "../core/hub";
 import { useScreen } from "../core/screen";
 import { HOME_ID, text } from "../core/view";
@@ -271,16 +271,31 @@ function DetailBoundary() {
   ) : null;
 }
 
+/** The marker of a page's own link on the TV, as `route.href` writes it. */
+const PLACE = "#place/";
+
 /** A plugin page. Its own sub-route and its history live here (the TV has no address bar):
- * Back walks back through the places the page went to. Opened from a card or moved to
- * another place, it takes focus. */
+ * Back walks back through the places the page went to, and a link to a place goes there
+ * instead of to the URL. Opened from a card or moved to another place, it takes focus. */
 function TvPage({ page, start, back }: { page: PageOut; start: Start; back: MutableRefObject<() => boolean> }) {
   const [history, setHistory] = useState<string[][]>([start.path]);
   const path = history[history.length - 1] ?? [];
   const route = useMemo(
-    () => ({ path, href: () => "#", navigate: (to: string[]) => setHistory((h) => [...h, to]) }),
+    () => ({
+      path,
+      href: (to: string[]) => PLACE + to.map(encodeURIComponent).join("/"),
+      navigate: (to: string[]) => setHistory((h) => [...h, to]),
+    }),
     [path],
   );
+  const follow = (e: MouseEvent) => {
+    const link = (e.target as Element).closest("a");
+    const to = link?.getAttribute("href");
+    if (!to?.startsWith(PLACE)) return;
+    e.preventDefault();
+    const place = to.slice(PLACE.length);
+    route.navigate(place ? place.split("/").map(decodeURIComponent) : []);
+  };
   useEffect(() => {
     back.current = () => {
       if (history.length < 2) return false;
@@ -304,7 +319,9 @@ function TvPage({ page, start, back }: { page: PageOut; start: Start; back: Muta
   return (
     <Focused focusKey="page" boundary={false} autoFocus={start.card}>
       <PageRouteContext.Provider value={route}>
-        <PageSlot page={page} />
+        <div className="contents" onClickCapture={follow}>
+          <PageSlot page={page} />
+        </div>
       </PageRouteContext.Provider>
     </Focused>
   );

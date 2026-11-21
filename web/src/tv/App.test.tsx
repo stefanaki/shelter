@@ -173,3 +173,27 @@ test("a page opened at a place from a card starts at its top from the rail", asy
   act(() => screen.getByRole("button", { name: "Cluster" }).click());
   expect(await screen.findByText("at the top")).toBeTruthy();
 });
+
+test("a page's link goes to its place, and Back comes back", async () => {
+  const K8s: PluginUi = {
+    page: function Page() {
+      const route = usePageRoute();
+      return (
+        <>
+          <p>at {route.path.join("/") || "the top"}</p>
+          <a href={route.href(["pod", "a/b c"])}>a pod</a>
+        </>
+      );
+    },
+  };
+  setLocalUis({ k8s: () => Promise.resolve({ default: K8s }) });
+  render(<TvShell />);
+  key(40);
+  act(() => screen.getByRole("button", { name: "Cluster" }).click());
+  const link = await screen.findByRole("link", { name: "a pod" });
+  act(() => link.click());
+  expect(screen.getByText("at pod/a/b c")).toBeTruthy();
+  expect(location.hash).toBe("");
+  key(461);
+  expect(screen.getByText("at the top")).toBeTruthy();
+});

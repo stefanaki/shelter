@@ -336,7 +336,8 @@ desktop / tablet (md and up)                 phone
   move focus; OK opens the detail Dialog; Back closes it, then goes to the rail.
 - **Focus.** norigin spatial navigation stays. A Dialog gets its own focus boundary and puts
   focus back where it was on close. A plugin page keeps the places it went to: Back walks back
-  through them before it reaches the rail, and the page takes focus at each new place.
+  through them before it reaches the rail, and the page takes focus at each new place. A
+  link the page draws with `usePageRoute().href` goes to its place, not to a URL.
 - **Idle screen and player.** Kept, rebuilt with tokens: the clock and the `idle` slots after
   a minute without keys; the full-screen player with its controls bar.
 - **Brand.** The launcher's `icon.png` (80px) and `largeIcon.png` (130px) are the lucide
