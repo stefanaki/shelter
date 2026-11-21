@@ -2,7 +2,7 @@
 // whether one is filled in enough to save.
 import type { EntityOut } from "@shelter/sdk";
 import { DAYS, type Condition, type Trigger } from "./automations";
-import type { Day, Scalar } from "./types.gen";
+import type { Day, Scalar, StateTrigger } from "./types.gen";
 
 export const TRIGGER_KINDS: Trigger["kind"][] = ["time", "sun", "state"];
 export const CONDITION_KINDS: Condition["kind"][] = ["state", "time", "sun"];
@@ -42,13 +42,41 @@ export function parseScalar(text: string): Scalar | null {
   return s;
 }
 
-/** The fields of an entity's value that hold a scalar, or nothing now (a TV's volume while
- * it is off), for "when … changes" and "only if … is". */
-export function stateFields(entity: EntityOut | undefined): string[] {
-  const value = entity?.state?.value ?? {};
-  return Object.entries(value)
-    .filter(([, v]) => v === null || ["string", "number", "boolean"].includes(typeof v))
-    .map(([k]) => k);
+export type Crossing = "changes" | "above" | "below";
+
+export const crossingOf = (tr: StateTrigger): Crossing =>
+  tr.above != null ? "above" : tr.below != null ? "below" : "changes";
+
+/** Its line's number; 0 for a trigger without one, as a new line starts. */
+export const lineOf = (tr: StateTrigger): number => tr.above ?? tr.below ?? 0;
+
+/** The trigger made to change, rise above or fall below; a line keeps its number. */
+export function crossing(tr: StateTrigger, how: Crossing): StateTrigger {
+  const { kind, entity, field } = tr;
+  const line = lineOf(tr);
+  if (how === "changes") return { kind, entity, field, was: null, to: null };
+  return how === "above" ? { kind, entity, field, above: line } : { kind, entity, field, below: line };
+}
+
+const MAX_PATHS = 100;
+
+/** The paths in an entity's value to a scalar, or to nothing now (a TV's volume while it is
+ * off), with what is there, for "when … changes" and "only if … is". Of a list, only the
+ * first item's paths are offered: a path may name any index. */
+export function statePaths(entity: EntityOut | undefined): [string, unknown][] {
+  const found: [string, unknown][] = [];
+  const walk = (value: unknown, path: string) => {
+    if (found.length >= MAX_PATHS) return;
+    if (Array.isArray(value)) {
+      if (value.length > 0) walk(value[0], `${path}.0`);
+    } else if (value !== null && typeof value === "object") {
+      for (const [k, v] of Object.entries(value)) walk(v, path ? `${path}.${k}` : k);
+    } else if (path) {
+      found.push([path, value]);
+    }
+  };
+  walk(entity?.state?.value ?? {}, "");
+  return found;
 }
 
 /** Filled in enough for the hub to take it; the hub checks the rest. */

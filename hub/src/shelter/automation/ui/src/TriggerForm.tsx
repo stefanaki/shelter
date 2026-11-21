@@ -1,15 +1,16 @@
-// The form for one trigger or one condition, and the inputs they share.
+// The form for one trigger or one condition, and the pickers they share.
 import { Chips, Pressable, useHost, useLocale, type EntityOut } from "@shelter/sdk";
-import { useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, type ReactNode } from "react";
 import { DAYS, type Condition, type Trigger } from "./automations";
-import { dayName, showScalar } from "./describe";
+import { dayName } from "./describe";
 import { useT } from "./i18n";
-import { parseScalar, stateFields } from "./triggers";
-import type { Day, Scalar } from "./types.gen";
+import { NumberInput, OffsetInput, ScalarInput } from "./inputs";
+import { crossing, crossingOf, lineOf, statePaths, type Crossing } from "./triggers";
+import type { Day } from "./types.gen";
 import css from "./automations.module.css";
 
 const OPS = ["is", "is_not", "above", "below"] as const;
-const MAX_OFFSET = 240;
+const CROSSINGS: Crossing[] = ["changes", "above", "below"];
 
 export function TriggerForm({ trigger: tr, onChange }: { trigger: Trigger; onChange(t: Trigger): void }) {
   const t = useT();
@@ -38,17 +39,33 @@ export function TriggerForm({ trigger: tr, onChange }: { trigger: Trigger; onCha
           <DaysPicker days={tr.days} onChange={(days) => onChange({ ...tr, days })} />
         </div>
       );
-    case "state":
+    case "state": {
+      const how = crossingOf(tr);
       return (
         <div className="setup-form">
-          <EntityField value={tr.entity} onChange={(entity) => onChange({ ...tr, entity, field: null, was: null, to: null })} />
+          <EntityField
+            value={tr.entity}
+            onChange={(entity) => onChange({ kind: "state", entity, field: null, was: null, to: null })}
+          />
           <FieldOf
             entity={tr.entity}
             value={tr.field ?? ""}
             any
-            onChange={(field) => onChange({ ...tr, field: field || null, was: null, to: null })}
+            // Typed, so a change keeps was, to and the line: a reset would come at every key.
+            onChange={(field) =>
+              onChange(field ? { ...tr, field } : { kind: "state", entity: tr.entity, field: null, was: null, to: null })
+            }
           />
           {tr.field && (
+            <select aria-label={t("auto.cross")} value={how} onChange={(e) => onChange(crossing(tr, e.target.value as Crossing))}>
+              {CROSSINGS.map((c) => (
+                <option key={c} value={c}>
+                  {t(`auto.cross.${c}`)}
+                </option>
+              ))}
+            </select>
+          )}
+          {tr.field && how === "changes" && (
             <div className={css.rowFields}>
               <Field label={t("auto.from")}>
                 <ScalarInput value={tr.was ?? null} onChange={(was) => onChange({ ...tr, was })} />
@@ -58,9 +75,15 @@ export function TriggerForm({ trigger: tr, onChange }: { trigger: Trigger; onCha
               </Field>
             </div>
           )}
-          {tr.field && <span className="muted small block">{t("auto.valueHint")}</span>}
+          {tr.field && how === "changes" && <span className="muted small block">{t("auto.valueHint")}</span>}
+          {tr.field && how !== "changes" && (
+            <Field label={t("auto.line")}>
+              <NumberInput value={lineOf(tr)} onChange={(n) => onChange(how === "above" ? { ...tr, above: n } : { ...tr, below: n })} />
+            </Field>
+          )}
         </div>
       );
+    }
   }
 }
 
@@ -183,75 +206,34 @@ function EntityField(props: { value: string; onChange(id: string): void }) {
   );
 }
 
-/** One field of the entity's value (`on`, `brightness`, …); `any` offers "anything about it". */
+/** A field of the entity's value (`on`) or a dotted path into it (`current.temperature`), typed
+ * or picked; empty is "anything about it" when `any`. */
 function FieldOf(props: { entity: string; value: string; any?: boolean; onChange(field: string): void }) {
   const t = useT();
+  const list = useId();
   const entity = useHost((s) => s.entities[props.entity]);
-  const fields = stateFields(entity);
-  if (props.value && !fields.includes(props.value)) fields.push(props.value);
-  const value = entity?.state?.value ?? {};
+  const paths = statePaths(entity);
   return (
-    <Field label={t("auto.field")}>
-      <select value={props.value} onChange={(e) => props.onChange(e.target.value)} disabled={!props.entity}>
-        <option value="">{props.any ? t("auto.anyField") : "—"}</option>
-        {fields.map((f) => (
-          <option key={f} value={f}>
-            {f in value ? `${f} (${String(value[f])})` : f}
-          </option>
+    <>
+      <Field label={t("auto.field")}>
+        <input
+          type="text"
+          list={list}
+          value={props.value}
+          placeholder={props.any ? t("auto.anyField") : undefined}
+          disabled={!props.entity}
+          spellCheck={false}
+          autoCapitalize="off"
+          onChange={(e) => props.onChange(e.target.value.trim())}
+        />
+      </Field>
+      {/* Browsers show the path beside its label: the label is what is there now. */}
+      <datalist id={list}>
+        {paths.map(([path, value]) => (
+          <option key={path} value={path} label={String(value)} />
         ))}
-      </select>
-    </Field>
-  );
-}
-
-/** Minutes, kept as typed so a "-" can start a negative one; shown clamped on blur. */
-function OffsetInput(props: { minutes: number; onChange(minutes: number): void }) {
-  const [text, setText] = useState(String(props.minutes));
-  const [sent, setSent] = useState(props.minutes);
-  // A change from elsewhere (an item above removed): show it.
-  if (props.minutes !== sent) {
-    setSent(props.minutes);
-    setText(String(props.minutes));
-  }
-  return (
-    <input
-      type="text"
-      inputMode="numeric"
-      value={text}
-      onBlur={() => setText(String(props.minutes))}
-      onChange={(e) => {
-        const minutes = Math.max(-MAX_OFFSET, Math.min(MAX_OFFSET, Math.round(Number(e.target.value) || 0)));
-        setText(e.target.value);
-        setSent(minutes);
-        props.onChange(minutes);
-      }}
-    />
-  );
-}
-
-/** true, false, a number or text, kept as typed until it parses (so "4." can become 4.5). */
-function ScalarInput(props: { value: Scalar | null; label?: string; placeholder?: string; onChange(v: Scalar | null): void }) {
-  const [text, setText] = useState(showScalar(props.value));
-  const [sent, setSent] = useState(showScalar(props.value));
-  // A change from elsewhere (an item above removed): show it. Null and "" both read as empty.
-  if (showScalar(props.value) !== sent) {
-    setSent(showScalar(props.value));
-    setText(showScalar(props.value));
-  }
-  return (
-    <input
-      type="text"
-      aria-label={props.label}
-      value={text}
-      placeholder={props.placeholder}
-      spellCheck={false}
-      autoCapitalize="off"
-      onChange={(e) => {
-        const value = parseScalar(e.target.value);
-        setText(e.target.value);
-        setSent(showScalar(value));
-        props.onChange(value);
-      }}
-    />
+      </datalist>
+      <span className="muted small block">{t("auto.fieldHint")}</span>
+    </>
   );
 }
