@@ -119,6 +119,10 @@ v1 paths are relative to `~/dev/shelter`.
 | 35f | UI: the light scheme | done (6239863) |
 | 36a | Core and SDK: topics on plugin channels | done (2e43052) |
 | 36b | Spotify: a Soloist player's spectrum | done (2dd9cef) |
+| 37a | TV: the playback app | todo |
+| 37b | Web: no TV surface | todo |
+| 37c | Screen: a camera on the TV | todo |
+| 37d | UI: Tailwind 4 | todo |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
 
@@ -1663,3 +1667,90 @@ entity state, and only while a card watches them.
   per 1/30 s; feed tests record only watched players and retry a failed recorder; a hub
   test with a fake `pw-record` delivers frames from the player's sink; `PlayerCard` tests
   show the bars only while a capable player plays.
+
+## TV for playback, web-only plugin UIs (slices 37a–37d)
+
+The TV is a screen: it plays what the phone sends it, a film or a camera. It has no home,
+no pages and no plugin UIs, and the phone is its remote. The TV app becomes its own small
+project in `webos/`, built for Chromium 87, with nothing shared with `web/` at run time.
+`web/` and plugin UIs then serve phones and desktops only: no TV surface, no spatial
+navigation, no Chromium 87 limit. 37a and 37b replace U8 and §8.4 of `docs/ui.md`; 37d
+replaces U3.
+
+### 37a. TV: the playback app
+- **Build:** `webos/app/`, an npm workspace with its own Vite config (`chrome87`, the ES2021
+  check), its own small stylesheet and no dependency on `web/` or `@shelter/sdk`. It holds:
+  the hub socket with the `ping` channel and reconnects; pairing (the code and its QR); the
+  `screen` channel client and the full-screen player; the idle screen (clock and date, and
+  what plays on the screen when paused); the reload on a new build; the screensaver block.
+  Port them from `web/src/core/{connection,pairing,screen,webos}.ts`,
+  `web/src/tv/{Player,Idle,night,update}.tsx` and the pairing screen, without shadcn,
+  Tailwind or norigin. The remote acts only on the player: OK pauses and resumes, left and
+  right seek 10 s, Back stops; Back never closes the app. With nothing playing, a key shows
+  "Use the Shelter app on your phone" for a few seconds. `shelter typegen` writes the wire
+  types it uses into `webos/app/src/api.gen.ts`; `make typegen-check` covers it. The hub
+  serves `webos/app/dist` at `/tv/` (`http/shell.py`), so the launcher and the
+  reload-on-build stay as they are. `web/`'s `tv` entry stays until 37b.
+- **Architecture:** §3 (repo layout: `webos/` is the TV app and the launcher), §5.4 (HTTP:
+  `/tv/`), §6.3 (the TV app's path); UI §8.4 (the TV is a player), U8.
+- **v1:** none.
+- **Done when:** TV-app tests (Vitest) cover pairing, the `screen` requests and reports, the
+  remote keys and idle; a hub test serves `/tv/` from the TV app's build; the build passes
+  the ES2021 check; `make tv` pairs the TV, and a film picked on the phone plays, pauses,
+  seeks and stops from the phone and from the remote, with its progress reaching Jellyfin.
+
+### 37b. Web: no TV surface
+- **Build:** `web/` drops the TV:
+  - the `tv` entry, `web/src/tv/`, `Surface` and `SurfaceContext`, `html.tv`, the TV root
+    size, `PluginUi.idle` and the `surface` prop of every slot;
+  - norigin: `useFocusable`, `FocusOffContext`, the focus wiring in SDK components, and the
+    TV branches in `SearchField`, `SeekBar`, `VideoView`, `ResponsiveDialog`, `DataTable`,
+    `Stat`, `usePageRoute` and `useOpenPage`, and in the plugin UIs (Spotify's and
+    Jellyfin's Back, the weather's idle forecast);
+  - the Chromium 87 limit: `@vitejs/plugin-legacy`, `check-tv-css.mjs`,
+    `check-tv-syntax.mjs` and their tests; `pluginUi()` builds for current browsers, drops
+    `tvSyntax()` and stops sharing norigin;
+  - the TV Playwright specs (`tv.spec.ts`, `pages-tv.spec.ts`, `jellyfin-tv.spec.ts`) and
+    the 1920×1080 size.
+
+  The LG TV detail keeps its remote: it acts on the TV from the phone. Bump the SDK major,
+  since plugin UIs built for the old one import norigin from the shims. `make tv` builds
+  `webos/app` and no longer builds `web/`.
+- **Architecture:** §5.4 (the `ui` export list, the shared modules); UI U3 (the reason
+  becomes "until 37d"), U8 and §3 go, §4 (scale by surface, focus), §5, §6 (focus rule,
+  `FocusOffContext`), §7 (`idle`, `surface`), §8.4, §11, §12 (sizes). `docs/cutover.md`:
+  the TV checks become playback checks.
+- **v1:** none.
+- **Done when:** a repository check finds no `norigin`, `useFocusable`, `Surface`,
+  `chrome87` or `html.tv` in `web/` or a plugin UI; every plugin UI builds against the new
+  SDK major; Playwright passes at phone and desktop sizes; a film still plays on the TV from
+  the phone.
+
+### 37c. Screen: a camera on the TV
+- **Build:** `screen.watch(player, video: Ref[Video])` plays a `video` entity on a screen,
+  as `media.play` plays an item: `tv.power` → `tv.open` → wait for the channel → `play
+  {stream}`. `Stream` gets a `live` kind: no duration, no seek, no progress to a source;
+  the player's state names the camera. The TV app plays a live stream over the `mse`
+  socket (Chromium 87 has MSE); check this on the TV first, and if webOS refuses it, add an
+  HLS route from go2rtc behind the same access check. A guest may watch a camera it may
+  see. The SDK's `VideoView` gets a "Play on TV" `IconButton` with `PlayerPicker` over the
+  screens, while one exists.
+- **Architecture:** §4.4 (`Stream`), §5.7 (the route the screen uses), §6.3
+  (`screen.watch`); UI §6 (`VideoView`).
+- **v1:** none.
+- **Done when:** screen tests with a fake TV client play a camera, refuse seek on it and
+  send no progress; a guest is refused a camera it may not see; TV-app tests play a live
+  stream; SDK tests show the button only while a screen exists. The webcam plays on the TV
+  from the phone and stops from the remote.
+
+### 37d. UI: Tailwind 4
+- **Build:** the shell, the SDK and the preset move to Tailwind 4 and shadcn's current
+  registry. The ports from the Tailwind 4 registry (Field, Empty, Spinner, Kbd) and the AI
+  Elements ports go back to the registry's code; registry components are added again with
+  the CLI and keep only the edits §6 still allows. Tokens may move from RGB channels to the
+  registry's form. Plugin UIs write no styling (U5), so they change only through the SDK.
+- **Architecture:** UI U3, §3 (goes), §4 (tokens, preset), §6 (the registry rule), §9.
+- **v1:** none.
+- **Done when:** the styling check passes on Tailwind 4; no ported component keeps a
+  Tailwind 3 rewrite; Playwright passes at phone and desktop sizes with baselines changed
+  only where the registry's look changed.
