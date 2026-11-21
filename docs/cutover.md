@@ -132,6 +132,9 @@ These are the checks earlier slices owe: each was tested against doubles only.
 - [ ] Cards on the TV (`make tv`): the light, output, forecast and screen tiles fit their
       shelves; OK opens the light's and the output's detail and the remote reaches every
       control; the idle screen shows the forecast below the clock (27a).
+- [ ] LG TV remote: on the phone, each key of the TV's detail acts on the real TV, and
+      holding volume up or an arrow repeats until released; on the TV (`make tv`) the TV's
+      tile fits its shelf and its detail opens centred (27b).
 - [ ] Processes outlive a deploy: `systemctl --user restart shelter` while music plays;
       the music keeps playing, and the journal shows no new start of
       `shelter-spotify-pc.service`.

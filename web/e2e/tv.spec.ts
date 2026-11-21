@@ -1,6 +1,6 @@
 // The TV at 1920×1080 (slice 25d): home, a detail, idle and the player.
 import { expect, test } from "@playwright/test";
-import { checkScreen } from "./checks";
+import { checkScreen, expectCentred } from "./checks";
 import { openShell } from "./hub";
 
 test("idle", async ({ page }) => {
@@ -28,9 +28,20 @@ test("the rebuilt cards on the shelves", async ({ page }) => {
   await openShell(page, "/tv/", { cards: true });
   await expect(page.locator("[data-idle]")).toBeVisible();
   await page.keyboard.press("ArrowDown");
-  for (const tile of ["tapo_desk.default", "pipewire.default", "weather.default", "screen.default"])
+  for (const tile of ["tapo_desk.default", "pipewire.default", "weather.default", "screen.default", "lgtv.default"])
     await expect(page.locator(`[data-tile="${tile}"]`)).toBeVisible();
   await checkScreen(page, "tv-cards");
+});
+
+test("the LG TV's remote, centred in its detail", async ({ page }) => {
+  await openShell(page, "/tv/", { cards: true });
+  await expect(page.locator("[data-idle]")).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await page.locator('[data-tile="lgtv.default"]').click();
+  const dialog = page.getByRole("dialog", { name: "TV (default)" });
+  await expect(dialog).toBeVisible();
+  await expectCentred(dialog.getByRole("group", { name: "Arrows" }), dialog);
+  await checkScreen(page, "tv-detail-lgtv");
 });
 
 test("the player", async ({ page }) => {

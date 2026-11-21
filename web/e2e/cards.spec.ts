@@ -1,6 +1,6 @@
-// The rebuilt plugins' cards at each size, and their details (slice 27a).
+// The rebuilt plugins' cards at each size, and their details (slices 27a, 27b).
 import { expect, test, type Page } from "@playwright/test";
-import { checkScreen } from "./checks";
+import { checkScreen, expectCentred } from "./checks";
 import { openShell, SIZED } from "./hub";
 
 /** The sized cards in reading order, wrapped at `columns`. */
@@ -46,3 +46,12 @@ for (const name of ["Strip (min)", "Speakers (min)"]) {
     await checkScreen(page, `detail-${name.split(" ")[0]!.toLowerCase()}`);
   });
 }
+
+test("the TV's remote, centred in its detail", async ({ page }) => {
+  await openCards(page);
+  await page.getByRole("button", { name: "Open TV (min)" }).click();
+  const dialog = page.getByRole("dialog", { name: "TV (min)" });
+  await expect(dialog).toBeVisible();
+  await expectCentred(dialog.getByRole("group", { name: "Arrows" }), dialog);
+  await checkScreen(page, "detail-tv");
+});

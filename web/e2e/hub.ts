@@ -13,6 +13,7 @@ type Json = Record<string, unknown>;
 const UI_DIRS: Record<string, string> = {
   tapo: "plugins/tapo/ui",
   pipewire: "plugins/pipewire/ui",
+  lgtv: "plugins/lgtv/ui",
   weather: "plugins/weather/ui",
   k8s: "plugins/k8s/ui",
   spotify: "plugins/spotify/ui",
@@ -99,6 +100,7 @@ const SIZES: Record<string, Record<Size, [number, number]>> = {
   pipewire: { min: [2, 2], default: [4, 2], max: [4, 3] },
   weather: { min: [2, 2], default: [4, 2], max: [4, 5] },
   screen: { min: [3, 2], default: [4, 2], max: [6, 3] },
+  lgtv: { min: [2, 2], default: [4, 2], max: [4, 4] },
 };
 
 const SPEAKERS = { active: true, connected: true, connection: "wired", volume: 64, muted: false };
@@ -107,6 +109,25 @@ const FILM_PLAYING = {
   position: 1200,
   duration: 5940,
   item: { id: "jellyfin.library:item:x", source: "jellyfin.library", kind: "movie", title: "The 400 Blows", subtitle: "1959" },
+};
+
+const TELEVISION = {
+  on: true,
+  app: "netflix",
+  app_name: "Netflix",
+  volume: 18,
+  muted: false,
+  apps: [
+    { id: "org.shelter.tv", name: "Shelter" },
+    { id: "netflix", name: "Netflix" },
+    { id: "youtube.leanback.v4", name: "YouTube" },
+    { id: "com.webos.app.livetv", name: "Live TV" },
+  ],
+  inputs: [
+    { id: "HDMI_1", name: "HDMI 1", connected: true },
+    { id: "HDMI_2", name: "HDMI 2", connected: false },
+  ],
+  input: null,
 };
 
 const SIZE_NAMES: Size[] = ["min", "default", "max"];
@@ -132,6 +153,11 @@ const CARD_ENTITIES: Json[] = [
   ),
   ...sized(ENTITIES.find((e) => e.id === "weather.home")!),
   ...sized(entity("screen.tv", "screen", "media_player", "Living room TV", FILM_PLAYING, { capabilities: ["seek", "volume", "mute"] })),
+  ...sized(
+    entity("lgtv.tv", "lgtv", "tv", "TV", TELEVISION, {
+      capabilities: ["power", "volume", "mute", "media", "remote", "input", "channels", "app_launch"],
+    }),
+  ),
 ];
 
 /** One card of a rebuilt plugin per size, for the cards' screens (slice 27a). */
@@ -236,7 +262,9 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
       return;
     }
     ws.send(JSON.stringify({ type: "hello", client: CLIENT(role), version: "0.1.0", locale: "en" }));
-    const connections = options.cards ? [...CONNECTIONS, connection("pipewire", "pipewire", "PipeWire"), connection("screen", "screen", "Screens")] : CONNECTIONS;
+    const connections = options.cards
+      ? [...CONNECTIONS, connection("pipewire", "pipewire", "PipeWire"), connection("screen", "screen", "Screens"), connection("lgtv", "lgtv", "LG TV")]
+      : CONNECTIONS;
     const entities = options.cards ? [...ENTITIES, ...CARD_ENTITIES] : ENTITIES;
     ws.send(JSON.stringify({ type: "sync", connections, entities, pages: role === "owner" ? PAGES : [] }));
     ws.onMessage((raw) => {
