@@ -14,6 +14,7 @@ import { Button } from "@shelter/sdk/ui/button";
 import { House, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { reconnect, useHub } from "../core/hub";
+import { parseRoute } from "../core/router";
 import { useScreen } from "../core/screen";
 import { HOME_ID, text } from "../core/view";
 import { KEY } from "../core/webos";
@@ -67,6 +68,8 @@ type Mode = "idle" | "control";
 export function TvShell({ idleAfterMs = IDLE_AFTER_MS }: { idleAfterMs?: number }) {
   const [mode, setMode] = useState<Mode>("idle");
   const [page, setPage] = useState(HOME_ID);
+  // Where a page opened from a card starts; `n` draws the page afresh on each opening.
+  const [start, setStart] = useState({ path: [] as string[], n: 0 });
   const [hint, setHint] = useState(false);
   useReloadOnNewBuild(mode === "idle");
   const idleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -80,6 +83,25 @@ export function TvShell({ idleAfterMs = IDLE_AFTER_MS }: { idleAfterMs?: number 
     clearTimeout(idleTimer.current);
     idleTimer.current = setTimeout(toIdle, idleAfterMs);
   }, [toIdle, idleAfterMs]);
+
+  const showPage = useCallback((id: string) => {
+    setStart((s) => ({ path: [], n: s.n }));
+    setPage(id);
+  }, []);
+  // A card opens a page through the hash (the store's `openPage`). The TV keeps no address,
+  // so the hash is read once and cleared, and the same page can be opened again.
+  useEffect(() => {
+    const onHash = () => {
+      const route = parseRoute(location.hash);
+      if (route.name !== "page") return;
+      history.replaceState(null, "", location.pathname + location.search);
+      useDetail.getState().close();
+      setStart((s) => ({ path: route.path, n: s.n + 1 }));
+      setPage(route.id);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
 
   const playing = useScreen((s) => s.playing !== null);
   useEffect(() => {
@@ -151,7 +173,7 @@ export function TvShell({ idleAfterMs = IDLE_AFTER_MS }: { idleAfterMs?: number 
 
   return (
     <div className="relative h-screen cursor-none overflow-hidden bg-background" data-mode={mode}>
-      {mode === "idle" ? <Idle hint={hint} /> : <Control page={page} onPage={setPage} />}
+      {mode === "idle" ? <Idle hint={hint} /> : <Control page={page} start={start} onPage={showPage} />}
       <ScreenPlayer />
       <div className="absolute inset-x-0 top-0">
         <ConnectionBanner />
@@ -161,7 +183,15 @@ export function TvShell({ idleAfterMs = IDLE_AFTER_MS }: { idleAfterMs?: number 
   );
 }
 
-function Control({ page, onPage }: { page: string; onPage(id: string): void }) {
+function Control({
+  page,
+  start,
+  onPage,
+}: {
+  page: string;
+  start: { path: string[]; n: number };
+  onPage(id: string): void;
+}) {
   const pages = useHub((s) => s.pages);
   const current = pages.find((p) => p.id === page) ?? null;
   return (
@@ -170,7 +200,7 @@ function Control({ page, onPage }: { page: string; onPage(id: string): void }) {
       <Rail pages={pages} current={current?.id ?? HOME_ID} onPage={onPage} />
       <main className="flex min-w-0 flex-1 flex-col">
         <ScrollRegion className="flex-1" data-scroll="main">
-          <div className="p-6">{current ? <TvPage key={current.id} page={current} /> : <Home />}</div>
+          <div className="p-6">{current ? <TvPage key={`${current.id}:${start.n}`} page={current} start={start.path} /> : <Home />}</div>
         </ScrollRegion>
       </main>
       <DetailBoundary />
@@ -234,8 +264,8 @@ function DetailBoundary() {
 }
 
 /** A plugin page. Its own sub-route lives here (the TV has no address bar). */
-function TvPage({ page }: { page: PageOut }) {
-  const [path, setPath] = useState<string[]>([]);
+function TvPage({ page, start }: { page: PageOut; start: string[] }) {
+  const [path, setPath] = useState(start);
   const route = useMemo(() => ({ path, href: () => "#", navigate: setPath }), [path]);
   return (
     <PageRouteContext.Provider value={route}>

@@ -2,7 +2,7 @@ import { getCurrentFocusKey, setFocus } from "@noriginmedia/norigin-spatial-navi
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, test } from "vitest";
 import { useHub } from "../core/hub";
-import type { PageOut, PluginUi } from "@shelter/sdk";
+import { usePageRoute, type PageOut, type PluginUi } from "@shelter/sdk";
 import { connection, thing } from "../core/testing";
 import { setLocalUis } from "../host/loader";
 import { TvShell } from "./App";
@@ -99,4 +99,22 @@ test("a page goes when its connection's slice comes without it", () => {
   );
   expect(screen.queryByRole("button", { name: "Cluster" })).toBeNull();
   expect(screen.getByText("Kubernetes")).toBeTruthy(); // home again, with k8s.cpu on its shelf
+});
+
+test("a card opens its plugin's page at a place inside it", async () => {
+  const K8s: PluginUi = {
+    page: function Page() {
+      return <p>at {usePageRoute().path.join("/") || "the top"}</p>;
+    },
+  };
+  setLocalUis({ k8s: () => Promise.resolve({ default: K8s }) });
+  render(<TvShell />);
+  key(40);
+
+  act(() => useHub.getState().openPage(CLUSTER.id, ["pod", "web-1"]));
+  expect(await screen.findByText("at pod/web-1")).toBeTruthy();
+  expect(location.hash).toBe("");
+  act(() => screen.getByRole("button", { name: "Home" }).click());
+  act(() => screen.getByRole("button", { name: "Cluster" }).click());
+  expect(await screen.findByText("at the top")).toBeTruthy();
 });

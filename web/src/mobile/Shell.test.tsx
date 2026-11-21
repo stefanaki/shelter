@@ -101,3 +101,16 @@ describe("the command palette", () => {
     expect(options()).toEqual(expect.arrayContaining(["Settings", "Ask the assistant"]));
   });
 });
+
+describe("opening a page", () => {
+  test("goes to the place in the page and closes the detail it came from", () => {
+    hub("owner");
+    const { rerender } = render(<Shell route={parseRoute("#/")} />);
+    act(() => useDetail.getState().open("tapo.desk"));
+
+    act(() => useHub.getState().openPage(CLUSTER.id, ["pod", "web 1"]));
+    expect(location.hash).toBe("#/page/k8s.cluster/pod/web%201");
+    rerender(<Shell route={parseRoute(location.hash)} />);
+    expect(useDetail.getState().entity).toBeNull();
+  });
+});

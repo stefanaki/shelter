@@ -15,6 +15,7 @@ import type {
 import { CallFailed, Connection, type ConnStatus } from "./connection";
 import { isLocale, translator, type Locale, type Translate } from "./i18n";
 import * as overlay from "./overlay";
+import { navigate } from "./router";
 
 export interface Notice {
   id: number;
@@ -61,6 +62,8 @@ export interface HubActions {
   /** Run a query; its caller shows a failure, so no notice. */
   query(op: string, args: Record<string, unknown>): Promise<unknown>;
   notify(text: string): void;
+  /** Go to a page through the hash route; the TV reads it into its own page state. */
+  openPage(page: string, path?: string[]): void;
   /** Tell the person something they asked for didn't work, and why. */
   fail(err: unknown): void;
   dismiss(id: number): void;
@@ -264,6 +267,10 @@ export function createHubStore(conn: () => Connection | null) {
         const id = ++noticeSeq;
         set({ notices: [...get().notices, { id, text }].slice(-3) });
         setTimeout(() => get().dismiss(id), 5000);
+      },
+
+      openPage(page, path = []) {
+        navigate({ name: "page", id: page, path });
       },
 
       fail(err) {

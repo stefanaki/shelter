@@ -13,7 +13,7 @@ import { CatalogDnd } from "../dashboard/drag";
 import { Dashboard, DashboardActions } from "../dashboard/Dashboard";
 import { OffersProvider, useOffers } from "../dashboard/offers";
 import { useDashboard } from "../dashboard/store";
-import { DetailDialog } from "../host/Detail";
+import { DetailDialog, useDetail } from "../host/Detail";
 import { Splash } from "../host/Notices";
 import { PairingScreen } from "../host/PairingScreen";
 import { PageSlot } from "../host/Slot";
@@ -61,6 +61,7 @@ function ShellFrame({ route }: { route: Route }) {
   const chat = route.name === "chat";
   const editing = useDashboard((s) => s.editing && home);
   useDoneOffHome(home);
+  useCloseDetailOnRoute(route);
   return (
     <CatalogDnd>
       <Frame
@@ -93,6 +94,12 @@ function useDoneOffHome(home: boolean): void {
     const { editing, done } = useDashboard.getState();
     if (!home && editing) done(offers);
   }, [home, offers]);
+}
+
+/** A detail stays over its own view only (a card in it opened a page, or Back). */
+function useCloseDetailOnRoute(route: Route): void {
+  const at = href(route);
+  useEffect(() => useDetail.getState().close(), [at]);
 }
 
 function useTitle(route: Route): string {
