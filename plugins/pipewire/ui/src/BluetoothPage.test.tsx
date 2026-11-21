@@ -10,7 +10,7 @@ const BUDS = { address: "00:00:00:00:00:03", name: "REDMI Buds 8 Lite", paired: 
 
 const show = (value: Record<string, unknown>) => {
   const host = fakeHost([entity(BT, "pipewire.bluetooth", value, { name: "Bluetooth" })], { pages: [PAGE] });
-  render(<>{PipewireUi.page!({ page: BT, surface: "mobile" })}</>);
+  render(<>{PipewireUi.page!({ page: BT })}</>);
   return host;
 };
 

@@ -1,10 +1,9 @@
-// What a plugin UI reads and does: entities, actions, the client's role, the surface.
-import { useContext } from "react";
+// What a plugin UI reads and does: entities, actions, the client's role, its page.
+import { useContext, useEffect, useLayoutEffect, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
-import type { ClientOut, EntityOut, PageOut } from "./api.gen";
-import { OpenPageContext, PageRouteContext, SurfaceContext, useHost, type HostState, type OpenPage, type PageRoute, type Surface } from "./host";
+import type { ChannelMsg, ClientOut, EntityOut, PageOut } from "./api.gen";
+import { hostState, OpenPageContext, PageRouteContext, useHost, type HostState, type OpenPage, type PageRoute } from "./host";
 
-export { useBackHandler as useBack } from "./back";
 export { useSource as useDataSource } from "./source";
 export { useNow } from "./time";
 
@@ -57,10 +56,6 @@ export function useRole(): ClientOut["role"] | null {
   return useHost((s) => s.client?.role ?? null);
 }
 
-export function useSurface(): Surface {
-  return useContext(SurfaceContext);
-}
-
 /** Inside a plugin page: the page's own sub-route (see `PageRoute`). */
 export function usePageRoute(): PageRoute {
   return useContext(PageRouteContext);
@@ -69,6 +64,19 @@ export function usePageRoute(): PageRoute {
 /** Open a plugin page from outside it, e.g. `open(page, ["item", id])` from a card. */
 export function useOpenPage(): OpenPage {
   return useContext(OpenPageContext);
+}
+
+/** The messages of a topic on a plugin's channel (architecture §5.4), while both are set
+ * and the component is mounted. Frames come often: keep them in a ref, not in state. */
+export function useTopic(channel: string | null, topic: string | null, onMessage: (msg: ChannelMsg) => void): void {
+  const latest = useRef(onMessage);
+  useLayoutEffect(() => {
+    latest.current = onMessage;
+  });
+  useEffect(() => {
+    if (!channel || !topic) return;
+    return hostState().watch(channel, topic, (msg) => latest.current(msg));
+  }, [channel, topic]);
 }
 
 /** An entity's state value, typed by the caller (`stateOf<LightValue>(entity)`). */

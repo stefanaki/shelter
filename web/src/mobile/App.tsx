@@ -1,6 +1,6 @@
 // The shell on phones and desktops: pairing, the splash, then the frame around the view the
 // route names.
-import { EmptyState, OpenPageContext, Page, PageRouteContext, SurfaceContext } from "@shelter/sdk";
+import { EmptyState, MD_UP, OpenPageContext, Page, PageRouteContext, useMediaQuery } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { Signpost } from "@phosphor-icons/react";
 import { useEffect, useMemo, type ReactNode } from "react";
@@ -14,7 +14,7 @@ import { Dashboard, DashboardActions } from "../dashboard/Dashboard";
 import { OffersProvider, useOffers } from "../dashboard/offers";
 import { useDashboard } from "../dashboard/store";
 import { DetailDialog, useDetail } from "../host/Detail";
-import { Splash } from "../host/Notices";
+import { Splash } from "../host/Connection";
 import { PairingScreen } from "../host/PairingScreen";
 import { PageSlot } from "../host/Slot";
 import { Approve } from "./Approve";
@@ -35,14 +35,14 @@ export function MobileApp() {
     // Someone scanned another device's QR with a phone that isn't paired: say why they
     // see a pairing screen instead of the approve page.
     const note = route.name === "approve" ? t("pair.approveNeedsOwner") : undefined;
-    return <PairingScreen surface="mobile" onPaired={reconnect} note={note} />;
+    return <PairingScreen onPaired={reconnect} note={note} />;
   }
   if (!everOnline) return <Splash />;
   return (
-    <SurfaceContext.Provider value="mobile">
+    <>
       <Shell route={route} />
       <Toasts />
-    </SurfaceContext.Provider>
+    </>
   );
 }
 
@@ -67,6 +67,7 @@ function ShellFrame({ route }: { route: Route }) {
   const home = route.name === "home";
   const chat = route.name === "chat";
   const editing = useDashboard((s) => s.editing && home);
+  const wide = useMediaQuery(MD_UP);
   useDoneOffHome(home);
   useCloseDetailOnRoute(route);
   return (
@@ -81,8 +82,9 @@ function ShellFrame({ route }: { route: Route }) {
             <PaletteButton />
           </>
         }
+        center={chat || !wide ? undefined : <MiniPlayer form="pill" />}
         aside={editing ? <CatalogPanel /> : undefined}
-        footer={chat ? undefined : <MiniPlayer />}
+        footer={chat || wide ? undefined : <MiniPlayer form="dock" />}
         scroll={!chat}
       >
         <View route={route} />

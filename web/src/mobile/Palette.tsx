@@ -1,7 +1,7 @@
 // The command palette (docs/ui.md §8.1): ⌘K, or the header's search button. It finds pages,
 // entities (opens the detail), scenes (runs them) and "Ask…" (starts a chat). Guests get the
-// pages, entities and scenes they see. On the phone it fills the screen above the keyboard.
-import { IconButton, MD_UP, stateOf, useMediaQuery, type EntityOut, type IconType } from "@shelter/sdk";
+// pages, entities and scenes they see. On the phone it fills the screen.
+import { IconButton, stateOf, type EntityOut, type IconType } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@shelter/sdk/ui/command";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@shelter/sdk/ui/dialog";
@@ -14,7 +14,6 @@ import { navigate } from "../core/router";
 import { useOffers } from "../dashboard/offers";
 import { useDetail } from "../host/Detail";
 import { NavIcon } from "../host/PageIcon";
-import { useVisibleArea } from "../host/viewport";
 import type { Nav } from "./nav";
 
 interface PaletteState {
@@ -65,8 +64,6 @@ export function CommandPalette({ nav }: { nav: Nav }) {
   const { uis } = useOffers();
   const { open, setOpen } = usePalette();
   const [query, setQuery] = useState("");
-  const wide = useMediaQuery(MD_UP);
-  const area = useVisibleArea(open && !wide);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -95,13 +92,13 @@ export function CommandPalette({ nav }: { nav: Nav }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
-        // Phone: the whole visible area, so the keyboard never covers the results. From `md`:
+        // Phone: the whole visible area, above the keyboard where the browser resizes the page
+        // for it (docs/ui.md §5). From `md`:
         // a dialog held near the top, so it does not jump as the results filter.
-        className="left-0 top-0 flex h-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:rounded-none max-md:[&>button:last-child]:hidden max-md:data-[state=closed]:animate-none max-md:data-[state=open]:animate-none md:left-[50%] md:top-[12%] md:h-auto md:max-w-xl md:translate-x-[-50%] md:rounded-lg md:border"
-        style={area ? { top: area.top, height: area.height } : undefined}
+        className="left-0 top-0 flex h-dvh max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:rounded-none max-md:[&>button:last-child]:hidden max-md:data-[state=closed]:animate-none max-md:data-[state=open]:animate-none md:left-[50%] md:top-[12%] md:h-auto md:max-w-xl md:translate-x-[-50%] md:rounded-lg md:border"
       >
         <DialogTitle className="sr-only">{t("palette.open")}</DialogTitle>
-        <Command className="min-h-0 flex-1 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]]:border-0 md:[&_[cmdk-input-wrapper]]:pr-12 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-14 [&_[cmdk-input]]:text-base [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5 md:[&_[cmdk-input]]:h-12 md:[&_[cmdk-input]]:text-sm">
+        <Command className="min-h-0 flex-1 **:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:font-medium **:[[cmdk-group-heading]]:text-muted-foreground **:[[cmdk-group]]:px-2 **:[[cmdk-input-wrapper]]:border-0 md:**:[[cmdk-input-wrapper]]:pr-12 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 **:[[cmdk-input]]:h-14 **:[[cmdk-input]]:text-base **:[[cmdk-item]]:px-2 **:[[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5 md:**:[[cmdk-input]]:h-12 md:**:[[cmdk-input]]:text-sm">
           {/* On the phone, Cancel beside the field stands in for the dialog's small close X. */}
           <div className="flex items-center border-b">
             <div className="min-w-0 flex-1">

@@ -29,69 +29,35 @@ router, the screen channel, the media and stream hooks, i18n).
 | # | Decision |
 |---|---|
 | U1 | **shadcn/ui is the design system.** Its token names, its components (on Radix) and its registry. A component comes from the registry before anyone writes one. |
-| U2 | **One look, in the system's scheme.** shadcn tuned: a surface ramp, one "on" colour, tinted borders. Dark, and light where the system is light; the TV is always dark. No theme switch, setting, build flag or per-look branch. |
-| U3 | **Tailwind CSS 3.4**, not 4, because the TV runs Chromium 87 (§3). Tokens are RGB channels so opacity modifiers work. |
-| U4 | **All styling lives in the SDK and the shell.** No CSS files apart from the theme (`web/sdk/src/theme.css`, custom properties only, with the light scheme's media query), the Tailwind entry and the dashboard grid's sheet (§3). No hex, px or arbitrary values (`[13px]`) outside registry components. The SDK and the shell set `style` only for values that come from data (a size, a position, an opacity, a colour), including custom properties that carry data for the theme to read (a card's `--tone`, U19). `web/scripts/check-styling.mjs` (in `make lint`) refuses any other stylesheet in the repository and a declaration in the theme that is not a custom property. |
+| U2 | **One look, in the system's scheme.** shadcn tuned: a surface ramp, one "on" colour, tinted borders. Dark, and light where the system is light. No theme switch, setting, build flag or per-look branch. |
+| U3 | **Tailwind CSS 4**, configured in CSS (§4). Tokens are whole colours in the registry's form; opacity modifiers mix them. |
+| U4 | **All styling lives in the SDK and the shell.** No CSS files apart from the theme (`web/sdk/src/theme.css`, custom properties only, with the light scheme's media query), the preset (`web/sdk/src/tailwind.css`), the Tailwind entry, the dashboard grid's sheet (§4) and the TV app's own sheet (§8.4). No hex, px or arbitrary values (`[13px]`) outside registry components; the TV app's sheet is plain CSS for the TV alone, outside these rules. The SDK and the shell set `style` only for values that come from data (a size, a position, an opacity, a colour), including custom properties that carry data for the theme to read (a card's `--tone`, U19). `web/scripts/check-styling.mjs` (in `make lint`) refuses any other stylesheet in the repository and a declaration in the theme that is not a custom property. |
 | U5 | **Plugin UIs write no styling.** A plugin UI composes SDK components and layout primitives, choosing only their props. No `className`, no `style`, no CSS, no Tailwind. What a plugin needs and the SDK lacks becomes an SDK component. |
 | U6 | **The shell owns the card frame.** Name, icon, status, the expand button and the edit handles are the shell's. A plugin draws the card's body and its detail view. |
 | U7 | **Composable dashboard on pointer devices.** A grid of entity cards that a person places and resizes, one layout per breakpoint, stored in the device's `localStorage`. |
-| U8 | **The TV keeps a fixed home**: shelves of tiles by plugin, driven by the remote. Same tokens and components, scaled for distance. |
-| U9 | **Tile plus detail.** A card shows the main state and one primary action. Its full controls open in a detail view: a Drawer on a phone, a Dialog on wider screens and the TV. A plugin writes a `detail` only for what its largest card cannot hold, or to give its smaller cards the expand button; without one, the detail view draws that card. |
-| U10 | **Phosphor is the only icon set.** `@phosphor-icons/react` in the shell, the SDK and plugins, at the `regular` weight; `fill` marks the active nav item (phone tabs, sidebar, TV rail). No `IconContext`: a plugin's copy of the library would not see it. No hand-drawn SVG: the styling check refuses `<svg` in TSX and a `lucide-react` import. A picture drawn from data (the pairing QR code) is an `<img>` of SVG generated in a `.ts` module. |
+| U8 | **No TV surface; the TV is a screen.** The shell and plugin UIs serve phones and desktops: no remote, no spatial navigation, no Chromium 87 build. The TV runs its own app (`webos/app/`), which plays what a phone sends it; the phone is its remote. It has no home, pages or plugin UIs, and shares nothing with `web/` at run time (§8.4). |
+| U9 | **Tile plus detail.** A card shows the main state and one primary action. Its full controls open in a detail view: a Drawer on a phone, a Dialog on wider screens. A plugin writes a `detail` only for what its largest card cannot hold, or to give its smaller cards the expand button; without one, the detail view draws that card. |
+| U10 | **Phosphor is the only icon set.** `@phosphor-icons/react` in the shell, the SDK and plugins, at the `regular` weight; `fill` marks the active nav item (phone tabs, sidebar). No `IconContext`: a plugin's copy of the library would not see it. No hand-drawn SVG: the styling check refuses `<svg` in TSX and a `lucide-react` import. A picture drawn from data (the pairing QR code) is an `<img>` of SVG generated in a `.ts` module. |
 | U11 | **Icon buttons carry a tooltip**, not a label. Text buttons are for the main action of a dialog or form. |
 | U12 | **Forms are shadcn Form, react-hook-form and zod.** Zod schemas come from the hub's JSON Schema. |
 | U13 | **The chat uses AI Elements** (Vercel's shadcn registry), adapted to the `agent` channel. |
 | U14 | **Charts are shadcn Chart** (Recharts). |
-| U15 | **Geist and Geist Mono**, self-hosted, with Commissioner for Greek. `src/mobile/main.tsx` and `src/tv/main.tsx` import them. |
+| U15 | **Geist and Geist Mono**, self-hosted, with Commissioner for Greek. `src/mobile/main.tsx` and the TV app's `main.tsx` import them. |
 | U16 | **Media plugins get a page each** (Spotify, Jellyfin) for browse, search, detail, queue and devices. Their cards stay compact. Backend gaps are filled (§10). |
 | U17 | **Replace in place.** Slices land on `main` one area at a time. An area not rebuilt yet looks rough but works. |
-| U18 | **Screenshot tests** with Playwright at phone, desktop and TV sizes guard layout, spacing and scrollbars. The baselines are local to each checkout and are not committed. |
+| U18 | **Screenshot tests** with Playwright at phone and desktop sizes guard layout, spacing and scrollbars. The baselines are local to each checkout and are not committed. |
 | U19 | **Entity tone.** A plugin gives an entity a tone, `PluginUi.tone(entity) → {rgb, level?} \| null`: the colour of what it is doing (a light's colour, a player that plays) and how strongly, 0–1. The card frame sets it as data (`data-tone`, `--tone`, `--tone-level`, and the tone as it reads at 3:1 on each scheme's card, `--tone-on-dark` and `--tone-on-light`) and draws its border in it; the theme decides the rest, through properties on `[data-tone]` (§4). An offline entity has no tone. |
-
-## 3. The TV constraint
-
-The webOS app runs Chromium 87 (webOS 22, profile `webos22`). Plugin UIs and the shell
-already build for `chrome87` and fail on syntax past ES2021. CSS has the same limit.
-
-Checked on 2026-11-20: Tailwind 4.3 output lowered by Lightning CSS for Chrome 87 still has
-`@layer` blocks (Chrome 99; the browser drops every utility inside), the `translate`
-property (Chrome 104; a centred Dialog is off-centre), `:where()` (Chrome 88) and
-`color-mix()` for opacity modifiers (Chrome 111; `bg-primary/50` falls back to opaque).
-Tailwind 3.4 output for the same classes has none of these, with tokens as RGB channels.
-
-So:
-
-- The shell, the SDK and plugins use Tailwind 3.4 and shadcn's Tailwind 3 styles. A
-  component that exists only in shadcn's Tailwind 4 registry (Field, Empty, Spinner, Kbd,
-  ButtonGroup, InputGroup, Item) and AI Elements are ported: their markup and behaviour are
-  kept, their classes rewritten to Tailwind 3.
-- **The CSS check.** `web/scripts/check-tv-css.mjs` fails the build when CSS the TV loads
-  (the shell's `tv` entry CSS and the SDK's; plugins have none) uses a feature Chromium 87
-  lacks: `@layer`, `@container`, `:has()`, `:where()`/`:is()` outside the preflight,
-  `color-mix()`, `oklch()`/`lab()`, the `translate`/`scale`/`rotate` properties,
-  `aspect-ratio`, `dvh`/`svh`/`lvh`. It runs beside `check-tv-syntax.mjs` on the build,
-  and `make lint` runs it on the theme. Third-party CSS in the built stylesheet goes
-  through it too; a component whose CSS fails is not used on the TV or gets a TV variant.
-  CSS a library injects at run time (Sonner, vaul) is not in the build: Sonner stays out of
-  the TV's bundle, and vaul's was checked by hand.
-- One Tailwind config and one entry serve both surfaces; the TV's page marks
-  `<html class="tv">` for its root size and motion. So every class in the shell and the SDK
-  passes the check, browser-only code too. Third-party CSS loaded only by a browser-only
-  module (the dashboard grid) stays out of the TV entry and may use what it needs. So does
-  `web/src/dashboard/grid.css`, the one sheet besides the theme and the entry: it
-  restyles react-grid-layout's own class names, which no Tailwind class reaches, and loads
-  after the library's sheet so that its rules win.
-- No `backdrop-filter`: a blur behind a layer is too slow for the TV.
 
 ## 4. Tokens
 
 The theme, `web/sdk/src/theme.css` (`@shelter/sdk/theme.css`), sets the tokens. It sets
 custom properties only: the dark set on `:root`, and the light set in
-`@media (prefers-color-scheme: light)` on `:root:not(.tv)`, so the TV stays dark; a toned
-card's properties sit on `[data-tone]` in each (U19). The light set names only tokens the dark set
-has; the chart colours read on both and are not repeated. The Tailwind entry imports the
-theme and sets `color-scheme: light dark` (the TV: `dark`). Colour tokens are RGB channels
-(`--background: 9 9 11`), so opacity modifiers work.
+`@media (prefers-color-scheme: light)` on `:root`; a toned card's properties sit on
+`[data-tone]` in each (U19). The light set names only tokens the dark set
+has; the chart colours read on both and are not repeated. The preset imports the theme, and
+the Tailwind entry sets `color-scheme: light dark`. Colour tokens are whole colours in the
+registry's form (`--background: rgb(9 9 11)`); an opacity modifier mixes one with
+`transparent`.
 
 | Group | Variables |
 |---|---|
@@ -104,33 +70,40 @@ theme and sets `color-scheme: light dark` (the TV: `dark`). Colour tokens are RG
 | State | `on` (with `on-foreground`), the colour of what is on; `offline` |
 | Shape | `radius` (0.75rem); `rounded-sm/md/lg/xl` derive from it |
 | Fonts | `font-sans`, `font-mono` (U15) |
-| Tone | On `[data-tone]` (U19), from `tone` (`r g b`), `tone-on-dark`, `tone-on-light` and `tone-level` that the card frame sets: `tone-wash` (a whole background, a faint wash from the top, in the tone itself), and `tone-line`, `tone-fg` and `on` set again to the tone as it reads on the scheme's card, so a toned card's border, icon, switch and slider take its colour and a pale or deep tone still reads. `on-foreground` turns black (dark) or white (light) to hold 3:1 on it. A property that reads `--tone` is declared on the element that sets it, not on `:root` |
+| Tone | On `[data-tone]` (U19), from `tone` (`r g b`), `tone-on-dark`, `tone-on-light` and `tone-level` that the card frame sets: `tone-wash` (a whole background, a faint wash from the top, in the tone itself), and `tone-ink` and `on` set again to the tone as it reads on the scheme's card, so a toned card's border, icon, switch and slider take its colour and a pale or deep tone still reads. `on-foreground` turns black (dark) or white (light) to hold 3:1 on it. A property that reads `--tone` is declared on the element that sets it, not on `:root` |
 | Shadow | `shadow-popover`, and `shadow-lift` for a dragged card: borders, not shadows, so nothing else casts one |
 
-- `@shelter/sdk/tailwind` is the preset. It maps every colour to its token and **replaces**
-  Tailwind's colour palette, so `bg-red-500` does not exist. Spacing, type sizes, radii and
-  shadows are Tailwind's scales; nothing else is added but the utilities below.
-- **Utilities.** The preset sets `darkMode: "media"`, so a `dark:` class follows the
-  system's scheme. It adds `shadow-popover`, the tone's `bg-tone-wash`, `opacity-tone`
-  (`--tone-level`), `text-tone` (`--tone-fg`) and `border-tone` (`--tone-line`, with opacity
-  modifiers), and `fontFamily` from the font properties. Card is `bg-card` with a border and
-  no shadow; the frame is `bg-background`, with the header, the sidebar, the tab bar and the
-  mini-player `bg-sidebar` (the TV's rail too); a checked Switch and a Slider's range are
-  `bg-on`, with the Switch's thumb `on-foreground`; Popover, Dialog, AlertDialog and Sheet
-  are `shadow-popover`; the dashboard's catalog is `bg-sidebar`.
-- **Scale by surface.** The TV sets the root font size to 24px (phones and desktops 16px).
-  Spacing and type are in `rem`, so one component is right at both distances.
+- **Build.** The shell and the SDK build with Tailwind 4 through `@tailwindcss/vite` (U3),
+  with no JavaScript config. One entry, `web/src/styles/app.css`, serves the shell: it
+  imports Tailwind, then the preset. `web/src/dashboard/grid.css` is the one sheet besides
+  the theme, the preset and the entry: it restyles react-grid-layout's own class names,
+  which no Tailwind class reaches, and loads after the library's sheet so that its rules win.
+- `@shelter/sdk/tailwind.css` is the preset. Its `@theme inline` maps every colour to its
+  token and **drops** Tailwind's colour palette, so `bg-red-500` does not exist. Spacing,
+  type sizes and shadows are Tailwind's scales; the radii derive from `radius`; nothing else
+  is added but the utilities below. It names the SDK's sources, so any build that imports
+  it sees their classes, whatever its root.
+- **Utilities.** A `dark:` class follows the system's scheme, Tailwind 4's default. The
+  preset adds `shadow-popover`, the tone's `bg-tone-wash`, `opacity-tone` (`--tone-level`)
+  and the `tone` colour (`--tone-ink`: `text-tone`, `border-tone/30`), and the fonts from the
+  font properties. Card is `bg-card` with a border and no shadow; the frame is
+  `bg-background`, with the header, the sidebar, the tab bar and the phone's mini-player
+  `bg-sidebar`; the header's mini-player pill is `bg-secondary` with an `input` border, to
+  stand off the header; a checked Switch and a Slider's range are `bg-on`, with the Switch's
+  thumb `on-foreground`; Popover, Dialog, AlertDialog and Sheet are `shadow-popover`; the
+  dashboard's catalog is `bg-sidebar`. Buttons keep the pointer cursor, which Tailwind 4's
+  preflight drops.
 - **Type.** `font-sans` for text, `font-mono` for numbers that change in place (times,
   percentages, `tabular-nums`). Sizes: `text-xs` meta, `text-sm` body and controls,
-  `text-base` card values, `text-lg`/`text-xl` titles, `text-3xl`+ only for the idle clock
-  and a card's hero value.
+  `text-base` card values, `text-lg`/`text-xl` titles, `text-3xl`+ only for a card's hero
+  value.
 - **Spacing.** Page padding `p-4` (phone) and `p-6` (wider). Gaps between cards and sections
   `gap-4`; inside a card `gap-2`/`gap-3`; between a label and its control `gap-1.5`. Nothing
   else without a reason written in `docs/ui.md`.
-- **Motion.** `tailwindcss-animate` for shadcn's enter and exit. The TV turns transitions off
-  except the focus ring. `prefers-reduced-motion` turns them off everywhere.
-- **Focus.** One ring: `ring-2 ring-ring ring-offset-2 ring-offset-background`. On the TV
-  the focused element also scales to 1.04.
+- **Motion.** `tw-animate-css` for shadcn's enter and exit. `prefers-reduced-motion`
+  turns them off.
+- **Focus.** One ring for keyboard focus: `ring-2 ring-ring ring-offset-2
+  ring-offset-background` (`FOCUS_RING`).
 
 ## 5. Layout rules
 
@@ -138,7 +111,7 @@ These stop the drift and the stray scrollbars.
 
 - **One scroll region per view.** The main column scrolls; the shell frame, the sidebars and
   the tab bar do not. Lists that scroll on their own (a chat, a long table) use `ScrollArea`.
-- **Nothing scrolls sideways** except an explicit horizontal shelf (TV shelves, media rows),
+- **Nothing scrolls sideways** except an explicit horizontal shelf (media rows),
   which uses `ScrollArea` with a horizontal bar or Carousel. Flex and grid children that hold
   text get `min-w-0`; long text truncates or wraps, never pushes.
 - **A card scrolls only inside its body.** A card's body is sized for its cell; content
@@ -147,9 +120,11 @@ These stop the drift and the stray scrollbars.
   `fill`). The full controls still belong in the detail view.
 - **Widths come from the frame.** Pages use the shell's `Page` container (max width,
   padding). Dialogs and Sheets use shadcn's sizes.
-- **Heights.** The app frame is `fixed inset-0` with `overflow-hidden`, so it fills the visible
-  area between a phone's browser toolbars. Not `h-screen`: on phones `100vh` is the height
-  with the toolbars hidden. `dvh` is not used (§3).
+- **Heights.** The app frame is `h-dvh` with `overflow-hidden`, so it fills the visible area
+  between a phone's browser toolbars. Not `h-screen`: on phones `100vh` is the height with
+  the toolbars hidden. The page's viewport asks the browser to resize it for the on-screen
+  keyboard (`interactive-widget=resizes-content`), so where the browser honours that, `dvh`
+  ends above the keyboard.
 - **Layers.** Only shadcn's portalled layers (Popover, Tooltip, Dialog, Sheet, Drawer,
   toasts) stack above content. No `z-index` in plugin code.
 
@@ -158,7 +133,7 @@ These stop the drift and the stray scrollbars.
 All shared components live in `@shelter/sdk`, under `web/sdk/src/components/`. `ui/` holds
 registry components as the shadcn CLI writes them (its `components.json` lives in
 `web/sdk/`); `shelter/` holds compositions of them. Plugins get them through the SDK, so
-there is one copy at runtime (the `/sdk/v1/` shims).
+there is one copy at runtime (the `/sdk/v2/` shims).
 
 From the registry: Alert, AlertDialog, Avatar, Badge, Breadcrumb, Button, Card, Carousel,
 Chart, Checkbox, Command, Dialog, Drawer, DropdownMenu, Form, Input, Label, Popover,
@@ -175,47 +150,47 @@ Compositions in `shelter/`:
 | `IconButton` | Button `size="icon"` with a Phosphor icon (`IconType`), a Tooltip and an `aria-label` (U11); `repeat` keeps clicking while held |
 | `Icon` | A Phosphor icon shown as content (a weather condition), at `sm` to `xl`; its tone is `default`, `muted` or a status (`info`, `warning`, `destructive`) |
 | `Choices` | One of a few named choices (an effect, a connection), or with `multiple` any of them (an automation's days): ToggleGroup items that wrap; a choice's `name` is read out in place of a short label |
-| `ResponsiveDialog` | Drawer below `md`, Dialog from `md` and on the TV; one API |
+| `ResponsiveDialog` | Drawer below `md`, Dialog from `md`; one API |
 | `ConfirmDialog` | AlertDialog for operations with `confirm` (architecture §5.4) |
 | `Page`, `PageHeader`, `Section` | The page container, its title row (title, actions) and titled sections |
-| `List`, `ListRow` | Rows in a bordered list (connections, scenes, steps): a title (cut to one line, or `wrap`), muted lines, actions on the right, a link (`href`, reachable on the TV) and anything below |
-| `Stat`, `ValueRow` | A labelled value (no label on a card, whose frame names it; `card` puts a page's headline number in a Card the remote can focus); a label-value row in a detail view |
+| `List`, `ListRow` | Rows in a bordered list (connections, scenes, steps): a title (cut to one line, or `wrap`), muted lines, actions on the right, a link (`href`) and anything below |
+| `Stat`, `ValueRow` | A labelled value (no label on a card, whose frame names it; `card` puts a page's headline number in a Card); a label-value row in a detail view |
 | `RangeSlider`, `ColourSwatches`, `ColourInput` | Slider bound to an entity's `ranges`; swatches from its `options`; a colour picker that reports once picked |
 | `RangeBars` | Rows of low-to-high ranges on one scale (a forecast's days) |
 | `DPad`, `Rocker` | A remote's round direction pad with OK, and its vertical up/down rocker (§11) |
-| `MediaArt`, `MediaRow`, `MediaGrid`, `TrackList` | Artwork through the image route, at fixed sizes by shape (poster, square, wide; no `aspect-ratio`, §3), with the played mark and the watched progress; a titled horizontal shelf of tiles with "more"; tiles that wrap, with "more" for the next page; a track table (number, title, length, the page's row actions) whose titles play and which marks the track playing. A tile reports its item; the page decides what opening it does |
-| `MediaHero` | One item's wide artwork across the page with its title over it: a button that reports the item (a home's first Continue watching item), or the heading of an item's detail |
-| `SearchField` | A search box that reports its trimmed text on Enter, with its own `placeholder` (else its label) and a `maxLength`; on the TV, OK opens the on-screen keyboard and the remote's keys belong to the field while it is typed in |
-| `NowPlaying`, `PlayerControls`, `SeekBar`, `VolumeControl` | Player pieces from a `media_player` entity, each showing only what its capabilities allow: the full view (§10.2) with the plugin's own part (its queue) as children; the transport, with stop, shuffle and repeat unless `compact`; the position, a slider when the player can seek (left and right jump 10 s on the TV), else a progress bar; the level with mute |
+| `MediaArt`, `MediaRow`, `MediaGrid`, `TrackList` | Artwork through the image route, at a fixed width by size and the shape's `aspect-ratio` (poster 2:3, square, wide 16:9), with the played mark and the watched progress; a titled horizontal shelf of tiles with "more"; tiles that wrap, with "more" for the next page; a track table (number, title, length, the page's row actions) whose titles play and which marks the track playing. A tile reports its item; the page decides what opening it does |
+| `MediaHero` | One item's wide artwork across the page (16:9, 4:1 from `md`) with its title over it: a button that reports the item (a home's first Continue watching item), or the heading of an item's detail |
+| `SearchField` | A search box that reports its trimmed text on Enter, with its own `placeholder` (else its label) and a `maxLength` |
+| `NowPlaying`, `PlayerControls`, `SeekBar`, `VolumeControl` | Player pieces from a `media_player` entity, each showing only what its capabilities allow: the full view (§10.2) with the plugin's own part (its queue) as children; the transport, with stop, shuffle and repeat unless `compact`; the position, a slider when the player can seek, else a progress bar; the level with mute |
 | `PlayerCard` | A `media_player`'s card body by size (§10.3) |
+| `Spectrum` | Live bars from a plugin topic's frames (`{bands: [0–255, …]}`, low to high, through `useTopic`), drawn on a canvas in the `on` colour (a toned card's tone), eased between frames, with peaks that fall slowly; it stops drawing once still. A narrow one gives neighbouring bands one bar, at their loudest; `fill` takes the height its parent leaves |
 | `PlayerPicker` | Choose where an item plays, with `usePlayerPick(source)`: the players that can play the source's items, the first chosen until the person picks another |
-| `DataTable`, `TimeSeriesChart` | A query's `TableData` and `SeriesData` (`useDataSource`'s state) in a titled Card, with its loading, failed and empty states; the remote can focus it. The table scrolls inside its own area off the TV, at most `max-h-96` tall; long text wraps, other cells keep to one line. The chart draws lines or stacked areas in the five chart tokens (so a query returns at most five named series), "other" in `muted-foreground`, with a legend of each series' latest value |
-| `VideoView` | A `video` entity's live picture, with its LIVE badge and its sound and full-screen `IconButton`s; `still` shows a snapshot renewed every 30 s while on screen instead; `fill` takes the parent's height (a card's body) and letterboxes the picture; otherwise the frame has the picture's shape, at most 75vh tall. Full screen is the browser's, or on the TV a second player on the body (a dialog's transform would hold a fixed frame) |
+| `DataTable`, `TimeSeriesChart` | A query's `TableData` and `SeriesData` (`useDataSource`'s state) in a titled Card, with its loading, failed and empty states. The table scrolls inside its own area, at most `max-h-96` tall; long text wraps, other cells keep to one line. The chart draws lines or stacked areas in the five chart tokens (so a query returns at most five named series), "other" in `muted-foreground`, with a legend of each series' latest value |
+| `VideoView` | A `video` entity's live picture, with its LIVE badge and its sound and full-screen `IconButton`s; while the home has a screen (a `media_player` with `stream`), a "Play on TV" `IconButton` opens a `PlayerPicker` over the screens and calls `screen.watch`; `still` shows a snapshot renewed every 30 s while on screen instead; `fill` takes the parent's height (a card's body) and letterboxes the picture; otherwise the frame has the picture's shape, at most 75vh tall. Full screen is the browser's, else a second player on the body (a dialog's transform would hold a fixed frame) |
 | `Photo` | A picture at its parent's width (a photo taken from a camera) |
 | `Markdown` | The SDK's markdown parser drawn with tokens (chat, plugin text) |
 | `EmptyState`, `ErrorState`, `LoadingState` | Empty, Alert and Skeleton presets for slots and queries |
 
 Rules:
 
-- A registry component is added with the shadcn CLI, then edited only for Tailwind 3, the TV
-  check, the norigin focus manager, the icon set, a name screen readers miss (Slider names
-  its thumb) or the theme's utilities (§4). Each edit has a one-line comment saying why; an
-  icon import needs none.
-- Every interactive SDK component is focusable on the TV through `useFocusable` and draws the
-  focus ring. Button, Switch and the compositions are wired; each other registry component
-  (Checkbox, Toggle, Tabs, RadioGroup, Select, Input, Slider) is wired in the slice where the
-  TV first uses it.
+- A registry component is added with the shadcn CLI, then edited only for the icon set, a
+  name screen readers miss (Slider names its thumb), the one focus ring or the theme's
+  utilities (§4). Each edit has a one-line comment saying why; an icon import needs none.
+  Until 37d2, edits for Tailwind 3 and Chromium 87 are allowed too: registry components keep
+  shadcn's Tailwind 3 markup, with the classes whose scale or syntax moved renamed by
+  Tailwind's upgrade tool, and a component only the Tailwind 4 registry has (Empty, Field,
+  Kbd, Spinner) is a port: markup and behaviour kept, classes rewritten.
 - The v1 components (`icons.tsx`, `controls.tsx`, `CardShell`, `Panel`, `layout.tsx`,
   `idle.tsx`, the media components) and their CSS are gone (slice 30b).
-- On the TV a home tile takes the remote's focus, not the card's controls: the SDK's
-  `useFocusable` is off inside `FocusOffContext`. The controls are in the detail.
 
 ## 7. Plugin UIs
 
 A plugin UI's default export becomes an object of type `PluginUi`, in place of today's slot
 function. The shell reads `sizes` and which slots exist (a `detail` means an expand button)
 without drawing anything. The shape changes in place: every plugin UI is in this repository
-and is rebuilt with it, so there is no version bump and no compatibility path.
+and is rebuilt with it, so there is no compatibility path. The SDK major versions the shared
+modules a built UI imports; v2 dropped the focus manager, and the hub refuses a UI built for
+another major (architecture §5.4).
 
 ```tsx
 export default {
@@ -223,15 +198,15 @@ export default {
   sizes: { "tapo.light": { min: [2, 2], default: [3, 2], max: [4, 4] } },
   icon: (entity) => Lightbulb,               // Phosphor component for the frame and the catalog
   tone: (entity) => lightTone(entity),       // optional: what it is doing, as a colour (U19)
-  card: ({ entity, size, surface }) => …,    // the body only (U6); size is {w, h} in cells
-  detail: ({ entity, surface }) => …,        // optional: full controls in the ResponsiveDialog
-  page: ({ page, surface }) => …,
-  idle: ({ entity }) => …,                   // TV idle screen, beside the clock
+  card: ({ entity, size }) => …,             // the body only (U6); size is {w, h} in cells
+  detail: ({ entity }) => …,                 // optional: full controls in the ResponsiveDialog
+  page: ({ page }) => …,
 } satisfies PluginUi;
 ```
 
 - `satisfies` types the object; there is no runtime helper. `pluginUi()` stays the plugin's
-  whole Vite config: shared modules from the shell, the manifest, Chromium 87, the checks.
+  whole Vite config: shared modules from the shell, the manifest, the styling check. It builds
+  for the browsers Vite targets by default.
 - A slot left out, or one that returns null, gets the shell's placeholder: a plain message,
   "{name}: no view". The detail tries `detail`, then `card` at the type's `max` size, then
   the placeholder. A card with no `detail` has no expand button. While the module loads,
@@ -254,9 +229,12 @@ export default {
   from its temperature) and `playerTone(entity)` (one fixed colour while a player plays, else
   null). Tapo gives a light that is on its colour, or its white, at its brightness; Spotify
   and the screen give `playerTone`.
+- **Live streams.** `useTopic(channel, topic, onMessage)` gets the messages of a topic on a
+  plugin's channel (architecture §5.4) while both are set and the component is mounted.
+  Frames come often: a component keeps them in a ref and draws outside React (`Spectrum`).
 - **Opening a page from a card.** `useOpenPage()(page, path)` opens one of the plugin's
-  pages at a place in it (a `usePageRoute` path) and closes the detail it was called from:
-  the hash route on phones and desktops, the page on the TV.
+  pages at a place in it (a `usePageRoute` path) and closes the detail it was called from,
+  through the hash route.
 
 ## 8. The shell
 
@@ -265,13 +243,13 @@ export default {
 ```
 desktop / tablet (md and up)                 phone
 ┌──────┬──────────────────────────┬──────┐   ┌──────────────────┐
-│ rail │ header: title · actions  │      │   │ header           │
+│ rail │ title  (mini-player) act.│      │   │ header           │
 │      ├──────────────────────────┤ cat- │   ├──────────────────┤
 │ Home │                          │ alog │   │                  │
 │ Chat │      main (scrolls)      │(edit │   │  main (scrolls)  │
 │ pages│                          │ mode)│   │                  │
-│ ⚙    ├──────────────────────────┤      │   ├──────────────────┤
-│      │ mini-player              │      │   │ mini-player      │
+│ ⚙    │                          │      │   ├──────────────────┤
+│      │                          │      │   │ mini-player      │
 └──────┴──────────────────────────┴──────┘   │ ⌂   💬   ☰   ⚙    │
                                              └──────────────────┘
 ```
@@ -301,19 +279,21 @@ desktop / tablet (md and up)                 phone
   service worker `sw.js` from `web/src/sw.js`. The worker keeps the build's assets and the
   phone's page in a cache named by the build, loads the page from the network first and
   falls back to the kept one, and never touches `/api`. It also shows push notifications.
-  The phone's shell registers it on a secure origin; the TV does not.
-- **Mini-player:** shown while any player the client sees is playing or paused. One line:
-  art, title, play/pause, and a switcher when several play. It opens that player's detail.
-  Hidden in the chat.
+  The shell registers it on a secure origin.
+- **Mini-player:** shown while any player the client sees is playing or paused: art, title,
+  where it plays, play/pause, and a switcher when several play. Hidden in the chat. On the
+  phone it is a line above the tab bar that opens that player's detail. From `md` it is a
+  pill in the middle of the header; the two sides of the header grow alike, so it stays
+  centred while the actions fit. The pill opens the same detail body in a Popover under it,
+  capped to the space below, which scrolls.
 - **Command palette:** ⌘K (Ctrl K), or the header's search button: an icon on the phone,
   a search field look with the shortcut from `md`. shadcn Command over pages, entities
   (opens the detail), scenes (runs them) and "Ask…" (starts a chat). Guests get pages and
-  the entities and scenes they see. On the phone it fills the visual viewport, so the
-  on-screen keyboard never covers the results; from `md` it is a dialog held near the top.
+  the entities and scenes they see. On the phone it is `h-dvh` tall, so the on-screen
+  keyboard does not cover the results where the browser resizes the page for it (§5); from
+  `md` it is a dialog held near the top.
 - **Toasts:** Sonner, for operation results and errors, pairing requests (owner) and push
-  messages in the foreground. It replaces `Notices` on phones and desktops; the TV keeps a
-  token-styled `Notices`, so Sonner stays out of its bundle (§3). The connection banner stays
-  a fixed line under the header.
+  messages in the foreground. The connection banner stays a fixed line under the header.
 
 ### 8.2 The dashboard (pointer devices)
 
@@ -363,29 +343,36 @@ desktop / tablet (md and up)                 phone
   through `style`; it draws its border in the tone at 30% (`border-tone/30`), the header icon
   at Phosphor's `duotone` weight in `text-tone`, and one `aria-hidden` wash layer
   (`bg-tone-wash opacity-tone`) between the card's surface and its content. The theme does
-  the rest (§4). TV tiles are frames, so they show tone too; the focus ring does not change.
+  the rest (§4).
 - **Body (plugin).** The main state and one primary action at the smallest size: a light's
   switch, a player's play/pause, a scene's run, an automation's on/off switch (with when it
   runs; owners only). Larger sizes add controls.
 - **Detail.** `ResponsiveDialog` titled with the entity's name, drawing the plugin's `detail`
-  slot, or its `card` at `max` size when it has none (§7). Back on the TV and swipe-down on
-  the phone close it.
+  slot, or its `card` at `max` size when it has none (§7). Swipe-down on the phone closes
+  it.
 - **Placeholder.** A plugin with no UI, a failed one, or a slot that draws nothing gets the
   shell's placeholder (§7). The shell does not guess at an entity's controls.
 
 ### 8.4 The TV
 
-- **Frame.** A left rail of `IconButton`s: Home and the pages the TV's client sees. It
-  shows labels while it has focus.
-- **Home.** Shelves, one per plugin in hub order, titled with the plugin's name. Each shelf
-  is a horizontal row of tiles: the plugin's `card` at its type's `default` size. Arrows
-  move focus; OK opens the detail Dialog; Back closes it, then goes to the rail.
-- **Focus.** norigin spatial navigation stays. A Dialog gets its own focus boundary and puts
-  focus back where it was on close. A plugin page keeps the places it went to: Back walks back
-  through them before it reaches the rail, and the page takes focus at each new place. A
-  link the page draws with `usePageRoute().href` goes to its place, not to a URL.
-- **Idle screen and player.** Kept, rebuilt with tokens: the clock and the `idle` slots after
-  a minute without keys; the full-screen player with its controls bar.
+- **The app.** `webos/app/` is the TV's own npm workspace: React, its own Vite config for
+  `chrome87` with the ES2021 check on the build, and one small stylesheet with the shell's
+  dark tokens. No shadcn, Tailwind, norigin or `@shelter/sdk`. The hub serves its build at
+  `/tv/`, the page the launcher opens. It holds the hub socket with the `ping` channel,
+  pairing, the `screen` channel client, the player, the idle screen, the reload on a new
+  build (only while nothing plays) and the screensaver block. `make tv` builds it, not
+  the shell.
+- **Pairing.** Until an owner approves it: the code and its QR code, and "Get a new code"
+  when the request is denied or expires.
+- **Idle screen.** While nothing plays: the clock and the date in the hub's locale, dimmed
+  at night. A key shows "Use the Shelter app on your phone" for a few seconds.
+- **Player.** Full screen, with a controls bar: the title, the progress and the keys. The
+  remote acts only on the player: OK pauses and resumes, left and right seek 10 s, Back
+  stops. Back never closes the app. Audio and subtitles are chosen on the phone. A camera
+  (`screen.watch`) plays over the hub's `mse` socket, marked live, with no progress; left and
+  right do nothing, and paused, its socket closes until it resumes at the live edge. Paused for
+  a minute, the idle screen covers the picture and names what is paused, so a still frame
+  does not burn in; the next key uncovers the picture and does nothing else.
 - **Brand.** The launcher's `icon.png` (80px) and `largeIcon.png` (130px) are Phosphor's
   `house-fill` glyph in `primary-foreground` on a `primary` rounded tile, rendered from SVG at
   package time (`@resvg/resvg-js`). The shell's favicon and PWA icons come from the same SVG;
@@ -408,9 +395,9 @@ desktop / tablet (md and up)                 phone
 
 ## 9. Chat
 
-AI Elements components, ported to Tailwind 3 (§3) and adapted to the `agent` channel's
-events (architecture §5.8). The `ai` package and Streamdown are not used: messages render
-with the SDK's `Markdown`.
+AI Elements components, ported to Tailwind 3 until slice 37d4 takes back the registry's
+code, and adapted to the `agent` channel's events (architecture §5.8). The `ai` package and
+Streamdown are not used: messages render with the SDK's `Markdown`.
 
 | AI Elements | Draws |
 |---|---|
@@ -471,13 +458,14 @@ through `usePageRoute`.
 - **Spotify:** Home (shelves, each with "more" to browse all of it); Search (`Choices`:
   songs, albums, artists, playlists); Album and playlist detail (`TrackList`, play,
   shuffle-play, add to queue, save); Artist detail (top tracks, albums); Queue; Devices (the
-  account's Connect players, `activate`). The views are `Choices` too, which the remote
-  reaches, with one `PlayerPicker` for all of them; Back walks the views the page came
-  through.
-- **Now playing** (the SDK's, used by the mini-player's detail and the player cards): art,
-  title, `SeekBar`, `PlayerControls` (with shuffle and repeat when the state has them),
+  account's Connect players, `activate`). The views are `Choices` too, with one
+  `PlayerPicker` for all of them; the page's Back button walks the views it came through.
+- **Now playing** (the SDK's, used by the mini-player's detail and popover and the player
+  cards): art, title, `SeekBar`, `PlayerControls` (with shuffle and repeat when the state has them),
   `VolumeControl`, the audio outputs, audio and subtitle tracks for video, the queue when the
-  plugin has one (the plugin's detail passes it to `NowPlaying` as children). The SDK's
+  plugin has one (the plugin's detail passes it to `NowPlaying` as children). A camera a
+  screen shows live (`video` set, no item) is named by the player's `title`, with no art,
+  position or seek; it pauses and stops like an item. The SDK's
   `useMediaHome` and `useMediaDetail` ask for `media.home` and `media.detail`;
   `useMediaBrowse` (with an optional sort and unwatched filter) and `useMediaSearch` list
   `media.browse` and `media.search` a page at a time, with `reload` for Retry;
@@ -486,7 +474,10 @@ through `usePageRoute`.
 ### 10.3 Cards
 
 - Player card: art, title, play/pause; larger sizes add the progress and next/previous
-  (28d's `SeekBar` replaces the progress).
+  (28d's `SeekBar` replaces the progress). A player with the `spectrum` capability shows
+  `Spectrum` while it plays, filling the height the card leaves; on a card two cells tall
+  it takes the position's place. A camera shown live has its name as the title and no
+  position.
 - Source card: the first `media.home` section as a small `MediaRow`; it opens the page,
   at the item a tile shows, through `useOpenPage()` (§7). Its detail has every section.
 
@@ -516,8 +507,7 @@ through `usePageRoute`.
   `IconButton` with a tooltip naming the TV key. While the TV is off only power works.
 - webOS has no previous and next keys, and no play/pause toggle: the playback row sends
   `play`, `pause` and `stop`. The colour keys are left out.
-- The detail shows the remote on every surface, the TV's own too: the Shelter app may run
-  on another screen than the TV it controls.
+- The card and the detail act on the TV from the phone: the phone is its remote.
 - `DPad` and `Rocker` are SDK components (§7, growing the SDK). The plugin only arranges
   them and wires each key to `tv.remote`.
 
@@ -527,8 +517,8 @@ through `usePageRoute`.
   chat's event handling.
 - **Playwright** (`web/e2e/`) drives the built shell with a scripted hub: the WebSocket is
   answered by `page.routeWebSocket` from fixture `sync` and `state` messages, and plugin UIs
-  are the repository's builds. It runs at three sizes: 390×844 (phone), 1440×900
-  (desktop), 1920×1080 (TV, the `/tv/` entry). `phone-light` and `desktop-light` run the
+  are the repository's builds. It runs at two sizes: 390×844 (phone) and 1440×900
+  (desktop). `phone-light` and `desktop-light` run the
   shell, card and settings screens in the light scheme.
 - Each screen test checks: no horizontal overflow (`scrollWidth ≤ clientWidth` on the
   document and on every card, but for a `MediaRow`'s shelf), no vertical scrollbar outside
@@ -537,5 +527,5 @@ through `usePageRoute`.
 - `make check` runs the Playwright suite after `npm test`. Baselines are git-ignored: a run
   writes the ones that are missing, so a fresh checkout starts with its own. `make
   ui-baseline` rewrites them after an intended change of look.
-- Chromium 87 cannot run in Playwright. The CSS check (§3) and the ES2021 check stand in for
-  it; each TV slice also runs on the TV (`make tv`).
+- `web/scripts/no-tv.test.ts` keeps the TV out: it fails on `norigin`, `useFocusable`,
+  `Surface`, `chrome87` or `html.tv` in `web/` or a plugin UI.

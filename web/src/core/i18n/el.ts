@@ -136,27 +136,13 @@ export const el: Record<MessageKey, string> = {
   "page.unavailable": "Αυτή η σελίδα δεν μπορεί να εμφανιστεί τώρα.",
   "slot.none": "{name}: χωρίς προβολή",
 
-  "tv.pagesHint": "Το Πίσω επιστρέφει στην αρχή",
-
   "light.brightness": "Φωτεινότητα",
 
   "error.action": "Δεν έγινε: {message}",
   "error.offline": "Χωρίς σύνδεση με τον κόμβο",
 
-  "tv.idleHint": "Πατήστε ένα πλήκτρο για τα χειριστήρια",
-
   "media.search": "Αναζήτηση",
   "media.play": "Αναπαραγωγή",
-  "player.audio": "Ήχος",
-  "player.subtitles": "Υπότιτλοι",
-  "player.off": "Χωρίς",
-  "player.paused": "Σε παύση",
-  "player.loading": "Φόρτωση…",
-  "player.failed": "Δεν παίζει: {message}",
-  "player.hintPause": "παύση",
-  "player.hintSeek": "μετακίνηση",
-  "player.hintTracks": "ήχος & υπότιτλοι",
-  "player.hintStop": "διακοπή",
 
   "nav.chat": "Βοηθός",
   "chat.new": "Νέα συζήτηση",

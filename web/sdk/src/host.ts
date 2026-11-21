@@ -3,7 +3,7 @@
 // internals, only this interface and the hooks built on it.
 import { createContext } from "react";
 import { useStore, type StoreApi } from "zustand";
-import type { ClientOut, EntityOut, PageOut } from "./api.gen";
+import type { ChannelMsg, ClientOut, EntityOut, PageOut } from "./api.gen";
 import type { Locale } from "./i18n";
 
 /** A change an action is expected to make, shown right away and rolled back if it fails. */
@@ -34,6 +34,9 @@ export interface HostState {
   query(op: string, args: Record<string, unknown>): Promise<unknown>;
   /** A short message at the bottom of the screen. */
   notify(text: string): void;
+  /** Watch a topic on a plugin's channel (architecture §5.4): `listener` gets each of its
+   * messages until the returned function is called. */
+  watch(channel: string, topic: string, listener: (msg: ChannelMsg) => void): () => void;
 }
 
 export type HostStore = Pick<StoreApi<HostState>, "getState" | "getInitialState" | "subscribe">;
@@ -56,10 +59,6 @@ export function useHost<T>(selector: (s: HostState) => T): T {
 export function hostState(): HostState {
   return currentHost().getState();
 }
-
-/** Where the UI is drawn: the TV (remote, large type) or a phone (touch). */
-export type Surface = "tv" | "mobile";
-export const SurfaceContext = createContext<Surface>("mobile");
 
 /** Where a plugin page is: the part of the shell's route after the page's own (e.g. on
  * the phone `#/page/automation.automations/scene/morning` is ["scene", "morning"]). A page

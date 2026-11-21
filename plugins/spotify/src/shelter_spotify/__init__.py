@@ -50,9 +50,11 @@ from shelter_spotify.driver import CAPABILITIES, RESTART_AFTER, Driver
 from shelter_spotify.items import IMAGE_REF, URI, Items, track_uri
 from shelter_spotify.library import Library
 from shelter_spotify.players import SoloistDriver
+from shelter_spotify.recorder import PwRecord
 from shelter_spotify.settings import LIBRARY, SpotifySettings
 from shelter_spotify.soloist import SoloistClient, websocket_connect
 from shelter_spotify.soloist_state import SoloistState
+from shelter_spotify.spectrum_feed import SpectrumFeed
 from shelter_spotify.web_driver import WebDriver
 from shelter_spotify.web_players import POLL, WebPlayers
 from shelter_spotify.webapi import WebApi, authorize_url
@@ -64,6 +66,8 @@ IMAGE_TIMEOUT = 10.0
 # Logins started and not finished; the hub forgets a login after 10 minutes anyway.
 MAX_LOGINS = 8
 PAGE = "music"
+# A Soloist player plays on this machine, so its sound can be shown (`spectrum` topics).
+SOLOIST_CAPABILITIES = (*CAPABILITIES, "spectrum")
 
 
 class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
@@ -85,6 +89,12 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
                 self.log,
             )
             self._players[player.id] = SoloistDriver(player.name, client, self.api, self._items)
+        self._spectrum = SpectrumFeed(
+            self.id,
+            {f"{self.id}.{p.id}": p.pipewire_device or None for p in settings.players},
+            PwRecord(),
+            self.log,
+        )
         self._web = WebPlayers(
             self.api,
             self.entities,
@@ -110,7 +120,7 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
                 player.id,
                 MediaPlayer,
                 player.name,
-                capabilities=CAPABILITIES,
+                capabilities=SOLOIST_CAPABILITIES,
                 guests=True,
             ).offline()
         if self._players and self._soloist_problem() is None:
@@ -155,6 +165,8 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
                 restart_seconds=players.RESTART_SECONDS,
             )
             self.spawn(self._players[player.id].client.run())
+        self.clients.register(self._spectrum.topics.channel, self._spectrum.topics)
+        self.spawn(self._spectrum.run())
 
     async def health(self) -> str | None:
         found = [self.api.problem]

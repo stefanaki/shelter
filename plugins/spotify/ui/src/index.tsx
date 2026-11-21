@@ -20,7 +20,7 @@ function PlayerDetail({ entity }: { entity: EntityOut }) {
 
 export default {
   sizes: {
-    media_player: { min: [3, 2], default: [4, 2], max: [6, 4] },
+    media_player: { min: [3, 2], default: [4, 2], max: [8, 4] },
     media_source: { min: [3, 2], default: [4, 3], max: [8, 3] },
   },
   icon: (entity) => (entity.type === "media_source" ? Books : Disc),

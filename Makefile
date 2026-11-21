@@ -14,13 +14,12 @@ install: ## Sync the workspace and the npm workspaces; point git at the repo hoo
 
 check: lint test ui-e2e ## Lint, format check, type check, tests and screens: the gate for every slice
 
-lint: typegen-check ## Lint, check formatting, type-check, and check the generated web types and the styling rule
+lint: typegen-check ## Lint, check formatting, type-check, and check the generated TypeScript types and the styling rule
 	uv run --locked ruff check
 	uv run --locked ruff format --check
 	uv run --locked pyright
 	npm run -s typecheck
 	node web/scripts/check-styling.mjs
-	node web/scripts/check-tv-css.mjs web/sdk/src/theme.css
 
 fmt: ## Format and fix lint where ruff can
 	uv run --locked ruff check --fix
@@ -38,13 +37,13 @@ ui-baseline: ## Build, then rewrite the local Playwright screenshots
 	npm run -s build
 	cd web && npx playwright test --update-snapshots=all
 
-typegen: ## Generate the web's TypeScript types from the hub's wire models
+typegen: ## Generate the TypeScript types of the web and the TV app from the hub's wire models
 	uv run --locked -q shelter typegen | node web/scripts/typegen.mjs
 
-typegen-check: ## Fail if the generated web types are out of date
+typegen-check: ## Fail if the generated TypeScript types are out of date
 	uv run --locked -q shelter typegen | node web/scripts/typegen.mjs --check
 
-build: ## Build the shell for the hub to serve
+build: ## Build the shell, the plugin UIs and the TV app for the hub to serve
 	npm run build
 
 dev-web: ## Run the Vite dev server (proxies /api to the hub on :8080)
@@ -62,8 +61,9 @@ LAN_IP = $(shell ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]
 HUB_URL ?= http://$(LAN_IP):8080
 TV_DEVICE ?= lgtv
 
-# The TV loads the shell the hub serves, so `tv` builds it first.
-tv: build ## Build the shell, package the webOS launcher for HUB_URL, install it on the TV and launch it
+# The TV loads its app from the hub, so `tv` builds it first.
+tv: ## Build the TV app, package the webOS launcher for HUB_URL, install it on the TV and launch it
+	npm run -w webos/app build
 	webos/scripts/package.sh $(HUB_URL)
 	ares-install --device $(TV_DEVICE) webos/build/*.ipk
 	ares-launch --device $(TV_DEVICE) org.shelter.tv

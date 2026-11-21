@@ -87,6 +87,10 @@ class Hello(Connection[HelloSettings], Speakers):
     async def set_white(self, lamp: Ref[Lamp], kelvin: Annotated[int, Range("color_temp")]) -> None:
         self.calls.append(f"set_white {lamp.id} {kelvin}")
 
+    @action("Light a lamp while a door is open", guests=True)
+    async def watch_door(self, lamp: Ref[Lamp], door: Ref[Door]) -> None:
+        self.calls.append(f"watch_door {lamp.id} {door.id}")
+
     @action("Unlock a door", confirm=True)
     async def unlock(self, door: Ref[Door]) -> None:
         self.calls.append(f"unlock {door.id}")
@@ -259,6 +263,7 @@ async def home() -> Running:
     )
     home.add("hall", Lamp)
     home.add("front", Door, guests=True)
+    home.add("back", Door)
     home.add("radio", Speaker, guests=True)
     return home
 
@@ -329,6 +334,49 @@ async def test_a_guest_needs_a_guest_entity(ops: Operations, home: Running) -> N
     with pytest.raises(PermissionDenied, match=r"home\.hall"):
         await ops.run("hello.set_lamp", {"lamp": "home.hall", "on": True}, GUEST)
     assert home.instance.calls == []
+
+
+async def test_a_later_ref_reaches_the_method_from_any_connection(
+    ops: Operations, home: Running
+) -> None:
+    cabin = await running("cabin", HELLO)
+    cabin.add("porch", Door)
+    ops.attach(cabin)
+
+    call = ops.validate("hello.watch_door", {"lamp": "home.desk", "door": "cabin.porch"})
+    assert (call.entity, call.connection) == (home.owned["desk"], "home")
+    assert call.refs == (cabin.owned["porch"],)
+    await ops.run("hello.watch_door", {"lamp": "home.desk", "door": "cabin.porch"}, OWNER)
+
+    assert home.instance.calls == ["watch_door home.desk cabin.porch"]
+
+
+async def test_a_guest_needs_every_entity_it_names_to_be_a_guest_entity(
+    ops: Operations, home: Running
+) -> None:
+    await ops.run("hello.watch_door", {"lamp": "home.desk", "door": "home.front"}, GUEST)
+    with pytest.raises(PermissionDenied, match=r"home\.back"):
+        await ops.run("hello.watch_door", {"lamp": "home.desk", "door": "home.back"}, GUEST)
+
+    assert home.instance.calls == ["watch_door home.desk home.front"]
+
+
+@pytest.mark.parametrize("door", ["home.radio", "home.attic", "nowhere.door"])
+async def test_a_later_ref_must_name_an_entity_of_its_type(
+    ops: Operations, home: Running, door: str
+) -> None:
+    with pytest.raises(InvalidArguments, match=door):
+        await ops.run("hello.watch_door", {"lamp": "home.desk", "door": door}, OWNER)
+    assert home.instance.calls == []
+
+
+async def test_a_later_ref_of_a_down_connection(ops: Operations) -> None:
+    ops.add_connection("cabin", "hello")
+    args: dict[str, JsonValue] = {"lamp": "home.desk", "door": "cabin.porch"}
+
+    with pytest.raises(ConnectionUnavailable, match="cabin"):
+        await ops.run("hello.watch_door", args, OWNER)
+    ops.check("hello.watch_door", args)
 
 
 async def test_a_confirm_operation_needs_approval(ops: Operations, home: Running) -> None:

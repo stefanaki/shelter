@@ -8,7 +8,7 @@
 import { createStore } from "zustand/vanilla";
 import { useEntity } from "./hooks";
 import type { CardSizes, PluginUi } from "./index";
-import type { EntityOut, PageOut } from "./api.gen";
+import type { ChannelMsg, EntityOut, PageOut } from "./api.gen";
 import { provideHost, type HostState, type Optimistic } from "./host";
 import type { Locale } from "./i18n";
 
@@ -53,6 +53,7 @@ export function entity(
 
 export function fakeHost(entities: EntityOut[] = [], opts: FakeHostOptions = {}) {
   const calls: FakeCall[] = [];
+  const watching: { channel: string; topic: string; listener: (msg: ChannelMsg) => void }[] = [];
   const notices: string[] = [];
   const waitFor = (action: string, args: Record<string, unknown>, confirmed = false) =>
     new Promise((resolve, reject) =>
@@ -97,6 +98,14 @@ export function fakeHost(entities: EntityOut[] = [], opts: FakeHostOptions = {})
         if (opts.answer) return await opts.answer(op, args, false);
         return await waitFor(op, args);
       },
+      watch(channel, topic, listener) {
+        const w = { channel, topic, listener };
+        watching.push(w);
+        return () => {
+          const at = watching.indexOf(w);
+          if (at >= 0) watching.splice(at, 1);
+        };
+      },
     };
   });
   provideHost(store);
@@ -104,6 +113,14 @@ export function fakeHost(entities: EntityOut[] = [], opts: FakeHostOptions = {})
     store,
     calls,
     notices,
+    /** The topics watched now, as `channel topic`. */
+    watched: () => watching.map((w) => `${w.channel} ${w.topic}`),
+    /** A message from the hub on a watched topic. */
+    publish(channel: string, topic: string, body: Record<string, unknown>) {
+      for (const w of watching.filter((x) => x.channel === channel && x.topic === topic)) {
+        w.listener({ type: "channel", channel, topic, ...body });
+      }
+    },
     entity: (id: string) => store.getState().entities[id]!,
     /** A state update from the hub. */
     setValue(id: string, value: Record<string, unknown>) {
@@ -132,23 +149,21 @@ export function Card({
   ui,
   id,
   size = "default",
-  surface = "mobile",
 }: {
   ui: PluginUi;
   id: string;
   size?: keyof CardSizes;
-  surface?: "tv" | "mobile";
 }) {
   const e = useEntity(id);
   if (!e || !ui.card) return null;
   const [w, h] = ui.sizes?.[e.type]?.[size] ?? [4, 2];
-  return <ui.card entity={e} size={{ w, h }} surface={surface} />;
+  return <ui.card entity={e} size={{ w, h }} />;
 }
 
 /** A plugin UI's detail view for one entity. */
-export function Detail({ ui, id, surface = "mobile" }: { ui: PluginUi; id: string; surface?: "tv" | "mobile" }) {
+export function Detail({ ui, id }: { ui: PluginUi; id: string }) {
   const e = useEntity(id);
-  return e && ui.detail ? <ui.detail entity={e} surface={surface} /> : null;
+  return e && ui.detail ? <ui.detail entity={e} /> : null;
 }
 
 /** Calls as sent, and a host whose calls never answer (optimistic patches stay). */

@@ -1,7 +1,7 @@
 // AI Elements' PromptInput, ported to Tailwind 3 (docs/ui.md §3, §9): a form around a
 // textarea that grows with its text, and a footer of tools and the send/stop button. Enter
 // sends and Shift+Enter breaks the line. The textarea grows by script: `field-sizing` and
-// `:has()` are past Chromium 87, and the stylesheet is the TV's too.
+// `:has()` are past Chromium 87 (docs/ui.md §3).
 import { cn } from "@shelter/sdk/lib/utils";
 import { Textarea } from "@shelter/sdk/ui/textarea";
 import { ArrowUp, Stop } from "@phosphor-icons/react";
@@ -12,7 +12,7 @@ export function PromptInput({ className, ...props }: ComponentProps<"form">) {
   return (
     <form
       className={cn(
-        "flex w-full min-w-0 flex-col rounded-xl border border-input bg-card shadow-sm focus-within:ring-1 focus-within:ring-ring",
+        "flex w-full min-w-0 flex-col rounded-xl border border-input bg-card shadow-xs focus-within:ring-1 focus-within:ring-ring",
         className,
       )}
       {...props}

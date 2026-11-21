@@ -4,8 +4,6 @@ import type { ConnectionOut, EntityOut, PageOut } from "@shelter/sdk";
 
 export { text } from "@shelter/sdk";
 
-export const HOME_ID = "home";
-
 export interface HomeRow {
   plugin: string;
   /** The plugin's name; every connection of a plugin carries it. */

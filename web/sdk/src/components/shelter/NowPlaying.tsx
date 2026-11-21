@@ -26,7 +26,7 @@ export function NowPlaying({ entity, onStop, children }: NowPlayingProps) {
   const call = useAction();
   const { outputs, active: output } = usePlayerOutputs(entity.id);
   const v = playerValue(entity);
-  if (!v || !isActive(v) || !v.item) {
+  if (!v || !isActive(v)) {
     const idle = !isLive(entity) ? t("entity.unavailable") : !v || v.state === "off" ? t("media.off") : t("media.idle");
     return (
       <div className="flex min-w-0 flex-col gap-4" data-now-playing={entity.id}>
@@ -35,7 +35,7 @@ export function NowPlaying({ entity, onStop, children }: NowPlayingProps) {
       </div>
     );
   }
-  const item = v.item;
+  const item = v.item ?? null; // null: a camera shown live, named by `title`
   const select = (kind: "audio" | "subtitle", track: string | null) =>
     void call(
       "media.select_track",
@@ -47,15 +47,15 @@ export function NowPlaying({ entity, onStop, children }: NowPlayingProps) {
   return (
     <div className="flex min-w-0 flex-col gap-4" data-now-playing={entity.id}>
       <div className="flex min-w-0 flex-col items-center gap-3 text-center">
-        <MediaArt item={item} size="lg" marks={false} />
+        {item ? <MediaArt item={item} size="lg" marks={false} /> : null}
         <div className="flex w-full min-w-0 flex-col gap-1">
-          <h2 className="truncate text-lg font-semibold">{item.title}</h2>
+          <h2 className="truncate text-lg font-semibold">{item?.title ?? v.title}</h2>
           <p className="truncate text-sm text-muted-foreground">
-            {[item.subtitle, t("media.on", { player: whereItPlays(entity, output) })].filter(Boolean).join(" · ")}
+            {[item?.subtitle, t("media.on", { player: whereItPlays(entity, output) })].filter(Boolean).join(" · ")}
           </p>
         </div>
       </div>
-      <SeekBar entity={entity} />
+      {item ? <SeekBar entity={entity} /> : null}
       <PlayerControls entity={entity} onStop={onStop} />
       <VolumeControl entity={entity} />
       {outputs.length > 1 ? (

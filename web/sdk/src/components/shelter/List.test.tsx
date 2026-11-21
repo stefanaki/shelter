@@ -1,5 +1,4 @@
-import { setFocus } from "@noriginmedia/norigin-spatial-navigation";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { List, ListRow } from "./List";
 
@@ -18,15 +17,5 @@ describe("List", () => {
     expect(rows[1]!.querySelector("a")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Run" }));
     expect(onClick).toHaveBeenCalledOnce();
-  });
-
-  it("lets the TV remote reach a row's link", async () => {
-    render(
-      <List>
-        <ListRow title="Movie night" href="#/scene" focusKey="movie" />
-      </List>,
-    );
-    act(() => setFocus("movie"));
-    await waitFor(() => expect(screen.getByRole("link", { name: "Movie night" }).dataset.focused).toBe("true"));
   });
 });

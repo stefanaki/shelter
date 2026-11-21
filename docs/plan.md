@@ -117,6 +117,16 @@ v1 paths are relative to `~/dev/shelter`.
 | 35d | UI: one look | done (5f10de4) |
 | 35e | Shell: the installable app and the system bars | done (16e0fbb) |
 | 35f | UI: the light scheme | done (6239863) |
+| 36a | Core and SDK: topics on plugin channels | done (2e43052) |
+| 36b | Spotify: a Soloist player's spectrum | done (2dd9cef) |
+| 37a | TV: the playback app | done (00d0e8c) |
+| 37b | Web: no TV surface | done (78ebb7e) |
+| 37c | Screen: a camera on the TV | done (3a98ef7) |
+| 37d | UI: Tailwind 4 | split → 37d1, 37d2, 37d3, 37d4 |
+| 37d1 | UI: Tailwind 4 toolchain and tokens | done (9e9684b) |
+| 37d2 | UI: the Tailwind 4 registry | todo |
+| 37d3 | UI: no Chromium 87 layout | done (789f17d) |
+| 37d4 | UI: AI Elements from the registry | todo |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
 
@@ -1628,3 +1638,179 @@ icons, so the icon set changes first.
   TV; styling-check tests pass the light query and refuse another; Playwright sees
   `theme-color` follow the scheme, passes `phone-light` and `desktop-light` for the shell,
   cards and settings, and the dark baselines do not change.
+
+## Live sound (slices 36a–36b)
+
+A Soloist player's card shows its sound as bars while it plays, as in the visualizer
+prototype. Frames come about 30 times a second, so they travel on a plugin channel, not in
+entity state, and only while a card watches them.
+
+### 36a. Core and SDK: topics on plugin channels
+- **Build:** `ChannelClient.send(…, latest=key)` puts a channel message on the outbox's
+  replace path. `shelter_core.Topics` is a channel handler for live streams: clients watch
+  and unwatch topics, the plugin hears a topic's first and last watcher and publishes to its
+  watchers. The shell's `TopicWatches` counts watches, sends them again after each `hello`
+  and unwatches while the page is hidden; `HostState.watch` and the SDK's `useTopic` reach
+  it. The SDK's `Spectrum` draws a topic's `bands` on a canvas.
+- **Architecture:** §4.7 (clients), §5.4 (channels, topics); UI §6 (`Spectrum`), §7 (live
+  streams).
+- **v1:** none.
+- **Done when:** an outbox test keeps only a key's newest unsent channel message; core
+  tests watch, unwatch, close, publish and refuse topics; shell tests share, resend and
+  pause watches; SDK tests see `Spectrum` watch while mounted and draw a bar per band.
+
+### 36b. Spotify: a Soloist player's spectrum
+- **Build:** `media_player` gains the `spectrum` capability. Spotify's Soloist players have
+  it; `SpectrumFeed` serves `<connection>.spectrum`, running `pw-record` on the monitor of
+  the player's sink while its topic is watched, and `Spectrum` (numpy) turns the sound into
+  64 bands 30 times a second. `PlayerCard` shows `Spectrum` while such a player plays, as
+  tall as the card leaves room for, in place of the position on a card two cells tall.
+- **Architecture:** §4.4 (`spectrum`); UI §10.3.
+- **v1:** none.
+- **Done when:** analysis tests light a tone's band, read silence as zero and make a frame
+  per 1/30 s; feed tests record only watched players and retry a failed recorder; a hub
+  test with a fake `pw-record` delivers frames from the player's sink; `PlayerCard` tests
+  show the bars only while a capable player plays.
+
+## TV for playback, web-only plugin UIs (slices 37a–37d)
+
+The TV is a screen: it plays what the phone sends it, a film or a camera. It has no home,
+no pages and no plugin UIs, and the phone is its remote. The TV app becomes its own small
+project in `webos/`, built for Chromium 87, with nothing shared with `web/` at run time.
+`web/` and plugin UIs then serve phones and desktops only: no TV surface, no spatial
+navigation, no Chromium 87 limit. 37a and 37b replace U8 and §8.4 of `docs/ui.md`; 37d
+replaces U3.
+
+### 37a. TV: the playback app
+- **Build:** `webos/app/`, an npm workspace with its own Vite config (`chrome87`, the ES2021
+  check), its own small stylesheet and no dependency on `web/` or `@shelter/sdk`. It holds:
+  the hub socket with the `ping` channel and reconnects; pairing (the code and its QR); the
+  `screen` channel client and the full-screen player; the idle screen (clock and date, and
+  what plays on the screen when paused); the reload on a new build; the screensaver block.
+  Port them from `web/src/core/{connection,pairing,screen,webos}.ts`,
+  `web/src/tv/{Player,Idle,night,update}.tsx` and the pairing screen, without shadcn,
+  Tailwind or norigin. The remote acts only on the player: OK pauses and resumes, left and
+  right seek 10 s, Back stops; Back never closes the app. With nothing playing, a key shows
+  "Use the Shelter app on your phone" for a few seconds. `shelter typegen` writes the wire
+  types it uses into `webos/app/src/api.gen.ts`; `make typegen-check` covers it. The hub
+  serves `webos/app/dist` at `/tv/` (`http/shell.py`), so the launcher and the
+  reload-on-build stay as they are. `web/`'s `tv` entry stays until 37b.
+- **Architecture:** §3 (repo layout: `webos/` is the TV app and the launcher), §5.4 (HTTP:
+  `/tv/`), §6.3 (the TV app's path); UI §8.4 (the TV is a player), U8.
+- **v1:** none.
+- **Done when:** TV-app tests (Vitest) cover pairing, the `screen` requests and reports, the
+  remote keys and idle; a hub test serves `/tv/` from the TV app's build; the build passes
+  the ES2021 check; `make tv` pairs the TV, and a film picked on the phone plays, pauses,
+  seeks and stops from the phone and from the remote, with its progress reaching Jellyfin.
+
+### 37b. Web: no TV surface
+- **Build:** `web/` drops the TV:
+  - the `tv` entry, `web/src/tv/`, `Surface` and `SurfaceContext`, `html.tv`, the TV root
+    size, `PluginUi.idle` and the `surface` prop of every slot;
+  - norigin: `useFocusable`, `FocusOffContext`, the focus wiring in SDK components, and the
+    TV branches in `SearchField`, `SeekBar`, `VideoView`, `ResponsiveDialog`, `DataTable`,
+    `Stat`, `usePageRoute` and `useOpenPage`, and in the plugin UIs (Spotify's and
+    Jellyfin's Back, the weather's idle forecast);
+  - the Chromium 87 limit: `@vitejs/plugin-legacy`, `check-tv-css.mjs`,
+    `check-tv-syntax.mjs` and their tests; `pluginUi()` builds for current browsers, drops
+    `tvSyntax()` and stops sharing norigin;
+  - the TV Playwright specs (`tv.spec.ts`, `pages-tv.spec.ts`, `jellyfin-tv.spec.ts`) and
+    the 1920×1080 size.
+
+  The LG TV detail keeps its remote: it acts on the TV from the phone. Bump the SDK major,
+  since plugin UIs built for the old one import norigin from the shims. `make tv` builds
+  `webos/app` and no longer builds `web/`.
+- **Architecture:** §5.4 (the `ui` export list, the shared modules); UI U3 (the reason
+  becomes "until 37d"), U8 and §3 go, §4 (scale by surface, focus), §5, §6 (focus rule,
+  `FocusOffContext`), §7 (`idle`, `surface`), §8.4, §11, §12 (sizes). `docs/cutover.md`:
+  the TV checks become playback checks.
+- **v1:** none.
+- **Done when:** a repository check finds no `norigin`, `useFocusable`, `Surface`,
+  `chrome87` or `html.tv` in `web/` or a plugin UI; every plugin UI builds against the new
+  SDK major; Playwright passes at phone and desktop sizes; a film still plays on the TV from
+  the phone.
+
+### 37c. Screen: a camera on the TV
+- **Build:** `screen.watch(player, video: Ref[Video])` plays a `video` entity on a screen,
+  as `media.play` plays an item: `tv.power` → `tv.open` → wait for the channel → `play
+  {stream}`. `Stream` gets a `live` kind: no duration, no seek, no progress to a source;
+  the player's state names the camera. The TV app plays a live stream over the `mse`
+  socket (Chromium 87 has MSE); check this on the TV first, and if webOS refuses it, add an
+  HLS route from go2rtc behind the same access check. A guest may watch a camera it may
+  see. The SDK's `VideoView` gets a "Play on TV" `IconButton` with `PlayerPicker` over the
+  screens, while one exists.
+- **Architecture:** §4.4 (`Stream`), §5.7 (the route the screen uses), §6.3
+  (`screen.watch`); UI §6 (`VideoView`).
+- **v1:** none.
+- **Done when:** screen tests with a fake TV client play a camera, refuse seek on it and
+  send no progress; a guest is refused a camera it may not see; TV-app tests play a live
+  stream; SDK tests show the button only while a screen exists. The webcam plays on the TV
+  from the phone and stops from the remote.
+
+### 37d. UI: Tailwind 4
+- **Build:** the shell, the SDK and the preset move to Tailwind 4 and shadcn's current
+  registry. The ports from the Tailwind 4 registry (Field, Empty, Spinner, Kbd) and the AI
+  Elements ports go back to the registry's code; registry components are added again with
+  the CLI and keep only the edits §6 still allows. Tokens may move from RGB channels to the
+  registry's form. Plugin UIs write no styling (U5), so they change only through the SDK.
+  The Chromium 87 workarounds 37b left go too: fixed sizes and padding for `aspect-ratio`
+  (`MediaArt`, `MediaHero`, `VideoFrame`), `visualViewport` for `dvh`, the textarea
+  that grows by script, and the registry edits that name Chromium 87.
+- **Architecture:** UI U3, §3 (goes), §4 (tokens, preset), §6 (the registry rule), §9.
+- **v1:** none.
+- **Done when:** the styling check passes on Tailwind 4; no ported component keeps a
+  Tailwind 3 rewrite; Playwright passes at phone and desktop sizes with baselines changed
+  only where the registry's look changed.
+
+Split into 37d1–37d4: the toolchain moves every class in the shell and the SDK, the registry
+comes back as some 4000 generated lines, and the chat's ports are a third source. Together
+they are far past one session.
+
+### 37d1. UI: Tailwind 4 toolchain and tokens
+- **Build:** the shell builds with Tailwind 4 through `@tailwindcss/vite`. The preset becomes
+  CSS, `@shelter/sdk/tailwind.css`: `@theme inline` maps every colour to its token and drops
+  Tailwind's palette, with the radii, fonts, `shadow-popover` and the tone's utilities; it
+  names the SDK's sources. `tw-animate-css` replaces `tailwindcss-animate`. The tokens take
+  the registry's form, a whole colour (`--background: rgb(9 9 11)`), so the code that read
+  channels (`Spectrum`, the theme colour, `TimeSeriesChart`, the sidebar, the grid's sheet)
+  reads the colour. The JS configs and the PostCSS config go. Tailwind's upgrade tool renames
+  the classes whose scale or syntax moved (`shadow-sm`, `outline-none`, `break-words`,
+  `[--x]`). `tailwind-merge` 3 follows Tailwind 4. `components.json` points the CLI at the
+  CSS preset. The styling check allows the preset.
+- **Architecture:** UI U3, U4, §3 (one entry), §4 (tokens, preset, motion).
+- **v1:** none.
+- **Done when:** the theme test reads whole colours and the preset's map; the styling check
+  allows the preset and no other new sheet; the shell builds on Tailwind 4; Playwright
+  passes at every size, with a baseline changed only where Tailwind 4 itself draws
+  differently (its preflight, its gradients, `tailwind-merge` 3).
+
+### 37d2. UI: the Tailwind 4 registry
+- **Build:** every registry component in `web/sdk/src/components/ui/` is added again with
+  the shadcn CLI from the Tailwind 4 registry (`new-york-v4`), Field, Empty, Spinner and Kbd
+  among them, and keeps only the edits §6 allows. The edits that name Chromium 87 or
+  Tailwind 3 go (Avatar, RadioGroup, Sidebar, Chart, Table). Compositions and the shell
+  follow the registry's changed props and markup.
+- **Architecture:** UI §6 (the registry rule, the list).
+- **v1:** none.
+- **Done when:** no file in `ui/` names Tailwind 3 or Chromium 87; the SDK's tests pass on
+  the new components; Playwright passes with baselines changed only where the registry's
+  look changed.
+
+### 37d3. UI: no Chromium 87 layout
+- **Build:** `MediaArt`, `MediaHero` and `VideoFrame` size by `aspect-ratio` in place of
+  fixed sizes and padding; the app frame takes `h-dvh` in place of `visualViewport`
+  (`web/src/host/viewport.ts` goes).
+- **Architecture:** UI §3 (goes), §5 (heights), §6 (`MediaArt`).
+- **v1:** none.
+- **Done when:** no SDK composition or shell module names Chromium 87; the media and video
+  tests pass; Playwright passes with baselines changed only where a shape changed.
+
+### 37d4. UI: AI Elements from the registry
+- **Build:** the chat's elements in `web/src/chat/elements/` go back to AI Elements'
+  registry code, adapted to the `agent` channel as §9 says. PromptInput's textarea grows by
+  `field-sizing` in place of script.
+- **Architecture:** UI §9.
+- **v1:** none.
+- **Done when:** no chat element names Tailwind 3 or Chromium 87; the chat's tests pass;
+  Playwright passes with the chat's baselines changed only where the registry's look
+  changed.

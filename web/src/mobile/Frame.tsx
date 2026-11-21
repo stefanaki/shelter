@@ -19,7 +19,7 @@ import {
 import { House, SquaresFour } from "@phosphor-icons/react";
 import { useState, type ReactNode } from "react";
 import { useHub } from "../core/hub";
-import { ConnectionBanner } from "../host/Notices";
+import { ConnectionBanner } from "../host/Connection";
 import { NavIcon } from "../host/PageIcon";
 import { ScrollRegion } from "../host/ScrollRegion";
 import type { Nav, NavItem } from "./nav";
@@ -28,6 +28,7 @@ export function Frame({
   nav,
   title,
   actions,
+  center,
   aside,
   footer,
   scroll = true,
@@ -37,6 +38,8 @@ export function Frame({
   title: ReactNode;
   /** IconButtons for the view. */
   actions?: ReactNode;
+  /** In the header's middle, from `md`: the mini-player. */
+  center?: ReactNode;
   /** Beside the main column, from `md`: the dashboard's catalog while editing. */
   aside?: ReactNode;
   /** Above the tab bar: the mini-player. */
@@ -48,14 +51,18 @@ export function Frame({
   const t = useHub((s) => s.t);
   return (
     // Not `h-screen`: on phones `100vh` ignores the browser's toolbars and hides the tab bar.
-    <SidebarProvider defaultOpen={false} className="fixed inset-0 min-h-0 overflow-hidden bg-background">
+    <SidebarProvider defaultOpen={false} className="h-dvh min-h-0 overflow-hidden bg-background">
       <AppSidebar nav={nav} />
       {/* `mobile-app`: the scope plugin CSS modules not rebuilt yet use (slices 27-30). */}
       <div className="mobile-app flex min-w-0 flex-1 flex-col">
+        {/* The two sides grow alike, so `center` sits in the middle while the actions fit. */}
         <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-sidebar px-4">
-          <SidebarTrigger className="hidden md:inline-flex" aria-label={t("nav.toggle")} />
-          <h1 className="min-w-0 flex-1 truncate text-base font-semibold">{title}</h1>
-          {actions ? <div className="flex shrink-0 items-center gap-1">{actions}</div> : null}
+          <div className="flex min-w-0 flex-1 basis-0 items-center gap-2">
+            <SidebarTrigger className="hidden md:inline-flex" aria-label={t("nav.toggle")} />
+            <h1 className="min-w-0 truncate text-base font-semibold">{title}</h1>
+          </div>
+          {center}
+          <div className="flex flex-1 basis-0 items-center justify-end gap-1">{actions}</div>
         </header>
         <ConnectionBanner />
         <div className="flex min-h-0 flex-1">

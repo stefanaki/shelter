@@ -133,7 +133,7 @@ test("the frame takes the picture's shape", async () => {
   fakeHost([desk({ size: "1280x960" })]);
   const { container } = render(<VideoView entity={desk({ size: "1280x960" })} />);
   const frame = container.querySelector<HTMLElement>("[data-video]")!;
-  expect(frame.style.paddingTop).toBe("75%"); // 4:3 from the stream's size
+  expect(frame.style.aspectRatio).toBe("1 / 0.75"); // 4:3 from the stream's size
   expect(frame.parentElement!.style.maxWidth).toBe("100vh"); // no taller than three quarters of the screen
   const img = await waitFor(() => {
     const i = container.querySelector("img");
@@ -143,7 +143,7 @@ test("the frame takes the picture's shape", async () => {
   Object.defineProperty(img, "naturalWidth", { value: 1600 });
   Object.defineProperty(img, "naturalHeight", { value: 900 });
   fireEvent.load(img);
-  await waitFor(() => expect(frame.style.paddingTop).toBe("56.25%")); // then the picture's own
+  await waitFor(() => expect(frame.style.aspectRatio).toBe("1 / 0.5625")); // then the picture's own
 });
 
 test("full screen: the browser's own, and leaving it", async () => {
@@ -163,21 +163,17 @@ test("full screen: the browser's own, and leaving it", async () => {
   fireEvent.click(await screen.findByLabelText("Full screen"));
   expect(request).toHaveBeenCalled();
   await waitFor(() => expect(frame.dataset.full).toBe("true"));
-  expect(frame.style.paddingTop).toBe(""); // fills the screen, not a 16:9 box
+  expect(frame.style.aspectRatio).toBe(""); // fills the screen, not a 16:9 box
   act(() => void document.dispatchEvent(new Event("fullscreenchange"))); // Esc, or a gesture
   await waitFor(() => expect(frame.dataset.full).toBeUndefined());
 });
 
-test("on the TV, full screen plays over the whole app, and Back leaves it", async () => {
-  const { handleBack } = await import("../../back");
-  const { SurfaceContext } = await import("../../host");
+test("full screen without the browser's: a copy over the app, and leaving it", async () => {
   fetchMock.mockImplementation(() => answer({ sdp: "v=0 answer" }));
   fakeHost([desk()]);
-  const { container } = render(
-    <SurfaceContext.Provider value="tv">
-      <VideoView entity={desk()} />
-    </SurfaceContext.Provider>,
-  );
+  const { container } = render(<VideoView entity={desk()} />);
+  const frame = container.querySelector<HTMLElement>("[data-video]")!;
+  Object.defineProperty(frame, "requestFullscreen", { value: undefined });
   const video = await waitFor(() => {
     const v = container.querySelector("video");
     expect(v).toBeTruthy();
@@ -195,14 +191,18 @@ test("on the TV, full screen plays over the whole app, and Back leaves it", asyn
   });
   await waitFor(() => expect(FakePeer.made[0]!.closed).toBe(true));
   expect(container.querySelector("video")).toBeNull();
-  await waitFor(() => expect(over.querySelector("video")).toBeTruthy());
+  const copy = await waitFor(() => {
+    const v = over.querySelector("video");
+    expect(v).toBeTruthy();
+    return v!;
+  });
+  await waitFor(() => expect(FakePeer.made.length).toBeGreaterThan(1));
+  await waitFor(() => expect(FakePeer.made.at(-1)?.remote).toBeTruthy());
+  act(() => void copy.dispatchEvent(new Event("playing")));
 
-  let took = false;
-  act(() => void (took = handleBack()));
-  expect(took).toBe(true);
+  fireEvent.click(await screen.findByLabelText("Leave full screen"));
   expect(document.body.querySelector("[data-full]")).toBeNull();
   await waitFor(() => expect(container.querySelector("video")).toBeTruthy()); // playing in place again
-  expect(handleBack()).toBe(false); // not full screen: Back goes on to the shell
 });
 
 test("a still is a photo from the stream, renewed while on screen", () => {
@@ -236,5 +236,38 @@ test("a still that fails says why, until the next one arrives", () => {
 test("filling a card, the frame takes the parent's height rather than the picture's shape", () => {
   fakeHost([desk()]);
   const { container } = render(<VideoView entity={desk()} still fill />);
-  expect(container.querySelector<HTMLElement>("[data-video]")!.style.paddingTop).toBe("");
+  expect(container.querySelector<HTMLElement>("[data-video]")!.style.aspectRatio).toBe("");
+});
+
+const tv = (id: string, name: string) => entity(id, "media_player", { state: "off" }, { name, capabilities: ["play", "stream"] });
+
+test("Play on TV shows only while the home has a screen", async () => {
+  fetchMock.mockImplementation(() => answer({ error: { code: "x", message: "no" } }, 503));
+  const speakers = entity("spotify.pc", "media_player", { state: "idle" }, { capabilities: ["play"] });
+  const host = fakeHost([desk(), speakers]);
+  render(<VideoView entity={desk()} />);
+  await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+  expect(screen.queryByLabelText("Play on TV")).toBeNull();
+
+  const living = tv("screen.tv", "Living room");
+  act(() => host.store.setState((s) => ({ entities: { ...s.entities, [living.id]: living }, order: [...s.order, living.id] })));
+  await screen.findByLabelText("Play on TV");
+
+  const gone = { ...living, state: { value: {}, status: "offline" as const, at: 0 } };
+  act(() => host.store.setState((s) => ({ entities: { ...s.entities, [gone.id]: gone } })));
+  await waitFor(() => expect(screen.queryByLabelText("Play on TV")).toBeNull());
+});
+
+test("Play on TV shows the camera on the screen picked", async () => {
+  fetchMock.mockImplementation(() => answer({ error: { code: "x", message: "no" } }, 503));
+  const host = fakeHost([desk(), tv("screen.tv", "Living room"), tv("screen.room", "Bedroom")]);
+  render(<VideoView entity={desk()} />);
+
+  fireEvent.click(await screen.findByLabelText("Play on TV"));
+  expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual(["Living room", "Bedroom"]);
+  fireEvent.click(screen.getByRole("radio", { name: "Bedroom" }));
+  fireEvent.click(screen.getByRole("button", { name: "Play" }));
+
+  expect(host.calls.map((c) => [c.action, c.args])).toEqual([["screen.watch", { player: "screen.room", video: "webcam.camera" }]]);
+  await waitFor(() => expect(screen.queryByRole("radio")).toBeNull());
 });

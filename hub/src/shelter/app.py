@@ -10,10 +10,12 @@ from fastapi import FastAPI
 
 from shelter.admin import AdminServer, admin_app, claim
 from shelter.http import (
+    DEFAULT_TV_DIR,
     DEFAULT_WEB_DIR,
     Auth,
     install_error_handler,
     install_shell,
+    install_tv,
     media_router,
     oauth_router,
     pairing_router,
@@ -28,7 +30,11 @@ log = logging.getLogger(__name__)
 
 
 def create_app(
-    hub: Hub, *, web_dir: Path = DEFAULT_WEB_DIR, on_failure: Callable[[], None] | None = None
+    hub: Hub,
+    *,
+    web_dir: Path = DEFAULT_WEB_DIR,
+    tv_dir: Path = DEFAULT_TV_DIR,
+    on_failure: Callable[[], None] | None = None,
 ) -> FastAPI:
     """`on_failure` is called when the hub fails after it started. The server must then
     stop: uvicorn would keep serving HTTP without a kernel."""
@@ -67,4 +73,5 @@ def create_app(
     # Last under /api/: it takes any /api/<plugin>/… the kernel's routes did not.
     app.include_router(plugin_routes_router(hub.routes, auth))
     install_shell(app, web_dir)
+    install_tv(app, tv_dir)
     return app

@@ -1,12 +1,9 @@
 // The frame of a query's view (a chart, a table): a Card with its title, and what the query
-// has: a placeholder while it loads, its error, an empty note, or its data. The remote can
-// focus it, so the TV brings it into view.
+// has: a placeholder while it loads, its error, an empty note, or its data.
 import type { ReactNode } from "react";
 import { useSdkT } from "../../i18n";
-import { cn } from "../../lib/utils";
 import type { SourceState } from "../../source";
 import { Card } from "../ui/card";
-import { FOCUS_RING, useTvFocus } from "./focus";
 import { ErrorState, LoadingState } from "./states";
 
 export interface QueryCardProps<T> {
@@ -20,7 +17,6 @@ export interface QueryCardProps<T> {
 
 export function QueryCard<T>({ title, source, empty, isEmpty, children }: QueryCardProps<T>) {
   const t = useSdkT();
-  const { ref, focusProps } = useTvFocus<HTMLDivElement>();
   const { data, error, loading } = source;
   let body: ReactNode;
   if (loading) body = <LoadingState />;
@@ -28,7 +24,7 @@ export function QueryCard<T>({ title, source, empty, isEmpty, children }: QueryC
   else if (isEmpty(data)) body = <p className="text-sm text-muted-foreground">{empty ?? t("query.empty")}</p>;
   else body = children(data);
   return (
-    <Card ref={ref} {...focusProps} className={cn("flex min-w-0 flex-col gap-3 p-4", FOCUS_RING)}>
+    <Card className="flex min-w-0 flex-col gap-3 p-4">
       <div className="flex min-w-0 items-baseline justify-between gap-2">
         <h3 className="truncate text-sm font-medium">{title}</h3>
         {/* The last good data stays on screen while a later call fails. */}

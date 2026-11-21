@@ -94,7 +94,7 @@ export function Conversation({
 }
 
 // Radix wraps the content in `display: table`, which lets long text widen it (docs/ui.md §5).
-const BLOCK = "[&>[data-radix-scroll-area-viewport]>div]:!block";
+const BLOCK = "[&>[data-radix-scroll-area-viewport]>div]:block!";
 
 export function ConversationContent({ className, ...props }: ComponentProps<"div">) {
   const { content } = useStick();

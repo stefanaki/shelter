@@ -10,5 +10,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["vite.config.ts", "sdk/vite.ts", "sdk/tailwind.ts", "sdk/tailwind.config.ts", "tailwind.config.ts", "postcss.config.js", "scripts/*.test.ts", "scripts/*.d.mts", "sdk/vite.test.ts", "../vitest.config.ts"]
+  "include": ["vite.config.ts", "sdk/vite.ts", "scripts/*.test.ts", "scripts/*.d.mts", "sdk/vite.test.ts", "../vitest.config.ts"]
 }

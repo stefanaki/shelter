@@ -6,38 +6,36 @@ player's state and go on to the source as progress.
 """
 
 import asyncio
-import logging
 import time
-from collections.abc import Awaitable, Callable
 from typing import ClassVar
 
 from pydantic import JsonValue, ValidationError
 from shelter_core import (
-    Body,
-    ChannelClient,
     Connection,
     ConnectionUnavailable,
     EntityState,
     InvalidArguments,
     OperationFailed,
     OperationTimeout,
+    PermissionDenied,
     Ref,
     Scope,
     Settings,
     ShelterError,
+    action,
     describe_error,
     media,
 )
-from shelter_core.media import SUBTITLES_OFF, MediaPlayer, StreamRequest
+from shelter_core.media import SUBTITLES_OFF, MediaPlayer, Stream, StreamRequest
 from shelter_core.tv import Television
+from shelter_core.video import Video
 
-from shelter.screen.messages import CHANNEL, Hello, Reply, Report
+from shelter.screen.channel import Handler, Job
+from shelter.screen.messages import CHANNEL, Reply
 from shelter.screen.players import Player, Progress
 from shelter.screen.screens import Screens
 
 SHELTER_APP = "org.shelter.tv"  # the launcher's webOS app id
-
-type Job = Callable[[], Awaitable[None]]
 
 
 class ScreenSettings(Settings):
@@ -70,7 +68,7 @@ class Screen(Connection[ScreenSettings], media.Player):
         )
 
     async def start(self) -> None:
-        self.clients.register(CHANNEL, _Handler(self._screens, self._jobs.put_nowait, self.log))
+        self.clients.register(CHANNEL, Handler(self._screens, self._jobs.put_nowait, self.log))
         self.hub.on_entities(self._topology_changed)
         self.hub.on_change(self._tv_changed, type=Television)
         self._screens.sync()
@@ -122,6 +120,37 @@ class Screen(Connection[ScreenSettings], media.Player):
         except TimeoutError:
             raise OperationTimeout(f"{screen.name} didn't start playing in time") from None
 
+    @action(
+        "Show a camera's live picture (a video entity) on a screen player, as media.play "
+        "plays an item: the TV turns on by itself. Stop it with media.control.",
+        guests=True,
+        timeout=90,
+    )
+    async def watch(self, player: Ref[MediaPlayer], video: Ref[Video]) -> None:
+        screen = self._screens.player(player.local_id)
+        self._may_show(screen, video)  # before the TV turns on, when the app is known
+        try:
+            async with asyncio.timeout(self.play_deadline):
+                await self._bring_up(screen)
+                self._may_show(screen, video)
+                stream = Stream(
+                    kind="live",
+                    url=f"/api/video/{video.id}/mse",
+                    video=video.id,
+                    title=video.entity.name,
+                )
+                await self._send(screen, stream, None)
+        except TimeoutError:
+            raise OperationTimeout(f"{screen.name} didn't start showing in time") from None
+
+    def _may_show(self, screen: Player, video: Ref[Video]) -> None:
+        # The app watches with its own token, so the video route checks the TV.
+        client = screen.client
+        if client is not None and client.role == "guest" and not video.entity.guests:
+            raise PermissionDenied(
+                f"{screen.name} is paired as a guest: it shows only what guests see"
+            )
+
     async def control(self, player: Ref[MediaPlayer], command: media.Command) -> None:
         screen = self._screens.player(player.local_id)
         if command in ("next", "previous"):
@@ -135,7 +164,7 @@ class Screen(Connection[ScreenSettings], media.Player):
 
     async def seek(self, player: Ref[MediaPlayer], position: media.Position) -> None:
         screen = self._screens.player(player.local_id)
-        self._playing(screen)
+        self._an_item(screen)
         await self._command(screen, {"command": "seek", "position": position})
 
     async def volume(
@@ -165,7 +194,7 @@ class Screen(Connection[ScreenSettings], media.Player):
         self, player: Ref[MediaPlayer], kind: media.TrackKind, track: media.Track | None = None
     ) -> None:
         screen = self._screens.player(player.local_id)
-        stream = self._playing(screen)
+        stream = self._an_item(screen)
         if kind == "audio":
             if track is None or track not in {t.id for t in stream.audio_tracks}:
                 raise InvalidArguments(f"no audio track {track!r}")
@@ -221,7 +250,10 @@ class Screen(Connection[ScreenSettings], media.Player):
             raise OperationTimeout(f"{screen.name}: the TV didn't turn on") from None
 
     async def _load(self, screen: Player, request: StreamRequest) -> None:
-        stream = await self.hub.stream(request)
+        await self._send(screen, await self.hub.stream(request), request)
+
+    async def _send(self, screen: Player, stream: Stream, request: StreamRequest | None) -> None:
+        """Play `stream`; `request` is what a source made it from, None for a live picture."""
         self._screens.load(screen, stream, request)
         try:
             body: dict[str, JsonValue] = {
@@ -247,10 +279,16 @@ class Screen(Connection[ScreenSettings], media.Player):
         update = {"start": position or 0.0, **keep, **change}
         await self._load(screen, request.model_copy(update=update))
 
-    def _playing(self, screen: Player) -> media.Stream:
+    def _playing(self, screen: Player) -> Stream:
         if screen.stream is None:
             raise InvalidArguments(f"nothing is playing on {screen.name}")
         return screen.stream
+
+    def _an_item(self, screen: Player) -> Stream:
+        stream = self._playing(screen)
+        if stream.kind == "live":
+            raise InvalidArguments(f"{screen.name} shows a live picture: no seek, no tracks")
+        return stream
 
     async def _command(
         self,
@@ -268,32 +306,3 @@ class Screen(Connection[ScreenSettings], media.Player):
             raise OperationFailed(f"{screen.name} answered {body!r}") from None
         if reply.error:
             raise OperationFailed(f"{screen.name}: {reply.error}")
-
-
-class _Handler:
-    """The `screen` channel: each message becomes a job for the connection's queue."""
-
-    def __init__(self, screens: Screens, put: Callable[[Job], None], log: logging.Logger) -> None:
-        self._screens = screens
-        self._put = put
-        self._log = log
-
-    def opened(self, client: ChannelClient, hello: Body) -> None:
-        try:
-            parsed = Hello.model_validate(hello)
-        except ValidationError as err:
-            self._log.warning("bad screen hello from %s: %s", client.name, err)
-            client.send(CHANNEL, {"player": None})
-            return
-        self._put(lambda: self._screens.hello(client, parsed))
-
-    def message(self, client: ChannelClient, msg: Body) -> None:
-        try:
-            report = Report.model_validate(msg)
-        except ValidationError as err:
-            self._log.warning("bad screen report from %s: %s", client.name, err)
-            return
-        self._put(lambda: self._screens.report(client, report))
-
-    def closed(self, client: ChannelClient) -> None:
-        self._put(lambda: self._screens.closed(client))

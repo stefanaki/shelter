@@ -22,7 +22,7 @@ from shelter import discovery, tailscale
 from shelter.app import create_app
 from shelter.backup import run_backup
 from shelter.config import Config, Paths, load_config
-from shelter.http import DEFAULT_WEB_DIR
+from shelter.http import DEFAULT_TV_DIR, DEFAULT_WEB_DIR
 from shelter.hub import Hub
 from shelter.processes import CommandRunner, SystemdRunner, hub_key, run_command
 from shelter.service import Service, unit_dir
@@ -160,8 +160,9 @@ def _service(paths: Paths, args: argparse.Namespace, run: CommandRunner) -> None
     try:
         match args.service_cmd:
             case "install":
-                if not (DEFAULT_WEB_DIR / "index.html").is_file():
-                    print(f"warning: no web build in {DEFAULT_WEB_DIR}: run `make build`")
+                for built in (DEFAULT_WEB_DIR, DEFAULT_TV_DIR):
+                    if not (built / "index.html").is_file():
+                        print(f"warning: no build in {built}: run `make build`")
                 installed = asyncio.run(service.install(start=not args.no_start))
                 for path in installed.written:
                     print(f"wrote {path}")

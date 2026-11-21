@@ -25,7 +25,7 @@ export function ForecastCard({ entity, size }: { entity: EntityOut; size: CardSi
   );
 }
 
-export function Now({ w, t }: { w: Forecast; t: Translate }) {
+function Now({ w, t }: { w: Forecast; t: Translate }) {
   const c = w.current;
   const today = w.daily[0];
   return (
@@ -42,7 +42,7 @@ export function Now({ w, t }: { w: Forecast; t: Translate }) {
   );
 }
 
-export function Hours({ w, t, count }: { w: Forecast; t: Translate; count: number }) {
+function Hours({ w, t, count }: { w: Forecast; t: Translate; count: number }) {
   return (
     <Inline justify="between" gap={1}>
       {w.hourly.slice(0, count).map((h, i) => (
@@ -58,7 +58,7 @@ export function Hours({ w, t, count }: { w: Forecast; t: Translate; count: numbe
 
 const hm = (iso: string) => iso.slice(11, 16);
 
-export function Facts({ w, t }: { w: Forecast; t: Translate }) {
+function Facts({ w, t }: { w: Forecast; t: Translate }) {
   const c = w.current;
   const today = w.daily[0];
   return (
@@ -78,7 +78,7 @@ export function Facts({ w, t }: { w: Forecast; t: Translate }) {
   );
 }
 
-export function Days({ w, t }: { w: Forecast; t: Translate }) {
+function Days({ w, t }: { w: Forecast; t: Translate }) {
   const day = new Intl.DateTimeFormat(intlTag(useLocale()), { weekday: "short", timeZone: "UTC" });
   return (
     <RangeBars

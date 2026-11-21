@@ -1,4 +1,4 @@
-// One Vitest run for the shell, the SDK and every plugin UI (`npm test` at the root).
+// One Vitest run for the shell, the SDK, every plugin UI and the TV app (`npm test` at the root).
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
@@ -8,6 +8,7 @@ export default defineConfig({
   test: {
     projects: [
       "web/vite.config.ts",
+      "webos/app/vite.config.ts",
       {
         plugins: [react()],
         test: {

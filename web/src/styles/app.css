@@ -1,9 +1,6 @@
-/* The Tailwind entry of both surfaces. The TV's page marks <html class="tv">: 24px rem and
-   no transitions but the focus ring's (docs/ui.md §4). */
-@import "@shelter/sdk/theme.css";
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* The Tailwind entry (docs/ui.md §4). */
+@import "tailwindcss";
+@import "@shelter/sdk/tailwind.css";
 
 @layer base {
   * {
@@ -16,15 +13,10 @@
   html {
     color-scheme: light dark;
   }
-  html.tv {
-    color-scheme: dark;
-    font-size: 24px;
-  }
-  .tv *,
-  .tv ::before,
-  .tv ::after {
-    animation-duration: 0.01ms !important;
-    transition-property: box-shadow, transform !important;
+  /* Tailwind 4's preflight leaves buttons with the default cursor; the UI keeps the pointer. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
   }
   @media (prefers-reduced-motion: reduce) {
     *,

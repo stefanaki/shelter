@@ -5,7 +5,6 @@
 import { useMemo, type ReactNode } from "react";
 import { Area, AreaChart, CartesianGrid, Line, LineChart, XAxis, YAxis, type TooltipProps } from "recharts";
 import type { Series, SeriesData } from "../../api.gen";
-import { useSurface } from "../../hooks";
 import { formatNumber, intlTag, useLocale, type Locale } from "../../i18n";
 import type { SourceState } from "../../source";
 import { ChartContainer, ChartTooltip, type ChartConfig } from "../ui/chart";
@@ -33,7 +32,7 @@ export function TimeSeriesChart({ title, source, stacked = false }: TimeSeriesCh
 }
 
 const colourOf = (s: Series, i: number) =>
-  s.name === OTHER ? "rgb(var(--muted-foreground))" : `rgb(var(--chart-${(i % TOKENS) + 1}))`;
+  s.name === OTHER ? "var(--muted-foreground)" : `var(--chart-${(i % TOKENS) + 1})`;
 
 /** Series are keyed `s0`, `s1`…: a name may hold characters a CSS variable cannot. */
 const keyOf = (i: number) => `s${i}`;
@@ -51,10 +50,8 @@ function Chart({ data, stacked }: { data: SeriesData; stacked: boolean }) {
   const span = (data.times[data.times.length - 1] ?? first) - first;
   const tick = timeFormat(locale, span > TWO_DAYS_S ? { weekday: "short", hour: "2-digit" } : { hour: "2-digit", minute: "2-digit" });
   const when = timeFormat(locale, { weekday: "short", hour: "2-digit", minute: "2-digit" });
-  // Recharts sizes the axis in pixels; the labels follow the root size, which changes only
-  // with the surface (24px on the TV).
-  const surface = useSurface();
-  const rem = useMemo(() => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, [surface]);
+  // Recharts sizes the axis in pixels; the labels follow the root size.
+  const rem = useMemo(() => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, []);
   const axes = [
     <CartesianGrid key="grid" vertical={false} />,
     <XAxis

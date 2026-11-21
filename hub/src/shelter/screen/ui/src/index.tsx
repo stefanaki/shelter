@@ -1,5 +1,5 @@
 // The screen plugin's UI: a screen player's card, by size. The player itself is the TV app
-// (web/src/tv/Player.tsx); the shell's player detail holds its full controls.
+// (webos/app/); the shell's player detail holds its full controls.
 import { PlayerCard, playerTone, type PluginUi } from "@shelter/sdk";
 import { MonitorPlay } from "@phosphor-icons/react";
 

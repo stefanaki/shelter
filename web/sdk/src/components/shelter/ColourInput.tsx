@@ -1,8 +1,8 @@
 // A colour picker that reports once the person has picked, not on every move: for a device
 // with no colour presets.
-import { useEffect, useId, useMemo, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { cn } from "../../lib/utils";
-import { FOCUS_RING, mergeRefs, useTvFocus } from "./focus";
+import { FOCUS_RING } from "./focus";
 
 export interface ColourInputProps {
   label: string;
@@ -17,8 +17,6 @@ export function ColourInput({ label, value, onPick, disabled }: ColourInputProps
   const input = useRef<HTMLInputElement>(null);
   const pick = useRef(onPick);
   pick.current = onPick;
-  const focus = useTvFocus<HTMLInputElement>({ disabled });
-  const refs = useMemo(() => mergeRefs(input, focus.ref), [focus.ref]);
   useEffect(() => {
     const node = input.current;
     if (!node) return;
@@ -37,8 +35,7 @@ export function ColourInput({ label, value, onPick, disabled }: ColourInputProps
       </label>
       <input
         id={id}
-        ref={refs}
-        {...focus.focusProps}
+        ref={input}
         type="color"
         defaultValue={value}
         disabled={disabled}

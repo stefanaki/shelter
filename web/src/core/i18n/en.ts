@@ -134,27 +134,13 @@ export const en = {
   "page.unavailable": "This page can't be shown right now.",
   "slot.none": "{name}: no view",
 
-  "tv.pagesHint": "Back returns home",
-
   "light.brightness": "Brightness",
 
   "error.action": "Couldn't do that: {message}",
   "error.offline": "Not connected to the hub",
 
-  "tv.idleHint": "Press any key for controls",
-
   "media.search": "Search",
   "media.play": "Play",
-  "player.audio": "Audio",
-  "player.subtitles": "Subtitles",
-  "player.off": "Off",
-  "player.paused": "Paused",
-  "player.loading": "Loading…",
-  "player.failed": "Can't play this: {message}",
-  "player.hintPause": "pause",
-  "player.hintSeek": "seek",
-  "player.hintTracks": "audio & subtitles",
-  "player.hintStop": "stop",
 
   "nav.chat": "Assistant",
   "chat.new": "New chat",

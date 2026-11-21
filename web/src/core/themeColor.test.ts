@@ -26,19 +26,19 @@ describe("the theme colour", () => {
   it("gives the tag the sidebar token", () => {
     scheme();
     const content = tag();
-    document.documentElement.style.setProperty("--sidebar", "251 251 252");
+    document.documentElement.style.setProperty("--sidebar", "rgb(251 251 252)");
     followThemeColor();
-    expect(content()).toBe("rgb(251, 251, 252)");
+    expect(content()).toBe("rgb(251 251 252)");
   });
 
   it("follows the scheme when it changes, until stopped", () => {
     const media = scheme();
     const content = tag();
-    document.documentElement.style.setProperty("--sidebar", "12 12 14");
+    document.documentElement.style.setProperty("--sidebar", "rgb(12 12 14)");
     const stop = followThemeColor();
-    document.documentElement.style.setProperty("--sidebar", "251 251 252");
+    document.documentElement.style.setProperty("--sidebar", "rgb(251 251 252)");
     media.change();
-    expect(content()).toBe("rgb(251, 251, 252)");
+    expect(content()).toBe("rgb(251 251 252)");
     stop();
     expect(media.listeners.size).toBe(0);
   });

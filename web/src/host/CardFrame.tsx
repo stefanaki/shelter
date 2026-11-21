@@ -20,7 +20,7 @@ const CELL_REM = 5;
 const GAP_REM = 1;
 const span = (cells: number) => `${cells * CELL_REM + (cells - 1) * GAP_REM}rem`;
 
-/** A card's box outside the grid (a TV tile, a card in the chat): its size in cells, as the
+/** A card's box outside the grid (a card in the chat): its size in cells, as the
  * dashboard draws it. */
 export function cardBox(size: CardSize): { width: string; height: string } {
   return { width: span(size.w), height: span(size.h) };

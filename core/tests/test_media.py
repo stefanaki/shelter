@@ -325,6 +325,17 @@ MOVIE = MediaItem(
 )
 
 
+class TestStream:
+    def test_a_file_by_default(self) -> None:
+        assert Stream(url="https://jf/1").kind == "url"
+
+    def test_a_live_picture_names_its_video(self) -> None:
+        live = Stream(kind="live", url="/api/video/webcam.desk/mse", video="webcam.desk")
+        assert (live.duration, live.item, live.start) == (None, None, 0.0)
+        with pytest.raises(ValidationError, match="video"):
+            Stream(kind="live", url="/api/video/webcam.desk/mse")
+
+
 class TestPlayer:
     def test_position_advances_while_playing(self) -> None:
         playing = MediaPlayer(
@@ -346,6 +357,14 @@ class TestPlayer:
         assert MediaPlayer.model_validate(dumped | {"item": other}).title == "Ronin"
         assert MediaPlayer(state="idle").title is None
 
+    def test_a_live_picture_keeps_its_title_while_it_shows(self) -> None:
+        live = MediaPlayer(state="playing", video="webcam.desk", title="Desk")
+        assert (live.item, live.title) == (None, "Desk")
+        dumped = live.model_dump()
+        assert MediaPlayer.model_validate(dumped).title == "Desk"
+        assert MediaPlayer.model_validate(dumped | {"video": None}).title is None
+        assert MediaPlayer.model_validate(dumped | {"item": MOVIE}).title == MOVIE.title
+
     def test_shuffle_and_repeat_are_unknown_by_default(self) -> None:
         idle = MediaPlayer(state="idle")
         assert (idle.shuffle, idle.repeat) == (None, None)
@@ -361,3 +380,6 @@ class TestPlayer:
         assert MediaPlayer.type_id("spotify") == "media_player"
         assert MediaSource.type_id("spotify") == "media_source"
         assert MediaPlayer.check_capabilities({"seek", "stream", "tracks"})
+
+    def test_a_player_may_show_its_sound(self) -> None:
+        assert MediaPlayer.check_capabilities({"play", "spectrum"}) == {"play", "spectrum"}

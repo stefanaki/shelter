@@ -119,8 +119,7 @@ function Home({ source, ...on }: { source: string } & ItemHandlers) {
   );
 }
 
-/** The page's Back button: the places it came through. The remote's Back is the shell's,
- * which keeps the page's places itself (docs/ui.md §8.1). */
+/** The page's Back button: the places it came through. */
 function useTrail(route: PageRoute) {
   const trail = useRef<string[][]>([]);
   const back = () => route.navigate(trail.current.pop() ?? []);

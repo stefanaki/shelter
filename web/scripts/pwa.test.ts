@@ -12,17 +12,18 @@ describe("the installable app", () => {
   });
 
   it("reads the tokens on the top-level :root only", () => {
-    const css = `:root { --sidebar: 1 2 3; --background: 0 0 0; }
-      html.tv { --sidebar: 255 255 255; }
-      @media (prefers-color-scheme: light) { :root:not(.tv) { --sidebar: 250 250 250; } }`;
+    const css = `:root { --sidebar: rgb(1 2 3); --background: rgb(0 0 0); }
+      [data-tone] { --sidebar: rgb(255 255 255); }
+      @media (prefers-color-scheme: light) { :root { --sidebar: rgb(250 250 250); } }`;
     expect(appColors(css)).toEqual({ bars: "#010203", background: "#000000" });
   });
 
-  it("refuses a theme whose token is not three channels", () => {
-    expect(() => appColors(":root { --sidebar: #fff; --background: 0 0 0; }")).toThrow(
-      "--sidebar on :root is not three RGB channels (#fff)",
+  it("refuses a theme whose token is not an rgb() colour", () => {
+    expect(() => appColors(":root { --sidebar: #fff; --background: rgb(0 0 0); }")).toThrow(
+      "--sidebar on :root is not rgb(r g b) (#fff)",
     );
-    expect(() => appColors(":root { --sidebar: 0 0 0; }")).toThrow("--background on :root is not three RGB channels (unset)");
+    expect(() => appColors(":root { --sidebar: rgb(0 0 0); }")).toThrow("--background on :root is not rgb(r g b) (unset)");
+    expect(() => appColors(":root { --sidebar: rgb(256 0 0); --background: rgb(0 0 0); }")).toThrow("not rgb(r g b)");
   });
 
   it("writes a standalone manifest in the dark colours, with a maskable icon", () => {

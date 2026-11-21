@@ -1,6 +1,5 @@
-// A media item's artwork through the hub's image route, at a fixed size by shape: posters
-// for films and series, squares for music, wide frames for episodes and backdrops. Fixed
-// sizes stand in for `aspect-ratio`, which the TV lacks (docs/ui.md §3).
+// A media item's artwork through the hub's image route, at a fixed width by shape: posters
+// for films and series, squares for music, wide frames for episodes and backdrops.
 import { Check, Disc, FilmSlate, FilmStrip, Folder, Microphone, MusicNotes, Playlist, Television, User, type Icon as IconType } from "@phosphor-icons/react";
 import type { MediaItem } from "../../api.gen";
 import { cn } from "../../lib/utils";
@@ -11,11 +10,7 @@ import { Progress } from "../ui/progress";
 export type ArtShape = "poster" | "square" | "wide";
 export type ArtSize = "sm" | "md" | "lg";
 
-const HEIGHT: Record<ArtShape, Record<ArtSize, string>> = {
-  poster: { sm: "h-24", md: "h-36", lg: "h-48" },
-  square: { sm: "h-12", md: "h-28", lg: "h-40" },
-  wide: { sm: "h-20", md: "h-36", lg: "h-44" },
-};
+const ASPECT: Record<ArtShape, string> = { poster: "aspect-2/3", square: "aspect-square", wide: "aspect-video" };
 /** The art's width, for a tile's text to keep to. */
 export const ART_WIDTH: Record<ArtShape, Record<ArtSize, string>> = {
   poster: { sm: "w-16", md: "w-24", lg: "w-32" },
@@ -71,7 +66,7 @@ export function MediaArt({ item, shape = shapeOf(item.kind), size = "md", backdr
       className={cn(
         "relative flex shrink-0 items-center justify-center overflow-hidden bg-muted text-muted-foreground",
         size === "sm" ? "rounded-md" : "rounded-lg",
-        HEIGHT[shape][size],
+        ASPECT[shape],
         ART_WIDTH[shape][size],
       )}
     >

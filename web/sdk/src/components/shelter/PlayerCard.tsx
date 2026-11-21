@@ -1,6 +1,7 @@
 // A media player's card body (docs/ui.md §10.3): art, title, where its sound goes and
-// play/pause; wider, the position; taller, the transport buttons. The full controls are in
-// the detail.
+// play/pause; wider, the position; taller, the transport buttons. A player that shows its
+// sound (`spectrum`) does so while it plays, as tall as the card leaves room for, in place of
+// the position on a short card. The full controls are in the detail.
 import { MusicNotes, Pause, Play } from "@phosphor-icons/react";
 import type { EntityOut } from "../../api.gen";
 import { isLive, useAction } from "../../hooks";
@@ -13,6 +14,7 @@ import { Inline, Stack, Text } from "./layout";
 import { MediaArt } from "./MediaArt";
 import { PlayerControls } from "./PlayerControls";
 import { SeekBar } from "./SeekBar";
+import { Spectrum } from "./Spectrum";
 
 /** Art from this width; the position from WIDE; the transport row from TALL. */
 const ART = 3;
@@ -26,6 +28,9 @@ export function PlayerCard({ entity, size }: { entity: EntityOut; size: CardSize
   const { active: output } = usePlayerOutputs(entity.id);
   const active = v !== null && isActive(v);
   const item = active ? v.item : null;
+  // A camera shown live has no item: its name is the title, and it has no position.
+  const title = item?.title ?? (active ? v.title : null);
+  const live = active && !!v.video;
   const paused = v?.state === "paused";
   const toggle = () =>
     void call(
@@ -45,24 +50,27 @@ export function PlayerCard({ entity, size }: { entity: EntityOut; size: CardSize
             ? t("player.loading")
             : t("media.playing");
   const tall = size.h >= TALL;
+  // Buffering between tracks keeps it, so the recording does not restart on each track.
+  const sound = active && !paused && entity.capabilities.includes("spectrum");
   return (
-    <Stack gap={3}>
+    <Stack gap={3} grow>
       <Inline gap={3}>
         {size.w >= ART && item ? <MediaArt item={item} shape="square" size="sm" marks={false} /> : null}
         {size.w >= ART && !item ? <NoArt /> : null}
         <Stack gap={0} grow>
           <Text role="body" truncate>
-            {item?.title ?? status}
+            {title ?? status}
           </Text>
           <Text role="meta" truncate>
-            {[item?.subtitle, item && status, output && t("media.on", { player: output.name })].filter(Boolean).join(" · ")}
+            {[item?.subtitle, title && status, output && t("media.on", { player: output.name })].filter(Boolean).join(" · ")}
           </Text>
         </Stack>
         {active && !tall ? (
           <IconButton icon={paused ? Play : Pause} label={paused ? t("media.resumeShort") : t("media.pause")} variant="secondary" onClick={toggle} />
         ) : null}
       </Inline>
-      {active && size.w >= WIDE ? <SeekBar entity={entity} /> : null}
+      {sound ? <Spectrum channel={`${entity.connection}.spectrum`} topic={entity.id} label={t("media.spectrum")} fill /> : null}
+      {active && !live && size.w >= WIDE && (tall || !sound) ? <SeekBar entity={entity} /> : null}
       {active && tall ? <PlayerControls entity={entity} compact /> : null}
     </Stack>
   );

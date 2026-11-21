@@ -1,8 +1,6 @@
-// Writes dist/sdk/v1/*.js: the modules plugin UIs import React, the focus manager and the
-// SDK from (plugin-ui-plan decision 6). Each one re-exports what the shell put on
-// `window.__shelter` at startup (src/host/expose.ts), so a plugin uses the shell's one
-// React, one focus manager and one store. Import maps would do this, but Chromium 87 (the
-// TV) doesn't have them.
+// Writes dist/sdk/v2/*.js: the modules plugin UIs import React and the SDK from
+// (plugin-ui-plan decision 6). Each one re-exports what the shell put on `window.__shelter`
+// at startup (src/host/expose.ts), so a plugin uses the shell's one React and one store.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
@@ -24,11 +22,9 @@ async function exportNames() {
   try {
     const sdk = await server.ssrLoadModule("/sdk/src/index.ts");
     const vite = await server.ssrLoadModule("/sdk/vite.ts");
-    const norigin = await import(require.resolve("@noriginmedia/norigin-spatial-navigation").replace(/\.cjs$/, ".mjs"));
     const names = {
       react: Object.keys(require("react")),
       "react/jsx-runtime": Object.keys(require("react/jsx-runtime")),
-      "@noriginmedia/norigin-spatial-navigation": Object.keys(norigin),
       "@shelter/sdk": Object.keys(sdk),
     };
     return { names, shared: vite.SHARED_MODULES, base: vite.SDK_BASE };

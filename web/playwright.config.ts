@@ -15,12 +15,8 @@ export default defineConfig({
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.002 } },
   use: { baseURL: `http://127.0.0.1:${PORT}`, colorScheme: "dark", reducedMotion: "reduce", locale: "en-GB", timezoneId: "Europe/Athens", serviceWorkers: "block" },
   projects: [
-    {
-      name: "phone",
-      testIgnore: /tv\.spec/,
-      use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 }, hasTouch: true },
-    },
-    { name: "desktop", testIgnore: /tv\.spec/, use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+    { name: "phone", use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 }, hasTouch: true } },
+    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
     // Light where the system is light (docs/ui.md U2): the frame, the cards and the forms.
     {
       name: "phone-light",
@@ -32,7 +28,6 @@ export default defineConfig({
       testMatch: LIGHT_SPECS,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, colorScheme: "light" },
     },
-    { name: "tv", testMatch: /tv\.spec/, use: { ...devices["Desktop Chrome"], viewport: { width: 1920, height: 1080 } } },
   ],
   webServer: {
     command: `npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,

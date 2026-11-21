@@ -15,8 +15,6 @@ export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonEle
   size?: "sm" | "default" | "lg";
   /** Pressed state, for toggles (mute, shuffle). */
   pressed?: boolean;
-  /** norigin's key, to move the TV's focus here. */
-  focusKey?: string;
   /** Keep clicking while held down (touch or mouse), as a remote's volume key does. A
    * repeated click gets the pointerdown event. */
   repeat?: boolean;
@@ -25,7 +23,7 @@ export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonEle
 const SIZE = { sm: "h-8 w-8", default: "h-9 w-9", lg: "h-12 w-12 [&_svg]:h-6 [&_svg]:w-6" } as const;
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { icon: Icon, label, variant = "ghost", size = "default", pressed, focusKey, repeat, className, onClick, ...rest },
+  { icon: Icon, label, variant = "ghost", size = "default", pressed, repeat, className, onClick, ...rest },
   ref,
 ) {
   const held = useRepeat(onClick, !!repeat && !rest.disabled);
@@ -40,7 +38,6 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
             size="icon"
             aria-label={label}
             aria-pressed={pressed}
-            focusKey={focusKey}
             className={cn(
               SIZE[size],
               pressed && "bg-accent text-accent-foreground",

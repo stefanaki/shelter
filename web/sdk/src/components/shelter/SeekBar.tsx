@@ -1,15 +1,13 @@
 // Where playback is in what a media_player plays, ticking while it plays. A player that can
-// seek gets a slider (on the TV, left and right jump 10 s); one that cannot, a progress bar.
+// seek gets a slider; one that cannot, a progress bar.
 import { useState } from "react";
 import type { EntityOut } from "../../api.gen";
 import { useAction } from "../../hooks";
 import { clock, livePosition, playerValue } from "../../media/media";
 import { useMediaT } from "../../media/messages";
 import { useNow } from "../../time";
-import { cn } from "../../lib/utils";
 import { Progress } from "../ui/progress";
 import { Slider } from "../ui/slider";
-import { FOCUS_RING, useTvFocus } from "./focus";
 
 export const SKIP_S = 10;
 
@@ -35,18 +33,9 @@ export function SeekBar({ entity }: { entity: EntityOut }) {
   const seekable = entity.capabilities.includes("seek");
   const duration = v?.duration ?? 0;
   const pos = v ? (draft ?? livePosition(v, now.getTime())) : 0;
-  const focus = useTvFocus<HTMLDivElement>({
-    disabled: !seekable || !duration,
-    onPress: () => undefined,
-    onArrowPress: (direction) => {
-      if (direction !== "left" && direction !== "right") return true;
-      seek(Math.min(duration, pos + (direction === "right" ? SKIP_S : -SKIP_S)));
-      return false; // seek, don't move focus
-    },
-  });
   if (!v || !duration) return null;
   return (
-    <div ref={focus.ref} {...focus.focusProps} className={cn("flex min-w-0 flex-col gap-1.5 rounded-md", FOCUS_RING)}>
+    <div className="flex min-w-0 flex-col gap-1.5">
       {seekable ? (
         <Slider
           aria-label={t("media.position")}

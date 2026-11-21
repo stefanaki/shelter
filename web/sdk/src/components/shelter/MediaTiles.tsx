@@ -7,7 +7,7 @@ import { cn } from "../../lib/utils";
 import { useMediaT } from "../../media/messages";
 import { Button } from "../ui/button";
 import { ScrollArea, ScrollBar } from "../ui/scroll-area";
-import { FOCUS_RING, useTvFocus } from "./focus";
+import { FOCUS_RING } from "./focus";
 import { IconButton } from "./IconButton";
 import { ART_WIDTH, MediaArt, shapeOf, type ArtShape, type ArtSize } from "./MediaArt";
 
@@ -30,11 +30,8 @@ export function MediaTile({
   size?: ArtSize;
   onSelect(item: MediaItem): void;
 }) {
-  const focus = useTvFocus<HTMLButtonElement>();
   return (
     <button
-      ref={focus.ref}
-      {...focus.focusProps}
       type="button"
       onClick={() => onSelect(item)}
       className={cn("flex shrink-0 flex-col gap-1.5 rounded-lg text-left", ART_WIDTH[shape][size], FOCUS_RING)}

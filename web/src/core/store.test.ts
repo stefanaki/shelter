@@ -155,4 +155,29 @@ describe("hub store", () => {
     store.getState().setLocale("el");
     expect(store.getState().t("light.brightness")).toBe("Φωτεινότητα");
   });
+
+  test("a watched topic is sent again after hello and when its connection runs anew", () => {
+    const { store, send, sent } = fakeHub();
+    send(sync([], [connection("spotify")]));
+    const frames: unknown[] = [];
+    store.getState().watch("spotify.spectrum", "spotify.pc", (m) => frames.push((m as { bands?: unknown }).bands));
+    const watch = { type: "channel", channel: "spotify.spectrum", do: "watch", topic: "spotify.pc" };
+    expect(sent).toEqual([watch]);
+
+    send({ type: "hello", client: { id: "c", name: "phone", role: "owner", created_at: 0, last_seen_at: null }, version: "1", locale: "en" });
+    send({ type: "connection", id: "spotify", connection: connection("spotify"), entities: [], pages: [] });
+    expect(sent).toEqual([watch, watch, watch]);
+
+    send({ type: "channel", channel: "spotify.spectrum", topic: "spotify.pc", bands: [9] });
+    expect(frames).toEqual([[9]]);
+  });
+
+  test("a hidden page unwatches its topics", () => {
+    const { store, sent } = fakeHub();
+    store.getState().watch("spotify.spectrum", "spotify.pc", () => undefined);
+
+    store.getState().setHidden(true);
+
+    expect(sent.at(-1)).toEqual({ type: "channel", channel: "spotify.spectrum", do: "unwatch", topic: "spotify.pc" });
+  });
 });

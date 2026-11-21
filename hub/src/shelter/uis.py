@@ -24,8 +24,8 @@ from shelter.wire import UiOut
 
 log = logging.getLogger(__name__)
 
-# The plugin UI SDK the shell serves at /sdk/v1/; `SDK_MAJOR` in web/sdk/vite.ts.
-SDK_MAJOR = 1
+# The plugin UI SDK the shell serves at /sdk/v2/; `SDK_MAJOR` in web/sdk/vite.ts.
+SDK_MAJOR = 2
 MANIFEST = "manifest.json"
 
 type UiLocator = Callable[[Plugin], Path | None]

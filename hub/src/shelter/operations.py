@@ -12,6 +12,7 @@ from shelter_core import (
     Connection,
     ConnectionUnavailable,
     Entity,
+    EntityType,
     InvalidArguments,
     NotFound,
     OperationFailed,
@@ -59,6 +60,8 @@ class Call:
     # only running one, so a call checks while its connection is down.
     connection: str | None
     kwargs: Mapping[str, object]
+    # The entities its later `Ref` parameters name.
+    refs: tuple[Entity, ...] = ()
 
 
 class Operations:
@@ -176,7 +179,12 @@ class Operations:
                         f"{op}: {param}={value} is outside {low} to {high} for {entity.id}"
                     )
             connection = entity.connection
-        return Call(spec, entity, connection, kwargs)
+        refs: list[Entity] = []
+        for param, type_ in spec.refs.items():
+            named = self._named(spec, str(kwargs[param]), type_)
+            kwargs[param] = Ref(named)
+            refs.append(named)
+        return Call(spec, entity, connection, kwargs, tuple(refs))
 
     def check(self, op: str, args: Mapping[str, JsonValue]) -> None:
         """`validate` for a call that runs later (a saved step): an entity whose connection
@@ -199,8 +207,10 @@ class Operations:
         if caller.role == "guest" and not spec.meta.guests:
             raise PermissionDenied(f"{op} is not allowed for guests")
         call = self.validate(op, args)
-        if caller.role == "guest" and call.entity is not None and not call.entity.guests:
-            raise PermissionDenied(f"{call.entity.id} is not visible to guests")
+        if caller.role == "guest":
+            for entity in (call.entity, *call.refs):
+                if entity is not None and not entity.guests:
+                    raise PermissionDenied(f"{entity.id} is not visible to guests")
         if spec.meta.confirm and not confirmed:
             raise ConfirmationRequired(f"{op} needs a person's approval")
         method = self._kernel.get(op) or self._method(call)
@@ -242,6 +252,17 @@ class Operations:
             entity.type, spec.entity_type
         ):
             raise InvalidArguments(f"{spec.id} cannot target {entity_id} ({entity.type_id})")
+        return entity
+
+    def _named(self, spec: OperationSpec, entity_id: str, type_: type[EntityType]) -> Entity:
+        """The entity a later `Ref` names: of any connection, of its type."""
+        connection, _, local_id = entity_id.partition(".")
+        running = self._running.get(connection)
+        if running is None and connection in self._known:
+            raise ConnectionUnavailable(f"{spec.id}: connection {connection!r} is not running")
+        entity = running.entity(local_id) if running is not None else None
+        if entity is None or not issubclass(entity.type, type_):
+            raise InvalidArguments(f"{spec.id}: {entity_id} is not a {type_.type_name()}")
         return entity
 
     def _method(self, call: Call) -> Callable[..., Awaitable[object]]:

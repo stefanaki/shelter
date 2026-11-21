@@ -15,7 +15,6 @@ export function Frame({
   ratio,
   fill,
   full = false,
-  focused = false,
   method,
   className,
   children,
@@ -25,7 +24,6 @@ export function Frame({
   ratio: number | null;
   fill?: boolean;
   full?: boolean;
-  focused?: boolean;
   method?: StreamMethod | null;
   className?: string;
   children?: ReactNode;
@@ -42,18 +40,15 @@ export function Frame({
         fill && !full && "min-h-24 flex-1",
         // Over a modal dialog, whose body takes no pointer events.
         full && "pointer-events-auto fixed inset-0 z-50 rounded-none",
-        // The ring without FOCUS_RING's lift: the picture is too big to zoom.
-        focused && "ring-2 ring-ring ring-offset-2 ring-offset-background",
         className,
       )}
-      // Chromium 87 has no aspect-ratio: the frame keeps the picture's shape with padding.
-      style={full || fill ? undefined : { paddingTop: `${(shape * 100).toFixed(3)}%` }}
+      style={full || fill ? undefined : { aspectRatio: `1 / ${shape}` }}
     >
       {children}
     </div>
   );
   if (fill) return frame;
-  // At most MAX_HEIGHT_VH tall: a wide page (the TV's) would push it past the screen.
+  // At most MAX_HEIGHT_VH tall: a wide page would push it past the screen.
   return (
     <div className="mx-auto w-full min-w-0" style={{ maxWidth: `${(MAX_HEIGHT_VH / shape).toFixed(3)}vh` }}>
       {frame}

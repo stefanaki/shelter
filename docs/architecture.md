@@ -58,7 +58,7 @@ v1 works, but it is hard to follow and larger than it needs to be:
 ## 3. The shape
 
 ```
- clients: web shell (TV / phone) · webOS launcher · CLI (admin socket)
+ clients: web shell (phone) · TV app (webOS launcher) · CLI (admin socket)
             │  one WebSocket per client (JSON)  ·  HTTP for bytes, pairing, OAuth, static
  ┌──────────▼──────────────────────── kernel (hub/) ─────────────────────────────┐
  │  Clients    sessions, per-socket outbox, channels, visibility per role        │
@@ -92,7 +92,10 @@ plugins/<p>/         shelter-<p>: depends on shelter-core + its own libraries
                      (python-kasa, aiowebostv…); ui/ next to its Python; tests/ with its
                      I/O-edge doubles
 web/  web/sdk/       the shell and @shelter/sdk, on the v2 wire protocol (docs/ui.md)
-webos/               thin launcher: opens the first hub that answers at `/tv/`
+webos/               the TV: app/, the TV app (the hub's screen, its own npm workspace,
+                     built for Chromium 87, nothing shared with web/ at run time);
+                     launcher/, the thin webOS app that opens the first hub that answers
+                     at `/tv/`
 ```
 
 Plugins are found through the `shelter.plugins` entry-point group, as in v1. Device and
@@ -221,8 +224,12 @@ async def cpu(self, hours: int = 6) -> SeriesData: ...
   operation without an entity target takes its connection as an implicit argument
   `connection`, required only while the plugin has more than one running connection; such an
   operation may not have a parameter of that name. Kernel operations (§5.4) take none.
-- A guest may call an operation only if it is `guests=True` **and** the target entity is
-  visible to guests.
+- The first `Ref` parameter is the target: it routes the call and takes `Option` and `Range`.
+  A later `Ref[T]` names another entity the call uses, of any connection (`screen.watch(player,
+  video: Ref[Video])`). The kernel resolves it as it resolves the target and checks its type;
+  its schema has no enum.
+- A guest may call an operation only if it is `guests=True` **and** every entity it names
+  (the target and each later `Ref`) is visible to guests.
 
 ### 4.4 Contracts
 
@@ -283,8 +290,19 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth): .
   without them, or with nothing loaded. `media.shuffle(player, on)` and
   `media.repeat(player, mode)` set them; both are `@default` and refuse with
   `invalid_arguments` on a player that leaves them out (the screen).
+- A `media_player` with the `spectrum` capability shows its sound: its id is a topic on the
+  `<connection>.spectrum` channel (§5.4), whose frames are `{bands}`, 64 levels 0–255,
+  log-spaced from 40 Hz to 16 kHz, about 30 a second. Spotify's Soloist players have it:
+  while one is watched, the connection runs `pw-record` on the monitor of the sink the
+  player plays to (`pipewire_device`, else the default output) and computes the bands with
+  numpy. The monitor carries everything on that sink, not the player's sound alone, and
+  `audio.set_output` moving the player elsewhere leaves the bars reading the configured sink.
 - The screen calls `progress()` on each position report from the player, and with `stopped`
   when playback ends. The source decides how often to pass it on.
+- A `Stream` is a `url` (an item from its source) or `live`: a `video` entity (`video`, its
+  name in `title`) played through the hub's `mse` socket, whose path is the `url`. A live
+  stream has no duration, no seek and no progress to a source. While a player shows one,
+  its `MediaPlayer.video` names the entity and `title` is its name; `item` is None.
 - A plugin implements an operation by overriding it **without** a decorator. A
   re-decorated override, or one left unimplemented without a `@default`, is refused when the
   `Plugin` is defined.
@@ -365,7 +383,7 @@ security boundary (D2); they are the part of the SDK third-party authors rarely 
 | `self.hub.stream(request)`, `self.hub.progress(item, …)` | a media source's hub-only `stream` and `progress`, for the source the item names | screen |
 | `self.hub.catalog` | `spec(op)` (an operation's metadata), `validate(op, args)`, which checks a call without running it and passes an entity whose connection exists but is down, `operations()` (every plugin operation's spec; the kernel's are not among them) and `schema(op)` (its argument schema with the entities it may target now, and the running connections while more than one serves it, as enums) | automations |
 | `self.streams.serve(engine)` | serve every published stream through an `Engine` until cancelled; one engine at a time | streams |
-| `self.clients.register(channel, handler)`, `self.clients.broadcast(channel, msg, role=)` | client channels (§5.4); broadcast only on its own | screen |
+| `self.clients.register(channel, handler)`, `self.clients.broadcast(channel, msg, role=)` | client channels (§5.4); broadcast only on its own; `Topics` is a handler for live streams | screen, spotify |
 | `self.routes.get(path, handler, guests=, timeout=)`, `post(path, handler, body=, …)` | JSON HTTP routes under `/api/<plugin>/`, for a single plugin only; the handler gets a `RouteCaller` (client id, name, role) and, for `post`, the body as its pydantic model | push (subscribe) |
 | own tables | only for plugins shipped with the hub; in the hub's migrations, reached with `shelter.scope.hub_database(scope)` in the connection's `__init__` | automations, push |
 
@@ -462,12 +480,15 @@ Connection status, entities, rows ───────►  Clients      one `co
                                             Agent        tool list cache invalidated
                                             Visibility   per-role cache recomputed
 
-client channels ◄────────────────────────►  screen ↔ TV app, agent ↔ chat, pairing notices
+client channels ◄────────────────────────►  screen ↔ TV app, agent ↔ chat, pairing notices,
+                                            live topics (a player's spectrum)
 ```
 
 - Each value is encoded to JSON **once per change**, in the store.
-- **The outbox coalesces**: a dict `entity → latest encoded state` plus a FIFO for everything
-  else. A slow client skips intermediate values and never ends up showing a wrong one.
+- **The outbox coalesces**: a dict `entity → latest encoded state` (also a connection's
+  slice, and a channel message sent with a `latest` key, such as a topic's frame) plus a
+  FIFO for everything else. A slow client skips intermediate values and never ends up
+  showing a wrong one.
 - **Visibility** is a per-role set, recomputed on topology changes only.
 - **Persistence:** dirty values are flushed every 30 s and once on shutdown; on start they are
   restored with status `restored`. Only live values are saved, each with its entity type id;
@@ -502,12 +523,15 @@ client → hub
   null: no UI, or a broken one (the shell draws its placeholder). A plugin's UI is the `ui/`
   folder in its module's directory or the nearest one above it, up to the directory with its
   `pyproject.toml`; the search stops at site-packages. The SDK's Vite preset builds it into `ui/dist/`
-  with a `manifest.json` (entry, CSS, SDK major); the hub reads that once when it starts. A
+  with a `manifest.json` (entry, CSS, SDK major); the hub reads that once when it starts. The
+  built UI imports React and the SDK from the shell's shared modules, `/sdk/v<major>/`; the
+  major is 2 since the focus manager left them (`SDK_MAJOR` in `shelter.uis`,
+  `web/sdk/vite.ts` and `web/sdk/src/index.ts`). A
   manifest that does not parse, names a missing file, was built for another SDK major or
   cannot be read is the UI's problem: its connections show it in their health, `degraded`
   while they run. `shelter typegen` also writes each plugin's own entity types into its UI's
   `src/types.gen.ts` when the UI's sources are in the repository. The module's default
-  export is a `PluginUi` (`sizes`, `icon`, `tone`, `card`, `detail`, `page`, `idle`); `docs/ui.md`
+  export is a `PluginUi` (`sizes`, `icon`, `tone`, `card`, `detail`, `page`); `docs/ui.md`
   §7 is its contract.
 - **Channels**: a handler implements `opened(client, hello)`, `message(client, msg)` and
   `closed(client)`. A client's first message on a channel opens it (that message is `hello`);
@@ -518,7 +542,20 @@ client → hub
   and the reply's body is the result. A lapse is `OperationTimeout`; a socket that closes
   first is `ConnectionUnavailable`. `clients.broadcast(channel, msg, role=)` reaches every
   client of a role that has the channel open. A message's body is its fields other than
-  `type`, `channel`, `id` and `reply`.
+  `type`, `channel`, `id` and `reply`. `client.send(channel, msg, latest=key)` sends a
+  message that replaces this channel's unsent one of the same key (§5.3's coalescing), for
+  a live stream whose frames a slow client may skip.
+- **Topics** (`shelter_core.Topics`): a channel handler for live streams that cost something
+  to make. A client sends `{do: "watch", topic}` and `{do: "unwatch", topic}`; its socket
+  closing unwatches everything. `Topics(channel, changed, allowed=)` calls `changed(topic,
+  watched)` when a topic gains its first watcher and loses its last, refuses a topic
+  `allowed(client, topic)` denies, `watched()` gives the topics with a watcher, and
+  `publish(topic, msg)` sends `{…msg, topic}` to the topic's watchers with `latest=topic`. A plugin names such a channel
+  `<connection>.<name>` (`spotify.spectrum`), so two connections of a plugin do not
+  collide. The shell counts watches, so views of one topic send one; it sends them again
+  after each `hello` and each `connection` message that says the connection runs (a new run
+  registers a new handler; a repeated watch counts once), and unwatches while the page is
+  hidden. A plugin UI watches with the SDK's `useTopic(channel, topic, onMessage)`.
 - **The `pairing` channel**: an owner that opens it gets every pending request,
   `{pending: [{code, name, created_at, expires_at}]}`, and again after each create, approve
   or deny. Guests get nothing on it.
@@ -538,7 +575,9 @@ client → hub
 - The web's types are generated from these models and from the contract types' values
   (`Television`, `MediaPage`, `MediaDetail`, `MediaSection`, …), which any plugin UI may
   draw: `shelter typegen` prints their JSON Schema, `make typegen` writes
-  `web/sdk/src/api.gen.ts`, and `make check` fails when it is out of date.
+  `web/sdk/src/api.gen.ts`, and `make check` fails when it is out of date. The TV app gets
+  only the types it uses (`hello`, channel messages, pairing, `Stream` and the `screen`
+  channel's messages) in `webos/app/src/api.gen.ts`, the same way.
 - **Admin work is operations too** (D12): managing connections, clients, pairing approvals,
   agent history and automations are owner-only operations with `agent=False`, in the one
   registry. The kernel's are
@@ -564,7 +603,8 @@ client → hub
 | `GET /api/media/<source>/image/<ref>?w=` | bytes for `<img>`: in-memory LRU, widths rounded up to a few sizes, image types only, sources the caller may see |
 | `/api/video/<entity>/webrtc · mse · mjpeg · snapshot.jpg` | video (§5.7) |
 | `/api/<plugin>/…` | a single plugin's own routes (push subscribe) |
-| `/`, `/tv/`, `/sw.js`, `/assets/*`, `/sdk/v1/*`, `/plugins/<plugin>/ui/*` | the shell (built into `web/dist`), shared modules, plugin UIs |
+| `/`, `/sw.js`, `/assets/*`, `/sdk/v2/*`, `/plugins/<plugin>/ui/*` | the shell (built into `web/dist`), shared modules, plugin UIs |
+| `/tv/`, `/tv/assets/*` | the TV app (built into `webos/app/dist`), the page the webOS launcher opens |
 | `/brand.svg`, `/icon-192.png`, `/icon-512.png`, `/apple-touch-icon.png`, `/manifest.webmanifest` | the brand icons and the web app manifest (`docs/ui.md` §8.4) |
 
 Origin checks, `SameSite=Strict` cookies, close codes 4401/4403 and revocation closing
@@ -641,6 +681,10 @@ work.
   hierarchy) is 500, one that times out 504. The `mse` socket refuses with
   close code 4000 + that status. A failed engine call is the stream's `error` until it next
   streams.
+- A screen (§6.3) plays a camera through the same `mse` socket, with the TV app's own token,
+  so the route's access check applies to the TV as to a phone. Chromium 87 on webOS has MSE;
+  should webOS refuse go2rtc's MSE stream, an HLS route from go2rtc goes here behind the same
+  check.
 
 ### 5.8 Agent
 
@@ -783,8 +827,13 @@ channel; the TV whose reported `address` matches the client's address owns it (`
 allow_any` lets any client be a screen while developing). Playing means: `tv.power` →
 `tv.open` (the app) → wait for the channel → `Source.stream()` from the item's source with the
 screen's decoder profile → `client.request("play", …)` → follow the app's reports into the
-player's state, and call `Source.progress()`. Volume is the TV's (`tv.remote`). Audio-track or
-subtitle changes that only the source can make reload the stream at the current position.
+player's state, and call `Source.progress()`. `screen.watch(player, video: Ref[Video])` shows
+a camera the same way, with a `live` stream (§4.4) in place of the source's: the state takes
+no position or duration, `media.seek` and `media.select_track` refuse, and nothing goes to a
+source. A guest may watch only a camera it may see (§4.3); a TV paired as a guest shows only
+a camera guests may see, since the app watches with its own token (§5.7). Volume is the TV's
+(`tv.remote`). Audio-track or subtitle changes that only the source can make reload the
+stream at the current position.
 
 The `screen` channel:
 
@@ -805,11 +854,12 @@ hub → client   {player}               the player this client is; null: none (y
   report, a new play, a reload and a closed socket send `stopped`. A play the app refused
   sends nothing. Reports go out one at a time, in order, apart from the player's events.
 - Screen players are visible to guests, as in v1.
-- The TV app (`web/src/core/screen.ts`) says `hello` first on every new socket and sends
+- The TV app (`webos/app/src/screen.ts`) says `hello` first on every new socket and sends
   nothing on the channel before it. It answers `play` once the video plays or fails, and
   fails it itself after 40 s, inside the hub's 45 s. A new play, a stop or Back fails a play
   still loading. A dropped socket forgets the pending request: its id means nothing to the
-  next socket.
+  next socket. A `live` stream plays through MSE (`webos/app/src/live.ts`) and reports no
+  position; a refusal of the `mse` socket fails the play with the hub's reason.
 - The screen's UI (`shelter/screen/ui/`, an npm workspace like `plugins/*/ui`) draws a
   player's card with the SDK's `PlayerCard`.
 

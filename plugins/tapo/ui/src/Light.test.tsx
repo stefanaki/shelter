@@ -118,9 +118,9 @@ test("a light without presets gets a colour input", () => {
 
 test("the card draws only Tapo lights", () => {
   const plug = entity("tapo.plug", "tapo.plug", { on: true });
-  const view = render(<>{TapoUi.card({ entity: plug, size: { w: 4, h: 4 }, surface: "mobile" })}</>);
+  const view = render(<>{TapoUi.card({ entity: plug, size: { w: 4, h: 4 } })}</>);
   expect(view.container.innerHTML).toBe("");
-  expect(TapoUi.detail({ entity: plug, surface: "mobile" })).toBeNull();
+  expect(TapoUi.detail({ entity: plug })).toBeNull();
 });
 
 test("the switch is optimistic", () => {

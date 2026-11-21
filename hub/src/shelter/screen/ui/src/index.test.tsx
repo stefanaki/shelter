@@ -39,12 +39,11 @@ test("the card adds the position, then the transport, as it grows", () => {
   ]);
 });
 
-test("pages, the idle screen, the detail and other entities are not drawn", () => {
+test("pages, the detail and other entities are not drawn", () => {
   const host = recordingHost([entity(PLAYER, "media_player"), entity("screen.x", "tv")]);
   expect((ScreenUi as PluginUi).page).toBeUndefined();
-  expect((ScreenUi as PluginUi).idle).toBeUndefined();
   expect((ScreenUi as PluginUi).detail).toBeUndefined();
-  expect(ScreenUi.card({ entity: host.entity("screen.x"), size: { w: 4, h: 2 }, surface: "mobile" })).toBeNull();
+  expect(ScreenUi.card({ entity: host.entity("screen.x"), size: { w: 4, h: 2 } })).toBeNull();
 });
 
 test("a screen that plays is toned; one that is idle is not", () => {

@@ -1,8 +1,6 @@
 // Labelled values: a stat (a card's hero) and a label-value row (a detail view).
 import type { ReactNode } from "react";
-import { cn } from "../../lib/utils";
 import { Card } from "../ui/card";
-import { FOCUS_RING, useTvFocus } from "./focus";
 
 export interface StatProps {
   /** Left out on a card, whose frame names it. */
@@ -10,11 +8,8 @@ export interface StatProps {
   value: ReactNode;
   unit?: ReactNode;
   hint?: ReactNode;
-  /** In a Card of its own: one of a page's headline numbers. The remote can focus it, so
-   * the TV can scroll back to it. */
+  /** In a Card of its own: one of a page's headline numbers. */
   card?: boolean;
-  /** With `card`: the key `setFocus` takes. */
-  focusKey?: string;
 }
 
 /** A labelled value, large. */
@@ -22,16 +17,15 @@ export function Stat({ card, ...props }: StatProps) {
   return card ? <StatCard {...props} /> : <StatBody {...props} />;
 }
 
-function StatCard({ focusKey, ...props }: Omit<StatProps, "card">) {
-  const { ref, focusProps } = useTvFocus<HTMLDivElement>({ focusKey });
+function StatCard(props: Omit<StatProps, "card">) {
   return (
-    <Card ref={ref} {...focusProps} className={cn("min-w-0 p-4", FOCUS_RING)}>
+    <Card className="min-w-0 p-4">
       <StatBody {...props} />
     </Card>
   );
 }
 
-function StatBody({ label, value, unit, hint }: Omit<StatProps, "card" | "focusKey">) {
+function StatBody({ label, value, unit, hint }: Omit<StatProps, "card">) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
       {label ? <span className="truncate text-xs text-muted-foreground">{label}</span> : null}
