@@ -113,7 +113,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 34 | Agent: the snapshot without `describe()` | done (afd0c42) |
 | 35a | UI: Phosphor icons | done (83be20c) |
 | 35b | UI: build-time flavours | done (c05bdeb) |
-| 35c | UI: entity tone | todo |
+| 35c | UI: entity tone | done (f959dff) |
 | 35d | UI: one look | done (5f10de4) |
 | 35e | Shell: the installable app and the system bars | done (16e0fbb) |
 | 35f | UI: the light scheme | done (6239863) |
