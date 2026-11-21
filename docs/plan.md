@@ -101,7 +101,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 28b | Jellyfin: detail, home and watched state | done (878119b) |
 | 28c | Spotify: detail, home, queue and library | done (d0f9025) |
 | 28d | SDK: media components | done (0c24989) |
-| 28e | UI: Jellyfin page and cards | todo |
+| 28e | UI: Jellyfin page and cards | done (929f811) |
 | 28f | UI: Spotify page and cards | todo |
 | 29 | Chat on AI Elements | done (d9a36cd) |
 | 30 | UI: finish | todo |
