@@ -36,7 +36,7 @@ ui-e2e: ## Build the shell and the plugin UIs, then check every screen with Play
 
 ui-baseline: ## Build, then rewrite the local Playwright screenshots
 	npm run -s build
-	cd web && npx playwright test --update-snapshots
+	cd web && npx playwright test --update-snapshots=all
 
 typegen: ## Generate the web's TypeScript types from the hub's wire models
 	uv run --locked -q shelter typegen | node web/scripts/typegen.mjs

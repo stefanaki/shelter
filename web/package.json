@@ -10,7 +10,7 @@
     "test": "vitest run --root .. --project web",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && tsc -p e2e/tsconfig.json",
     "e2e": "playwright test",
-    "e2e:baseline": "playwright test --update-snapshots"
+    "e2e:baseline": "playwright test --update-snapshots=all"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
