@@ -1,0 +1,58 @@
+// Messages, in en and el.
+import { defineMessages } from "@shelter/sdk";
+
+const messages = {
+  en: {
+    "jf.home": "Home",
+    "jf.libraries": "Libraries",
+    "jf.search": "Search",
+    "jf.back": "Back",
+    "jf.empty": "Nothing here yet.",
+    "jf.noLibrary": "This library is not shared with this device.",
+    "jf.noResults": "Nothing found.",
+    "jf.open": "Open the library",
+    "jf.play": "Play",
+    "jf.resume": "Resume from {time}",
+    "jf.fromStart": "From the start",
+    "jf.playEpisode": "Play {episode}",
+    "jf.details": "Details",
+    "jf.markWatched": "Mark watched",
+    "jf.markUnwatched": "Mark unwatched",
+    "jf.watched": "Watched",
+    "jf.left": "{time} left",
+    "jf.nextUp": "Next up",
+    "jf.seasons": "Seasons",
+    "jf.people": "Cast and crew",
+    "jf.rating": "{rating}/10",
+    "jf.hours": "{h} h {m} min",
+    "jf.minutes": "{m} min",
+  },
+  el: {
+    "jf.home": "Αρχική",
+    "jf.libraries": "Βιβλιοθήκες",
+    "jf.search": "Αναζήτηση",
+    "jf.back": "Πίσω",
+    "jf.empty": "Δεν υπάρχει τίποτα ακόμα.",
+    "jf.noLibrary": "Αυτή η βιβλιοθήκη δεν είναι κοινή με αυτή τη συσκευή.",
+    "jf.noResults": "Δεν βρέθηκε τίποτα.",
+    "jf.open": "Άνοιγμα βιβλιοθήκης",
+    "jf.play": "Αναπαραγωγή",
+    "jf.resume": "Συνέχεια από {time}",
+    "jf.fromStart": "Από την αρχή",
+    "jf.playEpisode": "Αναπαραγωγή {episode}",
+    "jf.details": "Λεπτομέρειες",
+    "jf.markWatched": "Σήμανση ως προβεβλημένο",
+    "jf.markUnwatched": "Σήμανση ως μη προβεβλημένο",
+    "jf.watched": "Προβλήθηκε",
+    "jf.left": "Απομένουν {time}",
+    "jf.nextUp": "Επόμενο",
+    "jf.seasons": "Σεζόν",
+    "jf.people": "Συντελεστές",
+    "jf.rating": "{rating}/10",
+    "jf.hours": "{h} ώρ. {m} λεπ.",
+    "jf.minutes": "{m} λεπ.",
+  },
+};
+
+export const useT = defineMessages(messages);
+export type Translate = ReturnType<typeof useT>;

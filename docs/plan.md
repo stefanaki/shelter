@@ -1301,6 +1301,11 @@ and the list goes.
   `<plugin>.shuffle(player, on)` and `<plugin>.repeat(player, mode)`, a contract by name;
   make them `@default` `media.shuffle` and `media.repeat` on `media.Player` (Spotify
   overrides them) and call those instead.
+- **From slice 28e:** the Jellyfin UI no longer uses `MediaBrowser`, so 28f deletes it and
+  its legacy `media-*` CSS. The SDK has `SearchField`, `MediaHero`, `useMediaBrowse` and
+  `useMediaSearch` (a page at a time, with `more`), `useOpenPage` (a card opens its page at
+  a place), and Tabs the TV remote can reach. On the TV a page's Back walks back through
+  its places.
 
 ### 29. Chat on AI Elements
 - **Build:** UI §9: the AI Elements components ported to Tailwind 3 in the shell, driven by
@@ -1322,6 +1327,9 @@ and the list goes.
 - **Done when:** a repository check finds no `.css` outside the allowed files and no `<svg`
   in TSX outside lucide; `make check` and `make tv` pass and every screen is checked on the
   TV once.
+- **From slice 28e:** the Jellyfin Libraries view lists a library in the server's order,
+  with no sort or filter: `media.browse` takes neither. Add them to `media.Source` (core),
+  to Jellyfin's browse, then to the view, or drop them from UI §10.2.
 
 ## Agent state and alerts (slices 31–34)
 

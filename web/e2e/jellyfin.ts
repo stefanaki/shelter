@@ -1,0 +1,143 @@
+// The Jellyfin library for the screens of slice 28e: its connection, its page, two screens to
+// play on, and answers to its home, details, browsing and search. Artwork is drawn here.
+type Json = Record<string, unknown>;
+
+export const LIB = "jellyfin.library";
+const hex = (c: string) => c.repeat(32);
+const ref = (id: string, kind: string) => `${id}/${kind}/0`;
+
+function item(n: string, title: string, extra: Json = {}): Json {
+  const id = hex(n);
+  return {
+    id: `${LIB}:item:${id}`,
+    source: LIB,
+    kind: "movie",
+    title,
+    image: ref(id, "Primary"),
+    backdrop: ref(id, "Backdrop"),
+    playable: true,
+    browsable: false,
+    played: false,
+    ...extra,
+  };
+}
+
+const FILMS: Json[] = [
+  item("1", "The 400 Blows", { subtitle: "1959", duration: 5940, resume: 1200 }),
+  item("2", "Aguirre, the Wrath of God", { subtitle: "1972", duration: 5640 }),
+  item("3", "Stalker", { subtitle: "1979", duration: 9660, played: true }),
+  item("4", "Late Spring", { subtitle: "1949", duration: 6480 }),
+  item("5", "Cléo from 5 to 7", { subtitle: "1962", duration: 5400 }),
+  item("6", "Wings of Desire", { subtitle: "1987", duration: 7680 }),
+  item("7", "Playtime", { subtitle: "1967", duration: 7500 }),
+];
+const SERIES = item("a", "The Office", { kind: "series", subtitle: "2005", playable: false, browsable: true, duration: null });
+const SHOWS: Json[] = [SERIES, item("b", "Twin Peaks", { kind: "series", subtitle: "1990", playable: false, browsable: true, duration: null })];
+
+function episode(season: number, n: number, title: string, extra: Json = {}): Json {
+  const id = `e${season}${n}`.padEnd(32, "0");
+  return {
+    ...item("0", title),
+    id: `${LIB}:item:${id}`,
+    image: ref(id, "Primary"),
+    backdrop: ref(id, "Backdrop"),
+    kind: "episode",
+    subtitle: `S${season} E${n} · The Office`,
+    duration: 1320,
+    ...extra,
+  };
+}
+const SEASON_1 = [
+  episode(1, 1, "Pilot", { played: true }),
+  episode(1, 2, "Diversity Day", { played: true }),
+  episode(1, 3, "Health Care", { resume: 600 }),
+  episode(1, 4, "The Alliance"),
+  episode(1, 5, "Basketball"),
+];
+const SEASON_2 = [episode(2, 1, "The Dundies"), episode(2, 2, "Sexual Harassment"), episode(2, 3, "Office Olympics")];
+const FILM_VIEW = `${LIB}:view:${hex("8")}`;
+const SHOW_VIEW = `${LIB}:view:${hex("9")}`;
+
+const HOME: Json[] = [
+  { id: "resume", title: "Continue watching", items: [FILMS[0], SEASON_1[2]], node: `${LIB}:resume` },
+  { id: "nextup", title: "Next up", items: [SEASON_1[2]], node: `${LIB}:nextup` },
+  { id: `latest:${hex("8")}`, title: "Recently added in Films", items: FILMS, node: FILM_VIEW },
+  { id: `latest:${hex("9")}`, title: "Recently added in Shows", items: SHOWS, node: SHOW_VIEW },
+];
+
+function detail(id: string): Json | null {
+  if (id === SERIES.id) {
+    return {
+      item: SERIES,
+      overview: "A mockumentary on a group of office workers at a paper company in Scranton, Pennsylvania.",
+      year: 2005,
+      genres: ["Comedy"],
+      rating: 8.6,
+      age_rating: "TV-14",
+      people: [
+        { name: "Steve Carell", role: "Michael Scott" },
+        { name: "Rainn Wilson", role: "Dwight Schrute" },
+        { name: "John Krasinski", role: "Jim Halpert" },
+        { name: "Jenna Fischer", role: "Pam Beesly" },
+      ],
+      sections: [
+        { id: "nextup", title: "Next up", items: [SEASON_1[2]] },
+        { id: `season:${hex("c")}`, title: "Season 1", items: SEASON_1, node: `${LIB}:item:${hex("c")}` },
+        { id: `season:${hex("d")}`, title: "Season 2", items: SEASON_2, node: `${LIB}:item:${hex("d")}` },
+      ],
+    };
+  }
+  const found = [...FILMS, ...SEASON_1, ...SEASON_2].find((i) => i.id === id);
+  if (!found) return null;
+  return {
+    item: found,
+    overview:
+      "Antoine, a boy in Paris, is misunderstood by his parents and his teachers. He skips school, runs away, and is sent to a centre for young offenders by the sea.",
+    year: 1959,
+    genres: ["Drama", "Crime"],
+    rating: 8.1,
+    age_rating: "PG",
+    people: [
+      { name: "François Truffaut", role: "Director" },
+      { name: "Jean-Pierre Léaud", role: "Antoine Doinel" },
+      { name: "Claire Maurier", role: "Gilberte Doinel" },
+    ],
+    sections: [],
+  };
+}
+
+function folder(id: string, title: string): Json {
+  return { id, source: LIB, kind: "folder", title, playable: false, browsable: true };
+}
+
+function browse(args: Json): Json {
+  if (args.node === undefined) {
+    return { source: LIB, title: "Jellyfin", items: [folder(`${LIB}:latest`, "Recently added"), folder(FILM_VIEW, "Films"), folder(SHOW_VIEW, "Shows")] };
+  }
+  if (args.node === SHOW_VIEW) return { source: LIB, node: SHOW_VIEW, title: "Shows", items: SHOWS };
+  return { source: LIB, node: args.node, title: "Films", items: FILMS, next: args.cursor ? null : "60" };
+}
+
+/** The answers to the library's operations, by operation; undefined: not the library's. */
+export const JELLYFIN_RESULTS: Record<string, (args: Json) => unknown> = {
+  "media.home": () => HOME,
+  "media.detail": (args) => detail(String(args.item)),
+  "media.browse": browse,
+  "media.search": (args) => ({ source: LIB, title: String(args.query), items: FILMS.filter((f) => String(f.title).toLowerCase().includes(String(args.query).toLowerCase())) }),
+  "media.play": () => ({}),
+  "jellyfin.set_played": () => ({}),
+};
+
+export const JELLYFIN_PAGE: Json = { id: LIB, connection: "jellyfin", title: "Jellyfin", icon: "film", entities: [LIB], queries: [] };
+
+export const FILM_ID = String(FILMS[0]!.id);
+
+/** Each picture its own colour, from its ref, with a band where a title would be. */
+export function artwork(path: string): string {
+  let hash = 0;
+  for (const c of path) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
+  const hue = hash % 360;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+<rect width="640" height="360" fill="hsl(${hue} 35% 30%)"/><circle cx="480" cy="120" r="90" fill="hsl(${(hue + 40) % 360} 45% 55%)"/>
+<rect y="250" width="640" height="110" fill="hsl(${(hue + 200) % 360} 25% 18%)"/></svg>`;
+}

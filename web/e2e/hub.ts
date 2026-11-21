@@ -3,6 +3,7 @@
 import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { artwork, JELLYFIN_PAGE, JELLYFIN_RESULTS, LIB } from "./jellyfin";
 
 const REPO = join(import.meta.dirname, "..", "..");
 const NOW = Date.UTC(2026, 10, 20, 10, 30) / 1000;
@@ -18,6 +19,7 @@ const UI_DIRS: Record<string, string> = {
   weather: "plugins/weather/ui",
   k8s: "plugins/k8s/ui",
   spotify: "plugins/spotify/ui",
+  jellyfin: "plugins/jellyfin/ui",
   screen: "hub/src/shelter/screen/ui",
   automation: "hub/src/shelter/automation/ui",
 };
@@ -393,7 +395,15 @@ export interface HubOptions {
   cluster?: boolean;
   /** Add an automation with triggers beside the scene. */
   automations?: boolean;
+  /** Add the Jellyfin library, its page and two screens to play on (slice 28e). */
+  jellyfin?: boolean;
 }
+
+const JELLYFIN_ENTITIES: Json[] = [
+  entity(LIB, "jellyfin", "media_source", "Jellyfin", { server: "Den (Jellyfin 10.10.3)" }, { capabilities: ["browse", "search", "stream"] }),
+  entity("screen.living", "screen", "media_player", "Living room TV", { state: "idle" }, { capabilities: ["stream", "seek", "volume"] }),
+  entity("screen.bedroom", "screen", "media_player", "Bedroom TV", { state: "idle" }, { capabilities: ["stream", "seek", "volume"] }),
+];
 
 const FILM = {
   url: "/media/film.mkv",
@@ -415,16 +425,19 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
       return;
     }
     ws.send(JSON.stringify({ type: "hello", client: CLIENT(role), version: "0.1.0", locale: "en" }));
-    const connections = options.cards
-      ? [...CONNECTIONS, connection("pipewire", "pipewire", "PipeWire"), connection("screen", "screen", "Screens"), connection("lgtv", "lgtv", "LG TV"), connection("webcam", "webcam", "Webcam")]
-      : CONNECTIONS;
+    const connections = [
+      ...CONNECTIONS,
+      ...(options.cards ? [connection("pipewire", "pipewire", "PipeWire"), connection("screen", "screen", "Screens"), connection("lgtv", "lgtv", "LG TV"), connection("webcam", "webcam", "Webcam")] : []),
+      ...(options.jellyfin ? [connection("jellyfin", "jellyfin", "Jellyfin"), ...(options.cards ? [] : [connection("screen", "screen", "Screens")])] : []),
+    ];
     const entities = [
       ...ENTITIES,
       ...(options.cards ? CARD_ENTITIES : []),
       ...(options.cluster ? CLUSTER_ENTITIES : []),
       ...(options.automations ? [MORNING] : []),
+      ...(options.jellyfin ? JELLYFIN_ENTITIES : []),
     ];
-    const pages = [...(role === "owner" ? PAGES : []), ...(options.cluster ? [CLUSTER_PAGE] : [])];
+    const pages = [...(role === "owner" ? PAGES : []), ...(options.cluster ? [CLUSTER_PAGE] : []), ...(options.jellyfin ? [JELLYFIN_PAGE] : [])];
     ws.send(JSON.stringify({ type: "sync", connections, entities, pages }));
     ws.onMessage((raw) => {
       const msg = JSON.parse(String(raw)) as Json;
@@ -437,7 +450,8 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
         ws.send(JSON.stringify({ type: "channel", channel: "pairing", pending: options.pending ?? [] }));
       } else if (msg.type === "call") {
         const op = String(msg.op);
-        const found = RESULTS[op];
+        const library = options.jellyfin && JSON.stringify(msg.args ?? {}).includes(LIB);
+        const found = (library && JELLYFIN_RESULTS[op]) || RESULTS[op];
         const result = typeof found === "function" ? (found as (args: Json) => unknown)((msg.args ?? {}) as Json) : found;
         ws.send(
           JSON.stringify(
@@ -461,6 +475,7 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
       return route.fulfill({ json: { request_id: "r1", secret: "s", code: "482913", expires_at: NOW + 600, approve_url: null } });
     if (path === "/api/pair/check") return route.fulfill({ json: { status: "pending" } });
     if (/^\/api\/video\/[^/]+\/(snapshot\.jpg|mjpeg)$/.test(path)) return route.fulfill({ contentType: "image/svg+xml", body: PICTURE });
+    if (path.startsWith("/api/media/")) return route.fulfill({ contentType: "image/svg+xml", body: artwork(path) });
     return route.fulfill({ status: 404, json: { code: "not_found", message: path } });
   });
   await page.goto(path);
