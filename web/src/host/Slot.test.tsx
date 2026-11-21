@@ -38,14 +38,24 @@ test("a detail is the plugin's detail", async () => {
   expect(await screen.findByText("detail lamp.desk")).toBeTruthy();
 });
 
-test("a card that draws nothing, or a module without the slot, falls back to the shell's card", async () => {
-  const { container } = render(
+test("a detail without the plugin's detail is its card at the largest size", async () => {
+  setLocalUis({ lamp: () => Promise.resolve({ default: { ...LAMP, detail: undefined } }) });
+  render(<EntityDetail entity={useHub.getState().entities["lamp.desk"]!} />);
+  expect(await screen.findByText("card lamp.desk 4×4")).toBeTruthy();
+});
+
+test("a detail with neither slot is the shell's placeholder", async () => {
+  render(<EntityDetail entity={useHub.getState().entities["bare.box"]!} />);
+  expect(await screen.findByText("bare.box: no view")).toBeTruthy();
+});
+
+test("a card that draws nothing, or a module without the slot, is the shell's placeholder", async () => {
+  render(
     <>
       <EntityCard entityId="lamp.dark" />
       <EntityCard entityId="bare.box" />
     </>,
   );
-  expect(await screen.findByText("7")).toBeTruthy(); // the fallback's main value
-  expect(container.querySelector('[data-entity="lamp.dark"].fallback')).toBeTruthy();
-  expect(container.querySelector('[data-entity="bare.box"].fallback')).toBeTruthy();
+  expect(await screen.findByText("lamp.dark: no view")).toBeTruthy();
+  expect(await screen.findByText("bare.box: no view")).toBeTruthy();
 });

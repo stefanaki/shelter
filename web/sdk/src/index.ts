@@ -111,7 +111,7 @@ export {
 } from "./forms";
 export { type DataSource, type QueryData, type SourceState } from "./source";
 export { stepLabel } from "./steps";
-export { CardShell, FallbackCard, mainValue, type CardShellProps } from "./ui/CardShell";
+export { CardShell, type CardShellProps } from "./ui/CardShell";
 export {
   Chips,
   cx,

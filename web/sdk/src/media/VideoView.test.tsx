@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { entity, fakeHost } from "../testing";
-import { FallbackCard } from "../ui/CardShell";
 import { forgetStreamMethod, snapshotUrl, VideoView } from "./VideoView";
 
 const desk = (value: Record<string, unknown> = {}) =>
@@ -122,14 +121,6 @@ test("a hidden page stops the stream", async () => {
   act(() => void document.dispatchEvent(new Event("visibilitychange")));
   await waitFor(() => expect(FakePeer.made[0]!.closed).toBe(true));
   Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
-});
-
-test("a video entity's fallback card is its live picture", async () => {
-  fetchMock.mockImplementation(() => answer({ sdp: "v=0 answer" }));
-  fakeHost([desk()]);
-  const { container } = render(<FallbackCard entity={desk()} />);
-  expect(screen.getByText("Desk")).toBeTruthy();
-  await waitFor(() => expect(container.querySelector(".video-view video")).toBeTruthy());
 });
 
 test("snapshots come from the stream's own route", () => {

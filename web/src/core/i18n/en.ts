@@ -132,6 +132,7 @@ export const en = {
   "missing.home": "Go home",
 
   "page.unavailable": "This page can't be shown right now.",
+  "slot.none": "{name}: no view",
 
   "tv.pagesHint": "Back returns home",
 

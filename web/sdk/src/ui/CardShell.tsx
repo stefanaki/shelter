@@ -5,7 +5,6 @@ import type { CSSProperties, ReactNode } from "react";
 import type { EntityOut } from "../api.gen";
 import { isLive } from "../hooks";
 import { useSdkT } from "../i18n";
-import { VideoView } from "../media/VideoView";
 import { cx, reveal } from "./controls";
 
 export interface CardShellProps {
@@ -54,35 +53,4 @@ export function CardShell({ entity, className, title, subtitle, action, accent, 
       </article>
     </FocusContext.Provider>
   );
-}
-
-/** The card for an entity whose plugin has no UI (or whose UI failed): its name, whether
- * it's available, and its main value if it has an obvious one. A `video` entity shows its
- * live picture, so any plugin's stream plays without UI code. */
-export function FallbackCard({ entity }: { entity: EntityOut }) {
-  const t = useSdkT();
-  if (entity.type === "video") {
-    return (
-      <CardShell entity={entity} className="fallback video">
-        <VideoView entity={entity} />
-      </CardShell>
-    );
-  }
-  const value = mainValue(entity);
-  const shown = typeof value === "boolean" ? t(value ? "value.on" : "value.off") : value;
-  return <CardShell entity={entity} className="fallback" subtitle={shown} />;
-}
-
-export function mainValue(entity: EntityOut): string | boolean | null {
-  const v = entity.state?.value;
-  if (!v) return null;
-  for (const key of ["value", "state", "status"]) {
-    const x = v[key];
-    if (typeof x === "string" || typeof x === "number") {
-      const unit = typeof v.unit === "string" ? ` ${v.unit}` : "";
-      return `${x}${unit}`;
-    }
-  }
-  if (typeof v.on === "boolean") return v.on;
-  return null;
 }

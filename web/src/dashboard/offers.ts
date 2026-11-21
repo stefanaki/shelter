@@ -6,7 +6,7 @@ import { createContext, createElement, useContext, useMemo, type ReactNode } fro
 import { useHub } from "../core/hub";
 import { homeRows, type HomeRow } from "../core/view";
 import { usePluginUis, type Loaded } from "../host/loader";
-import { FALLBACK_SIZES } from "../host/Slot";
+import { PLACEHOLDER_SIZES } from "../host/Slot";
 import type { Offer } from "./layout";
 
 export interface Offers {
@@ -34,7 +34,7 @@ export function offersFrom(
     const fallback = l?.status === "none" || l?.status === "failed";
     const sized = row.entities.flatMap((id) => {
       const e = entities[id];
-      const sizes = e && (fallback ? FALLBACK_SIZES : ui?.sizes?.[e.type]);
+      const sizes = e && (fallback ? PLACEHOLDER_SIZES : ui?.sizes?.[e.type]);
       return sizes ? [{ entity: id, sizes }] : [];
     });
     offers.push(...sized);

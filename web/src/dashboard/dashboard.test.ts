@@ -1,7 +1,7 @@
 import type { CardSizes } from "@shelter/sdk";
 import { beforeEach, describe, expect, it } from "vitest";
 import { clampSize, firstRun, layoutFor, newEntities, splitMissing, type Dashboard, type Offer } from "./layout";
-import { FALLBACK_SIZES } from "../host/Slot";
+import { PLACEHOLDER_SIZES } from "../host/Slot";
 import { offersFrom } from "./offers";
 import { loadDashboard, resetDashboard, STORAGE_KEY, useDashboard } from "./store";
 
@@ -154,8 +154,8 @@ describe("offers", () => {
     });
     expect(offers).toEqual([
       { entity: "tapo.a", sizes: LIGHT },
-      { entity: "bare.x", sizes: FALLBACK_SIZES },
-      { entity: "broken.y", sizes: FALLBACK_SIZES },
+      { entity: "bare.x", sizes: PLACEHOLDER_SIZES },
+      { entity: "broken.y", sizes: PLACEHOLDER_SIZES },
     ]); // tapo.b: its plugin gives its type no size
   });
 });

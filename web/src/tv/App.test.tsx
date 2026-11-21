@@ -61,13 +61,13 @@ test("Back in idle stays in the app and shows a hint", () => {
 });
 
 test("home has a shelf per plugin; the rail opens plugin pages; Back goes home, then idle", async () => {
-  // The k8s plugin's UI draws its page; tapo has none here, so its card is the fallback.
+  // The k8s plugin's UI draws its page; tapo has none here, so its tile is the placeholder.
   const K8s: PluginUi = { page: () => <p>the cluster page</p> };
   setLocalUis({ k8s: () => Promise.resolve({ default: K8s }) });
   const { container } = render(<TvShell />);
   key(40);
   expect(container.querySelector('[data-shelf="tapo"]')?.textContent).toContain("TP-Link Tapo");
-  expect(container.querySelector('[data-tile="tapo.bulb"] [data-entity="tapo.bulb"].fallback')).toBeTruthy();
+  expect(container.querySelector('[data-tile="tapo.bulb"] [data-placeholder="tapo.bulb"]')).toBeTruthy();
   expect(container.querySelector('[data-tile="k8s.cpu"]')).toBeNull(); // it's on its page
 
   act(() => screen.getByRole("button", { name: "Cluster" }).click());

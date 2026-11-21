@@ -72,8 +72,6 @@ export const useSdkT = defineMessages({
   en: {
     "entity.unavailable": "Unavailable",
     "entity.stale": "Last known",
-    "value.on": "On",
-    "value.off": "Off",
     "action.cancel": "Cancel",
     "action.confirm": "Confirm",
     "action.retry": "Try again",
@@ -104,8 +102,6 @@ export const useSdkT = defineMessages({
   el: {
     "entity.unavailable": "Μη διαθέσιμο",
     "entity.stale": "Τελευταία γνωστή",
-    "value.on": "Ενεργό",
-    "value.off": "Ανενεργό",
     "action.cancel": "Άκυρο",
     "action.confirm": "Επιβεβαίωση",
     "action.retry": "Ξανά",

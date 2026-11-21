@@ -468,7 +468,7 @@ client → hub
   by `id`. Home draws one row per plugin, titled with that name: its cards follow the
   connection order, then each connection's entity order.
 - `ui` is the plugin's built UI, `{entry, css}` as URLs under `/plugins/<plugin>/ui/`, or
-  null: no UI, or a broken one (the shell draws its fallback). A plugin's UI is the `ui/`
+  null: no UI, or a broken one (the shell draws its placeholder). A plugin's UI is the `ui/`
   folder in its module's directory or the nearest one above it, up to the directory with its
   `pyproject.toml`; the search stops at site-packages. The SDK's Vite preset builds it into `ui/dist/`
   with a `manifest.json` (entry, CSS, SDK major); the hub reads that once when it starts. A

@@ -134,6 +134,7 @@ export const el: Record<MessageKey, string> = {
   "missing.home": "Αρχική",
 
   "page.unavailable": "Αυτή η σελίδα δεν μπορεί να εμφανιστεί τώρα.",
+  "slot.none": "{name}: χωρίς προβολή",
 
   "tv.pagesHint": "Το Πίσω επιστρέφει στην αρχή",
 

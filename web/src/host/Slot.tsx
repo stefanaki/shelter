@@ -1,9 +1,8 @@
 // Where plugin UIs are drawn (docs/ui.md §7): an entity's card and detail, a plugin's page,
 // the TV's idle screen. Each slot asks the entity's (or page's) plugin UI to draw it, inside
-// an error boundary. While the module loads, if it fails, if it lacks the slot, or if the
-// slot draws nothing, the shell's fallback shows instead.
+// an error boundary. While the module loads it draws nothing; if it fails, lacks the slot,
+// or the slot draws nothing, the shell's placeholder shows instead.
 import {
-  FallbackCard,
   SurfaceContext,
   type CardSize,
   type CardSizes,
@@ -16,12 +15,12 @@ import { useHub } from "../core/hub";
 import { text } from "../core/view";
 import { usePluginUi } from "./loader";
 
-/** The sizes of the shell's fallback card (a plugin with no UI, or a failed one). */
-export const FALLBACK_SIZES: CardSizes = { min: [2, 2], default: [4, 2], max: [6, 4] };
+/** The sizes of the shell's placeholder card (a plugin with no UI, or a failed one). */
+export const PLACEHOLDER_SIZES: CardSizes = { min: [2, 2], default: [4, 2], max: [6, 4] };
 
 /** The size an entity's card is drawn at by default. */
 export function defaultSize(ui: PluginUi | null, entity: EntityOut): CardSize {
-  const [w, h] = ui?.sizes?.[entity.type]?.default ?? FALLBACK_SIZES.default;
+  const [w, h] = ui?.sizes?.[entity.type]?.default ?? PLACEHOLDER_SIZES.default;
   return { w, h };
 }
 
@@ -36,12 +35,19 @@ export function EntityCard({ entityId, size }: { entityId: string; size?: CardSi
     <Slot
       plugin={entity.plugin}
       draw={ui?.card && (() => ui.card!({ entity, surface, size: size ?? defaultSize(ui, entity) }))}
-      fallback={<FallbackCard entity={entity} />}
+      fallback={<Placeholder entity={entity} />}
     />
   );
 }
 
-/** An entity's full controls, drawn by its plugin's `detail`. */
+/** The size an entity's card is drawn at in the detail: its largest. */
+export function largestSize(ui: PluginUi | null, entity: EntityOut): CardSize {
+  const [w, h] = ui?.sizes?.[entity.type]?.max ?? PLACEHOLDER_SIZES.max;
+  return { w, h };
+}
+
+/** An entity's full controls: its plugin's `detail`, else its card at the largest size,
+ * else the shell's placeholder. */
 export function EntityDetail({ entity }: { entity: EntityOut }) {
   const surface = useContext(SurfaceContext);
   const loaded = usePluginUi(entity.plugin);
@@ -50,7 +56,7 @@ export function EntityDetail({ entity }: { entity: EntityOut }) {
     <Slot
       plugin={entity.plugin}
       draw={ui?.detail && (() => ui.detail!({ entity, surface }))}
-      fallback={<FallbackCard entity={entity} />}
+      fallback={<EntityCard entityId={entity.id} size={largestSize(ui, entity)} />}
     />
   );
 }
@@ -93,6 +99,16 @@ function pluginOfPage(connections: { id: string; plugin: string }[], page: PageO
   return connections.find((c) => c.id === page.connection)?.plugin ?? page.connection;
 }
 
+/** What the shell draws for an entity its plugin cannot draw. */
+function Placeholder({ entity }: { entity: EntityOut }) {
+  const t = useHub((s) => s.t);
+  return (
+    <p data-placeholder={entity.id} className="p-4 text-sm text-muted-foreground">
+      {t("slot.none", { name: entity.name })}
+    </p>
+  );
+}
+
 function FallbackPage({ page }: { page: PageOut }) {
   const locale = useHub((s) => s.locale);
   const t = useHub((s) => s.t);
@@ -107,6 +123,7 @@ function FallbackPage({ page }: { page: PageOut }) {
 /** `draw` calls one slot of the plugin's module; missing, it is the fallback. */
 function Slot({ plugin, draw, fallback }: { plugin: string; draw: (() => ReactNode) | undefined; fallback: ReactNode }) {
   const loaded = usePluginUi(plugin);
+  if (loaded.status === "loading") return null;
   if (loaded.status !== "ready" || !draw) return <>{fallback}</>;
   return (
     <Boundary key={loaded.key} plugin={plugin} fallback={fallback}>

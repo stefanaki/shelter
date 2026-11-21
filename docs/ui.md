@@ -36,7 +36,7 @@ router, the screen channel, the media and stream hooks, i18n).
 | U6 | **The shell owns the card frame.** Name, icon, status, the expand button and the edit handles are the shell's. A plugin draws the card's body and its detail view. |
 | U7 | **Composable dashboard on pointer devices.** A grid of entity cards that a person places and resizes, one layout per breakpoint, stored in the device's `localStorage`. |
 | U8 | **The TV keeps a fixed home**: shelves of tiles by plugin, driven by the remote. Same tokens and components, scaled for distance. |
-| U9 | **Tile plus detail.** A card shows the main state and one primary action. Its full controls open in a detail view: a Drawer on a phone, a Dialog on wider screens and the TV. |
+| U9 | **Tile plus detail.** A card shows the main state and one primary action. Its full controls open in a detail view: a Drawer on a phone, a Dialog on wider screens and the TV. A plugin writes a `detail` only for what its largest card cannot hold; without one, the detail view draws that card. |
 | U10 | **lucide is the only icon set.** `lucide-react` in the shell, the SDK and plugins. No hand-drawn SVG. |
 | U11 | **Icon buttons carry a tooltip**, not a label. Text buttons are for the main action of a dialog or form. |
 | U12 | **Forms are shadcn Form, react-hook-form and zod.** Zod schemas come from the hub's JSON Schema. |
@@ -191,7 +191,7 @@ export default {
   sizes: { "tapo.light": { min: [2, 2], default: [3, 2], max: [4, 4] } },
   icon: (entity) => Lightbulb,               // lucide component for the frame and the catalog
   card: ({ entity, size, surface }) => …,    // the body only (U6); size is {w, h} in cells
-  detail: ({ entity, surface }) => …,        // full controls in the ResponsiveDialog
+  detail: ({ entity, surface }) => …,        // optional: full controls in the ResponsiveDialog
   page: ({ page, surface }) => …,
   idle: ({ entity }) => …,                   // TV idle screen, beside the clock
 } satisfies PluginUi;
@@ -199,8 +199,10 @@ export default {
 
 - `satisfies` types the object; there is no runtime helper. `pluginUi()` stays the plugin's
   whole Vite config: shared modules from the shell, the manifest, Chromium 87, the checks.
-- A slot left out, or one that returns null, gets the shell's fallback. A card with no
-  `detail` has no expand button.
+- A slot left out, or one that returns null, gets the shell's placeholder: a plain message,
+  "{name}: no view". The detail tries `detail`, then `card` at the type's `max` size, then
+  the placeholder. A card with no `detail` has no expand button. While the module loads,
+  a slot draws nothing.
 - `size` lets a card show more as it grows. The card picks what to show from `w` and `h`;
   what is taller than its cell scrolls inside the body (§5).
 - **Styling (U5).** A plugin UI is markup and logic only. It arranges SDK components with
@@ -263,7 +265,7 @@ desktop / tablet (md and up)                 phone
   the `gap-4` length. Cards snap to cells and resize between their type's `min` and `max`.
 - **Items** are entity cards, keyed by entity id. An entity whose plugin gives no size for
   its type is not offered. A plugin with no UI, or a failed one, offers its entities at the
-  fallback card's sizes (§8.3).
+  placeholder's sizes (§8.3).
 - **Edit mode.** The header's pencil button enters it. Cards show a ring, a grab cursor, a
   resize corner and a remove `IconButton` (no grip icon); their bodies go inert, and the
   empty cells show behind them. With a mouse or pen the whole card drags; with a finger only its header, so
@@ -302,9 +304,10 @@ desktop / tablet (md and up)                 phone
 - **Body (plugin).** The main state and one primary action at the smallest size: a light's
   switch, a player's play/pause, a scene's run. Larger sizes add controls.
 - **Detail.** `ResponsiveDialog` titled with the entity's name, drawing the plugin's `detail`
-  slot. Back on the TV and swipe-down on the phone close it.
-- **Fallback.** A plugin with no UI or a failed one gets the shell's card: the entity's main
-  value (`mainValue`) and its status.
+  slot, or its `card` at `max` size when it has none (§7). Back on the TV and swipe-down on
+  the phone close it.
+- **Placeholder.** A plugin with no UI, a failed one, or a slot that draws nothing gets the
+  shell's placeholder (§7). The shell does not guess at an entity's controls.
 
 ### 8.4 The TV
 
