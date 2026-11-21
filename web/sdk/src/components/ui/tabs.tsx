@@ -35,7 +35,11 @@ const TabsTrigger = React.forwardRef<
   const focus = useTvFocus<HTMLButtonElement>({
     disabled: props.disabled,
     focusKey,
-    onPress: () => own.current?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 })),
+    onPress: () => {
+      own.current?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }))
+      // Radix focuses a pressed tab; its arrow keys would then switch tabs under norigin.
+      own.current?.blur()
+    },
   })
   const refs = React.useMemo(() => mergeRefs(ref, focus.ref, own), [ref, focus.ref])
   return (

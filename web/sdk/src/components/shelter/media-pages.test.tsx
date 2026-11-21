@@ -86,7 +86,7 @@ describe("SearchField", () => {
 });
 
 describe("Tabs", () => {
-  it("lets the TV remote choose a tab", async () => {
+  it("lets the TV remote choose a tab, and leaves the arrows to the remote", async () => {
     function Seasons() {
       const [value, setValue] = useState("one");
       return (
@@ -106,6 +106,8 @@ describe("Tabs", () => {
     await waitFor(() => expect(two.dataset.focused).toBe("true"));
     fireEvent.keyDown(window, { keyCode: 13 });
     await waitFor(() => expect(two.getAttribute("aria-selected")).toBe("true"));
+    // Radix focuses a pressed tab; its own arrow keys would then switch tabs under the remote.
+    expect(document.activeElement).not.toBe(two);
   });
 });
 
