@@ -945,5 +945,5 @@ Migrations from the first commit (Alembic), nightly backup of the DB and config,
 
 The UI milestone (the shell, `@shelter/sdk` and the plugin UIs) is done: slices 24–30 in
 `docs/plan.md` rebuilt every area on `docs/ui.md`, its contract. No area keeps v1's design,
-and every part of the shell is on the v2 hub. What is left is the cutover (slice 22b,
-`docs/cutover.md`).
+and every part of the shell is on the v2 hub. The cutover (slice 22b) is done: v2 runs the
+home.

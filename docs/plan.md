@@ -83,7 +83,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 23c | Tapo: the card from the device | done (fef0bf5) |
 | 23e | Tapo: one connection per account | done (814d3c7) |
 | 23f | PipeWire: add a Bluetooth device | done (0148dfd) |
-| 22b | Cutover: run the checklist | todo |
+| 22b | Cutover: run the checklist | done (46f69e5) |
 | 24a | UI: toolchain and tokens | done (d4ae093) |
 | 24b | UI: SDK components and icons | done (d4ae093) |
 | 24c | UI: the plugin UI module | done (d4ae093) |
@@ -952,9 +952,9 @@ checklist on the live machine.
 - **From slice 18c:** once v1's go2rtc is stopped, check by hand that the webcam plays on
   the phone (WebRTC, then MSE and MJPEG) and the TV, and a snapshot saves; this is also
   18b's owed check against a real go2rtc.
-- **Left on 2026-11-21:** v2 runs the home and v1 is stopped, but every check in part 4 of
-  `cutover.md` waits for the owner. First the owner restarts onto main, reconnects Spotify
-  and sets `[backup] path`: see the status block in `cutover.md`.
+- **Closed by the owner:** v2 has run the home since 2026-11-21 and v1 is stopped. The
+  owner closed the slice without ticking the part 4 checks one by one, and removed
+  `docs/cutover.md`; `git show 53c4ef6:docs/cutover.md` has its last version.
 - **Done when:** v2 runs the home and v1 is stopped.
 
 ### 23. Tapo per device

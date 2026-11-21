@@ -68,7 +68,7 @@ Switching the connection off or removing it stops its Soloists. Saving a change 
 player, the key or the program restarts that player. A hub restart leaves them running.
 
 A unit named `shelter-spotify-pc.service` that this hub did not start (v1's) is refused
-with "exists, but this hub did not start it". Stop that unit first (`docs/cutover.md`).
+with "exists, but this hub did not start it". Stop that unit first.
 
 ## Updates (builds expire after 90 days)
 
