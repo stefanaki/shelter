@@ -95,7 +95,7 @@ export function CommandPalette({ nav }: { nav: Nav }) {
         // Phone: the whole visible area, above the keyboard where the browser resizes the page
         // for it (docs/ui.md §5). From `md`:
         // a dialog held near the top, so it does not jump as the results filter.
-        className="left-0 top-0 flex h-dvh max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:rounded-none max-md:[&>button:last-child]:hidden max-md:data-[state=closed]:animate-none max-md:data-[state=open]:animate-none md:left-[50%] md:top-[12%] md:h-auto md:max-w-xl md:translate-x-[-50%] md:rounded-lg md:border"
+        className="left-0 top-0 flex h-dvh max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:max-w-none max-md:[&>button:last-child]:hidden max-md:data-[state=closed]:animate-none max-md:data-[state=open]:animate-none md:left-[50%] md:top-[12%] md:h-auto md:max-w-xl md:translate-x-[-50%] md:rounded-lg md:border"
       >
         <DialogTitle className="sr-only">{t("palette.open")}</DialogTitle>
         <Command className="min-h-0 flex-1 **:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:font-medium **:[[cmdk-group-heading]]:text-muted-foreground **:[[cmdk-group]]:px-2 **:data-[slot=command-input-wrapper]:h-14 **:data-[slot=command-input-wrapper]:border-0 md:**:data-[slot=command-input-wrapper]:h-12 md:**:data-[slot=command-input-wrapper]:pr-12 **:data-[slot=command-input-wrapper]:[&_svg]:size-5 **:[[cmdk-input]]:h-14 **:[[cmdk-input]]:text-base **:[[cmdk-item]]:px-2 **:[[cmdk-item]]:py-3 [&_[cmdk-item]_svg:not([class*='size-'])]:size-5 md:**:[[cmdk-input]]:h-12 md:**:[[cmdk-input]]:text-sm">
