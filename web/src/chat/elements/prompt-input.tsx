@@ -49,7 +49,7 @@ export const PromptInputTextarea = forwardRef<HTMLTextAreaElement, ComponentProp
       value={value}
       onKeyDown={keyDown}
       className={cn(
-        "max-h-48 min-h-0 resize-none rounded-none border-0 bg-transparent px-4 pt-3 shadow-none focus-visible:ring-0",
+        "max-h-48 min-h-0 resize-none rounded-none border-0 bg-transparent px-4 pt-3 shadow-none focus-visible:ring-0 dark:bg-transparent",
         className,
       )}
       {...props}

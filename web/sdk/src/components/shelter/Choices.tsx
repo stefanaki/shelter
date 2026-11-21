@@ -27,6 +27,8 @@ export function Choices({ label, choices, onSelect, disabled, ...pick }: Choices
     "aria-label": label,
     variant: "outline",
     size: "sm",
+    // Apart, not joined: the row wraps.
+    spacing: 1,
     disabled,
     className: "flex-wrap justify-start",
   } as const;

@@ -92,7 +92,7 @@ function TextInput({ spec, field, secretSet }: { spec: FieldSpec; field: Field; 
       return (
         <Select value={value} onValueChange={(v) => field.onChange(v === NONE ? "" : v)}>
           <FormControl>
-            <SelectTrigger onBlur={field.onBlur}>
+            <SelectTrigger className="w-full" onBlur={field.onBlur}>
               <SelectValue placeholder={t("form.choose")} />
             </SelectTrigger>
           </FormControl>
@@ -111,7 +111,7 @@ function TextInput({ spec, field, secretSet }: { spec: FieldSpec; field: Field; 
       return (
         <Select value={value} onValueChange={(v) => field.onChange(v === NONE ? "" : v)}>
           <FormControl>
-            <SelectTrigger onBlur={field.onBlur}>
+            <SelectTrigger className="w-full" onBlur={field.onBlur}>
               <SelectValue placeholder="—" />
             </SelectTrigger>
           </FormControl>

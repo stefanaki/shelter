@@ -28,12 +28,12 @@ export function Settings({ tab = "connections" }: { tab?: SettingsTab }) {
   return (
     <Tabs value={tab} onValueChange={(v) => navigate({ name: "settings", tab: v as SettingsTab })} className="flex min-w-0 flex-col gap-4">
       {/* Five tabs fit a phone only as icons over short labels. */}
-      <TabsList className="grid h-auto w-full grid-cols-5 md:flex md:w-fit">
+      <TabsList className="grid w-full grid-cols-5 group-data-[orientation=horizontal]/tabs:h-auto md:flex md:w-fit">
         {SETTINGS_TABS.map((id) => {
           const Icon = ICONS[id];
           const waits = id === "pairing" && waiting > 0;
           return (
-            <TabsTrigger key={id} value={id} className="min-w-0 flex-col gap-1 px-1 text-xs md:flex-row md:gap-2 md:px-3 md:text-sm">
+            <TabsTrigger key={id} value={id} className="min-w-0 flex-col gap-1 px-1 text-xs md:flex-none md:flex-row md:gap-2 md:px-3 md:text-sm">
               <span className="relative">
                 <Icon aria-hidden className="h-4 w-4 shrink-0" />
                 {waits ? <span aria-hidden className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-primary md:hidden" /> : null}
