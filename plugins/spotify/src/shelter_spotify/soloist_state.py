@@ -100,6 +100,11 @@ class Options(Dto):
 NO_OPTIONS = Options()
 
 
+class QueueEntry(Dto):
+    source: str = ""  # context, queue or autoplay
+    item: Item | None = None
+
+
 class Event(Dto):
     """Any message from Soloist; each kind sets some of the fields."""
 
@@ -115,6 +120,7 @@ class Event(Dto):
     position: Position | None = None
     volume: float | None = None
     options: Options | None = None
+    upcoming: list[QueueEntry] | None = None  # queue_changed: from the next to play on
 
 
 @dataclass(frozen=True, slots=True)

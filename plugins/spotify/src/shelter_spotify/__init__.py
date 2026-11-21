@@ -25,6 +25,7 @@ from shelter_core import (
     action,
     describe_error,
     media,
+    query,
 )
 from shelter_core.media import (
     Cursor,
@@ -35,6 +36,7 @@ from shelter_core.media import (
     MediaPlayer,
     MediaSection,
     MediaSource,
+    Repeat,
     SearchText,
     offset_cursor,
     split_item_id,
@@ -42,7 +44,7 @@ from shelter_core.media import (
 
 from shelter_spotify import players
 from shelter_spotify.detail import detail
-from shelter_spotify.driver import CAPABILITIES, RESTART_AFTER, Driver, Repeat
+from shelter_spotify.driver import CAPABILITIES, RESTART_AFTER, Driver
 from shelter_spotify.items import IMAGE_REF, URI, Items, track_uri
 from shelter_spotify.library import Library
 from shelter_spotify.players import SoloistDriver
@@ -79,7 +81,7 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
                 lambda state, local_id=player.id: self._soloist_changed(local_id, state),
                 self.log,
             )
-            self._players[player.id] = SoloistDriver(player.name, client, self.api)
+            self._players[player.id] = SoloistDriver(player.name, client, self.api, self._items)
         self._web = WebPlayers(
             self.api,
             self.entities,
@@ -259,7 +261,7 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
         if (soloist := self._players.get(player.local_id)) is not None:
             return soloist
         if (name := self._web.name(player.local_id)) is not None:
-            return WebDriver(player.local_id, name, self._web, self.api)
+            return WebDriver(player.local_id, name, self._web, self.api, self._items)
         raise InvalidArguments(f"{player.id} is not a Spotify player")
 
     def _own(self, item: str) -> str:
@@ -331,7 +333,17 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
         uri = track_uri(native)
         if not uri.startswith("spotify:track:"):
             raise InvalidArguments("only Spotify tracks can be queued")
-        await driver.queue(uri)
+        await driver.add_to_queue(uri)
+
+    @query(
+        "What plays next on a Spotify player, from the next track on. Empty while the "
+        "player is not the one the account plays on.",
+        guests=True,
+        agent=True,
+    )
+    async def queue(self, player: Ref[MediaPlayer]) -> MediaPage:
+        shown = await self._player(player).queue()
+        return MediaPage(source=self._source, title="Queue", items=shown)
 
     @action(
         "Make a Spotify player the one Spotify plays on, without starting playback.",
@@ -349,8 +361,8 @@ PLUGIN = Plugin(
         "Music. Its items play only on Spotify players. Playing an album, playlist or "
         "artist plays all of it; a track found inside one continues with the rest. "
         "Playlists the person only follows can be played, but their tracks can't be listed. "
-        "Search returns at most 10 results per type. spotify.shuffle, spotify.repeat and "
-        "spotify.add_to_queue change what plays next. spotify.save adds a track or album to "
-        "the account's library."
+        "Search returns at most 10 results per type. spotify.queue lists what plays next; "
+        "spotify.shuffle, spotify.repeat and spotify.add_to_queue change it. spotify.save "
+        "adds a track or album to the account's library."
     ),
 )

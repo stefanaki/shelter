@@ -276,7 +276,7 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth): .
   the item is in the person's library (None: the source has none, or did not look; Spotify
   looks in a detail and in its own Liked songs and Saved albums). `MediaPlayer.shuffle`
   and `MediaPlayer.repeat` (`Repeat`: `off`, `context`, `track`) are None on a player
-  without them.
+  without them, or with nothing loaded.
 - The screen calls `progress()` on each position report from the player, and with `stopped`
   when playback ends. The source decides how often to pass it on.
 - A plugin implements an operation by overriding it **without** a decorator. A

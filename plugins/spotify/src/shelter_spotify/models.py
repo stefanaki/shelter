@@ -135,6 +135,14 @@ class Playback(Dto):
     # null for an episode, an ad, or while Spotify is between tracks
     item: Track | None = None
     context: Context | None = None
+    shuffle_state: bool | None = None
+    repeat_state: str | None = None  # off, context or track
+
+
+class Queue(Dto):
+    """What plays next on the account's active device."""
+
+    queue: list[Track | None] = []
 
 
 class Contains(RootModel[list[bool]]):

@@ -15,7 +15,7 @@ from shelter.caller import Caller
 from shelter.config import Config, HubSettings, Paths
 from shelter.hub import Hub
 from shelter_core import ConnectionUnavailable, ShelterError
-from shelter_core.media import MediaItem, MediaPlayer
+from shelter_core.media import MediaItem, MediaPage, MediaPlayer
 from shelter_spotify import PLUGIN, web_driver, web_players
 
 WAIT = 5.0
@@ -69,6 +69,9 @@ class FakeConnect:
         self.track: str | None = None
         self.context: str | None = None
         self.progress_ms = 0
+        self.shuffle = False
+        self.repeat = "off"
+        self.queue = [TRACKS[2], "spotify:episode:ep00000000000001", TRACKS[0]]
 
     def play(self, track: str, context: str | None = None, device: str = PHONE_ID) -> None:
         self.device, self.track, self.context = device, track, context
@@ -87,6 +90,13 @@ class FakeConnect:
                 return httpx.Response(200, json={"devices": self.devices})
             case "GET", "/me/player":
                 return self._playback()
+            case "GET", "/me/player/queue":
+                queue = [
+                    track(u) if u in TRACKS else {"uri": u, "name": "An episode"}
+                    for u in self.queue
+                ]
+                current = track(self.track) if self.track else None
+                return httpx.Response(200, json={"currently_playing": current, "queue": queue})
             case _:
                 return self._command(request.method, path, q, request.content)
 
@@ -100,6 +110,8 @@ class FakeConnect:
             "progress_ms": self.progress_ms,
             "item": track(self.track) if self.track else None,
             "context": {"uri": self.context} if self.context else None,
+            "shuffle_state": self.shuffle,
+            "repeat_state": self.repeat,
         }
         return httpx.Response(200, json=body)
 
@@ -138,7 +150,11 @@ class FakeConnect:
                         d["volume_percent"] = int(q["volume_percent"])
             case "PUT", "/me/player":
                 self.device = body["device_ids"][0]
-            case ("PUT", "/me/player/shuffle" | "/me/player/repeat") | ("POST", "/me/player/queue"):
+            case "PUT", "/me/player/shuffle":
+                self.shuffle = q["state"] == "true"
+            case "PUT", "/me/player/repeat":
+                self.repeat = q["state"]
+            case "POST", "/me/player/queue":
                 pass
             case _:
                 raise AssertionError(f"unexpected {method} {path}")
@@ -444,6 +460,36 @@ class TestControls:
             ("PUT", "/me/player", {"device_ids": [PHONE_ID], "play": False}),
         ]
         assert connect.device == PHONE_ID
+
+    async def test_shuffle_and_repeat_show_in_the_state_after_a_change(
+        self, running: Hub, connect: FakeConnect
+    ) -> None:
+        connect.play(TRACKS[0], PLAYLIST)
+
+        await run(running, "spotify.shuffle", on=True)
+        assert (v := value(running)) is not None and (v.shuffle, v.repeat) == (True, "off")
+        await run(running, "spotify.repeat", mode="context")
+        assert (v := value(running)) is not None and (v.shuffle, v.repeat) == (True, "context")
+
+    async def test_the_queue_lists_the_tracks_that_play_next_on_the_phone(
+        self, running: Hub, connect: FakeConnect
+    ) -> None:
+        connect.play(TRACKS[1], PLAYLIST)
+
+        page = await running.operations.run("spotify.queue", {"player": PHONE}, GUEST)
+
+        assert isinstance(page, MediaPage)
+        assert [i.id for i in page.items] == [f"{LIB}:{TRACKS[2]}", f"{LIB}:{TRACKS[0]}"]
+
+    async def test_the_accounts_queue_is_not_the_phones_while_it_plays_elsewhere(
+        self, running: Hub, connect: FakeConnect
+    ) -> None:
+        connect.play(TRACKS[1], PLAYLIST, device="dev-tv")
+
+        page = await running.operations.run("spotify.queue", {"player": PHONE}, OWNER)
+
+        assert isinstance(page, MediaPage) and page.items == ()
+        assert not [r for r in connect.requests if r.url.path == "/v1/me/player/queue"]
 
     async def test_a_phone_that_has_left_is_unavailable_and_goes_offline(
         self, running: Hub, connect: FakeConnect

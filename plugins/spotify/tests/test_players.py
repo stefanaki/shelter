@@ -18,7 +18,7 @@ from shelter.hub import Hub
 from shelter.processes import SystemdRunner
 from shelter.wire import ConnectionAdminOut, Health
 from shelter_core import ConnectionUnavailable, InvalidArguments, ShelterError
-from shelter_core.media import MediaItem, MediaPlayer
+from shelter_core.media import MediaItem, MediaPage, MediaPlayer
 from shelter_spotify import PLUGIN
 from websockets.asyncio.server import Server, ServerConnection, serve
 from websockets.exceptions import ConnectionClosed
@@ -82,6 +82,8 @@ class FakeSoloist:
         self.volume = 50
         self.options: Json = {"shuffle": False, "repeat": "off"}
         self.repeat_context = self.repeat_track = False
+        self.upcoming: list[Json] = []
+        self.queries: list[Json] = []
         self._outs: dict[ServerConnection, asyncio.Queue[Json]] = {}
         self._server: Server | None = None
 
@@ -145,6 +147,10 @@ class FakeSoloist:
             out.put_nowait({"type": "auth_state", "logged_in": self.logged_in, "device_name": "PC"})
             if self.logged_in:
                 out.put_nowait(self._playback())
+            return
+        if name == "get_queue":  # a query: answered by an event, not a command_result
+            self.queries.append(message)
+            out.put_nowait({"type": "queue_changed", "previous": [], "upcoming": self.upcoming})
             return
         self.commands.append(message)
         if name in self.refuse:
@@ -625,6 +631,37 @@ class TestControls:
             ("activate", None),
         ]
         assert soloist.options == {"shuffle": True, "repeat": "context"}
+
+    async def test_shuffle_and_repeat_show_in_the_state_after_a_change(self, playing: Hub) -> None:
+        assert (v := player(playing)) is not None and (v.shuffle, v.repeat) == (False, "off")
+
+        await run(playing, "spotify.shuffle", on=True)
+        assert (v := player(playing)) is not None and v.shuffle is True
+        await run(playing, "spotify.repeat", mode="track")
+        assert (v := player(playing)) is not None and v.repeat == "track"
+
+    async def test_the_queue_lists_what_plays_next(
+        self, playing: Hub, soloist: FakeSoloist
+    ) -> None:
+        soloist.upcoming = [
+            {"uid": "q1", "source": "queue", "item": soloist_item(TRACKS[2])},
+            {"uid": "c1", "source": "context", "item": soloist_item(TRACKS[0])},
+            {"uid": "x", "source": "autoplay", "item": None},
+        ]
+
+        page = await playing.operations.run("spotify.queue", {"player": PC}, GUEST)
+
+        assert isinstance(page, MediaPage)
+        assert (page.source, page.title) == (LIB, "Queue")
+        assert [i.id for i in page.items] == [f"{LIB}:{TRACKS[2]}", f"{LIB}:{PLAYLIST}|{TRACKS[0]}"]
+        assert page.items[0].title == "Track 3"
+        assert soloist.queries == [{"type": "command", "command": "get_queue", "limit": 50}]
+
+    async def test_an_idle_player_has_no_queue(self, running: Hub, soloist: FakeSoloist) -> None:
+        page = await running.operations.run("spotify.queue", {"player": PC}, OWNER)
+
+        assert isinstance(page, MediaPage) and page.items == ()
+        assert soloist.queries == []
 
     async def test_only_tracks_can_be_queued(self, playing: Hub) -> None:
         with pytest.raises(InvalidArguments, match="only Spotify tracks"):
