@@ -1,12 +1,14 @@
 // The mini-player and the command palette (slice 25c).
 import { expect, test } from "@playwright/test";
-import { checkScreen } from "./checks";
+import { checkScreen, expectCentred } from "./checks";
 import { openShell } from "./hub";
 
-test("the mini-player opens the player's detail", async ({ page }) => {
+test("the mini-player opens the player's detail", async ({ page }, info) => {
   await openShell(page, "/#/settings");
   const mini = page.locator("[data-mini-player]");
   await expect(mini).toContainText("So What");
+  // From md it is a pill in the middle of the header, and the detail a popover under it.
+  if (info.project.name.startsWith("desktop")) await expectCentred(page.getByRole("banner").locator("[data-mini-player]"), page.getByRole("banner"));
   await page.getByRole("button", { name: "Now playing: So What" }).click();
   await expect(page.locator("[data-now-playing]")).toBeVisible();
   await checkScreen(page, "player-detail");

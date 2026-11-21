@@ -87,9 +87,10 @@ registry's form (`--background: rgb(9 9 11)`); an opacity modifier mixes one wit
   preset adds `shadow-popover`, the tone's `bg-tone-wash`, `opacity-tone` (`--tone-level`)
   and the `tone` colour (`--tone-ink`: `text-tone`, `border-tone/30`), and the fonts from the
   font properties. Card is `bg-card` with a border and no shadow; the frame is
-  `bg-background`, with the header, the sidebar, the tab bar and the mini-player
-  `bg-sidebar`; a checked Switch and a Slider's range are `bg-on`, with the Switch's thumb
-  `on-foreground`; Popover, Dialog, AlertDialog and Sheet are `shadow-popover`; the
+  `bg-background`, with the header, the sidebar, the tab bar and the phone's mini-player
+  `bg-sidebar`; the header's mini-player pill is `bg-secondary` with an `input` border, to
+  stand off the header; a checked Switch and a Slider's range are `bg-on`, with the Switch's
+  thumb `on-foreground`; Popover, Dialog, AlertDialog and Sheet are `shadow-popover`; the
   dashboard's catalog is `bg-sidebar`. Buttons keep the pointer cursor, which Tailwind 4's
   preflight drops.
 - **Type.** `font-sans` for text, `font-mono` for numbers that change in place (times,
@@ -242,13 +243,13 @@ export default {
 ```
 desktop / tablet (md and up)                 phone
 ┌──────┬──────────────────────────┬──────┐   ┌──────────────────┐
-│ rail │ header: title · actions  │      │   │ header           │
+│ rail │ title  (mini-player) act.│      │   │ header           │
 │      ├──────────────────────────┤ cat- │   ├──────────────────┤
 │ Home │                          │ alog │   │                  │
 │ Chat │      main (scrolls)      │(edit │   │  main (scrolls)  │
 │ pages│                          │ mode)│   │                  │
-│ ⚙    ├──────────────────────────┤      │   ├──────────────────┤
-│      │ mini-player              │      │   │ mini-player      │
+│ ⚙    │                          │      │   ├──────────────────┤
+│      │                          │      │   │ mini-player      │
 └──────┴──────────────────────────┴──────┘   │ ⌂   💬   ☰   ⚙    │
                                              └──────────────────┘
 ```
@@ -279,9 +280,12 @@ desktop / tablet (md and up)                 phone
   phone's page in a cache named by the build, loads the page from the network first and
   falls back to the kept one, and never touches `/api`. It also shows push notifications.
   The shell registers it on a secure origin.
-- **Mini-player:** shown while any player the client sees is playing or paused. One line:
-  art, title, play/pause, and a switcher when several play. It opens that player's detail.
-  Hidden in the chat.
+- **Mini-player:** shown while any player the client sees is playing or paused: art, title,
+  where it plays, play/pause, and a switcher when several play. Hidden in the chat. On the
+  phone it is a line above the tab bar that opens that player's detail. From `md` it is a
+  pill in the middle of the header; the two sides of the header grow alike, so it stays
+  centred while the actions fit. The pill opens the same detail body in a Popover under it,
+  capped to the space below, which scrolls.
 - **Command palette:** ⌘K (Ctrl K), or the header's search button: an icon on the phone,
   a search field look with the shortcut from `md`. shadcn Command over pages, entities
   (opens the detail), scenes (runs them) and "Ask…" (starts a chat). Guests get pages and
@@ -456,8 +460,8 @@ through `usePageRoute`.
   shuffle-play, add to queue, save); Artist detail (top tracks, albums); Queue; Devices (the
   account's Connect players, `activate`). The views are `Choices` too, with one
   `PlayerPicker` for all of them; the page's Back button walks the views it came through.
-- **Now playing** (the SDK's, used by the mini-player's detail and the player cards): art,
-  title, `SeekBar`, `PlayerControls` (with shuffle and repeat when the state has them),
+- **Now playing** (the SDK's, used by the mini-player's detail and popover and the player
+  cards): art, title, `SeekBar`, `PlayerControls` (with shuffle and repeat when the state has them),
   `VolumeControl`, the audio outputs, audio and subtitle tracks for video, the queue when the
   plugin has one (the plugin's detail passes it to `NowPlaying` as children). A camera a
   screen shows live (`video` set, no item) is named by the player's `title`, with no art,

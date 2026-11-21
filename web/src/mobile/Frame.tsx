@@ -28,6 +28,7 @@ export function Frame({
   nav,
   title,
   actions,
+  center,
   aside,
   footer,
   scroll = true,
@@ -37,6 +38,8 @@ export function Frame({
   title: ReactNode;
   /** IconButtons for the view. */
   actions?: ReactNode;
+  /** In the header's middle, from `md`: the mini-player. */
+  center?: ReactNode;
   /** Beside the main column, from `md`: the dashboard's catalog while editing. */
   aside?: ReactNode;
   /** Above the tab bar: the mini-player. */
@@ -52,10 +55,14 @@ export function Frame({
       <AppSidebar nav={nav} />
       {/* `mobile-app`: the scope plugin CSS modules not rebuilt yet use (slices 27-30). */}
       <div className="mobile-app flex min-w-0 flex-1 flex-col">
+        {/* The two sides grow alike, so `center` sits in the middle while the actions fit. */}
         <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-sidebar px-4">
-          <SidebarTrigger className="hidden md:inline-flex" aria-label={t("nav.toggle")} />
-          <h1 className="min-w-0 flex-1 truncate text-base font-semibold">{title}</h1>
-          {actions ? <div className="flex shrink-0 items-center gap-1">{actions}</div> : null}
+          <div className="flex min-w-0 flex-1 basis-0 items-center gap-2">
+            <SidebarTrigger className="hidden md:inline-flex" aria-label={t("nav.toggle")} />
+            <h1 className="min-w-0 truncate text-base font-semibold">{title}</h1>
+          </div>
+          {center}
+          <div className="flex flex-1 basis-0 items-center justify-end gap-1">{actions}</div>
         </header>
         <ConnectionBanner />
         <div className="flex min-h-0 flex-1">

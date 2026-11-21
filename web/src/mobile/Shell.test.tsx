@@ -1,6 +1,6 @@
 import { useOpenPage, type PageOut, type PluginUi } from "@shelter/sdk";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { useHub } from "../core/hub";
 import { parseRoute } from "../core/router";
 import { connection, thing } from "../core/testing";
@@ -43,7 +43,7 @@ beforeEach(() => {
 });
 
 describe("the mini-player", () => {
-  test("shows the one playing player and opens its detail", () => {
+  test("shows the one playing player in a dock that opens its detail on the phone", () => {
     hub("owner", [player("spotify.pc", "Desk speakers", "So What"), player("spotify.tv", "TV", null)]);
     const { container } = render(<Shell route={parseRoute("#/settings")} />);
     const mini = container.querySelector("[data-mini-player]")!;
@@ -74,6 +74,31 @@ describe("the mini-player", () => {
     hub("owner", [player("spotify.pc", "Desk speakers", null)]);
     rerender(<Shell route={parseRoute("#/settings")} />);
     expect(container.querySelector("[data-mini-player]")).toBeNull();
+  });
+});
+
+describe("the mini-player from md", () => {
+  beforeEach(() => {
+    const wide = window.matchMedia("(min-width: 768px)");
+    vi.spyOn(window, "matchMedia").mockImplementation((query) => ({ ...wide, media: query, matches: query === "(min-width: 768px)" }));
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  test("sits in the header and opens Now Playing in a popover", () => {
+    hub("owner", [player("spotify.pc", "Desk speakers", "So What")]);
+    render(<Shell route={parseRoute("#/settings")} />);
+    const mini = screen.getByRole("banner").querySelector("[data-mini-player]")!;
+    expect(mini.textContent).toContain("So What");
+    fireEvent.click(within(mini as HTMLElement).getByRole("button", { name: "Now playing: So What" }));
+    expect(screen.getByRole("dialog", { name: "Desk speakers" }).querySelector("[data-now-playing='spotify.pc']")).toBeTruthy();
+    expect(useDetail.getState().entity).toBeNull();
+  });
+
+  test("leaves the bottom of the frame empty", () => {
+    hub("owner", [player("spotify.pc", "Desk speakers", "So What")]);
+    const { container } = render(<Shell route={parseRoute("#/settings")} />);
+    expect(container.querySelectorAll("[data-mini-player]")).toHaveLength(1);
+    expect(container.querySelector("header [data-mini-player]")).toBeTruthy();
   });
 });
 
