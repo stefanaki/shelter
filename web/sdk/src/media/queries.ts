@@ -50,13 +50,15 @@ export function useMediaDetail(source: string, item: string | null): MediaQuery<
 }
 
 /** Items of `media.browse` or `media.search`, a page at a time; `more` asks for the next
- * page while there is one. */
+ * page while there is one; `reload` asks again for the page that failed (Retry), or else
+ * from the first page, and keeps the items shown until the answer comes. */
 export interface MediaList {
   items: MediaItem[];
   title: string | null;
   error: string | null;
   loading: boolean;
   more: (() => void) | null;
+  reload(): void;
 }
 
 interface Pages {
@@ -74,6 +76,7 @@ function useMediaPages(op: string, args: Args | null): MediaList {
   const key = args ? JSON.stringify(args) : null;
   const [pages, setPages] = useState<Pages | null>(null);
   const [cursor, setCursor] = useState<{ key: string; at: string } | null>(null);
+  const [round, setRound] = useState(0);
 
   useEffect(() => {
     if (key === null) return;
@@ -92,7 +95,8 @@ function useMediaPages(op: string, args: Args | null): MediaList {
         setPages((p) => ({
           key,
           items: at && p?.key === key ? [...p.items, ...page.items] : page.items,
-          title: page.title ?? null,
+          // A later page may leave the title out.
+          title: page.title ?? (at && p?.key === key ? p.title : null),
           next: page.next ?? null,
           error: null,
           loading: false,
@@ -105,19 +109,25 @@ function useMediaPages(op: string, args: Args | null): MediaList {
     return () => {
       alive = false;
     };
-  }, [op, key, cursor]);
+  }, [op, key, cursor, round]);
 
   const shown = pages?.key === key ? pages : null;
   const next = shown && !shown.loading ? shown.next : null;
   const more = useCallback(() => {
     if (key !== null && next) setCursor({ key, at: next });
   }, [key, next]);
+  const failed = shown?.error != null;
+  const reload = useCallback(() => {
+    if (!failed) setCursor(null);
+    setRound((r) => r + 1);
+  }, [failed]);
   return {
     items: shown?.items ?? [],
     title: shown?.title ?? null,
     error: shown?.error ?? null,
     loading: key !== null && (shown?.loading ?? true),
     more: next ? more : null,
+    reload,
   };
 }
 

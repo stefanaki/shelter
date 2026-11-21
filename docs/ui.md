@@ -151,7 +151,7 @@ Compositions in `shelter/`:
 
 | Component | What it is |
 |---|---|
-| `Stack`, `Inline`, `Grid` | Layout for plugins: vertical, horizontal and grid arrangement with `gap`, `align` and `justify` props bound to the spacing scale (§4), `grow` to fill the parent and `wrap` (Inline); `Grid` takes 1–6 columns, and `narrow` columns below `md` |
+| `Stack`, `Inline`, `Grid` | Layout for plugins: vertical, horizontal and grid arrangement with `gap`, `align` and `justify` props bound to the spacing scale (§4), `grow` to fill the parent and `wrap` (Inline); `Stack width="form"` keeps a form to `max-w-3xl`; `Grid` takes 1–6 columns, and `narrow` columns below `md` |
 | `Text` | Text by role: `title`, `body`, `muted`, `meta`, `value`, `hero` (a card's hero value, §4), `mono`; `truncate`; `as` for the element (`p`, `span`, `h2`, `h3`, `div`) |
 | `IconButton` | Button `size="icon"` with a lucide icon, a Tooltip and an `aria-label` (U11); `repeat` keeps clicking while held |
 | `Icon` | A lucide icon shown as content (a weather condition), at `sm` to `xl`; its tone is `default`, `muted` or a status (`info`, `warning`, `destructive`) |
@@ -166,7 +166,7 @@ Compositions in `shelter/`:
 | `DPad`, `Rocker` | A remote's round direction pad with OK, and its vertical up/down rocker (§11) |
 | `MediaArt`, `MediaRow`, `MediaGrid`, `TrackList` | Artwork through the image route, at fixed sizes by shape (poster, square, wide; no `aspect-ratio`, §3), with the played mark and the watched progress; a titled horizontal shelf of tiles with "more"; tiles that wrap, with "more" for the next page; a track table (number, title, length, the page's row actions) whose titles play and which marks the track playing. A tile reports its item; the page decides what opening it does |
 | `MediaHero` | One item's wide artwork across the page with its title over it: a button that reports the item (a home's first Continue watching item), or the heading of an item's detail |
-| `SearchField` | A search box that reports its trimmed text on Enter; on the TV, OK opens the on-screen keyboard and the remote's keys belong to the field while it is typed in |
+| `SearchField` | A search box that reports its trimmed text on Enter, with its own `placeholder` (else its label) and a `maxLength`; on the TV, OK opens the on-screen keyboard and the remote's keys belong to the field while it is typed in |
 | `NowPlaying`, `PlayerControls`, `SeekBar`, `VolumeControl` | Player pieces from a `media_player` entity, each showing only what its capabilities allow: the full view (§10.2) with the plugin's own part (its queue) as children; the transport, with stop, shuffle and repeat unless `compact`; the position, a slider when the player can seek (left and right jump 10 s on the TV), else a progress bar; the level with mute |
 | `PlayerCard` | A `media_player`'s card body by size (§10.3) |
 | `PlayerPicker` | Choose where an item plays, with `usePlayerPick(source)`: the players that can play the source's items, the first chosen until the person picks another |
@@ -432,8 +432,8 @@ through `usePageRoute`.
   plugin has one (the plugin's detail passes it to `NowPlaying` as children). The SDK's
   `useMediaHome` and `useMediaDetail` ask for `media.home` and `media.detail`;
   `useMediaBrowse` (with an optional sort and unwatched filter) and `useMediaSearch` list
-  `media.browse` and `media.search` a page at a time; `useHubQuery(op, args)` asks any
-  query once per set of arguments (a queue, or Spotify's one-page search).
+  `media.browse` and `media.search` a page at a time, with `reload` for Retry;
+  `useHubQuery(op, args)` asks any query once per set of arguments (a queue).
 
 ### 10.3 Cards
 

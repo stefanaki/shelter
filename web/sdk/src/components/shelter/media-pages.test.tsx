@@ -51,6 +51,14 @@ describe("SearchField", () => {
     expect(onSearch.mock.calls).toEqual([["blows"]]);
   });
 
+  it("takes a placeholder of its own and a length limit", () => {
+    fakeHost();
+    render(<SearchField label="Search Spotify" placeholder="Songs, albums…" maxLength={200} onSearch={() => undefined} />);
+    const field = screen.getByRole("searchbox", { name: "Search Spotify" });
+    expect(field.getAttribute("placeholder")).toBe("Songs, albums…");
+    expect(field.getAttribute("maxlength")).toBe("200");
+  });
+
   it("Enter sends it, on the TV too (its keyboard's OK)", () => {
     fakeHost();
     const onSearch = vi.fn();
@@ -112,7 +120,7 @@ describe("Tabs", () => {
 });
 
 describe("useMediaBrowse and useMediaSearch", () => {
-  it("browses a page at a time, More adding the next page", async () => {
+  it("browses a page at a time, More adding the next page under the first page's title", async () => {
     const host = fakeHost([entity(LIB, "media_source")]);
     const { result } = renderHook(() => useMediaBrowse(LIB, `${LIB}:view:1`));
     expect(result.current.loading).toBe(true);
@@ -120,9 +128,9 @@ describe("useMediaBrowse and useMediaSearch", () => {
     expect(result.current).toMatchObject({ title: "Films", loading: false });
     act(() => result.current.more!());
     expect(host.calls[1]!.args).toEqual({ source: LIB, node: `${LIB}:view:1`, cursor: "60" });
-    await act(async () => host.calls[1]!.resolve({ source: LIB, title: "Films", items: [film("b")] }));
+    await act(async () => host.calls[1]!.resolve({ source: LIB, items: [film("b")] }));
     expect(result.current.items.map((i) => i.title)).toEqual(["Film a", "Film b"]);
-    expect(result.current.more).toBeNull();
+    expect(result.current).toMatchObject({ title: "Films", more: null });
   });
 
   it("asks for a sort and the unwatched filter, and starts over when they change", async () => {
@@ -141,7 +149,7 @@ describe("useMediaBrowse and useMediaSearch", () => {
     expect(result.current.items).toEqual([]);
   });
 
-  it("searches only once there is text, and shows a failure", async () => {
+  it("searches only once there is text, shows a failure, and Retry asks again", async () => {
     const host = fakeHost([entity(LIB, "media_source")]);
     const { result, rerender } = renderHook(({ q }: { q: string | null }) => useMediaSearch(LIB, q), { initialProps: { q: null as string | null } });
     expect(result.current.loading).toBe(false);
@@ -151,5 +159,32 @@ describe("useMediaBrowse and useMediaSearch", () => {
     expect(host.calls[0]!.args).toEqual({ source: LIB, query: "blows" });
     await act(async () => host.calls[0]!.reject("offline"));
     expect(result.current).toMatchObject({ items: [], error: "offline", loading: false });
+
+    act(() => result.current.reload());
+    expect(result.current).toMatchObject({ error: null, loading: true });
+    expect(host.calls[1]!.args).toEqual({ source: LIB, query: "blows" });
+    await act(async () => host.calls[1]!.resolve({ source: LIB, items: [film("a")] }));
+    expect(result.current).toMatchObject({ error: null, loading: false });
+  });
+
+  it("reloads from the first page, keeping the items shown until it comes; after a failed page, that page", async () => {
+    const host = fakeHost([entity(LIB, "media_source")]);
+    const { result } = renderHook(() => useMediaBrowse(LIB, `${LIB}:view:1`));
+    await act(async () => host.calls[0]!.resolve({ source: LIB, items: [film("a")], next: "60" }));
+    act(() => result.current.more!());
+    await act(async () => host.calls[1]!.resolve({ source: LIB, items: [film("b")] }));
+
+    act(() => result.current.reload());
+    expect(host.calls[2]!.args).toEqual({ source: LIB, node: `${LIB}:view:1` });
+    expect(result.current.items).toHaveLength(2);
+    await act(async () => host.calls[2]!.resolve({ source: LIB, items: [film("c")], next: "60" }));
+    expect(result.current.items.map((i) => i.title)).toEqual(["Film c"]);
+
+    act(() => result.current.more!());
+    await act(async () => host.calls[3]!.reject("offline"));
+    act(() => result.current.reload());
+    expect(host.calls[4]!.args).toEqual({ source: LIB, node: `${LIB}:view:1`, cursor: "60" });
+    await act(async () => host.calls[4]!.resolve({ source: LIB, items: [film("d")] }));
+    expect(result.current.items.map((i) => i.title)).toEqual(["Film c", "Film d"]);
   });
 });

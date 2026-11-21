@@ -6,8 +6,10 @@ import { SurfaceContext } from "../../host";
 import { Input } from "../ui/input";
 
 export interface SearchFieldProps {
-  /** The field's name and placeholder. */
+  /** The field's name, and its placeholder when it has none of its own. */
   label: string;
+  placeholder?: string;
+  maxLength?: number;
   defaultValue?: string;
   /** The text, trimmed; never empty. */
   onSearch(text: string): void;
@@ -15,7 +17,7 @@ export interface SearchFieldProps {
   focusKey?: string;
 }
 
-export function SearchField({ label, defaultValue, onSearch, focusKey }: SearchFieldProps) {
+export function SearchField({ label, placeholder, maxLength, defaultValue, onSearch, focusKey }: SearchFieldProps) {
   const tv = useContext(SurfaceContext) === "tv";
   const input = useRef<HTMLInputElement | null>(null);
   // Removed while typed in (Back left its place), it hands the remote back.
@@ -45,7 +47,8 @@ export function SearchField({ label, defaultValue, onSearch, focusKey }: SearchF
         focusKey={focusKey}
         type="search"
         aria-label={label}
-        placeholder={label}
+        placeholder={placeholder ?? label}
+        maxLength={maxLength}
         defaultValue={defaultValue}
         enterKeyHint="search"
         className="min-w-0"

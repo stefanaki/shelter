@@ -5,7 +5,7 @@ import { entity, fakeHost, recordingHost } from "../../testing";
 import { Choices } from "./Choices";
 import { ColourInput } from "./ColourInput";
 import { Icon } from "./Icon";
-import { Grid } from "./layout";
+import { Grid, Stack } from "./layout";
 import { PlayerCard } from "./PlayerCard";
 import { RangeBars } from "./RangeBars";
 import { RangeSlider } from "./RangeSlider";
@@ -33,6 +33,20 @@ describe("Grid", () => {
       </Grid>,
     );
     expect((container.firstChild as HTMLElement).className.split(" ")).toEqual(expect.arrayContaining(["grid-cols-2", "md:grid-cols-5"]));
+  });
+});
+
+describe("Stack", () => {
+  it("keeps a form to a readable width, and takes the full width otherwise", () => {
+    const { container } = render(
+      <>
+        <Stack width="form" />
+        <Stack />
+      </>,
+    );
+    const [form, full] = [...container.children] as HTMLElement[];
+    expect(form!.className.split(" ")).toContain("max-w-3xl");
+    expect(full!.className).not.toContain("max-w");
   });
 });
 
