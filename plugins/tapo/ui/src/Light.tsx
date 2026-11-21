@@ -4,8 +4,10 @@ import {
   Choices,
   ColourInput,
   ColourSwatches,
+  hexTone,
   Inline,
   isLive,
+  kelvinTone,
   RangeSlider,
   Stack,
   stateOf,
@@ -15,6 +17,7 @@ import {
   type CardSize,
   type EntityOut,
   type RangeOut,
+  type Tone,
 } from "@shelter/sdk";
 import { useT } from "./i18n";
 import type { Light } from "./types.gen";
@@ -22,6 +25,8 @@ import type { Light } from "./types.gen";
 // Not empty: a toggle group reads an empty value as no selection.
 const NO_EFFECT = "__none";
 const TEMP_STEP = 100;
+// A bulb that reports neither colour nor white still gives light: an incandescent's white.
+const PLAIN_WHITE = 2700;
 
 type Part = "brightness" | "white" | "colour" | "effects";
 const ALL: ReadonlySet<Part> = new Set(["brightness", "white", "colour", "effects"]);
@@ -136,6 +141,14 @@ function LightControls({ entity, parts }: { entity: EntityOut; parts: ReadonlySe
       )}
     </Stack>
   );
+}
+
+/** A light that is on: its colour, or its white, at its brightness (docs/ui.md U19). */
+export function lightTone(entity: EntityOut): Tone | null {
+  const v = stateOf<Light>(entity);
+  if (!v?.on) return null;
+  const level = v.brightness == null ? undefined : v.brightness / (entity.ranges.brightness?.max ?? 100);
+  return (v.color ? hexTone(v.color, level) : null) ?? kelvinTone(v.color_temp ?? PLAIN_WHITE, level);
 }
 
 /** The white in the middle of the light's range, on the slider's step (counted from its min). */

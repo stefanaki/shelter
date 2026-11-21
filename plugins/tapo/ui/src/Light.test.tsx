@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { CardSizes, EntityOut } from "@shelter/sdk";
+import { hexTone, kelvinTone } from "@shelter/sdk";
 import { Card, Detail, entity, fakeHost } from "@shelter/sdk/testing";
 import { expect, test } from "vitest";
 import TapoUi from "./index";
@@ -171,4 +172,20 @@ test("the white slider has no value in color mode", () => {
   show({ on: true, brightness: 40, color: "#ff0500", color_temp: null, effect: null });
   expect(screen.getByText("—")).toBeTruthy();
   expect(screen.getByRole("radio", { name: RED }).getAttribute("aria-checked")).toBe("true");
+});
+
+test("a light that is on is toned with its colour at its brightness", () => {
+  expect(TapoUi.tone(light({ ...WHITE, color: BLUE, color_temp: null }))).toEqual(hexTone(BLUE, 0.4));
+  const halfScale = { ...RANGES, brightness: { min: 0, max: 50 } };
+  expect(TapoUi.tone(light({ ...WHITE, brightness: 20 }, { ranges: halfScale }))).toEqual(kelvinTone(2700, 0.4));
+});
+
+test("a white light is toned with its colour temperature", () => {
+  expect(TapoUi.tone(light(WHITE))).toEqual(kelvinTone(2700, 0.4));
+  expect(TapoUi.tone(light({ on: true, brightness: null, color: null, color_temp: 6500 }))).toEqual(kelvinTone(6500));
+});
+
+test("a light that is off has no tone", () => {
+  expect(TapoUi.tone(light({ ...WHITE, on: false }))).toBeNull();
+  expect(TapoUi.tone(entity("tapo.other", "tapo.thing", { on: true }))).toBeNull();
 });
