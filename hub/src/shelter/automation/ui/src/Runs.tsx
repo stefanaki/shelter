@@ -1,12 +1,13 @@
-// An automation's last runs: when, why, and which steps failed.
-import { stepLabel, useHost, useLocale } from "@shelter/sdk";
+// An automation's last runs: when, why, how it went, and which steps failed.
+import { Badge, ErrorState, List, ListRow, Section, stepLabel, Text, useHost, useLocale } from "@shelter/sdk";
 import { useEffect, useState } from "react";
 import { when } from "./automations";
 import { useT, type MessageKey } from "./i18n";
 import type { Run, StepResult } from "./types.gen";
-import css from "./automations.module.css";
 
 const LIMIT = 10;
+
+const BADGE = { ok: "secondary", partial: "outline", failed: "destructive" } as const;
 
 /** `lastRun` changes when it ran again: the list loads anew. */
 export function Runs({ automation, lastRun }: { automation: string; lastRun: number | null }) {
@@ -35,29 +36,32 @@ export function Runs({ automation, lastRun }: { automation: string; lastRun: num
     s.op ? stepLabel({ action: s.op, args: s.args ?? {} }, entities) : t("auto.wait", { seconds: s.delay ?? 0 });
 
   return (
-    <>
-      <h2>{t("auto.runs")}</h2>
-      {error !== null && <p className="muted">{error}</p>}
-      {runs?.length === 0 && <p className="muted">{t("auto.noRuns")}</p>}
+    <Section title={t("auto.runs")}>
+      {error !== null && <ErrorState message={error} />}
+      {runs?.length === 0 && <Text role="muted">{t("auto.noRuns")}</Text>}
       {!!runs?.length && (
-        <ul className={`list ${css.runs}`}>
+        <List label={t("auto.runs")}>
           {runs.map((r) => (
-            <li key={r.id}>
-              <span>
-                {when(r.started_at, locale)} · {t(`auto.outcome.${r.outcome}` as MessageKey)}
-                <span className="muted small block">{r.cause === "by hand" ? t("auto.byHand") : r.cause}</span>
-                {r.steps
-                  .filter((s) => !s.ok)
-                  .map((s, i) => (
-                    <span key={i} className={`small block ${css.runError}`}>
-                      {step(s)}: {s.error}
-                    </span>
-                  ))}
-              </span>
-            </li>
+            <ListRow
+              key={r.id}
+              title={when(r.started_at, locale)}
+              meta={
+                <>
+                  <span>{r.cause === "by hand" ? t("auto.byHand") : r.cause}</span>
+                  {r.steps
+                    .filter((s) => !s.ok)
+                    .map((s, i) => (
+                      <span key={i}>
+                        {step(s)}: {s.error}
+                      </span>
+                    ))}
+                </>
+              }
+              actions={<Badge variant={BADGE[r.outcome]}>{t(`auto.outcome.${r.outcome}` as MessageKey)}</Badge>}
+            />
           ))}
-        </ul>
+        </List>
       )}
-    </>
+    </Section>
   );
 }

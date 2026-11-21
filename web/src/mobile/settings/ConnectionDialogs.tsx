@@ -2,12 +2,12 @@
 import { X } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { ConnectionAdminOut, EntityOut, JsonValue, PluginOut } from "@shelter/sdk";
-import { IconButton, ResponsiveDialog, SchemaForm } from "@shelter/sdk";
+import { IconButton, List, ListRow, ResponsiveDialog, SchemaForm } from "@shelter/sdk";
 import { Input } from "@shelter/sdk/ui/input";
 import { Label } from "@shelter/sdk/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shelter/sdk/ui/select";
 import { useHub } from "../../core/hub";
-import { List, ListRow, Nothing } from "./List";
+import { Nothing } from "./List";
 
 type Settings = Record<string, JsonValue>;
 type Guests = "plugin" | "shown" | "hidden";

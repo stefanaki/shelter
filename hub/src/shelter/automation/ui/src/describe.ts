@@ -3,6 +3,7 @@ import { intlTag, useHost, useLocale, type Locale } from "@shelter/sdk";
 import { useMemo } from "react";
 import { DAYS, type Condition, type Trigger } from "./automations";
 import { useT, type Translate } from "./i18n";
+import { useDefinition } from "./draft";
 import type { Day, SavedAutomation, Scalar } from "./types.gen";
 
 const WEEKDAYS = DAYS.slice(0, 5).join();
@@ -13,8 +14,12 @@ type Names = Record<string, string>;
 
 export const showScalar = (v: Scalar | null | undefined): string => (v == null ? "" : String(v));
 
+/** A value in a sentence: a number as the UI language writes it (4,5 in Greek). */
+const showValue = (v: Scalar | null | undefined, locale: Locale): string =>
+  typeof v === "number" ? new Intl.NumberFormat(intlTag(locale), { maximumFractionDigits: 20, useGrouping: false }).format(v) : showScalar(v);
+
 /** Monday, … in the UI language (1 Jan 2024 was a Monday). */
-export function dayName(day: Day, locale: Locale, width: "short" | "long" = "short"): string {
+export function dayName(day: Day, locale: Locale, width: "narrow" | "short" | "long" = "short"): string {
   const date = new Date(2024, 0, 1 + DAYS.indexOf(day));
   return new Intl.DateTimeFormat(intlTag(locale), { weekday: width }).format(date);
 }
@@ -53,10 +58,10 @@ function triggerPhrase(trigger: Trigger, t: Translate, locale: Locale, names: Na
     case "state": {
       const name = nameOf(trigger.entity, names);
       const what = trigger.field ? `${name} · ${trigger.field}` : name;
-      if (trigger.above != null) return t("auto.sum.above", { what, value: trigger.above });
-      if (trigger.below != null) return t("auto.sum.below", { what, value: trigger.below });
-      const was = trigger.was != null ? t("auto.sum.from", { value: showScalar(trigger.was) }) : "";
-      const to = trigger.to != null ? t("auto.sum.to", { value: showScalar(trigger.to) }) : "";
+      if (trigger.above != null) return t("auto.sum.above", { what, value: showValue(trigger.above, locale) });
+      if (trigger.below != null) return t("auto.sum.below", { what, value: showValue(trigger.below, locale) });
+      const was = trigger.was != null ? t("auto.sum.from", { value: showValue(trigger.was, locale) }) : "";
+      const to = trigger.to != null ? t("auto.sum.to", { value: showValue(trigger.to, locale) }) : "";
       return t("auto.sum.state", { what, change: was + to });
     }
   }
@@ -65,7 +70,7 @@ function triggerPhrase(trigger: Trigger, t: Translate, locale: Locale, names: Na
 function conditionPhrase(c: Condition, t: Translate, locale: Locale, names: Names): string {
   switch (c.kind) {
     case "state":
-      return `${nameOf(c.entity, names)} · ${c.field} ${t(`auto.op.${c.op ?? "is"}`)} ${showScalar(c.value)}`;
+      return `${nameOf(c.entity, names)} · ${c.field} ${t(`auto.op.${c.op ?? "is"}`)} ${showValue(c.value, locale)}`;
     case "time": {
       const span =
         c.after && c.before
@@ -120,3 +125,10 @@ export function useDescription(a: SavedAutomation | null): string | null {
 
 const referenced = (a: SavedAutomation): string[] =>
   [...(a.triggers ?? []), ...(a.conditions ?? [])].flatMap((x) => (x.kind === "state" ? [x.entity] : []));
+
+/** When it runs, in the UI language from its definition; the hub's English summary until
+ * that arrives (or if it cannot). A save changes the summary, so it loads again. */
+export function useSummary(id: string, summary: string | null): string | null {
+  const { definition } = useDefinition(id, summary);
+  return useDescription(definition) ?? summary;
+}

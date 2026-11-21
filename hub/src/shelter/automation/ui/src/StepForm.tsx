@@ -1,176 +1,137 @@
-// The form for one step: an operation and its arguments, read from the operation's JSON
-// Schema (the same reader as a connection's setup form), or a wait.
-import { inputText, parseText, Pressable, schemaFields, useHost, type EntityOut, type FieldSpec, type JsonValue } from "@shelter/sdk";
+// The dialog for one step: an operation and its arguments, as a form read from the
+// operation's JSON Schema (the same form as a connection's settings), or a wait.
+import {
+  ResponsiveDialog,
+  SchemaForm,
+  schemaFields,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Stack,
+  Text,
+  useHost,
+  type EntityOut,
+  type JsonSchema,
+  type JsonValue,
+} from "@shelter/sdk";
 import { useMemo, useState } from "react";
+import { isDelay, type Step } from "./automations";
 import { useT } from "./i18n";
-import type { Step, StepOperation } from "./types.gen";
+import { Labelled } from "./inputs";
+import type { Step as Call, StepOperation } from "./types.gen";
 
 const MAX_DELAY = 600;
+const NOTHING: Readonly<Record<string, JsonValue | undefined>> = {};
 
-export function WaitForm(props: { initial: number; onDone(seconds: number): void; onCancel(): void }) {
-  const t = useT();
-  const [text, setText] = useState(String(props.initial));
-  const seconds = Number(text);
-  const ok = Number.isFinite(seconds) && seconds > 0 && seconds <= MAX_DELAY;
-  return (
-    <div className="setup-form">
-      <label className={ok ? "setup-field" : "setup-field invalid"}>
-        <span className="setup-label">{t("auto.seconds")}</span>
-        <input type="number" min={1} max={MAX_DELAY} value={text} onChange={(e) => setText(e.target.value)} />
-      </label>
-      <FormButtons onDone={() => ok && props.onDone(seconds)} onCancel={props.onCancel} />
-    </div>
-  );
-}
-
-/** Pick an operation, then fill in its arguments. Empty optional fields are left out. */
-export function StepForm(props: {
+/** Changes `step`, or makes one like it (a wait, or a call when null). */
+export function StepDialog(props: {
   operations: StepOperation[];
-  initial: Step | null;
+  step: Step | null;
   onDone(step: Step): void;
   onCancel(): void;
 }) {
   const t = useT();
+  const { step } = props;
+  const wait = step !== null && isDelay(step) ? step : null;
+  const call = step !== null && !isDelay(step) ? step : null;
+  return (
+    <ResponsiveDialog open onOpenChange={(open) => !open && props.onCancel()} title={t(wait ? "auto.waitTitle" : "auto.stepTitle")}>
+      {wait ? (
+        <WaitForm seconds={wait.delay} onDone={(delay) => props.onDone({ delay })} onCancel={props.onCancel} />
+      ) : (
+        <CallForm operations={props.operations} initial={call} onDone={props.onDone} onCancel={props.onCancel} />
+      )}
+    </ResponsiveDialog>
+  );
+}
+
+function WaitForm(props: { seconds: number; onDone(seconds: number): void; onCancel(): void }) {
+  const t = useT();
+  const schema = useMemo<JsonSchema>(
+    () => ({
+      type: "object",
+      required: ["seconds"],
+      properties: { seconds: { type: "integer", title: t("auto.seconds"), minimum: 1, maximum: MAX_DELAY } },
+    }),
+    [t],
+  );
+  return (
+    <SchemaForm
+      schema={schema}
+      stored={{ seconds: props.seconds }}
+      submitLabel={t("auto.done")}
+      onCancel={props.onCancel}
+      onSubmit={(v) => props.onDone(v.seconds as number)}
+    />
+  );
+}
+
+/** Pick an operation, then fill in its arguments. Empty optional fields are left out. */
+function CallForm(props: { operations: StepOperation[]; initial: Call | null; onDone(step: Call): void; onCancel(): void }) {
+  const t = useT();
   const entities = useHost((s) => s.entities);
   const [opId, setOpId] = useState(props.initial?.op ?? "");
-  const [texts, setTexts] = useState<Record<string, string>>({});
-  const [invalid, setInvalid] = useState<string[]>([]);
   const operation = props.operations.find((o) => o.id === opId);
-  const fields = useMemo(() => (operation ? schemaFields(operation.args) : []), [operation]);
-  const stored = props.initial && props.initial.op === opId ? (props.initial.args ?? {}) : {};
-  const text = (f: FieldSpec) => texts[f.name] ?? inputText(f, stored[f.name] as JsonValue | undefined);
+  const initial = props.initial;
+  const stored = initial?.op === opId ? (initial.args ?? NOTHING) : NOTHING;
+  const schema = useMemo(() => argsSchema(operation?.args ?? {}, stored, entities), [operation, stored, entities]);
   // A stored step's operation may be gone for now (its connection stopped): keep it.
-  const choices = props.initial && !props.operations.some((o) => o.id === props.initial?.op)
-    ? [props.initial.op, ...props.operations.map((o) => o.id)]
-    : props.operations.map((o) => o.id);
+  const choices =
+    initial && !props.operations.some((o) => o.id === initial.op)
+      ? [initial.op, ...props.operations.map((o) => o.id)]
+      : props.operations.map((o) => o.id);
 
-  const done = () => {
-    if (!opId) return;
-    if (!operation) return props.onDone({ op: opId, args: stored });
+  const done = (args: Record<string, JsonValue>) => {
     // A stored argument the schema lacks now stays (`connection` while one of two is stopped).
-    const names = new Set(fields.map((f) => f.name));
-    const args = Object.fromEntries(Object.entries(stored).filter(([name]) => !names.has(name)));
-    const bad: string[] = [];
-    for (const f of fields) {
-      const typed = text(f).trim();
-      if (typed === "") {
-        if (f.required) bad.push(f.name);
-        continue;
-      }
-      // An entity of a stopped connection is not in the enum: an untouched value stays.
-      if (texts[f.name] === undefined && stored[f.name] !== undefined) {
-        args[f.name] = stored[f.name];
-        continue;
-      }
-      const parsed = parseText(f, typed);
-      if (!parsed.ok) bad.push(f.name);
-      else if (parsed.value !== undefined) args[f.name] = parsed.value;
-    }
-    setInvalid(bad);
-    if (bad.length === 0) props.onDone({ op: opId, args });
+    const names = new Set(schemaFields(schema).map((f) => f.name));
+    const kept = Object.entries(stored).filter(([name, v]) => !names.has(name) && v !== undefined);
+    props.onDone({ op: opId, args: { ...Object.fromEntries(kept), ...args } });
   };
 
   return (
-    <div className="setup-form">
-      <label className="setup-field">
-        <span className="setup-label">{t("auto.action")}</span>
-        <select
-          value={opId}
-          onChange={(e) => {
-            setOpId(e.target.value);
-            setTexts({});
-            setInvalid([]);
-          }}
-        >
-          <option value="">{t("auto.pickAction")}</option>
-          {choices.map((id) => (
-            <option key={id} value={id}>
-              {id}
-            </option>
-          ))}
-        </select>
-        {operation && <span className="muted small block">{operation.description}</span>}
-      </label>
-      {fields.map((f) => (
-        <label key={f.name} className={invalid.includes(f.name) ? "setup-field invalid" : "setup-field"}>
-          <span className="setup-label">
-            {f.label}
-            {f.required && " *"}
-          </span>
-          <ArgInput
-            field={f}
-            value={text(f)}
-            stored={stored[f.name]}
-            entities={entities}
-            onChange={(v) => setTexts((all) => ({ ...all, [f.name]: v }))}
-          />
-          {f.description && <span className="muted small block">{f.description}</span>}
-        </label>
-      ))}
-      {invalid.length > 0 && <p className="muted small">{t("auto.invalid", { fields: invalid.join(", ") })}</p>}
-      <FormButtons onDone={done} onCancel={props.onCancel} disabled={!opId} />
-    </div>
+    <Stack gap={4}>
+      <Labelled label={t("auto.action")} hint={operation?.description}>
+        {(id) => (
+          <Select value={opId} onValueChange={setOpId}>
+            <SelectTrigger id={id}>
+              <SelectValue placeholder={t("auto.pickAction")} />
+            </SelectTrigger>
+            <SelectContent>
+              {choices.map((c) => (
+                <SelectItem key={c} value={c}>
+                  {c}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </Labelled>
+      {opId ? (
+        <SchemaForm key={opId} schema={schema} stored={stored} submitLabel={t("auto.done")} onCancel={props.onCancel} onSubmit={done} />
+      ) : (
+        <Text role="muted">{t("auto.pickActionHint")}</Text>
+      )}
+    </Stack>
   );
 }
 
-function ArgInput(props: {
-  field: FieldSpec;
-  value: string;
-  stored: unknown;
-  entities: Record<string, EntityOut>;
-  onChange(v: string): void;
-}) {
-  const { field: f, value, stored, onChange, entities } = props;
-  switch (f.kind) {
-    case "boolean": // unset (leave it as it is), true or false
-      return (
-        <select value={value} onChange={(e) => onChange(e.target.value)}>
-          <option value="">—</option>
-          <option value="true">true</option>
-          <option value="false">false</option>
-        </select>
-      );
-    case "select": {
-      // An entity of a stopped connection is not in the enum: keep the stored one.
-      const options = typeof stored === "string" && !f.options.includes(stored) ? [stored, ...f.options] : f.options;
-      return (
-        <select value={value} onChange={(e) => onChange(e.target.value)}>
-          <option value="">—</option>
-          {options.map((o) => (
-            <option key={o} value={o}>
-              {entities[o] ? `${entities[o].name} (${o})` : o}
-            </option>
-          ))}
-        </select>
-      );
-    }
-    case "list":
-    case "object":
-    case "objects":
-    case "json":
-      return <textarea rows={3} value={value} spellCheck={false} onChange={(e) => onChange(e.target.value)} />;
-    default:
-      return (
-        <input
-          type={f.kind === "text" || f.kind === "secret" ? "text" : "number"}
-          step={f.kind === "number" ? "any" : undefined}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      );
-  }
-}
+type Prop = { readonly [key: string]: unknown };
+const isProp = (v: unknown): v is Prop => typeof v === "object" && v !== null && !Array.isArray(v);
 
-function FormButtons(props: { onDone(): void; onCancel(): void; disabled?: boolean }) {
-  const t = useT();
-  return (
-    <div className="actions">
-      <Pressable className="button primary" disabled={props.disabled} onPress={props.onDone}>
-        {t("auto.done")}
-      </Pressable>
-      <Pressable className="button" onPress={props.onCancel}>
-        {t("auto.cancel")}
-      </Pressable>
-    </div>
-  );
+/** The operation's arguments with each entity choice named, and a stored choice that is gone
+ * for now (an entity of a stopped connection) kept, so an untouched step saves as it was. */
+function argsSchema(schema: JsonSchema, stored: Readonly<Record<string, unknown>>, entities: Record<string, EntityOut>): JsonSchema {
+  const choices = (prop: Prop, keep: unknown): Prop => {
+    if (Array.isArray(prop.anyOf)) return { ...prop, anyOf: prop.anyOf.map((v) => (isProp(v) ? choices(v, keep) : v)) };
+    if (!Array.isArray(prop.enum) || !prop.enum.every((o) => typeof o === "string")) return prop;
+    const options = (prop.enum as string[]).slice();
+    if (typeof keep === "string" && !options.includes(keep)) options.unshift(keep);
+    const named = options.flatMap((o) => (entities[o] ? [{ value: o, label: `${entities[o].name} (${o})` }] : []));
+    return { ...prop, enum: options, suggestions: named };
+  };
+  const props = isProp(schema.properties) ? schema.properties : {};
+  const properties = Object.fromEntries(Object.entries(props).map(([name, p]) => [name, isProp(p) ? choices(p, stored[name]) : p]));
+  return { ...schema, properties };
 }

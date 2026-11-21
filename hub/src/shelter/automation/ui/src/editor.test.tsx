@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { PageRouteContext, type PageRoute } from "@shelter/sdk";
 import { entity, fakeHost } from "@shelter/sdk/testing";
 import { expect, test, vi } from "vitest";
@@ -78,41 +78,51 @@ function shell(path: string[], entities = lights, definition = MOVIE) {
   return { ...host, route, saved };
 }
 
-const selects = () => screen.getAllByRole("combobox");
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const dialog = () => within(screen.getByRole("dialog"));
+/** Opens a Select and picks one of its options. */
+async function choose(trigger: HTMLElement, option: string) {
+  fireEvent.keyDown(trigger, { key: "Enter" });
+  fireEvent.click(await screen.findByRole("option", { name: option }));
+}
+/** The dialog's OK, which submits its form; waits for it to close. */
+async function ok() {
+  fireEvent.click(dialog().getByRole("button", { name: "OK" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+}
 
-test("the page links to a new scene", () => {
-  shell([]);
-  expect(screen.getByText("New scene").getAttribute("href")).toBe("#/page/automation.automations/new");
+test("the page opens a new scene", () => {
+  const host = shell([]);
+  fireEvent.click(button("New scene"));
+  expect(host.route.navigate).toHaveBeenCalledWith(["new"]);
 });
 
 test("an owner makes a scene: a name, a step from an operation's form and a wait, saved with consent", async () => {
   const host = shell(["new"]);
   expect(screen.getByRole("heading", { name: "New scene" })).toBeTruthy();
   expect(screen.getByText("No steps yet.")).toBeTruthy();
-  expect(screen.getByText("Save").closest("button")!.disabled).toBe(true);
+  expect(button("Save")).toHaveProperty("disabled", true);
 
   fireEvent.change(screen.getByPlaceholderText("Movie night"), { target: { value: "  Movie night " } });
-  fireEvent.click(screen.getByText("Add a step"));
-  expect(await screen.findByRole("option", { name: "tapo.set_light" })).toBeTruthy();
-  fireEvent.change(selects()[0]!, { target: { value: "tapo.set_light" } });
-  expect(screen.getByText("Change a light.")).toBeTruthy();
-  expect(screen.getByRole("option", { name: "Bulb (tapo.bulb)" })).toBeTruthy();
+  fireEvent.click(button("Add a step"));
+  await choose(dialog().getByLabelText("Action"), "tapo.set_light");
+  expect(dialog().getByText("Change a light.")).toBeTruthy();
 
-  fireEvent.click(screen.getByText("OK"));
-  expect(screen.getByText("Check: entity")).toBeTruthy(); // required
+  fireEvent.click(dialog().getByRole("button", { name: "OK" }));
+  expect(await dialog().findByText("Required")).toBeTruthy(); // the entity
 
-  fireEvent.change(selects()[1]!, { target: { value: "tapo.bulb" } });
-  fireEvent.change(selects()[2]!, { target: { value: "true" } });
-  fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "40" } });
-  fireEvent.click(screen.getByText("OK"));
-  expect(screen.getByText("tapo.set_light · Bulb · on · brightness 40")).toBeTruthy();
+  await choose(dialog().getByLabelText(/Entity/), "Bulb (tapo.bulb)");
+  await choose(dialog().getByLabelText(/^On/), "Yes");
+  fireEvent.change(dialog().getByRole("spinbutton"), { target: { value: "40" } });
+  await ok();
+  expect(screen.getByText("1. tapo.set_light · Bulb · on · brightness 40")).toBeTruthy();
 
-  fireEvent.click(screen.getByText("Add a wait"));
-  fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "30" } });
-  fireEvent.click(screen.getByText("OK"));
-  expect(screen.getByText("Wait 30 s")).toBeTruthy();
+  fireEvent.click(button("Add a wait"));
+  fireEvent.change(dialog().getByRole("spinbutton"), { target: { value: "30" } });
+  await ok();
+  expect(screen.getByText("2. Wait 30 s")).toBeTruthy();
 
-  await act(async () => fireEvent.click(screen.getByText("Save")));
+  await act(async () => fireEvent.click(button("Save")));
   expect(host.saved).toEqual([
     [
       {
@@ -130,42 +140,40 @@ test("an owner makes a scene: a name, a step from an operation's form and a wait
 
 test("an operation with no entity to target yet cannot make a step", async () => {
   shell(["new"]);
-  fireEvent.click(screen.getByText("Add a step"));
-  await screen.findByRole("option", { name: "lgtv.toast" });
-  fireEvent.change(selects()[0]!, { target: { value: "lgtv.toast" } });
-  expect(selects()[1]!.querySelectorAll("option")).toHaveLength(1); // only "—"
-  fireEvent.change(screen.getAllByRole("textbox")[1]!, { target: { value: "hi" } }); // after the name
-  fireEvent.click(screen.getByText("OK"));
-  expect(screen.getByText("Check: entity")).toBeTruthy();
+  fireEvent.click(button("Add a step"));
+  await choose(dialog().getByLabelText("Action"), "lgtv.toast");
+  fireEvent.change(dialog().getByLabelText(/Message/), { target: { value: "hi" } });
+  fireEvent.click(dialog().getByRole("button", { name: "OK" }));
+  expect(await dialog().findByText("Required")).toBeTruthy(); // the entity, with none to choose
+  expect(screen.getByText("No steps yet.")).toBeTruthy();
 });
 
 test("an owner edits a scene's steps from its view; a stopped entity and a missing operation stay", async () => {
   const host = shell(["automation", "movie_night"], [...lights, movieNight]);
-  expect(await screen.findByText("tapo.set_light · tapo.lamp · brightness 10")).toBeTruthy();
+  expect(await screen.findByText("1. tapo.set_light · tapo.lamp · brightness 10")).toBeTruthy();
   expect(screen.getByDisplayValue("Movie night")).toBeTruthy();
 
-  fireEvent.click(screen.getByText("tapo.set_light · tapo.lamp · brightness 10"));
-  await screen.findByRole("option", { name: "lgtv.toast" });
-  expect((selects()[1] as HTMLSelectElement).value).toBe("tapo.lamp");
-  expect(screen.getByLabelText("Move up").closest("button")!.disabled).toBe(true); // one form at a time
-  fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "20" } });
-  fireEvent.click(screen.getByText("OK"));
-  expect(screen.getByText("tapo.set_light · tapo.lamp · brightness 20")).toBeTruthy();
+  fireEvent.click(screen.getAllByLabelText("Change")[0]!);
+  expect(dialog().getByLabelText("Action").textContent).toBe("tapo.set_light");
+  expect(dialog().getByLabelText(/Entity/).textContent).toBe("tapo.lamp");
+  fireEvent.change(dialog().getByRole("spinbutton"), { target: { value: "20" } });
+  await ok();
+  expect(screen.getByText("1. tapo.set_light · tapo.lamp · brightness 20")).toBeTruthy();
 
-  fireEvent.click(screen.getByText("notes.ping · connection library"));
-  expect((selects()[0] as HTMLSelectElement).value).toBe("notes.ping");
-  fireEvent.click(screen.getByText("OK"));
+  fireEvent.click(screen.getAllByLabelText("Change")[1]!);
+  expect(dialog().getByLabelText("Action").textContent).toBe("notes.ping");
+  await ok();
 
-  fireEvent.click(screen.getByText("Add a wait"));
-  fireEvent.click(screen.getByText("OK"));
+  fireEvent.click(button("Add a wait"));
+  await ok();
   fireEvent.click(screen.getAllByLabelText("Move up")[2]!); // the wait before the ping
-  fireEvent.click(screen.getByText("Add a wait"));
-  fireEvent.click(screen.getByText("OK"));
+  fireEvent.click(button("Add a wait"));
+  await ok();
   fireEvent.click(screen.getAllByLabelText("Remove")[3]!);
   expect(screen.getByText("Save first, then run it.")).toBeTruthy();
-  expect(screen.getByText("Run now").closest("button")!.disabled).toBe(true);
+  expect(button("Run now")).toHaveProperty("disabled", true);
 
-  await act(async () => fireEvent.click(screen.getByText("Save")));
+  await act(async () => fireEvent.click(button("Save")));
   expect(host.saved).toEqual([
     [
       {
@@ -189,12 +197,12 @@ test("an owner edits a scene's steps from its view; a stopped entity and a missi
 test("an argument the schema lacks now stays: the connection while the other one is stopped", async () => {
   const paused: SavedAutomation = { ...MOVIE, steps: [{ op: "spotify.pause", args: { connection: "work" } }] };
   const host = shell(["automation", "movie_night"], [...lights, movieNight], paused);
-  fireEvent.click(await screen.findByText("spotify.pause · connection work"));
-  await screen.findByRole("option", { name: "spotify.pause" });
-  fireEvent.click(screen.getByText("OK"));
+  await screen.findByText("1. spotify.pause · connection work");
+  fireEvent.click(screen.getByLabelText("Change"));
+  await ok();
   fireEvent.change(screen.getByDisplayValue("Movie night"), { target: { value: "Pause" } });
 
-  await act(async () => fireEvent.click(screen.getByText("Save")));
+  await act(async () => fireEvent.click(button("Save")));
   expect(host.saved[0]![0]).toMatchObject({ name: "Pause", steps: [{ op: "spotify.pause", args: { connection: "work" } }] });
   expect(host.saved[0]![0]).not.toHaveProperty("enabled"); // the hub keeps it, as the switch left it
 });

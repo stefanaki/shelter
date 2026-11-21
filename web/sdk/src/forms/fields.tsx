@@ -57,7 +57,7 @@ function SchemaField({ spec, name, secretSet }: { spec: FieldSpec; name: string;
       control={control}
       name={name}
       render={({ field }) =>
-        spec.kind === "boolean" ? (
+        spec.kind === "boolean" && !spec.nullable ? (
           <FormItem className="flex flex-row items-center justify-between gap-4 space-y-0">
             <div className="flex min-w-0 flex-col gap-1.5">
               <FormLabel>{spec.label}</FormLabel>
@@ -101,9 +101,25 @@ function TextInput({ spec, field, secretSet }: { spec: FieldSpec; field: Field; 
             {spec.required || typeof spec.default === "string" ? null : <SelectItem value={NONE}>—</SelectItem>}
             {spec.options.map((o) => (
               <SelectItem key={o} value={o}>
-                {o}
+                {spec.suggestions.find((s) => s.value === o)?.label ?? o}
               </SelectItem>
             ))}
+          </SelectContent>
+        </Select>
+      );
+    case "boolean": // nullable: unset, true or false
+      return (
+        <Select value={value} onValueChange={(v) => field.onChange(v === NONE ? "" : v)}>
+          <FormControl>
+            <SelectTrigger onBlur={field.onBlur}>
+              <SelectValue placeholder="—" />
+            </SelectTrigger>
+          </FormControl>
+          <SelectContent>
+            {/* With a default, empty means that default: nothing to choose. */}
+            {typeof spec.default === "boolean" ? null : <SelectItem value={NONE}>—</SelectItem>}
+            <SelectItem value="true">{t("form.yes")}</SelectItem>
+            <SelectItem value="false">{t("form.no")}</SelectItem>
           </SelectContent>
         </Select>
       );

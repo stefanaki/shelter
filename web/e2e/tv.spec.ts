@@ -28,7 +28,7 @@ test("the rebuilt cards on the shelves", async ({ page }) => {
   await openShell(page, "/tv/", { cards: true });
   await expect(page.locator("[data-idle]")).toBeVisible();
   await page.keyboard.press("ArrowDown");
-  for (const tile of ["tapo_desk.default", "pipewire.default", "weather.default", "screen.default", "lgtv.default", "webcam.default"])
+  for (const tile of ["tapo_desk.default", "pipewire.default", "weather.default", "screen.default", "lgtv.default", "webcam.default", "automation.default"])
     await expect(page.locator(`[data-tile="${tile}"]`)).toBeVisible();
   await checkScreen(page, "tv-cards");
 });

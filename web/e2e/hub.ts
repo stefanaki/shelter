@@ -103,6 +103,7 @@ const SIZES: Record<string, Record<Size, [number, number]>> = {
   screen: { min: [3, 2], default: [4, 2], max: [6, 3] },
   lgtv: { min: [2, 2], default: [4, 2], max: [4, 4] },
   webcam: { min: [3, 2], default: [4, 3], max: [8, 6] },
+  automation: { min: [2, 2], default: [3, 2], max: [4, 3] },
 };
 
 const SPEAKERS = { active: true, connected: true, connection: "wired", volume: 64, muted: false };
@@ -165,7 +166,66 @@ const CARD_ENTITIES: Json[] = [
       capabilities: ["live", "snapshot", "audio"],
     }),
   ),
+  ...sized(
+    entity("automation.bedtime", "automation", "automation", "Bedtime", {
+      enabled: true,
+      triggers: 0,
+      steps: 2,
+      running: false,
+      last_run: NOW - 300,
+      last_outcome: "partial",
+      last_error: "lgtv.tv is not running",
+    }),
+  ),
 ];
+
+/** An automation with triggers, for the Automations page and its editor (slice 27e). */
+const MORNING = entity("automation.morning", "automation", "automation", "Morning", {
+  enabled: true,
+  triggers: 2,
+  steps: 2,
+  summary: "weekdays at 07:30 or when Athens · current.temperature falls below 4.5: tapo.set_light",
+  running: false,
+  next_run: NOW + 75_600,
+  last_run: NOW - 3600,
+  last_outcome: "ok",
+});
+
+const DEFINITIONS: Record<string, Json> = {
+  "automation.movie_night": {
+    id: "movie_night",
+    name: "Movie night",
+    enabled: true,
+    triggers: [],
+    conditions: [],
+    steps: [{ op: "tapo.set_light", args: { entity: "tapo_desk.light", on: true, brightness: 20 } }, { delay: 30 }],
+  },
+  "automation.morning": {
+    id: "morning",
+    name: "Morning",
+    enabled: true,
+    triggers: [
+      { kind: "time", at: "07:30", days: ["mon", "tue", "wed", "thu", "fri"] },
+      { kind: "state", entity: "weather.home", field: "current.temperature", below: 4.5 },
+    ],
+    conditions: [{ kind: "sun", sun: "down" }],
+    steps: [{ op: "tapo.set_light", args: { entity: "tapo_desk.light", on: true, brightness: 40 } }, { delay: 30 }],
+  },
+};
+
+const SET_LIGHT = {
+  id: "tapo.set_light",
+  description: "Change a light: on or off, brightness, white or colour.",
+  args: {
+    type: "object",
+    required: ["entity"],
+    properties: {
+      entity: { type: "string", title: "Entity", enum: ["tapo_desk.light"] },
+      on: { anyOf: [{ type: "boolean" }, { type: "null" }], default: null, title: "On" },
+      brightness: { anyOf: [{ type: "integer", minimum: 1, maximum: 100 }, { type: "null" }], default: null, title: "Brightness" },
+    },
+  },
+};
 
 /** The camera's picture: a still and its "MJPEG" stream (WebRTC and MSE are refused). */
 const PICTURE = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
@@ -268,7 +328,8 @@ function admin(id: string, plugin: string, name: string, extra: Json = {}): Json
   };
 }
 
-/** Results of calls and queries by operation; anything else fails as not found. */
+/** Results of calls and queries by operation, or made from their arguments; anything else
+ * fails as not found. */
 const RESULTS: Record<string, unknown> = {
   "clients.list": [CLIENT("owner"), { id: "c2", name: "Living room TV", role: "guest", created_at: NOW - 3 * 86400, last_seen_at: NOW - 600 }],
   "connections.list": [
@@ -290,7 +351,23 @@ const RESULTS: Record<string, unknown> = {
   "agent.conversations": [
     { id: "s1", client: "c1", client_name: "Test device", created_at: NOW - 7200, last_at: NOW - 7000, title: "Dim the lights for a film", runs: 2 },
   ],
-  "automation.runs": [],
+  "automation.runs": [
+    {
+      id: "r1",
+      automation: "automation.morning",
+      name: "Morning",
+      cause: "at 07:30",
+      started_at: NOW - 3600,
+      duration: 1,
+      outcome: "partial",
+      steps: [
+        { op: "tapo.set_light", args: { entity: "tapo_desk.light", on: true }, ok: true, duration: 0.2 },
+        { delay: 30, ok: false, error: "stopped: the hub restarted", duration: 0 },
+      ],
+    },
+  ],
+  "automation.operations": [SET_LIGHT],
+  "automation.definition": (args: Json) => DEFINITIONS[String(args.automation)] ?? null,
   "k8s.cpu_by_namespace": cluster([1.8, 0.9, 0.6, 0.4, 0.3, 0.5], "cores"),
   "k8s.memory_by_namespace": cluster([6.2, 3.1, 1.4, 1.1, 2.3, 1.9], "GiB"),
   "k8s.unhealthy_pods": UNHEALTHY,
@@ -308,10 +385,12 @@ export interface HubOptions {
   agent?: boolean;
   /** The saved runs of this client's conversation, sent with the assistant's status. */
   runs?: Json[];
-  /** Add a card of each plugin rebuilt in slices 27a–27c at each of its sizes (SIZED). */
+  /** Add a card of each plugin rebuilt in slices 27a–27c and 27e at each of its sizes (SIZED). */
   cards?: boolean;
   /** Add the Cluster page and its entities. */
   cluster?: boolean;
+  /** Add an automation with triggers beside the scene. */
+  automations?: boolean;
 }
 
 const FILM = {
@@ -337,7 +416,12 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
     const connections = options.cards
       ? [...CONNECTIONS, connection("pipewire", "pipewire", "PipeWire"), connection("screen", "screen", "Screens"), connection("lgtv", "lgtv", "LG TV"), connection("webcam", "webcam", "Webcam")]
       : CONNECTIONS;
-    const entities = [...ENTITIES, ...(options.cards ? CARD_ENTITIES : []), ...(options.cluster ? CLUSTER_ENTITIES : [])];
+    const entities = [
+      ...ENTITIES,
+      ...(options.cards ? CARD_ENTITIES : []),
+      ...(options.cluster ? CLUSTER_ENTITIES : []),
+      ...(options.automations ? [MORNING] : []),
+    ];
     const pages = [...(role === "owner" ? PAGES : []), ...(options.cluster ? [CLUSTER_PAGE] : [])];
     ws.send(JSON.stringify({ type: "sync", connections, entities, pages }));
     ws.onMessage((raw) => {
@@ -351,11 +435,12 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
         ws.send(JSON.stringify({ type: "channel", channel: "pairing", pending: options.pending ?? [] }));
       } else if (msg.type === "call") {
         const op = String(msg.op);
-        const ok = op in RESULTS;
+        const found = RESULTS[op];
+        const result = typeof found === "function" ? (found as (args: Json) => unknown)((msg.args ?? {}) as Json) : found;
         ws.send(
           JSON.stringify(
-            ok
-              ? { type: "result", id: msg.id, ok: true, result: RESULTS[op] }
+            result !== undefined && result !== null
+              ? { type: "result", id: msg.id, ok: true, result }
               : { type: "result", id: msg.id, ok: false, error: { code: "not_found", message: op } },
           ),
         );

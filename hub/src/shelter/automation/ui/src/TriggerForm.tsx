@@ -1,48 +1,71 @@
 // The form for one trigger or one condition, and the pickers they share.
-import { Chips, Pressable, useHost, useLocale, type EntityOut } from "@shelter/sdk";
-import { useId, useMemo, type ReactNode } from "react";
+import {
+  Choices,
+  Grid,
+  Input,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Stack,
+  Text,
+  useHost,
+  useLocale,
+} from "@shelter/sdk";
+import { useId, useMemo } from "react";
 import { DAYS, type Condition, type Trigger } from "./automations";
 import { dayName } from "./describe";
 import { useT } from "./i18n";
-import { NumberInput, OffsetInput, ScalarInput } from "./inputs";
+import { Labelled, NumberInput, ScalarInput } from "./inputs";
 import { crossing, crossingOf, lineOf, statePaths, type Crossing } from "./triggers";
 import type { Day } from "./types.gen";
-import css from "./automations.module.css";
 
 const OPS = ["is", "is_not", "above", "below"] as const;
 const CROSSINGS: Crossing[] = ["changes", "above", "below"];
+const MAX_OFFSET = 240;
 
 export function TriggerForm({ trigger: tr, onChange }: { trigger: Trigger; onChange(t: Trigger): void }) {
   const t = useT();
   switch (tr.kind) {
     case "time":
       return (
-        <div className="setup-form">
-          <Field label={t("auto.at")}>
-            <input type="time" value={tr.at} onChange={(e) => e.target.value && onChange({ ...tr, at: e.target.value })} />
-          </Field>
+        <Stack gap={4}>
+          <Labelled label={t("auto.at")}>
+            {(id) => <Input id={id} type="time" value={tr.at} onChange={(e) => e.target.value && onChange({ ...tr, at: e.target.value })} />}
+          </Labelled>
           <DaysPicker days={tr.days} onChange={(days) => onChange({ ...tr, days })} />
-        </div>
+        </Stack>
       );
     case "sun":
       return (
-        <div className="setup-form">
-          <Chips
+        <Stack gap={4}>
+          <Choices
             label={t("auto.kind.sun")}
             choices={(["sunrise", "sunset"] as const).map((e) => ({ id: e, label: t(`auto.${e}`) }))}
             selected={tr.event}
             onSelect={(e) => onChange({ ...tr, event: e as typeof tr.event })}
           />
-          <Field label={t("auto.offset")}>
-            <OffsetInput minutes={tr.offset ?? 0} onChange={(offset) => onChange({ ...tr, offset })} />
-          </Field>
+          <Labelled label={t("auto.offset")}>
+            {(id) => (
+              <NumberInput
+                id={id}
+                value={tr.offset ?? 0}
+                integer
+                min={-MAX_OFFSET}
+                max={MAX_OFFSET}
+                onChange={(offset) => onChange({ ...tr, offset })}
+              />
+            )}
+          </Labelled>
           <DaysPicker days={tr.days} onChange={(days) => onChange({ ...tr, days })} />
-        </div>
+        </Stack>
       );
     case "state": {
       const how = crossingOf(tr);
       return (
-        <div className="setup-form">
+        <Stack gap={4}>
           <EntityField
             value={tr.entity}
             onChange={(entity) => onChange({ kind: "state", entity, field: null, was: null, to: null })}
@@ -57,31 +80,48 @@ export function TriggerForm({ trigger: tr, onChange }: { trigger: Trigger; onCha
             }
           />
           {tr.field && (
-            <select aria-label={t("auto.cross")} value={how} onChange={(e) => onChange(crossing(tr, e.target.value as Crossing))}>
-              {CROSSINGS.map((c) => (
-                <option key={c} value={c}>
-                  {t(`auto.cross.${c}`)}
-                </option>
-              ))}
-            </select>
+            <Labelled label={t("auto.cross")}>
+              {(id) => (
+                <Select value={how} onValueChange={(c) => onChange(crossing(tr, c as Crossing))}>
+                  <SelectTrigger id={id}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CROSSINGS.map((c) => (
+                      <SelectItem key={c} value={c}>
+                        {t(`auto.cross.${c}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </Labelled>
           )}
           {tr.field && how === "changes" && (
-            <div className={css.rowFields}>
-              <Field label={t("auto.from")}>
-                <ScalarInput value={tr.was ?? null} onChange={(was) => onChange({ ...tr, was })} />
-              </Field>
-              <Field label={t("auto.to")}>
-                <ScalarInput value={tr.to ?? null} onChange={(to) => onChange({ ...tr, to })} />
-              </Field>
-            </div>
+            <Stack gap={1.5}>
+              <Grid columns={2} gap={3}>
+                <Labelled label={t("auto.from")}>
+                  {(id) => <ScalarInput id={id} value={tr.was ?? null} onChange={(was) => onChange({ ...tr, was })} />}
+                </Labelled>
+                <Labelled label={t("auto.to")}>
+                  {(id) => <ScalarInput id={id} value={tr.to ?? null} onChange={(to) => onChange({ ...tr, to })} />}
+                </Labelled>
+              </Grid>
+              <Text role="muted">{t("auto.valueHint")}</Text>
+            </Stack>
           )}
-          {tr.field && how === "changes" && <span className="muted small block">{t("auto.valueHint")}</span>}
           {tr.field && how !== "changes" && (
-            <Field label={t("auto.line")}>
-              <NumberInput value={lineOf(tr)} onChange={(n) => onChange(how === "above" ? { ...tr, above: n } : { ...tr, below: n })} />
-            </Field>
+            <Labelled label={t("auto.line")}>
+              {(id) => (
+                <NumberInput
+                  id={id}
+                  value={lineOf(tr)}
+                  onChange={(n) => onChange(how === "above" ? { ...tr, above: n } : { ...tr, below: n })}
+                />
+              )}
+            </Labelled>
           )}
-        </div>
+        </Stack>
       );
     }
   }
@@ -92,64 +132,61 @@ export function ConditionForm({ condition: c, onChange }: { condition: Condition
   switch (c.kind) {
     case "state":
       return (
-        <div className="setup-form">
+        <Stack gap={4}>
           <EntityField value={c.entity} onChange={(entity) => onChange({ ...c, entity, field: "" })} />
           <FieldOf entity={c.entity} value={c.field} onChange={(field) => onChange({ ...c, field })} />
-          <div className={css.rowFields}>
-            <select aria-label={t("auto.compare")} value={c.op ?? "is"} onChange={(e) => onChange({ ...c, op: e.target.value as (typeof OPS)[number] })}>
-              {OPS.map((op) => (
-                <option key={op} value={op}>
-                  {t(`auto.op.${op}`)}
-                </option>
-              ))}
-            </select>
-            <ScalarInput
-              value={c.value}
-              label={t("auto.value")}
-              placeholder={t("auto.valueHint")}
-              onChange={(v) => onChange({ ...c, value: v ?? "" })}
-            />
-          </div>
-        </div>
+          <Grid columns={2} gap={3}>
+            <Labelled label={t("auto.compare")}>
+              {(id) => (
+                <Select value={c.op ?? "is"} onValueChange={(op) => onChange({ ...c, op: op as (typeof OPS)[number] })}>
+                  <SelectTrigger id={id}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {OPS.map((op) => (
+                      <SelectItem key={op} value={op}>
+                        {t(`auto.op.${op}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </Labelled>
+            <Labelled label={t("auto.value")}>
+              {(id) => (
+                <ScalarInput id={id} value={c.value} placeholder={t("auto.valueHint")} onChange={(v) => onChange({ ...c, value: v ?? "" })} />
+              )}
+            </Labelled>
+          </Grid>
+        </Stack>
       );
     case "time":
       return (
-        <div className="setup-form">
-          <div className={css.rowFields}>
-            <Field label={t("auto.after")}>
-              <input type="time" value={c.after ?? ""} onChange={(e) => onChange({ ...c, after: e.target.value || null })} />
-            </Field>
-            <Field label={t("auto.before")}>
-              <input type="time" value={c.before ?? ""} onChange={(e) => onChange({ ...c, before: e.target.value || null })} />
-            </Field>
-          </div>
+        <Stack gap={4}>
+          <Grid columns={2} gap={3}>
+            <Labelled label={t("auto.after")}>
+              {(id) => <Input id={id} type="time" value={c.after ?? ""} onChange={(e) => onChange({ ...c, after: e.target.value || null })} />}
+            </Labelled>
+            <Labelled label={t("auto.before")}>
+              {(id) => <Input id={id} type="time" value={c.before ?? ""} onChange={(e) => onChange({ ...c, before: e.target.value || null })} />}
+            </Labelled>
+          </Grid>
           <DaysPicker days={c.days} onChange={(days) => onChange({ ...c, days })} />
-        </div>
+        </Stack>
       );
     case "sun":
       return (
-        <div className="setup-form">
-          <Chips
-            label={t("auto.cond.sun")}
-            choices={[
-              { id: "up", label: t("auto.sunUp") },
-              { id: "down", label: t("auto.sunDown") },
-            ]}
-            selected={c.sun}
-            onSelect={(sun) => onChange({ ...c, sun: sun as typeof c.sun })}
-          />
-        </div>
+        <Choices
+          label={t("auto.cond.sun")}
+          choices={[
+            { id: "up", label: t("auto.sunUp") },
+            { id: "down", label: t("auto.sunDown") },
+          ]}
+          selected={c.sun}
+          onSelect={(sun) => onChange({ ...c, sun: sun as typeof c.sun })}
+        />
       );
   }
-}
-
-function Field(props: { label: string; children: ReactNode }) {
-  return (
-    <label className="setup-field">
-      <span className="setup-label">{props.label}</span>
-      {props.children}
-    </label>
-  );
 }
 
 /** At least one day stays on. */
@@ -165,16 +202,16 @@ function DaysPicker(props: { days: Day[] | undefined; onChange(days: [Day, ...Da
     if (ordered.length > 0) props.onChange(ordered as [Day, ...Day[]]);
   };
   return (
-    <div className="setup-field">
-      <span className="setup-label">{t("auto.days")}</span>
-      <div className={`chips ${css.days}`} role="group" aria-label={t("auto.days")}>
-        {DAYS.map((d) => (
-          <Pressable key={d} className="chip" active={on.has(d)} label={dayName(d, locale, "long")} onPress={() => toggle(d)}>
-            {dayName(d, locale)}
-          </Pressable>
-        ))}
-      </div>
-    </div>
+    <Stack gap={1.5}>
+      <Label>{t("auto.days")}</Label>
+      <Choices
+        label={t("auto.days")}
+        multiple
+        choices={DAYS.map((d) => ({ id: d, label: dayName(d, locale, "narrow"), name: dayName(d, locale, "long") }))}
+        selected={DAYS.filter((d) => on.has(d))}
+        onSelect={(d) => toggle(d as Day)}
+      />
+    </Stack>
   );
 }
 
@@ -192,17 +229,23 @@ function EntityField(props: { value: string; onChange(id: string): void }) {
   );
   const missing = props.value !== "" && !options.some((e) => e.id === props.value);
   return (
-    <Field label={t("auto.entity")}>
-      <select value={props.value} onChange={(e) => props.onChange(e.target.value)}>
-        <option value="">{t("auto.pickEntity")}</option>
-        {missing && <option value={props.value}>{props.value}</option>}
-        {options.map((e: EntityOut) => (
-          <option key={e.id} value={e.id}>
-            {e.name} ({e.id})
-          </option>
-        ))}
-      </select>
-    </Field>
+    <Labelled label={t("auto.entity")}>
+      {(id) => (
+        <Select value={props.value} onValueChange={props.onChange}>
+          <SelectTrigger id={id}>
+            <SelectValue placeholder={t("auto.pickEntity")} />
+          </SelectTrigger>
+          <SelectContent>
+            {missing && <SelectItem value={props.value}>{props.value}</SelectItem>}
+            {options.map((e) => (
+              <SelectItem key={e.id} value={e.id}>
+                {e.name} ({e.id})
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+    </Labelled>
   );
 }
 
@@ -214,26 +257,28 @@ function FieldOf(props: { entity: string; value: string; any?: boolean; onChange
   const entity = useHost((s) => s.entities[props.entity]);
   const paths = statePaths(entity);
   return (
-    <>
-      <Field label={t("auto.field")}>
-        <input
-          type="text"
-          list={list}
-          value={props.value}
-          placeholder={props.any ? t("auto.anyField") : undefined}
-          disabled={!props.entity}
-          spellCheck={false}
-          autoCapitalize="off"
-          onChange={(e) => props.onChange(e.target.value.trim())}
-        />
-      </Field>
-      {/* Browsers show the path beside its label: the label is what is there now. */}
-      <datalist id={list}>
-        {paths.map(([path, value]) => (
-          <option key={path} value={path} label={String(value)} />
-        ))}
-      </datalist>
-      <span className="muted small block">{t("auto.fieldHint")}</span>
-    </>
+    <Labelled label={t("auto.field")} hint={t("auto.fieldHint")}>
+      {(id) => (
+        <>
+          <Input
+            id={id}
+            type="text"
+            list={list}
+            value={props.value}
+            placeholder={props.any ? t("auto.anyField") : undefined}
+            disabled={!props.entity}
+            spellCheck={false}
+            autoCapitalize="off"
+            onChange={(e) => props.onChange(e.target.value.trim())}
+          />
+          {/* Browsers show the path beside its label: the label is what is there now. */}
+          <datalist id={list}>
+            {paths.map(([path, value]) => (
+              <option key={path} value={path} label={String(value)} />
+            ))}
+          </datalist>
+        </>
+      )}
+    </Labelled>
   );
 }

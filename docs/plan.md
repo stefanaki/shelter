@@ -96,7 +96,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 27b | UI: LG TV | done (bdf404b) |
 | 27c | UI: webcam | done (ac4ded5) |
 | 27d | UI: Kubernetes | done (6250aa8) |
-| 27e | UI: automations | todo |
+| 27e | UI: automations | done (0be20e9) |
 | 28a | Core: media detail, home and player state | todo |
 | 28b | Jellyfin: detail, home and watched state | todo |
 | 28c | Spotify: detail, home, queue and library | todo |

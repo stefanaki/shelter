@@ -511,7 +511,7 @@ input {
   color: rgb(var(--ring));
 }
 
-/* Legacy: what the automation UI still uses of the phone's old settings styles. */
+/* Legacy: what Panel and the media browser still use of the phone's old styles. */
 .panel {
   background: rgb(var(--card));
   border-radius: var(--radius);
@@ -523,87 +523,4 @@ input {
 .actions {
   display: flex;
   gap: 0.7rem;
-}
-.settings h1 {
-  margin-bottom: 1rem;
-}
-.settings h2 {
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.22em;
-  color: rgb(var(--muted-foreground));
-  margin: 1.6rem 0 0.7rem;
-}
-.list {
-  list-style: none;
-}
-.list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.8rem 0;
-  border-bottom: 1px solid rgb(var(--border));
-}
-.setup-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-  padding: 0.9rem 0 0.4rem;
-}
-.setup-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-.setup-label {
-  font-size: 0.85em;
-  color: rgb(var(--muted-foreground));
-}
-.setup-field input:not([type="checkbox"]),
-.setup-field select,
-.setup-field textarea {
-  width: 100%;
-  padding: 0.55rem 0.75rem;
-  border: 0;
-  border-radius: 0.6rem;
-  background: rgb(var(--foreground) / 0.14);
-  color: inherit;
-  font: inherit;
-  font-size: 1rem; /* 16px: smaller makes mobile browsers zoom on focus */
-}
-.setup-field textarea {
-  font-family: ui-monospace, monospace;
-  font-size: 0.9rem;
-}
-.setup-field input[type="checkbox"] {
-  align-self: flex-start;
-  width: 1.3rem;
-  height: 1.3rem;
-}
-.setup-field.invalid input,
-.setup-field.invalid textarea {
-  box-shadow: inset 0 0 0 1px rgb(var(--warning));
-}
-.button.danger {
-  background: rgb(var(--destructive));
-  color: #fff;
-  font-weight: 500;
-}
-.actions.wrap {
-  flex-wrap: wrap;
-  margin-top: 0.8rem;
-}
-/* A select not in a field; Chromium 87 lacks complex selectors inside :not(). */
-.setup-form > select {
-  padding: 0.55rem 0.75rem;
-  border: 0;
-  border-radius: 0.6rem;
-  background: rgb(var(--foreground) / 0.14);
-  color: inherit;
-  font: inherit;
-  font-size: 1rem;
-}
-.setup-field textarea.invalid {
-  box-shadow: inset 0 0 0 1px rgb(var(--warning));
 }

@@ -1,16 +1,38 @@
 // One automation or scene: when it runs and its steps to change, run it now, switch it,
 // delete it, and its runs; and `NewScene` and `NewAutomation`, the same frame for a new one.
-import { ArrowLeft } from "lucide-react";
-import { isLive, Pressable, Switch, useAction, useEntity, useHost, useLocale, useNow, usePageRoute } from "@shelter/sdk";
+import {
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  IconButton,
+  Inline,
+  Input,
+  isLive,
+  LoadingState,
+  PageHeader,
+  Section,
+  Stack,
+  Switch,
+  Text,
+  useEntity,
+  useHost,
+  useLocale,
+  useNow,
+  usePageRoute,
+  useAction,
+} from "@shelter/sdk";
+import { ArrowLeft, FileQuestion, Play, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { isScene, localId, status, stepCount, valueOf } from "./automations";
+import { EnableSwitch } from "./Cards";
 import { useDescription } from "./describe";
 import { useDraft, type DraftState, type NewKind } from "./draft";
 import { useT } from "./i18n";
+import { Labelled } from "./inputs";
 import { Runs } from "./Runs";
 import { StepsEditor } from "./StepsEditor";
 import { WhenEditor } from "./WhenEditor";
-import css from "./automations.module.css";
 
 export function AutomationView({ id }: { id: string }) {
   const t = useT();
@@ -21,66 +43,44 @@ export function AutomationView({ id }: { id: string }) {
   const v = valueOf(entity);
   const editing = useDraft({ existing: id, version: `${entity?.name ?? ""} ${v?.summary ?? ""}` });
   const described = useDescription(editing.saved);
+  const [deleting, setDeleting] = useState(false);
   useNow(60_000);
   if (!entity || !v) return <NotFound />;
   const scene = isScene(entity);
-  const on = v.enabled !== false;
-
-  const remove = async () => {
-    if (!window.confirm(t("auto.deleteConfirm", { name: entity.name }))) return;
-    try {
-      await call("automation.delete", { automation: id }, undefined, true);
-      route.navigate([]);
-    } catch {
-      // the shell has shown why
-    }
-  };
 
   return (
     <Frame
       title={entity.name}
+      description={scene ? undefined : (described ?? v.summary)}
+      meta={`${stepCount(v.steps ?? 0, t)} · ${status(v, locale, t)}`}
       head={
-        !scene && (
-          <Switch
-            checked={on}
-            aria-label={t("auto.enabled")}
-            onCheckedChange={() =>
-              void call(
-                "automation.enable",
-                { automation: id, enabled: !on },
-                { entityId: id, patch: { enabled: !on } },
-              ).catch(() => undefined)
-            }
-          />
-        )
-      }
-      intro={
         <>
-          {!scene && (described ?? v.summary) && <p className={css.summary}>{described ?? v.summary}</p>}
-          <p className="muted small">
-            {stepCount(v.steps ?? 0, t)} · {status(v, locale, t)}
-          </p>
+          <IconButton
+            icon={Play}
+            label={t("auto.runNow")}
+            disabled={!!v.running || !isLive(entity) || editing.dirty}
+            onClick={() => void call("automation.run", { automation: id }).catch(() => undefined)}
+          />
+          <IconButton icon={Trash2} label={t("auto.delete")} onClick={() => setDeleting(true)} />
+          {!scene && <EnableSwitch id={id} on={v.enabled !== false} />}
         </>
       }
       editing={editing}
       onSaved={() => undefined}
-      actions={
-        <>
-          <Pressable
-            className="button"
-            disabled={!!v.running || !isLive(entity) || editing.dirty}
-            onPress={() => void call("automation.run", { automation: id }).catch(() => undefined)}
-          >
-            {t("auto.runNow")}
-          </Pressable>
-          <Pressable className="button danger" onPress={() => void remove()}>
-            {t("auto.delete")}
-          </Pressable>
-        </>
-      }
+      beside={editing.dirty && <Text role="muted">{t("auto.saveFirst")}</Text>}
     >
-      {editing.dirty && <p className="muted small">{t("auto.saveFirst")}</p>}
       <Runs automation={id} lastRun={v.last_run ?? null} />
+      <ConfirmDialog
+        open={deleting}
+        onOpenChange={setDeleting}
+        title={t("auto.deleteConfirm", { name: entity.name })}
+        description={t("auto.deleteText")}
+        action="automation.delete"
+        args={{ automation: id }}
+        confirmText={t("auto.delete")}
+        destructive
+        onDone={() => route.navigate([])}
+      />
     </Frame>
   );
 }
@@ -113,21 +113,22 @@ function New({ kind }: { kind: NewKind }) {
   );
 }
 
-/** The name, when it runs and its steps to change and save, between a view's head and its own parts
- * (`actions` beside Save, `children` below). */
+/** A way back, the title with its actions, then the name, when it runs and its steps to change
+ * and save; `children` below. */
 function Frame(props: {
   title: string;
+  description?: string;
+  meta?: string;
   head?: ReactNode;
-  intro?: ReactNode;
   editing: DraftState;
   /** Shows the triggers and conditions; a new scene has none. */
   when?: boolean;
   onSaved(saved: string): void;
-  actions?: ReactNode;
+  /** Beside Save. */
+  beside?: ReactNode;
   children?: ReactNode;
 }) {
   const t = useT();
-  const route = usePageRoute();
   const notify = useHost((s) => s.notify);
   const [busy, setBusy] = useState(false);
   const { draft, error, dirty, canSave, change } = props.editing;
@@ -146,56 +147,66 @@ function Frame(props: {
   };
 
   return (
-    <section className={`settings ${css.view}`}>
-      <p>
-        <a href={route.href([])}>
-          <ArrowLeft size="1em" aria-hidden /> {t("auto.back")}
-        </a>
-      </p>
-      <div className={css.head}>
-        <h1 className={css.grow}>{props.title}</h1>
-        {props.head}
-      </div>
-      {props.intro}
-      {error !== null && <p className="muted">{error}</p>}
+    <Stack gap={6}>
+      <Stack gap={2}>
+        <Back />
+        <PageHeader title={props.title} description={props.description} actions={props.head} />
+        {props.meta && <Text role="meta">{props.meta}</Text>}
+      </Stack>
+      {error !== null && <ErrorState message={error} />}
+      {!draft && error === null && <LoadingState />}
       {draft && (
         <>
-          <label className="setup-field">
-            <span className="setup-label">{t("auto.name")}</span>
-            <input
-              type="text"
-              value={draft.name}
-              maxLength={60}
-              placeholder={t("auto.namePlaceholder")}
-              onChange={(e) => change({ name: e.target.value })}
-            />
-          </label>
+          <Labelled label={t("auto.name")}>
+            {(id) => (
+              <Input
+                id={id}
+                type="text"
+                value={draft.name}
+                maxLength={60}
+                placeholder={t("auto.namePlaceholder")}
+                onChange={(e) => change({ name: e.target.value })}
+              />
+            )}
+          </Labelled>
           {props.when !== false && <WhenEditor triggers={draft.triggers} conditions={draft.conditions} onChange={change} />}
           <StepsEditor steps={draft.steps} onChange={(steps) => change({ steps })} />
+          <Section>
+            <Inline justify="end" gap={3} wrap>
+              {props.beside}
+              <Button disabled={busy || !canSave || !dirty} onClick={() => void save()}>
+                {t("auto.save")}
+              </Button>
+            </Inline>
+          </Section>
         </>
       )}
-      <div className={`actions wrap ${css.actions}`}>
-        <Pressable className="button primary" disabled={busy || !canSave || !dirty} onPress={() => void save()}>
-          {t("auto.save")}
-        </Pressable>
-        {props.actions}
-      </div>
       {props.children}
-    </section>
+    </Stack>
+  );
+}
+
+function Back() {
+  const t = useT();
+  const route = usePageRoute();
+  return (
+    <Inline>
+      <Button asChild variant="ghost" size="sm">
+        <a href={route.href([])}>
+          <ArrowLeft aria-hidden />
+          {t("auto.back")}
+        </a>
+      </Button>
+    </Inline>
   );
 }
 
 function NotFound() {
   const t = useT();
-  const route = usePageRoute();
   return (
-    <section className="settings">
-      <p className="muted">{t("auto.notFound")}</p>
-      <p>
-        <a href={route.href([])}>
-          <ArrowLeft size="1em" aria-hidden /> {t("auto.back")}
-        </a>
-      </p>
-    </section>
+    <Stack gap={2}>
+      <Back />
+      <EmptyState icon={FileQuestion} title={t("auto.notFound")} />
+    </Stack>
   );
 }

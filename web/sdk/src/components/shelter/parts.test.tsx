@@ -62,6 +62,20 @@ describe("Choices", () => {
     expect(screen.getByRole("radio", { name: "Cable" }).getAttribute("aria-checked")).toBe("true");
   });
 
+  it("with `multiple`, marks each selected choice, read out by its name", () => {
+    const onSelect = vi.fn();
+    const days = [
+      { id: "sat", label: "Sat", name: "Saturday" },
+      { id: "sun", label: "Sun", name: "Sunday" },
+    ];
+    render(<Choices label="Days" choices={days} multiple selected={["sun"]} onSelect={onSelect} />);
+    expect(screen.getByRole("group", { name: "Days" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Sunday" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Saturday" }).getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: "Sunday" }));
+    expect(onSelect.mock.calls).toEqual([["sun"]]);
+  });
+
   it("disables every choice", () => {
     render(<Choices label="Connection" choices={choices} selected={null} onSelect={() => undefined} disabled />);
     for (const radio of screen.getAllByRole("radio")) expect((radio as HTMLButtonElement).disabled).toBe(true);

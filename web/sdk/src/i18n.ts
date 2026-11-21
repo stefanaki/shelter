@@ -110,6 +110,8 @@ export const useSdkT = defineMessages({
     "form.json": "Not valid JSON",
     "form.minItems": "Items: at least {min}",
     "form.maxItems": "Items: at most {max}",
+    "form.yes": "Yes",
+    "form.no": "No",
   },
   el: {
     "entity.unavailable": "Μη διαθέσιμο",
@@ -142,5 +144,7 @@ export const useSdkT = defineMessages({
     "form.json": "Μη έγκυρο JSON",
     "form.minItems": "Στοιχεία: τουλάχιστον {min}",
     "form.maxItems": "Στοιχεία: το πολύ {max}",
+    "form.yes": "Ναι",
+    "form.no": "Όχι",
   },
 });

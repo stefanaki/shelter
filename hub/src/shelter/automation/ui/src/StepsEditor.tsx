@@ -1,16 +1,16 @@
 // The steps of a scene or an automation: operation calls and waits, in order.
-import { ArrowDown, ArrowUp, X } from "lucide-react";
-import { Pressable, stepLabel, useHost } from "@shelter/sdk";
+import { Button, ErrorState, IconButton, Inline, List, ListRow, Section, stepLabel, Text, useHost } from "@shelter/sdk";
+import { ArrowDown, ArrowUp, Pencil, Plus, Timer, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { isDelay, type Step } from "./automations";
 import { useT } from "./i18n";
-import { StepForm, WaitForm } from "./StepForm";
+import { StepDialog } from "./StepForm";
 import type { StepOperation } from "./types.gen";
-import css from "./automations.module.css";
 
 const NEW_WAIT_S = 5;
 
-type Editing = number | "step" | "wait" | null;
+/** The step whose dialog is open: one in the list, or a new one like `step`. */
+type Editing = { at: number; step: Step } | { at: "new"; step: Step | null } | null;
 
 export function StepsEditor({ steps, onChange }: { steps: Step[]; onChange(steps: Step[]): void }) {
   const t = useT();
@@ -30,82 +30,51 @@ export function StepsEditor({ steps, onChange }: { steps: Step[]; onChange(steps
     };
   }, [query]);
 
-  const put = (i: number, step: Step) => onChange(steps.map((s, j) => (j === i ? step : s)));
   const move = (i: number, by: number) => {
     const next = [...steps];
     next.splice(i + by, 0, ...next.splice(i, 1));
     onChange(next);
   };
-  const remove = (i: number) => onChange(steps.filter((_, j) => j !== i));
-  const add = (step: Step) => {
-    onChange([...steps, step]);
+  const done = (step: Step) => {
+    if (editing?.at === "new") onChange([...steps, step]);
+    else if (editing) onChange(steps.map((s, j) => (j === editing.at ? step : s)));
     setEditing(null);
   };
-  const cancel = () => setEditing(null);
-  // One form at a time: moving steps under an open form would save it over another step.
-  const busy = editing !== null;
-
-  const form = (initial: Step | null, done: (s: Step) => void) =>
-    initial && isDelay(initial) ? (
-      <WaitForm initial={initial.delay} onDone={(delay) => done({ delay })} onCancel={cancel} />
-    ) : (
-      <StepForm operations={operations} initial={initial} onDone={done} onCancel={cancel} />
-    );
 
   return (
-    <>
-      <h2>{t("auto.steps")}</h2>
-      {error !== null && <p className="muted">{error}</p>}
-      {steps.length === 0 && editing === null && <p className="muted">{t("auto.noSteps")}</p>}
-      <ol className={css.steps}>
-        {steps.map((s, i) => (
-          <li key={i} className={css.step}>
-            {editing === i ? (
-              form(s, (step) => {
-                put(i, step);
-                setEditing(null);
-              })
-            ) : (
-              <div className={css.stepRow}>
-                <button type="button" className={css.stepWhat} disabled={busy} onClick={() => setEditing(i)}>
-                  <span className={css.stepN}>{i + 1}</span>
-                  {isDelay(s)
-                    ? t("auto.wait", { seconds: s.delay })
-                    : stepLabel({ action: s.op, args: s.args ?? {} }, entities)}
-                </button>
-                <span className={css.stepTools}>
-                  <Pressable className="button icon" label={t("auto.up")} disabled={busy || i === 0} onPress={() => move(i, -1)}>
-                    <ArrowUp size="1.25em" aria-hidden />
-                  </Pressable>
-                  <Pressable
-                    className="button icon"
-                    label={t("auto.down")}
-                    disabled={busy || i === steps.length - 1}
-                    onPress={() => move(i, 1)}
-                  >
-                    <ArrowDown size="1.25em" aria-hidden />
-                  </Pressable>
-                  <Pressable className="button icon" label={t("auto.remove")} disabled={busy} onPress={() => remove(i)}>
-                    <X size="1.25em" aria-hidden />
-                  </Pressable>
-                </span>
-              </div>
-            )}
-          </li>
-        ))}
-      </ol>
-      {editing === "step" && form(null, add)}
-      {editing === "wait" && form({ delay: NEW_WAIT_S }, add)}
-      {editing === null && (
-        <div className="actions wrap">
-          <Pressable className="button" onPress={() => setEditing("step")}>
-            {t("auto.addStep")}
-          </Pressable>
-          <Pressable className="button" onPress={() => setEditing("wait")}>
-            {t("auto.addWait")}
-          </Pressable>
-        </div>
+    <Section title={t("auto.steps")}>
+      {error !== null && <ErrorState message={error} />}
+      {steps.length === 0 && <Text role="muted">{t("auto.noSteps")}</Text>}
+      {steps.length > 0 && (
+        <List label={t("auto.steps")}>
+          {steps.map((s, i) => (
+            <ListRow
+              key={i}
+              wrap
+              title={`${i + 1}. ${isDelay(s) ? t("auto.wait", { seconds: s.delay }) : stepLabel({ action: s.op, args: s.args ?? {} }, entities)}`}
+              actions={
+                <>
+                  <IconButton icon={Pencil} size="sm" label={t("auto.edit")} onClick={() => setEditing({ at: i, step: s })} />
+                  <IconButton icon={ArrowUp} size="sm" label={t("auto.up")} disabled={i === 0} onClick={() => move(i, -1)} />
+                  <IconButton icon={ArrowDown} size="sm" label={t("auto.down")} disabled={i === steps.length - 1} onClick={() => move(i, 1)} />
+                  <IconButton icon={X} size="sm" label={t("auto.remove")} onClick={() => onChange(steps.filter((_, j) => j !== i))} />
+                </>
+              }
+            />
+          ))}
+        </List>
       )}
-    </>
+      <Inline gap={2} wrap>
+        <Button variant="outline" size="sm" onClick={() => setEditing({ at: "new", step: null })}>
+          <Plus aria-hidden />
+          {t("auto.addStep")}
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setEditing({ at: "new", step: { delay: NEW_WAIT_S } })}>
+          <Timer aria-hidden />
+          {t("auto.addWait")}
+        </Button>
+      </Inline>
+      {editing && <StepDialog operations={operations} step={editing.step} onDone={done} onCancel={() => setEditing(null)} />}
+    </Section>
   );
 }

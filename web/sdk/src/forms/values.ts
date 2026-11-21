@@ -138,7 +138,8 @@ export function toInput(spec: FieldSpec, value: JsonValue | undefined): InputVal
   const v = value === undefined ? spec.default : value;
   switch (spec.kind) {
     case "boolean":
-      return v === true;
+      // `bool | None` has three states: unset, true and false, so it is text.
+      return spec.nullable ? inputText(spec, v) : v === true;
     case "object":
       return toInputs(spec.fields, isRecord(v) ? v : {});
     case "objects":
@@ -162,7 +163,8 @@ function fieldSchema(spec: FieldSpec, t: Translate<FormMessage>, secretSet: bool
   const issue = (ctx: z.RefinementCtx, error: FormError) => ctx.addIssue({ code: "custom", message: t(error.key, error.vars) });
   switch (spec.kind) {
     case "boolean":
-      return z.boolean();
+      if (!spec.nullable) return z.boolean();
+      break;
     case "object":
       return objectSchema(spec.fields, t).transform((v) => (Object.keys(v).length || spec.required ? v : undefined));
     case "objects":
@@ -172,14 +174,13 @@ function fieldSchema(spec: FieldSpec, t: Translate<FormMessage>, secretSet: bool
         issue(ctx, checked.error);
         return z.NEVER;
       });
-    default:
-      return z.string().transform((text, ctx) => {
-        const parsed = parseText(spec, text, { secretSet });
-        if (parsed.ok) return parsed.value;
-        issue(ctx, parsed.error);
-        return z.NEVER;
-      });
   }
+  return z.string().transform((text, ctx) => {
+    const parsed = parseText(spec, text, { secretSet });
+    if (parsed.ok) return parsed.value;
+    issue(ctx, parsed.error);
+    return z.NEVER;
+  });
 }
 
 function objectSchema(fields: readonly FieldSpec[], t: Translate<FormMessage>, secretsSet: readonly string[] = []) {
