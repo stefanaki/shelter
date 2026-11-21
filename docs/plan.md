@@ -97,8 +97,8 @@ v1 paths are relative to `~/dev/shelter`.
 | 27c | UI: webcam | done (ac4ded5) |
 | 27d | UI: Kubernetes | done (6250aa8) |
 | 27e | UI: automations | todo |
-| 28a | Core: media detail, home and player state | done (1284dad) |
-| 28b | Jellyfin: detail, home and watched state | todo |
+| 28a | Core: media detail, home and player state | done (554a8ea) |
+| 28b | Jellyfin: detail, home and watched state | done (878119b) |
 | 28c | Spotify: detail, home, queue and library | todo |
 | 28d | SDK: media components | todo |
 | 28e | UI: Jellyfin page and cards | todo |
