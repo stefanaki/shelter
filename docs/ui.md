@@ -411,20 +411,26 @@ through `usePageRoute`.
   watching item); Libraries (grid per library, sort and filter); Search; Movie detail
   (backdrop, overview, facts, Resume / Play from start, `PlayerPicker`, mark watched);
   Series detail (seasons as Tabs, episodes with progress, next-up highlighted).
-- **Spotify:** Home (shelves); Search (Tabs: tracks, albums, artists, playlists); Album and
-  playlist detail (`TrackList`, play, shuffle-play, add to queue, save); Artist detail (top
-  tracks, albums); Queue; Devices (the account's Connect players, `activate`).
+- **Spotify:** Home (shelves, each with "more" to browse all of it); Search (`Choices`:
+  songs, albums, artists, playlists); Album and playlist detail (`TrackList`, play,
+  shuffle-play, add to queue, save); Artist detail (top tracks, albums); Queue; Devices (the
+  account's Connect players, `activate`). The views are `Choices` too, which the remote
+  reaches, with one `PlayerPicker` for all of them; Back walks the views the page came
+  through.
 - **Now playing** (the SDK's, used by the mini-player's detail and the player cards): art,
   title, `SeekBar`, `PlayerControls` (with shuffle and repeat when the state has them),
   `VolumeControl`, the audio outputs, audio and subtitle tracks for video, the queue when the
   plugin has one (the plugin's detail passes it to `NowPlaying` as children). The SDK's
-  `useMediaHome` and `useMediaDetail` ask for `media.home` and `media.detail`.
+  `useMediaHome` and `useMediaDetail` ask for `media.home` and `media.detail`;
+  `useHubQuery(op, args)` asks any other query (a search, a queue) the same way.
 
 ### 10.3 Cards
 
 - Player card: art, title, play/pause; larger sizes add the progress and next/previous
   (28d's `SeekBar` replaces the progress).
-- Source card: the first `media.home` section as a small `MediaRow`; it opens the page.
+- Source card: the first `media.home` section as a small `MediaRow`; it opens the page,
+  at the item a tile shows, through the host's `openPage(page, path)`, a hash route (the TV
+  reads it into its page state and clears it). Its detail has every section.
 
 ## 11. LG TV
 
