@@ -285,6 +285,10 @@ async def test_alerts_skip_ignored_ones_and_sort_by_severity_then_newest(
     assert value.describe().startswith(
         "4 firing; NodeDown (critical): NodeDown summary; DiskFilling (warning)"
     )
+    assert (value.firing, value.critical) == (4, 1)
+    restored = Alerts.model_validate(value.model_dump() | {"firing": 0, "critical": 0})
+    assert (restored.firing, restored.critical) == (4, 1)
+    assert Alerts.model_validate({"alerts": tuple(value.alerts[:2])}).firing == 2
 
 
 async def test_latest_is_the_alert_that_fired_last_and_a_resolve_keeps_it(
@@ -307,6 +311,7 @@ async def test_latest_is_the_alert_that_fired_last_and_a_resolve_keeps_it(
     assert alerts(hub).alerts == []
     assert alerts(hub).latest == latest
     assert alerts(hub).describe() == "none firing"
+    assert (alerts(hub).firing, alerts(hub).critical) == (0, 0)
 
 
 async def test_series_queries_keep_the_top_namespaces_and_sum_the_rest(
