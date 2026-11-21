@@ -7,15 +7,17 @@ from shelter.http.oauth import oauth_router
 from shelter.http.pairing import pairing_router
 from shelter.http.plugin_routes import plugin_routes_router
 from shelter.http.plugin_ui import plugin_ui_router
-from shelter.http.shell import DEFAULT_WEB_DIR, install_shell
+from shelter.http.shell import DEFAULT_TV_DIR, DEFAULT_WEB_DIR, install_shell, install_tv
 from shelter.http.video import video_router
 from shelter.http.ws import ws_router
 
 __all__ = [
+    "DEFAULT_TV_DIR",
     "DEFAULT_WEB_DIR",
     "Auth",
     "install_error_handler",
     "install_shell",
+    "install_tv",
     "media_router",
     "oauth_router",
     "pairing_router",

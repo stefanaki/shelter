@@ -587,7 +587,8 @@ client → hub
 | `GET /api/media/<source>/image/<ref>?w=` | bytes for `<img>`: in-memory LRU, widths rounded up to a few sizes, image types only, sources the caller may see |
 | `/api/video/<entity>/webrtc · mse · mjpeg · snapshot.jpg` | video (§5.7) |
 | `/api/<plugin>/…` | a single plugin's own routes (push subscribe) |
-| `/`, `/tv/`, `/sw.js`, `/assets/*`, `/sdk/v1/*`, `/plugins/<plugin>/ui/*` | the shell (built into `web/dist`), shared modules, plugin UIs |
+| `/`, `/sw.js`, `/assets/*`, `/sdk/v1/*`, `/plugins/<plugin>/ui/*` | the shell (built into `web/dist`), shared modules, plugin UIs |
+| `/tv/`, `/tv/assets/*` | the TV app (built into `webos/app/dist`), the page the webOS launcher opens |
 | `/brand.svg`, `/icon-192.png`, `/icon-512.png`, `/apple-touch-icon.png`, `/manifest.webmanifest` | the brand icons and the web app manifest (`docs/ui.md` §8.4) |
 
 Origin checks, `SameSite=Strict` cookies, close codes 4401/4403 and revocation closing

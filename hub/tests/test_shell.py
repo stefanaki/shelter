@@ -1,4 +1,5 @@
-"""The built web shell, served by the hub: HTML never cached, hashed assets forever."""
+"""The built web shell and TV app, served by the hub: HTML never cached, hashed assets
+forever."""
 
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -6,7 +7,7 @@ from pathlib import Path
 import httpx
 import pytest
 from fastapi import FastAPI
-from shelter.http import install_error_handler, install_shell
+from shelter.http import install_error_handler, install_shell, install_tv
 
 HUB = "http://hub.local"
 
@@ -14,19 +15,27 @@ HUB = "http://hub.local"
 @pytest.fixture
 def built(tmp_path: Path) -> Path:
     web = tmp_path / "dist"
-    (web / "tv").mkdir(parents=True)
-    (web / "assets").mkdir()
+    (web / "assets").mkdir(parents=True)
     (web / "index.html").write_text("<p>phone</p>")
-    (web / "tv" / "index.html").write_text("<p>tv</p>")
     (web / "sw.js").write_text("self.skipWaiting()")
     (web / "assets" / "app-1a2b.js").write_text("console.log(1)")
     return web
 
 
-async def client_for(web: Path) -> AsyncIterator[httpx.AsyncClient]:
+@pytest.fixture
+def tv_built(tmp_path: Path) -> Path:
+    tv = tmp_path / "tv-dist"
+    (tv / "assets").mkdir(parents=True)
+    (tv / "index.html").write_text('<script src="/tv/assets/index-9z8y.js"></script>')
+    (tv / "assets" / "index-9z8y.js").write_text("console.log('tv')")
+    return tv
+
+
+async def client_for(web: Path, tv: Path | None = None) -> AsyncIterator[httpx.AsyncClient]:
     app = FastAPI()
     install_error_handler(app)
     install_shell(app, web)
+    install_tv(app, tv or web / "no-tv")
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url=HUB) as http:
         yield http
 
@@ -37,16 +46,32 @@ async def http(built: Path) -> AsyncIterator[httpx.AsyncClient]:
         yield http
 
 
-async def test_the_phone_and_tv_pages_are_served_and_never_cached(
-    http: httpx.AsyncClient,
-) -> None:
+async def test_the_phone_page_is_served_and_never_cached(http: httpx.AsyncClient) -> None:
     phone = await http.get("/")
     assert phone.text == "<p>phone</p>"
     assert phone.headers["cache-control"] == "no-store"
-    for path in ("/tv", "/tv/"):
-        tv = await http.get(path)
-        assert tv.text == "<p>tv</p>"
-        assert tv.headers["cache-control"] == "no-store"
+
+
+async def test_the_tv_page_is_the_tv_app_s_build(built: Path, tv_built: Path) -> None:
+    async for http in client_for(built, tv_built):
+        for path in ("/tv", "/tv/"):
+            tv = await http.get(path)
+            assert tv.text == '<script src="/tv/assets/index-9z8y.js"></script>'
+            assert tv.headers["cache-control"] == "no-store"
+        script = await http.get("/tv/assets/index-9z8y.js")
+        assert script.text == "console.log('tv')"
+        assert (await http.get("/assets/index-9z8y.js")).status_code == 404
+        assert (await http.get("/tv/assets/missing.js")).status_code == 404
+
+
+async def test_the_tv_app_is_served_without_the_shell(tmp_path: Path, tv_built: Path) -> None:
+    async for http in client_for(tmp_path / "missing", tv_built):
+        assert (await http.get("/tv/")).status_code == 200
+        assert (await http.get("/")).status_code == 404
+
+
+async def test_an_unbuilt_tv_app_serves_nothing(http: httpx.AsyncClient) -> None:
+    assert (await http.get("/tv/")).status_code == 404
 
 
 async def test_the_service_worker_is_served_from_the_root(http: httpx.AsyncClient) -> None:
