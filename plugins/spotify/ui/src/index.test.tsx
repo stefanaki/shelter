@@ -294,6 +294,6 @@ test("a player's card plays and pauses; its detail adds the queue", async () => 
   unmount();
 
   render(<Detail ui={SpotifyUi} id={PC} />);
-  expect(await screen.findByText("Next up")).toBeTruthy();
-  expect(screen.getByRole("button", { name: /Feeling Good/ })).toBeTruthy();
+  expect(screen.getByText("Next up")).toBeTruthy();
+  expect(await screen.findByRole("button", { name: /Feeling Good/ })).toBeTruthy();
 });
