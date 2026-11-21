@@ -119,7 +119,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 35f | UI: the light scheme | done (6239863) |
 | 36a | Core and SDK: topics on plugin channels | done (2e43052) |
 | 36b | Spotify: a Soloist player's spectrum | done (2dd9cef) |
-| 37a | TV: the playback app | todo |
+| 37a | TV: the playback app | done (00d0e8c) |
 | 37b | Web: no TV surface | todo |
 | 37c | Screen: a camera on the TV | todo |
 | 37d | UI: Tailwind 4 | todo |
