@@ -8,6 +8,43 @@ music and the webcam stop for a few minutes in part 2.
 Both hubs use the same places: `shelter.service`, port 8080, go2rtc's ports 1984, 8554 and
 8555, `~/.config/shelter/` and `~/.local/share/shelter/`. They cannot run side by side.
 
+## Status on 2026-11-21
+
+Checked read-only on the live machine, without the owner:
+
+- v1 is stopped. No process runs from `~/dev/shelter`. v1's database and config are in
+  `~/shelter-v1/`.
+- v2 runs the home. `shelter.service` runs `~/dev/shelter-v2/.venv/bin/shelter serve`.
+  `shelter-spotify-pc.service` and `shelter-streams-go2rtc.service` carry v2's unit
+  description `(hub a1aa7f89, spec …)`. `shelter-backup.timer` next runs on 2026-11-22
+  at 03:37.
+- `~/.config/shelter/config.toml` is `~/shelter-v2-config.toml`, mode 600. Linger is on.
+  `tailscale serve` sends the tailnet URL to port 8080; `/` and `/tv/` return 200 on it
+  and on 127.0.0.1:8080.
+- Paired owners: the LG TV, one Android phone and the Linux PC. That phone has a push
+  subscription.
+- Eight connections: weather, lgtv, k8s, jellyfin, tapo, pipewire, spotify, webcam. Each
+  one's stored settings validate against main's settings models. Tapo is one account
+  connection: `tapo_2` is gone, and the journal shows both lights under `tapo`.
+- No automations.
+
+The owner's steps, in order:
+
+1. **Restart onto current main.** The hub started at 04:30 on older code. In
+   `~/dev/shelter-v2`: `make deploy`.
+2. **Tapo: one account connection.** Already done (above). In Settings → Connections,
+   check that `tapo` shows both lights.
+3. **Reconnect Spotify** in Settings → Connections. Its refresh token predates the
+   `user-library-modify` scope (d0f9025), so saving to the library fails until then. After
+   step 1 the connection's health says "connect the Spotify account again to allow
+   user-library-modify".
+4. **Set `[backup] path`** in `config.toml` to a new folder that exists. It is unset: the
+   timer logs "backups are off". `shelter backup` reads the file each run, so no restart.
+5. **The rest of part 3:** pair any other phone, and a guest for the guest checks in
+   part 4 (Tapo, Kubernetes); send the test notification from the phone (3.4); add v1's
+   automations, if it had any (3.5). Confirm the TV runs the v2 launcher (part 1, step 4).
+6. **The device checks** in part 4, each one on the phone or the TV.
+
 ## 1. Prepare (v1 keeps running)
 
 1. **Gate.** In `~/dev/shelter-v2`: `make install && make check`, then `make build`.
@@ -151,9 +188,12 @@ These are the checks earlier slices owe: each was tested against doubles only.
       editor. Nothing is cut off or misplaced; Geist draws the text (30b).
 - [ ] Processes outlive a deploy: `systemctl --user restart shelter` while music plays;
       the music keeps playing, and the journal shows no new start of
-      `shelter-spotify-pc.service`.
+      `shelter-spotify-pc.service`. Seen on 2026-11-21: the hub restarted 19 times after
+      its start at Nov 20 13:12:54, and Soloist (13:12:54) and go2rtc (13:12:59) ran
+      through each with no new start. The music is still to check.
 - [ ] Backup: `uv run shelter backup` writes an archive into the new folder;
-      `systemctl --user list-timers shelter-backup.timer` shows the next run.
+      `systemctl --user list-timers shelter-backup.timer` shows the next run. The timer
+      shows its next run; the archive waits for `[backup] path`.
 - [ ] The hub restarts after a failure: `systemctl --user kill -s KILL shelter`; it is
       back within 5 s.
 

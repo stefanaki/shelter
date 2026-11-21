@@ -936,6 +936,9 @@ checklist on the live machine.
 - **From slice 18c:** once v1's go2rtc is stopped, check by hand that the webcam plays on
   the phone (WebRTC, then MSE and MJPEG) and the TV, and a snapshot saves; this is also
   18b's owed check against a real go2rtc.
+- **Left on 2026-11-21:** v2 runs the home and v1 is stopped, but every check in part 4 of
+  `cutover.md` waits for the owner. First the owner restarts onto main, reconnects Spotify
+  and sets `[backup] path`: see the status block in `cutover.md`.
 - **Done when:** v2 runs the home and v1 is stopped.
 
 ### 23. Tapo per device
