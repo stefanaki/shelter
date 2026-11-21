@@ -246,7 +246,6 @@ async def test_polling_sets_the_headline_numbers(hub: Hub, cluster: Kubernetes) 
     assert sensor(hub, "pods").value == 3  # Running, ready or not
     assert sensor(hub, "pods_unhealthy").value == 3
     assert sensor(hub, "nodes").value == 1
-    assert sensor(hub, "cpu").describe() == "18.4 %"
     first = cluster.requests[0]
     assert first.headers["Authorization"] == "Bearer sa-token"
     assert first.url.host == "k8s.test"
@@ -282,9 +281,6 @@ async def test_alerts_skip_ignored_ones_and_sort_by_severity_then_newest(
         "apps",
     )
     assert crash.since == 1795168800.0
-    assert value.describe().startswith(
-        "4 firing; NodeDown (critical): NodeDown summary; DiskFilling (warning)"
-    )
     assert (value.firing, value.critical) == (4, 1)
     restored = Alerts.model_validate(value.model_dump() | {"firing": 0, "critical": 0})
     assert (restored.firing, restored.critical) == (4, 1)
@@ -310,7 +306,6 @@ async def test_latest_is_the_alert_that_fired_last_and_a_resolve_keeps_it(
     await refresh(hub)
     assert alerts(hub).alerts == []
     assert alerts(hub).latest == latest
-    assert alerts(hub).describe() == "none firing"
     assert (alerts(hub).firing, alerts(hub).critical) == (0, 0)
 
 

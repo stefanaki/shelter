@@ -173,7 +173,6 @@ class Light(EntityType, capabilities={"brightness", "color", "color_temp", "effe
     color: Color | None = None
     effect: str | None = None
 
-    def describe(self) -> str: ...                       # one line for the agent's home snapshot
     def capture(self, entity: Ref["Light"]) -> Step | None: ...   # "add as it is now" in the editor
 ```
 
@@ -635,7 +634,7 @@ Changes:
   top-level scalar fields as compact JSON, a float to two decimals, a `Timestamp` as local
   time to the minute. Lists, objects, empty values and strings over 60 characters are left
   out, so a value with only nested data is `{}`. An offline entity is `offline`, a restored
-  one is marked `(last known)`.
+  one is marked `(last known)`. No type has its own describer.
 - **The opening** (D20), in order: the system prompt (rules, plugins, guidance, the entities
   the role may see as `id "name" [type]`, facts), which changes only with the topology,
   loaded plugins and facts; the history; the run's messages; then the snapshot (`id: {fields}`

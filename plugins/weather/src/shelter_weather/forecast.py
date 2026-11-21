@@ -54,18 +54,3 @@ class Forecast(EntityType):
     current: WeatherNow
     hourly: list[WeatherHour]
     daily: list[WeatherDay]
-
-    def describe(self) -> str:
-        unit = self.units.temperature
-        now = self.current
-        parts = [
-            f"{self.location}: {now.temperature:g}{unit} (feels {now.apparent:g}{unit})",
-            f"humidity {now.humidity:g}%",
-            f"WMO weather code {now.code}",
-        ]
-        for label, day in zip(("today", "tomorrow"), self.daily, strict=False):
-            rain = f", rain {day.precip_prob:g}%" if day.precip_prob is not None else ""
-            parts.append(f"{label} {day.min:g} to {day.max:g}{unit}{rain}")
-        if self.alert:
-            parts.append(f"next hours: {self.alert}")
-        return ", ".join(parts)

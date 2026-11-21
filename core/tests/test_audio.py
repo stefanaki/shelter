@@ -64,8 +64,5 @@ def test_set_volume_level_is_a_percent(ops: dict[str, OperationSpec]) -> None:
     assert props["level"]["anyOf"][0] == {"maximum": 100, "minimum": 0, "type": "integer"}
 
 
-def test_type_and_describe() -> None:
+def test_type_is_the_contract_type_audio_output() -> None:
     assert audio.AudioOutput.type_id("pipewire") == "audio_output"
-    active = audio.AudioOutput(active=True, connected=True, connection="wired", volume=40)
-    assert active.describe() == "in use (the sound plays here), via wired, volume 40"
-    assert audio.AudioOutput(active=False, connected=False).describe() == "not connected"

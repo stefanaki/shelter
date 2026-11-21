@@ -9,6 +9,7 @@ from typing import Any
 
 import httpx
 import pytest
+from shelter.agent.snapshot import summary
 from shelter.caller import Caller
 from shelter.config import Config, HubSettings, Paths
 from shelter.connections import ConnectionInfo
@@ -269,9 +270,7 @@ async def test_the_alert_is_in_the_hubs_language(tmp_path: Path, service: Servic
         )
 
 
-async def test_everyone_at_home_sees_it_and_the_agent_gets_one_line(
-    hub: Hub, service: Service
-) -> None:
+async def test_everyone_at_home_sees_it_and_its_alert(hub: Hub, service: Service) -> None:
     wet = open_meteo(hours={"precipitation": {15: 2.0}})
     service.handler = lambda _: httpx.Response(200, json=wet)
     await hub.connections.add("weather", SETTINGS)
@@ -280,10 +279,11 @@ async def test_everyone_at_home_sees_it_and_the_agent_gets_one_line(
     entity = hub.operations.validate("weather.refresh", {"forecast": "weather.home"}).entity
     assert entity is not None
     assert (entity.type_id, entity.name, entity.guests) == ("weather.forecast", "Athens", True)
-    assert forecast(hub).describe() == (
-        "Athens: 18.4°C (feels 17°C), humidity 61%, WMO weather code 2, "
-        "today 11 to 21°C, rain 10%, tomorrow 12.5 to 19.5°C, rain 80%, "
-        "next hours: Rain from 15:00, up to 2 mm/h (20%)"
+    assert forecast(hub).alert == "Rain from 15:00, up to 2 mm/h (20%)"
+    # The agent's snapshot shows the alert fields, not the hours or days.
+    assert summary(forecast(hub)) == (
+        '{"location":"Athens","temperature":18.4,"code":2,"rain_peak_mm":2,"rain_prob":20,'
+        '"snow_cm":0,"gust_max":20,"thunder":false,"alert":"Rain from 15:00, up to 2 mm/h (20%)"}'
     )
 
 

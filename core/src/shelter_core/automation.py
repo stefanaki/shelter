@@ -31,16 +31,3 @@ class Automation(EntityType, contract=True):
     @property
     def scene(self) -> bool:
         return self.triggers == 0
-
-    def describe(self) -> str:
-        if self.running:
-            state = "running"
-        elif self.scene:
-            state = "scene"
-        else:
-            state = None if self.enabled else "off"
-        parts = [p for p in (state, self.summary) if p]
-        if self.last_outcome in ("partial", "failed"):
-            error = f": {self.last_error}" if self.last_error else ""
-            parts.append(f"last run {self.last_outcome}{error}")
-        return "; ".join(parts)

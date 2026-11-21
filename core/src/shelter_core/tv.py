@@ -8,7 +8,7 @@ from pydantic import Field
 from shelter_core.contract import Contract
 from shelter_core.entities import EntityType, Option, Ref
 from shelter_core.operations import action
-from shelter_core.values import Percent, Value, with_volume
+from shelter_core.values import Percent, Value
 
 
 class TvApp(Value):
@@ -56,14 +56,6 @@ class Television(
         "from there is this TV's screen player",
     )
     devmode_hours_left: float | None = None
-
-    def describe(self) -> str:
-        if not self.on:
-            return "off"
-        parts = ["on"]
-        if shown := self.app_name or self.app:
-            parts.append(f"showing {shown}")
-        return ", ".join(with_volume(parts, self.volume, self.muted))
 
 
 Command = Literal[
