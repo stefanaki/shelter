@@ -12,7 +12,6 @@ import {
   PlayerPicker,
   Stack,
   playerValue,
-  useBack,
   useEntity,
   useHost,
   useMediaHome,
@@ -120,15 +119,11 @@ function Home({ source, ...on }: { source: string } & ItemHandlers) {
   );
 }
 
-/** The way back inside the page: the places it came through. The TV's Back walks it too. */
+/** The page's Back button: the places it came through. The remote's Back is the shell's,
+ * which keeps the page's places itself (docs/ui.md §8.1). */
 function useTrail(route: PageRoute) {
   const trail = useRef<string[][]>([]);
   const back = () => route.navigate(trail.current.pop() ?? []);
-  useBack(() => {
-    if (trail.current.length === 0) return false;
-    back();
-    return true;
-  });
   return {
     go: (path: string[]) => {
       trail.current.push(route.path);
