@@ -53,6 +53,7 @@ v1 works, but it is hard to follow and larger than it needs to be:
 | D17 | **v2 starts with an empty DB.** No import from v1: connections, automations and pairings are set up again. |
 | D18 | **An automation can have several triggers**; any one of them fires it. |
 | D19 | **The agent loads plugin tools on demand**: a small core set plus `load_tools(plugin)` from the start (§5.8). |
+| D20 | **The agent reads state as a client does**, with its `state` tool; the home snapshot is a summary. The snapshot is the last message, rebuilt each round and never saved, so the prompt before it is a stable, cacheable prefix (§5.8). |
 
 ## 3. The shape
 
@@ -627,6 +628,15 @@ Changes:
   plugin's operations (and its `guidance`) for the rest of the conversation.
 - The home snapshot uses `EntityType.describe()` for every type, contract types included. The
   per-type describers in `agent/snapshot.py` go away.
+- **The opening** (D20), in order: the system prompt (rules, plugins, guidance, the entities
+  the role may see as `id "name" [type]`, facts), which changes only with the topology,
+  loaded plugins and facts; the history; the run's messages; then the snapshot (`id: state`
+  per entity, the time, the UI language) as a user message, last. It is rebuilt each round
+  and never saved: a user message, so endpoints do not fold it into the system prompt.
+- **Caching:** `LLM.complete` takes `cache_points`, the messages that end a prefix later
+  calls repeat: the system prompt and the run's request. The client marks each as one text
+  part with `cache_control: {"type": "ephemeral"}`, which OpenRouter passes to Anthropic
+  models. `[llm] cache = false` drops the marks for an endpoint that refuses them.
 - Settings in `config.toml [llm]` and `[agent]`, the API key included (D8). The fake LLM is
   a test double.
 - The model is a seam (`LLM`). Its client speaks chat completions over the hub's `httpx`
@@ -636,10 +646,14 @@ Changes:
 - A run saves its messages, its steps and what `show` put in the reply: entity ids, which a
   client draws as their cards.
 - A tool is named after its operation with the dot as an underscore (`media_play`). The
-  agent's own tools are `show` (while the role sees an entity), `remember` and `forget`
-  (owners only) and `load_tools` (while a plugin has tools to load). An
+  agent's own tools are `show` and `state` (while the role sees an entity), `remember` and
+  `forget` (owners only) and `load_tools` (while a plugin has tools to load). An
   operation is a tool for a role only while a running connection serves it and, if it
   targets an entity, the role may see one it can target.
+- `state(entities)` (1–3 ids) returns each entity's status and full value as the state
+  channel sends it, not compacted. An id the role may not see is `not_found`, as one that
+  does not exist; the call fails when none is known. A value whose JSON is over 4000
+  characters is cut to its first 4000, with a note that says so.
 - A conversation's loaded plugins are the `load_tools` steps of its saved runs, so they
   outlast a restart. The system prompt lists each running plugin, marked loaded or
   loadable; a plugin's `guidance` is in it once the plugin is loaded, or from the start

@@ -1,6 +1,7 @@
 """The agent's loop: a scripted model at the `LLM` seam drives real operations (§5.8)."""
 
 import asyncio
+import json
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 
@@ -10,6 +11,10 @@ from shelter.agent import (
     Agent,
     AgentEvent,
     Ask,
+    Message,
+    SystemMessage,
+    ToolMessage,
+    UserMessage,
 )
 from shelter.config import AgentSettings, Config, Paths
 from shelter.hub import Hub
@@ -22,6 +27,7 @@ from shelter_core import (
     Ref,
     Role,
     Settings,
+    Value,
     action,
     media,
 )
@@ -103,6 +109,35 @@ class Cinema(Connection[NoSettings], media.Player, media.Source):
 CINEMA = Plugin("cinema", "Cinema", Cinema)
 
 
+class Hour(Value):
+    time: str
+    precip_mm: float
+
+
+class Forecast(EntityType):
+    hourly: list[Hour]
+
+    def describe(self) -> str:
+        return f"{len(self.hourly)} hours"
+
+
+def forecast(hours: int) -> Forecast:
+    return Forecast(
+        hourly=[
+            Hour(time=f"2026-11-21T{h % 24:02}:00", precip_mm=2.5 if h == 15 else 0.0)
+            for h in range(hours)
+        ]
+    )
+
+
+class Sky(Connection[NoSettings]):
+    async def start(self) -> None:
+        self.entities.add("home", Forecast, "Home").set(forecast(24))
+
+
+WEATHER = Plugin("weather", "Weather", Sky, types=[Forecast])
+
+
 def ask(text: str, role: Role = "owner") -> Ask:
     return Ask(client="phone", name=f"{role}'s phone", role=role, text=text)
 
@@ -126,14 +161,14 @@ async def open_home(tmp_path: Path, agent: AgentSettings | None = None) -> Async
     hub = Hub(
         config=Config(agent=agent or AgentSettings()),
         paths=Paths(tmp_path / "config", tmp_path / "data", tmp_path / "run"),
-        plugins=[HOME, CINEMA],
+        plugins=[HOME, CINEMA, WEATHER],
         llm=model,
     )
     async with hub.running():
-        for plugin in ("home", "cinema"):
+        for plugin in ("home", "cinema", "weather"):
             await hub.connections.add(plugin, {})
         async with asyncio.timeout(WAIT):
-            for plugin in ("home", "cinema"):
+            for plugin in ("home", "cinema", "weather"):
                 while (await hub.connections.get(plugin)).status != "running":  # noqa: ASYNC110
                     await asyncio.sleep(0.01)
         yield Rig(hub, model)
@@ -240,6 +275,10 @@ async def test_a_guest_sees_and_shows_only_what_guests_may_see(tmp_path: Path) -
         system = home.model.system(0)
         assert "home.living" in system
         assert "home.bedroom" not in system
+        snapshot = home.model.sent[0][0][-1]
+        assert is_snapshot(snapshot)
+        assert "home.living" in snapshot.content
+        assert "home.bedroom" not in snapshot.content
         assert "remember" not in home.model.tools(0)
         assert [s.status for s in run.steps] == ["failed", "ok"]
         assert [s.entities for s in run.shown] == [["home.living"]]
@@ -341,3 +380,93 @@ async def test_a_run_cancelled_again_while_it_saves_is_saved_before_it_ends(home
     assert run.cancelled()
     assert [(e.event, e.outcome) for e in events[-1:]] == [("done", "cancelled")]
     assert (await home.hub.agent_store.runs(5))[0].outcome == "cancelled"
+
+
+def is_snapshot(message: Message) -> bool:
+    return isinstance(message, UserMessage) and message.content.startswith("Home right now")
+
+
+def tool_results(messages: list[Message]) -> list[str]:
+    return [m.content for m in messages if isinstance(m, ToolMessage)]
+
+
+async def test_state_returns_a_full_value_and_refuses_what_the_role_may_not_see(
+    tmp_path: Path,
+) -> None:
+    async for home in open_home(tmp_path, AgentSettings(guests=True)):
+        home.model.add(
+            calls(("state", {"entities": ["weather.home", "home.living", "nowhere.x"]})),
+            say("It will rain at 15:00, about 2.5 mm."),
+            calls(("state", {"entities": ["weather.home"]})),
+            calls(("state", {"entities": ["weather.home", "home.living"]})),
+            say("I can't see the forecast."),
+        )
+
+        run = await home.agent.run(ask("will it rain at 15:00?"), lambda _: None)
+
+        assert "weather.home" in home.model.system(0)
+        result = json.loads(tool_results(home.model.sent[1][0])[-1])
+        assert result["states"][0]["id"] == "weather.home"
+        assert result["states"][0]["status"] == "live"
+        hours = result["states"][0]["value"]["hourly"]
+        assert {"time": "2026-11-21T15:00", "precip_mm": 2.5} in hours
+        assert len(hours) == 24
+        assert result["states"][1] == {
+            "id": "home.living",
+            "status": "live",
+            "value": {"on": True, "brightness": 100},
+        }
+        assert result["states"][2]["error"] == "not_found"
+        assert run.reply == "It will rain at 15:00, about 2.5 mm."
+
+        guest = await home.agent.run(ask("will it rain?", role="guest"), lambda _: None)
+
+        assert "weather.home" not in home.model.system(2)
+        assert [s.status for s in guest.steps] == ["failed", "ok"]
+        refused, partial = tool_results(home.model.sent[4][0])[-2:]
+        assert json.loads(refused) == {
+            "error": "not_found",
+            "message": "no entity weather.home",
+        }
+        assert [e.get("error") for e in json.loads(partial)["states"]] == ["not_found", None]
+
+
+async def test_state_cuts_a_long_value_and_says_so(home: Rig) -> None:
+    connection = home.hub.operations.running("weather").instance
+    assert isinstance(connection, Sky)
+    connection.entities["home"].set(forecast(200))
+    home.model.add(calls(("state", {"entities": ["weather.home"]})), say("Wet."))
+
+    await home.agent.run(ask("the whole forecast"), lambda _: None)
+
+    (entry,) = json.loads(tool_results(home.model.sent[1][0])[-1])["states"]
+    full = json.dumps(forecast(200).model_dump(mode="json"), separators=(",", ":"))
+    assert entry["value"] == full[:4000]
+    assert entry["note"] == f"value cut: the first 4000 of {len(full)} characters of its JSON"
+
+
+async def test_the_snapshot_comes_last_and_the_prefix_before_it_stays(home: Rig) -> None:
+    home.model.add(
+        calls(("media_control", {"player": "cinema.tv", "command": "pause"})),
+        say("Paused."),
+        say("Still paused."),
+    )
+
+    run = await home.agent.run(ask("pause"), lambda _: None)
+    await home.agent.run(ask("is it paused?"), lambda _: None)
+
+    first, second, third = (sent for sent, _ in home.model.sent)
+    assert isinstance(first[0], SystemMessage)
+    assert 'cinema.tv "TV" [media_player]' in first[0].content
+    assert [m.role for m in first] == ["system", "user", "user"]
+    assert all(is_snapshot(m[-1]) for m in (first, second, third))
+    assert sum(is_snapshot(m) for m in second) == 1
+    assert second[: len(first) - 1] == first[:-1]
+    assert [m.role for m in second[len(first) - 1 : -1]] == ["assistant", "tool"]
+    assert not any(is_snapshot(m) for m in run.messages)
+    # The next request: the system prompt, the first run as history, the new request.
+    assert third[0] == first[0]
+    assert third[1:-2] == run.messages
+    assert third[-2] == UserMessage(content="is it paused?")
+    # The cache points: the system prompt, and the conversation through the request.
+    assert home.model.cache_points == [(0, 1), (0, 1), (0, len(third) - 2)]

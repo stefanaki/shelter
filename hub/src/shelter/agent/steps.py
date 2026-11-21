@@ -24,23 +24,29 @@ from shelter.agent.run import Run
 from shelter.agent.store import AgentStore
 from shelter.agent.tools import (
     OWN_TOOLS,
+    STATE,
     ForgetArgs,
     LoadArgs,
     RememberArgs,
     ShowArgs,
+    StateArgs,
     Tool,
 )
 from shelter.operations import Operations
+from shelter.state import State
 from shelter.validation import summarize
 
 CONFIRM_TIMEOUT = 120.0  # seconds to wait for the person to approve or deny
 MAX_RESULT_CHARS = 6000  # of one tool result, as the model reads it
+# Of one value that `state` returns; the tool's result is bounded by this, not the above.
+MAX_VALUE_CHARS = 4000
 
 
 class Steps:
-    def __init__(self, operations: Operations, store: AgentStore) -> None:
+    def __init__(self, operations: Operations, store: AgentStore, state: State) -> None:
         self._operations = operations
         self._store = store
+        self._state = state
         # `add_fact` counts, then inserts: one write at a time keeps the cap.
         self._memory = asyncio.Lock()
 
@@ -50,8 +56,7 @@ class Steps:
         step = Step(call=call.id, operation=tool.operation if tool else call.name, status="running")
         began = time.monotonic()
 
-        def finish(status: StepStatus, result: JsonValue, error: str | None = None) -> str:
-            text = result_text(result)
+        def finish(status: StepStatus, text: str, error: str | None = None) -> str:
             done = step.model_copy(
                 update={
                     "status": status,
@@ -68,9 +73,12 @@ class Steps:
             if tool is None:
                 raise NotFound(f"there is no tool {call.name!r}")
             step = step.model_copy(update={"args": _arguments(call)})
+            if tool.operation == STATE:
+                _announce(run, step)
+                return finish("ok", self._read(run, step.args))
             if tool.operation in OWN_TOOLS:
                 _announce(run, step)
-                return finish("ok", await self._own(run, tool.operation, step.args))
+                return finish("ok", result_text(await self._own(run, tool.operation, step.args)))
             confirmed = False
             if tool.confirm:
                 # A person approves only a valid call.
@@ -79,15 +87,15 @@ class Steps:
                     raise PermissionDenied(f"{checked.entity.id} is not visible to you")
                 if not await self._ask(run, step):
                     error = "the person declined this"
-                    return finish("denied", _error("denied", error), error)
+                    return finish("denied", result_text(_error("denied", error)), error)
                 confirmed = True
             _announce(run, step)
             result = await self._operations.run(
                 tool.operation, step.args, run.caller, confirmed=confirmed
             )
-            return finish("ok", {"ok": True} if result is None else _jsonable(result))
+            return finish("ok", result_text({"ok": True} if result is None else _jsonable(result)))
         except ShelterError as err:
-            return finish("failed", _error(err.code, str(err)), str(err))
+            return finish("failed", result_text(_error(err.code, str(err))), str(err))
         except asyncio.CancelledError:
             run.steps.append(
                 step.model_copy(
@@ -122,6 +130,25 @@ class Steps:
         finally:
             del run.waiting[step.call]
 
+    def _read(self, run: Run, args: dict[str, JsonValue]) -> str:
+        """`state`: each value as the state channel sends it, not compacted. An entity the
+        role may not see is unknown, as one that does not exist."""
+        ids = list(dict.fromkeys(_parse(StateArgs, args).entities))
+        if not any(run.toolset.sees(i) for i in ids):
+            raise NotFound(f"no entity {', '.join(ids)}")
+        states: list[JsonValue] = []
+        for id in ids:
+            current = self._state.get(id)
+            if not run.toolset.sees(id):
+                states.append({"id": id, **_error("not_found", f"no entity {id}")})
+            elif current is None:
+                states.append({"id": id, "status": "unknown"})
+            elif current.value is None:
+                states.append({"id": id, "status": current.status, "value": None})
+            else:
+                states.append(_value(id, current.status, current.value.model_dump(mode="json")))
+        return _dumps({"states": states})
+
     async def _own(self, run: Run, tool: str, args: dict[str, JsonValue]) -> JsonValue:
         match tool:
             case "show":
@@ -145,13 +172,15 @@ class Steps:
                 if not await self._store.delete_fact(id):
                     raise NotFound(f"no remembered fact {id}")
                 return {"forgotten": id}
-            case _:
+            case "load_tools":
                 plugin = _parse(LoadArgs, args).plugin
                 tools = run.toolset.plugins.get(plugin)
                 if tools is None:
                     raise InvalidArguments(f"plugin {plugin!r} has no tools to load")
                 run.loaded.add(plugin)
                 return {"loaded": plugin, "tools": list[JsonValue](sorted(tools))}
+            case _:
+                raise NotFound(f"there is no tool {tool!r}")
 
 
 def _announce(run: Run, step: Step) -> None:
@@ -192,8 +221,21 @@ def _jsonable(result: object) -> JsonValue:
         raise OperationFailed("the result cannot be read as JSON") from None
 
 
-def _error(code: str, message: str) -> JsonValue:
+def _error(code: str, message: str) -> dict[str, JsonValue]:
     return {"error": code, "message": message}
+
+
+def _value(id: str, status: str, value: dict[str, JsonValue]) -> JsonValue:
+    """One entity's entry in a `state` result, its value cut when it is long."""
+    text = _dumps(value)
+    if len(text) <= MAX_VALUE_CHARS:
+        return {"id": id, "status": status, "value": value}
+    return {
+        "id": id,
+        "status": status,
+        "value": text[:MAX_VALUE_CHARS],
+        "note": f"value cut: the first {MAX_VALUE_CHARS} of {len(text)} characters of its JSON",
+    }
 
 
 def result_text(result: JsonValue) -> str:

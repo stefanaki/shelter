@@ -198,5 +198,9 @@ def _model(config: Config, http: httpx.AsyncClient) -> LLM | None:
     if not llm.model or llm.api_key is None:
         return None
     return OpenAICompatible(
-        http, base_url=llm.base_url, api_key=llm.api_key.get_secret_value(), model=llm.model
+        http,
+        base_url=llm.base_url,
+        api_key=llm.api_key.get_secret_value(),
+        model=llm.model,
+        cache=llm.cache,
     )

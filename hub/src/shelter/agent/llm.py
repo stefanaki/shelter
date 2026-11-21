@@ -2,7 +2,9 @@
 
 `OpenAICompatible` speaks the chat-completions format that OpenAI-compatible endpoints share
 (OpenRouter, LiteLLM, a local server) over the hub's `httpx` client. Nothing here knows which
-provider is on the other end.
+provider is on the other end. The one extension is the cache mark (`cache_control`), which
+OpenRouter passes to Anthropic models; `[llm] cache` turns it off for an endpoint that
+refuses it.
 """
 
 import asyncio
@@ -39,8 +41,11 @@ class LLM(Protocol):
         *,
         max_tokens: int,
         on_text: OnText,
+        cache_points: Sequence[int] = (),
     ) -> Turn:
         """Pass the reply's text to `on_text` as it arrives, then return the whole reply.
+        `cache_points` are the indexes of messages that end a prefix later calls repeat; a
+        client may mark them for the endpoint's prompt cache.
         The time `on_text` takes counts towards the reply's timeout.
         A model out of reach is `ConnectionUnavailable`, a slow one `OperationTimeout`,
         a refusal or a bad answer `OperationFailed`; each message is safe to show."""
@@ -56,12 +61,14 @@ class OpenAICompatible:
         api_key: str,
         model: str,
         timeout: float = REQUEST_TIMEOUT,
+        cache: bool = True,
     ) -> None:
         self._http = http
         self._url = base_url.rstrip("/") + "/chat/completions"
         self._key = api_key
         self._model = model
         self._timeout = timeout
+        self._cache = cache
 
     @property
     def model(self) -> str:
@@ -74,10 +81,12 @@ class OpenAICompatible:
         *,
         max_tokens: int,
         on_text: OnText,
+        cache_points: Sequence[int] = (),
     ) -> Turn:
+        marked = set(cache_points) if self._cache else set[int]()
         body: dict[str, JsonValue] = {
             "model": self._model,
-            "messages": [_wire(m) for m in messages],
+            "messages": [_wire(m, i in marked) for i, m in enumerate(messages)],
         }
         if tools:
             body["tools"] = [_tool(t) for t in tools]
@@ -119,7 +128,19 @@ class OpenAICompatible:
 # -- the endpoint's format ------------------------------------------------------------
 
 
-def _wire(message: Message) -> JsonValue:
+def _wire(message: Message, mark: bool) -> JsonValue:
+    wired = _plain(message)
+    if not mark or not isinstance(wired, dict) or not message.content:
+        return wired
+    # Content as one text part: the form that carries `cache_control`, which OpenRouter
+    # passes to Anthropic models as a cache breakpoint.
+    wired["content"] = [
+        {"type": "text", "text": message.content, "cache_control": {"type": "ephemeral"}}
+    ]
+    return wired
+
+
+def _plain(message: Message) -> JsonValue:
     match message:
         case AssistantMessage(content=content, tool_calls=calls) if calls:
             return {

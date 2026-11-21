@@ -72,6 +72,8 @@ class LLMSettings(_Section):
     base_url: str = "https://openrouter.ai/api/v1"
     model: str = ""
     api_key: SecretStr | None = None
+    # Mark prompt cache points (`cache_control`); off for an endpoint that refuses them.
+    cache: bool = True
 
 
 class AgentSettings(_Section):

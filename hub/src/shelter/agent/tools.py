@@ -1,9 +1,9 @@
-"""The agent's tools: operations from the catalog (§4.3), and four of its own.
+"""The agent's tools: operations from the catalog (§4.3), and five of its own.
 
 An operation becomes a tool as it is: its id with the dot as an underscore, its description,
 and its argument schema with the entities the role may target. Each run starts with the
 core set; `load_tools` adds one plugin's own operations for the rest of the conversation
-(D19).
+(D19). `state` reads entities' full values as a client does.
 """
 
 from collections.abc import Iterable, Mapping
@@ -18,13 +18,16 @@ from shelter.agent.messages import ToolDef
 from shelter.operations import Operations
 
 SHOW = "show"
+STATE = "state"
 REMEMBER = "remember"
 FORGET = "forget"
 LOAD_TOOLS = "load_tools"
-OWN_TOOLS = frozenset({SHOW, REMEMBER, FORGET, LOAD_TOOLS})
+OWN_TOOLS = frozenset({SHOW, STATE, REMEMBER, FORGET, LOAD_TOOLS})
 # Plugin operations in the core set beside the contract operations.
 CORE_OPERATIONS = frozenset({"automation.run"})
 MAX_FACT_CHARS = 300
+# With values of up to 4000 characters, a result that leaves room for the history.
+MAX_STATE_ENTITIES = 3
 
 
 class _Args(BaseModel):
@@ -34,6 +37,13 @@ class _Args(BaseModel):
 class ShowArgs(_Args):
     entities: Annotated[
         list[str], Field(min_length=1, max_length=12, description="Entities to show as cards")
+    ]
+
+
+class StateArgs(_Args):
+    entities: Annotated[
+        list[str],
+        Field(min_length=1, max_length=MAX_STATE_ENTITIES, description="Entities to read"),
     ]
 
 
@@ -168,6 +178,16 @@ def _own_tools(role: Role, entities: tuple[Entity, ...], loadable: list[str]) ->
                 SHOW,
                 "Show the live cards of some entities in the reply. Use it when the person asks "
                 "to see or check something; the cards carry the numbers, so don't repeat them.",
+                schema,
+            )
+        )
+        schema = clean(StateArgs.model_json_schema())
+        _enum(schema, "entities", [e.id for e in entities], items=True)
+        tools.append(
+            _own(
+                STATE,
+                "Read entities' full current values as JSON: what the 'Home right now' "
+                "summary leaves out, such as a forecast's hours and days.",
                 schema,
             )
         )

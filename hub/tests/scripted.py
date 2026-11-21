@@ -12,6 +12,7 @@ class Scripted:
     def __init__(self, *turns: Turn) -> None:
         self._turns = list(turns)
         self.sent: list[tuple[list[Message], list[str]]] = []
+        self.cache_points: list[tuple[int, ...]] = []
 
     @property
     def model(self) -> str:
@@ -27,8 +28,10 @@ class Scripted:
         *,
         max_tokens: int,
         on_text: OnText,
+        cache_points: Sequence[int] = (),
     ) -> Turn:
         self.sent.append((list(messages), [t.name for t in tools]))
+        self.cache_points.append(tuple(cache_points))
         turn = self._turns.pop(0)
         if turn.text:
             await on_text(turn.text)
