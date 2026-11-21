@@ -1,5 +1,5 @@
-/* The shadcn flavour (docs/ui.md §4): shadcn tuned, with a surface ramp, one "on" colour and
-   tinted borders. Colour tokens are RGB channels, so Tailwind 3's opacity modifiers work on
+/* The tokens (docs/ui.md §4): shadcn tuned, with a surface ramp, one "on" colour and tinted
+   borders. Colour tokens are RGB channels, so Tailwind 3's opacity modifiers work on
    Chromium 87 (no color-mix). Custom properties only. */
 :root {
   --background: 9 9 11;
@@ -48,12 +48,6 @@
   --font-sans: "Geist Variable", "Commissioner", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
 
-  --surface-app-color: rgb(var(--background));
-  --surface-app-image: none;
-  --surface-chrome: rgb(var(--sidebar));
-  --surface-card: rgb(var(--card));
-  --card-border: rgb(var(--border));
-  /* Borders, not shadows: only popovers and dialogs cast one. A shadow list cannot hold `none`. */
-  --card-shadow: 0 0 transparent;
+  /* Borders, not shadows: only popovers and dialogs cast one. */
   --shadow-popover: 0 1rem 2.5rem rgb(0 0 0 / 0.5);
 }

@@ -175,7 +175,7 @@ export function TvShell({ idleAfterMs = IDLE_AFTER_MS }: { idleAfterMs?: number 
   }, [hint]);
 
   return (
-    <div className="relative h-screen cursor-none overflow-hidden bg-app" data-mode={mode}>
+    <div className="relative h-screen cursor-none overflow-hidden bg-background" data-mode={mode}>
       <OpenPageContext.Provider value={openPage}>
         {mode === "idle" ? <Idle hint={hint} /> : <Control page={page} start={start} onPage={onPage} pageBack={pageBack} />}
       </OpenPageContext.Provider>
@@ -238,7 +238,7 @@ function Rail({ pages, current, onPage }: { pages: PageOut[]; current: string; o
         ref={ref}
         aria-label={t("nav.label")}
         data-open={hasFocusedChild}
-        className="group flex w-20 shrink-0 flex-col gap-2 border-r bg-chrome p-3 data-[open=true]:w-64"
+        className="group flex w-20 shrink-0 flex-col gap-2 border-r bg-sidebar p-3 data-[open=true]:w-64"
       >
         <span className="mb-4 font-mono text-lg tabular-nums text-muted-foreground">
           {String(now.getHours()).padStart(2, "0")}:{String(now.getMinutes()).padStart(2, "0")}

@@ -18,7 +18,7 @@ const Slider = React.forwardRef<
     {...props}
   >
     <SliderPrimitive.Track className="relative h-1.5 w-full grow overflow-hidden rounded-full bg-primary/20">
-      {/* The range is the flavour's "on" colour (docs/ui.md §4). */}
+      {/* The range is the theme's "on" colour (docs/ui.md §4). */}
       <SliderPrimitive.Range className="absolute h-full bg-on" />
     </SliderPrimitive.Track>
     {/* The thumb is the element with role="slider", so it carries the name. */}

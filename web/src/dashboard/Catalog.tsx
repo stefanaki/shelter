@@ -120,7 +120,7 @@ function CatalogEntry({
 export function CatalogPanel() {
   const t = useHub((s) => s.t);
   return (
-    <aside className="hidden w-80 shrink-0 flex-col gap-3 border-l bg-chrome p-4 md:flex" aria-label={t("catalog.title")}>
+    <aside className="hidden w-80 shrink-0 flex-col gap-3 border-l bg-sidebar p-4 md:flex" aria-label={t("catalog.title")}>
       <div className="flex flex-col gap-1">
         <h2 className="text-base font-semibold">{t("catalog.title")}</h2>
         <p className="text-xs text-muted-foreground">{t("catalog.hint")}</p>

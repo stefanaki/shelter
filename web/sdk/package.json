@@ -10,6 +10,7 @@
     "./testing": "./src/testing.tsx",
     "./tsconfig.plugin.json": "./tsconfig.plugin.json",
     "./tailwind": "./tailwind.ts",
+    "./theme.css": "./src/theme.css",
     "./ui/*": "./src/components/ui/*.tsx",
     "./shelter/*": "./src/components/shelter/*.tsx",
     "./lib/utils": "./src/lib/utils.ts"

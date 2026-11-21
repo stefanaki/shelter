@@ -48,11 +48,11 @@ export function Frame({
   const t = useHub((s) => s.t);
   return (
     // Not `h-screen`: on phones `100vh` ignores the browser's toolbars and hides the tab bar.
-    <SidebarProvider defaultOpen={false} className="fixed inset-0 min-h-0 overflow-hidden bg-app">
+    <SidebarProvider defaultOpen={false} className="fixed inset-0 min-h-0 overflow-hidden bg-background">
       <AppSidebar nav={nav} />
       {/* `mobile-app`: the scope plugin CSS modules not rebuilt yet use (slices 27-30). */}
       <div className="mobile-app flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-chrome px-4">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-sidebar px-4">
           <SidebarTrigger className="hidden md:inline-flex" aria-label={t("nav.toggle")} />
           <h1 className="min-w-0 flex-1 truncate text-base font-semibold">{title}</h1>
           {actions ? <div className="flex shrink-0 items-center gap-1">{actions}</div> : null}
@@ -138,7 +138,7 @@ const TAB = "flex min-w-0 flex-col items-center gap-1 py-2 text-xs text-muted-fo
 function TabBar({ nav }: { nav: Nav }) {
   const t = useHub((s) => s.t);
   return (
-    <nav aria-label={t("nav.label")} className="grid shrink-0 auto-cols-fr grid-flow-col border-t bg-chrome md:hidden">
+    <nav aria-label={t("nav.label")} className="grid shrink-0 auto-cols-fr grid-flow-col border-t bg-sidebar md:hidden">
       {nav.main.map((item) => (
         <Tab key={item.id} item={item} />
       ))}

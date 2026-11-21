@@ -14,9 +14,7 @@
     "isolatedModules": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["vite/client"],
-    // Type checks see the default flavour; the build resolves the chosen one (vite.config.ts).
-    "paths": { "@shelter/flavor": ["./sdk/src/flavors/shadcn/index.ts"] }
+    "types": ["vite/client"]
   },
   "include": ["src", "sdk/src"]
 }

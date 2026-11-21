@@ -1,7 +1,9 @@
 import { init, pause } from "@noriginmedia/norigin-spatial-navigation";
-import "@shelter/flavor";
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
+import "@fontsource/commissioner/greek-400.css"; // Geist has no Greek
+import "@fontsource/commissioner/greek-500.css";
 import "../styles/app.css";
-import { followDaypart } from "../core/daypart";
 import { startHub } from "../core/hub";
 import { exposeSharedModules } from "../host/expose";
 import { mount } from "../core/mount";
@@ -11,7 +13,6 @@ import { MobileApp } from "./App";
 init();
 pause();
 exposeSharedModules();
-followDaypart(document.documentElement);
 // Dev server: plugin UIs from source, hot-reloading. Not in production builds.
 if (import.meta.env.DEV) void import("../host/sources").then((m) => m.loadSourceUis());
 startHub();

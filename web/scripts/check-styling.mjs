@@ -1,5 +1,5 @@
 // Fails when the repository holds styling outside the SDK and the shell's sheets (docs/ui.md
-// U4, U10): a stylesheet but the allowed ones, a flavour sheet that sets more than custom
+// U4, U10): a stylesheet but the allowed ones, a theme that sets more than custom
 // properties, hand-drawn SVG in TSX, or an icon set other than Phosphor.
 //
 //     node web/scripts/check-styling.mjs       every file git tracks or would add
@@ -9,38 +9,38 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import postcss from "postcss";
 
-/** The stylesheets the repository may hold, from its root, besides the flavour sheets. */
+/** The stylesheets the repository may hold, from its root, besides the theme. */
 export const ALLOWED_CSS = [
   "web/src/styles/app.css", // the Tailwind entry
   "web/src/dashboard/grid.css", // react-grid-layout's classes, for the browser-only dashboard
 ];
 
 const STYLESHEET = /\.(css|scss|sass|less|styl)$/;
-const FLAVOR_SHEET = /^web\/sdk\/src\/flavors\/[^/]+\/flavor\.css$/;
+export const THEME = "web/sdk/src/theme.css";
 const SVG = /<svg\b/;
 const SCRIPT = /\.(ts|tsx|js|jsx|mjs)$/;
 // An import or export line, the last line of a multi-line one, or a dynamic import.
 const LUCIDE = /(?:^\s*(?:import|export)\b.*|^\s*\}?\s*from\s*|\bimport\s*\(\s*)["']lucide-react(?:\/[^"']*)?["']/;
 
-/** The declarations in a flavour sheet that are not custom properties, and its at-rules. */
-function flavorProblems(path, css) {
+/** The theme's declarations that are not custom properties, and its at-rules. */
+function themeProblems(path, css) {
   const problems = [];
   const root = postcss.parse(css, { from: path });
   root.walkDecls((decl) => {
     if (!decl.prop.startsWith("--"))
-      problems.push(`${path}:${decl.source?.start?.line ?? 0}: sets ${decl.prop}; a flavour sheet sets custom properties only`);
+      problems.push(`${path}:${decl.source?.start?.line ?? 0}: sets ${decl.prop}; the theme sets custom properties only`);
   });
   root.walkAtRules((rule) => {
-    problems.push(`${path}:${rule.source?.start?.line ?? 0}: @${rule.name}; a flavour sheet sets custom properties only`);
+    problems.push(`${path}:${rule.source?.start?.line ?? 0}: @${rule.name}; the theme sets custom properties only`);
   });
   return problems;
 }
 
-/** Why each file breaks the rule, or [] when none does; `text` reads a script or a flavour sheet. */
+/** Why each file breaks the rule, or [] when none does; `text` reads a script or the theme. */
 export function stylingProblems(paths, text) {
   const problems = [];
   for (const path of paths) {
-    if (FLAVOR_SHEET.test(path)) problems.push(...flavorProblems(path, text(path)));
+    if (path === THEME) problems.push(...themeProblems(path, text(path)));
     else if (STYLESHEET.test(path) && !ALLOWED_CSS.includes(path))
       problems.push(`${path}: a stylesheet; styling lives in the SDK and the Tailwind entry`);
     if (SCRIPT.test(path)) {

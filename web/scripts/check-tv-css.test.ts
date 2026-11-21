@@ -6,7 +6,6 @@ import tailwind from "tailwindcss";
 import { describe, expect, it } from "vitest";
 import preset from "../sdk/tailwind";
 import { cssProblems } from "./check-tv-css.mjs";
-import { FLAVORS_DIR, flavors } from "./flavor.mjs";
 
 async function tailwindOutput(html: string): Promise<string> {
   const config = { presets: [preset], content: [{ raw: html, extension: "html" }] };
@@ -50,22 +49,17 @@ describe("the TV CSS check", () => {
     expect(cssProblems(css)).toEqual([]);
   });
 
-  it("passes the flavour utilities, which read the flavour's properties", async () => {
-    const html = `<div class="bg-app bg-chrome bg-surface border-card shadow-card shadow-popover bg-on
-      text-on-foreground bg-offline font-sans font-mono"></div>`;
+  it("passes the preset's own utilities, which read the theme's properties", async () => {
+    const html = `<div class="shadow-popover bg-on text-on-foreground bg-offline font-sans font-mono"></div>`;
     const css = (await tailwindOutput(html)).replace(/\s+/g, " ");
-    expect(css).toContain(".bg-app { background-color: var(--surface-app-color); }");
-    expect(css).toContain(".bg-app { background-image: var(--surface-app-image); }");
-    expect(css).toContain(".bg-surface { background-color: var(--surface-card); }");
-    expect(css).toContain(".border-card { border-color: var(--card-border); }");
-    expect(css).toMatch(/\.shadow-card \{ --tw-shadow: var\(--card-shadow\);/);
+    expect(css).toMatch(/\.shadow-popover \{ --tw-shadow: var\(--shadow-popover\);/);
     expect(css).toContain(".font-mono { font-family: var(--font-mono); }");
     expect(css).toContain("background-color: rgb(var(--on) / var(--tw-bg-opacity, 1))");
     expect(cssProblems(css)).toEqual([]);
   });
 
-  it.each(flavors())("passes the %s flavour's sheet", (name) => {
-    const path = join(FLAVORS_DIR, name, "flavor.css");
+  it("passes the theme's sheet", () => {
+    const path = join(import.meta.dirname, "..", "sdk", "src", "theme.css");
     expect(cssProblems(readFileSync(path, "utf8"), path)).toEqual([]);
   });
 });

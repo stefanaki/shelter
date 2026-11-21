@@ -1,5 +1,5 @@
 // The Tailwind 3 preset of the shell and the SDK (docs/ui.md §4). Colours come from the
-// flavour's sheet only: it replaces Tailwind's palette, so `bg-red-500` does not exist.
+// theme's tokens only: it replaces Tailwind's palette, so `bg-red-500` does not exist.
 import type { Config } from "tailwindcss";
 import animate from "tailwindcss-animate";
 
@@ -53,15 +53,7 @@ const preset = {
     extend: {
       // The TV's focus lift (docs/ui.md §4).
       scale: { 104: "1.04" },
-      // The flavour's surfaces are whole values, so a flavour may make them translucent.
-      backgroundColor: {
-        app: "var(--surface-app-color)",
-        chrome: "var(--surface-chrome)",
-        surface: "var(--surface-card)",
-      },
-      backgroundImage: { app: "var(--surface-app-image)" },
-      borderColor: { card: "var(--card-border)" },
-      boxShadow: { card: "var(--card-shadow)", popover: "var(--shadow-popover)" },
+      boxShadow: { popover: "var(--shadow-popover)" },
       borderRadius: {
         xl: "calc(var(--radius) + 4px)",
         lg: "var(--radius)",

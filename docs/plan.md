@@ -114,6 +114,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 35a | UI: Phosphor icons | done (83be20c) |
 | 35b | UI: build-time flavours | done (c05bdeb) |
 | 35c | UI: entity tone | todo |
+| 35d | UI: one look | todo |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
 
@@ -1480,8 +1481,8 @@ The owner compares two looks from the design canvas in the real app: "dusk" (a s
 follows the time of day, translucent cards that glow in their device's colour) and "shadcn"
 (shadcn tuned: a surface ramp, one "on" colour, tinted borders). The look is a **flavour**,
 chosen at build time; components do not know which flavour draws them. The owner keeps one
-flavour and deletes the other in a later slice. Both looks use Phosphor icons, so the icon
-set changes first.
+flavour and deletes the other in a later slice: 35d keeps shadcn. Both looks use Phosphor
+icons, so the icon set changes first.
 
 ### 35a. UI: Phosphor icons
 - **Build:** `@phosphor-icons/react` replaces `lucide-react` in the shell, the SDK, every
@@ -1560,14 +1561,14 @@ set changes first.
   gives a value and the entity is not offline, `CardFrame` sets `data-tone` and the
   properties `--tone` (`r g b`) and `--tone-level` through `style` (custom properties
   carrying data, which U4 allows by a new clause), draws the header icon at `duotone` in
-  `text-tone`, and adds one `aria-hidden` wash layer (`bg-tone-wash opacity-tone`). Each
-  flavour sets its tone properties on `[data-tone]`, because a property that reads
-  `--tone` must be declared on the element that sets it: `--tone-wash` (dusk: a strong
-  radial glow; shadcn: a faint wash from the top), `--card-border` (shadcn: the tone at 30%),
-  `--card-shadow` (dusk: a glow in the tone), `--tone-fg`, and `--on` remapped to the tone,
-  so a toned card's switch and slider take its colour. The preset gains `bg-tone-wash`,
-  `opacity-tone` and `text-tone`. Tapo gives a light that is on its colour, or its white
-  through `kelvinTone`, at its brightness; Spotify and the screen give `playerTone`. TV
+  `text-tone`, draws its border in the tone at 30% (`border-tone/30`), and adds one
+  `aria-hidden` wash layer (`bg-tone-wash opacity-tone`). The theme sets the tone
+  properties on `[data-tone]`, because a property that reads `--tone` must be declared on
+  the element that sets it: `--tone-wash` (a faint wash from the top), `--tone-fg`, and
+  `--on` remapped to the tone, so a toned card's switch and slider take its colour. The
+  preset gains `bg-tone-wash`, `opacity-tone`, `text-tone` and `border-tone`. Tapo gives a
+  light that is on its colour, or its white through `kelvinTone`, at its brightness;
+  Spotify and the screen give `playerTone`. TV
   tiles use `CardFrame`, so they show tone too; the focus ring does not change.
 - **Architecture:** UI §2 (a new decision U19: tone), §4 (tone properties), §7 (`tone`),
   §8.3 (the frame draws tone); architecture §5.4 (the `ui` export list).
@@ -1575,6 +1576,22 @@ set changes first.
 - **Done when:** SDK tests cover the tone helpers; shell tests show `CardFrame` setting
   `data-tone` and both properties for a light that is on, and none for one that is off or
   offline; Tapo tests give a tone from a colour, from a colour temperature, and none when
-  off; the dashboard fixture has a light on and a player playing, and both flavours'
-  baselines show them toned; on the dev server, changing the desk lamp's brightness and
-  colour changes its card in both flavours.
+  off; the dashboard fixture has a light on and a player playing, and the baselines show
+  them toned; on the dev server, changing the desk lamp's brightness and colour changes its
+  card.
+
+### 35d. UI: one look
+- **Build:** shadcn is the one look; dusk goes with the flavour machinery.
+  `web/sdk/src/flavors/` goes: the tokens move to `web/sdk/src/theme.css`
+  (`@shelter/sdk/theme.css`), which `app.css` imports; `src/mobile/main.tsx` and
+  `src/tv/main.tsx` import the fonts. `SHELTER_FLAVOR`, the `@shelter/flavor` alias,
+  `scripts/flavor.mjs`, the Makefile's `FLAVOR` and the per-flavour baselines go.
+  `daypart.ts` goes: only dusk read it. The surface indirection goes with it: `bg-app`,
+  `bg-chrome`, `bg-surface`, `border-card` and `shadow-card` become `bg-background`,
+  `bg-sidebar`, `bg-card`, a plain border and no shadow; `shadow-popover` stays. The
+  styling check guards the theme in place of the flavour sheets.
+- **Architecture:** UI §2 (U2 one look, U4 the theme, U15 fonts), §3, §4, §12.
+- **v1:** none.
+- **Done when:** no `flavo`, `dusk` or `daypart` is left in `web/`, the Makefile or the UI
+  doc; styling-check tests guard the theme; the TV CSS check passes the theme; Playwright
+  passes at the three sizes against one set of baselines.

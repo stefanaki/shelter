@@ -29,9 +29,9 @@ router, the screen channel, the media and stream hooks, i18n).
 | # | Decision |
 |---|---|
 | U1 | **shadcn/ui is the design system.** Its token names, its components (on Radix) and its registry. A component comes from the registry before anyone writes one. |
-| U2 | **Dark only, in a flavour chosen at build time.** `SHELTER_FLAVOR` (`shadcn` by default, or `dusk`) picks the look when the shell builds; Vite aliases `@shelter/flavor` to `web/sdk/src/flavors/<name>/index.ts` and refuses another name, and `tsconfig.json` maps it to `shadcn` for type checks. Components do not know which flavour draws them. `shadcn` is shadcn tuned (a surface ramp, one "on" colour, tinted borders); `dusk` is a sky that follows the time of day behind translucent cards. |
+| U2 | **Dark only, one look.** shadcn tuned: a surface ramp, one "on" colour, tinted borders. No theme switch, build flag or per-look branch. |
 | U3 | **Tailwind CSS 3.4**, not 4, because the TV runs Chromium 87 (§3). Tokens are RGB channels so opacity modifiers work. |
-| U4 | **All styling lives in the SDK and the shell.** No CSS files apart from the flavour sheets (`web/sdk/src/flavors/*/flavor.css`, custom properties only), the Tailwind entry and the dashboard grid's sheet (§3). No hex, px or arbitrary values (`[13px]`) outside registry components. `web/scripts/check-styling.mjs` (in `make lint`) refuses any other stylesheet in the repository and a flavour sheet's declaration that is not a custom property. |
+| U4 | **All styling lives in the SDK and the shell.** No CSS files apart from the theme (`web/sdk/src/theme.css`, custom properties only), the Tailwind entry and the dashboard grid's sheet (§3). No hex, px or arbitrary values (`[13px]`) outside registry components. `web/scripts/check-styling.mjs` (in `make lint`) refuses any other stylesheet in the repository and a declaration in the theme that is not a custom property. |
 | U5 | **Plugin UIs write no styling.** A plugin UI composes SDK components and layout primitives, choosing only their props. No `className`, no `style`, no CSS, no Tailwind. What a plugin needs and the SDK lacks becomes an SDK component. |
 | U6 | **The shell owns the card frame.** Name, icon, status, the expand button and the edit handles are the shell's. A plugin draws the card's body and its detail view. |
 | U7 | **Composable dashboard on pointer devices.** A grid of entity cards that a person places and resizes, one layout per breakpoint, stored in the device's `localStorage`. |
@@ -42,7 +42,7 @@ router, the screen channel, the media and stream hooks, i18n).
 | U12 | **Forms are shadcn Form, react-hook-form and zod.** Zod schemas come from the hub's JSON Schema. |
 | U13 | **The chat uses AI Elements** (Vercel's shadcn registry), adapted to the `agent` channel. |
 | U14 | **Charts are shadcn Chart** (Recharts). |
-| U15 | **Fonts by flavour**, self-hosted: `shadcn` draws Geist and Geist Mono, with Commissioner for Greek; `dusk` draws Commissioner. A flavour's `index.ts` imports them. |
+| U15 | **Geist and Geist Mono**, self-hosted, with Commissioner for Greek. `src/mobile/main.tsx` and `src/tv/main.tsx` import them. |
 | U16 | **Media plugins get a page each** (Spotify, Jellyfin) for browse, search, detail, queue and devices. Their cards stay compact. Backend gaps are filled (§10). |
 | U17 | **Replace in place.** Slices land on `main` one area at a time. An area not rebuilt yet looks rough but works. |
 | U18 | **Screenshot tests** with Playwright at phone, desktop and TV sizes guard layout, spacing and scrollbars. The baselines are local to each checkout and are not committed. |
@@ -68,29 +68,25 @@ So:
   (the shell's `tv` entry CSS and the SDK's; plugins have none) uses a feature Chromium 87
   lacks: `@layer`, `@container`, `:has()`, `:where()`/`:is()` outside the preflight,
   `color-mix()`, `oklch()`/`lab()`, the `translate`/`scale`/`rotate` properties,
-  `aspect-ratio`, `dvh`/`svh`/`lvh`. It runs beside `check-tv-syntax.mjs` on the built
-  flavour, and `make lint` runs it on every flavour's sheet, so a flavour that is not built
-  is still checked. Third-party CSS
-  in the built stylesheet goes through it too; a component whose CSS fails is not used on the
-  TV or gets a TV variant. CSS a library injects at run time (Sonner, vaul) is not in the
-  build: Sonner stays out of the TV's bundle, and vaul's was checked by hand.
+  `aspect-ratio`, `dvh`/`svh`/`lvh`. It runs beside `check-tv-syntax.mjs` on the build,
+  and `make lint` runs it on the theme. Third-party CSS in the built stylesheet goes
+  through it too; a component whose CSS fails is not used on the TV or gets a TV variant.
+  CSS a library injects at run time (Sonner, vaul) is not in the build: Sonner stays out of
+  the TV's bundle, and vaul's was checked by hand.
 - One Tailwind config and one entry serve both surfaces; the TV's page marks
   `<html class="tv">` for its root size and motion. So every class in the shell and the SDK
   passes the check, browser-only code too. Third-party CSS loaded only by a browser-only
   module (the dashboard grid) stays out of the TV entry and may use what it needs. So does
-  `web/src/dashboard/grid.css`, the one sheet besides the flavour sheets and the entry: it
+  `web/src/dashboard/grid.css`, the one sheet besides the theme and the entry: it
   restyles react-grid-layout's own class names, which no Tailwind class reaches, and loads
   after the library's sheet so that its rules win.
-- Neither flavour uses `backdrop-filter`: a blur behind every translucent card is too slow
-  for the TV.
+- No `backdrop-filter`: a blur behind a layer is too slow for the TV.
 
 ## 4. Tokens
 
-Each flavour's sheet, `web/sdk/src/flavors/<name>/flavor.css`, sets the tokens. It sets
-custom properties only, on `:root`, `html.tv` and `html[data-daypart=…]`. The
-flavour's `index.ts` imports its fonts and its sheet; `src/mobile/main.tsx` and
-`src/tv/main.tsx` import `@shelter/flavor`. Colour tokens are RGB channels
-(`--background: 9 9 11`), so opacity modifiers work.
+The theme, `web/sdk/src/theme.css` (`@shelter/sdk/theme.css`), sets the tokens. It sets
+custom properties only, on `:root`. The Tailwind entry imports it. Colour tokens are RGB
+channels (`--background: 9 9 11`), so opacity modifiers work.
 
 | Group | Variables |
 |---|---|
@@ -101,24 +97,19 @@ flavour's `index.ts` imports its fonts and its sheet; `src/mobile/main.tsx` and
 | Sidebar | `sidebar`, `sidebar-foreground`, `sidebar-primary`, `sidebar-accent`, `sidebar-border`, `sidebar-ring` (with `-foreground` pairs) |
 | Status | `success`, `warning`, `info` (with `-foreground`): added, for device state and health |
 | State | `on` (with `on-foreground`), the colour of what is on; `offline` |
-| Shape | `radius` (shadcn 0.75rem, dusk 1.25rem); `rounded-sm/md/lg/xl` derive from it |
+| Shape | `radius` (0.75rem); `rounded-sm/md/lg/xl` derive from it |
 | Fonts | `font-sans`, `font-mono` (U15) |
-| Flavour surfaces | Whole CSS values, so a flavour can make them translucent without `calc()` in `rgb()`: `surface-app-color` and `surface-app-image` (dusk: a sky per daypart), `surface-chrome`, `surface-card`, `card-border`, `card-shadow` (a shadow list, never `none`), `shadow-popover` |
+| Shadow | `shadow-popover`: borders, not shadows, so only popovers and dialogs cast one |
 
 - `@shelter/sdk/tailwind` is the preset. It maps every colour to its token and **replaces**
   Tailwind's colour palette, so `bg-red-500` does not exist. Spacing, type sizes, radii and
-  shadows are Tailwind's scales; nothing else is added but the flavour's utilities.
-- **Utilities.** The preset maps the surfaces to `bg-app` (colour and image), `bg-chrome`,
-  `bg-surface`, `border-card`, `shadow-card` and `shadow-popover`, the state colours to
-  `bg-on` and `bg-offline`, and `fontFamily` to the font properties. Components use them in
-  every flavour: Card is `bg-surface border-card shadow-card`; the frame is `bg-app`, with
-  the header, the sidebar, the tab bar and the mini-player `bg-chrome` and no `bg-background`
-  fill between them and the backdrop (the TV's frame and rail too); a checked Switch and a
-  Slider's range are `bg-on`, with the Switch's thumb `on-foreground`; Popover, Dialog,
-  AlertDialog and Sheet are `shadow-popover`; the dashboard's catalog is `bg-chrome`.
-- **Daypart.** `web/src/core/daypart.ts` sets `<html data-daypart>` and renews it each
-  minute: `morning` from 06:00, `day` from 10:00, `dusk` from 17:00, `night` from 20:00, by
-  local time. Dusk draws its sky from it; shadcn ignores it.
+  shadows are Tailwind's scales; nothing else is added but the utilities below.
+- **Utilities.** The preset adds `shadow-popover` and `fontFamily` from the font
+  properties. Card is `bg-card` with a border and no shadow; the frame is `bg-background`, with the header, the
+  sidebar, the tab bar and the mini-player `bg-sidebar` (the TV's rail too); a checked
+  Switch and a Slider's range are `bg-on`, with the Switch's thumb `on-foreground`; Popover,
+  Dialog, AlertDialog and Sheet are `shadow-popover`; the dashboard's catalog is
+  `bg-sidebar`.
 - **Scale by surface.** The TV sets the root font size to 24px (phones and desktops 16px).
   Spacing and type are in `rem`, so one component is right at both distances.
 - **Type.** `font-sans` for text, `font-mono` for numbers that change in place (times,
@@ -200,7 +191,7 @@ Rules:
 
 - A registry component is added with the shadcn CLI, then edited only for Tailwind 3, the TV
   check, the norigin focus manager, the icon set, a name screen readers miss (Slider names
-  its thumb) or the flavour's utilities (§4). Each edit has a one-line comment saying why; an
+  its thumb) or the theme's utilities (§4). Each edit has a one-line comment saying why; an
   icon import needs none.
 - Every interactive SDK component is focusable on the TV through `useFocusable` and draws the
   focus ring. Button, Switch and the compositions are wired; each other registry component
@@ -511,10 +502,5 @@ through `usePageRoute`.
 - `make check` runs the Playwright suite after `npm test`. Baselines are git-ignored: a run
   writes the ones that are missing, so a fresh checkout starts with its own. `make
   ui-baseline` rewrites them after an intended change of look.
-- Each flavour keeps its own baselines (`web/e2e/baselines/<flavour>/…`). The Makefile passes
-  `FLAVOR` to `build`, `dev-web`, `ui-e2e`, `ui-baseline`, `deploy` and `tv`, so `make
-  ui-e2e FLAVOR=dusk` builds and checks dusk. The tests fix the clock at midday, so dusk's
-  screens show the `day` sky. The hub serves the checkout's `web/dist`, so `make check` or
-  `make build` without `FLAVOR` puts the served shell back to `shadcn`.
 - Chromium 87 cannot run in Playwright. The CSS check (§3) and the ES2021 check stand in for
   it; each TV slice also runs on the TV (`make tv`).
