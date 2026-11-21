@@ -9,6 +9,11 @@ import { useMediaT } from "../../media/messages";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { FOCUS_RING } from "./focus";
 
+// The number, the length and the actions take the width their content needs; the title takes
+// the rest. `max-w-0` keeps its truncated text from widening the table.
+const FIT = "w-px whitespace-nowrap";
+const TITLE = "w-full max-w-0";
+
 export interface TrackListProps {
   items: readonly MediaItem[];
   onPlay(item: MediaItem): void;
@@ -21,14 +26,14 @@ export interface TrackListProps {
 export function TrackList({ items, onPlay, current, actions }: TrackListProps) {
   const t = useMediaT();
   return (
-    <Table className="table-fixed">
+    <Table>
       <TableHeader>
         <TableRow>
-          <TableHead className="w-10 text-right">#</TableHead>
-          <TableHead>{t("media.title")}</TableHead>
-          <TableHead className="w-16 text-right">{t("media.length")}</TableHead>
+          <TableHead className={cn(FIT, "text-right")}>#</TableHead>
+          <TableHead className={TITLE}>{t("media.title")}</TableHead>
+          <TableHead className={cn(FIT, "text-right")}>{t("media.length")}</TableHead>
           {actions ? (
-            <TableHead className="w-24">
+            <TableHead className={FIT}>
               <span className="sr-only">{t("media.actions")}</span>
             </TableHead>
           ) : null}
@@ -59,7 +64,7 @@ function Row({
   const t = useMediaT();
   return (
     <TableRow aria-current={playing || undefined}>
-      <TableCell className="text-right font-mono tabular-nums text-muted-foreground">
+      <TableCell className={cn(FIT, "text-right font-mono tabular-nums text-muted-foreground")}>
         {playing ? (
           <span role="img" aria-label={t("media.playing")} className="flex justify-end text-primary">
             <Waveform className="h-4 w-4" aria-hidden />
@@ -68,7 +73,7 @@ function Row({
           n
         )}
       </TableCell>
-      <TableCell>
+      <TableCell className={TITLE}>
         <button
           type="button"
           disabled={item.playable === false}
@@ -79,11 +84,11 @@ function Row({
           {item.subtitle ? <span className="w-full truncate text-xs text-muted-foreground">{item.subtitle}</span> : null}
         </button>
       </TableCell>
-      <TableCell className="text-right font-mono tabular-nums text-muted-foreground">
+      <TableCell className={cn(FIT, "text-right font-mono tabular-nums text-muted-foreground")}>
         {item.duration ? clock(item.duration) : ""}
       </TableCell>
       {actions ? (
-        <TableCell>
+        <TableCell className={FIT}>
           <div className="flex justify-end gap-1">{actions(item)}</div>
         </TableCell>
       ) : null}
