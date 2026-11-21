@@ -99,6 +99,9 @@ the `neutral` dark theme as RGB channels (`--background: 10 10 10`).
   Tailwind's colour palette, so `bg-red-500` does not exist. Spacing, type sizes, radii and
   shadows are Tailwind's scales; nothing else is added.
 - The t3code palette (U2) later sets these variables' values only.
+- **Daypart.** `web/src/core/daypart.ts` sets `<html data-daypart>` and renews it each
+  minute: `morning` from 06:00, `day` from 10:00, `dusk` from 17:00, `night` from 20:00, by
+  local time. A look may draw from it; the shell's code never reads it.
 - **Scale by surface.** The TV sets the root font size to 24px (phones and desktops 16px).
   Spacing and type are in `rem`, so one component is right at both distances.
 - **Type.** Geist Sans for text, Geist Mono for numbers that change in place (times,
