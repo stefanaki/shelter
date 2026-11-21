@@ -9,7 +9,7 @@ import { clock, Progress, type MediaTrack } from "@shelter/sdk";
 import { cn } from "@shelter/sdk/lib/utils";
 import { Badge } from "@shelter/sdk/ui/badge";
 import { Kbd } from "@shelter/sdk/ui/kbd";
-import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, CornerDownLeft, Undo2 } from "lucide-react";
+import { ArrowElbowDownLeft, ArrowUUpLeft, CaretLeft, CaretRight, CaretUpDown, Check } from "@phosphor-icons/react";
 import { screen, useHub } from "../core/hub";
 import { setAudio, setSubtitle, useScreen, type Playing } from "../core/screen";
 import { KEY } from "../core/webos";
@@ -235,10 +235,10 @@ function Player({ playing }: { playing: Playing }) {
           <span>{clock(time.of)}</span>
         </div>
         <div className="flex flex-wrap items-center gap-6 text-sm text-muted-foreground">
-          <Hint keys={[<CornerDownLeft key="ok" />]} label={t("player.hintPause")} />
-          <Hint keys={[<ChevronLeft key="l" />, <ChevronRight key="r" />]} label={t("player.hintSeek")} />
-          <Hint keys={[<ChevronsUpDown key="ud" />]} label={t("player.hintTracks")} />
-          <Hint keys={[<Undo2 key="back" />]} label={t("player.hintStop")} />
+          <Hint keys={[<ArrowElbowDownLeft key="ok" />]} label={t("player.hintPause")} />
+          <Hint keys={[<CaretLeft key="l" />, <CaretRight key="r" />]} label={t("player.hintSeek")} />
+          <Hint keys={[<CaretUpDown key="ud" />]} label={t("player.hintTracks")} />
+          <Hint keys={[<ArrowUUpLeft key="back" />]} label={t("player.hintStop")} />
         </div>
       </div>
       {panel !== null && (

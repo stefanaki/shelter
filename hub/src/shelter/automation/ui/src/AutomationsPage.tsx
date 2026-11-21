@@ -15,7 +15,7 @@ import {
   usePageRoute,
   type EntityOut,
 } from "@shelter/sdk";
-import { Play, Plus } from "lucide-react";
+import { Play, Plus } from "@phosphor-icons/react";
 import { isScene, localId, status, stepCount, valueOf } from "./automations";
 import { EnableSwitch } from "./Cards";
 import { useSummary } from "./describe";

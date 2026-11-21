@@ -16,7 +16,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@shelter/sdk/ui/sidebar";
-import { House, PanelsTopLeft } from "lucide-react";
+import { House, SquaresFour } from "@phosphor-icons/react";
 import { useState, type ReactNode } from "react";
 import { useHub } from "../core/hub";
 import { ConnectionBanner } from "../host/Notices";
@@ -88,7 +88,7 @@ function AppSidebar({ nav }: { nav: Nav }) {
               <a href={nav.main[0]?.href}>
                 {/* The brand tile (web/public/brand.svg), as wide as the icon rail's buttons. */}
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                  <House className="h-4 w-4" aria-hidden />
+                  <House weight="fill" className="h-4 w-4" aria-hidden />
                 </span>
                 <span className="font-semibold">{t("app.name")}</span>
               </a>
@@ -124,7 +124,7 @@ function railItem(item: NavItem) {
     <SidebarMenuItem key={item.id}>
       <SidebarMenuButton asChild isActive={item.active} tooltip={item.label}>
         <a href={item.href} aria-current={item.active ? "page" : undefined}>
-          <NavIcon icon={item.icon} />
+          <NavIcon icon={item.icon} active={item.active} />
           <span>{item.label}</span>
         </a>
       </SidebarMenuButton>
@@ -152,7 +152,7 @@ function Tab({ item }: { item: NavItem }) {
   return (
     <a href={item.href} className={TAB} data-active={item.active} aria-current={item.active ? "page" : undefined}>
       <span className="relative">
-        <NavIcon icon={item.icon} />
+        <NavIcon icon={item.icon} active={item.active} />
         {item.badge ? (
           <Badge className="absolute -right-3 -top-2 h-4 px-1 text-xs" aria-label={String(item.badge)}>
             {item.badge}
@@ -172,7 +172,7 @@ function PagesTab({ pages }: { pages: NavItem[] }) {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger className={TAB} data-active={active}>
-        <PanelsTopLeft aria-hidden />
+        <SquaresFour weight={active ? "fill" : "regular"} aria-hidden />
         <span>{t("nav.pages")}</span>
       </SheetTrigger>
       <SheetContent side="bottom">

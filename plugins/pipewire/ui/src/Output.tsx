@@ -17,7 +17,7 @@ import {
   type CardSize,
   type EntityOut,
 } from "@shelter/sdk";
-import { Volume2, VolumeX } from "lucide-react";
+import { SpeakerHigh, SpeakerX } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useT, type MessageKey } from "./i18n";
 
@@ -81,7 +81,7 @@ function OutputControls({ entity, full }: { entity: EntityOut; full: boolean }) 
         <Inline gap={1}>
           {v.connected && can("mute") && (
             <IconButton
-              icon={v.muted ? VolumeX : Volume2}
+              icon={v.muted ? SpeakerX : SpeakerHigh}
               label={t("audio.mute")}
               pressed={!!v.muted}
               disabled={disabled}

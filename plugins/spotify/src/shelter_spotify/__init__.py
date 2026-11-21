@@ -126,7 +126,7 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
             Page(
                 PAGE,
                 self.settings.name,
-                icon="music",
+                icon="music-notes",
                 guests=True,
                 entities=[LIBRARY, *self._players, *self._web.local_ids()],
                 queries=["home", "browse", "search", "detail", "queue"],

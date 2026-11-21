@@ -1,7 +1,7 @@
 // The dashboard (docs/ui.md §8.2): entity cards on a grid the person arranges. Outside edit
 // mode nothing moves, so touch scrolling and taps are safe.
 import { EmptyState, IconButton, LoadingState, useMediaQuery, type CardSize } from "@shelter/sdk";
-import { Check, Pencil, Plus, RotateCcw } from "lucide-react";
+import { ArrowCounterClockwise, Check, PencilSimple, Plus } from "@phosphor-icons/react";
 import { useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 import { useShallow } from "zustand/react/shallow";
@@ -233,14 +233,14 @@ export function DashboardActions() {
   const t = useHub((s) => s.t);
   const { editing, edit, done, reset, setItems, setCatalogOpen } = useDashboard();
   const { offers } = useOffers();
-  if (!editing) return <IconButton icon={Pencil} label={t("dashboard.edit")} onClick={edit} />;
+  if (!editing) return <IconButton icon={PencilSimple} label={t("dashboard.edit")} onClick={edit} />;
   const onReset = () => {
     const before = reset(offers);
     toast(t("dashboard.resetDone"), { duration: 10_000, action: { label: t("dashboard.undo"), onClick: () => setItems(before) } });
   };
   return (
     <>
-      <IconButton icon={RotateCcw} label={t("dashboard.reset")} onClick={onReset} />
+      <IconButton icon={ArrowCounterClockwise} label={t("dashboard.reset")} onClick={onReset} />
       <span className="md:hidden">
         <IconButton icon={Plus} label={t("dashboard.add")} onClick={() => setCatalogOpen(true)} />
       </span>

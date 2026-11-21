@@ -2,7 +2,7 @@
 // route names.
 import { EmptyState, OpenPageContext, Page, PageRouteContext, SurfaceContext } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
-import { MapPinOff } from "lucide-react";
+import { Signpost } from "@phosphor-icons/react";
 import { useEffect, useMemo, type ReactNode } from "react";
 import { Chat, ChatActions } from "../chat/Chat";
 import { reconnect, useHub } from "../core/hub";
@@ -164,7 +164,7 @@ function NotFound() {
   return (
     <Page>
       <EmptyState
-        icon={MapPinOff}
+        icon={Signpost}
         title={t("missing.title")}
         description={t("missing.text")}
         action={

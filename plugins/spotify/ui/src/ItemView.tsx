@@ -12,7 +12,7 @@ import {
   useMediaDetail,
   type MediaItem,
 } from "@shelter/sdk";
-import { ArrowLeft, Play, Shuffle } from "lucide-react";
+import { ArrowLeft, Play, Shuffle } from "@phosphor-icons/react";
 import { useT } from "./i18n";
 import { ItemSection, SaveButton, type ItemHandlers } from "./Sections";
 

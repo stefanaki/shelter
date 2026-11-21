@@ -1,19 +1,7 @@
 // A media item's artwork through the hub's image route, at a fixed size by shape: posters
 // for films and series, squares for music, wide frames for episodes and backdrops. Fixed
 // sizes stand in for `aspect-ratio`, which the TV lacks (docs/ui.md §3).
-import {
-  Check,
-  Clapperboard,
-  Disc3,
-  Film,
-  Folder,
-  ListMusic,
-  Mic,
-  Music,
-  Tv,
-  User,
-  type LucideIcon,
-} from "lucide-react";
+import { Check, Disc, FilmSlate, FilmStrip, Folder, Microphone, MusicNotes, Playlist, Television, User, type Icon as IconType } from "@phosphor-icons/react";
 import type { MediaItem } from "../../api.gen";
 import { cn } from "../../lib/utils";
 import { imageUrl, progressOf } from "../../media/media";
@@ -41,18 +29,18 @@ const PIXELS: Record<ArtShape, Record<ArtSize, number>> = {
   wide: { sm: 288, md: 512, lg: 640 },
 };
 
-const KIND_ICON: Partial<Record<MediaItem["kind"], LucideIcon>> = {
-  movie: Film,
-  series: Tv,
-  season: Tv,
-  episode: Clapperboard,
-  video: Clapperboard,
+const KIND_ICON: Partial<Record<MediaItem["kind"], IconType>> = {
+  movie: FilmStrip,
+  series: Television,
+  season: Television,
+  episode: FilmSlate,
+  video: FilmSlate,
   folder: Folder,
   collection: Folder,
-  album: Disc3,
-  playlist: ListMusic,
+  album: Disc,
+  playlist: Playlist,
   artist: User,
-  podcast: Mic,
+  podcast: Microphone,
 };
 
 /** The shape that suits an item's kind. */
@@ -76,7 +64,7 @@ export function MediaArt({ item, shape = shapeOf(item.kind), size = "md", backdr
   const t = useMediaT();
   const ref = backdrop ? (item.backdrop ?? item.image) : item.image;
   const src = imageUrl(item.source, ref, PIXELS[shape][size]);
-  const Fallback = KIND_ICON[item.kind] ?? Music;
+  const Fallback = KIND_ICON[item.kind] ?? MusicNotes;
   const progress = marks ? progressOf(item) : null;
   return (
     <div

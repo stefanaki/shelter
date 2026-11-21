@@ -1,6 +1,6 @@
 // A button that is only an icon: it names itself through a tooltip and aria-label (U11).
 // Other button attributes pass through, so a Radix trigger (`asChild`) can wrap it.
-import type { LucideIcon } from "lucide-react";
+import type { Icon as IconType } from "@phosphor-icons/react";
 import { forwardRef, type ButtonHTMLAttributes } from "react";
 import { cn } from "../../lib/utils";
 import { Button, type ButtonProps } from "../ui/button";
@@ -8,7 +8,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/
 import { useRepeat } from "./repeat";
 
 export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "aria-label"> {
-  icon: LucideIcon;
+  icon: IconType;
   /** What it does: the tooltip and the accessible name. */
   label: string;
   variant?: ButtonProps["variant"];

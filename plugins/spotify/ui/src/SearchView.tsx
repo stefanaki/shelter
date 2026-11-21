@@ -12,7 +12,7 @@ import {
   useMediaSearch,
   type MediaList,
 } from "@shelter/sdk";
-import { Search } from "lucide-react";
+import { MagnifyingGlass } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useT, type MessageKey } from "./i18n";
 import { Tracks, type ItemHandlers } from "./Sections";
@@ -56,7 +56,7 @@ function Results({ text, found, ...on }: { text: string; found: MediaList } & It
   const kinds = KINDS.filter((k) => found.items.some((i) => i.kind === k));
   const [picked, setPicked] = useState<Kind | null>(null);
   const kind = picked && kinds.includes(picked) ? picked : kinds[0];
-  if (!kind) return <EmptyState icon={Search} title={t("search.none", { text })} />;
+  if (!kind) return <EmptyState icon={MagnifyingGlass} title={t("search.none", { text })} />;
   const shown = found.items.filter((i) => i.kind === kind);
   const more = found.more ?? undefined;
   return (

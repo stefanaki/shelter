@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { Sun } from "lucide-react";
+import { Sun } from "@phosphor-icons/react";
 import { describe, expect, it, vi } from "vitest";
 import { entity, fakeHost, recordingHost } from "../../testing";
 import { Choices } from "./Choices";

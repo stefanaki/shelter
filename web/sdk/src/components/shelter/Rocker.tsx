@@ -1,6 +1,6 @@
 // A remote's vertical rocker, as for volume or channel (docs/ui.md §11): up on top, its name
 // in the middle, down below. Both keys repeat while held.
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus } from "@phosphor-icons/react";
 import { IconButton } from "./IconButton";
 
 export type RockerKey = "up" | "down";

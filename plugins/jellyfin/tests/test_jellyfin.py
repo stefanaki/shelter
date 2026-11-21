@@ -377,7 +377,7 @@ async def test_the_library_page_reaches_a_guest_with_the_library(
                 "id": LIB,
                 "connection": "jellyfin",
                 "title": "Jellyfin",
-                "icon": "film",
+                "icon": "film-strip",
                 "entities": [LIB],
                 "queries": [],
             }

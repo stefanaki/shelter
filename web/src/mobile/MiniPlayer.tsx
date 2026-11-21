@@ -9,7 +9,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@shelter/sdk/ui/dropdown-menu";
-import { ChevronsUpDown, Music, Pause, Play } from "lucide-react";
+import { CaretUpDown, MusicNotes, Pause, Play } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useHub } from "../core/hub";
@@ -57,7 +57,7 @@ function Line({ player, playing, onChoose }: { player: EntityOut; playing: strin
         onClick={() => open(player.id)}
       >
         <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted text-muted-foreground">
-          {art ? <img src={art} alt="" className="h-full w-full object-cover" /> : <Music className="h-4 w-4" aria-hidden />}
+          {art ? <img src={art} alt="" className="h-full w-full object-cover" /> : <MusicNotes className="h-4 w-4" aria-hidden />}
         </span>
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-sm font-medium">{title}</span>
@@ -67,7 +67,7 @@ function Line({ player, playing, onChoose }: { player: EntityOut; playing: strin
       {playing.length > 1 && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <IconButton icon={ChevronsUpDown} label={t("player.switch")} />
+            <IconButton icon={CaretUpDown} label={t("player.switch")} />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuRadioGroup value={player.id} onValueChange={onChoose}>

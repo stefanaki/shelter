@@ -96,7 +96,7 @@ class Automations(Connection[AutomationSettings]):
             Page(
                 "automations",
                 {"en": "Automations", "el": "Αυτοματισμοί"},
-                icon="workflow",
+                icon="flow-arrow",
                 entities=[local for local, saved in self._saved.items() if not saved.scene],
                 queries=["runs", "definition", "operations"],
             )

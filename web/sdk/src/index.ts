@@ -10,12 +10,16 @@
 //     } satisfies PluginUi;
 //
 // Versioned by major: plugins built for v1 import it from /sdk/v1/.
-import type { LucideIcon } from "lucide-react";
+import type { Icon as IconType } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import type { EntityOut } from "./api.gen";
 import type { Surface } from "./host";
 
 export const SDK_MAJOR = 1;
+
+/** An icon: a Phosphor component. A plugin imports the ones it draws from
+ * `@phosphor-icons/react` and bundles them. */
+export type { IconType };
 
 /** Width and height in dashboard grid cells. */
 export type Cells = readonly [w: number, h: number];
@@ -39,7 +43,7 @@ export interface PluginUi {
   /** Per entity type; a type left out is not offered on the dashboard. */
   sizes?: Readonly<Record<string, CardSizes>>;
   /** The icon of an entity, for the card frame and the catalog. */
-  icon?(entity: EntityOut): LucideIcon | null;
+  icon?(entity: EntityOut): IconType | null;
   /** A card's body at `size`. Taller content scrolls inside the frame's body (docs/ui.md §5). */
   card?(props: { entity: EntityOut; size: CardSize; surface: Surface }): ReactNode;
   /** The entity's full controls, in the shell's ResponsiveDialog. Its presence adds the

@@ -11,7 +11,7 @@ import {
   type MediaItem,
   type MediaSection,
 } from "@shelter/sdk";
-import { ChevronRight, Heart, ListPlus } from "lucide-react";
+import { CaretRight, Heart, ListPlus } from "@phosphor-icons/react";
 import { sectionTitle, useT } from "./i18n";
 import { currentIn, type Playback } from "./play";
 
@@ -38,7 +38,7 @@ export function ItemSection({ section, ...on }: { section: MediaSection } & Item
     return <MediaRow title={title} items={section.items} onSelect={on.onOpen} onMore={node ? () => on.onMore(node) : undefined} />;
   }
   return (
-    <Section title={title} actions={node ? <IconButton icon={ChevronRight} size="sm" label={t("more")} onClick={() => on.onMore(node)} /> : undefined}>
+    <Section title={title} actions={node ? <IconButton icon={CaretRight} size="sm" label={t("more")} onClick={() => on.onMore(node)} /> : undefined}>
       <Tracks items={section.items} {...on} />
     </Section>
   );

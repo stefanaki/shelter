@@ -103,7 +103,9 @@ class Jellyfin(Connection[JellyfinSettings], media.Source):
         self.every(PING_SECONDS, self._ping, now=False)
 
     def pages(self) -> Sequence[Page]:
-        return [Page(LOCAL_ID, self.settings.name, icon="film", guests=True, entities=[LOCAL_ID])]
+        return [
+            Page(LOCAL_ID, self.settings.name, icon="film-strip", guests=True, entities=[LOCAL_ID])
+        ]
 
     async def _device_id(self) -> str:
         """Jellyfin lists a session per device: keep one id across restarts."""

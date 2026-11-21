@@ -1,17 +1,6 @@
 // A media_player's transport buttons, by what the player can do. The full set adds stop, and
 // shuffle and repeat when the player's state has them.
-import {
-  Pause,
-  Play,
-  Repeat,
-  Repeat1,
-  RotateCcw,
-  RotateCw,
-  Shuffle,
-  SkipBack,
-  SkipForward,
-  Square,
-} from "lucide-react";
+import { ArrowClockwise, ArrowCounterClockwise, Pause, Play, Repeat, RepeatOnce, Shuffle, SkipBack, SkipForward, Stop } from "@phosphor-icons/react";
 import type { EntityOut, MediaPlayer } from "../../api.gen";
 import { useAction } from "../../hooks";
 import { livePosition, playerValue } from "../../media/media";
@@ -57,7 +46,7 @@ export function PlayerControls({ entity, compact, onStop }: PlayerControlsProps)
       ) : null}
       {can("next_previous") ? <IconButton icon={SkipBack} label={t("media.previous")} onClick={() => control("previous")} /> : null}
       {can("seek") ? (
-        <IconButton icon={RotateCcw} label={t("media.back10")} onClick={() => seekBy(-SKIP_S)} />
+        <IconButton icon={ArrowCounterClockwise} label={t("media.back10")} onClick={() => seekBy(-SKIP_S)} />
       ) : null}
       <IconButton
         icon={paused ? Play : Pause}
@@ -67,12 +56,12 @@ export function PlayerControls({ entity, compact, onStop }: PlayerControlsProps)
         onClick={() => control("toggle", { state: paused ? "playing" : "paused" })}
       />
       {can("seek") ? (
-        <IconButton icon={RotateCw} label={t("media.forward10")} onClick={() => seekBy(SKIP_S)} />
+        <IconButton icon={ArrowClockwise} label={t("media.forward10")} onClick={() => seekBy(SKIP_S)} />
       ) : null}
       {can("next_previous") ? <IconButton icon={SkipForward} label={t("media.next")} onClick={() => control("next")} /> : null}
       {!compact && repeat !== null ? (
         <IconButton
-          icon={repeat === "track" ? Repeat1 : Repeat}
+          icon={repeat === "track" ? RepeatOnce : Repeat}
           label={t(`media.repeat.${repeat}`)}
           pressed={repeat !== "off"}
           onClick={() => run("media.repeat", { mode: NEXT_REPEAT[repeat] }, { repeat: NEXT_REPEAT[repeat] })}
@@ -80,7 +69,7 @@ export function PlayerControls({ entity, compact, onStop }: PlayerControlsProps)
       ) : null}
       {!compact && can("stop") ? (
         <IconButton
-          icon={Square}
+          icon={Stop}
           label={t("media.stop")}
           onClick={() => {
             control("stop");

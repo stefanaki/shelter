@@ -5,7 +5,7 @@
 import { IconButton, type CardSize, type EntityOut, type PluginUi } from "@shelter/sdk";
 import { cn } from "@shelter/sdk/lib/utils";
 import { Card } from "@shelter/sdk/ui/card";
-import { Box, Maximize2, X } from "lucide-react";
+import { ArrowsOutSimple, Cube, X } from "@phosphor-icons/react";
 import { useHub } from "../core/hub";
 import type { MessageKey } from "../core/i18n";
 import { useDetail } from "./Detail";
@@ -54,7 +54,7 @@ export function CardFrame({
   const t = useHub((s) => s.t);
   const healthy = useHub((s) => (s.connections.find((c) => c.id === entity.connection)?.health.level ?? "ok") === "ok");
   const openDetail = useDetail((s) => s.open);
-  const Icon = ui?.icon?.(entity) ?? Box;
+  const Icon = ui?.icon?.(entity) ?? Cube;
   const status = statusOf(entity, healthy);
   const offline = status === "offline";
   return (
@@ -74,7 +74,7 @@ export function CardFrame({
           <span role="img" aria-label={t(`status.${status}` as MessageKey)} className={cn("mr-2 h-2 w-2 shrink-0 rounded-full", DOT[status])} />
         )}
         {ui?.detail && !editing && (
-          <IconButton icon={Maximize2} size="sm" label={t("card.expand", { name: entity.name })} onClick={() => openDetail(entity.id)} />
+          <IconButton icon={ArrowsOutSimple} size="sm" label={t("card.expand", { name: entity.name })} onClick={() => openDetail(entity.id)} />
         )}
         {editing && onRemove && <IconButton icon={X} size="sm" label={t("card.remove", { name: entity.name })} onClick={onRemove} />}
       </div>

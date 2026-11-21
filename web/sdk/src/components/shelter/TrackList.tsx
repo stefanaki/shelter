@@ -1,6 +1,6 @@
 // Tracks or episodes as a table: number, title, length and the page's own row actions (add
 // to queue, save). Pressing a row's title plays it; the one playing is marked.
-import { AudioLines } from "lucide-react";
+import { Waveform } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import type { MediaItem } from "../../api.gen";
 import { cn } from "../../lib/utils";
@@ -63,7 +63,7 @@ function Row({
       <TableCell className="text-right font-mono tabular-nums text-muted-foreground">
         {playing ? (
           <span role="img" aria-label={t("media.playing")} className="flex justify-end text-primary">
-            <AudioLines className="h-4 w-4" aria-hidden />
+            <Waveform className="h-4 w-4" aria-hidden />
           </span>
         ) : (
           n

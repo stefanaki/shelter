@@ -4,7 +4,7 @@
 // `:has()` are past Chromium 87, and the stylesheet is the TV's too.
 import { cn } from "@shelter/sdk/lib/utils";
 import { Textarea } from "@shelter/sdk/ui/textarea";
-import { ArrowUp, Square } from "lucide-react";
+import { ArrowUp, Stop } from "@phosphor-icons/react";
 import { IconButton } from "@shelter/sdk/shelter/IconButton";
 import { forwardRef, useLayoutEffect, useRef, type ComponentProps, type KeyboardEvent } from "react";
 
@@ -80,7 +80,7 @@ export function PromptInputSubmit({
   onStop(): void;
 }) {
   return running ? (
-    <IconButton icon={Square} label={stopLabel} variant="secondary" size="sm" className="rounded-full" onClick={onStop} />
+    <IconButton icon={Stop} label={stopLabel} variant="secondary" size="sm" className="rounded-full" onClick={onStop} />
   ) : (
     <IconButton icon={ArrowUp} label={sendLabel} variant="default" size="sm" type="submit" className="rounded-full" disabled={disabled} />
   );

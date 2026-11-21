@@ -22,10 +22,11 @@ type LocalText = str | dict[str, str]
 class Page:
     """A page drawn by the plugin UI's `page` slot. Its wire id is `<connection>.<id>`.
 
-    `guests`: guests see it too. It never widens what they see: a guest gets only the
-    `entities` that are visible to guests, and every query of a guest page must be
-    `guests=True`. `entities` are local ids. `queries` name the connection's `@query`
-    methods; the UI calls them as operations.
+    `icon`: a Phosphor icon name in kebab-case (`flow-arrow`); the shell draws a default for
+    a name it does not know. `guests`: guests see it too. It never widens what they see: a
+    guest gets only the `entities` that are visible to guests, and every query of a guest
+    page must be `guests=True`. `entities` are local ids. `queries` name the connection's
+    `@query` methods; the UI calls them as operations.
     """
 
     id: str

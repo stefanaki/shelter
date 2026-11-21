@@ -15,7 +15,7 @@ import {
   useRole,
   type EntityOut,
 } from "@shelter/sdk";
-import { Play } from "lucide-react";
+import { Play } from "@phosphor-icons/react";
 import { useState } from "react";
 import { ago, status, stepCount, valueOf } from "./automations";
 import { useSummary } from "./describe";

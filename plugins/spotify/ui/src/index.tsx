@@ -1,7 +1,7 @@
 // The spotify plugin's UI: the library's card and its detail (every shelf), the players'
 // cards and their detail with the queue, and the Spotify page.
 import { NowPlaying, PlayerCard, useAction, type EntityOut, type PluginUi } from "@shelter/sdk";
-import { Disc3, Library } from "lucide-react";
+import { Books, Disc } from "@phosphor-icons/react";
 import { Queue } from "./Queue";
 import { SourceCard } from "./SourceCard";
 import { SpotifyPage } from "./SpotifyPage";
@@ -23,7 +23,7 @@ export default {
     media_player: { min: [3, 2], default: [4, 2], max: [6, 4] },
     media_source: { min: [3, 2], default: [4, 3], max: [8, 3] },
   },
-  icon: (entity) => (entity.type === "media_source" ? Library : Disc3),
+  icon: (entity) => (entity.type === "media_source" ? Books : Disc),
   card: ({ entity, size }) => {
     if (entity.type === "media_player") return <PlayerCard entity={entity} size={size} />;
     if (entity.type === "media_source") return <SourceCard entity={entity} size={size} />;

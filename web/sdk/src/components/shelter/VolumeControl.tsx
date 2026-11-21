@@ -1,5 +1,5 @@
 // A media_player's volume (docs/ui.md §6).
-import { Volume2, VolumeX } from "lucide-react";
+import { SpeakerHigh, SpeakerX } from "@phosphor-icons/react";
 import type { EntityOut } from "../../api.gen";
 import { useAction } from "../../hooks";
 import { playerValue } from "../../media/media";
@@ -23,7 +23,7 @@ export function VolumeControl({ entity }: { entity: EntityOut }) {
     <div className="flex min-w-0 items-end gap-2">
       {entity.capabilities.includes("mute") ? (
         <IconButton
-          icon={muted ? VolumeX : Volume2}
+          icon={muted ? SpeakerX : SpeakerHigh}
           label={muted ? t("media.unmute") : t("media.mute")}
           pressed={muted}
           onClick={() => send({ muted: !muted })}

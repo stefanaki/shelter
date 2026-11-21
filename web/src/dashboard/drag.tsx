@@ -14,7 +14,7 @@ import {
   type DragMoveEvent,
 } from "@dnd-kit/core";
 import { getEventCoordinates } from "@dnd-kit/utilities";
-import type { LucideIcon } from "lucide-react";
+import type { IconType } from "@shelter/sdk";
 import { useState, type ReactNode } from "react";
 import type { Offer } from "./layout";
 
@@ -26,7 +26,7 @@ export interface Point {
 interface CatalogDrag {
   offer: Offer;
   name: string;
-  Icon: LucideIcon;
+  Icon: IconType;
 }
 
 function dragOf(active: Active | null): CatalogDrag | null {

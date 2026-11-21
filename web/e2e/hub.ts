@@ -252,7 +252,7 @@ export const CONNECTIONS: Json[] = [
 ];
 
 export const PAGES: Json[] = [
-  { id: "automation.automations", connection: "automation", title: { en: "Automations" }, icon: "workflow", entities: [], queries: [] },
+  { id: "automation.automations", connection: "automation", title: { en: "Automations" }, icon: "flow-arrow", entities: [], queries: [] },
 ];
 
 /** The Cluster page (slice 27d): its numbers, its alerts and its queries' answers. */
@@ -260,7 +260,7 @@ const CLUSTER_PAGE: Json = {
   id: "k8s.cluster",
   connection: "k8s",
   title: { en: "Cluster" },
-  icon: "server",
+  icon: "hard-drives",
   entities: ["cpu", "memory", "pods", "pods_unhealthy", "nodes", "alerts"].map((l) => `k8s.${l}`),
   queries: ["k8s.cpu_by_namespace", "k8s.memory_by_namespace", "k8s.unhealthy_pods"],
 };

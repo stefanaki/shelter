@@ -4,13 +4,13 @@
 import { cn } from "@shelter/sdk/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@shelter/sdk/ui/alert";
 import { Button } from "@shelter/sdk/ui/button";
-import { ShieldQuestion } from "lucide-react";
+import { ShieldWarning } from "@phosphor-icons/react";
 import type { ComponentProps } from "react";
 
 export function Confirmation({ className, title, children, ...props }: ComponentProps<typeof Alert> & { title: string }) {
   return (
     <Alert role="alertdialog" aria-label={title} className={cn("flex flex-col gap-3 border-warning [&>svg]:text-warning", className)} {...props}>
-      <ShieldQuestion className="h-4 w-4" aria-hidden />
+      <ShieldWarning className="h-4 w-4" aria-hidden />
       <AlertTitle>{title}</AlertTitle>
       {children}
     </Alert>

@@ -10,23 +10,24 @@ import {
   type CardSize,
   type EntityOut,
   type IconTone,
+  type IconType,
   type TableData,
 } from "@shelter/sdk";
-import { CircleAlert, Info, OctagonAlert, type LucideIcon } from "lucide-react";
+import { Info, WarningCircle, WarningOctagon } from "@phosphor-icons/react";
 import { useT, type MessageKey, type Translate } from "./i18n";
 import type { Alert, Alerts } from "./types.gen";
 
 interface Severity {
   key: MessageKey;
-  icon: LucideIcon;
+  icon: IconType;
   tone: IconTone;
 }
 
-const CRITICAL: Severity = { key: "alerts.critical", icon: OctagonAlert, tone: "destructive" };
+const CRITICAL: Severity = { key: "alerts.critical", icon: WarningOctagon, tone: "destructive" };
 const SEVERITY = new Map<string, Severity>([
   ["critical", CRITICAL],
   ["error", CRITICAL],
-  ["warning", { key: "alerts.warning", icon: CircleAlert, tone: "warning" }],
+  ["warning", { key: "alerts.warning", icon: WarningCircle, tone: "warning" }],
 ]);
 const OTHER: Severity = { key: "alerts.info", icon: Info, tone: "info" };
 

@@ -2,7 +2,7 @@
 // ["browse", id] a folder (a library, a shelf), and the tabs are [], ["libraries", id?, sort?,
 // "unwatched"?] and ["search", text?].
 import { Button, Inline, usePageRoute, type MediaItem } from "@shelter/sdk";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "@phosphor-icons/react";
 import { useT } from "./i18n";
 
 /** Where opening an item goes: a Jellyfin item has a detail; a library or a shelf is browsed. */

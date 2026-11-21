@@ -1,5 +1,5 @@
 // A connection's dialogs: add one, change its settings, choose what guests see.
-import { X } from "lucide-react";
+import { X } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import type { ConnectionAdminOut, EntityOut, JsonValue, PluginOut } from "@shelter/sdk";
 import { IconButton, List, ListRow, ResponsiveDialog, SchemaForm } from "@shelter/sdk";

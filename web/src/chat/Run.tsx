@@ -2,7 +2,7 @@
 // collapsed to a line each, a confirmation while one waits, the cards `show` put in the
 // answer, and the answer with its actions.
 import { Markdown, plainText, stepLabel, type EntityOut } from "@shelter/sdk";
-import { Copy, Volume2 } from "lucide-react";
+import { Copy, SpeakerHigh } from "@phosphor-icons/react";
 import { memo } from "react";
 import type { ChatStep, ChatTurn } from "../core/agent";
 import { useAgent, useHub } from "../core/hub";
@@ -132,7 +132,7 @@ function Actions({ text }: { text: string }) {
     <MessageActions>
       {/* The clipboard needs a secure page: a hub on plain http in the LAN has none. */}
       {navigator.clipboard && <MessageAction icon={Copy} label={t("chat.copy")} onClick={copy} />}
-      <MessageAction icon={Volume2} label={t("chat.aloud")} onClick={() => speak(plainText(text), useHub.getState().locale)} />
+      <MessageAction icon={SpeakerHigh} label={t("chat.aloud")} onClick={() => speak(plainText(text), useHub.getState().locale)} />
     </MessageActions>
   );
 }

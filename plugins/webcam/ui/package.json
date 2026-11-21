@@ -8,7 +8,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@shelter/sdk": "*",
-    "lucide-react": "^1.77.0"
+    "@phosphor-icons/react": "^2.1.10",
+    "@shelter/sdk": "*"
   }
 }

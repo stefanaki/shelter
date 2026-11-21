@@ -1,6 +1,6 @@
 // The steps of a scene or an automation: operation calls and waits, in order.
 import { Button, ErrorState, IconButton, Inline, List, ListRow, Section, stepLabel, Text, useHost } from "@shelter/sdk";
-import { ArrowDown, ArrowUp, Pencil, Plus, Timer, X } from "lucide-react";
+import { ArrowDown, ArrowUp, PencilSimple, Plus, Timer, X } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { isDelay, type Step } from "./automations";
 import { useT } from "./i18n";
@@ -54,7 +54,7 @@ export function StepsEditor({ steps, onChange }: { steps: Step[]; onChange(steps
               title={`${i + 1}. ${isDelay(s) ? t("auto.wait", { seconds: s.delay }) : stepLabel({ action: s.op, args: s.args ?? {} }, entities)}`}
               actions={
                 <>
-                  <IconButton icon={Pencil} size="sm" label={t("auto.edit")} onClick={() => setEditing({ at: i, step: s })} />
+                  <IconButton icon={PencilSimple} size="sm" label={t("auto.edit")} onClick={() => setEditing({ at: i, step: s })} />
                   <IconButton icon={ArrowUp} size="sm" label={t("auto.up")} disabled={i === 0} onClick={() => move(i, -1)} />
                   <IconButton icon={ArrowDown} size="sm" label={t("auto.down")} disabled={i === steps.length - 1} onClick={() => move(i, 1)} />
                   <IconButton icon={X} size="sm" label={t("auto.remove")} onClick={() => onChange(steps.filter((_, j) => j !== i))} />

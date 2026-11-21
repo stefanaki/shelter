@@ -22,7 +22,7 @@ import {
   usePageRoute,
   useAction,
 } from "@shelter/sdk";
-import { ArrowLeft, FileQuestion, Play, Trash2 } from "lucide-react";
+import { ArrowLeft, Play, Question, Trash } from "@phosphor-icons/react";
 import { useState, type ReactNode } from "react";
 import { isScene, localId, status, stepCount, valueOf } from "./automations";
 import { EnableSwitch } from "./Cards";
@@ -61,7 +61,7 @@ export function AutomationView({ id }: { id: string }) {
             disabled={!!v.running || !isLive(entity) || editing.dirty}
             onClick={() => void call("automation.run", { automation: id }).catch(() => undefined)}
           />
-          <IconButton icon={Trash2} label={t("auto.delete")} onClick={() => setDeleting(true)} />
+          <IconButton icon={Trash} label={t("auto.delete")} onClick={() => setDeleting(true)} />
           {!scene && <EnableSwitch id={id} on={v.enabled !== false} />}
         </>
       }
@@ -206,7 +206,7 @@ function NotFound() {
   return (
     <Stack gap={2}>
       <Back />
-      <EmptyState icon={FileQuestion} title={t("auto.notFound")} />
+      <EmptyState icon={Question} title={t("auto.notFound")} />
     </Stack>
   );
 }

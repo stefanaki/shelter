@@ -1,12 +1,12 @@
 // The catalog (docs/ui.md §8.2): every entity the dashboard may show, by plugin, with a
 // search field. Placed ones are marked, new ones too. With a mouse or pen an entry is dragged
 // onto the grid; its add button puts it at the first free spot and is the way in on touch.
-import { IconButton } from "@shelter/sdk";
+import { IconButton, type IconType } from "@shelter/sdk";
 import { cn } from "@shelter/sdk/lib/utils";
 import { Badge } from "@shelter/sdk/ui/badge";
 import { Input } from "@shelter/sdk/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@shelter/sdk/ui/sheet";
-import { Box, Check, GripVertical, Plus, type LucideIcon } from "lucide-react";
+import { Check, Cube, DotsSixVertical, Plus } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import { useHub } from "../core/hub";
 import { ScrollRegion } from "../host/ScrollRegion";
@@ -48,7 +48,7 @@ function CatalogList({ draggable }: { draggable: boolean }) {
                       key={id}
                       offer={offer}
                       name={entity.name}
-                      Icon={uis[entity.plugin]?.icon?.(entity) ?? Box}
+                      Icon={uis[entity.plugin]?.icon?.(entity) ?? Cube}
                       placed={placed.has(id)}
                       fresh={fresh.has(id)}
                       draggable={draggable}
@@ -76,7 +76,7 @@ function CatalogEntry({
 }: {
   offer: Offer;
   name: string;
-  Icon: LucideIcon;
+  Icon: IconType;
   placed: boolean;
   fresh: boolean;
   draggable: boolean;
@@ -99,7 +99,7 @@ function CatalogEntry({
       {/* The entry's icon turns into a grip under the pointer when it can be dragged. */}
       <span className="relative h-4 w-4 shrink-0 text-muted-foreground">
         <Icon className={cn("h-4 w-4", canDrag && "group-hover:invisible")} aria-hidden />
-        {canDrag && <GripVertical className="invisible absolute left-0 top-0 h-4 w-4 group-hover:visible" aria-hidden />}
+        {canDrag && <DotsSixVertical className="invisible absolute left-0 top-0 h-4 w-4 group-hover:visible" aria-hidden />}
       </span>
       <span className={cn("min-w-0 flex-1 truncate text-sm", placed && "text-muted-foreground")} title={name}>
         {name}

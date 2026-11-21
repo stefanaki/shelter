@@ -15,7 +15,7 @@ import {
   usePage,
   type EntityOut,
 } from "@shelter/sdk";
-import { Bluetooth as BluetoothIcon } from "lucide-react";
+import { Bluetooth as BluetoothIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useT, type MessageKey } from "./i18n";
 import type { Bluetooth, BluetoothDevice } from "./types.gen";
