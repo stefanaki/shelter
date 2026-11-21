@@ -8,7 +8,6 @@ from kasa.interfaces import LightEffect, LightState
 from pydantic import Field, JsonValue
 from shelter_core import Color, EntityType, InvalidArguments, Percent, Ref, Step
 
-LOCAL_ID = "light"
 EFFECT_OFF = LightEffect.LIGHT_EFFECTS_OFF
 
 

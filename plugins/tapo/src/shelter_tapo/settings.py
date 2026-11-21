@@ -1,26 +1,19 @@
-"""A Tapo connection's settings: one device, the account it logs in with, and the polling."""
+"""A Tapo connection's settings: the account its devices log in with, and the polling."""
 
-import re
 from ipaddress import IPv4Address
 
-from pydantic import Field, field_validator
+from pydantic import Field
 from shelter_core import Secret, Settings
-
-MAC_PATTERN = r"^[0-9A-Fa-f]{2}([:-][0-9A-Fa-f]{2}){5}$"
 
 
 class TapoSettings(Settings):
     username: Secret[str] = Field(description="Tapo account email")
     password: Secret[str] = Field(description="Tapo account password")
-    mac: str = Field(
-        pattern=MAC_PATTERN, description="The device's MAC address, as the Tapo app shows it"
-    )
-    host: IPv4Address | None = Field(
-        default=None, description="The device's address, to try when broadcast misses it"
+    hosts: list[IPv4Address] = Field(
+        default_factory=list[IPv4Address],
+        description="Device addresses to try when broadcast discovery misses them",
     )
     poll_seconds: int = Field(15, ge=5, le=300)
-
-    @field_validator("mac")
-    @classmethod
-    def _one_form(cls, mac: str) -> str:
-        return ":".join(re.findall("..", re.sub(r"[:-]", "", mac))).upper()
+    rediscover_seconds: int = Field(
+        300, ge=30, description="How often to look for lights that went missing, and new ones"
+    )

@@ -36,7 +36,7 @@ v1 works, but it is hard to follow and larger than it needs to be:
 |---|---|
 | D1 | Rewrite allowed. Python, pydantic, FastAPI stay. |
 | D2 | Plugins run **in-process** and are fully trusted (Python and UI). A plugin may talk to anything: a LAN device, a cloud API, an account. No "could run remotely" ceremony. |
-| D3 | A plugin can have **many connections** (one per Tapo device, two Spotify accounts). |
+| D3 | A plugin can have **many connections** (two Tapo accounts, two Spotify accounts). |
 | D4 | **Plugins ship their UI** as microfrontends over the shared SDK, loaded at runtime (as v1). The module's default export is a `PluginUi` object (`docs/ui.md` §7). |
 | D5 | **uv workspace**: plugins are separate projects that depend on `shelter-core` only. No plugin imports another plugin or the hub. |
 | D6 | **One package for plugins**, `shelter-core`: the SDK and the contract types together. |
@@ -113,9 +113,9 @@ it. In v1 one class played both roles.
 class TapoSettings(Settings):              # a form in the UI; stored in the DB, secrets included
     username: Secret[str]
     password: Secret[str]
-    mac: str                               # one device per connection, found by its MAC
-    host: IPv4Address | None = None        # probed when broadcast misses the device
+    hosts: list[IPv4Address] = []          # probed when broadcast misses a device
     poll_seconds: int = Field(15, ge=5, le=300)
+    rediscover_seconds: int = Field(300, ge=30)  # looks for missing lights and new ones
 
 class Tapo(Connection[TapoSettings]):
     async def start(self) -> None:         # connect, add entities. Raise → error, retry with backoff

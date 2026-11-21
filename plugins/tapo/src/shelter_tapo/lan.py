@@ -1,18 +1,17 @@
-"""Finding a Tapo device on the LAN by its MAC: broadcast discovery, then the given host."""
+"""Finding the devices of one Tapo account on the LAN: broadcast, then the given hosts."""
 
 import asyncio
 import logging
-from collections.abc import Iterable
+import re
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 
 from kasa import AuthenticationError, Credentials, Device, Discover
-from shelter_core import OperationFailed, describe_error
+from shelter_core import describe_error
 
-DISCOVERY_TIMEOUT = 15.0  # one broadcast, or one probe of the given host
+DISCOVERY_TIMEOUT = 15.0  # one broadcast, or one probe of a given host
 DEVICE_TIMEOUT = 10.0  # one read or write
 BROADCAST_SECONDS = 3
-# The settings form waits 3 s for its suggestions.
-SCAN_SECONDS = 2
 HELP = (
     "Turn on Tapo app > Me > Third-Party Services > Third-Party Compatibility, "
     "or the hub cannot talk to newer devices such as the L900 strip."
@@ -20,99 +19,100 @@ HELP = (
 
 
 @dataclass(frozen=True, slots=True)
-class Seen:
-    """A device that answered a broadcast, before any login."""
+class Refused:
+    """A device that refused this account's login."""
 
     model: str
     host: str
     mac: str
+    reason: str
 
 
-def same_mac(a: str, b: str) -> bool:
-    return _bare(a) == _bare(b)
+@dataclass(frozen=True, slots=True)
+class Found:
+    """What a discovery found. `devices` are logged in and read once; the caller
+    disconnects them."""
+
+    devices: Sequence[Device] = ()
+    refused: Sequence[Refused] = ()
 
 
-def _bare(mac: str) -> str:
+def bare_mac(mac: str) -> str:
     return mac.replace(":", "").replace("-", "").lower()
 
 
-async def scan(log: logging.Logger) -> list[Seen]:
-    """Every Tapo device that answers a broadcast. Needs no account."""
-    async with asyncio.timeout(SCAN_SECONDS + 1):
-        found = await Discover.discover(discovery_timeout=SCAN_SECONDS)  # pyright: ignore[reportUnknownMemberType]
-    seen = [Seen(d.model, d.host, d.mac) for d in found.values()]
-    await _close_all(found.values(), log)
-    return sorted(seen, key=lambda s: s.host)
+def device_key(model: str, mac: str) -> str:
+    """A device's stable local id, kept across address changes: `l530_d9f44f`."""
+    return f"{re.sub(r'[^a-z0-9]+', '_', model.lower()).strip('_')}_{bare_mac(mac)[-6:]}"
 
 
 class KasaLan:
     """The LAN through python-kasa, logged in as one Tapo account."""
 
-    def __init__(self, username: str, password: str, log: logging.Logger) -> None:
+    def __init__(
+        self, username: str, password: str, hosts: Sequence[str], log: logging.Logger
+    ) -> None:
         self._credentials = Credentials(username, password)
+        self._hosts = hosts
         self._log = log
 
-    async def find(self, mac: str, host: str | None) -> Device:
-        """The device with this MAC, logged in and read once. The caller disconnects it.
-
-        Raises `OperationFailed` when no device has the MAC, or it refuses the login or does
-        not answer."""
-        device = await self._broadcast(mac)
-        if device is None and host is not None:
-            device = await self._probe(host, mac)
-        if device is None:
-            where = f" or at {host}" if host else ""
-            raise OperationFailed(f"no Tapo device with MAC {mac} answered the broadcast{where}")
+    async def discover(self, skip: Collection[str] = ()) -> Found:
+        """Every device that accepts this login, by broadcast and then at each of `hosts`.
+        A device whose MAC is in `skip` is let go without a login."""
+        opened: list[Device] = []
         try:
-            async with asyncio.timeout(DEVICE_TIMEOUT):
-                await device.update()
-        except BaseException as err:
-            # Also when cancelled: a device left open keeps its HTTP session.
-            await close(device, self._log)
-            if isinstance(err, AuthenticationError):
-                raise OperationFailed(
-                    f"{device.model} at {device.host} refused this login "
-                    f"({describe_error(err)}): check the username and password. {HELP}"
-                ) from err
-            if isinstance(err, Exception):
-                raise OperationFailed(
-                    f"{device.model} at {device.host} did not answer: {describe_error(err)}"
-                ) from err
-            raise
-        return device
-
-    async def _broadcast(self, mac: str) -> Device | None:
-        async with asyncio.timeout(DISCOVERY_TIMEOUT):
-            found = await Discover.discover(  # pyright: ignore[reportUnknownMemberType]
-                credentials=self._credentials, discovery_timeout=BROADCAST_SECONDS
+            async with asyncio.timeout(DISCOVERY_TIMEOUT):
+                broadcast = await Discover.discover(  # pyright: ignore[reportUnknownMemberType]
+                    credentials=self._credentials, discovery_timeout=BROADCAST_SECONDS
+                )
+            opened.extend(broadcast.values())
+            await asyncio.gather(
+                *(self._probe(h, opened) for h in self._hosts if h not in broadcast)
             )
-        match = next((d for d in found.values() if same_mac(d.mac, mac)), None)
-        try:
-            await _close_all((d for d in found.values() if d is not match), self._log)
+            skipped = {bare_mac(mac) for mac in skip}
+            await close_all((d for d in opened if bare_mac(d.mac) in skipped), self._log)
+            fresh = [d for d in opened if bare_mac(d.mac) not in skipped]
+            logins = await asyncio.gather(*(self._login(d) for d in fresh))
         except BaseException:
-            if match is not None:
-                await close(match, self._log)
+            # Also when cancelled: a device left open keeps its HTTP session.
+            await close_all(opened, self._log)
             raise
-        return match
+        return Found(
+            [d for d in logins if d is not None and not isinstance(d, Refused)],
+            [r for r in logins if isinstance(r, Refused)],
+        )
 
-    async def _probe(self, host: str, mac: str) -> Device | None:
+    async def _probe(self, host: str, opened: list[Device]) -> None:
+        """Add the device at `host` to `opened` at once, so a cancelled discovery closes it."""
         try:
             async with asyncio.timeout(DISCOVERY_TIMEOUT):
                 device = await Discover.discover_single(host, credentials=self._credentials)  # pyright: ignore[reportUnknownMemberType]
         except Exception as err:
             self._log.debug("no Tapo device at %s: %s", host, describe_error(err))
-            return None
+            return
         if device is None:  # an unsupported device
             self._log.debug("the device at %s is not a Tapo device", host)
+            return
+        opened.append(device)
+
+    async def _login(self, device: Device) -> Device | Refused | None:
+        """The device once it has logged in and been read; else disconnected."""
+        try:
+            async with asyncio.timeout(DEVICE_TIMEOUT):
+                await device.update()
+        except AuthenticationError as err:
+            await close(device, self._log)
+            return Refused(device.model, device.host, device.mac, describe_error(err))
+        except Exception as err:
+            self._log.debug(
+                "%s at %s did not answer: %s", device.model, device.host, describe_error(err)
+            )
+            await close(device, self._log)
             return None
-        if same_mac(device.mac, mac):
-            return device
-        self._log.debug("the device at %s is %s %s, not %s", host, device.model, device.mac, mac)
-        await close(device, self._log)
-        return None
+        return device
 
 
-async def _close_all(devices: Iterable[Device], log: logging.Logger) -> None:
+async def close_all(devices: Iterable[Device], log: logging.Logger) -> None:
     await asyncio.gather(*(close(d, log) for d in devices))
 
 
