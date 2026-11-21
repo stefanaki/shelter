@@ -4,8 +4,8 @@
   "rsc": false,
   "tsx": true,
   "tailwind": {
-    "config": "tailwind.config.ts",
-    "css": "src/theme.css",
+    "config": "",
+    "css": "src/tailwind.css",
     "baseColor": "neutral",
     "cssVariables": true,
     "prefix": ""

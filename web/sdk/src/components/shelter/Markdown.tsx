@@ -7,7 +7,7 @@ import { ScrollArea, ScrollBar } from "../ui/scroll-area";
 
 export function Markdown({ source }: { source: string }) {
   const blocks = useMemo(() => parseMarkdown(source), [source]);
-  return <div className="flex min-w-0 flex-col gap-3 break-words text-sm leading-relaxed">{blocks.map(block)}</div>;
+  return <div className="flex min-w-0 flex-col gap-3 wrap-break-word text-sm leading-relaxed">{blocks.map(block)}</div>;
 }
 
 const HEADING = ["text-lg font-semibold", "text-base font-semibold", "text-sm font-semibold"] as const;
@@ -27,7 +27,7 @@ function block(b: Block, key: number): ReactNode {
     }
     case "code":
       return (
-        <pre key={key} className="whitespace-pre-wrap break-words rounded-md bg-muted p-3 font-mono text-xs">
+        <pre key={key} className="whitespace-pre-wrap wrap-break-word rounded-md bg-muted p-3 font-mono text-xs">
           <code>{b.text}</code>
         </pre>
       );

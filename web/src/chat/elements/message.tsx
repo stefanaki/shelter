@@ -21,7 +21,7 @@ export function MessageContent({ from, className, ...props }: ComponentProps<"di
   return (
     <div
       className={cn(
-        "flex min-w-0 max-w-full flex-col gap-2 break-words text-sm",
+        "flex min-w-0 max-w-full flex-col gap-2 wrap-break-word text-sm",
         from === "user" ? "w-fit whitespace-pre-wrap rounded-lg bg-secondary px-4 py-3 text-secondary-foreground" : "w-full text-foreground",
         className,
       )}

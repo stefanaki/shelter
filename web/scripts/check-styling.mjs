@@ -13,6 +13,7 @@ import postcss from "postcss";
 /** The stylesheets the repository may hold, from its root, besides the theme. */
 export const ALLOWED_CSS = [
   "web/src/styles/app.css", // the Tailwind entry
+  "web/sdk/src/tailwind.css", // the preset: the tokens as Tailwind colours, radii and utilities
   "web/src/dashboard/grid.css", // react-grid-layout's classes, for the browser-only dashboard
   "webos/app/src/app.css", // the TV app's own sheet: it shares nothing with the shell
 ];

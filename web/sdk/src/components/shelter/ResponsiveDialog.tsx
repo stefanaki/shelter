@@ -19,7 +19,7 @@ export function ResponsiveDialog({ open, onOpenChange, title, description, foote
   if (wide) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent data-dialog="dialog" className="max-h-screen overflow-y-auto outline-none">
+        <DialogContent data-dialog="dialog" className="max-h-screen overflow-y-auto outline-hidden">
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             {description ? <DialogDescription>{description}</DialogDescription> : null}

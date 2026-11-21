@@ -10,7 +10,7 @@ import postcss from "postcss";
 const WORKER = join(import.meta.dirname, "..", "src", "sw.js");
 const THEME = join(import.meta.dirname, "..", "sdk", "src", "theme.css");
 
-/** `--name` on the theme's `:root` (the dark set) as `#rrggbb`; it holds RGB channels. */
+/** `--name` on the theme's `:root` (the dark set) as `#rrggbb`; it holds `rgb(r g b)`. */
 function rootColor(css, name) {
   let value;
   postcss.parse(css).walkRules(":root", (rule) => {
@@ -19,9 +19,8 @@ function rootColor(css, name) {
       value = decl.value;
     });
   });
-  const channels = value?.trim().split(/\s+/).map(Number);
-  if (!channels || channels.length !== 3 || channels.some((c) => !Number.isInteger(c) || c < 0 || c > 255))
-    throw new Error(`theme: --${name} on :root is not three RGB channels (${value ?? "unset"})`);
+  const channels = /^rgb\((\d+) (\d+) (\d+)\)$/.exec(value?.trim() ?? "")?.slice(1).map(Number);
+  if (!channels || channels.some((c) => c > 255)) throw new Error(`theme: --${name} on :root is not rgb(r g b) (${value ?? "unset"})`);
   return `#${channels.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 }
 

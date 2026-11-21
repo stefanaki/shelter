@@ -32,7 +32,7 @@ export function TimeSeriesChart({ title, source, stacked = false }: TimeSeriesCh
 }
 
 const colourOf = (s: Series, i: number) =>
-  s.name === OTHER ? "rgb(var(--muted-foreground))" : `rgb(var(--chart-${(i % TOKENS) + 1}))`;
+  s.name === OTHER ? "var(--muted-foreground)" : `var(--chart-${(i % TOKENS) + 1})`;
 
 /** Series are keyed `s0`, `s1`…: a name may hold characters a CSS variable cannot. */
 const keyOf = (i: number) => `s${i}`;

@@ -21,7 +21,7 @@ export function DataTable({ title, source, empty }: DataTableProps) {
     <QueryCard title={title} source={source} empty={empty} isEmpty={(d) => d.rows.length === 0}>
       {(data) => (
         // Radix sizes the viewport to the root, so the cap goes on the viewport.
-        <ScrollArea className="[&>[data-radix-scroll-area-viewport]]:max-h-96">
+        <ScrollArea className="*:data-radix-scroll-area-viewport:max-h-96">
           <Rows data={data} />
           <ScrollBar orientation="horizontal" />
         </ScrollArea>

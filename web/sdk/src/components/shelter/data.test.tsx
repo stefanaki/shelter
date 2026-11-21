@@ -94,7 +94,7 @@ describe("TimeSeriesChart", () => {
     const legend = screen.getByRole("list");
     const items = within(legend).getAllByRole("listitem");
     expect(items.map((li) => li.textContent)).toEqual(["kube-system1.5 cores", "other—"]);
-    expect(items.map((li) => li.dataset.colour)).toEqual(["rgb(var(--chart-1))", "rgb(var(--muted-foreground))"]);
+    expect(items.map((li) => li.dataset.colour)).toEqual(["var(--chart-1)", "var(--muted-foreground)"]);
   });
 
   it("says when it has no series, is loading, or failed", () => {

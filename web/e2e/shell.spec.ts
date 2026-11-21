@@ -33,8 +33,9 @@ test("a guest sees no chat or settings", async ({ page }) => {
 test("the browser's bars take the header's colour and follow the system's scheme", async ({ page }) => {
   await openShell(page, "/#/");
   const colour = page.locator('meta[name="theme-color"]');
+  // The build's minifier writes the tokens in hex.
   await page.emulateMedia({ colorScheme: "light" });
-  await expect(colour).toHaveAttribute("content", "rgb(251, 251, 252)");
+  await expect(colour).toHaveAttribute("content", "#fbfbfc");
   await page.emulateMedia({ colorScheme: "dark" });
-  await expect(colour).toHaveAttribute("content", "rgb(12, 12, 14)");
+  await expect(colour).toHaveAttribute("content", "#0c0c0e");
 });

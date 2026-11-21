@@ -27,8 +27,8 @@ export interface ListRowProps {
 export function ListRow({ title, meta, href, wrap, actions, children }: ListRowProps) {
   const text = (
     <>
-      <span className={cn("text-sm font-medium", wrap ? "break-words" : "truncate")}>{title}</span>
-      {meta ? <span className="flex min-w-0 flex-col gap-0.5 break-words text-xs text-muted-foreground">{meta}</span> : null}
+      <span className={cn("text-sm font-medium", wrap ? "wrap-break-word" : "truncate")}>{title}</span>
+      {meta ? <span className="flex min-w-0 flex-col gap-0.5 wrap-break-word text-xs text-muted-foreground">{meta}</span> : null}
     </>
   );
   return (

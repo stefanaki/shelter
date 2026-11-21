@@ -1,8 +1,6 @@
-/* The Tailwind entry (docs/ui.md §4). */
-@import "@shelter/sdk/theme.css";
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* The Tailwind entry (docs/ui.md §3, §4). */
+@import "tailwindcss";
+@import "@shelter/sdk/tailwind.css";
 
 @layer base {
   * {
@@ -14,6 +12,11 @@
   }
   html {
     color-scheme: light dark;
+  }
+  /* Tailwind 4's preflight leaves buttons with the default cursor; the UI keeps the pointer. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
   }
   @media (prefers-reduced-motion: reduce) {
     *,

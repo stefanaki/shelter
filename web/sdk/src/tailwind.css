@@ -1,0 +1,72 @@
+/* The preset of the shell and the SDK (docs/ui.md §4). Colours come from the theme's tokens
+   only: Tailwind's palette is dropped, so `bg-red-500` does not exist. */
+@import "tw-animate-css";
+@import "./theme.css";
+
+/* The SDK's classes, for any build that imports the preset, whatever its root. */
+@source "./";
+
+@theme inline {
+  --color-*: initial;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-on: var(--on);
+  --color-on-foreground: var(--on-foreground);
+  --color-offline: var(--offline);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  /* A toned card's ink (docs/ui.md U19), set on `[data-tone]`: `text-tone`, `border-tone/30`. */
+  --color-tone: var(--tone-ink);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  /* The theme's own properties: it sets them outside Tailwind's layers, so its values win. */
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --shadow-popover: var(--shadow-popover);
+}
+
+@utility bg-tone-wash {
+  background-image: var(--tone-wash);
+}
+
+@utility opacity-tone {
+  opacity: var(--tone-level);
+}

@@ -34,7 +34,7 @@ export function RangeBars({ rows, format }: { rows: readonly RangeRow[]; format(
             <td className="w-full py-1">
               <div className="relative h-1.5 rounded-full bg-muted">
                 <div
-                  className="absolute inset-y-0 rounded-full bg-gradient-to-r from-info to-warning"
+                  className="absolute inset-y-0 rounded-full bg-linear-to-r from-info to-warning"
                   // Where the range sits on the shared scale is data, not a style choice.
                   style={{ left: `${Math.min(percent(r.low - lo), 100 - width(r))}%`, width: `${width(r)}%` }}
                 />

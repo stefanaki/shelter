@@ -177,7 +177,7 @@ function Grid({ offers, uis }: { offers: Offer[]; uis: ReturnType<typeof useOffe
               return (
                 <div
                   key={it.entity}
-                  className="min-w-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  className="min-w-0 rounded-xl outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                   tabIndex={editing ? 0 : undefined}
                   aria-describedby={editing ? keysHint : undefined}
                   onKeyDown={editing ? onKey(it.entity) : undefined}

@@ -43,10 +43,9 @@ function grouped(levels: number[], count: number): number[] {
   return out;
 }
 
-/** A theme token (RGB channels) as a canvas colour. */
+/** A theme token, a whole colour, as a canvas colour. */
 function token(el: Element, name: string): string {
-  const channels = getComputedStyle(el).getPropertyValue(name).trim().split(/\s+/);
-  return channels.length === 3 ? `rgb(${channels.join(",")})` : "#888";
+  return getComputedStyle(el).getPropertyValue(name).trim() || "#888";
 }
 
 export function Spectrum({ channel, topic, label, fill = false }: { channel: string; topic: string; label: string; fill?: boolean }) {

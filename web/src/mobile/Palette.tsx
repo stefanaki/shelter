@@ -101,7 +101,7 @@ export function CommandPalette({ nav }: { nav: Nav }) {
         style={area ? { top: area.top, height: area.height } : undefined}
       >
         <DialogTitle className="sr-only">{t("palette.open")}</DialogTitle>
-        <Command className="min-h-0 flex-1 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]]:border-0 md:[&_[cmdk-input-wrapper]]:pr-12 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-14 [&_[cmdk-input]]:text-base [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5 md:[&_[cmdk-input]]:h-12 md:[&_[cmdk-input]]:text-sm">
+        <Command className="min-h-0 flex-1 **:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:font-medium **:[[cmdk-group-heading]]:text-muted-foreground **:[[cmdk-group]]:px-2 **:[[cmdk-input-wrapper]]:border-0 md:**:[[cmdk-input-wrapper]]:pr-12 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 **:[[cmdk-input]]:h-14 **:[[cmdk-input]]:text-base **:[[cmdk-item]]:px-2 **:[[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5 md:**:[[cmdk-input]]:h-12 md:**:[[cmdk-input]]:text-sm">
           {/* On the phone, Cancel beside the field stands in for the dialog's small close X. */}
           <div className="flex items-center border-b">
             <div className="min-w-0 flex-1">

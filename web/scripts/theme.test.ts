@@ -29,7 +29,7 @@ describe("the theme", () => {
   it("tones a card in both schemes", () => {
     const dark = tokens(null, "[data-tone]");
     const light = tokens("(prefers-color-scheme: light)", "[data-tone]");
-    const toned = ["--tone-wash", "--tone-line", "--tone-fg", "--on", "--on-foreground"];
+    const toned = ["--tone-wash", "--tone-ink", "--on", "--on-foreground"];
     expect(dark).toEqual(expect.arrayContaining(toned));
     expect(light).toEqual(expect.arrayContaining(toned));
     expect(light.filter((name) => !dark.includes(name) && !tokens(null, ":root").includes(name))).toEqual([]);
@@ -42,6 +42,38 @@ describe("the theme", () => {
       const query = rule?.parent?.type === "atrule" && "params" in rule.parent ? String(rule.parent.params) : "dark";
       if (rule?.type === "rule") cards[query] = decl.value;
     });
-    expect(cards).toEqual({ dark: CARDS.dark.join(" "), "(prefers-color-scheme: light)": CARDS.light.join(" ") });
+    const rgb = (c: readonly number[]) => `rgb(${c.join(" ")})`;
+    expect(cards).toEqual({ dark: rgb(CARDS.dark), "(prefers-color-scheme: light)": rgb(CARDS.light) });
+  });
+});
+
+describe("the preset", () => {
+  const preset = postcss.parse(readFileSync(join(import.meta.dirname, "..", "sdk", "src", "tailwind.css"), "utf8"));
+  const colours: [string, string][] = [];
+  preset.walkAtRules("theme", (rule) => rule.walkDecls(/^--color-/, (decl) => void colours.push([decl.prop, decl.value])));
+
+  it("drops Tailwind's palette", () => {
+    expect(colours[0]).toEqual(["--color-*", "initial"]);
+  });
+
+  it("maps the theme's colour tokens, each a whole colour in both schemes", () => {
+    const mapped = new Map(colours.slice(1).map(([prop, value]) => [prop, /^var\((--[\w-]+)\)$/.exec(value)?.[1]]));
+    expect(mapped.get("--color-tone")).toBe("--tone-ink");
+    mapped.delete("--color-tone");
+    const tokens = [...mapped.values()];
+    const WHOLE = /^rgb\(\d+ \d+ \d+\)$/;
+    /** The `:root` colour tokens of a scheme: the properties whose value is a colour or RGB channels. */
+    const colourTokens = (media: string | null) => {
+      const values: Record<string, string> = {};
+      theme.walkRules(":root", (rule) => {
+        const parent = rule.parent;
+        const query = parent?.type === "atrule" && "params" in parent ? String(parent.params) : null;
+        if (query === media) rule.walkDecls(/^--/, (decl) => void (values[decl.prop] = decl.value));
+      });
+      return Object.entries(values).filter(([, value]) => /^(rgb\(|\d+ \d+ \d+$)/.test(value));
+    };
+    const dark = colourTokens(null);
+    expect(dark.map(([name]) => name).sort()).toEqual([...tokens].sort());
+    for (const [name, value] of [...dark, ...colourTokens("(prefers-color-scheme: light)")]) expect(value, name).toMatch(WHOLE);
   });
 });

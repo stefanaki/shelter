@@ -30,8 +30,8 @@ router, the screen channel, the media and stream hooks, i18n).
 |---|---|
 | U1 | **shadcn/ui is the design system.** Its token names, its components (on Radix) and its registry. A component comes from the registry before anyone writes one. |
 | U2 | **One look, in the system's scheme.** shadcn tuned: a surface ramp, one "on" colour, tinted borders. Dark, and light where the system is light. No theme switch, setting, build flag or per-look branch. |
-| U3 | **Tailwind CSS 3.4** until slice 37d moves to Tailwind 4 (§3). Tokens are RGB channels so opacity modifiers work. |
-| U4 | **All styling lives in the SDK and the shell.** No CSS files apart from the theme (`web/sdk/src/theme.css`, custom properties only, with the light scheme's media query), the Tailwind entry, the dashboard grid's sheet (§3) and the TV app's own sheet (§8.4). No hex, px or arbitrary values (`[13px]`) outside registry components; the TV app's sheet is plain CSS for the TV alone, outside these rules. The SDK and the shell set `style` only for values that come from data (a size, a position, an opacity, a colour), including custom properties that carry data for the theme to read (a card's `--tone`, U19). `web/scripts/check-styling.mjs` (in `make lint`) refuses any other stylesheet in the repository and a declaration in the theme that is not a custom property. |
+| U3 | **Tailwind CSS 4**, configured in CSS (§3). Tokens are whole colours in the registry's form; opacity modifiers mix them. |
+| U4 | **All styling lives in the SDK and the shell.** No CSS files apart from the theme (`web/sdk/src/theme.css`, custom properties only, with the light scheme's media query), the preset (`web/sdk/src/tailwind.css`), the Tailwind entry, the dashboard grid's sheet (§3) and the TV app's own sheet (§8.4). No hex, px or arbitrary values (`[13px]`) outside registry components; the TV app's sheet is plain CSS for the TV alone, outside these rules. The SDK and the shell set `style` only for values that come from data (a size, a position, an opacity, a colour), including custom properties that carry data for the theme to read (a card's `--tone`, U19). `web/scripts/check-styling.mjs` (in `make lint`) refuses any other stylesheet in the repository and a declaration in the theme that is not a custom property. |
 | U5 | **Plugin UIs write no styling.** A plugin UI composes SDK components and layout primitives, choosing only their props. No `className`, no `style`, no CSS, no Tailwind. What a plugin needs and the SDK lacks becomes an SDK component. |
 | U6 | **The shell owns the card frame.** Name, icon, status, the expand button and the edit handles are the shell's. A plugin draws the card's body and its detail view. |
 | U7 | **Composable dashboard on pointer devices.** A grid of entity cards that a person places and resizes, one layout per breakpoint, stored in the device's `localStorage`. |
@@ -48,21 +48,23 @@ router, the screen channel, the media and stream hooks, i18n).
 | U18 | **Screenshot tests** with Playwright at phone and desktop sizes guard layout, spacing and scrollbars. The baselines are local to each checkout and are not committed. |
 | U19 | **Entity tone.** A plugin gives an entity a tone, `PluginUi.tone(entity) → {rgb, level?} \| null`: the colour of what it is doing (a light's colour, a player that plays) and how strongly, 0–1. The card frame sets it as data (`data-tone`, `--tone`, `--tone-level`, and the tone as it reads at 3:1 on each scheme's card, `--tone-on-dark` and `--tone-on-light`) and draws its border in it; the theme decides the rest, through properties on `[data-tone]` (§4). An offline entity has no tone. |
 
-## 3. Tailwind 3
+## 3. Tailwind 4
 
-The shell, the SDK and plugins use Tailwind 3.4 and shadcn's Tailwind 3 styles until slice
-37d moves them to Tailwind 4 (U3).
+The shell and the SDK build with Tailwind 4 through `@tailwindcss/vite` (U3). There is no
+JavaScript config: the preset and the entry are CSS. Slices 37d2–37d4 take back what
+Tailwind 3 and Chromium 87 made the UI write.
 
-- A component that exists only in shadcn's Tailwind 4 registry (Field, Empty, Spinner, Kbd,
-  ButtonGroup, InputGroup, Item) and AI Elements are ported: their markup and behaviour are
-  kept, their classes rewritten to Tailwind 3.
-- Code written for Chromium 87 stays until 37d: fixed sizes or padding in place of
+- Until 37d2, registry components keep shadcn's Tailwind 3 markup, with the classes whose
+  scale or syntax moved renamed by Tailwind's upgrade tool. A component that exists only in
+  the Tailwind 4 registry (Field, Empty, Spinner, Kbd) is a port: markup and behaviour kept,
+  classes rewritten. Until 37d4, AI Elements are ports in the same way.
+- Code written for Chromium 87 stays until 37d3: fixed sizes or padding in place of
   `aspect-ratio`, `visualViewport` in place of `dvh`, no `:has()`, container queries or
   `field-sizing`.
-- One Tailwind config and one entry serve the shell. `web/src/dashboard/grid.css` is the one
-  sheet besides the theme and the entry: it restyles react-grid-layout's own class names,
-  which no Tailwind class reaches, and loads after the library's sheet so that its rules
-  win.
+- One entry, `web/src/styles/app.css`, serves the shell: it imports Tailwind, then the
+  SDK's preset (§4). `web/src/dashboard/grid.css` is the one sheet besides the theme, the
+  preset and the entry: it restyles react-grid-layout's own class names, which no Tailwind
+  class reaches, and loads after the library's sheet so that its rules win.
 
 ## 4. Tokens
 
@@ -70,9 +72,10 @@ The theme, `web/sdk/src/theme.css` (`@shelter/sdk/theme.css`), sets the tokens. 
 custom properties only: the dark set on `:root`, and the light set in
 `@media (prefers-color-scheme: light)` on `:root`; a toned card's properties sit on
 `[data-tone]` in each (U19). The light set names only tokens the dark set
-has; the chart colours read on both and are not repeated. The Tailwind entry imports the
-theme and sets `color-scheme: light dark`. Colour tokens are RGB channels
-(`--background: 9 9 11`), so opacity modifiers work.
+has; the chart colours read on both and are not repeated. The preset imports the theme, and
+the Tailwind entry sets `color-scheme: light dark`. Colour tokens are whole colours in the
+registry's form (`--background: rgb(9 9 11)`); an opacity modifier mixes one with
+`transparent`.
 
 | Group | Variables |
 |---|---|
@@ -85,20 +88,23 @@ theme and sets `color-scheme: light dark`. Colour tokens are RGB channels
 | State | `on` (with `on-foreground`), the colour of what is on; `offline` |
 | Shape | `radius` (0.75rem); `rounded-sm/md/lg/xl` derive from it |
 | Fonts | `font-sans`, `font-mono` (U15) |
-| Tone | On `[data-tone]` (U19), from `tone` (`r g b`), `tone-on-dark`, `tone-on-light` and `tone-level` that the card frame sets: `tone-wash` (a whole background, a faint wash from the top, in the tone itself), and `tone-line`, `tone-fg` and `on` set again to the tone as it reads on the scheme's card, so a toned card's border, icon, switch and slider take its colour and a pale or deep tone still reads. `on-foreground` turns black (dark) or white (light) to hold 3:1 on it. A property that reads `--tone` is declared on the element that sets it, not on `:root` |
+| Tone | On `[data-tone]` (U19), from `tone` (`r g b`), `tone-on-dark`, `tone-on-light` and `tone-level` that the card frame sets: `tone-wash` (a whole background, a faint wash from the top, in the tone itself), and `tone-ink` and `on` set again to the tone as it reads on the scheme's card, so a toned card's border, icon, switch and slider take its colour and a pale or deep tone still reads. `on-foreground` turns black (dark) or white (light) to hold 3:1 on it. A property that reads `--tone` is declared on the element that sets it, not on `:root` |
 | Shadow | `shadow-popover`, and `shadow-lift` for a dragged card: borders, not shadows, so nothing else casts one |
 
-- `@shelter/sdk/tailwind` is the preset. It maps every colour to its token and **replaces**
-  Tailwind's colour palette, so `bg-red-500` does not exist. Spacing, type sizes, radii and
-  shadows are Tailwind's scales; nothing else is added but the utilities below.
-- **Utilities.** The preset sets `darkMode: "media"`, so a `dark:` class follows the
-  system's scheme. It adds `shadow-popover`, the tone's `bg-tone-wash`, `opacity-tone`
-  (`--tone-level`), `text-tone` (`--tone-fg`) and `border-tone` (`--tone-line`, with opacity
-  modifiers), and `fontFamily` from the font properties. Card is `bg-card` with a border and
-  no shadow; the frame is `bg-background`, with the header, the sidebar, the tab bar and the
-  mini-player `bg-sidebar`; a checked Switch and a Slider's range are
-  `bg-on`, with the Switch's thumb `on-foreground`; Popover, Dialog, AlertDialog and Sheet
-  are `shadow-popover`; the dashboard's catalog is `bg-sidebar`.
+- `@shelter/sdk/tailwind.css` is the preset. Its `@theme inline` maps every colour to its
+  token and **drops** Tailwind's colour palette, so `bg-red-500` does not exist. Spacing,
+  type sizes and shadows are Tailwind's scales; the radii derive from `radius`; nothing else
+  is added but the utilities below. It names the SDK's sources, so any build that imports
+  it sees their classes, whatever its root.
+- **Utilities.** A `dark:` class follows the system's scheme, Tailwind 4's default. The
+  preset adds `shadow-popover`, the tone's `bg-tone-wash`, `opacity-tone` (`--tone-level`)
+  and the `tone` colour (`--tone-ink`: `text-tone`, `border-tone/30`), and the fonts from the
+  font properties. Card is `bg-card` with a border and no shadow; the frame is
+  `bg-background`, with the header, the sidebar, the tab bar and the mini-player
+  `bg-sidebar`; a checked Switch and a Slider's range are `bg-on`, with the Switch's thumb
+  `on-foreground`; Popover, Dialog, AlertDialog and Sheet are `shadow-popover`; the
+  dashboard's catalog is `bg-sidebar`. Buttons keep the pointer cursor, which Tailwind 4's
+  preflight drops.
 - **Type.** `font-sans` for text, `font-mono` for numbers that change in place (times,
   percentages, `tabular-nums`). Sizes: `text-xs` meta, `text-sm` body and controls,
   `text-base` card values, `text-lg`/`text-xl` titles, `text-3xl`+ only for a card's hero
@@ -106,7 +112,7 @@ theme and sets `color-scheme: light dark`. Colour tokens are RGB channels
 - **Spacing.** Page padding `p-4` (phone) and `p-6` (wider). Gaps between cards and sections
   `gap-4`; inside a card `gap-2`/`gap-3`; between a label and its control `gap-1.5`. Nothing
   else without a reason written in `docs/ui.md`.
-- **Motion.** `tailwindcss-animate` for shadcn's enter and exit. `prefers-reduced-motion`
+- **Motion.** `tw-animate-css` for shadcn's enter and exit. `prefers-reduced-motion`
   turns them off.
 - **Focus.** One ring for keyboard focus: `ring-2 ring-ring ring-offset-2
   ring-offset-background` (`FOCUS_RING`).
@@ -178,9 +184,9 @@ Compositions in `shelter/`:
 Rules:
 
 - A registry component is added with the shadcn CLI, then edited only for Tailwind 3 and
-  Chromium 87 (§3), the icon set, a name screen readers miss (Slider names its thumb), the one
-  focus ring or the theme's utilities (§4). Each edit has a one-line comment saying why; an
-  icon import needs none.
+  Chromium 87 until 37d2 and 37d3 (§3), the icon set, a name screen readers miss (Slider
+  names its thumb), the one focus ring or the theme's utilities (§4). Each edit has a
+  one-line comment saying why; an icon import needs none.
 - The v1 components (`icons.tsx`, `controls.tsx`, `CardShell`, `Panel`, `layout.tsx`,
   `idle.tsx`, the media components) and their CSS are gone (slice 30b).
 

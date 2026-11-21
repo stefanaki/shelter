@@ -12,7 +12,7 @@ export function PromptInput({ className, ...props }: ComponentProps<"form">) {
   return (
     <form
       className={cn(
-        "flex w-full min-w-0 flex-col rounded-xl border border-input bg-card shadow-sm focus-within:ring-1 focus-within:ring-ring",
+        "flex w-full min-w-0 flex-col rounded-xl border border-input bg-card shadow-xs focus-within:ring-1 focus-within:ring-ring",
         className,
       )}
       {...props}

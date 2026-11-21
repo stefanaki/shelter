@@ -80,7 +80,7 @@ export function ConversationList({ open, onPick }: { open: string | null; onPick
                   href={href({ name: "chat", conversation: c.id })}
                   onClick={onPick}
                   aria-current={open === c.id ? "page" : undefined}
-                  className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-md px-2 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-md px-2 py-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className="truncate text-sm">{c.title}</span>
                   <span className="truncate text-xs text-muted-foreground">{conversationMeta(c, t, intlTag(locale))}</span>

@@ -42,7 +42,7 @@ export function ToolHeader({ status, title }: { status: StepStatus; title: React
       aria-expanded={open}
       aria-controls={open ? id : undefined}
       onClick={toggle}
-      className="flex min-w-0 items-start gap-2 rounded-md py-0.5 text-left text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="flex min-w-0 items-start gap-2 rounded-md py-0.5 text-left text-sm text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
     >
       <span
         aria-hidden
@@ -50,7 +50,7 @@ export function ToolHeader({ status, title }: { status: StepStatus; title: React
       >
         {Mark ? <Mark className="h-3.5 w-3.5" /> : <Spinner className="h-3.5 w-3.5" />}
       </span>
-      <span className="min-w-0 flex-1 break-words">{title}</span>
+      <span className="min-w-0 flex-1 wrap-break-word">{title}</span>
       <CaretDown aria-hidden className={cn("mt-0.5 h-4 w-4 shrink-0 transition-transform", open && "rotate-180")} />
     </button>
   );
@@ -67,7 +67,7 @@ export function ToolBlock({ label, text }: { label: string; text: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <h4 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</h4>
-      <pre className="whitespace-pre-wrap break-words rounded-md bg-muted/50 p-3 font-mono text-xs text-foreground">{text}</pre>
+      <pre className="whitespace-pre-wrap wrap-break-word rounded-md bg-muted/50 p-3 font-mono text-xs text-foreground">{text}</pre>
     </div>
   );
 }

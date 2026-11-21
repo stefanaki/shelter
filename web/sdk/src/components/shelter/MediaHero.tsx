@@ -25,7 +25,7 @@ export function MediaHero({ item, onSelect }: MediaHeroProps) {
   const body = (
     <>
       {src ? <img src={src} alt="" className="absolute left-0 top-0 h-full w-full object-cover" /> : null}
-      <span className="absolute inset-x-0 bottom-0 h-full bg-gradient-to-t from-background via-background/60 to-transparent" />
+      <span className="absolute inset-x-0 bottom-0 h-full bg-linear-to-t from-background via-background/60 to-transparent" />
       <span className="relative flex w-full min-w-0 flex-col gap-1 p-4 md:p-6">
         <Title className="truncate text-2xl font-semibold">{item.title}</Title>
         {item.subtitle ? <span className="truncate text-sm text-muted-foreground">{item.subtitle}</span> : null}

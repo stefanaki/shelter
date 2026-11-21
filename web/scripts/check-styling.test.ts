@@ -5,22 +5,28 @@ import { ALLOWED_CSS, stylingProblems, THEME } from "./check-styling.mjs";
 const none = () => "";
 
 describe("the styling check", () => {
-  it("allows the Tailwind entry and the dashboard grid's sheet", () => {
+  it("allows the Tailwind entry, the preset, the dashboard grid's sheet and the TV app's sheet", () => {
+    expect(ALLOWED_CSS).toEqual([
+      "web/src/styles/app.css",
+      "web/sdk/src/tailwind.css",
+      "web/src/dashboard/grid.css",
+      "webos/app/src/app.css",
+    ]);
     expect(stylingProblems(ALLOWED_CSS, none)).toEqual([]);
   });
 
   it("passes the theme when it sets only custom properties", () => {
-    const text = () => ":root { --background: 9 9 11; }\n[data-tone] { --tone-fg: rgb(var(--tone)); }\n";
+    const text = () => ":root { --background: rgb(9 9 11); }\n[data-tone] { --tone-ink: rgb(var(--tone)); }\n";
     expect(stylingProblems([THEME], text)).toEqual([]);
   });
 
   it("refuses a theme that sets color, by line", () => {
-    const text = () => ":root {\n  --foreground: 244 244 245;\n  color: white;\n}\n";
+    const text = () => ":root {\n  --foreground: rgb(244 244 245);\n  color: white;\n}\n";
     expect(stylingProblems([THEME], text)).toEqual([`${THEME}:3: sets color; the theme sets custom properties only`]);
   });
 
   it("passes the light scheme's media query in the theme", () => {
-    const text = () => ":root { --background: 9 9 11; }\n@media (prefers-color-scheme: light) {\n  :root { --background: 247 247 248; }\n}\n";
+    const text = () => ":root { --background: rgb(9 9 11); }\n@media (prefers-color-scheme: light) {\n  :root { --background: rgb(247 247 248); }\n}\n";
     expect(stylingProblems([THEME], text)).toEqual([]);
   });
 

@@ -95,7 +95,7 @@ function Step({ step }: { step: ChatStep }) {
     <Tool status={step.status} data-step={step.call}>
       <ToolHeader status={step.status} title={label} />
       {step.status === "denied" && <p className="pl-6 text-xs text-muted-foreground">{t("chat.denied")}</p>}
-      {step.status === "failed" && step.error && <p className="break-words pl-6 text-xs text-muted-foreground">{step.error}</p>}
+      {step.status === "failed" && step.error && <p className="wrap-break-word pl-6 text-xs text-muted-foreground">{step.error}</p>}
       <ToolContent>
         <ToolBlock label={t("chat.args")} text={JSON.stringify(step.args, null, 2)} />
         {step.result && <ToolBlock label={t("chat.result")} text={step.result} />}
