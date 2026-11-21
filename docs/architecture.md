@@ -275,7 +275,8 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth): .
 - `MediaItem.backdrop` is wide artwork for the image route; `MediaItem.saved` is whether
   the item is in the person's library (None: the source has none). `MediaPlayer.shuffle`
   and `MediaPlayer.repeat` (`Repeat`: `off`, `context`, `track`) are None on a player
-  without them.
+  without them. A player with them is set by its plugin's `<plugin>.shuffle(player, on)`
+  and `<plugin>.repeat(player, mode)` actions, which the SDK's `PlayerControls` calls.
 - The screen calls `progress()` on each position report from the player, and with `stopped`
   when playback ends. The source decides how often to pass it on.
 - A plugin implements an operation by overriding it **without** a decorator. A

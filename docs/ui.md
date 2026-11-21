@@ -161,10 +161,10 @@ Compositions in `shelter/`:
 | `RangeSlider`, `ColourSwatches`, `ColourInput` | Slider bound to an entity's `ranges`; swatches from its `options`; a colour picker that reports once picked |
 | `RangeBars` | Rows of low-to-high ranges on one scale (a forecast's days) |
 | `DPad`, `Rocker` | A remote's round direction pad with OK, and its vertical up/down rocker (§11) |
-| `MediaArt`, `MediaRow`, `MediaGrid`, `TrackList` | Artwork through the image route; a horizontal shelf; a grid; a track table |
-| `NowPlaying`, `PlayerControls`, `SeekBar`, `VolumeControl` | Player pieces from a `media_player` entity |
+| `MediaArt`, `MediaRow`, `MediaGrid`, `TrackList` | Artwork through the image route, at fixed sizes by shape (poster, square, wide; no `aspect-ratio`, §3), with the played mark and the watched progress; a titled horizontal shelf of tiles with "more"; tiles that wrap, with "more" for the next page; a track table (number, title, length, the page's row actions) whose titles play and which marks the track playing. A tile reports its item; the page decides what opening it does |
+| `NowPlaying`, `PlayerControls`, `SeekBar`, `VolumeControl` | Player pieces from a `media_player` entity, each showing only what its capabilities allow: the full view (§10.2) with the plugin's own part (its queue) as children; the transport, with stop, shuffle and repeat unless `compact`; the position, a slider when the player can seek (left and right jump 10 s on the TV), else a progress bar; the level with mute |
 | `PlayerCard` | A `media_player`'s card body by size (§10.3) |
-| `PlayerPicker` | Choose where an item plays (players the person may use) |
+| `PlayerPicker` | Choose where an item plays, with `usePlayerPick(source)`: the players that can play the source's items, the first chosen until the person picks another |
 | `DataTable`, `TimeSeriesChart` | A query's `TableData` and `SeriesData` (`useDataSource`'s state) in a titled Card, with its loading, failed and empty states; the remote can focus it. The table scrolls inside its own area off the TV, at most `max-h-96` tall; long text wraps, other cells keep to one line. The chart draws lines or stacked areas in the five chart tokens (so a query returns at most five named series), "other" in `muted-foreground`, with a legend of each series' latest value |
 | `VideoView` | A `video` entity's live picture, with its LIVE badge and its sound and full-screen `IconButton`s; `still` shows a snapshot renewed every 30 s while on screen instead; `fill` takes the parent's height (a card's body) and letterboxes the picture; otherwise the frame has the picture's shape, at most 75vh tall. Full screen is the browser's, or on the TV a second player on the body (a dialog's transform would hold a fixed frame) |
 | `Photo` | A picture at its parent's width (a photo taken from a camera) |
@@ -386,7 +386,7 @@ The pages need data the hub does not send yet. Slice 28a fixes the final shape i
 | Item detail (overview, year, runtime, genres, rating, backdrop, people) and its children (seasons, episodes, tracks, an artist's albums and top tracks) | `media.detail(source, item) → MediaDetail` query with `sections` | `media.Source` contract |
 | Home shelves in one call (Continue watching, Next up, Latest; Recently played, Playlists, Saved albums) | `media.home(source) → tuple[MediaSection, …]`, each section a title, items and a node to browse for more | `media.Source` contract |
 | Wide artwork | `MediaItem.backdrop` | contract value |
-| Shuffle and repeat state | `MediaPlayer.shuffle: bool \| None`, `MediaPlayer.repeat: Repeat \| None` (None: not supported) | contract value |
+| Shuffle and repeat state | `MediaPlayer.shuffle: bool \| None`, `MediaPlayer.repeat: Repeat \| None` (None: not supported); set through the player's plugin's `<plugin>.shuffle(player, on)` and `<plugin>.repeat(player, mode)` | contract value, player's plugin |
 | Spotify queue | `spotify.queue(player) → MediaPage` | Spotify plugin |
 | Save to library | `spotify.save(item, saved)`; `MediaItem.saved: bool \| None` | Spotify plugin, contract value |
 | Watched state | `jellyfin.set_played(source, item, played)` | Jellyfin plugin |
@@ -408,7 +408,9 @@ through `usePageRoute`.
   tracks, albums); Queue; Devices (the account's Connect players, `activate`).
 - **Now playing** (the SDK's, used by the mini-player's detail and the player cards): art,
   title, `SeekBar`, `PlayerControls` (with shuffle and repeat when the state has them),
-  `VolumeControl`, audio and subtitle tracks for video, the queue when the plugin has one.
+  `VolumeControl`, the audio outputs, audio and subtitle tracks for video, the queue when the
+  plugin has one (the plugin's detail passes it to `NowPlaying` as children). The SDK's
+  `useMediaHome` and `useMediaDetail` ask for `media.home` and `media.detail`.
 
 ### 10.3 Cards
 

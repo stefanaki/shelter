@@ -1266,7 +1266,7 @@ and the list goes.
   `PlayerControls` (shuffle and repeat when the state has them), `SeekBar`, `VolumeControl`,
   `PlayerPicker`, and hooks for `media.home` and `media.detail`. `MediaBrowser` and
   `NowPlaying.tsx` go; the mini-player's detail and the screen card move to the new
-  `NowPlaying`.
+  `NowPlaying`. (`MediaBrowser` stays until 28e and 28f: the source cards still use it.)
 - **Architecture:** UI §6, §10.2.
 - **v1:** none.
 - **Done when:** SDK tests drive each control to its operation, show shuffle and repeat only
@@ -1280,6 +1280,8 @@ and the list goes.
 - **Done when:** UI tests walk home → series → season → play on a chosen screen, resume and
   play from start, and mark watched; Playwright shows each view at phone, desktop and TV
   sizes.
+- **From slice 28d:** `MediaBrowser` and its legacy `media-*` CSS stay while a source card
+  still browses through it; of 28e and 28f, the one that lands second deletes them.
 
 ### 28f. UI: Spotify page and cards
 - **Build:** the Spotify `Page` (guests allowed) and the page slot of UI §10.2; the player
@@ -1289,6 +1291,12 @@ and the list goes.
 - **Done when:** UI tests search, open an album, play it shuffled, add a track to the queue,
   save it, and move playback to another device; Playwright shows each view at phone and
   desktop sizes.
+- **From slice 28d:** `MediaBrowser` and its legacy `media-*` CSS stay while a source card
+  still browses through it; of 28e and 28f, the one that lands second deletes them. The
+  player's detail passes its queue to `NowPlaying` as children. `PlayerControls` calls
+  `<plugin>.shuffle(player, on)` and `<plugin>.repeat(player, mode)`, a contract by name;
+  make them `@default` `media.shuffle` and `media.repeat` on `media.Player` (Spotify
+  overrides them) and call those instead.
 
 ### 29. Chat on AI Elements
 - **Build:** UI §9: the AI Elements components ported to Tailwind 3 in the shell, driven by
