@@ -42,7 +42,7 @@ type Range = Literal["1h", "6h", "24h", "7d"]
 RANGE_SECONDS: dict[str, int] = {"1h": 3600, "6h": 6 * 3600, "24h": 86400, "7d": 7 * 86400}
 POINTS = 240  # per series, whatever the range
 MIN_STEP = 15  # seconds; Prometheus' usual scrape interval
-TOP_NAMESPACES = 6  # the rest are summed into "other"
+TOP_NAMESPACES = 5  # one chart colour each (chart-1…5); the rest are summed into "other"
 MAX_SAMPLES = 50  # in a query_prometheus answer
 
 # Headline numbers, as `k8s.sensor` entities: local id -> name.

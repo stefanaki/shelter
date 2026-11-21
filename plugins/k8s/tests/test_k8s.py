@@ -331,8 +331,7 @@ async def test_series_queries_keep_the_top_namespaces_and_sum_the_rest(
         ("ns1", [9.0, 9.0]),
         ("ns2", [8.0, 8.0]),
         ("ns3", [7.0, 7.0]),
-        ("ns4", [6.0, 6.0]),
-        ("other", [9.0, 9.5]),  # ns5, ns6 and the series without a namespace
+        ("other", [15.0, 15.5]),  # ns4, ns5, ns6 and the series without a namespace
     ]
     params = cluster.requests[-1].url.params
     assert params["query"] == CPU_BY_NS
