@@ -18,6 +18,7 @@ from shelter_jellyfin.dto import Dto, Item, ItemPage, PlaybackInfo, SystemInfo
 # Fields asked for on every item list: enough for a MediaItem, nothing heavy (no overviews).
 ITEM_FIELDS = "PrimaryImageAspectRatio,ChildCount"
 PLAYABLE_TYPES = "Movie,Episode,Video,MusicVideo"
+CHILD_ORDER = "ParentIndexNumber,IndexNumber,SortName"  # seasons, episodes, then by name
 TIMEOUT = 15.0
 
 type Params = Mapping[str, str | int]
@@ -167,21 +168,36 @@ class Server:
         )
         return page.items
 
-    async def latest(self, limit: int) -> list[Item]:
+    async def latest(self, limit: int, library: str | None = None) -> list[Item]:
+        """What was added last: films and episodes, or anything in one `library` (view)."""
+        params: dict[str, str | int] = {"userId": self._user_id, "limit": limit}
+        params |= {"parentId": library} if library else {"IncludeItemTypes": PLAYABLE_TYPES}
         response = await self._request(
-            "GET",
-            "/Items/Latest",
-            params={
-                "userId": self._user_id,
-                "limit": limit,
-                "IncludeItemTypes": PLAYABLE_TYPES,
-                "Fields": ITEM_FIELDS,
-            },
+            "GET", "/Items/Latest", params={**params, "Fields": ITEM_FIELDS}
         )
         return _read(_ITEMS.validate_json, response)
 
-    async def next_up(self, limit: int) -> list[Item]:
-        return (await self._get(ItemPage, "/Shows/NextUp", userId=self._user_id, limit=limit)).items
+    async def next_up(self, limit: int, series: str | None = None) -> list[Item]:
+        params: dict[str, str | int] = {"userId": self._user_id, "limit": limit}
+        if series:
+            params["seriesId"] = series
+        return (await self._get(ItemPage, "/Shows/NextUp", Fields=ITEM_FIELDS, **params)).items
+
+    async def episodes(self, series: str) -> list[Item]:
+        """Every episode of a series, in season order. Unpaged: the page shows every season."""
+        page = await self._get(
+            ItemPage,
+            f"/Shows/{series}/Episodes",
+            userId=self._user_id,
+            Fields=ITEM_FIELDS,
+            ImageTypeLimit=1,
+        )
+        return page.items
+
+    async def set_played(self, item_id: str, played: bool) -> None:
+        method = "POST" if played else "DELETE"
+        params = {"userId": self._user_id}
+        await self._request(method, f"/UserPlayedItems/{item_id}", params=params)
 
     async def playback_info(self, item_id: str, body: Mapping[str, JsonValue]) -> PlaybackInfo:
         payload: JsonValue = {"UserId": self._user_id, **body}

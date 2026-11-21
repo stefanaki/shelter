@@ -81,6 +81,15 @@ def image_ref(dto: Item) -> str | None:
     return None
 
 
+def backdrop_ref(dto: Item) -> str | None:
+    """The item's own wide artwork, else its series' (an episode, a season)."""
+    if dto.backdrop_image_tags:
+        return f"{dto.id}/Backdrop/{dto.backdrop_image_tags[0]}"
+    if dto.parent_backdrop_item_id and dto.parent_backdrop_image_tags:
+        return f"{dto.parent_backdrop_item_id}/Backdrop/{dto.parent_backdrop_image_tags[0]}"
+    return None
+
+
 def parse_image_ref(ref: str) -> ImageRef | None:
     m = _IMAGE_REF.match(ref)
     return ImageRef(m["id"], m["kind"], m["tag"]) if m else None
@@ -95,6 +104,7 @@ def media_item(source: str, dto: Item) -> MediaItem:
         title=dto.name or "?",
         subtitle=_subtitle(dto),
         image=image_ref(dto),
+        backdrop=backdrop_ref(dto),
         duration=seconds(dto.run_time_ticks),
         playable=playable,
         browsable=not playable,

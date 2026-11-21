@@ -15,8 +15,19 @@ class UserData(Dto):
     played: bool = False
 
 
+class Person(Dto):
+    """A `BaseItemPerson`: cast and crew."""
+
+    id: str
+    name: str | None = None
+    role: str | None = None
+    type: str | None = None
+    primary_image_tag: str | None = None
+
+
 class Item(Dto):
-    """A `BaseItemDto`."""
+    """A `BaseItemDto`. Overview, genres and people come in a list only when asked for in
+    `Fields`; the plugin reads them from one item."""
 
     id: str
     name: str | None = None
@@ -26,12 +37,22 @@ class Item(Dto):
     series_id: str | None = None
     series_name: str | None = None
     series_primary_image_tag: str | None = None
+    season_id: str | None = None
+    season_name: str | None = None
+    backdrop_image_tags: list[str] = []
+    parent_backdrop_item_id: str | None = None
+    parent_backdrop_image_tags: list[str] = []
     parent_index_number: int | None = None
     index_number: int | None = None
     production_year: int | None = None
     child_count: int | None = None
     run_time_ticks: int | None = None
     user_data: UserData = UserData()
+    overview: str | None = None
+    genres: list[str] = []
+    community_rating: float | None = None
+    official_rating: str | None = None
+    people: list[Person] = []
 
 
 class ItemPage(Dto):
