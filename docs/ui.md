@@ -30,8 +30,8 @@ router, the screen channel, the media and stream hooks, i18n).
 |---|---|
 | U1 | **shadcn/ui is the design system.** Its token names, its components (on Radix) and its registry. A component comes from the registry before anyone writes one. |
 | U2 | **One look, in the system's scheme.** shadcn tuned: a surface ramp, one "on" colour, tinted borders. Dark, and light where the system is light. No theme switch, setting, build flag or per-look branch. |
-| U3 | **Tailwind CSS 4**, configured in CSS (§3). Tokens are whole colours in the registry's form; opacity modifiers mix them. |
-| U4 | **All styling lives in the SDK and the shell.** No CSS files apart from the theme (`web/sdk/src/theme.css`, custom properties only, with the light scheme's media query), the preset (`web/sdk/src/tailwind.css`), the Tailwind entry, the dashboard grid's sheet (§3) and the TV app's own sheet (§8.4). No hex, px or arbitrary values (`[13px]`) outside registry components; the TV app's sheet is plain CSS for the TV alone, outside these rules. The SDK and the shell set `style` only for values that come from data (a size, a position, an opacity, a colour), including custom properties that carry data for the theme to read (a card's `--tone`, U19). `web/scripts/check-styling.mjs` (in `make lint`) refuses any other stylesheet in the repository and a declaration in the theme that is not a custom property. |
+| U3 | **Tailwind CSS 4**, configured in CSS (§4). Tokens are whole colours in the registry's form; opacity modifiers mix them. |
+| U4 | **All styling lives in the SDK and the shell.** No CSS files apart from the theme (`web/sdk/src/theme.css`, custom properties only, with the light scheme's media query), the preset (`web/sdk/src/tailwind.css`), the Tailwind entry, the dashboard grid's sheet (§4) and the TV app's own sheet (§8.4). No hex, px or arbitrary values (`[13px]`) outside registry components; the TV app's sheet is plain CSS for the TV alone, outside these rules. The SDK and the shell set `style` only for values that come from data (a size, a position, an opacity, a colour), including custom properties that carry data for the theme to read (a card's `--tone`, U19). `web/scripts/check-styling.mjs` (in `make lint`) refuses any other stylesheet in the repository and a declaration in the theme that is not a custom property. |
 | U5 | **Plugin UIs write no styling.** A plugin UI composes SDK components and layout primitives, choosing only their props. No `className`, no `style`, no CSS, no Tailwind. What a plugin needs and the SDK lacks becomes an SDK component. |
 | U6 | **The shell owns the card frame.** Name, icon, status, the expand button and the edit handles are the shell's. A plugin draws the card's body and its detail view. |
 | U7 | **Composable dashboard on pointer devices.** A grid of entity cards that a person places and resizes, one layout per breakpoint, stored in the device's `localStorage`. |
@@ -47,24 +47,6 @@ router, the screen channel, the media and stream hooks, i18n).
 | U17 | **Replace in place.** Slices land on `main` one area at a time. An area not rebuilt yet looks rough but works. |
 | U18 | **Screenshot tests** with Playwright at phone and desktop sizes guard layout, spacing and scrollbars. The baselines are local to each checkout and are not committed. |
 | U19 | **Entity tone.** A plugin gives an entity a tone, `PluginUi.tone(entity) → {rgb, level?} \| null`: the colour of what it is doing (a light's colour, a player that plays) and how strongly, 0–1. The card frame sets it as data (`data-tone`, `--tone`, `--tone-level`, and the tone as it reads at 3:1 on each scheme's card, `--tone-on-dark` and `--tone-on-light`) and draws its border in it; the theme decides the rest, through properties on `[data-tone]` (§4). An offline entity has no tone. |
-
-## 3. Tailwind 4
-
-The shell and the SDK build with Tailwind 4 through `@tailwindcss/vite` (U3). There is no
-JavaScript config: the preset and the entry are CSS. Slices 37d2–37d4 take back what
-Tailwind 3 and Chromium 87 made the UI write.
-
-- Until 37d2, registry components keep shadcn's Tailwind 3 markup, with the classes whose
-  scale or syntax moved renamed by Tailwind's upgrade tool. A component that exists only in
-  the Tailwind 4 registry (Field, Empty, Spinner, Kbd) is a port: markup and behaviour kept,
-  classes rewritten. Until 37d4, AI Elements are ports in the same way.
-- Code written for Chromium 87 stays until 37d3: fixed sizes or padding in place of
-  `aspect-ratio`, `visualViewport` in place of `dvh`, no `:has()`, container queries or
-  `field-sizing`.
-- One entry, `web/src/styles/app.css`, serves the shell: it imports Tailwind, then the
-  SDK's preset (§4). `web/src/dashboard/grid.css` is the one sheet besides the theme, the
-  preset and the entry: it restyles react-grid-layout's own class names, which no Tailwind
-  class reaches, and loads after the library's sheet so that its rules win.
 
 ## 4. Tokens
 
@@ -91,6 +73,11 @@ registry's form (`--background: rgb(9 9 11)`); an opacity modifier mixes one wit
 | Tone | On `[data-tone]` (U19), from `tone` (`r g b`), `tone-on-dark`, `tone-on-light` and `tone-level` that the card frame sets: `tone-wash` (a whole background, a faint wash from the top, in the tone itself), and `tone-ink` and `on` set again to the tone as it reads on the scheme's card, so a toned card's border, icon, switch and slider take its colour and a pale or deep tone still reads. `on-foreground` turns black (dark) or white (light) to hold 3:1 on it. A property that reads `--tone` is declared on the element that sets it, not on `:root` |
 | Shadow | `shadow-popover`, and `shadow-lift` for a dragged card: borders, not shadows, so nothing else casts one |
 
+- **Build.** The shell and the SDK build with Tailwind 4 through `@tailwindcss/vite` (U3),
+  with no JavaScript config. One entry, `web/src/styles/app.css`, serves the shell: it
+  imports Tailwind, then the preset. `web/src/dashboard/grid.css` is the one sheet besides
+  the theme, the preset and the entry: it restyles react-grid-layout's own class names,
+  which no Tailwind class reaches, and loads after the library's sheet so that its rules win.
 - `@shelter/sdk/tailwind.css` is the preset. Its `@theme inline` maps every colour to its
   token and **drops** Tailwind's colour palette, so `bg-red-500` does not exist. Spacing,
   type sizes and shadows are Tailwind's scales; the radii derive from `radius`; nothing else
@@ -185,10 +172,13 @@ Compositions in `shelter/`:
 
 Rules:
 
-- A registry component is added with the shadcn CLI, then edited only for Tailwind 3 and
-  Chromium 87 until 37d2 and 37d3 (§3), the icon set, a name screen readers miss (Slider
-  names its thumb), the one focus ring or the theme's utilities (§4). Each edit has a
-  one-line comment saying why; an icon import needs none.
+- A registry component is added with the shadcn CLI, then edited only for the icon set, a
+  name screen readers miss (Slider names its thumb), the one focus ring or the theme's
+  utilities (§4). Each edit has a one-line comment saying why; an icon import needs none.
+  Until 37d2, edits for Tailwind 3 and Chromium 87 are allowed too: registry components keep
+  shadcn's Tailwind 3 markup, with the classes whose scale or syntax moved renamed by
+  Tailwind's upgrade tool, and a component only the Tailwind 4 registry has (Empty, Field,
+  Kbd, Spinner) is a port: markup and behaviour kept, classes rewritten.
 - The v1 components (`icons.tsx`, `controls.tsx`, `CardShell`, `Panel`, `layout.tsx`,
   `idle.tsx`, the media components) and their CSS are gone (slice 30b).
 
@@ -401,9 +391,9 @@ desktop / tablet (md and up)                 phone
 
 ## 9. Chat
 
-AI Elements components, ported to Tailwind 3 (§3) and adapted to the `agent` channel's
-events (architecture §5.8). The `ai` package and Streamdown are not used: messages render
-with the SDK's `Markdown`.
+AI Elements components, ported to Tailwind 3 until slice 37d4 takes back the registry's
+code, and adapted to the `agent` channel's events (architecture §5.8). The `ai` package and
+Streamdown are not used: messages render with the SDK's `Markdown`.
 
 | AI Elements | Draws |
 |---|---|
