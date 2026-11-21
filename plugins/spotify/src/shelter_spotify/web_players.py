@@ -85,6 +85,9 @@ class WebPlayers:
     async def forget(self) -> None:
         await self._store.delete(STORE_KEY)
 
+    def local_ids(self) -> list[str]:
+        return list(self._names)
+
     def name(self, local_id: str) -> str | None:
         """Its device's name, if it is a web player."""
         return self._names.get(local_id)

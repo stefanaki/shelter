@@ -6,7 +6,7 @@ search, show the artwork, save tracks and albums, and play."""
 import asyncio
 import contextlib
 import os
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import httpx
@@ -17,6 +17,7 @@ from shelter_core import (
     OAuth,
     OperationFailed,
     OperationTimeout,
+    Page,
     Pkce,
     Plugin,
     Ref,
@@ -61,6 +62,7 @@ IMAGES = "https://i.scdn.co/image"
 IMAGE_TIMEOUT = 10.0
 # Logins started and not finished; the hub forgets a login after 10 minutes anyway.
 MAX_LOGINS = 8
+PAGE = "music"
 
 
 class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
@@ -117,6 +119,18 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth):
             self.every(POLL, self._web.poll)
         else:
             await self._web.forget()
+
+    def pages(self) -> Sequence[Page]:
+        return [
+            Page(
+                PAGE,
+                self.settings.name,
+                icon="music",
+                guests=True,
+                entities=[LIBRARY, *self._players, *self._web.local_ids()],
+                queries=["home", "browse", "search", "detail", "queue"],
+            )
+        ]
 
     def _soloist_problem(self) -> str | None:
         """What keeps the Soloist players from running, if anything."""

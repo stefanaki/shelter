@@ -362,6 +362,18 @@ class TestDiscovery:
         assert name(running, PHONE) is None
 
 
+class TestPage:
+    async def test_the_page_shows_the_library_and_every_player_to_guests(
+        self, running: Hub
+    ) -> None:
+        _, connection = running.operations.target(LIB)
+        (page,) = connection.pages()
+
+        assert (page.id, page.title, page.icon, page.guests) == ("music", "Spotify", "music", True)
+        assert list(page.entities) == ["library", "pixel_8", "pc", "living_room_tv"]
+        assert list(page.queries) == ["home", "browse", "search", "detail", "queue"]
+
+
 class TestControls:
     async def test_a_track_plays_on_the_phone(self, running: Hub, connect: FakeConnect) -> None:
         await run(running, "media.play", GUEST, item=f"{LIB}:{TRACKS[2]}")
