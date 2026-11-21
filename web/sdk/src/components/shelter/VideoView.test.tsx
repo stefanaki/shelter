@@ -133,7 +133,7 @@ test("the frame takes the picture's shape", async () => {
   fakeHost([desk({ size: "1280x960" })]);
   const { container } = render(<VideoView entity={desk({ size: "1280x960" })} />);
   const frame = container.querySelector<HTMLElement>("[data-video]")!;
-  expect(frame.style.paddingTop).toBe("75%"); // 4:3 from the stream's size
+  expect(frame.style.aspectRatio).toBe("1 / 0.75"); // 4:3 from the stream's size
   expect(frame.parentElement!.style.maxWidth).toBe("100vh"); // no taller than three quarters of the screen
   const img = await waitFor(() => {
     const i = container.querySelector("img");
@@ -143,7 +143,7 @@ test("the frame takes the picture's shape", async () => {
   Object.defineProperty(img, "naturalWidth", { value: 1600 });
   Object.defineProperty(img, "naturalHeight", { value: 900 });
   fireEvent.load(img);
-  await waitFor(() => expect(frame.style.paddingTop).toBe("56.25%")); // then the picture's own
+  await waitFor(() => expect(frame.style.aspectRatio).toBe("1 / 0.5625")); // then the picture's own
 });
 
 test("full screen: the browser's own, and leaving it", async () => {
@@ -163,7 +163,7 @@ test("full screen: the browser's own, and leaving it", async () => {
   fireEvent.click(await screen.findByLabelText("Full screen"));
   expect(request).toHaveBeenCalled();
   await waitFor(() => expect(frame.dataset.full).toBe("true"));
-  expect(frame.style.paddingTop).toBe(""); // fills the screen, not a 16:9 box
+  expect(frame.style.aspectRatio).toBe(""); // fills the screen, not a 16:9 box
   act(() => void document.dispatchEvent(new Event("fullscreenchange"))); // Esc, or a gesture
   await waitFor(() => expect(frame.dataset.full).toBeUndefined());
 });
@@ -236,7 +236,7 @@ test("a still that fails says why, until the next one arrives", () => {
 test("filling a card, the frame takes the parent's height rather than the picture's shape", () => {
   fakeHost([desk()]);
   const { container } = render(<VideoView entity={desk()} still fill />);
-  expect(container.querySelector<HTMLElement>("[data-video]")!.style.paddingTop).toBe("");
+  expect(container.querySelector<HTMLElement>("[data-video]")!.style.aspectRatio).toBe("");
 });
 
 const tv = (id: string, name: string) => entity(id, "media_player", { state: "off" }, { name, capabilities: ["play", "stream"] });

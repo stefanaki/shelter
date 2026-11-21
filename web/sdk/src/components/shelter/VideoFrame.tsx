@@ -42,8 +42,7 @@ export function Frame({
         full && "pointer-events-auto fixed inset-0 z-50 rounded-none",
         className,
       )}
-      // Padding, not aspect-ratio (docs/ui.md §3), keeps the frame to the picture's shape.
-      style={full || fill ? undefined : { paddingTop: `${(shape * 100).toFixed(3)}%` }}
+      style={full || fill ? undefined : { aspectRatio: `1 / ${shape}` }}
     >
       {children}
     </div>

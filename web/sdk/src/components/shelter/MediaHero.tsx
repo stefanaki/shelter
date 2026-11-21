@@ -1,5 +1,5 @@
 // One item's wide artwork across the page with its title over it: a media page's hero
-// (docs/ui.md §10.2). Fixed heights stand in for `aspect-ratio` (§3).
+// (docs/ui.md §10.2).
 import type { MediaItem } from "../../api.gen";
 import { cn } from "../../lib/utils";
 import { imageUrl, progressOf } from "../../media/media";
@@ -35,7 +35,7 @@ export function MediaHero({ item, onSelect }: MediaHeroProps) {
       </span>
     </>
   );
-  const box = "relative flex h-48 w-full min-w-0 shrink-0 items-end overflow-hidden rounded-xl bg-muted text-left md:h-72";
+  const box = "relative flex aspect-video w-full min-w-0 shrink-0 items-end overflow-hidden rounded-xl bg-muted text-left md:aspect-4/1";
   return onSelect ? (
     <button type="button" onClick={() => onSelect(item)} className={cn(box, FOCUS_RING)}>
       {body}

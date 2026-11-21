@@ -35,7 +35,7 @@ test("the smallest card shows a still; from the default size the card plays live
 test("a card fills its cell rather than taking the picture's shape", () => {
   fakeHost([camera({})]);
   const { container } = render(<Card ui={WebcamUi} id="webcam.camera" size="min" />);
-  expect(frame(container).style.paddingTop).toBe("");
+  expect(frame(container).style.aspectRatio).toBe("");
 });
 
 test("a camera that fails says why on its card", () => {
@@ -51,7 +51,7 @@ test("the detail plays live at full width, says whether the camera is on, and go
   expect(screen.getByText("On · 2 watching")).toBeTruthy();
   const view = frame(container);
   expect(view.dataset.video).toBe("live");
-  expect(view.style.paddingTop).toBe("56.25%"); // the picture's shape at the detail's width
+  expect(view.style.aspectRatio).toBe("1 / 0.5625"); // the picture's shape at the detail's width
   const request = vi.fn(() => Promise.resolve());
   view.requestFullscreen = request;
   const img = await waitFor(() => {
