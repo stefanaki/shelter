@@ -103,7 +103,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 28d | SDK: media components | todo |
 | 28e | UI: Jellyfin page and cards | todo |
 | 28f | UI: Spotify page and cards | todo |
-| 29 | Chat on AI Elements | todo |
+| 29 | Chat on AI Elements | done (d9a36cd) |
 | 30 | UI: finish | todo |
 | 31 | Automations: thresholds and paths | done (53e5c1b) |
 | 32 | Weather: alert fields | done (3659042) |
