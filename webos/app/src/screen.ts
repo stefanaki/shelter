@@ -211,8 +211,10 @@ export class ScreenClient {
 
   buffering(): void {
     const v = this.video;
-    if (!v || !this.state.getState().playing) return;
-    this.reportState({ state: "buffering", position: finite(v.currentTime), duration: null, error: null });
+    const playing = this.state.getState().playing;
+    if (!v || !playing) return;
+    const position = playing.stream.kind === "live" ? null : finite(v.currentTime);
+    this.reportState({ state: "buffering", position, duration: null, error: null });
   }
 
   private finish(error?: string): void {

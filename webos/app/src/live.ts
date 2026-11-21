@@ -80,7 +80,12 @@ export function playLive(path: string, video: LiveVideo, onLost: (error: string)
       pump();
       return;
     }
-    const msg = JSON.parse(e.data) as { type?: string; value?: string };
+    let msg: { type?: string; value?: string };
+    try {
+      msg = JSON.parse(e.data) as typeof msg;
+    } catch {
+      return; // not go2rtc's protocol: nothing to act on
+    }
     if (msg.type === "error") lost(msg.value || "the stream failed");
     if (msg.type !== "mse" || !msg.value || buffer) return;
     try {

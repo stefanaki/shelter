@@ -70,6 +70,15 @@ test("a refusal from the hub is lost with its reason, once", () => {
   expect(mse.socket().closed).toBe(true);
 });
 
+test("an error from the engine is lost with its words; a frame that isn't JSON is ignored", () => {
+  playLive(LIVE.url, video, (e) => lost.push(e));
+  mse.socket().receive("not json");
+  expect(lost).toEqual([]);
+  mse.socket().receive(JSON.stringify({ type: "error", value: "streams: no camera at /dev/video9" }));
+  expect(lost).toEqual(["streams: no camera at /dev/video9"]);
+  expect(mse.socket().closed).toBe(true);
+});
+
 test("a codec this TV can't play is lost", () => {
   playLive(LIVE.url, video, (e) => lost.push(e));
   mse.source().open();

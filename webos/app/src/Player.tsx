@@ -84,10 +84,14 @@ export function Player({
       live = null;
     };
     const onPlay = () => {
-      if (isLive && !live) connect();
+      if (!isLive || live) return;
+      connect();
+      // The new source resets the video: play it again, at the live edge.
+      void v.play().catch(() => undefined);
     };
-    const onTime = () =>
-      setTime({ at: v.currentTime, of: Number.isFinite(v.duration) ? v.duration : (stream.duration ?? 0) });
+    const onTime = () => {
+      if (!isLive) setTime({ at: v.currentTime, of: Number.isFinite(v.duration) ? v.duration : (stream.duration ?? 0) });
+    };
     const onError = () => client.failed(v.error?.message || `media error ${v.error?.code ?? "?"}`);
     const onEnded = () => client.ended();
     const onSeeked = () => client.report();
@@ -219,7 +223,7 @@ export function Player({
           <Hint keys={[t("key.back")]} label={t("player.hintStop")} />
         </div>
       </div>
-      {asleep && <Idle t={t} locale={locale} paused={item} />}
+      {asleep && <Idle t={t} locale={locale} paused={item ?? (stream.title ? { title: stream.title } : null)} />}
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
+import { PAUSED_IDLE_MS } from "./Player";
 import { fakeHub, fakeMse, HELLO, LIVE, request, type FakeSocket } from "./testing";
 
 let hub: ReturnType<typeof fakeHub>["hub"];
@@ -26,6 +27,7 @@ afterEach(() => {
   hub.screen.ended();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 const key = (keyCode: number) => fireEvent.keyDown(window, { keyCode });
@@ -103,10 +105,38 @@ test("a camera the hub refuses fails the play with the hub's reason", () => {
   ]);
 });
 
+test("buffering reports no position either", () => {
+  const { container } = render(<App hub={hub} />);
+  const { video } = watching(container);
+
+  act(() => {
+    video.dispatchEvent(new Event("waiting"));
+  });
+
+  expect(screenMessages().slice(-1)).toEqual([
+    { type: "channel", channel: "screen", state: "buffering", position: null, duration: null, error: null },
+  ]);
+});
+
+test("paused for a minute, the idle screen names the camera", () => {
+  vi.useFakeTimers();
+  const { container } = render(<App hub={hub} />);
+  const { video, media } = watching(container);
+  media.paused = true;
+  act(() => {
+    video.dispatchEvent(new Event("pause"));
+  });
+
+  act(() => vi.advanceTimersByTime(PAUSED_IDLE_MS));
+
+  expect(container.querySelector("[data-idle] [data-paused]")?.textContent).toBe("PausedDesk");
+});
+
 test("paused, the socket closes; resumed, the picture starts again at the live edge", () => {
   const { container } = render(<App hub={hub} />);
   const { video, media } = watching(container);
   const first = mse.socket();
+  const play = vi.mocked(HTMLMediaElement.prototype.play);
 
   media.paused = true;
   act(() => {
@@ -115,6 +145,7 @@ test("paused, the socket closes; resumed, the picture starts again at the live e
   expect(first.closed).toBe(true);
   expect(container.textContent).toContain("Paused");
 
+  play.mockClear();
   media.paused = false;
   act(() => {
     video.dispatchEvent(new Event("play"));
@@ -122,4 +153,5 @@ test("paused, the socket closes; resumed, the picture starts again at the live e
   expect(mse.sockets()).toHaveLength(2);
   expect(mse.socket().closed).toBe(false);
   expect(video.getAttribute("src")).toBe("blob:live/2");
+  expect(play).toHaveBeenCalledTimes(1); // the new source reset the video
 });
