@@ -127,7 +127,6 @@ export { parseMarkdown, plainText, type Block as MarkdownBlock, type Inline as M
 export { Panel } from "./ui/Panel";
 export { Qr, qrPath } from "./ui/Qr";
 export { MediaBrowser } from "./media/MediaBrowser";
-export { NowPlayingControls } from "./media/NowPlaying";
 export { useMediaDetail, useMediaHome, type MediaQuery } from "./media/queries";
 export {
   snapshotUrl,

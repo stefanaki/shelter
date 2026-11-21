@@ -33,6 +33,17 @@ test("the rebuilt cards on the shelves", async ({ page }) => {
   await checkScreen(page, "tv-cards");
 });
 
+test("a player's detail, with its controls in reach of the remote", async ({ page }) => {
+  await openShell(page, "/tv/", { cards: true });
+  await expect(page.locator("[data-idle]")).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await page.locator('[data-tile="screen.default"]').click();
+  const dialog = page.getByRole("dialog", { name: "Living room TV (default)" });
+  await expect(dialog.locator("[data-now-playing]")).toContainText("The 400 Blows");
+  await expect(dialog.getByRole("slider", { name: "Position" })).toBeVisible();
+  await checkScreen(page, "tv-detail-player");
+});
+
 test("the LG TV's remote, centred in its detail", async ({ page }) => {
   await openShell(page, "/tv/", { cards: true });
   await expect(page.locator("[data-idle]")).toBeVisible();

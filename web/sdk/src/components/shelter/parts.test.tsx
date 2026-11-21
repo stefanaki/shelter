@@ -141,14 +141,14 @@ describe("PlayerCard", () => {
     const host = show({ w: 3, h: 2 });
     expect(screen.getByText("The 400 Blows")).toBeTruthy();
     expect(screen.getByText("1959 · Playing")).toBeTruthy();
-    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.queryByRole("slider")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Pause" }));
     expect(host.sent).toEqual([{ action: "media.control", args: { player: ID, command: "toggle" } }]);
   });
 
-  it("wider, shows the progress; taller, skips and seeks", () => {
+  it("wider, shows the position; taller, skips and seeks", () => {
     const host = show({ w: 6, h: 3 });
-    expect(screen.getByRole("progressbar", { name: "Position" })).toBeTruthy();
+    expect(screen.getByRole("slider", { name: "Position" })).toBeTruthy();
     expect(screen.getByText("10:00")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.click(screen.getByRole("button", { name: "Previous" }));

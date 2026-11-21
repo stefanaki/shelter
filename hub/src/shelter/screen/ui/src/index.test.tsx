@@ -25,10 +25,10 @@ test("a screen player's card shows what plays and pauses it", () => {
   expect(host.sent).toEqual([{ action: "media.control", args: { player: PLAYER, command: "toggle" } }]);
 });
 
-test("the card adds the progress, then the transport, as it grows", () => {
+test("the card adds the position, then the transport, as it grows", () => {
   const seen = (["min", "default", "max"] as const).map((size) => {
     const { view } = show(size);
-    const found = [!!screen.queryByRole("progressbar"), !!screen.queryByRole("button", { name: "Forward 10 seconds" })];
+    const found = [!!screen.queryByRole("slider", { name: "Position" }), !!screen.queryByRole("button", { name: "Forward 10 seconds" })];
     view.unmount();
     return found;
   });

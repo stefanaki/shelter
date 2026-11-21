@@ -219,7 +219,7 @@ input {
   margin-top: 1rem;
 }
 
-/* -- media browser and now playing (components/MediaBrowser.tsx, NowPlaying.tsx) -- */
+/* -- media browser (media/MediaBrowser.tsx) -- */
 .media-head {
   display: flex;
   align-items: center;
@@ -389,67 +389,6 @@ input {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-}
-.np-bar {
-  position: fixed;
-  left: 0.6rem;
-  right: 0.6rem;
-  bottom: calc(0.6rem + env(safe-area-inset-bottom));
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  max-width: 39rem;
-  margin: 0 auto;
-  padding: 0.5rem 0.7rem;
-  border-radius: 0.9rem;
-  background: rgb(var(--card));
-  box-shadow: 0 0.4rem 1.6rem rgba(0, 0, 0, 0.45);
-}
-.np-bar img {
-  width: 2.6rem;
-  height: 3.9rem;
-  border-radius: 0.3rem;
-  object-fit: cover;
-}
-.np-bar-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.np-bar-text strong {
-  font-weight: 400;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.np-sheet {
-  flex-direction: column;
-  gap: 0.9rem;
-}
-.np-art {
-  align-self: center;
-  width: 10rem;
-  border-radius: 0.6rem;
-}
-.np-buttons {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 1rem;
-}
-.np-head {
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.18em;
-  color: rgb(var(--muted-foreground));
-  font-weight: 400;
-}
-.button.icon.np-big {
-  width: 3.6rem;
-  height: 3.6rem;
-  font-size: 1.2rem;
 }
 .media-sheet .actions {
   display: flex;
