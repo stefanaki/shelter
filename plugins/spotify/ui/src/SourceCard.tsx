@@ -8,6 +8,7 @@ import {
   Stack,
   useHost,
   useMediaHome,
+  useOpenPage,
   type CardSize,
   type EntityOut,
 } from "@shelter/sdk";
@@ -22,7 +23,7 @@ export function SourceCard({ entity, size }: { entity: EntityOut; size?: CardSiz
   const t = useT();
   const home = useMediaHome(entity.id);
   const page = useHost((s) => s.pages.find((p) => p.entities.includes(entity.id))?.id);
-  const openPage = useHost((s) => s.openPage);
+  const openPage = useOpenPage();
   if (home.error !== null && !home.data) return <ErrorState title={t("failed")} message={home.error} onRetry={home.reload} />;
   if (!home.data) return <LoadingState lines={2} />;
   const shown = size ? home.data.slice(0, 1) : home.data;

@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { PageRouteContext, type MediaDetail, type MediaItem, type MediaSection, type PageOut, type PageRoute } from "@shelter/sdk";
+import { OpenPageContext, PageRouteContext, type MediaDetail, type MediaItem, type MediaSection, type PageOut, type PageRoute } from "@shelter/sdk";
 import { Card, Detail, entity, fakeHost } from "@shelter/sdk/testing";
 import { useState } from "react";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import SpotifyUi from "./index";
 
 const LIB = "spotify.library";
@@ -239,32 +239,42 @@ test("a shelf's more lists all of it", async () => {
 });
 
 test("the library's card is the home's first shelf, and a tile opens it on the page", async () => {
-  const host = fakeHost([entity(LIB, "media_source", {}, { name: "Spotify" })], {
+  fakeHost([entity(LIB, "media_source", {}, { name: "Spotify" })], {
     pages: [PAGE],
     answer: (op, args) => answers(op, args),
   });
-  render(<Card ui={SpotifyUi} id={LIB} />);
+  const openPage = vi.fn();
+  render(
+    <OpenPageContext.Provider value={openPage}>
+      <Card ui={SpotifyUi} id={LIB} />
+    </OpenPageContext.Provider>,
+  );
   expect(await screen.findByText("Saved albums")).toBeTruthy();
   expect(screen.queryByText("Your playlists")).toBeNull();
 
   fireEvent.click(screen.getByRole("button", { name: /Pastel Blues/ }));
   fireEvent.click(screen.getByRole("button", { name: "More" }));
-  expect(host.opened).toEqual([
-    { page: PAGE.id, path: ["item", ALBUM.id] },
-    { page: PAGE.id, path: [] },
+  expect(openPage.mock.calls).toEqual([
+    [PAGE.id, ["item", ALBUM.id]],
+    [PAGE.id, []],
   ]);
 });
 
 test("the library's detail has every shelf; a shelf's more opens it on the page", async () => {
-  const host = fakeHost([entity(LIB, "media_source", {}, { name: "Spotify" })], {
+  fakeHost([entity(LIB, "media_source", {}, { name: "Spotify" })], {
     pages: [PAGE],
     answer: (op, args) => answers(op, args),
   });
-  render(<Detail ui={SpotifyUi} id={LIB} />);
+  const openPage = vi.fn();
+  render(
+    <OpenPageContext.Provider value={openPage}>
+      <Detail ui={SpotifyUi} id={LIB} />
+    </OpenPageContext.Provider>,
+  );
   expect(await screen.findByText("Your playlists")).toBeTruthy();
 
   fireEvent.click(screen.getAllByRole("button", { name: "More" })[1]!);
-  expect(host.opened).toEqual([{ page: PAGE.id, path: ["browse", `${LIB}:folder:playlists`] }]);
+  expect(openPage.mock.calls).toEqual([[PAGE.id, ["browse", `${LIB}:folder:playlists`]]]);
 });
 
 test("a player's card plays and pauses; its detail adds the queue", async () => {

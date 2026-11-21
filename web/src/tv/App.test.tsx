@@ -155,18 +155,20 @@ function Places() {
   );
 }
 
-test("a card opens its plugin's page at a place inside it", async () => {
+test("a page opened at a place from a card starts at its top from the rail", async () => {
+  const Tapo: PluginUi = { card: () => <OpenButton /> };
   const K8s: PluginUi = {
     page: function Page() {
       return <p>at {usePageRoute().path.join("/") || "the top"}</p>;
     },
   };
-  setLocalUis({ k8s: () => Promise.resolve({ default: K8s }) });
+  setLocalUis({ tapo: () => Promise.resolve({ default: Tapo }), k8s: () => Promise.resolve({ default: K8s }) });
   render(<TvShell />);
   key(40);
-
-  act(() => useHub.getState().openPage(CLUSTER.id, ["pod", "web-1"]));
-  expect(await screen.findByText("at pod/web-1")).toBeTruthy();
+  act(() => useDetail.getState().open("tapo.bulb"));
+  const open = await within(screen.getByRole("dialog")).findByRole("button", { name: "open" });
+  act(() => open.click());
+  expect(await screen.findByText("at pods")).toBeTruthy();
   expect(location.hash).toBe("");
   act(() => screen.getByRole("button", { name: "Home" }).click());
   act(() => screen.getByRole("button", { name: "Cluster" }).click());

@@ -54,7 +54,6 @@ export function entity(
 export function fakeHost(entities: EntityOut[] = [], opts: FakeHostOptions = {}) {
   const calls: FakeCall[] = [];
   const notices: string[] = [];
-  const opened: { page: string; path: string[] }[] = [];
   const waitFor = (action: string, args: Record<string, unknown>, confirmed = false) =>
     new Promise((resolve, reject) =>
       calls.push({
@@ -79,7 +78,6 @@ export function fakeHost(entities: EntityOut[] = [], opts: FakeHostOptions = {})
       client: { id: "c1", name: "test", role: opts.role ?? "owner", created_at: 0, last_seen_at: null },
       pages: opts.pages ?? [],
       notify: (text) => void notices.push(text),
-      openPage: (page, path = []) => void opened.push({ page, path }),
       async call(action, args, optimistic, confirmed = false) {
         const before = optimistic ? get().entities[optimistic.entityId] : undefined;
         if (optimistic) patch(optimistic);
@@ -106,7 +104,6 @@ export function fakeHost(entities: EntityOut[] = [], opts: FakeHostOptions = {})
     store,
     calls,
     notices,
-    opened,
     entity: (id: string) => store.getState().entities[id]!,
     /** A state update from the hub. */
     setValue(id: string, value: Record<string, unknown>) {

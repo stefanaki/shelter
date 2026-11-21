@@ -437,8 +437,7 @@ through `usePageRoute`.
 - Player card: art, title, play/pause; larger sizes add the progress and next/previous
   (28d's `SeekBar` replaces the progress).
 - Source card: the first `media.home` section as a small `MediaRow`; it opens the page,
-  at the item a tile shows, through the host's `openPage(page, path)`, a hash route (the TV
-  reads it into its page state and clears it). Its detail has every section.
+  at the item a tile shows, through `useOpenPage()` (§7). Its detail has every section.
 
 ## 11. LG TV
 
