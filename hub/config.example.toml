@@ -12,6 +12,7 @@ locale = "en"        # en | el
 base_url = "https://openrouter.ai/api/v1"
 model = ""           # must support tool calling
 # api_key = ""
+cache = true         # mark prompt cache points; false if the endpoint refuses them
 
 [agent]              # off until [llm] model and api_key are set
 enabled = true

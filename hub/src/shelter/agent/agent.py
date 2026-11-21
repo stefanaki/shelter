@@ -219,12 +219,17 @@ class Agent:
 
         for _ in range(self._settings.max_rounds):
             tools = run.toolset.available(run.loaded)
-            messages = [*self._opening(run), *history, *run.messages]
+            system = SystemMessage(content=system_prompt(run.toolset, run.loaded, run.facts))
+            # The snapshot goes last and is never saved, so all before it is a prefix that
+            # the next round and the next request repeat (D20).
+            messages = [system, *history, *run.messages, self._snapshot(run)]
             turn = await llm.complete(
                 messages,
                 [t.definition for t in tools.values()],
                 max_tokens=self._settings.max_tokens,
                 on_text=on_text,
+                # The system prompt, and the conversation up to this run's request.
+                cache_points=(0, len(history) + 1),
             )
             run.input_tokens += turn.input_tokens
             run.output_tokens += turn.output_tokens
@@ -239,8 +244,8 @@ class Agent:
                 run.messages.append(ToolMessage(tool_call_id=call.id, content=result))
         return "limit"
 
-    def _opening(self, run: Run) -> list[Message]:
-        """The system prompt and the home as it is now, rebuilt each round."""
+    def _snapshot(self, run: Run) -> Message:
+        """The home as it is now, rebuilt each round."""
         entities = run.toolset.entities
         snapshot = home_snapshot(
             entities,
@@ -249,10 +254,7 @@ class Agent:
             locale=self._locale,
             aloud=run.ask.spoken or run.ask.aloud,
         )
-        return [
-            SystemMessage(content=system_prompt(run.toolset, run.loaded, run.facts)),
-            SystemMessage(content=snapshot),
-        ]
+        return UserMessage(content=snapshot)
 
     async def _save(
         self, llm: LLM, run: Run, text: str, outcome: RunOutcome, error: str

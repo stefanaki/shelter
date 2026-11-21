@@ -12,7 +12,9 @@ from shelter.agent import (
     AgentEvent,
     Ask,
     Message,
+    SystemMessage,
     ToolMessage,
+    UserMessage,
 )
 from shelter.config import AgentSettings, Config, Paths
 from shelter.hub import Hub
@@ -273,6 +275,10 @@ async def test_a_guest_sees_and_shows_only_what_guests_may_see(tmp_path: Path) -
         system = home.model.system(0)
         assert "home.living" in system
         assert "home.bedroom" not in system
+        snapshot = home.model.sent[0][0][-1]
+        assert is_snapshot(snapshot)
+        assert "home.living" in snapshot.content
+        assert "home.bedroom" not in snapshot.content
         assert "remember" not in home.model.tools(0)
         assert [s.status for s in run.steps] == ["failed", "ok"]
         assert [s.entities for s in run.shown] == [["home.living"]]
@@ -376,6 +382,10 @@ async def test_a_run_cancelled_again_while_it_saves_is_saved_before_it_ends(home
     assert (await home.hub.agent_store.runs(5))[0].outcome == "cancelled"
 
 
+def is_snapshot(message: Message) -> bool:
+    return isinstance(message, UserMessage) and message.content.startswith("Home right now")
+
+
 def tool_results(messages: list[Message]) -> list[str]:
     return [m.content for m in messages if isinstance(m, ToolMessage)]
 
@@ -433,3 +443,30 @@ async def test_state_cuts_a_long_value_and_says_so(home: Rig) -> None:
     full = json.dumps(forecast(200).model_dump(mode="json"), separators=(",", ":"))
     assert entry["value"] == full[:4000]
     assert entry["note"] == f"value cut: the first 4000 of {len(full)} characters of its JSON"
+
+
+async def test_the_snapshot_comes_last_and_the_prefix_before_it_stays(home: Rig) -> None:
+    home.model.add(
+        calls(("media_control", {"player": "cinema.tv", "command": "pause"})),
+        say("Paused."),
+        say("Still paused."),
+    )
+
+    run = await home.agent.run(ask("pause"), lambda _: None)
+    await home.agent.run(ask("is it paused?"), lambda _: None)
+
+    first, second, third = (sent for sent, _ in home.model.sent)
+    assert isinstance(first[0], SystemMessage)
+    assert 'cinema.tv "TV" [media_player]' in first[0].content
+    assert [m.role for m in first] == ["system", "user", "user"]
+    assert all(is_snapshot(m[-1]) for m in (first, second, third))
+    assert sum(is_snapshot(m) for m in second) == 1
+    assert second[: len(first) - 1] == first[:-1]
+    assert [m.role for m in second[len(first) - 1 : -1]] == ["assistant", "tool"]
+    assert not any(is_snapshot(m) for m in run.messages)
+    # The next request: the system prompt, the first run as history, the new request.
+    assert third[0] == first[0]
+    assert third[1:-2] == run.messages
+    assert third[-2] == UserMessage(content="is it paused?")
+    # The cache points: the system prompt, and the conversation through the request.
+    assert home.model.cache_points == [(0, 1), (0, 1), (0, len(third) - 2)]

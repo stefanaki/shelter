@@ -53,6 +53,7 @@ v1 works, but it is hard to follow and larger than it needs to be:
 | D17 | **v2 starts with an empty DB.** No import from v1: connections, automations and pairings are set up again. |
 | D18 | **An automation can have several triggers**; any one of them fires it. |
 | D19 | **The agent loads plugin tools on demand**: a small core set plus `load_tools(plugin)` from the start (§5.8). |
+| D20 | **The agent reads state as a client does**, with its `state` tool; the home snapshot is a summary. The snapshot is the last message, rebuilt each round and never saved, so the prompt before it is a stable, cacheable prefix (§5.8). |
 
 ## 3. The shape
 
@@ -627,6 +628,15 @@ Changes:
   plugin's operations (and its `guidance`) for the rest of the conversation.
 - The home snapshot uses `EntityType.describe()` for every type, contract types included. The
   per-type describers in `agent/snapshot.py` go away.
+- **The opening** (D20), in order: the system prompt (rules, plugins, guidance, the entities
+  the role may see as `id "name" [type]`, facts), which changes only with the topology,
+  loaded plugins and facts; the history; the run's messages; then the snapshot (`id: state`
+  per entity, the time, the UI language) as a user message, last. It is rebuilt each round
+  and never saved: a user message, so endpoints do not fold it into the system prompt.
+- **Caching:** `LLM.complete` takes `cache_points`, the messages that end a prefix later
+  calls repeat: the system prompt and the run's request. The client marks each as one text
+  part with `cache_control: {"type": "ephemeral"}`, which OpenRouter passes to Anthropic
+  models. `[llm] cache = false` drops the marks for an endpoint that refuses them.
 - Settings in `config.toml [llm]` and `[agent]`, the API key included (D8). The fake LLM is
   a test double.
 - The model is a seam (`LLM`). Its client speaks chat completions over the hub's `httpx`

@@ -42,18 +42,25 @@ def delta(**fields: JsonValue) -> JsonValue:
 
 
 class Make(Protocol):
-    def __call__(self, handler: Handler, *, timeout: float = 5.0) -> OpenAICompatible: ...
+    def __call__(
+        self, handler: Handler, *, timeout: float = 5.0, cache: bool = True
+    ) -> OpenAICompatible: ...
 
 
 @pytest.fixture
 async def client() -> AsyncIterator[Make]:
     made: list[httpx.AsyncClient] = []
 
-    def make(handler: Handler, *, timeout: float = 5.0) -> OpenAICompatible:
+    def make(handler: Handler, *, timeout: float = 5.0, cache: bool = True) -> OpenAICompatible:
         http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
         made.append(http)
         return OpenAICompatible(
-            http, base_url="https://llm.test/v1/", api_key="sk-test", model="m-1", timeout=timeout
+            http,
+            base_url="https://llm.test/v1/",
+            api_key="sk-test",
+            model="m-1",
+            timeout=timeout,
+            cache=cache,
         )
 
     yield make
@@ -62,7 +69,10 @@ async def client() -> AsyncIterator[Make]:
 
 
 async def complete(
-    llm: OpenAICompatible, messages: list[Message] | None = None, tools: list[ToolDef] | None = None
+    llm: OpenAICompatible,
+    messages: list[Message] | None = None,
+    tools: list[ToolDef] | None = None,
+    cache_points: tuple[int, ...] = (),
 ) -> tuple[Turn, list[str]]:
     pieces: list[str] = []
 
@@ -70,7 +80,11 @@ async def complete(
         pieces.append(text)
 
     turn = await llm.complete(
-        messages or [UserMessage(content="hi")], tools or [], max_tokens=100, on_text=heard
+        messages or [UserMessage(content="hi")],
+        tools or [],
+        max_tokens=100,
+        on_text=heard,
+        cache_points=cache_points,
     )
     return turn, pieces
 
@@ -167,6 +181,45 @@ async def test_the_request_is_in_the_chat_completions_format(client: Make) -> No
         "stream": True,
         "stream_options": {"include_usage": True},
     }
+
+
+@pytest.mark.parametrize("cache", [True, False])
+async def test_cache_points_are_marked_unless_the_setting_is_off(client: Make, cache: bool) -> None:
+    seen: list[httpx.Request] = []
+
+    def endpoint(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, text=sse(delta(content="ok")))
+
+    messages: list[Message] = [
+        SystemMessage(content="rules"),
+        UserMessage(content="dim"),
+        AssistantMessage(content="Dimmed."),
+        UserMessage(content="brighter"),
+        UserMessage(content="Home right now"),
+    ]
+
+    await complete(client(endpoint, cache=cache), messages, cache_points=(0, 3))
+
+    sent = json.loads(seen[0].content)["messages"]
+    mark = {"type": "ephemeral"}
+    if cache:
+        assert sent[0] == {
+            "role": "system",
+            "content": [{"type": "text", "text": "rules", "cache_control": mark}],
+        }
+        assert sent[3] == {
+            "role": "user",
+            "content": [{"type": "text", "text": "brighter", "cache_control": mark}],
+        }
+    else:
+        assert sent[0] == {"role": "system", "content": "rules"}
+        assert sent[3] == {"role": "user", "content": "brighter"}
+    assert [m["content"] for m in (sent[1], sent[2], sent[4])] == [
+        "dim",
+        "Dimmed.",
+        "Home right now",
+    ]
 
 
 async def test_no_tools_sends_no_tools_field(client: Make) -> None:
