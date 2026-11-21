@@ -132,12 +132,10 @@ export {
   snapshotUrl,
   useOnScreen,
   useStream,
-  VideoView,
   type StreamMethod,
   type StreamState,
   type StreamStatus,
-  type VideoViewProps,
-} from "./media/VideoView";
+} from "./media/stream";
 export { streamUrl } from "./media/webrtc";
 export { isInUse, outputsOf, usePlayerOutputs, whereItPlays } from "./media/audio";
 export {

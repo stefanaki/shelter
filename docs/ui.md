@@ -164,7 +164,8 @@ Compositions in `shelter/`:
 | `PlayerCard` | A `media_player`'s card body by size (§10.3) |
 | `PlayerPicker` | Choose where an item plays (players the person may use) |
 | `DataTable`, `TimeSeriesChart` | `TableData` and `SeriesData` drawn with Table and Chart |
-| `VideoView` | The stream player, restyled |
+| `VideoView` | A `video` entity's live picture, with its LIVE badge and its sound and full-screen `IconButton`s; `still` shows a snapshot renewed every 30 s while on screen instead; `fill` takes the parent's height (a card's body) and letterboxes the picture; otherwise the frame has the picture's shape, at most 75vh tall. Full screen is the browser's, or on the TV a second player on the body (a dialog's transform would hold a fixed frame) |
+| `Photo` | A picture at its parent's width (a photo taken from a camera) |
 | `Markdown` | The SDK's markdown parser drawn with tokens (chat, plugin text) |
 | `EmptyState`, `ErrorState`, `LoadingState` | Empty, Alert and Skeleton presets for slots and queries |
 

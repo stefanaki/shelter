@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { entity, fakeHost } from "../testing";
-import { forgetStreamMethod, snapshotUrl, VideoView } from "./VideoView";
+import { forgetStreamMethod, snapshotUrl } from "../../media/stream";
+import { entity, fakeHost } from "../../testing";
+import { STILL_EVERY_MS, VideoView } from "./VideoView";
 
 const desk = (value: Record<string, unknown> = {}) =>
   entity("webcam.camera", "video", { streaming: false, viewers: 0, audio: true, ...value }, { name: "Desk" });
@@ -131,8 +132,9 @@ test("the frame takes the picture's shape", async () => {
   fetchMock.mockImplementation(() => answer({ error: { code: "x", message: "no" } }, 503));
   fakeHost([desk({ size: "1280x960" })]);
   const { container } = render(<VideoView entity={desk({ size: "1280x960" })} />);
-  const frame = container.querySelector<HTMLElement>(".video-view")!;
+  const frame = container.querySelector<HTMLElement>("[data-video]")!;
   expect(frame.style.paddingTop).toBe("75%"); // 4:3 from the stream's size
+  expect(frame.parentElement!.style.maxWidth).toBe("100vh"); // no taller than three quarters of the screen
   const img = await waitFor(() => {
     const i = container.querySelector("img");
     expect(i).toBeTruthy();
@@ -148,7 +150,7 @@ test("full screen: the browser's own, and leaving it", async () => {
   fetchMock.mockImplementation(() => answer({ sdp: "v=0 answer" }));
   fakeHost([desk()]);
   const { container } = render(<VideoView entity={desk()} />);
-  const frame = container.querySelector<HTMLElement>(".video-view")!;
+  const frame = container.querySelector<HTMLElement>("[data-video]")!;
   const request = vi.fn(() => Promise.resolve());
   frame.requestFullscreen = request;
   const video = await waitFor(() => {
@@ -160,15 +162,15 @@ test("full screen: the browser's own, and leaving it", async () => {
   act(() => void video.dispatchEvent(new Event("playing")));
   fireEvent.click(await screen.findByLabelText("Full screen"));
   expect(request).toHaveBeenCalled();
-  await waitFor(() => expect(frame.classList.contains("full")).toBe(true));
+  await waitFor(() => expect(frame.dataset.full).toBe("true"));
   expect(frame.style.paddingTop).toBe(""); // fills the screen, not a 16:9 box
   act(() => void document.dispatchEvent(new Event("fullscreenchange"))); // Esc, or a gesture
-  await waitFor(() => expect(frame.classList.contains("full")).toBe(false));
+  await waitFor(() => expect(frame.dataset.full).toBeUndefined());
 });
 
-test("on the TV, full screen fills the app and Back leaves it", async () => {
-  const { handleBack } = await import("../back");
-  const { SurfaceContext } = await import("../host");
+test("on the TV, full screen plays over the whole app, and Back leaves it", async () => {
+  const { handleBack } = await import("../../back");
+  const { SurfaceContext } = await import("../../host");
   fetchMock.mockImplementation(() => answer({ sdp: "v=0 answer" }));
   fakeHost([desk()]);
   const { container } = render(
@@ -184,11 +186,55 @@ test("on the TV, full screen fills the app and Back leaves it", async () => {
   await waitFor(() => expect(FakePeer.made.at(-1)?.remote).toBeTruthy());
   act(() => void video.dispatchEvent(new Event("playing")));
   fireEvent.click(await screen.findByLabelText("Full screen"));
-  const frame = container.querySelector<HTMLElement>(".video-view")!;
-  expect(frame.classList.contains("full")).toBe(true);
+
+  // A copy on the body, outside any dialog; the one in place stops its stream.
+  const over = await waitFor(() => {
+    const f = document.body.querySelector<HTMLElement>(':scope > [data-video="live"][data-full]');
+    expect(f).toBeTruthy();
+    return f!;
+  });
+  await waitFor(() => expect(FakePeer.made[0]!.closed).toBe(true));
+  expect(container.querySelector("video")).toBeNull();
+  await waitFor(() => expect(over.querySelector("video")).toBeTruthy());
+
   let took = false;
   act(() => void (took = handleBack()));
   expect(took).toBe(true);
-  expect(frame.classList.contains("full")).toBe(false);
+  expect(document.body.querySelector("[data-full]")).toBeNull();
+  await waitFor(() => expect(container.querySelector("video")).toBeTruthy()); // playing in place again
   expect(handleBack()).toBe(false); // not full screen: Back goes on to the shell
+});
+
+test("a still is a photo from the stream, renewed while on screen", () => {
+  vi.useFakeTimers();
+  try {
+    fakeHost([desk()]);
+    const { container } = render(<VideoView entity={desk()} still />);
+    const img = () => container.querySelector("img")!;
+    const first = img().getAttribute("src")!;
+    expect(first).toMatch(/^\/api\/video\/webcam\.camera\/snapshot\.jpg\?_=\d+$/);
+    expect(fetchMock).not.toHaveBeenCalled(); // no stream
+    expect(screen.queryByText("Live")).toBeNull();
+    act(() => void vi.advanceTimersByTime(STILL_EVERY_MS));
+    expect(img().getAttribute("src")).not.toBe(first);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("a still that fails says why, until the next one arrives", () => {
+  fakeHost([desk({ error: "no camera at /dev/video0" })]);
+  const { container } = render(<VideoView entity={desk({ error: "no camera at /dev/video0" })} still />);
+  const img = container.querySelector("img")!;
+  fireEvent.error(img);
+  expect(screen.getByText("no camera at /dev/video0")).toBeTruthy();
+  fireEvent.click(screen.getByText("Try again"));
+  fireEvent.load(container.querySelector("img")!);
+  expect(screen.queryByText("no camera at /dev/video0")).toBeNull();
+});
+
+test("filling a card, the frame takes the parent's height rather than the picture's shape", () => {
+  fakeHost([desk()]);
+  const { container } = render(<VideoView entity={desk()} still fill />);
+  expect(container.querySelector<HTMLElement>("[data-video]")!.style.paddingTop).toBe("");
 });

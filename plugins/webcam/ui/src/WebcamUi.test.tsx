@@ -15,7 +15,7 @@ test("the card shows the live picture, and says whether the camera is on", async
   fakeHost([camera({ streaming: true, viewers: 2 })]);
   const { container } = render(<Card ui={WebcamUi} id="webcam.camera" />);
   expect(screen.getByText("On · 2 watching")).toBeTruthy();
-  await waitFor(() => expect(container.querySelector(".video-view")).toBeTruthy());
+  await waitFor(() => expect(container.querySelector("[data-video]")).toBeTruthy());
 });
 
 test("a camera that fails says why", () => {
