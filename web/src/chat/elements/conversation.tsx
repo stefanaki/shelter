@@ -4,7 +4,7 @@
 import { cn } from "@shelter/sdk/lib/utils";
 import { IconButton } from "@shelter/sdk/shelter/IconButton";
 import { ScrollArea } from "@shelter/sdk/ui/scroll-area";
-import { ArrowDown } from "lucide-react";
+import { ArrowDown } from "@phosphor-icons/react";
 import {
   createContext,
   useCallback,

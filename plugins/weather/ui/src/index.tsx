@@ -1,7 +1,7 @@
 // The weather plugin's UI: the forecast's card, by size, and the forecast on the TV's idle
 // screen.
 import type { PluginUi } from "@shelter/sdk";
-import { CloudSun } from "lucide-react";
+import { CloudSun } from "@phosphor-icons/react";
 import { ForecastCard } from "./Forecast";
 import { IdleForecast } from "./IdleForecast";
 

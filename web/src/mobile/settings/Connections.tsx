@@ -1,6 +1,6 @@
 // Connections (configured copies of plugins): add one, change its settings, switch it off,
 // choose what guests see, remove it, log it in to its account.
-import { Plus, SlidersHorizontal, Trash2, Users } from "lucide-react";
+import { Plus, SlidersHorizontal, Trash, Users } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ConnectionAdminOut, OAuthStartOut, PluginOut } from "@shelter/sdk";
 import { ConfirmDialog, IconButton, List, ListRow, Section } from "@shelter/sdk";
@@ -96,7 +96,7 @@ export function Connections() {
                         <IconButton icon={Users} label={t("settings.guests")} onClick={() => setOpen({ kind: "guests", connection: c })} />
                       </>
                     ) : null}
-                    <IconButton icon={Trash2} label={t("settings.remove")} onClick={() => ask(c)} />
+                    <IconButton icon={Trash} label={t("settings.remove")} onClick={() => ask(c)} />
                     <Switch
                       checked={c.enabled}
                       aria-label={t("settings.enabled")}

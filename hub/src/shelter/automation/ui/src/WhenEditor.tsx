@@ -1,7 +1,7 @@
 // When an automation runs: its triggers (any one fires it, D18) and the conditions that must
 // hold. Without triggers it is a scene (D14), and conditions do not apply.
 import { Button, IconButton, Inline, List, ListRow, Section, Text } from "@shelter/sdk";
-import { Plus, X } from "lucide-react";
+import { Plus, X } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import type { Condition, Trigger } from "./automations";
 import { useT } from "./i18n";

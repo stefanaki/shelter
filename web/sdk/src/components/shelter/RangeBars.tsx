@@ -1,13 +1,13 @@
 // Rows of low-to-high ranges on one shared scale (a forecast's days): a label, an icon, the
 // low value, a bar from low to high, the high value. A table, so the columns line up.
-import type { LucideIcon } from "lucide-react";
+import type { Icon as IconType } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { Icon } from "./Icon";
 
 export interface RangeRow {
   key: string;
   label: ReactNode;
-  icon?: LucideIcon;
+  icon?: IconType;
   low: number;
   high: number;
 }

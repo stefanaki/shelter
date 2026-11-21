@@ -1,10 +1,10 @@
 // Owner settings: a page of tabs, the open one in the route (docs/ui.md §8.5).
-import { Bot, Languages, MonitorSmartphone, Plug, QrCode, type LucideIcon } from "lucide-react";
+import { Devices as DevicesIcon, Plug, QrCode, Robot, Translate } from "@phosphor-icons/react";
 import { Badge } from "@shelter/sdk/ui/badge";
 import { Label } from "@shelter/sdk/ui/label";
 import { RadioGroup, RadioGroupItem } from "@shelter/sdk/ui/radio-group";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@shelter/sdk/ui/tabs";
-import { Section } from "@shelter/sdk";
+import { Section, type IconType } from "@shelter/sdk";
 import { useHub } from "../../core/hub";
 import { LOCALES, type Locale, type MessageKey } from "../../core/i18n";
 import { navigate, SETTINGS_TABS, type SettingsTab } from "../../core/router";
@@ -13,12 +13,12 @@ import { Connections } from "./Connections";
 import { Devices } from "./Devices";
 import { Pairing } from "./Pairing";
 
-const ICONS: Record<SettingsTab, LucideIcon> = {
+const ICONS: Record<SettingsTab, IconType> = {
   connections: Plug,
-  devices: MonitorSmartphone,
+  devices: DevicesIcon,
   pairing: QrCode,
-  agent: Bot,
-  language: Languages,
+  agent: Robot,
+  language: Translate,
 };
 const LANGUAGE_NAMES: Record<Locale, string> = { en: "English", el: "Ελληνικά" };
 

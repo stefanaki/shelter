@@ -4,7 +4,7 @@
 // iPhone, which can't make anything else full screen) and fills the app on the TV. On the TV
 // the picture is focusable: OK opens full screen, and there turns the sound on and off; Back
 // leaves full screen.
-import { Maximize, Minimize, Volume2, VolumeX } from "lucide-react";
+import { ArrowsIn, ArrowsOut, SpeakerHigh, SpeakerX } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { EntityOut, Video } from "../../api.gen";
@@ -195,14 +195,14 @@ function Player({ entity, full, overApp = false, fill, className, muted, onSound
           <div className="absolute bottom-3 right-3 flex gap-2">
             {hasAudio && (
               <IconButton
-                icon={muted ? VolumeX : Volume2}
+                icon={muted ? SpeakerX : SpeakerHigh}
                 label={muted ? t("video.unmute") : t("video.mute")}
                 variant="secondary"
                 onClick={onSound}
               />
             )}
             <IconButton
-              icon={isFull ? Minimize : Maximize}
+              icon={isFull ? ArrowsIn : ArrowsOut}
               label={isFull ? t("video.exitFullscreen") : t("video.fullscreen")}
               variant="secondary"
               onClick={isFull ? onLeave : enterFull}

@@ -1,3 +1,4 @@
+import { CloudRain, Moon, Sun } from "@phosphor-icons/react";
 import type { CardSizes, PluginUi } from "@shelter/sdk";
 import { render, screen } from "@testing-library/react";
 import { Card, entity, fakeHost } from "@shelter/sdk/testing";
@@ -73,9 +74,9 @@ test("the largest card adds the details and the days", () => {
 });
 
 test("a clear night shows the moon", () => {
-  expect(iconFor(0, false).displayName).toBe("Moon");
-  expect(iconFor(0).displayName).toBe("Sun");
-  expect(iconFor(61, false).displayName).toBe("CloudRain");
+  expect(iconFor(0, false)).toBe(Moon);
+  expect(iconFor(0)).toBe(Sun);
+  expect(iconFor(61, false)).toBe(CloudRain);
 });
 
 test("the idle screen shows the place, now, the details, the next hours and the days", () => {

@@ -1,7 +1,7 @@
 // All of a shelf: a folder (Your playlists, Liked songs) or an artist's albums, a page at a
 // time through `media.browse`.
 import { ErrorState, IconButton, Inline, LoadingState, MediaGrid, PageHeader, Stack, useMediaBrowse } from "@shelter/sdk";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "@phosphor-icons/react";
 import { sectionTitle, useT } from "./i18n";
 import { isTracks, Tracks, type ItemHandlers } from "./Sections";
 

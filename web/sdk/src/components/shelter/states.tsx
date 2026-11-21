@@ -1,5 +1,5 @@
 // Presets for a slot or a query that has nothing, failed, or is on its way.
-import { CircleAlert, Inbox, type LucideIcon } from "lucide-react";
+import { Tray, WarningCircle, type Icon as IconType } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { useSdkT } from "../../i18n";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
@@ -7,7 +7,7 @@ import { Button } from "../ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
 import { Skeleton } from "../ui/skeleton";
 
-export function EmptyState({ icon: Icon = Inbox, title, description, action }: { icon?: LucideIcon; title?: ReactNode; description?: ReactNode; action?: ReactNode }) {
+export function EmptyState({ icon: Icon = Tray, title, description, action }: { icon?: IconType; title?: ReactNode; description?: ReactNode; action?: ReactNode }) {
   const t = useSdkT();
   return (
     <Empty>
@@ -27,7 +27,7 @@ export function ErrorState({ title, message, onRetry }: { title?: ReactNode; mes
   const t = useSdkT();
   return (
     <Alert variant="destructive">
-      <CircleAlert className="h-4 w-4" aria-hidden />
+      <WarningCircle className="h-4 w-4" aria-hidden />
       <AlertTitle>{title ?? t("state.error")}</AlertTitle>
       {message || onRetry ? (
         <AlertDescription>

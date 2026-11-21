@@ -1,17 +1,6 @@
-// Weather conditions by WMO code, as lucide icons.
-import {
-  Cloud,
-  CloudDrizzle,
-  CloudFog,
-  CloudLightning,
-  CloudMoon,
-  CloudRain,
-  CloudSnow,
-  CloudSun,
-  Moon,
-  Sun,
-  type LucideIcon,
-} from "lucide-react";
+// Weather conditions by WMO code, as Phosphor icons.
+import { Cloud, CloudFog, CloudLightning, CloudMoon, CloudRain, CloudSnow, CloudSun, Drop, Moon, Sun } from "@phosphor-icons/react";
+import type { IconType } from "@shelter/sdk";
 
 type Kind = "clear" | "partly" | "cloudy" | "fog" | "drizzle" | "rain" | "snow" | "storm";
 
@@ -27,19 +16,19 @@ export function kindOf(code: number): Kind {
   return "cloudy";
 }
 
-const DAY: Record<Kind, LucideIcon> = {
+const DAY: Record<Kind, IconType> = {
   clear: Sun,
   partly: CloudSun,
   cloudy: Cloud,
   fog: CloudFog,
-  drizzle: CloudDrizzle,
+  drizzle: Drop,
   rain: CloudRain,
   snow: CloudSnow,
   storm: CloudLightning,
 };
 
 /** The icon for a WMO code; at night a clear sky shows the moon. */
-export function iconFor(code: number, day = true): LucideIcon {
+export function iconFor(code: number, day = true): IconType {
   const kind = kindOf(code);
   if (day) return DAY[kind];
   return kind === "clear" ? Moon : kind === "partly" ? CloudMoon : DAY[kind];

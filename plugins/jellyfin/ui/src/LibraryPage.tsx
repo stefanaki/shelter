@@ -26,7 +26,7 @@ import {
   type MediaList,
   type MediaSort,
 } from "@shelter/sdk";
-import { Film, SearchX } from "lucide-react";
+import { FilmStrip, MagnifyingGlass } from "@phosphor-icons/react";
 import { useId } from "react";
 import { useT } from "./i18n";
 import { ItemView } from "./ItemView";
@@ -41,7 +41,7 @@ export function LibraryPage({ page }: { page: string }) {
   const t = useT();
   const source = usePage(page)?.entities[0];
   const { path } = usePageRoute();
-  if (!source) return <EmptyState icon={Film} title={t("jf.noLibrary")} />;
+  if (!source) return <EmptyState icon={FilmStrip} title={t("jf.noLibrary")} />;
   const [where, arg = null] = path;
   if (where === "item" && arg) return <ItemView key={arg} source={source} item={arg} />;
   if (where === "browse" && arg) return <BrowseView key={arg} source={source} node={arg} />;
@@ -78,7 +78,7 @@ function HomeView({ source }: { source: string }) {
   const open = useOpen();
   const route = usePageRoute();
   if (!home.data) return home.error ? <ErrorState message={home.error} onRetry={home.reload} /> : <LoadingState />;
-  if (home.data.length === 0) return <EmptyState icon={Film} title={t("jf.empty")} />;
+  if (home.data.length === 0) return <EmptyState icon={FilmStrip} title={t("jf.empty")} />;
   const hero = home.data.find((s) => s.id === "resume")?.items[0];
   return (
     <Stack gap={6}>
@@ -109,7 +109,7 @@ function LibrariesView({ source, place }: { source: string; place: string[] }) {
   const shown = libraries.find((l) => l.id === library) ?? libraries[0];
   if (top.loading) return <LoadingState />;
   if (top.error) return <ErrorState message={top.error} onRetry={top.reload} />;
-  if (!shown) return <EmptyState icon={Film} title={t("jf.empty")} />;
+  if (!shown) return <EmptyState icon={FilmStrip} title={t("jf.empty")} />;
   const go = (to: { library?: string; sort?: MediaSort; unwatched?: boolean }) => {
     const next = { library: shown.id, sort, unwatched, ...to };
     if (next.library === shown.id && next.sort === sort && next.unwatched === unwatched) return;
@@ -175,7 +175,7 @@ function Items({ list, none }: { list: MediaList; none?: string }) {
   const open = useOpen();
   if (list.error && list.items.length === 0) return <ErrorState message={list.error} onRetry={list.reload} />;
   if (list.loading && list.items.length === 0) return <LoadingState />;
-  if (list.items.length === 0) return <EmptyState icon={SearchX} title={none ?? t("jf.empty")} />;
+  if (list.items.length === 0) return <EmptyState icon={MagnifyingGlass} title={none ?? t("jf.empty")} />;
   return (
     <Stack gap={4}>
       <MediaGrid items={list.items} onSelect={open} onMore={list.more ?? undefined} />

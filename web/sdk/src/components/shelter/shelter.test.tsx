@@ -1,6 +1,6 @@
 import { setFocus } from "@noriginmedia/norigin-spatial-navigation";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { Power } from "lucide-react";
+import { Power } from "@phosphor-icons/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SurfaceContext } from "../../host";
 import { fakeHost } from "../../testing";

@@ -10,28 +10,10 @@ import {
   Section,
   Stack,
   type EntityOut,
+  type IconType,
   type Television,
 } from "@shelter/sdk";
-import {
-  AudioLines,
-  Captions,
-  FastForward,
-  House,
-  Info,
-  LayoutList,
-  LogIn,
-  Pause,
-  Play,
-  Power,
-  Rewind,
-  Settings,
-  Square,
-  Undo2,
-  Volume2,
-  VolumeX,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowUUpLeft, ClosedCaptioning, FastForward, GearSix, House, Info, ListBullets, Pause, Play, Power, Rewind, SignIn, SpeakerHigh, SpeakerX, Stop, Waveform, X } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useT, type MessageKey } from "./i18n";
 import { appList, LIVE_TV, useArrowKeys, useTv } from "./tv";
@@ -40,25 +22,25 @@ const MORE = "__more";
 const MAX_APPS = 12;
 const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
 
-type Key = readonly [command: string, icon: LucideIcon, label: MessageKey];
+type Key = readonly [command: string, icon: IconType, label: MessageKey];
 
 const NAVIGATION: readonly Key[] = [
-  ["back", Undo2, "tv.back"],
+  ["back", ArrowUUpLeft, "tv.back"],
   ["home", House, "tv.home"],
-  ["settings", Settings, "tv.settings"],
+  ["settings", GearSix, "tv.settings"],
 ];
 const PLAYBACK: readonly Key[] = [
   ["rewind", Rewind, "tv.rewind"],
   ["play", Play, "tv.play"],
   ["pause", Pause, "tv.pause"],
-  ["stop", Square, "tv.stop"],
+  ["stop", Stop, "tv.stop"],
   ["fast_forward", FastForward, "tv.fastForward"],
 ];
 const EXTRAS: readonly Key[] = [
-  ["subtitles", Captions, "tv.subtitles"],
-  ["audio_track", AudioLines, "tv.audioTrack"],
+  ["subtitles", ClosedCaptioning, "tv.subtitles"],
+  ["audio_track", Waveform, "tv.audioTrack"],
   ["info", Info, "tv.info"],
-  ["guide", LayoutList, "tv.guide"],
+  ["guide", ListBullets, "tv.guide"],
   ["exit", X, "tv.exit"],
 ];
 
@@ -83,7 +65,7 @@ export function Remote({ entity }: { entity: EntityOut }) {
           )}
           {can("mute") && (
             <IconButton
-              icon={v.muted ? VolumeX : Volume2}
+              icon={v.muted ? SpeakerX : SpeakerHigh}
               label={t("tv.mute")}
               size="lg"
               pressed={!!v.muted}
@@ -92,7 +74,7 @@ export function Remote({ entity }: { entity: EntityOut }) {
             />
           )}
           {can("remote") && (
-            <IconButton icon={LogIn} label={t("tv.input")} size="lg" disabled={disabled} onClick={() => tv.press("source")} />
+            <IconButton icon={SignIn} label={t("tv.input")} size="lg" disabled={disabled} onClick={() => tv.press("source")} />
           )}
         </Inline>
         <Inline gap={4} justify="center">

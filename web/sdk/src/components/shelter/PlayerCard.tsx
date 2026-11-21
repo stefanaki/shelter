@@ -1,7 +1,7 @@
 // A media player's card body (docs/ui.md §10.3): art, title, where its sound goes and
 // play/pause; wider, the position; taller, the transport buttons. The full controls are in
 // the detail.
-import { Music, Pause, Play } from "lucide-react";
+import { MusicNotes, Pause, Play } from "@phosphor-icons/react";
 import type { EntityOut } from "../../api.gen";
 import { isLive, useAction } from "../../hooks";
 import type { CardSize } from "../../index";
@@ -71,7 +71,7 @@ export function PlayerCard({ entity, size }: { entity: EntityOut; size: CardSize
 function NoArt() {
   return (
     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-      <Music className="h-5 w-5" aria-hidden />
+      <MusicNotes className="h-5 w-5" aria-hidden />
     </span>
   );
 }

@@ -1,6 +1,6 @@
 // The tapo plugin's UI: a card per light, by size, and its full controls in the detail.
 import type { PluginUi } from "@shelter/sdk";
-import { Lightbulb } from "lucide-react";
+import { Lightbulb } from "@phosphor-icons/react";
 import { LightCard, LightDetail } from "./Light";
 
 const LIGHT = "tapo.light";

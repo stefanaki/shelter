@@ -15,10 +15,11 @@ import {
   PageRouteContext,
   SurfaceContext,
   useNow,
+  type IconType,
   type PageOut,
 } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
-import { House, type LucideIcon } from "lucide-react";
+import { House } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type MutableRefObject, type ReactNode } from "react";
 import { reconnect, useHub } from "../core/hub";
 import { useScreen } from "../core/screen";
@@ -227,7 +228,7 @@ function Rail({ pages, current, onPage }: { pages: PageOut[]; current: string; o
     saveLastFocusedChild: true,
     preferredChildFocusKey: railKey(current),
   });
-  const items: { id: string; label: string; icon: LucideIcon | string | null }[] = [
+  const items: { id: string; label: string; icon: IconType | string | null }[] = [
     { id: HOME_ID, label: t("nav.home"), icon: House },
     ...pages.map((p) => ({ id: p.id, label: text(p.title, locale), icon: p.icon })),
   ];
@@ -252,7 +253,7 @@ function Rail({ pages, current, onPage }: { pages: PageOut[]; current: string; o
             className="h-12 justify-start gap-3 px-3 text-base [&_svg]:h-6 [&_svg]:w-6"
             onClick={() => onPage(item.id)}
           >
-            <NavIcon icon={item.icon} />
+            <NavIcon icon={item.icon} active={item.id === current} />
             <span className="hidden truncate group-data-[open=true]:inline">{item.label}</span>
           </Button>
         ))}

@@ -3,7 +3,7 @@
 // Radix Collapsible, which the SDK does not carry.
 import { cn } from "@shelter/sdk/lib/utils";
 import { Spinner } from "@shelter/sdk/ui/spinner";
-import { Check, ChevronDown, Minus, X } from "lucide-react";
+import { CaretDown, Check, Minus, X } from "@phosphor-icons/react";
 import { createContext, useContext, useId, useState, type ComponentProps, type ReactNode } from "react";
 import type { StepStatus } from "@shelter/sdk";
 
@@ -51,7 +51,7 @@ export function ToolHeader({ status, title }: { status: StepStatus; title: React
         {Mark ? <Mark className="h-3.5 w-3.5" /> : <Spinner className="h-3.5 w-3.5" />}
       </span>
       <span className="min-w-0 flex-1 break-words">{title}</span>
-      <ChevronDown aria-hidden className={cn("mt-0.5 h-4 w-4 shrink-0 transition-transform", open && "rotate-180")} />
+      <CaretDown aria-hidden className={cn("mt-0.5 h-4 w-4 shrink-0 transition-transform", open && "rotate-180")} />
     </button>
   );
 }

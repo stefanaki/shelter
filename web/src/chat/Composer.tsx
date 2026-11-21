@@ -1,6 +1,6 @@
 // The chat's input (docs/ui.md §9): type or speak a request, read replies aloud, send or
 // stop.
-import { Mic, Volume2, VolumeX } from "lucide-react";
+import { Microphone, SpeakerHigh, SpeakerX } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { IconButton } from "@shelter/sdk";
 import { useAgent, useHub } from "../core/hub";
@@ -81,7 +81,7 @@ export function Composer() {
         <PromptInputTools>
           {mic && (
             <IconButton
-              icon={Mic}
+              icon={Microphone}
               size="sm"
               variant={listening ? "destructive" : "ghost"}
               label={t(listening ? "chat.micStop" : "chat.mic")}
@@ -91,7 +91,7 @@ export function Composer() {
             />
           )}
           <IconButton
-            icon={aloud ? Volume2 : VolumeX}
+            icon={aloud ? SpeakerHigh : SpeakerX}
             size="sm"
             label={t("chat.readAloud")}
             pressed={aloud}

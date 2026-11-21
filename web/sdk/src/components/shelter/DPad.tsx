@@ -1,6 +1,6 @@
 // A remote's round direction pad, OK in the centre (docs/ui.md §11). The arrows repeat while
 // held; OK does not.
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleDot, type LucideIcon } from "lucide-react";
+import { CaretDown, CaretLeft, CaretRight, CaretUp, RadioButton, type Icon as IconType } from "@phosphor-icons/react";
 import { IconButton } from "./IconButton";
 
 export type DPadKey = "up" | "down" | "left" | "right" | "ok";
@@ -14,12 +14,12 @@ export interface DPadProps {
   disabled?: boolean;
 }
 
-const PLACES: readonly [DPadKey, LucideIcon, string][] = [
-  ["up", ChevronUp, "col-start-2 row-start-1"],
-  ["left", ChevronLeft, "col-start-1 row-start-2"],
-  ["ok", CircleDot, "col-start-2 row-start-2"],
-  ["right", ChevronRight, "col-start-3 row-start-2"],
-  ["down", ChevronDown, "col-start-2 row-start-3"],
+const PLACES: readonly [DPadKey, IconType, string][] = [
+  ["up", CaretUp, "col-start-2 row-start-1"],
+  ["left", CaretLeft, "col-start-1 row-start-2"],
+  ["ok", RadioButton, "col-start-2 row-start-2"],
+  ["right", CaretRight, "col-start-3 row-start-2"],
+  ["down", CaretDown, "col-start-2 row-start-3"],
 ];
 
 export function DPad({ label, keys, onPress, disabled }: DPadProps) {

@@ -1,5 +1,5 @@
 // The assistant: its model, what it was told to remember, and past conversations.
-import { Trash2, X } from "lucide-react";
+import { Trash, X } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import type { ConversationOut, Fact } from "@shelter/sdk";
 import { ConfirmDialog, IconButton, List, ListRow, LoadingState, Section } from "@shelter/sdk";
@@ -77,7 +77,7 @@ export function Agent() {
                   </a>
                 }
                 meta={conversationMeta(c, t, intlTag(locale))}
-                actions={<IconButton icon={Trash2} label={t("conversation.delete")} onClick={() => ask(c)} />}
+                actions={<IconButton icon={Trash} label={t("conversation.delete")} onClick={() => ask(c)} />}
               />
             ))}
           </List>

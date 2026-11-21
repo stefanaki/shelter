@@ -10,7 +10,7 @@ import {
   type CardSize,
   type EntityOut,
 } from "@shelter/sdk";
-import { Minus, Plus, Volume2, VolumeX } from "lucide-react";
+import { Minus, Plus, SpeakerHigh, SpeakerX } from "@phosphor-icons/react";
 import { useT } from "./i18n";
 import { showing, useArrowKeys, useTv } from "./tv";
 
@@ -50,7 +50,7 @@ export function TvCard({ entity, size }: { entity: EntityOut; size: CardSize }) 
           )}
           {can("mute") && (
             <IconButton
-              icon={v.muted ? VolumeX : Volume2}
+              icon={v.muted ? SpeakerX : SpeakerHigh}
               label={t("tv.mute")}
               pressed={!!v.muted}
               disabled={offline}

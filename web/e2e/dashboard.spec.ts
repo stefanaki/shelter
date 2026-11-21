@@ -100,7 +100,8 @@ test("in edit mode the header drags the card, and no grip is drawn", async ({ pa
   await page.getByRole("button", { name: "Edit the dashboard" }).click();
   const header = card(page, "k8s.cpu").locator("[data-drag-handle]");
   await expect(header).toContainText("CPU");
-  await expect(header.locator("svg.lucide-grip-vertical")).toHaveCount(0);
+  // The entity's icon is the only glyph outside the header's buttons.
+  await expect(header.locator(":scope > svg")).toHaveCount(1);
 });
 
 test("the wheel over a card that has nothing to scroll scrolls the page", async ({ page }, info) => {

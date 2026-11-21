@@ -1,5 +1,5 @@
 // The paired devices, and push notifications on this one.
-import { Trash2 } from "lucide-react";
+import { Trash } from "@phosphor-icons/react";
 import { useCallback, useEffect, useState } from "react";
 import type { ClientOut } from "@shelter/sdk";
 import { ConfirmDialog, IconButton, List, ListRow, Section } from "@shelter/sdk";
@@ -53,7 +53,7 @@ export function Devices() {
                 meta={`${t(`role.${c.role}` as MessageKey)} · ${c.id === me?.id ? t("settings.thisDevice") : t("settings.lastSeen", { when: when(c.last_seen_at) })}`}
                 actions={
                   c.id === me?.id ? null : (
-                    <IconButton icon={Trash2} label={t("settings.revokeNamed", { name: c.name })} onClick={() => ask(c)} />
+                    <IconButton icon={Trash} label={t("settings.revokeNamed", { name: c.name })} onClick={() => ask(c)} />
                   )
                 }
               />

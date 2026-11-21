@@ -37,7 +37,7 @@ router, the screen channel, the media and stream hooks, i18n).
 | U7 | **Composable dashboard on pointer devices.** A grid of entity cards that a person places and resizes, one layout per breakpoint, stored in the device's `localStorage`. |
 | U8 | **The TV keeps a fixed home**: shelves of tiles by plugin, driven by the remote. Same tokens and components, scaled for distance. |
 | U9 | **Tile plus detail.** A card shows the main state and one primary action. Its full controls open in a detail view: a Drawer on a phone, a Dialog on wider screens and the TV. A plugin writes a `detail` only for what its largest card cannot hold, or to give its smaller cards the expand button; without one, the detail view draws that card. |
-| U10 | **lucide is the only icon set.** `lucide-react` in the shell, the SDK and plugins. No hand-drawn SVG: the styling check refuses `<svg` in TSX. A picture drawn from data (the pairing QR code) is an `<img>` of SVG generated in a `.ts` module. |
+| U10 | **Phosphor is the only icon set.** `@phosphor-icons/react` in the shell, the SDK and plugins, at the `regular` weight; `fill` marks the active nav item (phone tabs, sidebar, TV rail). No `IconContext`: a plugin's copy of the library would not see it. No hand-drawn SVG: the styling check refuses `<svg` in TSX. A picture drawn from data (the pairing QR code) is an `<img>` of SVG generated in a `.ts` module. |
 | U11 | **Icon buttons carry a tooltip**, not a label. Text buttons are for the main action of a dialog or form. |
 | U12 | **Forms are shadcn Form, react-hook-form and zod.** Zod schemas come from the hub's JSON Schema. |
 | U13 | **The chat uses AI Elements** (Vercel's shadcn registry), adapted to the `agent` channel. |
@@ -153,8 +153,8 @@ Compositions in `shelter/`:
 |---|---|
 | `Stack`, `Inline`, `Grid` | Layout for plugins: vertical, horizontal and grid arrangement with `gap`, `align` and `justify` props bound to the spacing scale (§4), `grow` to fill the parent and `wrap` (Inline); `Stack width="form"` keeps a form to `max-w-3xl`; `Grid` takes 1–6 columns, and `narrow` columns below `md` |
 | `Text` | Text by role: `title`, `body`, `muted`, `meta`, `value`, `hero` (a card's hero value, §4), `mono`; `truncate`; `as` for the element (`p`, `span`, `h2`, `h3`, `div`) |
-| `IconButton` | Button `size="icon"` with a lucide icon, a Tooltip and an `aria-label` (U11); `repeat` keeps clicking while held |
-| `Icon` | A lucide icon shown as content (a weather condition), at `sm` to `xl`; its tone is `default`, `muted` or a status (`info`, `warning`, `destructive`) |
+| `IconButton` | Button `size="icon"` with a Phosphor icon (`IconType`), a Tooltip and an `aria-label` (U11); `repeat` keeps clicking while held |
+| `Icon` | A Phosphor icon shown as content (a weather condition), at `sm` to `xl`; its tone is `default`, `muted` or a status (`info`, `warning`, `destructive`) |
 | `Choices` | One of a few named choices (an effect, a connection), or with `multiple` any of them (an automation's days): ToggleGroup items that wrap; a choice's `name` is read out in place of a short label |
 | `ResponsiveDialog` | Drawer below `md`, Dialog from `md` and on the TV; one API |
 | `ConfirmDialog` | AlertDialog for operations with `confirm` (architecture §5.4) |
@@ -179,8 +179,8 @@ Compositions in `shelter/`:
 Rules:
 
 - A registry component is added with the shadcn CLI, then edited only for Tailwind 3, the TV
-  check, the norigin focus manager or a name screen readers miss (Slider names its thumb).
-  Each edit has a one-line comment saying why.
+  check, the norigin focus manager, the icon set or a name screen readers miss (Slider names
+  its thumb). Each edit has a one-line comment saying why; an icon import needs none.
 - Every interactive SDK component is focusable on the TV through `useFocusable` and draws the
   focus ring. Button, Switch and the compositions are wired; each other registry component
   (Checkbox, Toggle, Tabs, RadioGroup, Select, Input, Slider) is wired in the slice where the
@@ -201,7 +201,7 @@ and is rebuilt with it, so there is no version bump and no compatibility path.
 export default {
   // Per entity type: its cards' sizes in grid cells; omit a type to keep it off the dashboard.
   sizes: { "tapo.light": { min: [2, 2], default: [3, 2], max: [4, 4] } },
-  icon: (entity) => Lightbulb,               // lucide component for the frame and the catalog
+  icon: (entity) => Lightbulb,               // Phosphor component for the frame and the catalog
   card: ({ entity, size, surface }) => …,    // the body only (U6); size is {w, h} in cells
   detail: ({ entity, surface }) => …,        // optional: full controls in the ResponsiveDialog
   page: ({ page, surface }) => …,
@@ -226,8 +226,8 @@ export default {
 - **Growing the SDK.** When a plugin needs a look the SDK lacks, the slice adds a component
   or a prop to the SDK, with its own test, and the plugin uses it. A one-off shape (the LG
   TV's D-pad) is still an SDK component, in `shelter/`, named for what it is.
-- **Icons.** A plugin imports `lucide-react` and bundles the icons it uses. lucide is not a
-  shared module.
+- **Icons.** A plugin imports `@phosphor-icons/react` and bundles the icons it uses; their type,
+  `IconType`, comes from the SDK. Phosphor is not a shared module.
 - **Opening a page from a card.** `useOpenPage()(page, path)` opens one of the plugin's
   pages at a place in it (a `usePageRoute` path) and closes the detail it was called from:
   the hash route on phones and desktops, the page on the TV.
@@ -255,8 +255,9 @@ desktop / tablet (md and up)                 phone
   (with `Page.icon`), and Settings (owner, with the pending-pairing count as a Badge).
 - **Phone:** a bottom tab bar: Home, Chat (owner), Pages (opens a Sheet listing the pages),
   Settings (owner).
-- `Page.icon` is a lucide icon name in kebab-case (`chart-line`). The shell draws it with
-  lucide's `DynamicIcon`; an unknown name draws a default.
+- `Page.icon` is a Phosphor icon name in kebab-case (`flow-arrow`). The shell draws it through
+  a map in `web/src/host/PageIcon.tsx` of the names the hub and plugins use, so it bundles only
+  those; an unknown name draws `SquaresFour`.
 - **Header:** the view's title and its actions as `IconButton`s (the dashboard's edit
   button, a page's own actions). The header is the view's only title; views draw none of
   their own. A plugin page's sub-view (one automation of the Automations page) is the
@@ -340,8 +341,8 @@ desktop / tablet (md and up)                 phone
   link the page draws with `usePageRoute().href` goes to its place, not to a URL.
 - **Idle screen and player.** Kept, rebuilt with tokens: the clock and the `idle` slots after
   a minute without keys; the full-screen player with its controls bar.
-- **Brand.** The launcher's `icon.png` (80px) and `largeIcon.png` (130px) are the lucide
-  `house` glyph in `primary-foreground` on a `primary` rounded tile, rendered from SVG at
+- **Brand.** The launcher's `icon.png` (80px) and `largeIcon.png` (130px) are Phosphor's
+  `house-fill` glyph in `primary-foreground` on a `primary` rounded tile, rendered from SVG at
   package time (`@resvg/resvg-js`). The shell's favicon and PWA icons come from the same SVG.
 
 ### 8.5 Settings and forms

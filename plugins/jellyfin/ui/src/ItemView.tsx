@@ -32,7 +32,7 @@ import {
   type MediaSection,
   type PlayerPickerProps,
 } from "@shelter/sdk";
-import { Check, Film, Info, Play, RotateCcw } from "lucide-react";
+import { ArrowCounterClockwise, Check, FilmStrip, Info, Play } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useT, type Translate } from "./i18n";
 import { BackButton, useOpen } from "./nav";
@@ -143,7 +143,7 @@ function PlayButtons({ item, player, onPlay }: { item: MediaItem; player: string
         {t("jf.resume", { time: clock(item.resume) })}
       </Button>
       <Button variant="secondary" disabled={!player} onClick={() => onPlay(item, false)}>
-        <RotateCcw aria-hidden />
+        <ArrowCounterClockwise aria-hidden />
         {t("jf.fromStart")}
       </Button>
     </>
@@ -220,7 +220,7 @@ function Contents({ section }: { section: MediaSection }) {
   const t = useT();
   const open = useOpen();
   const route = usePageRoute();
-  if (section.items.length === 0) return <EmptyState icon={Film} title={t("jf.empty")} />;
+  if (section.items.length === 0) return <EmptyState icon={FilmStrip} title={t("jf.empty")} />;
   return (
     // Untitled: the section is the collection's contents, and the page already names it.
     <Section>

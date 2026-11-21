@@ -4,7 +4,7 @@
 import type { ConversationOut } from "@shelter/sdk";
 import { ConfirmDialog, IconButton } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
-import { SquarePen, Trash2 } from "lucide-react";
+import { NotePencil, Trash } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { useAgent, useHub } from "../core/hub";
 import { intlTag, type Translate } from "../core/i18n";
@@ -67,7 +67,7 @@ export function ConversationList({ open, onPick }: { open: string | null; onPick
           onPick?.();
         }}
       >
-        <SquarePen aria-hidden /> {t("chat.new")}
+        <NotePencil aria-hidden /> {t("chat.new")}
       </Button>
       {conversations.length === 0 ? (
         <p className="px-2 py-3 text-sm text-muted-foreground">{t("settings.noConversations")}</p>
@@ -86,7 +86,7 @@ export function ConversationList({ open, onPick }: { open: string | null; onPick
                   <span className="truncate text-xs text-muted-foreground">{conversationMeta(c, t, intlTag(locale))}</span>
                 </a>
                 <IconButton
-                  icon={Trash2}
+                  icon={Trash}
                   size="sm"
                   label={t("conversation.delete")}
                   className="shrink-0"
