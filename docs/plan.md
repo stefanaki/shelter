@@ -105,6 +105,10 @@ v1 paths are relative to `~/dev/shelter`.
 | 28f | UI: Spotify page and cards | todo |
 | 29 | Chat on AI Elements | todo |
 | 30 | UI: finish | todo |
+| 31 | Automations: thresholds and paths | todo |
+| 32 | Weather: alert fields | todo |
+| 33 | Agent: the `state` tool and the prompt order | todo |
+| 34 | Agent: the snapshot without `describe()` | todo |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
 
@@ -1304,3 +1308,88 @@ and the list goes.
 - **Done when:** a repository check finds no `.css` outside the allowed files and no `<svg`
   in TSX outside lucide; `make check` and `make tv` pass and every screen is checked on the
   TV once.
+
+## Agent state and alerts (slices 31–34)
+
+The agent reads state as a client does, and automations compare numbers, so a weather alert
+is an automation: a trigger `weather.home rain_peak_mm above 4`, a condition `rain_prob
+above 50`, a step `notify.push {message: "{new.alert}"}`. These slices do not depend on
+27–30 and may run before them. A slice that touches a UI not yet rebuilt changes only what
+it needs there.
+
+The rule behind 32 and 34: a value's top-level scalar fields are its summary, which the
+agent's snapshot shows and a trigger compares. Nested data is detail, which the agent reads
+with `state` and a trigger reaches with a dotted path.
+
+### 31. Automations: thresholds and paths
+- **Build:** `StateTrigger` gets `above` and `below` (numbers). Such a trigger fires when the
+  value crosses the line: `above: 4` fires on a change from 4 or less (or no number) to more
+  than 4, and not again until the value has gone back. Saving refuses `above` or `below`
+  together with `was` or `to`. `field` in a state trigger and a state condition takes a
+  dotted path (`current.temperature`, `daily.0.precip_prob`), resolved by the code that
+  fills trigger references; a top-level key works as now. Saving checks the path against
+  the entity's state, as it checks a key now. The run's cause shows the path and both
+  values. The editor's state trigger gets "changes to", "rises above" and "falls below";
+  its field input takes a path. `automation.save`'s descriptions for the model say both.
+- **Architecture:** §6.1 (triggers, conditions, trigger references).
+- **v1:** none.
+- **Done when:** automation tests show a trigger above 4 firing on 3 → 5, not on 5 → 6, and
+  again on 5 → 3 → 5; a trigger below firing on the way down; a non-number on either side
+  as below the line; `above` with `to` refused on save; a dotted path in a trigger and in a
+  condition, and one the value lacks refused on save; the cause naming the path. An editor
+  test saves a trigger that rises above a number.
+
+### 32. Weather: alert fields
+- **Build:** the forecast gets the fields an alert needs, flat. `open_meteo.fetch` also asks
+  for hourly `precipitation`, `snowfall` and `wind_gusts_10m`; `WeatherHour` gets
+  `precip_mm`, `snow_cm` and `gust`. New top-level fields on `Forecast`: `temperature` and
+  `code` (now), and over the next `alert_hours` hours (setting, 1–24, default 6):
+  `rain_peak_mm` (the highest hourly precipitation), `rain_prob` (the highest probability,
+  0 when the model gives none), `snow_cm` (the sum), `gust_max`, `thunder` (a WMO code
+  95–99 in the window) and `alert` (one line, empty when the window is dry and calm: "Rain
+  from 15:00, up to 6 mm/h (70%)", in the hub's locale). WMO codes are categories, not a
+  scale, so no field is derived from a code's number. The guidance says what the snapshot
+  shows and that the hours and days are in the full value. The `alert` line joins
+  `describe()` until 34.
+- **Architecture:** none.
+- **v1:** none.
+- **Done when:** plugin tests with a recorded Open-Meteo reply show each window field,
+  including a window that crosses midnight, a missing probability, thunder from code 96,
+  and an empty `alert` for a dry window; `alert_hours` changing the window. An automation
+  test runs the example above against a forecast that turns wet.
+
+### 33. Agent: the `state` tool and the prompt order
+- **Build:** the agent's own tool `state(entities)` returns, for each id, the status and the
+  full value as the state channel sends it, for entities the role may see; ids it may not
+  see are refused as unknown. A value over 4000 characters is cut, and the result says so.
+  The opening is reordered: the system prompt with the topology (ids, names, types), which
+  changes only with the topology; the history; the run's messages; then the snapshot as the
+  last message, rebuilt each round and never saved. The LLM client marks a cache point
+  after the history (`cache_control`, as OpenRouter passes it to Anthropic models; check
+  their docs first). The mark is a `[llm]` setting if a plain OpenAI-compatible endpoint
+  refuses it. `describe()` stays.
+- **Architecture:** a new decision, D20: the agent reads state as a client does, with
+  `state`, and the snapshot is a summary. §5.8 (own tools, the opening, caching).
+- **v1:** none.
+- **Done when:** agent tests with the fake LLM show `state` returning a full value, a guest
+  refused an owner-only entity, a long value cut and marked; the messages of a second round
+  in the new order, with the earlier snapshot gone and the prefix before it unchanged; the
+  cache mark in the request the client sends. Asked "will it rain at 15:00?", the agent
+  answers from `weather.home`'s hours.
+
+### 34. Agent: the snapshot without `describe()`
+- **Build:** `EntityType.describe()` goes, with every override (core: audio, automation, tv,
+  video, media; plugins: k8s, pipewire, tapo, weather; processes). The snapshot line is `id
+  "name" [type] status: {fields}`, the value's top-level scalar fields as compact JSON;
+  lists, objects, empty values and strings over 60 characters are left out. A core
+  `Timestamp` type (a float of epoch seconds, exported to TypeScript) is shown as local
+  time, to the minute. Values that need a summary get flat fields: `k8s.alerts` `firing`
+  and `critical`; a media player `title` (the item's name); the automation type's times as
+  `Timestamp`. The `capture` example in §4.2 loses `describe`.
+- **Architecture:** D20 and §4.2, §5.8 (the snapshot).
+- **v1:** none.
+- **Done when:** agent tests show the snapshot of a light, a TV, a playing player with its
+  title, a forecast with its alert fields and an automation with a local next-run time, and
+  a value with only nested data shown as `{}`. A repository check finds no `describe(`.
+  With the hub's entities the snapshot is smaller than before (about 700 tokens on
+  2026-11-21).
