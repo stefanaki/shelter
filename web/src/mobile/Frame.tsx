@@ -48,7 +48,7 @@ export function Frame({
   const t = useHub((s) => s.t);
   return (
     // Not `h-screen`: on phones `100vh` ignores the browser's toolbars and hides the tab bar.
-    <SidebarProvider defaultOpen={false} className="fixed inset-0 min-h-0 overflow-hidden bg-background">
+    <SidebarProvider defaultOpen={false} className="h-dvh min-h-0 overflow-hidden bg-background">
       <AppSidebar nav={nav} />
       {/* `mobile-app`: the scope plugin CSS modules not rebuilt yet use (slices 27-30). */}
       <div className="mobile-app flex min-w-0 flex-1 flex-col">

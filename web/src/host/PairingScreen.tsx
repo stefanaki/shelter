@@ -90,7 +90,7 @@ export function PairingScreen({
   };
 
   return (
-    <main className="flex h-screen items-center justify-center overflow-y-auto bg-background p-4">
+    <main className="flex h-dvh items-center justify-center overflow-y-auto bg-background p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="items-center text-center">
           <CardTitle className="text-xl">{t("pair.title")}</CardTitle>

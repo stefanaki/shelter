@@ -19,7 +19,7 @@ export function ResponsiveDialog({ open, onOpenChange, title, description, foote
   if (wide) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent data-dialog="dialog" className="max-h-screen overflow-y-auto outline-hidden">
+        <DialogContent data-dialog="dialog" className="max-h-dvh overflow-y-auto outline-hidden">
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             {description ? <DialogDescription>{description}</DialogDescription> : null}
@@ -32,7 +32,7 @@ export function ResponsiveDialog({ open, onOpenChange, title, description, foote
   }
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent data-dialog="drawer" className="max-h-screen">
+      <DrawerContent data-dialog="drawer" className="max-h-dvh">
         <DrawerHeader className="text-left">
           <DrawerTitle>{title}</DrawerTitle>
           {description ? <DrawerDescription>{description}</DrawerDescription> : null}

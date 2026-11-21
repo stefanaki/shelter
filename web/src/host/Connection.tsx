@@ -18,7 +18,7 @@ export function ConnectionBanner() {
 export function Splash() {
   const t = useHub((s) => s.t);
   return (
-    <main className="flex h-screen flex-col items-center justify-center gap-2 bg-background">
+    <main className="flex h-dvh flex-col items-center justify-center gap-2 bg-background">
       <h1 className="text-2xl font-semibold">{t("app.name")}</h1>
       <p className="animate-pulse text-sm text-muted-foreground">{t("conn.connecting")}</p>
     </main>
