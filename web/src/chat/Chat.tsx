@@ -15,11 +15,13 @@ import { href } from "../core/router";
 import { stopSpeaking } from "../core/speech";
 import { Composer } from "./Composer";
 import { ConversationList, conversationMeta, newChat } from "./Conversations";
-import { Conversation, ConversationContent, ConversationEmptyState } from "./elements/conversation";
+import { Conversation, ConversationContent, ConversationEmptyState, ConversationScrollButton } from "./elements/conversation";
 import { Suggestion, Suggestions } from "./elements/suggestion";
 import { Run } from "./Run";
 
 const TRY: MessageKey[] = ["chat.try.lights", "chat.try.play", "chat.try.show"];
+// The run list keeps to a reading width, with the page's padding (docs/ui.md §4).
+const CONTENT = "mx-auto w-full min-w-0 max-w-3xl md:p-6";
 
 /** The live chat, or the past conversation `conversation` names. */
 export function Chat({ conversation }: { conversation?: string }) {
@@ -60,13 +62,13 @@ function Live() {
   };
   return (
     <>
-      <Conversation scrollLabel={t("chat.latest")} data-scroll="chat">
-        <ConversationContent>
+      <Conversation data-scroll="chat">
+        <ConversationContent className={CONTENT}>
           {turns.length === 0 ? (
-            <ConversationEmptyState icon={<ChatCircle className="h-6 w-6" aria-hidden />} title={t("chat.empty")} description={t("chat.hint")}>
-              <Suggestions>
+            <ConversationEmptyState icon={<ChatCircle className="size-6" aria-hidden />} title={t("chat.empty")} description={t("chat.hint")}>
+              <Suggestions className="justify-center">
                 {TRY.map((key) => (
-                  <Suggestion key={key} suggestion={t(key)} onPick={pick} />
+                  <Suggestion key={key} suggestion={t(key)} onClick={pick} />
                 ))}
               </Suggestions>
             </ConversationEmptyState>
@@ -74,6 +76,7 @@ function Live() {
             turns.map((turn) => <Run key={turn.key} turn={turn} />)
           )}
         </ConversationContent>
+        <ConversationScrollButton label={t("chat.latest")} />
       </Conversation>
       <div className="mx-auto w-full max-w-3xl shrink-0 px-4 pb-4 md:px-6">
         <Composer />
@@ -117,12 +120,13 @@ function Past({ id }: { id: string }) {
   const { conversation, runs } = load.data;
   return (
     <>
-      <Conversation scrollLabel={t("chat.latest")} data-scroll="chat">
-        <ConversationContent>
+      <Conversation data-scroll="chat">
+        <ConversationContent className={CONTENT}>
           {runs.map((run) => (
             <Run key={run.id} turn={fromRun(run)} />
           ))}
         </ConversationContent>
+        <ConversationScrollButton label={t("chat.latest")} />
       </Conversation>
       <div className="mx-auto flex w-full max-w-3xl shrink-0 flex-wrap items-center justify-between gap-2 border-t px-4 py-3 md:px-6">
         <p className="min-w-0 text-sm text-muted-foreground">

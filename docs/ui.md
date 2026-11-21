@@ -399,9 +399,9 @@ desktop / tablet (md and up)                 phone
 
 ## 9. Chat
 
-AI Elements components, ported to Tailwind 3 until slice 37d4 takes back the registry's
-code, and adapted to the `agent` channel's events (architecture §5.8). The `ai` package and
-Streamdown are not used: messages render with the SDK's `Markdown`.
+AI Elements components, from the registry and adapted to the `agent` channel's events
+(architecture §5.8). The `ai` package and Streamdown are not used: messages render with the
+SDK's `Markdown`.
 
 | AI Elements | Draws |
 |---|---|
@@ -412,10 +412,23 @@ Streamdown are not used: messages render with the SDK's `Markdown`.
 | PromptInput | the input: text, the microphone (`speech.ts`), "read aloud", send/stop |
 | Suggestion | starters on an empty conversation |
 
-- The ports live in `web/src/chat/elements/`. They take no new dependency: Tool expands
-  with a button (`aria-expanded`) instead of Collapsible, Conversation sticks to the bottom
-  with its own code on the ScrollArea's viewport instead of `use-stick-to-bottom`, and
-  suggestions wrap instead of scrolling sideways.
+- The elements live in `web/src/chat/elements/`. Each is the registry's file, copied in as
+  the shadcn rules say (§6: relative imports, `cn` from the SDK, Phosphor icons) and cut to
+  the parts the chat draws. Their dependencies are the SDK's Collapsible and InputGroup and
+  `use-stick-to-bottom`. The adaptations, each named at the top of its file:
+  - no `ai` types and no English defaults: the props carry the channel's events and the
+    shell's translated strings;
+  - Conversation sticks to the bottom with `use-stick-to-bottom` on a ScrollArea's viewport
+    in place of its own scroll div (§5), and has no download button; the empty state's
+    children follow its title in place of replacing it;
+  - Tool's header is one muted line per step (the table's Tool row), with the step's mark
+    in place of a badge; arguments and result wrap in place of a CodeBlock;
+  - Confirmation shows only while a `confirm` waits, so the approval states go;
+  - PromptInput takes text only: no attachments, sources, provider, menus or selects, and
+    the caller owns the text, which speech fills too. The textarea grows by
+    `field-sizing`;
+  - Suggestions wrap in place of scrolling sideways (§5);
+  - an icon button that the registry leaves without a tooltip gets one (U11).
 - The chat fills the main column: the conversation scrolls in its own ScrollArea and the
   input stays below it.
 - `show` events draw entity cards in the answer, with the card frame at the type's default
@@ -426,7 +439,8 @@ Streamdown are not used: messages render with the SDK's `Markdown`.
   place of the input naming its device, time and requests; the live one opens as the chat.
 - **No sideways scroll:** code blocks wrap; tables in answers sit in a horizontal
   `ScrollArea` inside the message.
-- Message actions (copy, read aloud) are `IconButton`s that show on hover and focus.
+- Message actions (copy, read aloud) are MessageActions with tooltips that show on hover
+  and focus.
 
 ## 10. Media
 

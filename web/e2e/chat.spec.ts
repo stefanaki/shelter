@@ -1,4 +1,4 @@
-// The chat on AI Elements (slice 29): a long run with a wide table and a code block.
+// The chat on AI Elements (slices 29, 37d4): a long run with a wide table and a code block.
 import { expect, test } from "@playwright/test";
 import { checkScreen } from "./checks";
 import { openShell } from "./hub";
@@ -58,8 +58,8 @@ const RUNS = [
 ];
 
 test("a long run with a wide table and a code block stays in its column", async ({ page }, info) => {
-  await openShell(page, "/#/chat", { agent: true, runs: RUNS });
-  const chat = page.locator('[data-scroll="chat"] > [data-radix-scroll-area-viewport]');
+  await openShell(page, "/#/chat", { agent: true, runs: RUNS, runningClock: true });
+  const chat = page.locator('[data-scroll="chat"] > [data-slot="scroll-area"] > [data-radix-scroll-area-viewport]');
   await expect(page.getByRole("cell", { name: "CrashLoopBackOff" })).toBeVisible();
   await expect(page.getByRole("button", { name: "k8s.unhealthy_pods" })).toBeVisible();
   // Stuck to the bottom: the last line of the answer is in view.
@@ -75,12 +75,16 @@ test("a long run with a wide table and a code block stays in its column", async 
 
   await page.getByRole("button", { name: "state · k8s.alerts" }).click();
   await expect(page.getByText("Result").first()).toBeVisible();
-  await page.getByText("Is anything broken in the cluster?").scrollIntoViewIfNeeded();
+  // The wheel unsticks the conversation from its end, as a person scrolling up does.
+  await chat.hover();
+  await page.mouse.wheel(0, -400);
+  await expect(page.getByRole("button", { name: "Go to the latest" })).toBeVisible();
+  await page.getByText("Is anything broken in the cluster?").evaluate((el) => el.scrollIntoView({ block: "center" }));
   await checkScreen(page, "chat-step-open");
 });
 
 test("an empty chat offers starters", async ({ page }) => {
-  await openShell(page, "/#/chat", { agent: true });
+  await openShell(page, "/#/chat", { agent: true, runningClock: true });
   await expect(page.getByRole("button", { name: "Dim the lights" })).toBeVisible();
   await checkScreen(page, "chat-empty");
 });
