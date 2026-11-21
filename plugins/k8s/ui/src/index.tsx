@@ -1,9 +1,9 @@
-// The k8s plugin's UI: stat tiles, the alerts card, and the Cluster page.
+// The k8s plugin's UI: a number per sensor card, the alerts card, and the Cluster page.
 import type { PluginUi } from "@shelter/sdk";
 import { Gauge, TriangleAlert } from "lucide-react";
-import { AlertsCard } from "./AlertsCard";
+import { AlertsCard } from "./Alerts";
 import { ClusterPage } from "./ClusterPage";
-import { Stat } from "./Stat";
+import { SensorStat } from "./Sensor";
 
 export default {
   sizes: {
@@ -11,9 +11,9 @@ export default {
     "k8s.alerts": { min: [3, 2], default: [4, 3], max: [8, 6] },
   },
   icon: (entity) => (entity.type === "k8s.alerts" ? TriangleAlert : Gauge),
-  card: ({ entity }) => {
-    if (entity.type === "k8s.alerts") return <AlertsCard entity={entity} />;
-    if (entity.type === "k8s.sensor") return <Stat entity={entity} />;
+  card: ({ entity, size }) => {
+    if (entity.type === "k8s.alerts") return <AlertsCard entity={entity} size={size} />;
+    if (entity.type === "k8s.sensor") return <SensorStat entity={entity} />;
     return null;
   },
   page: ({ page }) => (page.endsWith(".cluster") ? <ClusterPage page={page} /> : null),

@@ -219,35 +219,6 @@ input {
   margin-top: 1rem;
 }
 
-/* -- views ----------------------------------------------------------------------- */
-
-.view-row {
-  margin-bottom: 1.6rem;
-}
-.view-row-title {
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.22em;
-  color: rgb(var(--muted-foreground));
-  margin-bottom: 0.7rem;
-}
-.view-row-items {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.9rem;
-}
-
-.view-column {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 0;
-  min-width: 0;
-}
-.view-title {
-  font-size: 1.6rem;
-  font-weight: 300;
-  margin-bottom: 1.2rem;
-}
 /* -- media browser and now playing (components/MediaBrowser.tsx, NowPlaying.tsx) -- */
 .media-head {
   display: flex;

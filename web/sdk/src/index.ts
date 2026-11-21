@@ -124,7 +124,6 @@ export {
 } from "./ui/controls";
 // Named apart from the Inline component.
 export { parseMarkdown, plainText, type Block as MarkdownBlock, type Inline as MarkdownInline } from "./ui/markdown";
-export { PageTitle, Row } from "./ui/layout";
 export { Panel } from "./ui/Panel";
 export { Qr, qrPath } from "./ui/Qr";
 export { MediaBrowser } from "./media/MediaBrowser";

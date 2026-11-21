@@ -14,7 +14,6 @@
   },
   "dependencies": {
     "@shelter/sdk": "*",
-    "uplot": "^1.6.32",
     "lucide-react": "^1.77.0"
   }
 }
