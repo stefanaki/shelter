@@ -162,6 +162,8 @@ Compositions in `shelter/`:
 | `RangeBars` | Rows of low-to-high ranges on one scale (a forecast's days) |
 | `DPad`, `Rocker` | A remote's round direction pad with OK, and its vertical up/down rocker (§11) |
 | `MediaArt`, `MediaRow`, `MediaGrid`, `TrackList` | Artwork through the image route, at fixed sizes by shape (poster, square, wide; no `aspect-ratio`, §3), with the played mark and the watched progress; a titled horizontal shelf of tiles with "more"; tiles that wrap, with "more" for the next page; a track table (number, title, length, the page's row actions) whose titles play and which marks the track playing. A tile reports its item; the page decides what opening it does |
+| `MediaHero` | One item's wide artwork across the page with its title over it: a button that reports the item (a home's first Continue watching item), or the heading of an item's detail |
+| `SearchField` | A search box that reports its trimmed text on Enter; on the TV, OK opens the on-screen keyboard and the remote's keys belong to the field while it is typed in |
 | `NowPlaying`, `PlayerControls`, `SeekBar`, `VolumeControl` | Player pieces from a `media_player` entity, each showing only what its capabilities allow: the full view (§10.2) with the plugin's own part (its queue) as children; the transport, with stop, shuffle and repeat unless `compact`; the position, a slider when the player can seek (left and right jump 10 s on the TV), else a progress bar; the level with mute |
 | `PlayerCard` | A `media_player`'s card body by size (§10.3) |
 | `PlayerPicker` | Choose where an item plays, with `usePlayerPick(source)`: the players that can play the source's items, the first chosen until the person picks another |
@@ -225,6 +227,9 @@ export default {
   TV's D-pad) is still an SDK component, in `shelter/`, named for what it is.
 - **Icons.** A plugin imports `lucide-react` and bundles the icons it uses. lucide is not a
   shared module.
+- **Opening a page from a card.** `useOpenPage()(page, path)` opens one of the plugin's
+  pages at a place in it (a `usePageRoute` path) and closes the detail it was called from:
+  the hash route on phones and desktops, the page on the TV.
 
 ## 8. The shell
 
@@ -329,7 +334,8 @@ desktop / tablet (md and up)                 phone
   is a horizontal row of tiles: the plugin's `card` at its type's `default` size. Arrows
   move focus; OK opens the detail Dialog; Back closes it, then goes to the rail.
 - **Focus.** norigin spatial navigation stays. A Dialog gets its own focus boundary and puts
-  focus back where it was on close.
+  focus back where it was on close. A plugin page keeps the places it went to: Back walks back
+  through them before it reaches the rail, and the page takes focus at each new place.
 - **Idle screen and player.** Kept, rebuilt with tokens: the clock and the `idle` slots after
   a minute without keys; the full-screen player with its controls bar.
 - **Brand.** The launcher's `icon.png` (80px) and `largeIcon.png` (130px) are the lucide
@@ -408,9 +414,10 @@ Both plugins add a `Page` (guests allowed) drawn by their `page` slot, with sub-
 through `usePageRoute`.
 
 - **Jellyfin:** Home (shelves from `media.home`, backdrop hero for the first Continue
-  watching item); Libraries (grid per library, sort and filter); Search; Movie detail
-  (backdrop, overview, facts, Resume / Play from start, `PlayerPicker`, mark watched);
-  Series detail (seasons as Tabs, episodes with progress, next-up highlighted).
+  watching item); Libraries (grid per library; sort and filter wait for a `media.browse`
+  argument, plan slice 30); Search; Movie detail (backdrop, overview, facts, Resume / Play
+  from start, `PlayerPicker`, mark watched); Series detail (seasons as Tabs, episodes with
+  progress, next-up highlighted).
 - **Spotify:** Home (shelves); Search (Tabs: tracks, albums, artists, playlists); Album and
   playlist detail (`TrackList`, play, shuffle-play, add to queue, save); Artist detail (top
   tracks, albums); Queue; Devices (the account's Connect players, `activate`).
@@ -418,7 +425,9 @@ through `usePageRoute`.
   title, `SeekBar`, `PlayerControls` (with shuffle and repeat when the state has them),
   `VolumeControl`, the audio outputs, audio and subtitle tracks for video, the queue when the
   plugin has one (the plugin's detail passes it to `NowPlaying` as children). The SDK's
-  `useMediaHome` and `useMediaDetail` ask for `media.home` and `media.detail`.
+  `useMediaHome` and `useMediaDetail` ask for `media.home` and `media.detail`;
+  `useMediaBrowse` and `useMediaSearch` list `media.browse` and `media.search` a page at a
+  time.
 
 ### 10.3 Cards
 

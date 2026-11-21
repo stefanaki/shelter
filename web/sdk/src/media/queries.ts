@@ -1,8 +1,8 @@
-// A media source's home shelves and an item's detail, asked of the hub once per source or
-// item. `reload` asks again (after marking an item watched) and keeps the old answer until
-// the new one comes.
+// A media source's home shelves, an item's detail, and a browsed or searched list, asked of
+// the hub once per source, item or node. `reload` asks again (after marking an item watched)
+// and keeps the old answer until the new one comes.
 import { useCallback, useEffect, useState } from "react";
-import type { MediaDetail, MediaSection } from "../api.gen";
+import type { MediaDetail, MediaItem, MediaPage, MediaSection } from "../api.gen";
 import { hostState } from "../host";
 import type { SourceState } from "../source";
 
@@ -46,4 +46,84 @@ export function useMediaHome(source: string): MediaQuery<MediaSection[]> {
 /** `media.detail` of one item; no item, no call. */
 export function useMediaDetail(source: string, item: string | null): MediaQuery<MediaDetail> {
   return useMediaCall("media.detail", item ? { source, item } : null);
+}
+
+/** Items of `media.browse` or `media.search`, a page at a time; `more` asks for the next
+ * page while there is one. */
+export interface MediaList {
+  items: MediaItem[];
+  title: string | null;
+  error: string | null;
+  loading: boolean;
+  more: (() => void) | null;
+}
+
+interface Pages {
+  key: string;
+  items: MediaItem[];
+  title: string | null;
+  next: string | null;
+  error: string | null;
+  loading: boolean;
+}
+
+function useMediaPages(op: string, args: Record<string, string> | null): MediaList {
+  const key = args ? JSON.stringify(args) : null;
+  const [pages, setPages] = useState<Pages | null>(null);
+  const [cursor, setCursor] = useState<{ key: string; at: string } | null>(null);
+
+  useEffect(() => {
+    if (key === null) return;
+    // Another list's cursor: start this one from its first page.
+    if (cursor && cursor.key !== key) {
+      setCursor(null);
+      return;
+    }
+    const at = cursor?.at ?? null;
+    let alive = true;
+    setPages((p) => (p?.key === key ? { ...p, loading: true, error: null } : { key, items: [], title: null, next: null, error: null, loading: true }));
+    const ask = async () => {
+      try {
+        const page = (await hostState().query(op, { ...(JSON.parse(key) as Record<string, string>), ...(at ? { cursor: at } : {}) })) as MediaPage;
+        if (!alive) return;
+        setPages((p) => ({
+          key,
+          items: at && p?.key === key ? [...p.items, ...page.items] : page.items,
+          title: page.title ?? null,
+          next: page.next ?? null,
+          error: null,
+          loading: false,
+        }));
+      } catch (err) {
+        if (alive) setPages((p) => (p?.key === key ? { ...p, error: err instanceof Error ? err.message : String(err), loading: false } : p));
+      }
+    };
+    void ask();
+    return () => {
+      alive = false;
+    };
+  }, [op, key, cursor]);
+
+  const shown = pages?.key === key ? pages : null;
+  const next = shown && !shown.loading ? shown.next : null;
+  const more = useCallback(() => {
+    if (key !== null && next) setCursor({ key, at: next });
+  }, [key, next]);
+  return {
+    items: shown?.items ?? [],
+    title: shown?.title ?? null,
+    error: shown?.error ?? null,
+    loading: key !== null && (shown?.loading ?? true),
+    more: next ? more : null,
+  };
+}
+
+/** `media.browse` of a node (a library, a shelf, a series); no node, the source's top. */
+export function useMediaBrowse(source: string, node: string | null): MediaList {
+  return useMediaPages("media.browse", node ? { source, node } : { source });
+}
+
+/** `media.search`; no query, no call. */
+export function useMediaSearch(source: string, query: string | null): MediaList {
+  return useMediaPages("media.search", query ? { source, query } : null);
 }

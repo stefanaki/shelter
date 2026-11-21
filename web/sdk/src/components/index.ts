@@ -149,6 +149,7 @@ export { Grid, Inline, Stack, Text, type Align, type FlexProps, type Gap, type J
 export { List, ListRow, type ListRowProps } from "./shelter/List";
 export { Markdown } from "./shelter/Markdown";
 export { MediaArt, shapeOf, type ArtShape, type ArtSize, type MediaArtProps } from "./shelter/MediaArt";
+export { MediaHero, type MediaHeroProps } from "./shelter/MediaHero";
 export { MediaGrid, MediaRow, MediaTile } from "./shelter/MediaTiles";
 export { MD_UP, useMediaQuery } from "./shelter/media-query";
 export { Page, PageHeader, Section } from "./shelter/Page";
@@ -162,6 +163,7 @@ export { RangeSlider, type RangeSliderProps } from "./shelter/RangeSlider";
 export { REPEAT_DELAY_MS, REPEAT_EVERY_MS } from "./shelter/repeat";
 export { ResponsiveDialog, type ResponsiveDialogProps } from "./shelter/ResponsiveDialog";
 export { Rocker, type RockerKey, type RockerProps } from "./shelter/Rocker";
+export { SearchField, type SearchFieldProps } from "./shelter/SearchField";
 export { SeekBar } from "./shelter/SeekBar";
 export { EmptyState, ErrorState, LoadingState } from "./shelter/states";
 export { Stat, ValueRow, type StatProps } from "./shelter/values";

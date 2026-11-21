@@ -75,3 +75,8 @@ export const PageRouteContext = createContext<PageRoute>({
   href: () => "#",
   navigate: () => undefined,
 });
+
+/** Opens a plugin page, at a place in it (a `PageRoute.path`), from outside the page: a card
+ * opens its plugin's page. The shell provides it. */
+export type OpenPage = (page: string, path?: string[]) => void;
+export const OpenPageContext = createContext<OpenPage>(() => undefined);

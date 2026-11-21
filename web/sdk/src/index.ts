@@ -64,6 +64,7 @@ export {
   useEntities,
   useEntity,
   useNow,
+  useOpenPage,
   usePage,
   usePageRoute,
   useRole,
@@ -72,12 +73,14 @@ export {
 } from "./hooks";
 export {
   hostState,
+  OpenPageContext,
   PageRouteContext,
   provideHost,
   SurfaceContext,
   useHost,
   type HostState,
   type HostStore,
+  type OpenPage,
   type Optimistic,
   type PageRoute,
   type Surface,
@@ -127,7 +130,7 @@ export { parseMarkdown, plainText, type Block as MarkdownBlock, type Inline as M
 export { Panel } from "./ui/Panel";
 export { Qr, qrPath } from "./ui/Qr";
 export { MediaBrowser } from "./media/MediaBrowser";
-export { useMediaDetail, useMediaHome, type MediaQuery } from "./media/queries";
+export { useMediaBrowse, useMediaDetail, useMediaHome, useMediaSearch, type MediaList, type MediaQuery } from "./media/queries";
 export {
   snapshotUrl,
   useOnScreen,

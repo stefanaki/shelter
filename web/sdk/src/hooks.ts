@@ -2,7 +2,7 @@
 import { useContext } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { ClientOut, EntityOut, PageOut } from "./api.gen";
-import { PageRouteContext, SurfaceContext, useHost, type HostState, type PageRoute, type Surface } from "./host";
+import { OpenPageContext, PageRouteContext, SurfaceContext, useHost, type HostState, type OpenPage, type PageRoute, type Surface } from "./host";
 
 export { useBackHandler as useBack } from "./back";
 export { useSource as useDataSource } from "./source";
@@ -64,6 +64,11 @@ export function useSurface(): Surface {
 /** Inside a plugin page: the page's own sub-route (see `PageRoute`). */
 export function usePageRoute(): PageRoute {
   return useContext(PageRouteContext);
+}
+
+/** Open a plugin page from outside it, e.g. `open(page, ["item", id])` from a card. */
+export function useOpenPage(): OpenPage {
+  return useContext(OpenPageContext);
 }
 
 /** An entity's state value, typed by the caller (`stateOf<LightValue>(entity)`). */
