@@ -5,7 +5,7 @@ import json
 import re
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import httpx
 import pytest
@@ -17,7 +17,15 @@ from shelter.discovery import installed
 from shelter.hub import Hub
 from shelter.uis import find_ui
 from shelter_core import InvalidArguments, NotFound, PermissionDenied, Ref
-from shelter_core.media import MediaPage, MediaSource, PlayerProfile, PlayState, StreamRequest
+from shelter_core.media import (
+    MediaDetail,
+    MediaPage,
+    MediaSection,
+    MediaSource,
+    PlayerProfile,
+    PlayState,
+    StreamRequest,
+)
 from shelter_jellyfin import PLUGIN, WARM_TIMEOUT, Jellyfin
 from shelter_jellyfin import progress as progress_module
 
@@ -32,6 +40,7 @@ USER = "0" * 32
 MOVIES, SHOWS = "1" * 32, "2" * 32
 SERIES, SEASON, EPISODE = "3" * 32, "4" * 32, "5" * 32
 FILM = "6" * 32
+SEASON2, EPISODE2, BOXSET, ACTOR = "8" * 32, "9" * 32, "a" * 32, "b" * 32
 PROFILE = PlayerProfile(
     name="webOS", containers=("mp4", "mkv"), video_codecs=("h264",), audio_codecs=("aac",)
 )
@@ -47,6 +56,7 @@ def movie(n: int) -> Json:
         "ProductionYear": 1959,
         "RunTimeTicks": 5940 * 10_000_000,
         "ImageTags": {"Primary": "abc123"},
+        "BackdropImageTags": ["bd1", "bd2"],
         "UserData": {"PlaybackPositionTicks": 600 * 10_000_000, "Played": False},
     }
 
@@ -60,10 +70,52 @@ EPISODE_DTO: Json = {
     "SeriesName": "Twin Peaks",
     "SeriesId": SERIES,
     "SeriesPrimaryImageTag": "fe",
+    "SeasonId": SEASON,
+    "SeasonName": "Season 1",
+    "ParentBackdropItemId": SERIES,
+    "ParentBackdropImageTags": ["5e"],
     "UserData": {"Played": True},
 }
+EPISODE2_DTO: Json = {
+    "Id": EPISODE2,
+    "Name": "Laura's Secret Diary",
+    "Type": "Episode",
+    "ParentIndexNumber": 2,
+    "IndexNumber": 1,
+    "SeriesName": "Twin Peaks",
+    "SeriesId": SERIES,
+    "SeasonId": SEASON2,
+    "SeasonName": "Season 2",
+    "UserData": {"PlaybackPositionTicks": 300 * 10_000_000},
+}
 SEASON_DTO: Json = {"Id": SEASON, "Name": "Season 1", "Type": "Season", "SeriesName": "Twin Peaks"}
-SERIES_DTO: Json = {"Id": SERIES, "Name": "Twin Peaks", "Type": "Series"}
+SERIES_DTO: Json = {
+    "Id": SERIES,
+    "Name": "Twin Peaks",
+    "Type": "Series",
+    "Overview": "A town with secrets.",
+    "ProductionYear": 1990,
+    "Genres": ["Mystery", "Drama"],
+    "BackdropImageTags": ["5e"],
+}
+BOXSET_DTO: Json = {"Id": BOXSET, "Name": "Antoine Doinel", "Type": "BoxSet", "ChildCount": 2}
+# Only GET /Items/<id> sends these.
+FILM_DETAIL: Json = {
+    "Overview": "A boy in Paris.",
+    "Genres": ["Drama", "Crime"],
+    "CommunityRating": 7.546,
+    "OfficialRating": "PG",
+    "People": [
+        {
+            "Id": ACTOR,
+            "Name": "Jean-Pierre Léaud",
+            "Role": "Antoine",
+            "Type": "Actor",
+            "PrimaryImageTag": "c0",
+        },
+        {"Id": "c" * 32, "Name": "François Truffaut", "Role": "", "Type": "Director"},
+    ],
+}
 VIEWS: list[Json] = [
     {"Id": MOVIES, "Name": "Movies", "CollectionType": "movies", "ImageTags": {"Primary": "1f"}},
     {"Id": SHOWS, "Name": "Shows", "CollectionType": "tvshows"},
@@ -111,6 +163,8 @@ class FakeJellyfin:
         self.playback = playback()
         self.playback_bodies: list[Json] = []
         self.reports: list[tuple[str, Json]] = []
+        self.played: dict[str, bool] = {}
+        self.views = list(VIEWS)
         self.down = False
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
@@ -134,16 +188,22 @@ class FakeJellyfin:
         if path == "/System/Info/Public":
             return httpx.Response(200, json={"ServerName": "Den", "Version": "10.10.3"})
         if path == "/UserViews":
-            return httpx.Response(200, json={"Items": VIEWS})
+            return httpx.Response(200, json={"Items": self.views})
         if path == "/UserItems/Resume":
             return httpx.Response(200, json={"Items": self.resume[: int(q["limit"])]})
         if path == "/Items/Latest":
-            return httpx.Response(200, json=[self.films[1], self.films[1], self.films[2]])
+            latest = [self.films[1], self.films[1], self.films[2]]
+            return httpx.Response(200, json=[] if q.get("parentId") == SHOWS else latest)
         if path == "/Shows/NextUp":
             return httpx.Response(200, json={"Items": [EPISODE_DTO]})
+        if path == f"/Shows/{SERIES}/Episodes":
+            return httpx.Response(200, json={"Items": [EPISODE_DTO, EPISODE2_DTO]})
+        if m := re.fullmatch(r"/UserPlayedItems/(\w+)", path):
+            self.played[m[1]] = method == "POST"
+            return httpx.Response(200, json={"Played": self.played[m[1]]})
         if path == "/Items":
             return self._items(q)
-        if m := re.fullmatch(r"/Items/(\w+)/Images/Primary", path):
+        if m := re.fullmatch(r"/Items/(\w+)/Images/(?:Primary|Backdrop)", path):
             body = f"jpeg {m[1]} {q['tag']} {q.get('maxWidth')}".encode()
             return httpx.Response(200, content=body, headers={"content-type": "image/jpeg"})
         if m := re.fullmatch(r"/Items/(\w+)/PlaybackInfo", path):
@@ -160,8 +220,14 @@ class FakeJellyfin:
         return httpx.Response(404)
 
     def _by_id(self, item: str) -> Json | None:
-        every = [*self.films, EPISODE_DTO, SEASON_DTO, SERIES_DTO]
-        return next((d for d in every if d["Id"] == item), None)
+        every = [*self.films, EPISODE_DTO, EPISODE2_DTO, SEASON_DTO, SERIES_DTO, BOXSET_DTO]
+        found = next((d for d in every if d["Id"] == item), None)
+        if found is None:
+            return None
+        if item in self.played:
+            # Jellyfin forgets the position when an item is marked either way.
+            found = found | {"UserData": {"Played": self.played[item]}}
+        return found | FILM_DETAIL if item == FILM else found
 
     def _items(self, q: httpx.QueryParams) -> httpx.Response:
         if "searchTerm" in q:
@@ -174,6 +240,8 @@ class FakeJellyfin:
             found = [SEASON_DTO]
         elif q.get("ParentId") == SEASON:
             found = [EPISODE_DTO]
+        elif q.get("ParentId") == BOXSET:
+            found = self.films[1:3]
         else:
             found = []
         start, limit = int(q.get("StartIndex", 0)), int(q.get("Limit", 100))
@@ -217,6 +285,20 @@ async def browse(hub: Hub, caller: Caller = OWNER, **args: JsonValue) -> MediaPa
     page = await hub.operations.run("media.browse", {"source": LIB, **args}, caller)
     assert isinstance(page, MediaPage)
     return page
+
+
+async def home(hub: Hub, caller: Caller = OWNER) -> list[MediaSection]:
+    shelves = await hub.operations.run("media.home", {"source": LIB}, caller)
+    assert isinstance(shelves, tuple)
+    found = list(cast(tuple[object, ...], shelves))
+    assert all(isinstance(s, MediaSection) for s in found)
+    return cast(list[MediaSection], found)
+
+
+async def detail(hub: Hub, item: str, caller: Caller = OWNER) -> MediaDetail:
+    found = await hub.operations.run("media.detail", {"source": LIB, "item": item}, caller)
+    assert isinstance(found, MediaDetail)
+    return found
 
 
 def connection(hub: Hub) -> tuple[Ref[MediaSource], Jellyfin]:
@@ -314,6 +396,7 @@ class TestBrowse:
             "movie",
         )
         assert (film.image, film.duration, film.resume) == (f"{FILM}/Primary/abc123", 5940, 600)
+        assert film.backdrop == f"{FILM}/Backdrop/bd1"
         assert film.playable and not film.browsable
         query = server.requests[-1].url.params
         assert (query["Recursive"], query["IncludeItemTypes"]) == ("true", "Movie")
@@ -336,6 +419,7 @@ class TestBrowse:
             True,
         )
         assert episode.image == f"{SERIES}/Primary/fe"
+        assert episode.backdrop == f"{SERIES}/Backdrop/5e"
 
     async def test_recently_added_lists_each_item_once(self, running: Hub) -> None:
         page = await browse(running, node=f"{LIB}:latest")
@@ -379,6 +463,146 @@ class TestBrowse:
         assert server.logins == 2
 
 
+class TestHome:
+    async def test_the_home_has_continue_watching_next_up_and_the_latest_per_library(
+        self, running: Hub, server: FakeJellyfin
+    ) -> None:
+        server.views.append({"Id": "e" * 32, "Name": "Music", "CollectionType": "music"})
+        sections = await home(running, GUEST)
+
+        assert [(s.id, s.title, s.node) for s in sections] == [
+            ("resume", "Continue watching", f"{LIB}:resume"),
+            ("nextup", "Next up", f"{LIB}:nextup"),
+            (f"latest:{MOVIES}", "Recently added in Movies", f"{LIB}:view:{MOVIES}"),
+        ]
+        resume, next_up, latest = sections
+        assert (resume.items[0].title, resume.items[0].resume) == ("The 400 Blows", 600)
+        assert resume.items[0].backdrop == f"{FILM}/Backdrop/bd1"
+        assert next_up.items[0].subtitle == "S1 E3 · Twin Peaks"
+        # Shows had nothing new: no shelf. Each item shows once.
+        assert [i.title for i in latest.items] == ["Film 1", "Film 2"]
+        asked = [r.url.params for r in server.requests if r.url.path == "/Items/Latest"]
+        assert sorted(q["parentId"] for q in asked) == sorted([MOVIES, SHOWS])
+
+    async def test_a_shelf_with_nothing_on_it_is_left_out(
+        self, running: Hub, server: FakeJellyfin
+    ) -> None:
+        server.resume = []
+        assert "resume" not in [s.id for s in await home(running)]
+
+
+class TestDetail:
+    async def test_a_film_has_its_facts_people_and_backdrop(
+        self, running: Hub, server: FakeJellyfin
+    ) -> None:
+        film = await detail(running, f"{LIB}:item:{FILM}", GUEST)
+
+        assert (film.item.title, film.item.kind, film.item.resume) == (
+            "The 400 Blows",
+            "movie",
+            600,
+        )
+        assert (film.item.backdrop, film.item.duration) == (f"{FILM}/Backdrop/bd1", 5940)
+        assert (film.overview, film.year, film.genres) == (
+            "A boy in Paris.",
+            1959,
+            ("Drama", "Crime"),
+        )
+        assert (film.rating, film.age_rating) == (7.5, "PG")
+        assert [(p.name, p.role, p.image) for p in film.people] == [
+            ("Jean-Pierre Léaud", "Antoine", f"{ACTOR}/Primary/c0"),
+            ("François Truffaut", "Director", None),
+        ]
+        assert film.sections == ()
+        image = await running.media.image(LIB, f"{ACTOR}/Primary/c0", None, "guest")
+        assert image.data.startswith(f"jpeg {ACTOR} c0".encode())
+
+    async def test_a_series_has_next_up_then_each_season_with_its_episodes(
+        self, running: Hub, server: FakeJellyfin
+    ) -> None:
+        series = await detail(running, f"{LIB}:item:{SERIES}")
+
+        assert (series.item.kind, series.overview, series.year) == (
+            "series",
+            "A town with secrets.",
+            1990,
+        )
+        assert series.item.backdrop == f"{SERIES}/Backdrop/5e"
+        assert [(s.id, s.title, s.node) for s in series.sections] == [
+            ("nextup", "Next up", None),
+            (f"season:{SEASON}", "Season 1", f"{LIB}:item:{SEASON}"),
+            (f"season:{SEASON2}", "Season 2", f"{LIB}:item:{SEASON2}"),
+        ]
+        next_up, first, second = series.sections
+        assert next_up.items[0].id == f"{LIB}:item:{EPISODE}"
+        assert [(e.title, e.played, e.resume) for e in (*first.items, *second.items)] == [
+            ("Pilot", True, None),
+            ("Laura's Secret Diary", False, 300),
+        ]
+        asked = next(r.url.params for r in server.requests if r.url.path == "/Shows/NextUp")
+        assert (asked["seriesId"], asked["limit"]) == (SERIES, "1")
+
+    async def test_a_season_has_its_episodes(self, running: Hub) -> None:
+        season = await detail(running, f"{LIB}:item:{SEASON}")
+        assert [(s.id, [i.title for i in s.items]) for s in season.sections] == [
+            (f"season:{SEASON}", ["Pilot"])
+        ]
+
+    async def test_a_collection_has_its_contents(self, running: Hub) -> None:
+        boxset = await detail(running, f"{LIB}:item:{BOXSET}")
+        assert (boxset.item.kind, boxset.item.subtitle) == ("collection", "2")
+        (contents,) = boxset.sections
+        assert (contents.id, contents.title, contents.node) == (
+            "contents",
+            "Antoine Doinel",
+            f"{LIB}:item:{BOXSET}",
+        )
+        assert [i.title for i in contents.items] == ["Film 1", "Film 2"]
+
+    @pytest.mark.parametrize("item", [f"{LIB}:view:{MOVIES}", f"{LIB}:resume", f"x.y:item:{FILM}"])
+    async def test_only_an_item_of_the_library_has_a_detail(self, running: Hub, item: str) -> None:
+        with pytest.raises(InvalidArguments):
+            await detail(running, item)
+
+    async def test_an_item_the_server_does_not_have_is_not_found(self, running: Hub) -> None:
+        with pytest.raises(NotFound):
+            await detail(running, f"{LIB}:item:{'d' * 32}")
+
+
+class TestPlayed:
+    async def set_played(self, hub: Hub, item: str, played: bool, caller: Caller = OWNER) -> None:
+        args: dict[str, JsonValue] = {"source": LIB, "item": item, "played": played}
+        await hub.operations.run("jellyfin.set_played", args, caller)
+
+    async def test_a_film_is_marked_played_then_unplayed(
+        self, running: Hub, server: FakeJellyfin
+    ) -> None:
+        item = f"{LIB}:item:{FILM}"
+        await self.set_played(running, item, True, GUEST)
+        film = (await detail(running, item)).item
+        assert (film.played, film.resume) == (True, None)
+
+        await self.set_played(running, item, False)
+        film = (await detail(running, item)).item
+        assert (film.played, film.resume) == (False, None)
+        marks = [
+            (r.method, r.url.params["userId"]) for r in server.requests if "Played" in r.url.path
+        ]
+        assert marks == [("POST", USER), ("DELETE", USER)]
+
+    async def test_a_whole_series_can_be_marked(self, running: Hub, server: FakeJellyfin) -> None:
+        await self.set_played(running, f"{LIB}:item:{SERIES}", True)
+        assert server.played == {SERIES: True}
+
+    async def test_a_shelf_or_another_sources_item_is_refused(
+        self, running: Hub, server: FakeJellyfin
+    ) -> None:
+        for item in (f"{LIB}:resume", f"x.y:item:{FILM}"):
+            with pytest.raises(InvalidArguments):
+                await self.set_played(running, item, True)
+        assert server.played == {}
+
+
 class TestImages:
     async def test_artwork_is_served_and_cached_by_the_hub(
         self, running: Hub, server: FakeJellyfin
@@ -394,6 +618,10 @@ class TestImages:
         )
         fetched = [r for r in server.requests if "/Images/" in r.url.path]
         assert len(fetched) == 1
+
+    async def test_a_backdrop_is_served(self, running: Hub) -> None:
+        image = await running.media.image(LIB, f"{FILM}/Backdrop/bd1", 1280, "guest")
+        assert image.data.startswith(f"jpeg {FILM} bd1".encode())
 
     @pytest.mark.parametrize("ref", ["../System/Info", f"{FILM}/Logo/abc", f"{FILM}/Primary/x y"])
     async def test_a_ref_that_is_not_an_image_ref_is_not_found(

@@ -389,7 +389,7 @@ The pages need data the hub does not send yet. Slice 28a fixes the final shape i
 | Shuffle and repeat state | `MediaPlayer.shuffle: bool \| None`, `MediaPlayer.repeat: Repeat \| None` (None: not supported) | contract value |
 | Spotify queue | `spotify.queue(player) → MediaPage` | Spotify plugin |
 | Save to library | `spotify.save(item, saved)`; `MediaItem.saved: bool \| None` | Spotify plugin, contract value |
-| Watched state | `jellyfin.set_played(item, played)` | Jellyfin plugin |
+| Watched state | `jellyfin.set_played(source, item, played)` | Jellyfin plugin |
 
 Playing somewhere else already exists: Spotify's Connect devices and the TV screens are
 `media_player` entities, and `spotify.activate` moves playback.

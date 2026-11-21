@@ -4,9 +4,10 @@ import re
 
 from shelter_core.entities import EntityType
 from shelter_core.errors import PluginContractError
-from shelter_core.operations import operation_meta, read_operation
+from shelter_core.operations import OperationFn, operation_meta, read_operation
 
 _NAMESPACE = re.compile(r"^[a-z][a-z0-9_]*$")
+_DEFAULT_ATTR = "__shelter_default__"
 
 
 class Contract:
@@ -16,8 +17,9 @@ class Contract:
     `@action` and `@query` methods are operations `media.<method>`, whichever plugin
     implements them. An operation's `Ref` parameter must target `entity_type`.
     A plugin implements it as `class Spotify(Connection[S], Player)` and overrides each
-    operation without a decorator, so pyright checks the signatures. Methods without a
-    decorator are hub-only: called in-process, never operations.
+    operation without a decorator, so pyright checks the signatures. An operation marked
+    `@default` may be left out; its body runs instead. Methods without a decorator are
+    hub-only: called in-process, never operations.
     """
 
     # A class keyword, not `Contract[T]`: pyright refuses a class with two specializations
@@ -41,6 +43,18 @@ class Contract:
         cls.__shelter_namespace__ = namespace
 
 
+def default[F: OperationFn](fn: F) -> F:
+    """Mark a contract operation whose body is the implementation of a plugin that leaves
+    it out (typically a refusal)."""
+    setattr(fn, _DEFAULT_ATTR, True)
+    return fn
+
+
+def has_default(fn: object) -> bool:
+    """Whether `fn` is marked `@default`."""
+    return getattr(fn, _DEFAULT_ATTR, False) is True
+
+
 def contract_namespace(cls: type) -> str | None:
     """The namespace if `cls` defines a contract (not only implements one)."""
     namespace = vars(cls).get("__shelter_namespace__")
@@ -50,6 +64,8 @@ def contract_namespace(cls: type) -> str | None:
 def _check_operations(cls: type, namespace: str, target: type[EntityType]) -> None:
     for name, fn in vars(cls).items():
         if (meta := operation_meta(fn)) is None:
+            if has_default(fn):
+                raise PluginContractError(f"{cls.__name__}.{name}: @default needs an operation")
             continue
         spec = read_operation(f"{namespace}.{name}", fn, meta)
         if spec.entity_type is not None and spec.entity_type is not target:

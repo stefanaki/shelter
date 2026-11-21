@@ -44,11 +44,15 @@ class MediaItem(Value):
     title: str
     subtitle: str | None = Field(default=None, description="Year, artist, 'S1 E3', …")
     image: str | None = Field(default=None, description="Artwork ref for the image proxy")
+    backdrop: str | None = Field(default=None, description="Wide artwork ref, for a hero")
     duration: float | None = Field(default=None, description="Seconds")
     playable: bool = True
     browsable: bool = False
     resume: float | None = Field(default=None, description="Seconds to resume from, if started")
     played: bool = False
+    saved: bool | None = Field(
+        default=None, description="In the person's library; None: the source has no library"
+    )
 
 
 class MediaPage(Value):
@@ -70,6 +74,8 @@ class MediaTrack(Value):
 
 
 PlayerState = Literal["off", "idle", "buffering", "playing", "paused"]
+# `context`: the album or playlist that is playing.
+Repeat = Literal["off", "context", "track"]
 
 
 class MediaPlayer(
@@ -103,6 +109,8 @@ class MediaPlayer(
     subtitles: tuple[MediaTrack, ...] = ()
     subtitle: str | None = Field(default=None, description="Subtitle track shown; None for off")
     session: str | None = Field(default=None, description="Source's playback session, opaque")
+    shuffle: bool | None = Field(default=None, description="None: the player has no shuffle")
+    repeat: Repeat | None = Field(default=None, description="None: the player has no repeat")
 
     @model_validator(mode="before")
     @classmethod

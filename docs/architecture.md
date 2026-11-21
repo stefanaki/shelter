@@ -243,6 +243,12 @@ class Source(Contract, namespace="media", entity_type=MediaSource):
     @query("List what's in a media library…", guests=True, agent=True)
     async def browse(self, source: Ref[MediaSource], node: ItemId | None = None,
                      cursor: Cursor | None = None) -> MediaPage: ...
+    @default                                       # may be left out: the body refuses
+    @query("Details of a media item…", guests=True, agent=True)
+    async def detail(self, source: Ref[MediaSource], item: ItemId) -> MediaDetail: ...
+    @default
+    @query("The shelves of a media library's home…", guests=True)
+    async def home(self, source: Ref[MediaSource]) -> tuple[MediaSection, ...]: ...
     # hub-only methods: called in-process by the hub, never operations
     async def stream(self, source: Ref[MediaSource], request: StreamRequest) -> Stream: ...
     async def image(self, source: Ref[MediaSource], ref: str, width: int | None) -> Image: ...
@@ -260,15 +266,26 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth): .
   `Player` and `Source`.
 - A contract's entity parameter is named after its type: `tv`, `player`, `source`, `output`.
 - Hub-only methods have defaults: `stream` and `image` refuse, `progress` does nothing.
+- A contract operation marked `@default` (from `shelter_core.contract`) may be left out;
+  its body runs instead. A contract refuses the mark on a hub-only method. `media.detail` and `media.home` refuse with `invalid_arguments`.
+- `media.detail` returns a `MediaDetail`: the `item`, its overview, year, genres, rating
+  (out of 10), age rating, `people` (`MediaPerson`: name, role, image) and `sections`. `media.home` returns the home's
+  shelves. A `MediaSection` is an `id` stable within the source, a title, items and a
+  `node` to browse for more; a detail's seasons, episodes and tracks are sections too.
+- `MediaItem.backdrop` is wide artwork for the image route; `MediaItem.saved` is whether
+  the item is in the person's library (None: the source has none). `MediaPlayer.shuffle`
+  and `MediaPlayer.repeat` (`Repeat`: `off`, `context`, `track`) are None on a player
+  without them.
 - The screen calls `progress()` on each position report from the player, and with `stopped`
   when playback ends. The source decides how often to pass it on.
 - A plugin implements an operation by overriding it **without** a decorator. A
-  re-decorated override, or one left unimplemented, is refused when the `Plugin` is defined.
+  re-decorated override, or one left unimplemented without a `@default`, is refused when the
+  `Plugin` is defined.
 
 | Contract type | Interface | Operations | Implemented by |
 |---|---|---|---|
 | `tv` | `tv.Tv` | `tv.power`, `tv.open`, `tv.remote`, `tv.toast` | lgtv |
-| `media_source` | `media.Source` | `media.browse`, `media.search` (+ hub-only `stream`, `image`, `progress`) | jellyfin, spotify |
+| `media_source` | `media.Source` | `media.browse`, `media.search`, `media.detail`, `media.home` (+ hub-only `stream`, `image`, `progress`) | jellyfin, spotify |
 | `media_player` | `media.Player` | `media.play`, `media.control`, `media.seek`, `media.volume`, `media.select_track` | screen, spotify |
 | `audio_output` | `audio.Output` | `audio.set_output`, `audio.set_volume`, `audio.connect` | pipewire |
 | `video` | — (§5.7) | — | any plugin through `self.streams` |
@@ -510,9 +527,9 @@ client → hub
 - `locale` in `hello` is `[hub] locale` from `config.toml`. The shell uses it unless the
   person chose a language on the device; before pairing, it uses the browser's language.
 - The web's types are generated from these models and from the contract types' values
-  (`Television`, …), which any plugin UI may draw: `shelter typegen` prints their JSON
-  Schema, `make typegen` writes `web/sdk/src/api.gen.ts`, and `make check` fails when it is
-  out of date.
+  (`Television`, `MediaPage`, `MediaDetail`, `MediaSection`, …), which any plugin UI may
+  draw: `shelter typegen` prints their JSON Schema, `make typegen` writes
+  `web/sdk/src/api.gen.ts`, and `make check` fails when it is out of date.
 - **Admin work is operations too** (D12): managing connections, clients, pairing approvals,
   agent history and automations are owner-only operations with `agent=False`, in the one
   registry. The kernel's are

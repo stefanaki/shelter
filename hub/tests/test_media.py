@@ -1,4 +1,5 @@
-"""`GET /api/media/<source>/image/<ref>`: a media source's artwork, fetched by the hub (§5.4)."""
+"""A media source through the hub: its artwork on `GET /api/media/<source>/image/<ref>`
+(§5.4), and its detail and home through the registry (§4.4)."""
 
 import asyncio
 from collections.abc import AsyncIterator
@@ -6,10 +7,18 @@ from pathlib import Path
 
 import httpx
 import pytest
-from live import NOTES, WAIT, Running, serve
+from live import NOTES, WAIT, Running, call, result, serve, synced
 from shelter.media import image_width
 from shelter_core import Connection, NotFound, Plugin, Ref, Scope, Settings, media
-from shelter_core.media import Image, MediaPage, MediaSource
+from shelter_core.media import (
+    Image,
+    MediaDetail,
+    MediaItem,
+    MediaPage,
+    MediaSection,
+    MediaSource,
+    split_item_id,
+)
 
 
 class PictureSettings(Settings):
@@ -40,6 +49,14 @@ class Pictures(Connection[PictureSettings], media.Source):
     ) -> MediaPage:
         return MediaPage(source=source.id, items=())
 
+    async def detail(self, source: Ref[MediaSource], item: media.ItemId) -> MediaDetail:
+        _, native = split_item_id(item)
+        return MediaDetail(item=_picture(source, native), overview="A sunset", year=2024)
+
+    async def home(self, source: Ref[MediaSource]) -> tuple[MediaSection, ...]:
+        latest = (_picture(source, "p1"), _picture(source, "p2"))
+        return (MediaSection(id="latest", title="Latest", items=latest),)
+
     async def image(self, source: Ref[MediaSource], ref: str, width: int | None) -> Image:
         self.fetched += 1
         kind, _, _ = ref.partition("/")
@@ -49,6 +66,11 @@ class Pictures(Connection[PictureSettings], media.Source):
             raise RuntimeError("the server hung up")
         data = f"{source.local_id}:{ref}@{width}#{self.fetched}".encode()
         return Image(data, "image/svg+xml" if kind == "svg" else "image/jpeg")
+
+
+def _picture(source: Ref[MediaSource], native: str) -> MediaItem:
+    item = media.item_id(source, native)
+    return MediaItem(id=item, source=source.id, kind="video", title=native, backdrop=native)
 
 
 PICTURES = Plugin("pictures", "Pictures", Pictures, types=[MediaSource])
@@ -149,6 +171,22 @@ async def test_a_width_out_of_range_is_refused(pictures: Running) -> None:
     for width in ("0", "100000", "wide"):
         response = await get(pictures, f"/api/media/pictures.shared/image/a1?w={width}")
         assert response.status_code == 422
+
+
+async def test_a_guest_reads_a_source_s_detail_and_home(pictures: Running) -> None:
+    ws, _ = await synced(pictures, "guest")
+    async with ws:
+        detail = await result(
+            ws, 1, "media.detail", source="pictures.shared", item="pictures.shared:p1"
+        )
+        home = await result(ws, 2, "media.home", source="pictures.shared")
+        hidden = (await call(ws, 3, "media.home", source="pictures.private"))[-1]
+
+    assert detail["item"]["backdrop"] == "p1"
+    assert (detail["overview"], detail["year"], detail["sections"]) == ("A sunset", 2024, [])
+    assert [section["id"] for section in home] == ["latest"]
+    assert [item["id"] for item in home[0]["items"]] == ["pictures.shared:p1", "pictures.shared:p2"]
+    assert hidden["error"]["code"] == "permission_denied"
 
 
 def test_widths_round_up_to_a_few_sizes() -> None:

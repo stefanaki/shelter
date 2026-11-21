@@ -11,9 +11,10 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 
-from shelter_core.contract import Contract
+from shelter_core.contract import Contract, default
 from shelter_core.entities import Ref
 from shelter_core.errors import InvalidArguments, NotFound
+from shelter_core.media.detail import MediaDetail, MediaSection
 from shelter_core.media.values import (
     Cursor,
     Image,
@@ -91,6 +92,27 @@ class Source(Contract, namespace="media", entity_type=MediaSource):
     async def search(
         self, source: Ref[MediaSource], query: SearchText, cursor: Cursor | None = None
     ) -> MediaPage: ...
+
+    @default
+    @query(
+        "Details of a media item (an id from media.browse or media.search): overview, year, "
+        "genres, rating, people, and its seasons, episodes or tracks, or an artist's top "
+        "tracks and albums.",
+        guests=True,
+        agent=True,
+        timeout=20,
+    )
+    async def detail(self, source: Ref[MediaSource], item: ItemId) -> MediaDetail:
+        raise InvalidArguments(f"{source.id} has no detail view")
+
+    @default
+    @query(
+        "The shelves of a media library's home: e.g. Continue watching, Next up, Latest.",
+        guests=True,
+        timeout=20,
+    )
+    async def home(self, source: Ref[MediaSource]) -> tuple[MediaSection, ...]:
+        raise InvalidArguments(f"{source.id} has no home view")
 
     # Hub-only: the screen and the image route call these in-process.
 

@@ -10,6 +10,7 @@ from shelter_core.media.contracts import (
     Track,
     TrackKind,
 )
+from shelter_core.media.detail import MediaDetail, MediaPerson, MediaSection
 from shelter_core.media.values import (
     SUBTITLES_OFF,
     Cursor,
@@ -23,6 +24,7 @@ from shelter_core.media.values import (
     MediaTrack,
     PlayerProfile,
     PlayerState,
+    Repeat,
     Stream,
     StreamRequest,
     SubtitleTrack,
@@ -37,10 +39,13 @@ __all__ = [
     "Cursor",
     "Image",
     "ItemId",
+    "MediaDetail",
     "MediaItem",
     "MediaKind",
     "MediaPage",
+    "MediaPerson",
     "MediaPlayer",
+    "MediaSection",
     "MediaSource",
     "MediaTrack",
     "PlayState",
@@ -48,6 +53,7 @@ __all__ = [
     "PlayerProfile",
     "PlayerState",
     "Position",
+    "Repeat",
     "SearchText",
     "Source",
     "Stream",

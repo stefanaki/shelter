@@ -13,6 +13,7 @@ from shelter_core import (
     EntityHandle,
     EntityType,
     Hub,
+    InvalidArguments,
     Locale,
     Plugin,
     PluginContractError,
@@ -25,6 +26,7 @@ from shelter_core import (
     action,
     query,
 )
+from shelter_core.contract import default
 
 
 class Speaker(EntityType, contract=True):
@@ -93,6 +95,29 @@ class TestOperations:
 
         with pytest.raises(PluginContractError, match="set_volume"):
             Plugin("lazy", "Lazy", Lazy)
+
+    async def test_contract_operation_with_a_default_may_be_left_out(self) -> None:
+        class Dimmers(Contract, namespace="dimmers", entity_type=Speaker):
+            @default
+            @action("Dim a speaker's light")
+            async def dim(self, speaker: Ref[Speaker]) -> None:
+                raise InvalidArguments(f"{speaker.id} has no light")
+
+        class Plain(Connection[Settings], Dimmers):
+            async def start(self) -> None: ...
+
+        assert "dimmers.dim" in Plugin("plain", "Plain", Plain).operations
+        kitchen = Ref[Speaker](Entity.create("plain", "plain", "kitchen", Speaker, "Kitchen"))
+        with pytest.raises(InvalidArguments, match="has no light"):
+            await Plain.__new__(Plain).dim(kitchen)
+
+    def test_default_on_a_hub_only_method_is_refused(self) -> None:
+        with pytest.raises(PluginContractError, match="needs an operation"):
+
+            class Odd(Contract, namespace="odd", entity_type=Speaker):  # pyright: ignore[reportUnusedClass]
+                @default
+                async def ping(self, speaker: Ref[Speaker]) -> bool:
+                    return True
 
     def test_redeclared_contract_operation_is_refused(self) -> None:
         class Loud(Connection[Settings], Speakers):

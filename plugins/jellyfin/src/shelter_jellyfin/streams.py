@@ -17,9 +17,10 @@ from shelter_core.media import (
     SubtitleTrack,
 )
 
+from shelter_jellyfin.dto import MediaSourceInfo
 from shelter_jellyfin.items import PLAYABLE, media_item, seconds, ticks
 from shelter_jellyfin.profile import device_profile
-from shelter_jellyfin.server import MediaSourceInfo, Server
+from shelter_jellyfin.server import Server
 
 MAX_BITRATE = 40_000_000  # LAN: let anything the player decodes play directly
 CONTAINER_MIME: dict[str, str] = {

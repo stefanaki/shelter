@@ -97,8 +97,8 @@ v1 paths are relative to `~/dev/shelter`.
 | 27c | UI: webcam | done (ac4ded5) |
 | 27d | UI: Kubernetes | done (6250aa8) |
 | 27e | UI: automations | done (0be20e9) |
-| 28a | Core: media detail, home and player state | todo |
-| 28b | Jellyfin: detail, home and watched state | todo |
+| 28a | Core: media detail, home and player state | done (554a8ea) |
+| 28b | Jellyfin: detail, home and watched state | done (878119b) |
 | 28c | Spotify: detail, home, queue and library | todo |
 | 28d | SDK: media components | todo |
 | 28e | UI: Jellyfin page and cards | todo |
@@ -1258,6 +1258,8 @@ and the list goes.
 - **Done when:** plugin tests with the fake Web API and the fake Soloist socket show each
   section, each detail kind, the queue, saving and unsaving, and shuffle and repeat in the
   state after a change.
+- **From slice 28a:** `shelter_spotify.driver.Repeat` duplicates `shelter_core.media.Repeat`;
+  import the core type.
 
 ### 28d. SDK: media components
 - **Build:** `MediaArt`, `MediaRow`, `MediaGrid`, `TrackList`, `NowPlaying`,
