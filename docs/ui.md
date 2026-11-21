@@ -149,7 +149,7 @@ Compositions in `shelter/`:
 |---|---|
 | `Stack`, `Inline`, `Grid` | Layout for plugins: vertical, horizontal and grid arrangement with `gap`, `align` and `justify` props bound to the spacing scale (§4), `grow` to fill the parent and `wrap` (Inline); `Grid` takes 1–4 columns |
 | `Text` | Text by role: `title`, `body`, `muted`, `meta`, `value`, `hero` (a card's hero value, §4), `mono`; `truncate`; `as` for the element (`p`, `span`, `h2`, `h3`, `div`) |
-| `IconButton` | Button `size="icon"` with a lucide icon, a Tooltip and an `aria-label` (U11) |
+| `IconButton` | Button `size="icon"` with a lucide icon, a Tooltip and an `aria-label` (U11); `repeat` keeps clicking while held |
 | `Icon` | A lucide icon shown as content (a weather condition), at `sm` to `xl`, `muted` or not |
 | `Choices` | One of a few named choices (an effect, a connection): ToggleGroup items that wrap |
 | `ResponsiveDialog` | Drawer below `md`, Dialog from `md` and on the TV; one API |
@@ -158,6 +158,7 @@ Compositions in `shelter/`:
 | `Stat`, `ValueRow` | A labelled value; a label-value row in a detail view |
 | `RangeSlider`, `ColourSwatches`, `ColourInput` | Slider bound to an entity's `ranges`; swatches from its `options`; a colour picker that reports once picked |
 | `RangeBars` | Rows of low-to-high ranges on one scale (a forecast's days) |
+| `DPad`, `Rocker` | A remote's round direction pad with OK, and its vertical up/down rocker (§11) |
 | `MediaArt`, `MediaRow`, `MediaGrid`, `TrackList` | Artwork through the image route; a horizontal shelf; a grid; a track table |
 | `NowPlaying`, `PlayerControls`, `SeekBar`, `VolumeControl` | Player pieces from a `media_player` entity |
 | `PlayerCard` | A `media_player`'s card body by size (§10.3) |
