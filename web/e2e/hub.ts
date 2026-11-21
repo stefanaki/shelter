@@ -190,6 +190,59 @@ export const PAGES: Json[] = [
   { id: "automation.automations", connection: "automation", title: { en: "Automations" }, icon: "workflow", entities: [], queries: [] },
 ];
 
+/** The Cluster page (slice 27d): its numbers, its alerts and its queries' answers. */
+const CLUSTER_PAGE: Json = {
+  id: "k8s.cluster",
+  connection: "k8s",
+  title: { en: "Cluster" },
+  icon: "server",
+  entities: ["cpu", "memory", "pods", "pods_unhealthy", "nodes", "alerts"].map((l) => `k8s.${l}`),
+  queries: ["k8s.cpu_by_namespace", "k8s.memory_by_namespace", "k8s.unhealthy_pods"],
+};
+
+const CLUSTER_ENTITIES: Json[] = [
+  entity("k8s.memory", "k8s", "k8s.sensor", "Memory", { value: 61.2, unit: "%" }, { capabilities: ["numeric"] }),
+  entity("k8s.pods_unhealthy", "k8s", "k8s.sensor", "Unhealthy", { value: 14, unit: null }, { capabilities: ["numeric"] }),
+  entity("k8s.nodes", "k8s", "k8s.sensor", "Nodes", { value: 3, unit: null }, { capabilities: ["numeric"] }),
+  entity("k8s.alerts", "k8s", "k8s.alerts", "Cluster alerts", {
+    alerts: [
+      { id: "a", name: "KubePodCrashLooping", namespace: "media", severity: "warning", since: NOW - 3 * 3600, summary: "Pod media/jellyfin-transcoder-6c9f is restarting 4 times every 10 minutes." },
+      { id: "b", name: "KubeProxyDown", namespace: null, severity: "critical", since: NOW - 25 * 60, summary: "KubeProxy has disappeared from Prometheus target discovery." },
+      { id: "c", name: "CPUThrottlingHigh", namespace: "monitoring", severity: "info", since: NOW - 2 * 86400, summary: "38% throttling of CPU in namespace monitoring." },
+    ],
+    latest: null,
+  }),
+];
+
+const NAMESPACES = ["media", "monitoring", "kube-system", "home", "databases", "other"];
+const STEPS = 72; // 6 h every 5 min
+
+function cluster(base: number[], unit: string): Json {
+  const times = Array.from({ length: STEPS + 1 }, (_, i) => NOW - (STEPS - i) * 300);
+  const series = NAMESPACES.map((name, n) => ({
+    name,
+    values: times.map((_, i) => Math.round((base[n]! * (1 + 0.25 * Math.sin(i / 6 + n))) * 100) / 100),
+  }));
+  return { kind: "series", unit, times, series };
+}
+
+const label = (en: string) => ({ en, el: en });
+const UNHEALTHY: Json = {
+  kind: "table",
+  columns: [
+    { key: "namespace", label: label("Namespace"), align: "start" },
+    { key: "name", label: label("Pod"), align: "start" },
+    { key: "status", label: label("Status"), align: "start" },
+    { key: "restarts", label: label("Restarts"), align: "end" },
+  ],
+  rows: Array.from({ length: 14 }, (_, i) => ({
+    namespace: ["media", "monitoring", "home"][i % 3],
+    name: `${["jellyfin-transcoder", "prometheus-node-exporter", "zigbee2mqtt-bridge"][i % 3]}-6c9f${i}-x${i}k2p`,
+    status: ["CrashLoopBackOff", "Pending", "ImagePullBackOff"][i % 3],
+    restarts: (i * 7) % 40,
+  })),
+};
+
 const CLIENT = (role: "owner" | "guest") => ({ id: "c1", name: "Test device", role, created_at: NOW - 86400, last_seen_at: NOW });
 
 const TAPO_SETTINGS = {
@@ -238,6 +291,9 @@ const RESULTS: Record<string, unknown> = {
     { id: "s1", client: "c1", client_name: "Test device", created_at: NOW - 7200, last_at: NOW - 7000, title: "Dim the lights for a film", runs: 2 },
   ],
   "automation.runs": [],
+  "k8s.cpu_by_namespace": cluster([1.8, 0.9, 0.6, 0.4, 0.3, 0.5], "cores"),
+  "k8s.memory_by_namespace": cluster([6.2, 3.1, 1.4, 1.1, 2.3, 1.9], "GiB"),
+  "k8s.unhealthy_pods": UNHEALTHY,
 };
 
 export interface HubOptions {
@@ -250,8 +306,10 @@ export interface HubOptions {
   play?: boolean;
   /** The assistant answers its channel as available. */
   agent?: boolean;
-  /** Add a card of each rebuilt plugin at each of its sizes (SIZED). */
+  /** Add a card of each plugin rebuilt in slices 27a–27c at each of its sizes (SIZED). */
   cards?: boolean;
+  /** Add the Cluster page and its entities. */
+  cluster?: boolean;
 }
 
 const FILM = {
@@ -277,8 +335,9 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
     const connections = options.cards
       ? [...CONNECTIONS, connection("pipewire", "pipewire", "PipeWire"), connection("screen", "screen", "Screens"), connection("lgtv", "lgtv", "LG TV"), connection("webcam", "webcam", "Webcam")]
       : CONNECTIONS;
-    const entities = options.cards ? [...ENTITIES, ...CARD_ENTITIES] : ENTITIES;
-    ws.send(JSON.stringify({ type: "sync", connections, entities, pages: role === "owner" ? PAGES : [] }));
+    const entities = [...ENTITIES, ...(options.cards ? CARD_ENTITIES : []), ...(options.cluster ? CLUSTER_ENTITIES : [])];
+    const pages = [...(role === "owner" ? PAGES : []), ...(options.cluster ? [CLUSTER_PAGE] : [])];
+    ws.send(JSON.stringify({ type: "sync", connections, entities, pages }));
     ws.onMessage((raw) => {
       const msg = JSON.parse(String(raw)) as Json;
       if (msg.type === "channel" && msg.channel === "screen" && options.play && "profile" in msg) {

@@ -139,6 +139,10 @@ These are the checks earlier slices owe: each was tested against doubles only.
       live; the detail's full-screen button fills the screen. On the TV (`make tv`) the
       camera's page shows the whole picture on screen, and OK on it fills the app until
       Back (27c).
+- [ ] Kubernetes: against the real cluster, the Cluster page shows its numbers, both charts
+      with a legend per namespace, the alerts and the unhealthy pods; on the phone a wide
+      table scrolls sideways inside its card only. On the TV (`make tv`) the charts draw,
+      and the remote moves between the charts and tables and brings each into view (27d).
 - [ ] Processes outlive a deploy: `systemctl --user restart shelter` while music plays;
       the music keeps playing, and the journal shows no new start of
       `shelter-spotify-pc.service`.
