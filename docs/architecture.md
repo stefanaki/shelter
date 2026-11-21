@@ -636,10 +636,14 @@ Changes:
 - A run saves its messages, its steps and what `show` put in the reply: entity ids, which a
   client draws as their cards.
 - A tool is named after its operation with the dot as an underscore (`media_play`). The
-  agent's own tools are `show` (while the role sees an entity), `remember` and `forget`
-  (owners only) and `load_tools` (while a plugin has tools to load). An
+  agent's own tools are `show` and `state` (while the role sees an entity), `remember` and
+  `forget` (owners only) and `load_tools` (while a plugin has tools to load). An
   operation is a tool for a role only while a running connection serves it and, if it
   targets an entity, the role may see one it can target.
+- `state(entities)` (1–3 ids) returns each entity's status and full value as the state
+  channel sends it, not compacted. An id the role may not see is `not_found`, as one that
+  does not exist; the call fails when none is known. A value whose JSON is over 4000
+  characters is cut to its first 4000, with a note that says so.
 - A conversation's loaded plugins are the `load_tools` steps of its saved runs, so they
   outlast a restart. The system prompt lists each running plugin, marked loaded or
   loadable; a plugin's `guidance` is in it once the plugin is loaded, or from the start

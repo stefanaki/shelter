@@ -63,7 +63,7 @@ class Agent:
         self._llm = llm
         self._clock = clock
         self._locale = locale
-        self._steps = Steps(operations, store)
+        self._steps = Steps(operations, store, state)
         self._active: dict[str, Run] = {}
         # Clients whose conversation is being deleted: they start no run meanwhile.
         self._held: set[str] = set()
