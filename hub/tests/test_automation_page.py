@@ -32,7 +32,7 @@ async def test_owners_get_the_page_with_the_automations_that_have_triggers(
                     "id": "automation.automations",
                     "connection": "automation",
                     "title": {"en": "Automations", "el": "Αυτοματισμοί"},
-                    "icon": "workflow",
+                    "icon": "flow-arrow",
                     "entities": [timed],
                     "queries": [
                         "automation.runs",

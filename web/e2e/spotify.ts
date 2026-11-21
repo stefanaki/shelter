@@ -8,7 +8,7 @@ export const SPOTIFY_PAGE: Json = {
   id: "spotify.music",
   connection: "spotify",
   title: "Spotify",
-  icon: "music",
+  icon: "music-notes",
   entities: [LIB, "spotify.pc", "spotify.pixel_8"],
   queries: ["media.home", "media.browse", "media.search", "media.detail", "spotify.queue"],
 };

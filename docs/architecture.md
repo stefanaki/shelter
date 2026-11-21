@@ -311,9 +311,10 @@ A connection's `pages()` returns `Page(id, title, icon, guests, entities, querie
 the plugin's UI `page` slot (as v1). The kernel reads it when the connection starts and again
 when its entities change; a page shows while its connection's last run's entities do.
 
-- The wire id is `<connection>.<id>`. `title` is a string or one per locale. `entities` are
-  local ids. `queries` name the connection's `@query` methods; the wire gives their operation
-  ids, which the UI calls.
+- The wire id is `<connection>.<id>`. `title` is a string or one per locale. `icon` is a
+  Phosphor icon name in kebab-case (`flow-arrow`); the shell draws the names it knows and a
+  default for others (`docs/ui.md` §8.1). `entities` are local ids. `queries` name the
+  connection's `@query` methods; the wire gives their operation ids, which the UI calls.
 - `guests` (D10) shows the page to guests too, instead of v1's `roles`. A page never widens
   what guests see: a guest gets only its guest-visible entities, and every query of a guest
   page must be `guests=True`.

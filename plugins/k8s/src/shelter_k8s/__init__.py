@@ -226,7 +226,7 @@ class K8s(Connection[K8sSettings]):
             Page(
                 "cluster",
                 {"en": "Cluster", "el": "Cluster"},
-                icon="server",
+                icon="hard-drives",
                 guests=True,
                 entities=[*SENSORS, ALERTS],
                 queries=["cpu_by_namespace", "memory_by_namespace", "unhealthy_pods"],

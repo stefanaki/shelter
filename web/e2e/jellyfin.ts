@@ -130,7 +130,7 @@ export const JELLYFIN_RESULTS: Record<string, (args: Json) => unknown> = {
   "jellyfin.set_played": () => ({}),
 };
 
-export const JELLYFIN_PAGE: Json = { id: LIB, connection: "jellyfin", title: "Jellyfin", icon: "film", entities: [LIB], queries: [] };
+export const JELLYFIN_PAGE: Json = { id: LIB, connection: "jellyfin", title: "Jellyfin", icon: "film-strip", entities: [LIB], queries: [] };
 
 export const FILM_ID = String(FILMS[0]!.id);
 

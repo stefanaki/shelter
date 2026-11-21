@@ -369,7 +369,12 @@ class TestPage:
         _, connection = running.operations.target(LIB)
         (page,) = connection.pages()
 
-        assert (page.id, page.title, page.icon, page.guests) == ("music", "Spotify", "music", True)
+        assert (page.id, page.title, page.icon, page.guests) == (
+            "music",
+            "Spotify",
+            "music-notes",
+            True,
+        )
         assert list(page.entities) == ["library", "pixel_8", "pc", "living_room_tv"]
         assert list(page.queries) == ["home", "browse", "search", "detail", "queue"]
 
