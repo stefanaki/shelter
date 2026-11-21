@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { handleBack, OpenPageContext, PageRouteContext, type MediaDetail, type MediaItem, type MediaSection, type PageOut, type PageRoute } from "@shelter/sdk";
+import { handleBack, OpenPageContext, playerTone, PageRouteContext, type MediaDetail, type MediaItem, type MediaSection, type PageOut, type PageRoute } from "@shelter/sdk";
 import { Card, Detail, entity, fakeHost } from "@shelter/sdk/testing";
 import { useState } from "react";
 import { expect, test, vi } from "vitest";
@@ -318,4 +318,12 @@ test("a player's card plays and pauses; its detail adds the queue", async () => 
   render(<Detail ui={SpotifyUi} id={PC} />);
   expect(screen.getByText("Next up")).toBeTruthy();
   expect(await screen.findByRole("button", { name: /Feeling Good/ })).toBeTruthy();
+});
+
+test("a player that plays is toned; a paused one and the library are not", () => {
+  const player = (state: string) => entity(PC, "media_player", { state, item: ALBUM });
+  expect(SpotifyUi.tone(player("playing"))).toEqual(playerTone(player("playing")));
+  expect(SpotifyUi.tone(player("playing"))).not.toBeNull();
+  expect(SpotifyUi.tone(player("paused"))).toBeNull();
+  expect(SpotifyUi.tone(entity(LIB, "media_source", { server: "Giorgos" }))).toBeNull();
 });
