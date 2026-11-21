@@ -124,7 +124,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 37c | Screen: a camera on the TV | done (3a98ef7) |
 | 37d | UI: Tailwind 4 | split → 37d1, 37d2, 37d3, 37d4 |
 | 37d1 | UI: Tailwind 4 toolchain and tokens | done (9e9684b) |
-| 37d2 | UI: the Tailwind 4 registry | todo |
+| 37d2 | UI: the Tailwind 4 registry | done (02b0d7f) |
 | 37d3 | UI: no Chromium 87 layout | done (789f17d) |
 | 37d4 | UI: AI Elements from the registry | todo |
 
@@ -1808,7 +1808,8 @@ they are far past one session.
 ### 37d4. UI: AI Elements from the registry
 - **Build:** the chat's elements in `web/src/chat/elements/` go back to AI Elements'
   registry code, adapted to the `agent` channel as §9 says. PromptInput's textarea grows by
-  `field-sizing` in place of script.
+  `field-sizing` in place of script; the registry's Textarea already has
+  `field-sizing-content`. `web/scripts/no-tv.test.ts` drops its `chat/elements/` exception.
 - **Architecture:** UI §9.
 - **v1:** none.
 - **Done when:** no chat element names Tailwind 3 or Chromium 87; the chat's tests pass;
