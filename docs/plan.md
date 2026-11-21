@@ -111,6 +111,9 @@ v1 paths are relative to `~/dev/shelter`.
 | 32 | Weather: alert fields | done (3659042) |
 | 33 | Agent: the `state` tool and the prompt order | done (14bc7bc) |
 | 34 | Agent: the snapshot without `describe()` | done (afd0c42) |
+| 35a | UI: Phosphor icons | todo |
+| 35b | UI: build-time flavours | todo |
+| 35c | UI: entity tone | todo |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
 
@@ -1470,3 +1473,108 @@ with `state` and a trigger reaches with a dotted path.
   a value with only nested data shown as `{}`. A repository check finds no `describe(`.
   With the hub's entities the snapshot is smaller than before (about 700 tokens on
   2026-11-21).
+
+## Look: icons, flavours and tone (slices 35a–35c)
+
+The owner compares two looks from the design canvas in the real app: "dusk" (a sky that
+follows the time of day, translucent cards that glow in their device's colour) and "shadcn"
+(shadcn tuned: a surface ramp, one "on" colour, tinted borders). The look is a **flavour**,
+chosen at build time; components do not know which flavour draws them. The owner keeps one
+flavour and deletes the other in a later slice. Both looks use Phosphor icons, so the icon
+set changes first.
+
+### 35a. UI: Phosphor icons
+- **Build:** `@phosphor-icons/react` replaces `lucide-react` in the shell, the SDK, every
+  plugin UI and the hub's UIs (automation, screen); `lucide-react` leaves every
+  `package.json`. A plugin still bundles the icons it uses. A one-off codemod (not kept)
+  rewrites each import through a lucide-to-Phosphor table and fails on a name Phosphor does
+  not export (House→House, Search→MagnifyingGlass, Settings→GearSix, ChevronDown→CaretDown,
+  Trash2→Trash, Tv→Television, Music→MusicNotes, Film→FilmStrip, Loader2Icon→CircleNotch,
+  TriangleAlert→Warning, Workflow→FlowArrow, MoreHorizontal→DotsThree, …). The SDK exports
+  `IconType` (Phosphor's `Icon`) and uses it where `LucideIcon` was: `PluginUi.icon`,
+  `IconButton`, `Icon`, `EmptyState`, `RangeBars`, `DPad`, `MediaArt`; plugins take the type
+  from the SDK. Icons draw at Phosphor's `regular` weight; `fill` marks the active nav item
+  (phone tabs, sidebar, TV rail). No `IconContext`: a plugin's copy of the library would not
+  see it. Registry components change only their icon imports. `Page.icon` becomes a Phosphor
+  name in kebab-case, drawn through a map in `web/src/host/PageIcon.tsx` (an unknown name
+  draws `SquaresFour`); the hub and plugins change `workflow`→`flow-arrow`,
+  `film`→`film-strip`, `music`→`music-notes`, `server`→`hard-drives`. `web/public/brand.svg`
+  draws Phosphor's `house-fill`. The styling check refuses a `lucide-react` import and names
+  Phosphor in its `<svg` message.
+- **Architecture:** UI §2 (U10), §6 (`IconButton`, `Icon`, the registry rule gains "the icon
+  set"), §7 (icons), §8.1 (`Page.icon`), §8.4 (brand); architecture §5 (page icons).
+- **v1:** none.
+- **Done when:** a repository check finds no `lucide` outside the lockfile's history;
+  styling-check tests refuse a `lucide-react` import; shell tests draw a known page icon and
+  the default for an unknown one; hub and plugin tests pass with the new page icon names;
+  Playwright passes at the three sizes with rewritten baselines and no change but the glyphs.
+
+### 35b. UI: build-time flavours
+- **Build:** `SHELTER_FLAVOR` (`shadcn` by default, or `dusk`) chooses the flavour when the
+  shell builds; Vite aliases `@shelter/flavor` to `web/sdk/src/flavors/<name>/index.ts` and
+  refuses another name; `tsconfig.json` maps it to `shadcn` for type checks. The Makefile
+  passes `FLAVOR` to `build`, `dev-web`, `ui-e2e`, `ui-baseline`, `deploy` and `tv`.
+  Playwright keeps baselines per flavour (`e2e/baselines/<flavour>/…`), so two
+  `make ui-baseline` runs give the same screens in both looks.
+  - **A flavour** is `index.ts`, which imports its fonts and its sheet `flavor.css`. The
+    sheet sets custom properties only, on `:root`, `html.tv`, `html[data-daypart=…]` and
+    `[data-tone]` (35c). `theme.css` goes; its tokens move to `flavors/shadcn/flavor.css`.
+    `app.css` stops importing it; `src/mobile/main.tsx` and `src/tv/main.tsx` import
+    `@shelter/flavor` in place of their font imports.
+  - **The properties** every flavour sets: the shadcn colour tokens as RGB channels, plus
+    `on` (with `on-foreground`), the colour of what is on, and `offline`; `--radius`
+    (shadcn 0.75rem, dusk 1.25rem); `--font-sans` and `--font-mono` (shadcn: Geist and
+    Geist Mono with Commissioner for Greek; dusk: Commissioner); the surfaces as whole CSS
+    values, so a flavour can make them translucent without `calc()` in `rgb()`:
+    `--surface-app-color` and `--surface-app-image` (dusk: a sky per daypart),
+    `--surface-chrome`, `--surface-card`, `--card-border`, `--card-shadow`,
+    `--shadow-popover`.
+  - **The preset** maps them to named utilities: `bg-on`, `bg-offline`, `bg-app`,
+    `bg-chrome`, `bg-surface`, `border-card`, `shadow-card`, `shadow-popover`, and
+    `fontFamily` from the font properties.
+  - **Components** use them in every flavour: Card is `bg-surface border-card shadow-card`;
+    the frame is `bg-app`, with the header, sidebar, tab bar and mini-player `bg-chrome` and
+    no `bg-background` fill between them and the backdrop; a checked Switch and a Slider's
+    range are `bg-on`; Popover, Dialog and Sheet are `shadow-popover`.
+  - **Daypart:** `web/src/core/daypart.ts` sets `<html data-daypart>` to `morning`, `day`,
+    `dusk` or `night` and renews it each minute. Dusk draws its sky from it; shadcn ignores
+    it.
+  - **Checks:** the styling check allows `web/sdk/src/flavors/*/flavor.css` in place of
+    `theme.css` and refuses a declaration in a flavour sheet that is not a custom property.
+    `make check` runs `check-tv-css.mjs` on every flavour's sheet, not only the built one.
+    Neither flavour uses `backdrop-filter`.
+- **Architecture:** UI §2 (U2 flavours, U4 flavour sheets, U15 fonts by flavour), §3 (the
+  TV check covers every flavour), §4 (the properties, the utilities, daypart).
+- **v1:** none.
+- **Done when:** styling-check tests refuse a flavour sheet that sets `color` and pass one
+  that sets only properties; daypart tests give each part at its boundary times; an unknown
+  `SHELTER_FLAVOR` fails the build; both flavours build, pass the TV CSS check and pass
+  Playwright at the three sizes with their own baselines; `make dev-web FLAVOR=dusk` draws
+  the sky behind translucent cards.
+
+### 35c. UI: entity tone
+- **Build:** `PluginUi.tone?(entity) → Tone | null`, `Tone = {rgb: [r, g, b]; level?: 0–1}`:
+  the colour of what the entity is doing, and how strongly. The SDK exports `hexTone(hex,
+  level?)`, `kelvinTone(kelvin, level?)` (a white light's colour from its temperature) and
+  `playerTone(entity)` (one fixed colour while a player plays, else `null`). When `tone`
+  gives a value and the entity is not offline, `CardFrame` sets `data-tone` and the
+  properties `--tone` (`r g b`) and `--tone-level` through `style` (custom properties
+  carrying data, which U4 allows by a new clause), draws the header icon at `duotone` in
+  `text-tone`, and adds one `aria-hidden` wash layer (`bg-tone-wash opacity-tone`). Each
+  flavour sets its tone properties on `[data-tone]`, because a property that reads
+  `--tone` must be declared on the element that sets it: `--tone-wash` (dusk: a strong
+  radial glow; shadcn: a faint wash from the top), `--card-border` (shadcn: the tone at 30%),
+  `--card-shadow` (dusk: a glow in the tone), `--tone-fg`, and `--on` remapped to the tone,
+  so a toned card's switch and slider take its colour. The preset gains `bg-tone-wash`,
+  `opacity-tone` and `text-tone`. Tapo gives a light that is on its colour, or its white
+  through `kelvinTone`, at its brightness; Spotify and the screen give `playerTone`. TV
+  tiles use `CardFrame`, so they show tone too; the focus ring does not change.
+- **Architecture:** UI §2 (a new decision U19: tone), §4 (tone properties), §7 (`tone`),
+  §8.3 (the frame draws tone); architecture §5.4 (the `ui` export list).
+- **v1:** none.
+- **Done when:** SDK tests cover the tone helpers; shell tests show `CardFrame` setting
+  `data-tone` and both properties for a light that is on, and none for one that is off or
+  offline; Tapo tests give a tone from a colour, from a colour temperature, and none when
+  off; the dashboard fixture has a light on and a player playing, and both flavours'
+  baselines show them toned; on the dev server, changing the desk lamp's brightness and
+  colour changes its card in both flavours.
