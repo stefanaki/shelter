@@ -135,6 +135,10 @@ These are the checks earlier slices owe: each was tested against doubles only.
 - [ ] LG TV remote: on the phone, each key of the TV's detail acts on the real TV, and
       holding volume up or an arrow repeats until released; on the TV (`make tv`) the TV's
       tile fits its shelf and its detail opens centred (27b).
+- [ ] Webcam: on the phone the camera's small card shows a still and the default one plays
+      live; the detail's full-screen button fills the screen. On the TV (`make tv`) the
+      camera's page shows the whole picture on screen, and OK on it fills the app until
+      Back (27c).
 - [ ] Processes outlive a deploy: `systemctl --user restart shelter` while music plays;
       the music keeps playing, and the journal shows no new start of
       `shelter-spotify-pc.service`.

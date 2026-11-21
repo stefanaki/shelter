@@ -1,4 +1,4 @@
-// The rebuilt plugins' cards at each size, and their details (slices 27a, 27b).
+// The rebuilt plugins' cards at each size, and their details (slices 27a–27c).
 import { expect, test, type Page } from "@playwright/test";
 import { checkScreen, expectCentred } from "./checks";
 import { openShell, SIZED } from "./hub";
@@ -54,4 +54,18 @@ test("the TV's remote, centred in its detail", async ({ page }) => {
   await expect(dialog).toBeVisible();
   await expectCentred(dialog.getByRole("group", { name: "Arrows" }), dialog);
   await checkScreen(page, "detail-tv");
+});
+
+test("the camera: a still when small, live from the default size, live in its detail", async ({ page }) => {
+  await openCards(page);
+  await expect(page.locator('[data-card="webcam.min"] [data-video="still"] img')).toBeVisible();
+  for (const size of ["default", "max"]) {
+    await page.locator(`[data-card="webcam.${size}"]`).scrollIntoViewIfNeeded(); // it plays only while on screen
+    await expect(page.locator(`[data-card="webcam.${size}"] [data-video="live"][data-method="mjpeg"] img`)).toBeVisible();
+  }
+  await page.getByRole("button", { name: "Open Camera (min)" }).click();
+  const dialog = page.getByRole("dialog", { name: "Camera (min)" });
+  await expect(dialog.getByRole("button", { name: "Full screen" })).toBeVisible();
+  await page.mouse.move(0, 0);
+  await checkScreen(page, "detail-camera");
 });

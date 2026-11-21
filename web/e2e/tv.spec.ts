@@ -28,7 +28,7 @@ test("the rebuilt cards on the shelves", async ({ page }) => {
   await openShell(page, "/tv/", { cards: true });
   await expect(page.locator("[data-idle]")).toBeVisible();
   await page.keyboard.press("ArrowDown");
-  for (const tile of ["tapo_desk.default", "pipewire.default", "weather.default", "screen.default", "lgtv.default"])
+  for (const tile of ["tapo_desk.default", "pipewire.default", "weather.default", "screen.default", "lgtv.default", "webcam.default"])
     await expect(page.locator(`[data-tile="${tile}"]`)).toBeVisible();
   await checkScreen(page, "tv-cards");
 });
@@ -42,6 +42,23 @@ test("the LG TV's remote, centred in its detail", async ({ page }) => {
   await expect(dialog).toBeVisible();
   await expectCentred(dialog.getByRole("group", { name: "Arrows" }), dialog);
   await checkScreen(page, "tv-detail-lgtv");
+});
+
+test("the camera's full screen covers the whole app over its detail, and Back leaves it", async ({ page }) => {
+  await openShell(page, "/tv/", { cards: true });
+  await expect(page.locator("[data-idle]")).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await page.locator('[data-tile="webcam.default"]').click();
+  const dialog = page.getByRole("dialog", { name: "Camera (default)" });
+  await dialog.getByRole("button", { name: "Full screen" }).click();
+  const over = page.locator("body > [data-video][data-full]");
+  await expect(over.locator("img")).toBeVisible();
+  expect(await over.boundingBox()).toEqual({ x: 0, y: 0, width: 1920, height: 1080 });
+  await page.mouse.move(0, 0);
+  await checkScreen(page, "tv-camera-full");
+  await page.keyboard.press("Escape"); // Back on a keyboard
+  await expect(over).toHaveCount(0);
+  await expect(dialog).toBeVisible();
 });
 
 test("the player", async ({ page }) => {

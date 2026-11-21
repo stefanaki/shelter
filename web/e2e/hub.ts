@@ -14,6 +14,7 @@ const UI_DIRS: Record<string, string> = {
   tapo: "plugins/tapo/ui",
   pipewire: "plugins/pipewire/ui",
   lgtv: "plugins/lgtv/ui",
+  webcam: "plugins/webcam/ui",
   weather: "plugins/weather/ui",
   k8s: "plugins/k8s/ui",
   spotify: "plugins/spotify/ui",
@@ -101,6 +102,7 @@ const SIZES: Record<string, Record<Size, [number, number]>> = {
   weather: { min: [2, 2], default: [4, 2], max: [4, 5] },
   screen: { min: [3, 2], default: [4, 2], max: [6, 3] },
   lgtv: { min: [2, 2], default: [4, 2], max: [4, 4] },
+  webcam: { min: [3, 2], default: [4, 3], max: [8, 6] },
 };
 
 const SPEAKERS = { active: true, connected: true, connection: "wired", volume: 64, muted: false };
@@ -158,7 +160,17 @@ const CARD_ENTITIES: Json[] = [
       capabilities: ["power", "volume", "mute", "media", "remote", "input", "channels", "app_launch"],
     }),
   ),
+  ...sized(
+    entity("webcam.camera", "webcam", "video", "Camera", { streaming: true, viewers: 1, size: "1280x720", audio: true, error: null }, {
+      capabilities: ["live", "snapshot", "audio"],
+    }),
+  ),
 ];
+
+/** The camera's picture: a still and its "MJPEG" stream (WebRTC and MSE are refused). */
+const PICTURE = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<rect width="1280" height="720" fill="#2b3a4a"/><rect x="0" y="480" width="1280" height="240" fill="#4a3b2b"/>
+<circle cx="980" cy="200" r="90" fill="#e8c86a"/></svg>`;
 
 /** One card of a rebuilt plugin per size, for the cards' screens (slice 27a). */
 export const SIZED: { entity: string; size: Size; cells: [number, number] }[] = CARD_ENTITIES.map((e) => {
@@ -263,7 +275,7 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
     }
     ws.send(JSON.stringify({ type: "hello", client: CLIENT(role), version: "0.1.0", locale: "en" }));
     const connections = options.cards
-      ? [...CONNECTIONS, connection("pipewire", "pipewire", "PipeWire"), connection("screen", "screen", "Screens"), connection("lgtv", "lgtv", "LG TV")]
+      ? [...CONNECTIONS, connection("pipewire", "pipewire", "PipeWire"), connection("screen", "screen", "Screens"), connection("lgtv", "lgtv", "LG TV"), connection("webcam", "webcam", "Webcam")]
       : CONNECTIONS;
     const entities = options.cards ? [...ENTITIES, ...CARD_ENTITIES] : ENTITIES;
     ws.send(JSON.stringify({ type: "sync", connections, entities, pages: role === "owner" ? PAGES : [] }));
@@ -294,11 +306,13 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
     void route.fulfill({ path: join(REPO, UI_DIRS[plugin!]!, "dist", file!) });
   });
   await page.route(/\/media\/film\.mkv$/, () => undefined); // never answers: the film stays loading
+  await page.routeWebSocket(/\/api\/video\/[^/]+\/mse$/, (ws) => void ws.close());
   await page.route(/\/api\/(?!ws$).*/, (route, request) => {
     const path = new URL(request.url()).pathname;
     if (path === "/api/pair")
       return route.fulfill({ json: { request_id: "r1", secret: "s", code: "482913", expires_at: NOW + 600, approve_url: null } });
     if (path === "/api/pair/check") return route.fulfill({ json: { status: "pending" } });
+    if (/^\/api\/video\/[^/]+\/(snapshot\.jpg|mjpeg)$/.test(path)) return route.fulfill({ contentType: "image/svg+xml", body: PICTURE });
     return route.fulfill({ status: 404, json: { code: "not_found", message: path } });
   });
   await page.goto(path);
