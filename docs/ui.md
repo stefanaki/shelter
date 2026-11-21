@@ -152,7 +152,7 @@ Compositions in `shelter/`:
 | `Text` | Text by role: `title`, `body`, `muted`, `meta`, `value`, `hero` (a card's hero value, §4), `mono`; `truncate`; `as` for the element (`p`, `span`, `h2`, `h3`, `div`) |
 | `IconButton` | Button `size="icon"` with a lucide icon, a Tooltip and an `aria-label` (U11); `repeat` keeps clicking while held |
 | `Icon` | A lucide icon shown as content (a weather condition), at `sm` to `xl`; its tone is `default`, `muted` or a status (`info`, `warning`, `destructive`) |
-| `Choices` | One of a few named choices (an effect, a connection): ToggleGroup items that wrap |
+| `Choices` | One of a few named choices (an effect, a connection), or with `multiple` any of them (an automation's days): ToggleGroup items that wrap; a choice's `name` is read out in place of a short label |
 | `ResponsiveDialog` | Drawer below `md`, Dialog from `md` and on the TV; one API |
 | `ConfirmDialog` | AlertDialog for operations with `confirm` (architecture §5.4) |
 | `Page`, `PageHeader`, `Section` | The page container, its title row (title, actions) and titled sections |
