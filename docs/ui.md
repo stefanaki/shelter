@@ -31,13 +31,13 @@ router, the screen channel, the media and stream hooks, i18n).
 | U1 | **shadcn/ui is the design system.** Its token names, its components (on Radix) and its registry. A component comes from the registry before anyone writes one. |
 | U2 | **Dark only.** Plain shadcn `neutral` dark tokens. The t3code palette replaces the token values later; no component changes for that. |
 | U3 | **Tailwind CSS 3.4**, not 4, because the TV runs Chromium 87 (§3). Tokens are RGB channels so opacity modifiers work. |
-| U4 | **All styling lives in the SDK and the shell.** No CSS files apart from the token sheet and the Tailwind entries. No hex, px or arbitrary values (`[13px]`) outside registry components. |
+| U4 | **All styling lives in the SDK and the shell.** No CSS files apart from the token sheet, the Tailwind entry and the dashboard grid's sheet (§3). No hex, px or arbitrary values (`[13px]`) outside registry components. `web/scripts/check-styling.mjs` (in `make lint`) refuses any other stylesheet in the repository. |
 | U5 | **Plugin UIs write no styling.** A plugin UI composes SDK components and layout primitives, choosing only their props. No `className`, no `style`, no CSS, no Tailwind. What a plugin needs and the SDK lacks becomes an SDK component. |
 | U6 | **The shell owns the card frame.** Name, icon, status, the expand button and the edit handles are the shell's. A plugin draws the card's body and its detail view. |
 | U7 | **Composable dashboard on pointer devices.** A grid of entity cards that a person places and resizes, one layout per breakpoint, stored in the device's `localStorage`. |
 | U8 | **The TV keeps a fixed home**: shelves of tiles by plugin, driven by the remote. Same tokens and components, scaled for distance. |
 | U9 | **Tile plus detail.** A card shows the main state and one primary action. Its full controls open in a detail view: a Drawer on a phone, a Dialog on wider screens and the TV. A plugin writes a `detail` only for what its largest card cannot hold, or to give its smaller cards the expand button; without one, the detail view draws that card. |
-| U10 | **lucide is the only icon set.** `lucide-react` in the shell, the SDK and plugins. No hand-drawn SVG. |
+| U10 | **lucide is the only icon set.** `lucide-react` in the shell, the SDK and plugins. No hand-drawn SVG: the styling check refuses `<svg` in TSX. A picture drawn from data (the pairing QR code) is an `<img>` of SVG generated in a `.ts` module. |
 | U11 | **Icon buttons carry a tooltip**, not a label. Text buttons are for the main action of a dialog or form. |
 | U12 | **Forms are shadcn Form, react-hook-form and zod.** Zod schemas come from the hub's JSON Schema. |
 | U13 | **The chat uses AI Elements** (Vercel's shadcn registry), adapted to the `agent` channel. |
@@ -75,7 +75,10 @@ So:
 - One Tailwind config and one entry serve both surfaces; the TV's page marks
   `<html class="tv">` for its root size and motion. So every class in the shell and the SDK
   passes the check, browser-only code too. Third-party CSS loaded only by a browser-only
-  module (the dashboard grid) stays out of the TV entry and may use what it needs.
+  module (the dashboard grid) stays out of the TV entry and may use what it needs. So does
+  `web/src/dashboard/grid.css`, the one sheet besides the token sheet and the entry: it
+  restyles react-grid-layout's own class names, which no Tailwind class reaches, and loads
+  after the library's sheet so that its rules win.
 
 ## 4. Tokens
 

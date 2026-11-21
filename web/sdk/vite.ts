@@ -6,13 +6,12 @@
 //
 // It builds `src/index.tsx` into `dist/`: content-hashed ES modules for Chromium 87 (the
 // TV) and a `manifest.json` the hub reads. React, the focus manager and the SDK are not
-// bundled: imports of them point at the shell's copies under /sdk/v1/. It runs no Tailwind:
-// a plugin's look comes from the SDK (docs/ui.md §7). A plugin in REBUILT may hold no
-// styling at all; the others keep their CSS modules until their slice.
+// bundled: imports of them point at the shell's copies under /sdk/v1/. It runs no Tailwind
+// and refuses styling: a plugin's look comes from the SDK (docs/ui.md §7).
 import react from "@vitejs/plugin-react";
 import { parse } from "acorn";
 import { readdirSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { parseSync, type Plugin, type UserConfig } from "vite";
 
 export const SDK_MAJOR = 1;
@@ -32,23 +31,13 @@ export interface UiManifest {
   sdk: number; // the SDK major it was built for
 }
 
-/** Plugins whose UI is rebuilt on the SDK: their `src/` may hold no styling (docs/ui.md §7).
- * Each plugin's slice adds it; slice 30 removes the list. */
-export const REBUILT: readonly string[] = ["tapo", "pipewire", "weather", "screen", "lgtv", "webcam", "k8s", "automation", "jellyfin", "spotify"];
-
-export interface PluginUiOptions {
-  /** Refuse styling in `src/` (docs/ui.md §7). Default: the plugin is in REBUILT. */
-  styleFree?: boolean;
-}
-
 /** The whole Vite config for a plugin UI rooted at `root` (the plugin's `ui/` folder). */
-export function pluginUi(root: string, options: PluginUiOptions = {}): UserConfig {
-  const styleFree = options.styleFree ?? REBUILT.includes(basename(dirname(resolve(root))));
+export function pluginUi(root: string): UserConfig {
   return {
     root,
     base: "./", // files are served under /plugins/<plugin>/ui/; imports between them stay relative
-    plugins: [react(), sharedModules(), manifest(), tvSyntax(), ...(styleFree ? [noStyling(root)] : [])],
-    css: { modules: { localsConvention: "camelCaseOnly" }, postcss: { plugins: [] } },
+    plugins: [react(), sharedModules(), manifest(), tvSyntax(), noStyling(root)],
+    css: { postcss: { plugins: [] } },
     build: {
       outDir: resolve(root, "dist"),
       emptyOutDir: true,
@@ -83,7 +72,7 @@ export function sharedModules(): Plugin {
   };
 }
 
-/** dist/manifest.json: the entry file, its CSS, and the SDK major. */
+/** dist/manifest.json: the entry file, its CSS (none: `noStyling` refuses it), and the SDK major. */
 function manifest(): Plugin {
   return {
     name: "shelter:ui-manifest",

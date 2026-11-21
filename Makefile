@@ -14,11 +14,12 @@ install: ## Sync the workspace and the npm workspaces; point git at the repo hoo
 
 check: lint test ui-e2e ## Lint, format check, type check, tests and screens: the gate for every slice
 
-lint: typegen-check ## Lint, check formatting, type-check, and check the generated web types
+lint: typegen-check ## Lint, check formatting, type-check, and check the generated web types and the styling rule
 	uv run --locked ruff check
 	uv run --locked ruff format --check
 	uv run --locked pyright
 	npm run -s typecheck
+	node web/scripts/check-styling.mjs
 
 fmt: ## Format and fix lint where ruff can
 	uv run --locked ruff check --fix
