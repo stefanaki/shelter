@@ -107,7 +107,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 30 | UI: finish | todo |
 | 31 | Automations: thresholds and paths | todo |
 | 32 | Weather: alert fields | todo |
-| 33 | Agent: the `state` tool and the prompt order | todo |
+| 33 | Agent: the `state` tool and the prompt order | done (14bc7bc) |
 | 34 | Agent: the snapshot without `describe()` | todo |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
