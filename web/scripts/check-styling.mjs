@@ -1,5 +1,6 @@
 // Fails when the repository holds styling outside the SDK and the shell's sheets (docs/ui.md
-// U4, U10): a stylesheet but the allowed ones, or hand-drawn SVG in TSX (lucide draws icons).
+// U4, U10): a stylesheet but the allowed ones, hand-drawn SVG in TSX, or an icon set other than
+// Phosphor.
 //
 //     node web/scripts/check-styling.mjs       every file git tracks or would add
 import { execFileSync } from "node:child_process";
@@ -16,17 +17,21 @@ export const ALLOWED_CSS = [
 
 const STYLESHEET = /\.(css|scss|sass|less|styl)$/;
 const SVG = /<svg\b/;
+const SCRIPT = /\.(ts|tsx|js|jsx|mjs)$/;
+// An import or export line, the last line of a multi-line one, or a dynamic import.
+const LUCIDE = /(?:^\s*(?:import|export)\b.*|^\s*\}?\s*from\s*|\bimport\s*\(\s*)["']lucide-react(?:\/[^"']*)?["']/;
 
-/** Why each file breaks the rule, or [] when none does; `text` reads a TSX file. */
+/** Why each file breaks the rule, or [] when none does; `text` reads a script. */
 export function stylingProblems(paths, text) {
   const problems = [];
   for (const path of paths) {
     if (STYLESHEET.test(path) && !ALLOWED_CSS.includes(path))
       problems.push(`${path}: a stylesheet; styling lives in the SDK and the Tailwind entry`);
-    if (path.endsWith(".tsx")) {
+    if (SCRIPT.test(path)) {
       const lines = text(path).split("\n");
       lines.forEach((line, i) => {
-        if (SVG.test(line)) problems.push(`${path}:${i + 1}: an <svg>; icons come from lucide`);
+        if (path.endsWith(".tsx") && SVG.test(line)) problems.push(`${path}:${i + 1}: an <svg>; icons come from Phosphor`);
+        if (LUCIDE.test(line)) problems.push(`${path}:${i + 1}: lucide-react; icons come from Phosphor`);
       });
     }
   }
