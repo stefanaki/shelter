@@ -1,6 +1,5 @@
 // A few named choices (a light's effect, an output's connection, an automation's days): a row
 // of toggles that wraps. One of them, or with `multiple` any.
-import { cn } from "../../lib/utils";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
 import { FOCUS_RING } from "./focus";
 
@@ -54,7 +53,7 @@ function Item({ choice, disabled, onSelect }: { choice: Choice; disabled?: boole
       disabled={disabled}
       // Radix leaves out a press on the selected item; the caller hears every press.
       onClick={onSelect}
-      className={cn("min-w-0 px-3", FOCUS_RING)}
+      className={FOCUS_RING}
     >
       <span className="truncate">{choice.label}</span>
     </ToggleGroupItem>

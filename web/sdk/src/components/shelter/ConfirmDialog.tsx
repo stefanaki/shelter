@@ -13,7 +13,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "../ui/alert-dialog";
-import { Button, buttonVariants } from "../ui/button";
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -63,22 +62,16 @@ export function ConfirmDialog({
           {description ? <AlertDialogDescription>{description}</AlertDialogDescription> : null}
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel asChild>
-            <Button variant="outline" disabled={busy}>
-              {t("action.cancel")}
-            </Button>
-          </AlertDialogCancel>
-          {/* The variant goes on the wrapper: its default-variant classes would win through asChild. */}
-          <AlertDialogAction asChild className={destructive ? buttonVariants({ variant: "destructive" }) : undefined}>
-            <Button
-              disabled={busy}
-              onClick={(e) => {
-                e.preventDefault(); // stay open until the call settles
-                confirm();
-              }}
-            >
-              {confirmText ?? t("action.confirm")}
-            </Button>
+          <AlertDialogCancel disabled={busy}>{t("action.cancel")}</AlertDialogCancel>
+          <AlertDialogAction
+            variant={destructive ? "destructive" : "default"}
+            disabled={busy}
+            onClick={(e) => {
+              e.preventDefault(); // stay open until the call settles
+              confirm();
+            }}
+          >
+            {confirmText ?? t("action.confirm")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -175,8 +175,9 @@ Rules:
 
 - A registry component is added with the shadcn CLI, then edited only for the icon set, a
   name screen readers miss (Slider names its thumb), the one focus ring, the theme's tokens
-  and utilities (§4: no palette, no card shadow, `on`, `shadow-popover`) or the system's
-  scheme (Sonner without `next-themes`). Each edit has a one-line comment saying why.
+  and utilities (§4: no palette, no card shadow, an undimmed destructive, `on`,
+  `shadow-popover`) or the system's scheme (Sonner without `next-themes`). Each edit has a
+  one-line comment saying why.
 - Imports need no comment. The SDK has no `@/` alias, so the CLI runs in a scratch project
   with this `components.json` and its output is copied in: imports become relative, `cn`
   comes from `lib/utils` in place of the `cn` package, and Phosphor icons replace lucide's.
