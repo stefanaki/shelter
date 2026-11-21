@@ -11,6 +11,7 @@ async function sidewaysOverflow(page: Page): Promise<string[]> {
     // A frame's body is a scroll area that clips sideways, so its viewport is what to measure.
     const cards = "[data-card] [data-radix-scroll-area-viewport], [data-entity]";
     for (const el of document.querySelectorAll<HTMLElement>(cards)) {
+      if (el.closest("[data-media-row]")) continue; // a shelf scrolls sideways on purpose
       const name = el.closest<HTMLElement>("[data-card]")?.dataset.card ?? el.dataset.entity;
       if (el.scrollWidth > el.clientWidth + 1) found.push(`${name} ${el.scrollWidth} > ${el.clientWidth}`);
     }

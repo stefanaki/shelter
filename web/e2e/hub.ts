@@ -82,7 +82,7 @@ export const ENTITIES: Json[] = [
     volume: 40,
     shuffle: true,
     repeat: "off",
-    item: { id: "spotify.library:track:1", source: "spotify.library", kind: "track", title: "So What", subtitle: "Miles Davis" },
+    item: { id: "spotify.library:spotify:track:t0", source: "spotify.library", kind: "track", title: "So What", subtitle: "Miles Davis" },
   }, { capabilities: ["seek", "volume", "next_previous"] }),
   entity("automation.movie_night", "automation", "automation", "Movie night", {
     enabled: true,
@@ -234,6 +234,10 @@ const PICTURE = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="72
 <rect width="1280" height="720" fill="#2b3a4a"/><rect x="0" y="480" width="1280" height="240" fill="#4a3b2b"/>
 <circle cx="980" cy="200" r="90" fill="#e8c86a"/></svg>`;
 
+/** Every media item's artwork. */
+const COVER = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
+<rect width="300" height="300" fill="#1f3b5c"/><circle cx="150" cy="150" r="96" fill="#2f5d8a"/><circle cx="150" cy="150" r="18" fill="#e8c86a"/></svg>`;
+
 /** One card of a rebuilt plugin per size, for the cards' screens (slice 27a). */
 export const SIZED: { entity: string; size: Size; cells: [number, number] }[] = CARD_ENTITIES.map((e) => {
   const size = String(e.id).split(".")[1] as Size;
@@ -305,6 +309,59 @@ const UNHEALTHY: Json = {
   })),
 };
 
+/** The Spotify page and the library's card (slice 28f): its library, a second player, and
+ * the answers of its queries. Artwork is one picture for every cover. */
+const LIB = "spotify.library";
+const SPOTIFY_PAGE: Json = {
+  id: "spotify.music",
+  connection: "spotify",
+  title: "Spotify",
+  icon: "music",
+  entities: [LIB, "spotify.pc", "spotify.pixel_8"],
+  queries: ["media.home", "media.browse", "media.search", "media.detail", "spotify.queue"],
+};
+const SPOTIFY_ENTITIES: Json[] = [
+  entity(LIB, "spotify", "media_source", "Spotify", { server: "Giorgos" }, { capabilities: ["browse", "search"] }),
+  entity("spotify.pixel_8", "spotify", "media_player", "Pixel 8", { state: "idle", volume: 70 }, {
+    capabilities: ["play", "pause", "seek", "volume", "next_previous"],
+  }),
+];
+
+function music(native: string, kind: string, title: string, extra: Json = {}): Json {
+  return { id: `${LIB}:${native}`, source: LIB, kind, title, image: "cover", playable: true, browsable: kind !== "track", ...extra };
+}
+const ALBUMS = ["Kind of Blue", "A Love Supreme", "Blue Train", "Mingus Ah Um", "Time Out", "Moanin'", "Somethin' Else", "Speak No Evil"].map(
+  (title, i) => music(`spotify:album:a${i}`, "album", title, { subtitle: ["Miles Davis", "John Coltrane", "Charles Mingus", "Art Blakey"][i % 4], saved: true }),
+);
+const PLAYLISTS = ["Late night", "Sunday morning", "Focus", "Dinner with friends", "Rainy days", "Road trip"].map((title, i) =>
+  music(`spotify:playlist:p${i}`, "playlist", title, { subtitle: "Giorgos" }),
+);
+const KIND_OF_BLUE = ["So What", "Freddie Freeloader", "Blue in Green", "All Blues", "Flamenco Sketches with a title long enough to be cut"].map(
+  (title, i) =>
+    music(`spotify:album:a0|spotify:track:t${i}`, "track", title, { subtitle: "Miles Davis", duration: [562, 589, 337, 693, 566][i], saved: i === 1 }),
+);
+const MILES = music("spotify:artist:r0", "artist", "Miles Davis");
+const RECENT = KIND_OF_BLUE.slice(0, 3).map((t, i) => ({ ...t, id: `${LIB}:spotify:track:t${i}`, saved: null }));
+const SPOTIFY_RESULTS: Record<string, unknown> = {
+  "media.home": [
+    { id: "recent", title: "Recently played", items: RECENT, node: `${LIB}:folder:recent` },
+    { id: "playlists", title: "Your playlists", items: PLAYLISTS, node: `${LIB}:folder:playlists` },
+    { id: "albums", title: "Saved albums", items: ALBUMS, node: `${LIB}:folder:albums` },
+  ],
+  "media.detail": (args: Json) =>
+    String(args.item).includes("artist")
+      ? { item: MILES, genres: ["jazz", "cool jazz"], people: [], sections: [
+          { id: "top", title: "Popular", items: RECENT },
+          { id: "albums", title: "Albums", items: ALBUMS.slice(0, 5), node: MILES.id },
+        ] }
+      : { item: ALBUMS[0], year: 1959, genres: ["jazz"], people: [], sections: [
+          { id: "tracks", title: "Tracks", items: KIND_OF_BLUE, node: ALBUMS[0]!.id },
+          { id: "artists", title: "Artists", items: [MILES] },
+        ] },
+  "media.browse": (args: Json) => ({ source: LIB, node: args.node, title: "Your playlists", items: [...PLAYLISTS, ...PLAYLISTS.map((p) => ({ ...p, id: `${String(p.id)}x` }))], next: "50" }),
+  "media.search": (args: Json) => ({ source: LIB, title: args.query, items: [MILES, ...ALBUMS.slice(0, 4), ...PLAYLISTS.slice(0, 2), ...RECENT] }),
+};
+
 const CLIENT = (role: "owner" | "guest") => ({ id: "c1", name: "Test device", role, created_at: NOW - 86400, last_seen_at: NOW });
 
 const TAPO_SETTINGS = {
@@ -373,6 +430,7 @@ const RESULTS: Record<string, unknown> = {
   "k8s.cpu_by_namespace": cluster([1.8, 0.9, 0.6, 0.4, 0.3, 0.5], "cores"),
   "k8s.memory_by_namespace": cluster([6.2, 3.1, 1.4, 1.1, 2.3, 1.9], "GiB"),
   "k8s.unhealthy_pods": UNHEALTHY,
+  "spotify.queue": { source: LIB, title: "Queue", items: KIND_OF_BLUE.slice(1) },
 };
 
 export interface HubOptions {
@@ -393,6 +451,8 @@ export interface HubOptions {
   cluster?: boolean;
   /** Add an automation with triggers beside the scene. */
   automations?: boolean;
+  /** Add the Spotify library, a second player and the Spotify page. */
+  spotify?: boolean;
 }
 
 const FILM = {
@@ -423,8 +483,13 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
       ...(options.cards ? CARD_ENTITIES : []),
       ...(options.cluster ? CLUSTER_ENTITIES : []),
       ...(options.automations ? [MORNING] : []),
+      ...(options.spotify ? SPOTIFY_ENTITIES : []),
     ];
-    const pages = [...(role === "owner" ? PAGES : []), ...(options.cluster ? [CLUSTER_PAGE] : [])];
+    const pages = [
+      ...(role === "owner" ? PAGES : []),
+      ...(options.cluster ? [CLUSTER_PAGE] : []),
+      ...(options.spotify ? [SPOTIFY_PAGE] : []),
+    ];
     ws.send(JSON.stringify({ type: "sync", connections, entities, pages }));
     ws.onMessage((raw) => {
       const msg = JSON.parse(String(raw)) as Json;
@@ -437,7 +502,7 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
         ws.send(JSON.stringify({ type: "channel", channel: "pairing", pending: options.pending ?? [] }));
       } else if (msg.type === "call") {
         const op = String(msg.op);
-        const found = RESULTS[op];
+        const found = (options.spotify ? SPOTIFY_RESULTS[op] : undefined) ?? RESULTS[op];
         const result = typeof found === "function" ? (found as (args: Json) => unknown)((msg.args ?? {}) as Json) : found;
         ws.send(
           JSON.stringify(
@@ -461,6 +526,7 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
       return route.fulfill({ json: { request_id: "r1", secret: "s", code: "482913", expires_at: NOW + 600, approve_url: null } });
     if (path === "/api/pair/check") return route.fulfill({ json: { status: "pending" } });
     if (/^\/api\/video\/[^/]+\/(snapshot\.jpg|mjpeg)$/.test(path)) return route.fulfill({ contentType: "image/svg+xml", body: PICTURE });
+    if (/^\/api\/media\/[^/]+\/image\//.test(path)) return route.fulfill({ contentType: "image/svg+xml", body: COVER });
     return route.fulfill({ status: 404, json: { code: "not_found", message: path } });
   });
   await page.goto(path);

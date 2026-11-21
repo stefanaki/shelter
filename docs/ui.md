@@ -472,9 +472,9 @@ through `usePageRoute`.
   are the repository's builds. It runs at three sizes: 390×844 (phone), 1440×900
   (desktop), 1920×1080 (TV, the `/tv/` entry).
 - Each screen test checks: no horizontal overflow (`scrollWidth ≤ clientWidth` on the
-  document and on every card), no vertical scrollbar outside the main column, and a
-  screenshot against its baseline (Playwright's bundled Chromium, Geist self-hosted, so
-  renders are stable on one machine).
+  document and on every card, but for a `MediaRow`'s shelf), no vertical scrollbar outside
+  the main column, and a screenshot against its baseline (Playwright's bundled Chromium,
+  Geist self-hosted, so renders are stable on one machine).
 - `make check` runs the Playwright suite after `npm test`. Baselines are git-ignored: a run
   writes the ones that are missing, so a fresh checkout starts with its own. `make
   ui-baseline` rewrites them after an intended change of look.
