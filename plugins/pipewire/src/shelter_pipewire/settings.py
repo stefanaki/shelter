@@ -1,5 +1,6 @@
 """A PipeWire connection's settings: the outputs it offers and the players that play there."""
 
+import re
 from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -62,3 +63,13 @@ class PipewireSettings(Settings):
         if len(set(ids)) != len(ids):
             raise ValueError("output ids must be distinct")
         return self
+
+
+def free_id(name: str, taken: set[str]) -> str:
+    """A local id from a device's name: "EDIFIER WH700NB Pro" gives edifier_wh700nb_pro."""
+    base = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+    base = base if re.match(r"^[a-z]", base) else f"bt_{base}".rstrip("_")
+    local_id, n = base, 2
+    while local_id in taken:
+        local_id, n = f"{base}_{n}", n + 1
+    return local_id

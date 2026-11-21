@@ -5,28 +5,42 @@ An output is reached over a cable (a sink that is always there), over Bluetooth 
 to connect first; its sink appears once it is), or both. Switching to an output makes its
 sink the default and moves everything that plays there. State comes from polling, and
 from `pactl subscribe` soon after the sound system changes.
+
+Owners add a Bluetooth device from the plugin's page: a scan lists the audio devices in
+range on the `bluetooth` entity, and adding one pairs it and saves it as an output.
 """
 
 import asyncio
 import contextlib
+from collections.abc import Sequence
 from typing import Annotated
 
-from pydantic import TypeAdapter, ValidationError
+from pydantic import Field, TypeAdapter, ValidationError
 from shelter_core import (
     Connection,
     InvalidArguments,
     OperationFailed,
     Option,
+    Page,
     Percent,
     Plugin,
     Ref,
     Scope,
+    action,
     audio,
 )
 from shelter_core.audio import AudioOutput
 
+from shelter_pipewire.bluetooth import Bluetooth, Pairing
 from shelter_pipewire.commands import Subprocess
-from shelter_pipewire.settings import BLUETOOTH, WIRED, OutputSettings, PipewireSettings
+from shelter_pipewire.settings import (
+    BLUETOOTH,
+    BT_ADDRESS,
+    OutputSettings,
+    PipewireSettings,
+    free_id,
+)
+from shelter_pipewire.state import in_use, sink_of, value_of
 from shelter_pipewire.system import PactlSystem, Sink, pick
 
 STORE_CONNECTIONS = "connections"  # output local id -> the connection used last
@@ -35,6 +49,10 @@ SETTLE_SECONDS = 0.3  # changes come in bursts: one refresh per burst
 SINK_WAIT_SECONDS = 15.0  # for a Bluetooth device's sink to appear after it connects
 SINK_POLL_SECONDS = 0.25
 REACH_SECONDS = 30.0  # once the lock is held; within audio.set_output's 40 s
+BLUETOOTH_ID = "bluetooth"  # the entity and the page that add Bluetooth devices
+MAX_SCAN_SECONDS = 30
+SCAN_LIMIT_SECONDS = MAX_SCAN_SECONDS + 15.0  # and reading what BlueZ knows
+ADD_LIMIT_SECONDS = 90.0  # finding it again, pairing, then connecting
 
 _CONNECTIONS = TypeAdapter(dict[str, str])
 
@@ -48,23 +66,31 @@ class PipeWire(Connection[PipewireSettings], audio.Output):
         self._busy: set[str] = set()  # outputs being switched: refreshes leave them alone
         self._last: dict[str, str] = {}
         self._changed = asyncio.Event()
+        self._pairing = Pairing(self._audio, lambda found: self.entities[BLUETOOTH_ID].set(found))
 
     async def start(self) -> None:
         await self._audio.sinks()  # fails the start when the sound system is not reachable
         self._last = await self._load_last()
         for out in self._outputs.values():
-            self.entities.add(
-                out.id,
-                AudioOutput,
-                out.name,
-                capabilities=("volume", "mute", *(("connect",) if out.bluetooth else ())),
-                options={"connections": out.connections, "players": self.settings.players},
-                guests=True,
-            )
+            self._add_output(out)
+        self.entities.add(BLUETOOTH_ID, Bluetooth, "Bluetooth").set(Bluetooth())
         await self.refresh()
         self.every(self.settings.poll_seconds, self.refresh, now=False)
         self.spawn(self._follow())
         self.spawn(self._refresh_on_change())
+
+    def _add_output(self, out: OutputSettings) -> None:
+        self.entities.add(
+            out.id,
+            AudioOutput,
+            out.name,
+            capabilities=("volume", "mute", *(("connect",) if out.bluetooth else ())),
+            options={"connections": out.connections, "players": self.settings.players},
+            guests=True,
+        )
+
+    def pages(self) -> Sequence[Page]:
+        return [Page(BLUETOOTH_ID, "Bluetooth", icon="bluetooth", entities=[BLUETOOTH_ID])]
 
     async def _load_last(self) -> dict[str, str]:
         stored = await self.store.get(STORE_CONNECTIONS)
@@ -111,7 +137,7 @@ class PipeWire(Connection[PipewireSettings], audio.Output):
         bts = await asyncio.gather(*(self._bt_connected(out) for out in outputs))
         for out, bt in zip(outputs, bts, strict=True):
             if out.id not in self._busy:
-                self.entities[out.id].set(_value(out, sinks, default, bt))
+                self.entities[out.id].set(value_of(out, sinks, default, bt))
 
     async def _bt_connected(self, out: OutputSettings) -> bool:
         if not out.bluetooth:
@@ -204,7 +230,7 @@ class PipeWire(Connection[PipewireSettings], audio.Output):
     ) -> None:
         out = self._output(output)
         bt = await self._bt_connected(out)
-        sink = _sink(out, _connection(out, bt), await self._audio.sinks())
+        sink = sink_of(out, in_use(out, bt), await self._audio.sinks())
         if sink is None:
             raise OperationFailed(f"{out.name} is not connected")
         try:
@@ -215,7 +241,9 @@ class PipeWire(Connection[PipewireSettings], audio.Output):
             await self.refresh()
 
     async def connect(self, output: Ref[AudioOutput], connected: bool) -> None:
-        out = self._output(output)
+        await self._set_connected(self._output(output), connected)
+
+    async def _set_connected(self, out: OutputSettings, connected: bool) -> None:
         if not out.bluetooth:
             raise InvalidArguments(f"{out.name} has no Bluetooth")
         try:
@@ -229,37 +257,59 @@ class PipeWire(Connection[PipewireSettings], audio.Output):
         with contextlib.suppress(OperationFailed):
             await self.refresh()
 
-
-def _connection(out: OutputSettings, bt: bool) -> str:
-    """The connection in use: Bluetooth while it is connected (the speakers then listen to
-    it, not the cable), else the cable, else Bluetooth."""
-    if bt:
-        return BLUETOOTH
-    return WIRED if out.sink else BLUETOOTH
-
-
-def _sink(out: OutputSettings, connection: str, sinks: list[Sink]) -> Sink | None:
-    if connection == BLUETOOTH:
-        return pick(sinks, address=out.bluetooth)
-    return pick(sinks, name=out.sink)
-
-
-def _value(out: OutputSettings, sinks: list[Sink], default: str | None, bt: bool) -> AudioOutput:
-    connection = _connection(out, bt)
-    sink = _sink(out, connection, sinks)
-    return AudioOutput(
-        active=sink is not None and sink.name == default,
-        connected=sink is not None or bt,
-        connection=connection,
-        volume=sink.volume if sink else None,
-        muted=sink.muted if sink else None,
+    @action(
+        "Look for Bluetooth audio devices in range; they show on the bluetooth entity.",
+        agent=False,
+        timeout=SCAN_LIMIT_SECONDS,
     )
+    async def scan_bluetooth(
+        self,
+        bluetooth: Ref[Bluetooth],
+        seconds: Annotated[int, Field(ge=3, le=MAX_SCAN_SECONDS)] = 10,
+    ) -> None:
+        added = (o.bluetooth for o in self._outputs.values() if o.bluetooth)
+        await self._pairing.scan(seconds, added)
+
+    @action(
+        "Pair a Bluetooth audio device and add it as an output.",
+        agent=False,
+        timeout=ADD_LIMIT_SECONDS,
+    )
+    async def add_bluetooth(
+        self,
+        bluetooth: Ref[Bluetooth],
+        address: Annotated[str, Field(pattern=BT_ADDRESS)],
+        name: Annotated[str, Field(min_length=1, max_length=64)] | None = None,
+    ) -> None:
+        address = address.upper()
+        if same := next((o for o in self._outputs.values() if o.bluetooth == address), None):
+            raise InvalidArguments(f"{same.name} is that device already")
+        try:
+            found = await self._pairing.pair(address)
+        except OperationFailed as err:
+            raise OperationFailed(f"could not pair: {err}") from None
+        out = OutputSettings(
+            id=free_id(name or found, {*self._outputs, BLUETOOTH_ID}),
+            name=name or found,
+            bluetooth=address,
+        )
+        outputs = [o.model_dump(exclude_none=True) for o in (*self._outputs.values(), out)]
+        await self.save_settings(outputs=outputs)
+        self._outputs[out.id] = out
+        self._add_output(out)
+        self._pairing.forget(address)
+        # Paired and saved: if it does not connect now, its card offers to.
+        with contextlib.suppress(OperationFailed):
+            await self._set_connected(out, connected=True)
+        with contextlib.suppress(OperationFailed):
+            await self.refresh()
 
 
 PLUGIN = Plugin(
     "pipewire",
     "PipeWire audio",
     PipeWire,
+    types=[Bluetooth],
     guidance=(
         "Audio outputs (audio_output) are where the hub machine's sound goes, including "
         "Spotify on the PC. 'Play it on my headset' means audio.set_output on the headset; "

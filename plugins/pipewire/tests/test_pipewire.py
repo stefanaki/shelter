@@ -1,6 +1,7 @@
 """The pipewire plugin in a real hub, against a double of the machine's sound tools at the
-plugin's command seam: `pactl` (JSON output, `subscribe`) and `bluetoothctl` over an
-in-memory sound system. The plugin's parsing of their output runs for real."""
+plugin's command seam: `pactl` (JSON output, `subscribe`) and `bluetoothctl` (as BlueZ 5.88
+prints it, colours included) over an in-memory sound system. The plugin's parsing of their
+output runs for real."""
 
 import asyncio
 import json
@@ -15,16 +16,21 @@ from shelter.caller import Caller
 from shelter.config import Config, Paths
 from shelter.connections import ConnectionInfo
 from shelter.hub import Hub
-from shelter_core import InvalidArguments, OperationFailed
+from shelter_core import InvalidArguments, OperationFailed, PermissionDenied
 from shelter_core.audio import AudioOutput
 from shelter_pipewire import PLUGIN
+from shelter_pipewire.bluetooth import Bluetooth, BluetoothDevice
 
-# -- the machine: a USB sound card's speaker output, and three Bluetooth devices --
+# -- the machine: a USB sound card's speaker output, and three paired Bluetooth devices --
+# In range but not known yet: a new headset in pairing mode and a smart plug.
 WIRED_SPEAKERS = "alsa_output.usb-Generic_USB_Audio-00.HiFi__Speaker__sink"
 SPEAKERS_BT = "00:00:00:00:00:01"
 HEADSET_BT = "00:00:00:00:00:02"
 BUDS_BT = "00:00:00:00:00:03"
+NEW_BT = "00:00:00:00:00:04"
+PLUG_BT = "00:00:00:00:00:05"
 CALL_PROFILE = "headset-head-unit"
+ANSI_NEW, ANSI_CHG = "[\x1b[0;92mNEW\x1b[0m]", "[\x1b[0;93mCHG\x1b[0m]"
 
 
 @dataclass
@@ -37,6 +43,11 @@ class Device:
     profile: str = CALL_PROFILE  # what WirePlumber restored
     sink_after: int = 0  # sink listings before its sink shows, once connected
     listed: int = 0
+    icon: str | None = "audio-headset"
+    paired: bool = True
+    trusted: bool = True
+    pairable: bool = True  # in pairing mode
+    rssi: int = -60
 
 
 @dataclass
@@ -65,6 +76,16 @@ class Machine:
             BUDS_BT: Device("REDMI Buds 8 Lite"),
         }
     )
+    nearby: dict[str, Device] = field(
+        default_factory=lambda: {
+            NEW_BT: Device(
+                "Sony WH-1000XM5", icon="audio-headphones", paired=False, trusted=False, rssi=-48
+            ),
+            PLUG_BT: Device("TUYA_", icon=None, paired=False, trusted=False, rssi=-70),
+        }
+    )
+    # Set: a scan waits on it after the first device it finds.
+    scan_pause: asyncio.Event | None = None
     default: str = WIRED_SPEAKERS
     streams: dict[int, str] = field(default_factory=lambda: {7: WIRED_SPEAKERS})
     up: bool = True
@@ -89,15 +110,40 @@ class Machine:
                 if not self.up:
                     raise OperationFailed("pactl failed: Connection failure: Connection refused")
                 return self._pactl(rest)
+            case ("bluetoothctl", "devices"):
+                return "".join(f"Device {a} {d.name}\n" for a, d in self.devices.items())
+            case ("bluetoothctl", "--agent", "NoInputNoOutput", "pair", address):
+                return await self._bluetoothctl("pair", address)
             case ("bluetoothctl", command, address):
                 return await self._bluetoothctl(command, address)
             case _:
                 raise OperationFailed(f"{argv[0]} is not installed")
 
     async def follow(self, argv: Sequence[str]) -> AsyncIterator[str]:
-        assert tuple(argv) == ("pactl", "subscribe")
-        while self.up:
-            yield await self.events.get()
+        argv = tuple(argv)
+        match argv:
+            case ("pactl", "subscribe"):
+                while self.up:
+                    yield await self.events.get()
+            case ("bluetoothctl", "--timeout", _, "scan", "on"):
+                self.commands.append(argv)
+                async for line in self._scan():
+                    yield line
+            case _:
+                raise AssertionError(argv)
+
+    async def _scan(self) -> AsyncIterator[str]:
+        yield "SetDiscoveryFilter success\n"
+        yield "Discovery started\n"
+        yield f"{ANSI_CHG} Device {HEADSET_BT} RSSI: 0xffffffc4 (-60)\n"
+        for n, (address, d) in enumerate(list(self.nearby.items())):
+            self.devices[address] = self.nearby.pop(address)  # BlueZ knows it now
+            yield f"{ANSI_NEW} Device {address} {d.name}\n"
+            yield f"{ANSI_CHG} Device {address} RSSI: 0x{d.rssi & 0xFFFFFFFF:08x} ({d.rssi})\n"
+            yield f"{ANSI_CHG} Device {address} ManufacturerData.Value:\n"
+            yield "  01 00 00 00 00 00 00 00 00 00 00 00 00 80 00 00  ................\n"
+            if n == 0 and self.scan_pause is not None:
+                await self.scan_pause.wait()
 
     # -- pactl --
 
@@ -182,9 +228,29 @@ class Machine:
             raise OperationFailed(f"bluetoothctl {command} failed: Device {address} not available")
         match command:
             case "info":
-                return f"Device {address} (public)\n\tName: {d.name}\n\tConnected: " + (
-                    "yes\n" if d.connected else "no\n"
+                return "".join(
+                    [
+                        f"Device {address} (public)\n\tName: {d.name}\n\tAlias: {d.name}\n",
+                        f"\tIcon: {d.icon}\n" if d.icon else "",
+                        f"\tPaired: {_yes(d.paired)}\n\tTrusted: {_yes(d.trusted)}\n",
+                        f"\tConnected: {_yes(d.connected)}\n",
+                        f"\tRSSI: 0x{d.rssi & 0xFFFFFFFF:08x} ({d.rssi})\n",
+                    ]
                 )
+            case "pair":
+                if not d.pairable:
+                    return (
+                        f"Attempting to pair with {address}\n"
+                        "Failed to pair: org.bluez.Error.AuthenticationFailed\n"
+                    )
+                d.paired = True
+                return (
+                    f"Attempting to pair with {address}\n"
+                    f"{ANSI_CHG} Device {address} Paired: yes\nPairing successful\n"
+                )
+            case "trust":
+                d.trusted = True
+                return f"Changing {address} trust succeeded\n"
             case "connect":
                 if not d.reachable:
                     return (
@@ -206,6 +272,10 @@ class Machine:
                 return "Successful disconnected\n"
             case _:
                 raise OperationFailed(f"bluetoothctl {command}: unknown command")
+
+
+def _yes(flag: bool) -> str:
+    return "yes" if flag else "no"
 
 
 def _sink_json(
@@ -535,3 +605,132 @@ class TestChanges:
         machine.changed()
 
         await until(lambda: status(hub, HEADSET) == "live" and value(hub, HEADSET).active)
+
+
+BLUETOOTH = "pipewire.bluetooth"
+NEW_HEADSET = "pipewire.sony_wh_1000xm5"
+SONY = BluetoothDevice(address=NEW_BT, name="Sony WH-1000XM5", paired=False, rssi=-48)
+BUDS = BluetoothDevice(address=BUDS_BT, name="REDMI Buds 8 Lite", paired=True)
+
+
+def found(hub: Hub) -> Bluetooth:
+    state = hub.state.get(BLUETOOTH)
+    assert state is not None
+    assert isinstance(state.value, Bluetooth)
+    return state.value
+
+
+async def scan(hub: Hub, caller: Caller = OWNER) -> None:
+    await run(hub, "pipewire.scan_bluetooth", caller, bluetooth=BLUETOOTH, seconds=3)
+
+
+async def add(hub: Hub, address: str, **args: JsonValue) -> None:
+    await run(hub, "pipewire.add_bluetooth", OWNER, bluetooth=BLUETOOTH, address=address, **args)
+
+
+class TestAddBluetooth:
+    async def test_a_scan_lists_the_audio_devices_as_they_are_found(
+        self, hub: Hub, machine: Machine
+    ) -> None:
+        await started(hub)
+        assert found(hub) == Bluetooth()
+        machine.scan_pause = asyncio.Event()
+
+        scanning = asyncio.create_task(scan(hub))
+        # Known devices that are not outputs yet, then each one the scan finds.
+        await until(lambda: found(hub) == Bluetooth(scanning=True, devices=[SONY, BUDS]))
+        machine.scan_pause.set()
+        await scanning
+
+        # Not the smart plug (not audio), not the outputs; the buds were not in range.
+        assert found(hub) == Bluetooth(scanning=False, devices=[SONY, BUDS])
+        assert ("bluetoothctl", "--timeout", "3", "scan", "on") in machine.commands
+
+    async def test_adding_a_device_pairs_trusts_and_connects_it_as_an_output(
+        self, hub: Hub, machine: Machine
+    ) -> None:
+        connection = await started(hub)
+        await scan(hub)
+
+        await add(hub, NEW_BT.lower())
+
+        assert ("bluetoothctl", "--agent", "NoInputNoOutput", "pair", NEW_BT) in machine.commands
+        assert ("bluetoothctl", "trust", NEW_BT) in machine.commands
+        assert value(hub, NEW_HEADSET) == AudioOutput(
+            active=False, connected=True, connection="bluetooth", volume=50, muted=False
+        )
+        assert found(hub).devices == [BUDS]
+        stored = cast_list((await hub.connections.get(connection)).settings["outputs"])
+        assert stored[-1] == {
+            "id": "sony_wh_1000xm5",
+            "name": "Sony WH-1000XM5",
+            "sink": None,
+            "bluetooth": NEW_BT,
+        }
+
+        # Also after a restart.
+        await hub.connections.set_enabled(connection, False)
+        await hub.connections.set_enabled(connection, True)
+        await settled(hub, connection)
+        assert value(hub, NEW_HEADSET).connected
+
+    async def test_a_device_is_found_again_when_bluez_forgot_it(
+        self, hub: Hub, machine: Machine
+    ) -> None:
+        await started(hub)
+
+        await add(hub, NEW_BT, name="Sony")
+
+        assert machine.devices[NEW_BT].paired
+        assert value(hub, "pipewire.sony").connected
+
+    async def test_a_paired_device_is_only_trusted_and_added(
+        self, hub: Hub, machine: Machine
+    ) -> None:
+        await started(hub)
+        machine.devices[BUDS_BT].trusted = False
+
+        await add(hub, BUDS_BT)
+
+        assert not [c for c in machine.commands if "pair" in c]
+        assert machine.devices[BUDS_BT].trusted
+        assert value(hub, "pipewire.redmi_buds_8_lite").connected
+
+    async def test_a_device_not_in_pairing_mode_is_not_added(
+        self, hub: Hub, machine: Machine
+    ) -> None:
+        connection = await started(hub)
+        machine.nearby.pop(NEW_BT)
+
+        with pytest.raises(OperationFailed, match="put it in pairing mode"):
+            await add(hub, NEW_BT)
+
+        assert len(cast_list((await hub.connections.get(connection)).settings["outputs"])) == 2
+
+    async def test_a_refused_pairing_adds_nothing(self, hub: Hub, machine: Machine) -> None:
+        connection = await started(hub)
+        await scan(hub)
+        machine.devices[NEW_BT].pairable = False
+
+        with pytest.raises(OperationFailed, match="AuthenticationFailed"):
+            await add(hub, NEW_BT)
+
+        assert len(cast_list((await hub.connections.get(connection)).settings["outputs"])) == 2
+        assert hub.state.get(NEW_HEADSET) is None
+
+    async def test_a_device_that_is_an_output_already_is_refused(self, hub: Hub) -> None:
+        await started(hub)
+
+        with pytest.raises(InvalidArguments, match="Headset is that device already"):
+            await add(hub, HEADSET_BT)
+
+    async def test_guests_may_not_scan(self, hub: Hub) -> None:
+        await started(hub)
+
+        with pytest.raises(PermissionDenied):
+            await scan(hub, GUEST)
+
+
+def cast_list(value: JsonValue) -> list[JsonValue]:
+    assert isinstance(value, list)
+    return value

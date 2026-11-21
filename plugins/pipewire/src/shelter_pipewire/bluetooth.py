@@ -1,0 +1,186 @@
+"""Finding and pairing Bluetooth audio devices, for the `pipewire.bluetooth` entity.
+
+A scan lists the audio devices BlueZ already knows, then the ones a discovery finds, as
+they appear. Pairing logs in with no PIN (headsets and speakers have no keypad) and trusts
+the device, so it can connect again by itself.
+"""
+
+import asyncio
+import re
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, replace
+
+from pydantic import Field
+from shelter_core import EntityType, OperationFailed, Value
+
+from shelter_pipewire.system import PactlSystem
+
+# bluetoothctl colours its output, also into a pipe.
+_ANSI = re.compile(r"\x1b\[[0-9;]*m")
+_EVENT = re.compile(r"\[(NEW|CHG|DEL)\] Device ([0-9A-F]{2}(?::[0-9A-F]{2}){5}) (.*)$")
+_FIELD = re.compile(r"^\s*(\w+): (.*)$")
+_RSSI = re.compile(r"\((-?\d+)\)\s*$|^(-?\d+)$")
+_DEVICE = re.compile(r"^Device ([0-9A-F]{2}(?::[0-9A-F]{2}){5})\b", re.MULTILINE)
+AUDIO_ICON = "audio-"  # audio-headset, audio-headphones, audio-card (speakers)
+FIND_SECONDS = 15  # to find a device again that BlueZ forgot since the scan
+
+
+class BluetoothDevice(Value):
+    """An audio device in range or known to the machine."""
+
+    address: str
+    name: str
+    paired: bool
+    rssi: int | None = None  # signal strength in dBm; None when not seen in this scan
+
+
+class Bluetooth(EntityType, name="bluetooth"):
+    """The Bluetooth audio devices to add as outputs: those found by the last scan."""
+
+    scanning: bool = False
+    devices: list[BluetoothDevice] = Field(default_factory=list[BluetoothDevice])
+
+    def describe(self) -> str:
+        return "scanning" if self.scanning else f"{len(self.devices)} devices found"
+
+
+@dataclass(frozen=True, slots=True)
+class _Seen:
+    name: str | None = None
+    icon: str | None = None
+    paired: bool = False
+    rssi: int | None = None
+
+
+def _rssi(text: str) -> int | None:
+    m = _RSSI.search(text.strip())
+    if m is None:
+        return None
+    return int(m.group(1) or m.group(2))
+
+
+def _apply(seen: _Seen, key: str, value: str) -> _Seen:
+    """`seen` with one `Key: value` field of `bluetoothctl info` or a `[CHG]` line."""
+    match key:
+        case "Name":
+            return replace(seen, name=value.strip())
+        case "Alias" if seen.name is None:
+            return replace(seen, name=value.strip())
+        case "Icon":
+            return replace(seen, icon=value.strip())
+        case "Paired":
+            return replace(seen, paired=value.strip() == "yes")
+        case "RSSI":
+            return replace(seen, rssi=_rssi(value))
+        case _:
+            return seen
+
+
+def parse_info(text: str) -> _Seen:
+    """`bluetoothctl info <address>`."""
+    seen = _Seen()
+    for line in _ANSI.sub("", text).splitlines():
+        if m := _FIELD.match(line):
+            seen = _apply(seen, m.group(1), m.group(2))
+    return seen
+
+
+def parse_devices(text: str) -> list[str]:
+    """`bluetoothctl devices`: the addresses."""
+    return _DEVICE.findall(_ANSI.sub("", text))
+
+
+def parse_event(line: str) -> tuple[str, str, str] | None:
+    """A scan's `[NEW]`, `[CHG]` or `[DEL]` line about a device: (kind, address, rest)."""
+    m = _EVENT.search(_ANSI.sub("", line).strip())
+    return (m.group(1), m.group(2), m.group(3)) if m else None
+
+
+class Pairing:
+    """Scans for audio devices and pairs them. `publish` gets each new list of devices."""
+
+    def __init__(self, system: PactlSystem, publish: Callable[[Bluetooth], None]) -> None:
+        self._system = system
+        self._publish = publish
+        self._lock = asyncio.Lock()
+        self._shown = Bluetooth()
+
+    async def scan(self, seconds: int, skip: Iterable[str]) -> None:
+        """Publish the audio devices known and found in `seconds`, leaving out `skip`."""
+        if self._lock.locked():
+            raise OperationFailed("a scan is already running")
+        async with self._lock:
+            skipped = {a.upper() for a in skip}
+            seen = {a: await self._info(a) for a in await self._known() if a not in skipped}
+            found: set[str] = set()
+
+            def publish(scanning: bool) -> None:
+                self._show(Bluetooth(scanning=scanning, devices=_audio(seen, found)))
+
+            publish(True)
+            try:
+                async for line in self._system.bt_scan(seconds):
+                    if (event := parse_event(line)) is None or event[1] in skipped:
+                        continue
+                    kind, address, rest = event
+                    if kind == "DEL":
+                        seen.pop(address, None)
+                    elif kind == "NEW" or address not in seen:
+                        seen[address] = await self._info(address)
+                    elif m := _FIELD.match(rest):
+                        seen[address] = _apply(seen[address], m.group(1), m.group(2))
+                    found.add(address)
+                    publish(True)
+            finally:
+                publish(False)
+
+    def forget(self, address: str) -> None:
+        """Drop a device from the list: it is an output now."""
+        kept = [d for d in self._shown.devices if d.address != address]
+        self._show(self._shown.model_copy(update={"devices": kept}))
+
+    def _show(self, value: Bluetooth) -> None:
+        self._shown = value
+        self._publish(value)
+
+    async def pair(self, address: str) -> str:
+        """Pair and trust the device; its name."""
+        async with self._lock:
+            seen = await self._info(address)
+            if seen.name is None:  # BlueZ forgets an unpaired device soon after a scan
+                seen = await self._find(address)
+            if not seen.paired:
+                await self._system.bt_pair(address)
+            await self._system.bt_trust(address)
+            return seen.name or address
+
+    async def _find(self, address: str) -> _Seen:
+        async for line in self._system.bt_scan(FIND_SECONDS):
+            if (event := parse_event(line)) and event[1] == address:
+                return await self._info(address)
+        raise OperationFailed("it was not found: put it in pairing mode and try again")
+
+    async def _known(self) -> list[str]:
+        return parse_devices(await self._system.bt_devices())
+
+    async def _info(self, address: str) -> _Seen:
+        try:
+            return parse_info(await self._system.bt_info(address))
+        except OperationFailed:
+            return _Seen()
+
+
+def _audio(seen: dict[str, _Seen], found: set[str]) -> list[BluetoothDevice]:
+    """The audio devices, strongest signal first; a device not found in this scan has no
+    signal."""
+    devices = [
+        BluetoothDevice(
+            address=a,
+            name=s.name or a,
+            paired=s.paired,
+            rssi=s.rssi if a in found else None,
+        )
+        for a, s in seen.items()
+        if s.icon and s.icon.startswith(AUDIO_ICON)
+    ]
+    return sorted(devices, key=lambda d: (d.rssi is None, -(d.rssi or 0), d.name.lower()))

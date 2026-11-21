@@ -14,7 +14,9 @@ from shelter_core import OperationFailed
 from shelter_pipewire.commands import COMMAND_TIMEOUT, Commands
 
 CONNECT_TIMEOUT = 20.0  # bluetoothctl connect and disconnect
+PAIR_TIMEOUT = 40.0
 BT_CONNECTED = re.compile(r"^\s*Connected:\s*yes\s*$", re.MULTILINE)
+BT_PAIRED = re.compile(r"^\s*Paired:\s*yes\s*$", re.MULTILINE)
 # `pactl subscribe` lines worth a refresh, e.g. "Event 'change' on sink #56".
 CHANGES = (" sink ", " server ", " sink-input ", " card ")
 
@@ -59,6 +61,11 @@ def _volume(sink: dict[str, Any]) -> int:
     channels = cast(dict[str, dict[str, Any]], sink.get("volume") or {})
     percents = [int(str(c.get("value_percent", "0")).rstrip("%") or 0) for c in channels.values()]
     return max(0, min(100, max(percents, default=0)))
+
+
+def _last_line(text: str) -> str | None:
+    lines = [line for line in text.strip().splitlines() if line.strip()]
+    return lines[-1] if lines else None
 
 
 def _json_list(text: str) -> list[dict[str, Any]]:
@@ -108,11 +115,34 @@ class PactlSystem:
     async def bt_connect(self, address: str) -> None:
         out = await self._run("bluetoothctl", "connect", address, limit=CONNECT_TIMEOUT)
         if "Connection successful" not in out and not await self.bt_connected(address):
-            last = [line for line in out.strip().splitlines() if line.strip()]
-            raise OperationFailed(last[-1] if last else "no answer from the device")
+            raise OperationFailed(_last_line(out) or "no answer from the device")
 
     async def bt_disconnect(self, address: str) -> None:
         await self._run("bluetoothctl", "disconnect", address, limit=CONNECT_TIMEOUT)
+
+    async def bt_devices(self) -> str:
+        return await self._run("bluetoothctl", "devices")
+
+    async def bt_info(self, address: str) -> str:
+        return await self._run("bluetoothctl", "info", address)
+
+    def bt_scan(self, seconds: int) -> AsyncIterator[str]:
+        """Discovery's output, line by line, for `seconds`. BlueZ ends the discovery when
+        bluetoothctl exits, also when it is killed."""
+        return self._commands.follow(("bluetoothctl", "--timeout", str(seconds), "scan", "on"))
+
+    async def bt_pair(self, address: str) -> None:
+        # The agent answers the device's questions: no PIN, as for a headset.
+        out = await self._run(
+            "bluetoothctl", "--agent", "NoInputNoOutput", "pair", address, limit=PAIR_TIMEOUT
+        )
+        if "Pairing successful" not in out and not BT_PAIRED.search(
+            await self._run("bluetoothctl", "info", address)
+        ):
+            raise OperationFailed(_last_line(out) or "the device did not pair")
+
+    async def bt_trust(self, address: str) -> None:
+        await self._run("bluetoothctl", "trust", address)
 
     async def bt_music_profile(self, address: str) -> None:
         """Put a connected Bluetooth device in its music profile (A2DP). WirePlumber restores
