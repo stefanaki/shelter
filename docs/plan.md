@@ -92,7 +92,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 25c | Shell: mini-player and command palette | done (d4ae093) |
 | 25d | Shell: the TV and the launcher icons | done (eea6be8) |
 | 26 | Settings and forms | done (99be493) |
-| 27a | UI: Tapo, PipeWire, weather and screen cards | todo |
+| 27a | UI: Tapo, PipeWire, weather and screen cards | done (5af9d09) |
 | 27b | UI: LG TV | todo |
 | 27c | UI: webcam | todo |
 | 27d | UI: Kubernetes | todo |
