@@ -129,7 +129,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 37d4 | UI: AI Elements from the registry | done (7249875) |
 | 38 | UI: plugins style their own components | todo |
 | 39 | News | split → 39a, 39b |
-| 39a | News: groups of feeds | todo |
+| 39a | News: groups of feeds | done (9b5152f) |
 | 39b | News UI: the page and the group cards | todo |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
