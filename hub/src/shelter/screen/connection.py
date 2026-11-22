@@ -105,6 +105,8 @@ class Screen(Connection[ScreenSettings], media.Player):
                 await job()
             except Exception:
                 self.log.exception("a screen event failed")
+            finally:
+                self._jobs.task_done()
 
     async def _send_progress(self) -> None:
         while True:
@@ -113,6 +115,8 @@ class Screen(Connection[ScreenSettings], media.Player):
                 await self.hub.progress(p.item, p.position, p.state, p.session)
             except ShelterError as err:  # a lost report must never break playback
                 self.log.warning("progress for %s failed: %s", p.item, describe_error(err))
+            finally:
+                self._reports.task_done()
 
     # -- media.Player -----------------------------------------------------------------
 
@@ -259,6 +263,10 @@ class Screen(Connection[ScreenSettings], media.Player):
             raise OperationTimeout(f"{screen.name}: the TV didn't turn on") from None
 
     async def _load(self, screen: Player, request: StreamRequest) -> None:
+        # A stop that just came in (another screen's, as "Play on…" moves it here) reaches
+        # the source first, so a resume starts where it stopped.
+        await self._jobs.join()
+        await self._reports.join()
         await self._send(screen, await self.hub.stream(request), request)
 
     async def _send(self, screen: Player, stream: Stream, request: StreamRequest | None) -> None:

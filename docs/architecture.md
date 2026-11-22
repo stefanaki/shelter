@@ -872,6 +872,9 @@ hub → client   {player}               the player this client is; null: none (y
 - A client at no TV's address gets `{player: null}` and is tried again when a TV appears or
   its `address` changes. Without a TV it is a player only with `allow_any`, named after the
   client; that player is offline while its client is gone, a TV's is `off`.
+- A play on a screen first waits until the screen's queued channel events and progress
+  have gone out, so a stop just reported ("Play on…" moving an item from a web player)
+  reaches the source before the new stream asks it where to resume.
 - Each playing or paused report with a position goes to the source as progress; an `idle`
   report, a new play, a reload and a closed socket send `stopped`. A play the app refused
   sends nothing. Reports go out one at a time, in order, apart from the player's events.

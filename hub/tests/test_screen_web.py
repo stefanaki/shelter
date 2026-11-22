@@ -5,6 +5,7 @@ The TV, the media source and the app are the doubles of `test_screen`.
 """
 
 import asyncio
+import json
 from collections.abc import AsyncIterator
 from pathlib import Path
 
@@ -150,3 +151,23 @@ async def test_a_tv_taking_the_id_leaves_a_web_client_a_player_of_its_own(tmp_pa
         assert status(home, "screen.owner_phone_2") == "live"
         assert value(home, WEB).state == "off"  # the TV's, not the web client's
         await web.close()
+
+
+async def test_a_play_elsewhere_starts_after_the_stop_here_reached_the_source(
+    home: Running, app: App, web: App
+) -> None:
+    await app.hello()
+    await until(lambda: app.player == "screen.tv")
+    await run(home, "media.play", player=WEB, item=FILM)
+    await until(lambda: "progress playing" in library(home).events)
+    library(home).events.clear()
+
+    # "Play on…" in the web app: stop here, then, on the same socket, play on the TV.
+    await web.report("idle", position=1234)
+    call = {"player": "screen.tv", "item": FILM, "resume": True}
+    await web.ws.send(json.dumps({"type": "call", "id": 99, "op": "media.play", "args": call}))
+
+    await until(lambda: "stream" in library(home).events)
+    assert library(home).events[:2] == ["progress stopped", "stream"]
+    stopped = [r for r in library(home).reports if r[2] == "stopped"]
+    assert stopped[-1][1] == 1234

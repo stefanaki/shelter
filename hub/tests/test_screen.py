@@ -130,6 +130,7 @@ class Library(Connection[LibrarySettings], media.Source):
         super().__init__(scope, settings)
         self.requests: list[StreamRequest] = []
         self.reports: list[tuple[str, float, str, str | None]] = []
+        self.events: list[str] = []  # "stream" and "progress <state>", in the order they came
         self._sessions = itertools.count(1)
 
     async def start(self) -> None:
@@ -152,6 +153,7 @@ class Library(Connection[LibrarySettings], media.Source):
 
     async def stream(self, source: Ref[MediaSource], request: StreamRequest) -> Stream:
         self.requests.append(request)
+        self.events.append("stream")
         session = f"s{next(self._sessions)}"
         item = MediaItem(id=request.item, source=source.id, kind="movie", title="First film")
         start = 600.0 if request.start is None else request.start
@@ -193,6 +195,7 @@ class Library(Connection[LibrarySettings], media.Source):
         session: str | None,
     ) -> None:
         self.reports.append((item, position, state, session))
+        self.events.append(f"progress {state}")
 
 
 LIBRARY = Plugin("library", "Library", Library, types=[MediaSource])
