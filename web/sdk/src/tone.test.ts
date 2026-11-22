@@ -25,12 +25,15 @@ test("a warm white is orange, a cool white near white", () => {
   expect(kelvinTone(1500).rgb[2]).toBe(0);
 });
 
-test("a player has one tone while it plays and none otherwise", () => {
+test("a player has one tone while it plays or loads, fainter while paused, and none otherwise", () => {
   const player = (state: string) => entity("spotify.pc", "media_player", { state });
   const playing = playerTone(player("playing"));
   expect(playing?.rgb).toHaveLength(3);
   expect(playerTone(entity("screen.tv", "media_player", { state: "playing" }))).toEqual(playing);
-  expect(playerTone(player("paused"))).toBeNull();
+  expect(playerTone(player("buffering"))).toEqual(playing);
+  const paused = playerTone(player("paused"));
+  expect(paused?.rgb).toEqual(playing?.rgb);
+  expect(paused?.level).toBeLessThan(playing?.level ?? 1);
   expect(playerTone(player("idle"))).toBeNull();
   expect(playerTone(entity("tapo.strip", "tapo.light", { state: "playing" }))).toBeNull();
 });

@@ -313,10 +313,10 @@ test("a player's card plays and pauses; its detail adds the queue", async () => 
   expect(await screen.findByRole("button", { name: /Feeling Good/ })).toBeTruthy();
 });
 
-test("a player that plays is toned; a paused one and the library are not", () => {
+test("a player that plays is toned, a paused one fainter; the library is not", () => {
   const player = (state: string) => entity(PC, "media_player", { state, item: ALBUM });
   expect(SpotifyUi.tone(player("playing"))).toEqual(playerTone(player("playing")));
   expect(SpotifyUi.tone(player("playing"))).not.toBeNull();
-  expect(SpotifyUi.tone(player("paused"))).toBeNull();
+  expect(SpotifyUi.tone(player("paused"))?.level).toBeLessThan(1);
   expect(SpotifyUi.tone(entity(LIB, "media_source", { server: "Giorgos" }))).toBeNull();
 });

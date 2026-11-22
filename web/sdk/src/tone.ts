@@ -12,6 +12,8 @@ export interface Tone {
 const HEX = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
 // A player's tone does not depend on what it plays, so every playing card looks alike.
 const PLAYING: Tone["rgb"] = [167, 139, 250];
+/** A paused player's level: its wash fades, its colour stays. */
+const PAUSED = 0.4;
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 const channel = (n: number) => Math.round(clamp(n, 0, 255));
@@ -38,7 +40,10 @@ export function kelvinTone(kelvin: number, level?: number): Tone {
   return tone([channel(r), channel(g), channel(b)], level);
 }
 
-/** One fixed tone while a media player plays; null while it is paused, idle or not a player. */
+/** One fixed tone while a media player plays or loads, at PAUSED while it is paused, so its
+ * card keeps its colour; null while it is idle or off, or not a player. */
 export function playerTone(entity: EntityOut): Tone | null {
-  return playerValue(entity)?.state === "playing" ? { rgb: PLAYING } : null;
+  const state = playerValue(entity)?.state;
+  if (state === "playing" || state === "buffering") return { rgb: PLAYING };
+  return state === "paused" ? { rgb: PLAYING, level: PAUSED } : null;
 }

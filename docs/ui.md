@@ -46,7 +46,7 @@ router, the screen channel, the media and stream hooks, i18n).
 | U16 | **Media plugins get a page each** (Spotify, Jellyfin) for browse, search, detail, queue and devices. Their cards stay compact. Backend gaps are filled (§10). |
 | U17 | **Replace in place.** Slices land on `main` one area at a time. An area not rebuilt yet looks rough but works. |
 | U18 | **Screenshot tests** with Playwright at phone and desktop sizes guard layout, spacing and scrollbars. The baselines are local to each checkout and are not committed. |
-| U19 | **Entity tone.** A plugin gives an entity a tone, `PluginUi.tone(entity) → {rgb, level?} \| null`: the colour of what it is doing (a light's colour, a player that plays) and how strongly, 0–1. The card frame sets it as data (`data-tone`, `--tone`, `--tone-level`, and the tone as it reads at 3:1 on each scheme's card, `--tone-on-dark` and `--tone-on-light`) and draws its border in it; the theme decides the rest, through properties on `[data-tone]` (§4). An offline entity has no tone. |
+| U19 | **Entity tone.** A plugin gives an entity a tone, `PluginUi.tone(entity) → {rgb, level?} \| null`: the colour of what it is doing (a light's colour, a player that plays, fainter while it is paused) and how strongly, 0–1. The card frame sets it as data (`data-tone`, `--tone`, `--tone-level`, and the tone as it reads at 3:1 on each scheme's card, `--tone-on-dark` and `--tone-on-light`) and draws its border in it; the theme decides the rest, through properties on `[data-tone]` (§4). An offline entity has no tone. |
 
 ## 4. Tokens
 
@@ -246,8 +246,8 @@ export default {
   `IconType`, comes from the SDK. Phosphor is not a shared module.
 - **Tone (U19).** `tone(entity)` gives `{rgb: [r, g, b], level?: 0–1}` or null. The SDK
   makes one with `hexTone(hex, level?)`, `kelvinTone(kelvin, level?)` (a white light's colour
-  from its temperature) and `playerTone(entity)` (one fixed colour while a player plays, else
-  null). Tapo gives a light that is on its colour, or its white, at its brightness; Spotify
+  from its temperature) and `playerTone(entity)` (one fixed colour while a player plays or
+  loads, at level 0.4 while it is paused, so pausing keeps the card's colour; else null). Tapo gives a light that is on its colour, or its white, at its brightness; Spotify
   and the screen give `playerTone`.
 - **Live streams.** `useTopic(channel, topic, onMessage)` gets the messages of a topic on a
   plugin's channel (architecture §5.4) while both are set and the component is mounted.
