@@ -88,10 +88,7 @@ async def ask(ws: ClientConnection, text: str, request: str = "r1") -> None:
 
 
 def unlocking() -> tuple[Any, ...]:
-    return (
-        calls(("load_tools", {"plugin": "door"})),
-        calls(("door_unlock", {"lock": "door.front"})),
-    )
+    return (calls(("door_unlock", {"lock": "door.front"})),)
 
 
 async def test_an_owner_asks_and_gets_the_run_s_events_as_they_happen(home: Home) -> None:
@@ -101,7 +98,6 @@ async def test_an_owner_asks_and_gets_the_run_s_events_as_they_happen(home: Home
         assert status["available"] is True
         assert (status["model"], status["session"], status["runs"]) == ("scripted", None, [])
         home.model.add(
-            calls(("load_tools", {"plugin": "notes"})),
             calls(("notes_write", {"note": "notes.shopping", "text": "eggs"})),
             say("Written."),
         )
@@ -111,8 +107,6 @@ async def test_an_owner_asks_and_gets_the_run_s_events_as_they_happen(home: Home
 
         assert [e["event"] for e in events] == [
             "started",
-            "step",
-            "step",
             "step",
             "step",
             "text",
@@ -126,7 +120,7 @@ async def test_an_owner_asks_and_gets_the_run_s_events_as_they_happen(home: Home
     async with again:
         assert status["session"] == events[0]["session"]
         assert [r["request"] for r in status["runs"]] == ["add eggs to the shopping list"]
-        assert [s["operation"] for s in status["runs"][0]["steps"]] == ["load_tools", "notes.write"]
+        assert [s["operation"] for s in status["runs"][0]["steps"]] == ["notes.write"]
 
 
 async def test_an_owner_approves_a_step_that_asks_first(home: Home) -> None:

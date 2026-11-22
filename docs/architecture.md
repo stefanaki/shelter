@@ -52,7 +52,7 @@ v1 works, but it is hard to follow and larger than it needs to be:
 | D16 | **Processes run as systemd user units only.** No child-process runner: tests use a fake user manager at the command seam. |
 | D17 | **v2 starts with an empty DB.** No import from v1: connections, automations and pairings are set up again. |
 | D18 | **An automation can have several triggers**; any one of them fires it. |
-| D19 | **The agent loads plugin tools on demand**: a small core set plus `load_tools(plugin)` from the start (§5.8). |
+| D19 | **The agent gets every tool its role may call from the start**: the catalog is small enough to send whole, the model sees every action it can take, and a tool list that changes only with the topology keeps the prompt prefix cacheable (§5.8). |
 | D20 | **The agent reads state as a client does**, with its `state` tool; the home snapshot is a summary: each value's top-level scalar fields, the same fields a trigger compares. Nested data is detail, for `state` and dotted paths. The snapshot is the last message, rebuilt each round and never saved, so the prompt before it is a stable, cacheable prefix (§5.8). |
 
 ## 3. The shape
@@ -713,20 +713,23 @@ Changes:
 - Transport is the `agent` channel.
 - Tools come from the operation catalog (`agent=True`, filtered by role) and are cached
   until the topology changes. With per-plugin ids the tool count doesn't grow with connections.
-- **Tools load on demand** (D19). Every run starts with a core set: the contract operations
-  (`media.*`, `tv.*`, `audio.*`), `automation.run`, `show`, memory, and `load_tools(plugin)`.
-  The system prompt lists the running plugins with a line each. `load_tools` adds that
-  plugin's operations (and its `guidance`) for the rest of the conversation.
+- **Every tool from the start** (D19). A run gets each operation its role may call and the
+  agent's own tools. The system prompt lists the running plugins, a line each with its
+  `guidance`. On-demand loading (a core set plus `load_tools(plugin)`) was dropped: it saved
+  about 3k tokens, hid actions the model could not know to load (a camera on a TV), and
+  each load changed the tools and the prompt, so the next round missed the cache. Should
+  the catalog outgrow a prompt (some 80 tools), defer by a token budget, with each
+  plugin's line naming the tools it holds back.
 - **The home snapshot** (`agent/snapshot.py`) shows each entity as `id: {fields}`: its value's
   top-level scalar fields as compact JSON, a float to two decimals, a `Timestamp` as local
   time to the minute. Lists, objects, empty values and strings over 60 characters are left
   out, so a value with only nested data is `{}`. An offline entity is `offline`, a restored
   one is marked `(last known)`. No type has its own describer.
 - **The opening** (D20), in order: the system prompt (rules, plugins, guidance, the entities
-  the role may see as `id "name" [type]`, facts), which changes only with the topology,
-  loaded plugins and facts; the history; the run's messages; then the snapshot (`id: {fields}`
-  per entity, the time, the UI language) as a user message, last. It is rebuilt each round
-  and never saved: a user message, so endpoints do not fold it into the system prompt.
+  the role may see as `id "name" [type]`, facts), which changes only with the topology and
+  facts; the history; the run's messages; then the snapshot (`id: {fields}` per entity, the
+  time, the UI language) as a user message, last. It is rebuilt each round and never saved:
+  a user message, so endpoints do not fold it into the system prompt.
 - **Caching:** `LLM.complete` takes `cache_points`, the messages that end a prefix later
   calls repeat: the system prompt and the run's request. The client marks each as one text
   part with `cache_control: {"type": "ephemeral"}`, which OpenRouter passes to Anthropic
@@ -740,18 +743,13 @@ Changes:
 - A run saves its messages, its steps and what `show` put in the reply: entity ids, which a
   client draws as their cards.
 - A tool is named after its operation with the dot as an underscore (`media_play`). The
-  agent's own tools are `show` and `state` (while the role sees an entity), `remember` and
-  `forget` (owners only) and `load_tools` (while a plugin has tools to load). An
-  operation is a tool for a role only while a running connection serves it and, if it
-  targets an entity, the role may see one it can target.
+  agent's own tools are `show` and `state` (while the role sees an entity), and `remember`
+  and `forget` (owners only). An operation is a tool for a role only while a running
+  connection serves it and, if it targets an entity, the role may see one it can target.
 - `state(entities)` (1–3 ids) returns each entity's status and full value as the state
   channel sends it, not compacted. An id the role may not see is `not_found`, as one that
   does not exist; the call fails when none is known. A value whose JSON is over 4000
   characters is cut to its first 4000, with a note that says so.
-- A conversation's loaded plugins are the `load_tools` steps of its saved runs, so they
-  outlast a restart. The system prompt lists each running plugin, marked loaded or
-  loadable; a plugin's `guidance` is in it once the plugin is loaded, or from the start
-  when it has no tools of its own to load (a media source).
 - A run sends events (`started`, `text`, `step`, `confirm`, `show`, `done`) to an `Emit`
   callback. `done` carries the whole reply as `answer`: `reply` is a channel message's own
   key (§5.4). A refused request raises before it starts: `PermissionDenied` for a guest

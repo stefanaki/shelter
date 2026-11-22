@@ -43,8 +43,6 @@ class Run:
     toolset: Toolset
     started: float
     session: str = ""
-    # Plugins whose tools `load_tools` added in this conversation.
-    loaded: set[str] = field(default_factory=set[str])
     # None for a guest: facts are an owner's.
     facts: list[Fact] | None = None
     # What the run added to the conversation.

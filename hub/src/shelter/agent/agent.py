@@ -30,7 +30,7 @@ from shelter.agent.run import Ask, Emit, Run
 from shelter.agent.snapshot import home_snapshot
 from shelter.agent.steps import Steps, closed
 from shelter.agent.store import AgentStore
-from shelter.agent.tools import LOAD_TOOLS, Toolbox
+from shelter.agent.tools import Toolbox
 from shelter.config import AgentSettings
 from shelter.operations import Operations
 from shelter.state import State
@@ -197,13 +197,8 @@ class Agent:
         return saved
 
     async def _history(self, run: Run) -> list[Message]:
-        """As much of the conversation so far as fits; the plugins it loaded stay loaded."""
+        """As much of the conversation so far as fits."""
         past = await self._store.session_runs(run.session)
-        for earlier in past:
-            for step in earlier.steps:
-                plugin = step.args.get("plugin")
-                if step.operation == LOAD_TOOLS and step.status == "ok" and isinstance(plugin, str):
-                    run.loaded.add(plugin)
         kept: list[list[Message]] = []
         budget = HISTORY_CHARS
         for earlier in reversed(past[-HISTORY_RUNS:]):
@@ -218,9 +213,9 @@ class Agent:
         async def on_text(text: str) -> None:
             run.emit(AgentEvent(run=run.id, event="text", text=text))
 
+        tools = run.toolset.tools
+        system = SystemMessage(content=system_prompt(run.toolset, run.facts))
         for _ in range(self._settings.max_rounds):
-            tools = run.toolset.available(run.loaded)
-            system = SystemMessage(content=system_prompt(run.toolset, run.loaded, run.facts))
             # The snapshot goes last and is never saved, so all before it is a prefix that
             # the next round and the next request repeat (D20).
             messages = [system, *history, *run.messages, self._snapshot(run)]
@@ -239,9 +234,7 @@ class Agent:
             if not turn.tool_calls:
                 return "ok"
             for call in turn.tool_calls:
-                # `load_tools` earlier in this turn makes its tools callable at once.
-                tool = tools.get(call.name) or run.toolset.available(run.loaded).get(call.name)
-                result = await self._steps.take(run, tool, call)
+                result = await self._steps.take(run, tools.get(call.name), call)
                 run.messages.append(ToolMessage(tool_call_id=call.id, content=result))
         return "limit"
 

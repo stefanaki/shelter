@@ -1,12 +1,11 @@
-"""The agent's tools: operations from the catalog (§4.3), and five of its own.
+"""The agent's tools: operations from the catalog (§4.3), and four of its own.
 
 An operation becomes a tool as it is: its id with the dot as an underscore, its description,
-and its argument schema with the entities the role may target. Each run starts with the
-core set; `load_tools` adds one plugin's own operations for the rest of the conversation
-(D19). `state` reads entities' full values as a client does.
+and its argument schema with the entities the role may target. Every run gets every tool
+its role may call (D19). `state` reads entities' full values as a client does.
 """
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Annotated, cast
 
@@ -21,10 +20,7 @@ SHOW = "show"
 STATE = "state"
 REMEMBER = "remember"
 FORGET = "forget"
-LOAD_TOOLS = "load_tools"
-OWN_TOOLS = frozenset({SHOW, STATE, REMEMBER, FORGET, LOAD_TOOLS})
-# Plugin operations in the core set beside the contract operations.
-CORE_OPERATIONS = frozenset({"automation.run"})
+OWN_TOOLS = frozenset({SHOW, STATE, REMEMBER, FORGET})
 MAX_FACT_CHARS = 300
 # With values of up to 4000 characters, a result that leaves room for the history.
 MAX_STATE_ENTITIES = 3
@@ -57,10 +53,6 @@ class ForgetArgs(_Args):
     fact: Annotated[int, Field(description="Its number in the 'Remembered' list")]
 
 
-class LoadArgs(_Args):
-    plugin: str
-
-
 @dataclass(frozen=True, slots=True)
 class Tool:
     definition: ToolDef
@@ -77,20 +69,11 @@ class Tool:
 class Toolset:
     """What one role's agent may use while the topology stays as it is."""
 
-    core: Mapping[str, Tool]
-    # By plugin id: the plugin's own operations, which `load_tools` adds.
-    plugins: Mapping[str, Mapping[str, Tool]]
+    # By name.
+    tools: Mapping[str, Tool]
     running: tuple[Plugin, ...]
     # The entities the role may see, by id.
     entities: tuple[Entity, ...]
-
-    def available(self, loaded: Iterable[str]) -> dict[str, Tool]:
-        """The tools by name: the core set and those of the `loaded` plugins."""
-        tools = dict(self.core)
-        for plugin in loaded:
-            for name, tool in self.plugins.get(plugin, {}).items():
-                tools.setdefault(name, tool)
-        return tools
 
     def sees(self, entity_id: str) -> bool:
         return any(e.id == entity_id for e in self.entities)
@@ -124,21 +107,12 @@ class Toolbox:
                 key=lambda e: e.id,
             )
         )
-        running = tuple(self._operations.running_plugins())
-        plugin_ids = {p.id for p in running}
-        core: dict[str, Tool] = {}
-        plugins: dict[str, dict[str, Tool]] = {}
+        tools: dict[str, Tool] = {}
         for spec in self._operations.plugin_specs():
-            tool = self._tool(spec, role, entities)
-            if tool is None:
-                continue
-            namespace = spec.id.partition(".")[0]
-            if spec.id in CORE_OPERATIONS or namespace not in plugin_ids:
-                core[tool.name] = tool
-            else:
-                plugins.setdefault(namespace, {})[tool.name] = tool
-        core |= {t.name: t for t in _own_tools(role, entities, sorted(plugins))}
-        return Toolset(core, plugins, running, entities)
+            if (tool := self._tool(spec, role, entities)) is not None:
+                tools[tool.name] = tool
+        tools |= {t.name: t for t in _own_tools(role, entities)}
+        return Toolset(tools, tuple(self._operations.running_plugins()), entities)
 
     def _tool(self, spec: OperationSpec, role: Role, entities: tuple[Entity, ...]) -> Tool | None:
         """`spec` as a tool for `role`, if it may call it on something now."""
@@ -168,7 +142,7 @@ class Toolbox:
         )
 
 
-def _own_tools(role: Role, entities: tuple[Entity, ...], loadable: list[str]) -> list[Tool]:
+def _own_tools(role: Role, entities: tuple[Entity, ...]) -> list[Tool]:
     tools: list[Tool] = []
     if entities:
         schema = clean(ShowArgs.model_json_schema())
@@ -188,17 +162,6 @@ def _own_tools(role: Role, entities: tuple[Entity, ...], loadable: list[str]) ->
                 STATE,
                 "Read entities' full current values as JSON: what the 'Home right now' "
                 "summary leaves out, such as a forecast's hours or a player's tracks.",
-                schema,
-            )
-        )
-    if loadable:
-        schema = clean(LoadArgs.model_json_schema())
-        _enum(schema, "plugin", loadable)
-        tools.append(
-            _own(
-                LOAD_TOOLS,
-                "Add a plugin's own tools for the rest of the conversation. Call it before "
-                "using a plugin that the 'Plugins' list says has tools to load.",
                 schema,
             )
         )

@@ -179,9 +179,8 @@ async def home(tmp_path: Path) -> AsyncIterator[Rig]:
         yield opened
 
 
-async def test_a_request_loads_a_plugin_s_tools_and_runs_media_and_a_light(home: Rig) -> None:
+async def test_a_request_runs_media_and_a_plugin_s_own_operation(home: Rig) -> None:
     home.model.add(
-        calls(("load_tools", {"plugin": "home"})),
         calls(("media_search", {"source": "cinema.library", "query": "Alien"})),
         calls(
             ("media_play", {"player": "cinema.tv", "item": ALIEN.id}),
@@ -194,20 +193,20 @@ async def test_a_request_loads_a_plugin_s_tools_and_runs_media_and_a_light(home:
     run = await home.agent.run(ask("play a movie and dim the lights"), events.append)
 
     first = home.model.tools(0)
-    assert {"media_play", "media_search", "load_tools", "show", "remember"} <= set(first)
-    assert "home_set_light" not in first
-    assert "Lights are dimmable." not in home.model.system(0)
-    assert "home_set_light" in home.model.tools(1)
-    assert "Lights are dimmable." in home.model.system(1)
+    assert {"media_play", "media_search", "home_set_light", "show", "remember"} <= set(first)
+    assert "load_tools" not in first
+    assert "Lights are dimmable." in home.model.system(0)
+    # The tools and the system prompt stay the same, so the prefix stays cacheable (D20).
+    assert home.model.tools(2) == first
+    assert home.model.system(2) == home.model.system(0)
     assert home.value("cinema.tv") == MediaPlayer(state="playing", item=ALIEN)
     assert home.value("home.living") == Light(on=True, brightness=25)
-    snapshot = home.model.sent[3][0][-1].content
+    snapshot = home.model.sent[2][0][-1].content
     assert '- cinema.tv: {"state":"playing","title":"Alien"}' in snapshot
     assert '- home.living: {"on":true,"brightness":25}' in snapshot
     assert run.outcome == "ok"
     assert run.reply == "Playing Alien with the lights dimmed."
     assert [(s.operation, s.status) for s in run.steps] == [
-        ("load_tools", "ok"),
         ("media.search", "ok"),
         ("media.play", "ok"),
         ("home.set_light", "ok"),
@@ -223,9 +222,8 @@ async def test_a_request_loads_a_plugin_s_tools_and_runs_media_and_a_light(home:
     again = await home.agent.run(ask("a bit brighter"), events.append)
 
     assert again.session == run.session
-    assert "home_set_light" in home.model.tools(4)
     assert "play a movie and dim the lights" in [
-        m.content for m in home.model.sent[4][0] if m.role == "user"
+        m.content for m in home.model.sent[3][0] if m.role == "user"
     ]
 
 
@@ -242,7 +240,6 @@ def deciding(agent: Agent, approve: bool, events: list[AgentEvent]) -> Callable[
 
 async def test_an_operation_that_asks_first_waits_for_the_person(home: Rig) -> None:
     home.model.add(
-        calls(("load_tools", {"plugin": "home"})),
         calls(("home_reboot", {"light": "home.living"})),
         say("Declined."),
         calls(("home_reboot", {"light": "home.living"})),
@@ -281,7 +278,10 @@ async def test_a_guest_sees_and_shows_only_what_guests_may_see(tmp_path: Path) -
         assert is_snapshot(snapshot)
         assert "home.living" in snapshot.content
         assert "home.bedroom" not in snapshot.content
-        assert "remember" not in home.model.tools(0)
+        tools = home.model.tools(0)
+        assert "home_set_light" in tools
+        assert "home_reboot" not in tools
+        assert "remember" not in tools
         assert [s.status for s in run.steps] == ["failed", "ok"]
         assert [s.entities for s in run.shown] == [["home.living"]]
         assert [e.entities for e in events if e.event == "show"] == [["home.living"]]
@@ -299,9 +299,7 @@ async def test_a_client_runs_one_request_at_a_time(home: Rig) -> None:
         if event.event == "confirm":
             started.set()
 
-    home.model.add(
-        calls(("load_tools", {"plugin": "home"})), calls(("home_reboot", {"light": "home.living"}))
-    )
+    home.model.add(calls(("home_reboot", {"light": "home.living"})))
     async with asyncio.TaskGroup() as tasks:
         first = tasks.create_task(home.agent.run(ask("reboot"), emit))
         await started.wait()
@@ -354,8 +352,8 @@ async def test_tools_follow_the_entities_a_connection_adds(home: Rig) -> None:
     connection.entities.remove("bedroom")
     await home.agent.run(ask("hello again"), lambda _: None)
 
-    assert "load_tools" in home.model.tools(0)
-    assert "load_tools" not in home.model.tools(1)
+    assert "home_set_light" in home.model.tools(0)
+    assert "home_set_light" not in home.model.tools(1)
 
 
 async def test_a_run_cancelled_again_while_it_saves_is_saved_before_it_ends(home: Rig) -> None:
@@ -367,9 +365,7 @@ async def test_a_run_cancelled_again_while_it_saves_is_saved_before_it_ends(home
         if event.event == "confirm":
             started.set()
 
-    home.model.add(
-        calls(("load_tools", {"plugin": "home"})), calls(("home_reboot", {"light": "home.living"}))
-    )
+    home.model.add(calls(("home_reboot", {"light": "home.living"})))
     async with asyncio.TaskGroup() as tasks:
         run = tasks.create_task(home.agent.run(ask("reboot"), emit))
         await started.wait()

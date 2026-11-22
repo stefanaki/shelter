@@ -26,7 +26,6 @@ from shelter.agent.tools import (
     OWN_TOOLS,
     STATE,
     ForgetArgs,
-    LoadArgs,
     RememberArgs,
     ShowArgs,
     StateArgs,
@@ -172,13 +171,6 @@ class Steps:
                 if not await self._store.delete_fact(id):
                     raise NotFound(f"no remembered fact {id}")
                 return {"forgotten": id}
-            case "load_tools":
-                plugin = _parse(LoadArgs, args).plugin
-                tools = run.toolset.plugins.get(plugin)
-                if tools is None:
-                    raise InvalidArguments(f"plugin {plugin!r} has no tools to load")
-                run.loaded.add(plugin)
-                return {"loaded": plugin, "tools": list[JsonValue](sorted(tools))}
             case _:
                 raise NotFound(f"there is no tool {tool!r}")
 
