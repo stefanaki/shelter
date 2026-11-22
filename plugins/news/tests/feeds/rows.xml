@@ -49,5 +49,16 @@
       <link>https://rows.example/after</link>
       <description>The title, then the story: what happened after the vote last night.</description>
     </item>
+    <item>
+      <title>Two cold fronts before December - News 24/7</title>
+      <link>https://news.google.com/rss/articles/CBMi123?oc=5</link>
+      <description>&lt;a href="https://news.google.com/rss/articles/CBMi123?oc=5" target="_blank"&gt;Two cold fronts before December&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color="#6f6f6f"&gt;News 24/7&lt;/font&gt;</description>
+      <source url="https://www.news247.gr">News 24/7</source>
+    </item>
+    <item>
+      <title>Votes - News 24/7</title>
+      <link>https://rows.example/votes</link>
+      <description>A dash in a title stays when the entry names no source.</description>
+    </item>
   </channel>
 </rss>

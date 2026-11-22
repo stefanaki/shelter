@@ -94,7 +94,7 @@ def test_the_widest_picture_up_to_1024_px_else_the_narrowest() -> None:
 
 
 def test_summaries_drop_links_and_what_repeats_the_title() -> None:
-    _, _, hn, repeat, same, inside, wordpress, after = parse(read("rows.xml"), url=URL).entries
+    _, _, hn, repeat, same, inside, wordpress, after, *_ = parse(read("rows.xml"), url=URL).entries
 
     assert hn.summary == ""  # links are a third of it
     assert repeat.summary == "Μια σπουδαία σελίδα στην ιστορία του ποδοσφαίρου έφτασε…"  # noqa: RUF001
@@ -102,6 +102,14 @@ def test_summaries_drop_links_and_what_repeats_the_title() -> None:
     assert inside.summary.startswith("Before A title met inside the story, the council")
     assert wordpress.summary == "The excerpt says what the post is about […]"
     assert after.summary == "what happened after the vote last night."
+
+
+def test_titles_drop_the_source_an_aggregator_appends() -> None:
+    *_, google, votes = parse(read("rows.xml"), url=URL).entries
+
+    # Google News ends each title with " - <source>"; its description is the title again
+    assert (google.title, google.summary) == ("Two cold fronts before December", "")
+    assert votes.title == "Votes - News 24/7"
 
 
 def test_a_body_that_is_no_feed_fails() -> None:

@@ -19,7 +19,7 @@ from shelter_news.summary import summary
 
 # Bump when a change alters parsed entries (here or in summary.py): a start then parses
 # every feed again.
-PARSER_VERSION = 4
+PARSER_VERSION = 5
 MAX_WIDTH = 1024  # px; a wider picture only costs the phone
 IMAGE_PATH = re.compile(r"\.(jpe?g|png|gif|webp|avif)$", re.IGNORECASE)
 EMOJI = frozenset({"wp-smiley", "emoji"})
@@ -75,7 +75,7 @@ def parse(body: bytes, *, url: str, content_type: str | None = None) -> Parsed:
 
 def _entry(fields: Fields) -> Entry | None:
     link = safe_link(_str(fields, "link"))
-    title = _text(fields, "title")
+    title = _title(fields)
     if link is None or not title:
         return None
     return Entry(
@@ -86,6 +86,14 @@ def _entry(fields: Fields) -> Entry | None:
         summary=summary(_text(fields, "summary"), title),
         image=_image(fields),
     )
+
+
+def _title(fields: Fields) -> str:
+    """The title, without the " - <source>" an aggregator (Google News) ends it with."""
+    title = _text(fields, "title")
+    source = fields.get("source")
+    name = _text(cast(Fields, source), "title") if isinstance(source, Mapping) else ""
+    return title.removesuffix(f" - {name}") if name else title
 
 
 def _date(fields: Fields) -> float | None:
