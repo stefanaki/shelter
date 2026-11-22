@@ -80,8 +80,8 @@ PLUGIN = Plugin(
     "Webcam",
     Webcam,
     guidance=(
-        "The webcam (a video entity) shows a live picture. To let the person see it, show "
-        "the camera; you cannot see the picture yourself."
+        "The webcam (a video entity) shows a live picture to the person; you cannot see the "
+        "picture yourself."
     ),
     suggestions=_cameras,
 )
