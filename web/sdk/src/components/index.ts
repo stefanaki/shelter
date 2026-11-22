@@ -1,5 +1,5 @@
-// The components plugin UIs get (docs/ui.md §6, §7). A rebuilt plugin sets their props only;
-// the preset's build check refuses `className` and `style` in its source (U5).
+// The components plugin UIs get (docs/ui.md §6, §7). A plugin sets their props; it styles its
+// own components, and the layout ones, with the shell's Tailwind classes (U5).
 export {
   Alert,
   AlertTitle,

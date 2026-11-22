@@ -1,7 +1,9 @@
-// Fails when the repository holds styling outside the SDK, the shell's sheets and the TV
-// app's sheet (docs/ui.md U4, U10): a stylesheet but the allowed ones, a theme that sets
-// more than custom properties or holds an at-rule but the light scheme's, hand-drawn SVG in
-// TSX, or an icon set other than Phosphor.
+// Fails when the repository holds styling outside the SDK, the shell's sheets, the plugin
+// UIs' sources and the TV app's sheet (docs/ui.md U4, U5, U10): a stylesheet but the allowed
+// ones, a theme that sets more than custom properties or holds an at-rule but the light
+// scheme's, a plugin sheet that selects past its own classes or holds hex, px or an at-rule
+// but media, supports, container and keyframes, hand-drawn SVG in TSX, or an icon set other
+// than Phosphor.
 //
 //     node web/scripts/check-styling.mjs       every file git tracks or would add
 import { execFileSync } from "node:child_process";
@@ -19,6 +21,13 @@ export const ALLOWED_CSS = [
 ];
 
 const STYLESHEET = /\.(css|scss|sass|less|styl)$/;
+// A plugin UI's own sheets, which its build lists in its manifest (U5).
+const PLUGIN_UI = /^(?:plugins|hub\/src\/shelter)\/([^/]+)\/ui\//;
+const PLUGIN_CSS = /^(?:plugins|hub\/src\/shelter)\/([^/]+)\/ui\/src\/.+\.css$/;
+// The at-rules a plugin sheet may hold. No Tailwind ones: its build runs no Tailwind.
+const PLUGIN_AT_RULES = new Set(["media", "supports", "container", "keyframes"]);
+const HEX = /#[0-9a-f]{3,8}\b/i;
+const PX = /\b\d*\.?\d+px\b/;
 export const THEME = "web/sdk/src/theme.css";
 const LIGHT = "(prefers-color-scheme: light)";
 const SVG = /<svg\b/;
@@ -41,13 +50,49 @@ function themeProblems(path, css) {
   return problems;
 }
 
-/** Why each file breaks the rule, or [] when none does; `text` reads a script or the theme. */
+/** A plugin sheet's selectors that reach past the plugin's own classes (a plain sheet is
+ * global and outside Tailwind's layers, so it beats every utility), its hex and px values,
+ * and its at-rules but media, supports, container and keyframes. A module's classes and
+ * keyframes are scoped by its build; a plain sheet's start with `<plugin>-`. */
+function pluginSheetProblems(path, css, plugin) {
+  const problems = [];
+  const at = (node) => `${path}:${node.source?.start?.line ?? 0}`;
+  const own = path.endsWith(".module.css") ? "." : `.${plugin}-`;
+  const root = postcss.parse(css, { from: path });
+  root.walkRules((rule) => {
+    if (rule.parent?.type === "atrule" && rule.parent.name.endsWith("keyframes")) return;
+    const nested = rule.parent?.type === "rule";
+    for (const selector of rule.selectors) {
+      const scoped = selector.startsWith(own) || (nested && selector.startsWith("&"));
+      if (!scoped || selector.includes(":global"))
+        problems.push(`${at(rule)}: selects ${selector}; a plugin sheet selects its own classes only (${own}…)`);
+    }
+  });
+  root.walkAtRules((rule) => {
+    const name = rule.name.replace(/^-\w+-/, "");
+    if (!PLUGIN_AT_RULES.has(name))
+      problems.push(`${at(rule)}: @${rule.name}; a plugin sheet holds plain rules (Tailwind classes go in its TSX)`);
+    else if (name === "keyframes" && own !== "." && !rule.params.startsWith(own.slice(1)))
+      problems.push(`${at(rule)}: @keyframes ${rule.params}; a plain plugin sheet's names start with ${own.slice(1)}`);
+  });
+  root.walkDecls((decl) => {
+    if (HEX.test(decl.value) || PX.test(decl.value))
+      problems.push(`${at(decl)}: ${decl.prop}: ${decl.value}; colours come from the theme, sizes in rem`);
+  });
+  return problems;
+}
+
+/** Why each file breaks the rule, or [] when none does; `text` reads a script, the theme or a
+ * plugin sheet. */
 export function stylingProblems(paths, text) {
   const problems = [];
   for (const path of paths) {
     if (path === THEME) problems.push(...themeProblems(path, text(path)));
+    else if (PLUGIN_CSS.test(path)) problems.push(...pluginSheetProblems(path, text(path), PLUGIN_CSS.exec(path)[1]));
+    else if (STYLESHEET.test(path) && PLUGIN_UI.test(path))
+      problems.push(`${path}: a stylesheet; a plugin UI's sheets are .css files under ui/src/`);
     else if (STYLESHEET.test(path) && !ALLOWED_CSS.includes(path))
-      problems.push(`${path}: a stylesheet; styling lives in the SDK and the Tailwind entry`);
+      problems.push(`${path}: a stylesheet; styling lives in the SDK, the Tailwind entry and plugin UIs`);
     if (SCRIPT.test(path)) {
       const lines = text(path).split("\n");
       lines.forEach((line, i) => {

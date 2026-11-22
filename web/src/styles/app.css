@@ -2,6 +2,13 @@
 @import "tailwindcss";
 @import "@shelter/sdk/tailwind.css";
 
+/* Plugin UIs' classes join the shell's sheet: a plugin's own copy of a utility would come
+   after the shell's and beat its variants (`.hidden` over `md:flex`). */
+@source "../../../plugins/*/ui/src/**/*.{ts,tsx}";
+@source "../../../hub/src/shelter/*/ui/src/**/*.{ts,tsx}";
+@source not "../../../plugins/*/ui/src/**/*.test.{ts,tsx}";
+@source not "../../../hub/src/shelter/*/ui/src/**/*.test.{ts,tsx}";
+
 @layer base {
   * {
     @apply border-border;

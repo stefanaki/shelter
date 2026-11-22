@@ -31,8 +31,8 @@ router, the screen channel, the media and stream hooks, i18n).
 | U1 | **shadcn/ui is the design system.** Its token names, its components (on Radix) and its registry. A component comes from the registry before anyone writes one. |
 | U2 | **One look, in the system's scheme.** shadcn tuned: a surface ramp, one "on" colour, tinted borders. Dark, and light where the system is light. No theme switch, setting, build flag or per-look branch. |
 | U3 | **Tailwind CSS 4**, configured in CSS (§4). Tokens are whole colours in the registry's form; opacity modifiers mix them. |
-| U4 | **All styling lives in the SDK and the shell.** No CSS files apart from the theme (`web/sdk/src/theme.css`, custom properties only, with the light scheme's media query), the preset (`web/sdk/src/tailwind.css`), the Tailwind entry, the dashboard grid's sheet (§4) and the TV app's own sheet (§8.4). No hex, px or arbitrary values (`[13px]`) outside registry components; the TV app's sheet is plain CSS for the TV alone, outside these rules. The SDK and the shell set `style` only for values that come from data (a size, a position, an opacity, a colour), including custom properties that carry data for the theme to read (a card's `--tone`, U19). `web/scripts/check-styling.mjs` (in `make lint`) refuses any other stylesheet in the repository and a declaration in the theme that is not a custom property. |
-| U5 | **Plugin UIs write no styling.** A plugin UI composes SDK components and layout primitives, choosing only their props. No `className`, no `style`, no CSS, no Tailwind. What a plugin needs and the SDK lacks becomes an SDK component. |
+| U4 | **Styling lives in the SDK, the shell and plugin UIs.** No CSS files apart from the theme (`web/sdk/src/theme.css`, custom properties only, with the light scheme's media query), the preset (`web/sdk/src/tailwind.css`), the Tailwind entry, the dashboard grid's sheet (§4), the plugin UIs' own sheets (`plugins/*/ui/src/`, `hub/src/shelter/*/ui/src/`, U5) and the TV app's own sheet (§8.4). No hex, px or arbitrary values (`[13px]`) outside registry components; the TV app's sheet is plain CSS for the TV alone, outside these rules. The SDK, the shell and plugin UIs set `style` only for values that come from data (a size, a position, an opacity, a colour), including custom properties that carry data for the theme to read (a card's `--tone`, U19). `web/scripts/check-styling.mjs` (in `make lint`) refuses any other stylesheet in the repository, a declaration in the theme that is not a custom property, and in a plugin sheet a selector that does not start with its own class (`<plugin>-…` in a plain sheet), a hex or px value, or an at-rule but media, supports, container and keyframes. |
+| U5 | **A plugin styles its own components with the shell's tokens.** A plugin UI composes SDK components and layout primitives through their props, and gives a one-off look of its own (a headline row) Tailwind classes on the theme's tokens, or a CSS file of its own (`*.module.css` for scoped classes). It never restyles an SDK component's insides. Each selector of a plugin sheet starts with a class of its own: a plain sheet is global and outside Tailwind's layers, so it beats every utility. A look several plugins share goes into the SDK. |
 | U6 | **The shell owns the card frame.** Name, icon, status, the expand button and the edit handles are the shell's. A plugin draws the card's body and its detail view. |
 | U7 | **Composable dashboard on pointer devices.** A grid of entity cards that a person places and resizes, one layout per breakpoint, stored in the device's `localStorage`. |
 | U8 | **No TV surface; the TV is a screen.** The shell and plugin UIs serve phones and desktops: no remote, no spatial navigation, no Chromium 87 build. The TV runs its own app (`webos/app/`), which plays what a phone sends it; the phone is its remote. It has no home, pages or plugin UIs, and shares nothing with `web/` at run time (§8.4). |
@@ -83,6 +83,11 @@ registry's form (`--background: rgb(9 9 11)`); an opacity modifier mixes one wit
   type sizes and shadows are Tailwind's scales; the radii derive from `radius`; nothing else
   is added but the utilities below. It names the SDK's sources, so any build that imports
   it sees their classes, whatever its root.
+- The entry also names the plugin UIs' sources (`plugins/*/ui/src`,
+  `hub/src/shelter/*/ui/src`, their tests left out), so a plugin's Tailwind classes are in
+  the shell's one sheet, in Tailwind's order. A plugin's own copy of a utility would load
+  after the shell's and beat its variants: a plugin's `.hidden` over the sidebar's
+  `md:flex`.
 - **Utilities.** A `dark:` class follows the system's scheme, Tailwind 4's default. The
   preset adds `shadow-popover`, the tone's `bg-tone-wash`, `opacity-tone` (`--tone-level`)
   and the `tone` colour (`--tone-ink`: `text-tone`, `border-tone/30`), and the fonts from the
@@ -182,8 +187,11 @@ Rules:
 - Imports need no comment. The SDK has no `@/` alias, so the CLI runs in a scratch project
   with this `components.json` and its output is copied in: imports become relative, `cn`
   comes from `lib/utils` in place of the `cn` package, and Phosphor icons replace lucide's.
-- A composition or the shell styles a registry component through `className` only: it
-  never edits the component for its own layout.
+- A composition or the shell styles a registry component through `className` only: it never
+  edits the component for its own layout. `Stack`, `Inline`, `Grid` and `Text` take
+  `className` too, merged last (`cn`, which the SDK exports), so a plugin's class wins over
+  theirs. On any other SDK component a plugin's `className` only places and sizes it (width,
+  margin, flex), never its colour, type or padding.
 - The v1 components (`icons.tsx`, `controls.tsx`, `CardShell`, `Panel`, `layout.tsx`,
   `idle.tsx`, the media components) and their CSS are gone (slice 30b).
 
@@ -209,7 +217,7 @@ export default {
 ```
 
 - `satisfies` types the object; there is no runtime helper. `pluginUi()` stays the plugin's
-  whole Vite config: shared modules from the shell, the manifest, the styling check. It builds
+  whole Vite config: shared modules from the shell, the manifest, the plugin's sheet. It builds
   for the browsers Vite targets by default.
 - A slot left out, or one that returns null, gets the shell's placeholder: a plain message,
   "{name}: no view". The detail tries `detail`, then `card` at the type's `max` size, then
@@ -217,15 +225,21 @@ export default {
   a slot draws nothing.
 - `size` lets a card show more as it grows. The card picks what to show from `w` and `h`;
   what is taller than its cell scrolls inside the body (§5).
-- **Styling (U5).** A plugin UI is markup and logic only. It arranges SDK components with
-  `Stack`, `Inline` and `Grid` and sets their props (`variant`, `size`, `gap`, `align`).
-  `pluginUi()` runs no Tailwind and emits no CSS. Its check reads the plugin's `src/` and
-  fails the build on a `className` or `style` prop, a CSS import, or a CSS file. The SDK's
-  component types keep `className`: the SDK and the shell style with it, and the build check
-  alone guards plugins.
-- **Growing the SDK.** When a plugin needs a look the SDK lacks, the slice adds a component
-  or a prop to the SDK, with its own test, and the plugin uses it. A one-off shape (the LG
-  TV's D-pad) is still an SDK component, in `shelter/`, named for what it is.
+- **Styling (U5).** A plugin UI arranges SDK components with `Stack`, `Inline` and `Grid`
+  and sets their props (`variant`, `size`, `gap`, `align`). Its own elements take Tailwind
+  classes on the theme's tokens (`bg-muted`, `text-muted-foreground`, `line-clamp-2`), and
+  it may import CSS files of its own from `src/` (`*.module.css` for scoped classes). Its
+  classes are built into the shell's sheet (§4), so `pluginUi()` runs no Tailwind. Its own
+  CSS files become its sheet, which the manifest lists and the loader adds; a plugin with no
+  CSS files has none. A plugin sheet selects its own classes only (a module class, or in a
+  plain sheet a class and keyframes named `<plugin>-…`), uses the theme's custom properties
+  (`var(--muted)`) and rem, and holds no Tailwind at-rules (`@apply`, `@import
+  "tailwindcss"`): its build runs no Tailwind. A rule of its own beats a Tailwind class on
+  the same element, whatever the `cn` order.
+- **Growing the SDK.** A look that only one plugin needs stays in that plugin. When several
+  plugins need it, or it is a control a person learns once (a slider, a player's transport),
+  the slice adds a component or a prop to the SDK, with its own test, and the plugins use
+  it.
 - **Icons.** A plugin imports `@phosphor-icons/react` and bundles the icons it uses; their type,
   `IconType`, comes from the SDK. Phosphor is not a shared module.
 - **Tone (U19).** `tone(entity)` gives `{rgb: [r, g, b], level?: 0–1}` or null. The SDK

@@ -1829,28 +1829,33 @@ news plugin then shows headlines from groups of RSS and Atom feeds: a card per g
 one page.
 
 ### 38. UI: plugins style their own components
-- **Build:** `pluginUi()` runs `@tailwindcss/vite` over the plugin's `src/` and drops
-  `noStyling`. The SDK splits its preset: `@shelter/sdk/tokens.css` holds the `@theme`
-  map and the tone's utilities; `tailwind.css` imports it and adds `@source "./"` for the
-  shell. A plugin's sheet imports Tailwind's theme and utility layers and `tokens.css`, with
-  no preflight, no `theme.css` and no scan of the SDK, so it holds only the plugin's own
-  classes. A plugin may also import CSS files of its own (`*.module.css` for scoped
-  classes). Vite puts all of it in the entry's CSS, which the manifest lists and the loader
-  already adds. A plugin with no classes and no CSS emits no sheet. The SDK exports `cn`;
-  `Stack`, `Inline`, `Grid` and `Text` take `className`, merged last.
-  `check-styling.mjs` allows stylesheets under `plugins/*/ui/src/`; its icon checks (U10)
-  stay. The rule's comments in `web/sdk/vite.ts`, `components/index.ts` and `layout.tsx`
-  change with it.
-- **Architecture:** §5.4 (`ui.css` is the plugin's sheet); UI U4 (plugin sheets), U5 (a
+- **Build:** a plugin styles its own elements with the shell's Tailwind classes and may
+  import CSS files of its own (`*.module.css` for scoped classes). The shell's Tailwind
+  entry names `plugins/*/ui/src` and `hub/src/shelter/*/ui/src`, tests left out, so a
+  plugin's classes are in the shell's one sheet, in Tailwind's order. `pluginUi()` drops
+  `noStyling` and runs no Tailwind; the plugin's own CSS files become its sheet, which the
+  manifest lists and the loader already adds. A plugin with no CSS files emits no sheet. The
+  SDK exports `cn`; `Stack`, `Inline`, `Grid` and `Text` take `className`, merged last.
+  `check-styling.mjs` allows stylesheets under a plugin UI's `ui/src/` and refuses in them a
+  selector that does not start with its own class (`<plugin>-…` in a plain sheet), hex, px and at-rules but media, supports,
+  container and keyframes; its icon checks (U10) stay. The rule's comments in
+  `web/sdk/vite.ts`, `components/index.ts` and `layout.tsx` change with it.
+  - **Changed in the slice:** the first design gave each plugin a Tailwind sheet of its own.
+    A plugin's copy of a shell utility then loaded after the shell's sheet and beat its
+    variants (lgtv's `.hidden` over the sidebar's `md:flex`), so plugin classes moved into
+    the shell's sheet.
+- **Architecture:** §5.4 (`ui.css` is the plugin's own CSS); UI U4 (plugin sheets), U5 (a
   plugin styles its own components with the shell's tokens; a look several plugins share
-  goes into the SDK), §6 (the `className` rule, the layout compositions), §7 (Styling,
-  Growing the SDK).
+  goes into the SDK), §4 (the entry scans plugin sources), §6 (the `className` rule, the
+  layout compositions), §7 (Styling, Growing the SDK).
 - **v1:** none.
-- **Done when:** `vite.test.ts` builds a fixture plugin whose Tailwind classes, token
-  colours (`bg-muted`) and own CSS module reach the manifest's sheet, with no preflight and
-  no SDK class in it, and builds one with neither to no sheet; the styling check accepts a
-  plugin stylesheet and still refuses `<svg>` and lucide; every plugin UI builds unchanged;
-  Playwright passes with no baseline changed.
+- **Done when:** `vite.test.ts` builds a fixture plugin whose own CSS module and plain sheet
+  reach the manifest's sheet with no Tailwind in it, and builds one with Tailwind classes
+  and no CSS to no sheet; a test shows the shell's Tailwind entry scans every plugin UI's
+  sources but its tests; layout tests show a `className` winning over the component's own
+  class; the styling check accepts a plugin stylesheet of its own classes, refuses element
+  selectors, hex, px and Tailwind at-rules in one, and still refuses `<svg>` and lucide;
+  every plugin UI builds with no sheet; Playwright passes with no baseline changed.
 
 ### 39a. News: groups of feeds
 - **Build:** `plugins/news` (`shelter-news`, plugin id `news`). Settings: `groups`, a list

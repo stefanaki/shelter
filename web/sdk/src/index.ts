@@ -152,3 +152,4 @@ export {
   progressOf,
 } from "./media/media";
 export * from "./components";
+export { cn } from "./lib/utils";

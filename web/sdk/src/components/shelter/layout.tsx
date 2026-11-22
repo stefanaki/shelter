@@ -1,5 +1,5 @@
 // Layout for plugin UIs (docs/ui.md §6, U5): arrangement through props bound to the spacing
-// scale, so a plugin never writes a class.
+// scale. `className` adds a plugin's own classes, merged last so that they win.
 import type { ReactNode } from "react";
 import { cn } from "../../lib/utils";
 
@@ -55,6 +55,7 @@ export interface FlexProps {
   wrap?: boolean;
   /** Take the remaining space of the parent. */
   grow?: boolean;
+  className?: string;
   children?: ReactNode;
 }
 
@@ -64,16 +65,26 @@ export interface StackProps extends FlexProps {
 }
 
 /** Children one under the other. */
-export function Stack({ gap = 2, align = "stretch", justify = "start", grow, width = "full", children }: StackProps) {
+export function Stack({ gap = 2, align = "stretch", justify = "start", grow, width = "full", className, children }: StackProps) {
   return (
-    <div className={cn("flex min-w-0 flex-col", GAP[gap], ALIGN[align], JUSTIFY[justify], grow && "flex-1", width === "form" && "w-full max-w-3xl")}>
+    <div
+      className={cn(
+        "flex min-w-0 flex-col",
+        GAP[gap],
+        ALIGN[align],
+        JUSTIFY[justify],
+        grow && "flex-1",
+        width === "form" && "w-full max-w-3xl",
+        className,
+      )}
+    >
       {children}
     </div>
   );
 }
 
 /** Children side by side. */
-export function Inline({ gap = 2, align = "center", justify = "start", wrap, grow, children }: FlexProps) {
+export function Inline({ gap = 2, align = "center", justify = "start", wrap, grow, className, children }: FlexProps) {
   return (
     <div
       className={cn(
@@ -83,6 +94,7 @@ export function Inline({ gap = 2, align = "center", justify = "start", wrap, gro
         JUSTIFY[justify],
         wrap && "flex-wrap",
         grow && "flex-1",
+        className,
       )}
     >
       {children}
@@ -91,9 +103,21 @@ export function Inline({ gap = 2, align = "center", justify = "start", wrap, gro
 }
 
 /** Children in 1 to 6 equal columns; `narrow` columns below `md`, if fewer fit there. */
-export function Grid({ columns = 2, narrow, gap = 2, children }: { columns?: Columns; narrow?: Columns; gap?: Gap; children?: ReactNode }) {
+export function Grid({
+  columns = 2,
+  narrow,
+  gap = 2,
+  className,
+  children,
+}: {
+  columns?: Columns;
+  narrow?: Columns;
+  gap?: Gap;
+  className?: string;
+  children?: ReactNode;
+}) {
   const layout = narrow ? [COLUMNS[narrow], MD_COLUMNS[columns]] : [COLUMNS[columns]];
-  return <div className={cn("grid min-w-0", ...layout, GAP[gap])}>{children}</div>;
+  return <div className={cn("grid min-w-0", ...layout, GAP[gap], className)}>{children}</div>;
 }
 
 export type TextRole = "title" | "body" | "muted" | "meta" | "value" | "hero" | "mono";
@@ -113,12 +137,14 @@ export function Text({
   role = "body",
   truncate,
   as: Tag = "p",
+  className,
   children,
 }: {
   role?: TextRole;
   truncate?: boolean;
   as?: "p" | "span" | "h2" | "h3" | "div";
+  className?: string;
   children?: ReactNode;
 }) {
-  return <Tag className={cn("min-w-0", ROLE[role], truncate && "truncate")}>{children}</Tag>;
+  return <Tag className={cn("min-w-0", ROLE[role], truncate && "truncate", className)}>{children}</Tag>;
 }

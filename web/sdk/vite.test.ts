@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "vite";
@@ -34,38 +34,62 @@ async function buildFixture(root: string) {
   }
 }
 
-const STYLE_FREE = `
+/** The built sheets' text, and the CSS the manifest lists. */
+async function built(root: string) {
+  await buildFixture(root);
+  const dist = join(root, "dist");
+  const manifest = JSON.parse(readFileSync(join(dist, "manifest.json"), "utf8")) as { css: string[] };
+  const sheets = readdirSync(dist).filter((f) => f.endsWith(".css"));
+  return { listed: manifest.css, sheets, css: sheets.map((f) => readFileSync(join(dist, f), "utf8")).join("\n") };
+}
+
+const PLAIN = `
 import { Stack, Text, type PluginUi } from "@shelter/sdk";
 export default {
   card: ({ entity }) => <Stack gap={2}><Text role="title">{entity.name}</Text></Stack>,
 } satisfies PluginUi;
 `;
 
+const STYLED = `
+import { Stack, type PluginUi } from "@shelter/sdk";
+import css from "./Row.module.css";
+import "./look.css";
+export default {
+  card: () => <Stack className="line-clamp-2"><img className={\`bg-muted \${css.thumb}\`} /></Stack>,
+} satisfies PluginUi;
+`;
+
+const CLASSES_ONLY = `
+import { Text, type PluginUi } from "@shelter/sdk";
+export default {
+  card: () => <Text className="line-clamp-2"><img className="aspect-video bg-muted" /></Text>,
+} satisfies PluginUi;
+`;
+
 describe("pluginUi", () => {
-  it("builds a styling-free UI and emits no CSS", async () => {
-    const root = fixture({ "index.tsx": STYLE_FREE });
-    await buildFixture(root);
-    const { readdirSync, readFileSync } = await import("node:fs");
-    const files = readdirSync(join(root, "dist"));
-    expect(files.some((f) => f.endsWith(".css"))).toBe(false);
-    expect(JSON.parse(readFileSync(join(root, "dist", "manifest.json"), "utf8")).css).toEqual([]);
+  it("puts the plugin's own CSS files in the manifest's one sheet, and no Tailwind", async () => {
+    const root = fixture({
+      "index.tsx": STYLED,
+      "Row.module.css": ".thumb { object-fit: cover; }",
+      "look.css": ".news-rule { color: var(--muted-foreground); }",
+    });
+    const { listed, sheets, css } = await built(root);
+
+    expect(listed).toEqual(sheets);
+    expect(sheets).toHaveLength(1);
+    expect(css).toMatch(/\._thumb_\w+\{object-fit:cover\}/);
+    expect(css).toMatch(/\.news-rule\{color:var\(--muted-foreground\)\}/);
+    // Its Tailwind classes are the shell's.
+    expect(css).not.toMatch(/line-clamp|bg-muted|tailwindcss/);
   });
 
   it.each([
-    ["a className prop", { "index.tsx": `export default { card: () => <div className="p-4" /> };` }, /className prop/],
-    ["a style prop", { "index.tsx": `export default { card: () => <div style={{ color: "red" }} /> };` }, /style prop/],
-    [
-      "a CSS import",
-      { "index.tsx": `import "./look.css";\nexport default {};`, "look.css": "" },
-      /CSS file|imports \.\/look\.css/,
-    ],
-    [
-      "a CSS module import",
-      { "index.tsx": `import css from "./card.module.css";\nexport default { card: () => css.x };` },
-      /imports \.\/card\.module\.css/,
-    ],
-    ["a CSS file in src/", { "index.tsx": STYLE_FREE, "parts/extra.css": "a {}" }, /extra\.css: a CSS file/],
-  ])("refuses %s", async (_, files, message) => {
-    await expect(buildFixture(fixture(files))).rejects.toThrow(message);
+    ["no classes and no CSS", PLAIN],
+    ["Tailwind classes and no CSS", CLASSES_ONLY],
+  ])("emits no sheet for a plugin with %s", async (_, index) => {
+    const { listed, sheets } = await built(fixture({ "index.tsx": index }));
+
+    expect(sheets).toEqual([]);
+    expect(listed).toEqual([]);
   });
 });

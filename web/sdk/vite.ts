@@ -6,12 +6,11 @@
 //
 // It builds `src/index.tsx` into `dist/`: content-hashed ES modules and a `manifest.json`
 // the hub reads. React and the SDK are not bundled: imports of them point at the shell's
-// copies under /sdk/v2/. It runs no Tailwind and refuses styling: a plugin's look comes
-// from the SDK (docs/ui.md §7).
+// copies under /sdk/v2/. A plugin's Tailwind classes are built into the shell's sheet, which
+// scans plugin sources; its own CSS files become its sheet (docs/ui.md §7).
 import react from "@vitejs/plugin-react";
-import { readdirSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { parseSync, type Plugin, type UserConfig } from "vite";
+import { resolve } from "node:path";
+import type { Plugin, UserConfig } from "vite";
 
 export const SDK_MAJOR = 2;
 export const SDK_BASE = `/sdk/v${SDK_MAJOR}`;
@@ -34,7 +33,7 @@ export function pluginUi(root: string): UserConfig {
   return {
     root,
     base: "./", // files are served under /plugins/<plugin>/ui/; imports between them stay relative
-    plugins: [react(), sharedModules(), manifest(), noStyling(root)],
+    plugins: [react(), sharedModules(), manifest()],
     css: { postcss: { plugins: [] } },
     build: {
       outDir: resolve(root, "dist"),
@@ -68,7 +67,7 @@ export function sharedModules(): Plugin {
   };
 }
 
-/** dist/manifest.json: the entry file, its CSS (none: `noStyling` refuses it), and the SDK major. */
+/** dist/manifest.json: the entry file, its CSS (the plugin's own CSS files), and the SDK major. */
 function manifest(): Plugin {
   return {
     name: "shelter:ui-manifest",
@@ -81,54 +80,4 @@ function manifest(): Plugin {
       this.emitFile({ type: "asset", fileName: "manifest.json", source: JSON.stringify(out, null, 2) + "\n" });
     },
   };
-}
-
-const STYLE_FILE = /\.(css|scss|sass|less|styl)(\?.*)?$/;
-const STYLE_PROPS = new Set(["className", "style"]);
-
-/** Fail the build on styling in the plugin's `src/`: a CSS file, a CSS import, or a
- * `className` or `style` prop (U5). */
-export function noStyling(root: string): Plugin {
-  const src = resolve(root, "src");
-  const inSrc = (id: string) => id.startsWith(src + "/");
-  return {
-    name: "shelter:no-styling",
-    enforce: "pre",
-    buildStart() {
-      for (const file of filesUnder(src)) {
-        if (STYLE_FILE.test(file)) this.error(`${file}: a CSS file; plugin UIs use SDK components (docs/ui.md §7)`);
-      }
-    },
-    resolveId(source, importer) {
-      if (importer && inSrc(importer) && STYLE_FILE.test(source))
-        this.error(`${importer}: imports ${source}; plugin UIs write no CSS (docs/ui.md §7)`);
-      return null;
-    },
-    transform(code, id) {
-      if (!inSrc(id) || !/\.[jt]sx$/.test(id)) return null;
-      for (const prop of styleProps(parseSync(id, code).program)) {
-        this.error(`${id}: a ${prop} prop; plugin UIs set SDK props, not styles (docs/ui.md §7)`);
-      }
-      return null;
-    },
-  };
-}
-
-function filesUnder(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true, recursive: true })
-    .filter((e) => e.isFile())
-    .map((e) => join(e.parentPath, e.name));
-}
-
-/** The `className` and `style` JSX attributes in an AST. */
-function styleProps(node: unknown, found: string[] = []): string[] {
-  if (Array.isArray(node)) {
-    for (const child of node) styleProps(child, found);
-  } else if (node && typeof node === "object") {
-    const n = node as { type?: string; name?: { name?: unknown } };
-    if (n.type === "JSXAttribute" && typeof n.name?.name === "string" && STYLE_PROPS.has(n.name.name))
-      found.push(n.name.name);
-    for (const value of Object.values(node)) if (value && typeof value === "object") styleProps(value, found);
-  }
-  return found;
 }

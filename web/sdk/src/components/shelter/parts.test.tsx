@@ -5,7 +5,7 @@ import { entity, fakeHost, recordingHost } from "../../testing";
 import { Choices } from "./Choices";
 import { ColourInput } from "./ColourInput";
 import { Icon } from "./Icon";
-import { Grid, Stack } from "./layout";
+import { Grid, Inline, Stack, Text } from "./layout";
 import { PlayerCard } from "./PlayerCard";
 import { RangeBars } from "./RangeBars";
 import { RangeSlider } from "./RangeSlider";
@@ -47,6 +47,28 @@ describe("Stack", () => {
     const [form, full] = [...container.children] as HTMLElement[];
     expect(form!.className.split(" ")).toContain("max-w-3xl");
     expect(full!.className).not.toContain("max-w");
+  });
+});
+
+describe("className on the layout", () => {
+  it("merges a plugin's classes last, so they win over the component's own", () => {
+    const { container } = render(
+      <>
+        <Stack gap={2} className="gap-4 py-1" />
+        <Inline align="center" className="items-start" />
+        <Grid columns={2} className="grid-cols-3" />
+        <Text role="muted" className="line-clamp-2 text-xs" />
+      </>,
+    );
+    const [stack, inline, grid, text] = [...container.children].map((e) => e.className.split(" "));
+    expect(stack).toEqual(expect.arrayContaining(["gap-4", "py-1"]));
+    expect(stack).not.toContain("gap-2");
+    expect(inline).toContain("items-start");
+    expect(inline).not.toContain("items-center");
+    expect(grid).toContain("grid-cols-3");
+    expect(grid).not.toContain("grid-cols-2");
+    expect(text).toEqual(expect.arrayContaining(["text-muted-foreground", "line-clamp-2", "text-xs"]));
+    expect(text).not.toContain("text-sm");
   });
 });
 

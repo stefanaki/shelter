@@ -41,11 +41,66 @@ describe("the styling check", () => {
   });
 
   it.each(["web/sdk/src/flavors/dusk/flavor.css", "web/sdk/src/theme-light.css"])("refuses the stylesheet %s beside the theme", (path) => {
-    expect(stylingProblems([path], none)).toEqual([`${path}: a stylesheet; styling lives in the SDK and the Tailwind entry`]);
+    expect(stylingProblems([path], none)).toEqual([`${path}: a stylesheet; styling lives in the SDK, the Tailwind entry and plugin UIs`]);
   });
 
-  it.each(["plugins/tapo/ui/src/card.module.css", "web/src/styles/mobile.css", "web/sdk/src/look.scss"])("refuses the stylesheet %s", (path) => {
-    expect(stylingProblems([path], none)).toEqual([`${path}: a stylesheet; styling lives in the SDK and the Tailwind entry`]);
+  it.each(["plugins/news/ui/src/Row.module.css", "plugins/news/ui/src/parts/look.css", "hub/src/shelter/screen/ui/src/Screen.module.css"])(
+    "allows the plugin UI's stylesheet %s",
+    (path) => {
+      expect(stylingProblems([path], none)).toEqual([]);
+    },
+  );
+
+  it("passes a plugin sheet of its own classes, on the theme's properties, in rem", () => {
+    const text = () =>
+      ".thumb { object-fit: cover; color: var(--muted-foreground); }\n.row:hover .thumb, .row > .meta { margin: 0.5rem; }\n" +
+      "@media (min-width: 48rem) { .thumb { width: 4rem; } }\n@keyframes pulse { from { opacity: 1; } 50% { opacity: 0.5; } }\n";
+    expect(stylingProblems(["plugins/news/ui/src/Row.module.css"], text)).toEqual([]);
+  });
+
+  it("passes a plain plugin sheet whose classes and keyframes start with the plugin's name", () => {
+    const text = () =>
+      ".news-row { margin: 0.5rem; & .news-meta { opacity: 0.5; } &:hover { opacity: 1; } }\n" +
+      "@keyframes news-pulse { from { opacity: 1; } }\n";
+    expect(stylingProblems(["plugins/news/ui/src/look.css"], text)).toEqual([]);
+  });
+
+  it("refuses a plain plugin sheet's class or keyframes without the plugin's name", () => {
+    const path = "plugins/news/ui/src/look.css";
+    const text = () => ".hidden { display: block; }\n@keyframes spin { from { opacity: 1; } }\n";
+    expect(stylingProblems([path], text)).toEqual([
+      `${path}:1: selects .hidden; a plugin sheet selects its own classes only (.news-…)`,
+      `${path}:2: @keyframes spin; a plain plugin sheet's names start with news-`,
+    ]);
+  });
+
+  it("refuses plugin sheet selectors that reach past its own classes", () => {
+    const path = "plugins/news/ui/src/look.css";
+    const text = () => "img { display: block; }\n.news-row, a { color: var(--foreground); }\n:global(.hidden) { display: none; }\n";
+    expect(stylingProblems([path], text)).toEqual([
+      `${path}:1: selects img; a plugin sheet selects its own classes only (.news-…)`,
+      `${path}:2: selects a; a plugin sheet selects its own classes only (.news-…)`,
+      `${path}:3: selects :global(.hidden); a plugin sheet selects its own classes only (.news-…)`,
+    ]);
+  });
+
+  it("refuses hex, px and Tailwind in a plugin sheet", () => {
+    const path = "plugins/news/ui/src/Row.module.css";
+    const text = () => '@import "tailwindcss";\n.row {\n  color: #fff;\n  padding: 12px;\n  @apply p-2;\n}\n';
+    expect(stylingProblems([path], text)).toEqual([
+      `${path}:1: @import; a plugin sheet holds plain rules (Tailwind classes go in its TSX)`,
+      `${path}:5: @apply; a plugin sheet holds plain rules (Tailwind classes go in its TSX)`,
+      `${path}:3: color: #fff; colours come from the theme, sizes in rem`,
+      `${path}:4: padding: 12px; colours come from the theme, sizes in rem`,
+    ]);
+  });
+
+  it.each(["plugins/news/ui/look.css", "plugins/news/ui/dist/index-1a2b.css", "plugins/news/ui/src/look.scss"])("refuses the plugin UI's stylesheet %s outside ui/src/ or not CSS", (path) => {
+    expect(stylingProblems([path], none)).toEqual([`${path}: a stylesheet; a plugin UI's sheets are .css files under ui/src/`]);
+  });
+
+  it.each(["web/src/styles/mobile.css", "web/sdk/src/look.scss"])("refuses the stylesheet %s", (path) => {
+    expect(stylingProblems([path], none)).toEqual([`${path}: a stylesheet; styling lives in the SDK, the Tailwind entry and plugin UIs`]);
   });
 
   it("refuses an <svg> in TSX, by line", () => {
