@@ -135,6 +135,10 @@ v1 paths are relative to `~/dev/shelter`.
 | 39d | News: the desktop layout and freshness | todo |
 | 39e | News: a source filter and feed discovery | todo |
 | 39f | News: a headline's sheet | done (5b954d3) |
+| 40a | Media: films through the hub | todo |
+| 40b | Screen: a web client is a player | todo |
+| 40c | SDK: one player for every stream | todo |
+| 40d | Web: the player | todo |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
 
@@ -1992,3 +1996,109 @@ summary; an LLM summary of the article would need the hub's LLM for plugins.
   the ends; a parse test keeps an 800-character summary; Playwright covers the sheet at
   phone and desktop sizes.
 
+## Every stream through the hub (slices 40a–40d)
+
+A film plays on the TV, not on a phone or a laptop. The web shell becomes a screen too: an
+open web client is a `media_player`, so the picker offers "This device" next to the TV, and
+the mini-player, progress to Jellyfin, control from another device and the agent work as
+they do for the TV. Every stream takes one path: the hub decides who gets it and hands out
+its address, a `Stream` describes it, and in the web one component plays it.
+
+- **Films go through the hub, the TV's too.** Jellyfin's URL carries its API key and is
+  plain `http` on the LAN, which a page served over HTTPS refuses as mixed content. With the
+  hub relaying every film, no client holds the key, and `stream_url` goes. Cameras already
+  go through the hub's `/api/video/` routes; WebRTC's picture then flows from go2rtc to the
+  browser directly.
+- **Two entry points, one path.** `media.play` (an item) and `screen.watch` (a camera) stay
+  apart, since `media.play` is Spotify's contract too; both load a `Stream` on the player
+  the same way.
+- **A camera on a card or a page is not a player.** It plays inline through the SDK's
+  player, with no entity and no hub round trip; a dashboard may show several at once.
+- **The TV app keeps its own copy of the player** (Chromium 87, no SDK: slice 37a). It plays
+  the same `Stream` over the same channel.
+
+The prototype on branch `proto/stream-relay` (974d1e0) relayed films through the hub and
+measured it, on a Ryzen 7 7700, as a share of one core: two 40 Mbit/s films 0.9% over the
+LAN and 1.4% over the tailnet's HTTPS; one film flat out 660 Mbit/s at 34%; the webcam's
+libx264 encode about 10%, shared by its viewers. Scaled by single-core speed, a Pi 5 would
+spend about 5% on two films and 40% on the camera; a Pi 4 encodes the camera in hardware.
+Not measured: the network card and WireGuard, since the client ran on the hub's machine.
+
+### 40a. Media: films through the hub
+- **Build:** a hub-only `Source.relay(source, path, query, headers) -> Relayed` (status,
+  headers, an async iterator of bytes, and `close`), refused by default as `stream` is. The
+  kernel serves `GET /api/media/<source>/stream/<path>` to whoever may see the source, as
+  the image route does. It passes `Range`, `If-Range` and `Accept` on, and `Content-Type`,
+  `Content-Length`, `Content-Range`, `Accept-Ranges` and `Cache-Control` back. It streams
+  the body without holding it and closes the upstream response when the client goes.
+  `asyncio.timeout` bounds the wait for the headers and for each chunk, not the whole body.
+  Jellyfin gives every player URLs under that route with no `ApiKey`: the file, the HLS
+  playlists and segments, and external subtitles. Its `relay` serves only `videos/…` paths,
+  in any case (Jellyfin writes transcode URLs lower-case). It adds the key, and drops
+  `ApiKey` and `api_key` from the URIs of a playlist it passes on. `JellyfinSettings.stream_url`
+  goes; a stored value is ignored. The TV app plays the relayed URLs from the hub's origin.
+  The prototype's load script moves to `hub/scripts/bench_streams.py`, to run again on the
+  hub's machine: two films and the camera at once, the CPU of the hub, `tailscaled`, go2rtc
+  and ffmpeg.
+- **Architecture:** §4.4 (the hub-only `relay`, URLs as hub paths), §5.4 (HTTP: the stream
+  route), §5.7 (the rule: the hub hands out every stream's address).
+- **v1:** none.
+- **Done when:** kernel tests against a source double relay a byte range with its headers,
+  refuse a guest a source it may not see, and close the upstream body when the client
+  goes; Jellyfin tests against an HTTP double give URLs with no key for direct play, a
+  transcode and a subtitle, add the key upstream, refuse a path outside `videos/`, and strip
+  the key from a master and a media playlist; a film still plays on the TV from the phone,
+  with its progress reaching Jellyfin.
+
+### 40b. Screen: a web client is a player
+- **Build:** `hello` gains `kind: "tv" | "web"` (default `tv`, so the TV app is unchanged).
+  A `web` client is never matched to a TV: it is always its own player, named after the
+  client (the `_own` path that `allow_any` uses today), with the `browser` profile. A web
+  player is removed, not left offline, once its client has been gone 30 s, so a reload
+  keeps it and a closed tab does not stay in the pickers. `{player}` tells the client which
+  entity it is. A `play` the browser blocks for want of a tap is answered as done with the
+  player `paused`; the client shows a play button. `screen.watch` plays a camera on a web
+  player as on the TV.
+- **Architecture:** §6.3 (`hello.kind`, web players, how long they stay).
+- **v1:** none.
+- **Done when:** screen tests with a fake web client make it a player even at a TV's
+  address, ask the source with the `browser` profile, keep the player across a reconnect
+  within 30 s and remove it after, and report a blocked play as paused; the TV's tests pass
+  unchanged.
+
+### 40c. SDK: one player for every stream
+- **Build:** `StreamPlayer` in the SDK plays any `Stream` into one `<video>`. One interface
+  outside: the stream, the events (state, position, duration, error) and a handle (play,
+  pause, seek). Two engines inside, behind one small interface: the file engine (a file;
+  HLS natively where the browser can, else `hls.js`, loaded only for a transcode;
+  subtitles as `<track>`s) and the live engine (`media/stream.ts` as it is: WebRTC, then
+  MSE, then MJPEG, remembered for the session, running only while on screen and the page
+  is visible). `liveStream(entity)` makes a camera's `live` `Stream`. `VideoView` is rebuilt
+  on `StreamPlayer` with the same look and props.
+- **Architecture:** UI §6 (`StreamPlayer`, `VideoView`), §10 (playing a stream).
+- **v1:** none.
+- **Done when:** SDK tests play a file, an HLS transcode natively and through `hls.js`, and
+  a camera through each live method with its fallback; `VideoView`'s tests pass unchanged;
+  Playwright shows the webcam's card and page with no baseline changed.
+
+### 40d. Web: the player
+- **Build:** the shell opens the `screen` channel with `hello {profile: "browser", kind:
+  "web"}` and keeps it open while the app runs; port `webos/app/src/screen.ts` to
+  `web/src/player/`. The player covers the whole app while something plays, on
+  `StreamPlayer`: title, `SeekBar`, play and pause, back and forward 10 s, audio and
+  subtitle choice, full screen and close. Close stops. Keys: space pauses, arrows seek, Esc
+  closes. The Media Session API gives the lock screen the title, art, play, pause and seek.
+  The SDK learns this client's player from the host (`useOwnPlayer()`): `PlayerPicker`
+  names it "This device" and lists it first; `ItemView`'s Play, when it plays here, unlocks
+  the shell's `<video>` within the tap (iOS refuses `play()` outside one), then calls
+  `media.play`. `VideoView`'s "Play on TV" becomes "Play on…" and its picker leaves this
+  device out, since the picture already plays inline. Labels in English and Greek.
+- **Architecture:** §6.3 (the web client on the channel); UI §6 (`PlayerPicker`,
+  `VideoView`), §8 (the player in the shell).
+- **v1:** none.
+- **Done when:** web tests cover the channel's hello on each new socket, a `play` that
+  loads, plays and reports, a blocked play that shows the play button, seek, track changes,
+  stop on close, a live camera, and "This device" first in the picker; Playwright covers
+  the player at phone and desktop sizes; a film picked on the phone plays on the phone and
+  its progress reaches Jellyfin, the laptop pauses it, and the desk camera plays on the
+  laptop from the phone.
