@@ -35,5 +35,6 @@ export default {
     if (entity.type === "media_source") return <SourceCard entity={entity} />;
     return null;
   },
+  detailSize: "fixed",
   page: ({ page }) => <SpotifyPage page={page} />,
 } satisfies PluginUi;
