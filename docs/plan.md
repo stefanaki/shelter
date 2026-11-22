@@ -127,7 +127,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 37d2 | UI: the Tailwind 4 registry | done (02b0d7f) |
 | 37d3 | UI: no Chromium 87 layout | done (789f17d) |
 | 37d4 | UI: AI Elements from the registry | done (7249875) |
-| 38 | UI: plugins style their own components | todo |
+| 38 | UI: plugins style their own components | done (7713816) |
 | 39 | News | split → 39a, 39b |
 | 39a | News: groups of feeds | done (9b5152f) |
 | 39b | News UI: the page and the group cards | todo |
