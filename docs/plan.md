@@ -130,7 +130,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 38 | UI: plugins style their own components | done (7713816) |
 | 39 | News | split → 39a, 39b |
 | 39a | News: groups of feeds | done (9b5152f) |
-| 39b | News UI: the page and the group cards | todo |
+| 39b | News UI: the page and the group cards | done (b6c181f) |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
 
