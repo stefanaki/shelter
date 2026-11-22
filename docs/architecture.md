@@ -264,6 +264,9 @@ async def cpu(self, hours: int = 6) -> SeriesData: ...
   bytes. It is not an agent tool unless `agent=True`.
 - Metadata: `description` (written for the model), `guests` (callable by guests), `confirm`
   (refused without a person's approval), `timeout` (default 10 s), `agent`, `ui`.
+- `OperationSpec.json_schema(entities, connections=, generator=)` writes that schema with
+  the enums and bounds below; `generator` (a pydantic `GenerateJsonSchema`, its default
+  unless given) writes the args model's part, so a form gets `FormJsonSchema`'s.
 - The target entity type comes from the `Ref[...]` annotation, not a string. `Option("key")`
   makes allowed values come from the entity's `options[key]` (a JSON Schema enum).
   `Annotated[int, Range("key")]` bounds the value by the entity's `ranges[key]` (JSON Schema
@@ -440,7 +443,7 @@ security boundary (D2); they are the part of the SDK third-party authors rarely 
 | `self.hub.on_entities(fn)` | hear that a connection's status or entities changed | screen |
 | `self.hub.run(op, args)` | run any operation as the hub (owner, no confirmation) | screen, automations |
 | `self.hub.stream(request)`, `self.hub.progress(item, …)` | a media source's hub-only `stream` and `progress`, for the source the item names | screen |
-| `self.hub.catalog` | `spec(op)` (an operation's metadata), `validate(op, args)`, which checks a call without running it and passes an entity whose connection exists but is down, `operations()` (every plugin operation's spec; the kernel's are not among them) and `schema(op)` (its argument schema with the entities it may target now, and the running connections while more than one serves it, as enums) | automations |
+| `self.hub.catalog` | `spec(op)` (an operation's metadata), `validate(op, args)`, which checks a call without running it and passes an entity whose connection exists but is down, `operations()` (every plugin operation's spec; the kernel's are not among them) and `schema(op, generator=)` (its argument schema with the entities it may target now, and the running connections while more than one serves it, as enums; `generator` as in §4.3) | automations |
 | `self.streams.serve(engine)` | serve every published stream through an `Engine` until cancelled; one engine at a time | streams |
 | `self.clients.register(channel, handler)`, `self.clients.broadcast(channel, msg, role=)` | client channels (§5.4); broadcast only on its own; `Topics` is a handler for live streams | screen, spotify |
 | `self.routes.get(path, handler, guests=, timeout=)`, `post(path, handler, body=, …)` | JSON HTTP routes under `/api/<plugin>/`, for a single plugin only; the handler gets a `RouteCaller` (client id, name, role) and, for `post`, the body as its pydantic model | push (subscribe) |

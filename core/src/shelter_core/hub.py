@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Literal, Protocol
 
 from pydantic import JsonValue
+from pydantic.json_schema import GenerateJsonSchema
 
 from shelter_core.entities import Entity, EntityType
 from shelter_core.media.contracts import PlayState
@@ -46,10 +47,12 @@ class Catalog(Protocol):
         """Every plugin's operations, by id; the kernel's own are not among them."""
         ...
 
-    def schema(self, op: str) -> dict[str, JsonValue]:
+    def schema(
+        self, op: str, *, generator: type[GenerateJsonSchema] = GenerateJsonSchema
+    ) -> dict[str, JsonValue]:
         """The operation's argument schema as a person fills it in: the entities it may
         target now, and the running connections while more than one serves it, as enums.
-        Raises `NotFound`."""
+        `generator` writes the args model's schema. Raises `NotFound`."""
         ...
 
 
