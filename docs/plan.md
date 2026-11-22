@@ -140,9 +140,9 @@ v1 paths are relative to `~/dev/shelter`.
 | 40c | SDK: one player for every stream | done (1efc5e5) |
 | 40d | Web: the player | done (6e6924a) |
 | 42a | Core and kernel: the form spec | split → 42a1, 42a2 |
-| 42a1 | Core and kernel: the form compiler | todo |
+| 42a1 | Core and kernel: the form compiler | done (8e0faf3) |
 | 42a2 | Kernel: the form on the wire | todo |
-| 42b | Kernel: errors by field | todo |
+| 42b | Kernel: errors by field | done (ad4db30) |
 | 42c | SDK: forms from the spec | todo |
 | 42d | SDK: nested data on screens | todo |
 | 42e | Kernel and SDK: suggestions on demand | todo |
