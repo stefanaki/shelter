@@ -1,0 +1,102 @@
+from enum import Enum, IntEnum
+from typing import Annotated, Literal
+
+import pytest
+from pydantic import BaseModel
+from shelter_core import PluginContractError, Secret, Settings
+from shelter_core.forms import (
+    ADVANCED,
+    Group,
+    Labels,
+    Managed,
+    Multiline,
+    Suggest,
+    Unit,
+)
+
+
+class Speed(IntEnum):
+    SLOW = 1
+    FAST = 2
+
+
+class Marked(Settings):
+    poll_seconds: Annotated[int, Unit("s"), ADVANCED] = 10
+    note: Annotated[str, Multiline(), Group("Notes")] = ""
+    script: Annotated[str | None, Multiline(code=True)] = None
+    camera: Annotated[str, Suggest("cameras")] = ""
+    speed: Annotated[Speed, Labels({Speed.SLOW: "Slow", Speed.FAST: "Fast"})] = Speed.SLOW
+    unit: Annotated[Literal["c", "f"], Labels({"c": "°C", "f": "°F"})] = "c"
+    token: Annotated[Secret[str] | None, Managed()] = None
+    key: Annotated[Secret[str], Multiline()] | None = None
+
+
+def properties() -> dict[str, dict[str, object]]:
+    return Marked.model_json_schema()["properties"]
+
+
+def test_each_marker_adds_its_key_to_its_field() -> None:
+    fields = properties()
+
+    assert fields["poll_seconds"]["x-shelter-unit"] == "s"
+    assert fields["poll_seconds"]["x-shelter-group"] == {"title": "Advanced", "collapsed": True}
+    assert fields["note"]["x-shelter-group"] == {"title": "Notes", "collapsed": False}
+    assert fields["note"]["x-shelter-multiline"] == {"code": False}
+    assert fields["script"]["x-shelter-multiline"] == {"code": True}
+    assert fields["camera"]["x-shelter-suggest"] == "cameras"
+    assert fields["token"]["x-shelter-managed"] is True
+
+
+def test_labels_name_each_value_by_its_json_value() -> None:
+    fields = properties()
+
+    assert fields["speed"]["x-shelter-labels"] == [
+        {"value": 1, "label": "Slow"},
+        {"value": 2, "label": "Fast"},
+    ]
+    assert fields["unit"]["x-shelter-labels"] == [
+        {"value": "c", "label": "°C"},
+        {"value": "f", "label": "°F"},
+    ]
+
+
+def test_a_marked_secret_in_a_union_is_still_a_secret() -> None:
+    assert Marked.secret_fields() == frozenset({"token", "key"})
+    assert Marked().public().values.keys().isdisjoint({"token", "key"})
+
+
+def test_markers_are_values() -> None:
+    assert Group("Advanced", collapsed=True) == ADVANCED
+    assert hash(Labels({"c": "°C"})) == hash(Labels({"c": "°C"}))
+
+
+def test_a_managed_field_below_the_top_level_is_refused() -> None:
+    class Account(BaseModel):
+        token: Annotated[str | None, Managed()] = None
+
+    with pytest.raises(PluginContractError, match="accounts: a Managed field must be top-level"):
+
+        class Nested(Settings):  # pyright: ignore[reportUnusedClass]
+            accounts: list[Account]
+
+
+def test_a_managed_item_of_a_list_is_refused() -> None:
+    with pytest.raises(PluginContractError, match="keys: a Managed field must be top-level"):
+
+        class Listed(Settings):  # pyright: ignore[reportUnusedClass]
+            keys: list[Annotated[str, Managed()]]
+
+
+def test_a_managed_field_must_be_a_secret() -> None:
+    with pytest.raises(PluginContractError, match="pairing: a Managed field must be a Secret"):
+
+        class Plain(Settings):  # pyright: ignore[reportUnusedClass]
+            pairing: Annotated[str, Managed()] = ""
+
+
+def test_a_label_for_an_enum_member_without_a_plain_value_is_refused() -> None:
+    class Shape(Enum):
+        DOT = (0, 0)
+
+    with pytest.raises(PluginContractError, match="plain value"):
+        Labels({Shape.DOT: "Dot"})

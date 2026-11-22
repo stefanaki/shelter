@@ -141,6 +141,55 @@ PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
   There is no settings migration: stored settings that no longer validate put the
   connection in `error` until the owner edits them.
 
+**Forms.** The hub compiles a settings model, or an operation's arguments, into a form spec;
+the SDK draws the spec. A widget follows from the type; a plugin names none.
+
+```python
+class SpotifySettings(Settings):
+    client_id: str = Field(title="Client ID", examples=["4f1c…"])
+    refresh_token: Annotated[Secret[str] | None, Managed()] = None
+    poll_seconds: Annotated[int, Unit("s"), ADVANCED] = Field(30, ge=10, le=600)
+```
+
+- Markers (`shelter_core.forms`), all optional; each adds one `x-shelter-*` key to its
+  field's JSON Schema. `Group(title, collapsed=False)` puts a field in a section;
+  `ADVANCED = Group("Advanced", collapsed=True)` is the shared one. `Multiline(code=False)`,
+  `Unit(symbol)`, `Labels({value: label})` for a choice, `Suggest(source)` for values the
+  plugin suggests. `Managed()` marks a top-level secret that the plugin's own flow sets (an
+  OAuth refresh token, a TV's pairing key). `Settings` refuses `Managed` below the top level
+  and on a field that is not a `Secret`.
+- `FormJsonSchema` (`shelter.forms`), a pydantic `GenerateJsonSchema`, writes the schema. A
+  `default_factory` that takes no data runs, so the form shows the real default. Only a
+  `title` the plugin wrote reaches the form; pydantic's titles from names do not.
+- `form_of(model) -> FormSpec` writes a model's schema with `FormJsonSchema` and compiles
+  it.
+- `compile_form(schema) -> FormSpec` turns the schema into a closed tree of nodes. `FormSpec`
+  is `root` (an object node) and `defs` (the nodes of recursive models, by name). Every node
+  has `label`, `help` and `nullable`. The kinds: `text` (a `format`, lengths, `pattern`,
+  `suggest`), `number` (`integer`, bounds, `multiple_of`, `unit`), `boolean`, `choice`
+  (`options`: a value and a label), `secret` (`multiline`, `managed`), `object` (`fields`:
+  slots), `list` (`item`, `min_items`, `max_items`, `unique`), `tuple` (`items`), `map` (a
+  text `key`, a `value`), `union` (`tag`, the discriminator or none; `variants`: a tag value,
+  a label and a node), `ref` (`name`, into `defs`), `const` (`value`: not shown, always sent)
+  and `json` (`schema`, `reason`: the fallback). A slot is `name` (the wire key), `node`,
+  `required`, `default` (none, or a value that may be null), `group` and `placeholder` (the
+  first of `examples`).
+- Rules: `X | None` is X, nullable. A `Literal` or an enum of one value is a const; of
+  several, a choice; a union of choices is one choice. A union with a discriminator has a
+  tag; models without one, or plain values, give a union without a tag. A model that holds
+  itself compiles once, into `defs`. A `Secret` is a secret, `dict[str, X]` a map,
+  `tuple[...]` a tuple, and a list or a set a list.
+- Labels: a field's own `title`, else its name in sentence case with acronyms in upper case
+  (`ca_cert` gives "CA cert"; the acronyms are api, ca, dns, fps, http, https, id, ip, mac,
+  tls, tv, uri and url). A model's `title` labels the model itself (a union variant, a list
+  item, a def), never a field. Help: the field's `description`, else its model's docstring
+  (for a list, its item model's); the settings class's docstring is the form's help.
+- Fallbacks: a shape the compiler does not know is a `json` node for that part only, with
+  its subschema and the definitions it refers to (`reason` is `unknown`, or `any` for a
+  value of any JSON). If the compiler fails, the root is one `json` node (`failed`) and the
+  hub logs why: the form always opens.
+- The agent keeps plain JSON Schema.
+
 **What a connection has** (the basic tier, enough for every v1 plugin):
 
 | Member | What |
