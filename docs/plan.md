@@ -131,6 +131,9 @@ v1 paths are relative to `~/dev/shelter`.
 | 39 | News | split → 39a, 39b |
 | 39a | News: groups of feeds | done (9b5152f) |
 | 39b | News UI: the page and the group cards | done (b6c181f) |
+| 39c | News: cleaner rows, read and new | todo |
+| 39d | News: the desktop layout and freshness | todo |
+| 39e | News: a source filter and feed discovery | todo |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
 
@@ -1820,7 +1823,7 @@ they are far past one session.
   Playwright passes with the chat's baselines changed only where the registry's look
   changed.
 
-## Plugin styling and news (slices 38–39b)
+## Plugin styling and news (slices 38–39e)
 
 U5 made plugin UIs unstyled: SDK props only, and an SDK component for every look a plugin
 needs. That is too strict: a one-off look belongs to its plugin. Slice 38 lets a plugin
@@ -1916,3 +1919,55 @@ one page.
   wide, a tab per group and "All" in date order, links with `noopener noreferrer`, and no
   image after a load error; Playwright covers the page and a card at phone and desktop
   sizes.
+
+### 39c. News: cleaner rows, read and new
+Live feeds showed what the fixtures hid: rows jump sideways where a picture is missing, The
+Guardian's pictures come at 140 px, and many summaries are noise.
+- **Build:** `parse.py` takes the widest picture a feed lists (`media:thumbnail` and image
+  `media:content` with a `width`) up to 1024 px, else the narrowest. A summary is dropped
+  when links make up a third of it (Hacker News' "Article URL: …"), cut where the title
+  appears in it (Ναυτεμπορική repeats the title and its own name), and dropped when what is
+  left repeats the title or is under 20 characters. The cache records the parser's
+  version; a start with an older one drops the stored validators, so the next poll parses
+  every feed again and keeps each entry's first-seen time. `Article` gains `first_seen`.
+  The UI gives every row a picture slot: without a picture, or when it fails to load, a
+  tile with the source's initial on one of the five chart tokens, chosen by the source's
+  name. Each device keeps, in `localStorage`, the links it opened and when it last showed
+  each group. An opened headline is dimmed. An item first seen after the group's last
+  showing has a dot, and the card says how many are new. Showing a group on the page or
+  in the detail records the showing; the dots stay until the person leaves.
+- **Architecture:** none.
+- **v1:** none.
+- **Done when:** parse tests take the widest picture up to 1024 px, drop a link-heavy
+  summary, cut one at the repeated title, and drop one that only repeats it; a hub test
+  shows a start with an older parser version sends no validators and keeps the entries'
+  first-seen times; UI tests show the initial tile for a missing and a failed picture, a
+  dimmed headline after it is opened, dots and the card's count for items first seen
+  after the last showing, and none once the group was shown; Playwright covers the page
+  and a card with new and opened items.
+
+### 39d. News: the desktop layout and freshness
+- **Build:** from `lg` the page leads with the newest item that has a picture, large, then
+  the rest as a grid of two or three columns (picture on top, title, source and age); a
+  phone keeps the list, at a readable width. The page shows when its groups were last
+  updated and, for the owner, a refresh button (`news.refresh`). A group whose feeds all
+  fail says so on its card and its tab, from the connection's health, in place of "No
+  headlines yet".
+- **Architecture:** none.
+- **v1:** none.
+- **Done when:** UI tests show the lead and the grid from `lg` and the list below it, the
+  update time, the refresh button for the owner only, and a failing group's message;
+  Playwright covers the page at phone and desktop sizes.
+
+### 39e. News: a source filter and feed discovery
+- **Build:** a group's tab shows a chip per source; choosing chips narrows the list. The
+  settings form takes a site address (`ertnews.gr`) in place of a feed's URL: the hub
+  reads the page's `<link rel="alternate">` feeds and stores the first RSS or Atom one.
+  Check that the settings form edits a list of groups, each with a list of feeds, and
+  fix it where it does not.
+- **Architecture:** §4.1 if discovery needs a settings hook.
+- **v1:** none.
+- **Done when:** UI tests narrow a group by its sources' chips; hub tests find a feed from a
+  site's HTML and refuse a site with none; Playwright covers the settings form with two
+  groups.
+
