@@ -404,7 +404,42 @@ export interface HubOptions {
   news?: boolean;
   /** Let time run on from NOW: the chat's scroll waits on `Date.now`, which a fixed time stops. */
   runningClock?: boolean;
+  /** This client is a screen, and the hub plays a film on it (slice 40d). */
+  webPlayer?: boolean;
 }
+
+/** This client's own player, and the film the hub plays on it (slice 40d). */
+const OWN_PLAYER = "screen.owner_phone";
+const FILM_ITEM: Json = { id: `${LIB}:item:f1`, source: LIB, kind: "movie", title: "The 400 Blows", subtitle: "1959", image: "f1/Primary/a" };
+const FILM_STREAM: Json = {
+  url: `/api/media/${LIB}/stream/Videos/f1/stream?static=true`,
+  mime: "video/webm",
+  start: 0,
+  duration: 5940,
+  item: FILM_ITEM,
+  audio_tracks: [{ id: "1", label: "French AAC" }, { id: "2", label: "English AAC" }],
+  audio_track: "1",
+  subtitles: [{ id: "3", label: "English", url: null }],
+  subtitle: null,
+};
+const OWN_PLAYER_ENTITY: Json = entity(
+  OWN_PLAYER,
+  "screen",
+  "media_player",
+  "Owner phone",
+  {
+    state: "paused",
+    item: FILM_ITEM,
+    position: 1520,
+    position_at: NOW,
+    duration: 5940,
+    audio_tracks: FILM_STREAM.audio_tracks,
+    audio_track: "1",
+    subtitles: [{ id: "3", label: "English" }],
+    subtitle: null,
+  },
+  { capabilities: ["play", "pause", "stop", "seek", "volume", "mute", "tracks", "stream"], guests: true },
+);
 
 /** The Spotify library and a second player (slice 28f). */
 const SPOTIFY_ENTITIES: Json[] = [
@@ -445,6 +480,7 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
       ...(options.jellyfin ? JELLYFIN_ENTITIES : []),
       ...(options.spotify ? SPOTIFY_ENTITIES : []),
       ...(options.news ? newsEntities(entity, NOW) : []),
+      ...(options.webPlayer ? [OWN_PLAYER_ENTITY] : []),
     ];
     const pages = [
       ...(role === "owner" ? PAGES : []),
@@ -458,6 +494,9 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
       const msg = JSON.parse(String(raw)) as Json;
       if (msg.type === "channel" && msg.channel === "agent" && options.agent && !("do" in msg)) {
         ws.send(JSON.stringify({ type: "channel", channel: "agent", event: "status", available: true, reason: null, model: "qwen3:14b", session: options.runs ? "s1" : null, runs: options.runs ?? [] }));
+      } else if (msg.type === "channel" && msg.channel === "screen" && msg.kind === "web" && options.webPlayer) {
+        ws.send(JSON.stringify({ type: "channel", channel: "screen", player: OWN_PLAYER }));
+        ws.send(JSON.stringify({ type: "channel", channel: "screen", id: 1, command: "play", stream: FILM_STREAM }));
       } else if (msg.type === "channel" && msg.channel === "pairing") {
         ws.send(JSON.stringify({ type: "channel", channel: "pairing", pending: options.pending ?? [] }));
       } else if (msg.type === "call") {
@@ -487,6 +526,7 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
       return route.fulfill({ json: { request_id: "r1", secret: "s", code: "482913", expires_at: NOW + 600, approve_url: null } });
     if (path === "/api/pair/check") return route.fulfill({ json: { status: "pending" } });
     if (/^\/api\/video\/[^/]+\/(snapshot\.jpg|mjpeg)$/.test(path)) return route.fulfill({ contentType: "image/svg+xml", body: PICTURE });
+    if (path.startsWith(`/api/media/${LIB}/stream/`)) return route.fulfill({ path: join(REPO, "web", "e2e", "film.webm"), contentType: "video/webm" });
     if (path.startsWith(`/api/media/${SPOTIFY_LIB}/image/`)) return route.fulfill({ contentType: "image/svg+xml", body: COVER });
     if (path.startsWith("/api/media/")) return route.fulfill({ contentType: "image/svg+xml", body: artwork(path) });
     return route.fulfill({ status: 404, json: { code: "not_found", message: path } });

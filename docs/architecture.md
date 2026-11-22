@@ -882,6 +882,10 @@ hub → client   {player}               the player this client is; null: none (y
   still loading. A dropped socket forgets the pending request: its id means nothing to the
   next socket. A `live` stream plays through MSE (`webos/app/src/live.ts`) and reports no
   position; a refusal of the `mse` socket fails the play with the hub's reason.
+- The shell (`web/src/player/`) is the same client as the TV app, as a `web` one: it says
+  `hello {profile: "browser", kind: "web"}` on every new socket while it runs, plays what it
+  is sent through the SDK's `StreamPlayer` (docs/ui.md §8.6), and answers a play the browser
+  holds for a tap as done, then reports `paused`.
 - The screen's UI (`shelter/screen/ui/`, an npm workspace like `plugins/*/ui`) draws a
   player's card with the SDK's `PlayerCard`.
 

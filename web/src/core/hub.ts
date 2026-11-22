@@ -1,5 +1,6 @@
 // The app's one hub connection and store.
 import { provideHost, type AgentMessage, type ChannelMsg } from "@shelter/sdk";
+import { ScreenClient } from "../player/screen";
 import { AGENT_CHANNEL, createAgentStore } from "./agent";
 import { Connection } from "./connection";
 import { browserLocale } from "./i18n";
@@ -11,6 +12,12 @@ let connection: Connection | null = null;
 export const useHub = createHubStore(() => connection);
 // Plugin UIs read entities and run actions through the SDK, which reads this store.
 provideHost(useHub);
+
+/** This client as a media player: the hub plays streams here (architecture §6.3). */
+export const screenClient = new ScreenClient((msg) => void connection?.send(msg));
+screenClient.state.subscribe((now, before) => {
+  if (now.player !== before.player) useHub.setState({ ownPlayer: now.player });
+});
 
 /** The conversation with the assistant (phone). */
 export const useAgent = createAgentStore({
@@ -32,6 +39,7 @@ export function startHub(): void {
   connection = new Connection({
     message(msg) {
       useHub.getState().handle(msg);
+      screenClient.hubMessage(msg);
       if (msg.type === "hello") {
         if (!savedLocale()) useHub.getState().setLocale(msg.locale);
         if (msg.client.role === "owner") connection?.send(openPairing);
@@ -41,7 +49,10 @@ export function startHub(): void {
       }
     },
     status: (s) => {
-      if (s !== "online") useAgent.getState().disconnected();
+      if (s !== "online") {
+        useAgent.getState().disconnected();
+        screenClient.disconnected();
+      }
       useHub.getState().setStatus(s);
     },
   });

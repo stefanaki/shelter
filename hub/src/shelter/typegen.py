@@ -77,6 +77,10 @@ _MODELS: list[tuple[type[BaseModel], _Mode]] = [
     (pairing.PairCheck, "validation"),
     (pairing.PairStartOut, "serialization"),
     (pairing.PairCheckOut, "serialization"),
+    # The shell as a screen on the `screen` channel (§6.3).
+    (screen.Hello, "validation"),
+    (screen.Report, "validation"),
+    (screen.Reply, "validation"),
     # The shell's push switch, on the `notify` plugin's routes.
     (notify.PushInfo, "serialization"),
     (notify.PushSubscriptionIn, "validation"),

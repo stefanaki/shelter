@@ -17,6 +17,7 @@ import { DetailDialog, useDetail } from "../host/Detail";
 import { Splash } from "../host/Connection";
 import { PairingScreen } from "../host/PairingScreen";
 import { PageSlot } from "../host/Slot";
+import { WebPlayer } from "../player/Player";
 import { Approve } from "./Approve";
 import { Frame } from "./Frame";
 import { MiniPlayer } from "./MiniPlayer";
@@ -41,6 +42,7 @@ export function MobileApp() {
   return (
     <>
       <Shell route={route} />
+      <WebPlayer />
       <Toasts />
     </>
   );

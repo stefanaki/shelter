@@ -416,6 +416,21 @@ desktop / tablet (md and up)                 phone
   names a choice by the field's `suggestions` when one has its value (an entity's name).
 - Owner-only operations with `confirm` ask through `ConfirmDialog`.
 
+### 8.6 The player
+
+- **This device plays.** The shell opens the `screen` channel as a `web` client while it
+  runs, so the hub makes it a player (architecture §6.3). What the hub sends there plays in
+  a layer over the whole app, on `StreamPlayer`: the title, full screen and close at the
+  top; the player's own `SeekBar`, `PlayerControls` and an audio and subtitle menu at the
+  bottom, which act through the hub as on any player. The bars hide after 3 s of playing
+  without the pointer moving. A camera starts muted, since no browser holds a muted start
+  for a tap, with a sound button at the top.
+- **Here and now.** Space pauses, the arrows seek 10 s, Esc closes; closing stops. The lock
+  screen and a headset get the title, the art, play, pause and seek (Media Session). These
+  act on the `<video>` at once; its reports tell the hub.
+- **A start the browser blocks.** A browser that will not start sound without a tap (an
+  iPhone) holds the film paused under a large play button; the hub hears it is paused.
+
 ## 9. Chat
 
 AI Elements components, from the registry and adapted to the `agent` channel's events
@@ -479,7 +494,8 @@ The pages need data the hub does not send yet. Slice 28a fixes the final shape i
 | Watched state | `jellyfin.set_played(source, item, played)` | Jellyfin plugin |
 
 Playing somewhere else already exists: Spotify's Connect devices and the TV screens are
-`media_player` entities, and `spotify.activate` moves playback.
+`media_player` entities, and `spotify.activate` moves playback. A web client is a screen
+too (§8.6), so a film plays on the phone or the laptop it was picked on.
 
 ### 10.2 Pages
 
