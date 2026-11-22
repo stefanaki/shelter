@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { artwork, JELLYFIN_PAGE, JELLYFIN_RESULTS, LIB } from "./jellyfin";
+import { NEWS_IMAGES, NEWS_PAGE, newsEntities, newsImage } from "./news";
 import { COVER, QUEUE, LIB as SPOTIFY_LIB, SPOTIFY_PAGE, SPOTIFY_RESULTS } from "./spotify";
 
 const REPO = join(import.meta.dirname, "..", "..");
@@ -21,6 +22,7 @@ const UI_DIRS: Record<string, string> = {
   k8s: "plugins/k8s/ui",
   spotify: "plugins/spotify/ui",
   jellyfin: "plugins/jellyfin/ui",
+  news: "plugins/news/ui",
   screen: "hub/src/shelter/screen/ui",
   automation: "hub/src/shelter/automation/ui",
 };
@@ -398,6 +400,8 @@ export interface HubOptions {
   jellyfin?: boolean;
   /** Add the Spotify library, a second player and the Spotify page (slice 28f). */
   spotify?: boolean;
+  /** Add two groups of headlines and the News page (slice 39b). */
+  news?: boolean;
   /** Let time run on from NOW: the chat's scroll waits on `Date.now`, which a fixed time stops. */
   runningClock?: boolean;
 }
@@ -431,6 +435,7 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
       ...CONNECTIONS,
       ...(options.cards ? [connection("pipewire", "pipewire", "PipeWire"), connection("screen", "screen", "Screens"), connection("lgtv", "lgtv", "LG TV"), connection("webcam", "webcam", "Webcam")] : []),
       ...(options.jellyfin ? [connection("jellyfin", "jellyfin", "Jellyfin"), ...(options.cards ? [] : [connection("screen", "screen", "Screens")])] : []),
+      ...(options.news ? [connection("news", "news", "News")] : []),
     ];
     const entities = [
       ...ENTITIES,
@@ -439,12 +444,14 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
       ...(options.automations ? [MORNING] : []),
       ...(options.jellyfin ? JELLYFIN_ENTITIES : []),
       ...(options.spotify ? SPOTIFY_ENTITIES : []),
+      ...(options.news ? newsEntities(entity, NOW) : []),
     ];
     const pages = [
       ...(role === "owner" ? PAGES : []),
       ...(options.cluster ? [CLUSTER_PAGE] : []),
       ...(options.jellyfin ? [JELLYFIN_PAGE] : []),
       ...(options.spotify ? [SPOTIFY_PAGE] : []),
+      ...(options.news ? [NEWS_PAGE] : []),
     ];
     ws.send(JSON.stringify({ type: "sync", connections, entities, pages }));
     ws.onMessage((raw) => {
@@ -472,6 +479,7 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
     const [, plugin, file] = /\/plugins\/([a-z0-9_]+)\/ui\/(.+)$/.exec(new URL(request.url()).pathname)!;
     void route.fulfill({ path: join(REPO, UI_DIRS[plugin!]!, "dist", file!) });
   });
+  await page.route(NEWS_IMAGES, (route, request) => void route.fulfill(newsImage(request.url())));
   await page.routeWebSocket(/\/api\/video\/[^/]+\/mse$/, (ws) => void ws.close());
   await page.route(/\/api\/(?!ws$).*/, (route, request) => {
     const path = new URL(request.url()).pathname;

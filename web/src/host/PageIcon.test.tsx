@@ -1,4 +1,4 @@
-import { FlowArrow, House, SquaresFour } from "@phosphor-icons/react";
+import { FlowArrow, House, Newspaper, SquaresFour } from "@phosphor-icons/react";
 import { render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { expect, test } from "vitest";
@@ -11,6 +11,7 @@ function svg(element: ReactElement): string {
 
 test("a page draws the icon its name gives", () => {
   expect(svg(<NavIcon icon="flow-arrow" />)).toBe(svg(<FlowArrow aria-hidden />));
+  expect(svg(<NavIcon icon="newspaper" />)).toBe(svg(<Newspaper aria-hidden />));
 });
 
 test.each(["chart-line", "constructor", null])("the name %s draws the default", (name) => {

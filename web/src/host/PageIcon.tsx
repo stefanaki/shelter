@@ -1,6 +1,6 @@
 // A nav item's icon. A page names its icon in kebab-case; the shell bundles only the icons in
 // PAGE_ICONS, so an unknown name, or none, draws the default (docs/ui.md §8.1).
-import { Bluetooth, Camera, FilmStrip, FlowArrow, HardDrives, MusicNotes, SquaresFour } from "@phosphor-icons/react";
+import { Bluetooth, Camera, FilmStrip, FlowArrow, HardDrives, MusicNotes, Newspaper, SquaresFour } from "@phosphor-icons/react";
 import type { IconType } from "@shelter/sdk";
 
 const PAGE_ICONS = new Map<string, IconType>([
@@ -10,6 +10,7 @@ const PAGE_ICONS = new Map<string, IconType>([
   ["flow-arrow", FlowArrow],
   ["hard-drives", HardDrives],
   ["music-notes", MusicNotes],
+  ["newspaper", Newspaper],
 ]);
 
 /** The icon for a page's `icon` name: the default for an unknown name or none. */

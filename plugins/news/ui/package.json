@@ -1,0 +1,19 @@
+{
+  "name": "@shelter-plugin/news-ui",
+  "private": true,
+  "type": "module",
+  "description": "The news plugin's UI (built into dist/, served by the hub).",
+  "shelter": {
+    "plugins": [
+      "news"
+    ]
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
+    "@shelter/sdk": "*"
+  }
+}

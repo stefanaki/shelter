@@ -1,0 +1,26 @@
+// Messages, in en and el.
+import { defineMessages } from "@shelter/sdk";
+
+const messages = {
+  en: {
+    "news.all": "All",
+    "news.empty": "No headlines yet",
+    "news.groups": "Groups",
+    "time.now": "now",
+    "time.minutes": "{n} min",
+    "time.hours": "{n} h",
+    "time.days": "{n} d",
+  },
+  el: {
+    "news.all": "Όλα",
+    "news.empty": "Καμία είδηση ακόμα",
+    "news.groups": "Ομάδες",
+    "time.now": "τώρα",
+    "time.minutes": "{n} λεπ.",
+    "time.hours": "{n} ώρ.",
+    "time.days": "{n} ημ.",
+  },
+};
+
+export const useT = defineMessages(messages);
+export type Translate = ReturnType<typeof useT>;
