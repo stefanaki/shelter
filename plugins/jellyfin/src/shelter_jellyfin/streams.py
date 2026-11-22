@@ -1,10 +1,10 @@
 """Picking a stream for a player: direct play when it decodes the file, else a transcode.
 
-The TV plays the stream straight from Jellyfin; the hub only picks it. `Stream.session` is
-`<PlaySessionId>|<MediaSourceId>|<DirectPlay or Transcode>`, which progress reports need.
+Its URLs are hub paths with no key; the hub relays them (`shelter_jellyfin.relay`).
+`Stream.session` is `<PlaySessionId>|<MediaSourceId>|<DirectPlay or Transcode>`, which
+progress reports need.
 """
 
-import re
 from dataclasses import dataclass
 
 from pydantic import JsonValue
@@ -20,6 +20,7 @@ from shelter_core.media import (
 from shelter_jellyfin.dto import MediaSourceInfo
 from shelter_jellyfin.items import PLAYABLE, media_item, seconds, ticks
 from shelter_jellyfin.profile import device_profile
+from shelter_jellyfin.relay import drop_key
 from shelter_jellyfin.server import Server
 
 MAX_BITRATE = 40_000_000  # LAN: let anything the player decodes play directly
@@ -39,10 +40,9 @@ class Picked:
     warm: str | None  # a server path to request now: the chosen subtitle, extracted on demand
 
 
-async def pick(
-    server: Server, source: str, jf: str, request: StreamRequest, stream_base: str
-) -> Picked:
-    """The stream of item `jf` for `request.profile`. URLs start with `stream_base`."""
+async def pick(server: Server, source: str, jf: str, request: StreamRequest) -> Picked:
+    """The stream of item `jf` for `request.profile`."""
+    base = f"/api/media/{source}/stream"
     dto = await server.item(jf)
     name = dto.name or jf
     if dto.type not in PLAYABLE:
@@ -77,18 +77,14 @@ async def pick(
             raise InvalidArguments(f"{name} has no playable media")
         ms = info.media_sources[0]
     session = info.play_session_id or ""
-    key = server.token
 
     if ms.supports_direct_play:
         method = "DirectPlay"
-        url = (
-            f"{stream_base}/Videos/{jf}/stream?static=true&MediaSourceId={ms.id}"
-            f"&PlaySessionId={session}&ApiKey={key}"
-        )
+        url = f"{base}/Videos/{jf}/stream?static=true&MediaSourceId={ms.id}&PlaySessionId={session}"
         mime = CONTAINER_MIME.get((ms.container or "").split(",")[0])
     elif ms.transcoding_url:
         method = "Transcode"
-        url = stream_base + _with_key(ms.transcoding_url, key)
+        url = base + drop_key(ms.transcoding_url)
         mime = HLS_MIME
     else:
         raise InvalidArguments(f"{name} can't be played on {request.profile.name}")
@@ -103,7 +99,7 @@ async def pick(
             id=str(s.index),
             label=s.display_title or f"#{s.index}",
             language=s.language,
-            url=stream_base + _with_key(s.delivery_url, key)
+            url=base + drop_key(s.delivery_url)
             if s.delivery_method == "External" and s.delivery_url
             else None,
         )
@@ -116,7 +112,7 @@ async def pick(
     if request.subtitle != SUBTITLES_OFF:
         subtitle = request.subtitle or _track(ms.default_subtitle_stream_index)
     shown = next((t for t in subtitles if t.id == subtitle), None)
-    warm = shown.url.removeprefix(stream_base) if shown and shown.url else None
+    warm = shown.url.removeprefix(base) if shown and shown.url else None
 
     stream = Stream(
         item=media_item(source, dto),
@@ -132,13 +128,6 @@ async def pick(
         session=f"{session}|{ms.id}|{method}",
     )
     return Picked(stream, warm)
-
-
-def _with_key(path: str, key: str) -> str:
-    """Jellyfin leaves `ApiKey=` empty in subtitle delivery URLs: fill it in, or add it."""
-    if "ApiKey=" in path:
-        return re.sub(r"ApiKey=[^&]*", f"ApiKey={key}", path)
-    return f"{path}{'&' if '?' in path else '?'}ApiKey={key}"
 
 
 def _picture_default(ms: MediaSourceInfo) -> int | None:

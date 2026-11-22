@@ -28,6 +28,8 @@ SORT_FIELDS: dict[MediaSort, tuple[str, ...]] = {
     "rating": ("CommunityRating", "SortName"),
 }
 TIMEOUT = 15.0
+# A segment waits for the transcode to reach it; the hub bounds each piece of the body too.
+STREAM_READ = 60.0
 
 type Params = Mapping[str, str | int]
 type Report = Literal["start", "progress", "stopped"]
@@ -83,7 +85,7 @@ class Server:
         self._password = password
         self._version = version
         self._device_id = ""
-        self.token = ""  # put in stream URLs; set by login()
+        self._token = ""
         self._user_id = ""
         self._login = asyncio.Lock()
 
@@ -92,7 +94,7 @@ class Server:
             f'MediaBrowser Client="Shelter", Device="Shelter hub", DeviceId="{self._device_id}", '
             f'Version="{self._version}"'
         )
-        token = f', Token="{self.token}"' if self.token else ""
+        token = f', Token="{self._token}"' if self._token else ""
         return {"Authorization": auth + token}
 
     async def _send(
@@ -130,17 +132,47 @@ class Server:
         wait: float = TIMEOUT,
     ) -> httpx.Response:
         """An authenticated request; logs in again once if the token was revoked."""
-        sent_with = self.token
+        sent_with = self._token
         response = await self._send(method, path, params=params, json=json, wait=wait)
         if response.status_code == 401:
-            async with self._login:
-                # Another request may have logged in again already; each login revokes the
-                # device's previous token.
-                if self.token == sent_with:
-                    await self._log_in()
+            await self._renew(sent_with)
             response = await self._send(method, path, params=params, json=json, wait=wait)
         _check(response)
         return response
+
+    async def _renew(self, sent_with: str) -> None:
+        async with self._login:
+            # Another request may have logged in again already; each login revokes the
+            # device's previous token.
+            if self._token == sent_with:
+                await self._log_in()
+
+    async def open_stream(
+        self, path: str, query: str, headers: Mapping[str, str]
+    ) -> httpx.Response:
+        """`GET /<path>?<query>`, its body still unread: the caller closes it. Any status
+        comes back; a revoked token logs in again once."""
+        url = f"{self._url}/{path}" + (f"?{query}" if query else "")
+        sent_with = self._token
+        response = await self._open(url, headers)
+        if response.status_code == 401:
+            await response.aclose()
+            await self._renew(sent_with)
+            response = await self._open(url, headers)
+        return response
+
+    async def _open(self, url: str, headers: Mapping[str, str]) -> httpx.Response:
+        timeout = httpx.Timeout(TIMEOUT, read=STREAM_READ)
+        request = self._http.build_request(
+            "GET", url, headers={**headers, **self._headers()}, timeout=timeout
+        )
+        try:
+            async with asyncio.timeout(TIMEOUT):
+                return await self._http.send(request, stream=True)
+        except TimeoutError:
+            raise OperationTimeout(f"Jellyfin did not answer in {TIMEOUT:g} s") from None
+        except httpx.HTTPError as err:
+            raise OperationFailed(f"Jellyfin cannot be reached: {describe_error(err)}") from err
 
     async def _get[M: BaseModel](self, model: type[M], path: str, **params: str | int) -> M:
         return _read(model.model_validate_json, await self._request("GET", path, params=params))
@@ -158,7 +190,7 @@ class Server:
             raise OperationFailed(f"Jellyfin refused the login for {self._username!r}")
         _check(response)
         auth = _read(_Auth.model_validate_json, response)
-        self.token, self._user_id = auth.access_token, auth.user.id
+        self._token, self._user_id = auth.access_token, auth.user.id
 
     async def info(self) -> SystemInfo:
         return await self._get(SystemInfo, "/System/Info/Public")

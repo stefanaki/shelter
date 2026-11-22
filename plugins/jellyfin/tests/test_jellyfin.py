@@ -34,9 +34,9 @@ WAIT = 5.0
 OWNER = Caller("owner", "phone")
 GUEST = Caller("guest", "guest phone")
 URL = "http://jellyfin.test:8096"
-LAN = "http://10.0.0.5:8096"
-SETTINGS: dict[str, JsonValue] = {"url": URL, "stream_url": LAN, "password": "secret"}
+SETTINGS: dict[str, JsonValue] = {"url": URL, "password": "secret"}
 LIB = "jellyfin.library"
+HUB = f"/api/media/{LIB}/stream"
 USER = "0" * 32
 MOVIES, SHOWS = "1" * 32, "2" * 32
 SERIES, SEASON, EPISODE = "3" * 32, "4" * 32, "5" * 32
@@ -147,7 +147,7 @@ def playback(
         "DefaultSubtitleStreamIndex": default_subtitle,
     }
     if not direct:
-        source["TranscodingUrl"] = f"/videos/{FILM}/master.m3u8?MediaSourceId=ms1"
+        source["TranscodingUrl"] = f"/videos/{FILM}/master.m3u8?MediaSourceId=ms1&ApiKey=tk"
     return {"MediaSources": [source], "PlaySessionId": "ps1"}
 
 
@@ -216,9 +216,35 @@ class FakeJellyfin:
         if path.startswith("/Sessions/Playing"):
             self.reports.append((path, json.loads(request.content)))
             return httpx.Response(204)
-        if path.startswith("/Videos/"):
-            return httpx.Response(200, text="WEBVTT")
+        if path.lower().startswith("/videos/"):
+            return self._video(path, request)
         return httpx.Response(404)
+
+    def _video(self, path: str, request: httpx.Request) -> httpx.Response:
+        if path.endswith(".vtt"):
+            return httpx.Response(200, text="WEBVTT")
+        if path.endswith("master.m3u8"):
+            playlist = (
+                "#EXTM3U\n"
+                '#EXT-X-MEDIA:TYPE=SUBTITLES,URI="subs.m3u8?api_key=tk",NAME="en"\n'
+                "#EXT-X-STREAM-INF:BANDWIDTH=1\nmain.m3u8?a=1&api_key=tk\n"
+            )
+            return httpx.Response(
+                200, text=playlist, headers={"content-type": "application/x-mpegURL"}
+            )
+        if path.endswith("main.m3u8"):
+            playlist = "#EXTM3U\n#EXTINF:6.0,\nhls1/main/0.mp4?api_key=tk&b=2\n#EXT-X-ENDLIST\n"
+            return httpx.Response(
+                200, text=playlist, headers={"content-type": "application/vnd.apple.mpegurl"}
+            )
+        start, end = map(int, request.headers["range"].removeprefix("bytes=").split("-"))
+        headers = {
+            "content-type": "video/x-matroska",
+            "content-range": f"bytes {start}-{end}/100",
+            "accept-ranges": "bytes",
+            "x-powered-by": "Jellyfin",
+        }
+        return httpx.Response(206, content=bytes(range(start, end + 1)), headers=headers)
 
     def _by_id(self, item: str) -> Json | None:
         every = [*self.films, EPISODE_DTO, EPISODE2_DTO, SEASON_DTO, SERIES_DTO, BOXSET_DTO]
@@ -739,7 +765,7 @@ class TestImages:
 
 
 class TestStream:
-    async def test_a_file_the_player_decodes_plays_directly_from_the_lan_address(
+    async def test_a_file_the_player_decodes_plays_directly_through_the_hub(
         self, running: Hub, server: FakeJellyfin
     ) -> None:
         source, jellyfin = connection(running)
@@ -748,8 +774,7 @@ class TestStream:
         stream = await jellyfin.stream(source, request)
 
         assert stream.url == (
-            f"{LAN}/Videos/{FILM}/stream?static=true&MediaSourceId=ms1&PlaySessionId=ps1"
-            f"&ApiKey={server.token}"
+            f"{HUB}/Videos/{FILM}/stream?static=true&MediaSourceId=ms1&PlaySessionId=ps1"
         )
         assert (stream.mime, stream.transcoded, stream.start) == ("video/x-matroska", False, 600)
         assert stream.session == "ps1|ms1|DirectPlay"
@@ -758,8 +783,7 @@ class TestStream:
             ("1", "English AAC", "eng")
         ]
         assert (stream.audio_track, stream.subtitle) == ("1", "2")
-        subtitle = f"/Videos/{FILM}/Subtitles/2/0/Stream.vtt?ApiKey={server.token}"
-        assert stream.subtitles[0].url == LAN + subtitle
+        assert stream.subtitles[0].url == f"{HUB}/Videos/{FILM}/Subtitles/2/0/Stream.vtt"
         body = server.playback_bodies[0]
         assert (body["StartTimeTicks"], body["DeviceProfile"]["Name"]) == (6_000_000_000, "webOS")
         # The chosen subtitle is asked for now, so Jellyfin has extracted it when the TV asks.
@@ -793,9 +817,7 @@ class TestStream:
         )
 
         assert server.playback_bodies[1]["SubtitleStreamIndex"] == 2
-        assert (
-            stream.url == f"{LAN}/videos/{FILM}/master.m3u8?MediaSourceId=ms1&ApiKey={server.token}"
-        )
+        assert stream.url == f"{HUB}/videos/{FILM}/master.m3u8?MediaSourceId=ms1"
         assert (stream.mime, stream.transcoded) == ("application/vnd.apple.mpegurl", True)
         assert stream.session == "ps1|ms1|Transcode"
         assert stream.subtitles[0].url is None
@@ -805,6 +827,82 @@ class TestStream:
         request = StreamRequest(item=f"{LIB}:item:{SERIES}", profile=PROFILE)
         with pytest.raises(InvalidArguments, match="only browsed"):
             await jellyfin.stream(source, request)
+
+
+class TestRelay:
+    async def test_a_byte_range_is_fetched_with_the_session_not_a_key(
+        self, running: Hub, server: FakeJellyfin
+    ) -> None:
+        relayed = await running.media.relay(
+            LIB, f"Videos/{FILM}/stream", "static=true&ApiKey=old", {"range": "bytes=2-5"}, "guest"
+        )
+        body = b"".join([chunk async for chunk in relayed.body])
+        await relayed.close()
+
+        assert (relayed.status, body) == (206, bytes([2, 3, 4, 5]))
+        assert relayed.headers == {
+            "content-type": "video/x-matroska",
+            "content-range": "bytes 2-5/100",
+            "accept-ranges": "bytes",
+            "content-length": "4",
+            "x-content-type-options": "nosniff",
+        }
+        asked = server.requests[-1]
+        assert (asked.url.path, str(asked.url.params)) == (f"/Videos/{FILM}/stream", "static=true")
+        assert f'Token="{server.token}"' in asked.headers["authorization"]
+
+    async def test_a_playlist_names_its_parts_without_the_key(self, running: Hub) -> None:
+        texts: list[str] = []
+        for path in (f"videos/{FILM}/master.m3u8", f"videos/{FILM}/main.m3u8"):
+            relayed = await running.media.relay(LIB, path, "MediaSourceId=ms1", {}, "owner")
+            texts.append(b"".join([c async for c in relayed.body]).decode())
+            assert relayed.headers["content-length"] == str(len(texts[-1]))
+            await relayed.close()
+
+        assert "main.m3u8?a=1\n" in texts[0]
+        assert 'URI="subs.m3u8",NAME="en"' in texts[0]
+        assert "hls1/main/0.mp4?b=2\n" in texts[1]
+        assert not any("api_key" in t.lower() for t in texts)
+
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "Users/me",
+            "System/Info",
+            "videos",
+            f"Videos/{FILM}/../../Users/me",
+            f"Videos//{FILM}",
+            # Decoded once by the hub, again by Jellyfin.
+            "videos/%2e%2e/%2e%2e/Users/me",
+            f"videos/{FILM}%2F..%2F..%2FUsers",
+            "videos\\..\\Users",
+        ],
+    )
+    async def test_only_a_video_path_is_relayed(
+        self, running: Hub, server: FakeJellyfin, path: str
+    ) -> None:
+        asked = len(server.requests)
+        with pytest.raises(NotFound):
+            await running.media.relay(LIB, path, "", {}, "owner")
+        assert len(server.requests) == asked
+
+    async def test_a_revoked_session_logs_in_again(
+        self, running: Hub, server: FakeJellyfin
+    ) -> None:
+        server.token = "revoked elsewhere"
+
+        relayed = await running.media.relay(
+            LIB, f"Videos/{FILM}/stream", "", {"range": "bytes=0-1"}, "owner"
+        )
+        await relayed.close()
+
+        assert relayed.status == 206
+        assert server.logins == 2
+
+    async def test_a_stored_stream_url_is_ignored(self, hub: Hub) -> None:
+        await hub.connections.add("jellyfin", SETTINGS | {"stream_url": "http://10.0.0.5:8096"})
+
+        assert (await settled(hub)).status == "running"
 
 
 class TestProgress:

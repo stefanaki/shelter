@@ -5,8 +5,9 @@ and report and set what was watched."""
 import asyncio
 import secrets
 from collections.abc import Sequence
+from typing import cast
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from shelter_core import (
     Connection,
     InvalidArguments,
@@ -32,6 +33,7 @@ from shelter_core.media import (
     MediaSort,
     MediaSource,
     PlayState,
+    Relayed,
     SearchText,
     Stream,
     StreamRequest,
@@ -46,6 +48,7 @@ from shelter_jellyfin.home import SHELF
 from shelter_jellyfin.home import home as shelves
 from shelter_jellyfin.items import SHELVES, jellyfin_id, media_item
 from shelter_jellyfin.progress import Progress
+from shelter_jellyfin.relay import relay as relay_stream
 from shelter_jellyfin.server import CHILD_ORDER, Params, Server, order
 
 VERSION = "0.1.0"
@@ -62,14 +65,17 @@ URL = r"^https?://\S+$"
 
 class JellyfinSettings(Settings):
     url: str = Field(pattern=URL, description="Server URL for the hub, e.g. http://10.0.0.5:8096")
-    stream_url: str | None = Field(
-        default=None,
-        pattern=URL,
-        description="Server URL players stream from, if different (a LAN address)",
-    )
     username: str = Field(default="shelter", description="A Jellyfin user without admin rights")
     password: Secret[str] = Field(description="That user's password")
     name: str = Field(default="Jellyfin", description="Shown in the UI")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_stream_url(cls, data: object) -> object:
+        # Older settings carry `stream_url`; the hub relays every stream, so it is ignored.
+        if isinstance(data, dict):
+            return {k: v for k, v in cast(dict[str, object], data).items() if k != "stream_url"}
+        return data
 
 
 class Jellyfin(Connection[JellyfinSettings], media.Source):
@@ -118,10 +124,6 @@ class Jellyfin(Connection[JellyfinSettings], media.Source):
 
     async def _ping(self) -> None:
         await self.server.info()
-
-    @property
-    def _stream_base(self) -> str:
-        return (self.settings.stream_url or self.settings.url).rstrip("/")
 
     def _native(self, source: Ref[MediaSource], item: str) -> str:
         source_id, native = split_item_id(item)
@@ -226,7 +228,7 @@ class Jellyfin(Connection[JellyfinSettings], media.Source):
 
     async def stream(self, source: Ref[MediaSource], request: StreamRequest) -> Stream:
         jf = self._item(source, request.item)
-        picked = await streams.pick(self.server, self._source, jf, request, self._stream_base)
+        picked = await streams.pick(self.server, self._source, jf, request)
         if picked.warm is not None:
             self.spawn(self._warm(picked.warm))
         return picked.stream
@@ -254,6 +256,11 @@ class Jellyfin(Connection[JellyfinSettings], media.Source):
         session: str | None,
     ) -> None:
         await self._progress.update(self._item(source, item), position, state, session)
+
+    async def relay(
+        self, source: Ref[MediaSource], path: str, query: str, headers: dict[str, str]
+    ) -> Relayed:
+        return await relay_stream(self.server, path, query, headers)
 
 
 def _unordered(ordered: Params, what: str) -> None:
