@@ -5,12 +5,13 @@ import logging
 from typing import Annotated, Any
 
 import pytest
-from form_cases import CASES, Collections, Folder, Marked, Odd, Unions
 from form_nodes import node, slot
 from pydantic import BaseModel, ConfigDict, Field
-from shelter.forms import FormSpec, compile_form, form_of
+from shelter.forms import CHOICE_KEY, FormSpec, compile_form, form_of
+from shelter.forms.cases import CASES, Collections, Folder, Marked, Odd, Unions
 from shelter.forms.spec import (
     ChoiceNode,
+    ChoiceOption,
     ConstNode,
     Default,
     JsonNode,
@@ -120,6 +121,25 @@ def test_a_union_of_choices_is_one_choice() -> None:
 
 def test_a_literal_of_one_value_is_a_const() -> None:
     assert node(Collections, "version", ConstNode).value == "v1"
+
+
+def test_an_enum_the_hub_fills_is_a_choice_at_any_length() -> None:
+    def field(enum: list[str]) -> dict[str, Any]:
+        return {"type": "string", "enum": enum, CHOICE_KEY: True}
+
+    schema: dict[str, Any] = {
+        "type": "object",
+        "properties": {"entity": field(["notes.diary"]), "effect": field([])},
+    }
+
+    root = compile_form(schema).root
+
+    assert isinstance(root, ObjectNode)
+    entity, effect = (s.node for s in root.fields)
+    assert entity == ChoiceNode(
+        label="Entity", options=[ChoiceOption(value="notes.diary", label="Notes.diary")]
+    )
+    assert effect == ChoiceNode(label="Effect", options=[])
 
 
 def test_a_recursive_model_compiles_once_into_a_def() -> None:

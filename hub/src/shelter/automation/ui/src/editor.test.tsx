@@ -3,7 +3,10 @@ import { PageRouteContext, type PageRoute } from "@shelter/sdk";
 import { entity, fakeHost } from "@shelter/sdk/testing";
 import { expect, test, vi } from "vitest";
 import AutomationUi from "./index";
-import type { SavedAutomation, StepOperation } from "./types.gen";
+import type { FormSpec, SavedAutomation, StepOperation } from "./types.gen";
+
+// The editor reads `args` until the SDK draws forms from the spec (slice 42c).
+const NO_FORM: FormSpec = { root: { kind: "object", label: null, help: null, nullable: false, fields: [] }, defs: {} };
 
 const SET_LIGHT: StepOperation = {
   id: "tapo.set_light",
@@ -17,6 +20,7 @@ const SET_LIGHT: StepOperation = {
       brightness: { anyOf: [{ type: "integer" }, { type: "null" }], default: null, title: "Brightness" },
     },
   },
+  form: NO_FORM,
 };
 const TOAST: StepOperation = {
   id: "lgtv.toast",
@@ -29,10 +33,11 @@ const TOAST: StepOperation = {
       message: { type: "string", title: "Message" },
     },
   },
+  form: NO_FORM,
 };
 
 // One running connection: no `connection` argument in its schema.
-const PAUSE: StepOperation = { id: "spotify.pause", description: "Pause.", args: { type: "object", properties: {} } };
+const PAUSE: StepOperation = { id: "spotify.pause", description: "Pause.", args: { type: "object", properties: {} }, form: NO_FORM };
 
 // tapo.lamp's connection is stopped: it is in no enum. notes.ping is not offered now.
 const MOVIE: SavedAutomation = {

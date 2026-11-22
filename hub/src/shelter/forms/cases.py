@@ -1,5 +1,5 @@
-"""Models whose forms hold every node kind, each with valid stored values. The form tests
-compile them; the SDK's corpus of forms (slice 42a2) is built from them."""
+"""Models whose forms hold every node kind, each with valid stored values. The hub's form
+tests compile them, and the SDK's corpus of forms holds them."""
 
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta

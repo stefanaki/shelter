@@ -26,7 +26,6 @@ from shelter.http import DEFAULT_TV_DIR, DEFAULT_WEB_DIR
 from shelter.hub import Hub
 from shelter.processes import CommandRunner, SystemdRunner, hub_key, run_command
 from shelter.service import Service, unit_dir
-from shelter.typegen import all_schemas
 from shelter.wire import ClientOut, PendingOut
 
 # Seconds the CLI waits for the hub to answer.
@@ -41,6 +40,9 @@ def main(argv: list[str] | None = None, *, run: CommandRunner = run_command) -> 
         case "serve":
             _serve(paths, args.host, args.port, run)
         case "typegen":
+            # Only here: the corpus of forms, with its sample values, is not for `serve`.
+            from shelter.typegen import all_schemas
+
             print(json.dumps(all_schemas(discovery.installed()), indent=2, sort_keys=True))
         case "backup":
             _backup(paths, args.to, args.keep, scheduled=args.scheduled)

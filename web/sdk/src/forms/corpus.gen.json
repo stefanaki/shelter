@@ -1,0 +1,3579 @@
+{
+  "cases": {
+    "Collections": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": {
+                "value": {}
+              },
+              "group": null,
+              "name": "limits",
+              "node": {
+                "help": null,
+                "key": {
+                  "format": "plain",
+                  "help": null,
+                  "kind": "text",
+                  "label": null,
+                  "max_length": null,
+                  "min_length": null,
+                  "nullable": false,
+                  "pattern": null,
+                  "suggest": null
+                },
+                "kind": "map",
+                "label": "Limits",
+                "nullable": false,
+                "value": {
+                  "exclusive_maximum": null,
+                  "exclusive_minimum": null,
+                  "help": null,
+                  "integer": true,
+                  "kind": "number",
+                  "label": null,
+                  "maximum": null,
+                  "minimum": null,
+                  "multiple_of": null,
+                  "nullable": false,
+                  "unit": null
+                }
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": [
+                  0,
+                  0
+                ]
+              },
+              "group": null,
+              "name": "origin",
+              "node": {
+                "help": null,
+                "items": [
+                  {
+                    "exclusive_maximum": null,
+                    "exclusive_minimum": null,
+                    "help": null,
+                    "integer": false,
+                    "kind": "number",
+                    "label": null,
+                    "maximum": null,
+                    "minimum": null,
+                    "multiple_of": null,
+                    "nullable": false,
+                    "unit": null
+                  },
+                  {
+                    "exclusive_maximum": null,
+                    "exclusive_minimum": null,
+                    "help": null,
+                    "integer": false,
+                    "kind": "number",
+                    "label": null,
+                    "maximum": null,
+                    "minimum": null,
+                    "multiple_of": null,
+                    "nullable": false,
+                    "unit": null
+                  }
+                ],
+                "kind": "tuple",
+                "label": "Origin",
+                "nullable": false
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": [
+                  "sat",
+                  "sun"
+                ]
+              },
+              "group": null,
+              "name": "days",
+              "node": {
+                "help": null,
+                "item": {
+                  "help": null,
+                  "kind": "choice",
+                  "label": null,
+                  "nullable": false,
+                  "options": [
+                    {
+                      "label": "Mon",
+                      "value": "mon"
+                    },
+                    {
+                      "label": "Tue",
+                      "value": "tue"
+                    },
+                    {
+                      "label": "Wed",
+                      "value": "wed"
+                    },
+                    {
+                      "label": "Thu",
+                      "value": "thu"
+                    },
+                    {
+                      "label": "Fri",
+                      "value": "fri"
+                    },
+                    {
+                      "label": "Sat",
+                      "value": "sat"
+                    },
+                    {
+                      "label": "Sun",
+                      "value": "sun"
+                    }
+                  ]
+                },
+                "kind": "list",
+                "label": "Days",
+                "max_items": null,
+                "min_items": null,
+                "nullable": false,
+                "unique": false
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": []
+              },
+              "group": null,
+              "name": "tags",
+              "node": {
+                "help": null,
+                "item": {
+                  "format": "plain",
+                  "help": null,
+                  "kind": "text",
+                  "label": null,
+                  "max_length": null,
+                  "min_length": null,
+                  "nullable": false,
+                  "pattern": null,
+                  "suggest": null
+                },
+                "kind": "list",
+                "label": "Tags",
+                "max_items": 5,
+                "min_items": null,
+                "nullable": false,
+                "unique": true
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 1
+              },
+              "group": null,
+              "name": "level",
+              "node": {
+                "help": null,
+                "kind": "choice",
+                "label": "Level",
+                "nullable": false,
+                "options": [
+                  {
+                    "label": "1",
+                    "value": 1
+                  },
+                  {
+                    "label": "2",
+                    "value": 2
+                  }
+                ]
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 2
+              },
+              "group": null,
+              "name": "priority",
+              "node": {
+                "help": null,
+                "kind": "choice",
+                "label": "Priority",
+                "nullable": false,
+                "options": [
+                  {
+                    "label": "1",
+                    "value": 1
+                  },
+                  {
+                    "label": "2",
+                    "value": 2
+                  },
+                  {
+                    "label": "3",
+                    "value": 3
+                  }
+                ]
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": "auto"
+              },
+              "group": null,
+              "name": "codec",
+              "node": {
+                "help": null,
+                "kind": "choice",
+                "label": "Codec",
+                "nullable": false,
+                "options": [
+                  {
+                    "label": "H264",
+                    "value": "h264"
+                  },
+                  {
+                    "label": "Vp9",
+                    "value": "vp9"
+                  },
+                  {
+                    "label": "Auto",
+                    "value": "auto"
+                  }
+                ]
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": "v1"
+              },
+              "group": null,
+              "name": "version",
+              "node": {
+                "help": null,
+                "kind": "const",
+                "label": "Version",
+                "nullable": false,
+                "value": "v1"
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "rules",
+              "node": {
+                "help": "A limit on one resource.",
+                "item": {
+                  "fields": [
+                    {
+                      "default": null,
+                      "group": null,
+                      "name": "resource",
+                      "node": {
+                        "format": "plain",
+                        "help": null,
+                        "kind": "text",
+                        "label": "Resource",
+                        "max_length": 20,
+                        "min_length": 1,
+                        "nullable": false,
+                        "pattern": "^[a-z]+$",
+                        "suggest": null
+                      },
+                      "placeholder": null,
+                      "required": true
+                    },
+                    {
+                      "default": null,
+                      "group": null,
+                      "name": "limit",
+                      "node": {
+                        "exclusive_maximum": null,
+                        "exclusive_minimum": null,
+                        "help": null,
+                        "integer": true,
+                        "kind": "number",
+                        "label": "Limit",
+                        "maximum": 1000,
+                        "minimum": 1,
+                        "multiple_of": null,
+                        "nullable": false,
+                        "unit": null
+                      },
+                      "placeholder": null,
+                      "required": true
+                    },
+                    {
+                      "default": {
+                        "value": 0.5
+                      },
+                      "group": null,
+                      "name": "share",
+                      "node": {
+                        "exclusive_maximum": 1,
+                        "exclusive_minimum": 0,
+                        "help": null,
+                        "integer": false,
+                        "kind": "number",
+                        "label": "Share",
+                        "maximum": null,
+                        "minimum": null,
+                        "multiple_of": 0.05,
+                        "nullable": false,
+                        "unit": null
+                      },
+                      "placeholder": null,
+                      "required": false
+                    }
+                  ],
+                  "help": "A limit on one resource.",
+                  "kind": "object",
+                  "label": null,
+                  "nullable": false
+                },
+                "kind": "list",
+                "label": "Rules",
+                "max_items": 10,
+                "min_items": 1,
+                "nullable": true,
+                "unique": false
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "first",
+              "node": {
+                "fields": [
+                  {
+                    "default": null,
+                    "group": null,
+                    "name": "resource",
+                    "node": {
+                      "format": "plain",
+                      "help": null,
+                      "kind": "text",
+                      "label": "Resource",
+                      "max_length": 20,
+                      "min_length": 1,
+                      "nullable": false,
+                      "pattern": "^[a-z]+$",
+                      "suggest": null
+                    },
+                    "placeholder": null,
+                    "required": true
+                  },
+                  {
+                    "default": null,
+                    "group": null,
+                    "name": "limit",
+                    "node": {
+                      "exclusive_maximum": null,
+                      "exclusive_minimum": null,
+                      "help": null,
+                      "integer": true,
+                      "kind": "number",
+                      "label": "Limit",
+                      "maximum": 1000,
+                      "minimum": 1,
+                      "multiple_of": null,
+                      "nullable": false,
+                      "unit": null
+                    },
+                    "placeholder": null,
+                    "required": true
+                  },
+                  {
+                    "default": {
+                      "value": 0.5
+                    },
+                    "group": null,
+                    "name": "share",
+                    "node": {
+                      "exclusive_maximum": 1,
+                      "exclusive_minimum": 0,
+                      "help": null,
+                      "integer": false,
+                      "kind": "number",
+                      "label": "Share",
+                      "maximum": null,
+                      "minimum": null,
+                      "multiple_of": 0.05,
+                      "nullable": false,
+                      "unit": null
+                    },
+                    "placeholder": null,
+                    "required": false
+                  }
+                ],
+                "help": "The rule checked first",
+                "kind": "object",
+                "label": "First",
+                "nullable": true
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": "A map, a tuple, lists, number choices and a const.",
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {},
+        {
+          "codec": "vp9",
+          "days": [],
+          "first": {
+            "limit": 2,
+            "resource": "cpu",
+            "share": 0.25
+          },
+          "level": 2,
+          "limits": {
+            "cpu": 2,
+            "memory": 512
+          },
+          "origin": [
+            37.98,
+            23.73
+          ],
+          "priority": 3,
+          "rules": [
+            {
+              "limit": 4,
+              "resource": "cpu"
+            },
+            {
+              "limit": 100,
+              "resource": "disk"
+            }
+          ],
+          "tags": [
+            "home",
+            "lab"
+          ],
+          "version": "v1"
+        }
+      ]
+    },
+    "Folder": {
+      "form": {
+        "defs": {
+          "Folder": {
+            "fields": [
+              {
+                "default": null,
+                "group": null,
+                "name": "name",
+                "node": {
+                  "format": "plain",
+                  "help": null,
+                  "kind": "text",
+                  "label": "Name",
+                  "max_length": null,
+                  "min_length": null,
+                  "nullable": false,
+                  "pattern": null,
+                  "suggest": null
+                },
+                "placeholder": null,
+                "required": true
+              },
+              {
+                "default": {
+                  "value": []
+                },
+                "group": null,
+                "name": "folders",
+                "node": {
+                  "help": "A folder and the folders in it.",
+                  "item": {
+                    "help": "A folder and the folders in it.",
+                    "kind": "ref",
+                    "label": null,
+                    "name": "Folder",
+                    "nullable": false
+                  },
+                  "kind": "list",
+                  "label": "Folders",
+                  "max_items": null,
+                  "min_items": null,
+                  "nullable": false,
+                  "unique": false
+                },
+                "placeholder": null,
+                "required": false
+              }
+            ],
+            "help": "A folder and the folders in it.",
+            "kind": "object",
+            "label": null,
+            "nullable": false
+          }
+        },
+        "root": {
+          "fields": [
+            {
+              "default": null,
+              "group": null,
+              "name": "name",
+              "node": {
+                "format": "plain",
+                "help": null,
+                "kind": "text",
+                "label": "Name",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": true
+            },
+            {
+              "default": {
+                "value": []
+              },
+              "group": null,
+              "name": "folders",
+              "node": {
+                "help": "A folder and the folders in it.",
+                "item": {
+                  "help": "A folder and the folders in it.",
+                  "kind": "ref",
+                  "label": null,
+                  "name": "Folder",
+                  "nullable": false
+                },
+                "kind": "list",
+                "label": "Folders",
+                "max_items": null,
+                "min_items": null,
+                "nullable": false,
+                "unique": false
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": "A folder and the folders in it.",
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {
+          "name": "root"
+        },
+        {
+          "folders": [
+            {
+              "folders": [
+                {
+                  "name": "b"
+                }
+              ],
+              "name": "a"
+            },
+            {
+              "name": "c"
+            }
+          ],
+          "name": "root"
+        }
+      ]
+    },
+    "Marked": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": null,
+              "group": null,
+              "name": "url",
+              "node": {
+                "format": "url",
+                "help": null,
+                "kind": "text",
+                "label": "URL",
+                "max_length": 2083,
+                "min_length": 1,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": "http://10.0.0.5:8096",
+              "required": true
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "host",
+              "node": {
+                "format": "ip",
+                "help": null,
+                "kind": "text",
+                "label": "Host",
+                "max_length": null,
+                "min_length": null,
+                "nullable": true,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": "~/media"
+              },
+              "group": null,
+              "name": "folder",
+              "node": {
+                "format": "path",
+                "help": null,
+                "kind": "text",
+                "label": "Folder",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "since",
+              "node": {
+                "format": "date",
+                "help": null,
+                "kind": "text",
+                "label": "Since",
+                "max_length": null,
+                "min_length": null,
+                "nullable": true,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "at",
+              "node": {
+                "format": "time",
+                "help": null,
+                "kind": "text",
+                "label": "At",
+                "max_length": null,
+                "min_length": null,
+                "nullable": true,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "stamp",
+              "node": {
+                "format": "datetime",
+                "help": null,
+                "kind": "text",
+                "label": "Stamp",
+                "max_length": null,
+                "min_length": null,
+                "nullable": true,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": "PT5M"
+              },
+              "group": {
+                "collapsed": true,
+                "title": "Advanced"
+              },
+              "name": "every",
+              "node": {
+                "format": "duration",
+                "help": null,
+                "kind": "text",
+                "label": "Every",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 10
+              },
+              "group": {
+                "collapsed": true,
+                "title": "Advanced"
+              },
+              "name": "poll_seconds",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Poll seconds",
+                "maximum": 600,
+                "minimum": 1,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": "s"
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": ""
+              },
+              "group": null,
+              "name": "note",
+              "node": {
+                "format": "multiline",
+                "help": null,
+                "kind": "text",
+                "label": "Note",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": ""
+              },
+              "group": {
+                "collapsed": false,
+                "title": "Script"
+              },
+              "name": "script",
+              "node": {
+                "format": "code",
+                "help": null,
+                "kind": "text",
+                "label": "Script",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": ""
+              },
+              "group": null,
+              "name": "camera",
+              "node": {
+                "format": "plain",
+                "help": null,
+                "kind": "text",
+                "label": "Camera",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": "cameras"
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": "c"
+              },
+              "group": null,
+              "name": "unit",
+              "node": {
+                "help": null,
+                "kind": "choice",
+                "label": "Unit",
+                "nullable": false,
+                "options": [
+                  {
+                    "label": "°C",
+                    "value": "c"
+                  },
+                  {
+                    "label": "°F",
+                    "value": "f"
+                  }
+                ]
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 1
+              },
+              "group": null,
+              "name": "level",
+              "node": {
+                "help": null,
+                "kind": "choice",
+                "label": "Level",
+                "nullable": false,
+                "options": [
+                  {
+                    "label": "Low",
+                    "value": 1
+                  },
+                  {
+                    "label": "High",
+                    "value": 2
+                  }
+                ]
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "dark",
+              "node": {
+                "help": null,
+                "kind": "boolean",
+                "label": "Dark",
+                "nullable": true
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": null,
+              "group": null,
+              "name": "password",
+              "node": {
+                "help": null,
+                "kind": "secret",
+                "label": "Password",
+                "managed": false,
+                "multiline": false,
+                "nullable": false
+              },
+              "placeholder": null,
+              "required": true
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "token",
+              "node": {
+                "help": null,
+                "kind": "secret",
+                "label": "Token",
+                "managed": true,
+                "multiline": false,
+                "nullable": true
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "key",
+              "node": {
+                "help": null,
+                "kind": "secret",
+                "label": "Key",
+                "managed": false,
+                "multiline": true,
+                "nullable": true
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": [
+                  "Watchdog"
+                ]
+              },
+              "group": null,
+              "name": "ignore",
+              "node": {
+                "help": null,
+                "item": {
+                  "format": "plain",
+                  "help": null,
+                  "kind": "text",
+                  "label": null,
+                  "max_length": null,
+                  "min_length": null,
+                  "nullable": false,
+                  "pattern": null,
+                  "suggest": null
+                },
+                "kind": "list",
+                "label": "Ignored alerts",
+                "max_items": null,
+                "min_items": null,
+                "nullable": false,
+                "unique": false
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": "Every marker, secret and text format.",
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {
+          "password": "hunter2",
+          "url": "http://10.0.0.5:8096/"
+        },
+        {
+          "at": "07:30:00",
+          "camera": "usb-1",
+          "dark": false,
+          "every": "PT1H",
+          "folder": "/srv/media",
+          "host": "10.0.0.5",
+          "ignore": [],
+          "key": "-----BEGIN KEY-----",
+          "level": 2,
+          "note": "line one\nline two",
+          "password": "hunter2",
+          "poll_seconds": 30,
+          "script": "print(1)",
+          "since": "2026-01-31",
+          "stamp": "2026-01-31T07:30:00Z",
+          "token": "refresh",
+          "unit": "f",
+          "url": "https://media.home/"
+        }
+      ]
+    },
+    "Odd": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "tally",
+              "node": {
+                "help": "Counts by name, beside its own fields: a shape the form does not know.",
+                "kind": "json",
+                "label": "Tally",
+                "nullable": true,
+                "reason": "unknown",
+                "schema": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "default": null,
+                  "description": "Counts by name, beside its own fields: a shape the form does not know.",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "type": "object"
+                }
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "anything",
+              "node": {
+                "help": null,
+                "kind": "json",
+                "label": "Anything",
+                "nullable": false,
+                "reason": "any",
+                "schema": {
+                  "default": null
+                }
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": "Values the form edits as JSON.",
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {},
+        {
+          "anything": {
+            "a": [
+              1,
+              "b",
+              null
+            ]
+          },
+          "tally": {
+            "home": 3,
+            "lab": 1,
+            "name": "hits"
+          }
+        }
+      ]
+    },
+    "Unions": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": null,
+              "group": null,
+              "name": "link",
+              "node": {
+                "help": null,
+                "kind": "union",
+                "label": "Link",
+                "nullable": false,
+                "tag": "kind",
+                "variants": [
+                  {
+                    "label": "Cable",
+                    "node": {
+                      "fields": [
+                        {
+                          "default": {
+                            "value": "cable"
+                          },
+                          "group": null,
+                          "name": "kind",
+                          "node": {
+                            "help": null,
+                            "kind": "const",
+                            "label": "Kind",
+                            "nullable": false,
+                            "value": "cable"
+                          },
+                          "placeholder": null,
+                          "required": false
+                        },
+                        {
+                          "default": null,
+                          "group": null,
+                          "name": "port",
+                          "node": {
+                            "exclusive_maximum": null,
+                            "exclusive_minimum": null,
+                            "help": null,
+                            "integer": true,
+                            "kind": "number",
+                            "label": "Port",
+                            "maximum": 8,
+                            "minimum": 1,
+                            "multiple_of": null,
+                            "nullable": false,
+                            "unit": null
+                          },
+                          "placeholder": null,
+                          "required": true
+                        }
+                      ],
+                      "help": "A wired link.",
+                      "kind": "object",
+                      "label": null,
+                      "nullable": false
+                    },
+                    "tag": "cable"
+                  },
+                  {
+                    "label": "Wireless",
+                    "node": {
+                      "fields": [
+                        {
+                          "default": null,
+                          "group": null,
+                          "name": "kind",
+                          "node": {
+                            "help": null,
+                            "kind": "const",
+                            "label": "Kind",
+                            "nullable": false,
+                            "value": "radio"
+                          },
+                          "placeholder": null,
+                          "required": true
+                        },
+                        {
+                          "default": null,
+                          "group": null,
+                          "name": "ssid",
+                          "node": {
+                            "format": "plain",
+                            "help": null,
+                            "kind": "text",
+                            "label": "Ssid",
+                            "max_length": null,
+                            "min_length": null,
+                            "nullable": false,
+                            "pattern": null,
+                            "suggest": null
+                          },
+                          "placeholder": null,
+                          "required": true
+                        },
+                        {
+                          "default": {
+                            "value": null
+                          },
+                          "group": null,
+                          "name": "channel",
+                          "node": {
+                            "exclusive_maximum": null,
+                            "exclusive_minimum": null,
+                            "help": null,
+                            "integer": true,
+                            "kind": "number",
+                            "label": "Channel",
+                            "maximum": null,
+                            "minimum": null,
+                            "multiple_of": null,
+                            "nullable": true,
+                            "unit": null
+                          },
+                          "placeholder": null,
+                          "required": false
+                        }
+                      ],
+                      "help": null,
+                      "kind": "object",
+                      "label": "Wireless",
+                      "nullable": false
+                    },
+                    "tag": "radio"
+                  }
+                ]
+              },
+              "placeholder": null,
+              "required": true
+            },
+            {
+              "default": null,
+              "group": null,
+              "name": "place",
+              "node": {
+                "help": null,
+                "kind": "union",
+                "label": "Place",
+                "nullable": false,
+                "tag": null,
+                "variants": [
+                  {
+                    "label": "Street",
+                    "node": {
+                      "fields": [
+                        {
+                          "default": null,
+                          "group": null,
+                          "name": "street",
+                          "node": {
+                            "format": "plain",
+                            "help": null,
+                            "kind": "text",
+                            "label": "Street",
+                            "max_length": null,
+                            "min_length": null,
+                            "nullable": false,
+                            "pattern": null,
+                            "suggest": null
+                          },
+                          "placeholder": null,
+                          "required": true
+                        },
+                        {
+                          "default": null,
+                          "group": null,
+                          "name": "city",
+                          "node": {
+                            "format": "plain",
+                            "help": null,
+                            "kind": "text",
+                            "label": "City",
+                            "max_length": null,
+                            "min_length": null,
+                            "nullable": false,
+                            "pattern": null,
+                            "suggest": null
+                          },
+                          "placeholder": null,
+                          "required": true
+                        }
+                      ],
+                      "help": null,
+                      "kind": "object",
+                      "label": null,
+                      "nullable": false
+                    },
+                    "tag": null
+                  },
+                  {
+                    "label": "Point",
+                    "node": {
+                      "fields": [
+                        {
+                          "default": null,
+                          "group": null,
+                          "name": "latitude",
+                          "node": {
+                            "exclusive_maximum": null,
+                            "exclusive_minimum": null,
+                            "help": null,
+                            "integer": false,
+                            "kind": "number",
+                            "label": "Latitude",
+                            "maximum": null,
+                            "minimum": null,
+                            "multiple_of": null,
+                            "nullable": false,
+                            "unit": null
+                          },
+                          "placeholder": null,
+                          "required": true
+                        },
+                        {
+                          "default": null,
+                          "group": null,
+                          "name": "longitude",
+                          "node": {
+                            "exclusive_maximum": null,
+                            "exclusive_minimum": null,
+                            "help": null,
+                            "integer": false,
+                            "kind": "number",
+                            "label": "Longitude",
+                            "maximum": null,
+                            "minimum": null,
+                            "multiple_of": null,
+                            "nullable": false,
+                            "unit": null
+                          },
+                          "placeholder": null,
+                          "required": true
+                        }
+                      ],
+                      "help": null,
+                      "kind": "object",
+                      "label": null,
+                      "nullable": false
+                    },
+                    "tag": null
+                  }
+                ]
+              },
+              "placeholder": null,
+              "required": true
+            },
+            {
+              "default": {
+                "value": 80
+              },
+              "group": null,
+              "name": "port",
+              "node": {
+                "help": null,
+                "kind": "union",
+                "label": "Port",
+                "nullable": false,
+                "tag": null,
+                "variants": [
+                  {
+                    "label": "Number",
+                    "node": {
+                      "exclusive_maximum": null,
+                      "exclusive_minimum": null,
+                      "help": null,
+                      "integer": true,
+                      "kind": "number",
+                      "label": null,
+                      "maximum": null,
+                      "minimum": null,
+                      "multiple_of": null,
+                      "nullable": false,
+                      "unit": null
+                    },
+                    "tag": null
+                  },
+                  {
+                    "label": "Text",
+                    "node": {
+                      "format": "plain",
+                      "help": null,
+                      "kind": "text",
+                      "label": null,
+                      "max_length": null,
+                      "min_length": null,
+                      "nullable": false,
+                      "pattern": null,
+                      "suggest": null
+                    },
+                    "tag": null
+                  }
+                ]
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "backup",
+              "node": {
+                "help": null,
+                "kind": "union",
+                "label": "Backup",
+                "nullable": true,
+                "tag": "kind",
+                "variants": [
+                  {
+                    "label": "Cable",
+                    "node": {
+                      "fields": [
+                        {
+                          "default": {
+                            "value": "cable"
+                          },
+                          "group": null,
+                          "name": "kind",
+                          "node": {
+                            "help": null,
+                            "kind": "const",
+                            "label": "Kind",
+                            "nullable": false,
+                            "value": "cable"
+                          },
+                          "placeholder": null,
+                          "required": false
+                        },
+                        {
+                          "default": null,
+                          "group": null,
+                          "name": "port",
+                          "node": {
+                            "exclusive_maximum": null,
+                            "exclusive_minimum": null,
+                            "help": null,
+                            "integer": true,
+                            "kind": "number",
+                            "label": "Port",
+                            "maximum": 8,
+                            "minimum": 1,
+                            "multiple_of": null,
+                            "nullable": false,
+                            "unit": null
+                          },
+                          "placeholder": null,
+                          "required": true
+                        }
+                      ],
+                      "help": "A wired link.",
+                      "kind": "object",
+                      "label": null,
+                      "nullable": false
+                    },
+                    "tag": "cable"
+                  },
+                  {
+                    "label": "Wireless",
+                    "node": {
+                      "fields": [
+                        {
+                          "default": null,
+                          "group": null,
+                          "name": "kind",
+                          "node": {
+                            "help": null,
+                            "kind": "const",
+                            "label": "Kind",
+                            "nullable": false,
+                            "value": "radio"
+                          },
+                          "placeholder": null,
+                          "required": true
+                        },
+                        {
+                          "default": null,
+                          "group": null,
+                          "name": "ssid",
+                          "node": {
+                            "format": "plain",
+                            "help": null,
+                            "kind": "text",
+                            "label": "Ssid",
+                            "max_length": null,
+                            "min_length": null,
+                            "nullable": false,
+                            "pattern": null,
+                            "suggest": null
+                          },
+                          "placeholder": null,
+                          "required": true
+                        },
+                        {
+                          "default": {
+                            "value": null
+                          },
+                          "group": null,
+                          "name": "channel",
+                          "node": {
+                            "exclusive_maximum": null,
+                            "exclusive_minimum": null,
+                            "help": null,
+                            "integer": true,
+                            "kind": "number",
+                            "label": "Channel",
+                            "maximum": null,
+                            "minimum": null,
+                            "multiple_of": null,
+                            "nullable": true,
+                            "unit": null
+                          },
+                          "placeholder": null,
+                          "required": false
+                        }
+                      ],
+                      "help": null,
+                      "kind": "object",
+                      "label": "Wireless",
+                      "nullable": false
+                    },
+                    "tag": "radio"
+                  }
+                ]
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "spare",
+              "node": {
+                "fields": [
+                  {
+                    "default": null,
+                    "group": null,
+                    "name": "kind",
+                    "node": {
+                      "help": null,
+                      "kind": "const",
+                      "label": "Kind",
+                      "nullable": false,
+                      "value": "radio"
+                    },
+                    "placeholder": null,
+                    "required": true
+                  },
+                  {
+                    "default": null,
+                    "group": null,
+                    "name": "ssid",
+                    "node": {
+                      "format": "plain",
+                      "help": null,
+                      "kind": "text",
+                      "label": "Ssid",
+                      "max_length": null,
+                      "min_length": null,
+                      "nullable": false,
+                      "pattern": null,
+                      "suggest": null
+                    },
+                    "placeholder": null,
+                    "required": true
+                  },
+                  {
+                    "default": {
+                      "value": null
+                    },
+                    "group": null,
+                    "name": "channel",
+                    "node": {
+                      "exclusive_maximum": null,
+                      "exclusive_minimum": null,
+                      "help": null,
+                      "integer": true,
+                      "kind": "number",
+                      "label": "Channel",
+                      "maximum": null,
+                      "minimum": null,
+                      "multiple_of": null,
+                      "nullable": true,
+                      "unit": null
+                    },
+                    "placeholder": null,
+                    "required": false
+                  }
+                ],
+                "help": null,
+                "kind": "object",
+                "label": "Spare",
+                "nullable": true
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": "Unions with a tag, without one, and of plain values.",
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {
+          "link": {
+            "kind": "cable",
+            "port": 2
+          },
+          "place": {
+            "city": "Athens",
+            "street": "Odos 1"
+          }
+        },
+        {
+          "backup": {
+            "kind": "cable",
+            "port": 1
+          },
+          "link": {
+            "channel": 6,
+            "kind": "radio",
+            "ssid": "home"
+          },
+          "place": {
+            "latitude": 37.98,
+            "longitude": 23.73
+          },
+          "port": "http",
+          "spare": {
+            "kind": "radio",
+            "ssid": "guest"
+          }
+        }
+      ]
+    }
+  },
+  "description": "Generated by `make typegen` from the hub's forms. Do not edit.",
+  "plugins": {
+    "automation": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "latitude",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": false,
+                "kind": "number",
+                "label": "Latitude",
+                "maximum": 90,
+                "minimum": -90,
+                "multiple_of": null,
+                "nullable": true,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "longitude",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": false,
+                "kind": "number",
+                "label": "Longitude",
+                "maximum": 180,
+                "minimum": -180,
+                "multiple_of": null,
+                "nullable": true,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 30
+              },
+              "group": null,
+              "name": "keep_days",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Keep days",
+                "maximum": null,
+                "minimum": 1,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {},
+        {
+          "keep_days": 14,
+          "latitude": 37.98,
+          "longitude": 23.73
+        }
+      ]
+    },
+    "jellyfin": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": null,
+              "group": null,
+              "name": "url",
+              "node": {
+                "format": "plain",
+                "help": "Server URL for the hub, e.g. http://10.0.0.5:8096",
+                "kind": "text",
+                "label": "URL",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": "^https?://\\S+$",
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": true
+            },
+            {
+              "default": {
+                "value": "shelter"
+              },
+              "group": null,
+              "name": "username",
+              "node": {
+                "format": "plain",
+                "help": "A Jellyfin user without admin rights",
+                "kind": "text",
+                "label": "Username",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": null,
+              "group": null,
+              "name": "password",
+              "node": {
+                "help": "That user's password",
+                "kind": "secret",
+                "label": "Password",
+                "managed": false,
+                "multiline": false,
+                "nullable": false
+              },
+              "placeholder": null,
+              "required": true
+            },
+            {
+              "default": {
+                "value": "Jellyfin"
+              },
+              "group": null,
+              "name": "name",
+              "node": {
+                "format": "plain",
+                "help": "Shown in the UI",
+                "kind": "text",
+                "label": "Name",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {
+          "password": "hunter2",
+          "url": "http://10.0.0.5:8096"
+        },
+        {
+          "name": "Films",
+          "password": "hunter2",
+          "url": "https://media.home",
+          "username": "living_room"
+        }
+      ]
+    },
+    "k8s": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": null,
+              "group": null,
+              "name": "server",
+              "node": {
+                "format": "plain",
+                "help": "Kubernetes API URL, e.g. https://10.42.0.232:6443",
+                "kind": "text",
+                "label": "Server",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": true
+            },
+            {
+              "default": null,
+              "group": null,
+              "name": "token",
+              "node": {
+                "help": "Read-only ServiceAccount token",
+                "kind": "secret",
+                "label": "Token",
+                "managed": false,
+                "multiline": false,
+                "nullable": false
+              },
+              "placeholder": null,
+              "required": true
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "ca_cert",
+              "node": {
+                "format": "plain",
+                "help": "PEM of the cluster CA (from the token Secret's ca.crt)",
+                "kind": "text",
+                "label": "CA cert",
+                "max_length": null,
+                "min_length": null,
+                "nullable": true,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": "monitoring/kube-prometheus-kube-prome-prometheus:9090"
+              },
+              "group": null,
+              "name": "prometheus",
+              "node": {
+                "format": "plain",
+                "help": "Prometheus service as <namespace>/<service>:<port>",
+                "kind": "text",
+                "label": "Prometheus",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": "^[^/\\s]+/[^/\\s]+:\\d+$",
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": "monitoring/kube-prometheus-kube-prome-alertmanager:9093"
+              },
+              "group": null,
+              "name": "alertmanager",
+              "node": {
+                "format": "plain",
+                "help": "Alertmanager service as <namespace>/<service>:<port>",
+                "kind": "text",
+                "label": "Alertmanager",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": "^[^/\\s]+/[^/\\s]+:\\d+$",
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 30
+              },
+              "group": null,
+              "name": "poll_seconds",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Poll seconds",
+                "maximum": 600,
+                "minimum": 10,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 15
+              },
+              "group": null,
+              "name": "alerts_poll_seconds",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Alerts poll seconds",
+                "maximum": 300,
+                "minimum": 5,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": [
+                  "Watchdog",
+                  "InfoInhibitor"
+                ]
+              },
+              "group": null,
+              "name": "ignore_alerts",
+              "node": {
+                "help": "Alert names never shown (heartbeats that always fire)",
+                "item": {
+                  "format": "plain",
+                  "help": null,
+                  "kind": "text",
+                  "label": null,
+                  "max_length": null,
+                  "min_length": null,
+                  "nullable": false,
+                  "pattern": null,
+                  "suggest": null
+                },
+                "kind": "list",
+                "label": "Ignore alerts",
+                "max_items": null,
+                "min_items": null,
+                "nullable": false,
+                "unique": false
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {
+          "server": "https://10.42.0.232:6443",
+          "token": "eyJhbGciOi"
+        },
+        {
+          "alertmanager": "monitoring/alertmanager:9093",
+          "alerts_poll_seconds": 30,
+          "ca_cert": "-----BEGIN CERTIFICATE-----\nMIIBezCCASGgAwIBAgIUIddwM4vKvcToFlPapFvrD62iwlswCgYIKoZIzj0EAwIw\nEjEQMA4GA1UEAwwHdGVzdC1jYTAgFw0yNjExMjAwNDMwMDRaGA8yMTI2MTAyNzA0\nMzAwNFowEjEQMA4GA1UEAwwHdGVzdC1jYTBZMBMGByqGSM49AgEGCCqGSM49AwEH\nA0IABD98LXgwSyKlgClwTLCVHkPjrEBMyXa7cG+woP4jdIg9TJ1Dyzeolmt1FfR4\nhSOU5SGFK05UynO21vGIUIjdqaKjUzBRMB0GA1UdDgQWBBT/xjnL4c9jea0NVq+D\no0hLTJU6FzAfBgNVHSMEGDAWgBT/xjnL4c9jea0NVq+Do0hLTJU6FzAPBgNVHRMB\nAf8EBTADAQH/MAoGCCqGSM49BAMCA0gAMEUCID4gGyHhiTi+8B3O7owEXP0q+Lt+\nosYtAzozkx5todd/AiEAr56OSGAx5dB05mdNuA8DImn5mf+S5mrJ6PT/4nqgl+8=\n-----END CERTIFICATE-----\n",
+          "ignore_alerts": [],
+          "poll_seconds": 60,
+          "prometheus": "monitoring/prometheus:9090",
+          "server": "https://10.42.0.232:6443",
+          "token": "eyJhbGciOi"
+        }
+      ]
+    },
+    "lgtv": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": null,
+              "group": null,
+              "name": "host",
+              "node": {
+                "format": "plain",
+                "help": "TV address on the LAN (give it a fixed DHCP lease)",
+                "kind": "text",
+                "label": "Host",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": true
+            },
+            {
+              "default": {
+                "value": ""
+              },
+              "group": null,
+              "name": "mac",
+              "node": {
+                "format": "plain",
+                "help": "TV MAC address, for turning it on with Wake-on-LAN",
+                "kind": "text",
+                "label": "MAC",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": "^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$|^$",
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": "TV"
+              },
+              "group": null,
+              "name": "name",
+              "node": {
+                "format": "plain",
+                "help": "Shown in the UI",
+                "kind": "text",
+                "label": "Name",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "client_key",
+              "node": {
+                "help": "Pairing key. Leave empty to pair: accept the prompt on the TV",
+                "kind": "secret",
+                "label": "Client key",
+                "managed": false,
+                "multiline": false,
+                "nullable": true
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "devmode_token",
+              "node": {
+                "help": "Developer Mode session token, to renew Dev Mode automatically",
+                "kind": "secret",
+                "label": "Devmode token",
+                "managed": false,
+                "multiline": false,
+                "nullable": true
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {
+          "host": "10.0.0.20"
+        },
+        {
+          "client_key": "0f3c9a",
+          "devmode_token": "d3v",
+          "host": "10.0.0.20",
+          "mac": "AA:BB:CC:DD:EE:FF",
+          "name": "Living room"
+        }
+      ]
+    },
+    "news": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": null,
+              "group": null,
+              "name": "groups",
+              "node": {
+                "help": "A card and a tab per group",
+                "item": {
+                  "fields": [
+                    {
+                      "default": null,
+                      "group": null,
+                      "name": "name",
+                      "node": {
+                        "format": "plain",
+                        "help": null,
+                        "kind": "text",
+                        "label": "Name",
+                        "max_length": 60,
+                        "min_length": 1,
+                        "nullable": false,
+                        "pattern": null,
+                        "suggest": null
+                      },
+                      "placeholder": null,
+                      "required": true
+                    },
+                    {
+                      "default": null,
+                      "group": null,
+                      "name": "feeds",
+                      "node": {
+                        "help": null,
+                        "item": {
+                          "fields": [
+                            {
+                              "default": null,
+                              "group": null,
+                              "name": "url",
+                              "node": {
+                                "format": "url",
+                                "help": null,
+                                "kind": "text",
+                                "label": "URL",
+                                "max_length": 2083,
+                                "min_length": 1,
+                                "nullable": false,
+                                "pattern": null,
+                                "suggest": null
+                              },
+                              "placeholder": null,
+                              "required": true
+                            },
+                            {
+                              "default": {
+                                "value": null
+                              },
+                              "group": null,
+                              "name": "name",
+                              "node": {
+                                "format": "plain",
+                                "help": "Shown as the source; the feed's own title if empty",
+                                "kind": "text",
+                                "label": "Name",
+                                "max_length": 60,
+                                "min_length": null,
+                                "nullable": true,
+                                "pattern": null,
+                                "suggest": null
+                              },
+                              "placeholder": null,
+                              "required": false
+                            }
+                          ],
+                          "help": null,
+                          "kind": "object",
+                          "label": null,
+                          "nullable": false
+                        },
+                        "kind": "list",
+                        "label": "Feeds",
+                        "max_items": null,
+                        "min_items": 1,
+                        "nullable": false,
+                        "unique": false
+                      },
+                      "placeholder": null,
+                      "required": true
+                    }
+                  ],
+                  "help": null,
+                  "kind": "object",
+                  "label": null,
+                  "nullable": false
+                },
+                "kind": "list",
+                "label": "Groups",
+                "max_items": null,
+                "min_items": 1,
+                "nullable": false,
+                "unique": false
+              },
+              "placeholder": null,
+              "required": true
+            },
+            {
+              "default": {
+                "value": 900
+              },
+              "group": null,
+              "name": "poll_seconds",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Poll seconds",
+                "maximum": 86400,
+                "minimum": 300,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 30
+              },
+              "group": null,
+              "name": "max_items",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": "Headlines per group",
+                "integer": true,
+                "kind": "number",
+                "label": "Max items",
+                "maximum": 100,
+                "minimum": 5,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {
+          "groups": [
+            {
+              "feeds": [
+                {
+                  "url": "https://example.org/world.rss"
+                }
+              ],
+              "name": "World"
+            }
+          ]
+        },
+        {
+          "groups": [
+            {
+              "feeds": [
+                {
+                  "name": "Example",
+                  "url": "https://example.org/world.rss"
+                },
+                {
+                  "url": "https://example.net/feed"
+                }
+              ],
+              "name": "World"
+            },
+            {
+              "feeds": [
+                {
+                  "url": "https://example.com/tech.xml"
+                }
+              ],
+              "name": "Tech"
+            }
+          ],
+          "max_items": 20,
+          "poll_seconds": 1800
+        }
+      ]
+    },
+    "notify": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": {
+                "value": "mailto:shelter@localhost"
+              },
+              "group": null,
+              "name": "subject",
+              "node": {
+                "format": "plain",
+                "help": null,
+                "kind": "text",
+                "label": "Subject",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": "^(mailto:|https://)\\S+$",
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {},
+        {
+          "subject": "mailto:owner@example.org"
+        }
+      ]
+    },
+    "pipewire": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": null,
+              "group": null,
+              "name": "outputs",
+              "node": {
+                "help": "The outputs, e.g. [{\"id\": \"headset\", \"name\": \"Headset\", \"bluetooth\": \"AA:BB:CC:DD:EE:FF\"}]",
+                "item": {
+                  "fields": [
+                    {
+                      "default": null,
+                      "group": null,
+                      "name": "id",
+                      "node": {
+                        "format": "plain",
+                        "help": "Local id: speakers gives pipewire.speakers",
+                        "kind": "text",
+                        "label": "ID",
+                        "max_length": null,
+                        "min_length": null,
+                        "nullable": false,
+                        "pattern": "^[a-z][a-z0-9_]*$",
+                        "suggest": null
+                      },
+                      "placeholder": null,
+                      "required": true
+                    },
+                    {
+                      "default": null,
+                      "group": null,
+                      "name": "name",
+                      "node": {
+                        "format": "plain",
+                        "help": "What people call it",
+                        "kind": "text",
+                        "label": "Name",
+                        "max_length": 64,
+                        "min_length": 1,
+                        "nullable": false,
+                        "pattern": null,
+                        "suggest": null
+                      },
+                      "placeholder": null,
+                      "required": true
+                    },
+                    {
+                      "default": {
+                        "value": null
+                      },
+                      "group": null,
+                      "name": "sink",
+                      "node": {
+                        "format": "plain",
+                        "help": "Its wired PipeWire sink name (`pactl list sinks short`)",
+                        "kind": "text",
+                        "label": "Sink",
+                        "max_length": null,
+                        "min_length": null,
+                        "nullable": true,
+                        "pattern": null,
+                        "suggest": null
+                      },
+                      "placeholder": null,
+                      "required": false
+                    },
+                    {
+                      "default": {
+                        "value": null
+                      },
+                      "group": null,
+                      "name": "bluetooth",
+                      "node": {
+                        "format": "plain",
+                        "help": "Its Bluetooth address (`bluetoothctl devices`)",
+                        "kind": "text",
+                        "label": "Bluetooth",
+                        "max_length": null,
+                        "min_length": null,
+                        "nullable": true,
+                        "pattern": "^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$",
+                        "suggest": null
+                      },
+                      "placeholder": null,
+                      "required": false
+                    }
+                  ],
+                  "help": "One output. It is reached over a cable (a sink that is always there), over Bluetooth\n(a device to connect first; its sink appears once it is), or both.",
+                  "kind": "object",
+                  "label": null,
+                  "nullable": false
+                },
+                "kind": "list",
+                "label": "Outputs",
+                "max_items": null,
+                "min_items": 1,
+                "nullable": false,
+                "unique": false
+              },
+              "placeholder": null,
+              "required": true
+            },
+            {
+              "default": {
+                "value": []
+              },
+              "group": null,
+              "name": "players",
+              "node": {
+                "help": "Media players whose sound plays on this machine, e.g. spotify.pc",
+                "item": {
+                  "format": "plain",
+                  "help": null,
+                  "kind": "text",
+                  "label": null,
+                  "max_length": null,
+                  "min_length": null,
+                  "nullable": false,
+                  "pattern": null,
+                  "suggest": null
+                },
+                "kind": "list",
+                "label": "Players",
+                "max_items": null,
+                "min_items": null,
+                "nullable": false,
+                "unique": false
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 10
+              },
+              "group": null,
+              "name": "poll_seconds",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Poll seconds",
+                "maximum": 300,
+                "minimum": 2,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {
+          "outputs": [
+            {
+              "id": "speakers",
+              "name": "Speakers",
+              "sink": "alsa_output.usb"
+            }
+          ]
+        },
+        {
+          "outputs": [
+            {
+              "id": "speakers",
+              "name": "Speakers",
+              "sink": "alsa_output.pci-0000_00_1f.3"
+            },
+            {
+              "bluetooth": "AA:BB:CC:DD:EE:FF",
+              "id": "headset",
+              "name": "Headset"
+            }
+          ],
+          "players": [
+            "spotify.pc"
+          ],
+          "poll_seconds": 5
+        }
+      ]
+    },
+    "screen": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": {
+                "value": false
+              },
+              "group": null,
+              "name": "allow_any",
+              "node": {
+                "help": null,
+                "kind": "boolean",
+                "label": "Allow any",
+                "nullable": false
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {},
+        {
+          "allow_any": true
+        }
+      ]
+    },
+    "spotify": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": null,
+              "group": null,
+              "name": "client_id",
+              "node": {
+                "format": "plain",
+                "help": "Your Spotify developer app's client id",
+                "kind": "text",
+                "label": "Client ID",
+                "max_length": 100,
+                "min_length": 1,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": true
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "refresh_token",
+              "node": {
+                "help": "Set by connecting the account",
+                "kind": "secret",
+                "label": "Refresh token",
+                "managed": false,
+                "multiline": false,
+                "nullable": true
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": "Spotify"
+              },
+              "group": null,
+              "name": "name",
+              "node": {
+                "format": "plain",
+                "help": "Shown in the UI",
+                "kind": "text",
+                "label": "Name",
+                "max_length": 64,
+                "min_length": 1,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": []
+              },
+              "group": null,
+              "name": "players",
+              "node": {
+                "help": "Soloist players to run here, e.g. [{\"id\": \"pc\", \"name\": \"PC\"}]",
+                "item": {
+                  "fields": [
+                    {
+                      "default": null,
+                      "group": null,
+                      "name": "id",
+                      "node": {
+                        "format": "plain",
+                        "help": "Local id: pc gives the player spotify.pc",
+                        "kind": "text",
+                        "label": "ID",
+                        "max_length": null,
+                        "min_length": null,
+                        "nullable": false,
+                        "pattern": "^[a-z][a-z0-9_]*$",
+                        "suggest": null
+                      },
+                      "placeholder": null,
+                      "required": true
+                    },
+                    {
+                      "default": null,
+                      "group": null,
+                      "name": "name",
+                      "node": {
+                        "format": "plain",
+                        "help": "Its name in Spotify, e.g. PC",
+                        "kind": "text",
+                        "label": "Name",
+                        "max_length": 64,
+                        "min_length": 1,
+                        "nullable": false,
+                        "pattern": null,
+                        "suggest": null
+                      },
+                      "placeholder": null,
+                      "required": true
+                    },
+                    {
+                      "default": {
+                        "value": null
+                      },
+                      "group": null,
+                      "name": "data_dir",
+                      "node": {
+                        "format": "path",
+                        "help": "Where it keeps its login. Default: Soloist's own (~/.local/share/soloist) for the first player, ~/.local/share/soloist-<id> after",
+                        "kind": "text",
+                        "label": "Data dir",
+                        "max_length": null,
+                        "min_length": null,
+                        "nullable": true,
+                        "pattern": null,
+                        "suggest": null
+                      },
+                      "placeholder": null,
+                      "required": false
+                    },
+                    {
+                      "default": {
+                        "value": null
+                      },
+                      "group": null,
+                      "name": "pipewire_device",
+                      "node": {
+                        "format": "plain",
+                        "help": "PipeWire node to play to; default: the default output",
+                        "kind": "text",
+                        "label": "Pipewire device",
+                        "max_length": null,
+                        "min_length": null,
+                        "nullable": true,
+                        "pattern": null,
+                        "suggest": null
+                      },
+                      "placeholder": null,
+                      "required": false
+                    }
+                  ],
+                  "help": null,
+                  "kind": "object",
+                  "label": null,
+                  "nullable": false
+                },
+                "kind": "list",
+                "label": "Players",
+                "max_items": null,
+                "min_items": null,
+                "nullable": false,
+                "unique": false
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "soloist_api_key",
+              "node": {
+                "help": "Soloist API key (developer.spotify.com/dashboard/soloist)",
+                "kind": "secret",
+                "label": "Soloist API key",
+                "managed": false,
+                "multiline": false,
+                "nullable": true
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": "~/.local/bin/soloist"
+              },
+              "group": null,
+              "name": "soloist_binary",
+              "node": {
+                "format": "path",
+                "help": "The Soloist program",
+                "kind": "text",
+                "label": "Soloist binary",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": true
+              },
+              "group": null,
+              "name": "other_devices",
+              "node": {
+                "help": "Show other Spotify Connect devices (a phone) as players",
+                "kind": "boolean",
+                "label": "Other devices",
+                "nullable": false
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": []
+              },
+              "group": null,
+              "name": "ignore",
+              "node": {
+                "help": "Spotify device names never shown as players",
+                "item": {
+                  "format": "plain",
+                  "help": null,
+                  "kind": "text",
+                  "label": null,
+                  "max_length": null,
+                  "min_length": null,
+                  "nullable": false,
+                  "pattern": null,
+                  "suggest": null
+                },
+                "kind": "list",
+                "label": "Ignore",
+                "max_items": null,
+                "min_items": null,
+                "nullable": false,
+                "unique": false
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {
+          "client_id": "4f1c2b"
+        },
+        {
+          "client_id": "4f1c2b",
+          "ignore": [
+            "Kitchen"
+          ],
+          "name": "Music",
+          "other_devices": false,
+          "players": [
+            {
+              "id": "pc",
+              "name": "PC"
+            },
+            {
+              "data_dir": "/home/me/.local/share/soloist-den",
+              "id": "den",
+              "name": "Den",
+              "pipewire_device": "alsa_output.usb"
+            }
+          ],
+          "refresh_token": "AQD",
+          "soloist_api_key": "k3y",
+          "soloist_binary": "/usr/local/bin/soloist"
+        }
+      ]
+    },
+    "streams": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": {
+                "value": "go2rtc"
+              },
+              "group": null,
+              "name": "go2rtc",
+              "node": {
+                "format": "plain",
+                "help": null,
+                "kind": "text",
+                "label": "Go2rtc",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 1984
+              },
+              "group": null,
+              "name": "api_port",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "API port",
+                "maximum": 65535,
+                "minimum": 1,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 8554
+              },
+              "group": null,
+              "name": "rtsp_port",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Rtsp port",
+                "maximum": 65535,
+                "minimum": 1,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 8555
+              },
+              "group": null,
+              "name": "webrtc_port",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Webrtc port",
+                "maximum": 65535,
+                "minimum": 1,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "interfaces",
+              "node": {
+                "help": null,
+                "item": {
+                  "format": "plain",
+                  "help": null,
+                  "kind": "text",
+                  "label": null,
+                  "max_length": null,
+                  "min_length": null,
+                  "nullable": false,
+                  "pattern": null,
+                  "suggest": null
+                },
+                "kind": "list",
+                "label": "Interfaces",
+                "max_items": null,
+                "min_items": null,
+                "nullable": true,
+                "unique": false
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": []
+              },
+              "group": null,
+              "name": "candidates",
+              "node": {
+                "help": null,
+                "item": {
+                  "format": "plain",
+                  "help": null,
+                  "kind": "text",
+                  "label": null,
+                  "max_length": null,
+                  "min_length": null,
+                  "nullable": false,
+                  "pattern": null,
+                  "suggest": null
+                },
+                "kind": "list",
+                "label": "Candidates",
+                "max_items": null,
+                "min_items": null,
+                "nullable": false,
+                "unique": false
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": "auto"
+              },
+              "group": null,
+              "name": "encoder",
+              "node": {
+                "help": null,
+                "kind": "choice",
+                "label": "Encoder",
+                "nullable": false,
+                "options": [
+                  {
+                    "label": "H264 nvenc",
+                    "value": "h264_nvenc"
+                  },
+                  {
+                    "label": "H264 v4l2m2m",
+                    "value": "h264_v4l2m2m"
+                  },
+                  {
+                    "label": "Libx264",
+                    "value": "libx264"
+                  },
+                  {
+                    "label": "Auto",
+                    "value": "auto"
+                  }
+                ]
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {},
+        {
+          "api_port": 1985,
+          "candidates": [
+            "10.0.0.5:8556"
+          ],
+          "encoder": "libx264",
+          "go2rtc": "/usr/bin/go2rtc",
+          "interfaces": [
+            "eth0"
+          ],
+          "rtsp_port": 8555,
+          "webrtc_port": 8556
+        }
+      ]
+    },
+    "tapo": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": null,
+              "group": null,
+              "name": "username",
+              "node": {
+                "help": "Tapo account email",
+                "kind": "secret",
+                "label": "Username",
+                "managed": false,
+                "multiline": false,
+                "nullable": false
+              },
+              "placeholder": null,
+              "required": true
+            },
+            {
+              "default": null,
+              "group": null,
+              "name": "password",
+              "node": {
+                "help": "Tapo account password",
+                "kind": "secret",
+                "label": "Password",
+                "managed": false,
+                "multiline": false,
+                "nullable": false
+              },
+              "placeholder": null,
+              "required": true
+            },
+            {
+              "default": {
+                "value": []
+              },
+              "group": null,
+              "name": "hosts",
+              "node": {
+                "help": "Device addresses to try when broadcast discovery misses them",
+                "item": {
+                  "format": "ip",
+                  "help": null,
+                  "kind": "text",
+                  "label": null,
+                  "max_length": null,
+                  "min_length": null,
+                  "nullable": false,
+                  "pattern": null,
+                  "suggest": null
+                },
+                "kind": "list",
+                "label": "Hosts",
+                "max_items": null,
+                "min_items": null,
+                "nullable": false,
+                "unique": false
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 15
+              },
+              "group": null,
+              "name": "poll_seconds",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Poll seconds",
+                "maximum": 300,
+                "minimum": 5,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 300
+              },
+              "group": null,
+              "name": "rediscover_seconds",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": "How often to look for lights that went missing, and new ones",
+                "integer": true,
+                "kind": "number",
+                "label": "Rediscover seconds",
+                "maximum": null,
+                "minimum": 30,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {
+          "password": "hunter2",
+          "username": "me@example.org"
+        },
+        {
+          "hosts": [
+            "10.0.0.31",
+            "10.0.0.32"
+          ],
+          "password": "hunter2",
+          "poll_seconds": 30,
+          "rediscover_seconds": 600,
+          "username": "me@example.org"
+        }
+      ]
+    },
+    "weather": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": {
+                "value": "Home"
+              },
+              "group": null,
+              "name": "name",
+              "node": {
+                "format": "plain",
+                "help": "Shown as the location name",
+                "kind": "text",
+                "label": "Name",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": null,
+              "group": null,
+              "name": "latitude",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": false,
+                "kind": "number",
+                "label": "Latitude",
+                "maximum": 90,
+                "minimum": -90,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": true
+            },
+            {
+              "default": null,
+              "group": null,
+              "name": "longitude",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": false,
+                "kind": "number",
+                "label": "Longitude",
+                "maximum": 180,
+                "minimum": -180,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": true
+            },
+            {
+              "default": {
+                "value": "auto"
+              },
+              "group": null,
+              "name": "timezone",
+              "node": {
+                "format": "plain",
+                "help": "IANA name, e.g. Europe/Athens, or auto",
+                "kind": "text",
+                "label": "Timezone",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": "celsius"
+              },
+              "group": null,
+              "name": "temperature_unit",
+              "node": {
+                "help": null,
+                "kind": "choice",
+                "label": "Temperature unit",
+                "nullable": false,
+                "options": [
+                  {
+                    "label": "Celsius",
+                    "value": "celsius"
+                  },
+                  {
+                    "label": "Fahrenheit",
+                    "value": "fahrenheit"
+                  }
+                ]
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 10
+              },
+              "group": null,
+              "name": "poll_minutes",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Poll minutes",
+                "maximum": 120,
+                "minimum": 1,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 6
+              },
+              "group": null,
+              "name": "alert_hours",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": "Hours ahead that the alert fields cover",
+                "integer": true,
+                "kind": "number",
+                "label": "Alert hours",
+                "maximum": 24,
+                "minimum": 1,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {
+          "latitude": 37.98,
+          "longitude": 23.73
+        },
+        {
+          "alert_hours": 12,
+          "latitude": 37.98,
+          "longitude": 23.73,
+          "name": "Athens",
+          "poll_minutes": 30,
+          "temperature_unit": "fahrenheit",
+          "timezone": "Europe/Athens"
+        }
+      ]
+    },
+    "webcam": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": {
+                "value": "Camera"
+              },
+              "group": null,
+              "name": "name",
+              "node": {
+                "format": "plain",
+                "help": "Its name",
+                "kind": "text",
+                "label": "Name",
+                "max_length": 64,
+                "min_length": 1,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": "/dev/video0"
+              },
+              "group": null,
+              "name": "device",
+              "node": {
+                "format": "plain",
+                "help": "The camera, by the USB port it is plugged into (or a V4L2 device path)",
+                "kind": "text",
+                "label": "Device",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 1280
+              },
+              "group": null,
+              "name": "width",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Width",
+                "maximum": 3840,
+                "minimum": 160,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 960
+              },
+              "group": null,
+              "name": "height",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Height",
+                "maximum": 2160,
+                "minimum": 120,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 30
+              },
+              "group": null,
+              "name": "fps",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "FPS",
+                "maximum": 60,
+                "minimum": 1,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": true
+              },
+              "group": null,
+              "name": "audio",
+              "node": {
+                "help": "Send the camera's microphone with the picture",
+                "kind": "boolean",
+                "label": "Audio",
+                "nullable": false
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": false
+              },
+              "group": null,
+              "name": "guests",
+              "node": {
+                "help": "Guests (and the TV) may watch too. Off: owners only",
+                "kind": "boolean",
+                "label": "Guests",
+                "nullable": false
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {},
+        {
+          "audio": false,
+          "device": "/dev/v4l/by-path/usb-0:1:1.0-video-index0",
+          "fps": 15,
+          "guests": true,
+          "height": 480,
+          "name": "Door",
+          "width": 640
+        }
+      ]
+    }
+  }
+}

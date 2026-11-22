@@ -1,13 +1,12 @@
-"""The text a form shows: labels from names, choice labels and placeholders."""
+"""The text a form shows: labels from names and values, and placeholders."""
 
 import json
 import re
-from collections.abc import Sequence
 
 from pydantic import JsonValue
 
-from shelter.forms.jsonschema import Schema, as_list, as_str, def_name
-from shelter.forms.spec import Choice, ChoiceNode, ChoiceOption, ConstNode, Node
+from shelter.forms.jsonschema import as_list, as_str, def_name
+from shelter.forms.spec import Choice, Node
 
 _ACRONYMS = frozenset(
     {"api", "ca", "dns", "fps", "http", "https", "id", "ip", "mac", "tls", "tv", "uri", "url"}
@@ -38,37 +37,6 @@ def choice_label(value: Choice) -> str:
     words = [w.upper() if w in _ACRONYMS else w for w in value.split("_") if w]
     text = " ".join(words) or value
     return text[:1].upper() + text[1:]
-
-
-def option(value: Choice) -> ChoiceOption:
-    return ChoiceOption(value=value, label=choice_label(value))
-
-
-def plain_options(nodes: Sequence[Node]) -> list[ChoiceOption] | None:
-    """The options of a union of choices and consts (`Encoder | Literal["auto"]`), or None."""
-    options: list[ChoiceOption] = []
-    for node in nodes:
-        if isinstance(node, ChoiceNode):
-            options += node.options
-        elif isinstance(node, ConstNode) and isinstance(node.value, str | int | float | bool):
-            options.append(option(node.value))
-        else:
-            return None
-    return options
-
-
-def labelled(options: list[ChoiceOption], flat: Schema) -> list[ChoiceOption]:
-    """`options` with the labels of a `Labels` marker."""
-    pairs = [p for p in as_list(flat.get("x-shelter-labels")) if isinstance(p, dict)]
-
-    def label(choice: ChoiceOption) -> str:
-        for pair in pairs:
-            value = pair.get("value")
-            if type(value) is type(choice.value) and value == choice.value:
-                return as_str(pair.get("label")) or choice.label
-        return choice.label
-
-    return [ChoiceOption(value=o.value, label=label(o)) for o in options]
 
 
 def field_title(schema: JsonValue) -> str | None:

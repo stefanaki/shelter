@@ -188,7 +188,15 @@ class SpotifySettings(Settings):
   its subschema and the definitions it refers to (`reason` is `unknown`, or `any` for a
   value of any JSON). If the compiler fails, the root is one `json` node (`failed`) and the
   hub logs why: the form always opens.
+- An enum that the hub fills from the catalog (a step's entities and their options) carries
+  `x-shelter-choice` (`CHOICE_KEY`): it is a choice at any length, also of one value or
+  none, never a const or JSON.
 - The agent keeps plain JSON Schema.
+- `make typegen` writes the SDK's corpus of forms, `web/sdk/src/forms/corpus.gen.json`
+  (`shelter.forms.corpus`): for each shipped plugin's settings and each edge-case model
+  (`shelter.forms.cases`, which hold every kind), its spec and valid stored values, secrets
+  included. Building it fails when a value does not validate; `make check` fails when the
+  file is out of date.
 
 **What a connection has** (the basic tier, enough for every v1 plugin):
 
@@ -657,7 +665,10 @@ client → hub
   `connections.plugins|list|get|add|change|set_enabled|remove|set_guests|oauth_start`,
   `clients.list|revoke`, `pairing.pending|approve|deny` and
   `agent.runs|conversations|conversation|delete_conversation|facts|forget`. The settings
-  schema in `connections.plugins` marks each secret field `writeOnly` at its top level. An
+  schema in `connections.plugins` marks each secret field `writeOnly` at its top level;
+  `PluginOut.form` is the same settings as a form spec (§4.1), and the generated types hold
+  `FormSpec` with its nodes as `FormNode` (not `Node`, the DOM's), a union discriminated
+  by `kind`. An
   owner's view of a connection adds `enabled`, `single`, its settings without secret values
   (as stored when they no longer validate) and its guest overrides. REST keeps only what
   isn't JSON over a socket.
@@ -866,7 +877,8 @@ Changes:
   conditions) and the queries `automation.runs` (newest first), `automation.definition`
   (one as saved, the shape `save` takes) and `automation.operations` (the actions a step
   may use: shown in forms, no confirmation, no kernel operation; each with
-  `catalog.schema`). Conditions need a trigger.
+  `catalog.schema` as `args` and its form spec as `form`, whose entity, option and
+  connection fields are choices). Conditions need a trigger.
 - **Trigger references** (D15): string arguments may contain `{entity}`, `{old.<path>}` and
   `{new.<path>}` (dotted keys, or list indexes, into the value's JSON), filled in from the
   trigger's state change at run time. A path the value lacks, and every reference of a run
