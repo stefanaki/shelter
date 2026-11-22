@@ -73,6 +73,7 @@ export {
   useEntity,
   useNow,
   useOpenPage,
+  useOwnPlayer,
   usePage,
   usePageRoute,
   useRole,
@@ -137,13 +138,16 @@ export {
   type MediaQuery,
 } from "./media/queries";
 export {
+  liveStream,
   snapshotUrl,
+  useLive,
   useOnScreen,
   useStream,
   type StreamMethod,
   type StreamState,
   type StreamStatus,
 } from "./media/stream";
+export { HLS_MIME, setAudio, setSubtitle, type TrackedVideo } from "./media/file";
 export { streamUrl } from "./media/webrtc";
 export { isInUse, outputsOf, usePlayerOutputs, whereItPlays } from "./media/audio";
 export {

@@ -24,6 +24,8 @@ export interface FakeHostOptions {
   locale?: Locale;
   role?: "owner" | "guest";
   pages?: PageOut[];
+  /** The media player this client is. */
+  ownPlayer?: string;
   /** Answer calls and queries right away: return a value (or a promise); throw to fail.
    * `confirmed` is the call's (false for a query). */
   answer?(action: string, args: Record<string, unknown>, confirmed: boolean): unknown;
@@ -78,6 +80,7 @@ export function fakeHost(entities: EntityOut[] = [], opts: FakeHostOptions = {})
       locale: opts.locale ?? "en",
       client: { id: "c1", name: "test", role: opts.role ?? "owner", created_at: 0, last_seen_at: null },
       pages: opts.pages ?? [],
+      ownPlayer: opts.ownPlayer ?? null,
       notify: (text) => void notices.push(text),
       async call(action, args, optimistic, confirmed = false) {
         const before = optimistic ? get().entities[optimistic.entityId] : undefined;

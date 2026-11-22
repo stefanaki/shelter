@@ -3,7 +3,7 @@
 // which one worked. It runs only while its picture is on screen and the page is visible, so
 // the camera is on only while someone watches.
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import type { EntityOut } from "../api.gen";
+import type { EntityOut, Stream } from "../api.gen";
 import { mseSupported, playMse } from "./mse";
 import { playWebRtc, streamUrl } from "./webrtc";
 
@@ -38,14 +38,23 @@ export interface StreamState {
   retry(): void;
 }
 
+/** A `video` entity's live picture as a `Stream`, for `StreamPlayer`. */
+export function liveStream(entity: EntityOut): Stream {
+  return { kind: "live", url: streamUrl(entity.id, "mse"), video: entity.id, title: entity.name };
+}
+
 /** Plays `entity` while `active`. Draw `videoRef` as a <video>, or `mjpeg` as an <img>. */
 export function useStream(entity: EntityOut, active: boolean): StreamState {
+  return useLive(entity.id, active);
+}
+
+/** Plays the `video` entity `id` while `active`: `StreamPlayer`'s live engine. */
+export function useLive(id: string, active: boolean): StreamState {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [method, setMethod] = useState<StreamMethod | null>(null);
   const [status, setStatus] = useState<StreamStatus>("idle");
   const [error, setError] = useState<string | null>(null);
-  const id = entity.id;
 
   useEffect(() => {
     if (!active) {

@@ -56,6 +56,11 @@ export function useRole(): ClientOut["role"] | null {
   return useHost((s) => s.client?.role ?? null);
 }
 
+/** The media player this client itself is: it plays here. */
+export function useOwnPlayer(): string | null {
+  return useHost((s) => s.ownPlayer);
+}
+
 /** Inside a plugin page: the page's own sub-route (see `PageRoute`). */
 export function usePageRoute(): PageRoute {
   return useContext(PageRouteContext);

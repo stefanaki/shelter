@@ -171,5 +171,13 @@ export { EmptyState, ErrorState, LoadingState } from "./shelter/states";
 export { Stat, ValueRow, type StatProps } from "./shelter/values";
 export { TimeSeriesChart, type TimeSeriesChartProps } from "./shelter/TimeSeriesChart";
 export { TrackList, type TrackListProps } from "./shelter/TrackList";
+export {
+  IDLE as IDLE_PLAYBACK,
+  StreamPlayer,
+  type Playback,
+  type PlaybackState,
+  type StreamPlayerHandle,
+  type StreamPlayerProps,
+} from "./shelter/StreamPlayer";
 export { STILL_EVERY_MS, VideoView, type VideoViewProps } from "./shelter/VideoView";
 export { VolumeControl } from "./shelter/VolumeControl";

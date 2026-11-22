@@ -241,33 +241,48 @@ test("filling a card, the frame takes the parent's height rather than the pictur
 
 const tv = (id: string, name: string) => entity(id, "media_player", { state: "off" }, { name, capabilities: ["play", "stream"] });
 
-test("Play on TV shows only while the home has a screen", async () => {
+test("Play on… shows only while the home has a screen", async () => {
   fetchMock.mockImplementation(() => answer({ error: { code: "x", message: "no" } }, 503));
   const speakers = entity("spotify.pc", "media_player", { state: "idle" }, { capabilities: ["play"] });
   const host = fakeHost([desk(), speakers]);
   render(<VideoView entity={desk()} />);
   await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-  expect(screen.queryByLabelText("Play on TV")).toBeNull();
+  expect(screen.queryByLabelText("Play on…")).toBeNull();
 
   const living = tv("screen.tv", "Living room");
   act(() => host.store.setState((s) => ({ entities: { ...s.entities, [living.id]: living }, order: [...s.order, living.id] })));
-  await screen.findByLabelText("Play on TV");
+  await screen.findByLabelText("Play on…");
 
   const gone = { ...living, state: { value: {}, status: "offline" as const, at: 0 } };
   act(() => host.store.setState((s) => ({ entities: { ...s.entities, [gone.id]: gone } })));
-  await waitFor(() => expect(screen.queryByLabelText("Play on TV")).toBeNull());
+  await waitFor(() => expect(screen.queryByLabelText("Play on…")).toBeNull());
 });
 
-test("Play on TV shows the camera on the screen picked", async () => {
+test("Play on… shows the camera on the screen picked", async () => {
   fetchMock.mockImplementation(() => answer({ error: { code: "x", message: "no" } }, 503));
   const host = fakeHost([desk(), tv("screen.tv", "Living room"), tv("screen.room", "Bedroom")]);
   render(<VideoView entity={desk()} />);
 
-  fireEvent.click(await screen.findByLabelText("Play on TV"));
+  fireEvent.click(await screen.findByLabelText("Play on…"));
   expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual(["Living room", "Bedroom"]);
   fireEvent.click(screen.getByRole("radio", { name: "Bedroom" }));
   fireEvent.click(screen.getByRole("button", { name: "Play" }));
 
   expect(host.calls.map((c) => [c.action, c.args])).toEqual([["screen.watch", { player: "screen.room", video: "webcam.camera" }]]);
   await waitFor(() => expect(screen.queryByRole("radio")).toBeNull());
+});
+
+test("Play on… leaves this device out: the picture already plays here", async () => {
+  fetchMock.mockImplementation(() => answer({ error: { code: "x", message: "no" } }, 503));
+  const phone = tv("screen.phone", "Phone");
+  const host = fakeHost([desk(), phone], { ownPlayer: phone.id });
+  render(<VideoView entity={desk()} />);
+  await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+  expect(screen.queryByLabelText("Play on…")).toBeNull();
+
+  const living = tv("screen.tv", "Living room");
+  act(() => host.store.setState((s) => ({ entities: { ...s.entities, [living.id]: living }, order: [...s.order, living.id] })));
+  fireEvent.click(await screen.findByLabelText("Play on…"));
+
+  expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual(["Living room"]);
 });

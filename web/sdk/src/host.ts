@@ -22,6 +22,8 @@ export interface HostState {
   client: ClientOut | null;
   /** The plugin pages this client may see, in the hub's order. */
   pages: PageOut[];
+  /** The media player this client itself is (architecture §6.3), once the hub made it one. */
+  ownPlayer: string | null;
   /** Run an action as this client. Failures are shown to the person and rethrown.
    * `confirmed`: the person agreed to it, for an operation that asks first (`confirm`). */
   call(

@@ -33,6 +33,8 @@ export interface HubState {
   order: string[];
   /** Plugin pages this client may see, in the hub's order. */
   pages: PageOut[];
+  /** The media player this client itself is, once the hub made it one. */
+  ownPlayer: string | null;
   /** Plugins' UI modules, by plugin id, from the connections this client sees. */
   uis: Record<string, UiOut | undefined>;
   /** Connections with something this client sees, in the hub's order (home's rows). */
@@ -175,6 +177,7 @@ export function createHubStore(conn: () => Connection | null) {
       entities: {},
       order: [],
       pages: [],
+      ownPlayer: null,
       uis: {},
       connections: [],
       pending: null,

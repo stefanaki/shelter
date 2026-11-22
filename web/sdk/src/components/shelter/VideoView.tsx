@@ -1,21 +1,22 @@
 // The picture of a `video` entity (a camera, a screen), wherever it shows: live, or a still
 // that renews while on screen. Live, it starts muted (browsers block sound that starts by
 // itself). Full screen is the browser's own (the system player on an iPhone, which can't make
-// anything else full screen), else the picture fills the app. While the home has a screen,
-// "Play on TV" shows the camera there (`screen.watch`).
-import { ArrowsIn, ArrowsOut, Play, SpeakerHigh, SpeakerX, Television } from "@phosphor-icons/react";
+// anything else full screen), else the picture fills the app. While the home has another
+// screen (a TV, another device's web app), "Play on…" shows the camera there (`screen.watch`).
+import { ArrowsIn, ArrowsOut, Play, Screencast, SpeakerHigh, SpeakerX } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { EntityOut, Video } from "../../api.gen";
 import { stateOf, useAction } from "../../hooks";
 import { defineMessages } from "../../i18n";
 import { cn } from "../../lib/utils";
-import { ratioOf, snapshotUrl, useOnScreen, useStream } from "../../media/stream";
+import { liveStream, ratioOf, snapshotUrl, useOnScreen } from "../../media/stream";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { IconButton } from "./IconButton";
 import { PlayerPicker, useScreenPick } from "./PlayerPicker";
+import { IDLE, StreamPlayer, type Playback, type StreamPlayerHandle } from "./StreamPlayer";
 import { Frame, Note, PICTURE } from "./VideoFrame";
 
 /** How often a still renews while on screen. */
@@ -31,7 +32,7 @@ const useT = defineMessages({
     "video.mute": "Turn the sound off",
     "video.fullscreen": "Full screen",
     "video.exitFullscreen": "Leave full screen",
-    "video.playOnTv": "Play on TV",
+    "video.playOn": "Play on…",
     "video.play": "Play",
   },
   el: {
@@ -43,7 +44,7 @@ const useT = defineMessages({
     "video.mute": "Κλείσιμο ήχου",
     "video.fullscreen": "Πλήρης οθόνη",
     "video.exitFullscreen": "Έξοδος από πλήρη οθόνη",
-    "video.playOnTv": "Αναπαραγωγή στην τηλεόραση",
+    "video.playOn": "Αναπαραγωγή σε…",
     "video.play": "Αναπαραγωγή",
   },
 });
@@ -107,10 +108,13 @@ function Player({ entity, full, overApp = false, fill, className, muted, onSound
   const t = useT();
   const v = stateOf<Video>(entity);
   const box = useRef<HTMLDivElement | null>(null);
+  const player = useRef<StreamPlayerHandle | null>(null);
   const onScreen = useOnScreen(box);
   const active = onScreen && (overApp || full !== "app");
-  const s = useStream(entity, active);
-  const hasAudio = Boolean(v?.audio) && s.method !== "mjpeg";
+  const [playback, setPlayback] = useState<Playback>(IDLE);
+  const { state, method } = playback;
+  const live = state === "playing";
+  const hasAudio = Boolean(v?.audio) && method !== "mjpeg";
   const isFull = overApp || full === "browser";
 
   const enterFull = () => {
@@ -122,77 +126,47 @@ function Player({ entity, full, overApp = false, fill, className, muted, onSound
       );
       return;
     }
-    const video = s.videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
-    if (video?.webkitEnterFullscreen && s.method !== "mjpeg") {
+    const video = player.current?.video as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+    if (video?.webkitEnterFullscreen && method !== "mjpeg") {
       video.webkitEnterFullscreen(); // iPhone: its own player, sound button included
       return;
     }
     onFull("app");
   };
-  useEffect(() => {
-    if (s.videoRef.current) s.videoRef.current.muted = muted;
-  }, [muted, s.videoRef, s.status]);
 
   // The frame takes the picture's shape: the stream's size until the picture says.
   const [shape, setShape] = useState<number | null>(null);
-  const measure = (w: number, h: number) => {
-    if (w > 0 && h > 0) setShape(h / w);
-  };
-  const note = s.status === "failed" ? (s.error ?? v?.error ?? t("video.failed")) : null;
+  const note = state === "failed" ? (playback.error ?? v?.error ?? t("video.failed")) : null;
   return (
-    <Frame
-      ref={box}
-      kind="live"
-      ratio={shape ?? ratioOf(v?.size)}
-      fill={fill}
-      full={isFull}
-      method={s.method}
-      className={className}
-    >
-      {active && s.method && s.method !== "mjpeg" && (
-        <video
-          ref={s.videoRef}
-          className={PICTURE}
-          muted={muted}
-          autoPlay
-          playsInline
-          disablePictureInPicture
-          onLoadedMetadata={(e) => measure(e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
-          onResize={(e) => measure(e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
-        />
-      )}
-      {s.mjpeg && (
-        <img
-          key={s.mjpeg.src}
-          src={s.mjpeg.src}
-          alt=""
-          className={PICTURE}
-          onLoad={(e) => {
-            measure(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight);
-            s.mjpeg?.onLoad();
-          }}
-          onError={s.mjpeg.onError}
-        />
-      )}
-      {s.status === "live" && (
+    <Frame ref={box} kind="live" ratio={shape ?? ratioOf(v?.size)} fill={fill} full={isFull} method={method} className={className}>
+      <StreamPlayer
+        ref={player}
+        stream={liveStream(entity)}
+        active={active}
+        muted={muted}
+        className={PICTURE}
+        onPlayback={setPlayback}
+        onShape={setShape}
+      />
+      {live && (
         <Badge variant="destructive" className="absolute left-3 top-3 uppercase tracking-wider">
           {t("video.live")}
         </Badge>
       )}
-      {s.status === "starting" && <Note>{t("video.starting")}</Note>}
+      {state === "starting" && <Note>{t("video.starting")}</Note>}
       {note !== null && (
         <Note>
           <span>{note}</span>
-          <Button variant="outline" size="sm" onClick={s.retry}>
+          <Button variant="outline" size="sm" onClick={() => player.current?.retry()}>
             {t("video.retry")}
           </Button>
         </Note>
       )}
-      {/* Above the notes: a camera can go to the TV while it does not show here. No popover
+      {/* Above the notes: a camera can go to a screen while it does not show here. No popover
           shows over the browser's full screen. */}
       <div className="absolute bottom-3 right-3 flex gap-2">
-        {!isFull && <PlayOnTv video={entity.id} />}
-        {s.status === "live" && hasAudio && (
+        {!isFull && <PlayOn video={entity.id} />}
+        {live && hasAudio && (
           <IconButton
             icon={muted ? SpeakerX : SpeakerHigh}
             label={muted ? t("video.unmute") : t("video.mute")}
@@ -200,7 +174,7 @@ function Player({ entity, full, overApp = false, fill, className, muted, onSound
             onClick={onSound}
           />
         )}
-        {s.status === "live" && (
+        {live && (
           <IconButton
             icon={isFull ? ArrowsIn : ArrowsOut}
             label={isFull ? t("video.exitFullscreen") : t("video.fullscreen")}
@@ -213,8 +187,8 @@ function Player({ entity, full, overApp = false, fill, className, muted, onSound
   );
 }
 
-/** "Play on TV": a screen picked among them shows the camera, while there is one. */
-function PlayOnTv({ video }: { video: string }) {
+/** "Play on…": a screen picked among them shows the camera, while there is one. */
+function PlayOn({ video }: { video: string }) {
   const t = useT();
   const call = useAction();
   const pick = useScreenPick();
@@ -227,7 +201,7 @@ function PlayOnTv({ video }: { video: string }) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <IconButton icon={Television} label={t("video.playOnTv")} variant="secondary" />
+        <IconButton icon={Screencast} label={t("video.playOn")} variant="secondary" />
       </PopoverTrigger>
       <PopoverContent align="end" className="flex flex-col gap-3">
         <PlayerPicker {...pick} />
