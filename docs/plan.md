@@ -139,6 +139,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 40b | Screen: a web client is a player | done (6d4944e) |
 | 40c | SDK: one player for every stream | done (1efc5e5) |
 | 40d | Web: the player | done (6e6924a) |
+| 41 | Webcam: watch through the player | done (6cc8d15) |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
 
@@ -2113,3 +2114,32 @@ Not measured: the network card and WireGuard, since the client ran on the hub's 
   the player at phone and desktop sizes; a film picked on the phone plays on the phone and
   its progress reaches Jellyfin, the laptop pauses it, and the desk camera plays on the
   laptop from the phone.
+
+### 41. Webcam: watch through the player
+The web app had two ways to watch a camera: `VideoView` with its own sound, full screen and
+"Play on…", and the player (40d). Watching goes through the player alone; `VideoView` only
+shows the picture where it sits.
+- **Build:** `VideoView` is the picture: live (`StreamPlayer`, muted, the LIVE badge, the
+  failure note with "Try again") or a still renewed every 30 s. A click on it (or Enter)
+  plays the camera on this device (`screen.watch` with `useOwnPlayer()`), so the player
+  opens; with no player of its own it is no button. Its sound and full-screen buttons, its
+  full-screen copy over the app, the iPhone's player and "Play on…" go; `Frame` loses
+  `full`. The player gets "Play on…" in its top bar: a `PlayerPicker` over the other players
+  that can play what plays here (the screens for a camera, the source's players for an
+  item), this device left out; picking one plays it there (`screen.watch`, or `media.play`
+  from where it was) and closes the player here. The webcam plugin has no page: `pages()`,
+  `CameraPage` and the shell's `camera` page icon go; its detail keeps the picture, the
+  camera's status and "Take a photo".
+- **Architecture:** §6.3 (a play waits for the screen's queued events); UI §6 (`VideoView`,
+  `PlayerPicker`), §8.6 (the player's "Play on…").
+- **v1:** none.
+- **Done when:** SDK tests show `VideoView` with no sound, full-screen or "Play on…" button,
+  a click that calls `screen.watch` on this device's player, and no button without one;
+  web tests show "Play on…" in the player listing the other screens and sending a camera
+  and a film there, then closing; webcam tests show no page; Playwright opens the player
+  from the camera's card.
+  - **Changed in the slice:** the review found three faults. The player opened under a
+    modal detail, so it now closes the detail as it opens. Its keys acted inside the "Play
+    on…" popover, so they leave other dialogs alone. And a resume elsewhere raced the stop
+    here: a play on a screen now waits until the screen's queued events and progress have
+    gone out (§6.3), and a hub test sends the stop and the play over one socket.
