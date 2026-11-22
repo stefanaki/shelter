@@ -156,7 +156,8 @@ Compositions in `shelter/`:
 | `IconButton` | Button `size="icon"` with a Phosphor icon (`IconType`), a Tooltip and an `aria-label` (U11); `repeat` keeps clicking while held |
 | `Icon` | A Phosphor icon shown as content (a weather condition), at `sm` to `xl`; its tone is `default`, `muted` or a status (`info`, `warning`, `destructive`) |
 | `Choices` | One of a few named choices (an effect, a connection), or with `multiple` any of them (an automation's days): ToggleGroup items that wrap; a choice's `name` is read out in place of a short label |
-| `ResponsiveDialog` | Drawer below `md`, Dialog from `md`; one API. `initialFocus` names what takes the focus on open, which may be a link: Radix passes links over |
+| `ResponsiveDialog` | Drawer below `md`, Dialog from `md`; one API. The title and the `footer` stay in place; the body scrolls between them, in a `ScrollRegion` on the Dialog. The Dialog keeps 2rem from the screen's edges. `size`: `fit` (the default) takes the content's height; `fixed` keeps one size whatever it holds (46rem by 42rem on the Dialog, 80% of the screen's height on the Drawer), for content that loads or changes while it shows. `initialFocus` names what takes the focus on open, which may be a link: Radix passes links over. When `scrollKey` changes, the body scrolls back to its top (a sheet that steps to another item) |
+| `ScrollRegion` | A vertical `ScrollArea` that keeps its width: a thin scrollbar on hover, not the browser's. A card's body, the main column, the catalog and a dialog's body scroll in one |
 | `ConfirmDialog` | AlertDialog for operations with `confirm` (architecture §5.4) |
 | `Page`, `PageHeader`, `Section` | The page container, its title row (title, actions) and titled sections |
 | `List`, `ListRow` | Rows in a bordered list (connections, scenes, steps): a title (cut to one line, or `wrap`), muted lines, actions on the right, a link (`href`) and anything below |
@@ -212,6 +213,7 @@ export default {
   tone: (entity) => lightTone(entity),       // optional: what it is doing, as a colour (U19)
   card: ({ entity, size }) => …,             // the body only (U6); size is {w, h} in cells
   detail: ({ entity }) => …,                 // optional: full controls in the ResponsiveDialog
+  detailSize: "fixed",                       // optional: the detail's `size`; `fit` by default
   page: ({ page }) => …,
 } satisfies PluginUi;
 ```
@@ -366,8 +368,10 @@ desktop / tablet (md and up)                 phone
   switch, a player's play/pause, a scene's run, an automation's on/off switch (with when it
   runs; owners only). Larger sizes add controls.
 - **Detail.** `ResponsiveDialog` titled with the entity's name, drawing the plugin's `detail`
-  slot, or its `card` at `max` size when it has none (§7). Swipe-down on the phone closes
-  it.
+  slot, or its `card` at `max` size when it has none (§7). Its size is the plugin's
+  `detailSize`: `fixed` for a detail whose lists load or change (Spotify's shelves and
+  queue, a news group), `fit` for controls. It opens once the plugin's UI is in, so it takes
+  its size once. Swipe-down on the phone closes it.
 - **Placeholder.** A plugin with no UI, a failed one, or a slot that draws nothing gets the
   shell's placeholder (§7). The shell does not guess at an entity's controls.
 

@@ -140,9 +140,22 @@ test("a card opens its plugin's page at a place in it, closing the detail it is 
   hub("owner");
   render(<Shell route={parseRoute("#/settings")} />);
   act(() => useDetail.getState().open("tapo.desk"));
-  fireEvent.click(await within(screen.getByRole("dialog")).findByRole("button", { name: "open" }));
+  fireEvent.click(await within(await screen.findByRole("dialog")).findByRole("button", { name: "open" }));
   expect(location.hash).toBe("#/page/k8s.cluster/pods");
   expect(useDetail.getState().entity).toBeNull();
+});
+
+test("the detail opens once the plugin's UI is in, at the plugin's size", async () => {
+  const Tapo: PluginUi = { card: () => null, detail: () => <p>full controls</p>, detailSize: "fixed" };
+  setLocalUis({ tapo: () => Promise.resolve({ default: Tapo }) });
+  hub("owner");
+  render(<Shell route={parseRoute("#/settings")} />);
+  act(() => useDetail.getState().open("tapo.desk"));
+  expect(screen.queryByRole("dialog")).toBeNull(); // the UI is still loading
+
+  const dialog = await screen.findByRole("dialog", { name: "Desk lamp" });
+  expect(within(dialog).getByText("full controls")).toBeTruthy();
+  expect(dialog.getAttribute("data-size")).toBe("fixed");
 });
 
 function OpenButton() {

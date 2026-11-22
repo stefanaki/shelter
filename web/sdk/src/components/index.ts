@@ -162,8 +162,9 @@ export { PlayerPicker, usePlayerPick, type PlayerPickerProps } from "./shelter/P
 export { RangeBars, type RangeRow } from "./shelter/RangeBars";
 export { RangeSlider, type RangeSliderProps } from "./shelter/RangeSlider";
 export { REPEAT_DELAY_MS, REPEAT_EVERY_MS } from "./shelter/repeat";
-export { ResponsiveDialog, type ResponsiveDialogProps } from "./shelter/ResponsiveDialog";
+export { ResponsiveDialog, type DialogSize, type ResponsiveDialogProps } from "./shelter/ResponsiveDialog";
 export { Rocker, type RockerKey, type RockerProps } from "./shelter/Rocker";
+export { ScrollRegion } from "./shelter/ScrollRegion";
 export { SearchField, type SearchFieldProps } from "./shelter/SearchField";
 export { SeekBar } from "./shelter/SeekBar";
 export { EmptyState, ErrorState, LoadingState } from "./shelter/states";

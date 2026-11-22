@@ -1,7 +1,7 @@
 // The catalog (docs/ui.md §8.2): every entity the dashboard may show, by plugin, with a
 // search field. Placed ones are marked, new ones too. With a mouse or pen an entry is dragged
 // onto the grid; its add button puts it at the first free spot and is the way in on touch.
-import { IconButton, type IconType } from "@shelter/sdk";
+import { IconButton, ScrollRegion, type IconType } from "@shelter/sdk";
 import { cn } from "@shelter/sdk/lib/utils";
 import { Badge } from "@shelter/sdk/ui/badge";
 import { Input } from "@shelter/sdk/ui/input";
@@ -9,7 +9,6 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@shelter/sdk/ui/sh
 import { Check, Cube, DotsSixVertical, Plus } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import { useHub } from "../core/hub";
-import { ScrollRegion } from "../host/ScrollRegion";
 import { useCatalogDrag } from "./drag";
 import { layoutFor, newEntities, type Offer } from "./layout";
 import { useOffers } from "./offers";

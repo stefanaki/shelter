@@ -60,6 +60,35 @@ describe("ResponsiveDialog", () => {
     expect(document.querySelector('[data-dialog="dialog"]')).not.toBeNull();
     expect(screen.getByRole("dialog", { name: "Desk lamp" })).toBeDefined();
   });
+  it.each([390, 1024])("at %i px, keeps the title and the footer out of the scrolling body", (width) => {
+    screenWidth(width);
+    render(
+      <ResponsiveDialog open onOpenChange={() => undefined} title="Desk lamp" footer={<button type="button">Save</button>}>
+        <p>controls</p>
+      </ResponsiveDialog>,
+    );
+    const body = document.querySelector('[data-scroll="dialog"]')!;
+    expect(body.textContent).toContain("controls");
+    expect(body.textContent).not.toContain("Desk lamp");
+    expect(body.textContent).not.toContain("Save");
+  });
+
+  it.each([390, 1024])("at %i px, scrolls the body back to its top when `scrollKey` changes", (width) => {
+    screenWidth(width);
+    const sheet = (key: string) => (
+      <ResponsiveDialog open onOpenChange={() => undefined} title="Article" size="fixed" scrollKey={key}>
+        <p>{key}</p>
+      </ResponsiveDialog>
+    );
+    const { rerender } = render(sheet("one"));
+    const body = document.querySelector('[data-scroll="dialog"]')!;
+    const scroller = body.querySelector("[data-radix-scroll-area-viewport]") ?? body;
+    scroller.scrollTop = 120;
+    expect(scroller.scrollTop).toBe(120);
+    rerender(sheet("two"));
+    expect(scroller.scrollTop).toBe(0);
+  });
+
   it.each([390, 1024])("at %i px, focuses `initialFocus` on open, a link too", async (width) => {
     screenWidth(width);
     function WithLink() {

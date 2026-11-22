@@ -68,3 +68,17 @@ test("the library's card on the dashboard opens the page", async ({ page }) => {
   await expect(page).toHaveURL(/#\/page\/spotify\.music$/);
   await expect(page.getByRole("heading", { name: "Saved albums" })).toBeVisible();
 });
+
+test("the library's detail: its shelves scroll sideways inside the dialog", async ({ page }) => {
+  await openShell(page, "/#/", { spotify: true });
+  await page.getByRole("button", { name: "Open Spotify" }).click();
+  const dialog = page.getByRole("dialog", { name: "Spotify" });
+  await expect(dialog.getByText("Recently played")).toBeVisible();
+  // Every scroll region, the body's and the shelves', fits the dialog's width.
+  const wider = await dialog.evaluate((d) => {
+    const right = d.getBoundingClientRect().right;
+    return [...d.querySelectorAll("[data-radix-scroll-area-viewport]")].filter((v) => v.getBoundingClientRect().right > right + 0.5).length;
+  });
+  expect(wider).toBe(0);
+  await checkScreen(page, "spotify-detail");
+});

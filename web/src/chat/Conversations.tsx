@@ -2,14 +2,13 @@
 // new chat. The chat's left panel from `md`, a Sheet on the phone. Owners only, as the
 // `agent.*` queries are.
 import type { ConversationOut } from "@shelter/sdk";
-import { ConfirmDialog, IconButton } from "@shelter/sdk";
+import { ConfirmDialog, IconButton, ScrollRegion } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { NotePencil, Trash } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { useAgent, useHub } from "../core/hub";
 import { intlTag, type Translate } from "../core/i18n";
 import { href, navigate } from "../core/router";
-import { ScrollRegion } from "../host/ScrollRegion";
 
 /** The conversations, fetched again when this client's conversation moves on. */
 function useConversations(): [ConversationOut[], (gone: string) => void] {

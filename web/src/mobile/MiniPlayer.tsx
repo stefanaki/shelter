@@ -2,7 +2,7 @@
 // paused: art, title, where it plays, play/pause, and a switcher when several play. On the
 // phone it is a dock above the tab bar that opens the player's detail; from `md` it is a pill
 // in the header that opens the same detail in a popover under it.
-import { IconButton, imageUrl, isActive, playerValue, usePlayerOutputs, whereItPlays, type EntityOut } from "@shelter/sdk";
+import { IconButton, imageUrl, isActive, playerValue, ScrollRegion, usePlayerOutputs, whereItPlays, type EntityOut } from "@shelter/sdk";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,7 +18,6 @@ import { useShallow } from "zustand/react/shallow";
 import { useHub } from "../core/hub";
 import { href, useRoute } from "../core/router";
 import { DetailBody, useDetail } from "../host/Detail";
-import { ScrollRegion } from "../host/ScrollRegion";
 
 type Form = "dock" | "pill";
 

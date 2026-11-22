@@ -16,12 +16,12 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@shelter/sdk/ui/sidebar";
+import { ScrollRegion } from "@shelter/sdk";
 import { House, SquaresFour } from "@phosphor-icons/react";
 import { useState, type ReactNode } from "react";
 import { useHub } from "../core/hub";
 import { ConnectionBanner } from "../host/Connection";
 import { NavIcon } from "../host/PageIcon";
-import { ScrollRegion } from "../host/ScrollRegion";
 import type { Nav, NavItem } from "./nav";
 
 export function Frame({

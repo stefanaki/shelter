@@ -3,14 +3,13 @@
 // detail (the shell's one DetailDialog). Offline entities dim the body and disable its
 // controls. A plugin's tone (U19) colours the frame; the theme decides how.
 import type { CSSProperties } from "react";
-import { IconButton, type CardSize, type EntityOut, type PluginUi, type Tone } from "@shelter/sdk";
+import { IconButton, ScrollRegion, type CardSize, type EntityOut, type PluginUi, type Tone } from "@shelter/sdk";
 import { cn } from "@shelter/sdk/lib/utils";
 import { Card } from "@shelter/sdk/ui/card";
 import { ArrowsOutSimple, Cube, X } from "@phosphor-icons/react";
 import { useHub } from "../core/hub";
 import type { MessageKey } from "../core/i18n";
 import { useDetail } from "./Detail";
-import { ScrollRegion } from "./ScrollRegion";
 import { EntityCard } from "./Slot";
 import { toneInk } from "./toneInk";
 

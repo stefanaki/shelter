@@ -22,9 +22,12 @@ export function DetailDialog() {
   const id = useDetail((s) => s.entity);
   const close = useDetail((s) => s.close);
   const entity = useHub((s) => (id ? s.entities[id] : undefined));
-  if (!entity) return null;
+  const loaded = usePluginUi(entity?.plugin ?? "");
+  // Opened once the plugin's UI is in, so the dialog takes its size once.
+  if (!entity || loaded.status === "loading") return null;
+  const size = loaded.status === "ready" && loaded.ui.detail ? loaded.ui.detailSize : undefined;
   return (
-    <ResponsiveDialog open onOpenChange={(open) => !open && close()} title={entity.name}>
+    <ResponsiveDialog open onOpenChange={(open) => !open && close()} title={entity.name} size={size}>
       <DetailBody entity={entity} onStop={close} />
     </ResponsiveDialog>
   );

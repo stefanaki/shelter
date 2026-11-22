@@ -14,6 +14,7 @@
 import type { Icon as IconType } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import type { EntityOut } from "./api.gen";
+import type { DialogSize } from "./components/shelter/ResponsiveDialog";
 import type { Tone } from "./tone";
 
 export const SDK_MAJOR = 2;
@@ -53,6 +54,9 @@ export interface PluginUi {
   /** The entity's full controls, in the shell's ResponsiveDialog. Its presence adds the
    * expand button. */
   detail?(props: { entity: EntityOut }): ReactNode;
+  /** The detail's size (ResponsiveDialog's `size`): `fixed` when its content loads or
+   * changes while it shows, such as lists; `fit` by default. */
+  detailSize?: DialogSize;
   /** One of the plugin's pages (Python `Page`), by id; `usePage` gives its `PageOut`. */
   page?(props: { page: string }): ReactNode;
 }
