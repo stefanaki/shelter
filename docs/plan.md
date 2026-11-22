@@ -135,10 +135,10 @@ v1 paths are relative to `~/dev/shelter`.
 | 39d | News: the desktop layout and freshness | todo |
 | 39e | News: a source filter and feed discovery | todo |
 | 39f | News: a headline's sheet | done (5b954d3) |
-| 40a | Media: films through the hub | todo |
-| 40b | Screen: a web client is a player | todo |
-| 40c | SDK: one player for every stream | todo |
-| 40d | Web: the player | todo |
+| 40a | Media: films through the hub | done (d91d3e3) |
+| 40b | Screen: a web client is a player | done (6d4944e) |
+| 40c | SDK: one player for every stream | done (1efc5e5) |
+| 40d | Web: the player | done (6e6924a) |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
 
@@ -2040,6 +2040,13 @@ Not measured: the network card and WireGuard, since the client ran on the hub's 
   The prototype's load script moves to `hub/scripts/bench_streams.py`, to run again on the
   hub's machine: two films and the camera at once, the CPU of the hub, `tailscaled`, go2rtc
   and ffmpeg.
+  - **Changed in the slice:** the relay sends the plugin's session in its `Authorization`
+    header, not `ApiKey`, so the key is in no URL, upstream either; it asks for
+    `Accept-Encoding: identity`, so a passed-on length stays true. A path with an empty,
+    `.` or `..` segment is refused, since httpx would resolve `videos/../Users`, and so is
+    one with `%` or `\`, which Jellyfin would decode again. The kernel, not only the
+    source, keeps the headers to the five listed, adds `nosniff`, and refuses a page, an SVG
+    or a script: the bytes are served from the hub's origin.
 - **Architecture:** §4.4 (the hub-only `relay`, URLs as hub paths), §5.4 (HTTP: the stream
   route), §5.7 (the rule: the hub hands out every stream's address).
 - **v1:** none.
@@ -2093,6 +2100,10 @@ Not measured: the network card and WireGuard, since the client ran on the hub's 
   the shell's `<video>` within the tap (iOS refuses `play()` outside one), then calls
   `media.play`. `VideoView`'s "Play on TV" becomes "Play on…" and its picker leaves this
   device out, since the picture already plays inline. Labels in English and Greek.
+  - **Changed in the slice:** no unlocking of the `<video>` within the tap. iOS grants sound
+    per element, and `StreamPlayer` makes one per stream; keeping one element for every
+    stream is a change to `StreamPlayer` that could not be tried on an iPhone here. A start
+    the browser blocks shows a large play button, and one more tap starts it.
 - **Architecture:** §6.3 (the web client on the channel); UI §6 (`PlayerPicker`,
   `VideoView`), §8 (the player in the shell).
 - **v1:** none.
