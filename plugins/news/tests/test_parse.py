@@ -85,6 +85,25 @@ def test_images_from_a_bare_media_content_or_the_entry_html() -> None:
     assert description.summary == "Text after it."
 
 
+def test_the_widest_picture_up_to_1024_px_else_the_narrowest() -> None:
+    sizes, wide, _, _, _, inside, *_ = parse(read("rows.xml"), url=URL).entries
+
+    assert sizes.image == "https://img.example/700.jpg"
+    assert wide.image == "https://img.example/2000.jpg"
+    assert inside.image == "https://img.example/odd.jpg"  # a width int() refuses is unsized
+
+
+def test_summaries_drop_links_and_what_repeats_the_title() -> None:
+    _, _, hn, repeat, same, inside, wordpress, after = parse(read("rows.xml"), url=URL).entries
+
+    assert hn.summary == ""  # links are a third of it
+    assert repeat.summary == "Μια σπουδαία σελίδα στην ιστορία του ποδοσφαίρου έφτασε…"  # noqa: RUF001
+    assert same.summary == ""
+    assert inside.summary.startswith("Before A title met inside the story, the council")
+    assert wordpress.summary == "The excerpt says what the post is about […]"
+    assert after.summary == "what happened after the vote last night."
+
+
 def test_a_body_that_is_no_feed_fails() -> None:
     with pytest.raises(OperationFailed, match="not a feed"):
         parse(b"<html><body><p>Hello</body>", url=URL)

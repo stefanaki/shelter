@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>Η ΝΑΥΤΕΜΠΟΡΙΚΗ</title>
+    <link>https://rows.example/</link>
+    <item>
+      <title>Three sizes of one picture</title>
+      <link>https://rows.example/sizes</link>
+      <description>The Guardian lists 140, 460 and 700 pixels wide.</description>
+      <media:content width="140" url="https://img.example/140.jpg"/>
+      <media:content width="460" url="https://img.example/460.jpg"/>
+      <media:content width="700" url="https://img.example/700.jpg"/>
+    </item>
+    <item>
+      <title>Only pictures wider than a phone needs</title>
+      <link>https://rows.example/wide</link>
+      <media:content width="3000" url="https://img.example/3000.jpg"/>
+      <media:content width="2000" url="https://img.example/2000.jpg"/>
+      <media:thumbnail url="https://img.example/unsized.jpg"/>
+    </item>
+    <item>
+      <title>Show HN: a game where you are a subagent</title>
+      <link>https://rows.example/hn</link>
+      <description>&lt;p&gt;Article URL: &lt;a href="https://github.com/x/worker"&gt;https://github.com/x/worker&lt;/a&gt;&lt;/p&gt; &lt;p&gt;Comments URL: &lt;a href="https://news.ycombinator.com/item?id=46012345"&gt;https://news.ycombinator.com/item?id=46012345&lt;/a&gt;&lt;/p&gt; &lt;p&gt;Points: 312&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Ιστορικές στιγμές για την Εθνική Παίδων</title>
+      <link>https://rows.example/repeat</link>
+      <description>Μια σπουδαία σελίδα στην ιστορία του ποδοσφαίρου έφτασε… Ιστορικές στιγμές για την Εθνική Παίδων - Η ΝΑΥΤΕΜΠΟΡΙΚΗ</description>
+    </item>
+    <item>
+      <title>Only the title again</title>
+      <link>https://rows.example/same</link>
+      <description>Only the title again - Η ΝΑΥΤΕΜΠΟΡΙΚΗ</description>
+    </item>
+    <item>
+      <title>A title met inside the story</title>
+      <link>https://rows.example/inside</link>
+      <description>Before A title met inside the story, the council had spent a year on the plan and the vote.</description>
+      <media:content width="²" url="https://img.example/odd.jpg"/>
+    </item>
+    <item>
+      <title>A WordPress post</title>
+      <link>https://rows.example/wordpress</link>
+      <description>The excerpt says what the post is about […] The post A WordPress post appeared first on Rows.</description>
+    </item>
+    <item>
+      <title>The title, then the story</title>
+      <link>https://rows.example/after</link>
+      <description>The title, then the story: what happened after the vote last night.</description>
+    </item>
+  </channel>
+</rss>

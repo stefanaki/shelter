@@ -40,6 +40,7 @@ export interface Feed {
  * via the `definition` "Article".
  */
 export interface Article {
+  first_seen?: Timestamp | null;
   id: string;
   image?: string | null;
   link: string;

@@ -1925,17 +1925,18 @@ Live feeds showed what the fixtures hid: rows jump sideways where a picture is m
 Guardian's pictures come at 140 px, and many summaries are noise.
 - **Build:** `parse.py` takes the widest picture a feed lists (`media:thumbnail` and image
   `media:content` with a `width`) up to 1024 px, else the narrowest. A summary is dropped
-  when links make up a third of it (Hacker News' "Article URL: …"), cut where the title
-  appears in it (Ναυτεμπορική repeats the title and its own name), and dropped when what is
-  left repeats the title or is under 20 characters. The cache records the parser's
-  version; a start with an older one drops the stored validators, so the next poll parses
-  every feed again and keeps each entry's first-seen time. `Article` gains `first_seen`.
-  The UI gives every row a picture slot: without a picture, or when it fails to load, a
-  tile with the source's initial on one of the five chart tokens, chosen by the source's
-  name. Each device keeps, in `localStorage`, the links it opened and when it last showed
-  each group. An opened headline is dimmed. An item first seen after the group's last
-  showing has a dot, and the card says how many are new. Showing a group on the page or
-  in the detail records the showing; the dots stay until the person leaves.
+  when links make up a third of it (Hacker News' "Article URL: …"), loses a title it starts
+  with or ends with before at most the feed's name (Ναυτεμπορική repeats both), matched on
+  word boundaries, and is dropped when what is left is under 20 characters. The cache
+  records the parser's version; a start with an older one drops the stored validators, so
+  the next poll parses every feed again and keeps each entry's first-seen time. `Article`
+  gains `first_seen`. The UI gives every row a picture slot: without a picture, or when it
+  fails to load, a tile with the source's initial on one of the five chart tokens, chosen by
+  the source's name. Each device keeps, in `localStorage`, the links it opened and, per
+  group, the newest `first_seen` it has shown (hub time, so clocks do not matter). An opened
+  headline is dimmed. An item first seen after the group's last showing has a dot, and the
+  card says how many are new. Showing a group on the page or in the detail records the
+  showing; the dots stay until the person leaves.
 - **Architecture:** none.
 - **v1:** none.
 - **Done when:** parse tests take the widest picture up to 1024 px, drop a link-heavy

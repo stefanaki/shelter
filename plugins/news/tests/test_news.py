@@ -8,6 +8,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+import shelter_news
 from live import NOTES, serve, synced
 from pydantic import JsonValue, ValidationError
 from shelter.caller import Caller
@@ -18,6 +19,7 @@ from shelter.wire import ConnectionAdminOut
 from shelter_core import PermissionDenied
 from shelter_news import PLUGIN, Feed, NewsSettings
 from shelter_news.fetch import USER_AGENT
+from shelter_news.parse import PARSER_VERSION
 
 WAIT = 5.0
 OWNER = Caller("owner", "phone")
@@ -232,6 +234,27 @@ async def test_the_stored_validators_are_sent_and_a_304_keeps_the_entries_across
     )
     assert [a.title for a in feed(hub, "all").items] == ["bbc.test 1"]
     assert await health(hub) is None
+
+
+async def test_a_start_after_a_parser_change_parses_every_feed_again(
+    hub: Hub, web: Web, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    body = rss("BBC", [("Undated", "https://bbc.test/u", None)])
+    web.answers[BBC] = lambda request: (
+        httpx.Response(304)
+        if request.headers.get("If-None-Match") == '"v1"'
+        else httpx.Response(200, content=body, headers={"ETag": '"v1"'})
+    )
+    await running(hub, group("All", BBC))
+    seen = feed(hub, "all").items[0].first_seen
+    assert seen is not None
+
+    monkeypatch.setattr(shelter_news, "PARSER_VERSION", PARSER_VERSION + 1)
+    await restart(hub)
+
+    assert "If-None-Match" not in web.fetched(BBC)[-1].headers
+    (item,) = feed(hub, "all").items
+    assert (item.first_seen, item.published) == (seen, seen)
 
 
 async def test_a_retry_after_is_waited_out_and_the_entries_kept(hub: Hub, web: Web) -> None:

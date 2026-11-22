@@ -15,8 +15,12 @@ import feedparser  # pyright: ignore[reportMissingTypeStubs]
 from shelter_core import OperationFailed, describe_error
 
 from shelter_news.links import safe_image, safe_link
+from shelter_news.summary import summary
 
-SUMMARY_CHARS = 300
+# Bump when a change alters parsed entries (here or in summary.py): a start then parses
+# every feed again.
+PARSER_VERSION = 3
+MAX_WIDTH = 1024  # px; a wider picture only costs the phone
 IMAGE_PATH = re.compile(r"\.(jpe?g|png|gif|webp|avif)$", re.IGNORECASE)
 EMOJI = frozenset({"wp-smiley", "emoji"})
 BLOCKS = frozenset(
@@ -79,7 +83,7 @@ def _entry(fields: Fields) -> Entry | None:
         title=title,
         link=link,
         published=_date(fields),
-        summary=_cut(_text(fields, "summary")),
+        summary=summary(_text(fields, "summary"), title),
         image=_image(fields),
     )
 
@@ -93,12 +97,13 @@ def _date(fields: Fields) -> float | None:
 
 
 def _image(fields: Fields) -> str | None:
-    """The `media:thumbnail`, an image `media:content`, an image enclosure, or the first
-    image in the entry's HTML."""
+    """A `media:thumbnail` or an image `media:content`, the widest up to MAX_WIDTH first;
+    else an image enclosure, or the first image in the entry's HTML."""
     html = [_str(c, "value") for c in _dicts(fields, "content")] + [_str(fields, "summary")]
+    media = [*_dicts(fields, "media_thumbnail")]
+    media += [c for c in _dicts(fields, "media_content") if _is_image(c)]
     candidates = chain(
-        (_str(t, "url") for t in _dicts(fields, "media_thumbnail")),
-        (_str(c, "url") for c in _dicts(fields, "media_content") if _is_image(c)),
+        (_str(m, "url") for m in sorted(media, key=_by_width)),
         (
             _str(e, "href")
             for e in _dicts(fields, "enclosures")
@@ -107,6 +112,14 @@ def _image(fields: Fields) -> str | None:
         (_first_image(h) for h in html if h),  # parsed only when nothing above passes
     )
     return next((image for c in candidates if (image := safe_image(c))), None)
+
+
+def _by_width(media: Fields) -> tuple[int, int]:
+    """Sized up to MAX_WIDTH, widest first; then wider ones, narrowest first; then unsized."""
+    width = _str(media, "width") or ""
+    if not re.fullmatch(r"[0-9]{1,6}", width):  # not isdigit(): it passes "²", which int() refuses
+        return (2, 0)
+    return (0, -int(width)) if int(width) <= MAX_WIDTH else (1, int(width))
 
 
 def _is_image(content: Fields) -> bool:
@@ -175,12 +188,6 @@ def plain(html: str | None) -> str:
     reader.feed(html)
     reader.close()
     return re.sub(r"\s+", " ", "".join(reader.parts)).strip()
-
-
-def _cut(text: str) -> str:
-    if len(text) <= SUMMARY_CHARS:
-        return text
-    return text[: SUMMARY_CHARS - 1].rstrip() + "…"
 
 
 def _str(fields: Fields, key: str) -> str | None:

@@ -17,6 +17,7 @@ class Article(Value):
     published: Timestamp | None = None
     summary: str = ""  # plain text, at most 300 characters
     image: str | None = None
+    first_seen: Timestamp | None = None  # when the hub first saw it
 
 
 class Feed(EntityType):

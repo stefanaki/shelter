@@ -42,4 +42,5 @@ def _article(source: str, entry: Kept) -> Article:
         published=entry.date,
         summary=entry.summary,
         image=entry.image,
+        first_seen=entry.first_seen,
     )

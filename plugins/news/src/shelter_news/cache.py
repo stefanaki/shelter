@@ -36,6 +36,7 @@ class FeedCache(BaseModel):
 
 
 class Cache(BaseModel):
+    parser: int = 0  # the PARSER_VERSION that read the entries
     feeds: dict[str, FeedCache] = Field(default_factory=dict[str, FeedCache])  # by URL
 
 

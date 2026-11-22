@@ -11,7 +11,7 @@ from shelter_core import Connection, OperationFailed, Page, Plugin, Scope, Shelt
 from shelter_news.cache import Cache, FeedCache, refreshed
 from shelter_news.fetch import NotModified, RetryLater, fetch, waiting
 from shelter_news.merge import Source, merge
-from shelter_news.parse import parse
+from shelter_news.parse import PARSER_VERSION, parse
 from shelter_news.settings import FeedSource, Group, NewsSettings
 from shelter_news.types import Article, Feed
 
@@ -50,7 +50,12 @@ class News(Connection[NewsSettings]):
         except ValidationError as err:
             self.log.warning("ignoring the stored feeds: %s", err)
             return
-        self._cache = Cache(feeds={u: f for u, f in cache.feeds.items() if u in self._urls})
+        feeds = {u: f for u, f in cache.feeds.items() if u in self._urls}
+        if cache.parser != PARSER_VERSION:
+            # Entries an older parser read: fetch every feed in full, and keep their times.
+            stale = {"etag": None, "last_modified": None}
+            feeds = {u: f.model_copy(update=stale) for u, f in feeds.items()}
+        self._cache = Cache(parser=PARSER_VERSION, feeds=feeds)
 
     async def poll(self) -> None:
         async with self._lock:
@@ -59,7 +64,8 @@ class News(Connection[NewsSettings]):
                 polls = {url: tasks.create_task(self._poll(url, now)) for url in self._urls}
             results = {url: task.result() for url, task in polls.items()}
             self._failures = {url: err for url, (_, err) in results.items() if err is not None}
-            cache = Cache(feeds={url: feed for url, (feed, _) in results.items()})
+            feeds = {url: feed for url, (feed, _) in results.items()}
+            cache = Cache(parser=PARSER_VERSION, feeds=feeds)
             if cache != self._cache:
                 await self.store.set(CACHE, cache.model_dump(mode="json"))
                 self._cache = cache
