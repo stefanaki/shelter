@@ -2323,6 +2323,16 @@ typegen and the corpus add some 300 more. The compiler stands alone, so the wire
   models, and `compile_form` with every rule, the fallbacks and the label rule above. The
   edge-case models live with the hub's tests, each with valid stored values, for 42a2's
   corpus.
+  - **Changed in the slice:** `Settings` also refuses `Managed` on a field that is not a
+    `Secret`, and now reads `Annotated[Secret[str], …] | None` as a secret (it refused it as
+    nested). A union of choices and consts is one choice (streams' `Encoder |
+    Literal["auto"]`). A `json` node's `reason` is a code for i18n: `unknown`, `any` (a
+    value of any JSON) or `failed`; its subschema carries the `$defs` it refers to. A slot's
+    `default` is `{value}` or null, since the hub sends every field. A field is labelled by
+    its own title, never its model's. An operation shown in forms (`ui=True`) has no `json`
+    node; `automation.save` (`ui=False`) has `any` ones at a step's `args` values.
+    `form_of(model)` generates and compiles in one call. The edge-case models are
+    `hub/tests/form_cases.py` (`CASES`, importable as `form_cases`).
 - **Architecture:** §4.1 (the markers, the form spec).
 - **v1:** none.
 - **Done when:** hub tests compile every shipped plugin's settings and every operation's
