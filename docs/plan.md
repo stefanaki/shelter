@@ -131,7 +131,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 39 | News | split → 39a, 39b |
 | 39a | News: groups of feeds | done (9b5152f) |
 | 39b | News UI: the page and the group cards | done (b6c181f) |
-| 39c | News: cleaner rows, read and new | todo |
+| 39c | News: cleaner rows, read and new | done (7739c3e) |
 | 39d | News: the desktop layout and freshness | todo |
 | 39e | News: a source filter and feed discovery | todo |
 
