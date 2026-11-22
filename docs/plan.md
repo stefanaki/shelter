@@ -127,6 +127,10 @@ v1 paths are relative to `~/dev/shelter`.
 | 37d2 | UI: the Tailwind 4 registry | done (02b0d7f) |
 | 37d3 | UI: no Chromium 87 layout | done (789f17d) |
 | 37d4 | UI: AI Elements from the registry | done (7249875) |
+| 38 | UI: plugins style their own components | todo |
+| 39 | News | split → 39a, 39b |
+| 39a | News: groups of feeds | todo |
+| 39b | News UI: the page and the group cards | todo |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
 
@@ -1815,3 +1819,92 @@ they are far past one session.
 - **Done when:** no chat element names Tailwind 3 or Chromium 87; the chat's tests pass;
   Playwright passes with the chat's baselines changed only where the registry's look
   changed.
+
+## Plugin styling and news (slices 38–39b)
+
+U5 made plugin UIs unstyled: SDK props only, and an SDK component for every look a plugin
+needs. That is too strict: a one-off look belongs to its plugin. Slice 38 lets a plugin
+style its own components with the shell's Tailwind classes and with CSS of its own. The
+news plugin then shows headlines from groups of RSS and Atom feeds: a card per group and
+one page.
+
+### 38. UI: plugins style their own components
+- **Build:** `pluginUi()` runs `@tailwindcss/vite` over the plugin's `src/` and drops
+  `noStyling`. The SDK splits its preset: `@shelter/sdk/tokens.css` holds the `@theme`
+  map and the tone's utilities; `tailwind.css` imports it and adds `@source "./"` for the
+  shell. A plugin's sheet imports Tailwind's theme and utility layers and `tokens.css`, with
+  no preflight, no `theme.css` and no scan of the SDK, so it holds only the plugin's own
+  classes. A plugin may also import CSS files of its own (`*.module.css` for scoped
+  classes). Vite puts all of it in the entry's CSS, which the manifest lists and the loader
+  already adds. A plugin with no classes and no CSS emits no sheet. The SDK exports `cn`;
+  `Stack`, `Inline`, `Grid` and `Text` take `className`, merged last.
+  `check-styling.mjs` allows stylesheets under `plugins/*/ui/src/`; its icon checks (U10)
+  stay. The rule's comments in `web/sdk/vite.ts`, `components/index.ts` and `layout.tsx`
+  change with it.
+- **Architecture:** §5.4 (`ui.css` is the plugin's sheet); UI U4 (plugin sheets), U5 (a
+  plugin styles its own components with the shell's tokens; a look several plugins share
+  goes into the SDK), §6 (the `className` rule, the layout compositions), §7 (Styling,
+  Growing the SDK).
+- **v1:** none.
+- **Done when:** `vite.test.ts` builds a fixture plugin whose Tailwind classes, token
+  colours (`bg-muted`) and own CSS module reach the manifest's sheet, with no preflight and
+  no SDK class in it, and builds one with neither to no sheet; the styling check accepts a
+  plugin stylesheet and still refuses `<svg>` and lucide; every plugin UI builds unchanged;
+  Playwright passes with no baseline changed.
+
+### 39a. News: groups of feeds
+- **Build:** `plugins/news` (`shelter-news`, plugin id `news`). Settings: `groups`, a list
+  of `{name, feeds: list[{url: HttpUrl, name: str | None}]}` with at least one feed each and
+  names unique by their slug; `poll_seconds` (default 900, 300–86400); `max_items` per group
+  (default 30, 5–100). A `news.feed` entity per group, its local id the name's slug, visible
+  to guests. Its value is `items: list[Article]`, newest first, and the flat fields `count`,
+  `latest_title` and `latest_at`, set from `items` as `k8s.alerts` sets its counts. An
+  `Article` is `id` (the entry's guid, else its link), `title`, `link`, `source` (the feed's
+  `name`, else its own title), `published` (`Timestamp | None`), `summary` and `image`.
+  `parse.py` wraps `feedparser` behind typed records, so its untyped API stays in one
+  module. The summary is plain text from the sanitised HTML, cut to 300 characters. The
+  image is the entry's `media:thumbnail`, an image `media:content` or an image enclosure.
+  Only `http` and `https` links and images pass; an `http` image becomes `https`, since a
+  hub served over HTTPS would show it as mixed content. A link is normalised before it is
+  compared: no fragment, no `utm_*`, `fbclid` or `gclid` parameters, a lower-case host. A
+  poll fetches every feed in a `TaskGroup`, each under `asyncio.timeout`, with
+  `If-None-Match` and `If-Modified-Since` from the last answer and a generic `User-Agent`
+  (`Shelter/<version> (feed reader)`). The body is read as a stream and refused past 5 MB. A
+  feed that answers `429` or `503` with `Retry-After` is not fetched again until then; until
+  then it keeps its entries and shows in health. `self.store` keeps each feed's validators
+  with its parsed entries, so a `304` after a restart still has entries, and the time each
+  entry was first seen. `published` is clamped to the fetch time; an undated entry takes the
+  time it was first seen. A group's items are its feeds' entries, one per normalised link:
+  first each feed's newest three, then the rest newest first, all of it sorted by date and
+  cut to `max_items`. A feed that fails keeps its last entries and shows in `health()` ("2
+  of 9 feeds fail: …"); a start where every feed fails fails. One page, `news` ("News",
+  `newspaper`, for guests), lists the groups' entities. `news.refresh` (owner) polls at
+  once. `guidance` tells the agent to read a group's headlines with its `state` tool.
+- **Architecture:** none: a plugin on the basic tier.
+- **v1:** none.
+- **Done when:** parse tests read RSS 2.0, Atom and RDF fixtures into articles, take their
+  images, strip HTML from summaries and drop `javascript:` links; hub tests against an HTTP
+  double fill each group's entity, merge and cut items, keep a quiet feed's newest three
+  beside a busy one, name a source by its feed's `name`, count a link with tracking
+  parameters once, clamp a future date, date an undated entry by when it was first seen,
+  send the stored validators and keep a feed's entries on `304` across a restart, wait out a
+  `Retry-After`, refuse a body past 5 MB, send the `User-Agent`, keep the other feeds when
+  one fails and report it in health, and fail the start when every feed fails; the settings
+  refuse two groups with one slug.
+
+### 39b. News UI: the page and the group cards
+- **Build:** `plugins/news/ui`. `news.feed` sizes `min [2, 2]`, `default [4, 4]`,
+  `max [8, 8]`; icon `Newspaper`. The card lists as many headlines as its height holds,
+  each a link to the article with its source and age; from four cells wide a row shows the
+  article's image. The detail lists the group's every item. The page has a tab per group
+  and "All", the groups' items merged newest first; a row shows the image, title, source,
+  age and the summary cut to two lines. Links open in a new tab (`noopener noreferrer`).
+  Images load lazily with `referrerPolicy="no-referrer"`, and one that fails to load is
+  not shown. Styled with Tailwind classes in the plugin (slice 38). Labels in English and
+  Greek. `PageIcon` draws `newspaper`.
+- **Architecture:** none.
+- **v1:** none.
+- **Done when:** UI tests show more rows on a taller card, images only from four cells
+  wide, a tab per group and "All" in date order, links with `noopener noreferrer`, and no
+  image after a load error; Playwright covers the page and a card at phone and desktop
+  sizes.
