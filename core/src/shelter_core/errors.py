@@ -1,6 +1,10 @@
 """The one error hierarchy. The kernel maps each `code` to the wire in one place."""
 
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import ClassVar
+
+from pydantic import JsonValue
 
 
 def describe_error(err: BaseException) -> str:
@@ -18,8 +22,24 @@ class NotFound(ShelterError):
     code = "not_found"
 
 
+@dataclass(frozen=True, slots=True)
+class Issue:
+    """One problem with one value, as pydantic reports it: a form shows it on its field.
+    `loc` is field names and list indexes, empty for the value as a whole; `type` and `ctx`
+    are pydantic's (`string_too_short`, `{"min_length": 3}`)."""
+
+    loc: tuple[str | int, ...]
+    type: str
+    message: str
+    ctx: Mapping[str, JsonValue]
+
+
 class InvalidArguments(ShelterError):
     code = "invalid_arguments"
+
+    def __init__(self, message: str, issues: Sequence[Issue] = ()) -> None:
+        super().__init__(message)
+        self.issues = tuple(issues)
 
 
 class PermissionDenied(ShelterError):
