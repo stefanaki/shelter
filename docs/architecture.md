@@ -188,7 +188,15 @@ class SpotifySettings(Settings):
   its subschema and the definitions it refers to (`reason` is `unknown`, or `any` for a
   value of any JSON). If the compiler fails, the root is one `json` node (`failed`) and the
   hub logs why: the form always opens.
+- An enum that the hub fills from the catalog (a step's entities and their options) carries
+  `x-shelter-choice` (`CHOICE_KEY`): it is a choice at any length, also of one value or
+  none, never a const or JSON.
 - The agent keeps plain JSON Schema.
+- `make typegen` writes the SDK's corpus of forms, `web/sdk/src/forms/corpus.gen.json`
+  (`shelter.forms.corpus`): for each shipped plugin's settings and each edge-case model
+  (`shelter.forms.cases`, which hold every kind), its spec and valid stored values, secrets
+  included. Building it fails when a value does not validate; `make check` fails when the
+  file is out of date.
 
 **What a connection has** (the basic tier, enough for every v1 plugin):
 
@@ -264,6 +272,9 @@ async def cpu(self, hours: int = 6) -> SeriesData: ...
   bytes. It is not an agent tool unless `agent=True`.
 - Metadata: `description` (written for the model), `guests` (callable by guests), `confirm`
   (refused without a person's approval), `timeout` (default 10 s), `agent`, `ui`.
+- `OperationSpec.json_schema(entities, connections=, generator=)` writes that schema with
+  the enums and bounds below; `generator` (a pydantic `GenerateJsonSchema`, its default
+  unless given) writes the args model's part, so a form gets `FormJsonSchema`'s.
 - The target entity type comes from the `Ref[...]` annotation, not a string. `Option("key")`
   makes allowed values come from the entity's `options[key]` (a JSON Schema enum).
   `Annotated[int, Range("key")]` bounds the value by the entity's `ranges[key]` (JSON Schema
@@ -440,7 +451,7 @@ security boundary (D2); they are the part of the SDK third-party authors rarely 
 | `self.hub.on_entities(fn)` | hear that a connection's status or entities changed | screen |
 | `self.hub.run(op, args)` | run any operation as the hub (owner, no confirmation) | screen, automations |
 | `self.hub.stream(request)`, `self.hub.progress(item, …)` | a media source's hub-only `stream` and `progress`, for the source the item names | screen |
-| `self.hub.catalog` | `spec(op)` (an operation's metadata), `validate(op, args)`, which checks a call without running it and passes an entity whose connection exists but is down, `operations()` (every plugin operation's spec; the kernel's are not among them) and `schema(op)` (its argument schema with the entities it may target now, and the running connections while more than one serves it, as enums) | automations |
+| `self.hub.catalog` | `spec(op)` (an operation's metadata), `validate(op, args)`, which checks a call without running it and passes an entity whose connection exists but is down, `operations()` (every plugin operation's spec; the kernel's are not among them) and `schema(op, generator=)` (its argument schema with the entities it may target now, and the running connections while more than one serves it, as enums; `generator` as in §4.3) | automations |
 | `self.streams.serve(engine)` | serve every published stream through an `Engine` until cancelled; one engine at a time | streams |
 | `self.clients.register(channel, handler)`, `self.clients.broadcast(channel, msg, role=)` | client channels (§5.4); broadcast only on its own; `Topics` is a handler for live streams | screen, spotify |
 | `self.routes.get(path, handler, guests=, timeout=)`, `post(path, handler, body=, …)` | JSON HTTP routes under `/api/<plugin>/`, for a single plugin only; the handler gets a `RouteCaller` (client id, name, role) and, for `post`, the body as its pydantic model | push (subscribe) |
@@ -654,7 +665,10 @@ client → hub
   `connections.plugins|list|get|add|change|set_enabled|remove|set_guests|oauth_start`,
   `clients.list|revoke`, `pairing.pending|approve|deny` and
   `agent.runs|conversations|conversation|delete_conversation|facts|forget`. The settings
-  schema in `connections.plugins` marks each secret field `writeOnly` at its top level. An
+  schema in `connections.plugins` marks each secret field `writeOnly` at its top level;
+  `PluginOut.form` is the same settings as a form spec (§4.1), and the generated types hold
+  `FormSpec` with its nodes as `FormNode` (not `Node`, the DOM's), a union discriminated
+  by `kind`. An
   owner's view of a connection adds `enabled`, `single`, its settings without secret values
   (as stored when they no longer validate) and its guest overrides. REST keeps only what
   isn't JSON over a socket.
@@ -863,7 +877,8 @@ Changes:
   conditions) and the queries `automation.runs` (newest first), `automation.definition`
   (one as saved, the shape `save` takes) and `automation.operations` (the actions a step
   may use: shown in forms, no confirmation, no kernel operation; each with
-  `catalog.schema`). Conditions need a trigger.
+  `catalog.schema` as `args` and its form spec as `form`, whose entity, option and
+  connection fields are choices). Conditions need a trigger.
 - **Trigger references** (D15): string arguments may contain `{entity}`, `{old.<path>}` and
   `{new.<path>}` (dotted keys, or list indexes, into the value's JSON), filled in from the
   trigger's state change at run time. A path the value lacks, and every reference of a run

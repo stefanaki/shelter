@@ -8,6 +8,7 @@ from shelter_core import InvalidArguments, Locale, ShelterError
 
 from shelter.auth import Client, PairingRequest
 from shelter.caller import Role
+from shelter.forms import FormSpec
 
 type RunStatus = Literal["starting", "running", "error", "stopped"]
 
@@ -176,6 +177,8 @@ class PluginOut(_Wire):
     single: bool
     # The JSON Schema of its settings form; secret fields are `writeOnly`.
     settings: dict[str, JsonValue]
+    # Its settings form, as the SDK draws it (§4.1).
+    form: FormSpec
     # Its connections log in to an account: `connections.oauth_start`.
     oauth: bool
 

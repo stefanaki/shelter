@@ -3,6 +3,7 @@ from typing import Annotated
 
 import pytest
 from pydantic import BaseModel, ValidationError
+from pydantic.json_schema import GenerateJsonSchema
 from shelter_core import (
     Color,
     Entity,
@@ -175,6 +176,18 @@ class TestEntityParameter:
         }
         assert schema["required"] == ["connection"]
         assert "connection" not in spec.json_schema([], connections=["k8s_home"])["properties"]  # type: ignore[operator]
+
+    def test_schema_comes_from_the_given_generator(self) -> None:
+        class Untitled(GenerateJsonSchema):
+            def field_title_should_be_set(self, schema: object) -> bool:
+                return False
+
+        schema = spec_of(set_light).json_schema([light("desk", [])], generator=Untitled)
+        assert schema["properties"]["light"] == {  # type: ignore[index]
+            "description": "Entity id",
+            "enum": ["tapo_home.desk"],
+            "type": "string",
+        }
 
     def test_schema_takes_no_connection_with_an_entity(self) -> None:
         schema = spec_of(set_light).json_schema([], connections=["tapo_home", "tapo_lab"])

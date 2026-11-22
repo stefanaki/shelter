@@ -2350,6 +2350,18 @@ typegen and the corpus add some 300 more. The compiler stands alone, so the wire
   also writes `web/sdk/src/forms/corpus.gen.json`: the spec and valid stored values of every
   shipped plugin's settings and of 42a1's edge-case models; `make check` fails when it is
   out of date.
+  - **Changed in the slice:** a step's form comes from `catalog.schema(op,
+    generator=FormJsonSchema)`: `OperationSpec.json_schema` and `Catalog.schema` take an
+    optional `generator` (core's public API, §4.3). An enum the catalog fills carries
+    `x-shelter-choice`, so one entity is still a choice (not a const) and none is an empty
+    choice (not JSON). The edge-case models moved from `hub/tests/form_cases.py` to
+    `shelter.forms.cases`, so `shelter typegen` imports them; the shipped plugins' stored
+    values (secrets included) are `SHIPPED_VALUES` in `shelter.forms.corpus`. The corpus is
+    `{description, plugins: {id: {form, values}}, cases: {model name: {form, values}}}`.
+    A node is `FormNode` in TypeScript, not `Node`, the DOM's global.
+    `typegen.mjs` writes a `.json` path as it is; its `render` and `stalePaths` are tested
+    in Vitest. `connections.plugins` compiles each form once, at start. The web's fixtures of
+    `PluginOut` and `StepOperation` carry an empty form until 42c reads it.
 - **Architecture:** §5.4 (`connections.plugins`, `StepOperation`).
 - **v1:** none.
 - **Done when:** kernel tests: `connections.plugins` gives each plugin's form; a step

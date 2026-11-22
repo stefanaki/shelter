@@ -15,6 +15,7 @@ from shelter_core import NotFound, OAuth, Plugin, action, describe_error, query
 from shelter.auth import Clients, Pairing
 from shelter.caller import Role
 from shelter.connections import ConnectionInfo, Connections
+from shelter.forms import form_of
 from shelter.oauth import Logins
 from shelter.operations import Operations
 from shelter.view import View
@@ -98,6 +99,7 @@ class ConnectionOps:
         self, plugins: Sequence[Plugin], connections: Connections, view: View, logins: Logins
     ) -> None:
         self._plugins = {p.id: p for p in plugins}
+        self._forms = {p.id: form_of(p.settings) for p in plugins}
         self._connections = connections
         self._view = view
         self._logins = logins
@@ -105,16 +107,17 @@ class ConnectionOps:
     @query("Installed plugins, with the settings form to add a connection of each.")
     async def plugins(self) -> list[PluginOut]:
         plugins = list(self._plugins.values())
-        forms = await asyncio.gather(*(_settings_form(p) for p in plugins))
+        schemas = await asyncio.gather(*(_settings_form(p) for p in plugins))
         return [
             PluginOut(
                 id=p.id,
                 name=p.name,
                 single=p.single,
-                settings=form,
+                settings=schema,
+                form=self._forms[p.id],
                 oauth=issubclass(p.connection, OAuth),
             )
-            for p, form in zip(plugins, forms, strict=True)
+            for p, schema in zip(plugins, schemas, strict=True)
         ]
 
     @query("A connection with its settings, health and guest overrides.")

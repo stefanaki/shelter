@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ConnectionAdminOut, EntityOut, PluginOut } from "@shelter/sdk";
+import type { ConnectionAdminOut, EntityOut, FormSpec, PluginOut } from "@shelter/sdk";
 import type { Connection } from "../../core/connection";
 import { CallFailed } from "../../core/connection";
 import { useConnectionForTests, useHub } from "../../core/hub";
@@ -8,6 +8,9 @@ import { leave } from "../../core/router";
 import { Connections } from "./Connections";
 
 vi.mock("../../core/router", async (original) => ({ ...(await original<object>()), leave: vi.fn() }));
+
+// The UI reads `settings` until the SDK draws forms from the spec (slice 42c).
+const NO_FORM: FormSpec = { root: { kind: "object", label: null, help: null, nullable: false, fields: [] }, defs: {} };
 
 // Shaped like the hub's schema for a settings model with `Secret[str]` fields.
 const TAPO: PluginOut = {
@@ -24,10 +27,11 @@ const TAPO: PluginOut = {
       poll_seconds: { type: "integer", title: "Poll Seconds", default: 15, minimum: 5 },
     },
   },
+  form: NO_FORM,
   oauth: false,
 };
-const SCREEN: PluginOut = { id: "screen", name: "Screen", single: true, settings: {}, oauth: false };
-const SPOTIFY: PluginOut = { id: "spotify", name: "Spotify", single: false, settings: { type: "object", properties: {} }, oauth: true };
+const SCREEN: PluginOut = { id: "screen", name: "Screen", single: true, settings: {}, form: NO_FORM, oauth: false };
+const SPOTIFY: PluginOut = { id: "spotify", name: "Spotify", single: false, settings: { type: "object", properties: {} }, form: NO_FORM, oauth: true };
 
 const conn = (id: string, extra: Partial<ConnectionAdminOut> = {}): ConnectionAdminOut => ({
   id,

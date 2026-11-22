@@ -5,6 +5,7 @@ from collections.abc import Mapping, Sequence
 
 from pydantic import BaseModel, JsonValue
 
+from shelter.forms.choices import enum_node, union_choice
 from shelter.forms.jsonschema import (
     Schema,
     as_int,
@@ -23,17 +24,13 @@ from shelter.forms.labels import (
     choice_label,
     field_title,
     label_of,
-    labelled,
-    option,
     placeholder,
-    plain_options,
     variant_label,
 )
 from shelter.forms.schema import FormJsonSchema
 from shelter.forms.spec import (
     BooleanNode,
     Choice,
-    ChoiceNode,
     ConstNode,
     Default,
     FormSpec,
@@ -170,7 +167,7 @@ class _Compiler:
         if "const" in flat:
             return ConstNode(value=flat["const"])
         if isinstance(enum := flat.get("enum"), list):
-            return self._choice(flat, enum)
+            return enum_node(flat, enum) or self._json(flat, "unknown")
         if flat.get("writeOnly") is True:
             return SecretNode(
                 multiline="x-shelter-multiline" in flat,
@@ -191,14 +188,6 @@ class _Compiler:
                 return self._object(flat)
             case _:
                 return self._json(flat, "any" if takes_any(flat) else "unknown")
-
-    def _choice(self, flat: Schema, enum: Sequence[JsonValue]) -> Node:
-        values = [v for v in enum if isinstance(v, str | int | float | bool)]
-        if not values or len(values) != len(enum):
-            return self._json(flat, "unknown")
-        if len(values) == 1:
-            return ConstNode(value=values[0])
-        return ChoiceNode(options=labelled([option(v) for v in values], flat))
 
     def _text(self, flat: Schema) -> TextNode:
         fmt = _FORMATS.get(as_str(flat.get("format")) or "", "plain")
@@ -268,9 +257,8 @@ class _Compiler:
 
     def _union(self, flat: Schema, members: Sequence[JsonValue]) -> Node:
         nodes = [self._node(member, None) for member in members]
-        options = plain_options(nodes)
-        if options is not None:
-            return ChoiceNode(options=labelled(options, flat))
+        if choice := union_choice(flat, nodes):
+            return choice
         discriminator = flat.get("discriminator")
         tag = as_str(discriminator.get("propertyName")) if isinstance(discriminator, dict) else None
         tags = [self._tag_value(member, tag) for member in members] if tag else []

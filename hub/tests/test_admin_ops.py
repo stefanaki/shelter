@@ -21,6 +21,7 @@ from live import (
 )
 from shelter import admin_ops
 from shelter.admin_ops import public_settings
+from shelter.forms import form_of
 from shelter_core import Connection, Plugin, Secret, Settings
 
 
@@ -69,6 +70,11 @@ async def test_an_owner_sees_the_installed_plugins_and_their_forms(running: Runn
         assert locks["settings"]["properties"]["user"]["suggestions"] == [
             {"value": "front", "label": "Front door (ground floor)"}
         ]
+        for plugin in (NOTES, LOCKS):
+            assert plugins[plugin.id]["form"] == form_of(plugin.settings).model_dump(mode="json")
+        user, password = locks["form"]["root"]["fields"]
+        assert (user["name"], user["node"]["kind"]) == ("user", "text")
+        assert (password["name"], password["node"]["kind"]) == ("password", "secret")
 
 
 @pytest.mark.parametrize("found", [broken, slow])

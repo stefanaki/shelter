@@ -161,6 +161,7 @@ class JsonNode(_Node):
     reason: JsonReason
 
 
+# Titled: as `Node` in TypeScript it would shadow the DOM's global.
 type Node = Annotated[
     TextNode
     | NumberNode
@@ -175,7 +176,7 @@ type Node = Annotated[
     | RefNode
     | ConstNode
     | JsonNode,
-    Field(discriminator="kind"),
+    Field(discriminator="kind", title="FormNode"),
 ]
 
 

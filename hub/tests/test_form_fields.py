@@ -3,10 +3,10 @@
 from enum import IntEnum, StrEnum
 from typing import Annotated, Any, TypedDict
 
-from form_cases import Collections, Marked, Odd, Radio, Rule, Unions
 from form_nodes import node, slot
 from pydantic import BaseModel, ConfigDict, Field
 from shelter.forms import FormJsonSchema, compile_form, form_of
+from shelter.forms.cases import Collections, Marked, Odd, Radio, Rule, Unions
 from shelter.forms.spec import (
     BooleanNode,
     ChoiceNode,
