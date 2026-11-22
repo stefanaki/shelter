@@ -3,7 +3,7 @@
 // is drawn outside React: eased between frames, with peaks that fall slowly, and left still
 // once it settles. Where the width cannot hold a bar per band, neighbours share a bar, at
 // their loudest; `fill` takes the height the parent leaves. The bars take the `on` colour,
-// which a toned card sets to its tone.
+// which a toned card sets to its tone. Paused, it watches nothing and its bars rest in place.
 import { useEffect, useRef } from "react";
 import type { ChannelMsg } from "../../api.gen";
 import { useTopic } from "../../hooks";
@@ -48,7 +48,17 @@ function token(el: Element, name: string): string {
   return getComputedStyle(el).getPropertyValue(name).trim() || "#888";
 }
 
-export function Spectrum({ channel, topic, label, fill = false }: { channel: string; topic: string; label: string; fill?: boolean }) {
+export interface SpectrumProps {
+  channel: string;
+  topic: string;
+  label: string;
+  /** Take the height the parent leaves. */
+  fill?: boolean;
+  /** Watch nothing: the bars fall to rest and keep their place. */
+  paused?: boolean;
+}
+
+export function Spectrum({ channel, topic, label, fill = false, paused = false }: SpectrumProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const bars = useRef<Bars>({ target: [], shown: [], peaks: [] });
   const wake = useRef<() => void>(() => undefined);
@@ -56,7 +66,7 @@ export function Spectrum({ channel, topic, label, fill = false }: { channel: str
 
   useEffect(() => () => clearTimeout(stale.current), []);
 
-  useTopic(channel, topic, (msg) => {
+  useTopic(channel, paused ? null : topic, (msg) => {
     const next = levels(msg);
     if (!next) return;
     const b = bars.current;
@@ -85,6 +95,9 @@ export function Spectrum({ channel, topic, label, fill = false }: { channel: str
     let peak = "#888";
 
     const draw = (now: number) => {
+      // A run after a still spell reads the colours at once: the card's tone may have changed
+      // meanwhile (played after a pause), and a stale one would show for a second.
+      const starting = !last;
       const dt = last ? Math.min((now - last) / 1000, 0.1) : 1 / 60;
       last = now;
       const { target, shown, peaks } = bars.current;
@@ -110,14 +123,16 @@ export function Spectrum({ channel, topic, label, fill = false }: { channel: str
         el.width = w;
         el.height = h;
       }
-      if (draws++ % RECOLOUR_EVERY === 0) {
+      if (starting || draws++ % RECOLOUR_EVERY === 0) {
         bar = token(el, "--on");
         peak = token(el, "--foreground");
       }
       g.clearRect(0, 0, w, h);
       const most = Math.floor(el.clientWidth / MIN_BAR);
-      const levels = grouped(shown, most);
-      const tops = grouped(peaks, most);
+      // Before the first frame (a card that opens paused): a row at rest.
+      const rest = shown.length ? null : Array<number>(Math.max(1, Math.floor(el.clientWidth / (WIDE_BAR + 2)))).fill(0);
+      const levels = rest ?? grouped(shown, most);
+      const tops = rest ?? grouped(peaks, most);
       const n = levels.length;
       if (n > 0) {
         const wide = el.clientWidth / n >= WIDE_BAR;
@@ -145,7 +160,11 @@ export function Spectrum({ channel, topic, label, fill = false }: { channel: str
       if (!frame) frame = window.requestAnimationFrame(draw);
     };
     wake.current();
+    // Still bars are drawn again at a new size (a resized card), not stretched.
+    const resized = new ResizeObserver(() => wake.current());
+    resized.observe(el);
     return () => {
+      resized.disconnect();
       window.cancelAnimationFrame(frame);
       frame = 0;
       wake.current = () => undefined;

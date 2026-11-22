@@ -170,7 +170,7 @@ Compositions in `shelter/`:
 | `SearchField` | A search box that reports its trimmed text on Enter, with its own `placeholder` (else its label) and a `maxLength` |
 | `NowPlaying`, `PlayerControls`, `SeekBar`, `VolumeControl` | Player pieces from a `media_player` entity, each showing only what its capabilities allow: the full view (§10.2) with the plugin's own part (its queue) as children; the transport, with stop, shuffle and repeat unless `compact`; the position, a slider when the player can seek, else a progress bar; the level with mute |
 | `PlayerCard` | A `media_player`'s card body by size (§10.3) |
-| `Spectrum` | Live bars from a plugin topic's frames (`{bands: [0–255, …]}`, low to high, through `useTopic`), drawn on a canvas in the `on` colour (a toned card's tone), eased between frames, with peaks that fall slowly; it stops drawing once still. A narrow one gives neighbouring bands one bar, at their loudest; `fill` takes the height its parent leaves |
+| `Spectrum` | Live bars from a plugin topic's frames (`{bands: [0–255, …]}`, low to high, through `useTopic`), drawn on a canvas in the `on` colour (a toned card's tone, read again whenever it starts drawing after a still spell), eased between frames, with peaks that fall slowly; it stops drawing once still, and draws again at a new size. A narrow one gives neighbouring bands one bar, at their loudest; `fill` takes the height its parent leaves; `paused` watches nothing and leaves the bars at rest in their place (a row at rest before any frame) |
 | `PlayerPicker` | Choose where an item plays, with `usePlayerPick(source)`: the players that can play the source's items, the first chosen until the person picks another |
 | `DataTable`, `TimeSeriesChart` | A query's `TableData` and `SeriesData` (`useDataSource`'s state) in a titled Card, with its loading, failed and empty states. The table scrolls inside its own area, at most `max-h-96` tall; long text wraps, other cells keep to one line. The chart draws lines or stacked areas in the five chart tokens (so a query returns at most five named series), "other" in `muted-foreground`, with a legend of each series' latest value |
 | `VideoView` | A `video` entity's live picture, with its LIVE badge and its sound and full-screen `IconButton`s; while the home has a screen (a `media_player` with `stream`), a "Play on TV" `IconButton` opens a `PlayerPicker` over the screens and calls `screen.watch`; `still` shows a snapshot renewed every 30 s while on screen instead; `fill` takes the parent's height (a card's body) and letterboxes the picture; otherwise the frame has the picture's shape, at most 75vh tall. Full screen is the browser's, else a second player on the body (a dialog's transform would hold a fixed frame) |
@@ -511,8 +511,9 @@ through `usePageRoute`.
 
 - Player card: art, title, play/pause; larger sizes add the progress and next/previous
   (28d's `SeekBar` replaces the progress). A player with the `spectrum` capability shows
-  `Spectrum` while it plays, filling the height the card leaves; on a card two cells tall
-  it takes the position's place. A camera shown live has its name as the title and no
+  `Spectrum` while it plays or is paused, filling the height the card leaves; paused, its
+  bars rest and it watches nothing, so pausing does not move the card's controls. On a card
+  two cells tall it takes the position's place. A camera shown live has its name as the title and no
   position.
 - Source card: the first `media.home` section as a small `MediaRow`; it opens the page,
   at the item a tile shows, through `useOpenPage()` (§7). Its detail has every section.

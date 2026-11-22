@@ -156,7 +156,7 @@ export { Page, PageHeader, Section } from "./shelter/Page";
 export { Photo } from "./shelter/Photo";
 export { NowPlaying, type NowPlayingProps } from "./shelter/NowPlaying";
 export { PlayerCard } from "./shelter/PlayerCard";
-export { Spectrum } from "./shelter/Spectrum";
+export { Spectrum, type SpectrumProps } from "./shelter/Spectrum";
 export { PlayerControls, type PlayerControlsProps } from "./shelter/PlayerControls";
 export { PlayerPicker, usePlayerPick, type PlayerPickerProps } from "./shelter/PlayerPicker";
 export { RangeBars, type RangeRow } from "./shelter/RangeBars";

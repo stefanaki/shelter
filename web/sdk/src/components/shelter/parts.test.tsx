@@ -223,10 +223,23 @@ describe("PlayerCard", () => {
     expect(screen.getByRole("img", { name: "Sound levels" })).toBeTruthy();
   });
 
-  it("shows no sound while paused, or for a player that cannot", () => {
-    const paused = show({ w: 4, h: 2 }, playing("paused"), ["seek", "spectrum"]);
-    expect(paused.watched()).toEqual([]);
-    cleanup();
+  it("keeps the sound's place while paused, listening to nothing, so the card keeps its layout", () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    for (const h of [2, 3]) {
+      const playingHost = show({ w: 4, h }, playing(), ["seek", "spectrum"]);
+      const shown = [...document.body.querySelectorAll("[role=img], [role=slider], button")].map((e) => e.getAttribute("aria-label"));
+      expect(playingHost.watched()).toEqual(["screen.spectrum screen.tv"]);
+      cleanup();
+
+      const pausedHost = show({ w: 4, h }, playing("paused"), ["seek", "spectrum"]);
+      const paused = [...document.body.querySelectorAll("[role=img], [role=slider], button")].map((e) => e.getAttribute("aria-label"));
+      expect(paused).toEqual(shown.map((l) => (l === "Pause" ? "Play" : l)));
+      expect(pausedHost.watched()).toEqual([]);
+      cleanup();
+    }
+  });
+
+  it("shows no sound for a player that cannot", () => {
 
     const plain = show({ w: 4, h: 2 });
     expect(screen.getByRole("slider", { name: "Position" })).toBeTruthy();

@@ -1,7 +1,7 @@
 // A media player's card body (docs/ui.md §10.3): art, title, where its sound goes and
 // play/pause; wider, the position; taller, the transport buttons. A player that shows its
-// sound (`spectrum`) does so while it plays, as tall as the card leaves room for, in place of
-// the position on a short card. The full controls are in the detail.
+// sound (`spectrum`) does so while it plays or is paused, as tall as the card leaves room for,
+// in place of the position on a short card. The full controls are in the detail.
 import { MusicNotes, Pause, Play } from "@phosphor-icons/react";
 import type { EntityOut } from "../../api.gen";
 import { isLive, useAction } from "../../hooks";
@@ -50,8 +50,9 @@ export function PlayerCard({ entity, size }: { entity: EntityOut; size: CardSize
             ? t("player.loading")
             : t("media.playing");
   const tall = size.h >= TALL;
-  // Buffering between tracks keeps it, so the recording does not restart on each track.
-  const sound = active && !paused && entity.capabilities.includes("spectrum");
+  // Paused, it rests in place, so the card keeps its layout; it watches only while it plays.
+  // Buffering between tracks keeps it watching, so the recording does not restart each track.
+  const sound = active && entity.capabilities.includes("spectrum");
   return (
     <Stack gap={3} grow>
       <Inline gap={3}>
@@ -69,7 +70,7 @@ export function PlayerCard({ entity, size }: { entity: EntityOut; size: CardSize
           <IconButton icon={paused ? Play : Pause} label={paused ? t("media.resumeShort") : t("media.pause")} variant="secondary" onClick={toggle} />
         ) : null}
       </Inline>
-      {sound ? <Spectrum channel={`${entity.connection}.spectrum`} topic={entity.id} label={t("media.spectrum")} fill /> : null}
+      {sound ? <Spectrum channel={`${entity.connection}.spectrum`} topic={entity.id} label={t("media.spectrum")} paused={paused} fill /> : null}
       {active && !live && size.w >= WIDE && (tall || !sound) ? <SeekBar entity={entity} /> : null}
       {active && tall ? <PlayerControls entity={entity} compact /> : null}
     </Stack>
