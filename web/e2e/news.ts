@@ -29,15 +29,18 @@ const TECH: [string, string, string][] = [
   ["Why the next generation of chips runs cooler, explained", "Ars Technica", ""],
 ];
 
+const linkOf = (i: number, title: string) => `https://news.test/${i}/${encodeURIComponent(title.toLowerCase().replaceAll(" ", "-"))}`;
+
 function items(rows: [string, string, string][], now: number, every: number): Json[] {
   return rows.map(([title, source, image], i) => ({
     id: `${image || "item"}-${i}`,
     title,
-    link: `https://news.test/${i}/${encodeURIComponent(title.toLowerCase().replaceAll(" ", "-"))}`,
+    link: linkOf(i, title),
     source,
     published: now - (i + 1) * every,
     summary: `${title}. The story so far, in the words of ${source}, cut to the first lines the feed sends with it.`,
     image: image ? `https://img.news.test/${image}.jpg` : null,
+    first_seen: now - (i + 1) * every,
   }));
 }
 
@@ -46,6 +49,13 @@ export function newsEntities(entity: (id: string, plugin: string, type: string, 
   const tech = items(TECH, now - 20 * 60, 3 * 3600);
   const feed = (list: Json[]) => ({ items: list, count: list.length, latest_title: list[0]!.title, latest_at: list[0]!.published });
   return [entity("news.world", "news", "news.feed", "World", feed(world)), entity("news.tech", "news", "news.feed", "Tech", feed(tech))];
+}
+
+/** This device's record: both groups shown up to items 2 h old, and World's third headline
+ * opened. World's two headlines from the last 2 h are new; Tech has none so recent. */
+export function newsSeen(now: number): string {
+  const third = linkOf(2, HEADLINES[2]![0]);
+  return JSON.stringify({ read: [third], shown: { "news.world": now - 2 * 3600, "news.tech": now - 2 * 3600 } });
 }
 
 export const NEWS_PAGE: Json = {

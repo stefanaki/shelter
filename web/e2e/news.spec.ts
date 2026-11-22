@@ -1,7 +1,13 @@
 // The news plugin's page and a group's card (slice 39b).
 import { expect, type Page, test } from "@playwright/test";
 import { checkScreen } from "./checks";
-import { openShell } from "./hub";
+import { NOW, openShell } from "./hub";
+import { newsSeen } from "./news";
+
+/** Start with both groups shown up to 2 h ago and a World headline opened (`newsSeen`). */
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript((seen) => localStorage.setItem("shelter.news", seen), newsSeen(NOW));
+});
 
 /** The images on screen have loaded or failed: a lazy one loads once it is near. */
 async function imagesSettled(page: Page): Promise<void> {
@@ -16,8 +22,11 @@ test("the news page: all the groups' headlines, then one group's", async ({ page
   await expect(news.getByRole("tab", { name: "All" })).toHaveAttribute("aria-selected", "true");
   await expect(news.getByRole("link").first()).toContainText("Harbour reopens");
   for (const link of await news.getByRole("link").all()) await expect(link).toHaveAttribute("rel", "noopener noreferrer");
-  // The reef's image answers 404: its row stays, with no picture.
+  // The reef's image answers 404: its row keeps the source's initial.
   await expect(news.getByRole("link", { name: /coral reefs/ }).locator("img")).toHaveCount(0);
+  await expect(news.getByRole("link", { name: /coral reefs/ }).locator("[data-tile]")).toHaveText("R");
+  await expect(news.getByRole("link", { name: /Comet visible/ })).toHaveAttribute("data-read", "true");
+  await expect(news.locator("[data-new]")).toHaveCount(2);
   await imagesSettled(page);
   await checkScreen(page, "news");
 
@@ -32,6 +41,7 @@ test("a group's card on the dashboard", async ({ page }) => {
   const card = page.locator('[data-card="news.world"]');
   await card.scrollIntoViewIfNeeded();
   await expect(card.getByRole("link").first()).toContainText("Harbour reopens");
+  await expect(card.getByText("2 new")).toBeVisible();
   await imagesSettled(page);
   await checkScreen(page, "news-card");
   await expect(card).toHaveScreenshot("news-card-only.png");

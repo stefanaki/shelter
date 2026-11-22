@@ -8,7 +8,7 @@ import { NEWS_IMAGES, NEWS_PAGE, newsEntities, newsImage } from "./news";
 import { COVER, QUEUE, LIB as SPOTIFY_LIB, SPOTIFY_PAGE, SPOTIFY_RESULTS } from "./spotify";
 
 const REPO = join(import.meta.dirname, "..", "..");
-const NOW = Date.UTC(2026, 10, 20, 10, 30) / 1000;
+export const NOW = Date.UTC(2026, 10, 20, 10, 30) / 1000;
 
 type Json = Record<string, unknown>;
 

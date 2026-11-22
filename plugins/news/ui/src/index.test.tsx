@@ -1,12 +1,20 @@
 import { PageRouteContext, type EntityOut, type PageOut } from "@shelter/sdk";
-import { entity, fakeHost } from "@shelter/sdk/testing";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { Card, Detail, entity, fakeHost } from "@shelter/sdk/testing";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
-import { expect, onTestFinished, test, vi } from "vitest";
+import { afterEach, expect, onTestFinished, test, vi } from "vitest";
 import NewsUi from "./index";
 import type { Article } from "./types.gen";
 
 const NOW = Date.now() / 1000;
+
+afterEach(() => localStorage.clear());
+
+/** What this device saw: the newest item each group showed (hours old), and the links it opened. */
+function seen(shownHoursAgo: Record<string, number>, read: string[] = []) {
+  const shown = Object.fromEntries(Object.entries(shownHoursAgo).map(([id, h]) => [id, NOW - h * 3600]));
+  localStorage.setItem("shelter.news", JSON.stringify({ read, shown }));
+}
 
 function article(n: number, source: string, hoursAgo: number, image: string | null = `https://img.test/${source}/${n}.jpg`): Article {
   return {
@@ -17,6 +25,7 @@ function article(n: number, source: string, hoursAgo: number, image: string | nu
     published: NOW - hoursAgo * 3600,
     summary: `What happened in ${source} story ${n}.`,
     image,
+    first_seen: NOW - hoursAgo * 3600,
   };
 }
 
@@ -84,14 +93,89 @@ test("links open in a new tab, telling the article nothing of the hub", () => {
   expect(img.getAttribute("referrerpolicy")).toBe("no-referrer");
 });
 
-test("an image that fails to load is not shown", () => {
+test("a missing or failed picture leaves its source's initial in the slot", () => {
   fakeHost();
   const { container } = card("news.local", 4, 4);
   const images = container.querySelectorAll("img");
-  expect(images).toHaveLength(2); // the third article has none
+  expect(images).toHaveLength(2);
+  expect([...container.querySelectorAll("[data-tile]")].map((t) => t.textContent)).toEqual(["E"]); // the third has none
   fireEvent.error(images[0]!);
   expect(container.querySelectorAll("img")).toHaveLength(1);
+  expect(container.querySelectorAll("[data-tile]")).toHaveLength(2);
   expect(screen.getByText("ERT headline 1")).toBeTruthy(); // the row stays
+});
+
+test("an opened headline is dimmed, here and in every view of it", () => {
+  fakeHost();
+  const first = card("news.world", 4, 4).container;
+  const second = card("news.world", 4, 4).container;
+  const link = within(first).getAllByRole("link")[1]!;
+  expect(link.hasAttribute("data-read")).toBe(false);
+
+  fireEvent.click(link);
+
+  expect(within(first).getAllByRole("link")[1]!.hasAttribute("data-read")).toBe(true);
+  expect(within(second).getAllByRole("link")[1]!.hasAttribute("data-read")).toBe(true);
+  expect(within(first).getAllByRole("link").filter((a) => a.hasAttribute("data-read"))).toHaveLength(1);
+});
+
+test("a card counts and dots what the hub found since the group was last shown", () => {
+  fakeHost([feed("news.world", "World", WORLD)]);
+  seen({ "news.world": 4 }, [WORLD[0]!.link]); // showed items up to 4 h old; the newest is read
+
+  const { container } = card("news.world", 4, 4);
+
+  // 3 h and 1 h old, the 1 h one read: one new.
+  expect(screen.getByText("1 new")).toBeTruthy();
+  const rows = within(container).getAllByRole("link");
+  // The count takes a line: four rows fit where five did.
+  expect(rows.map((r) => r.querySelector("[data-new]") !== null)).toEqual([false, true, false, false]);
+});
+
+test("a group never shown on this device has nothing new", () => {
+  fakeHost();
+  const { container } = card("news.world", 4, 4);
+  expect(container.querySelector("[data-new]")).toBeNull();
+  expect(screen.queryByText(/new$/)).toBeNull();
+});
+
+test("showing the group keeps its dots for the visit, then clears them", () => {
+  const world = feed("news.world", "World", WORLD);
+  fakeHost([world]);
+  seen({ "news.world": 4 });
+  const Detail = NewsUi.detail;
+
+  const open = render(<Detail entity={world} />);
+  expect(open.container.querySelectorAll("[data-new]")).toHaveLength(2); // still, though now recorded
+  open.unmount();
+
+  const { container } = card("news.world", 4, 4);
+  expect(container.querySelector("[data-new]")).toBeNull();
+  expect(screen.queryByText(/new$/)).toBeNull();
+});
+
+test("an item that arrives while the group shows is dotted, and not new afterwards", () => {
+  const host = fakeHost([feed("news.world", "World", WORLD)]);
+  seen({ "news.world": 4 });
+  const open = render(<Detail ui={NewsUi} id="news.world" />);
+  expect(open.container.querySelectorAll("[data-new]")).toHaveLength(2);
+
+  const arrived = article(99, "BBC", -1 / 60); // the hub's clock runs a minute ahead
+  act(() => host.setValue("news.world", { items: [arrived, ...WORLD], count: WORLD.length + 1 }));
+  expect(open.container.querySelectorAll("[data-new]")).toHaveLength(3);
+  open.unmount();
+
+  const { container } = render(<Card ui={NewsUi} id="news.world" />);
+  expect(container.querySelector("[data-new]")).toBeNull();
+});
+
+test("the page dots the new items of the groups it shows", () => {
+  fakeHost([feed("news.world", "World", WORLD.slice(0, 3)), feed("news.local", "Local", LOCAL)], { pages: [PAGE] });
+  seen({ "news.world": 2, "news.local": 2 });
+  render(<Page />);
+
+  const rows = screen.getAllByRole("link");
+  expect(titles(screen.getByRole("list")).filter((_, i) => rows[i]!.querySelector("[data-new]"))).toEqual(["ERT headline 1", "BBC headline 1"]);
 });
 
 test("the page has All and a tab per group; All merges them in date order", () => {

@@ -18,6 +18,7 @@ import { Newspaper } from "@phosphor-icons/react";
 import { useMemo } from "react";
 import { ArticleList } from "./Article";
 import { useT } from "./i18n";
+import { marksOf, useSeen, useShowing } from "./seen";
 import type { Article, Feed } from "./types.gen";
 
 const ALL = "all";
@@ -56,7 +57,10 @@ export function NewsPage({ page }: { page: string }) {
   const groups = out ? out.entities.flatMap((id) => feeds.filter((f) => f.id === id)) : feeds;
   const tab = route.path[0];
   const chosen = tab === undefined ? undefined : groups.find((g) => g.id === `${connection}.${tab}`);
+  const shown = chosen ? [chosen] : groups;
   const items = chosen ? (stateOf<Feed>(chosen)?.items ?? []) : merged(groups);
+  const seen = useSeen();
+  const before = useShowing(shown);
   return (
     <Stack gap={2}>
       {/* Groups are the owner's: many of them scroll sideways on a phone. */}
@@ -73,7 +77,7 @@ export function NewsPage({ page }: { page: string }) {
         </Tabs>
         <ScrollBar orientation="horizontal" />
       </ScrollArea>
-      {items.length ? <ArticleList items={items} /> : <EmptyState icon={Newspaper} title={t("news.empty")} />}
+      {items.length ? <ArticleList items={items} marks={marksOf(shown, before, seen)} /> : <EmptyState icon={Newspaper} title={t("news.empty")} />}
     </Stack>
   );
 }
