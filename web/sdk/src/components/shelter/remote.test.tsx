@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { Plus } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DPad } from "./DPad";
 import { IconButton } from "./IconButton";
@@ -19,7 +19,7 @@ describe("IconButton with repeat", () => {
   it("clicks after the delay and again while held, and not on the click that follows", () => {
     vi.useFakeTimers();
     const onClick = vi.fn();
-    render(<IconButton icon={Plus} label="Volume up" repeat onClick={onClick} />);
+    render(<IconButton icon={PlusIcon} label="Volume up" repeat onClick={onClick} />);
     hold(screen.getByRole("button", { name: "Volume up" }), REPEAT_DELAY_MS + 2 * REPEAT_EVERY_MS + 10);
     expect(onClick).toHaveBeenCalledTimes(3);
     vi.advanceTimersByTime(1000); // released: no more
@@ -29,7 +29,7 @@ describe("IconButton with repeat", () => {
   it("clicks once for a tap", () => {
     vi.useFakeTimers();
     const onClick = vi.fn();
-    render(<IconButton icon={Plus} label="Volume up" repeat onClick={onClick} />);
+    render(<IconButton icon={PlusIcon} label="Volume up" repeat onClick={onClick} />);
     hold(screen.getByRole("button", { name: "Volume up" }), 100);
     vi.advanceTimersByTime(1000);
     expect(onClick).toHaveBeenCalledTimes(1);
@@ -38,7 +38,7 @@ describe("IconButton with repeat", () => {
   it("does not click for a touch that turns into a scroll, nor swallow the next press", () => {
     vi.useFakeTimers();
     const onClick = vi.fn();
-    render(<IconButton icon={Plus} label="Volume up" repeat onClick={onClick} />);
+    render(<IconButton icon={PlusIcon} label="Volume up" repeat onClick={onClick} />);
     const button = screen.getByRole("button", { name: "Volume up" });
     fireEvent.pointerDown(button, { button: 0, pointerId: 1 });
     vi.advanceTimersByTime(REPEAT_DELAY_MS + 10);
@@ -58,14 +58,14 @@ describe("IconButton with repeat", () => {
 
   it("keeps the caller's pointer handlers", () => {
     const onPointerDown = vi.fn();
-    render(<IconButton icon={Plus} label="Volume up" repeat onPointerDown={onPointerDown} onClick={() => undefined} />);
+    render(<IconButton icon={PlusIcon} label="Volume up" repeat onPointerDown={onPointerDown} onClick={() => undefined} />);
     fireEvent.pointerDown(screen.getByRole("button", { name: "Volume up" }), { button: 0, pointerId: 1 });
     expect(onPointerDown).toHaveBeenCalledTimes(1);
   });
 
   it("clicks once for a keyboard or remote press", () => {
     const onClick = vi.fn();
-    render(<IconButton icon={Plus} label="Volume up" repeat onClick={onClick} />);
+    render(<IconButton icon={PlusIcon} label="Volume up" repeat onClick={onClick} />);
     fireEvent.click(screen.getByRole("button", { name: "Volume up" }));
     expect(onClick).toHaveBeenCalledTimes(1);
   });
@@ -73,7 +73,7 @@ describe("IconButton with repeat", () => {
   it("does not repeat when disabled", () => {
     vi.useFakeTimers();
     const onClick = vi.fn();
-    render(<IconButton icon={Plus} label="Volume up" repeat disabled onClick={onClick} />);
+    render(<IconButton icon={PlusIcon} label="Volume up" repeat disabled onClick={onClick} />);
     hold(screen.getByRole("button", { name: "Volume up" }), 1000);
     expect(onClick).not.toHaveBeenCalled();
   });

@@ -13,7 +13,7 @@ import {
   type EntityOut,
   type Video,
 } from "@shelter/sdk";
-import { Camera as CameraIcon, DownloadSimple } from "@phosphor-icons/react";
+import { CameraIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useT } from "./i18n";
 
@@ -48,7 +48,7 @@ function Taken({ photo }: { photo: { url: string; at: Date } }) {
         <Text role="meta">{taken}</Text>
         <Button asChild variant="ghost" size="sm">
           <a href={photo.url} download={`camera-${photo.at.toISOString().slice(0, 19)}.jpg`}>
-            <DownloadSimple aria-hidden />
+            <DownloadSimpleIcon aria-hidden />
             {t("camera.save")}
           </a>
         </Button>

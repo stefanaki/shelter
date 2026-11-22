@@ -6,7 +6,7 @@ import { Button } from "@shelter/sdk/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@shelter/sdk/ui/command";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@shelter/sdk/ui/dialog";
 import { Kbd } from "@shelter/sdk/ui/kbd";
-import { ChatCircle, Cube, MagnifyingGlass, Play } from "@phosphor-icons/react";
+import { ChatCircleIcon, CubeIcon, MagnifyingGlassIcon, PlayIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
 import { useAgent, useHub } from "../core/hub";
@@ -38,7 +38,7 @@ export function PaletteButton() {
   return (
     <>
       <span className="md:hidden">
-        <IconButton icon={MagnifyingGlass} label={t("palette.open")} onClick={() => setOpen(true)} />
+        <IconButton icon={MagnifyingGlassIcon} label={t("palette.open")} onClick={() => setOpen(true)} />
       </span>
       <Button
         variant="outline"
@@ -46,7 +46,7 @@ export function PaletteButton() {
         className="hidden w-56 justify-start gap-2 font-normal text-muted-foreground md:inline-flex"
         onClick={() => setOpen(true)}
       >
-        <MagnifyingGlass className="h-4 w-4" aria-hidden />
+        <MagnifyingGlassIcon className="h-4 w-4" aria-hidden />
         <span className="flex-1 text-left">{t("palette.open")}</span>
         <Kbd aria-hidden>{MAC ? "⌘K" : "Ctrl K"}</Kbd>
       </Button>
@@ -146,7 +146,7 @@ export function CommandPalette({ nav }: { nav: Nav }) {
                       )
                     }
                   >
-                    <Play aria-hidden />
+                    <PlayIcon aria-hidden />
                     {e.name}
                   </CommandItem>
                 ))}
@@ -163,7 +163,7 @@ export function CommandPalette({ nav }: { nav: Nav }) {
                     })
                   }
                 >
-                  <ChatCircle aria-hidden />
+                  <ChatCircleIcon aria-hidden />
                   {query.trim() ? t("palette.askAbout", { query: query.trim() }) : t("palette.ask")}
                 </CommandItem>
               </CommandGroup>
@@ -177,6 +177,6 @@ export function CommandPalette({ nav }: { nav: Nav }) {
 
 /** The entity's icon from its plugin, or a box. */
 function EntityIcon({ entity, icon }: { entity: EntityOut; icon?: (e: EntityOut) => IconType | null }) {
-  const Icon = icon?.(entity) ?? Cube;
+  const Icon = icon?.(entity) ?? CubeIcon;
   return <Icon aria-hidden />;
 }

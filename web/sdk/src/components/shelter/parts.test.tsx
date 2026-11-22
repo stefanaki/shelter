@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { Sun } from "@phosphor-icons/react";
+import { SunIcon } from "@phosphor-icons/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { entity, fakeHost, recordingHost } from "../../testing";
 import { Choices } from "./Choices";
@@ -13,14 +13,14 @@ import { Stat } from "./values";
 
 describe("Icon", () => {
   it("is hidden from screen readers unless it has a label", () => {
-    const { container } = render(<Icon icon={Sun} />);
+    const { container } = render(<Icon icon={SunIcon} />);
     expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
-    render(<Icon icon={Sun} label="Clear" />);
+    render(<Icon icon={SunIcon} label="Clear" />);
     expect(screen.getByRole("img", { name: "Clear" })).toBeTruthy();
   });
 
   it("takes a status tone", () => {
-    render(<Icon icon={Sun} tone="destructive" label="Critical" />);
+    render(<Icon icon={SunIcon} tone="destructive" label="Critical" />);
     expect(screen.getByRole("img", { name: "Critical" }).getAttribute("class")).toContain("text-destructive");
   });
 });

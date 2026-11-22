@@ -1,5 +1,5 @@
 // Owner settings: a page of tabs, the open one in the route (docs/ui.md §8.5).
-import { Devices as DevicesIcon, Plug, QrCode, Robot, Translate } from "@phosphor-icons/react";
+import { DevicesIcon, PlugIcon, QrCodeIcon, RobotIcon, TranslateIcon } from "@phosphor-icons/react";
 import { Badge } from "@shelter/sdk/ui/badge";
 import { Label } from "@shelter/sdk/ui/label";
 import { RadioGroup, RadioGroupItem } from "@shelter/sdk/ui/radio-group";
@@ -14,11 +14,11 @@ import { Devices } from "./Devices";
 import { Pairing } from "./Pairing";
 
 const ICONS: Record<SettingsTab, IconType> = {
-  connections: Plug,
+  connections: PlugIcon,
   devices: DevicesIcon,
-  pairing: QrCode,
-  agent: Robot,
-  language: Translate,
+  pairing: QrCodeIcon,
+  agent: RobotIcon,
+  language: TranslateIcon,
 };
 const LANGUAGE_NAMES: Record<Locale, string> = { en: "English", el: "Ελληνικά" };
 

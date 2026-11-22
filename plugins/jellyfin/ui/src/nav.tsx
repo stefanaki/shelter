@@ -2,7 +2,7 @@
 // ["browse", id] a folder (a library, a shelf), and the tabs are [], ["libraries", id?, sort?,
 // "unwatched"?] and ["search", text?].
 import { Button, Inline, usePageRoute, type MediaItem } from "@shelter/sdk";
-import { ArrowLeft } from "@phosphor-icons/react";
+import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useT } from "./i18n";
 
 /** Where opening an item goes: a Jellyfin item has a detail; a library or a shelf is browsed. */
@@ -22,7 +22,7 @@ export function BackButton() {
   return (
     <Inline>
       <Button variant="ghost" size="sm" onClick={() => route.navigate([])}>
-        <ArrowLeft aria-hidden />
+        <ArrowLeftIcon aria-hidden />
         {t("jf.back")}
       </Button>
     </Inline>

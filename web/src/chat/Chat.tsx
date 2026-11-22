@@ -5,7 +5,7 @@ import type { ConversationDetailOut } from "@shelter/sdk";
 import { IconButton, LoadingState, MD_UP, useMediaQuery } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@shelter/sdk/ui/sheet";
-import { ChatCircle, ClockCounterClockwise, NotePencil } from "@phosphor-icons/react";
+import { ChatCircleIcon, ClockCounterClockwiseIcon, NotePencilIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { fromRun, offText } from "../core/agent";
 import { CallFailed } from "../core/connection";
@@ -65,7 +65,7 @@ function Live() {
       <Conversation data-scroll="chat">
         <ConversationContent className={CONTENT}>
           {turns.length === 0 ? (
-            <ConversationEmptyState icon={<ChatCircle className="size-6" aria-hidden />} title={t("chat.empty")} description={t("chat.hint")}>
+            <ConversationEmptyState icon={<ChatCircleIcon className="size-6" aria-hidden />} title={t("chat.empty")} description={t("chat.hint")}>
               <Suggestions className="justify-center">
                 {TRY.map((key) => (
                   <Suggestion key={key} suggestion={t(key)} onClick={pick} />
@@ -150,8 +150,8 @@ export function ChatActions({ conversation }: { conversation?: string }) {
   if (!owner || wide) return null;
   return (
     <>
-      <IconButton icon={NotePencil} label={t("chat.new")} disabled={busy} onClick={newChat} />
-      <IconButton icon={ClockCounterClockwise} label={t("chat.conversations")} onClick={() => setOpen(true)} />
+      <IconButton icon={NotePencilIcon} label={t("chat.new")} disabled={busy} onClick={newChat} />
+      <IconButton icon={ClockCounterClockwiseIcon} label={t("chat.conversations")} onClick={() => setOpen(true)} />
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="left" className="flex flex-col">
           <SheetHeader>

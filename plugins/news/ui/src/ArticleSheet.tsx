@@ -1,7 +1,7 @@
 // A headline's sheet: the gist from the feed, and the way to the article. Previous and Next,
 // and the arrow keys, step through the list it was opened from.
 import { Button, IconButton, ResponsiveDialog, Stack, Text, useNow } from "@shelter/sdk";
-import { ArrowSquareOut, CaretLeft, CaretRight } from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "./i18n";
 import { age, Thumb } from "./parts";
@@ -56,12 +56,12 @@ export function ArticleSheet({ items, open, onOpen }: { items: Article[]; open: 
       scrollKey={content.link} // the next article opens at its top
       footer={
         <div className="flex w-full items-center gap-2">
-          <IconButton icon={CaretLeft} label={t("news.previous")} variant="outline" disabled={index <= 0} onClick={() => step(-1)} />
-          <IconButton icon={CaretRight} label={t("news.next")} variant="outline" disabled={index < 0 || index === items.length - 1} onClick={() => step(1)} />
+          <IconButton icon={CaretLeftIcon} label={t("news.previous")} variant="outline" disabled={index <= 0} onClick={() => step(-1)} />
+          <IconButton icon={CaretRightIcon} label={t("news.next")} variant="outline" disabled={index < 0 || index === items.length - 1} onClick={() => step(1)} />
           <Button asChild className="flex-1 md:ml-auto md:flex-none">
             <a ref={read} href={content.link} target="_blank" rel="noopener noreferrer">
               {t("news.read")}
-              <ArrowSquareOut aria-hidden />
+              <ArrowSquareOutIcon aria-hidden />
             </a>
           </Button>
         </div>

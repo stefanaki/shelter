@@ -2,7 +2,7 @@
 // play/pause; wider, the position; taller, the transport buttons. A player that shows its
 // sound (`spectrum`) does so while it plays or is paused, as tall as the card leaves room for,
 // in place of the position on a short card. The full controls are in the detail.
-import { MusicNotes, Pause, Play } from "@phosphor-icons/react";
+import { MusicNotesIcon, PauseIcon, PlayIcon } from "@phosphor-icons/react";
 import type { EntityOut } from "../../api.gen";
 import { isLive, useAction } from "../../hooks";
 import type { CardSize } from "../../index";
@@ -67,7 +67,7 @@ export function PlayerCard({ entity, size }: { entity: EntityOut; size: CardSize
           </Text>
         </Stack>
         {active && !tall ? (
-          <IconButton icon={paused ? Play : Pause} label={paused ? t("media.resumeShort") : t("media.pause")} variant="secondary" onClick={toggle} />
+          <IconButton icon={paused ? PlayIcon : PauseIcon} label={paused ? t("media.resumeShort") : t("media.pause")} variant="secondary" onClick={toggle} />
         ) : null}
       </Inline>
       {sound ? <Spectrum channel={`${entity.connection}.spectrum`} topic={entity.id} label={t("media.spectrum")} paused={paused} fill /> : null}
@@ -80,7 +80,7 @@ export function PlayerCard({ entity, size }: { entity: EntityOut; size: CardSize
 function NoArt() {
   return (
     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-      <MusicNotes className="h-5 w-5" aria-hidden />
+      <MusicNotesIcon className="h-5 w-5" aria-hidden />
     </span>
   );
 }

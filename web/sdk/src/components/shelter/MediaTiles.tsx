@@ -1,6 +1,6 @@
 // Media items as tiles of artwork and title: a horizontal shelf (`MediaRow`) or a wrapping
 // grid (`MediaGrid`). A tile reports its item; the page decides what opening it means.
-import { CaretRight } from "@phosphor-icons/react";
+import { CaretRightIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import type { MediaItem } from "../../api.gen";
 import { cn } from "../../lib/utils";
@@ -58,7 +58,7 @@ export function MediaRow({ title, onMore, items, onSelect, shape, size = "md" }:
       {title || onMore ? (
         <div className="flex min-w-0 items-center justify-between gap-2">
           {title ? <h2 className="truncate text-base font-medium">{title}</h2> : <span />}
-          {onMore ? <IconButton icon={CaretRight} label={t("media.more")} size="sm" onClick={onMore} /> : null}
+          {onMore ? <IconButton icon={CaretRightIcon} label={t("media.more")} size="sm" onClick={onMore} /> : null}
         </div>
       ) : null}
       <ScrollArea className="min-w-0">

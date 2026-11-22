@@ -6,7 +6,7 @@ import { cn } from "@shelter/sdk/lib/utils";
 import { Badge } from "@shelter/sdk/ui/badge";
 import { Input } from "@shelter/sdk/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@shelter/sdk/ui/sheet";
-import { Check, Cube, DotsSixVertical, Plus } from "@phosphor-icons/react";
+import { CheckIcon, CubeIcon, DotsSixVerticalIcon, PlusIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import { useHub } from "../core/hub";
 import { useCatalogDrag } from "./drag";
@@ -47,7 +47,7 @@ function CatalogList({ draggable }: { draggable: boolean }) {
                       key={id}
                       offer={offer}
                       name={entity.name}
-                      Icon={uis[entity.plugin]?.icon?.(entity) ?? Cube}
+                      Icon={uis[entity.plugin]?.icon?.(entity) ?? CubeIcon}
                       placed={placed.has(id)}
                       fresh={fresh.has(id)}
                       draggable={draggable}
@@ -98,7 +98,7 @@ function CatalogEntry({
       {/* The entry's icon turns into a grip under the pointer when it can be dragged. */}
       <span className="relative h-4 w-4 shrink-0 text-muted-foreground">
         <Icon className={cn("h-4 w-4", canDrag && "group-hover:invisible")} aria-hidden />
-        {canDrag && <DotsSixVertical className="invisible absolute left-0 top-0 h-4 w-4 group-hover:visible" aria-hidden />}
+        {canDrag && <DotsSixVerticalIcon className="invisible absolute left-0 top-0 h-4 w-4 group-hover:visible" aria-hidden />}
       </span>
       <span className={cn("min-w-0 flex-1 truncate text-sm", placed && "text-muted-foreground")} title={name}>
         {name}
@@ -106,10 +106,10 @@ function CatalogEntry({
       {fresh && <Badge variant="secondary">{t("catalog.new")}</Badge>}
       {placed ? (
         <span role="img" aria-label={t("catalog.placed")} title={t("catalog.placed")} className="flex h-8 w-8 shrink-0 items-center justify-center">
-          <Check className="h-4 w-4 text-success" aria-hidden />
+          <CheckIcon className="h-4 w-4 text-success" aria-hidden />
         </span>
       ) : (
-        <IconButton icon={Plus} size="sm" label={t("catalog.add", { name })} onClick={onAdd} />
+        <IconButton icon={PlusIcon} size="sm" label={t("catalog.add", { name })} onClick={onAdd} />
       )}
     </li>
   );

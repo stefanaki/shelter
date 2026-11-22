@@ -13,7 +13,7 @@ import {
   type Playback,
   type StreamPlayerHandle,
 } from "@shelter/sdk";
-import { ArrowsIn, ArrowsOut, Play, SpeakerHigh, SpeakerX, X } from "@phosphor-icons/react";
+import { ArrowsInIcon, ArrowsOutIcon, PlayIcon, SpeakerHighIcon, SpeakerXIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { screenClient, useHub } from "../core/hub";
@@ -115,7 +115,7 @@ function Overlay({ playing }: { playing: Playing }) {
           className="absolute inset-0 m-auto flex size-20 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-popover"
           onClick={() => player.current?.play()}
         >
-          <Play weight="fill" className="size-9" aria-hidden />
+          <PlayIcon weight="fill" className="size-9" aria-hidden />
         </button>
       )}
       {playback.state === "failed" && (
@@ -130,7 +130,7 @@ function Overlay({ playing }: { playing: Playing }) {
         </div>
         {stream.kind === "live" && (
           <IconButton
-            icon={muted ? SpeakerX : SpeakerHigh}
+            icon={muted ? SpeakerXIcon : SpeakerHighIcon}
             label={muted ? t("player.unmute") : t("player.mute")}
             variant="ghost"
             onClick={() => setMuted((m) => !m)}
@@ -138,12 +138,12 @@ function Overlay({ playing }: { playing: Playing }) {
         )}
         <PlayOn stream={stream} />
         <IconButton
-          icon={full ? ArrowsIn : ArrowsOut}
+          icon={full ? ArrowsInIcon : ArrowsOutIcon}
           label={full ? t("player.exitFullscreen") : t("player.fullscreen")}
           variant="ghost"
           onClick={full ? () => void document.exitFullscreen?.() : enterFull}
         />
-        <IconButton icon={X} label={t("player.close")} variant="ghost" onClick={close} />
+        <IconButton icon={XIcon} label={t("player.close")} variant="ghost" onClick={close} />
       </div>
       <div className="flex-1" />
       {entity && (

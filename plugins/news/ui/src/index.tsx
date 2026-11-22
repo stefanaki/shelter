@@ -1,6 +1,6 @@
 // The news plugin's UI: a card per group of feeds, its detail, and the News page.
 import { stateOf, Stack, Text, type CardSize, type EntityOut, type PluginUi } from "@shelter/sdk";
-import { Newspaper } from "@phosphor-icons/react";
+import { NewspaperIcon } from "@phosphor-icons/react";
 import { ArticleList, Headlines } from "./Article";
 import { useT } from "./i18n";
 import { NewsPage } from "./NewsPage";
@@ -53,7 +53,7 @@ function FeedDetail({ entity }: { entity: EntityOut }) {
 
 export default {
   sizes: { "news.feed": { min: [2, 2], default: [4, 4], max: [8, 8] } },
-  icon: () => Newspaper,
+  icon: () => NewspaperIcon,
   card: ({ entity, size }) => <FeedCard entity={entity} size={size} />,
   detail: ({ entity }) => <FeedDetail entity={entity} />,
   detailSize: "fixed",

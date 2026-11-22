@@ -1,7 +1,7 @@
 // All of a shelf: a folder (Your playlists, Liked songs) or an artist's albums, a page at a
 // time through `media.browse`.
 import { ErrorState, IconButton, Inline, LoadingState, MediaGrid, PageHeader, Stack, useMediaBrowse } from "@shelter/sdk";
-import { ArrowLeft } from "@phosphor-icons/react";
+import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { sectionTitle, useT } from "./i18n";
 import { isTracks, Tracks, type ItemHandlers } from "./Sections";
 
@@ -15,7 +15,7 @@ export function BrowseView({ source, node, onBack, ...on }: { source: string; no
   return (
     <Stack gap={4}>
       <Inline>
-        <IconButton icon={ArrowLeft} label={t("back")} onClick={onBack} />
+        <IconButton icon={ArrowLeftIcon} label={t("back")} onClick={onBack} />
       </Inline>
       {title ? <PageHeader title={title} /> : null}
       {list.error !== null ? <ErrorState title={t("failed")} message={list.error} onRetry={list.reload} /> : null}

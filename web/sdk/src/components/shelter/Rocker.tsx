@@ -1,6 +1,6 @@
 // A remote's vertical rocker, as for volume or channel (docs/ui.md §11): up on top, its name
 // in the middle, down below. Both keys repeat while held.
-import { Minus, Plus } from "@phosphor-icons/react";
+import { MinusIcon, PlusIcon } from "@phosphor-icons/react";
 import { IconButton } from "./IconButton";
 
 export type RockerKey = "up" | "down";
@@ -17,11 +17,11 @@ export interface RockerProps {
 export function Rocker({ label, keys, onPress, disabled }: RockerProps) {
   return (
     <div role="group" aria-label={label} className="flex shrink-0 flex-col items-center rounded-full bg-secondary p-1">
-      <IconButton icon={Plus} label={keys.up} size="lg" repeat disabled={disabled} onClick={() => onPress("up")} className="rounded-full" />
+      <IconButton icon={PlusIcon} label={keys.up} size="lg" repeat disabled={disabled} onClick={() => onPress("up")} className="rounded-full" />
       <span aria-hidden className="select-none text-xs font-medium text-muted-foreground">
         {label}
       </span>
-      <IconButton icon={Minus} label={keys.down} size="lg" repeat disabled={disabled} onClick={() => onPress("down")} className="rounded-full" />
+      <IconButton icon={MinusIcon} label={keys.down} size="lg" repeat disabled={disabled} onClick={() => onPress("down")} className="rounded-full" />
     </div>
   );
 }

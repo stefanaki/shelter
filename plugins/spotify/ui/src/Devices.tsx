@@ -10,7 +10,7 @@ import {
   useAction,
   type EntityOut,
 } from "@shelter/sdk";
-import { Screencast, SpeakerHifi } from "@phosphor-icons/react";
+import { ScreencastIcon, SpeakerHifiIcon } from "@phosphor-icons/react";
 import { useT, type Translate } from "./i18n";
 
 /** `players` are the live ones (`usePlayerPick`). */
@@ -23,7 +23,7 @@ export function Devices({ players, onMoved }: { players: readonly EntityOut[]; o
       .catch(() => undefined);
   return (
     <Section title={t("devices.title")}>
-      {players.length === 0 ? <EmptyState icon={SpeakerHifi} title={t("devices.none")} /> : null}
+      {players.length === 0 ? <EmptyState icon={SpeakerHifiIcon} title={t("devices.none")} /> : null}
       {players.length > 0 ? (
         <List label={t("devices.title")}>
           {players.map((p) => (
@@ -33,7 +33,7 @@ export function Devices({ players, onMoved }: { players: readonly EntityOut[]; o
               meta={status(p, t)}
               actions={
                 isActive(playerValue(p)) ? null : (
-                  <IconButton icon={Screencast} label={t("devices.move")} onClick={() => move(p.id)} />
+                  <IconButton icon={ScreencastIcon} label={t("devices.move")} onClick={() => move(p.id)} />
                 )
               }
             />

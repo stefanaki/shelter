@@ -1,5 +1,5 @@
 // Weather conditions by WMO code, as Phosphor icons.
-import { Cloud, CloudFog, CloudLightning, CloudMoon, CloudRain, CloudSnow, CloudSun, Drop, Moon, Sun } from "@phosphor-icons/react";
+import { CloudIcon, CloudFogIcon, CloudLightningIcon, CloudMoonIcon, CloudRainIcon, CloudSnowIcon, CloudSunIcon, DropIcon, MoonIcon, SunIcon } from "@phosphor-icons/react";
 import type { IconType } from "@shelter/sdk";
 
 type Kind = "clear" | "partly" | "cloudy" | "fog" | "drizzle" | "rain" | "snow" | "storm";
@@ -17,21 +17,21 @@ export function kindOf(code: number): Kind {
 }
 
 const DAY: Record<Kind, IconType> = {
-  clear: Sun,
-  partly: CloudSun,
-  cloudy: Cloud,
-  fog: CloudFog,
-  drizzle: Drop,
-  rain: CloudRain,
-  snow: CloudSnow,
-  storm: CloudLightning,
+  clear: SunIcon,
+  partly: CloudSunIcon,
+  cloudy: CloudIcon,
+  fog: CloudFogIcon,
+  drizzle: DropIcon,
+  rain: CloudRainIcon,
+  snow: CloudSnowIcon,
+  storm: CloudLightningIcon,
 };
 
 /** The icon for a WMO code; at night a clear sky shows the moon. */
 export function iconFor(code: number, day = true): IconType {
   const kind = kindOf(code);
   if (day) return DAY[kind];
-  return kind === "clear" ? Moon : kind === "partly" ? CloudMoon : DAY[kind];
+  return kind === "clear" ? MoonIcon : kind === "partly" ? CloudMoonIcon : DAY[kind];
 }
 
 export const deg = (n: number) => `${Math.round(n)}°`;

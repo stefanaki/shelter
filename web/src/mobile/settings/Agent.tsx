@@ -1,5 +1,5 @@
 // The assistant: its model, what it was told to remember, and past conversations.
-import { Trash, X } from "@phosphor-icons/react";
+import { TrashIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import type { ConversationOut, Fact } from "@shelter/sdk";
 import { ConfirmDialog, IconButton, List, ListRow, LoadingState, Section } from "@shelter/sdk";
@@ -57,7 +57,7 @@ export function Agent() {
               <ListRow
                 key={f.id}
                 title={<span className="whitespace-normal">{f.text}</span>}
-                actions={<IconButton icon={X} label={t("settings.forget")} onClick={() => void forget(f)} />}
+                actions={<IconButton icon={XIcon} label={t("settings.forget")} onClick={() => void forget(f)} />}
               />
             ))}
           </List>
@@ -77,7 +77,7 @@ export function Agent() {
                   </a>
                 }
                 meta={conversationMeta(c, t, intlTag(locale))}
-                actions={<IconButton icon={Trash} label={t("conversation.delete")} onClick={() => ask(c)} />}
+                actions={<IconButton icon={TrashIcon} label={t("conversation.delete")} onClick={() => ask(c)} />}
               />
             ))}
           </List>

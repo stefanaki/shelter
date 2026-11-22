@@ -1,6 +1,6 @@
 // A media item's artwork through the hub's image route, at a fixed width by shape: posters
 // for films and series, squares for music, wide frames for episodes and backdrops.
-import { Check, Disc, FilmSlate, FilmStrip, Folder, Microphone, MusicNotes, Playlist, Television, User, type Icon as IconType } from "@phosphor-icons/react";
+import { CheckIcon, DiscIcon, FilmSlateIcon, FilmStripIcon, FolderIcon, MicrophoneIcon, MusicNotesIcon, PlaylistIcon, TelevisionIcon, UserIcon, type Icon as IconType } from "@phosphor-icons/react";
 import type { MediaItem } from "../../api.gen";
 import { cn } from "../../lib/utils";
 import { imageUrl, progressOf } from "../../media/media";
@@ -25,17 +25,17 @@ const PIXELS: Record<ArtShape, Record<ArtSize, number>> = {
 };
 
 const KIND_ICON: Partial<Record<MediaItem["kind"], IconType>> = {
-  movie: FilmStrip,
-  series: Television,
-  season: Television,
-  episode: FilmSlate,
-  video: FilmSlate,
-  folder: Folder,
-  collection: Folder,
-  album: Disc,
-  playlist: Playlist,
-  artist: User,
-  podcast: Microphone,
+  movie: FilmStripIcon,
+  series: TelevisionIcon,
+  season: TelevisionIcon,
+  episode: FilmSlateIcon,
+  video: FilmSlateIcon,
+  folder: FolderIcon,
+  collection: FolderIcon,
+  album: DiscIcon,
+  playlist: PlaylistIcon,
+  artist: UserIcon,
+  podcast: MicrophoneIcon,
 };
 
 /** The shape that suits an item's kind. */
@@ -59,7 +59,7 @@ export function MediaArt({ item, shape = shapeOf(item.kind), size = "md", backdr
   const t = useMediaT();
   const ref = backdrop ? (item.backdrop ?? item.image) : item.image;
   const src = imageUrl(item.source, ref, PIXELS[shape][size]);
-  const Fallback = KIND_ICON[item.kind] ?? MusicNotes;
+  const Fallback = KIND_ICON[item.kind] ?? MusicNotesIcon;
   const progress = marks ? progressOf(item) : null;
   return (
     <div
@@ -81,7 +81,7 @@ export function MediaArt({ item, shape = shapeOf(item.kind), size = "md", backdr
           aria-label={t("media.played")}
           className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground"
         >
-          <Check className="h-3 w-3" aria-hidden />
+          <CheckIcon className="h-3 w-3" aria-hidden />
         </span>
       ) : null}
       {progress !== null ? (

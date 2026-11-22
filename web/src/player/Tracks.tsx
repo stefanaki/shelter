@@ -8,7 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@shelter/sdk/ui/dropdown-menu";
-import { Subtitles } from "@phosphor-icons/react";
+import { SubtitlesIcon } from "@phosphor-icons/react";
 import { useHub } from "../core/hub";
 
 const OFF = "__off";
@@ -31,7 +31,7 @@ export function Tracks({ entity }: { entity: EntityOut }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <IconButton icon={Subtitles} label={t("player.tracks")} variant="ghost" />
+        <IconButton icon={SubtitlesIcon} label={t("player.tracks")} variant="ghost" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="center" side="top">
         {audio.length > 1 && (

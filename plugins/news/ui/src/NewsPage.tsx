@@ -14,7 +14,7 @@ import {
   usePageRoute,
   type EntityOut,
 } from "@shelter/sdk";
-import { Newspaper } from "@phosphor-icons/react";
+import { NewspaperIcon } from "@phosphor-icons/react";
 import { useMemo } from "react";
 import { ArticleList } from "./Article";
 import { useT } from "./i18n";
@@ -77,7 +77,7 @@ export function NewsPage({ page }: { page: string }) {
         </Tabs>
         <ScrollBar orientation="horizontal" />
       </ScrollArea>
-      {items.length ? <ArticleList items={items} marks={marksOf(shown, before, seen)} /> : <EmptyState icon={Newspaper} title={t("news.empty")} />}
+      {items.length ? <ArticleList items={items} marks={marksOf(shown, before, seen)} /> : <EmptyState icon={NewspaperIcon} title={t("news.empty")} />}
     </Stack>
   );
 }

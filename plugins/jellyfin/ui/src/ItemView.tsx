@@ -32,7 +32,7 @@ import {
   type MediaSection,
   type PlayerPickerProps,
 } from "@shelter/sdk";
-import { ArrowCounterClockwise, Check, FilmStrip, Info, Play } from "@phosphor-icons/react";
+import { ArrowCounterClockwiseIcon, CheckIcon, FilmStripIcon, InfoIcon, PlayIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useT, type Translate } from "./i18n";
 import { BackButton, useOpen } from "./nav";
@@ -83,13 +83,13 @@ export function ItemView({ source, item }: { source: string; item: string }) {
         {d.item.playable && <PlayButtons item={d.item} player={pick.player} onPlay={play} />}
         {nextUp && (
           <Button disabled={!pick.player} onClick={() => play(nextUp, true)}>
-            <Play aria-hidden />
+            <PlayIcon aria-hidden />
             {t("jf.playEpisode", { episode: nextUp.subtitle?.split(" · ")[0] ?? nextUp.title })}
           </Button>
         )}
         {d.item.kind !== "collection" && (
           <Button variant="outline" onClick={() => setPlayed(d.item, !d.item.played)}>
-            <Check aria-hidden />
+            <CheckIcon aria-hidden />
             {d.item.played ? t("jf.markUnwatched") : t("jf.markWatched")}
           </Button>
         )}
@@ -131,7 +131,7 @@ function PlayButtons({ item, player, onPlay }: { item: MediaItem; player: string
   if (!item.resume) {
     return (
       <Button disabled={!player} onClick={() => onPlay(item, false)}>
-        <Play aria-hidden />
+        <PlayIcon aria-hidden />
         {t("jf.play")}
       </Button>
     );
@@ -139,11 +139,11 @@ function PlayButtons({ item, player, onPlay }: { item: MediaItem; player: string
   return (
     <>
       <Button disabled={!player} onClick={() => onPlay(item, true)}>
-        <Play aria-hidden />
+        <PlayIcon aria-hidden />
         {t("jf.resume", { time: clock(item.resume) })}
       </Button>
       <Button variant="secondary" disabled={!player} onClick={() => onPlay(item, false)}>
-        <ArrowCounterClockwise aria-hidden />
+        <ArrowCounterClockwiseIcon aria-hidden />
         {t("jf.fromStart")}
       </Button>
     </>
@@ -185,9 +185,9 @@ function Seasons({
                   meta={<EpisodeMeta episode={e} next={e.id === nextUp?.id} />}
                   actions={
                     <>
-                      <IconButton icon={Info} label={t("jf.details")} onClick={() => route.navigate(["item", e.id])} />
+                      <IconButton icon={InfoIcon} label={t("jf.details")} onClick={() => route.navigate(["item", e.id])} />
                       <IconButton
-                        icon={Play}
+                        icon={PlayIcon}
                         label={t("jf.playEpisode", { episode: e.title })}
                         disabled={!pick.player}
                         onClick={() => onPlay(e, true)}
@@ -220,7 +220,7 @@ function Contents({ section }: { section: MediaSection }) {
   const t = useT();
   const open = useOpen();
   const route = usePageRoute();
-  if (section.items.length === 0) return <EmptyState icon={FilmStrip} title={t("jf.empty")} />;
+  if (section.items.length === 0) return <EmptyState icon={FilmStripIcon} title={t("jf.empty")} />;
   return (
     // Untitled: the section is the collection's contents, and the page already names it.
     <Section>

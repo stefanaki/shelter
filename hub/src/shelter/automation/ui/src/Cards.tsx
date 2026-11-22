@@ -15,7 +15,7 @@ import {
   useRole,
   type EntityOut,
 } from "@shelter/sdk";
-import { Play } from "@phosphor-icons/react";
+import { PlayIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { ago, status, stepCount, valueOf } from "./automations";
 import { useSummary } from "./describe";
@@ -54,7 +54,7 @@ export function SceneCard({ entity }: { entity: EntityOut }) {
     <Stack gap={3} justify="between" grow>
       <Text role="muted">{subtitle}</Text>
       <Button disabled={running || !isLive(entity)} onClick={run}>
-        {running ? <Spinner aria-hidden /> : <Play aria-hidden />}
+        {running ? <Spinner aria-hidden /> : <PlayIcon aria-hidden />}
         {t("scene.run")}
       </Button>
     </Stack>

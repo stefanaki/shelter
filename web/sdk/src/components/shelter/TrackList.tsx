@@ -1,6 +1,6 @@
 // Tracks or episodes as a table: number, title, length and the page's own row actions (add
 // to queue, save). Pressing a row's title plays it; the one playing is marked.
-import { Waveform } from "@phosphor-icons/react";
+import { WaveformIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import type { MediaItem } from "../../api.gen";
 import { cn } from "../../lib/utils";
@@ -67,7 +67,7 @@ function Row({
       <TableCell className={cn(FIT, "text-right font-mono tabular-nums text-muted-foreground")}>
         {playing ? (
           <span role="img" aria-label={t("media.playing")} className="flex justify-end text-primary">
-            <Waveform className="h-4 w-4" aria-hidden />
+            <WaveformIcon className="h-4 w-4" aria-hidden />
           </span>
         ) : (
           n

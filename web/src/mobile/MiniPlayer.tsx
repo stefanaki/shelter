@@ -12,7 +12,7 @@ import {
 } from "@shelter/sdk/ui/dropdown-menu";
 import { cn } from "@shelter/sdk/lib/utils";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@shelter/sdk/ui/popover";
-import { CaretUpDown, MusicNotes, Pause, Play } from "@phosphor-icons/react";
+import { CaretUpDownIcon, MusicNotesIcon, PauseIcon, PlayIcon } from "@phosphor-icons/react";
 import { useEffect, useState, type ComponentPropsWithRef, type ReactNode } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useHub } from "../core/hub";
@@ -121,7 +121,7 @@ function Info({ form, label, title, where, art, ...trigger }: InfoProps & Omit<C
           pill ? "h-8 w-8 rounded-sm" : "h-10 w-10 rounded-md",
         )}
       >
-        {art ? <img src={art} alt="" className="h-full w-full object-cover" /> : <MusicNotes className="h-4 w-4" aria-hidden />}
+        {art ? <img src={art} alt="" className="h-full w-full object-cover" /> : <MusicNotesIcon className="h-4 w-4" aria-hidden />}
       </span>
       <span className="flex min-w-0 flex-col">
         <span className={cn("truncate font-medium", pill ? "text-xs" : "text-sm")}>{title}</span>
@@ -154,7 +154,7 @@ function Line({ player, playing, onChoose, form, wrap }: LineProps & { form: For
       {playing.length > 1 && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <IconButton icon={CaretUpDown} label={t("player.switch")} className={hover} />
+            <IconButton icon={CaretUpDownIcon} label={t("player.switch")} className={hover} />
           </DropdownMenuTrigger>
           <DropdownMenuContent align={form === "pill" ? "center" : "end"}>
             <DropdownMenuRadioGroup value={player.id} onValueChange={onChoose}>
@@ -167,7 +167,7 @@ function Line({ player, playing, onChoose, form, wrap }: LineProps & { form: For
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-      <IconButton icon={paused ? Play : Pause} label={paused ? t("player.play") : t("player.pause")} onClick={toggle} className={hover} />
+      <IconButton icon={paused ? PlayIcon : PauseIcon} label={paused ? t("player.play") : t("player.pause")} onClick={toggle} className={hover} />
     </>
   );
 }

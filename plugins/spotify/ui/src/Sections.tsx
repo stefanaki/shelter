@@ -11,7 +11,7 @@ import {
   type MediaItem,
   type MediaSection,
 } from "@shelter/sdk";
-import { CaretRight, Heart, ListPlus } from "@phosphor-icons/react";
+import { CaretRightIcon, HeartIcon, ListPlusIcon } from "@phosphor-icons/react";
 import { sectionTitle, useT } from "./i18n";
 import { currentIn, type Playback } from "./play";
 
@@ -38,7 +38,7 @@ export function ItemSection({ section, ...on }: { section: MediaSection } & Item
     return <MediaRow title={title} items={section.items} onSelect={on.onOpen} onMore={node ? () => on.onMore(node) : undefined} />;
   }
   return (
-    <Section title={title} actions={node ? <IconButton icon={CaretRight} size="sm" label={t("more")} onClick={() => on.onMore(node)} /> : undefined}>
+    <Section title={title} actions={node ? <IconButton icon={CaretRightIcon} size="sm" label={t("more")} onClick={() => on.onMore(node)} /> : undefined}>
       <Tracks items={section.items} {...on} />
     </Section>
   );
@@ -89,7 +89,7 @@ function TrackActions({
   const t = useT();
   return (
     <>
-      <IconButton icon={ListPlus} size="sm" label={t("item.queue")} onClick={() => playback.queue(item)} />
+      <IconButton icon={ListPlusIcon} size="sm" label={t("item.queue")} onClick={() => playback.queue(item)} />
       {saved !== null ? <SaveButton saved={saved} size="sm" onClick={() => onSave(item)} /> : null}
     </>
   );
@@ -99,7 +99,7 @@ export function SaveButton({ saved, size, onClick }: { saved: boolean; size?: "s
   const t = useT();
   return (
     <IconButton
-      icon={Heart}
+      icon={HeartIcon}
       size={size}
       label={saved ? t("item.unsave") : t("item.save")}
       pressed={saved}

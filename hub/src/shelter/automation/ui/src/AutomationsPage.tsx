@@ -15,7 +15,7 @@ import {
   usePageRoute,
   type EntityOut,
 } from "@shelter/sdk";
-import { Play, Plus } from "@phosphor-icons/react";
+import { PlayIcon, PlusIcon } from "@phosphor-icons/react";
 import { isScene, localId, status, stepCount, valueOf } from "./automations";
 import { EnableSwitch } from "./Cards";
 import { useSummary } from "./describe";
@@ -37,7 +37,7 @@ export function AutomationsPage() {
     <Stack gap={6}>
       <Section
         title={t("auto.scenes")}
-        actions={<IconButton icon={Plus} label={t("auto.newScene")} onClick={() => route.navigate(["new"])} />}
+        actions={<IconButton icon={PlusIcon} label={t("auto.newScene")} onClick={() => route.navigate(["new"])} />}
       >
         {scenes.length === 0 && <Text role="muted">{t("auto.noScenes")}</Text>}
         {scenes.length > 0 && (
@@ -52,7 +52,7 @@ export function AutomationsPage() {
                   meta={v && `${stepCount(v.steps ?? 0, t)} · ${status(v, locale, t)}`}
                   actions={
                     <IconButton
-                      icon={Play}
+                      icon={PlayIcon}
                       label={t("scene.run")}
                       disabled={!v || !!v.running || !isLive(e)}
                       onClick={() => void call("automation.run", { automation: e.id }).catch(() => undefined)}
@@ -67,7 +67,7 @@ export function AutomationsPage() {
 
       <Section
         title={t("auto.automations")}
-        actions={<IconButton icon={Plus} label={t("auto.newAutomation")} onClick={() => route.navigate(["new", "automation"])} />}
+        actions={<IconButton icon={PlusIcon} label={t("auto.newAutomation")} onClick={() => route.navigate(["new", "automation"])} />}
       >
         {automations.length === 0 && <Text role="muted">{t("auto.noAutomations")}</Text>}
         {automations.length > 0 && (

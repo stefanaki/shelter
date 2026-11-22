@@ -3,7 +3,7 @@
 import { IconButton, PlayerPicker, playersFor, screensOf, useAction, useOwnPlayer, type EntityOut, type Stream } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@shelter/sdk/ui/popover";
-import { Play, Screencast } from "@phosphor-icons/react";
+import { PlayIcon, ScreencastIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { screenClient, useHub } from "../core/hub";
@@ -28,12 +28,12 @@ export function PlayOn({ stream }: { stream: Stream }) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <IconButton icon={Screencast} label={t("player.playOn")} variant="ghost" />
+        <IconButton icon={ScreencastIcon} label={t("player.playOn")} variant="ghost" />
       </PopoverTrigger>
       <PopoverContent align="end" className="flex flex-col gap-3">
         <PlayerPicker players={players} player={player} onSelect={setPicked} />
         <Button onClick={send}>
-          <Play aria-hidden />
+          <PlayIcon aria-hidden />
           {t("player.play")}
         </Button>
       </PopoverContent>

@@ -2,7 +2,7 @@
 // route names.
 import { EmptyState, MD_UP, OpenPageContext, Page, PageRouteContext, useMediaQuery } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
-import { Signpost } from "@phosphor-icons/react";
+import { SignpostIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, type ReactNode } from "react";
 import { Chat, ChatActions } from "../chat/Chat";
 import { reconnect, useHub } from "../core/hub";
@@ -168,7 +168,7 @@ function NotFound() {
   return (
     <Page>
       <EmptyState
-        icon={Signpost}
+        icon={SignpostIcon}
         title={t("missing.title")}
         description={t("missing.text")}
         action={

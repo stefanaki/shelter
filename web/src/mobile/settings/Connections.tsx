@@ -1,6 +1,6 @@
 // Connections (configured copies of plugins): add one, change its settings, switch it off,
 // choose what guests see, remove it, log it in to its account.
-import { Plus, SlidersHorizontal, Trash, Users } from "@phosphor-icons/react";
+import { PlusIcon, SlidersHorizontalIcon, TrashIcon, UsersIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ConnectionAdminOut, OAuthStartOut, PluginOut } from "@shelter/sdk";
 import { ConfirmDialog, IconButton, List, ListRow, Section } from "@shelter/sdk";
@@ -74,7 +74,7 @@ export function Connections() {
     <Section
       title={t("settings.connections")}
       actions={
-        plugins.length ? <IconButton icon={Plus} label={t("settings.addConnection")} onClick={() => setOpen({ kind: "add" })} /> : null
+        plugins.length ? <IconButton icon={PlusIcon} label={t("settings.addConnection")} onClick={() => setOpen({ kind: "add" })} /> : null
       }
     >
       {connections?.length === 0 ? <Nothing>{t("settings.noConnections")}</Nothing> : null}
@@ -92,11 +92,11 @@ export function Connections() {
                   <>
                     {plugin ? (
                       <>
-                        <IconButton icon={SlidersHorizontal} label={t("settings.change")} onClick={() => setOpen({ kind: "change", connection: c })} />
-                        <IconButton icon={Users} label={t("settings.guests")} onClick={() => setOpen({ kind: "guests", connection: c })} />
+                        <IconButton icon={SlidersHorizontalIcon} label={t("settings.change")} onClick={() => setOpen({ kind: "change", connection: c })} />
+                        <IconButton icon={UsersIcon} label={t("settings.guests")} onClick={() => setOpen({ kind: "guests", connection: c })} />
                       </>
                     ) : null}
-                    <IconButton icon={Trash} label={t("settings.remove")} onClick={() => ask(c)} />
+                    <IconButton icon={TrashIcon} label={t("settings.remove")} onClick={() => ask(c)} />
                     <Switch
                       checked={c.enabled}
                       aria-label={t("settings.enabled")}

@@ -1,7 +1,7 @@
 // When an automation runs: its triggers (any one fires it, D18) and the conditions that must
 // hold. Without triggers it is a scene (D14), and conditions do not apply.
 import { Button, IconButton, Inline, List, ListRow, Section, Text } from "@shelter/sdk";
-import { Plus, X } from "@phosphor-icons/react";
+import { PlusIcon, XIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import type { Condition, Trigger } from "./automations";
 import { useT } from "./i18n";
@@ -73,7 +73,7 @@ function Items<T>(props: {
         <ListRow
           key={i}
           title={props.label(item)}
-          actions={<IconButton icon={X} size="sm" label={t("auto.remove")} onClick={() => onChange(items.filter((_, j) => j !== i))} />}
+          actions={<IconButton icon={XIcon} size="sm" label={t("auto.remove")} onClick={() => onChange(items.filter((_, j) => j !== i))} />}
         >
           {props.form(item, (next) => onChange(items.map((x, j) => (j === i ? next : x))))}
         </ListRow>
@@ -88,7 +88,7 @@ function Adders<K extends string>(props: { kinds: { id: K; label: string }[]; on
     <Inline gap={2} wrap>
       {props.kinds.map((k) => (
         <Button key={k.id} variant="outline" size="sm" onClick={() => props.onAdd(k.id)}>
-          <Plus aria-hidden />
+          <PlusIcon aria-hidden />
           {k.label}
         </Button>
       ))}

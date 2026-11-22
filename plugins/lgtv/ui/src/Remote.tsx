@@ -13,7 +13,7 @@ import {
   type IconType,
   type Television,
 } from "@shelter/sdk";
-import { ArrowUUpLeft, ClosedCaptioning, FastForward, GearSix, House, Info, ListBullets, Pause, Play, Power, Rewind, SignIn, SpeakerHigh, SpeakerX, Stop, Waveform, X } from "@phosphor-icons/react";
+import { ArrowUUpLeftIcon, ClosedCaptioningIcon, FastForwardIcon, GearSixIcon, HouseIcon, InfoIcon, ListBulletsIcon, PauseIcon, PlayIcon, PowerIcon, RewindIcon, SignInIcon, SpeakerHighIcon, SpeakerXIcon, StopIcon, WaveformIcon, XIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useT, type MessageKey } from "./i18n";
 import { appList, LIVE_TV, useArrowKeys, useTv } from "./tv";
@@ -25,23 +25,23 @@ const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
 type Key = readonly [command: string, icon: IconType, label: MessageKey];
 
 const NAVIGATION: readonly Key[] = [
-  ["back", ArrowUUpLeft, "tv.back"],
-  ["home", House, "tv.home"],
-  ["settings", GearSix, "tv.settings"],
+  ["back", ArrowUUpLeftIcon, "tv.back"],
+  ["home", HouseIcon, "tv.home"],
+  ["settings", GearSixIcon, "tv.settings"],
 ];
 const PLAYBACK: readonly Key[] = [
-  ["rewind", Rewind, "tv.rewind"],
-  ["play", Play, "tv.play"],
-  ["pause", Pause, "tv.pause"],
-  ["stop", Stop, "tv.stop"],
-  ["fast_forward", FastForward, "tv.fastForward"],
+  ["rewind", RewindIcon, "tv.rewind"],
+  ["play", PlayIcon, "tv.play"],
+  ["pause", PauseIcon, "tv.pause"],
+  ["stop", StopIcon, "tv.stop"],
+  ["fast_forward", FastForwardIcon, "tv.fastForward"],
 ];
 const EXTRAS: readonly Key[] = [
-  ["subtitles", ClosedCaptioning, "tv.subtitles"],
-  ["audio_track", Waveform, "tv.audioTrack"],
-  ["info", Info, "tv.info"],
-  ["guide", ListBullets, "tv.guide"],
-  ["exit", X, "tv.exit"],
+  ["subtitles", ClosedCaptioningIcon, "tv.subtitles"],
+  ["audio_track", WaveformIcon, "tv.audioTrack"],
+  ["info", InfoIcon, "tv.info"],
+  ["guide", ListBulletsIcon, "tv.guide"],
+  ["exit", XIcon, "tv.exit"],
 ];
 
 export function Remote({ entity }: { entity: EntityOut }) {
@@ -61,11 +61,11 @@ export function Remote({ entity }: { entity: EntityOut }) {
       <Stack gap={4} align="center">
         <Inline gap={6} justify="center">
           {can("power") && (
-            <IconButton icon={Power} label={t("tv.power")} size="lg" pressed={v.on} disabled={offline} onClick={tv.power} />
+            <IconButton icon={PowerIcon} label={t("tv.power")} size="lg" pressed={v.on} disabled={offline} onClick={tv.power} />
           )}
           {can("mute") && (
             <IconButton
-              icon={v.muted ? SpeakerX : SpeakerHigh}
+              icon={v.muted ? SpeakerXIcon : SpeakerHighIcon}
               label={t("tv.mute")}
               size="lg"
               pressed={!!v.muted}
@@ -74,7 +74,7 @@ export function Remote({ entity }: { entity: EntityOut }) {
             />
           )}
           {can("remote") && (
-            <IconButton icon={SignIn} label={t("tv.input")} size="lg" disabled={disabled} onClick={() => tv.press("source")} />
+            <IconButton icon={SignInIcon} label={t("tv.input")} size="lg" disabled={disabled} onClick={() => tv.press("source")} />
           )}
         </Inline>
         <Inline gap={4} justify="center">

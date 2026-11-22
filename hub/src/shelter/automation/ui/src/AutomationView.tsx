@@ -22,7 +22,7 @@ import {
   usePageRoute,
   useAction,
 } from "@shelter/sdk";
-import { ArrowLeft, Play, Question, Trash } from "@phosphor-icons/react";
+import { ArrowLeftIcon, PlayIcon, QuestionIcon, TrashIcon } from "@phosphor-icons/react";
 import { useState, type ReactNode } from "react";
 import { isScene, localId, status, stepCount, valueOf } from "./automations";
 import { EnableSwitch } from "./Cards";
@@ -56,12 +56,12 @@ export function AutomationView({ id }: { id: string }) {
       head={
         <>
           <IconButton
-            icon={Play}
+            icon={PlayIcon}
             label={t("auto.runNow")}
             disabled={!!v.running || !isLive(entity) || editing.dirty}
             onClick={() => void call("automation.run", { automation: id }).catch(() => undefined)}
           />
-          <IconButton icon={Trash} label={t("auto.delete")} onClick={() => setDeleting(true)} />
+          <IconButton icon={TrashIcon} label={t("auto.delete")} onClick={() => setDeleting(true)} />
           {!scene && <EnableSwitch id={id} on={v.enabled !== false} />}
         </>
       }
@@ -193,7 +193,7 @@ function Back() {
     <Inline>
       <Button asChild variant="ghost" size="sm">
         <a href={route.href([])}>
-          <ArrowLeft aria-hidden />
+          <ArrowLeftIcon aria-hidden />
           {t("auto.back")}
         </a>
       </Button>
@@ -206,7 +206,7 @@ function NotFound() {
   return (
     <Stack gap={2}>
       <Back />
-      <EmptyState icon={Question} title={t("auto.notFound")} />
+      <EmptyState icon={QuestionIcon} title={t("auto.notFound")} />
     </Stack>
   );
 }

@@ -6,7 +6,7 @@ import type { CSSProperties } from "react";
 import { IconButton, ScrollRegion, type CardSize, type EntityOut, type PluginUi, type Tone } from "@shelter/sdk";
 import { cn } from "@shelter/sdk/lib/utils";
 import { Card } from "@shelter/sdk/ui/card";
-import { ArrowsOutSimple, Cube, X } from "@phosphor-icons/react";
+import { ArrowsOutSimpleIcon, CubeIcon, XIcon } from "@phosphor-icons/react";
 import { useHub } from "../core/hub";
 import type { MessageKey } from "../core/i18n";
 import { useDetail } from "./Detail";
@@ -65,7 +65,7 @@ export function CardFrame({
   const t = useHub((s) => s.t);
   const healthy = useHub((s) => (s.connections.find((c) => c.id === entity.connection)?.health.level ?? "ok") === "ok");
   const openDetail = useDetail((s) => s.open);
-  const Icon = ui?.icon?.(entity) ?? Cube;
+  const Icon = ui?.icon?.(entity) ?? CubeIcon;
   const status = statusOf(entity, healthy);
   const offline = status === "offline";
   const tone = offline ? null : (ui?.tone?.(entity) ?? null);
@@ -98,9 +98,9 @@ export function CardFrame({
           <span role="img" aria-label={t(`status.${status}` as MessageKey)} className={cn("mr-2 h-2 w-2 shrink-0 rounded-full", DOT[status])} />
         )}
         {ui?.detail && !editing && (
-          <IconButton icon={ArrowsOutSimple} size="sm" label={t("card.expand", { name: entity.name })} onClick={() => openDetail(entity.id)} />
+          <IconButton icon={ArrowsOutSimpleIcon} size="sm" label={t("card.expand", { name: entity.name })} onClick={() => openDetail(entity.id)} />
         )}
-        {editing && onRemove && <IconButton icon={X} size="sm" label={t("card.remove", { name: entity.name })} onClick={onRemove} />}
+        {editing && onRemove && <IconButton icon={XIcon} size="sm" label={t("card.remove", { name: entity.name })} onClick={onRemove} />}
       </div>
       {/* Taller content scrolls inside the frame; past its end the page scrolls. The body is
           at least the cell's height, so a picture can fill it (VideoView's `fill`). */}
@@ -130,7 +130,7 @@ export function MissingCard({ entity, onRemove }: { entity: string; onRemove(): 
     <div className="flex h-full min-w-0 flex-col gap-1 rounded-xl border border-dashed p-3 text-muted-foreground" data-missing={entity}>
       <div data-drag-handle className="flex cursor-grab touch-none items-center gap-2">
         <span className="min-w-0 flex-1 truncate text-sm font-mono">{entity}</span>
-        <IconButton icon={X} size="sm" label={t("card.remove", { name: entity })} onClick={onRemove} />
+        <IconButton icon={XIcon} size="sm" label={t("card.remove", { name: entity })} onClick={onRemove} />
       </div>
       <span className="text-xs">{t("card.missing")}</span>
     </div>

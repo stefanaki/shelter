@@ -12,14 +12,14 @@ import {
   useMediaDetail,
   type MediaItem,
 } from "@shelter/sdk";
-import { ArrowLeft, Play, Shuffle } from "@phosphor-icons/react";
+import { ArrowLeftIcon, PlayIcon, ShuffleIcon } from "@phosphor-icons/react";
 import { useT } from "./i18n";
 import { ItemSection, SaveButton, type ItemHandlers } from "./Sections";
 
 export function ItemView({ source, id, onBack, ...on }: { source: string; id: string; onBack(): void } & ItemHandlers) {
   const t = useT();
   const detail = useMediaDetail(source, id);
-  const back = <IconButton icon={ArrowLeft} label={t("back")} onClick={onBack} />;
+  const back = <IconButton icon={ArrowLeftIcon} label={t("back")} onClick={onBack} />;
   if (detail.error !== null && !detail.data) {
     return (
       <Stack gap={4}>
@@ -57,9 +57,9 @@ function Actions({ item, playback, saved: savedOf, onSave }: { item: MediaItem }
   if (!item.playable) return null;
   return (
     <Inline gap={2}>
-      <IconButton icon={Play} label={t("item.play")} variant="default" size="lg" onClick={() => playback.play(item)} />
+      <IconButton icon={PlayIcon} label={t("item.play")} variant="default" size="lg" onClick={() => playback.play(item)} />
       {item.kind !== "track" ? (
-        <IconButton icon={Shuffle} label={t("item.shuffle")} variant="secondary" size="lg" onClick={() => playback.shufflePlay(item)} />
+        <IconButton icon={ShuffleIcon} label={t("item.shuffle")} variant="secondary" size="lg" onClick={() => playback.shufflePlay(item)} />
       ) : null}
       {saved !== null ? <SaveButton saved={saved} onClick={() => onSave(item)} /> : null}
     </Inline>

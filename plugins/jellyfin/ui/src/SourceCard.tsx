@@ -12,7 +12,7 @@ import {
   type CardSize,
   type EntityOut,
 } from "@shelter/sdk";
-import { FilmStrip } from "@phosphor-icons/react";
+import { FilmStripIcon } from "@phosphor-icons/react";
 import { useT } from "./i18n";
 import { placeOf } from "./nav";
 
@@ -27,7 +27,7 @@ export function SourceCard({ entity, size }: { entity: EntityOut; size: CardSize
   if (!first) {
     return (
       <EmptyState
-        icon={FilmStrip}
+        icon={FilmStripIcon}
         title={t("jf.empty")}
         action={
           <Button variant="secondary" size="sm" onClick={() => openPage()}>

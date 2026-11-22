@@ -1,7 +1,7 @@
 // The forecast's card: now, then the next hours, the details and the next days as it grows.
 // Its largest size holds the whole forecast, so it has no detail of its own (U9).
 import { Icon, Inline, intlTag, RangeBars, Stack, stateOf, Text, useLocale, type CardSize, type EntityOut } from "@shelter/sdk";
-import { SunHorizon } from "@phosphor-icons/react";
+import { SunHorizonIcon } from "@phosphor-icons/react";
 import { deg, iconFor } from "./conditions";
 import { useT, wmoKey, type Translate } from "./i18n";
 import type { Forecast } from "./types.gen";
@@ -68,9 +68,9 @@ function Facts({ w, t }: { w: Forecast; t: Translate }) {
       <Text role="meta">{t("weather.wind", { value: Math.round(c.wind_speed), unit: w.units.wind_speed })}</Text>
       {today && (
         <Inline gap={1}>
-          <Icon icon={SunHorizon} size="sm" tone="muted" label={t("weather.sunrise")} />
+          <Icon icon={SunHorizonIcon} size="sm" tone="muted" label={t("weather.sunrise")} />
           <Text role="meta">{hm(today.sunrise)}</Text>
-          <Icon icon={SunHorizon} size="sm" tone="muted" label={t("weather.sunset")} />
+          <Icon icon={SunHorizonIcon} size="sm" tone="muted" label={t("weather.sunset")} />
           <Text role="meta">{hm(today.sunset)}</Text>
         </Inline>
       )}

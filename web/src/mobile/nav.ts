@@ -1,7 +1,7 @@
 // What the frame's navigation lists (docs/ui.md §8.1): Home, Chat (owner), the pages this
 // client sees, Settings (owner, with the pending pairings).
 import type { IconType, PageOut } from "@shelter/sdk";
-import { ChatCircle, GearSix, House } from "@phosphor-icons/react";
+import { ChatCircleIcon, GearSixIcon, HouseIcon } from "@phosphor-icons/react";
 import { useMemo } from "react";
 import { useHub } from "../core/hub";
 import { href, type Route } from "../core/router";
@@ -32,10 +32,10 @@ export function useNav(route: Route): Nav {
   const locale = useHub((s) => s.locale);
   return useMemo(() => {
     const main: NavItem[] = [
-      { id: "home", label: t("nav.home"), href: href({ name: "home" }), icon: House, active: route.name === "home" },
+      { id: "home", label: t("nav.home"), href: href({ name: "home" }), icon: HouseIcon, active: route.name === "home" },
     ];
     if (owner)
-      main.push({ id: "chat", label: t("nav.chat"), href: href({ name: "chat" }), icon: ChatCircle, active: route.name === "chat" });
+      main.push({ id: "chat", label: t("nav.chat"), href: href({ name: "chat" }), icon: ChatCircleIcon, active: route.name === "chat" });
     const pageItems = pages.map((p: PageOut) => ({
       id: p.id,
       label: text(p.title, locale),
@@ -48,7 +48,7 @@ export function useNav(route: Route): Nav {
           id: "settings",
           label: t("nav.settings"),
           href: href({ name: "settings" }),
-          icon: GearSix,
+          icon: GearSixIcon,
           active: route.name === "settings",
           badge: pending > 0 ? pending : undefined,
         }

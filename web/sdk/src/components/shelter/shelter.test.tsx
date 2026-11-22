@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { Power } from "@phosphor-icons/react";
+import { PowerIcon } from "@phosphor-icons/react";
 import { useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeHost } from "../../testing";
@@ -29,7 +29,7 @@ describe("IconButton", () => {
   it("names itself through aria-label and a tooltip", async () => {
     fakeHost();
     const onClick = vi.fn();
-    render(<IconButton icon={Power} label="Turn off" onClick={onClick} />);
+    render(<IconButton icon={PowerIcon} label="Turn off" onClick={onClick} />);
     const button = screen.getByRole("button", { name: "Turn off" });
     expect(button.textContent).toBe("");
     act(() => button.focus());

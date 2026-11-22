@@ -1,5 +1,5 @@
 // A connection's dialogs: add one, change its settings, choose what guests see.
-import { X } from "@phosphor-icons/react";
+import { XIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import type { ConnectionAdminOut, EntityOut, JsonValue, PluginOut } from "@shelter/sdk";
 import { IconButton, List, ListRow, ResponsiveDialog, SchemaForm } from "@shelter/sdk";
@@ -135,7 +135,7 @@ export function GuestsDialog(props: { connection: ConnectionAdminOut; onSet(enti
               key={key}
               title={`${c.id}.${key}`}
               meta={t("settings.guestsGone")}
-              actions={<IconButton icon={X} label={t("settings.guestsClear", { name: `${c.id}.${key}` })} onClick={() => void choose(key, "plugin")} />}
+              actions={<IconButton icon={XIcon} label={t("settings.guestsClear", { name: `${c.id}.${key}` })} onClick={() => void choose(key, "plugin")} />}
             />
           ))}
         </List>

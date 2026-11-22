@@ -1,6 +1,6 @@
 // A media_player's transport buttons, by what the player can do. The full set adds stop, and
 // shuffle and repeat when the player's state has them.
-import { ArrowClockwise, ArrowCounterClockwise, Pause, Play, Repeat, RepeatOnce, Shuffle, SkipBack, SkipForward, Stop } from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, ArrowCounterClockwiseIcon, PauseIcon, PlayIcon, RepeatIcon, RepeatOnceIcon, ShuffleIcon, SkipBackIcon, SkipForwardIcon, StopIcon } from "@phosphor-icons/react";
 import type { EntityOut, MediaPlayer } from "../../api.gen";
 import { useAction } from "../../hooks";
 import { livePosition, playerValue } from "../../media/media";
@@ -39,30 +39,30 @@ export function PlayerControls({ entity, compact, onStop }: PlayerControlsProps)
     <div className="flex min-w-0 flex-wrap items-center justify-center gap-1">
       {!compact && v.shuffle != null ? (
         <IconButton
-          icon={Shuffle}
+          icon={ShuffleIcon}
           label={t("media.shuffle")}
           pressed={v.shuffle}
           onClick={() => run("media.shuffle", { on: !v.shuffle }, { shuffle: !v.shuffle })}
         />
       ) : null}
-      {can("next_previous") ? <IconButton icon={SkipBack} label={t("media.previous")} onClick={() => control("previous")} /> : null}
+      {can("next_previous") ? <IconButton icon={SkipBackIcon} label={t("media.previous")} onClick={() => control("previous")} /> : null}
       {can("seek") ? (
-        <IconButton icon={ArrowCounterClockwise} label={t("media.back10")} onClick={() => seekBy(-SKIP_S)} />
+        <IconButton icon={ArrowCounterClockwiseIcon} label={t("media.back10")} onClick={() => seekBy(-SKIP_S)} />
       ) : null}
       <IconButton
-        icon={paused ? Play : Pause}
+        icon={paused ? PlayIcon : PauseIcon}
         label={paused ? t("media.resumeShort") : t("media.pause")}
         variant={compact ? "secondary" : "default"}
         size={compact ? "default" : "lg"}
         onClick={() => control("toggle", { state: paused ? "playing" : "paused" })}
       />
       {can("seek") ? (
-        <IconButton icon={ArrowClockwise} label={t("media.forward10")} onClick={() => seekBy(SKIP_S)} />
+        <IconButton icon={ArrowClockwiseIcon} label={t("media.forward10")} onClick={() => seekBy(SKIP_S)} />
       ) : null}
-      {can("next_previous") ? <IconButton icon={SkipForward} label={t("media.next")} onClick={() => control("next")} /> : null}
+      {can("next_previous") ? <IconButton icon={SkipForwardIcon} label={t("media.next")} onClick={() => control("next")} /> : null}
       {!compact && repeat !== null ? (
         <IconButton
-          icon={repeat === "track" ? RepeatOnce : Repeat}
+          icon={repeat === "track" ? RepeatOnceIcon : RepeatIcon}
           label={t(`media.repeat.${repeat}`)}
           pressed={repeat !== "off"}
           onClick={() => run("media.repeat", { mode: NEXT_REPEAT[repeat] }, { repeat: NEXT_REPEAT[repeat] })}
@@ -70,7 +70,7 @@ export function PlayerControls({ entity, compact, onStop }: PlayerControlsProps)
       ) : null}
       {!compact && can("stop") ? (
         <IconButton
-          icon={Stop}
+          icon={StopIcon}
           label={t("media.stop")}
           onClick={() => {
             control("stop");
