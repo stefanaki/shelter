@@ -22,6 +22,7 @@ from shelter_core.media.values import (
     MediaPage,
     MediaPlayer,
     MediaSource,
+    Relayed,
     Repeat,
     Stream,
     StreamRequest,
@@ -142,7 +143,7 @@ class Source(Contract, namespace="media", entity_type=MediaSource):
     async def home(self, source: Ref[MediaSource]) -> tuple[MediaSection, ...]:
         raise InvalidArguments(f"{source.id} has no home view")
 
-    # Hub-only: the screen and the image route call these in-process.
+    # Hub-only: the screen and the image and stream routes call these in-process.
 
     async def stream(self, source: Ref[MediaSource], request: StreamRequest) -> Stream:
         """How a stream player plays `request.item`."""
@@ -161,3 +162,10 @@ class Source(Contract, namespace="media", entity_type=MediaSource):
         session: str | None,
     ) -> None:
         """Where a stream player is in `item`; `session` is the `Stream.session` it plays."""
+
+    async def relay(
+        self, source: Ref[MediaSource], path: str, query: str, headers: dict[str, str]
+    ) -> Relayed:
+        """The bytes of a URL from a `Stream`: `path` after `/api/media/<source>/stream/`,
+        the raw `query`, and the player's `Range`, `If-Range` and `Accept`."""
+        raise NotFound(f"{source.id} relays no streams")

@@ -1,5 +1,6 @@
 """Media values: items, pages, streams, and the `media_player` and `media_source` types."""
 
+from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass
 from typing import Annotated, Literal, cast
 
@@ -193,7 +194,10 @@ class Stream(Value):
     item: MediaItem | None = Field(default=None, description="What's playing, for display")
     video: str | None = Field(default=None, description="The video entity, for `live`")
     title: str | None = Field(default=None, description="The video's name, for `live`")
-    url: str = Field(description="For `live`, the hub's path of the video's `mse` socket")
+    url: str = Field(
+        description="A hub path: an item's under `/api/media/<source>/stream/`, a live "
+        "video's `mse` socket"
+    )
     mime: str | None = Field(default=None, description="e.g. video/mp4")
     start: float = 0.0
     duration: float | None = None
@@ -211,6 +215,17 @@ class Stream(Value):
         if self.kind == "live" and self.video is None:
             raise ValueError("a live stream names its video")
         return self
+
+
+@dataclass(frozen=True, slots=True)
+class Relayed:
+    """A source's answer for a stream URL, passed on to the player as it is read. `close`
+    ends the upstream response; the hub calls it once, however the body ends."""
+
+    status: int
+    headers: dict[str, str]
+    body: AsyncIterator[bytes]
+    close: Callable[[], Awaitable[None]]
 
 
 @dataclass(frozen=True, slots=True)

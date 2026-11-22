@@ -1,10 +1,20 @@
-"""Media sources' artwork for clients, through the hub: sources may be plain-HTTP LAN servers
-(mixed content on the HTTPS phone) or need credentials clients must not see (§5.4)."""
+"""Media sources' artwork and stream bytes for clients, through the hub: sources may be
+plain-HTTP LAN servers (mixed content on the HTTPS phone) or need credentials clients must not
+see (§5.4)."""
 
+import asyncio
 from collections import OrderedDict
+from collections.abc import AsyncIterator
 
 from shelter_core import ConnectionUnavailable, Entity, NotFound, OperationFailed, Ref, media
-from shelter_core.media import Image, MediaSource, PlayState, Stream, StreamRequest
+from shelter_core.media import (
+    Image,
+    MediaSource,
+    PlayState,
+    Relayed,
+    Stream,
+    StreamRequest,
+)
 
 from shelter.caller import Role
 from shelter.operations import Operations, bounded
@@ -16,6 +26,15 @@ IMAGE_TIMEOUT = 10.0
 # A source may have to start a transcode before it answers.
 STREAM_TIMEOUT = 30.0
 PROGRESS_TIMEOUT = 10.0
+# A source starting a transcode may take this long between two pieces of a segment.
+CHUNK_TIMEOUT = 30.0
+# What a stream passes back to the player: which bytes, of what. Served from the hub's origin,
+# so a stream is media, a playlist or a subtitle, never a page or a script.
+STREAM_HEADERS = frozenset(
+    {"content-type", "content-length", "content-range", "accept-ranges", "cache-control"}
+)
+STREAM_TYPES = ("video/", "audio/", "application/vnd.apple.mpegurl", "application/x-mpegurl",
+                "text/vtt", "application/mp4", "application/octet-stream")  # fmt: skip
 CACHE_BYTES = 64 * 1024 * 1024
 
 type _Key = tuple[str, str, int | None]
@@ -54,7 +73,7 @@ class _ImageCache:
             self._size -= len(dropped.data)
 
 
-class MediaImages:
+class Media:
     def __init__(self, operations: Operations, *, cache_bytes: int = CACHE_BYTES) -> None:
         self._operations = operations
         self._cache = _ImageCache(cache_bytes)
@@ -62,15 +81,7 @@ class MediaImages:
     async def image(self, source_id: str, ref: str, width: int | None, role: Role) -> Image:
         """The artwork `ref` of a source `role` may see, about `width` pixels wide."""
         width = image_width(width)
-        try:
-            entity, connection = running_source(self._operations, source_id)
-        except ConnectionUnavailable:
-            # Its entities are unknown while it is down: a guest learns nothing of it.
-            if role == "guest":
-                raise NotFound(f"no media source {source_id!r}") from None
-            raise
-        if role == "guest" and not entity.guests:
-            raise NotFound(f"no media source {source_id!r}")
+        entity, connection = self._visible(source_id, role)
         key = (source_id, ref, width)
         if cached := self._cache.get(key):
             return cached
@@ -80,6 +91,46 @@ class MediaImages:
             raise OperationFailed(f"{what} has type {image.content_type!r}")
         self._cache.put(key, image)
         return image
+
+    async def relay(
+        self, source_id: str, path: str, query: str, headers: dict[str, str], role: Role
+    ) -> Relayed:
+        """A stream URL's bytes from a source `role` may see. The body gives up when the
+        source sends nothing for `CHUNK_TIMEOUT`; the caller still calls `close`."""
+        entity, connection = self._visible(source_id, role)
+        what = f"{source_id} stream"
+        relayed = await bounded(
+            what, STREAM_TIMEOUT, connection.relay(Ref(entity), path, query, headers)
+        )
+        passed = {k.lower(): v for k, v in relayed.headers.items() if k.lower() in STREAM_HEADERS}
+        kind = passed.get("content-type", "application/octet-stream").split(";")[0].strip().lower()
+        if not kind.startswith(STREAM_TYPES):
+            await relayed.close()
+            raise OperationFailed(f"{what} has type {kind!r}")
+        passed["x-content-type-options"] = "nosniff"
+        return Relayed(relayed.status, passed, _paced(relayed.body), relayed.close)
+
+    def _visible(self, source_id: str, role: Role) -> tuple[Entity, media.Source]:
+        try:
+            entity, connection = running_source(self._operations, source_id)
+        except ConnectionUnavailable:
+            # Its entities are unknown while it is down: a guest learns nothing of it.
+            if role == "guest":
+                raise NotFound(f"no media source {source_id!r}") from None
+            raise
+        if role == "guest" and not entity.guests:
+            raise NotFound(f"no media source {source_id!r}")
+        return entity, connection
+
+
+async def _paced(body: AsyncIterator[bytes]) -> AsyncIterator[bytes]:
+    while True:
+        async with asyncio.timeout(CHUNK_TIMEOUT):
+            try:
+                chunk = await anext(body)
+            except StopAsyncIteration:
+                return
+        yield chunk
 
 
 async def stream(operations: Operations, request: StreamRequest) -> Stream:

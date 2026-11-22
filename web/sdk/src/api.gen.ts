@@ -1004,7 +1004,7 @@ export interface Stream {
    */
   transcoded?: boolean;
   /**
-   * For `live`, the hub's path of the video's `mse` socket
+   * A hub path: an item's under `/api/media/<source>/stream/`, a live video's `mse` socket
    */
   url: string;
   /**

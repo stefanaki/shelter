@@ -261,6 +261,8 @@ class Source(Contract, namespace="media", entity_type=MediaSource):
     async def image(self, source: Ref[MediaSource], ref: str, width: int | None) -> Image: ...
     async def progress(self, source: Ref[MediaSource], item: ItemId, position: float,
                        state: PlayState, session: str | None) -> None: ...
+    async def relay(self, source: Ref[MediaSource], path: str, query: str,
+                    headers: dict[str, str]) -> Relayed: ...
 
 class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth): ...
 ```
@@ -272,7 +274,8 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth): .
   refuses a class with two specializations of one generic base, and Spotify implements both
   `Player` and `Source`.
 - A contract's entity parameter is named after its type: `tv`, `player`, `source`, `output`.
-- Hub-only methods have defaults: `stream` and `image` refuse, `progress` does nothing.
+- Hub-only methods have defaults: `stream`, `image` and `relay` refuse, `progress` does
+  nothing.
 - A contract operation marked `@default` (from `shelter_core.contract`) may be left out;
   its body runs instead. A contract refuses the mark on a hub-only method. `media.detail` and `media.home` refuse with `invalid_arguments`.
 - `media.detail` returns a `MediaDetail`: the `item`, its overview, year, genres, rating
@@ -303,6 +306,13 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth): .
   name in `title`) played through the hub's `mse` socket, whose path is the `url`. A live
   stream has no duration, no seek and no progress to a source. While a player shows one,
   its `MediaPlayer.video` names the entity and `title` is its name; `item` is None.
+- A `Stream`'s URLs are hub paths: a player never holds a source's address or credentials.
+  A source gives an item's URLs (the file, playlists, subtitles) under
+  `/api/media/<source>/stream/`, and `relay` fetches them for the hub with its own session.
+  `Relayed` is the upstream status, the headers to pass back, the body as an async iterator,
+  and `close`. Jellyfin relays only `videos/…` paths with no `%`, `\`, empty or dot
+  segment (Jellyfin would decode them again), sends its session in a header, and takes its
+  key out of the playlists it passes on.
 - A plugin implements an operation by overriding it **without** a decorator. A
   re-decorated override, or one left unimplemented without a `@default`, is refused when the
   `Plugin` is defined.
@@ -603,6 +613,7 @@ client → hub
 | `POST /api/pair`, `/api/pair/check` | before a client has a token |
 | `GET /api/oauth/<plugin>/callback` | the provider redirects the browser |
 | `GET /api/media/<source>/image/<ref>?w=` | bytes for `<img>`: in-memory LRU, widths rounded up to a few sizes, image types only, sources the caller may see |
+| `GET /api/media/<source>/stream/<path>` | bytes for `<video>`: a source's `relay` (§4.4), sources the caller may see; `Range`, `If-Range` and `Accept` go on, the source's status and only its `Content-Type`, `-Length`, `-Range`, `Accept-Ranges` and `Cache-Control` come back, with `nosniff`; a type that is not media, a playlist, WebVTT or plain bytes (a page, an SVG, a script) is refused, since it would be served from the hub's origin; the body is streamed, each piece within 30 s, and the source's response closes however it ends |
 | `/api/video/<entity>/webrtc · mse · mjpeg · snapshot.jpg` | video (§5.7) |
 | `/api/<plugin>/…` | a single plugin's own routes (push subscribe) |
 | `/`, `/sw.js`, `/assets/*`, `/sdk/v2/*`, `/plugins/<plugin>/ui/*` | the shell (built into `web/dist`), shared modules, plugin UIs |
@@ -657,6 +668,10 @@ fatal_exit_codes=, restart_seconds=)` runs a transient systemd user unit
   plugin's command seam.
 
 ### 5.7 Streams
+
+The hub decides who gets every stream and hands out its address: a film's bytes come through
+`/api/media/<source>/stream/` (§5.4), a camera's through `/api/video/<entity>/`. WebRTC's
+picture then flows from go2rtc to the browser directly.
 
 The kernel keeps a small **stream registry**: published sources, each `video` entity's state
 (streaming, viewers, size, codec, audio, error), and the access check (who may see the entity
