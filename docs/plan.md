@@ -140,6 +140,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 40c | SDK: one player for every stream | done (1efc5e5) |
 | 40d | Web: the player | done (6e6924a) |
 | 41 | Webcam: watch through the player | done (6cc8d15) |
+| 42 | Agent: every tool from the start | done (6c8fe4c) |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
 
@@ -2143,3 +2144,17 @@ shows the picture where it sits.
     on…" popover, so they leave other dialogs alone. And a resume elsewhere raced the stop
     here: a play on a screen now waits until the screen's queued events and progress have
     gone out (§6.3), and a hub test sends the stop and the play over one socket.
+
+### 42. Agent: every tool from the start
+`load_tools` hid each plugin's own operations until the model loaded the plugin, with only
+its name in the prompt. A camera never reached the TV: `screen.watch` sat behind "screen",
+and its guidance showed only once loaded. Each load also changed the tools and the prompt,
+so the next round missed the cache.
+- **Build:** a run gets every operation its role may call (`Toolset.tools`); `load_tools`,
+  the core set and `Run.loaded` go. The system prompt lists each running plugin with its
+  `guidance`, and a rule names `show` and `screen_watch` for a camera. The webcam's
+  guidance no longer says to `show` it only.
+- **Architecture:** D19, §5.8.
+- **v1:** none.
+- **Done when:** hub tests show a plugin's own tool and guidance in the first round, the
+  same tools and system prompt in a later round, and a guest without an owner-only tool.
