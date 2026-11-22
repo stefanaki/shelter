@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Power } from "@phosphor-icons/react";
+import { useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeHost } from "../../testing";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -58,6 +59,19 @@ describe("ResponsiveDialog", () => {
     dialog();
     expect(document.querySelector('[data-dialog="dialog"]')).not.toBeNull();
     expect(screen.getByRole("dialog", { name: "Desk lamp" })).toBeDefined();
+  });
+  it.each([390, 1024])("at %i px, focuses `initialFocus` on open, a link too", async (width) => {
+    screenWidth(width);
+    function WithLink() {
+      const link = useRef<HTMLAnchorElement>(null);
+      return (
+        <ResponsiveDialog open onOpenChange={() => undefined} title="Article" initialFocus={link} footer={<a ref={link} href="https://news.test/1">Read</a>}>
+          <button type="button">Previous</button>
+        </ResponsiveDialog>
+      );
+    }
+    render(<WithLink />);
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Read"));
   });
 });
 
