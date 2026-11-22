@@ -56,6 +56,18 @@ test("the TV's remote, centred in its detail", async ({ page }) => {
   await checkScreen(page, "detail-tv");
 });
 
+test("a detail opened by a click shows no tooltip; the keyboard's focus does", async ({ page }) => {
+  await openCards(page);
+  await page.getByRole("button", { name: "Open TV (min)" }).click();
+  await expect(page.getByRole("dialog", { name: "TV (min)" })).toBeVisible();
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+
+  // On a phone the first Tab brings the focus into the drawer; the second moves it on.
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("tooltip").first()).toHaveText(/./);
+});
+
 test("the camera: a still when small, live from the default size, live in its detail", async ({ page }) => {
   await openCards(page);
   await expect(page.locator('[data-card="webcam.min"] [data-video="still"] img')).toBeVisible();

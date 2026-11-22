@@ -1,7 +1,7 @@
 // A button that is only an icon: it names itself through a tooltip and aria-label (U11).
 // Other button attributes pass through, so a Radix trigger (`asChild`) can wrap it.
 import type { Icon as IconType } from "@phosphor-icons/react";
-import { forwardRef, type ButtonHTMLAttributes, type ComponentProps } from "react";
+import { forwardRef, type ButtonHTMLAttributes, type ComponentProps, type FocusEvent } from "react";
 import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
@@ -53,6 +53,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
             onPointerCancel={both(rest.onPointerCancel, held.onPointerCancel)}
             onLostPointerCapture={both(rest.onLostPointerCapture, held.onLostPointerCapture)}
             onContextMenu={both(rest.onContextMenu, held.onContextMenu)}
+            onFocus={both(rest.onFocus, quietFocus)}
           >
             <Icon aria-hidden className={size === "lg" ? "size-6" : undefined} />
           </Button>
@@ -62,6 +63,12 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
     </TooltipProvider>
   );
 });
+
+/** A focus that follows a click shows no tooltip: a dialog that opens on its first button, or
+ * gives the focus back on close, would cover itself or the page. A keyboard's focus shows it. */
+function quietFocus(event: FocusEvent<HTMLButtonElement>) {
+  if (!event.currentTarget.matches(":focus-visible")) event.preventDefault(); // Radix then keeps it shut
+}
 
 /** Both handlers, the caller's first. */
 function both<E>(first?: (event: E) => void, second?: (event: E) => void) {
