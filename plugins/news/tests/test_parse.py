@@ -1,0 +1,93 @@
+"""Feeds read into entries, through `parse`."""
+
+from pathlib import Path
+
+import pytest
+from shelter_core import OperationFailed
+from shelter_news.links import normalise
+from shelter_news.parse import parse
+
+FEEDS = Path(__file__).parent / "feeds"
+URL = "https://news.example/feed.xml"
+
+
+def read(name: str) -> bytes:
+    return (FEEDS / name).read_bytes()
+
+
+def test_rss_entries_take_their_guid_date_and_image() -> None:
+    feed = parse(read("rss.xml"), url=URL)
+
+    assert feed.title == "Daily Wire Service"
+    harbour, council, podcast = feed.entries
+    assert harbour.id == "news-1001"
+    assert harbour.title == "Harbour reopens after the storm"
+    assert harbour.link == "https://news.example/harbour?utm_source=rss"
+    assert harbour.published == 1795161600.0  # 2026-11-20 08:00 UTC
+    # media:thumbnail, moved to https
+    assert harbour.image == "https://img.example/harbour.jpg"
+    # an image enclosure; a relative link resolves against the feed's URL
+    assert (council.link, council.id) == ("https://news.example/council",) * 2
+    assert council.image == "https://img.example/council.png"
+    # an audio enclosure is no image; an undated entry has no date
+    assert (podcast.image, podcast.published) == (None, None)
+
+
+def test_summaries_are_plain_text_cut_to_300_characters() -> None:
+    harbour, council, _ = parse(read("rss.xml"), url=URL).entries
+
+    assert harbour.summary == "Ships sail again. Port says all clear."
+    assert len(council.summary) == 300
+    assert council.summary.endswith("word…")
+
+
+def test_javascript_links_are_dropped() -> None:
+    titles = [e.title for e in parse(read("rss.xml"), url=URL).entries]
+
+    assert "Click me" not in titles
+
+
+def test_atom_entries_take_media_content_and_image_enclosures() -> None:
+    feed = parse(read("atom.xml"), url="https://science.example/atom")
+
+    assert feed.title == "Science Today"
+    comet, lab = feed.entries
+    assert comet.id == "urn:science:comet"
+    assert comet.title == "Comet visible tonight"
+    assert comet.summary == "Look east."
+    assert comet.published == 1795165200.0  # published, not updated
+    assert comet.image == "https://science.example/comet.jpg"
+    # text titles keep what looks like markup
+    assert lab.title == "AT&T <rocks> the lab"
+    assert lab.published == 1795082400.0  # only updated
+    assert lab.image == "https://science.example/lab.jpg"
+
+
+def test_rdf_entries() -> None:
+    feed = parse(read("rdf.xml"), url="https://old.example/rdf")
+
+    assert feed.title == "Old School"
+    (entry,) = feed.entries
+    assert (entry.id, entry.link) == ("https://old.example/a",) * 2
+    assert entry.title == "Still here"
+    assert entry.summary == "Plain text."
+    assert entry.published == 1794985200.0
+
+
+def test_a_body_that_is_no_feed_fails() -> None:
+    with pytest.raises(OperationFailed, match="not a feed"):
+        parse(b"<html><body><p>Hello</body>", url=URL)
+
+
+def test_a_body_that_names_a_file_is_not_read_from_disk(tmp_path: Path) -> None:
+    secret = tmp_path / "feed.xml"
+    secret.write_bytes(read("rdf.xml"))
+
+    with pytest.raises(OperationFailed):
+        parse(str(secret).encode(), url=URL)
+
+
+def test_links_compare_without_fragment_tracking_or_host_case() -> None:
+    assert normalise("https://News.Example/a?id=1&utm_source=x&fbclid=y&gclid=z#top") == (
+        "https://news.example/a?id=1"
+    )

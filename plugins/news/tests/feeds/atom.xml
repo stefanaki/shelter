@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
+  <title>Science Today</title>
+  <id>urn:science</id>
+  <updated>2026-11-20T10:00:00Z</updated>
+  <entry>
+    <title type="html">Comet &lt;em&gt;visible&lt;/em&gt; tonight</title>
+    <id>urn:science:comet</id>
+    <link rel="alternate" href="https://science.example/comet"/>
+    <published>2026-11-20T09:00:00Z</published>
+    <updated>2026-11-20T10:00:00Z</updated>
+    <summary type="html">&lt;p&gt;Look &lt;a href="https://x.example"&gt;east&lt;/a&gt;.&lt;/p&gt;</summary>
+    <media:content url="https://science.example/comet.jpg" medium="image"/>
+  </entry>
+  <entry>
+    <title type="text">AT&amp;T &lt;rocks&gt; the lab</title>
+    <id>urn:science:lab</id>
+    <link rel="alternate" href="https://science.example/lab"/>
+    <updated>2026-11-19T10:00:00Z</updated>
+    <link rel="enclosure" type="image/jpeg" href="https://science.example/lab.jpg"/>
+  </entry>
+</feed>
