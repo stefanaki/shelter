@@ -2334,6 +2334,11 @@ do not depend on each other. 42f comes last.
   editor (a step's arguments and a wait) use it; the editor's entity names and its kept
   stored value move from its JSON Schema to the spec's choice options. The JSON Schema
   reader, `PluginOut.settings` and `StepOperation.args` go. Labels in English and Greek.
+  `automation.save` passes a step's issues on with the step's place in front of each `loc`
+  (42b fills issues for a direct call only; `automation/checks.py` rewraps the error).
+  The refusals that `Operations.validate` makes after parsing (a value an entity does not
+  offer, a value outside its range) give an issue at that parameter, so they land on its
+  field.
 - **Architecture:** §5.4 (`PluginOut.form`); UI U12, §8.5 (forms, field states, fallbacks,
   errors).
 - **v1:** none.
@@ -2343,7 +2348,9 @@ do not depend on each other. 42f comes last.
   notice; a hub issue on its field and an unknown one in the alert; an error in a collapsed
   group opens it; every corpus value that 42c's kinds cover comes back unchanged through
   draft and save; LG TV's pairing key can be cleared and Kubernetes' `ignore_alerts`
-  emptied; the add and change dialogs and the step editor work as before.
+  emptied; a step's bad argument refused by `automation.save` lands on that step's field;
+  a value an entity does not offer or outside its range lands on its parameter; the add and
+  change dialogs and the step editor work as before.
 
 ### 42d. SDK: nested data on screens
 - **Build:** screens inside `SchemaForm`, by the layout rules above: a back button, the
