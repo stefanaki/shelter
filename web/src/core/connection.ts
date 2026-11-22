@@ -6,7 +6,7 @@ export type ConnStatus = "connecting" | "online" | "offline" | "unpaired";
 
 export class CallFailed extends Error {
   readonly code: string;
-  constructor(error: ErrorOut) {
+  constructor(error: Pick<ErrorOut, "code" | "message">) {
     super(error.message);
     this.name = "CallFailed";
     this.code = error.code;

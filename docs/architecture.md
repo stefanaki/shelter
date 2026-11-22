@@ -470,6 +470,12 @@ stop/crash  scope.close(): cancel tasks → stop() → drop from indexes → ent
   passes through unchanged.
 - An entity id that names no connection is `InvalidArguments`; one whose connection exists
   but is not running is `ConnectionUnavailable`.
+- `InvalidArguments(message, issues=())` carries `issues`, so a form shows each problem on
+  its field. An `Issue` is a `loc` (field names and list indexes, empty for the value as a
+  whole), pydantic's `type`, its `message` and its `ctx` as JSON (an exception in `ctx`
+  becomes its text). Settings in `connections.add` and `connections.change`, and an
+  operation's arguments, fill them from pydantic's `ValidationError`; the message stays the
+  summary of every problem.
 - An operation's metadata is known from the plugin class, so automations can be saved
   while a connection is down. The catalog's `validate` (§4.7) is `validate` for such a
   saved call: an entity of a connection that exists but is down passes once the arguments
@@ -521,6 +527,9 @@ client → hub
   channel     {channel, …}
 ```
 
+- A `result`'s `error` is `ErrorOut {code, message, issues}`. `issues` are the
+  `InvalidArguments` issues (§5.2), each `{loc, type, message, ctx}`; they are empty for
+  every other error. `error_out` in `shelter.wire` is the one map from the hierarchy.
 - Every message carries its `type`. `connection: null` means the connection is gone or has
   left this client's view; a guest sees a connection only through an entity it may see or a
   page for guests, and sees its health level without the problem. `pages` are the pages of
@@ -577,11 +586,11 @@ client → hub
 - **The `agent` channel** (§5.8): a client sends `{do: "ask", text, request?, spoken?,
   aloud?}`, `{do: "decide", run, call, approve}`, `{do: "cancel", run?}` and
   `{do: "new"}`. The hub sends `AgentEvent`s and `{event: "status", available, reason,
-  model, session, runs}`: on open and after `new`. `reason` is an error (`code`,
-  `message`) while the client may not ask (the daily limit shows only on an `ask`); `model`
-  is for owners; `runs` are the client's current conversation. A refused `ask` gets one
-  `done` with an empty `run`, outcome `error` and its `request`. A socket runs one request
-  at a time; one that closes cancels its run.
+  model, session, runs}`: on open and after `new`. `reason` is an `ErrorOut` (`code`,
+  `message`, `issues`) while the client may not ask (the daily limit shows only on an
+  `ask`); `model` is for owners; `runs` are the client's current conversation. A refused
+  `ask` gets one `done` with an empty `run`, outcome `error` and its `request`. A socket
+  runs one request at a time; one that closes cancels its run.
 - `locale` in `hello` is `[hub] locale` from `config.toml`. The shell uses it unless the
   person chose a language on the device; before pairing, it uses the browser's language.
 - The web's types are generated from these models and from the contract types' values

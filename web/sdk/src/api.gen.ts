@@ -9,6 +9,11 @@
 export type AgentMessage = AgentStatus | AgentEvent;
 /**
  * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "JsonValue".
+ */
+export type JsonValue = unknown;
+/**
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
  * via the `definition` "RunOutcome".
  */
 export type RunOutcome = "ok" | "limit" | "cancelled" | "error";
@@ -17,11 +22,6 @@ export type RunOutcome = "ok" | "limit" | "cancelled" | "error";
  * via the `definition` "Role".
  */
 export type Role = "owner" | "guest";
-/**
- * This interface was referenced by `ShelterApi`'s JSON-Schema
- * via the `definition` "JsonValue".
- */
-export type JsonValue = unknown;
 /**
  * This interface was referenced by `ShelterApi`'s JSON-Schema
  * via the `definition` "StepStatus".
@@ -169,7 +169,22 @@ export interface AgentStatus {
  */
 export interface ErrorOut {
   code: string;
+  issues: IssueOut[];
   message: string;
+}
+/**
+ * One problem at its place in the arguments or settings (`shelter_core.Issue`).
+ *
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "IssueOut".
+ */
+export interface IssueOut {
+  ctx: {
+    [k: string]: JsonValue | undefined;
+  };
+  loc: (string | number)[];
+  message: string;
+  type: string;
 }
 /**
  * A saved run, without the messages the model read.

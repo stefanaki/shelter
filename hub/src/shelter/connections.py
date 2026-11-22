@@ -6,7 +6,7 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 
-from pydantic import JsonValue
+from pydantic import JsonValue, ValidationError
 from shelter_core import InvalidArguments, NotFound, Plugin, describe_error
 
 from shelter.db import ConnectionRows, StoredConnection
@@ -15,7 +15,7 @@ from shelter.operations import Operations
 from shelter.processes import NoProcesses, ProcessRunner, stop_except
 from shelter.state import State
 from shelter.supervisor import Supervisor
-from shelter.validation import explain
+from shelter.validation import explain, issues
 from shelter.wire import RunStatus
 
 log = logging.getLogger(__name__)
@@ -297,7 +297,8 @@ def _validated(
         return plugin.settings.model_validate(dict(settings)).stored()
     except Exception as err:
         problem = explain(err, "settings")
-        raise InvalidArguments(f"{connection}: invalid settings: {problem}") from None
+        found = issues(err) if isinstance(err, ValidationError) else ()
+        raise InvalidArguments(f"{connection}: invalid settings: {problem}", found) from None
 
 
 def _keep_secrets(
