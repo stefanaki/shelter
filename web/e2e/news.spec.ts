@@ -46,3 +46,19 @@ test("a group's card on the dashboard", async ({ page }) => {
   await checkScreen(page, "news-card");
   await expect(card).toHaveScreenshot("news-card-only.png");
 });
+
+test("a headline's sheet: the gist, then the article", async ({ page }) => {
+  await openShell(page, "/#/page/news.news", { news: true });
+  const news = page.locator('[data-page="news.news"]');
+  await news.getByRole("link", { name: /Council approves the budget/ }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("heading", { name: /Council approves the budget/ })).toBeVisible();
+  await expect(sheet.getByRole("link", { name: "Read the article" })).toHaveAttribute("rel", "noopener noreferrer");
+  // The page behind the sheet is hidden from roles: find the row by its markup.
+  await expect(news.locator("a[data-read]", { hasText: "Council approves the budget" })).toHaveCount(1);
+  await imagesSettled(page);
+  await checkScreen(page, "news-sheet");
+
+  await page.keyboard.press("ArrowRight");
+  await expect(sheet.getByRole("heading", { name: /Comet visible/ })).toBeVisible();
+});

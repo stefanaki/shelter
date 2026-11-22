@@ -38,7 +38,7 @@ function FeedCard({ entity, size }: { entity: EntityOut; size: CardSize }) {
   return (
     <Stack gap={1.5}>
       {fresh > 0 && <Text role="meta" className="font-medium text-on">{t("news.newCount", { n: fresh })}</Text>}
-      <Headlines items={items.slice(0, rowsFor(size.h, fresh ? COUNT_REM : 0))} images={size.w >= IMAGES_FROM_W} marks={marks} />
+      <Headlines items={items} rows={rowsFor(size.h, fresh ? COUNT_REM : 0)} images={size.w >= IMAGES_FROM_W} marks={marks} />
     </Stack>
   );
 }

@@ -1983,7 +1983,8 @@ summary; an LLM summary of the article would need the hub's LLM for plugins.
   the middle button opens the article as before. Opening the sheet marks the headline
   read. "Previous" and "Next", and the arrow keys, step through the list the headline came
   from, up to its ends. The hub keeps summaries up to 800 characters; rows still show two
-  lines.
+  lines. The link takes the focus on open: `ResponsiveDialog` gains `initialFocus`, since
+  Radix passes links over and would focus Previous, whose tooltip covers the summary.
 - **Architecture:** none.
 - **v1:** none.
 - **Done when:** UI tests open the sheet with the summary and the link on a click, not on a

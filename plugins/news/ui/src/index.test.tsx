@@ -112,11 +112,84 @@ test("an opened headline is dimmed, here and in every view of it", () => {
   const link = within(first).getAllByRole("link")[1]!;
   expect(link.hasAttribute("data-read")).toBe(false);
 
-  fireEvent.click(link);
+  expect(fireEvent.click(link, { ctrlKey: true })).toBe(true); // not cancelled: straight to the article
+  expect(screen.queryByRole("dialog")).toBeNull();
 
   expect(within(first).getAllByRole("link")[1]!.hasAttribute("data-read")).toBe(true);
   expect(within(second).getAllByRole("link")[1]!.hasAttribute("data-read")).toBe(true);
   expect(within(first).getAllByRole("link").filter((a) => a.hasAttribute("data-read"))).toHaveLength(1);
+});
+
+test("a click opens the headline's sheet: its summary, and the way to the article", () => {
+  fakeHost();
+  const { container } = card("news.local", 4, 4);
+  const row = within(container).getAllByRole("link")[0]!;
+
+  expect(fireEvent.click(row)).toBe(false); // cancelled: the sheet opens instead
+
+  const sheet = screen.getByRole("dialog");
+  expect(within(sheet).getByRole("heading", { name: "ERT headline 1" })).toBeTruthy();
+  expect(within(sheet).getByText("ERT · 30 min")).toBeTruthy();
+  expect(within(sheet).getByText("What happened in ERT story 1.")).toBeTruthy();
+  const read = within(sheet).getByRole("link", { name: "Read the article" });
+  expect([read.getAttribute("href"), read.getAttribute("target"), read.getAttribute("rel")]).toEqual(["https://ert.test/1", "_blank", "noopener noreferrer"]);
+  expect(row.hasAttribute("data-read")).toBe(true);
+});
+
+test("Previous, Next and the arrow keys step through the list, past a card's rows, up to its ends", () => {
+  fakeHost();
+  const { container } = card("news.world", 4, 2); // two rows of twelve headlines
+  const rows = within(container).getAllByRole("link");
+  expect(rows).toHaveLength(2);
+  const title = () => within(screen.getByRole("dialog")).getByRole("heading").textContent;
+
+  fireEvent.click(rows[1]!);
+  expect(title()).toBe("BBC headline 2");
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  expect(title()).toBe("BBC headline 3"); // beyond the card's rows
+  const sheet = screen.getByRole("dialog");
+  fireEvent.keyDown(sheet, { key: "ArrowRight" });
+  expect(title()).toBe("BBC headline 4");
+  fireEvent.keyDown(sheet, { key: "ArrowLeft" });
+  expect(title()).toBe("BBC headline 3");
+  fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+  expect(title()).toBe("BBC headline 2");
+  fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+  expect(title()).toBe("BBC headline 1");
+  expect(document.activeElement).toBe(within(sheet).getByRole("link", { name: /Read the article/ })); // not lost with the disabled button
+  fireEvent.keyDown(sheet, { key: "ArrowLeft" }); // the first stays
+  expect(title()).toBe("BBC headline 1");
+  expect((screen.getByRole("button", { name: "Previous" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.keyDown(document.body, { key: "ArrowRight" }); // a key outside the sheet is not its
+  expect(title()).toBe("BBC headline 1");
+  expect(JSON.parse(localStorage.getItem("shelter.news")!).read).toHaveLength(4); // each one shown is read
+});
+
+test("the sheet follows its article as a poll changes the list, and keeps one that left it", () => {
+  const host = fakeHost([feed("news.world", "World", WORLD)]);
+  const { container } = render(<Card ui={NewsUi} id="news.world" />);
+  fireEvent.click(within(container).getAllByRole("link")[1]!);
+  const title = () => within(screen.getByRole("dialog")).getByRole("heading").textContent;
+  expect(title()).toBe("BBC headline 2");
+
+  act(() => host.setValue("news.world", { items: [article(99, "BBC", 0), ...WORLD], count: 13 }));
+  expect(title()).toBe("BBC headline 2");
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "ArrowRight" });
+  expect(title()).toBe("BBC headline 3");
+
+  act(() => host.setValue("news.world", { items: WORLD.slice(0, 2), count: 2 }));
+  expect(title()).toBe("BBC headline 3");
+  expect((screen.getByRole("button", { name: "Next" }) as HTMLButtonElement).disabled).toBe(true);
+});
+
+test("the last headline's sheet stops at its end", () => {
+  fakeHost();
+  const Detail = NewsUi.detail;
+  const { container } = render(<Detail entity={feed("news.local", "Local", LOCAL)} />);
+  fireEvent.click(within(container).getAllByRole("link").at(-1)!);
+  expect((screen.getByRole("button", { name: "Next" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "ArrowRight" }); // the last stays
+  expect(within(screen.getByRole("dialog")).getByRole("heading", { name: "ERT headline 3" })).toBeTruthy();
 });
 
 test("a card counts and dots what the hub found since the group was last shown", () => {
