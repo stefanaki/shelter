@@ -141,6 +141,12 @@ v1 paths are relative to `~/dev/shelter`.
 | 40d | Web: the player | done (6e6924a) |
 | 41 | Webcam: watch through the player | done (6cc8d15) |
 | 42 | Agent: every tool from the start | done (6c8fe4c) |
+| 43a | SDK: plugin marks through slots | todo |
+| 43b | Media: totals, reverse sort and search by kind | todo |
+| 43c | SDK: places, back and the media toolbar | todo |
+| 43d | SDK: search, lists and the player picker | todo |
+| 43e | Jellyfin: the page on the new primitives | todo |
+| 43f | Spotify: the page on the new primitives | todo |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
 
@@ -2158,3 +2164,180 @@ so the next round missed the cache.
 - **v1:** none.
 - **Done when:** hub tests show a plugin's own tool and guidance in the first round, the
   same tools and system prompt in a later round, and a guest without an owner-only tool.
+
+## Media pages: primitives and plugin pages (slices 43a–43f)
+
+The Spotify and Jellyfin pages work, but they read as a first draft. Search is a tab, so a
+person leaves what they look at to find something. Navigation differs per plugin: Jellyfin's
+Back goes to the page's top, Spotify keeps its trail in a `useRef` that a reload loses, and
+neither shows where the person is. A library sits behind a "Libraries" tab and two rows of
+`Choices`. Lists page with a "More" button, show no count, and start again from page 1 after
+a detail. A spinner replaces the view while it loads.
+
+- **The SDK gives primitives; the plugin composes them.** A primitive draws what the media
+  contract means for every source: art, titles, shelves, grids, tracks, players, places. A
+  concept of one plugin (Jellyfin's watched marks, Spotify's saved state and its devices) is
+  the plugin's component, put into a primitive's slot. The SDK draws the watched marks
+  today, and Spotify turns them off at three call sites.
+- **Search is a field in the page's toolbar**, with hits as the person types, recent searches
+  and a results place; it is no longer a section of the page.
+- **One way to move through a page.** Back goes to the previous place, also after a reload.
+  Breadcrumbs name the way there. A list and the scroll position stay as the person left
+  them.
+- **Lists load as the person scrolls**, with skeletons and a count. A "Load more" button
+  stays for the keyboard and the TV.
+- **A clickable mockup comes first.** Before 43c, an HTML mockup of both pages with sample
+  data settles the look: the toolbar, the search popover, a library, a search's results, a
+  detail with breadcrumbs, the player picker, at phone and desktop widths. 43c–43f follow
+  it.
+
+### 43a. SDK: plugin marks through slots
+- **Build:** `MediaArt` loses `marks` and gains `overlay`: a node drawn in a layer over the
+  artwork, which the SDK sizes and the plugin fills. `MediaTile`, `MediaRow` and `MediaGrid`
+  take `overlay(item)` and pass it on. `MediaHero` draws its `children` under the subtitle.
+  `progressOf` and the `media.played` and `media.progress` strings leave the SDK. Jellyfin
+  gets `WatchedMarks` (the played check and the progress bar) and puts it into its shelves,
+  grids and hero. Spotify's `ItemView`, `NowPlaying` and `PlayerCard` drop `marks={false}`.
+- **Architecture:** UI U20 (new: an SDK primitive draws what the media contract means for
+  every source; a plugin draws its own concepts through the primitive's slots), UI §6
+  (`MediaArt`, `MediaRow`, `MediaGrid`, `MediaHero`).
+- **v1:** none.
+- **Done when:** SDK tests show a played, started item with no overlay drawn with no mark, an
+  overlay on each tile of a `MediaRow` and a `MediaGrid`, and a hero's children; Jellyfin
+  tests show the check and the progress on a tile and on the hero; Spotify's tests pass
+  unchanged; Playwright shows the Jellyfin page as before.
+
+### 43b. Media: totals, reverse sort and search by kind
+- **Build:**
+  - `MediaPage.total: int | None`: the items in the whole list; None when the source does
+    not know.
+  - `media.browse` gains `reverse: bool = False`: the sort's own order the other way (title
+    Z to A, oldest first). It is refused with `invalid_arguments` where `sort` is.
+  - `media.search` gains `kinds: tuple[MediaKind, ...] | None = None`. None searches every
+    kind the source has. A kind the source never has gives no items and no error.
+  - Jellyfin: `total` from `TotalRecordCount`; `reverse` as `SortOrder`; `kinds` as
+    `IncludeItemTypes` (`movie`, `series`, `episode`, `collection`). A search with none of
+    them left gives an empty page and asks nothing.
+  - Spotify: `total` for a folder (playlists, albums, liked) and for a search of one kind;
+    None for `recent` and for a search of several kinds, where each kind has its own total.
+    `kinds` as `type` (`track`, `album`, `artist`, `playlist`).
+  - SDK: `useMediaSearch(source, query, kinds?)`, `BrowseOrder.reverse`, and
+    `MediaList.total` from the first page.
+- **Architecture:** §4.4 (`media.browse`'s `reverse`, `media.search`'s `kinds`,
+  `MediaPage.total`).
+- **v1:** none.
+- **Done when:** core tests show the contract's new parameters; Jellyfin tests against an
+  HTTP double send `SortOrder` and `IncludeItemTypes`, read the total, and ask nothing for a
+  kind it does not have; Spotify tests show a folder's total, a one-kind search's `type`
+  and total, and no total for several kinds; SDK tests send `kinds` and `reverse` and read
+  the total.
+
+### 43c. SDK: places, back and the media toolbar
+- **Build:**
+  - `PageRoute.back(fallback)`. The shell marks each history entry with its page and its
+    depth in it. `back` goes back in history while the entry before is the same page, and
+    else replaces the entry with `fallback` (the place's parent, which the plugin names),
+    so a reload or a link from outside still has a way back. Jellyfin's `BackButton` to the
+    top and Spotify's `useTrail` go.
+  - The shell keeps the main column's scroll position per history entry and restores it
+    once the view has drawn, for every page.
+  - A list cache in a context the shell gives each page: the loaded pages of each
+    `media.browse` and `media.search` list, so a list after a detail shows at once at the
+    length it had. It keeps the last 20 lists for 5 minutes; `reload` drops one.
+  - `Breadcrumbs` from the registry: the places on the way, as links through
+    `route.href`. The last is the current place. With more than three, the middle ones
+    fold into a menu.
+  - `PageHeader` takes `crumbs` and `back` for a sub-view: the breadcrumbs above the title
+    and a Back `IconButton` before it.
+  - `MediaToolbar`: the page's sections on the left, as links with the current one
+    underlined (`aria-current`); `search` and `end` (the player picker) on the right. It
+    stays at the top while the page scrolls. Sections that do not fit go into a menu, so
+    nothing scrolls sideways. Below `md`, the search is an `IconButton` that opens the
+    field across the toolbar.
+- **Architecture:** UI §5 (the toolbar stays at the top; sections fold into a menu), §6
+  (`Breadcrumbs`, `PageHeader`, `MediaToolbar`), §7 (`PageRoute.back`), §8.1 (history
+  marks, scroll restore, the list cache).
+- **v1:** none.
+- **Done when:** web tests show Back to the previous place, to the fallback on a reloaded
+  or linked entry, and the scroll restored after Back; SDK tests show a cached list after a
+  detail with no new call, folded breadcrumbs, and sections that fold into the menu;
+  Playwright shows the toolbar at phone and desktop sizes with no sideways scroll.
+
+### 43d. SDK: search, lists and the player picker
+- **Build:**
+  - `MediaSearch`, a field for `MediaToolbar`, on the registry's Command and Popover:
+    - a search icon, the text, a clear button and a search button; `/` focuses it from
+      anywhere but another field; Enter or "See all results" calls `onSubmit(text)`.
+    - While the person types (two characters or more, 250 ms after the last key), the
+      popover shows the plugin's `Hits` component for the text. `SearchHit` is one row of
+      it: small art, title, subtitle and kind, reached with the arrow keys.
+    - Focused and empty, it shows the last 8 searches on this page and device
+      (`localStorage`, read and written in `try`), each with a remove button.
+  - `MediaGrid` is a CSS grid of `auto-fill` columns at the tile's width. The art fills its
+    cell at the shape's aspect ratio, so a row has no ragged gap at its end.
+  - `MediaGrid` and `TrackList` take `more`, `loading` and `total`. The next page loads when
+    the end comes within one screen (`IntersectionObserver`). While it loads, skeletons fill
+    the last row and one more. "Load more" stays under the list for the keyboard and the
+    TV. A count reads "120 of 1,432", or "120" with no total.
+  - Skeletons in place of `LoadingState` for a shelf, a grid, a hero, a track list and a
+    detail, at the size of what comes.
+  - `MediaRow`: "See all" as a text button in place of the caret; from `md`, with a fine
+    pointer, back and forward `IconButton`s that scroll the shelf by its width and turn off
+    at its ends.
+  - `PlayerPicker` is a button that names the chosen player and its state ("Living room ·
+    playing"). It opens a Popover (a Drawer below `md`) that lists the players with their
+    state and what plays. "This device" is first. `rowAction(player)` is the plugin's slot
+    for an action on one row.
+- **Architecture:** UI §6 (`MediaSearch`, `SearchHit`, `MediaGrid`, `TrackList`,
+  `MediaRow`, the skeletons, `PlayerPicker`), §10.2 (search, lists, the picker).
+- **v1:** none.
+- **Done when:** SDK tests show hits after the pause and none for one character, the arrow
+  keys and Enter, `/` focus, recent searches kept and removed and a page that works with
+  storage refused, the next page asked as the end comes into view and by "Load more", the
+  count, the shelf's buttons turned off at its ends, and a picker row's action; Playwright
+  shows the search popover, a full grid row and a loading grid at phone and desktop sizes.
+
+### 43e. Jellyfin: the page on the new primitives
+- **Build:**
+  - The toolbar's sections: Home, then each library (from `media.browse` at the top) in the
+    server's order. The "Libraries" tab and its `Choices` go.
+  - Places: `[]`, `["library", id, sort?, "reverse"?, "unwatched"?]`,
+    `["search", text, kind?]`, `["item", id]` and `["browse", id]`. Each has a fallback for
+    Back and its breadcrumbs (Films › Aguirre; Shows › Series › Season).
+  - A library's bar, on one line: the count ("1,432 films") on the left; on the right a
+    sort menu (Title, Date added, Release date, Rating), a reverse `IconButton` and an
+    "Unwatched" toggle button.
+  - Search: up to six hits in the popover. The results place has kind chips (All, Films,
+    Shows, Episodes, Collections). All shows each kind as a shelf with "See all", which picks
+    its chip. One kind is a paged grid with its total.
+  - Home: the hero and the shelves, with skeletons.
+  - An item's detail: breadcrumbs, Back, and the watched marks from 43a.
+- **Architecture:** UI U16 and §10.2 (Jellyfin's places, toolbar, search).
+- **v1:** none.
+- **Done when:** Jellyfin UI tests cover a library from the toolbar with its sort, reverse
+  and filter in the route, a search's hits and its results by kind, Back from a detail to
+  the library at its scroll position, and the breadcrumbs of an episode; Playwright shows
+  Home, a library, search results and a series at phone and desktop sizes.
+
+### 43f. Spotify: the page on the new primitives
+- **Build:**
+  - The toolbar's sections: Home, Library and Queue. Library has chips for Playlists, Albums
+    and Liked songs, each a paged list with its total. Followed artists are left out: they
+    need the `user-follow-read` scope and a new sign-in.
+  - Devices go into the `PlayerPicker`: its `rowAction` is "Play here" (`spotify.activate`)
+    on a player that is not playing. The Devices view and its route go; an old
+    `["devices"]` link opens Home.
+  - Places: `[]`, `["library", folder?]`, `["queue"]`, `["search", text, kind?]`,
+    `["item", id]` and `["browse", node]`, each with a fallback and breadcrumbs (Home ›
+    Artist › Album).
+  - Search: the popover shows up to four songs, then albums, artists and playlists. The
+    results place has chips (All, Songs, Albums, Artists, Playlists). All shows a top
+    result, five songs as a `TrackList`, and a shelf of each other kind with "See all". One
+    kind is a paged list through `kinds`, with its total.
+- **Architecture:** UI U16 and §10.2 (Spotify's places, toolbar, search, devices in the
+  picker).
+- **v1:** none.
+- **Done when:** Spotify UI tests cover Library's chips with paging, "Play here" from the
+  picker, a search's hits and its results by kind with paging, an old devices link, and
+  Back from an album to the artist; Playwright shows Home, Library, search results and an
+  album at phone and desktop sizes.
