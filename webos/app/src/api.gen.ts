@@ -55,6 +55,7 @@ export interface ChannelMsg {
  * via the `definition` "Hello".
  */
 export interface Hello {
+  kind?: "tv" | "web";
   profile?: "webos22" | "browser";
 }
 /**

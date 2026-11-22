@@ -855,7 +855,7 @@ stream at the current position.
 The `screen` channel:
 
 ```
-client → hub   hello (first message)  {profile: "webos22" | "browser"}
+client → hub   hello (first message)  {profile: "webos22" | "browser", kind?: "tv" | "web"}
                report                 {state: idle|buffering|playing|paused, position?,
                                        duration?, audio_track?, subtitle?, error?}
                reply                  {error}: null when done
@@ -864,6 +864,11 @@ hub → client   {player}               the player this client is; null: none (y
                                       · volume {level, muted} · select_track {kind, track}
 ```
 
+- A `web` client (the shell on a phone or a laptop; `kind` is `tv` when left out) is never
+  matched to a TV: it is always a player of its own, named after the client, `_2`, `_3`…
+  while one is taken. Its player stays offline for 30 s after the client goes, so a reload
+  keeps it, and is then removed, so a closed tab leaves the pickers. A play the browser
+  refuses for want of a tap answers done and reports `paused`.
 - A client at no TV's address gets `{player: null}` and is tried again when a TV appears or
   its `address` changes. Without a TV it is a player only with `allow_any`, named after the
   client; that player is offline while its client is gone, a TV's is `off`.

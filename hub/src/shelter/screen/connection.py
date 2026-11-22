@@ -39,8 +39,7 @@ SHELTER_APP = "org.shelter.tv"  # the launcher's webOS app id
 
 
 class ScreenSettings(Settings):
-    # Any paired client may be a screen, not only the app on a TV. Development only: stream
-    # URLs carry the media server's token.
+    # Any client may be a screen, not only the app on a TV: for the TV app in a browser.
     allow_any: bool = False
 
 
@@ -49,6 +48,7 @@ class Screen(Connection[ScreenSettings], media.Player):
     play_timeout: ClassVar[float] = 45.0  # the app answers once the video plays or fails
     command_timeout: ClassVar[float] = 8.0  # under the operations' own 10 s
     play_deadline: ClassVar[float] = 85.0
+    web_grace: ClassVar[float] = 30.0  # a web player outlives its client this long: a reload
 
     def __init__(self, scope: Scope, settings: ScreenSettings) -> None:
         super().__init__(scope, settings)
@@ -65,6 +65,8 @@ class Screen(Connection[ScreenSettings], media.Player):
             log=self.log,
             allow_any=settings.allow_any,
             progress=self._reports.put_nowait,
+            later=self._later,
+            web_grace=self.web_grace,
         )
 
     async def start(self) -> None:
@@ -88,6 +90,13 @@ class Screen(Connection[ScreenSettings], media.Player):
         self._tv_change = asyncio.Event()
         if self._screens.tv_changed(entity_id, old, new):
             self._jobs.put_nowait(self._screens.retry)
+
+    def _later(self, delay: float, job: Job) -> None:
+        self.spawn(self._after(delay, job))
+
+    async def _after(self, delay: float, job: Job) -> None:
+        await asyncio.sleep(delay)
+        self._jobs.put_nowait(job)
 
     async def _run_jobs(self) -> None:
         while True:

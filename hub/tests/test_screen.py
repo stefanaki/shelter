@@ -202,7 +202,8 @@ LIBRARY = Plugin("library", "Library", Library, types=[MediaSource])
 
 
 class App:
-    """Plays what it is told, unless `refuse` names an error, and reports it at once."""
+    """Plays what it is told, unless `refuse` names an error, and reports it at once.
+    `blocked`: a browser that may not start sound without a tap, so it loads paused."""
 
     def __init__(self, ws: ClientConnection) -> None:
         self.ws = ws
@@ -210,11 +211,12 @@ class App:
         self.commands: list[dict[str, Any]] = []
         self.refuse: Callable[[dict[str, Any]], str | None] = lambda _: None
         self.answer = True
+        self.blocked = False
         self._task = asyncio.create_task(self._run())
 
-    async def hello(self, profile: str = "webos22") -> None:
+    async def hello(self, profile: str = "webos22", **fields: str) -> None:
         self.player = "?"
-        await send_channel(self.ws, "screen", profile=profile)
+        await send_channel(self.ws, "screen", profile=profile, **fields)
 
     async def report(self, state: str, **fields: object) -> None:
         await send_channel(self.ws, "screen", state=state, **fields)
@@ -246,7 +248,8 @@ class App:
             return
         error = self.refuse(command)
         if not error and command["command"] == "play":
-            await self.report("playing", position=command["stream"]["start"])
+            state = "paused" if self.blocked else "playing"
+            await self.report(state, position=command["stream"]["start"])
         await send_channel(self.ws, "screen", reply=msg["id"], error=error)
 
 

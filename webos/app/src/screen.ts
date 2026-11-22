@@ -22,7 +22,8 @@ export type ScreenRequest = { id: number } & (
 
 type Out<T> = { type: "channel"; channel: typeof SCREEN_CHANNEL } & T;
 
-export type ScreenOut = Out<Required<Hello>> | Out<Report> | Out<{ reply: number } & Reply>;
+// No `kind`: the hub takes a hello without it as a TV's.
+export type ScreenOut = Out<Required<Pick<Hello, "profile">>> | Out<Report> | Out<{ reply: number } & Reply>;
 
 export interface Playing {
   /** Changes for every play request, so the player remounts with a fresh <video>. */

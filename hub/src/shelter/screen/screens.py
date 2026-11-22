@@ -2,7 +2,7 @@
 
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 
 from pydantic import JsonValue
 from shelter_core import ChannelClient, Entities, EntityState, Hub, InvalidArguments
@@ -29,6 +29,8 @@ class Screens:
         log: logging.Logger,
         allow_any: bool,
         progress: Callable[[Progress], None],
+        later: Callable[[float, Callable[[], Awaitable[None]]], None],
+        web_grace: float,
     ) -> None:
         self._connection = connection
         self._hub = hub
@@ -36,6 +38,8 @@ class Screens:
         self._log = log
         self._allow_any = allow_any
         self._progress = progress
+        self._later = later
+        self._web_grace = web_grace
         self._players: dict[str, Player] = {}
         # Clients at no TV's address: a TV may still appear, or report its address later.
         self._strangers: dict[ChannelClient, Hello] = {}
@@ -85,6 +89,9 @@ class Screens:
 
     async def retry(self) -> None:
         for client, hello in list(self._strangers.items()):
+            if hello.kind == "web":  # a TV took its player's id: never a TV's itself
+                self._attach(self._own(client.name), client, hello)
+                continue
             player = await self._tv_at(client.address)
             if player is None and self._allow_any:
                 player = self._own(client.name)
@@ -126,6 +133,9 @@ class Screens:
     # -- clients ----------------------------------------------------------------------
 
     async def hello(self, client: ChannelClient, hello: Hello) -> None:
+        if hello.kind == "web":
+            self._attach(self._own(client.name), client, hello)
+            return
         player = await self._tv_at(client.address)
         if player is None and self._allow_any:
             player = self._own(client.name)
@@ -177,7 +187,17 @@ class Screens:
         if (player := self._by_client(client)) is not None:
             self.finish(player)
             self._off(player)
+            if player.web:
+                # Kept through a reload; a closed tab must not stay in the pickers.
+                player.left += 1
+                left = player.left
+                self._later(self._web_grace, lambda: self._forget(player, left))
             await self.retry()  # a client it displaced takes it back
+
+    async def _forget(self, player: Player, left: int) -> None:
+        back = player.client is not None or player.left != left
+        if not back and self._players.get(player.local_id) is player:
+            self._drop(player)
 
     def _attach(self, player: Player, client: ChannelClient, hello: Hello) -> None:
         self._strangers.pop(client, None)
