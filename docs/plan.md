@@ -134,6 +134,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 39c | News: cleaner rows, read and new | done (7739c3e) |
 | 39d | News: the desktop layout and freshness | todo |
 | 39e | News: a source filter and feed discovery | todo |
+| 39f | News: a headline's sheet | todo |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
 
@@ -1823,7 +1824,7 @@ they are far past one session.
   Playwright passes with the chat's baselines changed only where the registry's look
   changed.
 
-## Plugin styling and news (slices 38–39e)
+## Plugin styling and news (slices 38–39f)
 
 U5 made plugin UIs unstyled: SDK props only, and an SDK component for every look a plugin
 needs. That is too strict: a one-off look belongs to its plugin. Slice 38 lets a plugin
@@ -1971,4 +1972,22 @@ Guardian's pictures come at 140 px, and many summaries are noise.
 - **Done when:** UI tests narrow a group by its sources' chips; hub tests find a feed from a
   site's HTML and refuse a site with none; Playwright covers the settings form with two
   groups.
+
+### 39f. News: a headline's sheet
+Read the gist first, then open the article if it is worth it. The gist is the feed's own
+summary; an LLM summary of the article would need the hub's LLM for plugins.
+- **Build:** a plain click on a headline (card, page, detail) opens a sheet, the SDK's
+  `ResponsiveDialog`: the title, its source and age, the picture or the source's tile, the
+  summary in full, and "Read the article", a link that looks like the main button and
+  opens the article in a new tab (`noopener noreferrer`). A click with a modifier key or
+  the middle button opens the article as before. Opening the sheet marks the headline
+  read. "Previous" and "Next", and the arrow keys, step through the list the headline came
+  from, up to its ends. The hub keeps summaries up to 800 characters; rows still show two
+  lines.
+- **Architecture:** none.
+- **v1:** none.
+- **Done when:** UI tests open the sheet with the summary and the link on a click, not on a
+  ctrl-click; mark the headline read; step with the buttons and the arrow keys and stop at
+  the ends; a parse test keeps an 800-character summary; Playwright covers the sheet at
+  phone and desktop sizes.
 
