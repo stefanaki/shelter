@@ -136,6 +136,19 @@ test("a click opens the headline's sheet: its summary, and the way to the articl
   expect(row.hasAttribute("data-read")).toBe(true);
 });
 
+test("the sheet shows the whole summary, a paragraph each", () => {
+  fakeHost();
+  const second = `Then ${"the story goes on ".repeat(80).trim()}.`;
+  const long = { ...article(1, "ERT", 0.5), summary: `What happened first.\n${second}` };
+  const Card = NewsUi.card;
+  const { container } = render(<Card entity={feed("news.local", "Local", [long])} size={{ w: 4, h: 4 }} />);
+  fireEvent.click(within(container).getAllByRole("link")[0]!);
+
+  const sheet = screen.getByRole("dialog");
+  expect(within(sheet).getByText("What happened first.").tagName).toBe("P");
+  expect(within(sheet).getByText(second).tagName).toBe("P");
+});
+
 test("Previous, Next and the arrow keys step through the list, past a card's rows, up to its ends", () => {
   fakeHost();
   const { container } = card("news.world", 4, 2); // two rows of twelve headlines

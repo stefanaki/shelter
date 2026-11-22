@@ -1,6 +1,6 @@
 // A headline's sheet: the gist from the feed, and the way to the article. Previous and Next,
 // and the arrow keys, step through the list it was opened from.
-import { Button, IconButton, ResponsiveDialog, Text, useNow } from "@shelter/sdk";
+import { Button, IconButton, ResponsiveDialog, Stack, Text, useNow } from "@shelter/sdk";
 import { ArrowSquareOut, CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "./i18n";
@@ -20,7 +20,6 @@ export function ArticleSheet({ items, open, onOpen }: { items: Article[]; open: 
   const shown = open !== null && last?.link === open;
   // The link takes the focus, not Previous, whose tooltip would cover the summary.
   const read = useRef<HTMLAnchorElement>(null);
-  const body = useRef<HTMLDivElement>(null);
 
   const step = (by: number) => {
     const to = items[index + by];
@@ -44,13 +43,6 @@ export function ArticleSheet({ items, open, onOpen }: { items: Article[]; open: 
     return () => window.removeEventListener("keydown", keys);
   }, [shown, index, items, onOpen]); // what `step` reads
 
-  // The next article opens at its top, not where a long summary left the sheet.
-  const link = last?.link;
-  useEffect(() => {
-    const scroller = body.current?.closest('[data-scroll="dialog"], [data-dialog="dialog"]');
-    if (scroller) scroller.scrollTop = 0;
-  }, [link]);
-
   const content = last;
   if (!content) return null;
   return (
@@ -59,7 +51,9 @@ export function ArticleSheet({ items, open, onOpen }: { items: Article[]; open: 
       onOpenChange={(to) => !to && onOpen(null)}
       title={content.title}
       description={<Byline article={content} />}
+      size="fixed"
       initialFocus={read}
+      scrollKey={content.link} // the next article opens at its top
       footer={
         <div className="flex w-full items-center gap-2">
           <IconButton icon={CaretLeft} label={t("news.previous")} variant="outline" disabled={index <= 0} onClick={() => step(-1)} />
@@ -73,10 +67,20 @@ export function ArticleSheet({ items, open, onOpen }: { items: Article[]; open: 
         </div>
       }
     >
-      <div ref={body} className="flex flex-col gap-3">
+      <Stack gap={3}>
         <Thumb key={content.link} article={content} className="aspect-video w-full text-xl" />
-        {content.summary ? <p className="text-sm leading-relaxed">{content.summary}</p> : <Text role="muted">{t("news.noSummary")}</Text>}
-      </div>
+        {content.summary ? (
+          <Stack gap={2}>
+            {content.summary.split("\n").map((paragraph, i) => (
+              <p key={i} className="text-sm leading-relaxed">
+                {paragraph}
+              </p>
+            ))}
+          </Stack>
+        ) : (
+          <Text role="muted">{t("news.noSummary")}</Text>
+        )}
+      </Stack>
     </ResponsiveDialog>
   );
 }

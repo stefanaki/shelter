@@ -29,6 +29,17 @@ const TECH: [string, string, string][] = [
   ["Why the next generation of chips runs cooler, explained", "Ars Technica", ""],
 ];
 
+// A summary as long as The Guardian's, in paragraphs: the sheet scrolls it.
+const LONG: Record<string, string> = {
+  "Council approves the budget for the new tram line through the centre": [
+    "The council voted 31 to 12 late on Tuesday to fund the first stage of the tram line, which will run from the station through the old town to the university.",
+    "Work on the tracks begins in the spring. The streets on the route close one block at a time, and buses take their place while each block is dug up and laid again.",
+    "Shop owners on the high street asked for help through the months of works. The council set aside a fund for those whose trade falls, to be paid each quarter.",
+    "Opponents said the money would do more for the bus network, which carries four times as many people today, and that the line would serve the centre at the cost of the edges.",
+    "The first trams are due to run in three years. The council will vote on the second stage, out to the hospital and the new estates, once the first is under way.",
+  ].join("\n"),
+};
+
 const linkOf = (i: number, title: string) => `https://news.test/${i}/${encodeURIComponent(title.toLowerCase().replaceAll(" ", "-"))}`;
 
 function items(rows: [string, string, string][], now: number, every: number): Json[] {
@@ -38,7 +49,7 @@ function items(rows: [string, string, string][], now: number, every: number): Js
     link: linkOf(i, title),
     source,
     published: now - (i + 1) * every,
-    summary: `${title}. The story so far, in the words of ${source}, cut to the first lines the feed sends with it.`,
+    summary: LONG[title] ?? `${title}. The story so far, in the words of ${source}, cut to the first lines the feed sends with it.`,
     image: image ? `https://img.news.test/${image}.jpg` : null,
     first_seen: now - (i + 1) * every,
   }));

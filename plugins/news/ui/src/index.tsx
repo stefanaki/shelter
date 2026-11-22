@@ -56,5 +56,6 @@ export default {
   icon: () => Newspaper,
   card: ({ entity, size }) => <FeedCard entity={entity} size={size} />,
   detail: ({ entity }) => <FeedDetail entity={entity} />,
+  detailSize: "fixed",
   page: ({ page }) => (page.endsWith(".news") ? <NewsPage page={page} /> : null),
 } satisfies PluginUi;

@@ -1,5 +1,5 @@
 // The news plugin's page and a group's card (slice 39b).
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { checkScreen } from "./checks";
 import { NOW, openShell } from "./hub";
 import { newsSeen } from "./news";
@@ -61,4 +61,38 @@ test("a headline's sheet: the gist, then the article", async ({ page }) => {
 
   await page.keyboard.press("ArrowRight");
   await expect(sheet.getByRole("heading", { name: /Comet visible/ })).toBeVisible();
+});
+
+/** Where `locator` sits once it stops moving (a dialog zooms in, a drawer slides up). */
+async function settledBox(locator: Locator): Promise<string> {
+  let last = "";
+  await expect
+    .poll(async () => {
+      const box = JSON.stringify(await locator.boundingBox());
+      const still = box === last;
+      last = box;
+      return still;
+    })
+    .toBe(true);
+  return last;
+}
+
+test("the sheet keeps its size from article to article; a long summary scrolls under its title", async ({ page }) => {
+  await openShell(page, "/#/page/news.news", { news: true });
+  await page.locator('[data-page="news.news"]').getByRole("link", { name: /Council approves the budget/ }).click();
+  const sheet = page.getByRole("dialog");
+  const heading = sheet.getByRole("heading", { name: /Council approves the budget/ });
+  await expect(heading).toBeVisible();
+  const size = await settledBox(sheet);
+
+  const last = sheet.getByText(/The first trams are due to run/);
+  await expect(last).not.toBeInViewport();
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport();
+  await expect(heading).toBeInViewport();
+  await expect(sheet.getByRole("link", { name: "Read the article" })).toBeInViewport();
+
+  await page.keyboard.press("ArrowRight");
+  await expect(sheet.getByRole("heading", { name: /Comet visible/ })).toBeVisible();
+  expect(await settledBox(sheet)).toBe(size);
 });
