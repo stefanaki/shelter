@@ -139,7 +139,9 @@ v1 paths are relative to `~/dev/shelter`.
 | 40b | Screen: a web client is a player | done (6d4944e) |
 | 40c | SDK: one player for every stream | done (1efc5e5) |
 | 40d | Web: the player | done (6e6924a) |
-| 42a | Core and kernel: the form spec | todo |
+| 42a | Core and kernel: the form spec | split → 42a1, 42a2 |
+| 42a1 | Core and kernel: the form compiler | todo |
+| 42a2 | Kernel: the form on the wire | todo |
 | 42b | Kernel: errors by field | todo |
 | 42c | SDK: forms from the spec | todo |
 | 42d | SDK: nested data on screens | todo |
@@ -2286,7 +2288,7 @@ type; no plugin names one.
 stored connection, its secrets filled in; within 3 s, else there are no suggestions.
 
 **Order.** 42a and 42b do not depend on each other. 42c needs both. 42d and 42e need 42c and
-do not depend on each other. 42f comes last.
+do not depend on each other. 42f comes last. 42a2 needs 42a1.
 
 ### 42a. Core and kernel: the form spec
 - **Build:** `shelter_core.forms` with the markers (`Group`, `ADVANCED`, `Multiline`,
@@ -2308,6 +2310,43 @@ do not depend on each other. 42f comes last.
   default is in the spec and pydantic's own titles are not; each marker reaches its node or
   slot; an unknown shape gives a `json` node with its subschema; a compiler failure gives a
   root `json` node; every corpus value validates against its model.
+
+Split into 42a1 and 42a2: the markers, a compiler of thirteen kinds with every rule and
+fallback, its edge-case models and their tests come to some 1100 lines; the wire fields,
+typegen and the corpus add some 300 more. The compiler stands alone, so the wire follows it.
+
+### 42a1. Core and kernel: the form compiler
+- **Build:** `shelter_core.forms` with the markers (`Group`, `ADVANCED`, `Multiline`,
+  `Unit`, `Labels`, `Suggest`, `Managed`), each adding its `x-shelter-*` key through
+  `__get_pydantic_json_schema__`. `Settings` refuses `Managed` below the top level, as it
+  refuses a nested `Secret`. `hub/src/shelter/forms/`: `FormJsonSchema`, the spec's wire
+  models, and `compile_form` with every rule, the fallbacks and the label rule above. The
+  edge-case models live with the hub's tests, each with valid stored values, for 42a2's
+  corpus.
+- **Architecture:** §4.1 (the markers, the form spec).
+- **v1:** none.
+- **Done when:** hub tests compile every shipped plugin's settings and every operation's
+  arguments through `FormJsonSchema` with no `json` node; the edge-case models give a union
+  with a tag, a union without one, a union of plain values, a map, a tuple, a list of
+  choices, a choice from an `IntEnum`, a const, and a ref with its def for a recursive
+  model; a `default_factory` default is in the spec and pydantic's own titles are not; each
+  marker reaches its node or slot; `Settings` refuses a nested `Managed`; an unknown shape
+  gives a `json` node with its subschema; a compiler failure gives a root `json` node.
+
+### 42a2. Kernel: the form on the wire
+- **Build:** `connections.plugins` gives `form` beside `settings`, and `StepOperation`
+  gives `form` beside `args` (both old fields go in 42c); a step's form keeps the entity and
+  connection choices that `Catalog.schema` adds. typegen exports the spec. `make typegen`
+  also writes `web/sdk/src/forms/corpus.gen.json`: the spec and valid stored values of every
+  shipped plugin's settings and of 42a1's edge-case models; `make check` fails when it is
+  out of date.
+- **Architecture:** §5.4 (`connections.plugins`, `StepOperation`).
+- **v1:** none.
+- **Done when:** kernel tests: `connections.plugins` gives each plugin's form; a step
+  operation's form has its entities as choice options; the generated SDK types hold
+  `FormSpec` with its kinds as a discriminated union; the corpus holds every shipped plugin
+  and every edge-case model; every corpus value validates against its model; typegen's
+  check fails on a stale corpus.
 
 ### 42b. Kernel: errors by field
 - **Build:** `InvalidArguments(message, issues=())` in `shelter-core`. An `Issue` is a `loc`
