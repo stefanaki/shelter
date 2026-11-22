@@ -4,6 +4,7 @@ from shelter_core import (
     ConfirmationRequired,
     ConnectionUnavailable,
     InvalidArguments,
+    Issue,
     NotFound,
     OperationFailed,
     OperationTimeout,
@@ -40,3 +41,13 @@ def test_describe_error_uses_the_message() -> None:
 
 def test_describe_error_falls_back_to_the_type() -> None:
     assert describe_error(TimeoutError()) == "TimeoutError"
+
+
+def test_invalid_arguments_carry_their_issues() -> None:
+    issue = Issue(loc=("outputs", 0), type="value_error", message="no x", ctx={"error": "no x"})
+    err = InvalidArguments("settings: outputs.0: no x", issues=[issue])
+    assert (str(err), err.issues) == ("settings: outputs.0: no x", (issue,))
+
+
+def test_invalid_arguments_have_no_issues_by_default() -> None:
+    assert InvalidArguments("no entity 'x'").issues == ()

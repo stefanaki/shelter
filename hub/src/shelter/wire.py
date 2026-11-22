@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter
 from shelter_core import EntityStatus as EntityStatus
-from shelter_core import Locale, ShelterError
+from shelter_core import InvalidArguments, Locale, ShelterError
 
 from shelter.auth import Client, PairingRequest
 from shelter.caller import Role
@@ -64,14 +64,33 @@ class PairingNotice(_Wire):
     pending: list[PendingOut]
 
 
+class IssueOut(_Wire):
+    """One problem at its place in the arguments or settings (`shelter_core.Issue`)."""
+
+    loc: list[str | int]
+    type: str
+    message: str
+    ctx: dict[str, JsonValue]
+
+
 class ErrorOut(_Wire):
     code: str
     message: str
+    # Empty for every error but `invalid_arguments` from a validated value.
+    issues: list[IssueOut]
 
 
 def error_out(err: ShelterError) -> ErrorOut:
     """The one map from the error hierarchy to the wire."""
-    return ErrorOut(code=err.code, message=str(err))
+    found = err.issues if isinstance(err, InvalidArguments) else ()
+    return ErrorOut(
+        code=err.code,
+        message=str(err),
+        issues=[
+            IssueOut(loc=list(i.loc), type=i.type, message=i.message, ctx=dict(i.ctx))
+            for i in found
+        ],
+    )
 
 
 class StateOut(_Wire):
