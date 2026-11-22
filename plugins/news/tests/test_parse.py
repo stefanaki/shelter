@@ -33,11 +33,11 @@ def test_rss_entries_take_their_guid_date_and_image() -> None:
     assert (podcast.image, podcast.published) == (None, None)
 
 
-def test_summaries_are_plain_text_cut_to_300_characters() -> None:
+def test_summaries_are_plain_text_cut_to_800_characters() -> None:
     harbour, council, _ = parse(read("rss.xml"), url=URL).entries
 
     assert harbour.summary == "Ships sail again. Port says all clear."
-    assert len(council.summary) == 300
+    assert len(council.summary) == 800
     assert council.summary.endswith("word…")
 
 

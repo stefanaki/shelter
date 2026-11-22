@@ -15,7 +15,7 @@ class Article(Value):
     link: str
     source: str  # the feed's name in the settings, else its own title
     published: Timestamp | None = None
-    summary: str = ""  # plain text, at most 300 characters
+    summary: str = ""  # plain text, cut to summary.SUMMARY_CHARS
     image: str | None = None
     first_seen: Timestamp | None = None  # when the hub first saw it
 

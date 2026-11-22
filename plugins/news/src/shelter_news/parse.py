@@ -19,7 +19,7 @@ from shelter_news.summary import summary
 
 # Bump when a change alters parsed entries (here or in summary.py): a start then parses
 # every feed again.
-PARSER_VERSION = 3
+PARSER_VERSION = 4
 MAX_WIDTH = 1024  # px; a wider picture only costs the phone
 IMAGE_PATH = re.compile(r"\.(jpe?g|png|gif|webp|avif)$", re.IGNORECASE)
 EMOJI = frozenset({"wp-smiley", "emoji"})
