@@ -179,9 +179,8 @@ async def test_the_camera_is_published_with_its_format_and_microphone(
         (camera,) = [e for e in sync["entities"] if e["id"] == CAMERA]
         assert (camera["type"], camera["name"]) == ("video", "Desk")
         assert set(camera["capabilities"]) == {"live", "snapshot", "audio"}
-        (page,) = [p for p in sync["pages"] if p["connection"] == "webcam"]
-        assert (page["id"], page["title"], page["icon"]) == (CAMERA, "Desk", "camera")
-        assert page["entities"] == [CAMERA]
+        # Watching is the player's: the camera has no page of its own.
+        assert [p for p in sync["pages"] if p["connection"] == "webcam"] == []
 
 
 async def test_without_sound_the_stream_has_none(
@@ -205,9 +204,6 @@ async def test_owners_only_unless_guests_may_watch(live: Running, desk: Desk) ->
     ws, sync = await synced(live, "guest")
     async with ws:
         assert [e["id"] for e in sync["entities"] if e["type"] == "video"] == ["door.camera"]
-        assert [p["id"] for p in sync["pages"] if p["connection"] in ("webcam", "door")] == [
-            "door.camera"
-        ]
 
 
 async def test_a_missing_camera_fails_the_start(live: Running, desk: Desk) -> None:

@@ -120,6 +120,7 @@ export const el: Record<MessageKey, string> = {
   "player.switch": "Αλλαγή συσκευής",
   "player.unmute": "Άνοιγμα ήχου",
   "player.mute": "Κλείσιμο ήχου",
+  "player.playOn": "Αναπαραγωγή σε…",
   "player.close": "Κλείσιμο της αναπαραγωγής",
   "player.tracks": "Ήχος και υπότιτλοι",
   "player.audio": "Ήχος",

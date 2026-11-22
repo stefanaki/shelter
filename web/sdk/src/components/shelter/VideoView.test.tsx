@@ -71,8 +71,8 @@ test("WebRTC first: one offer through the hub, then live and muted", async () =>
   expect(video.muted).toBe(true); // browsers block sound that starts by itself
   act(() => void video.dispatchEvent(new Event("playing")));
   await screen.findByText("Live");
-  fireEvent.click(screen.getByLabelText("Turn the sound on"));
-  expect(video.muted).toBe(false);
+  // Sound is the player's: the picture has no button of its own.
+  expect(screen.queryByLabelText("Turn the sound on")).toBeNull();
 });
 
 test("when WebRTC is refused it falls back to MJPEG, and remembers that", async () => {
@@ -146,65 +146,6 @@ test("the frame takes the picture's shape", async () => {
   await waitFor(() => expect(frame.style.aspectRatio).toBe("1 / 0.5625")); // then the picture's own
 });
 
-test("full screen: the browser's own, and leaving it", async () => {
-  fetchMock.mockImplementation(() => answer({ sdp: "v=0 answer" }));
-  fakeHost([desk()]);
-  const { container } = render(<VideoView entity={desk()} />);
-  const frame = container.querySelector<HTMLElement>("[data-video]")!;
-  const request = vi.fn(() => Promise.resolve());
-  frame.requestFullscreen = request;
-  const video = await waitFor(() => {
-    const v = container.querySelector("video");
-    expect(v).toBeTruthy();
-    return v!;
-  });
-  await waitFor(() => expect(FakePeer.made.at(-1)?.remote).toBeTruthy());
-  act(() => void video.dispatchEvent(new Event("playing")));
-  fireEvent.click(await screen.findByLabelText("Full screen"));
-  expect(request).toHaveBeenCalled();
-  await waitFor(() => expect(frame.dataset.full).toBe("true"));
-  expect(frame.style.aspectRatio).toBe(""); // fills the screen, not a 16:9 box
-  act(() => void document.dispatchEvent(new Event("fullscreenchange"))); // Esc, or a gesture
-  await waitFor(() => expect(frame.dataset.full).toBeUndefined());
-});
-
-test("full screen without the browser's: a copy over the app, and leaving it", async () => {
-  fetchMock.mockImplementation(() => answer({ sdp: "v=0 answer" }));
-  fakeHost([desk()]);
-  const { container } = render(<VideoView entity={desk()} />);
-  const frame = container.querySelector<HTMLElement>("[data-video]")!;
-  Object.defineProperty(frame, "requestFullscreen", { value: undefined });
-  const video = await waitFor(() => {
-    const v = container.querySelector("video");
-    expect(v).toBeTruthy();
-    return v!;
-  });
-  await waitFor(() => expect(FakePeer.made.at(-1)?.remote).toBeTruthy());
-  act(() => void video.dispatchEvent(new Event("playing")));
-  fireEvent.click(await screen.findByLabelText("Full screen"));
-
-  // A copy on the body, outside any dialog; the one in place stops its stream.
-  const over = await waitFor(() => {
-    const f = document.body.querySelector<HTMLElement>(':scope > [data-video="live"][data-full]');
-    expect(f).toBeTruthy();
-    return f!;
-  });
-  await waitFor(() => expect(FakePeer.made[0]!.closed).toBe(true));
-  expect(container.querySelector("video")).toBeNull();
-  const copy = await waitFor(() => {
-    const v = over.querySelector("video");
-    expect(v).toBeTruthy();
-    return v!;
-  });
-  await waitFor(() => expect(FakePeer.made.length).toBeGreaterThan(1));
-  await waitFor(() => expect(FakePeer.made.at(-1)?.remote).toBeTruthy());
-  act(() => void copy.dispatchEvent(new Event("playing")));
-
-  fireEvent.click(await screen.findByLabelText("Leave full screen"));
-  expect(document.body.querySelector("[data-full]")).toBeNull();
-  await waitFor(() => expect(container.querySelector("video")).toBeTruthy()); // playing in place again
-});
-
 test("a still is a photo from the stream, renewed while on screen", () => {
   vi.useFakeTimers();
   try {
@@ -241,48 +182,31 @@ test("filling a card, the frame takes the parent's height rather than the pictur
 
 const tv = (id: string, name: string) => entity(id, "media_player", { state: "off" }, { name, capabilities: ["play", "stream"] });
 
-test("Play on… shows only while the home has a screen", async () => {
+test("a click plays the camera on this device's player", async () => {
   fetchMock.mockImplementation(() => answer({ error: { code: "x", message: "no" } }, 503));
-  const speakers = entity("spotify.pc", "media_player", { state: "idle" }, { capabilities: ["play"] });
-  const host = fakeHost([desk(), speakers]);
+  const host = fakeHost([desk(), tv("screen.phone", "Phone")], { ownPlayer: "screen.phone" });
   render(<VideoView entity={desk()} />);
-  await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-  expect(screen.queryByLabelText("Play on…")).toBeNull();
 
-  const living = tv("screen.tv", "Living room");
-  act(() => host.store.setState((s) => ({ entities: { ...s.entities, [living.id]: living }, order: [...s.order, living.id] })));
-  await screen.findByLabelText("Play on…");
+  fireEvent.click(await screen.findByRole("button", { name: "Watch Desk" }));
 
-  const gone = { ...living, state: { value: {}, status: "offline" as const, at: 0 } };
-  act(() => host.store.setState((s) => ({ entities: { ...s.entities, [gone.id]: gone } })));
-  await waitFor(() => expect(screen.queryByLabelText("Play on…")).toBeNull());
+  expect(host.calls.map((c) => [c.action, c.args])).toEqual([["screen.watch", { player: "screen.phone", video: "webcam.camera" }]]);
+  for (const gone of ["Full screen", "Play on…", "Turn the sound on"]) expect(screen.queryByLabelText(gone)).toBeNull();
 });
 
-test("Play on… shows the camera on the screen picked", async () => {
-  fetchMock.mockImplementation(() => answer({ error: { code: "x", message: "no" } }, 503));
-  const host = fakeHost([desk(), tv("screen.tv", "Living room"), tv("screen.room", "Bedroom")]);
-  render(<VideoView entity={desk()} />);
+test("a still plays the camera on this device's player too", () => {
+  const host = fakeHost([desk()], { ownPlayer: "screen.phone" });
+  render(<VideoView entity={desk()} still />);
 
-  fireEvent.click(await screen.findByLabelText("Play on…"));
-  expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual(["Living room", "Bedroom"]);
-  fireEvent.click(screen.getByRole("radio", { name: "Bedroom" }));
-  fireEvent.click(screen.getByRole("button", { name: "Play" }));
+  fireEvent.click(screen.getByRole("button", { name: "Watch Desk" }));
 
-  expect(host.calls.map((c) => [c.action, c.args])).toEqual([["screen.watch", { player: "screen.room", video: "webcam.camera" }]]);
-  await waitFor(() => expect(screen.queryByRole("radio")).toBeNull());
+  expect(host.calls.map((c) => c.action)).toEqual(["screen.watch"]);
 });
 
-test("Play on… leaves this device out: the picture already plays here", async () => {
+test("a client that is no player shows the picture only", async () => {
   fetchMock.mockImplementation(() => answer({ error: { code: "x", message: "no" } }, 503));
-  const phone = tv("screen.phone", "Phone");
-  const host = fakeHost([desk(), phone], { ownPlayer: phone.id });
+  fakeHost([desk()]);
   render(<VideoView entity={desk()} />);
   await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-  expect(screen.queryByLabelText("Play on…")).toBeNull();
 
-  const living = tv("screen.tv", "Living room");
-  act(() => host.store.setState((s) => ({ entities: { ...s.entities, [living.id]: living }, order: [...s.order, living.id] })));
-  fireEvent.click(await screen.findByLabelText("Play on…"));
-
-  expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual(["Living room"]);
+  expect(screen.queryByRole("button", { name: "Watch Desk" })).toBeNull();
 });

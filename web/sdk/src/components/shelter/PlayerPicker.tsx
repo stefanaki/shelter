@@ -5,7 +5,7 @@ import { useShallow } from "zustand/react/shallow";
 import type { EntityOut } from "../../api.gen";
 import { useOwnPlayer } from "../../hooks";
 import { useHost } from "../../host";
-import { playersFor, screensOf } from "../../media/media";
+import { playersFor } from "../../media/media";
 import { useMediaT } from "../../media/messages";
 import { Choices } from "./Choices";
 
@@ -19,16 +19,6 @@ export function usePlayerPick(source: string): PlayerPickerProps {
   );
   const own = useOwnPlayer();
   return usePick(ownFirst(players, own));
-}
-
-/** The screens a camera's live picture can go to, and the one chosen. Not this device: the
- * picture already plays here. */
-export function useScreenPick(): PlayerPickerProps {
-  const own = useOwnPlayer();
-  const screens = useHost(
-    useShallow((s) => screensOf(s.order.flatMap((id) => s.entities[id] ?? [])).filter((p) => p.id !== own)),
-  );
-  return usePick(screens);
 }
 
 function ownFirst(players: readonly EntityOut[], own: string | null): readonly EntityOut[] {
@@ -48,7 +38,7 @@ export interface PlayerPickerProps {
   onSelect(id: string): void;
 }
 
-/** Spread `usePlayerPick(source)` or `useScreenPick()` into it. */
+/** Spread `usePlayerPick(source)` into it, or give it a list of players. */
 export function PlayerPicker({ players, player, onSelect }: PlayerPickerProps) {
   const t = useMediaT();
   const own = useOwnPlayer();

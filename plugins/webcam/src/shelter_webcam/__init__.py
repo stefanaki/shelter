@@ -9,13 +9,13 @@ import asyncio
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from shelter_core import Connection, ConnectionUnavailable, Page, Plugin, Scope
+from shelter_core import Connection, ConnectionUnavailable, Plugin, Scope
 from shelter_core.video import Source
 
 from shelter_webcam.devices import Machine, best_input
 from shelter_webcam.settings import WebcamSettings
 
-LOCAL_ID = "camera"  # its page has the same id, so the UI finds the entity by the page's id
+LOCAL_ID = "camera"
 CHECK_SECONDS = 5.0  # how soon an unplugged camera shows as one
 
 
@@ -67,17 +67,6 @@ class Webcam(Connection[WebcamSettings]):
 
     async def health(self) -> str | None:
         return self._problem()
-
-    def pages(self) -> Sequence[Page]:
-        return [
-            Page(
-                LOCAL_ID,
-                self.settings.name,
-                icon="camera",
-                guests=self.settings.guests,
-                entities=[LOCAL_ID],
-            )
-        ]
 
 
 async def _cameras() -> Mapping[str, Sequence[tuple[str, str]]]:

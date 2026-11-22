@@ -17,7 +17,9 @@ import { ArrowsIn, ArrowsOut, Play, SpeakerHigh, SpeakerX, X } from "@phosphor-i
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { screenClient, useHub } from "../core/hub";
+import { useDetail } from "../host/Detail";
 import { useBar, useKeys, useMediaSession, useReports } from "./hooks";
+import { PlayOn } from "./PlayOn";
 import type { Playing } from "./screen";
 import { Tracks } from "./Tracks";
 
@@ -49,6 +51,8 @@ function Overlay({ playing }: { playing: Playing }) {
     reports(p);
   };
   useEffect(() => () => screenClient.attach(null), []);
+  // A modal detail (a camera's, a film's) would sit over the player and take its clicks.
+  useEffect(() => useDetail.getState().close(), []);
 
   // Progress for the source between the events, as the TV does.
   useEffect(() => {
@@ -132,6 +136,7 @@ function Overlay({ playing }: { playing: Playing }) {
             onClick={() => setMuted((m) => !m)}
           />
         )}
+        <PlayOn stream={stream} />
         <IconButton
           icon={full ? ArrowsIn : ArrowsOut}
           label={full ? t("player.exitFullscreen") : t("player.fullscreen")}

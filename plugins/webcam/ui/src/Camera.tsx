@@ -1,4 +1,4 @@
-// The camera's live picture with its status and photos: its detail, and its page.
+// The camera's detail: its live picture, its status and photos.
 import {
   Button,
   Inline,
@@ -8,7 +8,6 @@ import {
   Stack,
   stateOf,
   Text,
-  useEntity,
   useLocale,
   VideoView,
   type EntityOut,
@@ -57,11 +56,4 @@ function Taken({ photo }: { photo: { url: string; at: Date } }) {
       <Photo src={photo.url} alt={taken} />
     </Stack>
   );
-}
-
-/** `page` is `<connection>.camera`, the camera entity's id too. The shell's header holds
- * its title. */
-export function CameraPage({ page }: { page: string }) {
-  const entity = useEntity(page);
-  return entity ? <Camera entity={entity} /> : null;
 }

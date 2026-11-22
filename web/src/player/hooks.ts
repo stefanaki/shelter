@@ -46,8 +46,9 @@ export function useKeys({ toggle, skip, close }: { toggle(): void; skip(by: numb
   latest.current = { toggle, skip, close };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // A field, an open menu and the seek slider keep their own keys.
-      if (e.target instanceof Element && e.target.closest("input, textarea, select, [role=menu], [role=slider]")) return;
+      // A field, an open menu or popover ("Play on…") and the seek slider keep their own keys.
+      const own = "input, textarea, select, [role=menu], [role=slider], [role=dialog]:not([data-web-player])";
+      if (e.target instanceof Element && e.target.closest(own)) return;
       const keys = latest.current;
       if (e.key === " ") keys.toggle();
       else if (e.key === "ArrowLeft") keys.skip(-SKIP_S);

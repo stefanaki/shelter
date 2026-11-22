@@ -1,16 +1,25 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi, type MockInstance } from "vitest";
 import type { Connection } from "../core/connection";
-import { screenClient, useConnectionForTests } from "../core/hub";
+import { screenClient, useConnectionForTests, useHub } from "../core/hub";
+import { useDetail } from "../host/Detail";
 import { WebPlayer } from "./Player";
 import { HELLO, LIVE, request, STREAM } from "./testing";
 
 let sent: Record<string, unknown>[];
+let calls: [string, Record<string, unknown>][];
 let play: MockInstance<() => Promise<void>>;
 
 beforeEach(() => {
   sent = [];
-  useConnectionForTests({ send: (msg: Record<string, unknown>) => void sent.push(msg) } as unknown as Connection);
+  calls = [];
+  useConnectionForTests({
+    send: (msg: Record<string, unknown>) => void sent.push(msg),
+    call: (op: string, args: Record<string, unknown>) => {
+      calls.push([op, args]);
+      return Promise.resolve(null);
+    },
+  } as unknown as Connection);
   // jsdom has no media playback.
   play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
@@ -137,4 +146,76 @@ test("full screen takes the whole page, so the tracks menu and tooltips show in 
 
   expect(requestFullscreen).toHaveBeenCalledOnce();
   expect(requestFullscreen.mock.contexts[0]).toBe(document.documentElement);
+});
+
+function entity(id: string, type: string, name: string, capabilities: string[]) {
+  const [connection = id] = id.split(".");
+  return { id, plugin: connection, connection, type, name, capabilities, options: {}, ranges: {}, guests: true, state: { value: { state: "idle" }, status: "live" as const, at: 0 } };
+}
+
+function home() {
+  const screens = ["play", "stream"];
+  act(() =>
+    useHub.getState().handle({
+      type: "sync",
+      connections: [],
+      pages: [],
+      entities: [
+        entity("jellyfin.library", "media_source", "Jellyfin", ["browse", "stream"]),
+        entity("screen.phone", "media_player", "Phone", screens),
+        entity("screen.tv", "media_player", "Living room", screens),
+      ],
+    }),
+  );
+}
+
+test("Play on… sends a camera to another screen, and closes here", async () => {
+  vi.stubGlobal("RTCPeerConnection", undefined);
+  home();
+  render(<WebPlayer />);
+  act(() => screenClient.hubMessage(request(2, "play", { stream: LIVE })));
+
+  fireEvent.click(screen.getByRole("button", { name: "Play on…" }));
+  expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual(["Living room"]); // not this device
+  fireEvent.click(screen.getByRole("button", { name: "Play" }));
+
+  expect(calls).toEqual([["screen.watch", { player: "screen.tv", video: "webcam.desk" }]]);
+  expect(screen.queryByRole("dialog", { name: "Desk" })).toBeNull();
+  vi.unstubAllGlobals();
+});
+
+test("Play on… stops the film here and plays it there", async () => {
+  home();
+  playFilm();
+  await waitFor(() => expect(play).toHaveBeenCalled());
+
+  fireEvent.click(screen.getByRole("button", { name: "Play on…" }));
+  fireEvent.click(screen.getByRole("button", { name: "Play" }));
+
+  expect(states().at(-1)).toBe("idle");
+  expect(calls).toEqual([["media.play", { player: "screen.tv", item: "jellyfin.library:item:f1", resume: true }]]);
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("opening the player closes a detail, which would sit over it", () => {
+  act(() => useDetail.getState().open("webcam.desk"));
+  render(<WebPlayer />);
+
+  act(() => screenClient.hubMessage(request(1, "play", { stream: STREAM })));
+
+  expect(useDetail.getState().entity).toBeNull();
+});
+
+test("keys in the Play on… popover are the popover's: Esc closes it, not the player", async () => {
+  home();
+  playFilm();
+  await waitFor(() => expect(play).toHaveBeenCalled());
+  fireEvent.click(screen.getByRole("button", { name: "Play on…" }));
+  const radio = screen.getByRole("radio", { name: "Living room" });
+
+  fireEvent.keyDown(radio, { key: "Escape" });
+  fireEvent.keyDown(radio, { key: " " });
+
+  expect(screen.getByRole("dialog", { name: "The 400 Blows" })).toBeTruthy();
+  expect(vi.mocked(HTMLMediaElement.prototype.pause)).not.toHaveBeenCalled();
 });

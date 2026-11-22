@@ -1,8 +1,8 @@
 // The webcam's UI: a still on small cards, the live picture from the default size; the
-// detail and the page add the status and photos. The hub serves the stream.
+// detail adds the status and photos. A click on the picture watches it in the player.
 import { VideoView, type PluginUi } from "@shelter/sdk";
 import { VideoCamera } from "@phosphor-icons/react";
-import { Camera, CameraPage } from "./Camera";
+import { Camera } from "./Camera";
 
 /** From this size a card plays the live picture; smaller ones show a still. */
 const LIVE_FROM = { w: 4, h: 3 };
@@ -12,5 +12,4 @@ export default {
   icon: () => VideoCamera,
   card: ({ entity, size }) => <VideoView entity={entity} fill still={size.w < LIVE_FROM.w || size.h < LIVE_FROM.h} />,
   detail: ({ entity }) => <Camera entity={entity} />,
-  page: ({ page }) => <CameraPage page={page} />,
 } satisfies PluginUi;

@@ -118,6 +118,7 @@ export const en = {
   "player.switch": "Switch player",
   "player.unmute": "Turn the sound on",
   "player.mute": "Turn the sound off",
+  "player.playOn": "Play on…",
   "player.close": "Close the player",
   "player.tracks": "Audio and subtitles",
   "player.audio": "Audio",

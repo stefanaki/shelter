@@ -404,8 +404,8 @@ export interface HubOptions {
   news?: boolean;
   /** Let time run on from NOW: the chat's scroll waits on `Date.now`, which a fixed time stops. */
   runningClock?: boolean;
-  /** This client is a screen, and the hub plays a film on it (slice 40d). */
-  webPlayer?: boolean;
+  /** This client is a screen (slice 40d); `film`: the hub plays a film on it at once. */
+  webPlayer?: boolean | "film";
 }
 
 /** This client's own player, and the film the hub plays on it (slice 40d). */
@@ -496,7 +496,14 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
         ws.send(JSON.stringify({ type: "channel", channel: "agent", event: "status", available: true, reason: null, model: "qwen3:14b", session: options.runs ? "s1" : null, runs: options.runs ?? [] }));
       } else if (msg.type === "channel" && msg.channel === "screen" && msg.kind === "web" && options.webPlayer) {
         ws.send(JSON.stringify({ type: "channel", channel: "screen", player: OWN_PLAYER }));
-        ws.send(JSON.stringify({ type: "channel", channel: "screen", id: 1, command: "play", stream: FILM_STREAM }));
+        if (options.webPlayer === "film") ws.send(JSON.stringify({ type: "channel", channel: "screen", id: 1, command: "play", stream: FILM_STREAM }));
+      } else if (msg.type === "call" && msg.op === "screen.watch" && options.webPlayer && (msg.args as Json).player === OWN_PLAYER) {
+        // As the hub does: the camera plays on this device's player, then the call answers.
+        const video = String((msg.args as Json).video);
+        const title = entities.find((e) => e.id === video)?.name ?? video;
+        const stream = { kind: "live", url: `/api/video/${video}/mse`, video, title };
+        ws.send(JSON.stringify({ type: "channel", channel: "screen", id: 2, command: "play", stream }));
+        ws.send(JSON.stringify({ type: "result", id: msg.id, ok: true, result: null }));
       } else if (msg.type === "channel" && msg.channel === "pairing") {
         ws.send(JSON.stringify({ type: "channel", channel: "pairing", pending: options.pending ?? [] }));
       } else if (msg.type === "call") {

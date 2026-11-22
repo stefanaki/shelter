@@ -31,7 +31,7 @@ test("the chat has no mini-player", async ({ page }) => {
 });
 
 test("a film the hub plays on this device fills the screen", async ({ page }) => {
-  await openShell(page, "/#/", { webPlayer: true });
+  await openShell(page, "/#/", { webPlayer: "film" });
   const player = page.getByRole("dialog", { name: "The 400 Blows" });
   await expect(player).toBeVisible();
   const video = player.locator("video");

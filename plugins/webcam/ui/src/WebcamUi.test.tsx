@@ -45,29 +45,27 @@ test("a camera that fails says why on its card", () => {
   expect(screen.getByText("no camera at /dev/video0")).toBeTruthy();
 });
 
-test("the detail plays live at full width, says whether the camera is on, and goes full screen", async () => {
+test("the detail plays live at full width and says whether the camera is on", async () => {
   fakeHost([camera({ streaming: true, viewers: 2 })]);
   const { container } = render(<Detail ui={WebcamUi} id="webcam.camera" />);
   expect(screen.getByText("On · 2 watching")).toBeTruthy();
   const view = frame(container);
   expect(view.dataset.video).toBe("live");
   expect(view.style.aspectRatio).toBe("1 / 0.5625"); // the picture's shape at the detail's width
-  const request = vi.fn(() => Promise.resolve());
-  view.requestFullscreen = request;
-  const img = await waitFor(() => {
-    const i = container.querySelector("img");
-    expect(i).toBeTruthy();
-    return i!;
-  });
-  fireEvent.load(img);
-  fireEvent.click(await screen.findByRole("button", { name: "Full screen" }));
-  expect(request).toHaveBeenCalled();
-  await waitFor(() => expect(view.dataset.full).toBe("true"));
 });
 
-test("the page takes a photo from the stream's snapshot", () => {
+test("a click on the picture watches the camera in this device's player", () => {
+  const host = fakeHost([camera({})], { ownPlayer: "screen.phone" });
+  render(<Card ui={WebcamUi} id="webcam.camera" size="min" />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Watch Desk" }));
+
+  expect(host.calls.map((c) => [c.action, c.args])).toEqual([["screen.watch", { player: "screen.phone", video: "webcam.camera" }]]);
+});
+
+test("the detail takes a photo from the stream's snapshot", () => {
   fakeHost([camera({})]);
-  const { container } = render(<>{WebcamUi.page!({ page: "webcam.camera" })}</>);
+  const { container } = render(<Detail ui={WebcamUi} id="webcam.camera" />);
   fireEvent.click(screen.getByRole("button", { name: "Take a photo" }));
   const photo = [...container.querySelectorAll("img")].find((i) => i.src.includes("/api/video/webcam.camera/snapshot.jpg"));
   expect(photo).toBeTruthy();

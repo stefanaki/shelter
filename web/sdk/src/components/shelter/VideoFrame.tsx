@@ -14,7 +14,6 @@ export function Frame({
   kind,
   ratio,
   fill,
-  full = false,
   method,
   className,
   children,
@@ -23,7 +22,6 @@ export function Frame({
   kind: "live" | "still";
   ratio: number | null;
   fill?: boolean;
-  full?: boolean;
   method?: StreamMethod | null;
   className?: string;
   children?: ReactNode;
@@ -34,15 +32,12 @@ export function Frame({
       ref={ref}
       data-video={kind}
       data-method={method ?? undefined}
-      data-full={full || undefined}
       className={cn(
         "relative w-full min-w-0 overflow-hidden rounded-lg bg-background",
-        fill && !full && "min-h-24 flex-1",
-        // Over a modal dialog, whose body takes no pointer events.
-        full && "pointer-events-auto fixed inset-0 z-50 rounded-none",
+        fill && "min-h-24 flex-1",
         className,
       )}
-      style={full || fill ? undefined : { aspectRatio: `1 / ${shape}` }}
+      style={fill ? undefined : { aspectRatio: `1 / ${shape}` }}
     >
       {children}
     </div>
@@ -58,7 +53,8 @@ export function Frame({
 
 export function Note({ children }: { children: ReactNode }) {
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background p-4 text-center text-sm text-muted-foreground">
+    // Clicks pass through to the picture's button, except on the note's own content.
+    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background p-4 text-center text-sm text-muted-foreground *:pointer-events-auto">
       {children}
     </div>
   );
