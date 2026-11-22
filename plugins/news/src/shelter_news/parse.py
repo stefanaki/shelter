@@ -7,7 +7,9 @@ import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from html.parser import HTMLParser
+from itertools import chain
 from typing import cast
+from urllib.parse import urlsplit
 
 import feedparser  # pyright: ignore[reportMissingTypeStubs]
 from shelter_core import OperationFailed, describe_error
@@ -15,6 +17,8 @@ from shelter_core import OperationFailed, describe_error
 from shelter_news.links import safe_image, safe_link
 
 SUMMARY_CHARS = 300
+IMAGE_PATH = re.compile(r"\.(jpe?g|png|gif|webp|avif)$", re.IGNORECASE)
+EMOJI = frozenset({"wp-smiley", "emoji"})
 BLOCKS = frozenset(
     {"address", "article", "aside", "blockquote", "br", "dd", "div", "dl", "dt", "figcaption"}
     | {"figure", "footer", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "img", "li"}
@@ -89,19 +93,53 @@ def _date(fields: Fields) -> float | None:
 
 
 def _image(fields: Fields) -> str | None:
-    """The `media:thumbnail`, an image `media:content`, or an image enclosure."""
-    candidates = [_str(t, "url") for t in _dicts(fields, "media_thumbnail")]
-    candidates += [
-        _str(c, "url")
-        for c in _dicts(fields, "media_content")
-        if c.get("medium") == "image" or (_str(c, "type") or "").startswith("image/")
-    ]
-    candidates += [
-        _str(e, "href")
-        for e in _dicts(fields, "enclosures")
-        if (_str(e, "type") or "").startswith("image/")
-    ]
+    """The `media:thumbnail`, an image `media:content`, an image enclosure, or the first
+    image in the entry's HTML."""
+    html = [_str(c, "value") for c in _dicts(fields, "content")] + [_str(fields, "summary")]
+    candidates = chain(
+        (_str(t, "url") for t in _dicts(fields, "media_thumbnail")),
+        (_str(c, "url") for c in _dicts(fields, "media_content") if _is_image(c)),
+        (
+            _str(e, "href")
+            for e in _dicts(fields, "enclosures")
+            if (_str(e, "type") or "").startswith("image/")
+        ),
+        (_first_image(h) for h in html if h),  # parsed only when nothing above passes
+    )
     return next((image for c in candidates if (image := safe_image(c))), None)
+
+
+def _is_image(content: Fields) -> bool:
+    medium, kind = content.get("medium"), _str(content, "type")
+    if medium == "image" or (kind or "").startswith("image/"):
+        return True
+    # Some feeds (The Guardian's) give a picture's URL and width, with no medium or type.
+    url = urlsplit(_str(content, "url") or "")
+    return medium is None and kind is None and IMAGE_PATH.search(url.path) is not None
+
+
+class _FirstImage(HTMLParser):
+    """The first picture: not a tracking pixel (WordPress's 1x1 `b.gif`) or an emoji."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.src: str | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag != "img" or self.src is not None:
+            return
+        found = dict(attrs)
+        tiny = any((found.get(side) or "").strip() in ("0", "1") for side in ("width", "height"))
+        emoji = bool(EMOJI.intersection((found.get("class") or "").split()))
+        if not tiny and not emoji:
+            self.src = found.get("src")
+
+
+def _first_image(html: str) -> str | None:
+    reader = _FirstImage()
+    reader.feed(html)
+    reader.close()
+    return reader.src
 
 
 class _Text(HTMLParser):

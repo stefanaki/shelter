@@ -74,6 +74,17 @@ def test_rdf_entries() -> None:
     assert entry.published == 1794985200.0
 
 
+def test_images_from_a_bare_media_content_or_the_entry_html() -> None:
+    width, video, content, pixel, description = parse(read("images.xml"), url=URL).entries
+
+    assert width.image == "https://img.example/master/2493.jpg?width=140&quality=85"
+    assert video.image is None
+    assert content.image == "https://img.example/u17.jpg"  # moved to https
+    assert pixel.image is None  # a 1x1 tracker and an emoji are no pictures
+    assert description.image == "https://img.example/desc.png"
+    assert description.summary == "Text after it."
+
+
 def test_a_body_that_is_no_feed_fails() -> None:
     with pytest.raises(OperationFailed, match="not a feed"):
         parse(b"<html><body><p>Hello</body>", url=URL)

@@ -1907,6 +1907,9 @@ one page.
   Images load lazily with `referrerPolicy="no-referrer"`, and one that fails to load is
   not shown. Styled with Tailwind classes in the plugin (slice 38). Labels in English and
   Greek. `PageIcon` draws `newspaper`.
+  - **Changed in the slice:** real feeds hide their pictures elsewhere, so `parse.py` also
+    takes a `media:content` with no medium or type whose path is an image (The Guardian)
+    and, last, the first `<img>` of the entry's HTML (ERT).
 - **Architecture:** none.
 - **v1:** none.
 - **Done when:** UI tests show more rows on a taller card, images only from four cells
