@@ -50,6 +50,27 @@
       <description>The title, then the story: what happened after the vote last night.</description>
     </item>
     <item>
+      <title>Big waves hit the coast</title>
+      <link>https://rows.example/guardian</link>
+      <description>&lt;p&gt;Warnings issued all week.&lt;/p&gt;&lt;p&gt;Beaches and piers were closed last weekend.&lt;/p&gt; &lt;a href="https://rows.example/guardian"&gt;Continue reading...&lt;/a&gt;</description>
+    </item>
+    <item>
+      <title>Drones hit a ship</title>
+      <link>https://rows.example/ert</link>
+      <description>&lt;img width="960" height="540" src="https://img.example/ert.jpg"&gt;&lt;p&gt;The port was hit at dawn, and the ... &lt;a href="https://rows.example/ert"&gt;Περισσότερα&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;www.ertnews.gr&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Only a link onward</title>
+      <link>https://rows.example/more</link>
+      <description>&lt;a href="https://rows.example/more"&gt;Read more at Rows&lt;/a&gt;</description>
+    </item>
+    <item>
+      <title>Words that look like a link</title>
+      <link>https://rows.example/words</link>
+      <description>Officials said they would read more.</description>
+    </item>
+    <item>
       <title>Two cold fronts before December - News 24/7</title>
       <link>https://news.google.com/rss/articles/CBMi123?oc=5</link>
       <description>&lt;a href="https://news.google.com/rss/articles/CBMi123?oc=5" target="_blank"&gt;Two cold fronts before December&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color="#6f6f6f"&gt;News 24/7&lt;/font&gt;</description>

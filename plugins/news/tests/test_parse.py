@@ -6,6 +6,7 @@ import pytest
 from shelter_core import OperationFailed
 from shelter_news.links import normalise
 from shelter_news.parse import parse
+from shelter_news.summary import MAX_CHARS, summary
 
 FEEDS = Path(__file__).parent / "feeds"
 URL = "https://news.example/feed.xml"
@@ -33,12 +34,18 @@ def test_rss_entries_take_their_guid_date_and_image() -> None:
     assert (podcast.image, podcast.published) == (None, None)
 
 
-def test_summaries_are_plain_text_cut_to_800_characters() -> None:
+def test_summaries_are_plain_text_a_paragraph_a_line_and_whole() -> None:
     harbour, council, _ = parse(read("rss.xml"), url=URL).entries
 
-    assert harbour.summary == "Ships sail again. Port says all clear."
-    assert len(council.summary) == 800
-    assert council.summary.endswith("word…")
+    assert harbour.summary == "Ships sail again.\nPort says all clear."
+    assert council.summary == " ".join(["word"] * 200)
+
+
+def test_summaries_past_10000_characters_are_cut() -> None:
+    cut = summary(" ".join(["word"] * 3000), "A title")
+
+    assert len(cut) == MAX_CHARS
+    assert cut.endswith("word…")
 
 
 def test_javascript_links_are_dropped() -> None:
@@ -100,8 +107,24 @@ def test_summaries_drop_links_and_what_repeats_the_title() -> None:
     assert repeat.summary == "Μια σπουδαία σελίδα στην ιστορία του ποδοσφαίρου έφτασε…"  # noqa: RUF001
     assert same.summary == ""
     assert inside.summary.startswith("Before A title met inside the story, the council")
-    assert wordpress.summary == "The excerpt says what the post is about […]"
+    assert wordpress.summary == "The excerpt says what the post is about…"
     assert after.summary == "what happened after the vote last night."
+
+
+def test_summaries_drop_the_way_to_the_rest() -> None:
+    entries = {e.link: e for e in parse(read("rows.xml"), url=URL).entries}
+
+    # The Guardian's "Continue reading..." link
+    guardian = entries["https://rows.example/guardian"]
+    assert guardian.summary == (
+        "Warnings issued all week.\nBeaches and piers were closed last weekend."
+    )
+    # ERT's "... Περισσότερα" link, then its address
+    assert entries["https://rows.example/ert"].summary == "The port was hit at dawn, and the…"
+    # a summary that is only the way to the rest
+    assert entries["https://rows.example/more"].summary == ""
+    # the words in a sentence stay
+    assert entries["https://rows.example/words"].summary == "Officials said they would read more."
 
 
 def test_titles_drop_the_source_an_aggregator_appends() -> None:

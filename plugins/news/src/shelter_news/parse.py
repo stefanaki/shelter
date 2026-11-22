@@ -19,8 +19,9 @@ from shelter_news.summary import summary
 
 # Bump when a change alters parsed entries (here or in summary.py): a start then parses
 # every feed again.
-PARSER_VERSION = 5
+PARSER_VERSION = 6
 MAX_WIDTH = 1024  # px; a wider picture only costs the phone
+BREAK = "\u2029"  # PARAGRAPH SEPARATOR: where a block starts or ends
 IMAGE_PATH = re.compile(r"\.(jpe?g|png|gif|webp|avif)$", re.IGNORECASE)
 EMOJI = frozenset({"wp-smiley", "emoji"})
 BLOCKS = frozenset(
@@ -83,7 +84,7 @@ def _entry(fields: Fields) -> Entry | None:
         title=title,
         link=link,
         published=_date(fields),
-        summary=summary(_text(fields, "summary"), title),
+        summary=summary(_text(fields, "summary", paragraphs=True), title),
         image=_image(fields),
     )
 
@@ -170,32 +171,32 @@ class _Text(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag in BLOCKS:
-            self.parts.append(" ")  # <p>a</p><p>b</p> reads "a b"
+            self.parts.append(BREAK)  # <p>a</p><p>b</p> reads "a b", or two paragraphs
 
     def handle_endtag(self, tag: str) -> None:
         if tag in BLOCKS:
-            self.parts.append(" ")
+            self.parts.append(BREAK)
 
     def handle_data(self, data: str) -> None:
         self.parts.append(data)
 
 
-def _text(fields: Fields, key: str) -> str:
+def _text(fields: Fields, key: str, *, paragraphs: bool = False) -> str:
     value = _str(fields, key) or ""
     detail = fields.get(f"{key}_detail")
     if isinstance(detail, Mapping) and cast(Fields, detail).get("type") == "text/plain":
         return " ".join(value.split())  # "AT&T <rocks>" is text, not markup
-    return plain(value)
+    if not paragraphs:
+        return " ".join(_read(value).split())  # split() takes BREAK for whitespace
+    blocks = (" ".join(block.split()) for block in _read(value).split(BREAK))
+    return "\n".join(block for block in blocks if block)
 
 
-def plain(html: str | None) -> str:
-    """The text of an HTML fragment, its whitespace collapsed."""
-    if not html:
-        return ""
+def _read(html: str) -> str:
     reader = _Text()
     reader.feed(html)
     reader.close()
-    return re.sub(r"\s+", " ", "".join(reader.parts)).strip()
+    return "".join(reader.parts)
 
 
 def _str(fields: Fields, key: str) -> str | None:
