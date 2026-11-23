@@ -1,0 +1,472 @@
+# Build plan — v3
+
+The build order for `docs/architecture-v3.md` ("the architecture" below). One slice per
+session (`/slice`). A slice ends with `make check` green, a review with no must-fix
+findings, and its commits. Slices run in order; each one builds on the ones before.
+
+## Rules
+
+These hold for every slice. The reviewer checks them.
+
+1. **Done means all of it.** The plan is done only when every line of v2 has been ported
+   or deliberately removed, `v2/` is gone, no stale code or compatibility layer is left,
+   and the system works as `docs/architecture-v3.md` says. A slice that leaves something
+   behind writes it into a later slice's entry.
+2. **No function is dropped.** v3 does everything v2 does, for a person, the agent and a
+   plugin. The only removals are the code with no caller that the architecture §11 lists.
+   A slice's "done when" names the v2 tests that must pass; a v2 test is ported, or its
+   behaviour is shown to be in §11, never silently lost. Slice 38 audits this.
+3. **Clear over clever.** Code is written to be read: plain control flow, full names,
+   standard patterns of the language and its libraries. Longer and obvious beats shorter
+   and dense. No metaclass, descriptor or decorator trick where a function or a class
+   does the job.
+4. **The code is the documentation.** No comment or docstring that says what the code
+   says. A comment gives only a reason the code cannot show: a constraint, a workaround,
+   an order that matters. This applies to ported code too: a slice removes the redundant
+   comments of what it moves.
+
+## How the port works
+
+- **The branch.** v3 is built on the branch `v3`. `main` stays v2 and runs the home until
+  slice 39. `main` gets fixes only; a fix that v3 also needs is made again in its slice.
+- **The quarry.** Slice 0 moves the whole v2 tree into `v2/`. A slice takes what it ports
+  out of `v2/` with `git mv`, into its v3 place, and reshapes it there. Nothing in `v2/` is
+  edited, built or checked. When `v2/` is empty, the port is done.
+- **The gate covers the v3 tree only**: the root `pyproject.toml`, `package.json` and
+  `Makefile` name `core`, `kernel`, `interfaces`, `plugins`, `web` and `webos`. A part joins
+  the gate in the slice that ports it.
+- **Leaf code keeps its behaviour** (device and service clients, parsers, the go2rtc
+  engine, the agent loop, triggers, push crypto, UI components). A slice moves it, removes
+  its redundant comments (rule 4) and untangles what is hard to read (rule 3), under its
+  own tests. It rewrites a plugin's top layer into `connection.py`, `settings.py` and
+  `entities.py` (the architecture §4.8).
+- **No name of v2 survives by accident.** A slice leaves no alias, re-export or adapter
+  for an old name (`Ref`, `Contract`, `hub.run`, `self.streams`, `single`).
+- **Tests move with their code** and are reshaped to the v3 call (`call(target, op, args)`)
+  and the v3 harness. A test of behaviour that v3 keeps is ported, not rewritten.
+- **A change to an interface or a decision** goes into `docs/architecture-v3.md` in the
+  commit that changes the code. A change to the UI contract goes into `docs/ui.md`.
+
+Sizes are estimates from v2's line counts, not measurements: **S** under 300 changed
+lines, **M** 300 to 800, **L** near the limit of one session and likely to split.
+
+## Status
+
+| # | Slice | Size | Status |
+|---|---|---|---|
+| 0 | The branch and the quarry | S | todo |
+| 1 | Core: errors, settings, state and entities | M | todo |
+| 2 | Core: operations and the plugin | M | todo |
+| 3 | Core: the connection and its protocols | M | todo |
+| 4 | Kernel: config, database and the store | M | todo |
+| 5 | Kernel: the registry | M | todo |
+| 6 | Kernel: operations and proxies | M | todo |
+| 7 | Kernel: the supervisor and the hub door | L | todo |
+| 8 | Kernel: clients and pairing | S | todo |
+| 9 | Kernel: sessions and the wire | M | todo |
+| 10 | Kernel: channels | S | todo |
+| 11 | Kernel: processes | S | todo |
+| 12 | Kernel: admin operations and setup actions | M | todo |
+| 13 | Kernel: HTTP, connection routes and plugin UIs | M | todo |
+| 14 | Kernel: the app, the admin socket, the CLI and typegen | M | todo |
+| 15 | SDK: the host, typed calls and registration per type | L | todo |
+| 16 | Shell: the store, slots, pages and navigation | L | todo |
+| 17 | Shell: settings and setup actions | M | todo |
+| 18 | Weather (tracer bullet) | M | todo |
+| 19 | Automations: model, triggers and runs | L | todo |
+| 20 | Automations: operations and the editor | M | todo |
+| 21 | Notify | M | todo |
+| 22 | Agent: the loop, tools and the store | L | todo |
+| 23 | Agent: the channel and chat | M | todo |
+| 24 | Tapo | M | todo |
+| 25 | Kubernetes | M | todo |
+| 26 | News | M | todo |
+| 27 | Interfaces: `shelter-media` | M | todo |
+| 28 | Interfaces: `@shelter/media` | L | todo |
+| 29 | LG TV | M | todo |
+| 30 | PipeWire | M | todo |
+| 31 | Media: the byte proxy | M | todo |
+| 32 | Media: the engine and live pictures | L | todo |
+| 33 | Media: the screen | L | todo |
+| 34 | Media: the player in the shell and the TV app | L | todo |
+| 35 | Jellyfin | L | todo |
+| 36 | Spotify | L | todo |
+| 37 | Webcam | S | todo |
+| 38 | The audit: nothing dropped, nothing stale | M | todo |
+| 39 | Cutover | M | todo |
+
+40 slices. L slices are expected to split when they are sized (`/slice` step 2), so the
+count will grow, as v2's did.
+
+---
+
+## Start
+
+### 0. The branch and the quarry
+- **Build:** the branch `v3`. `git mv` of `core`, `hub`, `plugins`, `web` and `webos` into
+  `v2/`. New empty packages `core/` (`shelter-core`) and `kernel/` (`shelter`), each with a
+  smoke test. The root `pyproject.toml`, `package.json` and `Makefile` cover the v3 tree
+  only; the JavaScript steps of `make check` are skipped while no workspace exists.
+  `CLAUDE.md`, the `slice` skill and the `reviewer` agent name `docs/architecture-v3.md`,
+  `docs/plan-v3.md` and `v2/` (read-only, as v1 was), and carry the four rules above.
+  A test in the gate reads every module's imports and fails on a dependency the
+  architecture §3 forbids: the kernel on a plugin or an interface package, a plugin on
+  another plugin or on the kernel, `@shelter/sdk` on `@shelter/media`.
+- **Architecture:** §2 (V18), §3 (repo layout), §10.
+- **Done when:** `make check` is green on the two empty packages; nothing outside `v2/`
+  imports from it; the dependency test fails on a forbidden import written to try it.
+
+## Core (the SDK)
+
+### 1. Core: errors, settings, state and entities
+- **Build:** the error hierarchy, `Settings` and `Secret`, the value types (`Percent`,
+  `Color`, `Timestamp`, `Range`), `State`, `Entity[S]` (id, name, types, status, guests,
+  `state`, `update`, `offline`), type ids, `Event` and `emit`, `OneOf` and `Within`, `Call`
+  and `capture`.
+- **Architecture:** §4.2.
+- **From v2:** `core/…/errors.py`, `settings.py`, `values.py`, `entities.py`.
+- **Done when:** tests set, merge and refuse state; list an entity's types most specific
+  first; emit a declared event and refuse an undeclared one; refuse a nested secret.
+
+### 2. Core: operations and the plugin
+- **Build:** `@action` and `@query` on entity and connection methods, with their metadata
+  (`guests`, `confirm`, `timeout`, `agent`, `setup`). Reading a method into a spec: the id,
+  the argument model, the JSON Schema with `OneOf` and `Within`, a parameter typed as an
+  entity class. Abstract and optional methods of an interface. `Plugin` with `types`, and
+  its static catalog.
+- **Architecture:** §4.1, §4.3.
+- **From v2:** `core/…/operations.py`, `plugin.py`. `contract.py` is not ported.
+- **Done when:** tests read specs from an entity class, an interface and a connection; a
+  subclass that leaves out an abstract operation fails when the `Plugin` is defined; an
+  undecorated method has no spec.
+
+### 3. Core: the connection and its protocols
+- **Build:** `Connection[S]` with every member of §4.1. The protocols the kernel
+  implements: the hub door, `Store` and `Collection`, channels (`ChannelHandler`,
+  `ChannelClient`), routes (the caller, the request, the response), `Processes`. The
+  helpers: `Topics`, `OAuthLogin`, `OpenUrl`, `Pkce`.
+- **Architecture:** §4.1, §4.4–§4.7. Settles the route handler's signature (§13).
+- **From v2:** `core/…/connection.py`, `hub.py`, `topics.py`, `routes.py`, `processes.py`,
+  `oauth.py`.
+- **Done when:** pyright strict passes on the public API with no `Any`; tests run `Topics`
+  and `OAuthLogin` (state used once, PKCE kept, a foreign state refused) against doubles
+  of the protocols.
+
+## Kernel
+
+### 4. Kernel: config, database and the store
+- **Build:** `config.toml` with machine settings only. The database with v2's migrations
+  and a new one: it adds `records` and adds the type ids to `last_states`. It leaves v2's
+  plugin tables for slice 39 to copy from. The store: key-value and collections (`put`, `get`, `list` by group and
+  time, `count`, `delete`).
+- **Architecture:** §4.6, §5.7. Settles the collection API (§13).
+- **From v2:** `hub/…/config.py`, `db/`.
+- **Done when:** a v2 database migrates and keeps its connections and clients; collection
+  tests cover each query of v2's `automation/store.py`, `agent/store.py` and
+  `notify/store.py`.
+
+### 5. Kernel: the registry
+- **Build:** entities by id and type, state and status, events, watchers (by type, by
+  entity, for entities coming and going), encode once per change, restore and the 30 s
+  flush.
+- **Architecture:** §5.2.
+- **From v2:** `hub/…/state.py`, `persister.py`, `connection_entities.py`.
+- **Done when:** tests watch a state change, an event and an entity leaving; restore a
+  value as `restored`; drop a saved value whose type is gone.
+
+### 6. Kernel: operations and proxies
+- **Build:** `call(target, op, args, caller, confirmed)` with every check of §5.3, the
+  catalog (also for a connection that is down), `validate` for a saved call, and the typed
+  proxies of `hub.get` and `hub.all`.
+- **Architecture:** §4.4, §5.3.
+- **From v2:** `hub/…/operations.py`, `limits.py`, `validation.py`, `caller.py`.
+- **Done when:** tests call an entity's and a connection's operation; refuse a guest, an
+  unconfirmed call, a value outside `OneOf` and `Within`; time a call out; call through a
+  proxy and get `ConnectionUnavailable` for a stopped connection.
+
+### 7. Kernel: the supervisor and the hub door
+- **Build:** stored connections to running ones: start under a timeout, `every` and
+  `spawn`, stop, backoff, health, `save_settings`, guest overrides, discovery by entry
+  point. The connection's context with every member of §4.1, and the hub door (`get`,
+  `all`, `watch`, `call`, `catalog`, `clients`).
+- **Architecture:** §5.1, §4.4.
+- **From v2:** `hub/…/supervisor.py`, `supervised.py`, `connections.py`, `scope.py`,
+  `advanced.py`, `health.py`, `backoff.py`, `discovery.py`.
+- **Done when:** the tests of v2's `test_supervisor.py`, `test_connections.py` and
+  `test_advanced.py` that v3 keeps pass against inline plugins; a stopped connection loses
+  its watchers.
+
+### 8. Kernel: clients and pairing
+- **Build:** paired clients, hashed tokens, roles, pairing with approval, revocation.
+- **Architecture:** §5.5.
+- **From v2:** `hub/…/auth/`, `db/clients.py`; moved, not reshaped.
+- **Done when:** v2's `test_clients.py` and `test_pairing.py` pass.
+
+### 9. Kernel: sessions and the wire
+- **Build:** the wire models, the WebSocket session, the outbox, the per-role view,
+  `sync`, `connection`, `state`, `event`, `result` and `call`. An event goes to every
+  client that sees its entity (settles §13).
+- **Architecture:** §5.4.
+- **From v2:** `hub/…/sessions.py`, `outbox.py`, `view.py`, `wire.py`, `http/ws.py`.
+- **Done when:** v2's `test_ws.py` and `test_outbox.py` pass on the v3 messages; a guest
+  gets no event of an entity it may not see.
+
+### 10. Kernel: channels
+- **Build:** `self.channel`, request and reply, `latest`, and the kernel's `pairing` and
+  `ping` channels.
+- **Architecture:** §4.5, §5.4.
+- **From v2:** `hub/…/channels.py`, `pairing_channel.py`, `ping_channel.py`.
+- **Done when:** v2's channel tests pass with channels named `<connection>.<name>`.
+
+### 11. Kernel: processes
+- **Build:** systemd user units, adoption by spec hash, the sweep. A connection gets
+  `ensure`, `keep` and `directory`.
+- **Architecture:** §5.6, §11 (`stop` and `state` are not ported).
+- **From v2:** `hub/…/processes/`; moved, not reshaped.
+- **Done when:** v2's `test_processes.py` passes.
+
+### 12. Kernel: admin operations and setup actions
+- **Build:** `connections.plugins|list|add|change|set_enabled|remove|set_guests|suggest`,
+  `clients.list|revoke`, `pairing.pending|approve|deny`. A connection's view lists its
+  `setup` operations.
+- **Architecture:** §4.7, §5.3, §11 (`connections.get` is not ported).
+- **From v2:** `hub/…/admin_ops.py`, `suggest.py`.
+- **Done when:** v2's `test_admin_ops.py` passes; an owner's view of a connection names its
+  setup operations, and a guest cannot call one.
+
+### 13. Kernel: HTTP, connection routes and plugin UIs
+- **Build:** the pairing routes, `/c/<connection>/<path>` with the auth, origin and role
+  checks, `public` routes, the bound and the error mapping. Static files. Plugin UI
+  bundles and their manifests, with `pages`.
+- **Architecture:** §4.5, §5.4 (HTTP), §8.
+- **From v2:** `hub/…/http/`, `routes.py`, `uis.py`. `http/media.py`, `http/video.py` and
+  `http/oauth.py` stay in the quarry for slices 31 and 32.
+- **Done when:** a test plugin serves bytes and a streamed body through a route; a guest
+  is refused an owner route; a public route answers without a token; an `OAuthLogin`
+  finishes a login through its route.
+
+### 14. Kernel: the app, the admin socket, the CLI and typegen
+- **Build:** the hub's assembly and its `running` life. The admin socket serves the
+  operation entry point as an owner. The CLI: `serve`, `clients`, `backup`, `service`,
+  `typegen`. Typegen writes each package's state types and operations.
+- **Architecture:** §5, §8 (typed calls), §11.
+- **From v2:** `hub/…/hub.py`, `app.py`, `admin.py`, `cli.py`, `backup.py`, `service.py`,
+  `tailscale.py`, `typegen.py`.
+- **Done when:** `shelter serve` runs an inline plugin; `shelter clients approve` pairs the
+  first owner through the socket; typegen prints the wire models and a plugin's
+  operations.
+
+## The web on v3
+
+### 15. SDK: the host, typed calls and registration per type
+- **Build:** `web/sdk` returns from the quarry without its media components, which wait
+  for slice 28. `HostState` on the v3 wire, `call(target, op, args)` typed from the
+  generated operations, `useQuery`, `useEvent`, `routeUrl`, the `PluginUi` shape of §8,
+  the Vite preset with pages in the manifest. Exports that nothing imports are dropped.
+- **Architecture:** §8, §11. Updates `docs/ui.md` §7.
+- **From v2:** `web/sdk/`.
+- **Done when:** the SDK's own tests pass; a wrong argument to `call` is a type error in a
+  test fixture.
+
+### 16. Shell: the store, slots, pages and navigation
+- **Build:** `web/` returns without `player/`, `chat/` and `MiniPlayer`. The store on the
+  v3 messages, the loader, the card and detail slots with the fallback by type, pages from
+  manifests, the dashboard. The Playwright fake hub on the v3 wire.
+- **Architecture:** §5.4, §8. Updates `docs/ui.md` §8.1–§8.3.
+- **From v2:** `web/src/core`, `host`, `dashboard`, `mobile`, `web/e2e`.
+- **Done when:** unit tests pass; the e2e shell and dashboard specs pass against the fake
+  hub; an entity with no card of its own type draws its interface's.
+
+### 17. Shell: settings and setup actions
+- **Build:** the Connections screen (forms, suggestions, enable, remove, guest overrides)
+  with each connection's setup actions as buttons, clients, pairing.
+- **Architecture:** §4.7, §8. Updates `docs/ui.md` §8.5.
+- **From v2:** `web/src/mobile/settings/`.
+- **Done when:** the settings tests and e2e spec pass; a setup action that returns
+  `OpenUrl` opens it.
+
+### 18. Weather (tracer bullet)
+- **Build:** the first plugin end to end, in the layout of §4.8: the connection, the
+  forecast entity, its card. It proves the SDK, the kernel, the wire and the shell
+  together before the rest is ported.
+- **Architecture:** §4, §4.8, §8.
+- **From v2:** `plugins/weather/`.
+- **Done when:** its tests pass in a real hub; the card shows in the shell from a running
+  `shelter serve`; anything the tracer had to change in core or the kernel is in the
+  architecture.
+
+## Agent, automations and notify
+
+These come before the device plugins: they use the hub door, the catalog and collections
+hardest, so they find what the SDK lacks while it is cheap to change.
+
+### 19. Automations: model, triggers and runs
+- **Build:** the model, the store on collections, state, time and sun triggers, the new
+  event trigger, conditions, references, runs through `hub.call`.
+- **Architecture:** §7.3.
+- **From v2:** `hub/…/automation/` (all but the operations and the UI).
+- **Done when:** v2's `test_automation.py`, `_triggers.py` and `_thresholds.py` pass; an
+  emitted event fires an automation.
+
+### 20. Automations: operations and the editor
+- **Build:** `save`, `delete`, `enable`, `run`, `runs`, `definition`, `operations`, the
+  `automation` entity, the page and the editor.
+- **Architecture:** §7.3, §8.
+- **From v2:** `hub/…/automation/connection.py`, `ui/`.
+- **Done when:** v2's editor and page tests and the e2e spec pass; a step saves while its
+  connection is down.
+
+### 21. Notify
+- **Build:** the push sender, subscriptions as a collection, `push`, and `subscribe`,
+  `unsubscribe`, `key` and `test` as operations. The shell's push settings call them.
+- **Architecture:** §7.4.
+- **From v2:** `hub/…/notify/`, `web/src/core/push.ts`.
+- **Done when:** v2's `test_notify.py` passes on operations; a revoked client's
+  subscription is dropped.
+
+### 22. Agent: the loop, tools and the store
+- **Build:** the loop, the LLM client, tools from `hub.catalog`, calls as the asking
+  client, the confirmation relay, the snapshot, `state`, `show`, `remember`, `forget`,
+  conversations and facts as collections, the daily limit.
+- **Architecture:** §7.1.
+- **From v2:** `hub/…/agent/` (all but the channel).
+- **Done when:** v2's `test_agent.py`, `_llm.py`, `_snapshot.py` and `_store.py` pass; a
+  `confirm` operation runs only after the person's answer.
+
+### 23. Agent: the channel and chat
+- **Build:** the `agent.chat` channel, the history operations, and `web/src/chat`, shown
+  while an agent connection runs.
+- **Architecture:** §7.1, §8. Updates `docs/ui.md` §9.
+- **From v2:** `hub/…/agent/channel.py`, `admin.py`, `web/src/chat`, `core/agent.ts`.
+- **Done when:** v2's `test_agent_channel.py`, the chat tests and the e2e spec pass.
+
+## Device plugins
+
+### 24. Tapo
+- **Build:** the `Light` entity with its device facts in the state, `set` and `toggle`,
+  the card.
+- **From v2:** `plugins/tapo/`.
+- **Done when:** its tests pass; the card's sliders and swatches read their bounds and
+  choices from the state.
+
+### 25. Kubernetes
+- **Build:** the sensor and alert entities, the chart and table queries on the
+  connection, the page in the UI.
+- **From v2:** `plugins/k8s/`.
+- **Done when:** its tests and the e2e cluster spec pass.
+
+### 26. News
+- **Build:** the feed-group entities, the page and the cards.
+- **From v2:** `plugins/news/`.
+- **Done when:** its tests and the e2e news spec pass.
+
+## Media
+
+### 27. Interfaces: `shelter-media`
+- **Build:** `interfaces/media/`: `StreamSource`, `Library`, `Player`, `Stream` (`url`,
+  `feed`), `Playable`, `StreamStatus`, the values, `tv.Tv`, `audio.AudioOutput`.
+- **Architecture:** §6.
+- **From v2:** `core/…/media/`, `tv.py`, `audio.py`, `video.py` (the device and URL forms).
+- **Done when:** v2's `test_media.py`, `test_tv.py` and `test_audio.py` pass on the
+  interfaces; pyright refuses a player that leaves out `play`.
+
+### 28. Interfaces: `@shelter/media`
+- **Build:** the media components and the stream code leave the quarry into
+  `interfaces/media/ui`, a second shared module that the shell serves and the Vite preset
+  leaves out of plugin bundles. It registers the cards of `media.player` and
+  `media.stream_source`.
+- **Architecture:** §8. Updates `docs/ui.md` §6 and §10.
+- **From v2:** the media components of `web/sdk/src/components/shelter/`, and
+  `web/sdk/src/media/`.
+- **Done when:** their tests pass in the new module; `@shelter/sdk` imports nothing from
+  it.
+
+### 29. LG TV
+- **Build:** the television entity on `tv.Tv`, the developer-mode renewal, the remote UI.
+- **From v2:** `plugins/lgtv/`.
+- **Done when:** its tests pass.
+
+### 30. PipeWire
+- **Build:** the outputs on `audio.AudioOutput`, Bluetooth, the UI.
+- **From v2:** `plugins/pipewire/`.
+- **Done when:** its tests pass.
+
+### 31. Media: the byte proxy
+- **Build:** `plugins/media/`: the `image` and `stream` routes, the image cache, the relay
+  with its header and type filters, visibility checks.
+- **Architecture:** §7.2.
+- **From v2:** `hub/…/media.py`, `http/media.py`.
+- **Done when:** v2's `test_media.py` and `test_media_stream.py` pass through connection
+  routes.
+
+### 32. Media: the engine and live pictures
+- **Build:** go2rtc through `self.processes`, started with the first feed. The `live`
+  routes: WebRTC, MSE, MJPEG, snapshot. `streaming(status)` to the source.
+- **Architecture:** §7.2.
+- **From v2:** `hub/…/streams/`, `video/registry.py`, `http/video.py`.
+- **Done when:** v2's `test_streams.py` and `test_video.py` pass with a test
+  `StreamSource` that gives a feed.
+
+### 33. Media: the screen
+- **Build:** a `Player` per `Tv` and per web client, the `media.screen` channel, `play`
+  of a `Playable` (an item or a stream source), tracks, progress to the library.
+- **Architecture:** §7.2.
+- **From v2:** `hub/…/screen/`.
+- **Done when:** v2's `test_screen.py`, `_watch.py` and `_web.py` pass, with `watch` as
+  `play`.
+
+### 34. Media: the player in the shell and the TV app
+- **Build:** `web/src/player` and `MiniPlayer` return, shown while a media connection
+  runs. `webos/` returns on the `media.screen` channel and the v3 routes.
+- **Architecture:** §8. Updates `docs/ui.md` §8.4 and §8.6.
+- **From v2:** `web/src/player`, `webos/`.
+- **Done when:** the player tests and e2e spec pass; the TV app builds for Chromium 87 and
+  its tests pass.
+
+### 35. Jellyfin
+- **Build:** the library on `Library`, `set_played`, the relay, the page and cards.
+- **From v2:** `plugins/jellyfin/`.
+- **Done when:** its tests and the e2e spec pass.
+
+### 36. Spotify
+- **Build:** the account with login as a setup action, the library, the Soloist and
+  Connect players, the spectrum channel, the page and cards.
+- **From v2:** `plugins/spotify/`.
+- **Done when:** its tests and the e2e spec pass; a login finishes through
+  `/c/<connection>/oauth`.
+
+### 37. Webcam
+- **Build:** a `StreamSource` that gives a device feed and keeps `viewers`, `size` and
+  `error` in its own state; the card.
+- **From v2:** `plugins/webcam/`.
+- **Done when:** its tests pass; the card plays through the media plugin's live routes.
+
+## Cutover
+
+### 38. The audit: nothing dropped, nothing stale
+- **Build:** no new function. Three checks, and the fixes they call for.
+  **Nothing dropped:** every section of v2's `docs/architecture.md` and `docs/ui.md`, every
+  v2 test file and every v2 e2e spec is matched to the v3 code and test that covers it, in
+  a table in `docs/parity.md`; a gap is fixed here or the audit fails. **Nothing stale:**
+  `v2/` holds only what the architecture §11 lists, and is deleted; a search finds no v2
+  name, no alias or adapter, no unused export, operation, route or setting (the search of
+  2026-11-24, run again). **As described:** each decision V1 to V18 and each section of
+  the architecture is checked against the code; where they differ, one of them is fixed.
+- **Architecture:** all of it; §11, §12.
+- **Done when:** `docs/parity.md` has no open row; `v2/` does not exist; `make check` is
+  green; the reviewer finds no comment that repeats its code and no difference between
+  the architecture and the code.
+
+### 39. Cutover
+- **Build:** `shelter import-v2`: it adds a connection of agent, media, automations and
+  notify with the settings of their `config.toml` sections; copies the automations and
+  their runs, the agent's conversations and facts, and the push subscriptions from v2's
+  tables into the store; then drops those tables. `docs/architecture-v3.md` and
+  `docs/plan-v3.md` replace the v2 documents. A checklist in `docs/cutover.md`: back up,
+  stop v2, migrate, import, deploy, update the Spotify redirect URI, repackage the TV
+  launcher, check each plugin and each row of `docs/parity.md` on the home.
+- **Architecture:** §10.
+- **Done when:** a copy of the home's v2 database and `config.toml` starts under v3 with
+  every connection running, every automation, conversation and push subscription present,
+  and no settings entered again; the checklist has been run on the home; `v3` is merged
+  to `main`.
