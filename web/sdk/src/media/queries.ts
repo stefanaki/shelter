@@ -55,6 +55,8 @@ export function useMediaDetail(source: string, item: string | null): MediaQuery<
 export interface MediaList {
   items: MediaItem[];
   title: string | null;
+  /** The items in the whole list, from the first page; null when the source does not know. */
+  total: number | null;
   error: string | null;
   loading: boolean;
   more: (() => void) | null;
@@ -65,12 +67,13 @@ interface Pages {
   key: string;
   items: MediaItem[];
   title: string | null;
+  total: number | null;
   next: string | null;
   error: string | null;
   loading: boolean;
 }
 
-type Args = Record<string, string | boolean>;
+type Args = Record<string, string | boolean | readonly string[]>;
 
 function useMediaPages(op: string, args: Args | null): MediaList {
   const key = args ? JSON.stringify(args) : null;
@@ -87,20 +90,24 @@ function useMediaPages(op: string, args: Args | null): MediaList {
     }
     const at = cursor?.at ?? null;
     let alive = true;
-    setPages((p) => (p?.key === key ? { ...p, loading: true, error: null } : { key, items: [], title: null, next: null, error: null, loading: true }));
+    setPages((p) => (p?.key === key ? { ...p, loading: true, error: null } : { key, items: [], title: null, total: null, next: null, error: null, loading: true }));
     const ask = async () => {
       try {
         const page = (await hostState().query(op, { ...(JSON.parse(key) as Args), ...(at ? { cursor: at } : {}) })) as MediaPage;
         if (!alive) return;
-        setPages((p) => ({
-          key,
-          items: at && p?.key === key ? [...p.items, ...page.items] : page.items,
-          // A later page may leave the title out.
-          title: page.title ?? (at && p?.key === key ? p.title : null),
-          next: page.next ?? null,
-          error: null,
-          loading: false,
-        }));
+        setPages((p) => {
+          const later = at !== null && p?.key === key;
+          return {
+            key,
+            items: later ? [...p.items, ...page.items] : page.items,
+            // A later page may leave the title out.
+            title: page.title ?? (later ? p.title : null),
+            total: later ? p.total : (page.total ?? null),
+            next: page.next ?? null,
+            error: null,
+            loading: false,
+          };
+        });
       } catch (err) {
         if (alive) setPages((p) => (p?.key === key ? { ...p, error: err instanceof Error ? err.message : String(err), loading: false } : p));
       }
@@ -124,6 +131,7 @@ function useMediaPages(op: string, args: Args | null): MediaList {
   return {
     items: shown?.items ?? [],
     title: shown?.title ?? null,
+    total: shown?.total ?? null,
     error: shown?.error ?? null,
     loading: key !== null && (shown?.loading ?? true),
     more: next ? more : null,
@@ -131,9 +139,11 @@ function useMediaPages(op: string, args: Args | null): MediaList {
   };
 }
 
-/** How `media.browse` lists a library or a folder; a source refuses either where it cannot. */
+/** How `media.browse` lists a library or a folder; a source refuses any of them where it cannot. */
 export interface BrowseOrder {
   sort?: MediaSort;
+  /** The sort's own order the other way (Z to A, oldest first); with no sort, the source's own order. */
+  reverse?: boolean;
   /** Only what was not watched. */
   unwatched?: boolean;
 }
@@ -142,11 +152,14 @@ export interface BrowseOrder {
 export function useMediaBrowse(source: string, node: string | null, order: BrowseOrder = {}): MediaList {
   const args: Args = node ? { source, node } : { source };
   if (order.sort) args.sort = order.sort;
+  if (order.reverse) args.reverse = true;
   if (order.unwatched) args.unwatched = true;
   return useMediaPages("media.browse", args);
 }
 
-/** `media.search`; no query, no call. */
-export function useMediaSearch(source: string, query: string | null): MediaList {
-  return useMediaPages("media.search", query ? { source, query } : null);
+/** `media.search`, of `kinds` only if given; no query, no call. */
+export function useMediaSearch(source: string, query: string | null, kinds?: readonly MediaItem["kind"][]): MediaList {
+  const args: Args | null = query ? { source, query } : null;
+  if (args && kinds) args.kinds = kinds;
+  return useMediaPages("media.search", args);
 }

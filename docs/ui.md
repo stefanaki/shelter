@@ -526,8 +526,9 @@ through `usePageRoute`.
   screen shows live (`video` set, no item) is named by the player's `title`, with no art,
   position or seek; it pauses and stops like an item. The SDK's
   `useMediaHome` and `useMediaDetail` ask for `media.home` and `media.detail`;
-  `useMediaBrowse` (with an optional sort and unwatched filter) and `useMediaSearch` list
-  `media.browse` and `media.search` a page at a time, with `reload` for Retry;
+  `useMediaBrowse` (with an optional sort, `reverse` and unwatched filter) and
+  `useMediaSearch` (with optional `kinds`) list `media.browse` and `media.search` a page at
+  a time, with the list's `total` from its first page and `reload` for Retry;
   `useHubQuery(op, args)` asks any query once per set of arguments (a queue).
 
 ### 10.3 Cards

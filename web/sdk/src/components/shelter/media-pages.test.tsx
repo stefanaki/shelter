@@ -86,6 +86,34 @@ describe("useMediaBrowse and useMediaSearch", () => {
     expect(result.current.items).toEqual([]);
   });
 
+  it("asks for the sort the other way, and reads the whole list's total from the first page", async () => {
+    const host = fakeHost([entity(LIB, "media_source")]);
+    const node = `${LIB}:view:1`;
+    const { result } = renderHook(() => useMediaBrowse(LIB, node, { sort: "added", reverse: true }));
+    expect(host.calls[0]!.args).toEqual({ source: LIB, node, sort: "added", reverse: true });
+    expect(result.current.total).toBeNull();
+    await act(async () => host.calls[0]!.resolve({ source: LIB, items: [film("a")], next: "60", total: 61 }));
+    expect(result.current.total).toBe(61);
+    act(() => result.current.more!());
+    await act(async () => host.calls[1]!.resolve({ source: LIB, items: [film("b")] }));
+    expect(result.current).toMatchObject({ total: 61, more: null });
+  });
+
+  it("searches by kinds, and has no total where the source gives none", async () => {
+    const host = fakeHost([entity(LIB, "media_source")]);
+    const { result, rerender } = renderHook(({ kinds }: { kinds?: MediaItem["kind"][] }) => useMediaSearch(LIB, "blows", kinds), {
+      initialProps: { kinds: ["movie", "series"] as MediaItem["kind"][] | undefined },
+    });
+    expect(host.calls[0]!.args).toEqual({ source: LIB, query: "blows", kinds: ["movie", "series"] });
+    await act(async () => host.calls[0]!.resolve({ source: LIB, items: [film("a")] }));
+    expect(result.current.total).toBeNull();
+    rerender({ kinds: ["movie", "series"] });
+    expect(host.calls).toHaveLength(1);
+    rerender({ kinds: undefined });
+    await waitFor(() => expect(host.calls).toHaveLength(2));
+    expect(host.calls[1]!.args).toEqual({ source: LIB, query: "blows" });
+  });
+
   it("searches only once there is text, shows a failure, and Retry asks again", async () => {
     const host = fakeHost([entity(LIB, "media_source")]);
     const { result, rerender } = renderHook(({ q }: { q: string | null }) => useMediaSearch(LIB, q), { initialProps: { q: null as string | null } });
