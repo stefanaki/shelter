@@ -1,8 +1,8 @@
 // A form's values: what its inputs hold for a stored value, the zod schema that checks
 // them and turns them back into JSON, and the settings a save sends.
 import { z } from "zod";
-import type { JsonValue } from "../api.gen";
-import type { Translate, Vars } from "../i18n";
+import type { JsonValue } from "../../api.gen";
+import type { Translate, Vars } from "../../i18n";
 import type { FieldSpec } from "./spec";
 
 /** What an input holds: text, a switch, a nested object's inputs, or a list of them. */

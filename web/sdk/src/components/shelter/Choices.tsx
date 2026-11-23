@@ -13,6 +13,10 @@ interface Choice {
 interface Common {
   /** Names the group for screen readers. */
   label: string;
+  /** A visible label's id, which names the group instead. */
+  labelledBy?: string;
+  /** The id of text that describes the group (a form field's help). */
+  describedBy?: string;
   choices: readonly Choice[];
   /** Called on every press, the selected choice's too. */
   onSelect(id: string): void;
@@ -21,9 +25,11 @@ interface Common {
 
 export type ChoicesProps = Common & ({ multiple?: false; selected: string | null } | { multiple: true; selected: readonly string[] });
 
-export function Choices({ label, choices, onSelect, disabled, ...pick }: ChoicesProps) {
+export function Choices({ label, labelledBy, describedBy, choices, onSelect, disabled, ...pick }: ChoicesProps) {
   const shared = {
-    "aria-label": label,
+    "aria-label": labelledBy ? undefined : label,
+    "aria-labelledby": labelledBy,
+    "aria-describedby": describedBy,
     variant: "outline",
     size: "sm",
     // Apart, not joined: the row wraps.

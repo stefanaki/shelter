@@ -2,7 +2,7 @@
 import { X } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import type { ConnectionAdminOut, EntityOut, JsonValue, PluginOut } from "@shelter/sdk";
-import { IconButton, List, ListRow, ResponsiveDialog, SchemaForm } from "@shelter/sdk";
+import { IconButton, JsonSchemaForm, List, ListRow, ResponsiveDialog } from "@shelter/sdk";
 import { Input } from "@shelter/sdk/ui/input";
 import { Label } from "@shelter/sdk/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shelter/sdk/ui/select";
@@ -25,7 +25,7 @@ export function AddDialog(props: {
   return (
     <ResponsiveDialog open onOpenChange={(open) => !open && props.onClose()} title={t("settings.addConnection")}>
       {plugin ? (
-        <SchemaForm
+        <JsonSchemaForm
           key={plugin.id}
           schema={plugin.settings}
           submitLabel={t("settings.add")}
@@ -52,7 +52,7 @@ export function AddDialog(props: {
             <Input id="add-id" value={id} placeholder={nextId(plugin.id, props.taken)} onChange={(e) => setId(e.target.value.trim())} />
             <p className="text-xs text-muted-foreground">{t("settings.connectionIdHint")}</p>
           </div>
-        </SchemaForm>
+        </JsonSchemaForm>
       ) : null}
     </ResponsiveDialog>
   );
@@ -63,7 +63,7 @@ export function ChangeDialog(props: { connection: ConnectionAdminOut; plugin: Pl
   const c = props.connection;
   return (
     <ResponsiveDialog open onOpenChange={(open) => !open && props.onClose()} title={t("settings.changeTitle", { name: c.id })}>
-      <SchemaForm
+      <JsonSchemaForm
         schema={props.plugin.settings}
         stored={c.settings.values}
         secretsSet={c.settings.secrets_set}

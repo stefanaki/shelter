@@ -170,10 +170,10 @@ class SpotifySettings(Settings):
   (`options`: a value and a label), `secret` (`multiline`, `managed`), `object` (`fields`:
   slots), `list` (`item`, `min_items`, `max_items`, `unique`), `tuple` (`items`), `map` (a
   text `key`, a `value`), `union` (`tag`, the discriminator or none; `variants`: a tag value,
-  a label and a node), `ref` (`name`, into `defs`), `const` (`value`: not shown, always sent)
-  and `json` (`schema`, `reason`: the fallback). A slot is `name` (the wire key), `node`,
-  `required`, `default` (none, or a value that may be null), `group` and `placeholder` (the
-  first of `examples`).
+  a label and a node), `ref` (`name`, into `defs`), `const` (`value`: not shown, sent when
+  its slot has a value, stored or required) and `json` (`schema`, `reason`: the fallback). A
+  slot is `name` (the wire key), `node`, `required`, `default` (none, or a value that may be
+  null), `group` and `placeholder` (the first of `examples`).
 - Rules: `X | None` is X, nullable. A `Literal` or an enum of one value is a const; of
   several, a choice; a union of choices is one choice. A union with a discriminator has a
   tag; models without one, or plain values, give a union without a tag. A model that holds

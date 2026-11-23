@@ -1,19 +1,13 @@
-export { SchemaFields, type FieldsProps } from "./fields";
-export { zodResolver } from "./resolver";
 export { SchemaForm, type SchemaFormProps } from "./SchemaForm";
-export { schemaFields, type FieldKind, type FieldRules, type FieldSpec, type ItemKind, type JsonSchema, type Suggestion } from "./spec";
+export { type Stored, type Values } from "./slot";
 export {
-  changedFields,
-  formSchema,
   inputText,
+  JsonSchemaForm,
   parseText,
+  schemaFields,
   settingsToSend,
-  toInput,
-  toInputs,
-  type FormError,
-  type FormMessage,
-  type InputValue,
-  type InputValues,
-  type Parsed,
-  type Values,
-} from "./values";
+  type FieldKind,
+  type FieldSpec,
+  type JsonSchema,
+  type JsonSchemaFormProps,
+} from "./jsonschema";

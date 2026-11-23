@@ -145,7 +145,7 @@ class RefNode(_Node):
 
 
 class ConstNode(_Node):
-    """Not shown, always sent."""
+    """Not shown; sent when its slot has a value (stored, or required)."""
 
     kind: Literal["const"] = "const"
     value: JsonValue

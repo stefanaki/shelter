@@ -1,8 +1,8 @@
 // The dialog for one step: an operation and its arguments, as a form read from the
 // operation's JSON Schema (the same form as a connection's settings), or a wait.
 import {
+  JsonSchemaForm,
   ResponsiveDialog,
-  SchemaForm,
   schemaFields,
   Select,
   SelectContent,
@@ -58,7 +58,7 @@ function WaitForm(props: { seconds: number; onDone(seconds: number): void; onCan
     [t],
   );
   return (
-    <SchemaForm
+    <JsonSchemaForm
       schema={schema}
       stored={{ seconds: props.seconds }}
       submitLabel={t("auto.done")}
@@ -109,7 +109,7 @@ function CallForm(props: { operations: StepOperation[]; initial: Call | null; on
         )}
       </Labelled>
       {opId ? (
-        <SchemaForm key={opId} schema={schema} stored={stored} submitLabel={t("auto.done")} onCancel={props.onCancel} onSubmit={done} />
+        <JsonSchemaForm key={opId} schema={schema} stored={stored} submitLabel={t("auto.done")} onCancel={props.onCancel} onSubmit={done} />
       ) : (
         <Text role="muted">{t("auto.pickActionHint")}</Text>
       )}

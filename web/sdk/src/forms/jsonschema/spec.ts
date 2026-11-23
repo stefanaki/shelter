@@ -1,6 +1,6 @@
 // A pydantic JSON Schema read into field specs: what each field is, its rules and its
 // children. The form's values, its zod schema and its inputs are all built from these.
-import type { JsonValue } from "../api.gen";
+import type { JsonValue } from "../../api.gen";
 
 export type JsonSchema = { readonly [key: string]: unknown };
 
