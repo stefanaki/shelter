@@ -72,6 +72,10 @@ test("Back from a film goes to the library at its scroll position", async ({ pag
   const lib = library(page);
   await expect(lib.getByRole("button", { name: /^Playtime/ })).toBeVisible();
   await main(page).evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  // The end in view asks for the next page; its skeletons go once it comes.
+  await expect(lib.locator("[aria-busy='true']")).toHaveCount(0);
+  await expect(lib.getByRole("button", { name: "Load more" })).toHaveCount(0);
+  await main(page).evaluate((el) => el.scrollTo(0, el.scrollHeight));
   await expect.poll(() => main(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
   const kept = await main(page).evaluate((el) => el.scrollTop);
 
