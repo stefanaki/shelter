@@ -5,7 +5,7 @@ import asyncio
 from collections.abc import Sequence
 
 from shelter_core import InvalidArguments, NotFound, OperationFailed
-from shelter_core.media import MediaItem, MediaPage, MediaSection
+from shelter_core.media import MediaItem, MediaKind, MediaPage, MediaSection
 
 from shelter_spotify.items import FOLDERS, URI, Items, in_context, liked_context, track_uri, uri_id
 from shelter_spotify.models import (
@@ -29,6 +29,8 @@ HOME = ("recent", "playlists", "albums", "liked")
 CONTAINS = 40  # URIs per /me/library call
 SAVABLE = ("spotify:track:", "spotify:album:")
 SAVE_SCOPE = "user-library-modify"
+# What a search finds, by kind, as the Web API's types.
+SEARCH_TYPES: tuple[MediaKind, ...] = ("artist", "album", "playlist", "track")
 
 
 class Library:
@@ -62,7 +64,7 @@ class Library:
                 items=tuple(shown),
                 node=f"{self._source}:folder:{name}",
             )
-            for name, (shown, _) in zip(HOME, found, strict=True)
+            for name, (shown, _, _) in zip(HOME, found, strict=True)
             if shown
         )
 
@@ -72,8 +74,8 @@ class Library:
             title = FOLDERS.get(name)
             if title is None:
                 raise NotFound(f"no folder {name!r}")
-            shown, more = await self._folder(name, offset, PAGE)
-            return self._page(shown, node, title, _next(more, offset))
+            shown, more, total = await self._folder(name, offset, PAGE)
+            return self._page(shown, node, title, _next(more, offset), total)
         found = URI.match(native)
         if found is None or found.group(1) == "track":
             raise InvalidArguments(f"{native!r} can't be browsed")
@@ -119,17 +121,20 @@ class Library:
         )
         return [self.items.album(a) for a in albums.items], albums.next is not None
 
-    async def _folder(self, name: str, offset: int, limit: int) -> tuple[list[MediaItem], bool]:
-        """A page of a folder's items, and whether there are more."""
+    async def _folder(
+        self, name: str, offset: int, limit: int
+    ) -> tuple[list[MediaItem], bool, int | None]:
+        """A page of a folder's items, whether there are more, and how many in all."""
         paged = {"limit": limit, "offset": offset}
         if name == "playlists":
             me = await self.me()
             playlists = await self.api.get(Page[Playlist], "/me/playlists", paged)
-            return [self.items.playlist(p, me) for p in playlists.items], playlists.next is not None
+            shown = [self.items.playlist(p, me) for p in playlists.items]
+            return shown, playlists.next is not None, playlists.total
         if name == "albums":
             saved = await self.api.get(Page[SavedAlbum], "/me/albums", paged)
             shown = [self.items.album(s.album, saved=True) for s in saved.items]
-            return shown, saved.next is not None
+            return shown, saved.next is not None, saved.total
         if name == "liked":
             liked = liked_context(await self.me())
             tracks = await self.api.get(Page[SavedTrack], "/me/tracks", paged)
@@ -137,16 +142,21 @@ class Library:
                 self.items.track(s.track, in_context(liked, s.track.uri), saved=True)
                 for s in tracks.items
             ]
-            return shown, tracks.next is not None
+            return shown, tracks.next is not None, tracks.total
         # Recently played pages by time, not offset: one page.
         recent = await self.api.get(Page[SavedTrack], "/me/player/recently-played", {"limit": PAGE})
-        return _unique([self.items.track(s.track) for s in recent.items])[:limit], False
+        return _unique([self.items.track(s.track) for s in recent.items])[:limit], False, None
 
-    async def search(self, query: str, offset: int) -> MediaPage:
+    async def search(
+        self, query: str, offset: int, kinds: tuple[MediaKind, ...] | None
+    ) -> MediaPage:
+        types = [kind for kind in SEARCH_TYPES if kinds is None or kind in kinds]
+        if not types:
+            return self._page([], None, query, total=0)
         me = await self.me()
         params = {
             "q": query,
-            "type": "artist,album,playlist,track",
+            "type": ",".join(types),
             "limit": SEARCH_PAGE,
             "offset": offset,
         }
@@ -160,9 +170,11 @@ class Library:
             shown += [self.items.playlist(p, me) for p in result.playlists.items]
         if result.tracks:
             shown += [self.items.track(t) for t in result.tracks.items]
-        blocks = (result.artists, result.albums, result.playlists, result.tracks)
-        more = any(block is not None and block.next for block in blocks)
-        return self._page(shown, None, query, str(offset + SEARCH_PAGE) if more else None)
+        blocks = [b for b in (result.artists, result.albums, result.playlists, result.tracks) if b]
+        more = any(block.next for block in blocks)
+        # Each kind has a total of its own; several have none for the whole page.
+        total = blocks[0].total if len(types) == 1 and blocks else None
+        return self._page(shown, None, query, str(offset + SEARCH_PAGE) if more else None, total)
 
     # -- saved --
 
@@ -201,9 +213,16 @@ class Library:
         return track_uri(item.id.removeprefix(f"{self._source}:"))
 
     def _page(
-        self, shown: list[MediaItem], node: str | None, title: str | None, nxt: str | None = None
+        self,
+        shown: list[MediaItem],
+        node: str | None,
+        title: str | None,
+        nxt: str | None = None,
+        total: int | None = None,
     ) -> MediaPage:
-        return MediaPage(source=self._source, node=node, title=title, items=tuple(shown), next=nxt)
+        return MediaPage(
+            source=self._source, node=node, title=title, items=tuple(shown), next=nxt, total=total
+        )
 
 
 def _next(more: bool, offset: int) -> str | None:

@@ -89,7 +89,8 @@ def paged(items: list[Any], request: httpx.Request) -> Json:
     q = request.url.params
     start, limit = int(q.get("offset", 0)), int(q.get("limit", 20))
     more = start + limit < len(items)
-    return {"items": items[start : start + limit], "next": "https://next" if more else None}
+    page = items[start : start + limit]
+    return {"items": page, "next": "https://next" if more else None, "total": len(items)}
 
 
 class FakeSpotify:
@@ -212,15 +213,22 @@ class FakeSpotify:
         if path == "/search" and request.url.params["type"] == "track":
             return {"tracks": {"items": [track(3), track(4, by=uri("artist", 2))], "next": None}}
         if path == "/search":
-            return {
+            found: dict[str, Json] = {
                 "artists": {
                     "items": [{"uri": uri("artist", 1), "name": "Nina Simone"}],
                     "next": None,
+                    "total": 1,
                 },
-                "albums": {"items": [album(1)], "next": None},
-                "playlists": {"items": [playlist(1, owner="someone"), None], "next": None},
-                "tracks": {"items": [track(1)], "next": "https://next"},
+                "albums": {"items": [album(1)], "next": None, "total": 1},
+                "playlists": {
+                    "items": [playlist(1, owner="someone"), None],
+                    "next": None,
+                    "total": 2,
+                },
+                "tracks": {"items": [track(1)], "next": "https://next", "total": 37},
             }
+            asked = request.url.params["type"].split(",")
+            return {block: found[block] for block in found if block.removesuffix("s") in asked}
         raise AssertionError(f"unexpected {path}")
 
     def api_paths(self) -> list[str]:
@@ -577,7 +585,16 @@ class TestBrowse:
 
     async def test_recently_played_lists_each_track_once(self, running: Hub) -> None:
         page = await browse(running, node=f"{LIB}:folder:recent")
-        assert ([i.title for i in page.items], page.next) == (["Track 1", "Track 2"], None)
+        assert ([i.title for i in page.items], page.next, page.total) == (
+            ["Track 1", "Track 2"],
+            None,
+            None,
+        )
+
+    @pytest.mark.parametrize(("folder", "total"), [("playlists", 61), ("albums", 3), ("liked", 2)])
+    async def test_a_folder_knows_its_total(self, running: Hub, folder: str, total: int) -> None:
+        first = await browse(running, node=f"{LIB}:folder:{folder}")
+        assert first.total == total
 
     @pytest.mark.parametrize(
         "native",
@@ -592,7 +609,7 @@ class TestBrowse:
             await browse(running, node=f"other.library:{uri('album', 1)}")
 
     @pytest.mark.parametrize("node", [None, f"{LIB}:folder:albums", f"{LIB}:{uri('album', 1)}"])
-    @pytest.mark.parametrize("asked", [{"sort": "added"}, {"unwatched": True}])
+    @pytest.mark.parametrize("asked", [{"sort": "added"}, {"reverse": True}, {"unwatched": True}])
     async def test_nothing_is_sorted_or_filtered(
         self, running: Hub, node: str | None, asked: dict[str, JsonValue]
     ) -> None:
@@ -635,7 +652,7 @@ class TestSearch:
     ) -> None:
         page = await search(running, query="nina")
 
-        assert (page.title, page.next) == ("nina", "10")
+        assert (page.title, page.next, page.total) == ("nina", "10", None)
         assert [(i.kind, i.title) for i in page.items] == [
             ("artist", "Nina Simone"),
             ("album", "Album 1"),
@@ -653,6 +670,31 @@ class TestSearch:
             "10",
             "0",
         )
+
+    async def test_one_kind_is_searched_alone_with_its_total(
+        self, running: Hub, spotify: FakeSpotify
+    ) -> None:
+        page = await search(running, query="nina", kinds=["album"])
+
+        assert ([(i.kind, i.title) for i in page.items], page.total) == ([("album", "Album 1")], 1)
+        assert spotify.requests[-1].url.params["type"] == "album"
+
+    async def test_several_kinds_have_no_one_total(
+        self, running: Hub, spotify: FakeSpotify
+    ) -> None:
+        page = await search(running, query="nina", kinds=["track", "artist", "movie"])
+
+        assert ([i.kind for i in page.items], page.total) == (["artist", "track"], None)
+        assert spotify.requests[-1].url.params["type"] == "artist,track"
+
+    async def test_a_search_for_kinds_it_never_has_asks_nothing(
+        self, running: Hub, spotify: FakeSpotify
+    ) -> None:
+        before = len(spotify.requests)
+        page = await search(running, query="nina", kinds=["movie", "episode"])
+
+        assert (page.items, page.total, page.next) == ((), 0, None)
+        assert len(spotify.requests) == before
 
     async def test_the_next_page_starts_where_the_last_ended(
         self, running: Hub, spotify: FakeSpotify

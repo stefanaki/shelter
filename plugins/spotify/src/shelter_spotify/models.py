@@ -72,6 +72,7 @@ class Page[T](Dto):
 
     items: list[T]
     next: str | None = None
+    total: int | None = None
 
     @field_validator("items", mode="before")
     @classmethod

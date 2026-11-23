@@ -319,6 +319,12 @@ async def browse(hub: Hub, caller: Caller = OWNER, **args: JsonValue) -> MediaPa
     return page
 
 
+async def search(hub: Hub, caller: Caller = OWNER, **args: JsonValue) -> MediaPage:
+    page = await hub.operations.run("media.search", {"source": LIB, **args}, caller)
+    assert isinstance(page, MediaPage)
+    return page
+
+
 async def home(hub: Hub, caller: Caller = OWNER) -> list[MediaSection]:
     shelves = await hub.operations.run("media.home", {"source": LIB}, caller)
     assert isinstance(shelves, tuple)
@@ -437,7 +443,7 @@ class TestBrowse:
         node = f"{LIB}:view:{MOVIES}"
         page = await browse(running, node=node)
 
-        assert (page.node, page.title, page.next) == (node, "Movies", "60")
+        assert (page.node, page.title, page.next, page.total) == (node, "Movies", "60", 61)
         assert len(page.items) == 60
         film = page.items[0]
         assert (film.id, film.title, film.subtitle, film.kind) == (
@@ -453,7 +459,7 @@ class TestBrowse:
         assert (query["Recursive"], query["IncludeItemTypes"]) == ("true", "Movie")
 
         rest = await browse(running, node=node, cursor="60")
-        assert ([i.title for i in rest.items], rest.next) == (["Film 60"], None)
+        assert ([i.title for i in rest.items], rest.next, rest.total) == (["Film 60"], None, 61)
 
     async def test_a_series_opens_into_seasons_and_episodes(self, running: Hub) -> None:
         shows = await browse(running, node=f"{LIB}:view:{SHOWS}")
@@ -503,6 +509,34 @@ class TestBrowse:
         assert (query["SortBy"], query["SortOrder"]) == (sort_by, sort_order)
         assert "Filters" not in query
 
+    @pytest.mark.parametrize(
+        ("node", "sort", "sort_by", "sort_order"),
+        [
+            (f"{LIB}:view:{MOVIES}", "title", "SortName", "Descending"),
+            (f"{LIB}:view:{MOVIES}", "added", "DateCreated,SortName", "Ascending,Descending"),
+            (f"{LIB}:view:{MOVIES}", None, "SortName", "Descending"),
+            (
+                f"{LIB}:item:{SERIES}",
+                None,
+                "ParentIndexNumber,IndexNumber,SortName",
+                "Descending,Descending,Descending",
+            ),
+        ],
+    )
+    async def test_reverse_runs_the_order_the_other_way(
+        self,
+        running: Hub,
+        server: FakeJellyfin,
+        node: str,
+        sort: str | None,
+        sort_by: str,
+        sort_order: str,
+    ) -> None:
+        await browse(running, node=node, sort=sort, reverse=True)
+
+        query = server.items_asked()[-1]
+        assert (query["SortBy"], query["SortOrder"]) == (sort_by, sort_order)
+
     async def test_unwatched_lists_only_what_was_not_watched(
         self, running: Hub, server: FakeJellyfin
     ) -> None:
@@ -550,7 +584,7 @@ class TestBrowse:
         ]
 
     @pytest.mark.parametrize("node", [None, f"{LIB}:resume", f"{LIB}:latest", f"{LIB}:nextup"])
-    @pytest.mark.parametrize("asked", [{"sort": "added"}, {"unwatched": True}])
+    @pytest.mark.parametrize("asked", [{"sort": "added"}, {"reverse": True}, {"unwatched": True}])
     async def test_the_top_level_and_the_shelves_refuse_a_sort_or_filter(
         self, running: Hub, server: FakeJellyfin, node: str | None, asked: dict[str, JsonValue]
     ) -> None:
@@ -593,6 +627,34 @@ class TestBrowse:
         # The top level asks two things at once: both get a 401, one logs in again.
         assert (await browse(running)).items
         assert server.logins == 2
+
+
+class TestSearch:
+    @pytest.mark.parametrize(
+        ("kinds", "types"),
+        [
+            (None, "Movie,Series,Episode,BoxSet"),
+            (["episode", "movie"], "Movie,Episode"),
+            (["collection", "track"], "BoxSet"),
+        ],
+    )
+    async def test_search_asks_for_the_kinds_and_reads_the_total(
+        self, running: Hub, server: FakeJellyfin, kinds: list[JsonValue] | None, types: str
+    ) -> None:
+        page = await search(running, query="Film 1", kinds=kinds)
+
+        assert (len(page.items), page.total, page.next) == (11, 11, None)
+        query = server.items_asked()[-1]
+        assert (query["searchTerm"], query["IncludeItemTypes"]) == ("Film 1", types)
+
+    async def test_a_search_for_kinds_it_never_has_asks_nothing(
+        self, running: Hub, server: FakeJellyfin
+    ) -> None:
+        before = len(server.requests)
+        page = await search(running, query="Film", kinds=["track", "album"])
+
+        assert (page.items, page.total, page.next) == ((), 0, None)
+        assert len(server.requests) == before
 
 
 class TestHome:

@@ -21,6 +21,7 @@ ITEM_FIELDS = "PrimaryImageAspectRatio,ChildCount"
 PLAYABLE_TYPES = "Movie,Episode,Video,MusicVideo"
 CHILD_ORDER = "ParentIndexNumber,IndexNumber,SortName"  # seasons, episodes, then by name
 # A sort's fields; names break ties A to Z, and the other fields run newest or highest first.
+# `reverse` turns every field, ties included.
 SORT_FIELDS: dict[MediaSort, tuple[str, ...]] = {
     "title": ("SortName",),
     "added": ("DateCreated", "SortName"),
@@ -44,14 +45,16 @@ REPORT_PATHS: dict[Report, str] = {
 _ITEMS = TypeAdapter(list[Item])
 
 
-def order(sort: MediaSort | None, unwatched: bool) -> dict[str, str]:
-    """The `/Items` parameters that sort and filter a list; none for neither."""
+def order(sort: MediaSort | None, reverse: bool, unwatched: bool, own: str) -> dict[str, str]:
+    """The `/Items` parameters that sort and filter a list; none when nothing is asked. `own`
+    is the list's own ascending order, which `reverse` turns when no sort is asked."""
     params: dict[str, str] = {}
-    if sort is not None:
-        fields = SORT_FIELDS[sort]
+    if sort is not None or reverse:
+        fields = SORT_FIELDS[sort] if sort is not None else tuple(own.split(","))
+        ascending = (sort is None or f == "SortName" for f in fields)
         params["SortBy"] = ",".join(fields)
         params["SortOrder"] = ",".join(
-            "Ascending" if f == "SortName" else "Descending" for f in fields
+            "Ascending" if up != reverse else "Descending" for up in ascending
         )
     if unwatched:
         params["Filters"] = "IsUnplayed"

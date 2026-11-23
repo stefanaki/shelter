@@ -774,6 +774,10 @@ export interface MediaPage {
   node?: string | null;
   source: string;
   title?: string | null;
+  /**
+   * Items in the whole list; None if the source does not know
+   */
+  total?: number | null;
 }
 /**
  * This interface was referenced by `ShelterApi`'s JSON-Schema

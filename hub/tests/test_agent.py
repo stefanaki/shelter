@@ -99,11 +99,16 @@ class Cinema(Connection[NoSettings], media.Player, media.Source):
         cursor: media.Cursor | None = None,
         sort: media.MediaSort | None = None,
         unwatched: bool = False,
+        reverse: bool = False,
     ) -> MediaPage:
         return MediaPage(source=source.id, items=())
 
     async def search(
-        self, source: Ref[MediaSource], query: media.SearchText, cursor: media.Cursor | None = None
+        self,
+        source: Ref[MediaSource],
+        query: media.SearchText,
+        cursor: media.Cursor | None = None,
+        kinds: media.SearchKinds | None = None,
     ) -> MediaPage:
         return MediaPage(source=source.id, items=(ALIEN,))
 

@@ -249,7 +249,11 @@ class Source(Contract, namespace="media", entity_type=MediaSource):
     @query("List what's in a media library…", guests=True, agent=True)
     async def browse(self, source: Ref[MediaSource], node: ItemId | None = None,
                      cursor: Cursor | None = None, sort: MediaSort | None = None,
-                     unwatched: bool = False) -> MediaPage: ...
+                     unwatched: bool = False, reverse: bool = False) -> MediaPage: ...
+    @query("Search a media library…", guests=True, agent=True)
+    async def search(self, source: Ref[MediaSource], query: SearchText,
+                     cursor: Cursor | None = None,
+                     kinds: SearchKinds | None = None) -> MediaPage: ...
     @default                                       # may be left out: the body refuses
     @query("Details of a media item…", guests=True, agent=True)
     async def detail(self, source: Ref[MediaSource], item: ItemId) -> MediaDetail: ...
@@ -283,9 +287,21 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth): .
   shelves. A `MediaSection` is an `id` stable within the source, a title, items and a
   `node` to browse for more; a detail's seasons, episodes and tracks are sections too.
 - `media.browse` takes `sort` (`MediaSort`: `title` A to Z; `added`, `released`, `rating`
-  newest or highest first) and `unwatched` (only what was not watched); None and False keep
-  the source's own order. A source refuses either with `invalid_arguments` where it cannot
-  sort or filter: Jellyfin at its top level and on its shelves, Spotify everywhere.
+  newest or highest first), `reverse` (the sort's own order the other way: Z to A, oldest
+  first; with no sort, the source's own order the other way) and `unwatched` (only what was
+  not watched); None and False keep the source's own order. A source refuses any of them
+  with `invalid_arguments` where it cannot sort or filter: Jellyfin at its top level and on
+  its shelves, Spotify everywhere.
+- `media.search` takes `kinds` (`SearchKinds`: up to 20 `MediaKind`s): None searches every
+  kind the source has. A kind the source
+  never has gives no items and no error; with none of its kinds left, a source asks nothing
+  and answers an empty page.
+- `MediaPage.total` is the number of items in the whole list, or None when the source does
+  not know: Jellyfin gives it for a library, a folder and a search; Spotify for a folder
+  (playlists, albums, liked songs) and a search of one kind, and None for Recently played
+  and a search of several kinds, where each kind has its own total. Other lists (Jellyfin's
+  top level and shelves, Spotify's playlists, albums and artists) give None. Spotify counts a
+  playlist it cannot show (a removed one), so its total may run above what it lists.
 - `MediaItem.backdrop` is wide artwork for the image route; `MediaItem.saved` is whether
   the item is in the person's library (None: the source has none, or did not look; Spotify
   looks in a detail and in its own Liked songs and Saved albums). `MediaPlayer.shuffle`

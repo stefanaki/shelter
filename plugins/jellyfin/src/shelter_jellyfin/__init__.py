@@ -28,12 +28,14 @@ from shelter_core.media import (
     ItemId,
     MediaDetail,
     MediaItem,
+    MediaKind,
     MediaPage,
     MediaSection,
     MediaSort,
     MediaSource,
     PlayState,
     Relayed,
+    SearchKinds,
     SearchText,
     Stream,
     StreamRequest,
@@ -60,6 +62,13 @@ PING_SECONDS = 60.0
 WARM_TIMEOUT = 60.0
 # What browsing a library lists, by Jellyfin collection type: flat, not the folder tree.
 LIBRARY_LISTS: dict[str, str] = {"movies": "Movie", "tvshows": "Series", "boxsets": "BoxSet"}
+# What a search finds, by kind, as Jellyfin's item types.
+SEARCH_TYPES: dict[MediaKind, str] = {
+    "movie": "Movie",
+    "series": "Series",
+    "episode": "Episode",
+    "collection": "BoxSet",
+}
 URL = r"^https?://\S+$"
 
 
@@ -136,10 +145,17 @@ class Jellyfin(Connection[JellyfinSettings], media.Source):
         return jellyfin_id(self._native(source, item), "item:")
 
     def _page(
-        self, found: list[Item], node: str | None, title: str | None, nxt: str | None = None
+        self,
+        found: list[Item],
+        node: str | None,
+        title: str | None,
+        nxt: str | None = None,
+        total: int | None = None,
     ) -> MediaPage:
         shown = tuple(media_item(self._source, dto) for dto in found)
-        return MediaPage(source=self._source, node=node, title=title, items=shown, next=nxt)
+        return MediaPage(
+            source=self._source, node=node, title=title, items=shown, next=nxt, total=total
+        )
 
     # -- browse and search --
 
@@ -150,8 +166,9 @@ class Jellyfin(Connection[JellyfinSettings], media.Source):
         cursor: Cursor | None = None,
         sort: MediaSort | None = None,
         unwatched: bool = False,
+        reverse: bool = False,
     ) -> MediaPage:
-        ordered = order(sort, unwatched)
+        ordered = sort is not None or reverse or unwatched
         if node is None:
             _unordered(ordered, "The top level of the library")
             return await self._root()
@@ -172,19 +189,21 @@ class Jellyfin(Connection[JellyfinSettings], media.Source):
             if view is None:
                 raise NotFound(f"no Jellyfin library {view_id}")
             params = {"ParentId": view_id, "SortBy": "SortName"}
+            params |= order(sort, reverse, unwatched, "SortName")
             if listed := LIBRARY_LISTS.get(view.collection_type or ""):
                 params |= {"Recursive": "true", "IncludeItemTypes": listed}
             title = view.name
-            page = await self.server.items(_paged(params | ordered, start, PAGE))
+            page = await self.server.items(_paged(params, start, PAGE))
         else:
             parent = jellyfin_id(native, "item:")
             params = {"ParentId": parent, "SortBy": CHILD_ORDER}
+            params |= order(sort, reverse, unwatched, CHILD_ORDER)
             dto, page = await asyncio.gather(
-                self.server.item(parent), self.server.items(_paged(params | ordered, start, PAGE))
+                self.server.item(parent), self.server.items(_paged(params, start, PAGE))
             )
             title = dto.name
         nxt = str(start + PAGE) if start + PAGE < page.total else None
-        return self._page(page.items, node, title, nxt)
+        return self._page(page.items, node, title, nxt, page.total_record_count)
 
     async def _root(self) -> MediaPage:
         resume, views = await asyncio.gather(self.server.resume(1), self.server.views())
@@ -198,17 +217,24 @@ class Jellyfin(Connection[JellyfinSettings], media.Source):
         return MediaPage(source=self._source, title=self.settings.name, items=tuple(shown))
 
     async def search(
-        self, source: Ref[MediaSource], query: SearchText, cursor: Cursor | None = None
+        self,
+        source: Ref[MediaSource],
+        query: SearchText,
+        cursor: Cursor | None = None,
+        kinds: SearchKinds | None = None,
     ) -> MediaPage:
         start = offset_cursor(cursor)
+        types = [t for kind, t in SEARCH_TYPES.items() if kinds is None or kind in kinds]
+        if not types:
+            return self._page([], None, query, total=0)
         params: Params = {
             "searchTerm": query,
             "Recursive": "true",
-            "IncludeItemTypes": "Movie,Series,Episode,BoxSet",
+            "IncludeItemTypes": ",".join(types),
         }
         page = await self.server.items(_paged(params, start, SEARCH_PAGE))
         nxt = str(start + SEARCH_PAGE) if start + SEARCH_PAGE < page.total else None
-        return self._page(page.items, None, query, nxt)
+        return self._page(page.items, None, query, nxt, page.total_record_count)
 
     async def detail(self, source: Ref[MediaSource], item: ItemId) -> MediaDetail:
         return await item_detail(self.server, self._source, self._item(source, item))
@@ -263,7 +289,7 @@ class Jellyfin(Connection[JellyfinSettings], media.Source):
         return await relay_stream(self.server, path, query, headers)
 
 
-def _unordered(ordered: Params, what: str) -> None:
+def _unordered(ordered: bool, what: str) -> None:
     if ordered:
         raise InvalidArguments(f"{what} can't be sorted or filtered")
 

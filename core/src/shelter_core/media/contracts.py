@@ -19,6 +19,7 @@ from shelter_core.media.values import (
     Cursor,
     Image,
     ItemId,
+    MediaKind,
     MediaPage,
     MediaPlayer,
     MediaSource,
@@ -38,6 +39,7 @@ Position = Annotated[float, Field(ge=0)]
 PlayState = Literal["playing", "paused", "stopped"]
 # `title` runs A to Z; the others newest or highest first.
 MediaSort = Literal["title", "added", "released", "rating"]
+SearchKinds = Annotated[tuple[MediaKind, ...], Field(max_length=20)]
 
 
 class Player(Contract, namespace="media", entity_type=MediaPlayer):
@@ -97,8 +99,11 @@ class Source(Contract, namespace="media", entity_type=MediaSource):
         "watching', 'Movies', 'Your playlists'). With a node (the id of a browsable item from "
         "an earlier result): its contents. Pass `cursor` from a result's `next` to get more. "
         "`sort` orders a library or folder: by title A to Z, or newest added, newest released "
-        "or highest rated first; `unwatched` lists only what was not watched. A source refuses "
-        "them where it cannot sort or filter: at the top level, on a shelf, or everywhere.",
+        "or highest rated first; `reverse` runs the sort the other way (Z to A, oldest "
+        "first), or with no sort the source's own order; `unwatched` lists only what was not "
+        "watched. A source refuses them where it cannot sort or filter: at the top level, on "
+        "a shelf, or everywhere. A result's `total` is "
+        "the items in the whole list, when the source knows it.",
         guests=True,
         agent=True,
         timeout=20,
@@ -110,16 +115,23 @@ class Source(Contract, namespace="media", entity_type=MediaSource):
         cursor: Cursor | None = None,
         sort: MediaSort | None = None,
         unwatched: bool = False,
+        reverse: bool = False,
     ) -> MediaPage: ...
 
     @query(
-        "Search a media library by title, artist or name. Returns items to play or browse.",
+        "Search a media library by title, artist or name. Returns items to play or browse. "
+        "`kinds` (e.g. ['movie'] or ['track', 'album']) limits it to those kinds of item; "
+        "without it, every kind the source has.",
         guests=True,
         agent=True,
         timeout=20,
     )
     async def search(
-        self, source: Ref[MediaSource], query: SearchText, cursor: Cursor | None = None
+        self,
+        source: Ref[MediaSource],
+        query: SearchText,
+        cursor: Cursor | None = None,
+        kinds: SearchKinds | None = None,
     ) -> MediaPage: ...
 
     @default

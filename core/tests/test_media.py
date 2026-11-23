@@ -16,6 +16,7 @@ from shelter_core.media import (
     ItemId,
     MediaDetail,
     MediaItem,
+    MediaKind,
     MediaPage,
     MediaPerson,
     MediaPlayer,
@@ -63,11 +64,16 @@ class Spotify(Connection[Settings], Player, Source):
         cursor: str | None = None,
         sort: MediaSort | None = None,
         unwatched: bool = False,
+        reverse: bool = False,
     ) -> MediaPage:
         return MediaPage(source=source.id, items=())
 
     async def search(
-        self, source: Ref[MediaSource], query: str, cursor: str | None = None
+        self,
+        source: Ref[MediaSource],
+        query: str,
+        cursor: str | None = None,
+        kinds: tuple[MediaKind, ...] | None = None,
     ) -> MediaPage:
         return MediaPage(source=source.id, items=())
 
@@ -90,11 +96,16 @@ class Jellyfin(Connection[Settings], Source):
         cursor: str | None = None,
         sort: MediaSort | None = None,
         unwatched: bool = False,
+        reverse: bool = False,
     ) -> MediaPage:
         return MediaPage(source=source.id, items=())
 
     async def search(
-        self, source: Ref[MediaSource], query: str, cursor: str | None = None
+        self,
+        source: Ref[MediaSource],
+        query: str,
+        cursor: str | None = None,
+        kinds: tuple[MediaKind, ...] | None = None,
     ) -> MediaPage:
         return MediaPage(source=source.id, items=())
 
@@ -191,6 +202,9 @@ class TestOperations:
             ("media.browse", {"node": "x" * 501}),
             ("media.browse", {"sort": "name"}),
             ("media.browse", {"unwatched": "maybe"}),
+            ("media.browse", {"reverse": "maybe"}),
+            ("media.search", {"query": "x", "kinds": ["song"]}),
+            ("media.search", {"query": "x", "kinds": ["movie"] * 21}),
             ("media.detail", {"item": "x" * 501}),
             ("media.detail", {}),
             ("media.search", {"query": "x" * 201}),
@@ -206,16 +220,34 @@ class TestOperations:
     def test_browse_sorts_and_filters_only_when_asked(self, ops: dict[str, OperationSpec]) -> None:
         args = ops["media.browse"].args
         plain = args.model_validate({"source": "jellyfin.library"}).model_dump()
-        assert (plain["sort"], plain["unwatched"]) == (None, False)
+        assert (plain["sort"], plain["unwatched"], plain["reverse"]) == (None, False, False)
         for sort in ("title", "added", "released", "rating"):
-            asked = args.model_validate({"source": "s.x", "sort": sort, "unwatched": True})
+            asked = args.model_validate(
+                {"source": "s.x", "sort": sort, "unwatched": True, "reverse": True}
+            )
             assert asked.model_dump() == {
                 "source": "s.x",
                 "node": None,
                 "cursor": None,
                 "sort": sort,
                 "unwatched": True,
+                "reverse": True,
             }
+
+    def test_search_takes_kinds_or_every_kind(self, ops: dict[str, OperationSpec]) -> None:
+        args = ops["media.search"].args
+        plain = args.model_validate({"source": "s.x", "query": "heat"}).model_dump()
+        assert plain["kinds"] is None
+        asked = args.model_validate({"source": "s.x", "query": "heat", "kinds": ["movie", "track"]})
+        assert asked.model_dump()["kinds"] == ("movie", "track")
+        none = args.model_validate({"source": "s.x", "query": "heat", "kinds": []})
+        assert none.model_dump()["kinds"] == ()
+
+    def test_a_page_knows_its_total_or_not(self) -> None:
+        assert MediaPage(source="s.x", items=()).total is None
+        assert MediaPage(source="s.x", items=(), total=1432).total == 1432
+        with pytest.raises(ValidationError):
+            MediaPage(source="s.x", items=(), total=-1)
 
     def test_track_none_turns_subtitles_off(self, ops: dict[str, OperationSpec]) -> None:
         args = ops["media.select_track"].args.model_validate(

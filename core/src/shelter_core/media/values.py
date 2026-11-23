@@ -64,6 +64,9 @@ class MediaPage(Value):
     title: str | None = None
     items: tuple[MediaItem, ...]
     next: str | None = Field(default=None, description="Cursor for the next page, if any")
+    total: int | None = Field(
+        default=None, ge=0, description="Items in the whole list; None if the source does not know"
+    )
 
 
 class MediaTrack(Value):
