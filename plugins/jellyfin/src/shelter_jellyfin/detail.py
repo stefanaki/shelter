@@ -11,10 +11,13 @@ from shelter_jellyfin.server import CHILD_ORDER, Server
 
 PEOPLE = 30
 CONTENTS = 60  # a collection's first page; its node browses the rest
+# The folders above an item that a page names: its library, series and season.
+PARENTS = {"CollectionFolder", "Series", "Season"}
 
 
 async def detail(server: Server, source: str, jf: str) -> MediaDetail:
-    dto = await server.item(jf)
+    # gather, not a TaskGroup: the first error is raised as it is, for its wire code.
+    dto, above = await asyncio.gather(server.item(jf), server.ancestors(jf))
     rating = dto.community_rating
     return MediaDetail(
         item=items.media_item(source, dto),
@@ -25,6 +28,16 @@ async def detail(server: Server, source: str, jf: str) -> MediaDetail:
         age_rating=dto.official_rating or None,
         people=tuple(_person(p) for p in dto.people[:PEOPLE]),
         sections=await _sections(server, source, dto),
+        parents=tuple(_parent(source, p) for p in reversed(above) if p.type in PARENTS),
+    )
+
+
+def _parent(source: str, dto: Item) -> MediaItem:
+    """A library as the top level lists it, so its id is the one the page knows."""
+    return (
+        items.view_item(source, dto)
+        if dto.type == "CollectionFolder"
+        else items.media_item(source, dto)
     )
 
 

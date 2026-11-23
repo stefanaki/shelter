@@ -286,7 +286,8 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth): .
   (out of 10), age rating, `people` (`MediaPerson`: name, role, image), `sections` and
   `parents`: the places above the item, outermost first (a film's library; an episode's
   library, series and season; an album's artist), so a page names the way to it and its
-  Back has a parent after a reload. `media.home` returns the home's
+  Back has a parent after a reload. Jellyfin reads them from the item's ancestors, a
+  library as its top level lists it. `media.home` returns the home's
   shelves. A `MediaSection` is an `id` stable within the source, a title, items and a
   `node` to browse for more; a detail's seasons, episodes and tracks are sections too.
 - `media.browse` takes `sort` (`MediaSort`: `title` A to Z; `added`, `released`, `rating`

@@ -214,6 +214,12 @@ class Server:
     async def item(self, item_id: str) -> Item:
         return await self._get(Item, f"/Items/{item_id}", userId=self._user_id)
 
+    async def ancestors(self, item_id: str) -> list[Item]:
+        """The folders above an item, nearest first, up to the user's root."""
+        path = f"/Items/{item_id}/Ancestors"
+        response = await self._request("GET", path, params={"userId": self._user_id})
+        return _read(_ITEMS.validate_json, response)
+
     async def resume(self, limit: int) -> list[Item]:
         page = await self._get(
             ItemPage,

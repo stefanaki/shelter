@@ -117,6 +117,16 @@ FILM_DETAIL: Json = {
         {"Id": "c" * 32, "Name": "François Truffaut", "Role": "", "Type": "Director"},
     ],
 }
+ROOT_DTO: Json = {"Id": "f" * 32, "Name": "Media Folders", "Type": "UserRootFolder"}
+SHOWS_DTO: Json = {"Id": SHOWS, "Name": "Shows", "Type": "CollectionFolder"}
+MOVIES_DTO: Json = {"Id": MOVIES, "Name": "Movies", "Type": "CollectionFolder"}
+# GET /Items/<id>/Ancestors: the folders above an item, nearest first.
+ANCESTORS: dict[str, list[Json]] = {
+    EPISODE: [SEASON_DTO, SERIES_DTO, SHOWS_DTO, ROOT_DTO],
+    SEASON: [SERIES_DTO, SHOWS_DTO, ROOT_DTO],
+    SERIES: [SHOWS_DTO, ROOT_DTO],
+    FILM: [MOVIES_DTO, ROOT_DTO],
+}
 VIEWS: list[Json] = [
     {"Id": MOVIES, "Name": "Movies", "CollectionType": "movies", "ImageTags": {"Primary": "1f"}},
     {"Id": SHOWS, "Name": "Shows", "CollectionType": "tvshows"},
@@ -210,6 +220,10 @@ class FakeJellyfin:
         if m := re.fullmatch(r"/Items/(\w+)/PlaybackInfo", path):
             self.playback_bodies.append(json.loads(request.content))
             return httpx.Response(200, json=self.playback)
+        if m := re.fullmatch(r"/Items/(\w+)/Ancestors", path):
+            found = self._by_id(m[1])
+            above = ANCESTORS.get(m[1], [ROOT_DTO])
+            return httpx.Response(200, json=above) if found else httpx.Response(404)
         if m := re.fullmatch(r"/Items/(\w+)", path):
             found = self._by_id(m[1])
             return httpx.Response(200, json=found) if found else httpx.Response(404)
@@ -708,6 +722,9 @@ class TestDetail:
             ("François Truffaut", "Director", None),
         ]
         assert film.sections == ()
+        assert [(p.id, p.kind, p.title) for p in film.parents] == [
+            (f"{LIB}:view:{MOVIES}", "folder", "Movies")
+        ]
         image = await running.media.image(LIB, f"{ACTOR}/Primary/c0", None, "guest")
         assert image.data.startswith(f"jpeg {ACTOR} c0".encode())
 
@@ -735,6 +752,14 @@ class TestDetail:
         ]
         asked = next(r.url.params for r in server.requests if r.url.path == "/Shows/NextUp")
         assert (asked["seriesId"], asked["limit"]) == (SERIES, "1")
+
+    async def test_an_episode_names_its_library_series_and_season(self, running: Hub) -> None:
+        episode = await detail(running, f"{LIB}:item:{EPISODE}")
+        assert [(p.id, p.kind, p.title) for p in episode.parents] == [
+            (f"{LIB}:view:{SHOWS}", "folder", "Shows"),
+            (f"{LIB}:item:{SERIES}", "series", "Twin Peaks"),
+            (f"{LIB}:item:{SEASON}", "season", "Season 1"),
+        ]
 
     async def test_a_season_has_its_episodes(self, running: Hub) -> None:
         season = await detail(running, f"{LIB}:item:{SEASON}")
