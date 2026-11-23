@@ -3495,9 +3495,9 @@
               "name": "device",
               "node": {
                 "format": "plain",
-                "help": "The camera, by the USB port it is plugged into (or a V4L2 device path)",
+                "help": "Its USB port, or a V4L2 device path",
                 "kind": "text",
-                "label": "Device",
+                "label": "Camera",
                 "max_length": null,
                 "min_length": null,
                 "nullable": false,
@@ -3511,7 +3511,10 @@
               "default": {
                 "value": 1280
               },
-              "group": null,
+              "group": {
+                "collapsed": true,
+                "title": "Picture"
+              },
               "name": "width",
               "node": {
                 "exclusive_maximum": null,
@@ -3524,7 +3527,7 @@
                 "minimum": 160,
                 "multiple_of": null,
                 "nullable": false,
-                "unit": null
+                "unit": "px"
               },
               "placeholder": null,
               "required": false
@@ -3533,7 +3536,10 @@
               "default": {
                 "value": 960
               },
-              "group": null,
+              "group": {
+                "collapsed": true,
+                "title": "Picture"
+              },
               "name": "height",
               "node": {
                 "exclusive_maximum": null,
@@ -3546,7 +3552,7 @@
                 "minimum": 120,
                 "multiple_of": null,
                 "nullable": false,
-                "unit": null
+                "unit": "px"
               },
               "placeholder": null,
               "required": false
@@ -3555,7 +3561,10 @@
               "default": {
                 "value": 30
               },
-              "group": null,
+              "group": {
+                "collapsed": true,
+                "title": "Picture"
+              },
               "name": "fps",
               "node": {
                 "exclusive_maximum": null,
@@ -3563,12 +3572,12 @@
                 "help": null,
                 "integer": true,
                 "kind": "number",
-                "label": "FPS",
+                "label": "Frame rate",
                 "maximum": 60,
                 "minimum": 1,
                 "multiple_of": null,
                 "nullable": false,
-                "unit": null
+                "unit": "fps"
               },
               "placeholder": null,
               "required": false

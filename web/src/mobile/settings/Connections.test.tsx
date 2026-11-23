@@ -216,7 +216,7 @@ test("a field's suggestions come from its plugin, with the connection whose secr
   fireEvent.click(await screen.findByRole("option", { name: /C270 HD WEBCAM/ }));
 
   expect(calls.find((c) => c.op === "connections.suggest")?.args).toEqual({ plugin: "webcam", path: ["device"], settings: { name: "Desk" }, id: "webcam" });
-  await waitFor(() => expect((within(dialog).getByLabelText("Device") as HTMLInputElement).value).toBe(CAMERA.value));
+  await waitFor(() => expect((within(dialog).getByLabelText("Camera") as HTMLInputElement).value).toBe(CAMERA.value));
 });
 
 test("a connection whose plugin is gone can still be removed", async () => {

@@ -194,6 +194,10 @@ def slot_at(plugin_id: str, path: tuple[str, ...]) -> Slot:
         ("spotify", ("soloist_binary",), "Soloist program", None),
         ("spotify", ("other_devices",), "Show as players", None),
         ("spotify", ("ignore",), "Ignored devices", None),
+        ("webcam", ("device",), "Camera", None),
+        ("webcam", ("width",), "Width", "px"),
+        ("webcam", ("height",), "Height", "px"),
+        ("webcam", ("fps",), "Frame rate", "fps"),
     ],
 )
 def test_a_field_s_label_and_unit(
@@ -218,3 +222,13 @@ def test_a_polling_interval_is_advanced_with_its_unit(plugin_id: str, name: str,
     assert isinstance(found.node, NumberNode)
     assert found.node.unit == unit
     assert found.group == SlotGroup(title="Advanced", collapsed=True)
+
+
+def test_a_webcam_s_picture_is_a_collapsed_group_with_units() -> None:
+    webcam = fields("webcam")
+
+    picture = {n for n, g in groups("webcam").items() if g == ("Picture", True)}
+    units = {n: s.node.unit for n, s in webcam.items() if isinstance(s.node, NumberNode)}
+
+    assert picture == {"width", "height", "fps"}
+    assert units == {"width": "px", "height": "px", "fps": "fps"}
