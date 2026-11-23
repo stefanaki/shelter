@@ -535,7 +535,10 @@ stop/crash  scope.close(): cancel tasks → stop() → drop from indexes → ent
   whole), pydantic's `type`, its `message` and its `ctx` as JSON (an exception in `ctx`
   becomes its text). Settings in `connections.add` and `connections.change`, and an
   operation's arguments, fill them from pydantic's `ValidationError`; the message stays the
-  summary of every problem.
+  summary of every problem. The checks `validate` makes after parsing give an issue at the
+  parameter too: a value the entity does not offer is `not_offered` (`ctx`: `entity`,
+  `offered`), and one outside its range is pydantic's `greater_than_equal` or
+  `less_than_equal` (`ctx`: `ge` or `le`).
 - An operation's metadata is known from the plugin class, so automations can be saved
   while a connection is down. The catalog's `validate` (§4.7) is `validate` for such a
   saved call: an entity of a connection that exists but is down passes once the arguments
@@ -861,7 +864,9 @@ Changes:
   for a trigger), time window, sun up/down.
 - **Steps:** `{op, args}` or `{delay}` (up to 600 s each, 1800 s in all). They are checked
   with `catalog.validate` when saved and run through `hub.run` as the hub (an owner approved
-  them by saving). A run that lasts 3000 s fails its remaining steps and is recorded, under
+  them by saving). A step's refused arguments keep their issues, each `loc` behind the step's
+  place (`steps.<n>.args.<param>`, `n` from 0), so the editor opens that step on its field.
+  A run that lasts 3000 s fails its remaining steps and is recorded, under
   `automation.run`'s 3600 s. Saving also checks that the entity of each state trigger and
   state condition has a state, and that its value has something at the named path (null
   counts; a path on through a null, or a list index past the end, does not); an entity of a
