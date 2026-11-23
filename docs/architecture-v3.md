@@ -98,8 +98,9 @@ tests/                repo-wide tests: the direction of dependencies below.
 
 Dependencies point one way: `plugins` → `interfaces` → `core`. The kernel depends on core.
 Nothing depends on a plugin. The UI packages follow the same order: `@shelter/sdk` does
-not depend on `@shelter/media`. `tests/test_dependencies.py` reads every module's imports
-and enforces this.
+not depend on `@shelter/media`; the shell and the TV app use the SDK and interface UIs,
+never a plugin's UI (it loads at runtime, V15). `tests/test_dependencies.py` reads every
+module's imports and declared dependencies and enforces this.
 
 ## 4. The SDK (`shelter-core`)
 
