@@ -18,9 +18,8 @@ import {
   usePage,
   usePageRoute,
   usePlayerPick,
-  type PageRoute,
 } from "@shelter/sdk";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { BrowseView } from "./BrowseView";
 import { Devices } from "./Devices";
 import { sectionTitle, useT, type MessageKey } from "./i18n";
@@ -48,7 +47,6 @@ export function SpotifyPage({ page }: { page: string }) {
 function Views({ source }: { source: string }) {
   const t = useT();
   const route = usePageRoute();
-  const trail = useTrail(route);
   const pick = usePlayerPick(source);
   const player = useEntity(pick.player ?? "");
   const playback = usePlayback(source, pick.player);
@@ -59,8 +57,8 @@ function Views({ source }: { source: string }) {
   const on: ItemHandlers = {
     playback,
     playing: playerValue(player)?.item ?? null,
-    onOpen: (item) => (item.kind === "track" ? playback.play(item) : trail.go(pathOf(item))),
-    onMore: (node) => trail.go(["browse", node]),
+    onOpen: (item) => (item.kind === "track" ? playback.play(item) : route.navigate(pathOf(item))),
+    onMore: (node) => route.navigate(["browse", node]),
     saved: (item) => saved[item.id] ?? item.saved ?? null,
     onSave: (item) => {
       const next = !(saved[item.id] ?? item.saved);
@@ -77,7 +75,7 @@ function Views({ source }: { source: string }) {
           label={t("nav.label")}
           choices={VIEWS.map((v) => ({ id: v, label: t(VIEW_LABEL[v]) }))}
           selected={nav}
-          onSelect={(id) => trail.jump(id === "home" ? [] : [id])}
+          onSelect={(id) => route.navigate(id === "home" ? [] : [id])}
         />
         {view !== "devices" ? <PlayerPicker {...pick} /> : null}
       </Stack>
@@ -85,8 +83,8 @@ function Views({ source }: { source: string }) {
       {view === "search" ? (
         <SearchView key={arg} source={source} text={arg} onSearch={(text) => route.navigate(["search", text])} {...on} />
       ) : null}
-      {view === "item" ? <ItemView key={arg} source={source} id={arg} onBack={trail.back} {...on} /> : null}
-      {view === "browse" ? <BrowseView key={arg} source={source} node={arg} onBack={trail.back} {...on} /> : null}
+      {view === "item" ? <ItemView key={arg} source={source} id={arg} onBack={() => route.back([])} {...on} /> : null}
+      {view === "browse" ? <BrowseView key={arg} source={source} node={arg} onBack={() => route.back([])} {...on} /> : null}
       {view === "queue" && player ? (
         <NowPlaying entity={player}>
           <Queue player={player} onPlay={playback.play} />
@@ -117,22 +115,4 @@ function Home({ source, ...on }: { source: string } & ItemHandlers) {
       ))}
     </Stack>
   );
-}
-
-/** The page's Back button: the places it came through. */
-function useTrail(route: PageRoute) {
-  const trail = useRef<string[][]>([]);
-  const back = () => route.navigate(trail.current.pop() ?? []);
-  return {
-    go: (path: string[]) => {
-      trail.current.push(route.path);
-      route.navigate(path);
-    },
-    /** To one of the page's views: the trail starts again. */
-    jump: (path: string[]) => {
-      trail.current = [];
-      route.navigate(path);
-    },
-    back,
-  };
 }

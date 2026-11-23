@@ -537,7 +537,7 @@ through `usePageRoute`.
   songs, albums, artists, playlists); Album and playlist detail (`TrackList`, play,
   shuffle-play, add to queue, save); Artist detail (top tracks, albums); Queue; Devices (the
   account's Connect players, `activate`). The views are `Choices` too, with one
-  `PlayerPicker` for all of them; the page's Back button walks the views it came through.
+  `PlayerPicker` for all of them; Back is `PageRoute.back`.
 - **Now playing** (the SDK's, used by the mini-player's detail and popover and the player
   cards): art, title, `SeekBar`, `PlayerControls` (with shuffle and repeat when the state has them),
   `VolumeControl`, the audio outputs, audio and subtitle tracks for video, the queue when the
