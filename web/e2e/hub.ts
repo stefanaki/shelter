@@ -354,7 +354,17 @@ const RESULTS: Record<string, unknown> = {
     admin("spotify", "spotify", "Spotify"),
     admin("k8s", "k8s", "Kubernetes", { enabled: false, status: "stopped" }),
   ],
-  "connections.plugins": [plugin("tapo", "TP-Link Tapo"), plugin("weather", "Weather"), plugin("spotify", "Spotify", true), plugin("k8s", "Kubernetes")],
+  "connections.plugins": [
+    plugin("tapo", "TP-Link Tapo"),
+    plugin("weather", "Weather"),
+    plugin("spotify", "Spotify", true),
+    plugin("k8s", "Kubernetes"),
+    plugin("webcam", "Webcam"),
+  ],
+  "connections.suggest": [
+    { value: "/dev/v4l/by-path/pci-0000:00:14.0-usb-0:5.2:1.0-video-index0", label: "C270 HD WEBCAM", detail: "USB 5.2" },
+    { value: "/dev/v4l/by-path/pci-0000:00:14.0-usb-0:6.1:1.0-video-index0", label: "Logitech BRIO", detail: "USB 6.1" },
+  ],
   "agent.facts": [{ id: 1, text: "The cat is called Miso and must not be let onto the balcony at night", created_at: NOW - 86400, run: null }],
   "agent.conversations": [
     { id: "s1", client: "c1", client_name: "Test device", created_at: NOW - 7200, last_at: NOW - 7000, title: "Dim the lights for a film", runs: 2 },

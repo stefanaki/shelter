@@ -471,8 +471,9 @@ desktop / tablet (md and up)                 phone
   the fields show; a group inside a group too), and that field takes the focus. Closed, a
   group also counts its fields with errors.
 - The Connections dialogs draw a plugin's `PluginOut.form` with the connection's stored
-  values and held secrets; the add dialog puts the plugin and the id above it as fields. A
-  refused add or change shows in the form, not in a toast.
+  values and held secrets; the add dialog puts the plugin and the id above it as fields. Both
+  ask `connections.suggest` for suggestions; the change dialog sends the connection's id,
+  so its secrets fill in. A refused add or change shows in the form, not in a toast.
 - The automation editor uses the same Form pieces (U12), at a form's width. A step's arguments
   (`StepOperation.form`) and a wait are a `SchemaForm` in a `ResponsiveDialog`; the name,
   triggers and conditions are labelled inputs on the draft, each trigger and condition a

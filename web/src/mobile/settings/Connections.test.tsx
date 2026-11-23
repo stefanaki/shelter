@@ -14,6 +14,8 @@ const NO_FORM: FormSpec = { root: { kind: "object", label: null, help: null, nul
 const TAPO: PluginOut = { id: "tapo", name: "TP-Link Tapo", single: false, form: corpus.plugins.tapo.form as FormSpec, oauth: false };
 const SCREEN: PluginOut = { id: "screen", name: "Screen", single: true, form: NO_FORM, oauth: false };
 const SPOTIFY: PluginOut = { id: "spotify", name: "Spotify", single: false, form: NO_FORM, oauth: true };
+const WEBCAM: PluginOut = { id: "webcam", name: "Webcam", single: false, form: corpus.plugins.webcam.form as FormSpec, oauth: false };
+const CAMERA = { value: "/dev/v4l/by-path/usb-0:5.2", label: "C270 HD WEBCAM", detail: "USB 5.2" };
 
 const conn = (id: string, extra: Partial<ConnectionAdminOut> = {}): ConnectionAdminOut => ({
   id,
@@ -68,7 +70,8 @@ beforeEach(() => {
       if (op === failing && op === "connections.change") return Promise.reject(new CallFailed({ code: "invalid_arguments", message: "tapo: invalid settings", issues: REFUSAL }));
       if (op === failing) return Promise.reject(new CallFailed({ code: "invalid_settings", message: "bad host" }));
       if (op === "connections.list") return Promise.resolve(listed);
-      if (op === "connections.plugins") return Promise.resolve([TAPO, SCREEN, SPOTIFY]);
+      if (op === "connections.plugins") return Promise.resolve([TAPO, SCREEN, SPOTIFY, WEBCAM]);
+      if (op === "connections.suggest") return Promise.resolve([CAMERA]);
       if (op === "connections.oauth_start") return Promise.resolve({ url: "https://accounts.example/authorize?state=s1" });
       if (op === "connections.remove" || op === "connections.set_guests") return Promise.resolve(null);
       return Promise.resolve(conn(String(args.id ?? "tapo_2")));
@@ -198,6 +201,19 @@ test("adding offers only plugins that take connections, and an empty id lets the
   press("Add", screen.getByRole("dialog"));
   await waitFor(() => expect(changes()).toHaveLength(1));
   expect(changes()[0]!.args).toEqual({ plugin: "spotify", settings: {} });
+});
+
+test("a field's suggestions come from its plugin, with the connection whose secrets fill in", async () => {
+  listed = [conn("webcam", { plugin: "webcam", name: "Webcam", settings: { values: { name: "Desk" }, secrets_set: [] } })];
+  render(<Connections />);
+  await screen.findByText("Webcam");
+  press("Change settings", row("Webcam"));
+  const dialog = await screen.findByRole("dialog");
+  press("Suggestions", dialog);
+  fireEvent.click(await screen.findByRole("option", { name: /C270 HD WEBCAM/ }));
+
+  expect(calls.find((c) => c.op === "connections.suggest")?.args).toEqual({ plugin: "webcam", path: ["device"], settings: { name: "Desk" }, id: "webcam" });
+  await waitFor(() => expect((within(dialog).getByLabelText("Device") as HTMLInputElement).value).toBe(CAMERA.value));
 });
 
 test("a connection whose plugin is gone can still be removed", async () => {
