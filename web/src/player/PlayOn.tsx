@@ -1,6 +1,6 @@
 // "Play on…": what plays here goes to another player, and the player here closes. A camera
 // goes with `screen.watch`; an item with `media.play`, resuming where the stop here left it.
-import { IconButton, PlayerPicker, playersFor, screensOf, useAction, useOwnPlayer, type EntityOut, type Stream } from "@shelter/sdk";
+import { IconButton, PlayerList, playersFor, screensOf, useAction, useOwnPlayer, type EntityOut, type Stream } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@shelter/sdk/ui/popover";
 import { PlayIcon, ScreencastIcon } from "@phosphor-icons/react";
@@ -31,7 +31,7 @@ export function PlayOn({ stream }: { stream: Stream }) {
         <IconButton icon={ScreencastIcon} label={t("player.playOn")} variant="ghost" />
       </PopoverTrigger>
       <PopoverContent align="end" className="flex flex-col gap-3">
-        <PlayerPicker players={players} player={player} onSelect={setPicked} />
+        <PlayerList players={players} player={player} onSelect={setPicked} />
         <Button onClick={send}>
           <PlayIcon aria-hidden />
           {t("player.play")}

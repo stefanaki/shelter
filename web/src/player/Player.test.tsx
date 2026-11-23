@@ -176,7 +176,7 @@ test("Play on… sends a camera to another screen, and closes here", async () =>
   act(() => screenClient.hubMessage(request(2, "play", { stream: LIVE })));
 
   fireEvent.click(screen.getByRole("button", { name: "Play on…" }));
-  expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual(["Living room"]); // not this device
+  expect(screen.getAllByRole("radio").map((r) => r.getAttribute("aria-label"))).toEqual(["Living room"]); // not this device
   fireEvent.click(screen.getByRole("button", { name: "Play" }));
 
   expect(calls).toEqual([["screen.watch", { player: "screen.tv", video: "webcam.desk" }]]);

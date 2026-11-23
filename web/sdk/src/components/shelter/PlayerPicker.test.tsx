@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { entity, fakeHost } from "../../testing";
 import { PlayerPicker, usePlayerPick } from "./PlayerPicker";
@@ -17,8 +17,9 @@ test("this client's own player comes first, as This device, and is picked", () =
 
   render(<Pick />);
 
+  fireEvent.click(screen.getByRole("button", { name: /^This device/ }));
   const radios = screen.getAllByRole("radio");
-  expect(radios.map((r) => r.textContent)).toEqual(["This device", "Living room"]);
+  expect(radios.map((r) => r.getAttribute("aria-label"))).toEqual(["This device", "Living room"]);
   expect(radios[0]!.getAttribute("aria-checked")).toBe("true");
 });
 
@@ -27,5 +28,6 @@ test("another device's web player keeps its name", () => {
 
   render(<Pick />);
 
-  expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual(["Living room", "Laptop"]);
+  fireEvent.click(screen.getByRole("button", { name: /^Living room/ }));
+  expect(screen.getAllByRole("radio").map((r) => r.getAttribute("aria-label"))).toEqual(["Living room", "Laptop"]);
 });

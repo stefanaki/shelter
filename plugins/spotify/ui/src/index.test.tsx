@@ -1,8 +1,17 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { OpenPageContext, playerTone, type MediaDetail, type MediaItem, type MediaSection, type PageOut } from "@shelter/sdk";
 import { Card, Detail, entity, fakeHost, MemoryRoute } from "@shelter/sdk/testing";
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import SpotifyUi from "./index";
+
+/** From md, where the player picker's list is a popover. */
+function desktop() {
+  vi.spyOn(window, "matchMedia").mockImplementation(
+    (query) => ({ matches: query === "(min-width: 768px)", media: query, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList,
+  );
+}
+
+afterEach(() => vi.restoreAllMocks());
 
 const LIB = "spotify.library";
 const PC = "spotify.pc";
@@ -161,8 +170,10 @@ test("search finds every kind; songs show first, the others by their choice", as
 });
 
 test("an album plays shuffled on the chosen player: shuffle once it plays, as an idle player has none", async () => {
+  desktop();
   const host = spotify(IDLE, PLAYING, ["item", ALBUM.id]);
   await screen.findByRole("heading", { name: "Pastel Blues" });
+  fireEvent.click(screen.getByRole("button", { name: "PC" }));
   fireEvent.click(screen.getByRole("radio", { name: "PC" }));
 
   fireEvent.click(screen.getByRole("button", { name: "Shuffle play" }));
@@ -218,7 +229,7 @@ test("devices move playback to another player, which becomes the chosen one", as
   fireEvent.click(within(list).getByRole("button", { name: "Play here" }));
   await waitFor(() => expect(host.actions).toEqual([{ action: "spotify.activate", args: { player: PC } }]));
   fireEvent.click(screen.getByRole("radio", { name: "Home" }));
-  expect(screen.getByRole("radio", { name: "PC" }).getAttribute("aria-checked")).toBe("true");
+  expect(screen.getByRole("button", { name: "PC" })).toBeTruthy();
 });
 
 test("the queue view shows what plays and what plays next", async () => {

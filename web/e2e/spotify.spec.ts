@@ -9,7 +9,7 @@ const ALBUM = "spotify.library:spotify:album:a0";
 test("home: the shelves and the player things play on", async ({ page }) => {
   await openShell(page, PAGE, { spotify: true });
   await expect(page.getByRole("heading", { name: "Saved albums" })).toBeVisible();
-  await expect(page.getByRole("radio", { name: "Desk speakers" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Desk speakers/ })).toBeVisible();
   await checkScreen(page, "spotify-home");
 });
 

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MediaItem } from "../../api.gen";
 import { useMediaDetail, useMediaHome } from "../../media/queries";
 import { entity, fakeHost, recordingHost } from "../../testing";
@@ -214,6 +214,8 @@ describe("VolumeControl", () => {
 });
 
 describe("PlayerPicker", () => {
+  afterEach(() => vi.restoreAllMocks());
+
   function Pick({ onPlay }: { onPlay(player: string | null): void }) {
     const pick = usePlayerPick(LIB);
     return (
@@ -226,7 +228,11 @@ describe("PlayerPicker", () => {
     );
   }
 
-  it("offers the players that can play the source's items, the first chosen", () => {
+  it("offers the players that can play the source's items, the first chosen", async () => {
+    // From md the list is a popover, which closes at once in jsdom; the Drawer animates out.
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) => ({ matches: query === "(min-width: 768px)", media: query, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList,
+    );
     fakeHost([
       entity(LIB, "media_source", {}, { capabilities: ["stream"] }),
       entity("spotify.pc", "media_player", { state: "idle" }, { name: "Desk speakers" }),
@@ -235,9 +241,11 @@ describe("PlayerPicker", () => {
     ]);
     const onPlay = vi.fn();
     render(<Pick onPlay={onPlay} />);
-    expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual(["TV", "Bedroom"]);
     fireEvent.click(screen.getByRole("button", { name: "Go" }));
+    fireEvent.click(screen.getByRole("button", { name: /^TV/ }));
+    expect(screen.getAllByRole("radio").map((r) => r.getAttribute("aria-label"))).toEqual(["TV", "Bedroom"]);
     fireEvent.click(screen.getByRole("radio", { name: "Bedroom" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     fireEvent.click(screen.getByRole("button", { name: "Go" }));
     expect(onPlay.mock.calls).toEqual([["screen.tv"], ["screen.room"]]);
   });
@@ -245,7 +253,7 @@ describe("PlayerPicker", () => {
   it("says when nothing can play them", () => {
     fakeHost([entity(LIB, "media_source"), entity("spotify.pc", "media_player", { state: "idle" })]);
     render(<Pick onPlay={() => undefined} />);
-    expect(screen.getByText("No player is available for this.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "No players" }).hasAttribute("disabled")).toBe(true);
   });
 });
 

@@ -1,8 +1,17 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { OpenPageContext, type MediaDetail, type MediaItem, type MediaSection, type PageOut } from "@shelter/sdk";
 import { Card, entity, fakeHost, MemoryRoute } from "@shelter/sdk/testing";
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import JellyfinUi from "./index";
+
+/** From md, where the player picker's list is a popover. */
+function desktop() {
+  vi.spyOn(window, "matchMedia").mockImplementation(
+    (query) => ({ matches: query === "(min-width: 768px)", media: query, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList,
+  );
+}
+
+afterEach(() => vi.restoreAllMocks());
 
 const LIB = "jellyfin.library";
 const PAGE: PageOut = { id: LIB, connection: "jellyfin", title: "Jellyfin", icon: "film", entities: [LIB], queries: [] };
@@ -79,6 +88,7 @@ function Routed({ start = [] }: { start?: string[] }) {
 }
 
 test("home, then a series, a season and an episode played on the screen chosen", async () => {
+  desktop();
   const { ops } = hub();
   render(<Routed />);
 
@@ -93,6 +103,7 @@ test("home, then a series, a season and an episode played on the screen chosen",
 
   fireEvent.mouseDown(screen.getByRole("tab", { name: "Season 2" }));
   const second = await screen.findByRole("list", { name: "Season 2" });
+  fireEvent.click(screen.getByRole("button", { name: /^Living room TV/ }));
   fireEvent.click(screen.getByRole("radio", { name: "Bedroom TV" }));
   fireEvent.click(within(second).getByRole("button", { name: `Play ${RETURN.title}` }));
   expect(ops("media.play")).toEqual([{ player: "screen.bedroom", item: RETURN.id, resume: true }]);

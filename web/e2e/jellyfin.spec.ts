@@ -20,7 +20,7 @@ test("a series, from its tile: the next episode, the seasons and where to play",
   await lib.getByRole("button", { name: /^The Office/ }).click();
   await expect(lib.getByRole("heading", { name: "The Office" })).toBeVisible();
   await expect(lib.getByRole("tab", { name: "Season 1", selected: true })).toBeVisible();
-  await expect(lib.getByRole("radio", { name: "Living room TV" })).toBeVisible();
+  await expect(lib.getByRole("button", { name: /^Living room TV/ })).toBeVisible();
   await checkScreen(page, "jellyfin-series");
   await lib.getByRole("tab", { name: "Season 2" }).click();
   await expect(lib.getByRole("list", { name: "Season 2" })).toBeVisible();
