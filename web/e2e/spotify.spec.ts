@@ -70,6 +70,9 @@ test("a shelf seen whole, a page at a time", async ({ page }) => {
   await page.locator("[data-scroll='main'] [data-radix-scroll-area-viewport]").evaluate((el) => el.scrollTo(0, el.scrollHeight));
   await expect(page.getByRole("button", { name: /^Road trip 2/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Load more" })).toHaveCount(0);
+  await expect(page.getByText("18 of 18")).toBeVisible();
+  // At the end of the whole list, which grew under the first scroll.
+  await page.locator("[data-scroll='main'] [data-radix-scroll-area-viewport]").evaluate((el) => el.scrollTo(0, el.scrollHeight));
   await checkScreen(page, "spotify-browse");
 });
 
