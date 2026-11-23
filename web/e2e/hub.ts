@@ -347,14 +347,24 @@ function storedSettings(id: string): Json {
   };
 }
 
-/** Connections whose settings hold lists of models (slice 42d2). */
+/** The plugins a person adds, by id: each with its name. */
+export const ADDED: Record<string, string> = {
+  jellyfin: "Jellyfin",
+  k8s: "Kubernetes",
+  lgtv: "LG TV",
+  news: "News",
+  pipewire: "PipeWire",
+  spotify: "Spotify",
+  tapo: "TP-Link Tapo",
+  weather: "Weather",
+  webcam: "Webcam",
+};
+
+/** A connection of each plugin a person adds, with its fullest stored settings (slices 42d2,
+ * 42f). */
 const FORM_RESULTS: Record<string, unknown> = {
-  "connections.list": [
-    admin("pipewire", "pipewire", "PipeWire", { settings: storedSettings("pipewire") }),
-    admin("news", "news", "News", { settings: storedSettings("news") }),
-    admin("spotify", "spotify", "Spotify", { settings: storedSettings("spotify") }),
-  ],
-  "connections.plugins": [plugin("pipewire", "PipeWire"), plugin("news", "News"), plugin("spotify", "Spotify", true)],
+  "connections.list": Object.entries(ADDED).map(([id, name]) => admin(id, id, name, { settings: storedSettings(id) })),
+  "connections.plugins": Object.entries(ADDED).map(([id, name]) => plugin(id, name, id === "spotify")),
 };
 
 /** The corpus's `Unions` and `Collections` models as plugins without a UI, each with a
@@ -460,7 +470,8 @@ export interface HubOptions {
   runningClock?: boolean;
   /** This client is a screen, and the hub plays a film on it (slice 40d). */
   webPlayer?: boolean;
-  /** Connections list PipeWire, News and Spotify with their stored settings (slice 42d2). */
+  /** Connections list one of each plugin a person adds, with its stored settings (slices 42d2,
+   * 42f). */
   forms?: boolean;
   /** Connections list the `Unions` and `Collections` edge-case forms (slice 42d3). */
   cases?: boolean;
