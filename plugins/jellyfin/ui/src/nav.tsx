@@ -1,13 +1,49 @@
-// Places in the library's page (its `PageRoute.path`): ["item", id] is an item's detail,
-// ["browse", id] a folder (a library, a shelf), and the tabs are [], ["libraries", id?, sort?,
-// "unwatched"?] and ["search", text?].
-import { Button, Inline, usePageRoute, type MediaItem } from "@shelter/sdk";
-import { ArrowLeftIcon } from "@phosphor-icons/react";
-import { useT } from "./i18n";
+// Places in the library's page (its `PageRoute.path`, docs/ui.md §10.2): [] is Home;
+// ["library", id, sort?, "reverse"?, "unwatched"?] a library; ["search", text, kind?] a
+// search's results; ["item", id, season?] an item's detail; ["browse", id] a folder or a shelf.
+import { usePageRoute, type BrowseOrder, type Crumb, type MediaItem, type MediaSort } from "@shelter/sdk";
+import { createContext, useContext } from "react";
 
-/** Where opening an item goes: a Jellyfin item has a detail; a library or a shelf is browsed. */
+export const SORTS: readonly MediaSort[] = ["title", "added", "released", "rating"];
+const REVERSE = "reverse";
+const UNWATCHED = "unwatched";
+
+/** The source the page shows, for the parts it does not pass it to (the search's hits). */
+export const SourceContext = createContext("");
+
+export const isLibrary = (id: string) => id.includes(":view:");
+
+/** Where opening an item goes: a library, an item's detail, or a folder browsed. */
 export function placeOf(item: MediaItem): string[] {
-  return item.id.includes(":item:") ? ["item", item.id] : ["browse", item.id];
+  return nodePlace(item.id);
+}
+
+/** Where a shelf's "See all" goes: a library newest first, else the shelf browsed. */
+export function morePlace(node: string): string[] {
+  return isLibrary(node) ? libraryPlace(node, { sort: "added" }) : ["browse", node];
+}
+
+function nodePlace(id: string): string[] {
+  if (isLibrary(id)) return ["library", id];
+  return id.includes(":item:") ? ["item", id] : ["browse", id];
+}
+
+export function libraryPlace(id: string, { sort = "title", reverse, unwatched }: BrowseOrder): string[] {
+  return ["library", id, ...(sort === "title" ? [] : [sort]), ...(reverse ? [REVERSE] : []), ...(unwatched ? [UNWATCHED] : [])];
+}
+
+/** A library place's order, from the parts after its id. */
+export function orderOf(parts: readonly string[]): Required<BrowseOrder> {
+  return {
+    sort: SORTS.find((s) => parts.includes(s)) ?? "title",
+    reverse: parts.includes(REVERSE),
+    unwatched: parts.includes(UNWATCHED),
+  };
+}
+
+/** The way to an item: its parents (library, series, season), then the item. */
+export function crumbsOf(parents: readonly MediaItem[], item: MediaItem): Crumb[] {
+  return [...parents.map((p) => ({ label: p.title, path: placeOf(p) })), { label: item.title, path: ["item", item.id] }];
 }
 
 export function useOpen(): (item: MediaItem) => void {
@@ -15,16 +51,6 @@ export function useOpen(): (item: MediaItem) => void {
   return (item) => route.navigate(placeOf(item));
 }
 
-/** Back to the last place in the page, else to its top. */
-export function BackButton() {
-  const t = useT();
-  const route = usePageRoute();
-  return (
-    <Inline>
-      <Button variant="ghost" size="sm" onClick={() => route.back([])}>
-        <ArrowLeftIcon aria-hidden />
-        {t("jf.back")}
-      </Button>
-    </Inline>
-  );
+export function useSource(): string {
+  return useContext(SourceContext);
 }

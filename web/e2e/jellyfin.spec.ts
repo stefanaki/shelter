@@ -1,26 +1,28 @@
-// The Jellyfin page and the library's card (slice 28e).
-import { expect, test } from "@playwright/test";
+// The Jellyfin page (slices 28e and 43e) and the library's card.
+import { expect, test, type Page } from "@playwright/test";
 import { checkScreen } from "./checks";
 import { openShell } from "./hub";
-import { FILM_ID, LIB } from "./jellyfin";
+import { FILM_ID, FILM_VIEW, LIB } from "./jellyfin";
 
 const at = (...path: string[]) => ["/#/page", LIB, ...path.map(encodeURIComponent)].join("/");
+const library = (page: Page) => page.locator(`[data-page="${LIB}"]`);
+const main = (page: Page) => page.locator("[data-scroll='main'] [data-radix-scroll-area-viewport]");
 
-test("the library's home: the hero, then the shelves", async ({ page }) => {
+test("the library's home: the toolbar, the hero, then the shelves", async ({ page }) => {
   await openShell(page, at(), { jellyfin: true });
-  const lib = page.locator(`[data-page="${LIB}"]`);
+  const lib = library(page);
   await expect(lib.getByRole("heading", { name: "Recently added in Shows" })).toBeVisible();
-  await expect(lib.getByRole("tab", { name: "Home", selected: true })).toBeVisible();
+  await expect(lib.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
   await checkScreen(page, "jellyfin-home");
 });
 
-test("a series, from its tile: the next episode, the seasons and where to play", async ({ page }) => {
+test("a series, from its tile: the way to it, the next episode and the seasons", async ({ page }) => {
   await openShell(page, at(), { jellyfin: true });
-  const lib = page.locator(`[data-page="${LIB}"]`);
+  const lib = library(page);
   await lib.getByRole("button", { name: /^The Office/ }).click();
   await expect(lib.getByRole("heading", { name: "The Office" })).toBeVisible();
+  await expect(lib.getByRole("navigation", { name: "Where you are" }).getByRole("link", { name: "Shows" })).toBeVisible();
   await expect(lib.getByRole("tab", { name: "Season 1", selected: true })).toBeVisible();
-  await expect(lib.getByRole("button", { name: /^Living room TV/ })).toBeVisible();
   await checkScreen(page, "jellyfin-series");
   await lib.getByRole("tab", { name: "Season 2" }).click();
   await expect(lib.getByRole("list", { name: "Season 2" })).toBeVisible();
@@ -28,39 +30,75 @@ test("a series, from its tile: the next episode, the seasons and where to play",
 
 test("a film: resume, from the start, and mark watched", async ({ page }) => {
   await openShell(page, at("item", FILM_ID), { jellyfin: true });
-  const lib = page.locator(`[data-page="${LIB}"]`);
+  const lib = library(page);
   await expect(lib.getByRole("button", { name: "Resume from 20:00" })).toBeVisible();
   await expect(lib.getByRole("button", { name: "Mark watched" })).toBeVisible();
   await checkScreen(page, "jellyfin-film");
 });
 
-test("a library's grid, and search", async ({ page }) => {
-  await openShell(page, at("libraries"), { jellyfin: true });
-  const lib = page.locator(`[data-page="${LIB}"]`);
+test("a library from the toolbar: its count, sort, order and filter", async ({ page }, info) => {
+  await openShell(page, at(), { jellyfin: true });
+  const lib = library(page);
+  const sections = lib.getByRole("navigation", { name: "Sections" });
+  // The phone folds the libraries into the sections' menu.
+  if (info.project.name === "phone") {
+    await sections.getByRole("button", { name: "More" }).click();
+    await page.getByRole("menuitem", { name: "Films" }).click();
+  } else await sections.getByRole("link", { name: "Films" }).click();
+  await expect(lib.getByText("7 films")).toBeVisible();
   await expect(lib.getByRole("button", { name: /Stalker/ })).toBeVisible();
-  await checkScreen(page, "jellyfin-libraries");
-  await lib.getByRole("tab", { name: "Search" }).click();
-  await lib.getByRole("searchbox", { name: "Search" }).fill("the");
-  await lib.getByRole("searchbox", { name: "Search" }).press("Enter");
-  await expect(lib.getByRole("button", { name: /^The 400 Blows/ })).toBeVisible();
-  await checkScreen(page, "jellyfin-search");
-});
+  await checkScreen(page, "jellyfin-library");
 
-test("a library sorted by release date, unwatched only, and back to it from a film", async ({ page }) => {
-  await openShell(page, at("libraries"), { jellyfin: true });
-  const lib = page.locator(`[data-page="${LIB}"]`);
-  await lib.getByRole("radio", { name: "Release date" }).click();
-  await lib.getByRole("switch", { name: "Unwatched only" }).click();
+  await lib.getByRole("button", { name: "Sort: Title" }).click();
+  await page.getByRole("menuitemradio", { name: "Release date" }).click();
+  await lib.getByRole("button", { name: "Unwatched" }).click();
+  await expect(lib.getByText("6 films")).toBeVisible();
   await expect(lib.getByRole("button", { name: /Stalker/ })).toHaveCount(0);
   await expect(lib.getByRole("button").filter({ hasText: /\d{4}/ }).first()).toContainText("Wings of Desire");
-  await expect(lib.getByRole("switch", { name: "Unwatched only" })).toBeChecked();
-  await checkScreen(page, "jellyfin-libraries-sorted");
+  await checkScreen(page, "jellyfin-library-sorted");
 
-  await lib.getByRole("button", { name: /^The 400 Blows/ }).click();
-  await expect(lib.getByRole("button", { name: "Resume from 20:00" })).toBeVisible();
+  // The bar changed the place in place: Back leaves the library.
+  await lib.getByRole("button", { name: /^Playtime/ }).click();
+  await lib.getByRole("button", { name: "Back" }).click();
+  await expect(lib.getByRole("button", { name: "Unwatched" })).toHaveAttribute("aria-pressed", "true");
   await page.goBack();
-  await expect(lib.getByRole("radio", { name: "Release date" })).toHaveAttribute("aria-checked", "true");
-  await expect(lib.getByRole("switch", { name: "Unwatched only" })).toBeChecked();
+  await expect(lib.getByRole("heading", { name: "Recently added in Shows" })).toBeVisible();
+});
+
+test("Back from a film goes to the library at its scroll position", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "the phone's grid is taller than its view");
+  await page.setViewportSize({ width: 390, height: 500 });
+  await openShell(page, at("library", FILM_VIEW), { jellyfin: true });
+  const lib = library(page);
+  await expect(lib.getByRole("button", { name: /^Playtime/ })).toBeVisible();
+  await main(page).evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await expect.poll(() => main(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
+  const kept = await main(page).evaluate((el) => el.scrollTop);
+
+  await lib.getByRole("button", { name: /^Playtime/ }).click();
+  await expect(lib.getByRole("heading", { name: "Playtime" })).toBeVisible();
+  await lib.getByRole("button", { name: "Back" }).click();
+  await expect(lib.getByRole("button", { name: /^Playtime/ })).toBeVisible();
+  await expect.poll(() => main(page).evaluate((el) => el.scrollTop)).toBe(kept);
+});
+
+test("search: hits as the person types, then the results by kind", async ({ page }, info) => {
+  await openShell(page, at(), { jellyfin: true });
+  const lib = library(page);
+  await expect(lib.getByRole("navigation", { name: "Sections" })).toBeVisible();
+  if (info.project.name === "phone") await lib.getByRole("button", { name: "Search this page" }).click();
+  const field = page.getByRole("combobox", { name: "Search films and shows" });
+  await field.click();
+  await field.pressSequentially("the");
+  await expect(page.getByRole("option", { name: /^The Office/ })).toBeVisible();
+  await field.press("Enter");
+
+  await expect(lib.getByRole("heading", { name: "Results for “the”" })).toBeVisible();
+  await expect(lib.getByRole("heading", { name: "Shows" })).toBeVisible();
+  await checkScreen(page, "jellyfin-search");
+  await lib.getByRole("radio", { name: /^Films/ }).click();
+  await expect(lib.getByText("2 of 2")).toBeVisible();
+  await expect(lib.getByRole("button", { name: /^The 400 Blows/ })).toBeVisible();
 });
 
 test("the library's card opens an item in the page", async ({ page }) => {
@@ -71,5 +109,5 @@ test("the library's card opens an item in the page", async ({ page }) => {
   await checkScreen(page, "jellyfin-dashboard");
   await expect(card).toHaveScreenshot("jellyfin-card.png");
   await card.getByRole("button", { name: /^The 400 Blows/ }).click();
-  await expect(page.locator(`[data-page="${LIB}"]`).getByRole("button", { name: "Resume from 20:00" })).toBeVisible();
+  await expect(library(page).getByRole("button", { name: "Resume from 20:00" })).toBeVisible();
 });

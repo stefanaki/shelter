@@ -540,12 +540,18 @@ too (§8.6), so a film plays on the phone or the laptop it was picked on.
 Both plugins add a `Page` (guests allowed) drawn by their `page` slot, with sub-routes
 through `usePageRoute`.
 
-- **Jellyfin:** Home (shelves from `media.home`, backdrop hero for the first Continue
-  watching item); Libraries (grid per library, sorted by title, date added, release date
-  or rating and filtered to what is unwatched, through `media.browse`'s `sort` and
-  `unwatched`; the route keeps both); Search; Movie detail (backdrop, overview, facts,
-  Resume / Play from start, `PlayerPicker`, mark watched); Series detail (seasons as Tabs,
-  episodes with progress, next-up highlighted). Its `WatchedMarks` (the played check and how
+- **Jellyfin:** a `MediaToolbar` with Home and each library (the top of `media.browse`, in
+  the server's order), the search and the `PlayerPicker`. Its places: `[]` Home (a hero
+  for the first Continue watching item, then the shelves from `media.home`, skeletons
+  while they load; a library's "Recently added" shelf sees all of the library newest
+  first); `["library", id, sort?, "reverse"?, "unwatched"?]` a library (a bar with its
+  count, a sort menu, a reverse button and an Unwatched toggle, which replace the place;
+  a paged grid); `["search", text, kind?]` the results (kind chips: All shows each kind as
+  a shelf whose "See all" picks its chip, one kind is a paged grid with its total; the
+  popover shows six hits); `["item", id, season?]` a detail (the breadcrumbs from the
+  detail's `parents`, Back to the last of them; art, facts, Resume / From the start, mark
+  watched; a series' or a season's episodes by season, next-up marked, the season in the
+  route); `["browse", id]` a shelf seen whole. Its `WatchedMarks` (the played check and how
   far an item was watched) go into its shelves', grids' and heroes' slots (U20).
 - **Spotify:** Home (shelves, each with "more" to browse all of it); Search (`Choices`:
   songs, albums, artists, playlists); Album and playlist detail (`TrackList`, play,

@@ -55,7 +55,7 @@ const SEASON_1 = [
   episode(1, 5, "Basketball"),
 ];
 const SEASON_2 = [episode(2, 1, "The Dundies"), episode(2, 2, "Sexual Harassment"), episode(2, 3, "Office Olympics")];
-const FILM_VIEW = `${LIB}:view:${hex("8")}`;
+export const FILM_VIEW = `${LIB}:view:${hex("8")}`;
 const SHOW_VIEW = `${LIB}:view:${hex("9")}`;
 
 const HOME: Json[] = [
@@ -65,10 +65,19 @@ const HOME: Json[] = [
   { id: `latest:${hex("9")}`, title: "Recently added in Shows", items: SHOWS, node: SHOW_VIEW },
 ];
 
+function folder(id: string, title: string): Json {
+  return { id, source: LIB, kind: "folder", title, playable: false, browsable: true };
+}
+
+const FILMS_FOLDER = folder(FILM_VIEW, "Films");
+const SHOWS_FOLDER = folder(SHOW_VIEW, "Shows");
+const season = (n: string, title: string) => ({ ...SERIES, id: `${LIB}:item:${hex(n)}`, kind: "season", title, subtitle: "The Office" });
+
 function detail(id: string): Json | null {
   if (id === SERIES.id) {
     return {
       item: SERIES,
+      parents: [SHOWS_FOLDER],
       overview: "A mockumentary on a group of office workers at a paper company in Scranton, Pennsylvania.",
       year: 2005,
       genres: ["Comedy"],
@@ -89,8 +98,10 @@ function detail(id: string): Json | null {
   }
   const found = [...FILMS, ...SEASON_1, ...SEASON_2].find((i) => i.id === id);
   if (!found) return null;
+  const inSeason = SEASON_1.includes(found) ? season("c", "Season 1") : SEASON_2.includes(found) ? season("d", "Season 2") : null;
   return {
     item: found,
+    parents: inSeason ? [SHOWS_FOLDER, SERIES, inSeason] : [FILMS_FOLDER],
     overview:
       "Antoine, a boy in Paris, is misunderstood by his parents and his teachers. He skips school, runs away, and is sent to a centre for young offenders by the sea.",
     year: 1959,
@@ -106,10 +117,6 @@ function detail(id: string): Json | null {
   };
 }
 
-function folder(id: string, title: string): Json {
-  return { id, source: LIB, kind: "folder", title, playable: false, browsable: true };
-}
-
 function browse(args: Json): Json {
   if (args.node === undefined) {
     return { source: LIB, title: "Jellyfin", items: [folder(`${LIB}:latest`, "Recently added"), folder(FILM_VIEW, "Films"), folder(SHOW_VIEW, "Shows")] };
@@ -117,9 +124,18 @@ function browse(args: Json): Json {
   if (args.node === SHOW_VIEW) return { source: LIB, node: SHOW_VIEW, title: "Shows", items: SHOWS };
   let films = args.unwatched ? FILMS.filter((f) => !f.played) : FILMS;
   if (args.sort === "released") films = [...films].sort((a, b) => String(b.subtitle).localeCompare(String(a.subtitle)));
+  if (args.reverse) films = [...films].reverse();
   // A second page that holds nothing new: the grid asks for it as its end comes into view.
   if (args.cursor) return { source: LIB, node: args.node, items: [], total: films.length };
   return { source: LIB, node: args.node, title: "Films", items: films, next: "60", total: films.length };
+}
+
+/** What a search finds by title, of the kinds it asks for. */
+function search(args: Json): Json {
+  const kinds = (args.kinds as string[] | undefined) ?? ["movie", "series", "episode", "collection"];
+  const text = String(args.query).toLowerCase();
+  const found = [...FILMS, ...SHOWS, ...SEASON_1, ...SEASON_2].filter((i) => kinds.includes(String(i.kind)) && String(i.title).toLowerCase().includes(text));
+  return { source: LIB, title: String(args.query), items: found, total: found.length };
 }
 
 /** The answers to the library's operations, by operation; undefined: not the library's. */
@@ -127,7 +143,7 @@ export const JELLYFIN_RESULTS: Record<string, (args: Json) => unknown> = {
   "media.home": () => HOME,
   "media.detail": (args) => detail(String(args.item)),
   "media.browse": browse,
-  "media.search": (args) => ({ source: LIB, title: String(args.query), items: FILMS.filter((f) => String(f.title).toLowerCase().includes(String(args.query).toLowerCase())) }),
+  "media.search": search,
   "media.play": () => ({}),
   "jellyfin.set_played": () => ({}),
 };

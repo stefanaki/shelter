@@ -2302,8 +2302,8 @@ a detail. A spinner replaces the view while it loads.
   - The toolbar's sections: Home, then each library (from `media.browse` at the top) in the
     server's order. The "Libraries" tab and its `Choices` go.
   - Places: `[]`, `["library", id, sort?, "reverse"?, "unwatched"?]`,
-    `["search", text, kind?]`, `["item", id]` and `["browse", id]`. Each has a fallback for
-    Back and its breadcrumbs (Films › Aguirre; Shows › Series › Season).
+    `["search", text, kind?]`, `["item", id, season?]` and `["browse", id]`. Each has a
+    fallback for Back and its breadcrumbs (Films › Aguirre; Shows › Series › Season).
   - A library's bar, on one line: the count ("1,432 films") on the left; on the right a
     sort menu (Title, Date added, Release date, Rating), a reverse `IconButton` and an
     "Unwatched" toggle button.
@@ -2313,7 +2313,12 @@ a detail. A spinner replaces the view while it loads.
   - Home: the hero and the shelves, with skeletons.
   - An item's detail: breadcrumbs, Back, and the watched marks from 43a. `PageHeader`'s
     `back` replaces the `BackButton` in `nav.tsx`, which 43c moved onto `PageRoute.back`.
-- **Architecture:** UI U16 and §10.2 (Jellyfin's places, toolbar, search).
+  - `MediaDetail.parents`: the places above an item (library, series, season), from
+    Jellyfin's ancestors, for the breadcrumbs and Back after a reload.
+  - `PageRoute.replace`: the bar, the chips and the season tabs change the place without a
+    history entry each.
+- **Architecture:** §4.4 (`MediaDetail.parents`), UI §5 (the toolbar spans the main
+  column), §7 (`PageRoute.replace`), U16 and §10.2 (Jellyfin's places, toolbar, search).
 - **v1:** none.
 - **Done when:** Jellyfin UI tests cover a library from the toolbar with its sort, reverse
   and filter in the route, a search's hits and its results by kind, Back from a detail to
