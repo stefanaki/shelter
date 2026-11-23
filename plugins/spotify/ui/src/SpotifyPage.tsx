@@ -1,47 +1,49 @@
-// The Spotify page (docs/ui.md §10.2): Home's shelves, Search, an item's detail, the Queue and
-// the Devices, with the player things play on. Its sub-routes:
+// The Spotify page (docs/ui.md §10.2): a toolbar with Home, Library and Queue, the search and
+// the player things play on, whose rows move playback ("Play here"). Its places:
 //
-//     []  ["search", text?]  ["item", id]  ["browse", node]  ["queue"]  ["devices"]
+//     []  ["library", folder?]  ["queue"]  ["search", text, kind?]  ["item", id]  ["browse", node]
+//
+// Any other place, an old ["devices"] link too, opens Home: the picker lists the devices.
 import {
-  Choices,
+  Button,
   EmptyState,
   ErrorState,
-  LoadingState,
   MediaRow,
+  MediaRowSkeleton,
+  MediaSearch,
+  MediaToolbar,
   NowPlaying,
   PlayerPicker,
-  Stack,
   playerValue,
+  Stack,
+  useAction,
   useEntity,
   useHost,
   useMediaHome,
   usePage,
   usePageRoute,
   usePlayerPick,
+  type EntityOut,
+  type ToolbarSection,
 } from "@shelter/sdk";
 import { useState } from "react";
 import { BrowseView } from "./BrowseView";
-import { Devices } from "./Devices";
-import { sectionTitle, useT, type MessageKey } from "./i18n";
+import { sectionTitle, useT } from "./i18n";
 import { ItemView } from "./ItemView";
-import { pathOf, usePlayback } from "./play";
+import { LibraryView } from "./LibraryView";
+import { morePlace, pathOf, SourceContext, usePlayback } from "./play";
 import { Queue } from "./Queue";
-import { SearchView } from "./SearchView";
+import { Hits, SearchView } from "./SearchView";
 import type { ItemHandlers } from "./Sections";
-
-const VIEWS = ["home", "search", "queue", "devices"] as const;
-const ROUTES = new Set<string>([...VIEWS, "item", "browse"]);
-const VIEW_LABEL: Record<(typeof VIEWS)[number], MessageKey> = {
-  home: "nav.home",
-  search: "nav.search",
-  queue: "nav.queue",
-  devices: "nav.devices",
-};
 
 export function SpotifyPage({ page }: { page: string }) {
   const shown = usePage(page);
   const source = useHost((s) => shown?.entities.find((id) => s.entities[id]?.type === "media_source"));
-  return shown && source ? <Views source={source} /> : null;
+  return shown && source ? (
+    <SourceContext.Provider value={source}>
+      <Views source={source} />
+    </SourceContext.Provider>
+  ) : null;
 }
 
 function Views({ source }: { source: string }) {
@@ -51,14 +53,13 @@ function Views({ source }: { source: string }) {
   const player = useEntity(pick.player ?? "");
   const playback = usePlayback(source, pick.player);
   const [saved, setSaved] = useState<Record<string, boolean>>({});
-  const [first = "home", arg = ""] = route.path;
-  const view = ROUTES.has(first) ? first : "home";
+  const [where, arg = ""] = route.path;
 
   const on: ItemHandlers = {
     playback,
     playing: playerValue(player)?.item ?? null,
     onOpen: (item) => (item.kind === "track" ? playback.play(item) : route.navigate(pathOf(item))),
-    onMore: (node) => route.navigate(["browse", node]),
+    onMore: (node) => route.navigate(morePlace(node)),
     saved: (item) => saved[item.id] ?? item.saved ?? null,
     onSave: (item) => {
       const next = !(saved[item.id] ?? item.saved);
@@ -67,32 +68,69 @@ function Views({ source }: { source: string }) {
     },
   };
 
-  const nav = VIEWS.find((v) => v === view) ?? null;
+  const sections: ToolbarSection[] = [
+    { id: "home", label: t("nav.home"), path: [] },
+    { id: "library", label: t("nav.library"), path: ["library"] },
+    { id: "queue", label: t("nav.queue"), path: ["queue"] },
+  ];
+  const view =
+    where === "library" || where === "queue" ? where : (where === "search" || where === "item" || where === "browse") && arg ? where : "home";
+  const current = view === "library" || view === "queue" || view === "home" ? view : null;
+  const query = view === "search" ? arg : "";
   return (
     <Stack gap={6}>
-      <Stack gap={4}>
-        <Choices
-          label={t("nav.label")}
-          choices={VIEWS.map((v) => ({ id: v, label: t(VIEW_LABEL[v]) }))}
-          selected={nav}
-          onSelect={(id) => route.navigate(id === "home" ? [] : [id])}
-        />
-        {view !== "devices" ? <PlayerPicker {...pick} /> : null}
-      </Stack>
-      {view === "home" ? <Home source={source} {...on} /> : null}
-      {view === "search" ? (
-        <SearchView key={arg} source={source} text={arg} onSearch={(text) => route.navigate(["search", text])} {...on} />
-      ) : null}
-      {view === "item" ? <ItemView key={arg} source={source} id={arg} onBack={() => route.back([])} {...on} /> : null}
-      {view === "browse" ? <BrowseView key={arg} source={source} node={arg} onBack={() => route.back([])} {...on} /> : null}
-      {view === "queue" && player ? (
-        <NowPlaying entity={player}>
-          <Queue player={player} onPlay={playback.play} />
-        </NowPlaying>
-      ) : null}
-      {view === "queue" && !player ? <EmptyState title={t("devices.none")} /> : null}
-      {view === "devices" ? <Devices players={pick.players} onMoved={pick.onSelect} /> : null}
+      <MediaToolbar
+        sections={sections}
+        current={current}
+        search={
+          <MediaSearch
+            // A new search starts the field again from the text it shows.
+            key={query}
+            label={t("search.label")}
+            placeholder={t("search.placeholder")}
+            defaultValue={query}
+            hits={Hits}
+            onSubmit={(text) => route.navigate(["search", text])}
+          />
+        }
+        end={<PlayerPicker {...pick} rowAction={(p) => <PlayHere player={p} onMoved={pick.onSelect} />} />}
+      />
+      {view === "library" ? (
+        <LibraryView source={source} folder={arg} {...on} />
+      ) : view === "search" ? (
+        <SearchView key={arg} source={source} text={arg} kind={route.path[2] ?? null} {...on} />
+      ) : view === "item" ? (
+        <ItemView key={arg} source={source} id={arg} {...on} />
+      ) : view === "browse" ? (
+        <BrowseView key={arg} source={source} node={arg} {...on} />
+      ) : view === "queue" ? (
+        player ? (
+          <NowPlaying entity={player}>
+            <Queue player={player} onPlay={playback.play} />
+          </NowPlaying>
+        ) : (
+          <EmptyState title={t("devices.none")} />
+        )
+      ) : (
+        <Home source={source} {...on} />
+      )}
     </Stack>
+  );
+}
+
+/** Moves playback to a player that plays nothing, which becomes the chosen one. */
+function PlayHere({ player, onMoved }: { player: EntityOut; onMoved(id: string): void }) {
+  const t = useT();
+  const call = useAction();
+  if (playerValue(player)?.state === "playing") return null;
+  const move = () =>
+    void call("spotify.activate", { player: player.id })
+      .then(() => onMoved(player.id))
+      .catch(() => undefined);
+  return (
+    <Button variant="outline" size="sm" onClick={move}>
+      {t("devices.move")}
+    </Button>
   );
 }
 
@@ -100,7 +138,14 @@ function Home({ source, ...on }: { source: string } & ItemHandlers) {
   const t = useT();
   const home = useMediaHome(source);
   if (home.error !== null && !home.data) return <ErrorState title={t("failed")} message={home.error} onRetry={home.reload} />;
-  if (!home.data) return <LoadingState />;
+  if (!home.data) {
+    return (
+      <Stack gap={6}>
+        <MediaRowSkeleton shape="square" />
+        <MediaRowSkeleton shape="square" />
+      </Stack>
+    );
+  }
   if (home.data.length === 0) return <EmptyState title={t("empty")} />;
   return (
     <Stack gap={6}>

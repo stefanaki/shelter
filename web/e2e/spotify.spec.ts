@@ -1,4 +1,4 @@
-// The Spotify page, its views and the library's card (slice 28f).
+// The Spotify page (slices 28f and 43f), its places and the library's card.
 import { expect, test } from "@playwright/test";
 import { checkScreen } from "./checks";
 import { openShell } from "./hub";
@@ -6,19 +6,35 @@ import { openShell } from "./hub";
 const PAGE = "/#/page/spotify.music";
 const ALBUM = "spotify.library:spotify:album:a0";
 
-test("home: the shelves and the player things play on", async ({ page }) => {
+test("home: the toolbar, the shelves and the player things play on", async ({ page }) => {
   await openShell(page, PAGE, { spotify: true });
   await expect(page.getByRole("heading", { name: "Saved albums" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("button", { name: /^Desk speakers/ })).toBeVisible();
   await checkScreen(page, "spotify-home");
 });
 
-test("an album: its tracks, the one playing marked, with their actions", async ({ page }) => {
+test("the library: a chip for each folder with its total, each a list that pages", async ({ page }) => {
+  await openShell(page, `${PAGE}/library`, { spotify: true });
+  await expect(page.getByRole("radio", { name: "Playlists 18" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Liked songs 10" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Late night/ }).first()).toBeVisible();
+  await checkScreen(page, "spotify-library");
+  await page.getByRole("radio", { name: "Liked songs 10" }).click();
+  await page.locator("[data-scroll='main'] [data-radix-scroll-area-viewport]").evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await expect(page.getByText("10 of 10")).toBeVisible();
+  await expect(page).toHaveURL(/library\/liked$/);
+});
+
+test("an album under its artist: its tracks, the one playing marked, and Back to the artist", async ({ page }) => {
   await openShell(page, `${PAGE}/item/${encodeURIComponent(ALBUM)}`, { spotify: true });
   await expect(page.getByRole("heading", { name: "Kind of Blue" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Where you are" }).getByRole("link", { name: "Miles Davis" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Shuffle play" })).toBeVisible();
   await expect(page.locator('tr[aria-current="true"]')).toContainText("So What");
   await checkScreen(page, "spotify-album");
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page.getByRole("heading", { name: "Popular" })).toBeVisible();
 });
 
 test("an artist: popular tracks and albums", async ({ page }) => {
@@ -28,17 +44,26 @@ test("an artist: popular tracks and albums", async ({ page }) => {
   await checkScreen(page, "spotify-artist");
 });
 
-test("search: the kinds found, songs first", async ({ page }) => {
-  await openShell(page, `${PAGE}/search/miles`, { spotify: true });
-  await expect(page.getByRole("searchbox", { name: "Search Spotify" })).toHaveValue("miles");
-  await expect(page.getByRole("radio", { name: "Songs" })).toBeVisible();
+test("search: hits as the person types, then a top result, songs and a shelf of each kind", async ({ page }, info) => {
+  await openShell(page, PAGE, { spotify: true });
+  await expect(page.getByRole("navigation", { name: "Sections" })).toBeVisible();
+  if (info.project.name === "phone") await page.getByRole("button", { name: "Search this page" }).click();
+  const field = page.getByRole("combobox", { name: "Search Spotify" });
+  await field.click();
+  await field.pressSequentially("miles");
+  await expect(page.getByRole("option", { name: /^So What/ })).toBeVisible();
+  await field.press("Enter");
+
+  await expect(page.getByRole("heading", { name: "Results for “miles”" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Top result" })).toBeVisible();
   await checkScreen(page, "spotify-search");
   await page.getByRole("radio", { name: "Albums" }).click();
   await expect(page.getByRole("button", { name: /A Love Supreme/ })).toBeVisible();
+  await expect(page.getByText("4 of 4")).toBeVisible();
   await checkScreen(page, "spotify-search-albums");
 });
 
-test("a shelf's more: all of it, a page at a time", async ({ page }) => {
+test("a shelf seen whole, a page at a time", async ({ page }) => {
   await openShell(page, `${PAGE}/browse/${encodeURIComponent("spotify.library:folder:playlists")}`, { spotify: true });
   await expect(page.getByRole("heading", { name: "Your playlists" })).toBeVisible();
   // The next page comes as the list's end comes within a screen.
@@ -54,10 +79,11 @@ test("the queue: what plays and what plays next", async ({ page }) => {
   await checkScreen(page, "spotify-queue");
 });
 
-test("devices: move playback to another player", async ({ page }) => {
+test("the picker plays on a device that plays nothing; an old devices link opens Home", async ({ page }) => {
   await openShell(page, `${PAGE}/devices`, { spotify: true });
+  await expect(page.getByRole("heading", { name: "Saved albums" })).toBeVisible();
+  await page.getByRole("button", { name: /^Desk speakers/ }).click();
   await expect(page.getByRole("button", { name: "Play here" })).toBeVisible();
-  await checkScreen(page, "spotify-devices");
 });
 
 test("the library's card on the dashboard opens the page", async ({ page }) => {

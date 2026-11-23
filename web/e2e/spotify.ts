@@ -1,4 +1,4 @@
-// The Spotify library for the screens of slice 28f: its page, the answers of its queries,
+// The Spotify library for the screens of slices 28f and 43f: its page, the answers of its queries,
 // and one picture for every cover.
 type Json = Record<string, unknown>;
 
@@ -40,17 +40,36 @@ export const SPOTIFY_RESULTS: Record<string, unknown> = {
           { id: "top", title: "Popular", items: RECENT },
           { id: "albums", title: "Albums", items: ALBUMS.slice(0, 5), node: MILES.id },
         ] }
-      : { item: ALBUMS[0], year: 1959, genres: ["jazz"], people: [], sections: [
+      : { item: ALBUMS[0], year: 1959, genres: ["jazz"], people: [], parents: [MILES], sections: [
           { id: "tracks", title: "Tracks", items: KIND_OF_BLUE, node: ALBUMS[0]!.id },
           { id: "artists", title: "Artists", items: [MILES] },
         ] },
-  // Two pages: the grid asks for the second as its end comes into view.
-  "media.browse": (args: Json) =>
-    args.cursor
-      ? { source: LIB, node: args.node, items: PLAYLISTS.map((p) => ({ ...p, id: `${String(p.id)}y`, title: `${String(p.title)} 2` })) }
-      : { source: LIB, node: args.node, title: "Your playlists", items: [...PLAYLISTS, ...PLAYLISTS.map((p) => ({ ...p, id: `${String(p.id)}x` }))], next: "50" },
-  "media.search": (args: Json) => ({ source: LIB, title: args.query, items: [MILES, ...ALBUMS.slice(0, 4), ...PLAYLISTS.slice(0, 2), ...RECENT] }),
+  "media.browse": browse,
+  "media.search": search,
 };
+
+/** The library's folders: playlists in two pages (the grid asks for the second as its end
+ * comes into view), the saved albums and the liked songs. */
+function browse(args: Json): Json {
+  const node = String(args.node);
+  if (node.endsWith(":folder:albums")) return { source: LIB, node, title: "Saved albums", items: ALBUMS, total: ALBUMS.length };
+  if (node.endsWith(":folder:liked")) {
+    // A last page of new tracks: the list asks for it as its end comes into view.
+    if (args.cursor) return { source: LIB, node, items: KIND_OF_BLUE.map((t) => ({ ...t, id: `${String(t.id)}x` })), total: 10 };
+    return { source: LIB, node, title: "Liked songs", items: KIND_OF_BLUE, total: 10, next: "50" };
+  }
+  if (args.cursor) return { source: LIB, node, items: PLAYLISTS.map((p) => ({ ...p, id: `${String(p.id)}y`, title: `${String(p.title)} 2` })), total: 18 };
+  return { source: LIB, node, title: "Your playlists", items: [...PLAYLISTS, ...PLAYLISTS.map((p) => ({ ...p, id: `${String(p.id)}x` }))], next: "50", total: 18 };
+}
+
+/** Every kind at once, or one kind with its total. */
+function search(args: Json): Json {
+  const every = [MILES, ...ALBUMS.slice(0, 4), ...PLAYLISTS.slice(0, 2), ...KIND_OF_BLUE];
+  const kinds = args.kinds as string[] | undefined;
+  if (!kinds) return { source: LIB, title: args.query, items: every };
+  const found = every.filter((i) => kinds.includes(String(i.kind)));
+  return { source: LIB, title: args.query, items: found, total: found.length };
+}
 
 /** What plays next; the player's detail asks for it with or without the page. */
 export const QUEUE: Json = { source: LIB, title: "Queue", items: KIND_OF_BLUE.slice(1) };

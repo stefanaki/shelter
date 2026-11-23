@@ -1,27 +1,31 @@
-// All of a shelf: a folder (Your playlists, Liked songs) or an artist's albums, a page at a
-// time through `media.browse`.
-import { ErrorState, IconButton, Inline, LoadingState, MediaGrid, PageHeader, Stack, useMediaBrowse } from "@shelter/sdk";
-import { ArrowLeftIcon } from "@phosphor-icons/react";
+// All of a shelf, a page at a time through `media.browse`: Recently played under Home, or an
+// album's or a playlist's tracks and an artist's albums under that item, which the detail
+// names (the source gives those pages no title).
+import { PageHeader, Stack, useMediaBrowse, useMediaDetail, type Crumb } from "@shelter/sdk";
 import { sectionTitle, useT } from "./i18n";
-import { isTracks, Tracks, type ItemHandlers } from "./Sections";
+import { folderOf } from "./play";
+import { isTracks, Listed, type ItemHandlers } from "./Sections";
 
-export function BrowseView({ source, node, onBack, ...on }: { source: string; node: string; onBack(): void } & ItemHandlers) {
+export function BrowseView({ source, node, ...on }: { source: string; node: string } & ItemHandlers) {
   const t = useT();
   const list = useMediaBrowse(source, node);
-  const folder = /:folder:([a-z]+)$/.exec(node)?.[1];
-  const title = folder && list.title ? sectionTitle({ id: folder, title: list.title }, "home", t) : list.title;
-  const shown = list.items.length > 0;
-  const more = list.more ?? undefined;
+  const folder = folderOf(node);
+  const owner = useMediaDetail(source, folder ? null : node).data?.item ?? null;
+  // An album or a playlist lists tracks, so its skeletons are rows from the start.
+  const tracks = /:spotify:(album|playlist):/.test(node) || isTracks(list.items);
+  const title = folder
+    ? sectionTitle({ id: folder, title: list.title ?? "" }, "home", t)
+    : tracks
+      ? t("section.tracks")
+      : t("section.discography");
+  const top: Crumb = { label: t("nav.home"), path: [] };
+  const crumbs: Crumb[] = folder
+    ? [top, { label: title, path: ["browse", node] }]
+    : [top, ...(owner ? [{ label: owner.title, path: ["item", node] }] : []), { label: title, path: ["browse", node] }];
   return (
     <Stack gap={4}>
-      <Inline>
-        <IconButton icon={ArrowLeftIcon} label={t("back")} onClick={onBack} />
-      </Inline>
-      {title ? <PageHeader title={title} /> : null}
-      {list.error !== null ? <ErrorState title={t("failed")} message={list.error} onRetry={list.reload} /> : null}
-      {list.loading && !shown ? <LoadingState /> : null}
-      {shown && isTracks(list.items) ? <Tracks items={list.items} more={more} {...on} /> : null}
-      {shown && !isTracks(list.items) ? <MediaGrid items={list.items} onSelect={on.onOpen} more={more} /> : null}
+      <PageHeader title={title} crumbs={crumbs} back={folder ? [] : ["item", node]} />
+      <Listed list={list} tracks={tracks} {...on} />
     </Stack>
   );
 }

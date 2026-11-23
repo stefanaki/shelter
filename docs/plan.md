@@ -2340,8 +2340,9 @@ a detail. A spinner replaces the view while it loads.
     results place has chips (All, Songs, Albums, Artists, Playlists). All shows a top
     result, five songs as a `TrackList`, and a shelf of each other kind with "See all". One
     kind is a paged list through `kinds`, with its total.
-- **Architecture:** UI U16 and §10.2 (Spotify's places, toolbar, search, devices in the
-  picker).
+  - `MediaDetail.parents` (43e): an album's first artist, a track's first artist and album.
+- **Architecture:** §4.4 (Spotify's `parents`), UI U16 and §10.2 (Spotify's places,
+  toolbar, search, devices in the picker).
 - **v1:** none.
 - **Done when:** Spotify UI tests cover Library's chips with paging, "Play here" from the
   picker, a search's hits and its results by kind with paging, an old devices link, and

@@ -13,7 +13,7 @@ import {
   type EntityOut,
 } from "@shelter/sdk";
 import { sectionTitle, useT } from "./i18n";
-import { pathOf } from "./play";
+import { morePlace, pathOf } from "./play";
 
 /** Tiles at their middle size from this many rows. */
 const TALL = 3;
@@ -37,7 +37,7 @@ export function SourceCard({ entity, size }: { entity: EntityOut; size?: CardSiz
           items={section.items}
           size={size && size.h < TALL ? "sm" : "md"}
           onSelect={(item) => page && openPage(page, pathOf(item))}
-          onMore={page ? () => openPage(page, !size && section.node ? ["browse", section.node] : []) : undefined}
+          onMore={page ? () => openPage(page, !size && section.node ? morePlace(section.node) : []) : undefined}
         />
       ))}
     </Stack>

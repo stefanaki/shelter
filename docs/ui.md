@@ -553,11 +553,19 @@ through `usePageRoute`.
   watched; a series' or a season's episodes by season, next-up marked, the season in the
   route); `["browse", id]` a shelf seen whole. Its `WatchedMarks` (the played check and how
   far an item was watched) go into its shelves', grids' and heroes' slots (U20).
-- **Spotify:** Home (shelves, each with "more" to browse all of it); Search (`Choices`:
-  songs, albums, artists, playlists); Album and playlist detail (`TrackList`, play,
-  shuffle-play, add to queue, save); Artist detail (top tracks, albums); Queue; Devices (the
-  account's Connect players, `activate`). The views are `Choices` too, with one
-  `PlayerPicker` for all of them; Back is `PageRoute.back`.
+- **Spotify:** a `MediaToolbar` with Home, Library and Queue, the search and the
+  `PlayerPicker`, whose `rowAction` is "Play here" (`spotify.activate`) on a Connect player
+  that is not playing. Its places: `[]` Home (shelves, skeletons while they load; a
+  library folder's "See all" opens its chip); `["library", folder?]` the Library (chips for
+  Playlists, Albums and Liked songs with their totals, which replace the place; each a
+  paged grid or `TrackList`; followed artists are left out, as they need the
+  `user-follow-read` scope); `["queue"]`; `["search", text, kind?]` the results (chips: All
+  shows a top result, five songs as a `TrackList` and a shelf of each other kind with "See
+  all", one kind is a paged list through `kinds`; the popover shows up to four songs, then
+  albums, artists and playlists); `["item", id]` an album, playlist, artist or track
+  (`TrackList`, play, shuffle-play, add to queue, save) under its breadcrumbs (Home ›
+  Artist › Album; Library › Playlist) from the detail's `parents`, Back to the last of
+  them; `["browse", node]` a shelf seen whole. An old `["devices"]` link opens Home.
 - **Now playing** (the SDK's, used by the mini-player's detail and popover and the player
   cards): art, title, `SeekBar`, `PlayerControls` (with shuffle and repeat when the state has them),
   `VolumeControl`, the audio outputs, audio and subtitle tracks for video, the queue when the

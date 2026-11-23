@@ -1,6 +1,7 @@
 // What the page does with an item on the chosen player: play it, play it shuffled, queue it,
 // save it. The shell shows failures.
 import { hostState, playerValue, useAction, useEntity, type MediaItem } from "@shelter/sdk";
+import { createContext, useContext } from "react";
 import { useT } from "./i18n";
 
 export interface Playback {
@@ -59,5 +60,25 @@ const trackOf = (id: string) => /spotify:track:[0-9A-Za-z]+$/.exec(id)?.[0] ?? i
 
 /** Where a tile leads on the page: a folder to its items, anything else to its detail. */
 export function pathOf(item: MediaItem): string[] {
-  return item.kind === "folder" ? ["browse", item.id] : ["item", item.id];
+  return item.kind === "folder" ? morePlace(item.id) : ["item", item.id];
+}
+
+/** The source the page shows, for the parts it does not pass it to (the search's hits). */
+export const SourceContext = createContext("");
+
+export function useSource(): string {
+  return useContext(SourceContext);
+}
+
+/** The library's folders, each a chip of the Library section. */
+export const FOLDERS = ["playlists", "albums", "liked"] as const;
+export type Folder = (typeof FOLDERS)[number];
+
+/** A folder's name from its node ("<source>:folder:playlists"). */
+export const folderOf = (node: string) => /:folder:([a-z]+)$/.exec(node)?.[1] ?? null;
+
+/** Where "See all" goes: a folder of the library to its chip, anything else browsed. */
+export function morePlace(node: string): string[] {
+  const folder = FOLDERS.find((f) => f === folderOf(node));
+  return folder ? ["library", folder] : ["browse", node];
 }

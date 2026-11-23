@@ -2,16 +2,20 @@
 // as a shelf of tiles.
 import {
   Button,
+  EmptyState,
+  ErrorState,
   IconButton,
-  Inline,
+  MediaGrid,
   MediaRow,
   Section,
   Stack,
   TrackList,
   type MediaItem,
+  type MediaList,
   type MediaSection,
+  type Paging,
 } from "@shelter/sdk";
-import { CaretRightIcon, HeartIcon, ListPlusIcon } from "@phosphor-icons/react";
+import { HeartIcon, ListPlusIcon } from "@phosphor-icons/react";
 import { sectionTitle, useT } from "./i18n";
 import { currentIn, type Playback } from "./play";
 
@@ -38,40 +42,43 @@ export function ItemSection({ section, ...on }: { section: MediaSection } & Item
     return <MediaRow title={title} items={section.items} onSelect={on.onOpen} onMore={node ? () => on.onMore(node) : undefined} />;
   }
   return (
-    <Section title={title} actions={node ? <IconButton icon={CaretRightIcon} size="sm" label={t("more")} onClick={() => on.onMore(node)} /> : undefined}>
+    <Section title={title} actions={node ? <SeeAll onClick={() => on.onMore(node)} /> : undefined}>
       <Tracks items={section.items} {...on} />
     </Section>
   );
 }
 
-/** A track list; `more` adds a button under it for the next page. */
+/** A text button that opens all of a section. */
+export function SeeAll({ onClick }: { onClick(): void }) {
+  const t = useT();
+  return (
+    <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground" onClick={onClick}>
+      {t("seeAll")}
+    </Button>
+  );
+}
+
+/** A track list, a page at a time when it is given `more`, with its count from `total`. */
 export function Tracks({
   items,
   more,
+  loading,
+  total,
   playback,
   playing,
   saved,
   onSave,
-}: { items: readonly MediaItem[]; more?: () => void } & ItemHandlers) {
-  const t = useT();
-  const list = (
+}: { items: readonly MediaItem[] } & Paging & ItemHandlers) {
+  return (
     <TrackList
       items={items}
       current={currentIn(items, playing)}
       onPlay={playback.play}
       actions={(item) => <TrackActions item={item} playback={playback} saved={saved(item)} onSave={onSave} />}
+      more={more}
+      loading={loading}
+      total={total}
     />
-  );
-  if (!more) return list;
-  return (
-    <Stack gap={4}>
-      {list}
-      <Inline>
-        <Button variant="outline" size="sm" onClick={more}>
-          {t("more")}
-        </Button>
-      </Inline>
-    </Stack>
   );
 }
 
@@ -105,5 +112,23 @@ export function SaveButton({ saved, size, onClick }: { saved: boolean; size?: "s
       pressed={saved}
       onClick={onClick}
     />
+  );
+}
+
+/** A folder's items: tracks as a track list, anything else as a grid; both page. */
+export function Listed({ list, tracks, ...on }: { list: MediaList; tracks: boolean } & ItemHandlers) {
+  const t = useT();
+  if (list.error !== null && list.items.length === 0) return <ErrorState title={t("failed")} message={list.error} onRetry={list.reload} />;
+  if (!list.loading && list.items.length === 0) return <EmptyState title={t("empty")} />;
+  const paging = { more: list.more, loading: list.loading, total: list.total };
+  return (
+    <Stack gap={4}>
+      {tracks ? (
+        <Tracks items={list.items} {...paging} {...on} />
+      ) : (
+        <MediaGrid items={list.items} shape="square" onSelect={on.onOpen} {...paging} />
+      )}
+      {list.error !== null ? <ErrorState title={t("failed")} message={list.error} onRetry={list.reload} /> : null}
+    </Stack>
   );
 }
