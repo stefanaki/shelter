@@ -143,7 +143,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 42 | Agent: every tool from the start | done (6c8fe4c) |
 | 43a | SDK: plugin marks through slots | done (bb779ab) |
 | 43b | Media: totals, reverse sort and search by kind | done (7e14898) |
-| 43c | SDK: places, back and the media toolbar | todo |
+| 43c | SDK: places, back and the media toolbar | done (c724f36) |
 | 43d | SDK: search, lists and the player picker | todo |
 | 43e | Jellyfin: the page on the new primitives | todo |
 | 43f | Spotify: the page on the new primitives | todo |
@@ -2311,7 +2311,8 @@ a detail. A spinner replaces the view while it loads.
     Shows, Episodes, Collections). All shows each kind as a shelf with "See all", which picks
     its chip. One kind is a paged grid with its total.
   - Home: the hero and the shelves, with skeletons.
-  - An item's detail: breadcrumbs, Back, and the watched marks from 43a.
+  - An item's detail: breadcrumbs, Back, and the watched marks from 43a. `PageHeader`'s
+    `back` replaces the `BackButton` in `nav.tsx`, which 43c moved onto `PageRoute.back`.
 - **Architecture:** UI U16 and §10.2 (Jellyfin's places, toolbar, search).
 - **v1:** none.
 - **Done when:** Jellyfin UI tests cover a library from the toolbar with its sort, reverse
