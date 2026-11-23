@@ -37,7 +37,7 @@ describe("SchemaForm lists of models", () => {
     fireEvent.click(row("Outputs", "headset"));
     expect(title()).toBe("headset");
     expect(position()).toBe("Outputs: 2 of 2");
-    expect(screen.getByText(/^One output\./)).toBeTruthy();
+    expect(screen.getByText(/^A speaker or a headset/)).toBeTruthy();
     type("Name", "Earphones");
     back();
     expect(row("Outputs", "headset")).toBe(document.activeElement);
@@ -53,7 +53,7 @@ describe("SchemaForm lists of models", () => {
     expect(position()).toBe("Outputs: 2 of 2");
     type("ID", "desk");
     type("Name", "Desk");
-    type("Sink", "alsa_output.desk");
+    type("Wired sink", "alsa_output.desk");
     back();
     expect(rows("Outputs")[1]).toBe("deskDesk · alsa_output.desk");
     expect(await save()).toEqual({ outputs: [...(pipewire.values[0]!.outputs as JsonValue[]), { id: "desk", name: "Desk", sink: "alsa_output.desk" }] });
@@ -273,8 +273,8 @@ describe("SchemaForm list errors", () => {
   it("opens the screen of an issue inside a list item, focuses its field, and counts it on the row", async () => {
     refusing(pipewire.form, pipewire.values[1]!, [issue(["outputs", 1, "bluetooth"], "string_pattern_mismatch")]);
     await waitFor(() => expect(title()).toBe("headset"));
-    expect(document.activeElement).toBe(input("Bluetooth"));
-    expect(fieldOf("Bluetooth").getByText("Not in the expected form")).toBeTruthy();
+    expect(document.activeElement).toBe(input("Bluetooth address"));
+    expect(fieldOf("Bluetooth address").getByText("Not in the expected form")).toBeTruthy();
     back();
     expect(row("Outputs", "headset").textContent).toContain("Errors: 1");
   });
@@ -342,6 +342,6 @@ describe("SchemaForm list suggestions", () => {
       ["outputs", 1, "sink"],
       ["outputs", 1, "bluetooth"],
     ]);
-    expect(input("Sink").value).toBe("alsa_output.hdmi");
+    expect(input("Wired sink").value).toBe("alsa_output.hdmi");
   });
 });

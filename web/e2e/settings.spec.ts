@@ -42,7 +42,7 @@ test("a PipeWire output's screen", async ({ page }) => {
   const form = await changeForm(page, "pipewire");
   await form.getByRole("list", { name: "Outputs" }).getByRole("button", { name: /^headset/ }).click();
   await expect(form.getByText("Outputs: 2 of 2")).toBeVisible();
-  await expect(form.getByLabel("Bluetooth")).toHaveValue("AA:BB:CC:DD:EE:FF");
+  await expect(form.getByLabel("Bluetooth address")).toHaveValue("AA:BB:CC:DD:EE:FF");
   await checkScreen(page, "settings-form-pipewire-output");
 });
 

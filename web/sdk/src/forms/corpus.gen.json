@@ -2430,7 +2430,7 @@
               "group": null,
               "name": "outputs",
               "node": {
-                "help": "The outputs, e.g. [{\"id\": \"headset\", \"name\": \"Headset\", \"bluetooth\": \"AA:BB:CC:DD:EE:FF\"}]",
+                "help": "A speaker or a headset, reached over a cable (a sink that is always there), over\nBluetooth (a device to connect first; its sink appears once it is), or both.",
                 "item": {
                   "fields": [
                     {
@@ -2439,7 +2439,7 @@
                       "name": "id",
                       "node": {
                         "format": "plain",
-                        "help": "Local id: speakers gives pipewire.speakers",
+                        "help": "Local ID: speakers gives pipewire.speakers",
                         "kind": "text",
                         "label": "ID",
                         "max_length": null,
@@ -2448,7 +2448,7 @@
                         "pattern": "^[a-z][a-z0-9_]*$",
                         "suggest": null
                       },
-                      "placeholder": null,
+                      "placeholder": "speakers",
                       "required": true
                     },
                     {
@@ -2466,7 +2466,7 @@
                         "pattern": null,
                         "suggest": null
                       },
-                      "placeholder": null,
+                      "placeholder": "Speakers",
                       "required": true
                     },
                     {
@@ -2477,9 +2477,9 @@
                       "name": "sink",
                       "node": {
                         "format": "plain",
-                        "help": "Its wired PipeWire sink name (`pactl list sinks short`)",
+                        "help": "Its PipeWire sink, when it has a cable",
                         "kind": "text",
-                        "label": "Sink",
+                        "label": "Wired sink",
                         "max_length": null,
                         "min_length": null,
                         "nullable": true,
@@ -2497,20 +2497,20 @@
                       "name": "bluetooth",
                       "node": {
                         "format": "plain",
-                        "help": "Its Bluetooth address (`bluetoothctl devices`)",
+                        "help": "Its address, when it connects over Bluetooth",
                         "kind": "text",
-                        "label": "Bluetooth",
+                        "label": "Bluetooth address",
                         "max_length": null,
                         "min_length": null,
                         "nullable": true,
                         "pattern": "^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$",
                         "suggest": "bluetooth"
                       },
-                      "placeholder": null,
+                      "placeholder": "AA:BB:CC:DD:EE:FF",
                       "required": false
                     }
                   ],
-                  "help": "One output. It is reached over a cable (a sink that is always there), over Bluetooth\n(a device to connect first; its sink appears once it is), or both.",
+                  "help": "A speaker or a headset, reached over a cable (a sink that is always there), over\nBluetooth (a device to connect first; its sink appears once it is), or both.",
                   "kind": "object",
                   "label": null,
                   "nullable": false
@@ -2532,7 +2532,7 @@
               "group": null,
               "name": "players",
               "node": {
-                "help": "Media players whose sound plays on this machine, e.g. spotify.pc",
+                "help": "Media players whose sound plays on this machine",
                 "item": {
                   "format": "plain",
                   "help": null,
@@ -2551,14 +2551,17 @@
                 "nullable": false,
                 "unique": false
               },
-              "placeholder": null,
+              "placeholder": "spotify.pc",
               "required": false
             },
             {
               "default": {
                 "value": 10
               },
-              "group": null,
+              "group": {
+                "collapsed": true,
+                "title": "Advanced"
+              },
               "name": "poll_seconds",
               "node": {
                 "exclusive_maximum": null,
@@ -2566,12 +2569,12 @@
                 "help": null,
                 "integer": true,
                 "kind": "number",
-                "label": "Poll seconds",
+                "label": "Poll interval",
                 "maximum": 300,
                 "minimum": 2,
                 "multiple_of": null,
                 "nullable": false,
-                "unit": null
+                "unit": "s"
               },
               "placeholder": null,
               "required": false

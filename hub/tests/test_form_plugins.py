@@ -189,6 +189,9 @@ def slot_at(plugin_id: str, path: tuple[str, ...]) -> Slot:
         ("lgtv", ("mac",), "MAC address", None),
         ("lgtv", ("client_key",), "Pairing", None),
         ("lgtv", ("devmode_token",), "Developer Mode token", None),
+        ("pipewire", ("outputs", "sink"), "Wired sink", None),
+        ("pipewire", ("outputs", "bluetooth"), "Bluetooth address", None),
+        ("pipewire", ("poll_seconds",), "Poll interval", "s"),
         ("spotify", ("refresh_token",), "Spotify account", None),
         ("spotify", ("players", "data_dir"), "Data folder", None),
         ("spotify", ("players", "pipewire_device"), "PipeWire node", None),
@@ -220,6 +223,7 @@ def test_a_field_s_label_and_unit(
     [
         ("k8s", "poll_seconds", "s"),
         ("k8s", "alerts_poll_seconds", "s"),
+        ("pipewire", "poll_seconds", "s"),
         ("weather", "poll_minutes", "min"),
     ],
 )
@@ -247,3 +251,14 @@ def test_the_weather_s_unit_reads_as_degrees() -> None:
     assert isinstance(unit, ChoiceNode)
     assert [(o.value, o.label) for o in unit.options] == [("celsius", "°C"), ("fahrenheit", "°F")]
     assert fields("weather")["timezone"].placeholder == "Europe/Athens"
+
+
+def test_pipewire_s_outputs_take_titles_and_examples() -> None:
+    outputs = fields("pipewire")["outputs"].node
+    assert isinstance(outputs, ListNode)
+    assert isinstance(outputs.item, ObjectNode)
+    output = {s.name: s for s in outputs.item.fields}
+
+    assert outputs.help is not None and outputs.help.startswith("A speaker or a headset")
+    assert output["bluetooth"].placeholder == "AA:BB:CC:DD:EE:FF"
+    assert fields("pipewire")["players"].placeholder == "spotify.pc"
