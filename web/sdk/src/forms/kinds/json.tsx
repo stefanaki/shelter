@@ -1,5 +1,5 @@
 // JSON: the fallback for a shape the form does not draw, in a monospace editor with Format.
-// The kinds that later slices draw (secret, choice, list, tuple, map, union, ref) use it until then.
+// The kinds that slice 42d draws (tuple, map, union, ref, a list of models) use it until then.
 import { BracketsCurlyIcon } from "@phosphor-icons/react";
 import { z } from "zod";
 import type { FormNode } from "../../api.gen";

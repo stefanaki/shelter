@@ -5,33 +5,16 @@ import type { Connection } from "../../core/connection";
 import { CallFailed } from "../../core/connection";
 import { useConnectionForTests, useHub } from "../../core/hub";
 import { leave } from "../../core/router";
+import corpus from "../../../sdk/src/forms/corpus.gen.json";
 import { Connections } from "./Connections";
 
 vi.mock("../../core/router", async (original) => ({ ...(await original<object>()), leave: vi.fn() }));
 
-// The UI reads `settings` until the SDK draws forms from the spec (slice 42c).
 const NO_FORM: FormSpec = { root: { kind: "object", label: null, help: null, nullable: false, fields: [] }, defs: {} };
 
-// Shaped like the hub's schema for a settings model with `Secret[str]` fields.
-const TAPO: PluginOut = {
-  id: "tapo",
-  name: "TP-Link Tapo",
-  single: false,
-  settings: {
-    type: "object",
-    required: ["username", "password", "mac"],
-    properties: {
-      username: { type: "string", title: "Username", writeOnly: true },
-      password: { type: "string", title: "Password", writeOnly: true },
-      mac: { type: "string", title: "Mac" },
-      poll_seconds: { type: "integer", title: "Poll Seconds", default: 15, minimum: 5 },
-    },
-  },
-  form: NO_FORM,
-  oauth: false,
-};
-const SCREEN: PluginOut = { id: "screen", name: "Screen", single: true, settings: {}, form: NO_FORM, oauth: false };
-const SPOTIFY: PluginOut = { id: "spotify", name: "Spotify", single: false, settings: { type: "object", properties: {} }, form: NO_FORM, oauth: true };
+const TAPO: PluginOut = { id: "tapo", name: "TP-Link Tapo", single: false, form: corpus.plugins.tapo.form as FormSpec, oauth: false };
+const SCREEN: PluginOut = { id: "screen", name: "Screen", single: true, form: NO_FORM, oauth: false };
+const SPOTIFY: PluginOut = { id: "spotify", name: "Spotify", single: false, form: NO_FORM, oauth: true };
 
 const conn = (id: string, extra: Partial<ConnectionAdminOut> = {}): ConnectionAdminOut => ({
   id,
@@ -42,7 +25,7 @@ const conn = (id: string, extra: Partial<ConnectionAdminOut> = {}): ConnectionAd
   ui: null,
   enabled: true,
   single: false,
-  settings: { values: { mac: "AA:BB:CC:DD:EE:FF", poll_seconds: 30 }, secrets_set: ["username", "password"] },
+  settings: { values: { hosts: ["10.0.0.31"], poll_seconds: 30 }, secrets_set: ["username", "password"] },
   guests: {},
   ...extra,
 });
@@ -104,19 +87,19 @@ test("lists the connections a person can change, with their health problems", as
   expect(screen.getAllByText("Working")).toHaveLength(1);
 });
 
-test("changing sends the stored settings with the changed field; a stored secret left empty is kept", async () => {
+test("changing sends the stored settings with the changed field; a stored secret is kept", async () => {
   render(<Connections />);
   await screen.findByText("TP-Link Tapo · tapo_office");
   press("Change settings", row("TP-Link Tapo · tapo_office"));
   const dialog = await screen.findByRole("dialog");
   expect(within(dialog).getByText("tapo_office settings")).toBeTruthy();
-  expect((within(dialog).getByLabelText("Password") as HTMLInputElement).placeholder).toBe("Set (type to change)");
-  fireEvent.change(within(dialog).getByLabelText(/Poll Seconds/), { target: { value: "60" } });
+  expect(within(within(dialog).getByRole("group", { name: "Password" })).getByText("Saved")).toBeTruthy();
+  fireEvent.change(within(dialog).getByLabelText("Poll seconds"), { target: { value: "60" } });
   press("Save", dialog);
   await waitFor(() => expect(changes()).toHaveLength(1));
   expect(changes()[0]).toMatchObject({
     op: "connections.change",
-    args: { id: "tapo_office", settings: { mac: "AA:BB:CC:DD:EE:FF", poll_seconds: 60 } },
+    args: { id: "tapo_office", settings: { hosts: ["10.0.0.31"], poll_seconds: 60 } },
   });
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
@@ -161,15 +144,11 @@ test("adding a connection sends the plugin, the id and its settings, and no unto
   press("Add a connection");
   const dialog = await screen.findByRole("dialog");
   fireEvent.change(within(dialog).getByPlaceholderText("tapo_2"), { target: { value: "tapo_3" } });
-  fireEvent.change(within(dialog).getByLabelText(/Username/), { target: { value: "new@example.com" } });
-  fireEvent.change(within(dialog).getByLabelText(/Password/), { target: { value: "hunter2" } });
-  fireEvent.change(within(dialog).getByLabelText(/Mac/), { target: { value: "11:22:33:44:55:66" } });
+  fireEvent.change(within(dialog).getByLabelText("Username"), { target: { value: "new@example.com" } });
+  fireEvent.change(within(dialog).getByLabelText("Password"), { target: { value: "hunter2" } });
   press("Add", dialog);
   await waitFor(() => expect(changes()).toHaveLength(1));
-  expect(changes()[0]).toMatchObject({
-    op: "connections.add",
-    args: { plugin: "tapo", id: "tapo_3", settings: { username: "new@example.com", password: "hunter2", mac: "11:22:33:44:55:66" } },
-  });
+  expect(changes()[0]!.args).toEqual({ plugin: "tapo", id: "tapo_3", settings: { username: "new@example.com", password: "hunter2" } });
 });
 
 test("adding offers only plugins that take connections, and an empty id lets the hub choose", async () => {

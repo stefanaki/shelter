@@ -1,4 +1,4 @@
-// Settings: each tab and the connection form (slice 26).
+// Settings: each tab, and the forms to add and change a connection (slices 26, 42c2).
 import { expect, test } from "@playwright/test";
 import { checkScreen } from "./checks";
 import { openShell } from "./hub";
@@ -16,11 +16,22 @@ test("a connection's settings form", async ({ page }) => {
   await openShell(page, "/#/settings/connections");
   await page.getByRole("listitem").filter({ hasText: "tapo_desk" }).getByRole("button", { name: "Change settings" }).click();
   const form = page.getByRole("dialog");
-  await expect(form.getByLabel("Password")).toHaveAttribute("placeholder", "Set (type to change)");
-  await form.getByLabel(/Poll Seconds/).fill("2");
+  await expect(form.getByRole("group", { name: "Password" })).toContainText("Saved");
+  await expect(form.getByRole("button", { name: "Remove 10.0.0.32" })).toBeVisible();
+  await form.getByLabel("Poll seconds").fill("2");
   await form.getByRole("button", { name: "Save" }).click();
   await expect(form.getByText("At least 5")).toBeVisible();
   await checkScreen(page, "settings-connection-form");
+});
+
+test("adding a connection", async ({ page }) => {
+  await openShell(page, "/#/settings/connections");
+  await page.getByRole("button", { name: "Add a connection" }).click();
+  const form = page.getByRole("dialog");
+  await form.getByRole("combobox", { name: "Plugin" }).click();
+  await page.getByRole("option", { name: "Weather" }).click();
+  await expect(form.getByRole("radiogroup", { name: "Temperature unit" })).toBeVisible();
+  await checkScreen(page, "settings-add-connection");
 });
 
 test("devices", async ({ page }) => {

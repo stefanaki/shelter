@@ -135,9 +135,9 @@ PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
 - Everything a connection may use is ready in `__init__`, so plugins initialise their state
   there (no `self.ctx = ctx`, no `getattr(self, "_x", default)` in `stop`).
 - `Plugin(...)` options: `types`, `guidance` (added to the agent's prompt while running),
-  `start_timeout`, `single` (§4.7), `suggestions` (values found when the form is shown, e.g.
-  the cameras plugged in now). `connections.plugins` puts them on their fields' schema as
-  `suggestions: [{value, label}]`; suggestions that fail or take over 3 s are left out.
+  `start_timeout`, `single` (§4.7), `suggestions` (values for settings fields, e.g. the
+  cameras plugged in now). No form shows them: slice 42e replaces them with `suggest`,
+  asked for when a field opens.
   There is no settings migration: stored settings that no longer validate put the
   connection in `error` until the owner edits them.
 
@@ -156,8 +156,8 @@ class SpotifySettings(Settings):
   `ADVANCED = Group("Advanced", collapsed=True)` is the shared one. `Multiline(code=False)`,
   `Unit(symbol)`, `Labels({value: label})` for a choice, `Suggest(source)` for values the
   plugin suggests. `Managed()` marks a top-level secret that the plugin's own flow sets (an
-  OAuth refresh token, a TV's pairing key). `Settings` refuses `Managed` below the top level
-  and on a field that is not a `Secret`.
+  OAuth refresh token, a TV's pairing key). `Settings` refuses `Managed` below the top level,
+  on a field that is not a `Secret`, and on a field without a default: nobody types it.
 - `FormJsonSchema` (`shelter.forms`), a pydantic `GenerateJsonSchema`, writes the schema. A
   `default_factory` that takes no data runs, so the form shows the real default. Only a
   `title` the plugin wrote reaches the form; pydantic's titles from names do not.
@@ -664,11 +664,10 @@ client → hub
   registry. The kernel's are
   `connections.plugins|list|get|add|change|set_enabled|remove|set_guests|oauth_start`,
   `clients.list|revoke`, `pairing.pending|approve|deny` and
-  `agent.runs|conversations|conversation|delete_conversation|facts|forget`. The settings
-  schema in `connections.plugins` marks each secret field `writeOnly` at its top level;
-  `PluginOut.form` is the same settings as a form spec (§4.1), and the generated types hold
-  `FormSpec` with its nodes as `FormNode` (not `Node`, the DOM's), a union discriminated
-  by `kind`. An
+  `agent.runs|conversations|conversation|delete_conversation|facts|forget`.
+  `PluginOut.form` is a plugin's settings as a form spec (§4.1), and the generated types
+  hold `FormSpec` with its nodes as `FormNode` (not `Node`, the DOM's), a union
+  discriminated by `kind`. An
   owner's view of a connection adds `enabled`, `single`, its settings without secret values
   (as stored when they no longer validate) and its guest overrides. REST keeps only what
   isn't JSON over a socket.
@@ -876,9 +875,9 @@ Changes:
   `automation.enable`, `automation.run` (the steps now, without the trigger and
   conditions) and the queries `automation.runs` (newest first), `automation.definition`
   (one as saved, the shape `save` takes) and `automation.operations` (the actions a step
-  may use: shown in forms, no confirmation, no kernel operation; each with
-  `catalog.schema` as `args` and its form spec as `form`, whose entity, option and
-  connection fields are choices). Conditions need a trigger.
+  may use: shown in forms, no confirmation, no kernel operation; each with the form spec of
+  its arguments as `form`, whose entity, option and connection fields are choices).
+  Conditions need a trigger.
 - **Trigger references** (D15): string arguments may contain `{entity}`, `{old.<path>}` and
   `{new.<path>}` (dotted keys, or list indexes, into the value's JSON), filled in from the
   trigger's state change at run time. A path the value lacks, and every reference of a run

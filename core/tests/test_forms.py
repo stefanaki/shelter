@@ -94,6 +94,13 @@ def test_a_managed_field_must_be_a_secret() -> None:
             pairing: Annotated[str, Managed()] = ""
 
 
+def test_a_managed_field_must_have_a_default() -> None:
+    with pytest.raises(PluginContractError, match="pairing: a Managed field must have a default"):
+
+        class Required(Settings):  # pyright: ignore[reportUnusedClass]
+            pairing: Annotated[Secret[str] | None, Managed()]
+
+
 def test_a_label_for_an_enum_member_without_a_plain_value_is_refused() -> None:
     class Shape(Enum):
         DOT = (0, 0)

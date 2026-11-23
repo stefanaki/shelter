@@ -251,14 +251,13 @@ async def test_a_camera_plugged_back_is_asked_its_formats_again(
     assert video(live).error is None
 
 
-async def test_the_settings_form_suggests_the_cameras_plugged_in(live: Running, desk: Desk) -> None:
-    ws, _ = await synced(live)
-    async with ws:
-        plugins = {p["id"]: p for p in await result(ws, 1, "connections.plugins")}
+async def test_it_suggests_the_cameras_plugged_in(desk: Desk) -> None:
+    # No form shows them until slice 42e asks for them on demand.
+    assert PLUGIN.suggestions is not None
+    found = await PLUGIN.suggestions()
 
-    device = plugins["webcam"]["settings"]["properties"]["device"]
     # One camera, though by-path names it twice (usb- and usbv2-).
-    assert device["suggestions"] == [{"value": str(desk.link), "label": "C270 HD WEBCAM (USB 5.2)"}]
+    assert found == {"device": [(str(desk.link), "C270 HD WEBCAM (USB 5.2)")]}
 
 
 def test_a_dev_video_name_becomes_its_usb_port_name(tmp_path: Path) -> None:

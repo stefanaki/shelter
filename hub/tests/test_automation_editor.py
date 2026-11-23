@@ -1,9 +1,9 @@
 """What the automation editor reads (§6.1): an automation's definition and the operations a
-step may use, with their argument schemas. Both are for owners only."""
+step may use, with the forms of their arguments. Both are for owners only."""
 
 from collections.abc import AsyncIterator
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated
 
 import pytest
 from live import NOTES, Running, serve
@@ -134,10 +134,6 @@ async def test_an_owner_gets_the_actions_a_step_may_use(home: Running) -> None:
     run_on = slot(by_id["automation.run"], "automation").node
     assert isinstance(run_on, ChoiceNode)
     assert [o.value for o in run_on.options] == ["automation.movie"]
-    properties: dict[str, Any] = write_op.args["properties"]  # type: ignore[assignment]
-    assert properties["note"]["enum"] == ["notes.diary", "notes.shopping"]
-    run_op: dict[str, Any] = by_id["automation.run"].args["properties"]  # type: ignore[assignment]
-    assert run_op["automation"]["enum"] == ["automation.movie"]
 
 
 async def test_a_step_s_form_offers_the_connections_while_more_than_one_serves_it(

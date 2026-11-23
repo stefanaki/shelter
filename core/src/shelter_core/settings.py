@@ -89,7 +89,7 @@ class Settings(BaseModel):
     """Base class for a plugin's settings. Mark secret fields with `Secret[T]`.
 
     Secrets are top-level fields only: `stored()` and `public()` handle them by field. So
-    are `Managed` fields, which must be secrets.
+    are `Managed` fields, which must be secrets with a default.
     """
 
     # Stale fields are an error, not dropped silently: the owner edits the connection.
@@ -108,11 +108,15 @@ class Settings(BaseModel):
                 raise PluginContractError(
                     f"{cls.__name__}.{name}: a Managed field must be top-level"
                 )
-            if _marked_managed(field.annotation, field.metadata) and not _is_secret(
-                field.annotation
-            ):
+            managed = _marked_managed(field.annotation, field.metadata)
+            if managed and not _is_secret(field.annotation):
                 raise PluginContractError(
                     f"{cls.__name__}.{name}: a Managed field must be a Secret"
+                )
+            if managed and field.is_required():
+                # Nobody types it: the form could not be saved before the flow sets it.
+                raise PluginContractError(
+                    f"{cls.__name__}.{name}: a Managed field must have a default"
                 )
 
     @classmethod

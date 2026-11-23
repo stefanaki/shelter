@@ -1,73 +1,12 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { BooleanNode, FormNode, FormSpec, JsonValue, NumberNode, ObjectNode, Slot, TextNode } from "../api.gen";
+import type { FormSpec, JsonValue } from "../api.gen";
 import { fakeHost } from "../testing";
 import corpus from "./corpus.gen.json";
-import { SchemaForm, type Stored, type Values } from "./index";
-
-const text = (extra: Partial<TextNode> = {}): TextNode => ({
-  kind: "text",
-  format: "plain",
-  label: null,
-  help: null,
-  nullable: false,
-  min_length: null,
-  max_length: null,
-  pattern: null,
-  suggest: null,
-  ...extra,
-});
-const number = (extra: Partial<NumberNode> = {}): NumberNode => ({
-  kind: "number",
-  integer: false,
-  label: null,
-  help: null,
-  nullable: false,
-  minimum: null,
-  maximum: null,
-  exclusive_minimum: null,
-  exclusive_maximum: null,
-  multiple_of: null,
-  unit: null,
-  ...extra,
-});
-const boolean = (extra: Partial<BooleanNode> = {}): BooleanNode => ({ kind: "boolean", label: null, help: null, nullable: false, ...extra });
-const object = (fields: Slot[], extra: Partial<ObjectNode> = {}): ObjectNode => ({ kind: "object", fields, label: null, help: null, nullable: false, ...extra });
-/** A slot labelled by its name; `default` is its default value, absent when required. */
-const slot = (name: string, node: FormNode, extra: Partial<Omit<Slot, "default">> & { default?: JsonValue } = {}): Slot => {
-  const { default: value, ...rest } = extra;
-  return {
-    name,
-    node: { ...node, label: node.label ?? name },
-    required: value === undefined,
-    default: value === undefined ? null : { value },
-    group: null,
-    placeholder: null,
-    ...rest,
-  };
-};
-const spec = (fields: Slot[], help: string | null = null): FormSpec => ({ root: object(fields, { help }), defs: {} });
-
-let sent: Values[] = [];
-const draw = (form: FormSpec, stored?: Stored) => render(<SchemaForm form={form} stored={stored} onSubmit={(v) => void sent.push(v)} />);
-const save = async () => {
-  const before = sent.length;
-  fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(sent.length).toBe(before + 1));
-  return sent.at(-1);
-};
-const refused = async (message: string) => {
-  fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  expect((await screen.findAllByText(message)).length).toBeGreaterThan(0);
-  expect(sent).toEqual([]);
-};
-const input = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
-const type = (label: string, value: string) => fireEvent.change(input(label), { target: { value } });
-/** The field around a control: its label row, the control and its muted line. */
-const fieldOf = (label: string) => within(input(label).closest<HTMLElement>("[data-state]")!);
+import { boolean, draw, fieldOf, input, number, object, refused, save, sent, slot, spec, text, type } from "./fixtures";
 
 beforeEach(() => {
-  sent = [];
+  sent.length = 0;
   fakeHost();
 });
 

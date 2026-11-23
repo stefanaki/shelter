@@ -25,12 +25,12 @@ test("an automation's editor: when, only if, steps and runs", async ({ page }) =
   await checkScreen(page, "automation-editor-steps");
 });
 
-test("a step's dialog, from the operation's schema", async ({ page }) => {
+test("a step's dialog, from the operation's form", async ({ page }) => {
   await openShell(page, `${PAGE}/automation/morning`, { automations: true });
   await page.getByRole("button", { name: "Change", exact: true }).first().click();
   const dialog = page.getByRole("dialog", { name: "Step" });
   await expect(dialog.getByLabel("Action")).toHaveText("tapo.set_light");
-  await expect(dialog.getByLabel(/Entity/)).toHaveText("Desk lamp (tapo_desk.light)");
+  await expect(dialog.getByRole("radio", { name: "Desk lamp (tapo_desk.light)" })).toBeChecked();
   await dialog.getByLabel("Brightness").fill("500");
   await dialog.getByRole("button", { name: "OK" }).click();
   await expect(dialog.getByText("At most 100")).toBeVisible();

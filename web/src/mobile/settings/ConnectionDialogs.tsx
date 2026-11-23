@@ -1,10 +1,10 @@
 // A connection's dialogs: add one, change its settings, choose what guests see.
-import { X } from "@phosphor-icons/react";
+import { XIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import type { ConnectionAdminOut, EntityOut, JsonValue, PluginOut } from "@shelter/sdk";
-import { IconButton, JsonSchemaForm, List, ListRow, ResponsiveDialog } from "@shelter/sdk";
+import { IconButton, List, ListRow, ResponsiveDialog, SchemaForm } from "@shelter/sdk";
 import { Input } from "@shelter/sdk/ui/input";
-import { Label } from "@shelter/sdk/ui/label";
+import { Field, FieldDescription, FieldLabel } from "@shelter/sdk/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shelter/sdk/ui/select";
 import { useHub } from "../../core/hub";
 import { Nothing } from "./List";
@@ -25,15 +25,15 @@ export function AddDialog(props: {
   return (
     <ResponsiveDialog open onOpenChange={(open) => !open && props.onClose()} title={t("settings.addConnection")}>
       {plugin ? (
-        <JsonSchemaForm
+        <SchemaForm
           key={plugin.id}
-          schema={plugin.settings}
+          form={plugin.form}
           submitLabel={t("settings.add")}
           onCancel={props.onClose}
           onSubmit={(settings) => props.onAdd({ plugin: plugin.id, ...(id ? { id } : {}), settings })}
         >
-          <div className="flex flex-col gap-1.5">
-            <Label id="add-plugin">{t("settings.plugin")}</Label>
+          <Field className="gap-2">
+            <FieldLabel id="add-plugin">{t("settings.plugin")}</FieldLabel>
             <Select value={pluginId} onValueChange={setPluginId}>
               <SelectTrigger className="w-full" aria-labelledby="add-plugin">
                 <SelectValue />
@@ -46,13 +46,19 @@ export function AddDialog(props: {
                 ))}
               </SelectContent>
             </Select>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="add-id">{t("settings.connectionId")}</Label>
-            <Input id="add-id" value={id} placeholder={nextId(plugin.id, props.taken)} onChange={(e) => setId(e.target.value.trim())} />
-            <p className="text-xs text-muted-foreground">{t("settings.connectionIdHint")}</p>
-          </div>
-        </JsonSchemaForm>
+          </Field>
+          <Field className="gap-2">
+            <FieldLabel htmlFor="add-id">{t("settings.connectionId")}</FieldLabel>
+            <Input
+              id="add-id"
+              value={id}
+              placeholder={nextId(plugin.id, props.taken)}
+              aria-describedby="add-id-hint"
+              onChange={(e) => setId(e.target.value.trim())}
+            />
+            <FieldDescription id="add-id-hint">{t("settings.connectionIdHint")}</FieldDescription>
+          </Field>
+        </SchemaForm>
       ) : null}
     </ResponsiveDialog>
   );
@@ -63,8 +69,8 @@ export function ChangeDialog(props: { connection: ConnectionAdminOut; plugin: Pl
   const c = props.connection;
   return (
     <ResponsiveDialog open onOpenChange={(open) => !open && props.onClose()} title={t("settings.changeTitle", { name: c.id })}>
-      <JsonSchemaForm
-        schema={props.plugin.settings}
+      <SchemaForm
+        form={props.plugin.form}
         stored={c.settings.values}
         secretsSet={c.settings.secrets_set}
         onCancel={props.onClose}
@@ -135,7 +141,7 @@ export function GuestsDialog(props: { connection: ConnectionAdminOut; onSet(enti
               key={key}
               title={`${c.id}.${key}`}
               meta={t("settings.guestsGone")}
-              actions={<IconButton icon={X} label={t("settings.guestsClear", { name: `${c.id}.${key}` })} onClick={() => void choose(key, "plugin")} />}
+              actions={<IconButton icon={XIcon} label={t("settings.guestsClear", { name: `${c.id}.${key}` })} onClick={() => void choose(key, "plugin")} />}
             />
           ))}
         </List>

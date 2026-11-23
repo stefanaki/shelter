@@ -405,16 +405,27 @@ desktop / tablet (md and up)                 phone
 
 - Settings is a page with Tabs: Connections, Devices (paired clients), Pairing, Agent
   (memory facts, conversations), Language.
-- `SchemaForm({form, stored, onSubmit, …})` (`web/sdk/src/forms/`) draws a `FormSpec`. Its
-  registry has one module per node kind, a mapped type over `kind`: a kind without a module
-  does not compile. A module is a draft, a zod schema from the draft to JSON, and a widget.
-  Text is an input of its format's type (a URL, a date, a time), or a textarea that grows for
-  multiline text and monospace code; the browser checks its lengths, pattern and format. A
-  number has its unit inside the input and its range under it. A boolean is a switch at the
-  right of its row; `bool | None` is Default, None, On or Off (Default alone when null is
-  the default; None alone without a default). A const is not shown. An object is drawn in
-  place, its fields under a legend. Secret, choice and list kinds, and tuple, map, union and
-  ref, are edited as JSON until their slices (42c2, 42d).
+- `SchemaForm({form, stored, secretsSet, onSubmit, …})` (`web/sdk/src/forms/`) draws a
+  `FormSpec`. Its registry has one module per node kind, a mapped type over `kind`: a kind
+  without a module does not compile. A module is a draft, a zod schema from the draft to
+  JSON, and a widget. Text is an input of its format's type (a URL, a date, a time), or a
+  textarea that grows for multiline text and monospace code; the browser checks its
+  lengths, pattern and format. A number has its unit inside the input and its range under
+  it. A boolean is a switch at the right of its row; `bool | None` is Default, None, On or
+  Off (Default alone when null is the default; None alone without a default). A choice is a
+  toggle group up to 4 options, a Select up to 15 and a searchable Combobox above, with
+  None for a nullable one unless null is its default; it sends the option's value with its
+  type. A list of text or numbers is a chips input (Enter, a comma or leaving the input adds
+  one); a list of choices is a checkbox group, or a multi-select Combobox above 15 options;
+  the browser checks each item, the number of items and, for a set, that they differ. A
+  const is not shown. An object is drawn in place, its fields under a legend. Tuple, map,
+  union and ref, and a list of anything else, are edited as JSON until slice 42d.
+- A secret's draft is keep, set or clear. One the hub holds (`secretsSet`) is one line,
+  "Password · Saved [Replace] [Clear]", and is not sent: the hub keeps it. Replace opens an
+  input, with a button back to keeping it; left empty, it keeps it too. Clear (a nullable
+  secret) sends null, even when null is the default, and Undo takes it back. A managed
+  secret is "Account · Connected [Disconnect]" or "Not connected"; nobody types it. A secret
+  shows its own state: no Default badge, dot or reset.
 - Field states: the slot owns whether a value is there, its kind owns the value. Unset: the
   default applies, the field shows it faded with a "Default" badge, and it is not sent. A
   stored key, or an edit, gives a value; reset makes the field unset again. A required
@@ -424,25 +435,29 @@ desktop / tablet (md and up)                 phone
   nullable object cannot be set to null in place (42d). A const is sent only when its slot
   has a value: a stored one, or a required one (a union's tag).
 - Layout: one column, no box in a box, on shadcn Field (`Field`, `FieldLabel`,
-  `FieldDescription`, `FieldError`, `FieldSet`, `FieldSeparator`). A field is its label (with
-  a dot and a reset button when it has a value of its own and a default to go back to), its
-  control, then one muted line with the help, the limits and the default ("1–600 s · default
-  10"), which an error replaces. Loose fields come first, in declared order; then groups
-  under their headings, in the order of their first field, with a `FieldSeparator` between
-  sections; collapsed groups last, each a heading row that opens in place and counts those
-  fields while closed. An object's fields sit in a `FieldSet` under its legend.
+  `FieldDescription`, `FieldError`, `FieldSet`, `FieldSeparator`). A field is its label
+  (with a dot and a reset button when it has a value of its own and a default to go back
+  to), its control, then one muted line with the help, the limits and the default ("1–600 s
+  · default 10"; a choice's by its option's label), which an error replaces. A switch, and a
+  held or managed secret's state and buttons, sit at the right of the label's row. Loose
+  fields come first, in declared order; then groups under their headings, in the order of
+  their first field, with a `FieldSeparator` between sections; collapsed groups last, each a
+  heading row that opens in place and counts those fields while closed (a secret only once
+  replaced or cleared). An object's fields sit in a `FieldSet` under its legend.
 - Fallbacks: a `json` node is a monospace editor with Format and a skeleton of its required
   keys as the placeholder; a parse error gives its line and column. A stored value that its
   kind cannot hold opens as JSON with a note and is sent as it is. A form whose root is JSON
   edits the whole value. Stored keys that the form has no slot for show in a note ("Removed
   on save: …") and are not sent.
-- Until slice 42c2 the Connections dialogs and the automation editor use `JsonSchemaForm`,
-  the earlier reader of a plugin's settings JSON Schema (`writeOnly` secrets as password
-  inputs that keep the stored value when left empty, `suggestions` as a Select or Command
-  list, `bool | None = None` as a Select of unset, yes and no).
+- The Connections dialogs draw a plugin's `PluginOut.form` with the connection's stored
+  values and held secrets; the add dialog puts the plugin and the id above it as fields.
 - The automation editor uses the same Form pieces (U12), at a form's width. A step's arguments
-  and a wait are a schema form in a `ResponsiveDialog`; the name, triggers and conditions are
-  labelled inputs on the draft, each trigger and condition a `ListRow` holding its fields.
+  (`StepOperation.form`) and a wait are a `SchemaForm` in a `ResponsiveDialog`; the name,
+  triggers and conditions are labelled inputs on the draft, each trigger and condition a
+  `ListRow` holding its fields. The editor names each entity option "Name (id)", adds a
+  stored choice the options lack (an entity of a stopped connection), and keeps a stored
+  argument the form lacks (`connection` while one of two is stopped), so an untouched step
+  saves as it was.
 - Owner-only operations with `confirm` ask through `ConfirmDialog`.
 
 ### 8.6 The player
