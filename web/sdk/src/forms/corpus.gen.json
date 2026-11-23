@@ -2071,16 +2071,16 @@
               "name": "host",
               "node": {
                 "format": "plain",
-                "help": "TV address on the LAN (give it a fixed DHCP lease)",
+                "help": "The TV's address on the LAN. Give it a fixed DHCP lease",
                 "kind": "text",
-                "label": "Host",
+                "label": "Address",
                 "max_length": null,
                 "min_length": null,
                 "nullable": false,
                 "pattern": null,
                 "suggest": null
               },
-              "placeholder": null,
+              "placeholder": "10.0.0.20",
               "required": true
             },
             {
@@ -2091,16 +2091,16 @@
               "name": "mac",
               "node": {
                 "format": "plain",
-                "help": "TV MAC address, for turning it on with Wake-on-LAN",
+                "help": "To turn the TV on with Wake-on-LAN",
                 "kind": "text",
-                "label": "MAC",
+                "label": "MAC address",
                 "max_length": null,
                 "min_length": null,
                 "nullable": false,
                 "pattern": "^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$|^$",
                 "suggest": null
               },
-              "placeholder": null,
+              "placeholder": "AA:BB:CC:DD:EE:FF",
               "required": false
             },
             {
@@ -2130,10 +2130,10 @@
               "group": null,
               "name": "client_key",
               "node": {
-                "help": "Pairing key. Leave empty to pair: accept the prompt on the TV",
+                "help": "Set when you accept the prompt on the TV. Disconnect to pair again",
                 "kind": "secret",
-                "label": "Client key",
-                "managed": false,
+                "label": "Pairing",
+                "managed": true,
                 "multiline": false,
                 "nullable": true
               },
@@ -2144,12 +2144,15 @@
               "default": {
                 "value": null
               },
-              "group": null,
+              "group": {
+                "collapsed": true,
+                "title": "Advanced"
+              },
               "name": "devmode_token",
               "node": {
-                "help": "Developer Mode session token, to renew Dev Mode automatically",
+                "help": "The Developer Mode session token, so the hub renews Developer Mode",
                 "kind": "secret",
-                "label": "Devmode token",
+                "label": "Developer Mode token",
                 "managed": false,
                 "multiline": false,
                 "nullable": true

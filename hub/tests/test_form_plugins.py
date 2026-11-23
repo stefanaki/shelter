@@ -153,6 +153,17 @@ def test_kubernetes_groups_its_cluster_and_its_monitoring() -> None:
     assert (ca_cert.format, ca_cert.label, ca_cert.nullable) == ("code", "CA certificate", True)
 
 
+def test_an_lg_tv_s_pairing_key_is_managed_and_its_dev_mode_token_advanced() -> None:
+    lgtv = fields("lgtv")
+    key, token = lgtv["client_key"].node, lgtv["devmode_token"].node
+
+    assert isinstance(key, SecretNode)
+    assert isinstance(token, SecretNode)
+    assert (key.managed, key.label) == (True, "Pairing")
+    assert not token.managed
+    assert lgtv["devmode_token"].group == SlotGroup(title="Advanced", collapsed=True)
+
+
 def slot_at(plugin_id: str, path: tuple[str, ...]) -> Slot:
     """The slot at `path` in a plugin's settings form: field names, through list items."""
     found = fields(plugin_id)[path[0]]
@@ -173,6 +184,10 @@ def slot_at(plugin_id: str, path: tuple[str, ...]) -> Slot:
         ("k8s", ("ignore_alerts",), "Ignored alerts", None),
         ("k8s", ("poll_seconds",), "Poll interval", "s"),
         ("k8s", ("alerts_poll_seconds",), "Alerts poll interval", "s"),
+        ("lgtv", ("host",), "Address", None),
+        ("lgtv", ("mac",), "MAC address", None),
+        ("lgtv", ("client_key",), "Pairing", None),
+        ("lgtv", ("devmode_token",), "Developer Mode token", None),
         ("spotify", ("refresh_token",), "Spotify account", None),
         ("spotify", ("players", "data_dir"), "Data folder", None),
         ("spotify", ("players", "pipewire_device"), "PipeWire node", None),

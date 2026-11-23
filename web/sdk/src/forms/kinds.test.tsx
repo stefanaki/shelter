@@ -54,17 +54,18 @@ describe("SchemaForm secrets", () => {
     expect(input("key").tagName).toBe("TEXTAREA");
   });
 
-  it("clears LG TV's pairing key, though null is its default, and undoes it", async () => {
+  it("disconnects LG TV's pairing key, though null is its default, and undoes it", async () => {
     draw(pluginForm("lgtv"), { host: "10.0.0.20" }, ["client_key"]);
-    const key = group("Client key");
-    expect(key.queryByRole("button", { name: "Clear" })).toBeTruthy();
-    expect(input("Devmode token").type).toBe("password"); // not held: typed
-    press("Clear", key);
-    expect(key.getByText("Cleared on save")).toBeTruthy();
+    const key = group("Pairing");
+    expect(key.getByText("Connected")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Advanced/ }));
+    expect(input("Developer Mode token").type).toBe("password"); // not held: typed
+    press("Disconnect", key);
+    expect(key.getByText("Disconnected on save")).toBeTruthy();
     expect(await save()).toEqual({ host: "10.0.0.20", client_key: null });
 
     press("Undo", key);
-    expect(key.getByText("Saved")).toBeTruthy();
+    expect(key.getByText("Connected")).toBeTruthy();
     expect(await save()).toEqual({ host: "10.0.0.20" });
   });
 
