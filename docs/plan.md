@@ -144,7 +144,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 42a2 | Kernel: the form on the wire | done (3b4fff7) |
 | 42b | Kernel: errors by field | done (ad4db30) |
 | 42c | SDK: forms from the spec | split → 42c1, 42c2, 42c3 |
-| 42c1 | SDK: the form spec drawn | todo |
+| 42c1 | SDK: the form spec drawn | done (99bac85) |
 | 42c2 | SDK: secrets, choices and lists; the forms in use | todo |
 | 42c3 | Kernel and SDK: errors on their fields | todo |
 | 42d | SDK: nested data on screens | todo |
