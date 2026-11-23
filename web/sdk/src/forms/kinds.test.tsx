@@ -156,12 +156,12 @@ describe("SchemaForm choices", () => {
 describe("SchemaForm lists", () => {
   it("adds and removes plain values as chips", async () => {
     draw(pluginForm("tapo"), { username: "me@example.org", password: "hunter2" });
-    type("Hosts", "10.0.0.31");
-    fireEvent.keyDown(input("Hosts"), { key: "Enter" });
-    type("Hosts", "10.0.0.32");
-    fireEvent.blur(input("Hosts"));
-    type("Hosts", "10.0.0.33");
-    fireEvent.keyDown(input("Hosts"), { key: "," });
+    type("Addresses", "10.0.0.31");
+    fireEvent.keyDown(input("Addresses"), { key: "Enter" });
+    type("Addresses", "10.0.0.32");
+    fireEvent.blur(input("Addresses"));
+    type("Addresses", "10.0.0.33");
+    fireEvent.keyDown(input("Addresses"), { key: "," });
     press("Remove 10.0.0.32");
     expect(await save()).toEqual({ username: "me@example.org", password: "hunter2", hosts: ["10.0.0.31", "10.0.0.33"] });
   });

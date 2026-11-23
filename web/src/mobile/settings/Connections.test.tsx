@@ -105,7 +105,8 @@ test("changing sends the stored settings with the changed field; a stored secret
   const dialog = await screen.findByRole("dialog");
   expect(within(dialog).getByText("tapo_office settings")).toBeTruthy();
   expect(within(within(dialog).getByRole("group", { name: "Password" })).getByText("Saved")).toBeTruthy();
-  fireEvent.change(within(dialog).getByLabelText("Poll seconds"), { target: { value: "60" } });
+  fireEvent.click(within(dialog).getByRole("button", { name: /Advanced/ }));
+  fireEvent.change(within(dialog).getByLabelText("Poll interval"), { target: { value: "60" } });
   press("Save", dialog);
   await waitFor(() => expect(changes()).toHaveLength(1));
   expect(changes()[0]).toMatchObject({
@@ -145,7 +146,7 @@ test("a refused add shows the hub's message in the form", async () => {
   await screen.findByText("TP-Link Tapo · tapo_office");
   press("Add a connection");
   const dialog = await screen.findByRole("dialog");
-  fireEvent.change(within(dialog).getByLabelText("Username"), { target: { value: "new@example.com" } });
+  fireEvent.change(within(dialog).getByLabelText("Email"), { target: { value: "new@example.com" } });
   fireEvent.change(within(dialog).getByLabelText("Password"), { target: { value: "hunter2" } });
   press("Add", dialog);
   expect(await within(dialog).findByText("bad host")).toBeTruthy();
@@ -182,7 +183,7 @@ test("adding a connection sends the plugin, the id and its settings, and no unto
   press("Add a connection");
   const dialog = await screen.findByRole("dialog");
   fireEvent.change(within(dialog).getByPlaceholderText("tapo_2"), { target: { value: "tapo_3" } });
-  fireEvent.change(within(dialog).getByLabelText("Username"), { target: { value: "new@example.com" } });
+  fireEvent.change(within(dialog).getByLabelText("Email"), { target: { value: "new@example.com" } });
   fireEvent.change(within(dialog).getByLabelText("Password"), { target: { value: "hunter2" } });
   press("Add", dialog);
   await waitFor(() => expect(changes()).toHaveLength(1));

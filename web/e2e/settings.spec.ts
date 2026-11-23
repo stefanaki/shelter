@@ -19,7 +19,8 @@ test("a connection's settings form", async ({ page }) => {
   const form = page.getByRole("dialog");
   await expect(form.getByRole("group", { name: "Password" })).toContainText("Saved");
   await expect(form.getByRole("button", { name: "Remove 10.0.0.32" })).toBeVisible();
-  await form.getByLabel("Poll seconds").fill("2");
+  await form.getByRole("button", { name: /Advanced/ }).click();
+  await form.getByLabel("Poll interval").fill("2");
   await form.getByRole("button", { name: "Save" }).click();
   await expect(form.getByText("At least 5")).toBeVisible();
   await checkScreen(page, "settings-connection-form");
