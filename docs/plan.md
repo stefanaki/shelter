@@ -141,7 +141,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 40d | Web: the player | done (6e6924a) |
 | 41 | Webcam: watch through the player | done (6cc8d15) |
 | 42 | Agent: every tool from the start | done (6c8fe4c) |
-| 43a | SDK: plugin marks through slots | todo |
+| 43a | SDK: plugin marks through slots | done (bb779ab) |
 | 43b | Media: totals, reverse sort and search by kind | todo |
 | 43c | SDK: places, back and the media toolbar | todo |
 | 43d | SDK: search, lists and the player picker | todo |
