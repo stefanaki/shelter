@@ -2,7 +2,8 @@
 import { XIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import type { ConnectionAdminOut, EntityOut, JsonValue, PluginOut, Suggest, SuggestionOut } from "@shelter/sdk";
-import { IconButton, List, ListRow, ResponsiveDialog, SchemaForm } from "@shelter/sdk";
+import { FormDialog, IconButton, List, ListRow, ResponsiveDialog, SchemaForm, useNestedScreen } from "@shelter/sdk";
+import { cn } from "@shelter/sdk/lib/utils";
 import { Input } from "@shelter/sdk/ui/input";
 import { Field, FieldDescription, FieldLabel } from "@shelter/sdk/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shelter/sdk/ui/select";
@@ -18,57 +19,71 @@ const suggestFor =
   async (path, settings) =>
     (await useHub.getState().query("connections.suggest", { plugin, path, settings, ...(id ? { id } : {}) })) as SuggestionOut[];
 
-export function AddDialog(props: {
+interface AddProps {
   plugins: PluginOut[];
   taken: string[];
   onAdd(args: { plugin: string; id?: string; settings: Settings }): Promise<void>;
   onClose(): void;
-}) {
+}
+
+export function AddDialog(props: AddProps) {
   const t = useHub((s) => s.t);
+  return (
+    <FormDialog open onOpenChange={(open) => !open && props.onClose()} title={t("settings.addConnection")}>
+      <AddForm {...props} />
+    </FormDialog>
+  );
+}
+
+function AddForm(props: AddProps) {
+  const t = useHub((s) => s.t);
+  const nested = useNestedScreen();
   const [pluginId, setPluginId] = useState(props.plugins[0]?.id ?? "");
   const [id, setId] = useState("");
   const plugin = props.plugins.find((p) => p.id === pluginId);
   const suggest = useMemo(() => suggestFor(pluginId), [pluginId]);
+  if (!plugin) return null;
+  // Outside the form, which is drawn anew for each plugin, so the Select keeps the focus; they
+  // belong to the form's first screen.
   return (
-    <ResponsiveDialog open onOpenChange={(open) => !open && props.onClose()} title={t("settings.addConnection")}>
-      {plugin ? (
-        <SchemaForm
-          key={plugin.id}
-          form={plugin.form}
-          submitLabel={t("settings.add")}
-          onCancel={props.onClose}
-          suggest={suggest}
-          onSubmit={(settings) => props.onAdd({ plugin: plugin.id, ...(id ? { id } : {}), settings })}
-        >
-          <Field className="gap-2">
-            <FieldLabel id="add-plugin">{t("settings.plugin")}</FieldLabel>
-            <Select value={pluginId} onValueChange={setPluginId}>
-              <SelectTrigger className="w-full" aria-labelledby="add-plugin">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {props.plugins.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {p.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field className="gap-2">
-            <FieldLabel htmlFor="add-id">{t("settings.connectionId")}</FieldLabel>
-            <Input
-              id="add-id"
-              value={id}
-              placeholder={nextId(plugin.id, props.taken)}
-              aria-describedby="add-id-hint"
-              onChange={(e) => setId(e.target.value.trim())}
-            />
-            <FieldDescription id="add-id-hint">{t("settings.connectionIdHint")}</FieldDescription>
-          </Field>
-        </SchemaForm>
-      ) : null}
-    </ResponsiveDialog>
+    <div className="flex min-w-0 flex-col gap-6">
+      <div className={cn("flex min-w-0 flex-col gap-6", nested && "hidden")}>
+        <Field className="gap-2">
+          <FieldLabel id="add-plugin">{t("settings.plugin")}</FieldLabel>
+          <Select value={pluginId} onValueChange={setPluginId}>
+            <SelectTrigger className="w-full" aria-labelledby="add-plugin">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {props.plugins.map((p) => (
+                <SelectItem key={p.id} value={p.id}>
+                  {p.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field className="gap-2">
+          <FieldLabel htmlFor="add-id">{t("settings.connectionId")}</FieldLabel>
+          <Input
+            id="add-id"
+            value={id}
+            placeholder={nextId(plugin.id, props.taken)}
+            aria-describedby="add-id-hint"
+            onChange={(e) => setId(e.target.value.trim())}
+          />
+          <FieldDescription id="add-id-hint">{t("settings.connectionIdHint")}</FieldDescription>
+        </Field>
+      </div>
+      <SchemaForm
+        key={plugin.id}
+        form={plugin.form}
+        submitLabel={t("settings.add")}
+        onCancel={props.onClose}
+        suggest={suggest}
+        onSubmit={(settings) => props.onAdd({ plugin: plugin.id, ...(id ? { id } : {}), settings })}
+      />
+    </div>
   );
 }
 
@@ -77,7 +92,7 @@ export function ChangeDialog(props: { connection: ConnectionAdminOut; plugin: Pl
   const c = props.connection;
   const suggest = useMemo(() => suggestFor(c.plugin, c.id), [c.plugin, c.id]);
   return (
-    <ResponsiveDialog open onOpenChange={(open) => !open && props.onClose()} title={t("settings.changeTitle", { name: c.id })}>
+    <FormDialog open onOpenChange={(open) => !open && props.onClose()} title={t("settings.changeTitle", { name: c.id })}>
       <SchemaForm
         form={props.plugin.form}
         stored={c.settings.values}
@@ -86,7 +101,7 @@ export function ChangeDialog(props: { connection: ConnectionAdminOut; plugin: Pl
         suggest={suggest}
         onSubmit={props.onSave}
       />
-    </ResponsiveDialog>
+    </FormDialog>
   );
 }
 

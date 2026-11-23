@@ -198,6 +198,9 @@ test("adding offers only plugins that take connections, and an empty id lets the
   expect(await screen.findByRole("option", { name: "Spotify" })).toBeTruthy();
   expect(screen.queryByRole("option", { name: "Screen" })).toBeNull();
   fireEvent.click(screen.getByRole("option", { name: "Spotify" }));
+  // The dialog stays as its form is swapped, and the plugin's choice keeps the focus.
+  expect(screen.getByRole("dialog")).toBe(dialog);
+  await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("combobox", { name: "Plugin" })));
   press("Add", screen.getByRole("dialog"));
   await waitFor(() => expect(changes()).toHaveLength(1));
   expect(changes()[0]!.args).toEqual({ plugin: "spotify", settings: {} });
