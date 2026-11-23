@@ -273,8 +273,10 @@ count will grow, as v2's did.
 - **Architecture:** §8, §11. Updates `docs/ui.md` §7.
 - **From v2:** `web/sdk/`.
 - **Makefile:** `typegen` and `typegen-check` return, with `web/scripts/typegen.mjs`;
-  `lint` runs `typegen-check` again. The SDK's `package.json` has `test` and `typecheck`
-  scripts: the root scripts run each workspace's, and `make check` runs them once a
+  `lint` runs `typegen-check` again. The root `vitest.config.ts` returns from `v2/`, and
+  the root `test` script (`vitest run`) runs it. Its projects are globs (`web`, `web/sdk`,
+  `interfaces/*/ui`, `plugins/*/ui`, `webos/app`, the launcher) so each UI joins the run
+  when its slice brings it back, with no edit. `make check` runs `npm test` once a
   workspace exists. The npm versions come from `v2/package-lock.json`.
 - **Done when:** the SDK's own tests pass; a wrong argument to `call` is a type error in a
   test fixture.

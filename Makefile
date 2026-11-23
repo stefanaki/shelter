@@ -5,7 +5,11 @@
 
 # The npm workspaces that exist, from the globs in package.json. The JavaScript steps run
 # once there is one, so a slice that adds a workspace puts it in the gate.
-JS_WORKSPACES := $(wildcard $(addsuffix /package.json,$(shell node -p "require('./package.json').workspaces.join(' ')")))
+WORKSPACE_GLOBS := $(shell node -p "require('./package.json').workspaces.join(' ')")
+ifneq ($(.SHELLSTATUS),0)
+$(error node cannot read the workspaces in package.json; the gate needs it)
+endif
+JS_WORKSPACES := $(wildcard $(addsuffix /package.json,$(WORKSPACE_GLOBS)))
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
