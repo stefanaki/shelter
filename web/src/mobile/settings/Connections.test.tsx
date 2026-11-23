@@ -1,8 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { ConnectionAdminOut, EntityOut, FormSpec, PluginOut } from "@shelter/sdk";
+import { CallFailed, type ConnectionAdminOut, type EntityOut, type FormSpec, type PluginOut } from "@shelter/sdk";
 import type { Connection } from "../../core/connection";
-import { CallFailed } from "../../core/connection";
 import { useConnectionForTests, useHub } from "../../core/hub";
 import { leave } from "../../core/router";
 import corpus from "../../../sdk/src/forms/corpus.gen.json";
@@ -43,13 +42,20 @@ const light = (id: string, name: string, guests: boolean): EntityOut => ({
   state: null,
 });
 
+const REFUSAL = [
+  { loc: ["hosts"], type: "too_short", message: "List should have at least 1 item after validation, not 0", ctx: { field_type: "List", min_length: 1, actual_length: 0 } },
+  { loc: [], type: "value_error", message: "Value error, hosts and a cloud account", ctx: { error: "hosts and a cloud account" } },
+];
+
 let calls: { op: string; args: Record<string, unknown>; confirmed?: boolean }[] = [];
 let listed: ConnectionAdminOut[] = [];
 let failing: string | null = null;
+let offline = false;
 
 beforeEach(() => {
   calls = [];
   failing = null;
+  offline = false;
   listed = [
     conn("tapo"),
     conn("tapo_office", { health: { level: "degraded", problem: "UI bundle: manifest.json does not parse" } }),
@@ -58,6 +64,8 @@ beforeEach(() => {
   useConnectionForTests({
     call: (op: string, args: Record<string, unknown>, confirmed?: boolean) => {
       calls.push({ op, args, confirmed });
+      if (op === failing && offline) return Promise.reject(new CallFailed({ code: "offline", message: "not connected" }));
+      if (op === failing && op === "connections.change") return Promise.reject(new CallFailed({ code: "invalid_arguments", message: "tapo: invalid settings", issues: REFUSAL }));
       if (op === failing) return Promise.reject(new CallFailed({ code: "invalid_settings", message: "bad host" }));
       if (op === "connections.list") return Promise.resolve(listed);
       if (op === "connections.plugins") return Promise.resolve([TAPO, SCREEN, SPOTIFY]);
@@ -104,14 +112,41 @@ test("changing sends the stored settings with the changed field; a stored secret
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
-test("a refused change keeps the form open and tells the person why", async () => {
+test("a refused change keeps the form open and shows why on its fields, not in a toast", async () => {
   failing = "connections.change";
   render(<Connections />);
   await screen.findByText("TP-Link Tapo · tapo_office");
   press("Change settings", row("TP-Link Tapo"));
-  press("Save", await screen.findByRole("dialog"));
-  await waitFor(() => expect(useHub.getState().notices[0]?.text).toContain("bad host"));
-  expect(screen.getByRole("dialog")).toBeTruthy();
+  const dialog = await screen.findByRole("dialog");
+  press("Save", dialog);
+  expect(await within(dialog).findByText("Items: at least 1")).toBeTruthy();
+  expect(within(dialog).getByText("Not saved").closest("[data-slot=alert]")!.textContent).toContain("hosts and a cloud account");
+  expect(useHub.getState().notices).toEqual([]);
+});
+
+test("a change while offline says so in the form, not in a toast", async () => {
+  failing = "connections.change";
+  offline = true;
+  render(<Connections />);
+  await screen.findByText("TP-Link Tapo · tapo_office");
+  press("Change settings", row("TP-Link Tapo"));
+  const dialog = await screen.findByRole("dialog");
+  press("Save", dialog);
+  expect(await within(dialog).findByText("Not connected to the hub")).toBeTruthy();
+  expect(useHub.getState().notices).toEqual([]);
+});
+
+test("a refused add shows the hub's message in the form", async () => {
+  failing = "connections.add";
+  render(<Connections />);
+  await screen.findByText("TP-Link Tapo · tapo_office");
+  press("Add a connection");
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.change(within(dialog).getByLabelText("Username"), { target: { value: "new@example.com" } });
+  fireEvent.change(within(dialog).getByLabelText("Password"), { target: { value: "hunter2" } });
+  press("Add", dialog);
+  expect(await within(dialog).findByText("bad host")).toBeTruthy();
+  expect(useHub.getState().notices).toEqual([]);
 });
 
 test("the switch turns a connection off", async () => {

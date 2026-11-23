@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { AgentEvent, AgentRunOut, AgentStatus, ConversationDetailOut, ConversationOut } from "@shelter/sdk";
-import { stepLabel } from "@shelter/sdk";
-import { CallFailed, type Connection } from "../core/connection";
+import { CallFailed, stepLabel } from "@shelter/sdk";
+import type { Connection } from "../core/connection";
 import { useAgent, useConnectionForTests, useHub } from "../core/hub";
 import { thing } from "../core/testing";
 import { Chat, ChatActions } from "./Chat";

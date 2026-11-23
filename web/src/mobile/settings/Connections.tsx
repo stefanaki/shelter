@@ -3,7 +3,7 @@
 import { Plus, SlidersHorizontal, Trash, Users } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ConnectionAdminOut, OAuthStartOut, PluginOut } from "@shelter/sdk";
-import { ConfirmDialog, IconButton, List, ListRow, Section } from "@shelter/sdk";
+import { CallFailed, ConfirmDialog, IconButton, List, ListRow, Section } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { Switch } from "@shelter/sdk/ui/switch";
 import { useHub } from "../../core/hub";
@@ -55,6 +55,18 @@ export function Connections() {
     }
     await load();
     return true;
+  };
+
+  /** Adds a connection or changes its settings, then closes the dialog. A refusal rejects,
+   * so the dialog's form shows it on its fields, not in a toast. */
+  const save = async (op: string, args: Record<string, unknown>) => {
+    try {
+      await useHub.getState().query(op, args);
+    } catch (err) {
+      throw err instanceof CallFailed && err.code === "offline" ? new Error(t("error.offline")) : err;
+    }
+    await load();
+    setOpen(null);
   };
 
   const connect = async (id: string) => {
@@ -125,9 +137,7 @@ export function Connections() {
           plugins={plugins}
           taken={taken}
           onClose={close}
-          onAdd={async (args) => {
-            if (await run("connections.add", args)) close();
-          }}
+          onAdd={(args) => save("connections.add", args)}
         />
       ) : null}
       {open?.kind === "change" && byId.get(open.connection.plugin) ? (
@@ -135,9 +145,7 @@ export function Connections() {
           connection={open.connection}
           plugin={byId.get(open.connection.plugin)!}
           onClose={close}
-          onSave={async (settings) => {
-            if (await run("connections.change", { id: open.connection.id, settings })) close();
-          }}
+          onSave={(settings) => save("connections.change", { id: open.connection.id, settings })}
         />
       ) : null}
       {open?.kind === "guests" ? (

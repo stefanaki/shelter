@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { HubMessage } from "@shelter/sdk";
-import { CallFailed, Connection, type ConnStatus } from "./connection";
+import { CallFailed, type HubMessage } from "@shelter/sdk";
+import { Connection, type ConnStatus } from "./connection";
 
 class FakeSocket {
   static OPEN = 1;
@@ -68,6 +68,17 @@ test("failed calls reject with the hub's error code", async () => {
   const p = conn.call("x.y", {});
   sockets[0]!.receive({ type: "result", id: 1, ok: false, result: null, error: { code: "permission_denied", message: "no" } });
   await expect(p).rejects.toMatchObject({ code: "permission_denied" });
+});
+
+test("a refusal rejects with the hub's issues", async () => {
+  conn.start();
+  sockets[0]!.open();
+  const p = conn.call("x.y", {});
+  const issues = [{ loc: ["level"], type: "less_than_equal", message: "Input should be less than or equal to 10", ctx: { le: 10 } }];
+  sockets[0]!.receive({ type: "result", id: 1, ok: false, result: null, error: { code: "invalid_arguments", message: "x.y: level", issues } });
+  const err = await p.catch((e: unknown) => e);
+  expect(err).toBeInstanceOf(CallFailed);
+  expect(err).toMatchObject({ code: "invalid_arguments", message: "x.y: level", issues });
 });
 
 test("reconnects with backoff and fails pending calls", async () => {
