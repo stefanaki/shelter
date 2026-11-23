@@ -47,7 +47,7 @@ export function NowPlaying({ entity, onStop, children }: NowPlayingProps) {
   return (
     <div className="flex min-w-0 flex-col gap-4" data-now-playing={entity.id}>
       <div className="flex min-w-0 flex-col items-center gap-3 text-center">
-        {item ? <MediaArt item={item} size="lg" marks={false} /> : null}
+        {item ? <MediaArt item={item} size="lg" /> : null}
         <div className="flex w-full min-w-0 flex-col gap-1">
           <h2 className="truncate text-lg font-semibold">{item?.title ?? v.title}</h2>
           <p className="truncate text-sm text-muted-foreground">

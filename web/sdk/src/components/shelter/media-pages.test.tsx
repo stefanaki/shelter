@@ -10,14 +10,21 @@ const LIB = "jellyfin.library";
 const film = (n: string, extra: Partial<MediaItem> = {}): MediaItem => ({ id: `${LIB}:item:${n}`, source: LIB, kind: "movie", title: `Film ${n}`, ...extra });
 
 describe("MediaHero", () => {
-  it("draws the backdrop and how far it was watched; with onSelect it is a button", () => {
+  it("draws the backdrop and its children under the subtitle; with onSelect it is a button", () => {
     fakeHost();
     const item = film("a", { subtitle: "1959", backdrop: "a/Backdrop/0", resume: 30, duration: 120 });
     const onSelect = vi.fn();
     const { container, rerender } = render(<MediaHero item={item} />);
     expect(screen.getByRole("heading", { name: "Film a" })).toBeTruthy();
     expect(container.querySelector("img")?.getAttribute("src")).toBe(`/api/media/${LIB}/image/a/Backdrop/0?w=1280`);
-    expect(screen.getByRole("progressbar", { name: "Progress" })).toBeTruthy();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+
+    rerender(
+      <MediaHero item={item}>
+        <span>20 min left</span>
+      </MediaHero>,
+    );
+    expect(screen.getByText("1959").nextElementSibling?.textContent).toBe("20 min left");
 
     rerender(<MediaHero item={item} onSelect={onSelect} />);
     expect(screen.queryByRole("heading")).toBeNull();

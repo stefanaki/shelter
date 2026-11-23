@@ -17,6 +17,8 @@ interface TilesProps {
   /** One shape for every tile; by default the first item's kind chooses it. */
   shape?: ArtShape;
   size?: ArtSize;
+  /** What each tile draws over its artwork (`MediaArt`'s `overlay`). */
+  overlay?(item: MediaItem): ReactNode;
 }
 
 export function MediaTile({
@@ -24,11 +26,13 @@ export function MediaTile({
   shape = shapeOf(item.kind),
   size = "md",
   onSelect,
+  overlay,
 }: {
   item: MediaItem;
   shape?: ArtShape;
   size?: ArtSize;
   onSelect(item: MediaItem): void;
+  overlay?(item: MediaItem): ReactNode;
 }) {
   return (
     <button
@@ -36,7 +40,7 @@ export function MediaTile({
       onClick={() => onSelect(item)}
       className={cn("flex shrink-0 flex-col gap-1.5 rounded-lg text-left", ART_WIDTH[shape][size], FOCUS_RING)}
     >
-      <MediaArt item={item} shape={shape} size={size} />
+      <MediaArt item={item} shape={shape} size={size} overlay={overlay?.(item)} />
       <span className="flex w-full min-w-0 flex-col">
         <span className="truncate text-sm font-medium">{item.title}</span>
         {item.subtitle ? <span className="truncate text-xs text-muted-foreground">{item.subtitle}</span> : null}
@@ -50,7 +54,7 @@ function tileShape(items: readonly MediaItem[], shape: ArtShape | undefined): Ar
 }
 
 /** A titled shelf that scrolls sideways (docs/ui.md §5); `onMore` browses the rest. */
-export function MediaRow({ title, onMore, items, onSelect, shape, size = "md" }: TilesProps & { title?: ReactNode; onMore?(): void }) {
+export function MediaRow({ title, onMore, items, onSelect, shape, size = "md", overlay }: TilesProps & { title?: ReactNode; onMore?(): void }) {
   const t = useMediaT();
   const each = tileShape(items, shape);
   return (
@@ -65,7 +69,7 @@ export function MediaRow({ title, onMore, items, onSelect, shape, size = "md" }:
         {/* Room for the focus ring and the scrollbar under the tiles. */}
         <div className="flex gap-3 p-1 pb-4">
           {items.map((item) => (
-            <MediaTile key={item.id} item={item} shape={each} size={size} onSelect={onSelect} />
+            <MediaTile key={item.id} item={item} shape={each} size={size} onSelect={onSelect} overlay={overlay} />
           ))}
         </div>
         <ScrollBar orientation="horizontal" />
@@ -75,14 +79,14 @@ export function MediaRow({ title, onMore, items, onSelect, shape, size = "md" }:
 }
 
 /** Tiles that wrap onto lines; `onMore` loads the next page. */
-export function MediaGrid({ items, onSelect, shape, size = "md", onMore }: TilesProps & { onMore?(): void }) {
+export function MediaGrid({ items, onSelect, shape, size = "md", overlay, onMore }: TilesProps & { onMore?(): void }) {
   const t = useMediaT();
   const each = tileShape(items, shape);
   return (
     <div className="flex min-w-0 flex-col items-start gap-4">
       <div className="flex min-w-0 flex-wrap gap-4">
         {items.map((item) => (
-          <MediaTile key={item.id} item={item} shape={each} size={size} onSelect={onSelect} />
+          <MediaTile key={item.id} item={item} shape={each} size={size} onSelect={onSelect} overlay={overlay} />
         ))}
       </div>
       {onMore ? (

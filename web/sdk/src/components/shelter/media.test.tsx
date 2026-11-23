@@ -46,11 +46,15 @@ describe("MediaArt", () => {
     expect(container.querySelector("svg")).toBeTruthy();
   });
 
-  it("marks an item played and shows how far it was watched", () => {
+  it("draws no mark of its own for a played, started item; a plugin's overlay goes over the art", () => {
     fakeHost();
-    render(<MediaArt item={item("item:a", "Film", { played: true, resume: 30, duration: 120 })} />);
-    expect(screen.getByRole("img", { name: "Played" })).toBeTruthy();
-    expect(screen.getByRole("progressbar", { name: "Progress" })).toBeTruthy();
+    const film = item("item:a", "Film", { played: true, resume: 30, duration: 120 });
+    const { container, rerender } = render(<MediaArt item={film} />);
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(container.firstElementChild?.children).toHaveLength(1);
+    rerender(<MediaArt item={film} overlay={<span>Seen</span>} />);
+    expect(screen.getByText("Seen").parentElement?.parentElement).toBe(container.firstElementChild);
   });
 });
 
@@ -67,6 +71,17 @@ describe("MediaRow and MediaGrid", () => {
     fireEvent.click(screen.getByRole("button", { name: "More" }));
     expect(onSelect).toHaveBeenCalledWith(items[1]);
     expect(onMore).toHaveBeenCalledOnce();
+  });
+
+  it("draws the overlay for each tile's item, in a shelf and in a grid", () => {
+    fakeHost();
+    const overlay = (i: MediaItem) => <span>{`mark ${i.title}`}</span>;
+    const { rerender } = render(<MediaRow items={items} onSelect={() => undefined} overlay={overlay} />);
+    expect(within(screen.getByRole("button", { name: /Aguirre/ })).getByText("mark Aguirre")).toBeTruthy();
+    expect(within(screen.getByRole("button", { name: /400 Blows/ })).getByText("mark The 400 Blows")).toBeTruthy();
+    rerender(<MediaGrid items={items} onSelect={() => undefined} overlay={overlay} />);
+    expect(within(screen.getByRole("button", { name: /Aguirre/ })).getByText("mark Aguirre")).toBeTruthy();
+    expect(within(screen.getByRole("button", { name: /400 Blows/ })).getByText("mark The 400 Blows")).toBeTruthy();
   });
 
   it("a grid loads its next page only when there is one", () => {

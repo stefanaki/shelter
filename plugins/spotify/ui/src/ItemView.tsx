@@ -36,7 +36,7 @@ export function ItemView({ source, id, onBack, ...on }: { source: string; id: st
       <Stack gap={3}>
         <Inline>{back}</Inline>
         <Inline gap={4} align="end" wrap>
-          <MediaArt item={item} size="lg" marks={false} />
+          <MediaArt item={item} size="lg" />
           <Stack gap={3} grow>
             <PageHeader title={item.title} description={facts || undefined} />
             <Actions item={item} {...on} />

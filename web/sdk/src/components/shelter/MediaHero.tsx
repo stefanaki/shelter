@@ -1,10 +1,9 @@
 // One item's wide artwork across the page with its title over it: a media page's hero
 // (docs/ui.md §10.2).
+import type { ReactNode } from "react";
 import type { MediaItem } from "../../api.gen";
 import { cn } from "../../lib/utils";
-import { imageUrl, progressOf } from "../../media/media";
-import { useMediaT } from "../../media/messages";
-import { Progress } from "../ui/progress";
+import { imageUrl } from "../../media/media";
 import { FOCUS_RING } from "./focus";
 
 /** What the image route scales the backdrop to: the page's widest column. */
@@ -15,12 +14,12 @@ export interface MediaHeroProps {
   /** Makes the hero a button that reports its item. Without it, the hero heads its page
    * and the title is the page's heading. */
   onSelect?(item: MediaItem): void;
+  /** Drawn under the subtitle: a plugin's own marks (U20). */
+  children?: ReactNode;
 }
 
-export function MediaHero({ item, onSelect }: MediaHeroProps) {
-  const t = useMediaT();
+export function MediaHero({ item, onSelect, children }: MediaHeroProps) {
   const src = imageUrl(item.source, item.backdrop ?? item.image, PIXELS);
-  const progress = progressOf(item);
   const Title = onSelect ? "span" : "h1";
   const body = (
     <>
@@ -29,9 +28,7 @@ export function MediaHero({ item, onSelect }: MediaHeroProps) {
       <span className="relative flex w-full min-w-0 flex-col gap-1 p-4 md:p-6">
         <Title className="truncate text-2xl font-semibold">{item.title}</Title>
         {item.subtitle ? <span className="truncate text-sm text-muted-foreground">{item.subtitle}</span> : null}
-        {progress !== null ? (
-          <Progress value={progress * 100} aria-label={t("media.progress")} className="mt-2 h-1 w-full max-w-xs bg-background/60" />
-        ) : null}
+        {children}
       </span>
     </>
   );

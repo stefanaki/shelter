@@ -56,7 +56,7 @@ export function PlayerCard({ entity, size }: { entity: EntityOut; size: CardSize
   return (
     <Stack gap={3} grow>
       <Inline gap={3}>
-        {size.w >= ART && item ? <MediaArt item={item} shape="square" size="sm" marks={false} /> : null}
+        {size.w >= ART && item ? <MediaArt item={item} shape="square" size="sm" /> : null}
         {size.w >= ART && !item ? <NoArt /> : null}
         <Stack gap={0} grow>
           <Text role="body" truncate>

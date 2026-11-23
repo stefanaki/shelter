@@ -1,5 +1,5 @@
 // Media helpers shared by the media components (ARCHITECTURE §8.1, layer 3).
-import type { EntityOut, MediaItem, MediaPlayer } from "../api.gen";
+import type { EntityOut, MediaPlayer } from "../api.gen";
 import { isLive } from "../hooks";
 
 /** Artwork through the hub's image proxy (sources may be plain-HTTP LAN servers). */
@@ -52,8 +52,3 @@ export function clock(seconds: number | null | undefined): string {
   return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }
 
-/** How far into an item: 0..1, or null if not started. */
-export function progressOf(item: MediaItem): number | null {
-  if (!item.resume || !item.duration) return null;
-  return Math.min(1, item.resume / item.duration);
-}
