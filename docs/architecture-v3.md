@@ -93,10 +93,13 @@ plugins/<p>/          shelter-<p>: agent, media, automations, notify, tapo, spot
                       Each has its Python, its ui/ and its tests, as v2.
 web/  web/sdk/        the shell and @shelter/sdk.
 webos/                the TV app and the launcher, as v2.
+tests/                repo-wide tests: the direction of dependencies below.
 ```
 
 Dependencies point one way: `plugins` → `interfaces` → `core`. The kernel depends on core.
-Nothing depends on a plugin.
+Nothing depends on a plugin. The UI packages follow the same order: `@shelter/sdk` does
+not depend on `@shelter/media`. `tests/test_dependencies.py` reads every module's imports
+and enforces this.
 
 ## 4. The SDK (`shelter-core`)
 
