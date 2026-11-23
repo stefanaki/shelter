@@ -31,7 +31,9 @@ These hold for every slice. The reviewer checks them.
   slice 39. `main` gets fixes only; a fix that v3 also needs is made again in its slice.
 - **The quarry.** Slice 0 moves the whole v2 tree into `v2/`. A slice takes what it ports
   out of `v2/` with `git mv`, into its v3 place, and reshapes it there. Nothing in `v2/` is
-  edited, built or checked. When `v2/` is empty, the port is done.
+  edited, built or checked. When `v2/` is empty, the port is done. v2's root build files
+  are there too (`Makefile`, `pyproject.toml`, `package.json`, `vitest.config.ts` and both
+  lockfiles); a slice that adds a dependency takes its version from v2's lockfile.
 - **The gate covers the v3 tree only**: the root `pyproject.toml`, `package.json` and
   `Makefile` name `core`, `kernel`, `interfaces`, `plugins`, `web` and `webos`. A part joins
   the gate in the slice that ports it.
@@ -112,6 +114,10 @@ count will grow, as v2's did.
   A test in the gate reads every module's imports and fails on a dependency the
   architecture §3 forbids: the kernel on a plugin or an interface package, a plugin on
   another plugin or on the kernel, `@shelter/sdk` on `@shelter/media`.
+  The Makefile keeps `install`, `check`, `lint`, `fmt` and `test`. v2's other targets
+  need code still in `v2/` and return with it: `tailscale` in 14; `typegen` and
+  `typegen-check` in 15; `build`, `dev-web`, `ui-e2e`, `ui-baseline`, the Playwright
+  install and the styling check in 16; `tv` in 34; `deploy` in 39.
 - **Architecture:** §2 (V18), §3 (repo layout), §10.
 - **Done when:** `make check` is green on the two empty packages; nothing outside `v2/`
   imports from it; the dependency test fails on a forbidden import written to try it.
@@ -255,6 +261,7 @@ count will grow, as v2's did.
 - **Done when:** `shelter serve` runs an inline plugin; `shelter clients approve` pairs the
   first owner through the socket; typegen prints the wire models and a plugin's
   operations.
+- **Makefile:** `tailscale` returns (`shelter service tailscale`).
 
 ## The web on v3
 
@@ -265,6 +272,10 @@ count will grow, as v2's did.
   the Vite preset with pages in the manifest. Exports that nothing imports are dropped.
 - **Architecture:** §8, §11. Updates `docs/ui.md` §7.
 - **From v2:** `web/sdk/`.
+- **Makefile:** `typegen` and `typegen-check` return, with `web/scripts/typegen.mjs`;
+  `lint` runs `typegen-check` again. The SDK's `package.json` has `test` and `typecheck`
+  scripts: the root scripts run each workspace's, and `make check` runs them once a
+  workspace exists. The npm versions come from `v2/package-lock.json`.
 - **Done when:** the SDK's own tests pass; a wrong argument to `call` is a type error in a
   test fixture.
 
@@ -274,6 +285,9 @@ count will grow, as v2's did.
   manifests, the dashboard. The Playwright fake hub on the v3 wire.
 - **Architecture:** §5.4, §8. Updates `docs/ui.md` §8.1–§8.3.
 - **From v2:** `web/src/core`, `host`, `dashboard`, `mobile`, `web/e2e`.
+- **Makefile:** `build`, `dev-web`, `ui-e2e` and `ui-baseline` return; `install` installs
+  Playwright's Chromium again; `check` runs `ui-e2e`, and `lint` the styling check
+  (`web/scripts/check-styling.mjs`).
 - **Done when:** unit tests pass; the e2e shell and dashboard specs pass against the fake
   hub; an entity with no card of its own type draws its interface's.
 
@@ -420,6 +434,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   runs. `webos/` returns on the `media.screen` channel and the v3 routes.
 - **Architecture:** §8. Updates `docs/ui.md` §8.4 and §8.6.
 - **From v2:** `web/src/player`, `webos/`.
+- **Makefile:** `tv` returns, with `webos/scripts/package.sh`.
 - **Done when:** the player tests and e2e spec pass; the TV app builds for Chromium 87 and
   its tests pass.
 
@@ -466,6 +481,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   stop v2, migrate, import, deploy, update the Spotify redirect URI, repackage the TV
   launcher, check each plugin and each row of `docs/parity.md` on the home.
 - **Architecture:** §10.
+- **Makefile:** `deploy` returns. Not before: it would replace v2 on the home.
 - **Done when:** a copy of the home's v2 database and `config.toml` starts under v3 with
   every connection running, every automation, conversation and push subscription present,
   and no settings entered again; the checklist has been run on the home; `v3` is merged

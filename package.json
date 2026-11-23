@@ -2,17 +2,17 @@
   "name": "shelter",
   "private": true,
   "type": "module",
-  "description": "npm workspaces: the web shell, the plugin UI SDK, each plugin's UI, and the TV app. One lockfile.",
+  "description": "npm workspaces: the web shell, the plugin UI SDK, the interface and plugin UIs, and the TV app. One lockfile.",
   "workspaces": [
     "web/sdk",
     "web",
+    "interfaces/*/ui",
     "plugins/*/ui",
-    "hub/src/shelter/*/ui",
     "webos/app"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
-    "test": "vitest run",
+    "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present"
   }
 }

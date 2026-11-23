@@ -1,7 +1,7 @@
 [project]
 name = "shelter-core"
 version = "0.1.0"
-description = "The Shelter plugin SDK: connections, entity types, operations and contracts"
+description = "The Shelter SDK: what every plugin builds on"
 requires-python = ">=3.12"
 dependencies = [
     "httpx>=0.28.1",

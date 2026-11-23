@@ -1,0 +1,46 @@
+[project]
+name = "shelter-workspace"
+version = "0.0.0"
+requires-python = ">=3.12"
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["core", "hub", "plugins/*"]
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.390",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+# Every package has a tests/ directory; importlib mode keeps their modules apart.
+addopts = ["--import-mode=importlib"]
+# Shared helpers for the hub's tests (`live`).
+pythonpath = ["hub/tests"]
+testpaths = ["core/tests", "hub/tests", "plugins"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+# The code in docs/ is illustrative sketches, not formatted source.
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "ASYNC", "RUF"]
+
+[tool.pyright]
+include = ["core", "hub", "plugins"]
+pythonVersion = "3.12"
+typeCheckingMode = "strict"
+venvPath = "."
+venv = ".venv"
+# An ignore comment must suppress an error: the typed contract tests rely on it.
+reportUnnecessaryTypeIgnoreComment = "error"
+extraPaths = ["hub/tests"]

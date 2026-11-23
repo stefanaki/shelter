@@ -7,7 +7,7 @@ requires-python = ">=3.12"
 package = false
 
 [tool.uv.workspace]
-members = ["core", "hub", "plugins/*"]
+members = ["core", "kernel", "interfaces/*", "plugins/*"]
 
 [dependency-groups]
 dev = [
@@ -22,25 +22,24 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 # Every package has a tests/ directory; importlib mode keeps their modules apart.
 addopts = ["--import-mode=importlib"]
-# Shared helpers for the hub's tests (`live`).
-pythonpath = ["hub/tests"]
-testpaths = ["core/tests", "hub/tests", "plugins"]
+testpaths = ["tests", "core/tests", "kernel/tests", "interfaces/*/tests", "plugins/*/tests"]
+# v2/ is the quarry: nothing in it is run.
+norecursedirs = ["v2", ".*", "node_modules", "dist", "build"]
 
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-# The code in docs/ is illustrative sketches, not formatted source.
-extend-exclude = ["docs"]
+# The code in docs/ is illustrative sketches, not formatted source. v2/ is the quarry.
+extend-exclude = ["docs", "v2"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "ASYNC", "RUF"]
 
 [tool.pyright]
-include = ["core", "hub", "plugins"]
+# Everything but the quarry and the docs' sketches; setting exclude drops the defaults.
+exclude = ["v2", "docs", "**/node_modules", "**/__pycache__", "**/.*"]
 pythonVersion = "3.12"
 typeCheckingMode = "strict"
 venvPath = "."
 venv = ".venv"
-# An ignore comment must suppress an error: the typed contract tests rely on it.
 reportUnnecessaryTypeIgnoreComment = "error"
-extraPaths = ["hub/tests"]
