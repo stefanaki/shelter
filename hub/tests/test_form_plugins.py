@@ -180,6 +180,7 @@ def slot_at(plugin_id: str, path: tuple[str, ...]) -> Slot:
 @pytest.mark.parametrize(
     ("plugin_id", "path", "label", "unit"),
     [
+        ("jellyfin", ("url",), "Server URL", None),
         ("k8s", ("server",), "API server", None),
         ("k8s", ("ca_cert",), "CA certificate", None),
         ("k8s", ("ignore_alerts",), "Ignored alerts", None),
@@ -244,6 +245,25 @@ def test_a_polling_interval_is_advanced_with_its_unit(plugin_id: str, name: str,
     assert found.group == SlotGroup(title="Advanced", collapsed=True)
 
 
+def test_no_other_field_is_a_polling_interval() -> None:
+    polls = {
+        (p.id, name)
+        for p in ADDED
+        for name in fields(p.id)
+        if "poll" in name or name.endswith(("_seconds", "_minutes"))
+    }
+
+    assert polls == {
+        ("k8s", "poll_seconds"),
+        ("k8s", "alerts_poll_seconds"),
+        ("news", "poll_seconds"),
+        ("pipewire", "poll_seconds"),
+        ("tapo", "poll_seconds"),
+        ("tapo", "rediscover_seconds"),
+        ("weather", "poll_minutes"),
+    }
+
+
 def test_a_webcam_s_picture_is_a_collapsed_group_with_units() -> None:
     webcam = fields("webcam")
 
@@ -271,3 +291,11 @@ def test_pipewire_s_outputs_take_titles_and_examples() -> None:
     assert outputs.help is not None and outputs.help.startswith("A speaker or a headset")
     assert output["bluetooth"].placeholder == "AA:BB:CC:DD:EE:FF"
     assert fields("pipewire")["players"].placeholder == "spotify.pc"
+
+
+@pytest.mark.parametrize("plugin", ADDED, ids=lambda p: p.id)
+def test_no_help_holds_an_example_or_a_command(plugin: Plugin) -> None:
+    for text in helps(form_of(plugin.settings)):
+        assert "e.g." not in text, text
+        assert "`" not in text, text
+        assert "[{" not in text, text

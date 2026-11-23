@@ -1751,16 +1751,16 @@
               "name": "url",
               "node": {
                 "format": "plain",
-                "help": "Server URL for the hub, e.g. http://10.0.0.5:8096",
+                "help": "Where the hub reaches the server",
                 "kind": "text",
-                "label": "URL",
+                "label": "Server URL",
                 "max_length": null,
                 "min_length": null,
                 "nullable": false,
                 "pattern": "^https?://\\S+$",
                 "suggest": null
               },
-              "placeholder": null,
+              "placeholder": "http://10.0.0.5:8096",
               "required": true
             },
             {

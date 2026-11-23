@@ -64,7 +64,12 @@ URL = r"^https?://\S+$"
 
 
 class JellyfinSettings(Settings):
-    url: str = Field(pattern=URL, description="Server URL for the hub, e.g. http://10.0.0.5:8096")
+    url: str = Field(
+        pattern=URL,
+        title="Server URL",
+        description="Where the hub reaches the server",
+        examples=["http://10.0.0.5:8096"],
+    )
     username: str = Field(default="shelter", description="A Jellyfin user without admin rights")
     password: Secret[str] = Field(description="That user's password")
     name: str = Field(default="Jellyfin", description="Shown in the UI")
