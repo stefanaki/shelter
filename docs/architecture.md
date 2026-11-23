@@ -156,8 +156,8 @@ class SpotifySettings(Settings):
   `ADVANCED = Group("Advanced", collapsed=True)` is the shared one. `Multiline(code=False)`,
   `Unit(symbol)`, `Labels({value: label})` for a choice, `Suggest(source)` for values the
   plugin suggests. `Managed()` marks a top-level secret that the plugin's own flow sets (an
-  OAuth refresh token, a TV's pairing key). `Settings` refuses `Managed` below the top level
-  and on a field that is not a `Secret`.
+  OAuth refresh token, a TV's pairing key). `Settings` refuses `Managed` below the top level,
+  on a field that is not a `Secret`, and on a field without a default: nobody types it.
 - `FormJsonSchema` (`shelter.forms`), a pydantic `GenerateJsonSchema`, writes the schema. A
   `default_factory` that takes no data runs, so the form shows the real default. Only a
   `title` the plugin wrote reaches the form; pydantic's titles from names do not.
