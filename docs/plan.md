@@ -2463,17 +2463,34 @@ alone, as 42a1's compiler did, so the consumers follow it, and the errors follow
 
 ### 42c2. SDK: secrets, choices and lists; the forms in use
 - **Build:** the kind modules for secret (keep, Replace, Clear; a managed one shows its
-  state and Clear; `SchemaForm` takes `secretsSet`), choice (a toggle group up to 4
-  options, a Select up to 15, a searchable Combobox above) and lists of plain values
-  (chips) and of choices (a checkbox group, a multi-select Combobox when long). The
-  Connections dialogs and the automation editor (a step's arguments and a wait) use
-  `SchemaForm`; the editor's entity names and its kept stored value move from its JSON
-  Schema to the spec's choice options. The JSON
-  Schema reader (`JsonSchemaForm`, `schemaFields`), `PluginOut.settings` and
-  `StepOperation.args` go. The webcam's camera suggestions ride on `PluginOut.settings`:
+  state and Clear; `SchemaForm` takes `secretsSet`), choice (a toggle group up to 4 options,
+  a Select up to 15, a searchable Combobox above) and lists of plain values (chips) and of
+  choices (a checkbox group, a multi-select Combobox when long). The Connections dialogs and
+  the automation editor (a step's arguments and a wait) use `SchemaForm`; the editor's
+  entity names and its kept stored value move from its JSON Schema to the spec's choice
+  options. The JSON Schema reader (`JsonSchemaForm`, `schemaFields`), `PluginOut.settings`
+  and `StepOperation.args` go. The webcam's camera suggestions ride on `PluginOut.settings`:
   they go with it and come back on demand in 42e. The fake hub in `web/e2e/hub.ts` sends
-  each plugin's form from the corpus and each step operation's form. Labels in English
-  and Greek.
+  each plugin's form from the corpus and each step operation's form. Labels in English and
+  Greek.
+  - **Changed in the slice:** the shared modules grew, without a change of shape: a draft
+    may be a list's items or a `SecretDraft` (`held`, and the text typed, null to keep);
+    `Kind.layout` sees the draft; a kind's schema may give undefined to leave its slot out
+    (a kept secret); `WidgetProps.clear` makes a nullable slot null even when null is its
+    default; a kind with `ownState` (the secret) shows no Default badge, dot or reset, and a
+    collapsed group counts it only once replaced or cleared; the layout `line` puts a state
+    and its buttons at the right of the label's row, named by the label. A held secret is
+    "Password · Saved [Replace] [Clear]" with the label on the left; Replace left empty
+    keeps it. `Settings` refuses a `Managed` field without a default: nobody types it, so a
+    required one could never be saved. A choice's default on the muted line reads as its
+    option's label. A list of nullable items, like a list of models, is JSON until 42d; a
+    nullable list cannot be set to null in place (an empty list is a value; reset gives the
+    default). The step editor passes only the arguments its form has, so no stale-key note
+    shows, and adds the rest back on save; an operation that is gone has an empty form.
+    `Plugin.suggestions` stays in core, unread, until 42e; the webcam's test calls it
+    directly. The forms' test builders moved to `web/sdk/src/forms/fixtures.tsx`. The add
+    dialog's plugin and id are shadcn `Field`s, as the form's own. Playwright adds the add
+    dialog (Weather, for a choice) beside the change dialog and the step dialog.
 - **Architecture:** §4.1 (`suggestions` no longer reach the form), §5.4 (`PluginOut.form`,
   `StepOperation.form` only); UI §8.5.
 - **v1:** none.

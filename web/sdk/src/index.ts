@@ -109,21 +109,7 @@ export {
   type Translate,
   type Vars,
 } from "./i18n";
-export {
-  inputText,
-  JsonSchemaForm,
-  parseText,
-  SchemaForm,
-  schemaFields,
-  settingsToSend,
-  type FieldKind,
-  type FieldSpec,
-  type JsonSchema,
-  type JsonSchemaFormProps,
-  type SchemaFormProps,
-  type Stored,
-  type Values,
-} from "./forms";
+export { SchemaForm, type SchemaFormProps, type Stored, type Values } from "./forms";
 export { type DataSource, type QueryData, type SourceState } from "./source";
 export { stepLabel } from "./steps";
 export { hexTone, kelvinTone, playerTone, type Tone } from "./tone";
