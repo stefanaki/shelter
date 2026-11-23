@@ -151,7 +151,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 42d1 | SDK: form screens | todo |
 | 42d2 | SDK: lists of models | todo |
 | 42d3 | SDK: maps, tuples and unions | todo |
-| 42e | Kernel and SDK: suggestions on demand | todo |
+| 42e | Kernel and SDK: suggestions on demand | done (ecc4960) |
 | 42f | Plugins: settings forms | todo |
 
 Status values: `todo`, `done (<first commit>)`, `split → <new rows>`.
