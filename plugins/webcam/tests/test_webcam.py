@@ -12,14 +12,16 @@ import pytest
 import shelter_webcam
 from live import NOTES, WAIT, Running, result, serve, synced
 from pydantic import JsonValue
+from shelter.caller import Caller
 from shelter.discovery import installed
 from shelter.video import VideoRegistry
+from shelter.wire import SuggestionOut
 from shelter_core import Connection, Plugin, Settings
-from shelter_core.forms import Suggestion, SuggestRequest
 from shelter_core.video import Duplex, MjpegStream, Source, StreamStatus, Video
 from shelter_webcam import PLUGIN
 from shelter_webcam.devices import Machine, best_input, parse_formats
 
+OWNER = Caller("owner", "phone")
 PORT = "pci-0000:00:14.0-usb-0:5.2:1.0"
 CAMERA = "webcam.camera"
 LISTING = """\
@@ -252,11 +254,12 @@ async def test_a_camera_plugged_back_is_asked_its_formats_again(
     assert video(live).error is None
 
 
-async def test_its_device_field_suggests_the_cameras_plugged_in(desk: Desk) -> None:
-    found = await PLUGIN.suggest["cameras"](SuggestRequest(("device",), {}))
+async def test_its_device_field_suggests_the_cameras_plugged_in(live: Running, desk: Desk) -> None:
+    args: dict[str, JsonValue] = {"plugin": "webcam", "path": ["device"], "settings": {}}
+    found = await live.hub.operations.run("connections.suggest", args, OWNER)
 
     # One camera, though by-path names it twice (usb- and usbv2-).
-    assert found == [Suggestion(str(desk.link), "C270 HD WEBCAM", "USB 5.2")]
+    assert found == [SuggestionOut(value=str(desk.link), label="C270 HD WEBCAM", detail="USB 5.2")]
 
 
 def test_a_dev_video_name_becomes_its_usb_port_name(tmp_path: Path) -> None:
