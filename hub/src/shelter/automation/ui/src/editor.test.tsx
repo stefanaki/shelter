@@ -113,8 +113,13 @@ test("an owner makes a scene: a name, a step from an operation's form and a wait
 
   fireEvent.change(screen.getByPlaceholderText("Movie night"), { target: { value: "  Movie night " } });
   fireEvent.click(button("Add a step"));
+  const stepDialog = screen.getByRole("dialog");
+  await choose(dialog().getByLabelText("Action"), "lgtv.toast");
   await choose(dialog().getByLabelText("Action"), "tapo.set_light");
   expect(dialog().getByText("Change a light.")).toBeTruthy();
+  // The dialog stays as its form is swapped, and the action keeps the focus.
+  expect(screen.getByRole("dialog")).toBe(stepDialog);
+  await waitFor(() => expect(document.activeElement).toBe(dialog().getByLabelText("Action")));
 
   fireEvent.click(dialog().getByRole("button", { name: "OK" }));
   expect(await dialog().findByText("Required")).toBeTruthy(); // the entity

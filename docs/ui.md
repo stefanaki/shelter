@@ -497,13 +497,13 @@ desktop / tablet (md and up)                 phone
   the connection's id, so its secrets fill in. A refused add or change shows in the form, not
   in a toast.
 - The automation editor uses the same Form pieces (U12), at a form's width. A step's arguments
-  (`StepOperation.form`) and a wait are a `SchemaForm` in a `ResponsiveDialog`; the name,
-  triggers and conditions are labelled inputs on the draft, each trigger and condition a
-  `ListRow` holding its fields. The editor names each entity option "Name (id)", adds a
-  stored choice the options lack (an entity of a stopped connection), and keeps a stored
-  argument the form lacks (`connection` while one of two is stopped), so an untouched step
-  saves as it was. When `automation.save` refuses a step's arguments, the editor opens that
-  step's dialog with the issues on their fields.
+  (`StepOperation.form`) and a wait are a `SchemaForm` in a `FormDialog`, the action's
+  choice on its first screen; the name, triggers and conditions are labelled inputs on the
+  draft, each trigger and condition a `ListRow` holding its fields. The editor names each
+  entity option "Name (id)", adds a stored choice the options lack (an entity of a stopped
+  connection), and keeps a stored argument the form lacks (`connection` while one of two is
+  stopped), so an untouched step saves as it was. When `automation.save` refuses a step's
+  arguments, the editor opens that step's dialog with the issues on their fields.
 - Owner-only operations with `confirm` ask through `ConfirmDialog`.
 
 ### 8.6 The player

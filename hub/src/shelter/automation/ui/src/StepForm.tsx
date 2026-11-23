@@ -1,7 +1,7 @@
 // The dialog for one step: an operation and its arguments, as the form the hub compiled from
 // the operation (the same form as a connection's settings), or a wait.
 import {
-  ResponsiveDialog,
+  FormDialog,
   SchemaForm,
   Select,
   SelectContent,
@@ -11,6 +11,7 @@ import {
   Stack,
   Text,
   useHost,
+  useNestedScreen,
   type EntityOut,
   type FormSpec,
   type IssueOut,
@@ -43,13 +44,13 @@ export function StepDialog(props: {
   const wait = step !== null && isDelay(step) ? step : null;
   const call = step !== null && !isDelay(step) ? step : null;
   return (
-    <ResponsiveDialog open onOpenChange={(open) => !open && props.onCancel()} title={t(wait ? "auto.waitTitle" : "auto.stepTitle")}>
+    <FormDialog open onOpenChange={(open) => !open && props.onCancel()} title={t(wait ? "auto.waitTitle" : "auto.stepTitle")}>
       {wait ? (
         <WaitForm seconds={wait.delay} onDone={(delay) => props.onDone({ delay })} onCancel={props.onCancel} />
       ) : (
         <CallForm operations={props.operations} initial={call} issues={props.issues} onDone={props.onDone} onCancel={props.onCancel} />
       )}
-    </ResponsiveDialog>
+    </FormDialog>
   );
 }
 
@@ -88,6 +89,7 @@ function WaitForm(props: { seconds: number; onDone(seconds: number): void; onCan
 function CallForm(props: { operations: StepOperation[]; initial: Call | null; issues?: IssueOut[]; onDone(step: Call): void; onCancel(): void }) {
   const t = useT();
   const entities = useHost((s) => s.entities);
+  const nested = useNestedScreen();
   const [opId, setOpId] = useState(props.initial?.op ?? "");
   const operation = props.operations.find((o) => o.id === opId);
   const initial = props.initial;
@@ -103,24 +105,29 @@ function CallForm(props: { operations: StepOperation[]; initial: Call | null; is
       ? [initial.op, ...props.operations.map((o) => o.id)]
       : props.operations.map((o) => o.id);
 
+  const action = (
+    <Labelled label={t("auto.action")} hint={operation?.description}>
+      {(id) => (
+        <Select value={opId} onValueChange={setOpId}>
+          <SelectTrigger id={id} className="w-full">
+            <SelectValue placeholder={t("auto.pickAction")} />
+          </SelectTrigger>
+          <SelectContent>
+            {choices.map((c) => (
+              <SelectItem key={c} value={c}>
+                {c}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+    </Labelled>
+  );
+  // Outside the form, which is drawn anew for each action, so the Select keeps the focus; it
+  // belongs to the form's first screen.
   return (
     <Stack gap={4}>
-      <Labelled label={t("auto.action")} hint={operation?.description}>
-        {(id) => (
-          <Select value={opId} onValueChange={setOpId}>
-            <SelectTrigger id={id} className="w-full">
-              <SelectValue placeholder={t("auto.pickAction")} />
-            </SelectTrigger>
-            <SelectContent>
-              {choices.map((c) => (
-                <SelectItem key={c} value={c}>
-                  {c}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-      </Labelled>
+      <div hidden={nested}>{action}</div>
       {form ? (
         <SchemaForm
           key={opId}
