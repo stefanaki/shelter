@@ -1,24 +1,32 @@
 // The steps of a scene or an automation: operation calls and waits, in order.
-import { Button, ErrorState, IconButton, Inline, List, ListRow, Section, stepLabel, Text, useHost } from "@shelter/sdk";
+import { Button, ErrorState, IconButton, Inline, List, ListRow, Section, stepLabel, Text, useHost, type IssueOut } from "@shelter/sdk";
 import { ArrowDown, ArrowUp, PencilSimple, Plus, Timer, X } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
-import { isDelay, type Step } from "./automations";
+import { isDelay, type Step, type StepRefusal } from "./automations";
 import { useT } from "./i18n";
 import { StepDialog } from "./StepForm";
 import type { StepOperation } from "./types.gen";
 
 const NEW_WAIT_S = 5;
 
-/** The step whose dialog is open: one in the list, or a new one like `step`. */
-type Editing = { at: number; step: Step } | { at: "new"; step: Step | null } | null;
+/** The step whose dialog is open: one in the list (with the hub's issues when it refused it),
+ * or a new one like `step`. */
+type Editing = { at: number; step: Step; issues?: IssueOut[] } | { at: "new"; step: Step | null } | null;
 
-export function StepsEditor({ steps, onChange }: { steps: Step[]; onChange(steps: Step[]): void }) {
+/** `refused`: a step the hub refused on save, whose dialog opens with its issues. */
+export function StepsEditor({ steps, refused, onChange }: { steps: Step[]; refused: StepRefusal | null; onChange(steps: Step[]): void }) {
   const t = useT();
   const entities = useHost((s) => s.entities);
   const query = useHost((s) => s.query);
   const [operations, setOperations] = useState<StepOperation[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Editing>(null);
+  const [opened, setOpened] = useState<StepRefusal | null>(null);
+  if (refused !== opened) {
+    setOpened(refused);
+    const step = refused ? steps[refused.at] : undefined;
+    if (refused && step) setEditing({ at: refused.at, step, issues: refused.issues });
+  }
 
   useEffect(() => {
     let alive = true;
@@ -74,7 +82,9 @@ export function StepsEditor({ steps, onChange }: { steps: Step[]; onChange(steps
           {t("auto.addWait")}
         </Button>
       </Inline>
-      {editing && <StepDialog operations={operations} step={editing.step} onDone={done} onCancel={() => setEditing(null)} />}
+      {editing && (
+        <StepDialog operations={operations} step={editing.step} issues={"issues" in editing ? editing.issues : undefined} onDone={done} onCancel={() => setEditing(null)} />
+      )}
     </Section>
   );
 }

@@ -1,6 +1,7 @@
 """What saving checks: that an automation can run as saved (§6.1)."""
 
 from collections.abc import Sequence
+from dataclasses import replace
 
 from shelter_core import Hub, InvalidArguments, NotFound, Step
 
@@ -72,5 +73,10 @@ def _check_steps(hub: Hub, steps: Sequence[Step | Delay]) -> None:
             raise InvalidArguments(f"{where}: {why}")
         try:
             catalog.validate(step.op, step.args)
-        except (InvalidArguments, NotFound) as err:
+        except InvalidArguments as err:
+            # The editor opens this step with each issue on its field.
+            at = ("steps", n - 1, "args")
+            placed = [replace(issue, loc=(*at, *issue.loc)) for issue in err.issues]
+            raise InvalidArguments(f"step {n}: {err}", placed) from None
+        except NotFound as err:
             raise InvalidArguments(f"step {n}: {err}") from None

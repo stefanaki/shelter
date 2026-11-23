@@ -20,6 +20,7 @@ from shelter_core import (
     EntityType,
     Hub,
     InvalidArguments,
+    Issue,
     Locale,
     NotFound,
     OperationFailed,
@@ -620,3 +621,38 @@ def test_a_kernel_namespace_is_refused_to_a_plugin_and_unknown_ones_to_the_kerne
         ops.add_plugin(Plugin("pairing", "Pairing", Hello, types=[Lamp, Door]))
     with pytest.raises(RuntimeError, match="hello"):
         ops.add_kernel("hello", Desk())
+
+
+async def test_a_value_the_entity_does_not_offer_gives_an_issue_at_its_parameter(
+    ops: Operations,
+) -> None:
+    with pytest.raises(InvalidArguments) as refused:
+        await ops.run("hello.set_lamp", {"lamp": "home.desk", "on": True, "effect": "Disco"}, OWNER)
+
+    assert str(refused.value) == "hello.set_lamp: effect='Disco' is not offered by home.desk"
+    assert refused.value.issues == (
+        Issue(
+            loc=("effect",),
+            type="not_offered",
+            message="'Disco' is not offered by home.desk",
+            ctx={"entity": "home.desk", "offered": ["Aurora"]},
+        ),
+    )
+
+
+@pytest.mark.parametrize(
+    ("kelvin", "type", "message", "ctx"),
+    [
+        (2499, "greater_than_equal", "Input should be greater than or equal to 2500", {"ge": 2500}),
+        (6501, "less_than_equal", "Input should be less than or equal to 6500", {"le": 6500}),
+    ],
+)
+async def test_a_value_outside_the_entity_s_range_gives_an_issue_at_its_parameter(
+    ops: Operations, kelvin: int, type: str, message: str, ctx: dict[str, JsonValue]
+) -> None:
+    with pytest.raises(InvalidArguments) as refused:
+        await ops.run("hello.set_white", {"lamp": "home.desk", "kelvin": kelvin}, OWNER)
+
+    outside = f"kelvin={kelvin} is outside 2500 to 6500 for home.desk"
+    assert str(refused.value) == f"hello.set_white: {outside}"
+    assert refused.value.issues == (Issue(loc=("kelvin",), type=type, message=message, ctx=ctx),)

@@ -1,5 +1,5 @@
 // What the page, its views and the scene card share: the entity's value and times in words.
-import { intlTag, stateOf, type Automation, type EntityOut, type Locale } from "@shelter/sdk";
+import { intlTag, stateOf, type Automation, type EntityOut, type IssueOut, type Locale } from "@shelter/sdk";
 import type { Translate } from "./i18n";
 import type { Day, Delay, SavedAutomation, Step as Call } from "./types.gen";
 
@@ -9,6 +9,20 @@ export const isDelay = (s: Step): s is Delay => "delay" in s;
 
 export type Trigger = NonNullable<SavedAutomation["triggers"]>[number];
 export type Condition = NonNullable<SavedAutomation["conditions"]>[number];
+
+/** A step the hub refused: its place, and its issues with each loc from inside its arguments. */
+export interface StepRefusal {
+  at: number;
+  issues: IssueOut[];
+}
+
+/** The first step whose arguments `automation.save` refused (`steps.<n>.args.<param>`). */
+export function stepRefusal(issues: readonly IssueOut[]): StepRefusal | null {
+  const inArgs = (i: IssueOut) => i.loc[0] === "steps" && typeof i.loc[1] === "number" && i.loc[2] === "args";
+  const at = issues.find(inArgs)?.loc[1];
+  if (typeof at !== "number") return null;
+  return { at, issues: issues.filter((i) => inArgs(i) && i.loc[1] === at).map((i) => ({ ...i, loc: i.loc.slice(3) })) };
+}
 
 export const DAYS: readonly Day[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
