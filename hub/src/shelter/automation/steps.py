@@ -1,6 +1,6 @@
 """Which operations a step may use: the rule saving checks, and the list the editor offers."""
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue
+from pydantic import BaseModel, ConfigDict, Field
 from shelter_core import Catalog, OperationSpec
 
 from shelter.forms import CHOICE_KEY, FormJsonSchema, FormSpec, compile_form
@@ -14,7 +14,6 @@ class StepOperation(BaseModel):
 
     id: str
     description: str
-    args: dict[str, JsonValue] = Field(description="JSON Schema of its arguments")
     form: FormSpec = Field(description="The form of its arguments")
 
 
@@ -34,7 +33,6 @@ def step_operations(catalog: Catalog) -> list[StepOperation]:
         StepOperation(
             id=spec.id,
             description=spec.meta.description,
-            args=catalog.schema(spec.id),
             form=_step_form(catalog, spec),
         )
         for spec in catalog.operations()

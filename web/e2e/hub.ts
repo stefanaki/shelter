@@ -220,19 +220,33 @@ const DEFINITIONS: Record<string, Json> = {
   },
 };
 
+/** A step operation's form, as the hub compiles `tapo.set_light`'s arguments. */
 const SET_LIGHT = {
   id: "tapo.set_light",
   description: "Change a light: on or off, brightness, white or colour.",
-  args: {
-    type: "object",
-    required: ["entity"],
-    properties: {
-      entity: { type: "string", title: "Entity", enum: ["tapo_desk.light"] },
-      on: { anyOf: [{ type: "boolean" }, { type: "null" }], default: null, title: "On" },
-      brightness: { anyOf: [{ type: "integer", minimum: 1, maximum: 100 }, { type: "null" }], default: null, title: "Brightness" },
+  form: {
+    defs: {},
+    root: {
+      kind: "object",
+      label: null,
+      help: null,
+      nullable: false,
+      fields: [
+        slot("entity", { kind: "choice", label: "Entity", help: "Entity id", nullable: false, options: [{ value: "tapo_desk.light", label: "Tapo desk.light" }] }),
+        slot("on", { kind: "boolean", label: "On", help: null, nullable: true }, null),
+        slot(
+          "brightness",
+          { kind: "number", label: "Brightness", help: null, nullable: true, integer: true, minimum: 1, maximum: 100, exclusive_minimum: null, exclusive_maximum: null, multiple_of: null, unit: "%" },
+          null,
+        ),
+      ],
     },
   },
 };
+
+function slot(name: string, node: Json, fallback?: null): Json {
+  return { name, node, required: fallback === undefined, default: fallback === undefined ? null : { value: fallback }, group: null, placeholder: null };
+}
 
 /** The camera's picture: a still and its "MJPEG" stream (WebRTC and MSE are refused). */
 const PICTURE = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">

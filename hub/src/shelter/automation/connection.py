@@ -190,7 +190,7 @@ class Automations(Connection[AutomationSettings]):
     async def definition(self, automation: Ref[Automation]) -> SavedAutomation:
         return self._saved[self._known(automation.id)]
 
-    @query("The actions a step may use, with the JSON Schema of their arguments", ui=False)
+    @query("The actions a step may use, with the form of their arguments", ui=False)
     async def operations(self) -> list[StepOperation]:
         return step_operations(self.hub.catalog)
 

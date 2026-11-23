@@ -449,13 +449,15 @@ desktop / tablet (md and up)                 phone
   kind cannot hold opens as JSON with a note and is sent as it is. A form whose root is JSON
   edits the whole value. Stored keys that the form has no slot for show in a note ("Removed
   on save: …") and are not sent.
-- Until slice 42c2 the Connections dialogs and the automation editor use `JsonSchemaForm`,
-  the earlier reader of a plugin's settings JSON Schema (`writeOnly` secrets as password
-  inputs that keep the stored value when left empty, `suggestions` as a Select or Command
-  list, `bool | None = None` as a Select of unset, yes and no).
+- The Connections dialogs draw a plugin's `PluginOut.form` with the connection's stored
+  values and held secrets; the add dialog puts the plugin and the id above it as fields.
 - The automation editor uses the same Form pieces (U12), at a form's width. A step's arguments
-  and a wait are a schema form in a `ResponsiveDialog`; the name, triggers and conditions are
-  labelled inputs on the draft, each trigger and condition a `ListRow` holding its fields.
+  (`StepOperation.form`) and a wait are a `SchemaForm` in a `ResponsiveDialog`; the name,
+  triggers and conditions are labelled inputs on the draft, each trigger and condition a
+  `ListRow` holding its fields. The editor names each entity option "Name (id)", adds a
+  stored choice the options lack (an entity of a stopped connection), and keeps a stored
+  argument the form lacks (`connection` while one of two is stopped), so an untouched step
+  saves as it was.
 - Owner-only operations with `confirm` ask through `ConfirmDialog`.
 
 ### 8.6 The player

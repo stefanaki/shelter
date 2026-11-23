@@ -303,12 +303,6 @@ export interface StateTrigger {
  * via the `definition` "StepOperation".
  */
 export interface StepOperation {
-  /**
-   * JSON Schema of its arguments
-   */
-  args: {
-    [k: string]: JsonValue | undefined;
-  };
   description: string;
   form: FormSpec;
   id: string;

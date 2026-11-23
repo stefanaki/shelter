@@ -875,9 +875,9 @@ Changes:
   `automation.enable`, `automation.run` (the steps now, without the trigger and
   conditions) and the queries `automation.runs` (newest first), `automation.definition`
   (one as saved, the shape `save` takes) and `automation.operations` (the actions a step
-  may use: shown in forms, no confirmation, no kernel operation; each with
-  `catalog.schema` as `args` and its form spec as `form`, whose entity, option and
-  connection fields are choices). Conditions need a trigger.
+  may use: shown in forms, no confirmation, no kernel operation; each with the form spec of
+  its arguments as `form`, whose entity, option and connection fields are choices).
+  Conditions need a trigger.
 - **Trigger references** (D15): string arguments may contain `{entity}`, `{old.<path>}` and
   `{new.<path>}` (dotted keys, or list indexes, into the value's JSON), filled in from the
   trigger's state change at run time. A path the value lacks, and every reference of a run
