@@ -67,7 +67,7 @@ function Results({ text, found, ...on }: { text: string; found: MediaList } & It
         selected={kind}
         onSelect={(id) => setPicked(id as Kind)}
       />
-      {kind === "track" ? <Tracks items={shown} more={more} {...on} /> : <MediaGrid items={shown} onSelect={on.onOpen} onMore={more} />}
+      {kind === "track" ? <Tracks items={shown} more={more} {...on} /> : <MediaGrid items={shown} onSelect={on.onOpen} more={more} />}
     </Stack>
   );
 }

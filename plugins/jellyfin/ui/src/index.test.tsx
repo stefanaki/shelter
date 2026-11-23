@@ -185,7 +185,7 @@ test("libraries list their items a page at a time, and search shows what it foun
 
   expect(await screen.findByRole("button", { name: /The 400 Blows/ })).toBeTruthy();
   expect(screen.queryByRole("radio", { name: "Recently added" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "More" }));
+  fireEvent.click(screen.getByRole("button", { name: "Load more" }));
   expect(await screen.findByRole("button", { name: "Aguirre" })).toBeTruthy();
   fireEvent.click(screen.getByRole("radio", { name: "Shows" }));
   expect(await screen.findByRole("button", { name: "Twin Peaks" })).toBeTruthy();
@@ -252,7 +252,7 @@ test("the card shows the first shelf; a tile opens its item in the page, More th
 
   expect(await screen.findByRole("heading", { name: "Continue watching" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: /The 400 Blows/ }));
-  fireEvent.click(screen.getByRole("button", { name: "More" }));
+  fireEvent.click(screen.getByRole("button", { name: "See all" }));
   expect(openPage.mock.calls).toEqual([
     [LIB, ["item", FILM.id]],
     [LIB, ["browse", `${LIB}:resume`]],
@@ -264,4 +264,16 @@ test("a page whose library this device does not see says so", async () => {
   act(() => host.setPages([{ ...PAGE, entities: [] }]));
   render(<Routed />);
   await waitFor(() => expect(screen.getByText("This library is not shared with this device.")).toBeTruthy());
+});
+
+test("a collection's contents: See all browses the whole of it", async () => {
+  const box = item("c", "Truffaut", { kind: "collection", playable: false, browsable: true });
+  const node = `${LIB}:item:${"c".repeat(32)}`;
+  fakeHost([entity(LIB, "media_source", {}, { connection: "jellyfin" })], {
+    pages: [PAGE],
+    answer: (action) => (action === "media.detail" ? { item: box, sections: [{ id: "contents", title: "Contents", items: [FILM], node }] } : null),
+  });
+  render(<Routed start={["item", box.id]} />);
+  fireEvent.click(await screen.findByRole("button", { name: "See all" }));
+  expect(document.querySelector("[data-path]")?.getAttribute("data-path")).toBe(`browse/${node}`);
 });

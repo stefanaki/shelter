@@ -61,14 +61,14 @@ describe("MediaArt", () => {
 describe("MediaRow and MediaGrid", () => {
   const items = [item("item:a", "The 400 Blows", { subtitle: "1959" }), item("item:b", "Aguirre")];
 
-  it("a tile reports its item, and More browses the rest", () => {
+  it("a tile reports its item, and See all browses the rest", () => {
     fakeHost();
     const onSelect = vi.fn();
     const onMore = vi.fn();
     render(<MediaRow title="Continue watching" items={items} onSelect={onSelect} onMore={onMore} />);
     expect(screen.getByRole("heading", { name: "Continue watching" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Aguirre/ }));
-    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    fireEvent.click(screen.getByRole("button", { name: "See all" }));
     expect(onSelect).toHaveBeenCalledWith(items[1]);
     expect(onMore).toHaveBeenCalledOnce();
   });
@@ -82,16 +82,6 @@ describe("MediaRow and MediaGrid", () => {
     rerender(<MediaGrid items={items} onSelect={() => undefined} overlay={overlay} />);
     expect(within(screen.getByRole("button", { name: /Aguirre/ })).getByText("mark Aguirre")).toBeTruthy();
     expect(within(screen.getByRole("button", { name: /400 Blows/ })).getByText("mark The 400 Blows")).toBeTruthy();
-  });
-
-  it("a grid loads its next page only when there is one", () => {
-    fakeHost();
-    const onMore = vi.fn();
-    const { rerender } = render(<MediaGrid items={items} onSelect={() => undefined} />);
-    expect(screen.queryByRole("button", { name: "More" })).toBeNull();
-    rerender(<MediaGrid items={items} onSelect={() => undefined} onMore={onMore} />);
-    fireEvent.click(screen.getByRole("button", { name: "More" }));
-    expect(onMore).toHaveBeenCalledOnce();
   });
 });
 

@@ -147,6 +147,7 @@ describe("useMediaBrowse and useMediaSearch", () => {
 
     act(() => result.current.more!());
     await act(async () => host.calls[3]!.reject("offline"));
+    expect(result.current.more).toBeNull(); // Retry, not the list's end in view, asks again
     act(() => result.current.reload());
     expect(host.calls[4]!.args).toEqual({ source: LIB, node: `${LIB}:view:1`, cursor: "60" });
     await act(async () => host.calls[4]!.resolve({ source: LIB, items: [film("d")] }));

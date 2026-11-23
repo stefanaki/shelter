@@ -226,13 +226,16 @@ function Contents({ section }: { section: MediaSection }) {
   if (section.items.length === 0) return <EmptyState icon={FilmStripIcon} title={t("jf.empty")} />;
   return (
     // Untitled: the section is the collection's contents, and the page already names it.
-    <Section>
-      <MediaGrid
-        items={section.items}
-        onSelect={open}
-        overlay={marks}
-        onMore={section.node ? () => route.navigate(["browse", section.node!]) : undefined}
-      />
+    <Section
+      actions={
+        section.node ? (
+          <Button variant="ghost" size="sm" onClick={() => route.navigate(["browse", section.node!])}>
+            {t("jf.seeAll")}
+          </Button>
+        ) : undefined
+      }
+    >
+      <MediaGrid items={section.items} onSelect={open} overlay={marks} />
     </Section>
   );
 }

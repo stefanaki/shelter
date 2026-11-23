@@ -41,7 +41,10 @@ test("search: the kinds found, songs first", async ({ page }) => {
 test("a shelf's more: all of it, a page at a time", async ({ page }) => {
   await openShell(page, `${PAGE}/browse/${encodeURIComponent("spotify.library:folder:playlists")}`, { spotify: true });
   await expect(page.getByRole("heading", { name: "Your playlists" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "More" })).toBeVisible();
+  // The next page comes as the list's end comes within a screen.
+  await page.locator("[data-scroll='main'] [data-radix-scroll-area-viewport]").evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await expect(page.getByRole("button", { name: /^Road trip 2/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Load more" })).toHaveCount(0);
   await checkScreen(page, "spotify-browse");
 });
 
@@ -64,7 +67,7 @@ test("the library's card on the dashboard opens the page", async ({ page }) => {
   await expect(card.getByRole("heading", { name: "Recently played" })).toBeVisible();
   await checkScreen(page, "spotify-card");
   await expect(card).toHaveScreenshot("spotify-card-only.png");
-  await card.getByRole("button", { name: "More" }).click();
+  await card.getByRole("button", { name: "See all" }).click();
   await expect(page).toHaveURL(/#\/page\/spotify\.music$/);
   await expect(page.getByRole("heading", { name: "Saved albums" })).toBeVisible();
 });

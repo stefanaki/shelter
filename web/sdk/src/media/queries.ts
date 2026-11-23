@@ -51,10 +51,10 @@ export function useMediaDetail(source: string, item: string | null): MediaQuery<
 }
 
 /** Items of `media.browse` or `media.search`, a page at a time; `more` asks for the next
- * page while there is one; `reload` asks again for the page that failed (Retry), or else
- * from the first page, and keeps the items shown until the answer comes. Inside a page, a
- * list it loaded in the last minutes shows at once from the page's cache, with no call;
- * `reload` drops it from there. */
+ * page while there is one and none failed; `reload` asks again for the page that failed
+ * (Retry), or else from the first page, and keeps the items shown until the answer comes.
+ * Inside a page, a list it loaded in the last minutes shows at once from the page's cache,
+ * with no call; `reload` drops it from there. */
 export interface MediaList {
   items: MediaItem[];
   title: string | null;
@@ -141,7 +141,8 @@ function useMediaPages(op: string, args: Args | null): MediaList {
 
   // Another list that the page loaded before shows at once.
   const shown = pages?.key === key ? pages : cached(cache, op, key, "peek");
-  const next = shown && !shown.loading ? shown.next : null;
+  // After a failed page, `reload` asks for it again: a list paged as it scrolls would ask in a loop.
+  const next = shown && !shown.loading && shown.error === null ? shown.next : null;
   const more = useCallback(() => {
     if (key !== null && next) setCursor({ key, at: next });
   }, [key, next]);

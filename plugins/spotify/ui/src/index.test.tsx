@@ -254,7 +254,7 @@ test("a shelf that failed to load offers Try again, which lists it", async () =>
 test("a shelf's more lists all of it", async () => {
   spotify();
   await screen.findByText("Your playlists");
-  fireEvent.click(screen.getAllByRole("button", { name: "More" })[1]!);
+  fireEvent.click(screen.getAllByRole("button", { name: "See all" })[1]!);
   expect(path()).toBe(`browse/${LIB}:folder:playlists`);
   expect(await screen.findByRole("heading", { name: "Your playlists" })).toBeTruthy();
   expect(screen.getByRole("button", { name: /Evening/ })).toBeTruthy();
@@ -275,7 +275,7 @@ test("the library's card is the home's first shelf, and a tile opens it on the p
   expect(screen.queryByText("Your playlists")).toBeNull();
 
   fireEvent.click(screen.getByRole("button", { name: /Pastel Blues/ }));
-  fireEvent.click(screen.getByRole("button", { name: "More" }));
+  fireEvent.click(screen.getByRole("button", { name: "See all" }));
   expect(openPage.mock.calls).toEqual([
     [PAGE.id, ["item", ALBUM.id]],
     [PAGE.id, []],
@@ -295,7 +295,7 @@ test("the library's detail has every shelf; a shelf's more opens it on the page"
   );
   expect(await screen.findByText("Your playlists")).toBeTruthy();
 
-  fireEvent.click(screen.getAllByRole("button", { name: "More" })[1]!);
+  fireEvent.click(screen.getAllByRole("button", { name: "See all" })[1]!);
   expect(openPage.mock.calls).toEqual([[PAGE.id, ["browse", `${LIB}:folder:playlists`]]]);
 });
 

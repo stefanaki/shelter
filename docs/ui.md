@@ -90,7 +90,9 @@ registry's form (`--background: rgb(9 9 11)`); an opacity modifier mixes one wit
   after the shell's and beat its variants: a plugin's `.hidden` over the sidebar's
   `md:flex`.
 - **Utilities.** A `dark:` class follows the system's scheme, Tailwind 4's default. The
-  preset adds `shadow-popover`, the tone's `bg-tone-wash`, `opacity-tone` (`--tone-level`)
+  preset adds `grid-fill-<n>` (as many grid columns as fit, each at least `n` spacing
+  units wide, that share the row's room: a media grid), `shadow-popover`, the tone's
+  `bg-tone-wash`, `opacity-tone` (`--tone-level`)
   and the `tone` colour (`--tone-ink`: `text-tone`, `border-tone/30`), and the fonts from the
   font properties. Card is `bg-card` with a border and no shadow; the frame is
   `bg-background`, with the header, the sidebar, the tab bar and the phone's mini-player
@@ -173,7 +175,7 @@ Compositions in `shelter/`:
 | `RangeSlider`, `ColourSwatches`, `ColourInput` | Slider bound to an entity's `ranges`; swatches from its `options`; a colour picker that reports once picked |
 | `RangeBars` | Rows of low-to-high ranges on one scale (a forecast's days) |
 | `DPad`, `Rocker` | A remote's round direction pad with OK, and its vertical up/down rocker (§11) |
-| `MediaArt`, `MediaRow`, `MediaGrid`, `TrackList` | Artwork through the image route, at a fixed width by size and the shape's `aspect-ratio` (poster 2:3, square, wide 16:9), with an `overlay` drawn in a layer the size of the artwork, over it, for the plugin's own marks (U20); a titled horizontal shelf of tiles with "more"; tiles that wrap, with "more" for the next page (both take `overlay(item)` for each tile); a track table (number, title, length, the page's row actions) whose titles play and which marks the track playing. A tile reports its item; the page decides what opening it does |
+| `MediaArt`, `MediaRow`, `MediaGrid`, `TrackList` | Artwork through the image route, at a fixed width by size (`xs` for a search hit) or its cell's (`fill`), at the shape's `aspect-ratio` (poster 2:3, square, wide 16:9), with an `overlay` drawn in a layer the size of the artwork, over it, for the plugin's own marks (U20); a titled horizontal shelf of tiles with "See all" (`onMore`), and from `md` with a fine pointer, while it holds more than it shows, back and forward `IconButton`s that scroll it by its width and turn off at its ends; a CSS grid of as many columns as fit at the tile's width (`grid-fill-<n>`), each art filling its cell, so a row has no ragged end (both take `overlay(item)` for each tile); a track table (number, title, length, the page's row actions) whose titles play and which marks the track playing. `MediaGrid` and `TrackList` page a list (`Paging`: `more`, `loading`, `total`): the next page loads as the list's end comes within one screen of the view (`IntersectionObserver` on the nearest scroll region), and a page that failed waits for Retry (the list's `more` is null until then), "Load more" stays under it for the keyboard and the TV, skeletons fill the grid's last row and one more (three rows while it is empty; rows of a track table), and a count reads "120 of 1,432", or "120" with no total, when `total` is given. A tile reports its item; the page decides what opening it does |
 | `MediaHero` | One item's wide artwork across the page (16:9, 4:1 from `md`) with its title over it and its `children` under the subtitle (U20): a button that reports the item (a home's first Continue watching item), or the heading of an item's detail |
 | `SearchField` | A search box that reports its trimmed text on Enter, with its own `placeholder` (else its label) and a `maxLength` |
 | `NowPlaying`, `PlayerControls`, `SeekBar`, `VolumeControl` | Player pieces from a `media_player` entity, each showing only what its capabilities allow: the full view (§10.2) with the plugin's own part (its queue) as children; the transport, with stop, shuffle and repeat unless `compact`; the position, a slider when the player can seek, else a progress bar; the level with mute |
@@ -186,6 +188,7 @@ Compositions in `shelter/`:
 | `Photo` | A picture at its parent's width (a photo taken from a camera) |
 | `Markdown` | The SDK's markdown parser drawn with tokens (chat, plugin text) |
 | `EmptyState`, `ErrorState`, `LoadingState` | Empty, Alert and Skeleton presets for slots and queries |
+| `MediaRowSkeleton`, `MediaHeroSkeleton`, `MediaDetailSkeleton` | A media page's places while they load, in place of `LoadingState`, at the size of what comes: a shelf, a hero, an item's detail (art beside lines). A grid and a track list draw their own while `loading` |
 
 Rules:
 

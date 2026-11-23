@@ -7,20 +7,21 @@ import { cn } from "../../lib/utils";
 import { imageUrl } from "../../media/media";
 
 export type ArtShape = "poster" | "square" | "wide";
-export type ArtSize = "sm" | "md" | "lg";
+/** `xs` is a search hit's. */
+export type ArtSize = "xs" | "sm" | "md" | "lg";
 
-const ASPECT: Record<ArtShape, string> = { poster: "aspect-2/3", square: "aspect-square", wide: "aspect-video" };
+export const ASPECT: Record<ArtShape, string> = { poster: "aspect-2/3", square: "aspect-square", wide: "aspect-video" };
 /** The art's width, for a tile's text to keep to. */
 export const ART_WIDTH: Record<ArtShape, Record<ArtSize, string>> = {
-  poster: { sm: "w-16", md: "w-24", lg: "w-32" },
-  square: { sm: "w-12", md: "w-28", lg: "w-40" },
-  wide: { sm: "w-36", md: "w-64", lg: "w-80" },
+  poster: { xs: "w-7", sm: "w-16", md: "w-24", lg: "w-32" },
+  square: { xs: "w-9", sm: "w-12", md: "w-28", lg: "w-40" },
+  wide: { xs: "w-16", sm: "w-36", md: "w-64", lg: "w-80" },
 };
 /** The width the image route scales to: twice the box's width at 16px a rem. */
 const PIXELS: Record<ArtShape, Record<ArtSize, number>> = {
-  poster: { sm: 128, md: 192, lg: 256 },
-  square: { sm: 96, md: 224, lg: 320 },
-  wide: { sm: 288, md: 512, lg: 640 },
+  poster: { xs: 56, sm: 128, md: 192, lg: 256 },
+  square: { xs: 72, sm: 96, md: 224, lg: 320 },
+  wide: { xs: 128, sm: 288, md: 512, lg: 640 },
 };
 
 const KIND_ICON: Partial<Record<MediaItem["kind"], IconType>> = {
@@ -52,25 +53,29 @@ export interface MediaArtProps {
   backdrop?: boolean;
   /** Drawn in a layer the size of the artwork, over it: a plugin's own marks (U20). */
   overlay?: ReactNode;
+  /** Take the parent's width, as a grid's cell, in place of the size's; the size still
+   * sets the image's resolution. */
+  fill?: boolean;
 }
 
-export function MediaArt({ item, shape = shapeOf(item.kind), size = "md", backdrop, overlay }: MediaArtProps) {
+export function MediaArt({ item, shape = shapeOf(item.kind), size = "md", backdrop, overlay, fill }: MediaArtProps) {
   const ref = backdrop ? (item.backdrop ?? item.image) : item.image;
-  const src = imageUrl(item.source, ref, PIXELS[shape][size]);
+  // A grid's cell grows up to twice the size's width before another column fits.
+  const src = imageUrl(item.source, ref, PIXELS[shape][size] * (fill ? 2 : 1));
   const Fallback = KIND_ICON[item.kind] ?? MusicNotesIcon;
   return (
     <div
       className={cn(
         "relative flex shrink-0 items-center justify-center overflow-hidden bg-muted text-muted-foreground",
-        size === "sm" ? "rounded-md" : "rounded-lg",
+        size === "sm" || size === "xs" ? "rounded-md" : "rounded-lg",
         ASPECT[shape],
-        ART_WIDTH[shape][size],
+        fill ? "w-full" : ART_WIDTH[shape][size],
       )}
     >
       {src ? (
         <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
       ) : (
-        <Fallback className={size === "sm" ? "h-5 w-5" : "h-8 w-8"} aria-hidden />
+        <Fallback className={size === "xs" ? "h-4 w-4" : size === "sm" ? "h-5 w-5" : "h-8 w-8"} aria-hidden />
       )}
       {overlay ? <div className="absolute inset-0">{overlay}</div> : null}
     </div>

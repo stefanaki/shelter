@@ -151,7 +151,9 @@ export { List, ListRow, type ListRowProps } from "./shelter/List";
 export { Markdown } from "./shelter/Markdown";
 export { MediaArt, shapeOf, type ArtShape, type ArtSize, type MediaArtProps } from "./shelter/MediaArt";
 export { MediaHero, type MediaHeroProps } from "./shelter/MediaHero";
-export { MediaGrid, MediaRow, MediaTile } from "./shelter/MediaTiles";
+export { MediaGrid, MediaRow, MediaTile, type MediaGridProps } from "./shelter/MediaTiles";
+export { MediaDetailSkeleton, MediaHeroSkeleton, MediaRowSkeleton } from "./shelter/skeletons";
+export type { Paging } from "./shelter/paging";
 export {
   MediaToolbar,
   ToolbarSearchContext,

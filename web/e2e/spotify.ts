@@ -44,7 +44,11 @@ export const SPOTIFY_RESULTS: Record<string, unknown> = {
           { id: "tracks", title: "Tracks", items: KIND_OF_BLUE, node: ALBUMS[0]!.id },
           { id: "artists", title: "Artists", items: [MILES] },
         ] },
-  "media.browse": (args: Json) => ({ source: LIB, node: args.node, title: "Your playlists", items: [...PLAYLISTS, ...PLAYLISTS.map((p) => ({ ...p, id: `${String(p.id)}x` }))], next: "50" }),
+  // Two pages: the grid asks for the second as its end comes into view.
+  "media.browse": (args: Json) =>
+    args.cursor
+      ? { source: LIB, node: args.node, items: PLAYLISTS.map((p) => ({ ...p, id: `${String(p.id)}y`, title: `${String(p.title)} 2` })) }
+      : { source: LIB, node: args.node, title: "Your playlists", items: [...PLAYLISTS, ...PLAYLISTS.map((p) => ({ ...p, id: `${String(p.id)}x` }))], next: "50" },
   "media.search": (args: Json) => ({ source: LIB, title: args.query, items: [MILES, ...ALBUMS.slice(0, 4), ...PLAYLISTS.slice(0, 2), ...RECENT] }),
 };
 

@@ -184,7 +184,7 @@ function Items({ list, none }: { list: MediaList; none?: string }) {
   if (list.items.length === 0) return <EmptyState icon={MagnifyingGlassIcon} title={none ?? t("jf.empty")} />;
   return (
     <Stack gap={4}>
-      <MediaGrid items={list.items} onSelect={open} overlay={marks} onMore={list.more ?? undefined} />
+      <MediaGrid items={list.items} onSelect={open} overlay={marks} more={list.more} loading={list.loading} />
       {list.error && <ErrorState message={list.error} onRetry={list.reload} />}
     </Stack>
   );

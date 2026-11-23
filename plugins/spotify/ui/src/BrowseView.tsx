@@ -21,7 +21,7 @@ export function BrowseView({ source, node, onBack, ...on }: { source: string; no
       {list.error !== null ? <ErrorState title={t("failed")} message={list.error} onRetry={list.reload} /> : null}
       {list.loading && !shown ? <LoadingState /> : null}
       {shown && isTracks(list.items) ? <Tracks items={list.items} more={more} {...on} /> : null}
-      {shown && !isTracks(list.items) ? <MediaGrid items={list.items} onSelect={on.onOpen} onMore={more} /> : null}
+      {shown && !isTracks(list.items) ? <MediaGrid items={list.items} onSelect={on.onOpen} more={more} /> : null}
     </Stack>
   );
 }
