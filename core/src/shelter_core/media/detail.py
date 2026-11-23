@@ -38,3 +38,8 @@ class MediaDetail(Value):
     sections: tuple[MediaSection, ...] = Field(
         default=(), description="Seasons, episodes, tracks, an artist's top tracks and albums"
     )
+    parents: tuple[MediaItem, ...] = Field(
+        default=(),
+        description="The places above the item, outermost first: a film's library; an "
+        "episode's library, series and season; an album's artist",
+    )

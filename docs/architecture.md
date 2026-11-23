@@ -283,7 +283,10 @@ class Spotify(Connection[SpotifySettings], media.Player, media.Source, OAuth): .
 - A contract operation marked `@default` (from `shelter_core.contract`) may be left out;
   its body runs instead. A contract refuses the mark on a hub-only method. `media.detail` and `media.home` refuse with `invalid_arguments`.
 - `media.detail` returns a `MediaDetail`: the `item`, its overview, year, genres, rating
-  (out of 10), age rating, `people` (`MediaPerson`: name, role, image) and `sections`. `media.home` returns the home's
+  (out of 10), age rating, `people` (`MediaPerson`: name, role, image), `sections` and
+  `parents`: the places above the item, outermost first (a film's library; an episode's
+  library, series and season; an album's artist), so a page names the way to it and its
+  Back has a parent after a reload. `media.home` returns the home's
   shelves. A `MediaSection` is an `id` stable within the source, a title, items and a
   `node` to browse for more; a detail's seasons, episodes and tracks are sections too.
 - `media.browse` takes `sort` (`MediaSort`: `title` A to Z; `added`, `released`, `rating`

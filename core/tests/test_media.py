@@ -317,6 +317,7 @@ class TestDetailAndHome:
             "age_rating": None,
             "people": (),
             "sections": (),
+            "parents": (),
         }
 
     def test_people_and_sections(self) -> None:

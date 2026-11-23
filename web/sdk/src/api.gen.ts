@@ -654,6 +654,10 @@ export interface MediaDetail {
   genres?: string[];
   item: MediaItem;
   overview?: string | null;
+  /**
+   * The places above the item, outermost first: a film's library; an episode's library, series and season; an album's artist
+   */
+  parents?: MediaItem[];
   people?: MediaPerson[];
   /**
    * Community rating out of 10
