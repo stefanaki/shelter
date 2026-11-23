@@ -144,7 +144,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 43a | SDK: plugin marks through slots | done (bb779ab) |
 | 43b | Media: totals, reverse sort and search by kind | done (7e14898) |
 | 43c | SDK: places, back and the media toolbar | done (c724f36) |
-| 43d | SDK: search, lists and the player picker | todo |
+| 43d | SDK: search, lists and the player picker | done (9b5072e) |
 | 43e | Jellyfin: the page on the new primitives | todo |
 | 43f | Spotify: the page on the new primitives | todo |
 
