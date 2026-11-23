@@ -1845,28 +1845,34 @@
           "fields": [
             {
               "default": null,
-              "group": null,
+              "group": {
+                "collapsed": false,
+                "title": "Cluster"
+              },
               "name": "server",
               "node": {
                 "format": "plain",
-                "help": "Kubernetes API URL, e.g. https://10.42.0.232:6443",
+                "help": "The Kubernetes API's URL",
                 "kind": "text",
-                "label": "Server",
+                "label": "API server",
                 "max_length": null,
                 "min_length": null,
                 "nullable": false,
                 "pattern": null,
                 "suggest": null
               },
-              "placeholder": null,
+              "placeholder": "https://10.42.0.232:6443",
               "required": true
             },
             {
               "default": null,
-              "group": null,
+              "group": {
+                "collapsed": false,
+                "title": "Cluster"
+              },
               "name": "token",
               "node": {
-                "help": "Read-only ServiceAccount token",
+                "help": "A read-only ServiceAccount token",
                 "kind": "secret",
                 "label": "Token",
                 "managed": false,
@@ -1880,31 +1886,37 @@
               "default": {
                 "value": null
               },
-              "group": null,
+              "group": {
+                "collapsed": false,
+                "title": "Cluster"
+              },
               "name": "ca_cert",
               "node": {
-                "format": "plain",
-                "help": "PEM of the cluster CA (from the token Secret's ca.crt)",
+                "format": "code",
+                "help": "The cluster CA in PEM, from the token Secret's ca.crt",
                 "kind": "text",
-                "label": "CA cert",
+                "label": "CA certificate",
                 "max_length": null,
                 "min_length": null,
                 "nullable": true,
                 "pattern": null,
                 "suggest": null
               },
-              "placeholder": null,
+              "placeholder": "-----BEGIN CERTIFICATE-----",
               "required": false
             },
             {
               "default": {
                 "value": "monitoring/kube-prometheus-kube-prome-prometheus:9090"
               },
-              "group": null,
+              "group": {
+                "collapsed": false,
+                "title": "Monitoring"
+              },
               "name": "prometheus",
               "node": {
                 "format": "plain",
-                "help": "Prometheus service as <namespace>/<service>:<port>",
+                "help": "The Prometheus service, as namespace/service:port",
                 "kind": "text",
                 "label": "Prometheus",
                 "max_length": null,
@@ -1920,11 +1932,14 @@
               "default": {
                 "value": "monitoring/kube-prometheus-kube-prome-alertmanager:9093"
               },
-              "group": null,
+              "group": {
+                "collapsed": false,
+                "title": "Monitoring"
+              },
               "name": "alertmanager",
               "node": {
                 "format": "plain",
-                "help": "Alertmanager service as <namespace>/<service>:<port>",
+                "help": "The Alertmanager service, as namespace/service:port",
                 "kind": "text",
                 "label": "Alertmanager",
                 "max_length": null,
@@ -1938,59 +1953,18 @@
             },
             {
               "default": {
-                "value": 30
-              },
-              "group": null,
-              "name": "poll_seconds",
-              "node": {
-                "exclusive_maximum": null,
-                "exclusive_minimum": null,
-                "help": null,
-                "integer": true,
-                "kind": "number",
-                "label": "Poll seconds",
-                "maximum": 600,
-                "minimum": 10,
-                "multiple_of": null,
-                "nullable": false,
-                "unit": null
-              },
-              "placeholder": null,
-              "required": false
-            },
-            {
-              "default": {
-                "value": 15
-              },
-              "group": null,
-              "name": "alerts_poll_seconds",
-              "node": {
-                "exclusive_maximum": null,
-                "exclusive_minimum": null,
-                "help": null,
-                "integer": true,
-                "kind": "number",
-                "label": "Alerts poll seconds",
-                "maximum": 300,
-                "minimum": 5,
-                "multiple_of": null,
-                "nullable": false,
-                "unit": null
-              },
-              "placeholder": null,
-              "required": false
-            },
-            {
-              "default": {
                 "value": [
                   "Watchdog",
                   "InfoInhibitor"
                 ]
               },
-              "group": null,
+              "group": {
+                "collapsed": false,
+                "title": "Monitoring"
+              },
               "name": "ignore_alerts",
               "node": {
-                "help": "Alert names never shown (heartbeats that always fire)",
+                "help": "Alert names never shown: heartbeats that always fire",
                 "item": {
                   "format": "plain",
                   "help": null,
@@ -2003,11 +1977,61 @@
                   "suggest": null
                 },
                 "kind": "list",
-                "label": "Ignore alerts",
+                "label": "Ignored alerts",
                 "max_items": null,
                 "min_items": null,
                 "nullable": false,
                 "unique": false
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 30
+              },
+              "group": {
+                "collapsed": true,
+                "title": "Advanced"
+              },
+              "name": "poll_seconds",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Poll interval",
+                "maximum": 600,
+                "minimum": 10,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": "s"
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 15
+              },
+              "group": {
+                "collapsed": true,
+                "title": "Advanced"
+              },
+              "name": "alerts_poll_seconds",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Alerts poll interval",
+                "maximum": 300,
+                "minimum": 5,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": "s"
               },
               "placeholder": null,
               "required": false

@@ -167,7 +167,7 @@ describe("SchemaForm lists", () => {
 
   it("empties Kubernetes' ignore_alerts: an empty list is a value", async () => {
     draw(pluginForm("k8s"), { server: "https://10.42.0.232:6443" }, ["token"]);
-    expect(fieldOf("Ignore alerts").getByText("Default")).toBeTruthy();
+    expect(fieldOf("Ignored alerts").getByText("Default")).toBeTruthy();
     press("Remove Watchdog");
     press("Remove InfoInhibitor");
     expect(await save()).toEqual({ server: "https://10.42.0.232:6443", ignore_alerts: [] });

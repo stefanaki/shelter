@@ -10,6 +10,8 @@ from shelter.forms.spec import (
     ObjectNode,
     SecretNode,
     Slot,
+    SlotGroup,
+    TextNode,
 )
 from shelter_core import Plugin
 
@@ -134,6 +136,23 @@ def test_spotify_groups_its_account_its_soloist_players_and_other_devices() -> N
     assert spotify["ignore"].placeholder == "Kitchen"
 
 
+def test_kubernetes_groups_its_cluster_and_its_monitoring() -> None:
+    ca_cert = fields("k8s")["ca_cert"].node
+
+    assert groups("k8s") == {
+        "server": ("Cluster", False),
+        "token": ("Cluster", False),
+        "ca_cert": ("Cluster", False),
+        "prometheus": ("Monitoring", False),
+        "alertmanager": ("Monitoring", False),
+        "ignore_alerts": ("Monitoring", False),
+        "poll_seconds": ADVANCED_GROUP,
+        "alerts_poll_seconds": ADVANCED_GROUP,
+    }
+    assert isinstance(ca_cert, TextNode)
+    assert (ca_cert.format, ca_cert.label, ca_cert.nullable) == ("code", "CA certificate", True)
+
+
 def slot_at(plugin_id: str, path: tuple[str, ...]) -> Slot:
     """The slot at `path` in a plugin's settings form: field names, through list items."""
     found = fields(plugin_id)[path[0]]
@@ -149,6 +168,11 @@ def slot_at(plugin_id: str, path: tuple[str, ...]) -> Slot:
 @pytest.mark.parametrize(
     ("plugin_id", "path", "label", "unit"),
     [
+        ("k8s", ("server",), "API server", None),
+        ("k8s", ("ca_cert",), "CA certificate", None),
+        ("k8s", ("ignore_alerts",), "Ignored alerts", None),
+        ("k8s", ("poll_seconds",), "Poll interval", "s"),
+        ("k8s", ("alerts_poll_seconds",), "Alerts poll interval", "s"),
         ("spotify", ("refresh_token",), "Spotify account", None),
         ("spotify", ("players", "data_dir"), "Data folder", None),
         ("spotify", ("players", "pipewire_device"), "PipeWire node", None),
@@ -164,3 +188,18 @@ def test_a_field_s_label_and_unit(
 
     assert node.label == label
     assert (node.unit if isinstance(node, NumberNode) else None) == unit
+
+
+@pytest.mark.parametrize(
+    ("plugin_id", "name", "unit"),
+    [
+        ("k8s", "poll_seconds", "s"),
+        ("k8s", "alerts_poll_seconds", "s"),
+    ],
+)
+def test_a_polling_interval_is_advanced_with_its_unit(plugin_id: str, name: str, unit: str) -> None:
+    found = fields(plugin_id)[name]
+
+    assert isinstance(found.node, NumberNode)
+    assert found.node.unit == unit
+    assert found.group == SlotGroup(title="Advanced", collapsed=True)
