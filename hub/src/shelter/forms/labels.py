@@ -58,8 +58,11 @@ def variant_label(member: JsonValue, node: Node) -> str:
 
 
 def placeholder(examples: JsonValue) -> str | None:
-    """The first of a field's examples, as text."""
+    """The first of a field's examples, as text. A list of plain values gives its items, joined
+    by commas."""
     if not isinstance(examples, list) or not examples:
         return None
     first = examples[0]
+    if isinstance(first, list) and all(isinstance(i, str | int | float) for i in first):
+        return ", ".join(i if isinstance(i, str) else json.dumps(i) for i in first) or None
     return first if isinstance(first, str) else json.dumps(first)

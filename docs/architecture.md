@@ -185,7 +185,8 @@ class SpotifySettings(Settings):
   a label and a node), `ref` (`name`, into `defs`), `const` (`value`: not shown, sent when
   its slot has a value, stored or required) and `json` (`schema`, `reason`: the fallback). A
   slot is `name` (the wire key), `node`, `required`, `default` (none, or a value that may be
-  null), `group` and `placeholder` (the first of `examples`).
+  null), `group` and `placeholder` (the first of `examples`; a list of plain values gives its
+  items, joined by commas).
 - Rules: `X | None` is X, nullable. A `Literal` or an enum of one value is a const; of
   several, a choice; a union of choices is one choice. A union with a discriminator has a
   tag; models without one, or plain values, give a union without a tag. A model that holds
