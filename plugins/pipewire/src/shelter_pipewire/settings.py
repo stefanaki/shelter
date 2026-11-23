@@ -1,10 +1,11 @@
 """A PipeWire connection's settings: the outputs it offers and the players that play there."""
 
 import re
-from typing import Self
+from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from shelter_core import Settings
+from shelter_core.forms import ADVANCED, Suggest, Unit
 
 LOCAL_ID = r"^[a-z][a-z0-9_]*$"
 BT_ADDRESS = r"^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$"
@@ -13,20 +14,28 @@ BLUETOOTH = "bluetooth"
 
 
 class OutputSettings(BaseModel):
-    """One output. It is reached over a cable (a sink that is always there), over Bluetooth
-    (a device to connect first; its sink appears once it is), or both."""
+    """A speaker or a headset, reached over a cable (a sink that is always there), over
+    Bluetooth (a device to connect first; its sink appears once it is), or both."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    id: str = Field(pattern=LOCAL_ID, description="Local id: speakers gives pipewire.speakers")
-    name: str = Field(min_length=1, max_length=64, description="What people call it")
-    sink: str | None = Field(
-        default=None, description="Its wired PipeWire sink name (`pactl list sinks short`)"
+    id: str = Field(
+        pattern=LOCAL_ID,
+        description="Local ID: speakers gives pipewire.speakers",
+        examples=["speakers"],
     )
-    bluetooth: str | None = Field(
+    name: str = Field(
+        min_length=1, max_length=64, description="What people call it", examples=["Speakers"]
+    )
+    sink: Annotated[str, Suggest("sinks")] | None = Field(
+        default=None, title="Wired sink", description="Its PipeWire sink, when it has a cable"
+    )
+    bluetooth: Annotated[str, Suggest("bluetooth")] | None = Field(
         default=None,
         pattern=BT_ADDRESS,
-        description="Its Bluetooth address (`bluetoothctl devices`)",
+        title="Bluetooth address",
+        description="Its address, when it connects over Bluetooth",
+        examples=["AA:BB:CC:DD:EE:FF"],
     )
 
     @field_validator("bluetooth")
@@ -46,16 +55,15 @@ class OutputSettings(BaseModel):
 
 
 class PipewireSettings(Settings):
-    outputs: list[OutputSettings] = Field(
-        min_length=1,
-        description='The outputs, e.g. [{"id": "headset", "name": "Headset", '
-        '"bluetooth": "AA:BB:CC:DD:EE:FF"}]',
-    )
+    outputs: list[OutputSettings] = Field(min_length=1)
     players: list[str] = Field(
         default_factory=list[str],
-        description="Media players whose sound plays on this machine, e.g. spotify.pc",
+        description="Media players whose sound plays on this machine",
+        examples=[["spotify.pc"]],
     )
-    poll_seconds: int = Field(default=10, ge=2, le=300)
+    poll_seconds: Annotated[int, Unit("s"), ADVANCED] = Field(
+        default=10, ge=2, le=300, title="Poll interval"
+    )
 
     @model_validator(mode="after")
     def _distinct(self) -> Self:

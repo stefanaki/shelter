@@ -1,8 +1,9 @@
 """The JSON Schema of the wire models, the contract types and the plugins' entity types, for
-the generated TypeScript types of the web and the TV app.
+the generated TypeScript types of the web and the TV app; and the SDK's corpus of forms.
 
 `shelter typegen` prints {"files": {path: schema}}; `web/scripts/typegen.mjs` turns each schema
-into a .ts file. Paths are relative to the repository root.
+into a .ts file, and writes a `.json` path's value as it is. Paths are relative to the
+repository root.
 """
 
 from collections.abc import Mapping, Sequence
@@ -19,6 +20,7 @@ from shelter.agent import wire as agent_wire
 from shelter.automation.model import SavedAutomation
 from shelter.automation.runs import Run
 from shelter.automation.steps import StepOperation
+from shelter.forms.corpus import CORPUS, corpus
 from shelter.http import pairing
 from shelter.notify import models as notify
 from shelter.screen import messages as screen
@@ -66,6 +68,7 @@ _MODELS: list[tuple[type[BaseModel], _Mode]] = [
     (ClientMessage, "validation"),
     (wire.ConnectionAdminOut, "serialization"),
     (wire.PluginOut, "serialization"),
+    (wire.SuggestionOut, "serialization"),
     (wire.OAuthStartOut, "serialization"),
     (wire.PairingNotice, "serialization"),
     (AgentMessage, "serialization"),
@@ -121,7 +124,12 @@ _TV_MODELS: list[tuple[type[BaseModel], _Mode]] = [
 
 
 def all_schemas(plugins: Sequence[Plugin]) -> dict[str, Any]:
-    files = {SDK_TYPES: api_schema(), TV_TYPES: tv_schema(), **plugin_schemas(plugins)}
+    files = {
+        SDK_TYPES: api_schema(),
+        TV_TYPES: tv_schema(),
+        CORPUS: corpus(plugins).model_dump(mode="json"),
+        **plugin_schemas(plugins),
+    }
     return {"files": files}
 
 

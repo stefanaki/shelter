@@ -1,17 +1,8 @@
 // The WebSocket to the hub: live state in, operation calls out. Reconnects with backoff;
 // stops when the hub says this client isn't paired (close code 4401).
-import type { CallMsg, ChannelMsg, ErrorOut, HubMessage } from "@shelter/sdk";
+import { CallFailed, type CallMsg, type ChannelMsg, type HubMessage } from "@shelter/sdk";
 
 export type ConnStatus = "connecting" | "online" | "offline" | "unpaired";
-
-export class CallFailed extends Error {
-  readonly code: string;
-  constructor(error: ErrorOut) {
-    super(error.message);
-    this.name = "CallFailed";
-    this.code = error.code;
-  }
-}
 
 interface Handlers {
   message(msg: HubMessage): void;

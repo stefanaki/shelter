@@ -6,7 +6,7 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 
-from pydantic import JsonValue
+from pydantic import JsonValue, ValidationError
 from shelter_core import InvalidArguments, NotFound, Plugin, describe_error
 
 from shelter.db import ConnectionRows, StoredConnection
@@ -15,7 +15,7 @@ from shelter.operations import Operations
 from shelter.processes import NoProcesses, ProcessRunner, stop_except
 from shelter.state import State
 from shelter.supervisor import Supervisor
-from shelter.validation import explain
+from shelter.validation import explain, issues
 from shelter.wire import RunStatus
 
 log = logging.getLogger(__name__)
@@ -149,12 +149,12 @@ class Connections:
             if plugin is None:
                 raise InvalidArguments(f"{connection}: plugin {row.plugin} is not installed")
             # Refused before the connection stops.
-            _validated(plugin, connection, _keep_secrets(plugin, row.settings, settings))
+            _validated(plugin, connection, keep_secrets(plugin, row.settings, settings))
             await self._supervisor.stop(connection)
             try:
                 # Read again: the connection may have saved settings until it stopped.
                 current = await self._row(connection)
-                merged = _keep_secrets(plugin, current.settings, settings)
+                merged = keep_secrets(plugin, current.settings, settings)
                 await self._rows.save_settings(connection, _validated(plugin, connection, merged))
             finally:
                 await self._start(connection)
@@ -297,13 +297,15 @@ def _validated(
         return plugin.settings.model_validate(dict(settings)).stored()
     except Exception as err:
         problem = explain(err, "settings")
-        raise InvalidArguments(f"{connection}: invalid settings: {problem}") from None
+        found = issues(err) if isinstance(err, ValidationError) else ()
+        raise InvalidArguments(f"{connection}: invalid settings: {problem}", found) from None
 
 
-def _keep_secrets(
+def keep_secrets(
     plugin: Plugin, stored: Mapping[str, JsonValue], given: Mapping[str, JsonValue]
 ) -> dict[str, JsonValue]:
-    """A client never gets secrets back, so a form leaves them out to keep them."""
+    """`given` with the stored secrets it leaves out: a client never gets secrets back, so a
+    form leaves them out to keep them."""
     fields = plugin.settings.model_fields
     keys = {fields[name].alias or name for name in plugin.settings.secret_fields()}
     return {**{k: stored[k] for k in keys - given.keys() if k in stored}, **given}

@@ -1,10 +1,11 @@
 // A connection's dialogs: add one, change its settings, choose what guests see.
 import { XIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
-import type { ConnectionAdminOut, EntityOut, JsonValue, PluginOut } from "@shelter/sdk";
-import { IconButton, List, ListRow, ResponsiveDialog, SchemaForm } from "@shelter/sdk";
+import type { ConnectionAdminOut, EntityOut, JsonValue, PluginOut, Suggest, SuggestionOut } from "@shelter/sdk";
+import { FormDialog, IconButton, List, ListRow, ResponsiveDialog, SchemaForm, useNestedScreen } from "@shelter/sdk";
+import { cn } from "@shelter/sdk/lib/utils";
 import { Input } from "@shelter/sdk/ui/input";
-import { Label } from "@shelter/sdk/ui/label";
+import { Field, FieldDescription, FieldLabel } from "@shelter/sdk/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shelter/sdk/ui/select";
 import { useHub } from "../../core/hub";
 import { Nothing } from "./List";
@@ -12,65 +13,95 @@ import { Nothing } from "./List";
 type Settings = Record<string, JsonValue>;
 type Guests = "plugin" | "shown" | "hidden";
 
-export function AddDialog(props: {
+/** A settings field's suggestions from its plugin, with a stored connection's secrets. */
+const suggestFor =
+  (plugin: string, id?: string): Suggest =>
+  async (path, settings) =>
+    (await useHub.getState().query("connections.suggest", { plugin, path, settings, ...(id ? { id } : {}) })) as SuggestionOut[];
+
+interface AddProps {
   plugins: PluginOut[];
   taken: string[];
   onAdd(args: { plugin: string; id?: string; settings: Settings }): Promise<void>;
   onClose(): void;
-}) {
+}
+
+export function AddDialog(props: AddProps) {
   const t = useHub((s) => s.t);
+  return (
+    <FormDialog open onOpenChange={(open) => !open && props.onClose()} title={t("settings.addConnection")}>
+      <AddForm {...props} />
+    </FormDialog>
+  );
+}
+
+function AddForm(props: AddProps) {
+  const t = useHub((s) => s.t);
+  const nested = useNestedScreen();
   const [pluginId, setPluginId] = useState(props.plugins[0]?.id ?? "");
   const [id, setId] = useState("");
   const plugin = props.plugins.find((p) => p.id === pluginId);
+  const suggest = useMemo(() => suggestFor(pluginId), [pluginId]);
+  if (!plugin) return null;
+  // Outside the form, which is drawn anew for each plugin, so the Select keeps the focus; they
+  // belong to the form's first screen.
   return (
-    <ResponsiveDialog open onOpenChange={(open) => !open && props.onClose()} title={t("settings.addConnection")}>
-      {plugin ? (
-        <SchemaForm
-          key={plugin.id}
-          schema={plugin.settings}
-          submitLabel={t("settings.add")}
-          onCancel={props.onClose}
-          onSubmit={(settings) => props.onAdd({ plugin: plugin.id, ...(id ? { id } : {}), settings })}
-        >
-          <div className="flex flex-col gap-1.5">
-            <Label id="add-plugin">{t("settings.plugin")}</Label>
-            <Select value={pluginId} onValueChange={setPluginId}>
-              <SelectTrigger className="w-full" aria-labelledby="add-plugin">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {props.plugins.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {p.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="add-id">{t("settings.connectionId")}</Label>
-            <Input id="add-id" value={id} placeholder={nextId(plugin.id, props.taken)} onChange={(e) => setId(e.target.value.trim())} />
-            <p className="text-xs text-muted-foreground">{t("settings.connectionIdHint")}</p>
-          </div>
-        </SchemaForm>
-      ) : null}
-    </ResponsiveDialog>
+    <div className="flex min-w-0 flex-col gap-6">
+      <div className={cn("flex min-w-0 flex-col gap-6", nested && "hidden")}>
+        <Field className="gap-2">
+          <FieldLabel id="add-plugin">{t("settings.plugin")}</FieldLabel>
+          <Select value={pluginId} onValueChange={setPluginId}>
+            <SelectTrigger className="w-full" aria-labelledby="add-plugin">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {props.plugins.map((p) => (
+                <SelectItem key={p.id} value={p.id}>
+                  {p.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field className="gap-2">
+          <FieldLabel htmlFor="add-id">{t("settings.connectionId")}</FieldLabel>
+          <Input
+            id="add-id"
+            value={id}
+            placeholder={nextId(plugin.id, props.taken)}
+            aria-describedby="add-id-hint"
+            onChange={(e) => setId(e.target.value.trim())}
+          />
+          <FieldDescription id="add-id-hint">{t("settings.connectionIdHint")}</FieldDescription>
+        </Field>
+      </div>
+      <SchemaForm
+        key={plugin.id}
+        form={plugin.form}
+        submitLabel={t("settings.add")}
+        onCancel={props.onClose}
+        suggest={suggest}
+        onSubmit={(settings) => props.onAdd({ plugin: plugin.id, ...(id ? { id } : {}), settings })}
+      />
+    </div>
   );
 }
 
 export function ChangeDialog(props: { connection: ConnectionAdminOut; plugin: PluginOut; onSave(settings: Settings): Promise<void>; onClose(): void }) {
   const t = useHub((s) => s.t);
   const c = props.connection;
+  const suggest = useMemo(() => suggestFor(c.plugin, c.id), [c.plugin, c.id]);
   return (
-    <ResponsiveDialog open onOpenChange={(open) => !open && props.onClose()} title={t("settings.changeTitle", { name: c.id })}>
+    <FormDialog open onOpenChange={(open) => !open && props.onClose()} title={t("settings.changeTitle", { name: c.id })}>
       <SchemaForm
-        schema={props.plugin.settings}
+        form={props.plugin.form}
         stored={c.settings.values}
         secretsSet={c.settings.secrets_set}
         onCancel={props.onClose}
+        suggest={suggest}
         onSubmit={props.onSave}
       />
-    </ResponsiveDialog>
+    </FormDialog>
   );
 }
 

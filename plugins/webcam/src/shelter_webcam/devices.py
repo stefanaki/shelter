@@ -22,10 +22,6 @@ class Camera:
     name: str  # what the camera calls itself, e.g. "C270 HD WEBCAM"
     port: str  # e.g. "USB 5.2"
 
-    @property
-    def label(self) -> str:
-        return f"{self.name} ({self.port})"
-
 
 @dataclass(frozen=True, slots=True)
 class Microphone:

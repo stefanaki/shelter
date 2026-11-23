@@ -5,6 +5,7 @@ from collections.abc import Callable, Mapping
 from typing import Protocol
 
 from pydantic import JsonValue
+from pydantic.json_schema import GenerateJsonSchema
 from shelter_core import (
     ChannelHandler,
     ConnectionUnavailable,
@@ -78,7 +79,9 @@ class OperationCatalog:
     def operations(self) -> list[OperationSpec]:
         return self._operations.plugin_specs()
 
-    def schema(self, op: str) -> dict[str, JsonValue]:
+    def schema(
+        self, op: str, *, generator: type[GenerateJsonSchema] = GenerateJsonSchema
+    ) -> dict[str, JsonValue]:
         spec = self._operations.spec(op)
         serving = self._operations.serving(op)
         entities: list[Entity] = []
@@ -92,7 +95,7 @@ class OperationCatalog:
                 ),
                 key=lambda e: e.id,
             )
-        return spec.json_schema(entities, connections=serving)
+        return spec.json_schema(entities, connections=serving, generator=generator)
 
 
 class HubAccess:

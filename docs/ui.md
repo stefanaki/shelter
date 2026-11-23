@@ -39,7 +39,7 @@ router, the screen channel, the media and stream hooks, i18n).
 | U9 | **Tile plus detail.** A card shows the main state and one primary action. Its full controls open in a detail view: a Drawer on a phone, a Dialog on wider screens. A plugin writes a `detail` only for what its largest card cannot hold, or to give its smaller cards the expand button; without one, the detail view draws that card. |
 | U10 | **Phosphor is the only icon set.** `@phosphor-icons/react` in the shell, the SDK and plugins, at the `regular` weight; `fill` marks the active nav item (phone tabs, sidebar). No `IconContext`: a plugin's copy of the library would not see it. No hand-drawn SVG: the styling check refuses `<svg` in TSX and a `lucide-react` import. A picture drawn from data (the pairing QR code) is an `<img>` of SVG generated in a `.ts` module. |
 | U11 | **Icon buttons carry a tooltip**, not a label. Text buttons are for the main action of a dialog or form. |
-| U12 | **Forms are shadcn Form, react-hook-form and zod.** Zod schemas come from the hub's JSON Schema. |
+| U12 | **Forms are shadcn Form, react-hook-form and zod.** Zod schemas come from the hub's form spec (architecture §4.1): each node kind gives one. |
 | U13 | **The chat uses AI Elements** (Vercel's shadcn registry), adapted to the `agent` channel. |
 | U14 | **Charts are shadcn Chart** (Recharts). |
 | U15 | **Geist and Geist Mono**, self-hosted, with Commissioner for Greek. `src/mobile/main.tsx` and the TV app's `main.tsx` import them. |
@@ -164,15 +164,16 @@ Compositions in `shelter/`:
 | `Text` | Text by role: `title`, `body`, `muted`, `meta`, `value`, `hero` (a card's hero value, §4), `mono`; `truncate`; `as` for the element (`p`, `span`, `h2`, `h3`, `div`) |
 | `IconButton` | Button `size="icon"` with a Phosphor icon (`IconType`), a Tooltip and an `aria-label` (U11); `repeat` keeps clicking while held. The tooltip shows on hover and on the keyboard's focus, not on a focus that follows a click (a dialog that opens on its first button, or gives the focus back on close) |
 | `Icon` | A Phosphor icon shown as content (a weather condition), at `sm` to `xl`; its tone is `default`, `muted` or a status (`info`, `warning`, `destructive`) |
-| `Choices` | One of a few named choices (an effect, a connection), or with `multiple` any of them (an automation's days): ToggleGroup items that wrap; a choice's `name` is read out in place of a short label |
-| `ResponsiveDialog` | Drawer below `md`, Dialog from `md`; one API. The title and the `footer` stay in place; the body scrolls between them, in a `ScrollRegion` on the Dialog. The Dialog keeps 2rem from the screen's edges. `size`: `fit` (the default) takes the content's height; `fixed` keeps one size whatever it holds (46rem by 42rem on the Dialog, 80% of the screen's height on the Drawer), for content that loads or changes while it shows. `initialFocus` names what takes the focus on open, which may be a link: Radix passes links over. When `scrollKey` changes, the body scrolls back to its top (a sheet that steps to another item) |
+| `Choices` | One of a few named choices (an effect, a connection), or with `multiple` any of them (an automation's days): ToggleGroup items that wrap; a choice's `name` is read out in place of a short label; `labelledBy` and `describedBy` tie the group to a visible label and help (a form field) |
+| `ResponsiveDialog` | Drawer below `md`, Dialog from `md`; one API. The title and the `footer` stay in place; the body scrolls between them, in a `ScrollRegion` on the Dialog. The Dialog keeps 2rem from the screen's edges. `size`: `fit` (the default) takes the content's height; `fixed` keeps one size whatever it holds (46rem by 42rem on the Dialog, 80% of the screen's height on the Drawer), for content that loads or changes while it shows. `initialFocus` names what takes the focus on open, which may be a link: Radix passes links over. When `scrollKey` changes, the body scrolls back to its top (a sheet that steps to another item). `back` (a callback) goes back one step inside the content (a form's nested screen): a back button before the title, which takes the focus when `scrollKey` changes, and Escape goes back instead of closing, also while a tooltip in the dialog shows |
+| `FormDialog` | The `ResponsiveDialog` around a `SchemaForm`, `size="fixed"`: the form gives it each screen's title and way back and puts Save and Cancel in its footer (§8.5). `useNestedScreen()` tells the caller's own inputs beside the form that a nested screen shows |
 | `ScrollRegion` | A vertical `ScrollArea` that keeps its width: a thin scrollbar on hover, not the browser's. A card's body, the main column, the catalog and a dialog's body scroll in one |
 | `ConfirmDialog` | AlertDialog for operations with `confirm` (architecture §5.4) |
 | `Page`, `PageHeader`, `Section` | The page container, its title row (title, actions) and titled sections. A sub-view's `PageHeader` takes `crumbs` (its `Breadcrumbs`, above the title) and `back` (the fallback path of a Back `IconButton` before the title, through `PageRoute.back`) |
 | `Breadcrumbs` | The places on the way to a sub-view (`{label, path}`), as links through `PageRoute.href`; the last is the current place. With more than three, the middle ones fold into a menu behind an ellipsis |
 | `MediaToolbar` | A media page's bar (§5): its `sections` (`{id, label, path}`) on the left as links, the `current` one underlined (`aria-current`); `search` (the field) and `end` (the player picker) on the right. Sections that do not fit go into a menu, which names the current one when it is there. Below `md` the search is an `IconButton` that opens the field across the bar, with a button and Esc to close it, giving the focus back to the button; the field reads `ToolbarSearchContext` (`compact`, `close`). `/` goes to the search from anywhere but another field |
 | `MediaSearch`, `SearchHit`, `SearchHits` | The toolbar's search field, on the registry's Command and Popover: a search icon, the text, a clear button and a search button. Typed text of two characters or more, 250 ms after the last key, shows the plugin's `hits` component for it in a popover, with "See all results"; focused and empty, it shows the last 8 searches on this page and device (`localStorage`, read and written in `try`, so a refused storage keeps them for the visit), each with a remove button. No row is chosen until the arrow keys choose one, so Enter sends the text (`onSubmit`); on a chosen row it opens it. `SearchHit` is one row: small art (`MediaArt` `xs`), title, subtitle and kind; `SearchHits` draws a list's first items as hits, skeleton rows while it loads and a line when it found nothing |
-| `List`, `ListRow` | Rows in a bordered list (connections, scenes, steps): a title (cut to one line, or `wrap`), muted lines, actions on the right, a link (`href`) and anything below |
+| `List`, `ListRow` | Rows in a bordered list (connections, scenes, steps): a title (cut to one line, or `wrap`), muted lines, actions on the right, a link (`href`) or a button with a chevron (`onOpen`, described by `describedBy`), and anything below |
 | `Stat`, `ValueRow` | A labelled value (no label on a card, whose frame names it; `card` puts a page's headline number in a Card); a label-value row in a detail view |
 | `RangeSlider`, `ColourSwatches`, `ColourInput` | Slider bound to an entity's `ranges`; swatches from its `options`; a colour picker that reports once picked |
 | `RangeBars` | Rows of low-to-high ranges on one scale (a forecast's days) |
@@ -439,15 +440,136 @@ desktop / tablet (md and up)                 phone
 
 - Settings is a page with Tabs: Connections, Devices (paired clients), Pairing, Agent
   (memory facts, conversations), Language.
-- Connection setup is a Form built from the plugin's settings JSON Schema:
-  `web/sdk/src/forms/` turns the schema into a zod schema and fields (`writeOnly` secrets as
-  password inputs that keep the stored value when left empty, `suggestions` as a Select or
-  Command list). It replaces `setupForm.ts`.
+- `SchemaForm({form, stored, secretsSet, onSubmit, …})` (`web/sdk/src/forms/`) draws a
+  `FormSpec`. Its registry has one module per node kind, a mapped type over `kind`: a kind
+  without a module does not compile. A module is a draft, a zod schema from the draft to JSON,
+  and a widget. Text is an input of its format's type (a URL, a date, a time), or a textarea
+  that grows for multiline text and monospace code; the browser checks its lengths, pattern and
+  format. Text with `suggest` keeps its input and gains a Suggestions button at its end, which
+  opens a list (Popover and Command) that asks `SchemaForm`'s `suggest` each time it opens, with
+  the field's loc (a map's row by its key; a union's variant adds nothing) and the values the
+  form holds so far (a slot that fails its checks is left out); an answer to an earlier
+  opening is dropped. A spinner shows meanwhile, and "No
+  suggestions" for none or a failed call. The list takes the keys; a picked option's value goes
+  into the input, and free text stays. Without `suggest` the field is a plain input. A number
+  has its unit inside the input and its range under it. A boolean is a switch at the right of
+  its row; `bool | None` is Default, None, On or Off (Default alone when null is the default;
+  None alone without a default). A choice is a toggle group up to 4 options, a Select up to 15
+  and a searchable Combobox above, with None for a nullable one unless null is its default; it
+  sends the option's value with its type. A list of text or numbers is a chips input (Enter, a
+  comma or leaving the input adds one); a list of choices is a checkbox group, or a multi-select
+  Combobox above 15 options; the browser checks each item, the number of items and, for a set,
+  that they differ. A list of anything else (models, nullable items, lists) is a row per item.
+  An item drawn as one field (a plain value, a list, JSON), or a small model (two plain fields
+  or fewer, not nullable), is a row of inputs with a remove button: a small model's fields sit
+  side by side from `md` and stack on a phone, with a rule between items; Add below them adds a
+  row and focuses it. Removing the last row of inputs gives the focus to the row before it, or
+  to Add. A larger model is a row of a `List`: its title (its first required text field, else
+  "Item 3"), a summary line (its next one or two plain values, or None), its own error and the
+  count of those inside, and a chevron that opens its screen; the `List`'s last row, Add, adds
+  one and opens its screen. An item stored in a shape its model cannot hold has no screen: its
+  row says so and offers Remove, and the list's JSON edits it. Add and Duplicate are disabled at
+  the list's most items. A const is not shown. A model of plain values is drawn in place, its
+  fields under a legend; a model with lists or models in it is a `List` row (its name, its first
+  two plain values, its error count and a chevron) that opens its screen. A ref is the model it
+  names, one screen per level; a level with nothing stored is drafted when its screen opens.
+  A map is a list of rows, each a small model of a Key and a Value, drawn as a list's items
+  are; a larger value makes each row open its screen, titled by its key. A key given twice is
+  refused; an empty key is a key, unless the key's own rules refuse it. A tuple is its items' inputs, side by side from `md` and stacked on a phone, each
+  named by its label or its place ("Item 1"). A union of plain values (text, numbers, choices,
+  consts) is one input, with a text member's suggestions, whose text each member tries in
+  declared order; a stored value that its text does not give back ("80" for `int | str`) opens
+  as JSON. Any other union is a toggle
+  group of its variants (a Select above 4) under its legend, then the picked variant in place:
+  a model's help and fields, or a field. Each variant keeps its draft while another is picked.
+  A stored value picks its variant by its tag. Without a tag, an object picks the model that
+  has its required keys, whose consts match it and that lacks the fewest of its keys, the first
+  declared on a tie; an object that no model fits opens as JSON, and any other value takes the
+  first variant that is not a model and holds it. A tagged variant is sent with its tag. A
+  model with a union that is not one input in it opens its screen.
+- Screens: a form sits in a `FormDialog`, a `ResponsiveDialog` of `size="fixed"` that stays
+  mounted while its form is swapped (a step's operation). A nested model opens as the next
+  screen in it: the dialog's title becomes the model's name, with a back button; the body starts
+  at the top and the back button takes the focus; Save and Cancel stay in the footer, and Save
+  saves the whole form. Back, or Escape, goes back one screen, keeps the draft and gives the row
+  the focus; Escape on the first screen closes the dialog. A list item's screen is titled by its
+  title field as it is typed, and starts with its place ("Outputs: 2 of 3"), its menu and its
+  own error. The menu moves it up or down (its screen stays, and so does the focus), duplicates
+  it (the copy's screen opens), removes it (back to the list, which takes the focus), and sets a
+  nullable item to None and back. The caller's inputs outside the form (a step's action) hide
+  while a nested screen shows. Outside a `FormDialog` the form draws its back button, title and
+  buttons itself.
+- A compound field (a model, a list, a map, a tuple, a union) has a menu: "Edit as JSON"
+  and back to the fields, which works when the JSON fits them (otherwise it stays JSON, with
+  a note); and for a nullable one, "Set to None" and "Fill in", which keeps its draft. A
+  model that is null, or unset with null as its default, shows None in place of its fields
+  and in its row's line (faded, with the Default badge, while unset). "Edit as JSON" on an
+  unset model shows its default and sends nothing until the JSON is edited.
+- A secret's draft is keep, set or clear. One the hub holds (`secretsSet`) is one line,
+  "Password · Saved [Replace] [Clear]", and is not sent: the hub keeps it. Replace opens an
+  input, with a button back to keeping it; left empty, it keeps it too. Clear (a nullable
+  secret) sends null, even when null is the default, and Undo takes it back. A managed
+  secret is "Account · Connected [Disconnect]" or "Not connected"; nobody types it. A secret
+  shows its own state: no Default badge, dot or reset.
+- Field states: the slot owns whether a value is there, its kind owns the value. Unset: the
+  default applies, the field shows it faded with a "Default" badge, and it is not sent. A
+  stored key, or an edit, gives a value; reset makes the field unset again. A required
+  nullable field with no stored value starts null. Emptying a nullable field gives null, or
+  unset when null is its default. A stored date or time that its input cannot show (a zone,
+  microseconds) opens as JSON. An edit inside an unset or null object gives that object a
+  value. A const is sent only when its slot has a value: a stored one, or a required one (a
+  union's tag).
+- Layout: one column, no box in a box, on shadcn Field (`Field`, `FieldLabel`,
+  `FieldDescription`, `FieldError`, `FieldSet`, `FieldSeparator`). A field is its label
+  (with a dot and a reset button when it has a value of its own and a default to go back
+  to), its control, then one muted line with the help, the limits and the default ("1–600 s
+  · default 10"; a choice's by its option's label), which an error replaces. A switch, and a
+  held or managed secret's state and buttons, sit at the right of the label's row. Loose
+  fields come first, in declared order; then groups under their headings, in the order of
+  their first field, with a `FieldSeparator` between sections; collapsed groups last, each a
+  heading row that opens in place and counts those fields while closed (a secret only once
+  replaced or cleared). An object's fields sit in a `FieldSet` under its legend. The one
+  bordered box is a `List` of text rows: inputs never sit in a bordered box, and no box holds
+  another (a test draws every corpus form, and each screen it opens, to check).
+- Fallbacks: a `json` node is a monospace editor with Format and a skeleton of its required
+  keys as the placeholder; a parse error gives its line and column. A stored value that its
+  kind cannot hold opens as JSON with a note and is sent as it is. A form whose root is JSON
+  edits the whole value. Stored keys that the form has no slot for, a nested model's and a
+  list item's too, show in a note ("Removed on save: first.extra, outputs.0.extra") and are
+  not sent.
+- Errors: a refused call rejects with the SDK's `CallFailed` (`code`, `message`, `issues`).
+  When `onSubmit` rejects, `SchemaForm` puts each issue on its field, in place of the muted
+  line; `locate(form, loc)` follows names into objects and refs, indexes into a list's and a
+  tuple's items, a tagged union's tag into its variant, and a map's key into its row (the
+  row's value, or its key after `[key]`); a union of plain values leaves out the member
+  pydantic names. Any other kind (a list of plain values, a union without a tag, JSON) takes
+  the rest of the loc ("Item 2: …", "0.sink: …"); so does a list for an item past its end, and
+  a map for a key it has no row for. An issue at the
+  root, at a name the form lacks or at a hidden const, and a refusal without issues, show in
+  the form's alert ("Not saved") above Save. The message comes from pydantic's `type` and
+  `ctx` through SDK keys (`string_too_short` gives `form.minLength`); a plugin's own
+  `ValueError` shows as written; a type without a key shows pydantic's message. `issues`
+  shows a refusal as the form opens; it is read once, so a new set needs a new `key`. The
+  browser cannot check what the hub found, so a hub error stays until its field, a field
+  inside it, or a field of an object it is on (a validator across fields) is edited, or the
+  form is saved again; the other fields keep theirs. A failed save, in the browser or at the
+  hub, opens the screens, the collapsed groups and the union variants on the way to the first
+  error (in the order the fields show), and that field takes the focus. Closed, a group also counts its
+  fields with errors.
+- The Connections dialogs draw a plugin's `PluginOut.form`, in a `FormDialog`, with the
+  connection's stored values and held secrets; the add dialog puts the plugin and the id
+  above it as fields, outside the form and on its first screen only. Both ask
+  `connections.suggest` for suggestions, from a field on any screen; the change dialog sends
+  the connection's id, so its secrets fill in. A refused add or change shows in the form, not
+  in a toast.
 - The automation editor uses the same Form pieces (U12), at a form's width. A step's arguments
-  and a wait are a `SchemaForm` in a `ResponsiveDialog`; the name, triggers and conditions are
-  labelled inputs on the draft, each trigger and condition a `ListRow` holding its fields.
-- A schema form gives `bool | None = None` three states (unset, yes, no) as a Select, and
-  names a choice by the field's `suggestions` when one has its value (an entity's name).
+  (`StepOperation.form`) and a wait are a `SchemaForm` in a `FormDialog`, the action's
+  choice on its first screen; the name, triggers and conditions are labelled inputs on the
+  draft, each trigger and condition a `ListRow` holding its fields. The editor names each
+  entity option "Name (id)", adds a stored choice the options lack (an entity of a stopped
+  connection), and keeps a stored argument the form lacks (`connection` while one of two is
+  stopped), so an untouched step saves as it was. When `automation.save` refuses a step's
+  arguments, the editor opens that step's dialog with the issues on their fields.
 - Owner-only operations with `confirm` ask through `ConfirmDialog`.
 
 ### 8.6 The player

@@ -1,11 +1,12 @@
 """A connection's settings: a form in the UI, stored in the DB with its secrets (D8)."""
 
 import types
-from typing import Any, Union, cast, get_args, get_origin
+from typing import Annotated, Any, Union, cast, get_args, get_origin
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, Secret, TypeAdapter
 
 from shelter_core.errors import PluginContractError
+from shelter_core.forms import Managed
 
 __all__ = ["PublicSettings", "Secret", "Settings"]
 
@@ -20,9 +21,35 @@ class PublicSettings(BaseModel):
 
 
 def _union_members(annotation: Any) -> tuple[Any, ...]:
-    if get_origin(annotation) in (Union, types.UnionType):
-        return get_args(annotation)
-    return (annotation,)
+    """The members of a union, or the annotation itself, without their `Annotated` metadata."""
+    members = get_args(annotation) if get_origin(annotation) in (Union, types.UnionType) else ()
+    return tuple(_bare(member) for member in members or (annotation,))
+
+
+def _bare(annotation: Any) -> Any:
+    return get_args(annotation)[0] if get_origin(annotation) is Annotated else annotation
+
+
+def _marked_managed(annotation: Any, metadata: list[Any]) -> bool:
+    """True if a field's own metadata, or that of one of its union members, has `Managed`."""
+    members = get_args(annotation) if get_origin(annotation) in (Union, types.UnionType) else ()
+    found = [*metadata, *(m for member in members for m in getattr(member, "__metadata__", ()))]
+    return any(isinstance(m, Managed) for m in found)
+
+
+def _holds_managed(annotation: Any, seen: frozenset[type] = frozenset()) -> bool:
+    """True if `Managed` marks anything inside `annotation`, nested models included."""
+    if isinstance(annotation, Managed):
+        return True
+    if isinstance(annotation, type) and issubclass(annotation, BaseModel):
+        if annotation in seen:
+            return False
+        inner = seen | {annotation}
+        return any(
+            any(isinstance(m, Managed) for m in f.metadata) or _holds_managed(f.annotation, inner)
+            for f in annotation.model_fields.values()
+        )
+    return any(_holds_managed(arg, seen) for arg in get_args(annotation))
 
 
 def _is_secret_type(annotation: Any) -> bool:
@@ -61,7 +88,8 @@ def _mark_secrets(schema: dict[str, JsonValue], model: type[BaseModel]) -> None:
 class Settings(BaseModel):
     """Base class for a plugin's settings. Mark secret fields with `Secret[T]`.
 
-    Secrets are top-level fields only: `stored()` and `public()` handle them by field.
+    Secrets are top-level fields only: `stored()` and `public()` handle them by field. So
+    are `Managed` fields, which must be secrets with a default.
     """
 
     # Stale fields are an error, not dropped silently: the owner edits the connection.
@@ -75,6 +103,20 @@ class Settings(BaseModel):
             if any(not _is_secret_type(m) and _holds_secret(m) for m in members):
                 raise PluginContractError(
                     f"{cls.__name__}.{name}: a Secret must be a top-level settings field"
+                )
+            if any(_holds_managed(m) for m in members):
+                raise PluginContractError(
+                    f"{cls.__name__}.{name}: a Managed field must be top-level"
+                )
+            managed = _marked_managed(field.annotation, field.metadata)
+            if managed and not _is_secret(field.annotation):
+                raise PluginContractError(
+                    f"{cls.__name__}.{name}: a Managed field must be a Secret"
+                )
+            if managed and field.is_required():
+                # Nobody types it: the form could not be saved before the flow sets it.
+                raise PluginContractError(
+                    f"{cls.__name__}.{name}: a Managed field must have a default"
                 )
 
     @classmethod

@@ -141,6 +141,20 @@ v1 paths are relative to `~/dev/shelter`.
 | 40d | Web: the player | done (6e6924a) |
 | 41 | Webcam: watch through the player | done (6cc8d15) |
 | 42 | Agent: every tool from the start | done (6c8fe4c) |
+| 42a | Core and kernel: the form spec | split → 42a1, 42a2 |
+| 42a1 | Core and kernel: the form compiler | done (8e0faf3) |
+| 42a2 | Kernel: the form on the wire | done (3b4fff7) |
+| 42b | Kernel: errors by field | done (ad4db30) |
+| 42c | SDK: forms from the spec | split → 42c1, 42c2, 42c3 |
+| 42c1 | SDK: the form spec drawn | done (99bac85) |
+| 42c2 | SDK: secrets, choices and lists; the forms in use | done (6f8676e) |
+| 42c3 | Kernel and SDK: errors on their fields | done (31a94c8) |
+| 42d | SDK: nested data on screens | split → 42d1, 42d2, 42d3 |
+| 42d1 | SDK: form screens | done (63cc034) |
+| 42d2 | SDK: lists of models | done (2decb80) |
+| 42d3 | SDK: maps, tuples and unions | done (411953b) |
+| 42e | Kernel and SDK: suggestions on demand | done (ecc4960) |
+| 42f | Plugins: settings forms | done (b3609b0) |
 | 43a | SDK: plugin marks through slots | done (bb779ab) |
 | 43b | Media: totals, reverse sort and search by kind | done (7e14898) |
 | 43c | SDK: places, back and the media toolbar | done (c724f36) |
@@ -2164,6 +2178,640 @@ so the next round missed the cache.
 - **v1:** none.
 - **Done when:** hub tests show a plugin's own tool and guidance in the first round, the
   same tools and system prompt in a later round, and a guest without an owner-only tool.
+
+## Forms from the hub (slices 42a–42f)
+
+A connection's settings and a step's arguments are forms that the SDK reads from JSON Schema
+in the browser (slice 26). The reader gives every field of today's plugins an input, but it
+stops short of the rest of what pydantic can say, and some of what it does is wrong:
+
+- A union, a map, a tuple, a list of choices and a number enum become a JSON text box. A
+  recursive model overflows the stack, and the page fails.
+- A `default_factory` default is not in the schema, and an empty list always means "the
+  default", so Kubernetes' `ignore_alerts` cannot be emptied.
+- An optional secret cannot be cleared, so an LG TV cannot pair again.
+- A hub error is one toast, not a message on its field.
+- Suggestions come for top-level fields only, all before the form opens.
+- Nested data is drawn as boxes in boxes.
+
+The hub now compiles a model's schema into a small, closed form spec, and the SDK draws the
+spec with one module per node kind. Each slice moves its part of this design into
+`docs/architecture.md` or `docs/ui.md` in the commit that changes the code.
+
+**The hub compiles, the SDK draws.**
+- `FormJsonSchema`, a pydantic `GenerateJsonSchema`, generates the schema of a settings
+  model and of an operation's arguments. Its `get_default_value` calls a `default_factory`
+  that takes no data, so the form shows the real default. Its `field_title_should_be_set`
+  is false, so only an explicit `title` reaches the form. The markers (below) add
+  `x-shelter-*` keys.
+- `compile_form(schema) -> FormSpec` (`hub/src/shelter/forms/`) turns that schema into a
+  tree of nodes. A shape it does not know becomes a `json` node for that part only, with its
+  subschema. If the compiler fails, the root becomes one `json` node and the hub logs why:
+  the form always opens.
+- `FormSpec` is a wire model, so typegen gives the SDK a discriminated union. The SDK's
+  registry of kinds is a mapped type over `kind`: a kind without a module does not compile.
+- The agent keeps plain JSON Schema. U12 changes: zod schemas come from the form spec.
+
+**Nodes.** Every node has `label`, `help` and `nullable`. `FormSpec` is `root` (an object
+node) and `defs` (named nodes, for recursive models).
+
+| Kind | Holds |
+|---|---|
+| `text` | `format` (plain, multiline, code, url, email, ip, path, date, time, datetime, duration), lengths, `pattern`, `suggest` |
+| `number` | `integer`, bounds (inclusive and exclusive), `multiple_of`, `unit` |
+| `boolean` | nothing more |
+| `choice` | `options`: a value (string, number or boolean) and a label |
+| `secret` | `multiline`, `managed` |
+| `object` | `fields`: slots |
+| `list` | `item`, `min_items`, `max_items`, `unique` |
+| `tuple` | `items` |
+| `map` | `key` (a text node), `value` |
+| `union` | `tag` (the discriminator, or none), `variants`: a tag value, a label and a node |
+| `ref` | `name`, into `defs`: a recursive model compiles once |
+| `const` | `value`: not shown, sent when its slot has a value (stored, or required) |
+| `json` | `schema`, `reason`: the fallback |
+
+A slot is a field of an object: `name` (the wire key, the alias), `node`, `required`,
+`default` (absent, or a value, which may be null), `group` (a title, and whether it starts
+collapsed) and `placeholder` (the first of `examples`).
+
+**Compile rules.**
+
+| Python | Node | Drawn as |
+|---|---|---|
+| `str` | text | an input; a combobox with `suggest` |
+| `str` with `Multiline()` | text, multiline or code | a textarea that grows, monospace for code |
+| `HttpUrl`, `IPv4Address`, `EmailStr`, `Path`, `date`, `timedelta` | text with a `format` | an input of that type, checked in the browser |
+| `int`, `float` | number | an input with the unit inside and the range under it |
+| `bool` | boolean | a switch; `bool \| None` is Default, On or Off |
+| `Literal`, `Enum` (several values) | choice | a toggle group up to 4 options, a Select up to 15, a searchable Combobox above |
+| `Literal` (one value) | const | nothing |
+| `Secret[str]` | secret | its state, with Replace and Clear |
+| a model | object | its fields (layout below) |
+| `list[str \| int \| float]`, `set[...]` | list of text or number | a chips input |
+| `list[Literal]` | list of choice | a checkbox group, or a multi-select Combobox when long |
+| `list[Model]` | list of object | rows (layout below) |
+| `tuple[...]` | tuple | its inputs in one row |
+| `dict[str, X]` | map | key and value rows |
+| `A \| B` with a discriminator | union with a tag | a toggle group or a Select, then the variant's fields; each variant keeps its draft |
+| `A \| B` models, no discriminator | union without a tag | the same; a stored value picks the variant whose keys it has |
+| `int \| str` | union of plain values | one input; each member is tried in declared order |
+| `X \| None` | X, `nullable` | the slot's states (below) |
+| a model that holds itself | ref | one screen per level |
+| anything else | json | the fallback |
+
+**Field states.** The slot owns whether a value is there; a kind owns only the value.
+- `unset`: the default applies. It shows faded, with a "Default" badge. An edit makes it a
+  value, and reset makes it unset again. An unset field is not sent, so it follows the
+  plugin's default when a later version changes it. An empty list is a value, not unset.
+- `null` for a nullable field, `value` otherwise.
+- A secret's draft is keep, set (typed text) or clear (`null`, for a nullable secret). The
+  hub already keeps a secret that is left out and clears one sent as `null`.
+- A `Managed()` field (an OAuth refresh token, a TV's pairing key) shows whether it is set
+  and offers Clear. Nobody types it.
+- A stored key that the schema lacks shows in a notice ("Removed on save: …") and is not
+  sent.
+
+**Fallbacks.** The person can always see every stored value and finish the form:
+1. A shape the compiler does not know is a `json` node for that part only.
+2. A stored value that its kind cannot hold (a plugin changed a field's type) opens that
+   field as JSON, with the value and a note. It is not reset.
+3. Every compound kind (object, list, map, union, tuple) has "Edit as JSON" in its menu.
+   Going back to the widgets works when the JSON fits; otherwise the field stays JSON.
+4. The JSON editor is monospace, with a Format button and parse errors by line and column.
+   Its placeholder is a skeleton of the required keys from the subschema.
+5. The browser checks part of the rules, the hub checks all of them. Every hub error lands
+   on a field, or in the form's alert when its path is unknown.
+
+**Errors.**
+- `InvalidArguments` carries `issues`: `loc`, `type`, `message` and `ctx`, from pydantic's
+  `errors()`. `ErrorOut.issues` sends them.
+- The SDK's `locate(spec, loc)` turns a loc into a form path: it skips a tagged union's tag,
+  turns a map key into its row and follows refs. A model validator's error lands on its
+  object (a list row, a section), or in the form's alert at the root.
+- Messages come from pydantic's `type` and `ctx` through SDK i18n keys (`string_too_short`
+  gives `form.minLength`). A plugin's own `ValueError` shows as written.
+- A failed save focuses the first error and opens what hides it: a collapsed group, a list
+  item's screen, a union variant.
+
+**Layout: no box in a box.**
+1. A screen edits the fields of one object. The dialog's first screen is the root. A nested
+   item opens as the next screen in the same `ResponsiveDialog` (`size="fixed"`, with
+   `scrollKey`), with a back button and the item's name as its title.
+2. The one bordered box is a `List` of text rows. Inputs never sit in a bordered box, and no
+   box holds another.
+3. Groups are headings and spacing, with a `Separator` between them. A collapsed group is a
+   heading row that opens in place; closed, it shows how many of its fields changed or are
+   wrong.
+4. One column at every width.
+
+| Shape | Drawn as |
+|---|---|
+| a model of plain values | its fields in place, under a small heading |
+| a model with lists or models in it | one row that opens its screen |
+| a list of plain values | a chips input |
+| a list of small models (two plain fields or fewer) | rows of inputs with a remove button: side by side from `md`, stacked on a phone |
+| a list of larger models | a `List`: a title, a summary line, an error count and a chevron; its last row adds one |
+| a map | key and value rows, as small models |
+| a union | a toggle group above the fields; the fields follow it |
+| a recursive model | one screen per level |
+
+- A list item's title is its first required text field (`id`, `name`, `url`), else "Item 3".
+  Its summary line is the next one or two plain values. The menu on its screen moves it up
+  or down, duplicates it or removes it. Save stays in the footer of every screen and saves
+  the whole form; going back keeps the draft.
+- A field is its label (with a dot and a reset button when changed), its control, then one
+  muted line with the help and the limits ("10–600 s · default 10"). An error replaces that
+  line. A switch sits at the right of its row. A secret is one line: "Password · Saved
+  [Replace]"; a managed one is "Account · Connected [Disconnect]".
+- Sections: fields without a group come first, in declared order; then groups, in the order
+  of their first field; collapsed groups last.
+- Labels: the `title`, else the name in sentence case with acronyms kept (`ca_cert` gives
+  "CA cert"; id, url, ip, mac, api and fps upper case). Help: the field's `description`; a
+  model's docstring for its section or list; the settings class's docstring at the top of
+  the form.
+
+**Markers for plugins** (`shelter_core.forms`). All are optional. A widget follows from the
+type; no plugin names one.
+- `Group(title, collapsed=False)` puts a field in a section. `ADVANCED = Group("Advanced",
+  collapsed=True)` is the shared one. A field is in one group only.
+- `Multiline(code=False)`, `Unit(symbol)`, and `Labels({value: label})` for a choice.
+- `Suggest(source)`: the plugin suggests values, from `Plugin(suggest={source: fn})`.
+- `Managed()`: a top-level field that the plugin's own flow sets.
+
+**Suggestions on demand.** `Plugin(suggest=...)` replaces `suggestions=`. A source is
+`async (SuggestRequest(path, draft)) -> Sequence[Suggestion(value, label, detail)]`.
+`connections.suggest` runs it when a combobox opens, with what is typed so far and, for a
+stored connection, its secrets filled in; within 3 s, else there are no suggestions.
+
+**Order.** 42a and 42b do not depend on each other. 42c needs both. 42d and 42e need 42c and
+do not depend on each other. 42f comes last. 42a2 needs 42a1. 42c1, 42c2 and 42c3 come in
+that order, and so do 42d1, 42d2 and 42d3.
+
+### 42a. Core and kernel: the form spec
+- **Build:** `shelter_core.forms` with the markers (`Group`, `ADVANCED`, `Multiline`,
+  `Unit`, `Labels`, `Suggest`, `Managed`), each adding its `x-shelter-*` key through
+  `__get_pydantic_json_schema__`. `Settings` refuses `Managed` below the top level, as it
+  refuses a nested `Secret`. `hub/src/shelter/forms/`: `FormJsonSchema`, the spec's wire
+  models, and `compile_form` with every rule, the fallbacks and the label rule above.
+  `connections.plugins` gives `form` beside `settings`, and `StepOperation` gives `form`
+  beside `args` (both old fields go in 42c). typegen exports the spec. `make typegen` also
+  writes `web/sdk/src/forms/corpus.gen.json`: the spec and valid stored values of every
+  shipped plugin's settings and of a set of edge-case models kept with the hub's tests;
+  `make check` fails when it is out of date.
+- **Architecture:** §4.1 (the markers, the form spec), §5.4 (`connections.plugins`).
+- **v1:** none.
+- **Done when:** hub tests compile every shipped plugin's settings and every operation's
+  arguments with no `json` node; the edge-case models give a union with a tag, a union
+  without one, a union of plain values, a map, a tuple, a list of choices, a choice from an
+  `IntEnum`, a const, and a ref with its def for a recursive model; a `default_factory`
+  default is in the spec and pydantic's own titles are not; each marker reaches its node or
+  slot; an unknown shape gives a `json` node with its subschema; a compiler failure gives a
+  root `json` node; every corpus value validates against its model.
+
+Split into 42a1 and 42a2: the markers, a compiler of thirteen kinds with every rule and
+fallback, its edge-case models and their tests come to some 1100 lines; the wire fields,
+typegen and the corpus add some 300 more. The compiler stands alone, so the wire follows it.
+
+### 42a1. Core and kernel: the form compiler
+- **Build:** `shelter_core.forms` with the markers (`Group`, `ADVANCED`, `Multiline`,
+  `Unit`, `Labels`, `Suggest`, `Managed`), each adding its `x-shelter-*` key through
+  `__get_pydantic_json_schema__`. `Settings` refuses `Managed` below the top level, as it
+  refuses a nested `Secret`. `hub/src/shelter/forms/`: `FormJsonSchema`, the spec's wire
+  models, and `compile_form` with every rule, the fallbacks and the label rule above. The
+  edge-case models live with the hub's tests, each with valid stored values, for 42a2's
+  corpus.
+  - **Changed in the slice:** `Settings` also refuses `Managed` on a field that is not a
+    `Secret`, and now reads `Annotated[Secret[str], …] | None` as a secret (it refused it as
+    nested). A union of choices and consts is one choice (streams' `Encoder |
+    Literal["auto"]`). A `json` node's `reason` is a code for i18n: `unknown`, `any` (a
+    value of any JSON) or `failed`; its subschema carries the `$defs` it refers to. A slot's
+    `default` is `{value}` or null, since the hub sends every field. A field is labelled by
+    its own title, never its model's. An operation shown in forms (`ui=True`) has no `json`
+    node; `automation.save` (`ui=False`) has `any` ones at a step's `args` values.
+    `form_of(model)` generates and compiles in one call. The edge-case models are
+    `hub/tests/form_cases.py` (`CASES`, importable as `form_cases`).
+- **Architecture:** §4.1 (the markers, the form spec).
+- **v1:** none.
+- **Done when:** hub tests compile every shipped plugin's settings and every operation's
+  arguments through `FormJsonSchema` with no `json` node; the edge-case models give a union
+  with a tag, a union without one, a union of plain values, a map, a tuple, a list of
+  choices, a choice from an `IntEnum`, a const, and a ref with its def for a recursive
+  model; a `default_factory` default is in the spec and pydantic's own titles are not; each
+  marker reaches its node or slot; `Settings` refuses a nested `Managed`; an unknown shape
+  gives a `json` node with its subschema; a compiler failure gives a root `json` node.
+
+### 42a2. Kernel: the form on the wire
+- **Build:** `connections.plugins` gives `form` beside `settings`, and `StepOperation`
+  gives `form` beside `args` (both old fields go in 42c); a step's form keeps the entity and
+  connection choices that `Catalog.schema` adds. typegen exports the spec. `make typegen`
+  also writes `web/sdk/src/forms/corpus.gen.json`: the spec and valid stored values of every
+  shipped plugin's settings and of 42a1's edge-case models; `make check` fails when it is
+  out of date.
+  - **Changed in the slice:** a step's form comes from `catalog.schema(op,
+    generator=FormJsonSchema)`: `OperationSpec.json_schema` and `Catalog.schema` take an
+    optional `generator` (core's public API, §4.3). An enum the catalog fills carries
+    `x-shelter-choice`, so one entity is still a choice (not a const) and none is an empty
+    choice (not JSON). The edge-case models moved from `hub/tests/form_cases.py` to
+    `shelter.forms.cases`, so `shelter typegen` imports them; the shipped plugins' stored
+    values (secrets included) are `SHIPPED_VALUES` in `shelter.forms.corpus`. The corpus is
+    `{description, plugins: {id: {form, values}}, cases: {model name: {form, values}}}`.
+    A node is `FormNode` in TypeScript, not `Node`, the DOM's global.
+    `typegen.mjs` writes a `.json` path as it is; its `render` and `stalePaths` are tested
+    in Vitest. `connections.plugins` compiles each form once, at start. The web's fixtures of
+    `PluginOut` and `StepOperation` carry an empty form until 42c reads it.
+- **Architecture:** §5.4 (`connections.plugins`, `StepOperation`).
+- **v1:** none.
+- **Done when:** kernel tests: `connections.plugins` gives each plugin's form; a step
+  operation's form has its entities as choice options; the generated SDK types hold
+  `FormSpec` with its kinds as a discriminated union; the corpus holds every shipped plugin
+  and every edge-case model; every corpus value validates against its model; typegen's
+  check fails on a stale corpus.
+
+### 42b. Kernel: errors by field
+- **Build:** `InvalidArguments(message, issues=())` in `shelter-core`. An `Issue` is a `loc`
+  (names and indexes), pydantic's `type`, its `message`, and its `ctx` as JSON (an exception
+  in `ctx` becomes its text). `ErrorOut` gains `issues`, empty for every other error, in
+  the kernel's one map. Settings in `connections.add` and `connections.change`, and an
+  operation's arguments, fill them from the `ValidationError`. The message stays as it is.
+- **Architecture:** §5.2 (errors carry issues), §5.4 (`ErrorOut.issues`).
+- **v1:** none.
+- **Done when:** kernel tests: settings with a list item whose model validator fails give
+  an issue at that item (`outputs.0`); a bad nested value gives its full loc, type and ctx;
+  a model validator at the root gives an empty loc; an operation's bad argument gives its
+  issue; any other refusal gives none; the messages are unchanged.
+
+### 42c. SDK: forms from the spec
+- **Build:** `web/sdk/src/forms/` rebuilt on `FormSpec`: `SchemaForm({form, stored,
+  secretsSet, onSubmit, …})`, the slot with its states, and the kind modules for text,
+  number, boolean, choice, secret, const, object (in place), lists of plain values (chips)
+  and of choices, and json. Each module is a draft, a zod schema from the draft to JSON,
+  and a widget. Groups and `ADVANCED`, the field as laid out above, the stale-key notice,
+  and the fallbacks; the kinds 42d builds show as JSON until then. The SDK's call error
+  carries `issues`; `locate` and the messages place them on plain paths; a failed save
+  focuses the first error and opens its group. The Connections dialogs and the automation
+  editor (a step's arguments and a wait) use it; the editor's entity names and its kept
+  stored value move from its JSON Schema to the spec's choice options. The JSON Schema
+  reader, `PluginOut.settings` and `StepOperation.args` go. Labels in English and Greek.
+  `automation.save` passes a step's issues on with the step's place in front of each `loc`
+  (42b fills issues for a direct call only; `automation/checks.py` rewraps the error).
+  The refusals that `Operations.validate` makes after parsing (a value an entity does not
+  offer, a value outside its range) give an issue at that parameter, so they land on its
+  field.
+- **Architecture:** §5.4 (`PluginOut.form`); UI U12, §8.5 (forms, field states, fallbacks,
+  errors).
+- **v1:** none.
+- **Done when:** SDK tests through `SchemaForm`: each kind's widget, draft and value; unset,
+  null and value, with reset; a secret kept, replaced and cleared; a managed secret cleared;
+  a stored value that its kind cannot hold opens as JSON and is not lost; the stale-key
+  notice; a hub issue on its field and an unknown one in the alert; an error in a collapsed
+  group opens it; every corpus value that 42c's kinds cover comes back unchanged through
+  draft and save; LG TV's pairing key can be cleared and Kubernetes' `ignore_alerts`
+  emptied; a step's bad argument refused by `automation.save` lands on that step's field;
+  a value an entity does not offer or outside its range lands on its parameter; the add and
+  change dialogs and the step editor work as before.
+
+Split into 42c1, 42c2 and 42c3. The SDK module alone (a slot with its states, ten kind
+modules of a draft, a zod schema and a widget each, the field layout, groups, the notices
+and the fallbacks) comes to some 1200 lines with its tests; the two consumers, the wire's
+old fields and the fake hub's forms add some 500; errors by field (the call error, `locate`,
+the messages, focus, and the kernel's two sources of issues) some 600. The module stands
+alone, as 42a1's compiler did, so the consumers follow it, and the errors follow both.
+
+### 42c1. SDK: the form spec drawn
+- **Build:** `web/sdk/src/forms/` gains `SchemaForm({form, stored, secretsSet, onSubmit,
+  …})` on `FormSpec`: the slot with its states (unset, null, value; reset), the kind
+  registry (a mapped type over `kind`), and the kind modules for text, number, boolean,
+  const, object (in place) and json. Each module is a draft, a zod schema from the draft
+  to JSON, and a widget. Every other kind shows as JSON until its slice (secret, choice
+  and lists in 42c2; the rest in 42d). The field as laid out above, groups and `ADVANCED`
+  (a collapsed group shows how many of its fields changed), the stale-key notice, and the
+  fallbacks of a JSON node (Format, a parse error by line and column, a skeleton
+  placeholder) and of a stored value its kind cannot hold. The old JSON Schema form stays,
+  renamed `JsonSchemaForm`, for the two consumers until 42c2. Labels in English and Greek.
+  - **Changed in the slice:** a const is sent when its slot has a value (stored, or
+    required as a union's tag), not always: an optional const left out follows its default,
+    so a stored value comes back unchanged. A stored const that differs gives the node's
+    value. "Changed" (the dot, reset and a collapsed group's count) means the slot has a
+    value of its own and a default to go back to. A required nullable field with no stored
+    value starts null. Emptying a nullable field gives null, or unset when null is its
+    default; `bool | None` is Default, None, On or Off (Default alone when null is the
+    default, None alone without a default). A nullable object cannot be set to null in
+    place: 42d's screens give it that. A datetime and a duration are text inputs checked by
+    pattern: the browser's `datetime-local` drops the zone. A stored date or time that its
+    input cannot show (a zone, microseconds) opens as JSON. A form whose root is JSON edits
+    the whole value. The stale-key note names nested keys by path (`first.extra`). Slot
+    names reach react-hook-form as escaped keys, so a wire key may hold dots, brackets and
+    quotes. An object's fields sit in a `FieldSet` under its legend, not a heading, so
+    nesting needs no heading levels. `Choices` gains `labelledBy` and `describedBy` for a
+    form field. `secretsSet` comes with the secret kind in 42c2. The JSON Schema reader moved
+    to `web/sdk/src/forms/jsonschema/`. The corpus test brings back every value, the kinds
+    drawn as JSON included.
+- **Architecture:** UI U12, §8.5 (forms, field states, fallbacks).
+- **v1:** none.
+- **Done when:** SDK tests through `SchemaForm`: each of its kinds' widget, draft and
+  value; unset, null and value, with reset; an unset field not sent; a stored value that
+  its kind cannot hold opens as JSON and is not lost; a JSON node's parse error and Format;
+  the stale-key notice; a collapsed group opens and counts its changed fields; every corpus
+  value whose kinds 42c1 covers comes back unchanged through draft and save.
+
+### 42c2. SDK: secrets, choices and lists; the forms in use
+- **Build:** the kind modules for secret (keep, Replace, Clear; a managed one shows its
+  state and Clear; `SchemaForm` takes `secretsSet`), choice (a toggle group up to 4 options,
+  a Select up to 15, a searchable Combobox above) and lists of plain values (chips) and of
+  choices (a checkbox group, a multi-select Combobox when long). The Connections dialogs and
+  the automation editor (a step's arguments and a wait) use `SchemaForm`; the editor's
+  entity names and its kept stored value move from its JSON Schema to the spec's choice
+  options. The JSON Schema reader (`JsonSchemaForm`, `schemaFields`), `PluginOut.settings`
+  and `StepOperation.args` go. The webcam's camera suggestions ride on `PluginOut.settings`:
+  they go with it and come back on demand in 42e. The fake hub in `web/e2e/hub.ts` sends
+  each plugin's form from the corpus and each step operation's form. Labels in English and
+  Greek.
+  - **Changed in the slice:** the shared modules grew, without a change of shape: a draft
+    may be a list's items or a `SecretDraft` (`held`, and the text typed, null to keep);
+    `Kind.layout` sees the draft; a kind's schema may give undefined to leave its slot out
+    (a kept secret); `WidgetProps.clear` makes a nullable slot null even when null is its
+    default; a kind with `ownState` (the secret) shows no Default badge, dot or reset, and a
+    collapsed group counts it only once replaced or cleared; the layout `line` puts a state
+    and its buttons at the right of the label's row, named by the label. A held secret is
+    "Password · Saved [Replace] [Clear]" with the label on the left; Replace left empty
+    keeps it. `Settings` refuses a `Managed` field without a default: nobody types it, so a
+    required one could never be saved. A choice's default on the muted line reads as its
+    option's label. A list of nullable items, like a list of models, is JSON until 42d; a
+    nullable list cannot be set to null in place (an empty list is a value; reset gives the
+    default). The step editor passes only the arguments its form has, so no stale-key note
+    shows, and adds the rest back on save; an operation that is gone has an empty form.
+    `Plugin.suggestions` stays in core, unread, until 42e; the webcam's test calls it
+    directly. The forms' test builders moved to `web/sdk/src/forms/fixtures.tsx`. The add
+    dialog's plugin and id are shadcn `Field`s, as the form's own. Playwright adds the add
+    dialog (Weather, for a choice) beside the change dialog and the step dialog.
+- **Architecture:** §4.1 (`suggestions` no longer reach the form), §5.4 (`PluginOut.form`,
+  `StepOperation.form` only); UI §8.5.
+- **v1:** none.
+- **Done when:** SDK tests through `SchemaForm`: each of these kinds' widget, draft and
+  value; a secret kept, replaced and cleared; a managed secret cleared; LG TV's pairing key
+  can be cleared and Kubernetes' `ignore_alerts` emptied; every corpus value whose kinds
+  42c covers comes back unchanged through draft and save; the add and change dialogs and
+  the step editor work as before, with an entity's name on its choice and a stored entity
+  that is gone kept; Playwright shows the add and change dialogs and the step dialog at
+  phone and desktop sizes.
+
+### 42c3. Kernel and SDK: errors on their fields
+- **Build:** the SDK's call error carries `issues` (the shell's `CallFailed` moves into
+  the SDK). `locate(spec, loc)` and the messages (pydantic's `type` and `ctx` through SDK
+  i18n keys; a plugin's own `ValueError` as written) place them on plain paths; an issue
+  with an unknown path, or at the root, shows in the form's alert. A failed save focuses
+  the first error and opens its group. The Connections dialogs show a refused save in the
+  form, not a toast. `automation.save` passes a step's issues on with the step's place in
+  front of each `loc` (42b fills issues for a direct call only; `automation/checks.py`
+  rewraps the error), and the editor opens that step's dialog with them. The refusals that
+  `Operations.validate` makes after parsing (a value an entity does not offer, a value
+  outside its range) give an issue at that parameter, so they land on its field. Labels
+  in English and Greek.
+  - **Changed in the slice:** `CallFailed` is `web/sdk/src/errors.ts`, exported by the SDK.
+    `SchemaForm` shows any rejection of `onSubmit`: a `CallFailed`'s issues on their fields,
+    and the rest, or the error's message, in an alert ("Not saved") above Save; it also takes
+    `issues` to show as it opens (the step dialog). `locate` gives the slots a loc passes
+    through: a kind not drawn in place (a list, a map, JSON) takes the rest of the loc
+    ("Item 2: …", "0.sink: …"), and a stored value shown as JSON takes the issues inside it.
+    A type without an SDK key shows pydantic's message. A value an entity does not offer is
+    the hub's own type `not_offered`; one outside its range uses pydantic's
+    `greater_than_equal` or `less_than_equal`, from `shelter/limits.py`. An edit removes
+    the hub's error on its own field, the fields it holds and the objects that hold it; the
+    other fields keep theirs, also when the browser checks the form again. `issues` is read
+    once, as the form opens. A closed group also counts its fields with errors. The
+    Connections dialogs send add and change through the store's `query`, which shows no
+    toast; offline, the form says so. The automation editor keeps the store's toast and also
+    opens the refused step.
+- **Architecture:** §5.2 (the refusals' issues), §6.1 (a step's issues); UI §8.5 (errors).
+- **v1:** none.
+- **Done when:** kernel tests: a value an entity does not offer and one outside its range
+  give an issue at the parameter; `automation.save` gives a step's issue at
+  `steps.<n>.args.<param>`. SDK tests: a hub issue on its field and an unknown one in the
+  alert; a message from `type` and `ctx`, and a plugin's own as written; an error in a
+  collapsed group opens it and takes the focus; a step's bad argument refused by
+  `automation.save` lands on that step's field.
+
+### 42d. SDK: nested data on screens
+- **Build:** screens inside `SchemaForm`, by the layout rules above: a back button, the
+  item's name as the title, the footer and the draft kept. The kind modules for a list of
+  models (rows with a title, a summary and an error count; add; move, duplicate and remove
+  in the item's menu; small models as rows of inputs), map, tuple, union (with a tag,
+  without, of plain values; a draft per variant) and ref; a model with lists or models in
+  it as a row; a nullable model can be set to null (42c1 cannot, in place). "Edit as JSON"
+  on every compound kind. `locate` through union tags, map keys and refs; a failed save
+  opens the screens, group and variant on the way to the first error.
+- **Architecture:** UI §8.5 (layout: no box in a box).
+- **v1:** none.
+- **Done when:** SDK tests: every corpus value comes back unchanged through draft and save;
+  a list item opens, is edited, moved, duplicated and removed; switching a union's variant
+  and back keeps both drafts; a recursive model opens level by level; "Edit as JSON" and
+  back; an issue inside a list item opens its screen and focuses the field; no bordered box
+  sits inside another in any corpus form; Playwright shows PipeWire's, News' and Spotify's
+  forms and an edge-case form at phone and desktop sizes.
+
+Split into 42d1, 42d2 and 42d3. Screens (the form giving its dialog a title with a back
+button and a footer, a model as a row, a ref, a nullable model's None, "Edit as JSON",
+`locate` and the reveal through screens, the two consumers) come to some 850 lines with
+their tests; lists of models (rows, small models as inputs, the item's menu) and the
+Playwright forms some 650; map, tuple and union, with a draft per variant, some 750.
+Screens stand alone, so the lists that open them follow, and the other compound kinds reuse
+both.
+
+### 42d1. SDK: form screens
+- **Build:** screens inside `SchemaForm`, by the layout rules above. The form gives the
+  `ResponsiveDialog` around it (`size="fixed"`) its title and its footer: a nested screen
+  shows a back button and the item's name as the title, its body starts at the top
+  (`scrollKey`), Save stays in the footer and saves the whole form, and going back keeps the
+  draft. A model with lists or models in it is a `List` row (its name, a summary line, an
+  error count and a chevron) that opens its screen; a model of plain values stays in place
+  under its heading. A ref is one screen per level. A model has a menu, the one every
+  compound kind gets: "Edit as JSON" and back to the fields (back works when the JSON fits;
+  otherwise the field stays JSON), and for a nullable model, None and back. `locate`
+  follows refs and models on screens; a failed save opens the screens and the group on the
+  way to the first error, and that field takes the focus. The Connections dialogs and the
+  step dialog draw their forms on screens. Labels in English and Greek.
+  - **Changed in the slice:** `FormDialog` (SDK) is the `ResponsiveDialog` around a form:
+    `SchemaForm` reports its screen's title, back action and an open count to it through
+    context and portals Save and Cancel into its footer (Save submits by its `form`
+    attribute); outside a `FormDialog` the form draws them itself. `ResponsiveDialog` gains
+    `back`; `ListRow` gains `onOpen`, a button with a chevron, and `describedBy`.
+    `Kind` gains `compound` (the menu) and `opens` (the object a row opens), and
+    `resolve(node, defs)` gives a ref as its def; a ref's blank level is `{}`, drafted when
+    its screen opens or the form is checked, so it does not recurse. The menu sits on the
+    field's own row (its legend, label row or the `List` row), not on the screen's header.
+    A model that is null, or unset with a null default, shows None in place of its fields
+    and in its row's line; "Fill in" brings back its draft. Escape on a nested screen goes
+    back (`ResponsiveDialog`'s `back` is a callback), and the step's action Select stays
+    outside the keyed form, hidden on a nested screen (`useNestedScreen`), so it keeps the
+    focus; so do the add dialog's plugin and id. "Edit as JSON" leaves out a field that does not check out; on an unset field it
+    shows the default and stays unset until edited. JSON with a key the fields lack does
+    not fit: "Edit the fields" is disabled, with a note. `staleKeys` follows refs. The box
+    test counts a `border` that is not `border-transparent` (a badge, a switch), opens the
+    collapsed groups and each row's screen, and adds a nested and a recursive spec of its own:
+    no corpus form opens a screen until 42d2.
+- **Architecture:** UI §8.5 (layout: no box in a box; screens).
+- **v1:** none.
+- **Done when:** SDK tests: a model with a model in it opens its screen, is edited, and
+  going back keeps the draft; Save on a nested screen saves the whole form; a recursive
+  model opens level by level; "Edit as JSON" and back on a model, and JSON that does not fit
+  stays JSON; a nullable model set to None and back; an issue inside a nested model opens
+  its screen and focuses the field; no bordered box sits inside another in any corpus form;
+  the add and change dialogs and the step dialog work as before.
+
+### 42d2. SDK: lists of models
+- **Build:** the list kind for every item but plain values and choices: models, nullable
+  items, lists. A small model (two plain fields or fewer) is a row of inputs with a remove
+  button, side by side from `md` and stacked on a phone. A larger item is a row of a
+  `List`: its title (its first required text field, else "Item 3"), a summary line (the next
+  one or two plain values), an error count and a chevron that opens its screen; the last
+  row adds one. The item's screen menu moves it up or down, duplicates it or removes it. A
+  nullable list can be set to None. "Edit as JSON" on a list. `locate` goes into a list's
+  items; a failed save opens the item's screen. Playwright opens PipeWire's, News' and
+  Spotify's change forms and an item's screen. Labels in English and Greek.
+  - **Changed in the slice:** every list is compound, so a list of plain values or choices also
+    has "Edit as JSON", and a nullable one None (42c2 could not set it to null). A list's items
+    are slot drafts (`$outputs.draft.0`, a bare index), and an item checks as a required slot
+    without a default. An item drawn as one field (a nullable plain value, a list, and for now a
+    map, a tuple, a union or JSON) is a row of inputs too, labelled "Item 2"; a small model is a
+    non-nullable one. An item stored in a shape its model cannot hold is a `List` row without a
+    screen, with Remove, kept as it is. An item's screen starts with its place ("Outputs: 2 of
+    3"), its menu and its own error; its title follows its title field as it is typed; Duplicate
+    opens the copy's screen; a move keeps the screen and the focus (`Screen` gains `item` and a
+    `key`, `Screens` gains `swap`). Add and Duplicate are disabled at `max_items`. Removing the
+    last row of inputs gives the focus to the row before it, or to Add. The count of items is
+    checked before the items, so its message stays the list's own. An issue at an item past the
+    list's end lands on the list. `staleKeys` follows list items (`outputs.0.extra`). `Field`
+    takes `at` (a path other than its name gives), and its update and focus moved into
+    `useUpdate` and `useFocusOn` for the item's menu and rows; `plain` moved to
+    `kinds/shape.ts`. The Default badge no longer makes a label row taller, so a row's inputs
+    line up. The fake hub's `forms` option lists PipeWire, News and Spotify with their fullest
+    corpus values; Playwright also shows a News group's screen, with its feeds as rows of
+    inputs.
+- **Architecture:** UI §8.5 (layout: lists).
+- **v1:** none.
+- **Done when:** SDK tests: a list item opens, is edited, moved, duplicated and removed,
+  and one is added; a small model's rows are added and removed; a recursive model (`Folder`)
+  opens level by level; "Edit as JSON" and back on a list; an issue inside a list item opens
+  its screen and focuses the field, and its row counts the item's errors; PipeWire's,
+  News', Spotify's and `Folder`'s corpus values come back unchanged with no JSON field;
+  Playwright shows PipeWire's, News' and Spotify's forms and a list item's screen at phone
+  and desktop sizes.
+
+### 42d3. SDK: maps, tuples and unions
+- **Build:** the kind modules for map (key and value rows, as small models; a larger value
+  opens its screen, as a list item does), tuple (its inputs in one row) and union. A union
+  with a tag is a toggle group or a Select above the variant's fields; one without a tag is
+  the same, and a stored value picks the variant whose keys it has; one of plain values is
+  one input, each member tried in declared order. Each variant keeps its draft. "Edit as
+  JSON" on each. `locate` skips a tagged union's tag and turns a map key into its row; a
+  failed save opens the variant on the way to the first error. Playwright shows an
+  edge-case form. Labels in English and Greek.
+  - **Changed in the slice:** a map's draft is a list's items: each row a small model of a
+    Key and a Value (`mapRows` in `kinds/shape.ts`), drawn by 42d2's `ItemsWidget`, so a row
+    of inputs, a larger value's screen (titled by its key) and the item's menu (move,
+    duplicate, remove) come from the list; a key given twice is refused. `Draft` gains
+    `UnionDraft` (`pick` and a draft per variant, at `draft.variants.<i>`); a union is drawn in
+    place, never on a screen of its own, and a model variant's help shows above its fields. A
+    variant is sent with its tag, also when its tag slot is unset (a tag with a default):
+    pydantic needs the tag. One input holds a union of text, numbers, choices and consts only;
+    a union with another plain kind (a boolean) is a toggle group. A stored plain value that
+    its text does not give back ("80" for `int | str`) opens as JSON. Emptying the one input is
+    not None; None is in the menu. A tuple's items are labelled by their place ("Item 1"), and
+    stack at every width when one is not plain. `locate` takes `rowOf` (the map's row for a
+    key, from the drafts; `Target` gains it) and reads `[key]` after a key as the key's own
+    field; a union without a tag takes the rest of the loc (pydantic names each member), and
+    one of plain values drops the member's name. A ref variant is drafted as it shows. Without
+    a tag, a model whose const differs from the stored value's is ruled out, a tie goes to the
+    first declared, and an object no model fits opens as JSON. `plain` counts a union only when
+    it is one input. A map's key may be empty unless its own node refuses it. `SchemaForm` reads
+    a suggestion's loc along the form (`locOf(form, path, look)`): a map's row gives its key, a
+    variant nothing; the suggest context takes the draft path. A union drawn as one input offers
+    its text member's suggestions. The fake hub's `cases` option lists `Unions` and
+    `Collections` as plugins without a UI;
+    Playwright shows each form and a second screen of each, scrolled to `Backup` and `Origin`.
+- **Architecture:** UI §8.5 (layout: maps, tuples, unions).
+- **v1:** none.
+- **Done when:** SDK tests: each kind's widget, draft and value; switching a union's
+  variant and back keeps both drafts; a stored value without a tag picks its variant; a
+  plain value is tried member by member; an issue at a map key's value lands on its row,
+  and one inside a variant opens it; "Edit as JSON" and back on each; every corpus value
+  comes back unchanged through draft and save, with no JSON field but `Odd`'s; no bordered
+  box sits inside another in any corpus form; Playwright shows the `Unions` and
+  `Collections` forms at phone and desktop sizes.
+
+### 42e. Kernel and SDK: suggestions on demand
+- **Build:** `Plugin(suggest=...)` replaces `suggestions`, and `Plugin` refuses a `Suggest`
+  marker whose source it lacks. `connections.suggest(plugin, path, settings, connection?)`
+  (owner, `agent=False`) finds the field's source by its path (an index matches any item),
+  fills in a stored connection's secrets, and runs the source within 3 s; a failure or a
+  timeout gives no suggestions and a log line. A text field with `suggest` is a combobox
+  that asks when it opens, with the draft; it shows a spinner meanwhile and "No
+  suggestions" for none, and free text stays. The webcam moves its cameras to `suggest`;
+  PipeWire suggests its sinks for `outputs[].sink` and its Bluetooth devices for
+  `outputs[].bluetooth`.
+  - **Changed in the slice:** the operation takes the connection as `id`, as
+    `connections.add` does: `connection` is the implicit argument of an operation without a
+    `Ref`. `Plugin` also refuses a source that no marker names; it reads the markers from
+    the settings' JSON Schema, as the kernel's form does, and skips the check for settings
+    without a schema. `Suggestion`, `SuggestRequest` and `SuggestSource` are in
+    `shelter_core.forms`; the wire's `SuggestionOut` gives the value as the label when the
+    plugin gives none. The kernel finds the source in the plugin's compiled form, so it also
+    follows a tuple, a map's values and each variant of a union. The draft is the root's
+    slots that pass their checks in the browser; a slot that does not is left out. The field
+    stays an input, with a Suggestions button at its end that opens the list (Popover and
+    Command, as the choice's Combobox): a Combobox's button could not keep free text or edit
+    a stored value. The list takes the focus, so arrows and Enter pick, and the input takes
+    it back. `SchemaForm` takes `suggest` and provides it around the root's fields only, so
+    42d's screens must provide it too. PipeWire suggests the wired sinks only (a Bluetooth
+    output is found by its address) and the Bluetooth audio devices the machine knows,
+    without a scan; its sources are `shelter_pipewire/sources.py`. `CommandLoading` joins
+    the SDK's command pieces. Playwright adds the webcam's add dialog with its suggestions
+    open.
+- **Architecture:** §4.1 (`suggest`, `Suggest`), §5.4 (`connections.suggest`); UI §8.5.
+- **v1:** none.
+- **Done when:** kernel tests run a source for a nested path with the draft and the stored
+  secrets, refuse a `Suggest` without a source, and give nothing for a slow or failing
+  source; SDK tests open a combobox that asks once per opening, pick a suggestion and keep
+  free text; webcam and PipeWire tests give their suggestions against their command
+  doubles.
+
+### 42f. Plugins: settings forms
+- **Build:** every shipped plugin's settings use the markers, titles and examples. Groups
+  for Spotify (Account, Soloist players, Other devices) and Kubernetes (Cluster,
+  Monitoring); `Managed` for Spotify's `refresh_token` and LG TV's `client_key`; `ADVANCED`
+  with a `Unit` for every polling interval, and `ADVANCED` for LG TV's `devmode_token`; a
+  collapsed "Picture" group for the webcam's size and frame rate; `Multiline(code=True)`
+  for Kubernetes' `ca_cert`; °C and °F for the weather's unit; a `title` where the name
+  reads badly; `examples` in place of examples written into descriptions; no JSON examples
+  or command hints in descriptions. Stored settings do not change.
+  - **Changed in the slice:** the single plugins (automation, notify, screen, streams) read
+    `config.toml` and have no form in the UI, so their settings stay as they are. A list's
+    example of plain values gives the placeholder its items, joined by commas
+    (`shelter/forms/labels.py`): a chips input shows "spotify.pc", not `["spotify.pc"]`.
+    Every polling interval is titled "Poll interval" ("Alerts poll interval", and Tapo's
+    `rediscover_seconds` "Search interval"). The weather's latitude and longitude take "°" and
+    `alert_hours` "h". Spotify's `refresh_token` is titled "Spotify account" and LG TV's
+    `client_key` "Pairing"; each managed field reads as its title followed by "· Connected
+    [Disconnect]". Spotify's `name` stays above its groups, and Kubernetes' `ignore_alerts`
+    is in Monitoring. PipeWire's `outputs` has no description: its help is the output model's
+    docstring. Other titles: Jellyfin's
+    "Server URL"; Kubernetes' "API server" and "CA certificate"; LG TV's "Address", "MAC
+    address" and "Developer Mode token"; PipeWire's "Wired sink" and "Bluetooth address";
+    Spotify's "Soloist program", "Show as players", "Ignored devices", "Data folder" and
+    "PipeWire node"; Tapo's "Email" and "Addresses"; the weather's "Time zone" and "Alerts
+    ahead"; News' "Headlines per group"; the webcam's "Camera" and "Frame rate". The
+    fake hub's `forms` option lists a connection of each plugin a person adds; Playwright
+    shows each add form (`settings-add-<id>`, in place of `settings-add-connection`) and
+    each change form (`settings-form-<id>`, and Spotify's Account section as
+    `settings-form-spotify-account`), and checks that none has a JSON field or a bordered
+    box inside another, with its collapsed groups closed and then open.
+- **Architecture:** §4.1 (a list's placeholder).
+- **v1:** none.
+- **Done when:** compile tests show each plugin's groups, managed fields, units and labels;
+  the plugins' tests pass with their stored settings unchanged; Playwright shows every
+  plugin's add form and a change form at phone and desktop sizes with no JSON field and no
+  box in a box.
 
 ## Media pages: primitives and plugin pages (slices 43a–43f)
 

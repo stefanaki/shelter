@@ -246,6 +246,17 @@ async def test_saving_refuses_what_cannot_run(
     assert home.hub.state.get("automation.bad") is None
 
 
+async def test_saving_gives_a_step_s_issues_at_its_place(home: Running) -> None:
+    steps = [{"delay": 1}, {"op": "notes.write", "args": {"note": "notes.diary"}}]
+    with pytest.raises(InvalidArguments) as refused:
+        await save(home, name="Bad", steps=steps)
+
+    assert str(refused.value) == "step 2: notes.write: text: Field required"
+    assert [(i.loc, i.type) for i in refused.value.issues] == [
+        (("steps", 1, "args", "text"), "missing")
+    ]
+
+
 async def test_sun_needs_the_home_s_location(tmp_path: Path) -> None:
     async with hub(tmp_path) as running:
         sunrise = {"kind": "sun", "event": "sunrise"}

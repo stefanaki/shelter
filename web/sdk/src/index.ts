@@ -92,6 +92,7 @@ export {
   type Optimistic,
   type PageRoute,
 } from "./host";
+export { CallFailed } from "./errors";
 export { ApiFailure, http } from "./http";
 export {
   defineMessages,
@@ -109,18 +110,7 @@ export {
   type Translate,
   type Vars,
 } from "./i18n";
-export {
-  inputText,
-  parseText,
-  SchemaForm,
-  schemaFields,
-  settingsToSend,
-  type FieldKind,
-  type FieldSpec,
-  type JsonSchema,
-  type SchemaFormProps,
-  type Values,
-} from "./forms";
+export { FormDialog, SchemaForm, useNestedScreen, type FormDialogProps, type Loc, type SchemaFormProps, type Stored, type Suggest, type Values } from "./forms";
 export { type DataSource, type QueryData, type SourceState } from "./source";
 export { stepLabel } from "./steps";
 export { hexTone, kelvinTone, playerTone, type Tone } from "./tone";

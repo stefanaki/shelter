@@ -1,6 +1,6 @@
 """The Shelter plugin SDK."""
 
-from shelter_core import audio, automation, media, tv, video
+from shelter_core import audio, automation, forms, media, tv, video
 from shelter_core.connection import Connection, Entities, EntityHandle, Scope, Store
 from shelter_core.contract import Contract
 from shelter_core.entities import Entity, EntityType, Option, Range, Ref
@@ -9,6 +9,7 @@ from shelter_core.errors import (
     ConfirmationRequired,
     ConnectionUnavailable,
     InvalidArguments,
+    Issue,
     NotFound,
     OperationFailed,
     OperationTimeout,
@@ -77,6 +78,7 @@ __all__ = [
     "EntityType",
     "Hub",
     "InvalidArguments",
+    "Issue",
     "LocalText",
     "Locale",
     "NotFound",
@@ -123,6 +125,7 @@ __all__ = [
     "audio",
     "automation",
     "describe_error",
+    "forms",
     "media",
     "operation_meta",
     "query",

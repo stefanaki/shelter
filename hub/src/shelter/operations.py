@@ -29,7 +29,8 @@ from shelter_core import (
 from shelter_core.operations import CONNECTION_ARG, operation_meta, read_operation
 
 from shelter.caller import Caller
-from shelter.validation import summarize
+from shelter.limits import check_limits
+from shelter.validation import issues, summarize
 
 log = logging.getLogger(__name__)
 
@@ -159,25 +160,13 @@ class Operations:
         try:
             parsed = spec.args.model_validate(values)
         except ValidationError as err:
-            raise InvalidArguments(f"{op}: {summarize(err, 'arguments')}") from None
+            raise InvalidArguments(f"{op}: {summarize(err, 'arguments')}", issues(err)) from None
         kwargs: dict[str, object] = {name: getattr(parsed, name) for name in spec.params}
         entity: Entity | None = None
         if spec.entity_param is not None:
             entity = self._entity(spec, str(kwargs[spec.entity_param]))
             kwargs[spec.entity_param] = Ref(entity)
-            for param, key in spec.options.items():
-                value = kwargs[param]
-                if value is not None and value not in entity.options.get(key, ()):
-                    raise InvalidArguments(f"{op}: {param}={value!r} is not offered by {entity.id}")
-            for param, key in spec.ranges.items():
-                value, bounds = kwargs[param], entity.ranges.get(key)
-                if bounds is None or not isinstance(value, int):
-                    continue
-                low, high = bounds
-                if not low <= value <= high:
-                    raise InvalidArguments(
-                        f"{op}: {param}={value} is outside {low} to {high} for {entity.id}"
-                    )
+            check_limits(spec, entity, kwargs)
             connection = entity.connection
         refs: list[Entity] = []
         for param, type_ in spec.refs.items():

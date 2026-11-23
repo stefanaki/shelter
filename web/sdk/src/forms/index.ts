@@ -1,19 +1,4 @@
-export { SchemaFields, type FieldsProps } from "./fields";
-export { zodResolver } from "./resolver";
+export { FormDialog, useNestedScreen, type FormDialogProps } from "./FormDialog";
 export { SchemaForm, type SchemaFormProps } from "./SchemaForm";
-export { schemaFields, type FieldKind, type FieldRules, type FieldSpec, type ItemKind, type JsonSchema, type Suggestion } from "./spec";
-export {
-  changedFields,
-  formSchema,
-  inputText,
-  parseText,
-  settingsToSend,
-  toInput,
-  toInputs,
-  type FormError,
-  type FormMessage,
-  type InputValue,
-  type InputValues,
-  type Parsed,
-  type Values,
-} from "./values";
+export { type Stored, type Values } from "./slot";
+export { type Loc, type Suggest } from "./suggest";

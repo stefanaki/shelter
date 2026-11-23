@@ -1,6 +1,6 @@
 // Test helpers: entities and a store wired to a fake connection.
-import type { ConnectionOut, EntityOut, HubMessage } from "@shelter/sdk";
-import { CallFailed, type Connection } from "./connection";
+import { CallFailed, type ConnectionOut, type EntityOut, type HubMessage } from "@shelter/sdk";
+import type { Connection } from "./connection";
 import { createHubStore } from "./store";
 
 /** An entity of some plugin's type; the shell never looks inside it. */

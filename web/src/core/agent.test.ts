@@ -222,7 +222,7 @@ describe("assistant conversation", () => {
 
   test("a refusal arrives as the status's reason", () => {
     const { store } = setup();
-    const reason = { code: "permission_denied", message: "the assistant is for owners only" };
+    const reason = { code: "permission_denied", message: "the assistant is for owners only", issues: [] };
     store.getState().handle({ ...STATUS, available: false, reason, model: null, session: null });
     expect(store.getState().info).toEqual({ available: false, reason, model: null });
   });

@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { AgentEvent, AgentRunOut, AgentStatus, ConversationDetailOut, ConversationOut } from "@shelter/sdk";
-import { stepLabel } from "@shelter/sdk";
-import { CallFailed, type Connection } from "../core/connection";
+import { CallFailed, stepLabel } from "@shelter/sdk";
+import type { Connection } from "../core/connection";
 import { useAgent, useConnectionForTests, useHub } from "../core/hub";
 import { thing } from "../core/testing";
 import { Chat, ChatActions } from "./Chat";
@@ -163,7 +163,7 @@ test("a failed run says why, and stop asks the hub to cancel", () => {
 
 test("without a model the page says what the hub said", () => {
   render(<Chat />);
-  const reason = { code: "unavailable", message: "the assistant has no model yet: set [llm] model and api_key" };
+  const reason = { code: "unavailable", message: "the assistant has no model yet: set [llm] model and api_key", issues: [] };
   status({ ...READY, available: false, reason, model: null, session: null });
   expect(screen.getByText(/isn't available: the assistant has no model yet/)).toBeTruthy();
   expect(screen.queryByLabelText("Ask Shelter…")).toBeNull();
@@ -171,7 +171,7 @@ test("without a model the page says what the hub said", () => {
 
 test("a guest is told the assistant is for owners", () => {
   render(<Chat />);
-  const reason = { code: "permission_denied", message: "the assistant is for owners only" };
+  const reason = { code: "permission_denied", message: "the assistant is for owners only", issues: [] };
   status({ ...READY, available: false, reason, model: null, session: null });
   expect(screen.getByText("The assistant is only for the home's owners.")).toBeTruthy();
 });

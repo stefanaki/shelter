@@ -1,6 +1,7 @@
 // App state: connection status, entities (with optimistic overlays applied), owner info.
 // Fed by the WebSocket; components read it through `useHub`.
 import { create } from "zustand";
+import { CallFailed } from "@shelter/sdk";
 import type {
   ChannelMsg,
   ClientOut,
@@ -12,7 +13,7 @@ import type {
   PendingOut,
   UiOut,
 } from "@shelter/sdk";
-import { CallFailed, Connection, type ConnStatus } from "./connection";
+import { Connection, type ConnStatus } from "./connection";
 import { isLocale, translator, type Locale, type Translate } from "./i18n";
 import * as overlay from "./overlay";
 import { TopicWatches, type TopicListener } from "./topics";

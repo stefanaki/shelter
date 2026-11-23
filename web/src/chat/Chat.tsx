@@ -2,13 +2,12 @@
 // `agent` channel's events, with past conversations beside it. The view fills the main
 // column; the conversation scrolls on its own and the input stays below it.
 import type { ConversationDetailOut } from "@shelter/sdk";
-import { IconButton, LoadingState, MD_UP, useMediaQuery } from "@shelter/sdk";
+import { CallFailed, IconButton, LoadingState, MD_UP, useMediaQuery } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@shelter/sdk/ui/sheet";
 import { ChatCircleIcon, ClockCounterClockwiseIcon, NotePencilIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { fromRun, offText } from "../core/agent";
-import { CallFailed } from "../core/connection";
 import { useAgent, useHub } from "../core/hub";
 import { intlTag, type MessageKey } from "../core/i18n";
 import { href } from "../core/router";

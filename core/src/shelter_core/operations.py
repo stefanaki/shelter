@@ -9,6 +9,7 @@ from types import UnionType
 from typing import Literal, Union, cast, get_args, get_origin
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, PydanticUserError, create_model
+from pydantic.json_schema import GenerateJsonSchema
 
 from shelter_core.entities import Entity, EntityType, Option, Range, Ref
 from shelter_core.errors import PluginContractError
@@ -107,12 +108,19 @@ class OperationSpec:
     ranges: Mapping[str, str] = field(default_factory=dict[str, str], hash=False)
 
     def json_schema(
-        self, entities: Sequence[Entity], *, connections: Sequence[str] = ()
+        self,
+        entities: Sequence[Entity],
+        *,
+        connections: Sequence[str] = (),
+        generator: type[GenerateJsonSchema] = GenerateJsonSchema,
     ) -> dict[str, JsonValue]:
         """The args schema, with enums from `entities` (those this operation may target).
         Without an entity target, more than one of `connections` (the running ones that
-        serve it) adds the implicit `connection` argument, required (§4.3)."""
-        schema: dict[str, JsonValue] = copy.deepcopy(self.args.model_json_schema())
+        serve it) adds the implicit `connection` argument, required (§4.3). `generator`
+        writes the args model's schema."""
+        schema: dict[str, JsonValue] = copy.deepcopy(
+            self.args.model_json_schema(schema_generator=generator)
+        )
         properties = schema.get("properties")
         assert isinstance(properties, dict)
         if self.entity_param:

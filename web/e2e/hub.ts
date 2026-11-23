@@ -28,14 +28,17 @@ const UI_DIRS: Record<string, string> = {
   automation: "hub/src/shelter/automation/ui",
 };
 
-function ui(plugin: string): { entry: string; css: string[] } {
-  const dist = join(REPO, UI_DIRS[plugin]!, "dist");
+/** A plugin's UI from its build; null for a plugin without one (an edge-case form's). */
+function ui(plugin: string): { entry: string; css: string[] } | null {
+  const dir = UI_DIRS[plugin];
+  if (!dir) return null;
+  const dist = join(REPO, dir, "dist");
   const m = JSON.parse(readFileSync(join(dist, "manifest.json"), "utf8")) as { entry: string; css: string[] };
   const base = `/plugins/${plugin}/ui/`;
   return { entry: base + m.entry, css: m.css.map((c) => base + c) };
 }
 
-function connection(id: string, plugin: string, name: string, built: Json = ui(plugin)): Json {
+function connection(id: string, plugin: string, name: string, built: Json | null = ui(plugin)): Json {
   return { id, plugin, name, status: "running", health: { level: "ok", problem: null }, ui: built };
 }
 
@@ -221,19 +224,33 @@ const DEFINITIONS: Record<string, Json> = {
   },
 };
 
+/** A step operation's form, as the hub compiles `tapo.set_light`'s arguments. */
 const SET_LIGHT = {
   id: "tapo.set_light",
   description: "Change a light: on or off, brightness, white or colour.",
-  args: {
-    type: "object",
-    required: ["entity"],
-    properties: {
-      entity: { type: "string", title: "Entity", enum: ["tapo_desk.light"] },
-      on: { anyOf: [{ type: "boolean" }, { type: "null" }], default: null, title: "On" },
-      brightness: { anyOf: [{ type: "integer", minimum: 1, maximum: 100 }, { type: "null" }], default: null, title: "Brightness" },
+  form: {
+    defs: {},
+    root: {
+      kind: "object",
+      label: null,
+      help: null,
+      nullable: false,
+      fields: [
+        slot("entity", { kind: "choice", label: "Entity", help: "Entity id", nullable: false, options: [{ value: "tapo_desk.light", label: "Tapo desk.light" }] }),
+        slot("on", { kind: "boolean", label: "On", help: null, nullable: true }, null),
+        slot(
+          "brightness",
+          { kind: "number", label: "Brightness", help: null, nullable: true, integer: true, minimum: 1, maximum: 100, exclusive_minimum: null, exclusive_maximum: null, multiple_of: null, unit: "%" },
+          null,
+        ),
+      ],
     },
   },
 };
+
+function slot(name: string, node: Json, fallback?: null): Json {
+  return { name, node, required: fallback === undefined, default: fallback === undefined ? null : { value: fallback }, group: null, placeholder: null };
+}
 
 /** The camera's picture: a still and its "MJPEG" stream (WebRTC and MSE are refused). */
 const PICTURE = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
@@ -313,16 +330,58 @@ const UNHEALTHY: Json = {
 
 const CLIENT = (role: "owner" | "guest") => ({ id: "c1", name: "Test device", role, created_at: NOW - 86400, last_seen_at: NOW });
 
-const TAPO_SETTINGS = {
-  type: "object",
-  required: ["username", "password", "mac"],
-  properties: {
-    username: { description: "Tapo account email", title: "Username", type: "string", writeOnly: true },
-    password: { description: "Tapo account password", title: "Password", type: "string", writeOnly: true },
-    mac: { description: "The device's MAC address, as the Tapo app shows it", title: "Mac", type: "string" },
-    host: { anyOf: [{ type: "string" }, { type: "null" }], default: null, description: "The device's address, to try when broadcast misses it", title: "Host" },
-    poll_seconds: { default: 15, maximum: 300, minimum: 5, title: "Poll Seconds", type: "integer" },
-  },
+/** Each shipped plugin's settings form and stored values, as `make typegen` writes them for the
+ * SDK's tests. */
+const CORPUS = JSON.parse(readFileSync(join(REPO, "web/sdk/src/forms/corpus.gen.json"), "utf8")) as Record<"plugins" | "cases", Record<string, { form: Json; values: Json[] }>>;
+const FORMS = CORPUS.plugins;
+const plugin = (id: string, name: string, oauth = false): Json => ({ id, name, single: false, oauth, form: FORMS[id]!.form });
+
+/** A plugin's fullest stored settings from the corpus, as the hub sends them: its secrets held. */
+function storedSettings(id: string): Json {
+  const { form, values } = FORMS[id]!;
+  const fields = (form.root as { fields: { name: string; node: { kind: string } }[] }).fields;
+  const secrets = new Set(fields.filter((f) => f.node.kind === "secret").map((f) => f.name));
+  const value = values.at(-1)!;
+  return {
+    values: Object.fromEntries(Object.entries(value).filter(([key]) => !secrets.has(key))),
+    secrets_set: Object.keys(value).filter((key) => secrets.has(key)),
+  };
+}
+
+/** The plugins a person adds, by id: each with its name. */
+export const ADDED: Record<string, string> = {
+  jellyfin: "Jellyfin",
+  k8s: "Kubernetes",
+  lgtv: "LG TV",
+  news: "News",
+  pipewire: "PipeWire",
+  spotify: "Spotify",
+  tapo: "TP-Link Tapo",
+  weather: "Weather",
+  webcam: "Webcam",
+};
+
+/** A connection of each plugin a person adds, with its fullest stored settings (slices 42d2,
+ * 42f). */
+const FORM_RESULTS: Record<string, unknown> = {
+  "connections.list": Object.entries(ADDED).map(([id, name]) => admin(id, id, name, { settings: storedSettings(id) })),
+  "connections.plugins": Object.entries(ADDED).map(([id, name]) => plugin(id, name, id === "spotify")),
+};
+
+/** The corpus's `Unions` and `Collections` models as plugins without a UI, each with a
+ * connection that holds its fullest values (slice 42d3). */
+function caseOf(name: string): { connection: Json; plugin: Json } {
+  const { form, values } = CORPUS.cases[name]!;
+  const id = name.toLowerCase();
+  return {
+    connection: admin(id, id, name, { settings: { values: values.at(-1)!, secrets_set: [] } }),
+    plugin: { id, name, single: false, oauth: false, form },
+  };
+}
+const CASES = ["Unions", "Collections"].map(caseOf);
+const CASE_RESULTS: Record<string, unknown> = {
+  "connections.list": CASES.map((c) => c.connection),
+  "connections.plugins": CASES.map((c) => c.plugin),
 };
 
 function admin(id: string, plugin: string, name: string, extra: Json = {}): Json {
@@ -342,7 +401,7 @@ const RESULTS: Record<string, unknown> = {
   "clients.list": [CLIENT("owner"), { id: "c2", name: "Living room TV", role: "guest", created_at: NOW - 3 * 86400, last_seen_at: NOW - 600 }],
   "connections.list": [
     admin("tapo_desk", "tapo", "TP-Link Tapo", {
-      settings: { values: { mac: "AA:BB:CC:DD:EE:01", poll_seconds: 15 }, secrets_set: ["username", "password"] },
+      settings: { values: { hosts: ["10.0.0.31", "10.0.0.32"], poll_seconds: 15 }, secrets_set: ["username", "password"] },
       guests: { light: true },
     }),
     admin("weather", "weather", "Weather", { health: { level: "degraded", problem: "Open-Meteo did not answer; showing the last forecast" } }),
@@ -350,10 +409,15 @@ const RESULTS: Record<string, unknown> = {
     admin("k8s", "k8s", "Kubernetes", { enabled: false, status: "stopped" }),
   ],
   "connections.plugins": [
-    { id: "tapo", name: "TP-Link Tapo", single: false, oauth: false, settings: TAPO_SETTINGS },
-    { id: "weather", name: "Weather", single: false, oauth: false, settings: { type: "object", properties: {} } },
-    { id: "spotify", name: "Spotify", single: false, oauth: true, settings: { type: "object", properties: {} } },
-    { id: "k8s", name: "Kubernetes", single: false, oauth: false, settings: { type: "object", properties: {} } },
+    plugin("tapo", "TP-Link Tapo"),
+    plugin("weather", "Weather"),
+    plugin("spotify", "Spotify", true),
+    plugin("k8s", "Kubernetes"),
+    plugin("webcam", "Webcam"),
+  ],
+  "connections.suggest": [
+    { value: "/dev/v4l/by-path/pci-0000:00:14.0-usb-0:5.2:1.0-video-index0", label: "C270 HD WEBCAM", detail: "USB 5.2" },
+    { value: "/dev/v4l/by-path/pci-0000:00:14.0-usb-0:6.1:1.0-video-index0", label: "Logitech BRIO", detail: "USB 6.1" },
   ],
   "agent.facts": [{ id: 1, text: "The cat is called Miso and must not be let onto the balcony at night", created_at: NOW - 86400, run: null }],
   "agent.conversations": [
@@ -409,6 +473,11 @@ export interface HubOptions {
   runningClock?: boolean;
   /** This client is a screen (slice 40d); `film`: the hub plays a film on it at once. */
   webPlayer?: boolean | "film";
+  /** Connections list one of each plugin a person adds, with its stored settings (slices 42d2,
+   * 42f). */
+  forms?: boolean;
+  /** Connections list the `Unions` and `Collections` edge-case forms (slice 42d3). */
+  cases?: boolean;
 }
 
 /** This client's own player, and the film the hub plays on it (slice 40d). */
@@ -514,7 +583,12 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
       } else if (msg.type === "call") {
         const op = String(msg.op);
         const library = options.jellyfin && JSON.stringify(msg.args ?? {}).includes(LIB);
-        const found = (library && JELLYFIN_RESULTS[op]) || (options.spotify ? SPOTIFY_RESULTS[op] : undefined) || RESULTS[op];
+        const found =
+          (library && JELLYFIN_RESULTS[op]) ||
+          (options.spotify ? SPOTIFY_RESULTS[op] : undefined) ||
+          (options.forms ? FORM_RESULTS[op] : undefined) ||
+          (options.cases ? CASE_RESULTS[op] : undefined) ||
+          RESULTS[op];
         const result = typeof found === "function" ? (found as (args: Json) => unknown)((msg.args ?? {}) as Json) : found;
         ws.send(
           JSON.stringify(

@@ -1,7 +1,6 @@
 """Admin operations over a real socket: connections, clients and pairing (§5.4, D12)."""
 
-import asyncio
-from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
+from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
@@ -19,8 +18,8 @@ from live import (
     synced,
     texts,
 )
-from shelter import admin_ops
 from shelter.admin_ops import public_settings
+from shelter.forms import form_of
 from shelter_core import Connection, Plugin, Secret, Settings
 
 
@@ -34,20 +33,7 @@ class Locks(Connection[LockSettings]):
         pass
 
 
-async def doors() -> Mapping[str, Sequence[tuple[str, str]]]:
-    return {"user": [("front", "Front door (ground floor)")], "missing": [("x", "x")]}
-
-
-async def broken() -> Mapping[str, Sequence[tuple[str, str]]]:
-    raise OSError("no /dev here")
-
-
-async def slow() -> Mapping[str, Sequence[tuple[str, str]]]:
-    await asyncio.sleep(10)
-    return {"user": [("front", "Front door")]}
-
-
-LOCKS = Plugin("locks", "Locks", Locks, suggestions=doors)
+LOCKS = Plugin("locks", "Locks", Locks)
 
 
 @pytest.fixture
@@ -64,27 +50,12 @@ async def test_an_owner_sees_the_installed_plugins_and_their_forms(running: Runn
         assert set(plugins) == {"notes", "locks"}
         locks = plugins["locks"]
         assert (locks["name"], locks["single"]) == ("Locks", False)
-        assert set(locks["settings"]["properties"]) == {"user", "password"}
-        assert locks["settings"]["properties"]["password"]["writeOnly"] is True
-        assert locks["settings"]["properties"]["user"]["suggestions"] == [
-            {"value": "front", "label": "Front door (ground floor)"}
-        ]
-
-
-@pytest.mark.parametrize("found", [broken, slow])
-async def test_a_failing_or_slow_suggestion_leaves_the_form_without_it(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    found: Callable[[], Awaitable[Mapping[str, Sequence[tuple[str, str]]]]],
-) -> None:
-    monkeypatch.setattr(admin_ops, "_SUGGESTIONS_TIMEOUT", 0.05)
-    unlucky = Plugin("unlucky", "Unlucky", Locks, suggestions=found)
-    async with serve(tmp_path, [NOTES, unlucky]) as running:
-        ws, _ = await synced(running)
-        async with ws:
-            plugins = {p["id"]: p for p in await result(ws, 1, "connections.plugins")}
-            plugin = plugins["unlucky"]
-            assert "suggestions" not in plugin["settings"]["properties"]["user"]
+        assert "settings" not in locks
+        for plugin in (NOTES, LOCKS):
+            assert plugins[plugin.id]["form"] == form_of(plugin.settings).model_dump(mode="json")
+        user, password = locks["form"]["root"]["fields"]
+        assert (user["name"], user["node"]["kind"]) == ("user", "text")
+        assert (password["name"], password["node"]["kind"]) == ("password", "secret")
 
 
 async def test_an_owner_adds_changes_and_removes_a_connection(running: Running) -> None:

@@ -9,6 +9,8 @@ from live import NOTES
 from shelter.automation import PLUGIN as AUTOMATION
 from shelter.cli import main
 from shelter.discovery import installed
+from shelter.forms.cases import CASES
+from shelter.forms.corpus import CORPUS, Corpus
 from shelter.typegen import (
     SDK_TYPES,
     TV_TYPES,
@@ -28,6 +30,7 @@ def test_the_cli_prints_the_api_schema_by_the_file_it_generates(
     assert printed == all_schemas(installed())
     assert printed["files"][SDK_TYPES] == api_schema()
     assert printed["files"][TV_TYPES] == tv_schema()
+    assert CORPUS in printed["files"]
 
 
 def test_the_tv_app_gets_the_socket_pairing_and_screen_types() -> None:
@@ -129,3 +132,35 @@ def test_the_contract_types_values_are_in_the_schema() -> None:
     assert {"shuffle", "repeat"} <= defs["MediaPlayer"]["properties"].keys()
     assert "active" in defs["AudioOutput"]["required"]
     assert "triggers" in defs["Automation"]["properties"]
+
+
+def test_the_sdk_gets_the_form_spec_with_its_kinds_as_a_discriminated_union() -> None:
+    defs: dict[str, Any] = api_schema()["$defs"]
+
+    assert defs["PluginOut"]["properties"]["form"] == {"$ref": "#/$defs/FormSpec"}
+    node = defs["Node"]
+    assert node["title"] == "FormNode"
+    assert node["discriminator"]["propertyName"] == "kind"
+    kinds = {"text", "number", "boolean", "choice", "secret", "object", "list", "tuple", "map"}
+    kinds |= {"union", "ref", "const", "json"}
+    assert set(node["discriminator"]["mapping"]) == kinds
+    for ref in node["oneOf"]:
+        variant = defs[ref["$ref"].rsplit("/", 1)[1]]
+        assert "kind" in variant["required"]
+        assert variant["properties"]["kind"]["const"] in kinds
+
+
+def test_the_corpus_holds_every_shipped_plugin_and_edge_case_with_valid_values() -> None:
+    plugins = {p.id: p for p in installed()}
+
+    found = Corpus.model_validate(all_schemas(list(plugins.values()))["files"][CORPUS])
+
+    assert set(found.plugins) == set(plugins)
+    models = {case.model.__name__: case.model for case in CASES}
+    assert set(found.cases) == set(models)
+    owners = [(plugins[i].settings, form) for i, form in found.plugins.items()]
+    owners += [(models[name], form) for name, form in found.cases.items()]
+    for model, form in owners:
+        assert form.values, model.__name__
+        for value in form.values:
+            model.model_validate(value)

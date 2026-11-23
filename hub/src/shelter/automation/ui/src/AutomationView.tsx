@@ -2,6 +2,7 @@
 // delete it, and its runs; and `NewScene` and `NewAutomation`, the same frame for a new one.
 import {
   Button,
+  CallFailed,
   ConfirmDialog,
   EmptyState,
   ErrorState,
@@ -24,7 +25,7 @@ import {
 } from "@shelter/sdk";
 import { ArrowLeftIcon, PlayIcon, QuestionIcon, TrashIcon } from "@phosphor-icons/react";
 import { useState, type ReactNode } from "react";
-import { isScene, localId, status, stepCount, valueOf } from "./automations";
+import { isScene, localId, status, stepCount, stepRefusal, valueOf, type StepRefusal } from "./automations";
 import { EnableSwitch } from "./Cards";
 import { useDescription } from "./describe";
 import { useDraft, type DraftState, type NewKind } from "./draft";
@@ -131,6 +132,7 @@ function Frame(props: {
   const t = useT();
   const notify = useHost((s) => s.notify);
   const [busy, setBusy] = useState(false);
+  const [refused, setRefused] = useState<StepRefusal | null>(null);
   const { draft, error, dirty, canSave, change } = props.editing;
 
   const save = async () => {
@@ -139,8 +141,9 @@ function Frame(props: {
       const saved = await props.editing.save();
       notify(t("auto.saved"));
       props.onSaved(saved);
-    } catch {
-      // the shell has shown why
+    } catch (err) {
+      // The shell has shown why; a step's bad argument also opens that step on its field.
+      if (err instanceof CallFailed) setRefused(stepRefusal(err.issues));
     } finally {
       setBusy(false);
     }
@@ -170,7 +173,7 @@ function Frame(props: {
             )}
           </Labelled>
           {props.when !== false && <WhenEditor triggers={draft.triggers} conditions={draft.conditions} onChange={change} />}
-          <StepsEditor steps={draft.steps} onChange={(steps) => change({ steps })} />
+          <StepsEditor steps={draft.steps} refused={refused} onChange={(steps) => change({ steps })} />
           <Section>
             <Inline justify="end" gap={3} wrap>
               {props.beside}

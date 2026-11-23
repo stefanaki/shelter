@@ -135,11 +135,81 @@ PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
 - Everything a connection may use is ready in `__init__`, so plugins initialise their state
   there (no `self.ctx = ctx`, no `getattr(self, "_x", default)` in `stop`).
 - `Plugin(...)` options: `types`, `guidance` (added to the agent's prompt while running),
-  `start_timeout`, `single` (§4.7), `suggestions` (values found when the form is shown, e.g.
-  the cameras plugged in now). `connections.plugins` puts them on their fields' schema as
-  `suggestions: [{value, label}]`; suggestions that fail or take over 3 s are left out.
+  `start_timeout`, `single` (§4.7), `suggest` (the suggestion sources that its settings'
+  `Suggest` markers name; see Forms).
   There is no settings migration: stored settings that no longer validate put the
   connection in `error` until the owner edits them.
+
+**Forms.** The hub compiles a settings model, or an operation's arguments, into a form spec;
+the SDK draws the spec. A widget follows from the type; a plugin names none.
+
+```python
+class SpotifySettings(Settings):
+    client_id: str = Field(title="Client ID", examples=["4f1c…"])
+    refresh_token: Annotated[Secret[str] | None, Managed()] = None
+    poll_seconds: Annotated[int, Unit("s"), ADVANCED] = Field(30, ge=10, le=600)
+```
+
+- Markers (`shelter_core.forms`), all optional; each adds one `x-shelter-*` key to its
+  field's JSON Schema. `Group(title, collapsed=False)` puts a field in a section;
+  `ADVANCED = Group("Advanced", collapsed=True)` is the shared one. `Multiline(code=False)`,
+  `Unit(symbol)`, `Labels({value: label})` for a choice, `Suggest(source)` for values the
+  plugin suggests. `Managed()` marks a top-level secret that the plugin's own flow sets (an
+  OAuth refresh token, a TV's pairing key). `Settings` refuses `Managed` below the top level,
+  on a field that is not a `Secret`, and on a field without a default: nobody types it.
+- Suggestions on demand: `Suggest(source)` on a text field, at any depth (a list item's
+  field too), names a source in `Plugin(suggest={source: fn})`; `Plugin` refuses a marker
+  without its source and a source that no marker names. It reads the markers from the
+  settings' JSON Schema, as the form does, so a type alias, a TypedDict and a recursive
+  model count the same; settings without a schema skip the check, since their form is JSON.
+  A source is `async fn(SuggestRequest) -> Sequence[Suggestion]` (`shelter_core.forms`).
+  `SuggestRequest` is `path` (the field's place: names and list indexes) and `draft` (the
+  settings the form holds now, not validated, with a stored connection's secrets filled in).
+  `Suggestion` is `value`, `label` (else the value shows) and `detail` (a muted second
+  line). `connections.suggest` (§5.4) runs the source when the field's list opens, within 3
+  s; a failure, a timeout or a suggestion that does not read gives no suggestions and a log
+  line. The webcam suggests its cameras; PipeWire its wired sinks and the Bluetooth audio
+  devices the machine knows.
+- `FormJsonSchema` (`shelter.forms`), a pydantic `GenerateJsonSchema`, writes the schema. A
+  `default_factory` that takes no data runs, so the form shows the real default. Only a
+  `title` the plugin wrote reaches the form; pydantic's titles from names do not.
+- `form_of(model) -> FormSpec` writes a model's schema with `FormJsonSchema` and compiles
+  it.
+- `compile_form(schema) -> FormSpec` turns the schema into a closed tree of nodes. `FormSpec`
+  is `root` (an object node) and `defs` (the nodes of recursive models, by name). Every node
+  has `label`, `help` and `nullable`. The kinds: `text` (a `format`, lengths, `pattern`,
+  `suggest`), `number` (`integer`, bounds, `multiple_of`, `unit`), `boolean`, `choice`
+  (`options`: a value and a label), `secret` (`multiline`, `managed`), `object` (`fields`:
+  slots), `list` (`item`, `min_items`, `max_items`, `unique`), `tuple` (`items`), `map` (a
+  text `key`, a `value`), `union` (`tag`, the discriminator or none; `variants`: a tag value,
+  a label and a node), `ref` (`name`, into `defs`), `const` (`value`: not shown, sent when
+  its slot has a value, stored or required) and `json` (`schema`, `reason`: the fallback). A
+  slot is `name` (the wire key), `node`, `required`, `default` (none, or a value that may be
+  null), `group` and `placeholder` (the first of `examples`; a list of plain values gives its
+  items, joined by commas).
+- Rules: `X | None` is X, nullable. A `Literal` or an enum of one value is a const; of
+  several, a choice; a union of choices is one choice. A union with a discriminator has a
+  tag; models without one, or plain values, give a union without a tag. A model that holds
+  itself compiles once, into `defs`. A `Secret` is a secret, `dict[str, X]` a map,
+  `tuple[...]` a tuple, and a list or a set a list.
+- Labels: a field's own `title`, else its name in sentence case with acronyms in upper case
+  (`ca_cert` gives "CA cert"; the acronyms are api, ca, dns, fps, http, https, id, ip, mac,
+  tls, tv, uri and url). A model's `title` labels the model itself (a union variant, a list
+  item, a def), never a field. Help: the field's `description`, else its model's docstring
+  (for a list, its item model's); the settings class's docstring is the form's help.
+- Fallbacks: a shape the compiler does not know is a `json` node for that part only, with
+  its subschema and the definitions it refers to (`reason` is `unknown`, or `any` for a
+  value of any JSON). If the compiler fails, the root is one `json` node (`failed`) and the
+  hub logs why: the form always opens.
+- An enum that the hub fills from the catalog (a step's entities and their options) carries
+  `x-shelter-choice` (`CHOICE_KEY`): it is a choice at any length, also of one value or
+  none, never a const or JSON.
+- The agent keeps plain JSON Schema.
+- `make typegen` writes the SDK's corpus of forms, `web/sdk/src/forms/corpus.gen.json`
+  (`shelter.forms.corpus`): for each shipped plugin's settings and each edge-case model
+  (`shelter.forms.cases`, which hold every kind), its spec and valid stored values, secrets
+  included. Building it fails when a value does not validate; `make check` fails when the
+  file is out of date.
 
 **What a connection has** (the basic tier, enough for every v1 plugin):
 
@@ -215,6 +285,9 @@ async def cpu(self, hours: int = 6) -> SeriesData: ...
   bytes. It is not an agent tool unless `agent=True`.
 - Metadata: `description` (written for the model), `guests` (callable by guests), `confirm`
   (refused without a person's approval), `timeout` (default 10 s), `agent`, `ui`.
+- `OperationSpec.json_schema(entities, connections=, generator=)` writes that schema with
+  the enums and bounds below; `generator` (a pydantic `GenerateJsonSchema`, its default
+  unless given) writes the args model's part, so a form gets `FormJsonSchema`'s.
 - The target entity type comes from the `Ref[...]` annotation, not a string. `Option("key")`
   makes allowed values come from the entity's `options[key]` (a JSON Schema enum).
   `Annotated[int, Range("key")]` bounds the value by the entity's `ranges[key]` (JSON Schema
@@ -412,7 +485,7 @@ security boundary (D2); they are the part of the SDK third-party authors rarely 
 | `self.hub.on_entities(fn)` | hear that a connection's status or entities changed | screen |
 | `self.hub.run(op, args)` | run any operation as the hub (owner, no confirmation) | screen, automations |
 | `self.hub.stream(request)`, `self.hub.progress(item, …)` | a media source's hub-only `stream` and `progress`, for the source the item names | screen |
-| `self.hub.catalog` | `spec(op)` (an operation's metadata), `validate(op, args)`, which checks a call without running it and passes an entity whose connection exists but is down, `operations()` (every plugin operation's spec; the kernel's are not among them) and `schema(op)` (its argument schema with the entities it may target now, and the running connections while more than one serves it, as enums) | automations |
+| `self.hub.catalog` | `spec(op)` (an operation's metadata), `validate(op, args)`, which checks a call without running it and passes an entity whose connection exists but is down, `operations()` (every plugin operation's spec; the kernel's are not among them) and `schema(op, generator=)` (its argument schema with the entities it may target now, and the running connections while more than one serves it, as enums; `generator` as in §4.3) | automations |
 | `self.streams.serve(engine)` | serve every published stream through an `Engine` until cancelled; one engine at a time | streams |
 | `self.clients.register(channel, handler)`, `self.clients.broadcast(channel, msg, role=)` | client channels (§5.4); broadcast only on its own; `Topics` is a handler for live streams | screen, spotify |
 | `self.routes.get(path, handler, guests=, timeout=)`, `post(path, handler, body=, …)` | JSON HTTP routes under `/api/<plugin>/`, for a single plugin only; the handler gets a `RouteCaller` (client id, name, role) and, for `post`, the body as its pydantic model | push (subscribe) |
@@ -491,6 +564,15 @@ stop/crash  scope.close(): cancel tasks → stop() → drop from indexes → ent
   passes through unchanged.
 - An entity id that names no connection is `InvalidArguments`; one whose connection exists
   but is not running is `ConnectionUnavailable`.
+- `InvalidArguments(message, issues=())` carries `issues`, so a form shows each problem on
+  its field. An `Issue` is a `loc` (field names and list indexes, empty for the value as a
+  whole), pydantic's `type`, its `message` and its `ctx` as JSON (an exception in `ctx`
+  becomes its text). Settings in `connections.add` and `connections.change`, and an
+  operation's arguments, fill them from pydantic's `ValidationError`; the message stays the
+  summary of every problem. The checks `validate` makes after parsing give an issue at the
+  parameter too: a value the entity does not offer is `not_offered` (`ctx`: `entity`,
+  `offered`), and one outside its range is pydantic's `greater_than_equal` or
+  `less_than_equal` (`ctx`: `ge` or `le`).
 - An operation's metadata is known from the plugin class, so automations can be saved
   while a connection is down. The catalog's `validate` (§4.7) is `validate` for such a
   saved call: an entity of a connection that exists but is down passes once the arguments
@@ -542,6 +624,9 @@ client → hub
   channel     {channel, …}
 ```
 
+- A `result`'s `error` is `ErrorOut {code, message, issues}`. `issues` are the
+  `InvalidArguments` issues (§5.2), each `{loc, type, message, ctx}`; they are empty for
+  every other error. `error_out` in `shelter.wire` is the one map from the hierarchy.
 - Every message carries its `type`. `connection: null` means the connection is gone or has
   left this client's view; a guest sees a connection only through an entity it may see or a
   page for guests, and sees its health level without the problem. `pages` are the pages of
@@ -598,11 +683,11 @@ client → hub
 - **The `agent` channel** (§5.8): a client sends `{do: "ask", text, request?, spoken?,
   aloud?}`, `{do: "decide", run, call, approve}`, `{do: "cancel", run?}` and
   `{do: "new"}`. The hub sends `AgentEvent`s and `{event: "status", available, reason,
-  model, session, runs}`: on open and after `new`. `reason` is an error (`code`,
-  `message`) while the client may not ask (the daily limit shows only on an `ask`); `model`
-  is for owners; `runs` are the client's current conversation. A refused `ask` gets one
-  `done` with an empty `run`, outcome `error` and its `request`. A socket runs one request
-  at a time; one that closes cancels its run.
+  model, session, runs}`: on open and after `new`. `reason` is an `ErrorOut` (`code`,
+  `message`, `issues`) while the client may not ask (the daily limit shows only on an
+  `ask`); `model` is for owners; `runs` are the client's current conversation. A refused
+  `ask` gets one `done` with an empty `run`, outcome `error` and its `request`. A socket
+  runs one request at a time; one that closes cancels its run.
 - `locale` in `hello` is `[hub] locale` from `config.toml`. The shell uses it unless the
   person chose a language on the device; before pairing, it uses the browser's language.
 - The web's types are generated from these models and from the contract types' values
@@ -614,10 +699,17 @@ client → hub
 - **Admin work is operations too** (D12): managing connections, clients, pairing approvals,
   agent history and automations are owner-only operations with `agent=False`, in the one
   registry. The kernel's are
-  `connections.plugins|list|get|add|change|set_enabled|remove|set_guests|oauth_start`,
+  `connections.plugins|list|get|add|change|suggest|set_enabled|remove|set_guests|oauth_start`,
   `clients.list|revoke`, `pairing.pending|approve|deny` and
-  `agent.runs|conversations|conversation|delete_conversation|facts|forget`. The settings
-  schema in `connections.plugins` marks each secret field `writeOnly` at its top level. An
+  `agent.runs|conversations|conversation|delete_conversation|facts|forget`.
+  `PluginOut.form` is a plugin's settings as a form spec (§4.1), and the generated types
+  hold `FormSpec` with its nodes as `FormNode` (not `Node`, the DOM's), a union
+  discriminated by `kind`. `connections.suggest(plugin, path, settings, id?)` finds the
+  suggestion source of the text field at `path` in the plugin's form (an index matches any
+  list item, a union tries each variant), fills in the stored secrets of connection `id`
+  that `settings` leaves out, and runs the source (§4.1); it gives `SuggestionOut {value,
+  label, detail}`, the label being the value when the plugin gives none. A path without a
+  source, or a connection of another plugin, is `InvalidArguments`. An
   owner's view of a connection adds `enabled`, `single`, its settings without secret values
   (as stored when they no longer validate) and its guest overrides. REST keeps only what
   isn't JSON over a socket.
@@ -809,7 +901,9 @@ Changes:
   for a trigger), time window, sun up/down.
 - **Steps:** `{op, args}` or `{delay}` (up to 600 s each, 1800 s in all). They are checked
   with `catalog.validate` when saved and run through `hub.run` as the hub (an owner approved
-  them by saving). A run that lasts 3000 s fails its remaining steps and is recorded, under
+  them by saving). A step's refused arguments keep their issues, each `loc` behind the step's
+  place (`steps.<n>.args.<param>`, `n` from 0), so the editor opens that step on its field.
+  A run that lasts 3000 s fails its remaining steps and is recorded, under
   `automation.run`'s 3600 s. Saving also checks that the entity of each state trigger and
   state condition has a state, and that its value has something at the named path (null
   counts; a path on through a null, or a list index past the end, does not); an entity of a
@@ -823,8 +917,9 @@ Changes:
   `automation.enable`, `automation.run` (the steps now, without the trigger and
   conditions) and the queries `automation.runs` (newest first), `automation.definition`
   (one as saved, the shape `save` takes) and `automation.operations` (the actions a step
-  may use: shown in forms, no confirmation, no kernel operation; each with
-  `catalog.schema`). Conditions need a trigger.
+  may use: shown in forms, no confirmation, no kernel operation; each with the form spec of
+  its arguments as `form`, whose entity, option and connection fields are choices).
+  Conditions need a trigger.
 - **Trigger references** (D15): string arguments may contain `{entity}`, `{old.<path>}` and
   `{new.<path>}` (dotted keys, or list indexes, into the value's JSON), filled in from the
   trigger's state change at run time. A path the value lacks, and every reference of a run

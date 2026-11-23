@@ -6,10 +6,10 @@ plugin captures it, only while someone watches, and serves it to the phone and t
 """
 
 import asyncio
-from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from shelter_core import Connection, ConnectionUnavailable, Plugin, Scope
+from shelter_core.forms import Suggestion, SuggestRequest
 from shelter_core.video import Source
 
 from shelter_webcam.devices import Machine, best_input
@@ -69,10 +69,10 @@ class Webcam(Connection[WebcamSettings]):
         return self._problem()
 
 
-async def _cameras() -> Mapping[str, Sequence[tuple[str, str]]]:
+async def _cameras(request: SuggestRequest) -> list[Suggestion]:
     # In a thread: the kernel's timeout cannot interrupt a blocking read of /dev or /sys.
     cameras = await asyncio.to_thread(Machine().cameras)
-    return {"device": [(c.path, c.label) for c in cameras]}
+    return [Suggestion(c.path, c.name, c.port) for c in cameras]
 
 
 PLUGIN = Plugin(
@@ -83,5 +83,5 @@ PLUGIN = Plugin(
         "The webcam (a video entity) shows a live picture to the person; you cannot see the "
         "picture yourself."
     ),
-    suggestions=_cameras,
+    suggest={"cameras": _cameras},
 )

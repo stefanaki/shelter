@@ -1,38 +1,41 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { PageRouteContext, type PageRoute } from "@shelter/sdk";
+import { CallFailed, PageRouteContext, type IssueOut, type PageRoute } from "@shelter/sdk";
 import { entity, fakeHost } from "@shelter/sdk/testing";
 import { expect, test, vi } from "vitest";
 import AutomationUi from "./index";
-import type { SavedAutomation, StepOperation } from "./types.gen";
+import type { FormNode, FormSpec, SavedAutomation, Slot, StepOperation } from "./types.gen";
+
+const choice = (values: string[]): FormNode => ({ kind: "choice", label: null, help: null, nullable: false, options: values.map((v) => ({ value: v, label: v })) });
+const slot = (name: string, label: string, node: FormNode, defaultValue?: null): Slot => ({
+  name,
+  node: { ...node, label },
+  required: defaultValue === undefined,
+  default: defaultValue === undefined ? null : { value: defaultValue },
+  group: null,
+  placeholder: null,
+});
+const form = (...fields: Slot[]): FormSpec => ({ root: { kind: "object", label: null, help: null, nullable: false, fields }, defs: {} });
 
 const SET_LIGHT: StepOperation = {
   id: "tapo.set_light",
   description: "Change a light.",
-  args: {
-    type: "object",
-    required: ["entity"],
-    properties: {
-      entity: { type: "string", title: "Entity", enum: ["tapo.strip", "tapo.bulb"] },
-      on: { anyOf: [{ type: "boolean" }, { type: "null" }], default: null, title: "On" },
-      brightness: { anyOf: [{ type: "integer" }, { type: "null" }], default: null, title: "Brightness" },
-    },
-  },
+  form: form(
+    slot("entity", "Entity", choice(["tapo.strip", "tapo.bulb"])),
+    slot("on", "On", { kind: "boolean", label: null, help: null, nullable: true }, null),
+    slot("brightness", "Brightness", { kind: "number", integer: true, label: null, help: null, nullable: true, minimum: 1, maximum: 100, exclusive_minimum: null, exclusive_maximum: null, multiple_of: null, unit: "%" }, null),
+  ),
 };
 const TOAST: StepOperation = {
   id: "lgtv.toast",
   description: "Show a message on the TV.",
-  args: {
-    type: "object",
-    required: ["entity", "message"],
-    properties: {
-      entity: { type: "string", title: "Entity", enum: [] }, // no TV runs yet
-      message: { type: "string", title: "Message" },
-    },
-  },
+  form: form(
+    slot("entity", "Entity", choice([])), // no TV runs yet
+    slot("message", "Message", { kind: "text", format: "plain", label: null, help: null, nullable: false, min_length: null, max_length: null, pattern: null, suggest: null }),
+  ),
 };
 
-// One running connection: no `connection` argument in its schema.
-const PAUSE: StepOperation = { id: "spotify.pause", description: "Pause.", args: { type: "object", properties: {} } };
+// One running connection: no `connection` argument in its form.
+const PAUSE: StepOperation = { id: "spotify.pause", description: "Pause.", form: form() };
 
 // tapo.lamp's connection is stopped: it is in no enum. notes.ping is not offered now.
 const MOVIE: SavedAutomation = {
@@ -56,11 +59,12 @@ const movieNight = entity("automation.movie_night", "automation", { triggers: 0,
   plugin: "automation",
 });
 
-function shell(path: string[], entities = lights, definition = MOVIE) {
+function shell(path: string[], entities = lights, definition = MOVIE, refusal: IssueOut[] = []) {
   const saved: [Record<string, unknown>, boolean][] = [];
   const host = fakeHost(entities, {
     answer(op, args, confirmed) {
       if (op === "automation.save") {
+        if (refusal.length) throw new CallFailed({ code: "invalid_arguments", message: "step 1: refused", issues: refusal });
         saved.push([args, confirmed]);
         return { saved: "automation.movie_night" };
       }
@@ -85,6 +89,10 @@ async function choose(trigger: HTMLElement, option: string) {
   fireEvent.keyDown(trigger, { key: "Enter" });
   fireEvent.click(await screen.findByRole("option", { name: option }));
 }
+/** Presses one of a field's toggles. */
+function pick(field: string, option: string) {
+  fireEvent.click(within(dialog().getByRole("radiogroup", { name: field })).getByRole("radio", { name: option }));
+}
 /** The dialog's OK, which submits its form; waits for it to close. */
 async function ok() {
   fireEvent.click(dialog().getByRole("button", { name: "OK" }));
@@ -105,20 +113,25 @@ test("an owner makes a scene: a name, a step from an operation's form and a wait
 
   fireEvent.change(screen.getByPlaceholderText("Movie night"), { target: { value: "  Movie night " } });
   fireEvent.click(button("Add a step"));
+  const stepDialog = screen.getByRole("dialog");
+  await choose(dialog().getByLabelText("Action"), "lgtv.toast");
   await choose(dialog().getByLabelText("Action"), "tapo.set_light");
   expect(dialog().getByText("Change a light.")).toBeTruthy();
+  // The dialog stays as its form is swapped, and the action keeps the focus.
+  expect(screen.getByRole("dialog")).toBe(stepDialog);
+  await waitFor(() => expect(document.activeElement).toBe(dialog().getByLabelText("Action")));
 
   fireEvent.click(dialog().getByRole("button", { name: "OK" }));
   expect(await dialog().findByText("Required")).toBeTruthy(); // the entity
 
-  await choose(dialog().getByLabelText(/Entity/), "Bulb (tapo.bulb)");
-  await choose(dialog().getByLabelText(/^On/), "Yes");
-  fireEvent.change(dialog().getByRole("spinbutton"), { target: { value: "40" } });
+  pick("Entity", "Bulb (tapo.bulb)");
+  pick("On", "On");
+  fireEvent.change(dialog().getByLabelText("Brightness"), { target: { value: "40" } });
   await ok();
   expect(screen.getByText("1. tapo.set_light · Bulb · on · brightness 40")).toBeTruthy();
 
   fireEvent.click(button("Add a wait"));
-  fireEvent.change(dialog().getByRole("spinbutton"), { target: { value: "30" } });
+  fireEvent.change(dialog().getByLabelText("Seconds"), { target: { value: "30" } });
   await ok();
   expect(screen.getByText("2. Wait 30 s")).toBeTruthy();
 
@@ -155,8 +168,10 @@ test("an owner edits a scene's steps from its view; a stopped entity and a missi
 
   fireEvent.click(screen.getAllByLabelText("Change")[0]!);
   expect(dialog().getByLabelText("Action").textContent).toBe("tapo.set_light");
-  expect(dialog().getByLabelText(/Entity/).textContent).toBe("tapo.lamp");
-  fireEvent.change(dialog().getByRole("spinbutton"), { target: { value: "20" } });
+  const entity = within(dialog().getByRole("radiogroup", { name: "Entity" }));
+  expect(entity.getAllByRole("radio").map((r) => r.textContent)).toEqual(["tapo.lamp", "Strip (tapo.strip)", "Bulb (tapo.bulb)"]);
+  expect(entity.getByRole("radio", { name: "tapo.lamp" }).getAttribute("aria-checked")).toBe("true");
+  fireEvent.change(dialog().getByLabelText("Brightness"), { target: { value: "20" } });
   await ok();
   expect(screen.getByText("1. tapo.set_light · tapo.lamp · brightness 20")).toBeTruthy();
 
@@ -194,15 +209,36 @@ test("an owner edits a scene's steps from its view; a stopped entity and a missi
   expect(host.route.navigate).not.toHaveBeenCalled();
 });
 
-test("an argument the schema lacks now stays: the connection while the other one is stopped", async () => {
+test("an argument the form lacks now stays: the connection while the other one is stopped", async () => {
   const paused: SavedAutomation = { ...MOVIE, steps: [{ op: "spotify.pause", args: { connection: "work" } }] };
   const host = shell(["automation", "movie_night"], [...lights, movieNight], paused);
   await screen.findByText("1. spotify.pause · connection work");
   fireEvent.click(screen.getByLabelText("Change"));
+  expect(dialog().queryByText(/Removed on save/)).toBeNull();
   await ok();
   fireEvent.change(screen.getByDisplayValue("Movie night"), { target: { value: "Pause" } });
 
   await act(async () => fireEvent.click(button("Save")));
   expect(host.saved[0]![0]).toMatchObject({ name: "Pause", steps: [{ op: "spotify.pause", args: { connection: "work" } }] });
   expect(host.saved[0]![0]).not.toHaveProperty("enabled"); // the hub keeps it, as the switch left it
+});
+
+test("a step's argument that automation.save refuses opens that step with the issue on its field", async () => {
+  const bright = { loc: ["steps", 0, "args", "brightness"], type: "less_than_equal", message: "Input should be less than or equal to 50", ctx: { le: 50 } };
+  const elsewhere = { loc: ["name"], type: "string_too_long", message: "String should have at most 60 characters", ctx: { max_length: 60 } };
+  const host = shell(["automation", "movie_night"], [...lights, movieNight], MOVIE, [elsewhere, bright]);
+  await screen.findByText("1. tapo.set_light · tapo.lamp · brightness 10");
+  fireEvent.change(screen.getByDisplayValue("Movie night"), { target: { value: "Film" } });
+
+  await act(async () => fireEvent.click(button("Save")));
+  expect(host.notices).toEqual(["CallFailed: step 1: refused"]);
+  expect(dialog().getByLabelText("Action").textContent).toBe("tapo.set_light");
+  const brightness = dialog().getByLabelText("Brightness");
+  expect(dialog().getByText("At most 50")).toBeTruthy();
+  await waitFor(() => expect(document.activeElement).toBe(brightness));
+
+  fireEvent.change(brightness, { target: { value: "40" } });
+  expect(dialog().queryByText("At most 50")).toBeNull();
+  await ok();
+  expect(screen.getByText("1. tapo.set_light · tapo.lamp · brightness 40")).toBeTruthy();
 });

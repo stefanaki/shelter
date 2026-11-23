@@ -40,6 +40,7 @@ from shelter_pipewire.settings import (
     PipewireSettings,
     free_id,
 )
+from shelter_pipewire.sources import suggestions
 from shelter_pipewire.state import in_use, sink_of, value_of
 from shelter_pipewire.system import PactlSystem, Sink, pick
 
@@ -310,6 +311,7 @@ PLUGIN = Plugin(
     "PipeWire audio",
     PipeWire,
     types=[Bluetooth],
+    suggest=suggestions(lambda: PactlSystem(Subprocess())),
     guidance=(
         "Audio outputs (audio_output) are where the hub machine's sound goes, including "
         "Spotify on the PC. 'Play it on my headset' means audio.set_output on the headset; "
