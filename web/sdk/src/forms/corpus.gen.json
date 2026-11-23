@@ -3325,9 +3325,9 @@
                 "minimum": -90,
                 "multiple_of": null,
                 "nullable": false,
-                "unit": null
+                "unit": "°"
               },
-              "placeholder": null,
+              "placeholder": "37.98",
               "required": true
             },
             {
@@ -3345,9 +3345,9 @@
                 "minimum": -180,
                 "multiple_of": null,
                 "nullable": false,
-                "unit": null
+                "unit": "°"
               },
-              "placeholder": null,
+              "placeholder": "23.73",
               "required": true
             },
             {
@@ -3358,16 +3358,16 @@
               "name": "timezone",
               "node": {
                 "format": "plain",
-                "help": "IANA name, e.g. Europe/Athens, or auto",
+                "help": "An IANA name, or auto for the place's own",
                 "kind": "text",
-                "label": "Timezone",
+                "label": "Time zone",
                 "max_length": null,
                 "min_length": null,
                 "nullable": false,
                 "pattern": null,
                 "suggest": null
               },
-              "placeholder": null,
+              "placeholder": "Europe/Athens",
               "required": false
             },
             {
@@ -3383,11 +3383,11 @@
                 "nullable": false,
                 "options": [
                   {
-                    "label": "Celsius",
+                    "label": "°C",
                     "value": "celsius"
                   },
                   {
-                    "label": "Fahrenheit",
+                    "label": "°F",
                     "value": "fahrenheit"
                   }
                 ]
@@ -3399,7 +3399,10 @@
               "default": {
                 "value": 10
               },
-              "group": null,
+              "group": {
+                "collapsed": true,
+                "title": "Advanced"
+              },
               "name": "poll_minutes",
               "node": {
                 "exclusive_maximum": null,
@@ -3407,12 +3410,12 @@
                 "help": null,
                 "integer": true,
                 "kind": "number",
-                "label": "Poll minutes",
+                "label": "Poll interval",
                 "maximum": 120,
                 "minimum": 1,
                 "multiple_of": null,
                 "nullable": false,
-                "unit": null
+                "unit": "min"
               },
               "placeholder": null,
               "required": false
@@ -3426,15 +3429,15 @@
               "node": {
                 "exclusive_maximum": null,
                 "exclusive_minimum": null,
-                "help": "Hours ahead that the alert fields cover",
+                "help": "How far ahead the alert fields look",
                 "integer": true,
                 "kind": "number",
-                "label": "Alert hours",
+                "label": "Alerts ahead",
                 "maximum": 24,
                 "minimum": 1,
                 "multiple_of": null,
                 "nullable": false,
-                "unit": null
+                "unit": "h"
               },
               "placeholder": null,
               "required": false

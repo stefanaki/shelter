@@ -5,6 +5,7 @@ from pydantic import JsonValue
 from shelter.discovery import installed
 from shelter.forms import FormSpec, form_of
 from shelter.forms.spec import (
+    ChoiceNode,
     ListNode,
     NumberNode,
     ObjectNode,
@@ -194,6 +195,11 @@ def slot_at(plugin_id: str, path: tuple[str, ...]) -> Slot:
         ("spotify", ("soloist_binary",), "Soloist program", None),
         ("spotify", ("other_devices",), "Show as players", None),
         ("spotify", ("ignore",), "Ignored devices", None),
+        ("weather", ("latitude",), "Latitude", "°"),
+        ("weather", ("longitude",), "Longitude", "°"),
+        ("weather", ("timezone",), "Time zone", None),
+        ("weather", ("alert_hours",), "Alerts ahead", "h"),
+        ("weather", ("poll_minutes",), "Poll interval", "min"),
         ("webcam", ("device",), "Camera", None),
         ("webcam", ("width",), "Width", "px"),
         ("webcam", ("height",), "Height", "px"),
@@ -214,6 +220,7 @@ def test_a_field_s_label_and_unit(
     [
         ("k8s", "poll_seconds", "s"),
         ("k8s", "alerts_poll_seconds", "s"),
+        ("weather", "poll_minutes", "min"),
     ],
 )
 def test_a_polling_interval_is_advanced_with_its_unit(plugin_id: str, name: str, unit: str) -> None:
@@ -232,3 +239,11 @@ def test_a_webcam_s_picture_is_a_collapsed_group_with_units() -> None:
 
     assert picture == {"width", "height", "fps"}
     assert units == {"width": "px", "height": "px", "fps": "fps"}
+
+
+def test_the_weather_s_unit_reads_as_degrees() -> None:
+    unit = fields("weather")["temperature_unit"].node
+
+    assert isinstance(unit, ChoiceNode)
+    assert [(o.value, o.label) for o in unit.options] == [("celsius", "°C"), ("fahrenheit", "°F")]
+    assert fields("weather")["timezone"].placeholder == "Europe/Athens"

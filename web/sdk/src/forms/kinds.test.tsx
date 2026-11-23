@@ -106,10 +106,10 @@ describe("SchemaForm choices", () => {
   it("draws up to 4 options as a toggle group, and keeps a number a number", async () => {
     draw(pluginForm("weather"), { latitude: 37.98, longitude: 23.73 });
     const unit = within(screen.getByRole("radiogroup", { name: "Temperature unit" }));
-    expect(unit.getByRole("radio", { name: "Celsius" }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByText("default Celsius")).toBeTruthy();
+    expect(unit.getByRole("radio", { name: "°C" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText("default °C")).toBeTruthy();
     expect(fieldOf("Name").queryByText("Default")).toBeTruthy();
-    fireEvent.click(unit.getByRole("radio", { name: "Fahrenheit" }));
+    fireEvent.click(unit.getByRole("radio", { name: "°F" }));
     expect(await save()).toEqual({ latitude: 37.98, longitude: 23.73, temperature_unit: "fahrenheit" });
   });
 

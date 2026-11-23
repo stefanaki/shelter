@@ -1,9 +1,10 @@
 """Weather: the forecast for one place from Open-Meteo, as a `weather.forecast` entity."""
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field
 from shelter_core import Connection, Plugin, Ref, Settings, action
+from shelter_core.forms import ADVANCED, Labels, Unit
 
 from shelter_weather import open_meteo
 from shelter_weather.forecast import Forecast
@@ -13,12 +14,23 @@ LOCAL_ID = "home"
 
 class WeatherSettings(Settings):
     name: str = Field("Home", description="Shown as the location name")
-    latitude: float = Field(ge=-90, le=90)
-    longitude: float = Field(ge=-180, le=180)
-    timezone: str = Field("auto", description="IANA name, e.g. Europe/Athens, or auto")
-    temperature_unit: Literal["celsius", "fahrenheit"] = "celsius"
-    poll_minutes: int = Field(10, ge=1, le=120)
-    alert_hours: int = Field(6, ge=1, le=24, description="Hours ahead that the alert fields cover")
+    latitude: Annotated[float, Unit("°")] = Field(ge=-90, le=90, examples=[37.98])
+    longitude: Annotated[float, Unit("°")] = Field(ge=-180, le=180, examples=[23.73])
+    timezone: str = Field(
+        "auto",
+        title="Time zone",
+        description="An IANA name, or auto for the place's own",
+        examples=["Europe/Athens"],
+    )
+    temperature_unit: Annotated[
+        Literal["celsius", "fahrenheit"], Labels({"celsius": "°C", "fahrenheit": "°F"})
+    ] = "celsius"
+    poll_minutes: Annotated[int, Unit("min"), ADVANCED] = Field(
+        10, ge=1, le=120, title="Poll interval"
+    )
+    alert_hours: Annotated[int, Unit("h")] = Field(
+        6, ge=1, le=24, title="Alerts ahead", description="How far ahead the alert fields look"
+    )
 
 
 class Weather(Connection[WeatherSettings]):
