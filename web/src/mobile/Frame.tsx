@@ -18,7 +18,7 @@ import {
 } from "@shelter/sdk/ui/sidebar";
 import { ScrollRegion } from "@shelter/sdk";
 import { HouseIcon, SquaresFourIcon } from "@phosphor-icons/react";
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type Ref } from "react";
 import { useHub } from "../core/hub";
 import { ConnectionBanner } from "../host/Connection";
 import { NavIcon } from "../host/PageIcon";
@@ -32,6 +32,7 @@ export function Frame({
   aside,
   footer,
   scroll = true,
+  mainRef,
   children,
 }: {
   nav: Nav;
@@ -46,6 +47,8 @@ export function Frame({
   footer?: ReactNode;
   /** False for a view that fills the column and scrolls its own parts (the chat). */
   scroll?: boolean;
+  /** The main column's scroll region, whose position the shell keeps per entry. */
+  mainRef?: Ref<HTMLDivElement>;
   children: ReactNode;
 }) {
   const t = useHub((s) => s.t);
@@ -68,7 +71,7 @@ export function Frame({
         <div className="flex min-h-0 flex-1">
           <main className="flex min-w-0 flex-1 flex-col">
             {scroll ? (
-              <ScrollRegion className="flex-1" data-scroll="main">
+              <ScrollRegion ref={mainRef} className="flex-1" data-scroll="main">
                 {children}
               </ScrollRegion>
             ) : (

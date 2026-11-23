@@ -257,6 +257,12 @@ export default {
 - **Opening a page from a card.** `useOpenPage()(page, path)` opens one of the plugin's
   pages at a place in it (a `usePageRoute` path) and closes the detail it was called from,
   through the hash route.
+- **Places in a page.** `usePageRoute()` gives the page's `path`, `href(path)` for links,
+  `navigate(path)` to a new place, and `back(fallback)`: back through history while the
+  entry before is the same page (also after a reload), else to `fallback`, the place's
+  parent, in place of the entry, so a link from outside still has a way back. A page has one
+  way back; it keeps no trail of its own. `@shelter/sdk/testing`'s `MemoryRoute` gives a
+  test the same route and a list cache in memory.
 
 ## 8. The shell
 
@@ -316,6 +322,19 @@ desktop / tablet (md and up)                 phone
   `md` it is a dialog held near the top.
 - **Toasts:** Sonner, for operation results and errors, pairing requests (owner) and push
   messages in the foreground. The connection banner stays a fixed line under the header.
+- **History marks.** The shell marks each history entry in `history.state` with the plugin
+  page it shows, how many entries of that page come right before it, and a key
+  (`web/src/core/history.ts`). A new entry takes its depth from the one the shell was on; a
+  reload keeps the marks. `PageRoute.back` reads them (§7).
+- **Scroll restore.** The shell keeps the main column's scroll position per history entry
+  as the person scrolls, and puts it back once the view has drawn tall enough for it, for
+  every view. A new entry starts at the top. The person scrolling first, or 3 s, ends the
+  wait.
+- **List cache.** The shell gives each page a `ListCache` (`ListCacheContext`): the loaded
+  pages of each `media.browse` and `media.search` list, with their total and cursor, so a
+  list the person comes back to shows at once at the length it had, with no call. It keeps
+  the last 20 lists used, each for 5 minutes after it was loaded; a list's `reload` drops
+  it.
 
 ### 8.2 The dashboard (pointer devices)
 
@@ -528,7 +547,8 @@ through `usePageRoute`.
   `useMediaHome` and `useMediaDetail` ask for `media.home` and `media.detail`;
   `useMediaBrowse` (with an optional sort, `reverse` and unwatched filter) and
   `useMediaSearch` (with optional `kinds`) list `media.browse` and `media.search` a page at
-  a time, with the list's `total` from its first page and `reload` for Retry;
+  a time, with the list's `total` from its first page and `reload` for Retry, from the
+  page's list cache when the page loaded the list in the last minutes (§8.1);
   `useHubQuery(op, args)` asks any query once per set of arguments (a queue).
 
 ### 10.3 Cards

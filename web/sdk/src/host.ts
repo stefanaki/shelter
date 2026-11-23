@@ -64,17 +64,21 @@ export function hostState(): HostState {
 
 /** Where a plugin page is: the part of the shell's route after the page's own (e.g. on
  * the phone `#/page/automation.automations/scene/morning` is ["scene", "morning"]). A page
- * moves within itself with `href` (for links) and `navigate`; Back goes to the last place. */
+ * moves within itself with `href` (for links) and `navigate`. */
 export interface PageRoute {
   path: string[];
   href(path: string[]): string;
   navigate(path: string[]): void;
+  /** Back to the previous place while it is in this page, also after a reload; else to
+   * `fallback`, the place's parent, in place of this entry (a link from outside). */
+  back(fallback: string[]): void;
 }
 
 export const PageRouteContext = createContext<PageRoute>({
   path: [],
   href: () => "#",
   navigate: () => undefined,
+  back: () => undefined,
 });
 
 /** Opens a plugin page, at a place in it (a `PageRoute.path`), from outside the page: a card

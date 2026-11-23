@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { OpenPageContext, playerTone, PageRouteContext, type MediaDetail, type MediaItem, type MediaSection, type PageOut, type PageRoute } from "@shelter/sdk";
-import { Card, Detail, entity, fakeHost } from "@shelter/sdk/testing";
-import { useState } from "react";
+import { OpenPageContext, playerTone, type MediaDetail, type MediaItem, type MediaSection, type PageOut } from "@shelter/sdk";
+import { Card, Detail, entity, fakeHost, MemoryRoute } from "@shelter/sdk/testing";
 import { expect, test, vi } from "vitest";
 import SpotifyUi from "./index";
 
@@ -108,18 +107,8 @@ function spotify(pc: Record<string, unknown> = IDLE, phone: Record<string, unkno
       },
     },
   );
-  render(<Routed start={start} />);
+  render(<MemoryRoute start={start}>{SpotifyUi.page!({ page: PAGE.id })}</MemoryRoute>);
   return { ...host, actions, asked };
-}
-
-function Routed({ start }: { start: string[] }) {
-  const [path, navigate] = useState(start);
-  const route: PageRoute = { path, href: (to) => `#/${to.join("/")}`, navigate };
-  return (
-    <PageRouteContext.Provider value={route}>
-      <div data-path={path.join("/")}>{SpotifyUi.page!({ page: PAGE.id })}</div>
-    </PageRouteContext.Provider>
-  );
 }
 
 const path = () => document.querySelector("[data-path]")?.getAttribute("data-path");

@@ -69,7 +69,7 @@ function shell(path: string[], entities = lights, definition = MOVIE) {
       return op === "automation.runs" ? [] : null;
     },
   });
-  const route: PageRoute = { path, href: (to) => `#/page/automation.automations/${to.join("/")}`, navigate: vi.fn() };
+  const route: PageRoute = { path, href: (to) => `#/page/automation.automations/${to.join("/")}`, navigate: vi.fn(), back: vi.fn() };
   render(
     <PageRouteContext.Provider value={route}>
       {AutomationUi.page!({ page: "automation.automations" })}

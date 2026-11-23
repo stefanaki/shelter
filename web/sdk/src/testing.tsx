@@ -5,12 +5,14 @@
 //     const host = fakeHost([entity("tapo.strip", "tapo.light", { on: false })]);
 //     render(<Card ui={TapoUi} id="tapo.strip" size="min" />);
 //     host.calls[0]!.resolve();
+import { useMemo, useState, type ReactNode } from "react";
 import { createStore } from "zustand/vanilla";
 import { useEntity } from "./hooks";
 import type { CardSizes, PluginUi } from "./index";
 import type { ChannelMsg, EntityOut, PageOut } from "./api.gen";
-import { provideHost, type HostState, type Optimistic } from "./host";
+import { PageRouteContext, provideHost, type HostState, type Optimistic, type PageRoute } from "./host";
 import type { Locale } from "./i18n";
+import { ListCache, ListCacheContext } from "./media/cache";
 
 export interface FakeCall {
   action: string;
@@ -180,4 +182,29 @@ export function recordingHost(entities: EntityOut[], opts: Omit<FakeHostOptions,
     },
   });
   return { ...host, sent };
+}
+
+/** A plugin page's route and list cache as the shell gives them, in memory: `navigate` adds
+ * a place, `back` goes to the one before, else to its fallback. The path is on the wrapper's
+ * `data-path`, its parts joined with "/". */
+export function MemoryRoute({ start = [], children }: { start?: string[]; children: ReactNode }) {
+  const [trail, setTrail] = useState<string[][]>([start]);
+  const [lists] = useState(() => new ListCache());
+  const path = trail[trail.length - 1]!;
+  const route = useMemo<PageRoute>(
+    () => ({
+      path,
+      href: (to) => `#/${to.join("/")}`,
+      navigate: (to) => setTrail((t) => [...t, to]),
+      back: (fallback) => setTrail((t) => (t.length > 1 ? t.slice(0, -1) : [fallback])),
+    }),
+    [path],
+  );
+  return (
+    <PageRouteContext.Provider value={route}>
+      <ListCacheContext.Provider value={lists}>
+        <div data-path={path.join("/")}>{children}</div>
+      </ListCacheContext.Provider>
+    </PageRouteContext.Provider>
+  );
 }

@@ -127,6 +127,7 @@ export { hexTone, kelvinTone, playerTone, type Tone } from "./tone";
 // Named apart from the Inline component.
 export { parseMarkdown, plainText, type Block as MarkdownBlock, type Inline as MarkdownInline } from "./ui/markdown";
 export { Qr } from "./ui/Qr";
+export { LIST_CACHE_MS, LIST_CACHE_SIZE, ListCache, ListCacheContext, type CachedList } from "./media/cache";
 export {
   useHubQuery,
   useMediaBrowse,

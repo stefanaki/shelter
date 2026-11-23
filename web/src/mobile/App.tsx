@@ -1,10 +1,11 @@
 // The shell on phones and desktops: pairing, the splash, then the frame around the view the
 // route names.
-import { EmptyState, MD_UP, OpenPageContext, Page, PageRouteContext, useMediaQuery } from "@shelter/sdk";
+import { EmptyState, ListCache, ListCacheContext, MD_UP, OpenPageContext, Page, PageRouteContext, useMediaQuery, type PageRoute } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { SignpostIcon } from "@phosphor-icons/react";
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Chat, ChatActions } from "../chat/Chat";
+import { historyMarks, type HistoryMarks } from "../core/history";
 import { reconnect, useHub } from "../core/hub";
 import { href, navigate, useRoute, type Route } from "../core/router";
 import { text } from "../core/view";
@@ -16,6 +17,7 @@ import { useDashboard } from "../dashboard/store";
 import { DetailDialog, useDetail } from "../host/Detail";
 import { Splash } from "../host/Connection";
 import { PairingScreen } from "../host/PairingScreen";
+import { useScrollMemory } from "../host/scrollMemory";
 import { PageSlot } from "../host/Slot";
 import { WebPlayer } from "../player/Player";
 import { Approve } from "./Approve";
@@ -48,11 +50,21 @@ export function MobileApp() {
   );
 }
 
+/** What the shell keeps while it runs (docs/ui.md §8.1): the history entries' marks, the
+ * main column's scroll position per entry, and each page's list cache. */
+interface Memory {
+  marks: HistoryMarks;
+  scroll: Map<string, number>;
+  lists: Map<string, ListCache>;
+}
+
 export function Shell({ route }: { route: Route }) {
+  const [memory] = useState<Memory>(() => ({ marks: historyMarks(), scroll: new Map(), lists: new Map() }));
+  useEffect(() => memory.marks.start(), [memory]);
   return (
     <OpenPageContext.Provider value={openPage}>
       <OffersProvider>
-        <ShellFrame route={route} />
+        <ShellFrame route={route} memory={memory} />
       </OffersProvider>
     </OpenPageContext.Provider>
   );
@@ -63,8 +75,11 @@ function openPage(id: string, path: string[] = []): void {
   navigate({ name: "page", id, path });
 }
 
-function ShellFrame({ route }: { route: Route }) {
+function ShellFrame({ route, memory }: { route: Route; memory: Memory }) {
   const nav = useNav(route);
+  const mark = useSyncExternalStore(memory.marks.subscribe, memory.marks.current);
+  const main = useRef<HTMLDivElement | null>(null);
+  useScrollMemory(main, mark.key, memory.scroll);
   const title = useTitle(route);
   const home = route.name === "home";
   const chat = route.name === "chat";
@@ -88,8 +103,9 @@ function ShellFrame({ route }: { route: Route }) {
         aside={editing ? <CatalogPanel /> : undefined}
         footer={chat || wide ? undefined : <MiniPlayer form="dock" />}
         scroll={!chat}
+        mainRef={main}
       >
-        <View route={route} />
+        <View route={route} memory={memory} />
         {home && <CatalogSheet />}
         <CommandPalette nav={nav} />
         <DetailDialog />
@@ -133,7 +149,7 @@ function useTitle(route: Route): string {
   }
 }
 
-function View({ route }: { route: Route }): ReactNode {
+function View({ route, memory }: { route: Route; memory: Memory }): ReactNode {
   switch (route.name) {
     case "approve":
       return (
@@ -148,7 +164,7 @@ function View({ route }: { route: Route }): ReactNode {
         </Page>
       );
     case "page":
-      return <PluginPage id={route.id} path={route.path} />;
+      return <PluginPage id={route.id} path={route.path} memory={memory} />;
     case "chat":
       return <Chat conversation={route.conversation} />;
     case "missing":
@@ -181,24 +197,34 @@ function NotFound() {
   );
 }
 
-function PluginPage({ id, path }: { id: string; path: string[] }) {
+function PluginPage({ id, path, memory }: { id: string; path: string[]; memory: Memory }) {
   const t = useHub((s) => s.t);
   const page = useHub((s) => s.pages.find((p) => p.id === id));
   const key = path.join("/");
-  const route = useMemo(
+  const route = useMemo<PageRoute>(
     () => ({
       path: key ? key.split("/") : [],
-      href: (to: string[]) => href({ name: "page", id, path: to }),
-      navigate: (to: string[]) => navigate({ name: "page", id, path: to }),
+      href: (to) => href({ name: "page", id, path: to }),
+      navigate: (to) => navigate({ name: "page", id, path: to }),
+      back: (fallback) => memory.marks.back(href({ name: "page", id, path: fallback })),
     }),
-    [id, key],
+    [id, key, memory],
   );
+  const lists = listCache(memory, id);
   if (!page) return <p className="p-6 text-center text-muted-foreground">{t("home.empty")}</p>;
   return (
     <Page>
       <PageRouteContext.Provider value={route}>
-        <PageSlot page={page} />
+        <ListCacheContext.Provider value={lists}>
+          <PageSlot page={page} />
+        </ListCacheContext.Provider>
       </PageRouteContext.Provider>
     </Page>
   );
+}
+
+function listCache(memory: Memory, page: string): ListCache {
+  let lists = memory.lists.get(page);
+  if (!lists) memory.lists.set(page, (lists = new ListCache()));
+  return lists;
 }

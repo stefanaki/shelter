@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { OpenPageContext, PageRouteContext, type MediaDetail, type MediaItem, type MediaSection, type PageOut } from "@shelter/sdk";
-import { Card, entity, fakeHost } from "@shelter/sdk/testing";
-import { useMemo, useState } from "react";
+import { OpenPageContext, type MediaDetail, type MediaItem, type MediaSection, type PageOut } from "@shelter/sdk";
+import { Card, entity, fakeHost, MemoryRoute } from "@shelter/sdk/testing";
 import { expect, test, vi } from "vitest";
 import JellyfinUi from "./index";
 
@@ -76,9 +75,7 @@ function hub(role: "owner" | "guest" = "owner") {
 
 /** The page under a route that moves as the page navigates. */
 function Routed({ start = [] }: { start?: string[] }) {
-  const [path, setPath] = useState(start);
-  const route = useMemo(() => ({ path, href: (to: string[]) => `#/page/${LIB}/${to.join("/")}`, navigate: setPath }), [path]);
-  return <PageRouteContext.Provider value={route}>{JellyfinUi.page({ page: LIB })}</PageRouteContext.Provider>;
+  return <MemoryRoute start={start}>{JellyfinUi.page({ page: LIB })}</MemoryRoute>;
 }
 
 test("home, then a series, a season and an episode played on the screen chosen", async () => {

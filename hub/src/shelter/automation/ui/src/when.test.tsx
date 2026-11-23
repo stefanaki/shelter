@@ -39,7 +39,7 @@ function shell(path: string[], definition = EVENING) {
       return op === "automation.runs" || op === "automation.operations" ? [] : null;
     },
   });
-  const route: PageRoute = { path, href: (to) => `#/page/automation.automations/${to.join("/")}`, navigate: vi.fn() };
+  const route: PageRoute = { path, href: (to) => `#/page/automation.automations/${to.join("/")}`, navigate: vi.fn(), back: vi.fn() };
   render(
     <PageRouteContext.Provider value={route}>
       {AutomationUi.page!({ page: "automation.automations" })}

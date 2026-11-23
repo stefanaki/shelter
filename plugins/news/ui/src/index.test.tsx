@@ -54,7 +54,7 @@ function card(id: string, w: number, h: number) {
 function Page() {
   const [path, setPath] = useState<string[]>([]);
   return (
-    <PageRouteContext.Provider value={{ path, href: () => "#", navigate: setPath }}>
+    <PageRouteContext.Provider value={{ path, href: () => "#", navigate: setPath, back: setPath }}>
       {NewsUi.page({ page: "news.news" })}
     </PageRouteContext.Provider>
   );

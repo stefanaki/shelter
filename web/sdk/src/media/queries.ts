@@ -1,10 +1,11 @@
 // A query asked of the hub once per set of arguments: a media source's home shelves, an
 // item's detail, a browsed or searched list. `reload` asks again (after marking an item
 // watched) and keeps the old answer until the new one comes.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import type { MediaDetail, MediaItem, MediaPage, MediaSection, MediaSort } from "../api.gen";
 import { hostState } from "../host";
 import type { SourceState } from "../source";
+import { ListCacheContext, type CachedList, type ListCache } from "./cache";
 
 export type MediaQuery<T> = SourceState<T> & { reload(): void };
 
@@ -51,7 +52,9 @@ export function useMediaDetail(source: string, item: string | null): MediaQuery<
 
 /** Items of `media.browse` or `media.search`, a page at a time; `more` asks for the next
  * page while there is one; `reload` asks again for the page that failed (Retry), or else
- * from the first page, and keeps the items shown until the answer comes. */
+ * from the first page, and keeps the items shown until the answer comes. Inside a page, a
+ * list it loaded in the last minutes shows at once from the page's cache, with no call;
+ * `reload` drops it from there. */
 export interface MediaList {
   items: MediaItem[];
   title: string | null;
@@ -63,21 +66,25 @@ export interface MediaList {
   reload(): void;
 }
 
-interface Pages {
+interface Pages extends CachedList {
   key: string;
-  items: MediaItem[];
-  title: string | null;
-  total: number | null;
-  next: string | null;
   error: string | null;
   loading: boolean;
+  /** Its last page came from the hub and is not in the page's cache yet. */
+  fresh: boolean;
 }
 
 type Args = Record<string, string | boolean | readonly string[]>;
 
+function cached(cache: ListCache | null, op: string, key: string | null, read: "get" | "peek" = "get"): Pages | null {
+  const hit = key === null ? null : cache?.[read](`${op} ${key}`);
+  return hit && key !== null ? { key, ...hit, error: null, loading: false, fresh: false } : null;
+}
+
 function useMediaPages(op: string, args: Args | null): MediaList {
   const key = args ? JSON.stringify(args) : null;
-  const [pages, setPages] = useState<Pages | null>(null);
+  const cache = useContext(ListCacheContext);
+  const [pages, setPages] = useState<Pages | null>(() => cached(cache, op, key));
   const [cursor, setCursor] = useState<{ key: string; at: string } | null>(null);
   const [round, setRound] = useState(0);
 
@@ -89,8 +96,17 @@ function useMediaPages(op: string, args: Args | null): MediaList {
       return;
     }
     const at = cursor?.at ?? null;
+    const hit = at === null ? cached(cache, op, key) : null;
+    if (hit) {
+      setPages((p) => (p?.key === key ? p : hit));
+      return;
+    }
     let alive = true;
-    setPages((p) => (p?.key === key ? { ...p, loading: true, error: null } : { key, items: [], title: null, total: null, next: null, error: null, loading: true }));
+    setPages((p) =>
+      p?.key === key
+        ? { ...p, loading: true, error: null, fresh: false }
+        : { key, items: [], title: null, total: null, next: null, error: null, loading: true, fresh: false },
+    );
     const ask = async () => {
       try {
         const page = (await hostState().query(op, { ...(JSON.parse(key) as Args), ...(at ? { cursor: at } : {}) })) as MediaPage;
@@ -106,28 +122,35 @@ function useMediaPages(op: string, args: Args | null): MediaList {
             next: page.next ?? null,
             error: null,
             loading: false,
+            fresh: true,
           };
         });
       } catch (err) {
-        if (alive) setPages((p) => (p?.key === key ? { ...p, error: err instanceof Error ? err.message : String(err), loading: false } : p));
+        if (alive) setPages((p) => (p?.key === key ? { ...p, error: err instanceof Error ? err.message : String(err), loading: false, fresh: false } : p));
       }
     };
     void ask();
     return () => {
       alive = false;
     };
-  }, [op, key, cursor, round]);
+  }, [cache, op, key, cursor, round]);
 
-  const shown = pages?.key === key ? pages : null;
+  useEffect(() => {
+    if (cache && pages?.fresh) cache.set(`${op} ${pages.key}`, { items: pages.items, title: pages.title, total: pages.total, next: pages.next });
+  }, [cache, op, pages]);
+
+  // Another list that the page loaded before shows at once.
+  const shown = pages?.key === key ? pages : cached(cache, op, key, "peek");
   const next = shown && !shown.loading ? shown.next : null;
   const more = useCallback(() => {
     if (key !== null && next) setCursor({ key, at: next });
   }, [key, next]);
   const failed = shown?.error != null;
   const reload = useCallback(() => {
+    if (key !== null) cache?.drop(`${op} ${key}`);
     if (!failed) setCursor(null);
     setRound((r) => r + 1);
-  }, [failed]);
+  }, [cache, op, key, failed]);
   return {
     items: shown?.items ?? [],
     title: shown?.title ?? null,
