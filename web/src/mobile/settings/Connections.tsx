@@ -142,6 +142,7 @@ export function Connections() {
       ) : null}
       {open?.kind === "change" && byId.get(open.connection.plugin) ? (
         <ChangeDialog
+          key={open.connection.id}
           connection={open.connection}
           plugin={byId.get(open.connection.plugin)!}
           onClose={close}
@@ -149,7 +150,7 @@ export function Connections() {
         />
       ) : null}
       {open?.kind === "guests" ? (
-        <GuestsDialog connection={open.connection} onClose={close} onSet={(entity, guests) => run("connections.set_guests", { entity, guests })} />
+        <GuestsDialog key={open.connection.id} connection={open.connection} onClose={close} onSet={(entity, guests) => run("connections.set_guests", { entity, guests })} />
       ) : null}
       <ConfirmDialog
         open={asking}

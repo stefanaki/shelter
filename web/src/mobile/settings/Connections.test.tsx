@@ -153,6 +153,19 @@ test("a refused add shows the hub's message in the form", async () => {
   expect(useHub.getState().notices).toEqual([]);
 });
 
+test("opening another connection's settings draws its own form", async () => {
+  listed = [conn("tapo"), conn("webcam", { plugin: "webcam", name: "Webcam", settings: { values: {}, secrets_set: [] } })];
+  render(<Connections />);
+  await screen.findByText("Webcam");
+  fireEvent.click(within(row("TP-Link Tapo")).getByRole("button", { name: "Change settings" }));
+  expect(await within(await screen.findByRole("dialog")).findByLabelText("Email")).toBeTruthy();
+  // Its button sits behind the open dialog; a list that reloads can swap the target the same way.
+  fireEvent.click(within(row("Webcam")).getByRole("button", { name: "Change settings", hidden: true }));
+  const dialog = await screen.findByRole("dialog");
+  expect(await within(dialog).findByText("webcam settings")).toBeTruthy();
+  expect(within(dialog).getByLabelText("Camera")).toBeTruthy();
+});
+
 test("the switch turns a connection off", async () => {
   render(<Connections />);
   await screen.findByText("TP-Link Tapo · tapo_office");
