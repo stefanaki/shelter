@@ -143,7 +143,10 @@ v1 paths are relative to `~/dev/shelter`.
 | 42a1 | Core and kernel: the form compiler | done (8e0faf3) |
 | 42a2 | Kernel: the form on the wire | done (3b4fff7) |
 | 42b | Kernel: errors by field | done (ad4db30) |
-| 42c | SDK: forms from the spec | todo |
+| 42c | SDK: forms from the spec | split → 42c1, 42c2, 42c3 |
+| 42c1 | SDK: the form spec drawn | todo |
+| 42c2 | SDK: secrets, choices and lists; the forms in use | todo |
+| 42c3 | Kernel and SDK: errors on their fields | todo |
 | 42d | SDK: nested data on screens | todo |
 | 42e | Kernel and SDK: suggestions on demand | todo |
 | 42f | Plugins: settings forms | todo |
@@ -2288,7 +2291,8 @@ type; no plugin names one.
 stored connection, its secrets filled in; within 3 s, else there are no suggestions.
 
 **Order.** 42a and 42b do not depend on each other. 42c needs both. 42d and 42e need 42c and
-do not depend on each other. 42f comes last. 42a2 needs 42a1.
+do not depend on each other. 42f comes last. 42a2 needs 42a1. 42c1, 42c2 and 42c3 come in
+that order.
 
 ### 42a. Core and kernel: the form spec
 - **Build:** `shelter_core.forms` with the markers (`Group`, `ADVANCED`, `Multiline`,
@@ -2412,6 +2416,76 @@ typegen and the corpus add some 300 more. The compiler stands alone, so the wire
   emptied; a step's bad argument refused by `automation.save` lands on that step's field;
   a value an entity does not offer or outside its range lands on its parameter; the add and
   change dialogs and the step editor work as before.
+
+Split into 42c1, 42c2 and 42c3. The SDK module alone (a slot with its states, ten kind
+modules of a draft, a zod schema and a widget each, the field layout, groups, the notices
+and the fallbacks) comes to some 1200 lines with its tests; the two consumers, the wire's
+old fields and the fake hub's forms add some 500; errors by field (the call error, `locate`,
+the messages, focus, and the kernel's two sources of issues) some 600. The module stands
+alone, as 42a1's compiler did, so the consumers follow it, and the errors follow both.
+
+### 42c1. SDK: the form spec drawn
+- **Build:** `web/sdk/src/forms/` gains `SchemaForm({form, stored, secretsSet, onSubmit,
+  …})` on `FormSpec`: the slot with its states (unset, null, value; reset), the kind
+  registry (a mapped type over `kind`), and the kind modules for text, number, boolean,
+  const, object (in place) and json. Each module is a draft, a zod schema from the draft
+  to JSON, and a widget. Every other kind shows as JSON until its slice (secret, choice
+  and lists in 42c2; the rest in 42d). The field as laid out above, groups and `ADVANCED`
+  (a collapsed group shows how many of its fields changed), the stale-key notice, and the
+  fallbacks of a JSON node (Format, a parse error by line and column, a skeleton
+  placeholder) and of a stored value its kind cannot hold. The old JSON Schema form stays,
+  renamed `JsonSchemaForm`, for the two consumers until 42c2. Labels in English and Greek.
+- **Architecture:** UI U12, §8.5 (forms, field states, fallbacks).
+- **v1:** none.
+- **Done when:** SDK tests through `SchemaForm`: each of its kinds' widget, draft and
+  value; unset, null and value, with reset; an unset field not sent; a stored value that
+  its kind cannot hold opens as JSON and is not lost; a JSON node's parse error and Format;
+  the stale-key notice; a collapsed group opens and counts its changed fields; every corpus
+  value whose kinds 42c1 covers comes back unchanged through draft and save.
+
+### 42c2. SDK: secrets, choices and lists; the forms in use
+- **Build:** the kind modules for secret (keep, Replace, Clear; a managed one shows its
+  state and Clear), choice (a toggle group up to 4 options, a Select up to 15, a
+  searchable Combobox above) and lists of plain values (chips) and of choices (a checkbox
+  group, a multi-select Combobox when long). The Connections dialogs and the automation
+  editor (a step's arguments and a wait) use `SchemaForm`; the editor's entity names and
+  its kept stored value move from its JSON Schema to the spec's choice options. The JSON
+  Schema reader (`JsonSchemaForm`, `schemaFields`), `PluginOut.settings` and
+  `StepOperation.args` go. The webcam's camera suggestions ride on `PluginOut.settings`:
+  they go with it and come back on demand in 42e. The fake hub in `web/e2e/hub.ts` sends
+  each plugin's form from the corpus and each step operation's form. Labels in English
+  and Greek.
+- **Architecture:** §4.1 (`suggestions` no longer reach the form), §5.4 (`PluginOut.form`,
+  `StepOperation.form` only); UI §8.5.
+- **v1:** none.
+- **Done when:** SDK tests through `SchemaForm`: each of these kinds' widget, draft and
+  value; a secret kept, replaced and cleared; a managed secret cleared; LG TV's pairing key
+  can be cleared and Kubernetes' `ignore_alerts` emptied; every corpus value whose kinds
+  42c covers comes back unchanged through draft and save; the add and change dialogs and
+  the step editor work as before, with an entity's name on its choice and a stored entity
+  that is gone kept; Playwright shows the add and change dialogs and the step dialog at
+  phone and desktop sizes.
+
+### 42c3. Kernel and SDK: errors on their fields
+- **Build:** the SDK's call error carries `issues` (the shell's `CallFailed` moves into
+  the SDK). `locate(spec, loc)` and the messages (pydantic's `type` and `ctx` through SDK
+  i18n keys; a plugin's own `ValueError` as written) place them on plain paths; an issue
+  with an unknown path, or at the root, shows in the form's alert. A failed save focuses
+  the first error and opens its group. The Connections dialogs show a refused save in the
+  form, not a toast. `automation.save` passes a step's issues on with the step's place in
+  front of each `loc` (42b fills issues for a direct call only; `automation/checks.py`
+  rewraps the error), and the editor opens that step's dialog with them. The refusals that
+  `Operations.validate` makes after parsing (a value an entity does not offer, a value
+  outside its range) give an issue at that parameter, so they land on its field. Labels
+  in English and Greek.
+- **Architecture:** §5.2 (the refusals' issues), §6.1 (a step's issues); UI §8.5 (errors).
+- **v1:** none.
+- **Done when:** kernel tests: a value an entity does not offer and one outside its range
+  give an issue at the parameter; `automation.save` gives a step's issue at
+  `steps.<n>.args.<param>`. SDK tests: a hub issue on its field and an unknown one in the
+  alert; a message from `type` and `ctx`, and a plugin's own as written; an error in a
+  collapsed group opens it and takes the focus; a step's bad argument refused by
+  `automation.save` lands on that step's field.
 
 ### 42d. SDK: nested data on screens
 - **Build:** screens inside `SchemaForm`, by the layout rules above: a back button, the
