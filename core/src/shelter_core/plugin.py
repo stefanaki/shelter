@@ -25,7 +25,8 @@ class Plugin:
 
     `types`: the plugin's own entity types. `guidance`: added to the agent's prompt while
     the plugin runs. `single`: exactly one connection, always on (plugins shipped with the
-    hub). `suggestions`: values found when the settings form is shown.
+    hub). `suggestions`: values for its settings fields; no form shows them until slice 42e
+    asks for them on demand.
     """
 
     id: str

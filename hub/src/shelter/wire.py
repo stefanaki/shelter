@@ -175,8 +175,6 @@ class PluginOut(_Wire):
     id: str
     name: str
     single: bool
-    # The JSON Schema of its settings form; secret fields are `writeOnly`.
-    settings: dict[str, JsonValue]
     # Its settings form, as the SDK draws it (§4.1).
     form: FormSpec
     # Its connections log in to an account: `connections.oauth_start`.

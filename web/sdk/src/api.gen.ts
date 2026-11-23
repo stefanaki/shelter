@@ -971,9 +971,6 @@ export interface PluginOut {
   id: string;
   name: string;
   oauth: boolean;
-  settings: {
-    [k: string]: JsonValue | undefined;
-  };
   single: boolean;
 }
 /**

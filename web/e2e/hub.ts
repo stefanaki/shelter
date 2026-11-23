@@ -312,17 +312,9 @@ const UNHEALTHY: Json = {
 
 const CLIENT = (role: "owner" | "guest") => ({ id: "c1", name: "Test device", role, created_at: NOW - 86400, last_seen_at: NOW });
 
-const TAPO_SETTINGS = {
-  type: "object",
-  required: ["username", "password", "mac"],
-  properties: {
-    username: { description: "Tapo account email", title: "Username", type: "string", writeOnly: true },
-    password: { description: "Tapo account password", title: "Password", type: "string", writeOnly: true },
-    mac: { description: "The device's MAC address, as the Tapo app shows it", title: "Mac", type: "string" },
-    host: { anyOf: [{ type: "string" }, { type: "null" }], default: null, description: "The device's address, to try when broadcast misses it", title: "Host" },
-    poll_seconds: { default: 15, maximum: 300, minimum: 5, title: "Poll Seconds", type: "integer" },
-  },
-};
+/** Each shipped plugin's settings form, as `make typegen` writes them for the SDK's tests. */
+const FORMS = (JSON.parse(readFileSync(join(REPO, "web/sdk/src/forms/corpus.gen.json"), "utf8")) as { plugins: Record<string, { form: Json }> }).plugins;
+const plugin = (id: string, name: string, oauth = false): Json => ({ id, name, single: false, oauth, form: FORMS[id]!.form });
 
 function admin(id: string, plugin: string, name: string, extra: Json = {}): Json {
   return {
@@ -341,19 +333,14 @@ const RESULTS: Record<string, unknown> = {
   "clients.list": [CLIENT("owner"), { id: "c2", name: "Living room TV", role: "guest", created_at: NOW - 3 * 86400, last_seen_at: NOW - 600 }],
   "connections.list": [
     admin("tapo_desk", "tapo", "TP-Link Tapo", {
-      settings: { values: { mac: "AA:BB:CC:DD:EE:01", poll_seconds: 15 }, secrets_set: ["username", "password"] },
+      settings: { values: { hosts: ["10.0.0.31", "10.0.0.32"], poll_seconds: 15 }, secrets_set: ["username", "password"] },
       guests: { light: true },
     }),
     admin("weather", "weather", "Weather", { health: { level: "degraded", problem: "Open-Meteo did not answer; showing the last forecast" } }),
     admin("spotify", "spotify", "Spotify"),
     admin("k8s", "k8s", "Kubernetes", { enabled: false, status: "stopped" }),
   ],
-  "connections.plugins": [
-    { id: "tapo", name: "TP-Link Tapo", single: false, oauth: false, settings: TAPO_SETTINGS },
-    { id: "weather", name: "Weather", single: false, oauth: false, settings: { type: "object", properties: {} } },
-    { id: "spotify", name: "Spotify", single: false, oauth: true, settings: { type: "object", properties: {} } },
-    { id: "k8s", name: "Kubernetes", single: false, oauth: false, settings: { type: "object", properties: {} } },
-  ],
+  "connections.plugins": [plugin("tapo", "TP-Link Tapo"), plugin("weather", "Weather"), plugin("spotify", "Spotify", true), plugin("k8s", "Kubernetes")],
   "agent.facts": [{ id: 1, text: "The cat is called Miso and must not be let onto the balcony at night", created_at: NOW - 86400, run: null }],
   "agent.conversations": [
     { id: "s1", client: "c1", client_name: "Test device", created_at: NOW - 7200, last_at: NOW - 7000, title: "Dim the lights for a film", runs: 2 },

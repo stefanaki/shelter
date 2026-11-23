@@ -135,9 +135,9 @@ PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
 - Everything a connection may use is ready in `__init__`, so plugins initialise their state
   there (no `self.ctx = ctx`, no `getattr(self, "_x", default)` in `stop`).
 - `Plugin(...)` options: `types`, `guidance` (added to the agent's prompt while running),
-  `start_timeout`, `single` (§4.7), `suggestions` (values found when the form is shown, e.g.
-  the cameras plugged in now). `connections.plugins` puts them on their fields' schema as
-  `suggestions: [{value, label}]`; suggestions that fail or take over 3 s are left out.
+  `start_timeout`, `single` (§4.7), `suggestions` (values for settings fields, e.g. the
+  cameras plugged in now). No form shows them: slice 42e replaces them with `suggest`,
+  asked for when a field opens.
   There is no settings migration: stored settings that no longer validate put the
   connection in `error` until the owner edits them.
 
@@ -664,11 +664,10 @@ client → hub
   registry. The kernel's are
   `connections.plugins|list|get|add|change|set_enabled|remove|set_guests|oauth_start`,
   `clients.list|revoke`, `pairing.pending|approve|deny` and
-  `agent.runs|conversations|conversation|delete_conversation|facts|forget`. The settings
-  schema in `connections.plugins` marks each secret field `writeOnly` at its top level;
-  `PluginOut.form` is the same settings as a form spec (§4.1), and the generated types hold
-  `FormSpec` with its nodes as `FormNode` (not `Node`, the DOM's), a union discriminated
-  by `kind`. An
+  `agent.runs|conversations|conversation|delete_conversation|facts|forget`.
+  `PluginOut.form` is a plugin's settings as a form spec (§4.1), and the generated types
+  hold `FormSpec` with its nodes as `FormNode` (not `Node`, the DOM's), a union
+  discriminated by `kind`. An
   owner's view of a connection adds `enabled`, `single`, its settings without secret values
   (as stored when they no longer validate) and its guest overrides. REST keeps only what
   isn't JSON over a socket.
