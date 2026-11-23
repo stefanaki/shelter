@@ -449,6 +449,21 @@ desktop / tablet (md and up)                 phone
   kind cannot hold opens as JSON with a note and is sent as it is. A form whose root is JSON
   edits the whole value. Stored keys that the form has no slot for show in a note ("Removed
   on save: …") and are not sent.
+- Errors: a refused call rejects with the SDK's `CallFailed` (`code`, `message`, `issues`).
+  When `onSubmit` rejects, `SchemaForm` puts each issue on its field, in place of the muted
+  line; `locate(form, loc)` follows names into objects drawn in place, and a kind drawn
+  otherwise (a list, a map, JSON) takes the rest of the loc ("Item 2: …", "0.sink: …"). An
+  issue at the root, at a name the form lacks or at a hidden const, and a refusal without
+  issues, show in the form's alert ("Not saved") above Save. The message comes from
+  pydantic's `type` and `ctx` through SDK keys (`string_too_short` gives `form.minLength`); a
+  plugin's own `ValueError` shows as written; a type without a key shows pydantic's message.
+  `issues` shows a refusal as the form opens; it is read once, so a new set needs a new
+  `key`. The browser cannot check what the hub found, so a hub error stays until its field,
+  a field inside it, or a field of an object it is on (a validator across fields) is
+  edited, or the form is saved again; the other fields keep theirs. A failed save, in the
+  browser or at the hub, opens the collapsed group that hides the first error (in the order
+  the fields show; a group inside a group too), and that field takes the focus. Closed, a
+  group also counts its fields with errors.
 - The Connections dialogs draw a plugin's `PluginOut.form` with the connection's stored
   values and held secrets; the add dialog puts the plugin and the id above it as fields.
 - The automation editor uses the same Form pieces (U12), at a form's width. A step's arguments

@@ -92,6 +92,7 @@ export {
   type Optimistic,
   type PageRoute,
 } from "./host";
+export { CallFailed } from "./errors";
 export { ApiFailure, http } from "./http";
 export {
   defineMessages,

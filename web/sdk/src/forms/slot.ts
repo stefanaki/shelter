@@ -1,7 +1,7 @@
 // A slot's draft and its states: set from a stored value or the default, edited, reset, and
 // turned back into JSON. The slot owns whether a value is there; its kind owns the value.
 import { z } from "zod";
-import type { JsonValue, ObjectNode, Slot } from "../api.gen";
+import type { FormSpec, JsonValue, ObjectNode, Slot } from "../api.gen";
 import { isRecord, kindOf, refuse, type Draft, type Drafts, type Kind, type KindContext, type SlotDraft } from "./draft";
 import { parseJson } from "./kinds/jsontext";
 
@@ -13,6 +13,15 @@ export const join = (path: string, name: string) => (path ? `${path}.${name}` : 
 /** A slot's key in react-hook-form's paths, which split at dots, brackets and quotes and read
  * digits as array indexes. */
 export const keyOf = (name: string) => `$${name.replace(/[%.[\]'"]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}`;
+
+/** The one slot of a form whose root is JSON: the compiler could not read the model. */
+export const WHOLE = "JSON";
+
+/** The slots of the form's first screen: the root's fields, or the whole value as JSON. */
+export function rootSlots(form: FormSpec): Slot[] {
+  if (form.root.kind === "object") return form.root.fields;
+  return [{ name: WHOLE, node: form.root, required: true, default: null, group: null, placeholder: null }];
+}
 
 /** A slot's draft from the object that holds it: its stored value, else its default. */
 export function initial(slot: Slot, stored: Stored, ctx: KindContext): SlotDraft {
