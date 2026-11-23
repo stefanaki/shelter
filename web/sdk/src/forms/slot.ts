@@ -14,6 +14,9 @@ export const join = (path: string, name: string) => (path ? `${path}.${name}` : 
  * digits as array indexes. */
 export const keyOf = (name: string) => `$${name.replace(/[%.[\]'"]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}`;
 
+/** The name of a slot's key: `keyOf` undone. */
+export const nameOf = (key: string) => key.slice(1).replace(/%([0-9a-f]{2})/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+
 /** The one slot of a form whose root is JSON: the compiler could not read the model. */
 export const WHOLE = "JSON";
 

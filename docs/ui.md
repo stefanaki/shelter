@@ -410,10 +410,16 @@ desktop / tablet (md and up)                 phone
   without a module does not compile. A module is a draft, a zod schema from the draft to
   JSON, and a widget. Text is an input of its format's type (a URL, a date, a time), or a
   textarea that grows for multiline text and monospace code; the browser checks its
-  lengths, pattern and format. A number has its unit inside the input and its range under
-  it. A boolean is a switch at the right of its row; `bool | None` is Default, None, On or
-  Off (Default alone when null is the default; None alone without a default). A choice is a
-  toggle group up to 4 options, a Select up to 15 and a searchable Combobox above, with
+  lengths, pattern and format. Text with `suggest` keeps its input and gains a Suggestions
+  button at its end, which opens a list (Popover and Command) that asks `SchemaForm`'s
+  `suggest` each time it opens, with the field's loc and the values the form holds so far (a
+  slot that fails its checks is left out); an answer to an earlier opening is dropped. A
+  spinner shows meanwhile, and "No suggestions" for none or a failed call. The list takes
+  the keys; a picked option's value goes into the input, and free text stays. Without
+  `suggest` the field is a plain input. A number has its unit inside the input and its range
+  under it. A boolean is a switch at the right of its row; `bool | None` is Default, None,
+  On or Off (Default alone when null is the default; None alone without a default). A choice
+  is a toggle group up to 4 options, a Select up to 15 and a searchable Combobox above, with
   None for a nullable one unless null is its default; it sends the option's value with its
   type. A list of text or numbers is a chips input (Enter, a comma or leaving the input adds
   one); a list of choices is a checkbox group, or a multi-select Combobox above 15 options;
