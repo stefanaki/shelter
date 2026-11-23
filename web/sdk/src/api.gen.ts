@@ -193,6 +193,7 @@ export interface ShelterApi {
   Report: Report;
   SeriesData: SeriesData;
   Stream: Stream;
+  SuggestionOut: SuggestionOut;
   TableData: TableData;
   Television: Television;
   Video: Video;
@@ -1383,6 +1384,17 @@ export interface SubtitleTrack {
    * External WebVTT; None if burned in
    */
   url?: string | null;
+}
+/**
+ * A value a plugin suggests for a settings field (`connections.suggest`).
+ *
+ * This interface was referenced by `ShelterApi`'s JSON-Schema
+ * via the `definition` "SuggestionOut".
+ */
+export interface SuggestionOut {
+  detail: string | null;
+  label: string;
+  value: string;
 }
 /**
  * Rows keyed by column: a query's result for a table.

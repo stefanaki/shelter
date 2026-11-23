@@ -19,6 +19,7 @@ import { Fields, firstError, type Wrong } from "./layout";
 import { KINDS } from "./registry";
 import { zodResolver } from "./resolver";
 import { keyOf, objectDrafts, objectSchema, rootSlots, staleKeys, WHOLE, type Stored, type Values } from "./slot";
+import { draftValues, SuggestProvider, type Loc, type Suggest } from "./suggest";
 
 const NOTHING: Stored = {};
 const NONE: readonly string[] = [];
@@ -41,6 +42,9 @@ export interface SchemaFormProps {
    * their fields, and the rest, or the error's message, in its alert. */
   onSubmit(values: Values): unknown;
   onCancel?(): void;
+  /** Asks the hub for a text field's suggestions (`connections.suggest`); without it, such a
+   * field is a plain input. */
+  suggest?: Suggest;
   /** The caller's own inputs, above the form's (a plugin's choice, an id). */
   children?: ReactNode;
 }
@@ -71,7 +75,7 @@ function rootDrafts(form: FormSpec, slots: readonly Slot[], stored: Stored, secr
   return drafts;
 }
 
-export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues = CLEAN, submitLabel, onSubmit, onCancel, children }: SchemaFormProps) {
+export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues = CLEAN, submitLabel, onSubmit, onCancel, suggest, children }: SchemaFormProps) {
   const t = useSdkT();
   const ctx = useMemo<KindContext>(() => ({ kinds: KINDS, t, defs: form.defs }), [t, form.defs]);
   const slots = useMemo(() => rootSlots(form), [form]);
@@ -84,6 +88,7 @@ export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues =
   const [hub] = useState(() => new Map<string, string>());
   const [reveal, setReveal] = useState<Reveal>({ count: 0, target: null, focused, hub });
   const { getFieldState, getValues, setError } = methods;
+  const ask = useMemo(() => (suggest ? (path: Loc) => suggest(path, draftValues(slots, getValues(), ctx)) : null), [suggest, slots, getValues, ctx]);
 
   /** Opens what hides the first error, which then takes the focus. */
   const revealFirst = useCallback(() => {
@@ -149,7 +154,9 @@ export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues =
                 <span className="min-w-0">{t("form.removed", { keys: stale.join(", ") })}</span>
               </p>
             ) : null}
-            <Fields slots={slots} scope={TOP} />
+            <SuggestProvider value={ask}>
+              <Fields slots={slots} scope={TOP} />
+            </SuggestProvider>
             {alert.length ? (
               <ErrorState
                 title={t("form.refused")}

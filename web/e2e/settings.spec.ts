@@ -1,4 +1,4 @@
-// Settings: each tab, and the forms to add and change a connection (slices 26, 42c2).
+// Settings: each tab, and the forms to add and change a connection (slices 26, 42c2, 42e).
 import { expect, test } from "@playwright/test";
 import { checkScreen } from "./checks";
 import { openShell } from "./hub";
@@ -32,6 +32,17 @@ test("adding a connection", async ({ page }) => {
   await page.getByRole("option", { name: "Weather" }).click();
   await expect(form.getByRole("radiogroup", { name: "Temperature unit" })).toBeVisible();
   await checkScreen(page, "settings-add-connection");
+});
+
+test("a field's suggestions", async ({ page }) => {
+  await openShell(page, "/#/settings/connections");
+  await page.getByRole("button", { name: "Add a connection" }).click();
+  const form = page.getByRole("dialog");
+  await form.getByRole("combobox", { name: "Plugin" }).click();
+  await page.getByRole("option", { name: "Webcam" }).click();
+  await form.getByRole("button", { name: "Suggestions" }).click();
+  await expect(page.getByRole("option", { name: /Logitech BRIO/ })).toBeVisible();
+  await checkScreen(page, "settings-suggestions");
 });
 
 test("devices", async ({ page }) => {

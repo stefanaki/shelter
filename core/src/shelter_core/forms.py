@@ -4,19 +4,33 @@ Each marker goes in a field's `Annotated[...]` and adds one `x-shelter-*` key to
 JSON Schema; the hub compiles that schema into the form. A widget follows from the type.
 """
 
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
 
-from pydantic import GetJsonSchemaHandler, JsonValue
+from pydantic import BaseModel, GetJsonSchemaHandler, JsonValue
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
 from shelter_core.errors import PluginContractError
 
-__all__ = ["ADVANCED", "Group", "Labels", "Managed", "Multiline", "Suggest", "Unit"]
+__all__ = [
+    "ADVANCED",
+    "Group",
+    "Labels",
+    "Managed",
+    "Multiline",
+    "Suggest",
+    "SuggestRequest",
+    "SuggestSource",
+    "Suggestion",
+    "Unit",
+    "suggest_sources",
+]
 
 type _Choice = str | int | float | bool
+
+_SUGGEST_KEY = "x-shelter-suggest"
 
 
 class _Marker:
@@ -94,12 +108,60 @@ def _choice(value: _Choice | Enum) -> _Choice:
 
 @dataclass(frozen=True, slots=True)
 class Suggest(_Marker):
-    """The plugin suggests values for this text field from its suggestion `source`."""
+    """The plugin suggests values for this text field: `Plugin(suggest={source: fn})` runs
+    `fn` when the field's list opens."""
 
     source: str
 
     def _keys(self) -> dict[str, JsonValue]:
-        return {"x-shelter-suggest": self.source}
+        return {_SUGGEST_KEY: self.source}
+
+
+@dataclass(frozen=True, slots=True)
+class SuggestRequest:
+    """What a suggestion source is asked. `path`: the field's place in the settings, names
+    and list indexes (`("outputs", 0, "sink")`). `draft`: the settings the form holds now,
+    not validated, with a stored connection's secrets filled in."""
+
+    path: tuple[str | int, ...]
+    draft: Mapping[str, JsonValue]
+
+
+@dataclass(frozen=True, slots=True)
+class Suggestion:
+    """A value the form offers for a field. `label` names it (else the value shows);
+    `detail` is a second, muted line."""
+
+    value: str
+    label: str | None = None
+    detail: str | None = None
+
+
+type SuggestSource = Callable[[SuggestRequest], Awaitable[Sequence[Suggestion]]]
+
+
+def suggest_sources(model: type[BaseModel]) -> frozenset[str] | None:
+    """The sources that the `Suggest` markers in `model` name. Read from its JSON Schema, as
+    the hub's form is: aliases, TypedDicts and recursive models count the same. None when
+    pydantic cannot write the schema; the hub's form is then one JSON field, without
+    suggestions."""
+    try:
+        schema = model.model_json_schema()
+    except Exception:
+        return None
+    return frozenset(_sources(schema))
+
+
+def _sources(schema: JsonValue) -> set[str]:
+    if isinstance(schema, list):
+        return {source for item in schema for source in _sources(item)}
+    if not isinstance(schema, dict):
+        return set()
+    source = schema.get(_SUGGEST_KEY)
+    found = {source} if isinstance(source, str) else set[str]()
+    for value in schema.values():
+        found |= _sources(value)
+    return found
 
 
 @dataclass(frozen=True, slots=True)

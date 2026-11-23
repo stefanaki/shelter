@@ -1,7 +1,7 @@
 // A connection's dialogs: add one, change its settings, choose what guests see.
 import { XIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
-import type { ConnectionAdminOut, EntityOut, JsonValue, PluginOut } from "@shelter/sdk";
+import type { ConnectionAdminOut, EntityOut, JsonValue, PluginOut, Suggest, SuggestionOut } from "@shelter/sdk";
 import { IconButton, List, ListRow, ResponsiveDialog, SchemaForm } from "@shelter/sdk";
 import { Input } from "@shelter/sdk/ui/input";
 import { Field, FieldDescription, FieldLabel } from "@shelter/sdk/ui/field";
@@ -11,6 +11,12 @@ import { Nothing } from "./List";
 
 type Settings = Record<string, JsonValue>;
 type Guests = "plugin" | "shown" | "hidden";
+
+/** A settings field's suggestions from its plugin, with a stored connection's secrets. */
+const suggestFor =
+  (plugin: string, id?: string): Suggest =>
+  async (path, settings) =>
+    (await useHub.getState().query("connections.suggest", { plugin, path, settings, ...(id ? { id } : {}) })) as SuggestionOut[];
 
 export function AddDialog(props: {
   plugins: PluginOut[];
@@ -22,6 +28,7 @@ export function AddDialog(props: {
   const [pluginId, setPluginId] = useState(props.plugins[0]?.id ?? "");
   const [id, setId] = useState("");
   const plugin = props.plugins.find((p) => p.id === pluginId);
+  const suggest = useMemo(() => suggestFor(pluginId), [pluginId]);
   return (
     <ResponsiveDialog open onOpenChange={(open) => !open && props.onClose()} title={t("settings.addConnection")}>
       {plugin ? (
@@ -30,6 +37,7 @@ export function AddDialog(props: {
           form={plugin.form}
           submitLabel={t("settings.add")}
           onCancel={props.onClose}
+          suggest={suggest}
           onSubmit={(settings) => props.onAdd({ plugin: plugin.id, ...(id ? { id } : {}), settings })}
         >
           <Field className="gap-2">
@@ -67,6 +75,7 @@ export function AddDialog(props: {
 export function ChangeDialog(props: { connection: ConnectionAdminOut; plugin: PluginOut; onSave(settings: Settings): Promise<void>; onClose(): void }) {
   const t = useHub((s) => s.t);
   const c = props.connection;
+  const suggest = useMemo(() => suggestFor(c.plugin, c.id), [c.plugin, c.id]);
   return (
     <ResponsiveDialog open onOpenChange={(open) => !open && props.onClose()} title={t("settings.changeTitle", { name: c.id })}>
       <SchemaForm
@@ -74,6 +83,7 @@ export function ChangeDialog(props: { connection: ConnectionAdminOut; plugin: Pl
         stored={c.settings.values}
         secretsSet={c.settings.secrets_set}
         onCancel={props.onClose}
+        suggest={suggest}
         onSubmit={props.onSave}
       />
     </ResponsiveDialog>

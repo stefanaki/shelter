@@ -2638,6 +2638,24 @@ both.
   suggestions" for none, and free text stays. The webcam moves its cameras to `suggest`;
   PipeWire suggests its sinks for `outputs[].sink` and its Bluetooth devices for
   `outputs[].bluetooth`.
+  - **Changed in the slice:** the operation takes the connection as `id`, as
+    `connections.add` does: `connection` is the implicit argument of an operation without a
+    `Ref`. `Plugin` also refuses a source that no marker names; it reads the markers from
+    the settings' JSON Schema, as the kernel's form does, and skips the check for settings
+    without a schema. `Suggestion`, `SuggestRequest` and `SuggestSource` are in
+    `shelter_core.forms`; the wire's `SuggestionOut` gives the value as the label when the
+    plugin gives none. The kernel finds the source in the plugin's compiled form, so it also
+    follows a tuple, a map's values and each variant of a union. The draft is the root's
+    slots that pass their checks in the browser; a slot that does not is left out. The field
+    stays an input, with a Suggestions button at its end that opens the list (Popover and
+    Command, as the choice's Combobox): a Combobox's button could not keep free text or edit
+    a stored value. The list takes the focus, so arrows and Enter pick, and the input takes
+    it back. `SchemaForm` takes `suggest` and provides it around the root's fields only, so
+    42d's screens must provide it too. PipeWire suggests the wired sinks only (a Bluetooth
+    output is found by its address) and the Bluetooth audio devices the machine knows,
+    without a scan; its sources are `shelter_pipewire/sources.py`. `CommandLoading` joins
+    the SDK's command pieces. Playwright adds the webcam's add dialog with its suggestions
+    open.
 - **Architecture:** §4.1 (`suggest`, `Suggest`), §5.4 (`connections.suggest`); UI §8.5.
 - **v1:** none.
 - **Done when:** kernel tests run a source for a nested path with the draft and the stored

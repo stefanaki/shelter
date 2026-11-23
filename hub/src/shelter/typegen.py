@@ -68,6 +68,7 @@ _MODELS: list[tuple[type[BaseModel], _Mode]] = [
     (ClientMessage, "validation"),
     (wire.ConnectionAdminOut, "serialization"),
     (wire.PluginOut, "serialization"),
+    (wire.SuggestionOut, "serialization"),
     (wire.OAuthStartOut, "serialization"),
     (wire.PairingNotice, "serialization"),
     (AgentMessage, "serialization"),

@@ -1,12 +1,15 @@
 """A webcam connection's settings: which camera, the picture it sends, who may watch."""
 
+from typing import Annotated
+
 from pydantic import Field
 from shelter_core import Settings
+from shelter_core.forms import Suggest
 
 
 class WebcamSettings(Settings):
     name: str = Field(default="Camera", min_length=1, max_length=64, description="Its name")
-    device: str = Field(
+    device: Annotated[str, Suggest("cameras")] = Field(
         default="/dev/video0",
         description="The camera, by the USB port it is plugged into (or a V4L2 device path)",
     )

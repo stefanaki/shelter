@@ -181,6 +181,14 @@ class PluginOut(_Wire):
     oauth: bool
 
 
+class SuggestionOut(_Wire):
+    """A value a plugin suggests for a settings field (`connections.suggest`)."""
+
+    value: str
+    label: str
+    detail: str | None
+
+
 class OAuthStartOut(_Wire):
     # The provider's login page; the callback returns the browser to the settings.
     url: str

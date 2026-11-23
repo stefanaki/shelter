@@ -6,6 +6,7 @@ import { Input } from "../../components/ui/input";
 import { Textarea } from "../../components/ui/textarea";
 import { cn } from "../../lib/utils";
 import { refuse, type Kind, type WidgetProps } from "../draft";
+import { SuggestInput } from "../suggest";
 import { rangeText } from "./limits";
 
 const INPUT_TYPE: Partial<Record<TextFormat, HTMLInputTypeAttribute>> = { url: "url", email: "email", date: "date", time: "time" };
@@ -75,7 +76,7 @@ export const textKind: Kind<TextNode, string> = {
   Widget: TextWidget,
 };
 
-function TextWidget({ node, draft, onChange, id, describedBy, invalid, placeholder }: WidgetProps<TextNode, string>) {
+function TextWidget({ node, draft, onChange, id, describedBy, invalid, placeholder, inner }: WidgetProps<TextNode, string>) {
   const shared = {
     id,
     value: draft,
@@ -87,6 +88,10 @@ function TextWidget({ node, draft, onChange, id, describedBy, invalid, placehold
   };
   if (multiline(node)) {
     return <Textarea {...shared} rows={3} className={cn(node.format === "code" && "font-mono")} onChange={(e) => onChange(e.target.value)} />;
+  }
+  if (node.suggest !== null) {
+    const { value, ...input } = shared;
+    return <SuggestInput path={inner.path} value={value} onChange={onChange} input={{ ...input, type: INPUT_TYPE[node.format] ?? "text" }} />;
   }
   return <Input {...shared} type={INPUT_TYPE[node.format] ?? "text"} step={node.format === "time" ? 1 : undefined} autoComplete="off" onChange={(e) => onChange(e.target.value)} />;
 }

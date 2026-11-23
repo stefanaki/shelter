@@ -110,6 +110,19 @@ function CommandEmpty({
   )
 }
 
+function CommandLoading({
+  className,
+  ...props
+}: React.ComponentProps<typeof CommandPrimitive.Loading>) {
+  return (
+    <CommandPrimitive.Loading
+      data-slot="command-loading"
+      className={cn("flex justify-center py-6", className)}
+      {...props}
+    />
+  )
+}
+
 function CommandGroup({
   className,
   ...props
@@ -177,6 +190,7 @@ export {
   CommandInput,
   CommandList,
   CommandEmpty,
+  CommandLoading,
   CommandGroup,
   CommandItem,
   CommandShortcut,

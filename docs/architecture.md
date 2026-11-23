@@ -135,9 +135,8 @@ PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
 - Everything a connection may use is ready in `__init__`, so plugins initialise their state
   there (no `self.ctx = ctx`, no `getattr(self, "_x", default)` in `stop`).
 - `Plugin(...)` options: `types`, `guidance` (added to the agent's prompt while running),
-  `start_timeout`, `single` (§4.7), `suggestions` (values for settings fields, e.g. the
-  cameras plugged in now). No form shows them: slice 42e replaces them with `suggest`,
-  asked for when a field opens.
+  `start_timeout`, `single` (§4.7), `suggest` (the suggestion sources that its settings'
+  `Suggest` markers name; see Forms).
   There is no settings migration: stored settings that no longer validate put the
   connection in `error` until the owner edits them.
 
@@ -158,6 +157,19 @@ class SpotifySettings(Settings):
   plugin suggests. `Managed()` marks a top-level secret that the plugin's own flow sets (an
   OAuth refresh token, a TV's pairing key). `Settings` refuses `Managed` below the top level,
   on a field that is not a `Secret`, and on a field without a default: nobody types it.
+- Suggestions on demand: `Suggest(source)` on a text field, at any depth (a list item's
+  field too), names a source in `Plugin(suggest={source: fn})`; `Plugin` refuses a marker
+  without its source and a source that no marker names. It reads the markers from the
+  settings' JSON Schema, as the form does, so a type alias, a TypedDict and a recursive
+  model count the same; settings without a schema skip the check, since their form is JSON.
+  A source is `async fn(SuggestRequest) -> Sequence[Suggestion]` (`shelter_core.forms`).
+  `SuggestRequest` is `path` (the field's place: names and list indexes) and `draft` (the
+  settings the form holds now, not validated, with a stored connection's secrets filled in).
+  `Suggestion` is `value`, `label` (else the value shows) and `detail` (a muted second
+  line). `connections.suggest` (§5.4) runs the source when the field's list opens, within 3
+  s; a failure, a timeout or a suggestion that does not read gives no suggestions and a log
+  line. The webcam suggests its cameras; PipeWire its wired sinks and the Bluetooth audio
+  devices the machine knows.
 - `FormJsonSchema` (`shelter.forms`), a pydantic `GenerateJsonSchema`, writes the schema. A
   `default_factory` that takes no data runs, so the form shows the real default. Only a
   `title` the plugin wrote reaches the form; pydantic's titles from names do not.
@@ -665,12 +677,17 @@ client → hub
 - **Admin work is operations too** (D12): managing connections, clients, pairing approvals,
   agent history and automations are owner-only operations with `agent=False`, in the one
   registry. The kernel's are
-  `connections.plugins|list|get|add|change|set_enabled|remove|set_guests|oauth_start`,
+  `connections.plugins|list|get|add|change|suggest|set_enabled|remove|set_guests|oauth_start`,
   `clients.list|revoke`, `pairing.pending|approve|deny` and
   `agent.runs|conversations|conversation|delete_conversation|facts|forget`.
   `PluginOut.form` is a plugin's settings as a form spec (§4.1), and the generated types
   hold `FormSpec` with its nodes as `FormNode` (not `Node`, the DOM's), a union
-  discriminated by `kind`. An
+  discriminated by `kind`. `connections.suggest(plugin, path, settings, id?)` finds the
+  suggestion source of the text field at `path` in the plugin's form (an index matches any
+  list item, a union tries each variant), fills in the stored secrets of connection `id`
+  that `settings` leaves out, and runs the source (§4.1); it gives `SuggestionOut {value,
+  label, detail}`, the label being the value when the plugin gives none. A path without a
+  source, or a connection of another plugin, is `InvalidArguments`. An
   owner's view of a connection adds `enabled`, `single`, its settings without secret values
   (as stored when they no longer validate) and its guest overrides. REST keeps only what
   isn't JSON over a socket.

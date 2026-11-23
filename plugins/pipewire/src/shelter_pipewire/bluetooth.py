@@ -108,7 +108,7 @@ class Pairing:
             raise OperationFailed("a scan is already running")
         async with self._lock:
             skipped = {a.upper() for a in skip}
-            seen = {a: await self._info(a) for a in await self._known() if a not in skipped}
+            seen = {a: await self._info(a) for a in await _known(self._system) if a not in skipped}
             found: set[str] = set()
 
             def publish(scanning: bool) -> None:
@@ -157,14 +157,27 @@ class Pairing:
                 return await self._info(address)
         raise OperationFailed("it was not found: put it in pairing mode and try again")
 
-    async def _known(self) -> list[str]:
-        return parse_devices(await self._system.bt_devices())
-
     async def _info(self, address: str) -> _Seen:
-        try:
-            return parse_info(await self._system.bt_info(address))
-        except OperationFailed:
-            return _Seen()
+        return await _info(self._system, address)
+
+
+async def known_audio(system: PactlSystem) -> list[BluetoothDevice]:
+    """The audio devices BlueZ knows now, without a scan."""
+    addresses = await _known(system)
+    async with asyncio.TaskGroup() as tasks:
+        infos = [tasks.create_task(_info(system, a)) for a in addresses]
+    return _audio({a: info.result() for a, info in zip(addresses, infos, strict=True)}, set())
+
+
+async def _known(system: PactlSystem) -> list[str]:
+    return parse_devices(await system.bt_devices())
+
+
+async def _info(system: PactlSystem, address: str) -> _Seen:
+    try:
+        return parse_info(await system.bt_info(address))
+    except OperationFailed:
+        return _Seen()
 
 
 def _audio(seen: dict[str, _Seen], found: set[str]) -> list[BluetoothDevice]:
