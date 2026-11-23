@@ -71,6 +71,22 @@ export function MediaToolbar({ sections, current = null, search, end }: MediaToo
   useEffect(() => {
     if (wide) setOpen(false);
   }, [wide]);
+  // Not from another field, where "/" is text, nor past a dialog over the page.
+  const hasSearch = search !== undefined;
+  useEffect(() => {
+    if (!hasSearch) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
+      // Radix's open layers and the shell's player; the chat's inline confirmation is neither.
+      if (document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [aria-modal="true"]')) return;
+      e.preventDefault();
+      const input = field.current?.querySelector<HTMLElement>("input, textarea");
+      if (input) input.focus();
+      else setOpen(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [hasSearch, wide]);
   useEffect(() => {
     if (compact) field.current?.querySelector<HTMLElement>("input, textarea")?.focus();
     // The field is gone: the keyboard's focus goes back to the button that opened it.
@@ -99,7 +115,7 @@ export function MediaToolbar({ sections, current = null, search, end }: MediaToo
         <>
           <Sections sections={sections} current={current} />
           {search !== undefined && wide ? (
-            <div className="w-60 shrink-0 lg:w-72">
+            <div ref={field} className="w-60 shrink-0 lg:w-72">
               <ToolbarSearchContext.Provider value={context}>{search}</ToolbarSearchContext.Provider>
             </div>
           ) : null}
@@ -109,6 +125,10 @@ export function MediaToolbar({ sections, current = null, search, end }: MediaToo
       )}
     </div>
   );
+}
+
+function typing(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 }
 
 function Sections({ sections, current }: { sections: readonly ToolbarSection[]; current: string | null }) {

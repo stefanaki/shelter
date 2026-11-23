@@ -152,6 +152,8 @@ export { Markdown } from "./shelter/Markdown";
 export { MediaArt, shapeOf, type ArtShape, type ArtSize, type MediaArtProps } from "./shelter/MediaArt";
 export { MediaHero, type MediaHeroProps } from "./shelter/MediaHero";
 export { MediaGrid, MediaRow, MediaTile, type MediaGridProps } from "./shelter/MediaTiles";
+export { MediaSearch, HITS_AFTER_MS, HITS_FROM, RECENT_SEARCHES, type MediaSearchProps } from "./shelter/MediaSearch";
+export { SearchHit, SearchHits } from "./shelter/SearchHit";
 export { MediaDetailSkeleton, MediaHeroSkeleton, MediaRowSkeleton } from "./shelter/skeletons";
 export type { Paging } from "./shelter/paging";
 export {
