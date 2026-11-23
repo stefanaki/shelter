@@ -10,7 +10,7 @@ import { MediaToolbar } from "./MediaToolbar";
 const LIB = "jellyfin.library";
 const film = (n: string, title: string): MediaItem => ({ id: `${LIB}:item:${n}`, source: LIB, kind: "movie", title, subtitle: "1972" });
 const FILMS = [film("1", "Aguirre, the Wrath of God"), film("2", "Fitzcarraldo"), film("3", "Stalker")];
-const route: PageRoute = { path: [], href: (to) => `#/page/jellyfin.library/${to.join("/")}`, navigate: vi.fn(), back: vi.fn() };
+const route: PageRoute = { path: [], href: (to) => `#/page/jellyfin.library/${to.join("/")}`, navigate: vi.fn(), replace: vi.fn(), back: vi.fn() };
 const KEY = "shelter.search:#/page/jellyfin.library/";
 
 function setup() {

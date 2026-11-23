@@ -10,13 +10,14 @@ import { Shell } from "./App";
 
 const CLUSTER: PageOut = { id: "k8s.cluster", title: "Cluster", icon: "chart-line", connection: "k8s", entities: [], queries: [] };
 
-/** A page that shows where it is, opens a pod, and goes Back to the pods. */
+/** A page that shows where it is, opens a pod, sorts in place, and goes Back to the pods. */
 function Places() {
   const route = usePageRoute();
   return (
     <div>
       <p data-testid="at">{route.path.join("/") || "top"}</p>
       <button onClick={() => route.navigate(["pod", "web"])}>Open</button>
+      <button onClick={() => route.replace([...route.path, "sorted"])}>Sort</button>
       <button onClick={() => route.back(["pods"])}>Back</button>
     </div>
   );
@@ -66,6 +67,24 @@ test("Back goes to the previous place in the page, also after a reload", async (
   expect(history.length).toBe(entries);
 });
 
+test("a place replaced in the page takes the entry's place: Back skips it", async () => {
+  arrive("#/page/k8s.cluster");
+  await waitFor(() => expect(at()).toBe("top"));
+  fireEvent.click(screen.getByRole("button", { name: "Open" }));
+  await waitFor(() => expect(at()).toBe("pod/web"));
+  const entries = history.length;
+
+  fireEvent.click(screen.getByRole("button", { name: "Sort" }));
+  await waitFor(() => expect(at()).toBe("pod/web/sorted"));
+  fireEvent.click(screen.getByRole("button", { name: "Sort" }));
+  await waitFor(() => expect(at()).toBe("pod/web/sorted/sorted"));
+  expect(history.length).toBe(entries);
+
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  await waitFor(() => expect(at()).toBe("top"));
+  expect(location.hash).toBe("#/page/k8s.cluster");
+});
+
 test("a second Back before the first lands does not leave the page", async () => {
   arrive("#/settings");
   location.hash = "#/page/k8s.cluster";
@@ -113,4 +132,18 @@ test("the main column's scroll is kept per entry and put back after Back", async
   fireEvent.click(screen.getByRole("button", { name: "Back" }));
   await waitFor(() => expect(at()).toBe("top"));
   expect(main.scrollTop).toBe(1200);
+});
+
+test("a replaced place keeps the main column's scroll position", async () => {
+  const { container } = arrive("#/page/k8s.cluster");
+  await waitFor(() => expect(at()).toBe("top"));
+  const main = container.querySelector<HTMLElement>("[data-scroll='main'] [data-radix-scroll-area-viewport]")!;
+  Object.defineProperty(main, "scrollHeight", { configurable: true, value: 3000 });
+  Object.defineProperty(main, "clientHeight", { configurable: true, value: 800 });
+  main.scrollTop = 900;
+  fireEvent.scroll(main);
+
+  fireEvent.click(screen.getByRole("button", { name: "Sort" }));
+  await waitFor(() => expect(at()).toBe("sorted"));
+  expect(main.scrollTop).toBe(900);
 });

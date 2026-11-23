@@ -269,7 +269,9 @@ export default {
   pages at a place in it (a `usePageRoute` path) and closes the detail it was called from,
   through the hash route.
 - **Places in a page.** `usePageRoute()` gives the page's `path`, `href(path)` for links,
-  `navigate(path)` to a new place, and `back(fallback)`: back through history while the
+  `navigate(path)` to a new place, `replace(path)` for another view of the same place (a
+  sort, a filter, a tab) in place of the history entry, so Back does not step through each
+  one, and `back(fallback)`: back through history while the
   entry before is the same page (also after a reload), else to `fallback`, the place's
   parent, in place of the entry, so a link from outside still has a way back. A page has one
   way back; it keeps no trail of its own. `@shelter/sdk/testing`'s `MemoryRoute` gives a
@@ -339,8 +341,8 @@ desktop / tablet (md and up)                 phone
   reload keeps the marks. `PageRoute.back` reads them (§7).
 - **Scroll restore.** The shell keeps the main column's scroll position per history entry
   as the person scrolls, and puts it back once the view has drawn tall enough for it, for
-  every view. A new entry starts at the top. The person scrolling first, or 3 s, ends the
-  wait.
+  every view. A new entry starts at the top; a replaced one (`PageRoute.replace`) keeps
+  its position. The person scrolling first, or 3 s, ends the wait.
 - **List cache.** The shell gives each page a `ListCache` (`ListCacheContext`): the loaded
   pages of each `media.browse` and `media.search` list, with their total and cursor, so a
   list the person comes back to shows at once at the length it had, with no call. It keeps

@@ -200,12 +200,14 @@ function NotFound() {
 function PluginPage({ id, path, memory }: { id: string; path: string[]; memory: Memory }) {
   const t = useHub((s) => s.t);
   const page = useHub((s) => s.pages.find((p) => p.id === id));
-  const key = path.join("/");
+  // One string, so an equal path keeps the route; JSON, as a part may hold a "/".
+  const key = JSON.stringify(path);
   const route = useMemo<PageRoute>(
     () => ({
-      path: key ? key.split("/") : [],
+      path: JSON.parse(key) as string[],
       href: (to) => href({ name: "page", id, path: to }),
       navigate: (to) => navigate({ name: "page", id, path: to }),
+      replace: (to) => memory.marks.replace(href({ name: "page", id, path: to })),
       back: (fallback) => memory.marks.back(href({ name: "page", id, path: fallback })),
     }),
     [id, key, memory],

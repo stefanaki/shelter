@@ -7,7 +7,7 @@ import { MediaToolbar, type ToolbarSection } from "./MediaToolbar";
 import { PageHeader } from "./Page";
 
 function route(back = vi.fn()): PageRoute {
-  return { path: [], href: (to) => `#/page/x/${to.join("/")}`, navigate: vi.fn(), back };
+  return { path: [], href: (to) => `#/page/x/${to.join("/")}`, navigate: vi.fn(), replace: vi.fn(), back };
 }
 
 describe("Breadcrumbs and PageHeader", () => {

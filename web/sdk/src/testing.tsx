@@ -196,6 +196,7 @@ export function MemoryRoute({ start = [], children }: { start?: string[]; childr
       path,
       href: (to) => `#/${to.join("/")}`,
       navigate: (to) => setTrail((t) => [...t, to]),
+      replace: (to) => setTrail((t) => [...t.slice(0, -1), to]),
       back: (fallback) => setTrail((t) => (t.length > 1 ? t.slice(0, -1) : [fallback])),
     }),
     [path],

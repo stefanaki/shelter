@@ -69,6 +69,9 @@ export interface PageRoute {
   path: string[];
   href(path: string[]): string;
   navigate(path: string[]): void;
+  /** Another view of the same place (a sort, a filter, a tab) in place of this entry, so
+   * Back does not step through each one. */
+  replace(path: string[]): void;
   /** Back to the previous place while it is in this page, also after a reload; else to
    * `fallback`, the place's parent, in place of this entry (a link from outside). */
   back(fallback: string[]): void;
@@ -78,6 +81,7 @@ export const PageRouteContext = createContext<PageRoute>({
   path: [],
   href: () => "#",
   navigate: () => undefined,
+  replace: () => undefined,
   back: () => undefined,
 });
 

@@ -44,7 +44,7 @@ const RUN: Run = {
 
 function page(path: string[], hostOpts: FakeHostOptions = {}, entities = [scene(), morning()]) {
   const host = fakeHost(entities, hostOpts);
-  const route: PageRoute = { path, href: (to) => `#/page/automation.automations/${to.join("/")}`, navigate: vi.fn(), back: vi.fn() };
+  const route: PageRoute = { path, href: (to) => `#/page/automation.automations/${to.join("/")}`, navigate: vi.fn(), replace: vi.fn(), back: vi.fn() };
   render(
     <PageRouteContext.Provider value={route}>
       {AutomationUi.page!({ page: "automation.automations" })}

@@ -21,6 +21,8 @@ export interface HistoryMarks {
   start(): () => void;
   /** Back within the page, else `fallback` (a hash) in place of this entry. */
   back(fallback: string): void;
+  /** `hash` in place of this entry, at its depth and scroll position. */
+  replace(hash: string): void;
 }
 
 const FIELD = "shelter";
@@ -71,6 +73,15 @@ export function historyMarks(win: Window = window): HistoryMarks {
     become(next);
   };
 
+  /** `hash` in place of this entry, under `next`. */
+  const put = (hash: string, next: Mark) => {
+    const oldURL = win.location.href;
+    write(next, hash);
+    become(markOf(win.history.state)!);
+    // `replaceState` fires no event, and the router follows the hash through this one.
+    win.dispatchEvent(new HashChangeEvent("hashchange", { oldURL, newURL: win.location.href }));
+  };
+
   return {
     current: () => mark,
     subscribe(listener) {
@@ -96,11 +107,12 @@ export function historyMarks(win: Window = window): HistoryMarks {
         leaving = true;
         return win.history.back();
       }
-      const oldURL = win.location.href;
-      write({ key: newKey(), page: pageOf(fallback), depth: 0 }, fallback);
-      become(markOf(win.history.state)!);
-      // `replaceState` fires no event, and the router follows the hash through this one.
-      win.dispatchEvent(new HashChangeEvent("hashchange", { oldURL, newURL: win.location.href }));
+      put(fallback, { key: newKey(), page: pageOf(fallback), depth: 0 });
+    },
+    replace(hash) {
+      // Another view of the same place keeps the entry's key, so its scroll position.
+      const page = pageOf(hash);
+      put(hash, page === mark.page ? mark : { key: newKey(), page, depth: 0 });
     },
   };
 }
