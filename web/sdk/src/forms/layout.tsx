@@ -11,7 +11,7 @@ import { cn } from "../lib/utils";
 import { holds, useForms, useReveal } from "./context";
 import { kindOf, resolve, type Scope, type SlotDraft } from "./draft";
 import { Field } from "./field";
-import { isItems, itemPath } from "./kinds/shape";
+import { isItems, itemPath, mapRows, variantPath } from "./kinds/shape";
 import type { Look } from "./screens";
 import { changed, join, keyOf } from "./slot";
 
@@ -54,12 +54,14 @@ function errorIn(node: FormNode, path: string, wrong: Wrong, defs: FormSpec["def
   if (how !== "inside") return how === "own" ? path : null;
   const inner = resolve(node, defs);
   if (inner.kind === "object") return firstError(inner.fields, join(path, "draft"), wrong, defs, look) ?? path;
-  const items = look(path)?.draft;
-  if (inner.kind === "list" && items !== undefined && isItems(items)) {
-    for (const i of items.keys()) {
-      const found = errorIn(inner.item, itemPath(path, i), wrong, defs, look);
-      if (found) return found;
-    }
+  const draft = look(path)?.draft;
+  const items = draft !== undefined && isItems(draft) ? draft : [];
+  const itemOf = (i: number) => (inner.kind === "list" ? inner.item : inner.kind === "map" ? mapRows(inner).item : inner.kind === "tuple" ? inner.items[i] : undefined);
+  const children: [FormNode | undefined, string][] =
+    inner.kind === "union" ? inner.variants.map((v, i) => [v.node, variantPath(path, i)]) : items.map((_, i) => [itemOf(i), itemPath(path, i)]);
+  for (const [node, at] of children) {
+    const found = node && errorIn(node, at, wrong, defs, look);
+    if (found) return found;
   }
   return path;
 }

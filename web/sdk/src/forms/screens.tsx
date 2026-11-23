@@ -11,7 +11,7 @@ import { holds, useForms, type Screen } from "./context";
 import { kindOf, resolve, type KindContext, type SlotDraft } from "./draft";
 import { ItemHead } from "./kinds/itemhead";
 import { itemScreen } from "./kinds/items";
-import { indexIn, itemPath } from "./kinds/shape";
+import { indexIn, itemPath, mapRows, variantPath, variantsTo } from "./kinds/shape";
 import { Fields } from "./layout";
 import { join, keyOf } from "./slot";
 
@@ -20,8 +20,9 @@ export type Look = (path: string) => SlotDraft | undefined;
 
 type ScreenOf = (node: ObjectNode, ancestors: readonly string[]) => Screen | null;
 
-/** The screens on the way to the field at `target`, outermost first, through objects and list
- * items. A slot edited as JSON holds its fields itself. */
+/** The screens on the way to the field at `target`, outermost first, through objects, list
+ * items, map rows, tuple items and union variants. A slot edited as JSON holds its fields
+ * itself. */
 export function screensTo(slots: readonly Slot[], target: string, ctx: KindContext, look: Look): Screen[] {
   const screens: Screen[] = [];
   const visit = (node: FormNode, path: string, label: string, ancestors: readonly string[], screen: ScreenOf) => {
@@ -33,12 +34,24 @@ export function screensTo(slots: readonly Slot[], target: string, ctx: KindConte
       const shown = screen(resolved, inner);
       if (shown) screens.push(shown);
       visitSlots(resolved.fields, join(path, "draft"), inner);
-    } else if (resolved.kind === "list") {
+    } else if (resolved.kind === "list" || resolved.kind === "map") {
       const index = indexIn(path, target);
       if (index === null) return;
       const at = itemPath(path, index);
-      const list = resolved;
+      const list = resolved.kind === "map" ? mapRows(resolved, ctx.t) : resolved;
       visit(list.item, at, label, inner, () => itemScreen(list, path, index, label, inner, look(at), ctx));
+    } else if (resolved.kind === "tuple") {
+      const index = indexIn(path, target);
+      const item = index === null ? undefined : resolved.items[index];
+      if (!item || index === null) return;
+      const at = itemPath(path, index);
+      const title = item.label ?? ctx.t("form.itemN", { n: index + 1 });
+      visit(item, at, title, inner, (node, ancestors) => (kindOf(ctx.kinds, node).opens?.(node) ? { path: at, title, node, ancestors } : null));
+    } else if (resolved.kind === "union") {
+      // The variant is drawn in place, so it opens no screen of its own.
+      const variant = variantsTo(target).find((v) => v.path === path);
+      const node = variant && resolved.variants[variant.index]?.node;
+      if (node) visit(node, variantPath(path, variant.index), label, inner, () => null);
     }
   };
   const visitSlots = (slots: readonly Slot[], base: string, ancestors: readonly string[]) => {

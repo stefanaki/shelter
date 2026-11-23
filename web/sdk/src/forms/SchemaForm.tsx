@@ -17,13 +17,15 @@ import { isRecord, type Drafts, type KindContext, type Scope, type SlotDraft } f
 import { useFormHost, type FormView } from "./FormDialog";
 import { place } from "./issues";
 import { useScreenTitle } from "./kinds/items";
+import { keyRow } from "./kinds/map";
 import { HELD } from "./kinds/secret";
+import { isUnion, variantsTo } from "./kinds/shape";
 import { Fields, firstError, type Wrong } from "./layout";
 import { KINDS } from "./registry";
 import { zodResolver } from "./resolver";
 import { ScreenBody, ScreenHead, screensTo } from "./screens";
 import { fill, keyOf, objectDrafts, objectSchema, rootSlots, staleKeys, WHOLE, type Stored, type Values } from "./slot";
-import { draftValues, SuggestProvider, type Loc, type Suggest } from "./suggest";
+import { draftValues, locOf, SuggestProvider, type Suggest } from "./suggest";
 
 const NOTHING: Stored = {};
 const NONE: readonly string[] = [];
@@ -93,7 +95,6 @@ export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues =
   const [hub] = useState(() => new Map<string, string>());
   const [reveal, setReveal] = useState<Reveal>({ count: 0, target: null, focused, hub });
   const { getFieldState, getValues, setError, setValue } = methods;
-  const ask = useMemo(() => (suggest ? (path: Loc) => suggest(path, draftValues(slots, getValues(), ctx)) : null), [suggest, slots, getValues, ctx]);
   const host = useFormHost();
   const formId = useId();
   const [stack, setStack] = useState(FIRST);
@@ -102,6 +103,10 @@ export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues =
   const closed = useRef<string | null>(null);
   const keys = useRef(0);
   const look = useCallback((path: string) => getValues(path) as SlotDraft | undefined, [getValues]);
+  const ask = useMemo(
+    () => (suggest ? (path: string) => suggest(locOf(form, path, look), draftValues(slots, getValues(), ctx)) : null),
+    [suggest, form, look, slots, getValues, ctx],
+  );
 
   /** Shows these screens, each with its fields drafted (a ref's level drafts when it opens). */
   const enter = useCallback(
@@ -151,15 +156,23 @@ export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues =
       return getFieldState(path).invalid ? "inside" : null;
     };
     const target = firstError(slots, "", wrong, form.defs, look);
-    if (target) enter(screensTo(slots, target, ctx, look));
+    if (target) {
+      // A hub issue may sit in a variant other than the one picked.
+      for (const { path, index } of variantsTo(target)) {
+        const draft = look(path);
+        if (draft && isUnion(draft.draft) && draft.draft.pick !== index) setValue(path, { ...draft, draft: { ...draft.draft, pick: index } });
+      }
+      enter(screensTo(slots, target, ctx, look));
+    }
     setReveal((r) => ({ ...r, count: r.count + 1, target }));
-  }, [slots, getFieldState, look, form.defs, ctx, enter]);
+  }, [slots, getFieldState, look, form.defs, ctx, enter, setValue]);
 
   const refused = useCallback(
     (found: readonly IssueOut[], message: string | null) => {
       const unplaced = place(form, found, t, {
         misfit: (path) => typeof look(path)?.json === "string",
         has: (path) => look(path) !== undefined,
+        rowOf: (path, key) => keyRow(look(path)?.draft, key),
         set: (path, text) => {
           hub.set(`${path}.draft`, text);
           setError(`${path}.draft`, { type: "hub", message: text });

@@ -2,7 +2,7 @@
 // what it says, from pydantic's `type` and `ctx` in the person's language.
 import type { FormNode, FormSpec, IssueOut, JsonValue } from "../api.gen";
 import { resolve, type SdkT } from "./draft";
-import { itemPath, listShape } from "./kinds/shape";
+import { itemPath, listShape, oneInput, variantPath } from "./kinds/shape";
 import { join, keyOf, WHOLE } from "./slot";
 
 export type Loc = readonly (string | number)[];
@@ -13,23 +13,48 @@ export interface Place {
   rest: Loc;
 }
 
-/** The slots that `loc` passes through, outermost first, into objects, refs and list items.
- * Any other kind (a list of plain values, a map) takes the rest of the loc. Empty when no field
- * shows it: the value as a whole, a name the form lacks, a hidden const. */
-export function locate(form: FormSpec, loc: Loc): Place[] {
+/** The row of the map at `path` whose key is `key`, if the form has one. */
+export type RowOf = (path: string, key: string) => number | null;
+
+/** The slots that `loc` passes through, outermost first, into objects, refs, list and tuple
+ * items, a tagged union's variant (its tag in the loc) and a map's rows (`rowOf` finds a key's
+ * row, and "[key]" after it is the key's own field). Any other kind (a list of plain values, a
+ * union without a tag) takes the rest of the loc, but a union of plain values drops the member
+ * pydantic names. Empty when no field shows it: the value as a whole, a name the form lacks, a
+ * hidden const. */
+export function locate(form: FormSpec, loc: Loc, rowOf: RowOf = () => null): Place[] {
   if (form.root.kind !== "object") return loc.length ? [{ path: keyOf(WHOLE), rest: loc }] : [];
   const places: Place[] = [];
   let node: FormNode = form.root;
   let path = "";
-  for (const [i, step] of loc.entries()) {
+  for (let i = 0; i < loc.length; i++) {
+    const step = loc[i]!;
     if (node.kind === "object") {
       const slot = node.fields.find((s) => s.name === step);
       if (!slot || slot.node.kind === "const") return [];
       path = join(path, keyOf(slot.name));
       node = slot.node;
-    } else if (node.kind === "list" && listShape(node) === "items" && typeof step === "number") {
+    } else if (((node.kind === "list" && listShape(node) === "items") || node.kind === "tuple") && typeof step === "number") {
+      const item: FormNode | undefined = node.kind === "list" ? node.item : node.items[step];
+      if (!item) break;
       path = itemPath(path, step);
-      node = node.item;
+      node = item;
+    } else if (node.kind === "union" && node.tag !== null) {
+      const index = node.variants.findIndex((v) => v.tag === step);
+      if (index < 0) break;
+      path = variantPath(path, index);
+      node = node.variants[index]!.node;
+    } else if (node.kind === "union" && oneInput(node, form.defs)) {
+      // The member pydantic tried ("int"): the one input shows the issue.
+      if (places.at(-1)) places[places.length - 1] = { path, rest: loc.slice(i + 1) };
+      continue;
+    } else if (node.kind === "map" && typeof step === "string" && rowOf(path, step) !== null) {
+      const row = itemPath(path, rowOf(path, step)!);
+      places.push({ path: row, rest: loc.slice(i + 1) });
+      const own = loc[i + 1] === "[key]";
+      if (own) i++;
+      path = join(row, `draft.${keyOf(own ? "key" : "value")}`);
+      node = own ? node.key : node.value;
     } else break;
     places.push({ path, rest: loc.slice(i + 1) });
     node = resolve(node, form.defs);
@@ -97,6 +122,7 @@ export interface Target {
   has(path: string): boolean;
   /** Shows `message` on the slot at `path`. */
   set(path: string, message: string): void;
+  rowOf?: RowOf;
 }
 
 /** Puts each issue on its field, the first one per field; returns what no field shows, for
@@ -106,7 +132,7 @@ export function place(form: FormSpec, issues: readonly IssueOut[], t: SdkT, targ
   const taken = new Set<string>();
   for (const issue of issues) {
     const message = issueText(issue, t);
-    const places = locate(form, issue.loc).filter((p) => target.has(p.path));
+    const places = locate(form, issue.loc, target.rowOf).filter((p) => target.has(p.path));
     const at = places.find((p) => target.misfit(p.path)) ?? places.at(-1);
     if (!at) {
       unplaced.push(placedText(issue.loc, message, t));

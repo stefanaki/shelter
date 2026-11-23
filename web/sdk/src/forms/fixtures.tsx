@@ -2,7 +2,24 @@
 // forms' tests.
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { expect } from "vitest";
-import type { BooleanNode, ChoiceNode, FormNode, FormSpec, JsonValue, ListNode, NumberNode, ObjectNode, RefNode, SecretNode, Slot, TextNode } from "../api.gen";
+import type {
+  BooleanNode,
+  Choice,
+  ChoiceNode,
+  FormNode,
+  FormSpec,
+  JsonValue,
+  ListNode,
+  MapNode,
+  NumberNode,
+  ObjectNode,
+  RefNode,
+  SecretNode,
+  Slot,
+  TextNode,
+  TupleNode,
+  UnionNode,
+} from "../api.gen";
 import corpus from "./corpus.gen.json";
 import { SchemaForm, type Stored, type Values } from "./index";
 
@@ -61,6 +78,18 @@ export const list = (item: FormNode, extra: Partial<ListNode> = {}): ListNode =>
   min_items: null,
   max_items: null,
   unique: false,
+  ...extra,
+});
+export const map = (value: FormNode, extra: Partial<MapNode> = {}): MapNode => ({ kind: "map", key: text(), value, label: null, help: null, nullable: false, ...extra });
+export const tuple = (items: FormNode[], extra: Partial<TupleNode> = {}): TupleNode => ({ kind: "tuple", items, label: null, help: null, nullable: false, ...extra });
+/** A union of these variants, by label; a tag value each when `tag` is given. */
+export const union = (variants: [string, FormNode, Choice?][], extra: Partial<UnionNode> = {}): UnionNode => ({
+  kind: "union",
+  tag: null,
+  variants: variants.map(([label, node, tag]) => ({ label, node, tag: tag ?? null })),
+  label: null,
+  help: null,
+  nullable: false,
   ...extra,
 });
 export const ref = (name: string, extra: Partial<RefNode> = {}): RefNode => ({ kind: "ref", name, label: null, help: null, nullable: false, ...extra });

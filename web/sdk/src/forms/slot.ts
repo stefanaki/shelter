@@ -1,10 +1,10 @@
 // A slot's draft and its states: set from a stored value or the default, edited, reset, and
 // turned back into JSON. The slot owns whether a value is there; its kind owns the value.
 import { z } from "zod";
-import type { FormNode, FormSpec, JsonValue, ObjectNode, Slot } from "../api.gen";
+import type { FormNode, FormSpec, JsonValue, ObjectNode, Slot, UnionNode } from "../api.gen";
 import { isRecord, kindOf, refuse, resolve, type Draft, type Drafts, type Kind, type KindContext, type SlotDraft } from "./draft";
 import { parseJson } from "./kinds/jsontext";
-import { isItems, itemSlot, listShape } from "./kinds/shape";
+import { isItems, isUnion, itemSlot, listShape, mapRows, pickVariant, tupleSlot, variantSlot } from "./kinds/shape";
 
 export type Stored = Readonly<Record<string, JsonValue | undefined>>;
 export type Values = Record<string, JsonValue>;
@@ -92,14 +92,33 @@ export function soFar(slot: Slot, draft: SlotDraft, ctx: KindContext): JsonValue
   if (draft.state !== "value" || draft.json !== null) return undefined;
   const node = resolve(slot.node, ctx.defs);
   if (node.kind === "object" && isRecord(draft.draft)) return partial(node.fields, draft.draft as Drafts, ctx);
-  if (node.kind === "list" && listShape(node) === "items" && isItems(draft.draft)) {
-    const item = itemSlot(node);
-    return draft.draft.flatMap((d) => {
-      const value = soFar(item, d, ctx);
-      return value === undefined ? [] : [value];
-    });
+  if (node.kind === "list" && listShape(node) === "items" && isItems(draft.draft)) return itemsSoFar(itemSlot(node), draft.draft, ctx);
+  if (node.kind === "map" && isItems(draft.draft)) {
+    // A row counts once its key and its value do.
+    const rows = itemsSoFar(itemSlot(mapRows(node)), draft.draft, ctx).filter(isRecord);
+    return Object.fromEntries(rows.flatMap((row) => (typeof row.key === "string" && row.value !== undefined ? [[row.key, row.value]] : [])));
+  }
+  if (node.kind === "tuple" && isItems(draft.draft)) return draft.draft.map((d, i) => soFar(tupleSlot(node, i), d, ctx) ?? null);
+  if (node.kind === "union" && isUnion(draft.draft)) {
+    const { pick, variants } = draft.draft;
+    const variant = variants[pick];
+    return variant && tagged(node, pick, soFar(variantSlot(node, pick), variant, ctx));
   }
   return undefined;
+}
+
+function itemsSoFar(item: Slot, drafts: readonly SlotDraft[], ctx: KindContext): JsonValue[] {
+  return drafts.flatMap((d) => {
+    const value = soFar(item, d, ctx);
+    return value === undefined ? [] : [value];
+  });
+}
+
+/** A variant's value with its union's tag: a tag with a default is sent even when unset. */
+export function tagged(node: UnionNode, pick: number, value: JsonValue | undefined): JsonValue | undefined {
+  const tag = node.variants[pick]?.tag;
+  if (node.tag === null || tag === null || tag === undefined || !isRecord(value)) return value;
+  return { ...value, [node.tag]: tag };
 }
 
 /** From a slot's draft to its value: undefined when unset, so it is left out. */
@@ -151,12 +170,18 @@ export function staleKeys(node: ObjectNode, stored: Stored, defs: FormSpec["defs
   });
 }
 
-/** The stale keys inside one value of `node`. */
+/** The stale keys inside one value of `node`: through objects, list items, a map's values, a
+ * tuple's items and the variant a value picks. */
 export function staleIn(node: FormNode, value: JsonValue, defs: FormSpec["defs"], prefix = ""): string[] {
   const inner = resolve(node, defs);
+  const at = (item: FormNode, v: JsonValue, key: string | number) => (v === null ? [] : staleIn(item, v, defs, join(prefix, String(key))));
   if (inner.kind === "object" && isRecord(value)) return staleKeys(inner, value, defs, prefix);
-  if (inner.kind === "list" && listShape(inner) === "items" && Array.isArray(value)) {
-    return value.flatMap((item, i) => (item === null ? [] : staleIn(inner.item, item, defs, join(prefix, String(i)))));
+  if (inner.kind === "list" && listShape(inner) === "items" && Array.isArray(value)) return value.flatMap((item, i) => at(inner.item, item, i));
+  if (inner.kind === "map" && isRecord(value)) return Object.entries(value).flatMap(([key, v]) => at(inner.value, v, key));
+  if (inner.kind === "tuple" && Array.isArray(value)) return inner.items.flatMap((item, i) => (i < value.length ? at(item, value[i]!, i) : []));
+  if (inner.kind === "union") {
+    const pick = pickVariant(inner, value, defs);
+    return pick === null ? [] : staleIn(inner.variants[pick]!.node, value, defs, prefix);
   }
   return [];
 }

@@ -413,8 +413,9 @@ desktop / tablet (md and up)                 phone
   that grows for multiline text and monospace code; the browser checks its lengths, pattern and
   format. Text with `suggest` keeps its input and gains a Suggestions button at its end, which
   opens a list (Popover and Command) that asks `SchemaForm`'s `suggest` each time it opens, with
-  the field's loc and the values the form holds so far (a slot that fails its checks is left
-  out); an answer to an earlier opening is dropped. A spinner shows meanwhile, and "No
+  the field's loc (a map's row by its key; a union's variant adds nothing) and the values the
+  form holds so far (a slot that fails its checks is left out); an answer to an earlier
+  opening is dropped. A spinner shows meanwhile, and "No
   suggestions" for none or a failed call. The list takes the keys; a picked option's value goes
   into the input, and free text stays. Without `suggest` the field is a plain input. A number
   has its unit inside the input and its range under it. A boolean is a switch at the right of
@@ -438,7 +439,20 @@ desktop / tablet (md and up)                 phone
   fields under a legend; a model with lists or models in it is a `List` row (its name, its first
   two plain values, its error count and a chevron) that opens its screen. A ref is the model it
   names, one screen per level; a level with nothing stored is drafted when its screen opens.
-  Tuple, map and union are edited as JSON until slice 42d3.
+  A map is a list of rows, each a small model of a Key and a Value, drawn as a list's items
+  are; a larger value makes each row open its screen, titled by its key. A key given twice is
+  refused; an empty key is a key, unless the key's own rules refuse it. A tuple is its items' inputs, side by side from `md` and stacked on a phone, each
+  named by its label or its place ("Item 1"). A union of plain values (text, numbers, choices,
+  consts) is one input, with a text member's suggestions, whose text each member tries in
+  declared order; a stored value that its text does not give back ("80" for `int | str`) opens
+  as JSON. Any other union is a toggle
+  group of its variants (a Select above 4) under its legend, then the picked variant in place:
+  a model's help and fields, or a field. Each variant keeps its draft while another is picked.
+  A stored value picks its variant by its tag. Without a tag, an object picks the model that
+  has its required keys, whose consts match it and that lacks the fewest of its keys, the first
+  declared on a tie; an object that no model fits opens as JSON, and any other value takes the
+  first variant that is not a model and holds it. A tagged variant is sent with its tag. A
+  model with a union that is not one input in it opens its screen.
 - Screens: a form sits in a `FormDialog`, a `ResponsiveDialog` of `size="fixed"` that stays
   mounted while its form is swapped (a step's operation). A nested model opens as the next
   screen in it: the dialog's title becomes the model's name, with a back button; the body starts
@@ -451,7 +465,7 @@ desktop / tablet (md and up)                 phone
   nullable item to None and back. The caller's inputs outside the form (a step's action) hide
   while a nested screen shows. Outside a `FormDialog` the form draws its back button, title and
   buttons itself.
-- A compound field (a model, a list; 42d3 adds the others) has a menu: "Edit as JSON"
+- A compound field (a model, a list, a map, a tuple, a union) has a menu: "Edit as JSON"
   and back to the fields, which works when the JSON fits them (otherwise it stays JSON, with
   a note); and for a nullable one, "Set to None" and "Fill in", which keeps its draft. A
   model that is null, or unset with null as its default, shows None in place of its fields
@@ -491,9 +505,12 @@ desktop / tablet (md and up)                 phone
   not sent.
 - Errors: a refused call rejects with the SDK's `CallFailed` (`code`, `message`, `issues`).
   When `onSubmit` rejects, `SchemaForm` puts each issue on its field, in place of the muted
-  line; `locate(form, loc)` follows names into objects and refs and indexes into a list's
-  items, and any other kind (a list of plain values, a map, JSON) takes the rest of the loc
-  ("Item 2: …", "0.sink: …"); so does a list for an item past its end. An issue at the
+  line; `locate(form, loc)` follows names into objects and refs, indexes into a list's and a
+  tuple's items, a tagged union's tag into its variant, and a map's key into its row (the
+  row's value, or its key after `[key]`); a union of plain values leaves out the member
+  pydantic names. Any other kind (a list of plain values, a union without a tag, JSON) takes
+  the rest of the loc ("Item 2: …", "0.sink: …"); so does a list for an item past its end, and
+  a map for a key it has no row for. An issue at the
   root, at a name the form lacks or at a hidden const, and a refusal without issues, show in
   the form's alert ("Not saved") above Save. The message comes from pydantic's `type` and
   `ctx` through SDK keys (`string_too_short` gives `form.minLength`); a plugin's own
@@ -502,8 +519,8 @@ desktop / tablet (md and up)                 phone
   browser cannot check what the hub found, so a hub error stays until its field, a field
   inside it, or a field of an object it is on (a validator across fields) is edited, or the
   form is saved again; the other fields keep theirs. A failed save, in the browser or at the
-  hub, opens the screens and the collapsed groups on the way to the first error (in the
-  order the fields show), and that field takes the focus. Closed, a group also counts its
+  hub, opens the screens, the collapsed groups and the union variants on the way to the first
+  error (in the order the fields show), and that field takes the focus. Closed, a group also counts its
   fields with errors.
 - The Connections dialogs draw a plugin's `PluginOut.form`, in a `FormDialog`, with the
   connection's stored values and held secrets; the add dialog puts the plugin and the id
