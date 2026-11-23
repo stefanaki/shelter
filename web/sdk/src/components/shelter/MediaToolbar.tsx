@@ -95,9 +95,9 @@ export function MediaToolbar({ sections, current = null, search, end }: MediaToo
   }, [compact]);
 
   return (
-    // Full width of the page's column, flush with its top. It stacks over the page's own
-    // positioned content (artwork marks) as it scrolls under it.
-    <div className="sticky top-0 z-10 -mx-4 -mt-4 flex h-13 min-w-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur md:-mx-6 md:-mt-6 md:gap-3 md:px-6">
+    // Across the main column, flush with its top. It stacks over the page's own positioned
+    // content (artwork marks) as it scrolls under it.
+    <div className="sticky top-0 z-10 -mx-4 -mt-4 flex h-13 min-w-0 items-center gap-2 border-b bleed-bar px-4 backdrop-blur md:-mx-6 md:-mt-6 md:gap-3 md:px-6">
       {compact ? (
         <div
           ref={field}

@@ -76,3 +76,10 @@
 @utility grid-fill-* {
   grid-template-columns: repeat(auto-fill, minmax(calc(var(--spacing) * --value(integer)), 1fr));
 }
+
+/* A bar's background and bottom border, drawn on past both its sides, so a bar inside the
+   page's max width spans the column that clips it (the media toolbar). A border image paints
+   outside the box without widening what the column scrolls. */
+@utility bleed-bar {
+  border-image: linear-gradient(to top, var(--border) 0.0625rem, color-mix(in oklab, var(--background) 95%, transparent) 0.0625rem) fill 0 / 0 / 0 100vmax;
+}

@@ -138,7 +138,8 @@ These stop the drift and the stray scrollbars.
   plugin code.
 - **The media toolbar stays at the top** of the main column while its page scrolls
   (`MediaToolbar`, sticky, a layer over the page's positioned content such as artwork
-  marks). It spans the page's column, flush with its top. Its sections that do not fit
+  marks). It spans the main column, flush with its top: its background and border reach
+  past the page's max width (`bleed-bar`). Its sections that do not fit
   fold into a menu, so the bar never scrolls sideways.
 
 ## 6. Components
