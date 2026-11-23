@@ -1,9 +1,16 @@
-"""Every shipped plugin's settings and every operation shown in forms compile without JSON."""
+"""Every shipped plugin's settings form: no JSON, and the markers, titles and examples it uses."""
 
 import pytest
 from pydantic import JsonValue
 from shelter.discovery import installed
 from shelter.forms import FormSpec, form_of
+from shelter.forms.spec import (
+    ListNode,
+    NumberNode,
+    ObjectNode,
+    SecretNode,
+    Slot,
+)
 from shelter_core import Plugin
 
 PLUGINS = installed()
@@ -69,3 +76,91 @@ def test_a_step_s_arguments_are_json_at_their_values() -> None:
 
     assert found
     assert all(path.endswith(".value") and reason == "any" for path, reason in found)
+
+
+def fields(plugin_id: str) -> dict[str, Slot]:
+    """The top-level slots of a shipped plugin's settings form, by name."""
+    (plugin,) = (p for p in PLUGINS if p.id == plugin_id)
+    root = form_of(plugin.settings).root
+    assert isinstance(root, ObjectNode)
+    return {s.name: s for s in root.fields}
+
+
+def groups(plugin_id: str) -> dict[str, tuple[str, bool] | None]:
+    return {
+        name: (s.group.title, s.group.collapsed) if s.group else None
+        for name, s in fields(plugin_id).items()
+    }
+
+
+def helps(form: FormSpec) -> list[str]:
+    found: list[str] = []
+
+    def walk(value: JsonValue) -> None:
+        if isinstance(value, dict):
+            if isinstance(text := value.get("help"), str):
+                found.append(text)
+            for inner in value.values():
+                walk(inner)
+        elif isinstance(value, list):
+            for inner in value:
+                walk(inner)
+
+    walk(form.model_dump(mode="json"))
+    return found
+
+
+ADVANCED_GROUP = ("Advanced", True)
+# The plugins a person adds in the Connections settings; a single one reads config.toml.
+ADDED = [p for p in PLUGINS if not p.single]
+
+
+def test_spotify_groups_its_account_its_soloist_players_and_other_devices() -> None:
+    spotify = fields("spotify")
+    token = spotify["refresh_token"].node
+
+    assert groups("spotify") == {
+        "client_id": ("Account", False),
+        "refresh_token": ("Account", False),
+        "name": None,
+        "players": ("Soloist players", False),
+        "soloist_api_key": ("Soloist players", False),
+        "soloist_binary": ("Soloist players", False),
+        "other_devices": ("Other devices", False),
+        "ignore": ("Other devices", False),
+    }
+    assert isinstance(token, SecretNode)
+    assert token.managed
+    assert spotify["ignore"].placeholder == "Kitchen"
+
+
+def slot_at(plugin_id: str, path: tuple[str, ...]) -> Slot:
+    """The slot at `path` in a plugin's settings form: field names, through list items."""
+    found = fields(plugin_id)[path[0]]
+    for name in path[1:]:
+        node = found.node
+        if isinstance(node, ListNode):
+            node = node.item
+        assert isinstance(node, ObjectNode)
+        found = next(s for s in node.fields if s.name == name)
+    return found
+
+
+@pytest.mark.parametrize(
+    ("plugin_id", "path", "label", "unit"),
+    [
+        ("spotify", ("refresh_token",), "Spotify account", None),
+        ("spotify", ("players", "data_dir"), "Data folder", None),
+        ("spotify", ("players", "pipewire_device"), "PipeWire node", None),
+        ("spotify", ("soloist_binary",), "Soloist program", None),
+        ("spotify", ("other_devices",), "Show as players", None),
+        ("spotify", ("ignore",), "Ignored devices", None),
+    ],
+)
+def test_a_field_s_label_and_unit(
+    plugin_id: str, path: tuple[str, ...], label: str, unit: str | None
+) -> None:
+    node = slot_at(plugin_id, path).node
+
+    assert node.label == label
+    assert (node.unit if isinstance(node, NumberNode) else None) == unit

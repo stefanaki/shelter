@@ -48,15 +48,24 @@ QUEUE = 50  # entries asked for; Soloist's own broadcasts carry 10
 class SoloistPlayer(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    id: str = Field(pattern=LOCAL_ID, description="Local id: pc gives the player spotify.pc")
-    name: str = Field(min_length=1, max_length=64, description="Its name in Spotify, e.g. PC")
+    id: str = Field(
+        pattern=LOCAL_ID,
+        description="Local ID: pc gives the player spotify.pc",
+        examples=["pc"],
+    )
+    name: str = Field(
+        min_length=1, max_length=64, description="Its name in Spotify", examples=["PC"]
+    )
     data_dir: Path | None = Field(
         default=None,
+        title="Data folder",
         description="Where it keeps its login. Default: Soloist's own "
         "(~/.local/share/soloist) for the first player, ~/.local/share/soloist-<id> after",
     )
     pipewire_device: str | None = Field(
-        default=None, description="PipeWire node to play to; default: the default output"
+        default=None,
+        title="PipeWire node",
+        description="Where it plays. Default: the default output",
     )
 
 

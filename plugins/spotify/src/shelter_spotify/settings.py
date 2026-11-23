@@ -2,39 +2,50 @@
 Connect devices are players."""
 
 from pathlib import Path
-from typing import Self
+from typing import Annotated, Self
 
 from pydantic import Field, model_validator
 from shelter_core import Secret, Settings
+from shelter_core.forms import Group, Managed
 
 from shelter_spotify.players import SoloistPlayer
 
 LIBRARY = "library"
+ACCOUNT = Group("Account")
+SOLOIST = Group("Soloist players")
+OTHERS = Group("Other devices")
 
 
 class SpotifySettings(Settings):
-    client_id: str = Field(
-        min_length=1, max_length=100, description="Your Spotify developer app's client id"
+    client_id: Annotated[str, ACCOUNT] = Field(
+        min_length=1,
+        max_length=100,
+        description="Your Spotify developer app's client ID",
+        examples=["4f1c2b…"],
     )
-    refresh_token: Secret[str] | None = Field(
-        default=None, description="Set by connecting the account"
+    refresh_token: Annotated[Secret[str] | None, Managed(), ACCOUNT] = Field(
+        default=None, title="Spotify account", description="Set when you connect the account"
     )
     name: str = Field(default="Spotify", min_length=1, max_length=64, description="Shown in the UI")
-    players: list[SoloistPlayer] = Field(
-        default_factory=list[SoloistPlayer],
-        description='Soloist players to run here, e.g. [{"id": "pc", "name": "PC"}]',
+    players: Annotated[list[SoloistPlayer], SOLOIST] = Field(
+        default_factory=list[SoloistPlayer], description="Soloist players to run on this machine"
     )
-    soloist_api_key: Secret[str] | None = Field(
-        default=None, description="Soloist API key (developer.spotify.com/dashboard/soloist)"
+    soloist_api_key: Annotated[Secret[str] | None, SOLOIST] = Field(
+        default=None, description="From developer.spotify.com/dashboard/soloist"
     )
-    soloist_binary: Path = Field(
-        default=Path("~/.local/bin/soloist"), description="The Soloist program"
+    soloist_binary: Annotated[Path, SOLOIST] = Field(
+        default=Path("~/.local/bin/soloist"), title="Soloist program"
     )
-    other_devices: bool = Field(
-        default=True, description="Show other Spotify Connect devices (a phone) as players"
+    other_devices: Annotated[bool, OTHERS] = Field(
+        default=True,
+        title="Show as players",
+        description="Other Spotify Connect devices, such as a phone",
     )
-    ignore: list[str] = Field(
-        default_factory=list[str], description="Spotify device names never shown as players"
+    ignore: Annotated[list[str], OTHERS] = Field(
+        default_factory=list[str],
+        title="Ignored devices",
+        description="Spotify device names never shown as players",
+        examples=[["Kitchen"]],
     )
 
     @model_validator(mode="after")
