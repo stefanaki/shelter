@@ -2656,6 +2656,29 @@ both.
   JSON" on each. `locate` skips a tagged union's tag and turns a map key into its row; a
   failed save opens the variant on the way to the first error. Playwright shows an
   edge-case form. Labels in English and Greek.
+  - **Changed in the slice:** a map's draft is a list's items: each row a small model of a
+    Key and a Value (`mapRows` in `kinds/shape.ts`), drawn by 42d2's `ItemsWidget`, so a row
+    of inputs, a larger value's screen (titled by its key) and the item's menu (move,
+    duplicate, remove) come from the list; a key given twice is refused. `Draft` gains
+    `UnionDraft` (`pick` and a draft per variant, at `draft.variants.<i>`); a union is drawn in
+    place, never on a screen of its own, and a model variant's help shows above its fields. A
+    variant is sent with its tag, also when its tag slot is unset (a tag with a default):
+    pydantic needs the tag. One input holds a union of text, numbers, choices and consts only;
+    a union with another plain kind (a boolean) is a toggle group. A stored plain value that
+    its text does not give back ("80" for `int | str`) opens as JSON. Emptying the one input is
+    not None; None is in the menu. A tuple's items are labelled by their place ("Item 1"), and
+    stack at every width when one is not plain. `locate` takes `rowOf` (the map's row for a
+    key, from the drafts; `Target` gains it) and reads `[key]` after a key as the key's own
+    field; a union without a tag takes the rest of the loc (pydantic names each member), and
+    one of plain values drops the member's name. A ref variant is drafted as it shows. Without
+    a tag, a model whose const differs from the stored value's is ruled out, a tie goes to the
+    first declared, and an object no model fits opens as JSON. `plain` counts a union only when
+    it is one input. A map's key may be empty unless its own node refuses it. `SchemaForm` reads
+    a suggestion's loc along the form (`locOf(form, path, look)`): a map's row gives its key, a
+    variant nothing; the suggest context takes the draft path. A union drawn as one input offers
+    its text member's suggestions. The fake hub's `cases` option lists `Unions` and
+    `Collections` as plugins without a UI;
+    Playwright shows each form and a second screen of each, scrolled to `Backup` and `Origin`.
 - **Architecture:** UI §8.5 (layout: maps, tuples, unions).
 - **v1:** none.
 - **Done when:** SDK tests: each kind's widget, draft and value; switching a union's

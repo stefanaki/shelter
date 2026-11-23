@@ -8,8 +8,8 @@ import type { useSdkT } from "../i18n";
 export type SdkT = ReturnType<typeof useSdkT>;
 
 /** A kind's draft: the text an input holds, a switch, a list's plain items or its items as
- * slots, a secret, or an object's slots. */
-export type Draft = string | boolean | null | readonly string[] | readonly SlotDraft[] | SecretDraft | Drafts;
+ * slots (a map's rows, a tuple's items), a secret, a union's variants, or an object's slots. */
+export type Draft = string | boolean | null | readonly string[] | readonly SlotDraft[] | SecretDraft | UnionDraft | Drafts;
 export interface Drafts {
   [name: string]: SlotDraft;
 }
@@ -18,6 +18,12 @@ export interface Drafts {
 export interface SecretDraft {
   held: boolean;
   text: string | null;
+}
+
+/** A union: the variant picked, and a draft per variant, so each keeps its own. */
+export interface UnionDraft {
+  pick: number;
+  variants: readonly SlotDraft[];
 }
 
 /** Unset: the default applies and nothing is sent. Null: a nullable field's null. */

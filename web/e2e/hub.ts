@@ -27,8 +27,11 @@ const UI_DIRS: Record<string, string> = {
   automation: "hub/src/shelter/automation/ui",
 };
 
-function ui(plugin: string): { entry: string; css: string[] } {
-  const dist = join(REPO, UI_DIRS[plugin]!, "dist");
+/** A plugin's UI from its build; null for a plugin without one (an edge-case form's). */
+function ui(plugin: string): { entry: string; css: string[] } | null {
+  const dir = UI_DIRS[plugin];
+  if (!dir) return null;
+  const dist = join(REPO, dir, "dist");
   const m = JSON.parse(readFileSync(join(dist, "manifest.json"), "utf8")) as { entry: string; css: string[] };
   const base = `/plugins/${plugin}/ui/`;
   return { entry: base + m.entry, css: m.css.map((c) => base + c) };
@@ -328,8 +331,8 @@ const CLIENT = (role: "owner" | "guest") => ({ id: "c1", name: "Test device", ro
 
 /** Each shipped plugin's settings form and stored values, as `make typegen` writes them for the
  * SDK's tests. */
-const FORMS = (JSON.parse(readFileSync(join(REPO, "web/sdk/src/forms/corpus.gen.json"), "utf8")) as { plugins: Record<string, { form: Json; values: Json[] }> })
-  .plugins;
+const CORPUS = JSON.parse(readFileSync(join(REPO, "web/sdk/src/forms/corpus.gen.json"), "utf8")) as Record<"plugins" | "cases", Record<string, { form: Json; values: Json[] }>>;
+const FORMS = CORPUS.plugins;
 const plugin = (id: string, name: string, oauth = false): Json => ({ id, name, single: false, oauth, form: FORMS[id]!.form });
 
 /** A plugin's fullest stored settings from the corpus, as the hub sends them: its secrets held. */
@@ -352,6 +355,22 @@ const FORM_RESULTS: Record<string, unknown> = {
     admin("spotify", "spotify", "Spotify", { settings: storedSettings("spotify") }),
   ],
   "connections.plugins": [plugin("pipewire", "PipeWire"), plugin("news", "News"), plugin("spotify", "Spotify", true)],
+};
+
+/** The corpus's `Unions` and `Collections` models as plugins without a UI, each with a
+ * connection that holds its fullest values (slice 42d3). */
+function caseOf(name: string): { connection: Json; plugin: Json } {
+  const { form, values } = CORPUS.cases[name]!;
+  const id = name.toLowerCase();
+  return {
+    connection: admin(id, id, name, { settings: { values: values.at(-1)!, secrets_set: [] } }),
+    plugin: { id, name, single: false, oauth: false, form },
+  };
+}
+const CASES = ["Unions", "Collections"].map(caseOf);
+const CASE_RESULTS: Record<string, unknown> = {
+  "connections.list": CASES.map((c) => c.connection),
+  "connections.plugins": CASES.map((c) => c.plugin),
 };
 
 function admin(id: string, plugin: string, name: string, extra: Json = {}): Json {
@@ -443,6 +462,8 @@ export interface HubOptions {
   webPlayer?: boolean;
   /** Connections list PipeWire, News and Spotify with their stored settings (slice 42d2). */
   forms?: boolean;
+  /** Connections list the `Unions` and `Collections` edge-case forms (slice 42d3). */
+  cases?: boolean;
 }
 
 /** This client's own player, and the film the hub plays on it (slice 40d). */
@@ -540,7 +561,11 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
         const op = String(msg.op);
         const library = options.jellyfin && JSON.stringify(msg.args ?? {}).includes(LIB);
         const found =
-          (library && JELLYFIN_RESULTS[op]) || (options.spotify ? SPOTIFY_RESULTS[op] : undefined) || (options.forms ? FORM_RESULTS[op] : undefined) || RESULTS[op];
+          (library && JELLYFIN_RESULTS[op]) ||
+          (options.spotify ? SPOTIFY_RESULTS[op] : undefined) ||
+          (options.forms ? FORM_RESULTS[op] : undefined) ||
+          (options.cases ? CASE_RESULTS[op] : undefined) ||
+          RESULTS[op];
         const result = typeof found === "function" ? (found as (args: Json) => unknown)((msg.args ?? {}) as Json) : found;
         ws.send(
           JSON.stringify(

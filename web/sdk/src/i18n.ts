@@ -164,6 +164,9 @@ export const useSdkT = defineMessages({
     "form.remove": "Remove",
     "form.position": "{list}: {n} of {count}",
     "form.misfitItem": "Stored in a shape this item no longer has. Edit the list as JSON.",
+    "form.key": "Key",
+    "form.value": "Value",
+    "form.uniqueKeys": "Each key only once",
   },
   el: {
     "entity.unavailable": "Μη διαθέσιμο",
@@ -250,5 +253,8 @@ export const useSdkT = defineMessages({
     "form.remove": "Αφαίρεση",
     "form.position": "{list}: {n} από {count}",
     "form.misfitItem": "Αποθηκευμένο σε μορφή που αυτό το στοιχείο δεν έχει πια. Επεξεργαστείτε τη λίστα ως JSON.",
+    "form.key": "Κλειδί",
+    "form.value": "Τιμή",
+    "form.uniqueKeys": "Κάθε κλειδί μόνο μία φορά",
   },
 });

@@ -1,4 +1,5 @@
-// Settings: each tab, and the forms to add and change a connection (slices 26, 42c2, 42d2, 42e).
+// Settings: each tab, and the forms to add and change a connection (slices 26, 42c2, 42d2, 42d3,
+// 42e).
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { checkScreen } from "./checks";
 import { openShell } from "./hub";
@@ -62,6 +63,32 @@ test("Spotify's settings form", async ({ page }) => {
   await players.scrollIntoViewIfNeeded();
   await expect(players.getByRole("button", { name: /^den/ })).toBeInViewport();
   await checkScreen(page, "settings-form-spotify");
+});
+
+/** Opens the change form of the edge-case connection `id`. */
+async function caseForm(page: Page, id: string): Promise<Locator> {
+  await openShell(page, "/#/settings/connections", { cases: true });
+  await page.getByRole("listitem").filter({ hasText: id }).getByRole("button", { name: "Change settings" }).click();
+  return page.getByRole("dialog");
+}
+
+test("the Unions form: each union's variants above its fields", async ({ page }) => {
+  const form = await caseForm(page, "unions");
+  await expect(form.getByRole("radiogroup", { name: "Link" }).getByRole("radio", { name: "Wireless" })).toBeChecked();
+  await expect(form.getByLabel("Ssid").first()).toHaveValue("home");
+  await checkScreen(page, "settings-form-unions");
+  await form.getByRole("radiogroup", { name: "Backup" }).scrollIntoViewIfNeeded();
+  await checkScreen(page, "settings-form-unions-backup");
+});
+
+test("the Collections form: a map's rows and a tuple's inputs", async ({ page }) => {
+  const form = await caseForm(page, "collections");
+  await expect(form.getByRole("group", { name: "Limits" }).getByLabel("Key").first()).toHaveValue("cpu");
+  const origin = form.getByRole("group", { name: "Origin" });
+  await expect(origin.getByLabel("Item 1")).toHaveValue("37.98");
+  await checkScreen(page, "settings-form-collections");
+  await origin.getByLabel("Item 2").scrollIntoViewIfNeeded();
+  await checkScreen(page, "settings-form-collections-origin");
 });
 
 test("adding a connection", async ({ page }) => {

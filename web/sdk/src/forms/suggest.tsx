@@ -2,7 +2,7 @@
 // button beside it opens a list that asks the hub each time it opens.
 import { CaretUpDownIcon, CheckIcon } from "@phosphor-icons/react";
 import { createContext, useContext, useRef, useState, type ComponentProps } from "react";
-import type { Slot, SuggestionOut } from "../api.gen";
+import type { FormNode, FormSpec, Slot, SuggestionOut } from "../api.gen";
 import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList, CommandLoading } from "../components/ui/command";
 import { Input } from "../components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "../components/ui/input-group";
@@ -10,7 +10,7 @@ import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "../compo
 import { Spinner } from "../components/ui/spinner";
 import { cn } from "../lib/utils";
 import { useForms } from "./context";
-import type { Drafts, KindContext } from "./draft";
+import { isRecord, resolve, type Drafts, type KindContext, type SlotDraft } from "./draft";
 import { keyOf, nameOf, slotSchema, type Values } from "./slot";
 
 /** A field's place in the values: names, and indexes into lists. */
@@ -19,7 +19,8 @@ export type Loc = readonly (string | number)[];
 /** Asks for the suggestions of the field at `path`, given the form's values so far. */
 export type Suggest = (path: Loc, draft: Values) => Promise<readonly SuggestionOut[]>;
 
-type Ask = (path: Loc) => Promise<readonly SuggestionOut[]>;
+/** Asks with the field's draft path; the form turns it into a loc. */
+type Ask = (path: string) => Promise<readonly SuggestionOut[]>;
 
 const Asker = createContext<Ask | null>(null);
 
@@ -36,9 +37,45 @@ export function draftValues(slots: readonly Slot[], drafts: Drafts, ctx: KindCon
   return out;
 }
 
-/** A slot's loc from its draft path: "$output.draft.$sink" gives ["output", "sink"]. */
-export function locOf(path: string): Loc {
-  return path.split(".").flatMap((part): (string | number)[] => (part.startsWith("$") ? [nameOf(part)] : /^\d+$/.test(part) ? [Number(part)] : []));
+/** A slot's loc from its draft path, read along the form: "$output.draft.$sink" gives
+ * ["output", "sink"]. A list's or a tuple's item gives its index, a map's row its key (from the
+ * drafts), and a union's variant ("draft.variants.1") nothing, since the values lack it. */
+export function locOf(form: FormSpec, path: string, look: (path: string) => SlotDraft | undefined): Loc {
+  const parts = path.split(".");
+  const loc: (string | number)[] = [];
+  let node: FormNode | undefined = form.root;
+  let at = "";
+  const take = () => {
+    const part = parts.shift() ?? "";
+    at = at ? `${at}.${part}` : part;
+    return part;
+  };
+  // A slot's path below the root goes on through its draft.
+  for (let first = true; parts.length && node; first = false) {
+    if (!first && take() !== "draft") break;
+    const inner: FormNode = resolve(node, form.defs);
+    if (inner.kind === "object") {
+      const name = nameOf(take());
+      node = inner.fields.find((s) => s.name === name)?.node;
+      loc.push(name);
+    } else if (inner.kind === "list" || inner.kind === "tuple") {
+      const index = Number(take());
+      node = inner.kind === "list" ? inner.item : inner.items[index];
+      loc.push(index);
+    } else if (inner.kind === "map") {
+      take();
+      const row = look(at)?.draft;
+      const key = isRecord(row) ? (row as Drafts)[keyOf("key")]?.draft : undefined;
+      // Into the row's value; its key has no loc of its own.
+      if (typeof key !== "string" || take() !== "draft" || take() !== keyOf("value")) break;
+      node = inner.value;
+      loc.push(key);
+    } else if (inner.kind === "union") {
+      if (take() !== "variants") break;
+      node = inner.variants[Number(take())]?.node;
+    } else break;
+  }
+  return loc;
 }
 
 type InputProps = Omit<ComponentProps<"input">, "value" | "onChange">;
@@ -63,7 +100,7 @@ export function SuggestInput({ path, value, onChange, input }: { path: string; v
     const seq = ++asked.current;
     setFound(null);
     // A failed call is no suggestions: the person types the value.
-    ask(locOf(path)).then(
+    ask(path).then(
       (suggestions) => seq === asked.current && setFound(suggestions),
       () => seq === asked.current && setFound([]),
     );
