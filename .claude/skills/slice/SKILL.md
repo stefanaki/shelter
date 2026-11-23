@@ -46,8 +46,9 @@ Done when every behaviour in the done-when has a passing test.
 
 ## 4. Gate
 
-Run `make check`. Fix until it is green. No skipped, xfailed or deleted tests, no
-`# type: ignore` or `cast` where a type can be fixed, no stub that pretends to work.
+Run `make check`. Fix until it is green. No skipped or xfailed tests, no deleted test
+unless its behaviour is in the architecture §11, no `# type: ignore` or `cast` where a type
+can be fixed, no stub that pretends to work.
 
 ## 5. Review
 

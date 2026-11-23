@@ -27,7 +27,8 @@ Done when every changed file is read and every rule is applied to it.
 - **Done means all of it (Rule 1):** what the slice moves out of `v2/` is ported whole or
   deliberately removed. Anything the slice leaves behind is written into a later slice's
   entry in `docs/plan-v3.md`. No compatibility layer, alias, re-export or adapter for a v2
-  name (`Ref`, `Contract`, `hub.run`, `self.streams`, `single`).
+  name (`Ref`, `Contract`, `hub.run`, `self.streams`, `single`), and no structure that the
+  architecture §11 lists as going away.
 - **No function is dropped (Rule 2):** each v2 test the slice's done-when names, and each
   v2 test of the code it moves, is ported, or its behaviour is in the architecture §11.
   A removal that §11 does not list is must-fix.
@@ -37,15 +38,15 @@ Done when every changed file is read and every rule is applied to it.
 - **The code is the documentation (Rule 4):** a comment or docstring that restates the code
   is a finding, in ported code too. A comment gives only a reason the code cannot show.
 - **The quarry:** nothing in `v2/` is edited (only moved out of it with `git mv`); nothing
-  outside `v2/` imports from it or names it in a build file.
+  outside `v2/` imports from it or depends on it from a build file (exclusions aside).
 - **Contract:** names, signatures and behaviour match `docs/architecture-v3.md` and
   `docs/ui.md`. A deviation is must-fix unless the same change updates the document.
 - **Scope:** the change does what the slice's entry asks, and only that.
 - **Done when:** each behaviour in the slice's done-when has a test that would fail without
   the code.
 - **Tests:** they test behaviour through public interfaces; doubles sit only at I/O edges.
-  No skipped, xfailed or deleted test; no `# type: ignore` or `cast` where a type can be
-  fixed.
+  No skipped or xfailed test, no deleted test unless its behaviour is in §11, no
+  `# type: ignore` or `cast` where a type can be fixed.
 - **Code:** the rules in `CLAUDE.md`: constructor injection, `TaskGroup` ownership, timeouts on
   external calls, pydantic at boundaries, one error hierarchy, typed `shelter-core` API,
   the direction of dependencies, module size.

@@ -25,8 +25,9 @@ the build order, one slice at a time. `docs/architecture.md` and `docs/plan.md` 
 From `docs/plan-v3.md`. They hold for every slice; the reviewer checks them.
 
 1. **Done means all of it.** Every line of v2 is ported or deliberately removed, `v2/` is
-   gone, no stale code or compatibility layer is left. A slice that leaves something behind
-   writes it into a later slice's entry.
+   gone, no stale code or compatibility layer is left, and the system works as
+   `docs/architecture-v3.md` says. A slice that leaves something behind writes it into a
+   later slice's entry.
 2. **No function is dropped.** v3 does everything v2 does, for a person, the agent and a
    plugin. The only removals are what the architecture §11 lists. A v2 test is ported, or
    its behaviour is shown to be in §11, never silently lost.
