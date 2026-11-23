@@ -2,7 +2,7 @@
 
 import re
 import types
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import get_args, get_origin
 
@@ -10,13 +10,11 @@ from shelter_core.connection import Connection
 from shelter_core.contract import contract_namespace, has_default
 from shelter_core.entities import EntityType
 from shelter_core.errors import PluginContractError
+from shelter_core.forms import SuggestSource, suggest_sources
 from shelter_core.operations import OperationSpec, operation_meta, read_operation
 from shelter_core.settings import Settings
 
 _PLUGIN_ID = re.compile(r"^[a-z][a-z0-9_]*$")
-
-# Field name -> (value, label) pairs the settings form offers; free text stays possible.
-type Suggestions = Callable[[], Awaitable[Mapping[str, Sequence[tuple[str, str]]]]]
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -25,8 +23,7 @@ class Plugin:
 
     `types`: the plugin's own entity types. `guidance`: added to the agent's prompt while
     the plugin runs. `single`: exactly one connection, always on (plugins shipped with the
-    hub). `suggestions`: values for its settings fields; no form shows them until slice 42e
-    asks for them on demand.
+    hub). `suggest`: the sources that its settings' `Suggest` markers name, by name.
     """
 
     id: str
@@ -36,7 +33,7 @@ class Plugin:
     guidance: str = ""
     start_timeout: float = 30.0
     single: bool = False
-    suggestions: Suggestions | None = None
+    suggest: Mapping[str, SuggestSource] = field(default_factory=dict[str, SuggestSource])
     settings: type[Settings] = field(init=False)
     operations: Mapping[str, OperationSpec] = field(init=False)
 
@@ -56,6 +53,12 @@ class Plugin:
                 )
         object.__setattr__(self, "settings", _settings_type(self.connection))
         object.__setattr__(self, "operations", operations)
+        if (named := suggest_sources(self.settings)) is None:
+            return  # no schema, so no form: the hub shows the settings as JSON
+        if missing := sorted(named - self.suggest.keys()):
+            raise PluginContractError(f"{self.id}: no suggest source {', '.join(missing)}")
+        if unused := sorted(self.suggest.keys() - named):
+            raise PluginContractError(f"{self.id}: no Suggest marker names {', '.join(unused)}")
 
 
 def _read_operations(plugin: str, cls: type[Connection[Settings]]) -> dict[str, OperationSpec]:

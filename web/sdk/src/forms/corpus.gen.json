@@ -3454,7 +3454,7 @@
                 "min_length": null,
                 "nullable": false,
                 "pattern": null,
-                "suggest": null
+                "suggest": "cameras"
               },
               "placeholder": null,
               "required": false

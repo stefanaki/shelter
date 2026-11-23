@@ -1,9 +1,9 @@
 from enum import Enum, IntEnum
-from typing import Annotated, Literal
+from typing import Annotated, Literal, TypedDict
 
 import pytest
-from pydantic import BaseModel
-from shelter_core import PluginContractError, Secret, Settings
+from pydantic import BaseModel, ConfigDict, Field
+from shelter_core import Connection, Plugin, PluginContractError, Secret, Settings
 from shelter_core.forms import (
     ADVANCED,
     Group,
@@ -11,7 +11,10 @@ from shelter_core.forms import (
     Managed,
     Multiline,
     Suggest,
+    Suggestion,
+    SuggestRequest,
     Unit,
+    suggest_sources,
 )
 
 
@@ -107,3 +110,86 @@ def test_a_label_for_an_enum_member_without_a_plain_value_is_refused() -> None:
 
     with pytest.raises(PluginContractError, match="plain value"):
         Labels({Shape.DOT: "Dot"})
+
+
+type Sink = Annotated[str, Suggest("sinks")]
+
+
+class Room(TypedDict):
+    speaker: Annotated[str, Suggest("speakers")]
+
+
+class Zone(BaseModel):
+    """Holds itself: a zone's zones."""
+
+    player: Annotated[str, Suggest("players")] = ""
+    zones: list["Zone"] = Field(default_factory=list["Zone"])
+
+
+class Rooms(Settings):
+    sink: Sink = ""
+    rooms: list[Room] = Field(default_factory=list[Room])
+    zone: Zone | None = None
+
+
+class Output(BaseModel):
+    sink: Annotated[str, Suggest("sinks")] | None = None
+    address: Annotated[str | None, Suggest("devices")] = None
+
+
+class Outputs(Settings):
+    outputs: list[Output] = Field(default_factory=list[Output])
+    camera: Annotated[str, Suggest("cameras")] = ""
+
+
+class Speakers(Connection[Outputs]):
+    async def start(self) -> None:
+        pass
+
+
+async def nothing(request: SuggestRequest) -> list[Suggestion]:
+    return []
+
+
+def test_a_plugin_has_a_source_for_each_suggest_marker_nested_ones_too() -> None:
+    sources = {"sinks": nothing, "devices": nothing, "cameras": nothing}
+    assert suggest_sources(Outputs) == frozenset(sources)
+
+    assert Plugin("speakers", "Speakers", Speakers, suggest=sources).suggest == sources
+
+
+def test_sources_count_as_the_form_sees_them_through_an_alias_a_typeddict_and_recursion() -> None:
+    assert suggest_sources(Rooms) == {"sinks", "speakers", "players"}
+
+
+class Socket:
+    """A type pydantic writes no JSON Schema for."""
+
+
+class Wiring(Settings):
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
+    socket: Socket | None = None
+    sink: Sink = ""
+
+
+class Wired(Connection[Wiring]):
+    async def start(self) -> None:
+        pass
+
+
+def test_settings_without_a_json_schema_skip_the_marker_check() -> None:
+    assert suggest_sources(Wiring) is None
+
+    assert Plugin("wired", "Wired", Wired).suggest == {}
+
+
+def test_a_suggest_marker_without_its_source_is_refused() -> None:
+    with pytest.raises(PluginContractError, match="no suggest source devices, sinks"):
+        Plugin("speakers", "Speakers", Speakers, suggest={"cameras": nothing})
+
+
+def test_a_source_that_no_marker_names_is_refused() -> None:
+    sources = {"sinks": nothing, "devices": nothing, "cameras": nothing, "players": nothing}
+    with pytest.raises(PluginContractError, match="no Suggest marker names players"):
+        Plugin("speakers", "Speakers", Speakers, suggest=sources)

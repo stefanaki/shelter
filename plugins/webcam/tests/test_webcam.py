@@ -15,6 +15,7 @@ from pydantic import JsonValue
 from shelter.discovery import installed
 from shelter.video import VideoRegistry
 from shelter_core import Connection, Plugin, Settings
+from shelter_core.forms import Suggestion, SuggestRequest
 from shelter_core.video import Duplex, MjpegStream, Source, StreamStatus, Video
 from shelter_webcam import PLUGIN
 from shelter_webcam.devices import Machine, best_input, parse_formats
@@ -251,13 +252,11 @@ async def test_a_camera_plugged_back_is_asked_its_formats_again(
     assert video(live).error is None
 
 
-async def test_it_suggests_the_cameras_plugged_in(desk: Desk) -> None:
-    # No form shows them until slice 42e asks for them on demand.
-    assert PLUGIN.suggestions is not None
-    found = await PLUGIN.suggestions()
+async def test_its_device_field_suggests_the_cameras_plugged_in(desk: Desk) -> None:
+    found = await PLUGIN.suggest["cameras"](SuggestRequest(("device",), {}))
 
     # One camera, though by-path names it twice (usb- and usbv2-).
-    assert found == {"device": [(str(desk.link), "C270 HD WEBCAM (USB 5.2)")]}
+    assert found == [Suggestion(str(desk.link), "C270 HD WEBCAM", "USB 5.2")]
 
 
 def test_a_dev_video_name_becomes_its_usb_port_name(tmp_path: Path) -> None:
