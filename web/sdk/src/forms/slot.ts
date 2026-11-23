@@ -1,0 +1,102 @@
+// A slot's draft and its states: set from a stored value or the default, edited, reset, and
+// turned back into JSON. The slot owns whether a value is there; its kind owns the value.
+import { z } from "zod";
+import type { JsonValue, ObjectNode, Slot } from "../api.gen";
+import { isRecord, kindOf, refuse, type Draft, type Drafts, type Kind, type KindContext, type SlotDraft } from "./draft";
+import { parseJson } from "./kinds/jsontext";
+
+export type Stored = Readonly<Record<string, JsonValue | undefined>>;
+export type Values = Record<string, JsonValue>;
+
+export const join = (path: string, name: string) => (path ? `${path}.${name}` : name);
+
+/** A slot's key in react-hook-form's paths, which split at dots, brackets and quotes and read
+ * digits as array indexes. */
+export const keyOf = (name: string) => `$${name.replace(/[%.[\]'"]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}`;
+
+/** A slot's draft from the object that holds it: its stored value, else its default. */
+export function initial(slot: Slot, stored: Stored, ctx: KindContext): SlotDraft {
+  const value = stored[slot.name];
+  const kind = kindOf(ctx.kinds, slot.node);
+  if (value === undefined) {
+    if (slot.default) return unset(slot, ctx);
+    return { state: slot.node.nullable ? "null" : "value", draft: kind.blank(slot.node, ctx), json: null };
+  }
+  if (value === null && slot.node.nullable) return { state: "null", draft: kind.blank(slot.node, ctx), json: null };
+  const draft = kind.draft(slot.node, value, ctx);
+  if (draft !== undefined) return { state: "value", draft, json: null };
+  // A plugin changed the field's type: the value stays, as JSON, until reset.
+  return { state: "value", draft: kind.blank(slot.node, ctx), json: JSON.stringify(value, null, 2) };
+}
+
+/** The slot showing its default, which is not sent. */
+export function unset(slot: Slot, ctx: KindContext): SlotDraft {
+  const kind = kindOf(ctx.kinds, slot.node);
+  const value = slot.default?.value ?? null;
+  const draft = value === null && slot.node.nullable ? undefined : kind.draft(slot.node, value, ctx);
+  return { state: "unset", draft: draft ?? kind.blank(slot.node, ctx), json: null };
+}
+
+/** The slot after its widget changed the draft. An emptied nullable field is null, or unset
+ * when null is its default. */
+export function edited(slot: Slot, kind: Kind<Slot["node"], Draft>, draft: Draft): SlotDraft {
+  if (slot.node.nullable && kind.isBlank?.(draft)) {
+    return { state: slot.default?.value === null ? "unset" : "null", draft, json: null };
+  }
+  return { state: "value", draft, json: null };
+}
+
+/** It has a value of its own and a default to go back to: it shows a dot and a reset button. */
+export const changed = (slot: Slot, draft: SlotDraft) => draft.state !== "unset" && slot.default !== null;
+
+export function objectDrafts(slots: readonly Slot[], stored: Stored, ctx: KindContext): Drafts {
+  return Object.fromEntries(slots.map((slot) => [keyOf(slot.name), initial(slot, stored, ctx)]));
+}
+
+/** From a slot's draft to its value: undefined when unset, so it is left out. */
+export function slotSchema(slot: Slot, ctx: KindContext): z.ZodType<JsonValue | undefined, SlotDraft> {
+  const { t } = ctx;
+  const check = kindOf(ctx.kinds, slot.node).schema(slot.node, { ...ctx, required: slot.required });
+  return z.custom<SlotDraft>().transform((draft, zctx) => {
+    if (draft.state === "unset") return undefined;
+    if (draft.state === "null") return null;
+    if (draft.json !== null) {
+      if (draft.json.trim() === "") return slot.node.nullable ? null : refuse(zctx, t("form.required"));
+      const parsed = parseJson(draft.json);
+      if (parsed.ok) return parsed.value;
+      zctx.addIssue({ code: "custom", message: t("form.jsonAt", { line: parsed.line, column: parsed.column }), path: ["draft"] });
+      return z.NEVER;
+    }
+    const parsed = check.safeParse(draft.draft);
+    if (parsed.success) return parsed.data;
+    // Each issue lands on the draft of the slot it belongs to, nested ones too.
+    for (const issue of parsed.error.issues) zctx.addIssue({ code: "custom", message: issue.message, path: ["draft", ...issue.path] });
+    return z.NEVER;
+  });
+}
+
+/** From an object's slots to its value, without the unset ones. */
+export function objectSchema(slots: readonly Slot[], ctx: KindContext): z.ZodType<Values, Drafts> {
+  const shape = Object.fromEntries(slots.map((slot) => [keyOf(slot.name), slotSchema(slot, ctx)]));
+  const schema = z.object(shape).transform((values: Record<string, JsonValue | undefined>) => {
+    const out: Values = {};
+    for (const slot of slots) {
+      const value = values[keyOf(slot.name)];
+      if (value !== undefined) out[slot.name] = value;
+    }
+    return out;
+  });
+  return schema as unknown as z.ZodType<Values, Drafts>;
+}
+
+/** The stored keys that the form has no slot for, nested objects' too ("first.extra"). */
+export function staleKeys(node: ObjectNode, stored: Stored, prefix = ""): string[] {
+  const names = new Map(node.fields.map((slot) => [slot.name, slot]));
+  return Object.keys(stored).flatMap((key) => {
+    const slot = names.get(key);
+    const value = stored[key];
+    if (value === undefined) return [];
+    if (!slot) return [join(prefix, key)];
+    return slot.node.kind === "object" && isRecord(value) ? staleKeys(slot.node, value, join(prefix, key)) : [];
+  });
+}

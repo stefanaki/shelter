@@ -2174,7 +2174,7 @@ node) and `defs` (named nodes, for recursive models).
 | `map` | `key` (a text node), `value` |
 | `union` | `tag` (the discriminator, or none), `variants`: a tag value, a label and a node |
 | `ref` | `name`, into `defs`: a recursive model compiles once |
-| `const` | `value`: not shown, always sent |
+| `const` | `value`: not shown, sent when its slot has a value (stored, or required) |
 | `json` | `schema`, `reason`: the fallback |
 
 A slot is a field of an object: `name` (the wire key, the alias), `node`, `required`,
@@ -2435,6 +2435,24 @@ alone, as 42a1's compiler did, so the consumers follow it, and the errors follow
   fallbacks of a JSON node (Format, a parse error by line and column, a skeleton
   placeholder) and of a stored value its kind cannot hold. The old JSON Schema form stays,
   renamed `JsonSchemaForm`, for the two consumers until 42c2. Labels in English and Greek.
+  - **Changed in the slice:** a const is sent when its slot has a value (stored, or
+    required as a union's tag), not always: an optional const left out follows its default,
+    so a stored value comes back unchanged. A stored const that differs gives the node's
+    value. "Changed" (the dot, reset and a collapsed group's count) means the slot has a
+    value of its own and a default to go back to. A required nullable field with no stored
+    value starts null. Emptying a nullable field gives null, or unset when null is its
+    default; `bool | None` is Default, None, On or Off (Default alone when null is the
+    default, None alone without a default). A nullable object cannot be set to null in
+    place: 42d's screens give it that. A datetime and a duration are text inputs checked by
+    pattern: the browser's `datetime-local` drops the zone. A stored date or time that its
+    input cannot show (a zone, microseconds) opens as JSON. A form whose root is JSON edits
+    the whole value. The stale-key note names nested keys by path (`first.extra`). Slot
+    names reach react-hook-form as escaped keys, so a wire key may hold dots, brackets and
+    quotes. An object's fields sit in a `FieldSet` under its legend, not a heading, so
+    nesting needs no heading levels. `Choices` gains `labelledBy` and `describedBy` for a
+    form field. `secretsSet` comes with the secret kind in 42c2. The JSON Schema reader moved
+    to `web/sdk/src/forms/jsonschema/`. The corpus test brings back every value, the kinds
+    drawn as JSON included.
 - **Architecture:** UI U12, §8.5 (forms, field states, fallbacks).
 - **v1:** none.
 - **Done when:** SDK tests through `SchemaForm`: each of its kinds' widget, draft and
@@ -2445,11 +2463,12 @@ alone, as 42a1's compiler did, so the consumers follow it, and the errors follow
 
 ### 42c2. SDK: secrets, choices and lists; the forms in use
 - **Build:** the kind modules for secret (keep, Replace, Clear; a managed one shows its
-  state and Clear), choice (a toggle group up to 4 options, a Select up to 15, a
-  searchable Combobox above) and lists of plain values (chips) and of choices (a checkbox
-  group, a multi-select Combobox when long). The Connections dialogs and the automation
-  editor (a step's arguments and a wait) use `SchemaForm`; the editor's entity names and
-  its kept stored value move from its JSON Schema to the spec's choice options. The JSON
+  state and Clear; `SchemaForm` takes `secretsSet`), choice (a toggle group up to 4
+  options, a Select up to 15, a searchable Combobox above) and lists of plain values
+  (chips) and of choices (a checkbox group, a multi-select Combobox when long). The
+  Connections dialogs and the automation editor (a step's arguments and a wait) use
+  `SchemaForm`; the editor's entity names and its kept stored value move from its JSON
+  Schema to the spec's choice options. The JSON
   Schema reader (`JsonSchemaForm`, `schemaFields`), `PluginOut.settings` and
   `StepOperation.args` go. The webcam's camera suggestions ride on `PluginOut.settings`:
   they go with it and come back on demand in 42e. The fake hub in `web/e2e/hub.ts` sends
@@ -2493,9 +2512,9 @@ alone, as 42a1's compiler did, so the consumers follow it, and the errors follow
   models (rows with a title, a summary and an error count; add; move, duplicate and remove
   in the item's menu; small models as rows of inputs), map, tuple, union (with a tag,
   without, of plain values; a draft per variant) and ref; a model with lists or models in
-  it as a row. "Edit as JSON" on every compound kind. `locate` through union tags, map keys
-  and refs; a failed save opens the screens, group and variant on the way to the first
-  error.
+  it as a row; a nullable model can be set to null (42c1 cannot, in place). "Edit as JSON"
+  on every compound kind. `locate` through union tags, map keys and refs; a failed save
+  opens the screens, group and variant on the way to the first error.
 - **Architecture:** UI §8.5 (layout: no box in a box).
 - **v1:** none.
 - **Done when:** SDK tests: every corpus value comes back unchanged through draft and save;

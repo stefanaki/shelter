@@ -542,7 +542,7 @@ export interface RefNode {
   nullable: boolean;
 }
 /**
- * Not shown, always sent.
+ * Not shown; sent when its slot has a value (stored, or required).
  *
  * This interface was referenced by `AutomationTypes`'s JSON-Schema
  * via the `definition` "ConstNode".

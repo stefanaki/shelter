@@ -39,7 +39,7 @@ router, the screen channel, the media and stream hooks, i18n).
 | U9 | **Tile plus detail.** A card shows the main state and one primary action. Its full controls open in a detail view: a Drawer on a phone, a Dialog on wider screens. A plugin writes a `detail` only for what its largest card cannot hold, or to give its smaller cards the expand button; without one, the detail view draws that card. |
 | U10 | **Phosphor is the only icon set.** `@phosphor-icons/react` in the shell, the SDK and plugins, at the `regular` weight; `fill` marks the active nav item (phone tabs, sidebar). No `IconContext`: a plugin's copy of the library would not see it. No hand-drawn SVG: the styling check refuses `<svg` in TSX and a `lucide-react` import. A picture drawn from data (the pairing QR code) is an `<img>` of SVG generated in a `.ts` module. |
 | U11 | **Icon buttons carry a tooltip**, not a label. Text buttons are for the main action of a dialog or form. |
-| U12 | **Forms are shadcn Form, react-hook-form and zod.** Zod schemas come from the hub's JSON Schema. |
+| U12 | **Forms are shadcn Form, react-hook-form and zod.** Zod schemas come from the hub's form spec (architecture §4.1): each node kind gives one. |
 | U13 | **The chat uses AI Elements** (Vercel's shadcn registry), adapted to the `agent` channel. |
 | U14 | **Charts are shadcn Chart** (Recharts). |
 | U15 | **Geist and Geist Mono**, self-hosted, with Commissioner for Greek. `src/mobile/main.tsx` and the TV app's `main.tsx` import them. |
@@ -405,15 +405,44 @@ desktop / tablet (md and up)                 phone
 
 - Settings is a page with Tabs: Connections, Devices (paired clients), Pairing, Agent
   (memory facts, conversations), Language.
-- Connection setup is a Form built from the plugin's settings JSON Schema:
-  `web/sdk/src/forms/` turns the schema into a zod schema and fields (`writeOnly` secrets as
-  password inputs that keep the stored value when left empty, `suggestions` as a Select or
-  Command list). It replaces `setupForm.ts`.
+- `SchemaForm({form, stored, onSubmit, …})` (`web/sdk/src/forms/`) draws a `FormSpec`. Its
+  registry has one module per node kind, a mapped type over `kind`: a kind without a module
+  does not compile. A module is a draft, a zod schema from the draft to JSON, and a widget.
+  Text is an input of its format's type (a URL, a date, a time), or a textarea that grows for
+  multiline text and monospace code; the browser checks its lengths, pattern and format. A
+  number has its unit inside the input and its range under it. A boolean is a switch at the
+  right of its row; `bool | None` is Default, None, On or Off (Default alone when null is
+  the default; None alone without a default). A const is not shown. An object is drawn in
+  place, its fields under a legend. Secret, choice and list kinds, and tuple, map, union and
+  ref, are edited as JSON until their slices (42c2, 42d).
+- Field states: the slot owns whether a value is there, its kind owns the value. Unset: the
+  default applies, the field shows it faded with a "Default" badge, and it is not sent. A
+  stored key, or an edit, gives a value; reset makes the field unset again. A required
+  nullable field with no stored value starts null. Emptying a nullable field gives null, or
+  unset when null is its default. A stored date or time that its input cannot show (a zone,
+  microseconds) opens as JSON. An edit inside an unset object gives that object a value; a
+  nullable object cannot be set to null in place (42d). A const is sent only when its slot
+  has a value: a stored one, or a required one (a union's tag).
+- Layout: one column, no box in a box, on shadcn Field (`Field`, `FieldLabel`,
+  `FieldDescription`, `FieldError`, `FieldSet`, `FieldSeparator`). A field is its label (with
+  a dot and a reset button when it has a value of its own and a default to go back to), its
+  control, then one muted line with the help, the limits and the default ("1–600 s · default
+  10"), which an error replaces. Loose fields come first, in declared order; then groups
+  under their headings, in the order of their first field, with a `FieldSeparator` between
+  sections; collapsed groups last, each a heading row that opens in place and counts those
+  fields while closed. An object's fields sit in a `FieldSet` under its legend.
+- Fallbacks: a `json` node is a monospace editor with Format and a skeleton of its required
+  keys as the placeholder; a parse error gives its line and column. A stored value that its
+  kind cannot hold opens as JSON with a note and is sent as it is. A form whose root is JSON
+  edits the whole value. Stored keys that the form has no slot for show in a note ("Removed
+  on save: …") and are not sent.
+- Until slice 42c2 the Connections dialogs and the automation editor use `JsonSchemaForm`,
+  the earlier reader of a plugin's settings JSON Schema (`writeOnly` secrets as password
+  inputs that keep the stored value when left empty, `suggestions` as a Select or Command
+  list, `bool | None = None` as a Select of unset, yes and no).
 - The automation editor uses the same Form pieces (U12), at a form's width. A step's arguments
-  and a wait are a `SchemaForm` in a `ResponsiveDialog`; the name, triggers and conditions are
+  and a wait are a schema form in a `ResponsiveDialog`; the name, triggers and conditions are
   labelled inputs on the draft, each trigger and condition a `ListRow` holding its fields.
-- A schema form gives `bool | None = None` three states (unset, yes, no) as a Select, and
-  names a choice by the field's `suggestions` when one has its value (an entity's name).
 - Owner-only operations with `confirm` ask through `ConfirmDialog`.
 
 ### 8.6 The player

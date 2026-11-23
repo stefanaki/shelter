@@ -113,12 +113,15 @@ export {
   inputText,
   JsonSchemaForm,
   parseText,
+  SchemaForm,
   schemaFields,
   settingsToSend,
   type FieldKind,
   type FieldSpec,
   type JsonSchema,
   type JsonSchemaFormProps,
+  type SchemaFormProps,
+  type Stored,
   type Values,
 } from "./forms";
 export { type DataSource, type QueryData, type SourceState } from "./source";
