@@ -758,6 +758,7 @@ class TestDetail:
         assert {i.image for i in tracks.items} == {COVER}
         assert (artists.id, ids(artists.items)) == ("artists", [NINA])
         assert artists.items[0].browsable
+        assert ids(found.parents) == [NINA]
         contains = [r for r in spotify.requests if r.url.path == "/v1/me/library/contains"]
         assert len(contains) == 1  # the album's tracks come with it
 
@@ -821,6 +822,7 @@ class TestDetail:
             True,
         )
         assert ids(artists.items) == [NINA]
+        assert ids(found.parents) == [NINA, uri("album", 1)]
 
     @pytest.mark.parametrize("native", ["folder:liked", "spotify:show:sh00000000000000000001"])
     async def test_what_has_no_detail_is_refused(self, running: Hub, native: str) -> None:

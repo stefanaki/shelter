@@ -49,14 +49,16 @@ async def _album(library: Library, spotify_id: str) -> MediaDetail:
         for t in tracks
     ]
     item, *marked = await library.with_saved([library.items.album(plain), *shown])
+    artists = _artists(library, album.artists)
     return MediaDetail(
         item=item,
         year=_year(album.release_date),
         genres=tuple(album.genres or ()),
         sections=_sections(
             ("tracks", "Tracks", marked, item.id),
-            ("artists", "Artists", _artists(library, album.artists), None),
+            ("artists", "Artists", artists, None),
         ),
+        parents=tuple(artists[:1]),
     )
 
 
@@ -110,13 +112,15 @@ async def _track(library: Library, native: str, spotify_id: str) -> MediaDetail:
     track = await library.api.get(Track, f"/tracks/{spotify_id}")
     album = [library.items.album(track.album)] if track.album else []
     item, *marked = await library.with_saved([library.items.track(track, native), *album])
+    artists = _artists(library, track.artists)
     return MediaDetail(
         item=item,
         year=_year(track.album.release_date if track.album else None),
         sections=_sections(
             ("album", "Album", marked, None),
-            ("artists", "Artists", _artists(library, track.artists), None),
+            ("artists", "Artists", artists, None),
         ),
+        parents=(*artists[:1], *marked),
     )
 
 
