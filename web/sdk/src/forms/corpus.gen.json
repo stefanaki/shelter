@@ -1751,16 +1751,16 @@
               "name": "url",
               "node": {
                 "format": "plain",
-                "help": "Server URL for the hub, e.g. http://10.0.0.5:8096",
+                "help": "Where the hub reaches the server",
                 "kind": "text",
-                "label": "URL",
+                "label": "Server URL",
                 "max_length": null,
                 "min_length": null,
                 "nullable": false,
                 "pattern": "^https?://\\S+$",
                 "suggest": null
               },
-              "placeholder": null,
+              "placeholder": "http://10.0.0.5:8096",
               "required": true
             },
             {
@@ -1845,28 +1845,34 @@
           "fields": [
             {
               "default": null,
-              "group": null,
+              "group": {
+                "collapsed": false,
+                "title": "Cluster"
+              },
               "name": "server",
               "node": {
                 "format": "plain",
-                "help": "Kubernetes API URL, e.g. https://10.42.0.232:6443",
+                "help": "The Kubernetes API's URL",
                 "kind": "text",
-                "label": "Server",
+                "label": "API server",
                 "max_length": null,
                 "min_length": null,
                 "nullable": false,
                 "pattern": null,
                 "suggest": null
               },
-              "placeholder": null,
+              "placeholder": "https://10.42.0.232:6443",
               "required": true
             },
             {
               "default": null,
-              "group": null,
+              "group": {
+                "collapsed": false,
+                "title": "Cluster"
+              },
               "name": "token",
               "node": {
-                "help": "Read-only ServiceAccount token",
+                "help": "A read-only ServiceAccount token",
                 "kind": "secret",
                 "label": "Token",
                 "managed": false,
@@ -1880,31 +1886,37 @@
               "default": {
                 "value": null
               },
-              "group": null,
+              "group": {
+                "collapsed": false,
+                "title": "Cluster"
+              },
               "name": "ca_cert",
               "node": {
-                "format": "plain",
-                "help": "PEM of the cluster CA (from the token Secret's ca.crt)",
+                "format": "code",
+                "help": "The cluster CA in PEM, from the token Secret's ca.crt",
                 "kind": "text",
-                "label": "CA cert",
+                "label": "CA certificate",
                 "max_length": null,
                 "min_length": null,
                 "nullable": true,
                 "pattern": null,
                 "suggest": null
               },
-              "placeholder": null,
+              "placeholder": "-----BEGIN CERTIFICATE-----",
               "required": false
             },
             {
               "default": {
                 "value": "monitoring/kube-prometheus-kube-prome-prometheus:9090"
               },
-              "group": null,
+              "group": {
+                "collapsed": false,
+                "title": "Monitoring"
+              },
               "name": "prometheus",
               "node": {
                 "format": "plain",
-                "help": "Prometheus service as <namespace>/<service>:<port>",
+                "help": "The Prometheus service, as namespace/service:port",
                 "kind": "text",
                 "label": "Prometheus",
                 "max_length": null,
@@ -1920,11 +1932,14 @@
               "default": {
                 "value": "monitoring/kube-prometheus-kube-prome-alertmanager:9093"
               },
-              "group": null,
+              "group": {
+                "collapsed": false,
+                "title": "Monitoring"
+              },
               "name": "alertmanager",
               "node": {
                 "format": "plain",
-                "help": "Alertmanager service as <namespace>/<service>:<port>",
+                "help": "The Alertmanager service, as namespace/service:port",
                 "kind": "text",
                 "label": "Alertmanager",
                 "max_length": null,
@@ -1938,59 +1953,18 @@
             },
             {
               "default": {
-                "value": 30
-              },
-              "group": null,
-              "name": "poll_seconds",
-              "node": {
-                "exclusive_maximum": null,
-                "exclusive_minimum": null,
-                "help": null,
-                "integer": true,
-                "kind": "number",
-                "label": "Poll seconds",
-                "maximum": 600,
-                "minimum": 10,
-                "multiple_of": null,
-                "nullable": false,
-                "unit": null
-              },
-              "placeholder": null,
-              "required": false
-            },
-            {
-              "default": {
-                "value": 15
-              },
-              "group": null,
-              "name": "alerts_poll_seconds",
-              "node": {
-                "exclusive_maximum": null,
-                "exclusive_minimum": null,
-                "help": null,
-                "integer": true,
-                "kind": "number",
-                "label": "Alerts poll seconds",
-                "maximum": 300,
-                "minimum": 5,
-                "multiple_of": null,
-                "nullable": false,
-                "unit": null
-              },
-              "placeholder": null,
-              "required": false
-            },
-            {
-              "default": {
                 "value": [
                   "Watchdog",
                   "InfoInhibitor"
                 ]
               },
-              "group": null,
+              "group": {
+                "collapsed": false,
+                "title": "Monitoring"
+              },
               "name": "ignore_alerts",
               "node": {
-                "help": "Alert names never shown (heartbeats that always fire)",
+                "help": "Alert names never shown: heartbeats that always fire",
                 "item": {
                   "format": "plain",
                   "help": null,
@@ -2003,11 +1977,61 @@
                   "suggest": null
                 },
                 "kind": "list",
-                "label": "Ignore alerts",
+                "label": "Ignored alerts",
                 "max_items": null,
                 "min_items": null,
                 "nullable": false,
                 "unique": false
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 30
+              },
+              "group": {
+                "collapsed": true,
+                "title": "Advanced"
+              },
+              "name": "poll_seconds",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Poll interval",
+                "maximum": 600,
+                "minimum": 10,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": "s"
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 15
+              },
+              "group": {
+                "collapsed": true,
+                "title": "Advanced"
+              },
+              "name": "alerts_poll_seconds",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Alerts poll interval",
+                "maximum": 300,
+                "minimum": 5,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": "s"
               },
               "placeholder": null,
               "required": false
@@ -2047,16 +2071,16 @@
               "name": "host",
               "node": {
                 "format": "plain",
-                "help": "TV address on the LAN (give it a fixed DHCP lease)",
+                "help": "The TV's address on the LAN. Give it a fixed DHCP lease",
                 "kind": "text",
-                "label": "Host",
+                "label": "Address",
                 "max_length": null,
                 "min_length": null,
                 "nullable": false,
                 "pattern": null,
                 "suggest": null
               },
-              "placeholder": null,
+              "placeholder": "10.0.0.20",
               "required": true
             },
             {
@@ -2067,16 +2091,16 @@
               "name": "mac",
               "node": {
                 "format": "plain",
-                "help": "TV MAC address, for turning it on with Wake-on-LAN",
+                "help": "To turn the TV on with Wake-on-LAN",
                 "kind": "text",
-                "label": "MAC",
+                "label": "MAC address",
                 "max_length": null,
                 "min_length": null,
                 "nullable": false,
                 "pattern": "^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$|^$",
                 "suggest": null
               },
-              "placeholder": null,
+              "placeholder": "AA:BB:CC:DD:EE:FF",
               "required": false
             },
             {
@@ -2106,10 +2130,10 @@
               "group": null,
               "name": "client_key",
               "node": {
-                "help": "Pairing key. Leave empty to pair: accept the prompt on the TV",
+                "help": "Set when you accept the prompt on the TV. Disconnect to pair again",
                 "kind": "secret",
-                "label": "Client key",
-                "managed": false,
+                "label": "Pairing",
+                "managed": true,
                 "multiline": false,
                 "nullable": true
               },
@@ -2120,12 +2144,15 @@
               "default": {
                 "value": null
               },
-              "group": null,
+              "group": {
+                "collapsed": true,
+                "title": "Advanced"
+              },
               "name": "devmode_token",
               "node": {
-                "help": "Developer Mode session token, to renew Dev Mode automatically",
+                "help": "The Developer Mode session token, so the hub renews Developer Mode",
                 "kind": "secret",
-                "label": "Devmode token",
+                "label": "Developer Mode token",
                 "managed": false,
                 "multiline": false,
                 "nullable": true
@@ -2181,7 +2208,7 @@
                         "pattern": null,
                         "suggest": null
                       },
-                      "placeholder": null,
+                      "placeholder": "World",
                       "required": true
                     },
                     {
@@ -2207,7 +2234,7 @@
                                 "pattern": null,
                                 "suggest": null
                               },
-                              "placeholder": null,
+                              "placeholder": "https://example.org/feed.xml",
                               "required": true
                             },
                             {
@@ -2247,7 +2274,7 @@
                       "required": true
                     }
                   ],
-                  "help": null,
+                  "help": "A card and a tab of headlines, from its feeds.",
                   "kind": "object",
                   "label": null,
                   "nullable": false
@@ -2266,7 +2293,10 @@
               "default": {
                 "value": 900
               },
-              "group": null,
+              "group": {
+                "collapsed": true,
+                "title": "Advanced"
+              },
               "name": "poll_seconds",
               "node": {
                 "exclusive_maximum": null,
@@ -2274,12 +2304,12 @@
                 "help": null,
                 "integer": true,
                 "kind": "number",
-                "label": "Poll seconds",
+                "label": "Poll interval",
                 "maximum": 86400,
                 "minimum": 300,
                 "multiple_of": null,
                 "nullable": false,
-                "unit": null
+                "unit": "s"
               },
               "placeholder": null,
               "required": false
@@ -2293,10 +2323,10 @@
               "node": {
                 "exclusive_maximum": null,
                 "exclusive_minimum": null,
-                "help": "Headlines per group",
+                "help": null,
                 "integer": true,
                 "kind": "number",
-                "label": "Max items",
+                "label": "Headlines per group",
                 "maximum": 100,
                 "minimum": 5,
                 "multiple_of": null,
@@ -2403,7 +2433,7 @@
               "group": null,
               "name": "outputs",
               "node": {
-                "help": "The outputs, e.g. [{\"id\": \"headset\", \"name\": \"Headset\", \"bluetooth\": \"AA:BB:CC:DD:EE:FF\"}]",
+                "help": "A speaker or a headset, reached over a cable (a sink that is always there), over\nBluetooth (a device to connect first; its sink appears once it is), or both.",
                 "item": {
                   "fields": [
                     {
@@ -2412,7 +2442,7 @@
                       "name": "id",
                       "node": {
                         "format": "plain",
-                        "help": "Local id: speakers gives pipewire.speakers",
+                        "help": "Local ID: speakers gives pipewire.speakers",
                         "kind": "text",
                         "label": "ID",
                         "max_length": null,
@@ -2421,7 +2451,7 @@
                         "pattern": "^[a-z][a-z0-9_]*$",
                         "suggest": null
                       },
-                      "placeholder": null,
+                      "placeholder": "speakers",
                       "required": true
                     },
                     {
@@ -2439,7 +2469,7 @@
                         "pattern": null,
                         "suggest": null
                       },
-                      "placeholder": null,
+                      "placeholder": "Speakers",
                       "required": true
                     },
                     {
@@ -2450,9 +2480,9 @@
                       "name": "sink",
                       "node": {
                         "format": "plain",
-                        "help": "Its wired PipeWire sink name (`pactl list sinks short`)",
+                        "help": "Its PipeWire sink, when it has a cable",
                         "kind": "text",
-                        "label": "Sink",
+                        "label": "Wired sink",
                         "max_length": null,
                         "min_length": null,
                         "nullable": true,
@@ -2470,20 +2500,20 @@
                       "name": "bluetooth",
                       "node": {
                         "format": "plain",
-                        "help": "Its Bluetooth address (`bluetoothctl devices`)",
+                        "help": "Its address, when it connects over Bluetooth",
                         "kind": "text",
-                        "label": "Bluetooth",
+                        "label": "Bluetooth address",
                         "max_length": null,
                         "min_length": null,
                         "nullable": true,
                         "pattern": "^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$",
                         "suggest": "bluetooth"
                       },
-                      "placeholder": null,
+                      "placeholder": "AA:BB:CC:DD:EE:FF",
                       "required": false
                     }
                   ],
-                  "help": "One output. It is reached over a cable (a sink that is always there), over Bluetooth\n(a device to connect first; its sink appears once it is), or both.",
+                  "help": "A speaker or a headset, reached over a cable (a sink that is always there), over\nBluetooth (a device to connect first; its sink appears once it is), or both.",
                   "kind": "object",
                   "label": null,
                   "nullable": false
@@ -2505,7 +2535,7 @@
               "group": null,
               "name": "players",
               "node": {
-                "help": "Media players whose sound plays on this machine, e.g. spotify.pc",
+                "help": "Media players whose sound plays on this machine",
                 "item": {
                   "format": "plain",
                   "help": null,
@@ -2524,14 +2554,17 @@
                 "nullable": false,
                 "unique": false
               },
-              "placeholder": null,
+              "placeholder": "spotify.pc",
               "required": false
             },
             {
               "default": {
                 "value": 10
               },
-              "group": null,
+              "group": {
+                "collapsed": true,
+                "title": "Advanced"
+              },
               "name": "poll_seconds",
               "node": {
                 "exclusive_maximum": null,
@@ -2539,12 +2572,12 @@
                 "help": null,
                 "integer": true,
                 "kind": "number",
-                "label": "Poll seconds",
+                "label": "Poll interval",
                 "maximum": 300,
                 "minimum": 2,
                 "multiple_of": null,
                 "nullable": false,
-                "unit": null
+                "unit": "s"
               },
               "placeholder": null,
               "required": false
@@ -2627,11 +2660,14 @@
           "fields": [
             {
               "default": null,
-              "group": null,
+              "group": {
+                "collapsed": false,
+                "title": "Account"
+              },
               "name": "client_id",
               "node": {
                 "format": "plain",
-                "help": "Your Spotify developer app's client id",
+                "help": "Your Spotify developer app's client ID",
                 "kind": "text",
                 "label": "Client ID",
                 "max_length": 100,
@@ -2640,20 +2676,23 @@
                 "pattern": null,
                 "suggest": null
               },
-              "placeholder": null,
+              "placeholder": "4f1c2b…",
               "required": true
             },
             {
               "default": {
                 "value": null
               },
-              "group": null,
+              "group": {
+                "collapsed": false,
+                "title": "Account"
+              },
               "name": "refresh_token",
               "node": {
-                "help": "Set by connecting the account",
+                "help": "Set when you connect the account",
                 "kind": "secret",
-                "label": "Refresh token",
-                "managed": false,
+                "label": "Spotify account",
+                "managed": true,
                 "multiline": false,
                 "nullable": true
               },
@@ -2684,10 +2723,13 @@
               "default": {
                 "value": []
               },
-              "group": null,
+              "group": {
+                "collapsed": false,
+                "title": "Soloist players"
+              },
               "name": "players",
               "node": {
-                "help": "Soloist players to run here, e.g. [{\"id\": \"pc\", \"name\": \"PC\"}]",
+                "help": "Soloist players to run on this machine",
                 "item": {
                   "fields": [
                     {
@@ -2696,7 +2738,7 @@
                       "name": "id",
                       "node": {
                         "format": "plain",
-                        "help": "Local id: pc gives the player spotify.pc",
+                        "help": "Local ID: pc gives the player spotify.pc",
                         "kind": "text",
                         "label": "ID",
                         "max_length": null,
@@ -2705,7 +2747,7 @@
                         "pattern": "^[a-z][a-z0-9_]*$",
                         "suggest": null
                       },
-                      "placeholder": null,
+                      "placeholder": "pc",
                       "required": true
                     },
                     {
@@ -2714,7 +2756,7 @@
                       "name": "name",
                       "node": {
                         "format": "plain",
-                        "help": "Its name in Spotify, e.g. PC",
+                        "help": "Its name in Spotify",
                         "kind": "text",
                         "label": "Name",
                         "max_length": 64,
@@ -2723,7 +2765,7 @@
                         "pattern": null,
                         "suggest": null
                       },
-                      "placeholder": null,
+                      "placeholder": "PC",
                       "required": true
                     },
                     {
@@ -2736,7 +2778,7 @@
                         "format": "path",
                         "help": "Where it keeps its login. Default: Soloist's own (~/.local/share/soloist) for the first player, ~/.local/share/soloist-<id> after",
                         "kind": "text",
-                        "label": "Data dir",
+                        "label": "Data folder",
                         "max_length": null,
                         "min_length": null,
                         "nullable": true,
@@ -2754,9 +2796,9 @@
                       "name": "pipewire_device",
                       "node": {
                         "format": "plain",
-                        "help": "PipeWire node to play to; default: the default output",
+                        "help": "Where it plays. Default: the default output",
                         "kind": "text",
-                        "label": "Pipewire device",
+                        "label": "PipeWire node",
                         "max_length": null,
                         "min_length": null,
                         "nullable": true,
@@ -2786,10 +2828,13 @@
               "default": {
                 "value": null
               },
-              "group": null,
+              "group": {
+                "collapsed": false,
+                "title": "Soloist players"
+              },
               "name": "soloist_api_key",
               "node": {
-                "help": "Soloist API key (developer.spotify.com/dashboard/soloist)",
+                "help": "From developer.spotify.com/dashboard/soloist",
                 "kind": "secret",
                 "label": "Soloist API key",
                 "managed": false,
@@ -2803,13 +2848,16 @@
               "default": {
                 "value": "~/.local/bin/soloist"
               },
-              "group": null,
+              "group": {
+                "collapsed": false,
+                "title": "Soloist players"
+              },
               "name": "soloist_binary",
               "node": {
                 "format": "path",
-                "help": "The Soloist program",
+                "help": null,
                 "kind": "text",
-                "label": "Soloist binary",
+                "label": "Soloist program",
                 "max_length": null,
                 "min_length": null,
                 "nullable": false,
@@ -2823,12 +2871,15 @@
               "default": {
                 "value": true
               },
-              "group": null,
+              "group": {
+                "collapsed": false,
+                "title": "Other devices"
+              },
               "name": "other_devices",
               "node": {
-                "help": "Show other Spotify Connect devices (a phone) as players",
+                "help": "Other Spotify Connect devices, such as a phone",
                 "kind": "boolean",
-                "label": "Other devices",
+                "label": "Show as players",
                 "nullable": false
               },
               "placeholder": null,
@@ -2838,7 +2889,10 @@
               "default": {
                 "value": []
               },
-              "group": null,
+              "group": {
+                "collapsed": false,
+                "title": "Other devices"
+              },
               "name": "ignore",
               "node": {
                 "help": "Spotify device names never shown as players",
@@ -2854,13 +2908,13 @@
                   "suggest": null
                 },
                 "kind": "list",
-                "label": "Ignore",
+                "label": "Ignored devices",
                 "max_items": null,
                 "min_items": null,
                 "nullable": false,
                 "unique": false
               },
-              "placeholder": null,
+              "placeholder": "Kitchen",
               "required": false
             }
           ],
@@ -3115,9 +3169,9 @@
               "group": null,
               "name": "username",
               "node": {
-                "help": "Tapo account email",
+                "help": "Your Tapo account's email",
                 "kind": "secret",
-                "label": "Username",
+                "label": "Email",
                 "managed": false,
                 "multiline": false,
                 "nullable": false
@@ -3130,7 +3184,7 @@
               "group": null,
               "name": "password",
               "node": {
-                "help": "Tapo account password",
+                "help": "Your Tapo account's password",
                 "kind": "secret",
                 "label": "Password",
                 "managed": false,
@@ -3147,7 +3201,7 @@
               "group": null,
               "name": "hosts",
               "node": {
-                "help": "Device addresses to try when broadcast discovery misses them",
+                "help": "Devices to try when broadcast discovery misses them",
                 "item": {
                   "format": "ip",
                   "help": null,
@@ -3160,20 +3214,23 @@
                   "suggest": null
                 },
                 "kind": "list",
-                "label": "Hosts",
+                "label": "Addresses",
                 "max_items": null,
                 "min_items": null,
                 "nullable": false,
                 "unique": false
               },
-              "placeholder": null,
+              "placeholder": "10.0.0.31",
               "required": false
             },
             {
               "default": {
                 "value": 15
               },
-              "group": null,
+              "group": {
+                "collapsed": true,
+                "title": "Advanced"
+              },
               "name": "poll_seconds",
               "node": {
                 "exclusive_maximum": null,
@@ -3181,12 +3238,12 @@
                 "help": null,
                 "integer": true,
                 "kind": "number",
-                "label": "Poll seconds",
+                "label": "Poll interval",
                 "maximum": 300,
                 "minimum": 5,
                 "multiple_of": null,
                 "nullable": false,
-                "unit": null
+                "unit": "s"
               },
               "placeholder": null,
               "required": false
@@ -3195,7 +3252,10 @@
               "default": {
                 "value": 300
               },
-              "group": null,
+              "group": {
+                "collapsed": true,
+                "title": "Advanced"
+              },
               "name": "rediscover_seconds",
               "node": {
                 "exclusive_maximum": null,
@@ -3203,12 +3263,12 @@
                 "help": "How often to look for lights that went missing, and new ones",
                 "integer": true,
                 "kind": "number",
-                "label": "Rediscover seconds",
+                "label": "Search interval",
                 "maximum": null,
                 "minimum": 30,
                 "multiple_of": null,
                 "nullable": false,
-                "unit": null
+                "unit": "s"
               },
               "placeholder": null,
               "required": false
@@ -3277,9 +3337,9 @@
                 "minimum": -90,
                 "multiple_of": null,
                 "nullable": false,
-                "unit": null
+                "unit": "°"
               },
-              "placeholder": null,
+              "placeholder": "37.98",
               "required": true
             },
             {
@@ -3297,9 +3357,9 @@
                 "minimum": -180,
                 "multiple_of": null,
                 "nullable": false,
-                "unit": null
+                "unit": "°"
               },
-              "placeholder": null,
+              "placeholder": "23.73",
               "required": true
             },
             {
@@ -3310,16 +3370,16 @@
               "name": "timezone",
               "node": {
                 "format": "plain",
-                "help": "IANA name, e.g. Europe/Athens, or auto",
+                "help": "An IANA name, or auto for the place's own",
                 "kind": "text",
-                "label": "Timezone",
+                "label": "Time zone",
                 "max_length": null,
                 "min_length": null,
                 "nullable": false,
                 "pattern": null,
                 "suggest": null
               },
-              "placeholder": null,
+              "placeholder": "Europe/Athens",
               "required": false
             },
             {
@@ -3335,11 +3395,11 @@
                 "nullable": false,
                 "options": [
                   {
-                    "label": "Celsius",
+                    "label": "°C",
                     "value": "celsius"
                   },
                   {
-                    "label": "Fahrenheit",
+                    "label": "°F",
                     "value": "fahrenheit"
                   }
                 ]
@@ -3351,7 +3411,10 @@
               "default": {
                 "value": 10
               },
-              "group": null,
+              "group": {
+                "collapsed": true,
+                "title": "Advanced"
+              },
               "name": "poll_minutes",
               "node": {
                 "exclusive_maximum": null,
@@ -3359,12 +3422,12 @@
                 "help": null,
                 "integer": true,
                 "kind": "number",
-                "label": "Poll minutes",
+                "label": "Poll interval",
                 "maximum": 120,
                 "minimum": 1,
                 "multiple_of": null,
                 "nullable": false,
-                "unit": null
+                "unit": "min"
               },
               "placeholder": null,
               "required": false
@@ -3378,15 +3441,15 @@
               "node": {
                 "exclusive_maximum": null,
                 "exclusive_minimum": null,
-                "help": "Hours ahead that the alert fields cover",
+                "help": "How far ahead the alert fields look",
                 "integer": true,
                 "kind": "number",
-                "label": "Alert hours",
+                "label": "Alerts ahead",
                 "maximum": 24,
                 "minimum": 1,
                 "multiple_of": null,
                 "nullable": false,
-                "unit": null
+                "unit": "h"
               },
               "placeholder": null,
               "required": false
@@ -3447,9 +3510,9 @@
               "name": "device",
               "node": {
                 "format": "plain",
-                "help": "The camera, by the USB port it is plugged into (or a V4L2 device path)",
+                "help": "Its USB port, or a V4L2 device path",
                 "kind": "text",
-                "label": "Device",
+                "label": "Camera",
                 "max_length": null,
                 "min_length": null,
                 "nullable": false,
@@ -3463,7 +3526,10 @@
               "default": {
                 "value": 1280
               },
-              "group": null,
+              "group": {
+                "collapsed": true,
+                "title": "Picture"
+              },
               "name": "width",
               "node": {
                 "exclusive_maximum": null,
@@ -3476,7 +3542,7 @@
                 "minimum": 160,
                 "multiple_of": null,
                 "nullable": false,
-                "unit": null
+                "unit": "px"
               },
               "placeholder": null,
               "required": false
@@ -3485,7 +3551,10 @@
               "default": {
                 "value": 960
               },
-              "group": null,
+              "group": {
+                "collapsed": true,
+                "title": "Picture"
+              },
               "name": "height",
               "node": {
                 "exclusive_maximum": null,
@@ -3498,7 +3567,7 @@
                 "minimum": 120,
                 "multiple_of": null,
                 "nullable": false,
-                "unit": null
+                "unit": "px"
               },
               "placeholder": null,
               "required": false
@@ -3507,7 +3576,10 @@
               "default": {
                 "value": 30
               },
-              "group": null,
+              "group": {
+                "collapsed": true,
+                "title": "Picture"
+              },
               "name": "fps",
               "node": {
                 "exclusive_maximum": null,
@@ -3515,12 +3587,12 @@
                 "help": null,
                 "integer": true,
                 "kind": "number",
-                "label": "FPS",
+                "label": "Frame rate",
                 "maximum": 60,
                 "minimum": 1,
                 "multiple_of": null,
                 "nullable": false,
-                "unit": null
+                "unit": "fps"
               },
               "placeholder": null,
               "required": false

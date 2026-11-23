@@ -54,17 +54,18 @@ describe("SchemaForm secrets", () => {
     expect(input("key").tagName).toBe("TEXTAREA");
   });
 
-  it("clears LG TV's pairing key, though null is its default, and undoes it", async () => {
+  it("disconnects LG TV's pairing key, though null is its default, and undoes it", async () => {
     draw(pluginForm("lgtv"), { host: "10.0.0.20" }, ["client_key"]);
-    const key = group("Client key");
-    expect(key.queryByRole("button", { name: "Clear" })).toBeTruthy();
-    expect(input("Devmode token").type).toBe("password"); // not held: typed
-    press("Clear", key);
-    expect(key.getByText("Cleared on save")).toBeTruthy();
+    const key = group("Pairing");
+    expect(key.getByText("Connected")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Advanced/ }));
+    expect(input("Developer Mode token").type).toBe("password"); // not held: typed
+    press("Disconnect", key);
+    expect(key.getByText("Disconnected on save")).toBeTruthy();
     expect(await save()).toEqual({ host: "10.0.0.20", client_key: null });
 
     press("Undo", key);
-    expect(key.getByText("Saved")).toBeTruthy();
+    expect(key.getByText("Connected")).toBeTruthy();
     expect(await save()).toEqual({ host: "10.0.0.20" });
   });
 
@@ -105,10 +106,10 @@ describe("SchemaForm choices", () => {
   it("draws up to 4 options as a toggle group, and keeps a number a number", async () => {
     draw(pluginForm("weather"), { latitude: 37.98, longitude: 23.73 });
     const unit = within(screen.getByRole("radiogroup", { name: "Temperature unit" }));
-    expect(unit.getByRole("radio", { name: "Celsius" }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByText("default Celsius")).toBeTruthy();
+    expect(unit.getByRole("radio", { name: "°C" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText("default °C")).toBeTruthy();
     expect(fieldOf("Name").queryByText("Default")).toBeTruthy();
-    fireEvent.click(unit.getByRole("radio", { name: "Fahrenheit" }));
+    fireEvent.click(unit.getByRole("radio", { name: "°F" }));
     expect(await save()).toEqual({ latitude: 37.98, longitude: 23.73, temperature_unit: "fahrenheit" });
   });
 
@@ -155,19 +156,19 @@ describe("SchemaForm choices", () => {
 describe("SchemaForm lists", () => {
   it("adds and removes plain values as chips", async () => {
     draw(pluginForm("tapo"), { username: "me@example.org", password: "hunter2" });
-    type("Hosts", "10.0.0.31");
-    fireEvent.keyDown(input("Hosts"), { key: "Enter" });
-    type("Hosts", "10.0.0.32");
-    fireEvent.blur(input("Hosts"));
-    type("Hosts", "10.0.0.33");
-    fireEvent.keyDown(input("Hosts"), { key: "," });
+    type("Addresses", "10.0.0.31");
+    fireEvent.keyDown(input("Addresses"), { key: "Enter" });
+    type("Addresses", "10.0.0.32");
+    fireEvent.blur(input("Addresses"));
+    type("Addresses", "10.0.0.33");
+    fireEvent.keyDown(input("Addresses"), { key: "," });
     press("Remove 10.0.0.32");
     expect(await save()).toEqual({ username: "me@example.org", password: "hunter2", hosts: ["10.0.0.31", "10.0.0.33"] });
   });
 
   it("empties Kubernetes' ignore_alerts: an empty list is a value", async () => {
     draw(pluginForm("k8s"), { server: "https://10.42.0.232:6443" }, ["token"]);
-    expect(fieldOf("Ignore alerts").getByText("Default")).toBeTruthy();
+    expect(fieldOf("Ignored alerts").getByText("Default")).toBeTruthy();
     press("Remove Watchdog");
     press("Remove InfoInhibitor");
     expect(await save()).toEqual({ server: "https://10.42.0.232:6443", ignore_alerts: [] });

@@ -26,6 +26,7 @@ from shelter_core import (
     action,
     query,
 )
+from shelter_core.forms import ADVANCED, Group, Multiline, Unit
 
 from shelter_k8s.charts import top_series, unhealthy_table
 from shelter_k8s.cluster import Cluster
@@ -57,29 +58,43 @@ ALERTS = "alerts"
 SEEN = "alerts_seen"  # store key
 SEVERITY_ORDER = {"critical": 0, "error": 1, "warning": 2, "info": 3}
 SERVICE = r"^[^/\s]+/[^/\s]+:\d+$"  # <namespace>/<service>:<port>
+CLUSTER = Group("Cluster")
+MONITORING = Group("Monitoring")
 
 
 class K8sSettings(Settings):
-    server: str = Field(description="Kubernetes API URL, e.g. https://10.42.0.232:6443")
-    token: Secret[str] = Field(description="Read-only ServiceAccount token")
-    ca_cert: str | None = Field(
-        None, description="PEM of the cluster CA (from the token Secret's ca.crt)"
+    server: Annotated[str, CLUSTER] = Field(
+        title="API server",
+        description="The Kubernetes API's URL",
+        examples=["https://10.42.0.232:6443"],
     )
-    prometheus: str = Field(
+    token: Annotated[Secret[str], CLUSTER] = Field(description="A read-only ServiceAccount token")
+    ca_cert: Annotated[str | None, Multiline(code=True), CLUSTER] = Field(
+        None,
+        title="CA certificate",
+        description="The cluster CA in PEM, from the token Secret's ca.crt",
+        examples=["-----BEGIN CERTIFICATE-----"],
+    )
+    prometheus: Annotated[str, MONITORING] = Field(
         "monitoring/kube-prometheus-kube-prome-prometheus:9090",
         pattern=SERVICE,
-        description="Prometheus service as <namespace>/<service>:<port>",
+        description="The Prometheus service, as namespace/service:port",
     )
-    alertmanager: str = Field(
+    alertmanager: Annotated[str, MONITORING] = Field(
         "monitoring/kube-prometheus-kube-prome-alertmanager:9093",
         pattern=SERVICE,
-        description="Alertmanager service as <namespace>/<service>:<port>",
+        description="The Alertmanager service, as namespace/service:port",
     )
-    poll_seconds: int = Field(30, ge=10, le=600)
-    alerts_poll_seconds: int = Field(15, ge=5, le=300)
-    ignore_alerts: list[str] = Field(
+    ignore_alerts: Annotated[list[str], MONITORING] = Field(
         default_factory=lambda: ["Watchdog", "InfoInhibitor"],
-        description="Alert names never shown (heartbeats that always fire)",
+        title="Ignored alerts",
+        description="Alert names never shown: heartbeats that always fire",
+    )
+    poll_seconds: Annotated[int, Unit("s"), ADVANCED] = Field(
+        30, ge=10, le=600, title="Poll interval"
+    )
+    alerts_poll_seconds: Annotated[int, Unit("s"), ADVANCED] = Field(
+        15, ge=5, le=300, title="Alerts poll interval"
     )
 
     @field_validator("ca_cert")

@@ -110,6 +110,19 @@ def test_text_formats_and_a_placeholder() -> None:
     assert node(Marked, "host", TextNode).nullable
 
 
+def test_a_list_s_placeholder_is_its_example_s_items() -> None:
+    class Players(BaseModel):
+        names: list[str] = Field(examples=[["spotify.pc", "spotify.den"]])
+        ports: list[int] = Field(examples=[[8554]])
+        mixed: list[str | None] = Field(examples=[["a", None]])
+        empty: list[str] = Field(examples=[[]])
+
+    assert slot(Players, "names").placeholder == "spotify.pc, spotify.den"
+    assert slot(Players, "ports").placeholder == "8554"
+    assert slot(Players, "mixed").placeholder == '["a", null]'
+    assert slot(Players, "empty").placeholder is None
+
+
 def test_an_optional_boolean_is_nullable() -> None:
     dark = node(Marked, "dark", BooleanNode)
 

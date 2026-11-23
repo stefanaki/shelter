@@ -2734,7 +2734,28 @@ both.
   for Kubernetes' `ca_cert`; °C and °F for the weather's unit; a `title` where the name
   reads badly; `examples` in place of examples written into descriptions; no JSON examples
   or command hints in descriptions. Stored settings do not change.
-- **Architecture:** none.
+  - **Changed in the slice:** the single plugins (automation, notify, screen, streams) read
+    `config.toml` and have no form in the UI, so their settings stay as they are. A list's
+    example of plain values gives the placeholder its items, joined by commas
+    (`shelter/forms/labels.py`): a chips input shows "spotify.pc", not `["spotify.pc"]`.
+    Every polling interval is titled "Poll interval" ("Alerts poll interval", and Tapo's
+    `rediscover_seconds` "Search interval"). The weather's latitude and longitude take "°" and
+    `alert_hours` "h". Spotify's `refresh_token` is titled "Spotify account" and LG TV's
+    `client_key` "Pairing"; each managed field reads as its title followed by "· Connected
+    [Disconnect]". Spotify's `name` stays above its groups, and Kubernetes' `ignore_alerts`
+    is in Monitoring. PipeWire's `outputs` has no description: its help is the output model's
+    docstring. Other titles: Jellyfin's
+    "Server URL"; Kubernetes' "API server" and "CA certificate"; LG TV's "Address", "MAC
+    address" and "Developer Mode token"; PipeWire's "Wired sink" and "Bluetooth address";
+    Spotify's "Soloist program", "Show as players", "Ignored devices", "Data folder" and
+    "PipeWire node"; Tapo's "Email" and "Addresses"; the weather's "Time zone" and "Alerts
+    ahead"; News' "Headlines per group"; the webcam's "Camera" and "Frame rate". The
+    fake hub's `forms` option lists a connection of each plugin a person adds; Playwright
+    shows each add form (`settings-add-<id>`, in place of `settings-add-connection`) and
+    each change form (`settings-form-<id>`, and Spotify's Account section as
+    `settings-form-spotify-account`), and checks that none has a JSON field or a bordered
+    box inside another, with its collapsed groups closed and then open.
+- **Architecture:** §4.1 (a list's placeholder).
 - **v1:** none.
 - **Done when:** compile tests show each plugin's groups, managed fields, units and labels;
   the plugins' tests pass with their stored settings unchanged; Playwright shows every
