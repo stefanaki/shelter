@@ -2514,6 +2514,21 @@ alone, as 42a1's compiler did, so the consumers follow it, and the errors follow
   `Operations.validate` makes after parsing (a value an entity does not offer, a value
   outside its range) give an issue at that parameter, so they land on its field. Labels
   in English and Greek.
+  - **Changed in the slice:** `CallFailed` is `web/sdk/src/errors.ts`, exported by the SDK.
+    `SchemaForm` shows any rejection of `onSubmit`: a `CallFailed`'s issues on their fields,
+    and the rest, or the error's message, in an alert ("Not saved") above Save; it also takes
+    `issues` to show as it opens (the step dialog). `locate` gives the slots a loc passes
+    through: a kind not drawn in place (a list, a map, JSON) takes the rest of the loc
+    ("Item 2: …", "0.sink: …"), and a stored value shown as JSON takes the issues inside it.
+    A type without an SDK key shows pydantic's message. A value an entity does not offer is
+    the hub's own type `not_offered`; one outside its range uses pydantic's
+    `greater_than_equal` or `less_than_equal`, from `shelter/limits.py`. An edit removes
+    the hub's error on its own field, the fields it holds and the objects that hold it; the
+    other fields keep theirs, also when the browser checks the form again. `issues` is read
+    once, as the form opens. A closed group also counts its fields with errors. The
+    Connections dialogs send add and change through the store's `query`, which shows no
+    toast; offline, the form says so. The automation editor keeps the store's toast and also
+    opens the refused step.
 - **Architecture:** §5.2 (the refusals' issues), §6.1 (a step's issues); UI §8.5 (errors).
 - **v1:** none.
 - **Done when:** kernel tests: a value an entity does not offer and one outside its range

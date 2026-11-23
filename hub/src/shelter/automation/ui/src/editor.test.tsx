@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { PageRouteContext, type PageRoute } from "@shelter/sdk";
+import { CallFailed, PageRouteContext, type IssueOut, type PageRoute } from "@shelter/sdk";
 import { entity, fakeHost } from "@shelter/sdk/testing";
 import { expect, test, vi } from "vitest";
 import AutomationUi from "./index";
@@ -59,11 +59,12 @@ const movieNight = entity("automation.movie_night", "automation", { triggers: 0,
   plugin: "automation",
 });
 
-function shell(path: string[], entities = lights, definition = MOVIE) {
+function shell(path: string[], entities = lights, definition = MOVIE, refusal: IssueOut[] = []) {
   const saved: [Record<string, unknown>, boolean][] = [];
   const host = fakeHost(entities, {
     answer(op, args, confirmed) {
       if (op === "automation.save") {
+        if (refusal.length) throw new CallFailed({ code: "invalid_arguments", message: "step 1: refused", issues: refusal });
         saved.push([args, confirmed]);
         return { saved: "automation.movie_night" };
       }
@@ -215,4 +216,24 @@ test("an argument the form lacks now stays: the connection while the other one i
   await act(async () => fireEvent.click(button("Save")));
   expect(host.saved[0]![0]).toMatchObject({ name: "Pause", steps: [{ op: "spotify.pause", args: { connection: "work" } }] });
   expect(host.saved[0]![0]).not.toHaveProperty("enabled"); // the hub keeps it, as the switch left it
+});
+
+test("a step's argument that automation.save refuses opens that step with the issue on its field", async () => {
+  const bright = { loc: ["steps", 0, "args", "brightness"], type: "less_than_equal", message: "Input should be less than or equal to 50", ctx: { le: 50 } };
+  const elsewhere = { loc: ["name"], type: "string_too_long", message: "String should have at most 60 characters", ctx: { max_length: 60 } };
+  const host = shell(["automation", "movie_night"], [...lights, movieNight], MOVIE, [elsewhere, bright]);
+  await screen.findByText("1. tapo.set_light · tapo.lamp · brightness 10");
+  fireEvent.change(screen.getByDisplayValue("Movie night"), { target: { value: "Film" } });
+
+  await act(async () => fireEvent.click(button("Save")));
+  expect(host.notices).toEqual(["CallFailed: step 1: refused"]);
+  expect(dialog().getByLabelText("Action").textContent).toBe("tapo.set_light");
+  const brightness = dialog().getByLabelText("Brightness");
+  expect(dialog().getByText("At most 50")).toBeTruthy();
+  await waitFor(() => expect(document.activeElement).toBe(brightness));
+
+  fireEvent.change(brightness, { target: { value: "40" } });
+  expect(dialog().queryByText("At most 50")).toBeNull();
+  await ok();
+  expect(screen.getByText("1. tapo.set_light · tapo.lamp · brightness 40")).toBeTruthy();
 });

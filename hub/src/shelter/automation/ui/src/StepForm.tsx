@@ -13,6 +13,7 @@ import {
   useHost,
   type EntityOut,
   type FormSpec,
+  type IssueOut,
   type JsonValue,
   type Slot,
   type Stored,
@@ -32,6 +33,8 @@ const NO_ARGS: FormSpec = { root: { kind: "object", label: null, help: null, nul
 export function StepDialog(props: {
   operations: StepOperation[];
   step: Step | null;
+  /** The hub's issues with the step's arguments, from a refused save. */
+  issues?: IssueOut[];
   onDone(step: Step): void;
   onCancel(): void;
 }) {
@@ -44,7 +47,7 @@ export function StepDialog(props: {
       {wait ? (
         <WaitForm seconds={wait.delay} onDone={(delay) => props.onDone({ delay })} onCancel={props.onCancel} />
       ) : (
-        <CallForm operations={props.operations} initial={call} onDone={props.onDone} onCancel={props.onCancel} />
+        <CallForm operations={props.operations} initial={call} issues={props.issues} onDone={props.onDone} onCancel={props.onCancel} />
       )}
     </ResponsiveDialog>
   );
@@ -82,7 +85,7 @@ function WaitForm(props: { seconds: number; onDone(seconds: number): void; onCan
 }
 
 /** Pick an operation, then fill in its arguments. Unset optional fields are left out. */
-function CallForm(props: { operations: StepOperation[]; initial: Call | null; onDone(step: Call): void; onCancel(): void }) {
+function CallForm(props: { operations: StepOperation[]; initial: Call | null; issues?: IssueOut[]; onDone(step: Call): void; onCancel(): void }) {
   const t = useT();
   const entities = useHost((s) => s.entities);
   const [opId, setOpId] = useState(props.initial?.op ?? "");
@@ -123,6 +126,7 @@ function CallForm(props: { operations: StepOperation[]; initial: Call | null; on
           key={opId}
           form={form}
           stored={shown}
+          issues={opId === initial?.op ? props.issues : undefined}
           submitLabel={t("auto.done")}
           onCancel={props.onCancel}
           onSubmit={(args) => props.onDone({ op: opId, args: { ...Object.fromEntries(kept), ...args } })}

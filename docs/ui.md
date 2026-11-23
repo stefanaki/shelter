@@ -473,7 +473,8 @@ desktop / tablet (md and up)                 phone
   `ListRow` holding its fields. The editor names each entity option "Name (id)", adds a
   stored choice the options lack (an entity of a stopped connection), and keeps a stored
   argument the form lacks (`connection` while one of two is stopped), so an untouched step
-  saves as it was.
+  saves as it was. When `automation.save` refuses a step's arguments, the editor opens that
+  step's dialog with the issues on their fields.
 - Owner-only operations with `confirm` ask through `ConfirmDialog`.
 
 ### 8.6 The player
