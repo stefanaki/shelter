@@ -110,7 +110,7 @@ export {
   type Translate,
   type Vars,
 } from "./i18n";
-export { SchemaForm, type Loc, type SchemaFormProps, type Stored, type Suggest, type Values } from "./forms";
+export { FormDialog, SchemaForm, useNestedScreen, type FormDialogProps, type Loc, type SchemaFormProps, type Stored, type Suggest, type Values } from "./forms";
 export { type DataSource, type QueryData, type SourceState } from "./source";
 export { stepLabel } from "./steps";
 export { hexTone, kelvinTone, playerTone, type Tone } from "./tone";

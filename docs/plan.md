@@ -2580,6 +2580,25 @@ both.
   follows refs and models on screens; a failed save opens the screens and the group on the
   way to the first error, and that field takes the focus. The Connections dialogs and the
   step dialog draw their forms on screens. Labels in English and Greek.
+  - **Changed in the slice:** `FormDialog` (SDK) is the `ResponsiveDialog` around a form:
+    `SchemaForm` reports its screen's title, back action and an open count to it through
+    context and portals Save and Cancel into its footer (Save submits by its `form`
+    attribute); outside a `FormDialog` the form draws them itself. `ResponsiveDialog` gains
+    `back`; `ListRow` gains `onOpen`, a button with a chevron, and `describedBy`.
+    `Kind` gains `compound` (the menu) and `opens` (the object a row opens), and
+    `resolve(node, defs)` gives a ref as its def; a ref's blank level is `{}`, drafted when
+    its screen opens or the form is checked, so it does not recurse. The menu sits on the
+    field's own row (its legend, label row or the `List` row), not on the screen's header.
+    A model that is null, or unset with a null default, shows None in place of its fields
+    and in its row's line; "Fill in" brings back its draft. Escape on a nested screen goes
+    back (`ResponsiveDialog`'s `back` is a callback), and the step's action Select stays
+    outside the keyed form, hidden on a nested screen (`useNestedScreen`), so it keeps the
+    focus; so do the add dialog's plugin and id. "Edit as JSON" leaves out a field that does not check out; on an unset field it
+    shows the default and stays unset until edited. JSON with a key the fields lack does
+    not fit: "Edit the fields" is disabled, with a note. `staleKeys` follows refs. The box
+    test counts a `border` that is not `border-transparent` (a badge, a switch), opens the
+    collapsed groups and each row's screen, and adds a nested and a recursive spec of its own:
+    no corpus form opens a screen until 42d2.
 - **Architecture:** UI §8.5 (layout: no box in a box; screens).
 - **v1:** none.
 - **Done when:** SDK tests: a model with a model in it opens its screen, is edited, and

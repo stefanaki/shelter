@@ -1,7 +1,7 @@
 // The hub's issues on their fields (docs/ui.md §8.5): where an issue's loc is in the form, and
 // what it says, from pydantic's `type` and `ctx` in the person's language.
 import type { FormSpec, IssueOut, JsonValue } from "../api.gen";
-import type { SdkT } from "./draft";
+import { resolve, type SdkT } from "./draft";
 import { join, keyOf, rootSlots, WHOLE } from "./slot";
 
 export type Loc = readonly (string | number)[];
@@ -12,8 +12,8 @@ export interface Place {
   rest: Loc;
 }
 
-/** The slots that `loc` passes through, outermost first. A kind that is not drawn in place (a
- * list, a map) takes the rest of the loc. Empty when no field shows it: the value as a whole,
+/** The slots that `loc` passes through, outermost first, into objects and refs. Any other kind
+ * (a list, a map) takes the rest of the loc. Empty when no field shows it: the value as a whole,
  * a name the form lacks, a hidden const. */
 export function locate(form: FormSpec, loc: Loc): Place[] {
   if (form.root.kind !== "object") return loc.length ? [{ path: keyOf(WHOLE), rest: loc }] : [];
@@ -25,8 +25,9 @@ export function locate(form: FormSpec, loc: Loc): Place[] {
     if (!slot || slot.node.kind === "const") return [];
     path = join(path, keyOf(slot.name));
     places.push({ path, rest: loc.slice(i + 1) });
-    if (slot.node.kind !== "object") break;
-    slots = slot.node.fields;
+    const node = resolve(slot.node, form.defs);
+    if (node.kind !== "object") break;
+    slots = node.fields;
     path = join(path, "draft");
   }
   return places;

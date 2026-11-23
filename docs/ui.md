@@ -156,11 +156,12 @@ Compositions in `shelter/`:
 | `IconButton` | Button `size="icon"` with a Phosphor icon (`IconType`), a Tooltip and an `aria-label` (U11); `repeat` keeps clicking while held. The tooltip shows on hover and on the keyboard's focus, not on a focus that follows a click (a dialog that opens on its first button, or gives the focus back on close) |
 | `Icon` | A Phosphor icon shown as content (a weather condition), at `sm` to `xl`; its tone is `default`, `muted` or a status (`info`, `warning`, `destructive`) |
 | `Choices` | One of a few named choices (an effect, a connection), or with `multiple` any of them (an automation's days): ToggleGroup items that wrap; a choice's `name` is read out in place of a short label; `labelledBy` and `describedBy` tie the group to a visible label and help (a form field) |
-| `ResponsiveDialog` | Drawer below `md`, Dialog from `md`; one API. The title and the `footer` stay in place; the body scrolls between them, in a `ScrollRegion` on the Dialog. The Dialog keeps 2rem from the screen's edges. `size`: `fit` (the default) takes the content's height; `fixed` keeps one size whatever it holds (46rem by 42rem on the Dialog, 80% of the screen's height on the Drawer), for content that loads or changes while it shows. `initialFocus` names what takes the focus on open, which may be a link: Radix passes links over. When `scrollKey` changes, the body scrolls back to its top (a sheet that steps to another item) |
+| `ResponsiveDialog` | Drawer below `md`, Dialog from `md`; one API. The title and the `footer` stay in place; the body scrolls between them, in a `ScrollRegion` on the Dialog. The Dialog keeps 2rem from the screen's edges. `size`: `fit` (the default) takes the content's height; `fixed` keeps one size whatever it holds (46rem by 42rem on the Dialog, 80% of the screen's height on the Drawer), for content that loads or changes while it shows. `initialFocus` names what takes the focus on open, which may be a link: Radix passes links over. When `scrollKey` changes, the body scrolls back to its top (a sheet that steps to another item). `back` (a callback) goes back one step inside the content (a form's nested screen): a back button before the title, which takes the focus when `scrollKey` changes, and Escape goes back instead of closing, also while a tooltip in the dialog shows |
+| `FormDialog` | The `ResponsiveDialog` around a `SchemaForm`, `size="fixed"`: the form gives it each screen's title and way back and puts Save and Cancel in its footer (§8.5). `useNestedScreen()` tells the caller's own inputs beside the form that a nested screen shows |
 | `ScrollRegion` | A vertical `ScrollArea` that keeps its width: a thin scrollbar on hover, not the browser's. A card's body, the main column, the catalog and a dialog's body scroll in one |
 | `ConfirmDialog` | AlertDialog for operations with `confirm` (architecture §5.4) |
 | `Page`, `PageHeader`, `Section` | The page container, its title row (title, actions) and titled sections |
-| `List`, `ListRow` | Rows in a bordered list (connections, scenes, steps): a title (cut to one line, or `wrap`), muted lines, actions on the right, a link (`href`) and anything below |
+| `List`, `ListRow` | Rows in a bordered list (connections, scenes, steps): a title (cut to one line, or `wrap`), muted lines, actions on the right, a link (`href`) or a button with a chevron (`onOpen`, described by `describedBy`), and anything below |
 | `Stat`, `ValueRow` | A labelled value (no label on a card, whose frame names it; `card` puts a page's headline number in a Card); a label-value row in a detail view |
 | `RangeSlider`, `ColourSwatches`, `ColourInput` | Slider bound to an entity's `ranges`; swatches from its `options`; a colour picker that reports once picked |
 | `RangeBars` | Rows of low-to-high ranges on one scale (a forecast's days) |
@@ -424,8 +425,25 @@ desktop / tablet (md and up)                 phone
   type. A list of text or numbers is a chips input (Enter, a comma or leaving the input adds
   one); a list of choices is a checkbox group, or a multi-select Combobox above 15 options;
   the browser checks each item, the number of items and, for a set, that they differ. A
-  const is not shown. An object is drawn in place, its fields under a legend. Tuple, map,
-  union and ref, and a list of anything else, are edited as JSON until slice 42d.
+  const is not shown. A model of plain values is drawn in place, its fields under a legend; a
+  model with lists or models in it is a `List` row (its name, its first two plain values, its
+  error count and a chevron) that opens its screen. A ref is the model it names, one screen
+  per level; a level with nothing stored is drafted when its screen opens. Tuple, map and
+  union, and a list of anything else, are edited as JSON until slices 42d2 and 42d3.
+- Screens: a form sits in a `FormDialog`, a `ResponsiveDialog` of `size="fixed"` that stays
+  mounted while its form is swapped (a step's operation). A nested model opens as the next
+  screen in it: the dialog's title becomes the model's name, with a back button; the body
+  starts at the top and the back button takes the focus; Save and Cancel stay in the footer,
+  and Save saves the whole form. Back, or Escape, goes back one screen, keeps the draft and
+  gives the row the focus; Escape on the first screen closes the dialog. The caller's inputs
+  outside the form (a step's action) hide while a nested screen shows. Outside a
+  `FormDialog` the form draws its back button, title and buttons itself.
+- A compound field (a model, until 42d2 and 42d3 add the others) has a menu: "Edit as JSON"
+  and back to the fields, which works when the JSON fits them (otherwise it stays JSON, with
+  a note); and for a nullable one, "Set to None" and "Fill in", which keeps its draft. A
+  model that is null, or unset with null as its default, shows None in place of its fields
+  and in its row's line (faded, with the Default badge, while unset). "Edit as JSON" on an
+  unset model shows its default and sends nothing until the JSON is edited.
 - A secret's draft is keep, set or clear. One the hub holds (`secretsSet`) is one line,
   "Password · Saved [Replace] [Clear]", and is not sent: the hub keeps it. Replace opens an
   input, with a button back to keeping it; left empty, it keeps it too. Clear (a nullable
@@ -437,9 +455,9 @@ desktop / tablet (md and up)                 phone
   stored key, or an edit, gives a value; reset makes the field unset again. A required
   nullable field with no stored value starts null. Emptying a nullable field gives null, or
   unset when null is its default. A stored date or time that its input cannot show (a zone,
-  microseconds) opens as JSON. An edit inside an unset object gives that object a value; a
-  nullable object cannot be set to null in place (42d). A const is sent only when its slot
-  has a value: a stored one, or a required one (a union's tag).
+  microseconds) opens as JSON. An edit inside an unset or null object gives that object a
+  value. A const is sent only when its slot has a value: a stored one, or a required one (a
+  union's tag).
 - Layout: one column, no box in a box, on shadcn Field (`Field`, `FieldLabel`,
   `FieldDescription`, `FieldError`, `FieldSet`, `FieldSeparator`). A field is its label
   (with a dot and a reset button when it has a value of its own and a default to go back
@@ -449,7 +467,9 @@ desktop / tablet (md and up)                 phone
   fields come first, in declared order; then groups under their headings, in the order of
   their first field, with a `FieldSeparator` between sections; collapsed groups last, each a
   heading row that opens in place and counts those fields while closed (a secret only once
-  replaced or cleared). An object's fields sit in a `FieldSet` under its legend.
+  replaced or cleared). An object's fields sit in a `FieldSet` under its legend. The one
+  bordered box is a `List` of text rows: inputs never sit in a bordered box, and no box holds
+  another (a test draws every corpus form, and each screen it opens, to check).
 - Fallbacks: a `json` node is a monospace editor with Format and a skeleton of its required
   keys as the placeholder; a parse error gives its line and column. A stored value that its
   kind cannot hold opens as JSON with a note and is sent as it is. A form whose root is JSON
@@ -457,31 +477,33 @@ desktop / tablet (md and up)                 phone
   on save: …") and are not sent.
 - Errors: a refused call rejects with the SDK's `CallFailed` (`code`, `message`, `issues`).
   When `onSubmit` rejects, `SchemaForm` puts each issue on its field, in place of the muted
-  line; `locate(form, loc)` follows names into objects drawn in place, and a kind drawn
-  otherwise (a list, a map, JSON) takes the rest of the loc ("Item 2: …", "0.sink: …"). An
-  issue at the root, at a name the form lacks or at a hidden const, and a refusal without
-  issues, show in the form's alert ("Not saved") above Save. The message comes from
-  pydantic's `type` and `ctx` through SDK keys (`string_too_short` gives `form.minLength`); a
-  plugin's own `ValueError` shows as written; a type without a key shows pydantic's message.
-  `issues` shows a refusal as the form opens; it is read once, so a new set needs a new
-  `key`. The browser cannot check what the hub found, so a hub error stays until its field,
-  a field inside it, or a field of an object it is on (a validator across fields) is
-  edited, or the form is saved again; the other fields keep theirs. A failed save, in the
-  browser or at the hub, opens the collapsed group that hides the first error (in the order
-  the fields show; a group inside a group too), and that field takes the focus. Closed, a
-  group also counts its fields with errors.
-- The Connections dialogs draw a plugin's `PluginOut.form` with the connection's stored
-  values and held secrets; the add dialog puts the plugin and the id above it as fields. Both
-  ask `connections.suggest` for suggestions; the change dialog sends the connection's id,
-  so its secrets fill in. A refused add or change shows in the form, not in a toast.
+  line; `locate(form, loc)` follows names into objects and refs, and any other kind (a
+  list, a map, JSON) takes the rest of the loc ("Item 2: …", "0.sink: …"). An issue at the
+  root, at a name the form lacks or at a hidden const, and a refusal without issues, show in
+  the form's alert ("Not saved") above Save. The message comes from pydantic's `type` and
+  `ctx` through SDK keys (`string_too_short` gives `form.minLength`); a plugin's own
+  `ValueError` shows as written; a type without a key shows pydantic's message. `issues`
+  shows a refusal as the form opens; it is read once, so a new set needs a new `key`. The
+  browser cannot check what the hub found, so a hub error stays until its field, a field
+  inside it, or a field of an object it is on (a validator across fields) is edited, or the
+  form is saved again; the other fields keep theirs. A failed save, in the browser or at the
+  hub, opens the screens and the collapsed groups on the way to the first error (in the
+  order the fields show), and that field takes the focus. Closed, a group also counts its
+  fields with errors.
+- The Connections dialogs draw a plugin's `PluginOut.form`, in a `FormDialog`, with the
+  connection's stored values and held secrets; the add dialog puts the plugin and the id
+  above it as fields, outside the form and on its first screen only. Both ask
+  `connections.suggest` for suggestions, from a field on any screen; the change dialog sends
+  the connection's id, so its secrets fill in. A refused add or change shows in the form, not
+  in a toast.
 - The automation editor uses the same Form pieces (U12), at a form's width. A step's arguments
-  (`StepOperation.form`) and a wait are a `SchemaForm` in a `ResponsiveDialog`; the name,
-  triggers and conditions are labelled inputs on the draft, each trigger and condition a
-  `ListRow` holding its fields. The editor names each entity option "Name (id)", adds a
-  stored choice the options lack (an entity of a stopped connection), and keeps a stored
-  argument the form lacks (`connection` while one of two is stopped), so an untouched step
-  saves as it was. When `automation.save` refuses a step's arguments, the editor opens that
-  step's dialog with the issues on their fields.
+  (`StepOperation.form`) and a wait are a `SchemaForm` in a `FormDialog`, the action's
+  choice on its first screen; the name, triggers and conditions are labelled inputs on the
+  draft, each trigger and condition a `ListRow` holding its fields. The editor names each
+  entity option "Name (id)", adds a stored choice the options lack (an entity of a stopped
+  connection), and keeps a stored argument the form lacks (`connection` while one of two is
+  stopped), so an untouched step saves as it was. When `automation.save` refuses a step's
+  arguments, the editor opens that step's dialog with the issues on their fields.
 - Owner-only operations with `confirm` ask through `ConfirmDialog`.
 
 ### 8.6 The player

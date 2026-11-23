@@ -31,7 +31,7 @@ const limit = object([slot("resource", text()), slot("amount", number(), { defau
 const form = spec([
   slot("host", text({ help: "The address" }), { default: "" }),
   slot("port", number({ integer: true, maximum: 65535 }), { default: 80 }),
-  slot("limit", limit, { default: null }),
+  slot("limit", limit, { default: { resource: "" } }),
   slot("hosts", list(text()), { default: [] }),
   slot("kind", { kind: "const", label: null, help: null, nullable: false, value: "rtsp" }, { default: "rtsp" }),
 ]);
@@ -126,7 +126,7 @@ describe("SchemaForm refused by the hub", () => {
 
   it("opens a collapsed group inside another for the first error, and focuses it", async () => {
     const limits = object([slot("amount", number(), { default: 1, group: { title: "Amounts", collapsed: true } })]);
-    refusing(spec([slot("url", text(), { default: "" }), slot("limit", limits, { default: null, group: { title: "Limits", collapsed: true } })]), [
+    refusing(spec([slot("url", text(), { default: "" }), slot("limit", limits, { default: {}, group: { title: "Limits", collapsed: true } })]), [
       issue(["limit", "amount"], "greater_than_equal", { ge: 2 }),
     ]);
     save();

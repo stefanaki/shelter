@@ -2,7 +2,7 @@
 // forms' tests.
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { expect } from "vitest";
-import type { BooleanNode, ChoiceNode, FormNode, FormSpec, JsonValue, ListNode, NumberNode, ObjectNode, SecretNode, Slot, TextNode } from "../api.gen";
+import type { BooleanNode, ChoiceNode, FormNode, FormSpec, JsonValue, ListNode, NumberNode, ObjectNode, RefNode, SecretNode, Slot, TextNode } from "../api.gen";
 import corpus from "./corpus.gen.json";
 import { SchemaForm, type Stored, type Values } from "./index";
 
@@ -63,6 +63,7 @@ export const list = (item: FormNode, extra: Partial<ListNode> = {}): ListNode =>
   unique: false,
   ...extra,
 });
+export const ref = (name: string, extra: Partial<RefNode> = {}): RefNode => ({ kind: "ref", name, label: null, help: null, nullable: false, ...extra });
 /** A slot labelled by its name; `default` is its default value, absent when required. */
 export const slot = (name: string, node: FormNode, extra: Partial<Omit<Slot, "default">> & { default?: JsonValue } = {}): Slot => {
   const { default: value, ...rest } = extra;
@@ -100,3 +101,8 @@ export const input = (label: string) => screen.getByLabelText(label) as HTMLInpu
 export const type = (label: string, value: string) => fireEvent.change(input(label), { target: { value } });
 /** The field around a control: its label row, the control and its muted line. */
 export const fieldOf = (label: string) => within(input(label).closest<HTMLElement>("[data-state]")!);
+/** Picks `item` in the menu of the compound field labelled `label`. */
+export function menu(label: string, item: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: `More for ${label}` }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitem", { name: item }));
+}

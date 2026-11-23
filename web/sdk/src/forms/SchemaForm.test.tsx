@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { FormSpec, JsonValue } from "../api.gen";
 import { fakeHost } from "../testing";
 import corpus from "./corpus.gen.json";
-import { boolean, draw, fieldOf, input, number, object, refused, save, sent, slot, spec, text, type } from "./fixtures";
+import { boolean, draw, fieldOf, input, menu, number, object, refused, save, sent, slot, spec, text, type } from "./fixtures";
 
 beforeEach(() => {
   sent.length = 0;
@@ -105,15 +105,22 @@ describe("SchemaForm kinds", () => {
     expect(await save()).toEqual({ kind: "rtsp" });
   });
 
-  it("draws an object in place and gives it a value when one of its fields is edited", async () => {
+  it("draws an object in place, None while null is its default, and gives it a value when one of its fields is edited", async () => {
     const limit = object([slot("resource", text()), slot("limit", number({ integer: true }), { default: 1 })], { nullable: true, help: "A limit on one resource." });
     draw(spec([slot("first", limit, { default: null })]));
     const region = screen.getByRole("group", { name: "first" });
     const first = within(region);
     expect(first.getByText("A limit on one resource.")).toBeTruthy();
     expect(region.dataset.state).toBe("unset");
+    expect(first.getByText("Default")).toBeTruthy();
+    expect(first.getByText("None").closest(".opacity-60")).not.toBeNull();
+    expect(first.queryByLabelText("resource")).toBeNull();
     expect(await save()).toEqual({});
 
+    menu("first", "Fill in");
+    expect(region.dataset.state).toBe("value");
+    sent.length = 0;
+    await refused("Required");
     type("resource", "cpu");
     expect(region.dataset.state).toBe("value");
     expect(await save()).toEqual({ first: { resource: "cpu" } });

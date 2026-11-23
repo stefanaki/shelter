@@ -1,6 +1,7 @@
 // The kinds, messages and definitions of the form being drawn, for its fields and widgets;
-// and the field a failed save points at.
+// the field a failed save points at; and the screens of nested objects.
 import { createContext, useContext } from "react";
+import type { ObjectNode } from "../api.gen";
 import type { KindContext } from "./draft";
 
 const Forms = createContext<KindContext | null>(null);
@@ -37,3 +38,29 @@ export function useReveal(): Reveal {
 
 /** Whether the field at `path` is `target` or holds it. */
 export const holds = (path: string, target: string | null) => target !== null && (target === path || target.startsWith(`${path}.`));
+
+/** A nested object's own screen. */
+export interface Screen {
+  /** The path of the slot that holds the object. */
+  path: string;
+  title: string;
+  node: ObjectNode;
+  /** The slots that hold this one, and the slot itself: an edit gives each of them a value. */
+  ancestors: readonly string[];
+}
+
+export interface Screens {
+  open(screen: Screen): void;
+  /** The slot whose screen closed last, until its row takes the focus. */
+  closed: { current: string | null };
+}
+
+const ScreensContext = createContext<Screens | null>(null);
+
+export const ScreensProvider = ScreensContext.Provider;
+
+export function useScreens(): Screens {
+  const screens = useContext(ScreensContext);
+  if (!screens) throw new Error("A form field is drawn outside SchemaForm");
+  return screens;
+}
