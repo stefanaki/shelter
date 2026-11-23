@@ -147,7 +147,10 @@ v1 paths are relative to `~/dev/shelter`.
 | 42c1 | SDK: the form spec drawn | done (99bac85) |
 | 42c2 | SDK: secrets, choices and lists; the forms in use | done (6f8676e) |
 | 42c3 | Kernel and SDK: errors on their fields | done (31a94c8) |
-| 42d | SDK: nested data on screens | todo |
+| 42d | SDK: nested data on screens | split → 42d1, 42d2, 42d3 |
+| 42d1 | SDK: form screens | todo |
+| 42d2 | SDK: lists of models | todo |
+| 42d3 | SDK: maps, tuples and unions | todo |
 | 42e | Kernel and SDK: suggestions on demand | todo |
 | 42f | Plugins: settings forms | todo |
 
@@ -2292,7 +2295,7 @@ stored connection, its secrets filled in; within 3 s, else there are no suggesti
 
 **Order.** 42a and 42b do not depend on each other. 42c needs both. 42d and 42e need 42c and
 do not depend on each other. 42f comes last. 42a2 needs 42a1. 42c1, 42c2 and 42c3 come in
-that order.
+that order, and so do 42d1, 42d2 and 42d3.
 
 ### 42a. Core and kernel: the form spec
 - **Build:** `shelter_core.forms` with the markers (`Group`, `ADVANCED`, `Multiline`,
@@ -2555,6 +2558,75 @@ alone, as 42a1's compiler did, so the consumers follow it, and the errors follow
   back; an issue inside a list item opens its screen and focuses the field; no bordered box
   sits inside another in any corpus form; Playwright shows PipeWire's, News' and Spotify's
   forms and an edge-case form at phone and desktop sizes.
+
+Split into 42d1, 42d2 and 42d3. Screens (the form giving its dialog a title with a back
+button and a footer, a model as a row, a ref, a nullable model's None, "Edit as JSON",
+`locate` and the reveal through screens, the two consumers) come to some 850 lines with
+their tests; lists of models (rows, small models as inputs, the item's menu) and the
+Playwright forms some 650; map, tuple and union, with a draft per variant, some 750.
+Screens stand alone, so the lists that open them follow, and the other compound kinds reuse
+both.
+
+### 42d1. SDK: form screens
+- **Build:** screens inside `SchemaForm`, by the layout rules above. The form gives the
+  `ResponsiveDialog` around it (`size="fixed"`) its title and its footer: a nested screen
+  shows a back button and the item's name as the title, its body starts at the top
+  (`scrollKey`), Save stays in the footer and saves the whole form, and going back keeps the
+  draft. A model with lists or models in it is a `List` row (its name, a summary line, an
+  error count and a chevron) that opens its screen; a model of plain values stays in place
+  under its heading. A ref is one screen per level. A model has a menu, the one every
+  compound kind gets: "Edit as JSON" and back to the fields (back works when the JSON fits;
+  otherwise the field stays JSON), and for a nullable model, None and back. `locate`
+  follows refs and models on screens; a failed save opens the screens and the group on the
+  way to the first error, and that field takes the focus. The Connections dialogs and the
+  step dialog draw their forms on screens. Labels in English and Greek.
+- **Architecture:** UI §8.5 (layout: no box in a box; screens).
+- **v1:** none.
+- **Done when:** SDK tests: a model with a model in it opens its screen, is edited, and
+  going back keeps the draft; Save on a nested screen saves the whole form; a recursive
+  model opens level by level; "Edit as JSON" and back on a model, and JSON that does not fit
+  stays JSON; a nullable model set to None and back; an issue inside a nested model opens
+  its screen and focuses the field; no bordered box sits inside another in any corpus form;
+  the add and change dialogs and the step dialog work as before.
+
+### 42d2. SDK: lists of models
+- **Build:** the list kind for every item but plain values and choices: models, nullable
+  items, lists. A small model (two plain fields or fewer) is a row of inputs with a remove
+  button, side by side from `md` and stacked on a phone. A larger item is a row of a
+  `List`: its title (its first required text field, else "Item 3"), a summary line (the next
+  one or two plain values), an error count and a chevron that opens its screen; the last
+  row adds one. The item's screen menu moves it up or down, duplicates it or removes it. A
+  nullable list can be set to None. "Edit as JSON" on a list. `locate` goes into a list's
+  items; a failed save opens the item's screen. Playwright opens PipeWire's, News' and
+  Spotify's change forms and an item's screen. Labels in English and Greek.
+- **Architecture:** UI §8.5 (layout: lists).
+- **v1:** none.
+- **Done when:** SDK tests: a list item opens, is edited, moved, duplicated and removed,
+  and one is added; a small model's rows are added and removed; a recursive model (`Folder`)
+  opens level by level; "Edit as JSON" and back on a list; an issue inside a list item opens
+  its screen and focuses the field, and its row counts the item's errors; PipeWire's,
+  News', Spotify's and `Folder`'s corpus values come back unchanged with no JSON field;
+  Playwright shows PipeWire's, News' and Spotify's forms and a list item's screen at phone
+  and desktop sizes.
+
+### 42d3. SDK: maps, tuples and unions
+- **Build:** the kind modules for map (key and value rows, as small models; a larger value
+  opens its screen, as a list item does), tuple (its inputs in one row) and union. A union
+  with a tag is a toggle group or a Select above the variant's fields; one without a tag is
+  the same, and a stored value picks the variant whose keys it has; one of plain values is
+  one input, each member tried in declared order. Each variant keeps its draft. "Edit as
+  JSON" on each. `locate` skips a tagged union's tag and turns a map key into its row; a
+  failed save opens the variant on the way to the first error. Playwright shows an
+  edge-case form. Labels in English and Greek.
+- **Architecture:** UI §8.5 (layout: maps, tuples, unions).
+- **v1:** none.
+- **Done when:** SDK tests: each kind's widget, draft and value; switching a union's
+  variant and back keeps both drafts; a stored value without a tag picks its variant; a
+  plain value is tried member by member; an issue at a map key's value lands on its row,
+  and one inside a variant opens it; "Edit as JSON" and back on each; every corpus value
+  comes back unchanged through draft and save, with no JSON field but `Odd`'s; no bordered
+  box sits inside another in any corpus form; Playwright shows the `Unions` and
+  `Collections` forms at phone and desktop sizes.
 
 ### 42e. Kernel and SDK: suggestions on demand
 - **Build:** `Plugin(suggest=...)` replaces `suggestions`, and `Plugin` refuses a `Suggest`
