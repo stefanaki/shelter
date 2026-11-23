@@ -326,9 +326,33 @@ const UNHEALTHY: Json = {
 
 const CLIENT = (role: "owner" | "guest") => ({ id: "c1", name: "Test device", role, created_at: NOW - 86400, last_seen_at: NOW });
 
-/** Each shipped plugin's settings form, as `make typegen` writes them for the SDK's tests. */
-const FORMS = (JSON.parse(readFileSync(join(REPO, "web/sdk/src/forms/corpus.gen.json"), "utf8")) as { plugins: Record<string, { form: Json }> }).plugins;
+/** Each shipped plugin's settings form and stored values, as `make typegen` writes them for the
+ * SDK's tests. */
+const FORMS = (JSON.parse(readFileSync(join(REPO, "web/sdk/src/forms/corpus.gen.json"), "utf8")) as { plugins: Record<string, { form: Json; values: Json[] }> })
+  .plugins;
 const plugin = (id: string, name: string, oauth = false): Json => ({ id, name, single: false, oauth, form: FORMS[id]!.form });
+
+/** A plugin's fullest stored settings from the corpus, as the hub sends them: its secrets held. */
+function storedSettings(id: string): Json {
+  const { form, values } = FORMS[id]!;
+  const fields = (form.root as { fields: { name: string; node: { kind: string } }[] }).fields;
+  const secrets = new Set(fields.filter((f) => f.node.kind === "secret").map((f) => f.name));
+  const value = values.at(-1)!;
+  return {
+    values: Object.fromEntries(Object.entries(value).filter(([key]) => !secrets.has(key))),
+    secrets_set: Object.keys(value).filter((key) => secrets.has(key)),
+  };
+}
+
+/** Connections whose settings hold lists of models (slice 42d2). */
+const FORM_RESULTS: Record<string, unknown> = {
+  "connections.list": [
+    admin("pipewire", "pipewire", "PipeWire", { settings: storedSettings("pipewire") }),
+    admin("news", "news", "News", { settings: storedSettings("news") }),
+    admin("spotify", "spotify", "Spotify", { settings: storedSettings("spotify") }),
+  ],
+  "connections.plugins": [plugin("pipewire", "PipeWire"), plugin("news", "News"), plugin("spotify", "Spotify", true)],
+};
 
 function admin(id: string, plugin: string, name: string, extra: Json = {}): Json {
   return {
@@ -417,6 +441,8 @@ export interface HubOptions {
   runningClock?: boolean;
   /** This client is a screen, and the hub plays a film on it (slice 40d). */
   webPlayer?: boolean;
+  /** Connections list PipeWire, News and Spotify with their stored settings (slice 42d2). */
+  forms?: boolean;
 }
 
 /** This client's own player, and the film the hub plays on it (slice 40d). */
@@ -513,7 +539,8 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
       } else if (msg.type === "call") {
         const op = String(msg.op);
         const library = options.jellyfin && JSON.stringify(msg.args ?? {}).includes(LIB);
-        const found = (library && JELLYFIN_RESULTS[op]) || (options.spotify ? SPOTIFY_RESULTS[op] : undefined) || RESULTS[op];
+        const found =
+          (library && JELLYFIN_RESULTS[op]) || (options.spotify ? SPOTIFY_RESULTS[op] : undefined) || (options.forms ? FORM_RESULTS[op] : undefined) || RESULTS[op];
         const result = typeof found === "function" ? (found as (args: Json) => unknown)((msg.args ?? {}) as Json) : found;
         ws.send(
           JSON.stringify(

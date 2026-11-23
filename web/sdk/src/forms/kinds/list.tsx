@@ -1,5 +1,5 @@
 // A list: plain values as chips, choices as a checkbox group (a multi-select Combobox when
-// long). A list of anything else is edited as JSON until slice 42d. An empty list is a value.
+// long), anything else as a row per item (kinds/items.tsx). An empty list is a value.
 import { XIcon } from "@phosphor-icons/react";
 import { useState, type KeyboardEvent } from "react";
 import { z } from "zod";
@@ -9,26 +9,22 @@ import { Checkbox } from "../../components/ui/checkbox";
 import { Label } from "../../components/ui/label";
 import { cn } from "../../lib/utils";
 import { useForms } from "../context";
-import { kindOf, refuse, type Kind, type KindContext, type Layout, type SdkT, type WidgetProps } from "../draft";
+import { kindOf, refuse, type Draft, type Kind, type KindContext, type Layout, type SdkT, type SlotDraft, type WidgetProps } from "../draft";
+import { initial, slotSchema } from "../slot";
 import { keyOf, optionKey, SELECT } from "./choice";
 import { Combobox } from "./combobox";
-import { jsonKind } from "./json";
+import { ItemsWidget } from "./items";
 import { rangeText } from "./limits";
+import { isItems, itemSlot, listShape } from "./shape";
 
-type Shape = "chips" | "checks" | "json";
-type ListDraft = readonly string[] | string;
+type ListDraft = readonly string[] | readonly SlotDraft[];
 
-function shapeOf(node: ListNode): Shape {
-  const item = node.item;
-  if ((item.kind === "text" || item.kind === "number") && !item.nullable) return "chips";
-  if (item.kind === "choice" && !item.nullable) return "checks";
-  return "json";
-}
+const isValues = (draft: Draft): draft is readonly string[] => Array.isArray(draft) && draft.every((d) => typeof d === "string");
 
-const json = jsonKind<ListNode>();
-const isItems = (draft: ListDraft): draft is readonly string[] => Array.isArray(draft);
+/** A list item's draft from its stored value: one that its kind cannot hold opens as JSON. */
+const itemDraft = (node: ListNode, value: JsonValue, ctx: KindContext): SlotDraft => initial(itemSlot(node), { item: value }, ctx);
 
-function itemDrafts(node: ListNode, value: JsonValue, ctx: KindContext): string[] | undefined {
+function valueDrafts(node: ListNode, value: JsonValue, ctx: KindContext): string[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const item = node.item;
   const drafts = value.map((v) => (item.kind === "choice" ? optionKey(item, v) : kindOf(ctx.kinds, item).draft(item, v, ctx)));
@@ -36,28 +32,55 @@ function itemDrafts(node: ListNode, value: JsonValue, ctx: KindContext): string[
 }
 
 function checkItems(node: ListNode, values: JsonValue[], t: SdkT, ctx: z.RefinementCtx): JsonValue[] {
-  if (node.min_items !== null && values.length < node.min_items) return refuse(ctx, t("form.minItems", { min: node.min_items }));
-  if (node.max_items !== null && values.length > node.max_items) return refuse(ctx, t("form.maxItems", { max: node.max_items }));
-  const seen = values.map((v) => JSON.stringify(v));
-  if (node.unique && new Set(seen).size < seen.length) return refuse(ctx, t("form.unique"));
+  if (node.unique && new Set(values.map((v) => JSON.stringify(v))).size < values.length) return refuse(ctx, t("form.unique"));
   return values;
+}
+
+/** The number of items, refused before the items so its message is the list's own. */
+function checkCount(node: ListNode, count: number, t: SdkT, ctx: z.RefinementCtx): boolean {
+  if (node.min_items !== null && count < node.min_items) ctx.addIssue({ code: "custom", message: t("form.minItems", { min: node.min_items }) });
+  else if (node.max_items !== null && count > node.max_items) ctx.addIssue({ code: "custom", message: t("form.maxItems", { max: node.max_items }) });
+  else return true;
+  return false;
 }
 
 export const listKind: Kind<ListNode, ListDraft> = {
   layout: (node): Layout => {
-    const shape = shapeOf(node);
+    const shape = listShape(node);
+    if (shape === "items") return "group";
     return shape === "checks" && (node.item as ChoiceNode).options.length <= SELECT ? "group" : "field";
   },
-  draft: (node, value, ctx) => (shapeOf(node) === "json" ? json.draft(node, value, ctx) : itemDrafts(node, value, ctx)),
-  blank: (node, ctx) => (shapeOf(node) === "json" ? json.blank(node, ctx) : []),
-  isBlank: (draft) => !isItems(draft) && draft.trim() === "",
+  compound: true,
+  draft: (node, value, ctx) => {
+    if (listShape(node) !== "items") return valueDrafts(node, value, ctx);
+    return Array.isArray(value) ? value.map((v) => itemDraft(node, v, ctx)) : undefined;
+  },
+  blank: () => [],
   schema: (node, ctx) => {
     const { t } = ctx;
-    if (shapeOf(node) === "json") return json.schema(node, ctx) as z.ZodType<JsonValue | undefined, ListDraft>;
+    if (listShape(node) === "items") {
+      const check = slotSchema(itemSlot(node), ctx);
+      return z.custom<ListDraft>().transform((draft, zctx) => {
+        if (!isItems(draft)) return refuse(zctx, t("form.required"));
+        let fits = checkCount(node, draft.length, t, zctx);
+        const values: JsonValue[] = [];
+        for (const [i, item] of draft.entries()) {
+          const parsed = check.safeParse(item);
+          if (parsed.success) values.push(parsed.data ?? null);
+          else {
+            fits = false;
+            // Each issue lands on the item's own draft, or on a field inside it.
+            for (const issue of parsed.error.issues) zctx.addIssue({ code: "custom", message: issue.message, path: [i, ...issue.path] });
+          }
+        }
+        return fits ? checkItems(node, values, t, zctx) : z.NEVER;
+      });
+    }
     const item = node.item;
     const check = kindOf(ctx.kinds, item).schema(item, { ...ctx, required: true });
     return z.custom<ListDraft>().transform((draft, zctx) => {
-      if (!isItems(draft)) return refuse(zctx, t("form.required"));
+      if (!isValues(draft)) return refuse(zctx, t("form.required"));
+      if (!checkCount(node, draft.length, t, zctx)) return z.NEVER;
       const values: JsonValue[] = [];
       for (const [i, text] of draft.entries()) {
         const parsed = check.safeParse(text);
@@ -75,13 +98,10 @@ export const listKind: Kind<ListNode, ListDraft> = {
 };
 
 function ListWidget(props: WidgetProps<ListNode, ListDraft>) {
-  const { node, draft, onChange } = props;
-  const items = isItems(draft) ? draft : [];
-  const shape = shapeOf(node);
-  if (shape === "json" || !isItems(draft)) {
-    const Json = json.Widget;
-    return <Json {...props} draft={isItems(draft) ? "" : draft} onChange={onChange} />;
-  }
+  const { node, draft } = props;
+  const shape = listShape(node);
+  if (shape === "items") return <ItemsWidget {...props} items={isItems(draft) ? draft : []} />;
+  const items = isValues(draft) ? draft : [];
   if (shape === "checks") return <Checks {...props} item={node.item as ChoiceNode} items={items} />;
   return <Chips {...props} items={items} />;
 }

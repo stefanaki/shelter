@@ -1,5 +1,5 @@
-// Settings: each tab, and the forms to add and change a connection (slices 26, 42c2, 42e).
-import { expect, test } from "@playwright/test";
+// Settings: each tab, and the forms to add and change a connection (slices 26, 42c2, 42d2, 42e).
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { checkScreen } from "./checks";
 import { openShell } from "./hub";
 
@@ -22,6 +22,46 @@ test("a connection's settings form", async ({ page }) => {
   await form.getByRole("button", { name: "Save" }).click();
   await expect(form.getByText("At least 5")).toBeVisible();
   await checkScreen(page, "settings-connection-form");
+});
+
+/** Opens the change form of the connection `id`, listed with stored lists of models. */
+async function changeForm(page: Page, id: string): Promise<Locator> {
+  await openShell(page, "/#/settings/connections", { forms: true });
+  await page.getByRole("listitem").filter({ hasText: id }).getByRole("button", { name: "Change settings" }).click();
+  return page.getByRole("dialog");
+}
+
+test("PipeWire's settings form: outputs as rows", async ({ page }) => {
+  const form = await changeForm(page, "pipewire");
+  await expect(form.getByRole("list", { name: "Outputs" }).getByRole("button", { name: /^headset/ })).toBeVisible();
+  await checkScreen(page, "settings-form-pipewire");
+});
+
+test("a PipeWire output's screen", async ({ page }) => {
+  const form = await changeForm(page, "pipewire");
+  await form.getByRole("list", { name: "Outputs" }).getByRole("button", { name: /^headset/ }).click();
+  await expect(form.getByText("Outputs: 2 of 2")).toBeVisible();
+  await expect(form.getByLabel("Bluetooth")).toHaveValue("AA:BB:CC:DD:EE:FF");
+  await checkScreen(page, "settings-form-pipewire-output");
+});
+
+test("News' settings form, and a group's screen with its feeds as rows of inputs", async ({ page }) => {
+  const form = await changeForm(page, "news");
+  await expect(form.getByRole("list", { name: "Groups" }).getByRole("button", { name: /^World/ })).toBeVisible();
+  await checkScreen(page, "settings-form-news");
+  await form.getByRole("list", { name: "Groups" }).getByRole("button", { name: /^World/ }).click();
+  const feeds = form.getByRole("group", { name: "Feeds" });
+  await expect(feeds.getByLabel("URL").first()).toHaveValue("https://example.org/world.rss");
+  await feeds.getByRole("button", { name: "Add" }).scrollIntoViewIfNeeded();
+  await checkScreen(page, "settings-form-news-group");
+});
+
+test("Spotify's settings form", async ({ page }) => {
+  const form = await changeForm(page, "spotify");
+  const players = form.getByRole("list", { name: "Players" });
+  await players.scrollIntoViewIfNeeded();
+  await expect(players.getByRole("button", { name: /^den/ })).toBeInViewport();
+  await checkScreen(page, "settings-form-spotify");
 });
 
 test("adding a connection", async ({ page }) => {

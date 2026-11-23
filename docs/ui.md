@@ -408,37 +408,50 @@ desktop / tablet (md and up)                 phone
   (memory facts, conversations), Language.
 - `SchemaForm({form, stored, secretsSet, onSubmit, …})` (`web/sdk/src/forms/`) draws a
   `FormSpec`. Its registry has one module per node kind, a mapped type over `kind`: a kind
-  without a module does not compile. A module is a draft, a zod schema from the draft to
-  JSON, and a widget. Text is an input of its format's type (a URL, a date, a time), or a
-  textarea that grows for multiline text and monospace code; the browser checks its
-  lengths, pattern and format. Text with `suggest` keeps its input and gains a Suggestions
-  button at its end, which opens a list (Popover and Command) that asks `SchemaForm`'s
-  `suggest` each time it opens, with the field's loc and the values the form holds so far (a
-  slot that fails its checks is left out); an answer to an earlier opening is dropped. A
-  spinner shows meanwhile, and "No suggestions" for none or a failed call. The list takes
-  the keys; a picked option's value goes into the input, and free text stays. Without
-  `suggest` the field is a plain input. A number has its unit inside the input and its range
-  under it. A boolean is a switch at the right of its row; `bool | None` is Default, None,
-  On or Off (Default alone when null is the default; None alone without a default). A choice
-  is a toggle group up to 4 options, a Select up to 15 and a searchable Combobox above, with
-  None for a nullable one unless null is its default; it sends the option's value with its
-  type. A list of text or numbers is a chips input (Enter, a comma or leaving the input adds
-  one); a list of choices is a checkbox group, or a multi-select Combobox above 15 options;
-  the browser checks each item, the number of items and, for a set, that they differ. A
-  const is not shown. A model of plain values is drawn in place, its fields under a legend; a
-  model with lists or models in it is a `List` row (its name, its first two plain values, its
-  error count and a chevron) that opens its screen. A ref is the model it names, one screen
-  per level; a level with nothing stored is drafted when its screen opens. Tuple, map and
-  union, and a list of anything else, are edited as JSON until slices 42d2 and 42d3.
+  without a module does not compile. A module is a draft, a zod schema from the draft to JSON,
+  and a widget. Text is an input of its format's type (a URL, a date, a time), or a textarea
+  that grows for multiline text and monospace code; the browser checks its lengths, pattern and
+  format. Text with `suggest` keeps its input and gains a Suggestions button at its end, which
+  opens a list (Popover and Command) that asks `SchemaForm`'s `suggest` each time it opens, with
+  the field's loc and the values the form holds so far (a slot that fails its checks is left
+  out); an answer to an earlier opening is dropped. A spinner shows meanwhile, and "No
+  suggestions" for none or a failed call. The list takes the keys; a picked option's value goes
+  into the input, and free text stays. Without `suggest` the field is a plain input. A number
+  has its unit inside the input and its range under it. A boolean is a switch at the right of
+  its row; `bool | None` is Default, None, On or Off (Default alone when null is the default;
+  None alone without a default). A choice is a toggle group up to 4 options, a Select up to 15
+  and a searchable Combobox above, with None for a nullable one unless null is its default; it
+  sends the option's value with its type. A list of text or numbers is a chips input (Enter, a
+  comma or leaving the input adds one); a list of choices is a checkbox group, or a multi-select
+  Combobox above 15 options; the browser checks each item, the number of items and, for a set,
+  that they differ. A list of anything else (models, nullable items, lists) is a row per item.
+  An item drawn as one field (a plain value, a list, JSON), or a small model (two plain fields
+  or fewer, not nullable), is a row of inputs with a remove button: a small model's fields sit
+  side by side from `md` and stack on a phone, with a rule between items; Add below them adds a
+  row and focuses it. Removing the last row of inputs gives the focus to the row before it, or
+  to Add. A larger model is a row of a `List`: its title (its first required text field, else
+  "Item 3"), a summary line (its next one or two plain values, or None), its own error and the
+  count of those inside, and a chevron that opens its screen; the `List`'s last row, Add, adds
+  one and opens its screen. An item stored in a shape its model cannot hold has no screen: its
+  row says so and offers Remove, and the list's JSON edits it. Add and Duplicate are disabled at
+  the list's most items. A const is not shown. A model of plain values is drawn in place, its
+  fields under a legend; a model with lists or models in it is a `List` row (its name, its first
+  two plain values, its error count and a chevron) that opens its screen. A ref is the model it
+  names, one screen per level; a level with nothing stored is drafted when its screen opens.
+  Tuple, map and union are edited as JSON until slice 42d3.
 - Screens: a form sits in a `FormDialog`, a `ResponsiveDialog` of `size="fixed"` that stays
   mounted while its form is swapped (a step's operation). A nested model opens as the next
-  screen in it: the dialog's title becomes the model's name, with a back button; the body
-  starts at the top and the back button takes the focus; Save and Cancel stay in the footer,
-  and Save saves the whole form. Back, or Escape, goes back one screen, keeps the draft and
-  gives the row the focus; Escape on the first screen closes the dialog. The caller's inputs
-  outside the form (a step's action) hide while a nested screen shows. Outside a
-  `FormDialog` the form draws its back button, title and buttons itself.
-- A compound field (a model, until 42d2 and 42d3 add the others) has a menu: "Edit as JSON"
+  screen in it: the dialog's title becomes the model's name, with a back button; the body starts
+  at the top and the back button takes the focus; Save and Cancel stay in the footer, and Save
+  saves the whole form. Back, or Escape, goes back one screen, keeps the draft and gives the row
+  the focus; Escape on the first screen closes the dialog. A list item's screen is titled by its
+  title field as it is typed, and starts with its place ("Outputs: 2 of 3"), its menu and its
+  own error. The menu moves it up or down (its screen stays, and so does the focus), duplicates
+  it (the copy's screen opens), removes it (back to the list, which takes the focus), and sets a
+  nullable item to None and back. The caller's inputs outside the form (a step's action) hide
+  while a nested screen shows. Outside a `FormDialog` the form draws its back button, title and
+  buttons itself.
+- A compound field (a model, a list; 42d3 adds the others) has a menu: "Edit as JSON"
   and back to the fields, which works when the JSON fits them (otherwise it stays JSON, with
   a note); and for a nullable one, "Set to None" and "Fill in", which keeps its draft. A
   model that is null, or unset with null as its default, shows None in place of its fields
@@ -473,12 +486,14 @@ desktop / tablet (md and up)                 phone
 - Fallbacks: a `json` node is a monospace editor with Format and a skeleton of its required
   keys as the placeholder; a parse error gives its line and column. A stored value that its
   kind cannot hold opens as JSON with a note and is sent as it is. A form whose root is JSON
-  edits the whole value. Stored keys that the form has no slot for show in a note ("Removed
-  on save: …") and are not sent.
+  edits the whole value. Stored keys that the form has no slot for, a nested model's and a
+  list item's too, show in a note ("Removed on save: first.extra, outputs.0.extra") and are
+  not sent.
 - Errors: a refused call rejects with the SDK's `CallFailed` (`code`, `message`, `issues`).
   When `onSubmit` rejects, `SchemaForm` puts each issue on its field, in place of the muted
-  line; `locate(form, loc)` follows names into objects and refs, and any other kind (a
-  list, a map, JSON) takes the rest of the loc ("Item 2: …", "0.sink: …"). An issue at the
+  line; `locate(form, loc)` follows names into objects and refs and indexes into a list's
+  items, and any other kind (a list of plain values, a map, JSON) takes the rest of the loc
+  ("Item 2: …", "0.sink: …"); so does a list for an item past its end. An issue at the
   root, at a name the form lacks or at a hidden const, and a refusal without issues, show in
   the form's alert ("Not saved") above Save. The message comes from pydantic's `type` and
   `ctx` through SDK keys (`string_too_short` gives `form.minLength`); a plugin's own

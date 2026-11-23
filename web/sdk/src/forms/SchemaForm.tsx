@@ -16,6 +16,7 @@ import { FormsProvider, RevealProvider, ScreensProvider, type Reveal, type Scree
 import { isRecord, type Drafts, type KindContext, type Scope, type SlotDraft } from "./draft";
 import { useFormHost, type FormView } from "./FormDialog";
 import { place } from "./issues";
+import { useScreenTitle } from "./kinds/items";
 import { HELD } from "./kinds/secret";
 import { Fields, firstError, type Wrong } from "./layout";
 import { KINDS } from "./registry";
@@ -99,6 +100,8 @@ export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues =
   const [opened, setOpened] = useState(0);
   const headFocused = useRef(0);
   const closed = useRef<string | null>(null);
+  const keys = useRef(0);
+  const look = useCallback((path: string) => getValues(path) as SlotDraft | undefined, [getValues]);
 
   /** Shows these screens, each with its fields drafted (a ref's level drafts when it opens). */
   const enter = useCallback(
@@ -109,26 +112,32 @@ export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues =
         const drafts = getValues(at) as unknown as Drafts;
         if (screen.node.fields.some((slot) => !drafts[keyOf(slot.name)])) setValue(at, fill(screen.node.fields, drafts, ctx) as unknown as SlotDraft["draft"]);
       }
-      setStack(next);
+      setStack(next.map((screen) => (screen.key === undefined ? { ...screen, key: ++keys.current } : screen)));
     },
     [getValues, setValue, ctx],
   );
+  const back = useCallback(() => {
+    closed.current = stack.at(-1)?.path ?? null;
+    setStack(stack.slice(0, -1));
+  }, [stack]);
   const screens = useMemo<Screens>(
     () => ({
       open: (screen) => {
         enter([...stack, screen]);
         setOpened((n) => n + 1);
       },
+      swap: (screen) => {
+        if (!screen) return back();
+        enter([...stack.slice(0, -1), screen]);
+        if (screen.key === undefined || screen.key !== stack.at(-1)?.key) setOpened((n) => n + 1);
+      },
       closed,
     }),
-    [enter, stack],
+    [enter, back, stack],
   );
   const screen = stack.at(-1) ?? null;
-  const back = useCallback(() => {
-    closed.current = stack.at(-1)?.path ?? null;
-    setStack(stack.slice(0, -1));
-  }, [stack]);
-  const view = useMemo<FormView>(() => ({ title: screen?.title ?? null, back: screen ? back : null, opened }), [screen, back, opened]);
+  const title = useScreenTitle(screen, methods.control, t);
+  const view = useMemo<FormView>(() => ({ title, back: screen ? back : null, opened }), [title, screen, back, opened]);
   useLayoutEffect(() => {
     if (!host) return;
     host.show(view);
@@ -141,15 +150,16 @@ export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues =
       if (typeof getFieldState(`${path}.draft`).error?.message === "string") return "own";
       return getFieldState(path).invalid ? "inside" : null;
     };
-    const target = firstError(slots, "", wrong, form.defs);
-    if (target) enter(screensTo(slots, target, ctx, (path) => typeof getValues(`${path}.json`) === "string"));
+    const target = firstError(slots, "", wrong, form.defs, look);
+    if (target) enter(screensTo(slots, target, ctx, look));
     setReveal((r) => ({ ...r, count: r.count + 1, target }));
-  }, [slots, getFieldState, getValues, form.defs, ctx, enter]);
+  }, [slots, getFieldState, look, form.defs, ctx, enter]);
 
   const refused = useCallback(
     (found: readonly IssueOut[], message: string | null) => {
       const unplaced = place(form, found, t, {
-        misfit: (path) => typeof getValues(`${path}.json`) === "string",
+        misfit: (path) => typeof look(path)?.json === "string",
+        has: (path) => look(path) !== undefined,
         set: (path, text) => {
           hub.set(`${path}.draft`, text);
           setError(`${path}.draft`, { type: "hub", message: text });
@@ -158,7 +168,7 @@ export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues =
       setAlert(message !== null && !found.length ? [message] : unplaced);
       revealFirst();
     },
-    [form, t, getValues, setError, revealFirst, hub],
+    [form, t, look, setError, revealFirst, hub],
   );
 
   const opening = useRef(issues);
@@ -210,8 +220,8 @@ export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues =
               <form id={formId} noValidate className="flex min-w-0 flex-col gap-6" onSubmit={(e) => void submit(e).catch(() => undefined)}>
                 {screen ? (
                   <>
-                    {host ? null : <ScreenHead title={screen.title} back={back} opened={opened} focused={headFocused} />}
-                    <ScreenBody key={screen.path} screen={screen} />
+                    {host ? null : <ScreenHead title={title ?? screen.title} back={back} opened={opened} focused={headFocused} />}
+                    <ScreenBody key={screen.key} screen={screen} />
                   </>
                 ) : (
                   <>

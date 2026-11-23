@@ -7,9 +7,9 @@ import type { useSdkT } from "../i18n";
 
 export type SdkT = ReturnType<typeof useSdkT>;
 
-/** A kind's draft: the text an input holds, a switch, a list's items, a secret, or an
- * object's slots. */
-export type Draft = string | boolean | null | readonly string[] | SecretDraft | Drafts;
+/** A kind's draft: the text an input holds, a switch, a list's plain items or its items as
+ * slots, a secret, or an object's slots. */
+export type Draft = string | boolean | null | readonly string[] | readonly SlotDraft[] | SecretDraft | Drafts;
 export interface Drafts {
   [name: string]: SlotDraft;
 }

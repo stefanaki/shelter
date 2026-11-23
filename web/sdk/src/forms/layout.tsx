@@ -3,7 +3,7 @@
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { Fragment, useId, useState } from "react";
 import { useFormContext, useFormState, useWatch, type FieldValues } from "react-hook-form";
-import type { FormSpec, Slot, SlotGroup } from "../api.gen";
+import type { FormNode, FormSpec, Slot, SlotGroup } from "../api.gen";
 import { FOCUS_RING } from "../components/shelter/focus";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../components/ui/collapsible";
 import { FieldSeparator } from "../components/ui/field";
@@ -11,6 +11,8 @@ import { cn } from "../lib/utils";
 import { holds, useForms, useReveal } from "./context";
 import { kindOf, resolve, type Scope, type SlotDraft } from "./draft";
 import { Field } from "./field";
+import { isItems, itemPath } from "./kinds/shape";
+import type { Look } from "./screens";
 import { changed, join, keyOf } from "./slot";
 
 interface Section {
@@ -38,17 +40,28 @@ function sections(slots: readonly Slot[]): Section[] {
 export type Wrong = (path: string) => "own" | "inside" | null;
 
 /** The first field with an error, in the order the fields show; an object's own error comes
- * before its fields'. */
-export function firstError(slots: readonly Slot[], base: string, wrong: Wrong, defs: FormSpec["defs"]): string | null {
+ * before its fields', and a list's items come in their order. */
+export function firstError(slots: readonly Slot[], base: string, wrong: Wrong, defs: FormSpec["defs"], look: Look): string | null {
   for (const slot of sections(slots).flatMap((section) => section.slots)) {
-    const path = join(base, keyOf(slot.name));
-    const how = wrong(path);
-    if (how === "own") return path;
-    if (how !== "inside") continue;
-    const node = resolve(slot.node, defs);
-    return node.kind === "object" ? (firstError(node.fields, join(path, "draft"), wrong, defs) ?? path) : path;
+    const found = errorIn(slot.node, join(base, keyOf(slot.name)), wrong, defs, look);
+    if (found) return found;
   }
   return null;
+}
+
+function errorIn(node: FormNode, path: string, wrong: Wrong, defs: FormSpec["defs"], look: Look): string | null {
+  const how = wrong(path);
+  if (how !== "inside") return how === "own" ? path : null;
+  const inner = resolve(node, defs);
+  if (inner.kind === "object") return firstError(inner.fields, join(path, "draft"), wrong, defs, look) ?? path;
+  const items = look(path)?.draft;
+  if (inner.kind === "list" && items !== undefined && isItems(items)) {
+    for (const i of items.keys()) {
+      const found = errorIn(inner.item, itemPath(path, i), wrong, defs, look);
+      if (found) return found;
+    }
+  }
+  return path;
 }
 
 /** The fields of one object, in sections. */

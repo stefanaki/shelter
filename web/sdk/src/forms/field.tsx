@@ -11,12 +11,12 @@ import { Badge } from "../components/ui/badge";
 import { Field as FieldBox, FieldContent, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "../components/ui/field";
 import { cn } from "../lib/utils";
 import { holds, useForms, useReveal, useScreens } from "./context";
-import { isRecord, kindOf, resolve, type Draft, type Drafts, type KindContext, type Scope, type SdkT, type SlotDraft } from "./draft";
+import { kindOf, resolve, type Draft, type Drafts, type KindContext, type Scope, type SdkT, type SlotDraft } from "./draft";
 import { JsonEditor } from "./kinds/json";
 import { parseJson } from "./kinds/jsontext";
 import { summary } from "./kinds/object";
 import { FieldMenu, type MenuItem } from "./menu";
-import { changed, edited, join, keyOf, partial, staleKeys, unset } from "./slot";
+import { changed, edited, join, keyOf, soFar, staleIn, unset } from "./slot";
 
 function defaultText(node: FormNode, value: JsonValue | undefined, t: SdkT): string | null {
   // A choice's default reads as its option's label.
@@ -28,10 +28,8 @@ function defaultText(node: FormNode, value: JsonValue | undefined, t: SdkT): str
 }
 
 /** The value a compound slot shows as JSON: what it holds so far, or its default while unset. */
-function toJson(slot: Slot, node: FormNode, draft: SlotDraft, ctx: KindContext): string {
-  let value: JsonValue = null;
-  if (draft.state === "unset") value = slot.default?.value ?? null;
-  else if (draft.state === "value" && node.kind === "object" && isRecord(draft.draft)) value = partial(node.fields, draft.draft as Drafts, ctx);
+function toJson(slot: Slot, draft: SlotDraft, ctx: KindContext): string {
+  const value = draft.state === "unset" ? (slot.default?.value ?? null) : (soFar(slot, draft, ctx) ?? null);
   return JSON.stringify(value, null, 2);
 }
 
@@ -44,29 +42,82 @@ function fromJson(slot: Slot, node: FormNode, draft: SlotDraft, ctx: KindContext
   const value = parsed.value;
   if (value === null) return node.nullable ? { state: "null", draft: draft.draft, json: null } : undefined;
   // A key the fields lack would be lost on the way back.
-  if (node.kind === "object" && isRecord(value) && staleKeys(node, value, ctx.defs).length) return undefined;
+  if (staleIn(node, value, ctx.defs).length) return undefined;
   const next = kindOf(ctx.kinds, slot.node).draft(slot.node, value, ctx);
   return next === undefined ? undefined : { state: "value", draft: next, json: null };
 }
 
-/** How many errors the form has inside a slot's draft. */
-function countErrors(tree: unknown): number {
-  if (!isRecord(tree)) return 0;
+const isTree = (value: unknown): value is { [key: string]: unknown } => typeof value === "object" && value !== null;
+
+/** How many errors the form has inside a slot's draft. react-hook-form keeps a list's items'
+ * errors in an array. */
+export function countErrors(tree: unknown): number {
+  if (!isTree(tree)) return 0;
   return Object.entries(tree).reduce((n, [key, value]) => {
-    if (key === "ref" || !isRecord(value)) return n;
+    if (key === "ref" || !isTree(value)) return n;
     return n + (typeof value.message === "string" ? 1 : 0) + countErrors(value);
   }, 0);
 }
 
-/** One slot: its label row, its widget (or its stored value as JSON) and its muted line. */
-export function Field({ slot, scope }: { slot: Slot; scope: Scope }) {
+/** Sets the slot at `path`. An edit also gives the slots that hold it (`ancestors`) a value, and
+ * drops the hub's errors on it, inside it and on the objects that hold it. */
+export function useUpdate(path: string, ancestors: readonly string[]): (next: SlotDraft, edit?: boolean) => void {
+  const { control, setValue, getValues, getFieldState, setError, trigger, clearErrors } = useFormContext<FieldValues>();
+  // Read while drawing, so the hook follows it.
+  const { isSubmitted } = useFormState({ control, name: `${path}.draft` });
+  const reveal = useReveal();
+  return (next, edit = true) => {
+    setValue(path, next, { shouldDirty: true });
+    if (edit) {
+      // An edit inside an unset or null object gives that object a value.
+      for (const above of ancestors) {
+        if (getValues(`${above}.state`) !== "value") setValue(`${above}.state`, "value");
+      }
+      // A validator across fields put its error on the object that holds them.
+      const above = new Set(ancestors.map((a) => `${a}.draft`));
+      for (const key of [...reveal.hub.keys()]) if (holds(path, key) || above.has(key)) reveal.hub.delete(key);
+    }
+    const restore = () => {
+      for (const [key, message] of reveal.hub) if (!getFieldState(key).error) setError(key, { type: "hub", message });
+    };
+    if (isSubmitted) void trigger().then(restore);
+    else {
+      // Before a save every error is the hub's.
+      clearErrors();
+      restore();
+    }
+  };
+}
+
+/** Calls `focus` when a failed save finds the field at `path` first (once per save), and when
+ * the screen it opened closes. */
+export function useFocusOn(path: string, focus: () => void) {
+  const reveal = useReveal();
+  const screens = useScreens();
+  const latest = useRef(focus);
+  latest.current = focus;
+  useEffect(() => {
+    // Also when a group or a screen that hides it opens.
+    if (reveal.target !== path || reveal.focused.current === reveal.count) return;
+    reveal.focused.current = reveal.count;
+    latest.current();
+  }, [reveal, path]);
+  useEffect(() => {
+    if (screens.closed.current !== path) return;
+    screens.closed.current = null;
+    latest.current();
+  }, [screens, path]);
+}
+
+/** One slot: its label row, its widget (or its stored value as JSON) and its muted line. `at`
+ * puts it at another path than its name gives (a list's item). */
+export function Field({ slot, scope, at }: { slot: Slot; scope: Scope; at?: string }) {
   const ctx = useForms();
   const { t, kinds, defs } = ctx;
-  const path = join(scope.path, keyOf(slot.name));
-  const { control, setValue, getValues, getFieldState, setError, trigger, clearErrors } = useFormContext<FieldValues>();
+  const path = at ?? join(scope.path, keyOf(slot.name));
+  const { control, getFieldState } = useFormContext<FieldValues>();
   const draft = useWatch({ control, name: path }) as SlotDraft;
   const formState = useFormState({ control, name: `${path}.draft` });
-  const reveal = useReveal();
   const screens = useScreens();
   const box = useRef<HTMLDivElement & HTMLFieldSetElement>(null);
   const id = useId();
@@ -75,29 +126,7 @@ export function Field({ slot, scope }: { slot: Slot; scope: Scope }) {
   const kind = kindOf(kinds, node);
 
   const error = getFieldState(`${path}.draft`, formState).error?.message;
-  /** Sets the slot; an edit also gives the objects that hold it a value. */
-  const update = (next: SlotDraft, edit = true) => {
-    setValue(path, next, { shouldDirty: true });
-    if (edit) {
-      // An edit inside an unset or null object gives that object a value.
-      for (const above of scope.ancestors) {
-        if (getValues(`${above}.state`) !== "value") setValue(`${above}.state`, "value");
-      }
-      // The hub's errors on this field, the ones it holds and the objects that hold it (a
-      // validator across their fields) go; the others stay.
-      const above = new Set(scope.ancestors.map((a) => `${a}.draft`));
-      for (const key of [...reveal.hub.keys()]) if (holds(path, key) || above.has(key)) reveal.hub.delete(key);
-    }
-    const restore = () => {
-      for (const [key, message] of reveal.hub) if (!getFieldState(key).error) setError(key, { type: "hub", message });
-    };
-    if (formState.isSubmitted) void trigger().then(restore);
-    else {
-      // Before a save every error is the hub's.
-      clearErrors();
-      restore();
-    }
-  };
+  const update = useUpdate(path, scope.ancestors);
   const reset = slot.default ? () => update(unset(slot, ctx)) : null;
   const clear = node.nullable ? () => update({ state: "null", draft: draft.draft, json: null }) : null;
   const own = !scope.inherited && !kind.ownState;
@@ -113,19 +142,7 @@ export function Field({ slot, scope }: { slot: Slot; scope: Scope }) {
   const layout = misfit ? "field" : kind.layout(node, draft.draft);
   const faded = draft.state === "unset" || scope.inherited;
 
-  useEffect(() => {
-    // After a failed save the first error takes the focus once, also when its group opens.
-    if (reveal.target !== path || reveal.focused.current === reveal.count) return;
-    reveal.focused.current = reveal.count;
-    focusIn(box.current);
-  }, [reveal, path]);
-
-  useEffect(() => {
-    // Back from its screen, the row that opened it takes the focus.
-    if (screens.closed.current !== path) return;
-    screens.closed.current = null;
-    focusIn(box.current);
-  }, [screens, path]);
+  useFocusOn(path, () => focusIn(box.current));
 
   // Null, or unset with null as its default: a model shows None in place of its fields.
   const none = draft.state === "null" || (draft.state === "unset" && slot.default?.value === null);
@@ -137,7 +154,7 @@ export function Field({ slot, scope }: { slot: Slot; scope: Scope }) {
           ? { label: t("form.toValue"), onSelect: () => update({ ...draft, state: "value", json: null }) }
           : misfit
             ? { label: t("form.editFields"), disabled: !fields, onSelect: () => fields && update(fields, draft.state !== "unset") }
-            : { label: t("form.editJson"), onSelect: () => update({ ...draft, json: toJson(slot, node, draft, ctx) }, false) },
+            : { label: t("form.editJson"), onSelect: () => update({ ...draft, json: toJson(slot, draft, ctx) }, false) },
         ...(clear && !none ? [{ label: t("form.toNone"), onSelect: clear } satisfies MenuItem] : []),
       ]}
     />
@@ -145,7 +162,12 @@ export function Field({ slot, scope }: { slot: Slot; scope: Scope }) {
   const marks = (
     <>
       {own && changed(slot, draft) ? <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-info" /> : null}
-      {own && draft.state === "unset" ? <Badge variant="secondary">{t("form.default")}</Badge> : null}
+      {own && draft.state === "unset" ? (
+        // Pulled in, so a label row is as tall with the badge as without it (a row of inputs).
+        <Badge variant="secondary" className="-my-0.5">
+          {t("form.default")}
+        </Badge>
+      ) : null}
       {own && changed(slot, draft) && reset ? (
         <IconButton icon={ArrowCounterClockwiseIcon} label={t("form.reset")} size="sm" className="-my-2" onClick={reset} />
       ) : null}
@@ -235,7 +257,7 @@ export function Field({ slot, scope }: { slot: Slot; scope: Scope }) {
   return (
     <FieldBox ref={box} data-state={draft.state} data-invalid={!!error || undefined} className="min-w-0 gap-2">
       {head}
-      {fade(widget)}
+      {fade(none && kind.compound && !misfit ? <p className="text-sm text-muted-foreground">{t("form.none")}</p> : widget)}
       {line}
     </FieldBox>
   );
@@ -244,7 +266,7 @@ export function Field({ slot, scope }: { slot: Slot; scope: Scope }) {
 const FOCUSABLE = "input, textarea, button, [tabindex]:not([tabindex='-1'])";
 
 /** The control that is marked wrong, else the field's first control (not its label row's). */
-function focusIn(box: HTMLElement | null) {
+export function focusIn(box: HTMLElement | null) {
   const wrong = box?.querySelector<HTMLElement>('[aria-invalid="true"]');
   const first = [...(box?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].find((el) => !el.closest("[data-field-head]"));
   (wrong ?? first)?.focus();

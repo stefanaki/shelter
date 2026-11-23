@@ -2618,6 +2618,25 @@ both.
   nullable list can be set to None. "Edit as JSON" on a list. `locate` goes into a list's
   items; a failed save opens the item's screen. Playwright opens PipeWire's, News' and
   Spotify's change forms and an item's screen. Labels in English and Greek.
+  - **Changed in the slice:** every list is compound, so a list of plain values or choices also
+    has "Edit as JSON", and a nullable one None (42c2 could not set it to null). A list's items
+    are slot drafts (`$outputs.draft.0`, a bare index), and an item checks as a required slot
+    without a default. An item drawn as one field (a nullable plain value, a list, and for now a
+    map, a tuple, a union or JSON) is a row of inputs too, labelled "Item 2"; a small model is a
+    non-nullable one. An item stored in a shape its model cannot hold is a `List` row without a
+    screen, with Remove, kept as it is. An item's screen starts with its place ("Outputs: 2 of
+    3"), its menu and its own error; its title follows its title field as it is typed; Duplicate
+    opens the copy's screen; a move keeps the screen and the focus (`Screen` gains `item` and a
+    `key`, `Screens` gains `swap`). Add and Duplicate are disabled at `max_items`. Removing the
+    last row of inputs gives the focus to the row before it, or to Add. The count of items is
+    checked before the items, so its message stays the list's own. An issue at an item past the
+    list's end lands on the list. `staleKeys` follows list items (`outputs.0.extra`). `Field`
+    takes `at` (a path other than its name gives), and its update and focus moved into
+    `useUpdate` and `useFocusOn` for the item's menu and rows; `plain` moved to
+    `kinds/shape.ts`. The Default badge no longer makes a label row taller, so a row's inputs
+    line up. The fake hub's `forms` option lists PipeWire, News and Spotify with their fullest
+    corpus values; Playwright also shows a News group's screen, with its feeds as rows of
+    inputs.
 - **Architecture:** UI §8.5 (layout: lists).
 - **v1:** none.
 - **Done when:** SDK tests: a list item opens, is edited, moved, duplicated and removed,
