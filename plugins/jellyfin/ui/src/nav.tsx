@@ -15,13 +15,13 @@ export function useOpen(): (item: MediaItem) => void {
   return (item) => route.navigate(placeOf(item));
 }
 
-/** Back to the page's top; the phone's own Back goes to the last place. */
+/** Back to the last place in the page, else to its top. */
 export function BackButton() {
   const t = useT();
   const route = usePageRoute();
   return (
     <Inline>
-      <Button variant="ghost" size="sm" onClick={() => route.navigate([])}>
+      <Button variant="ghost" size="sm" onClick={() => route.back([])}>
         <ArrowLeftIcon aria-hidden />
         {t("jf.back")}
       </Button>
