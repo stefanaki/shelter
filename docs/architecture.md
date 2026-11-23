@@ -677,12 +677,17 @@ client → hub
 - **Admin work is operations too** (D12): managing connections, clients, pairing approvals,
   agent history and automations are owner-only operations with `agent=False`, in the one
   registry. The kernel's are
-  `connections.plugins|list|get|add|change|set_enabled|remove|set_guests|oauth_start`,
+  `connections.plugins|list|get|add|change|suggest|set_enabled|remove|set_guests|oauth_start`,
   `clients.list|revoke`, `pairing.pending|approve|deny` and
   `agent.runs|conversations|conversation|delete_conversation|facts|forget`.
   `PluginOut.form` is a plugin's settings as a form spec (§4.1), and the generated types
   hold `FormSpec` with its nodes as `FormNode` (not `Node`, the DOM's), a union
-  discriminated by `kind`. An
+  discriminated by `kind`. `connections.suggest(plugin, path, settings, id?)` finds the
+  suggestion source of the text field at `path` in the plugin's form (an index matches any
+  list item, a union tries each variant), fills in the stored secrets of connection `id`
+  that `settings` leaves out, and runs the source (§4.1); it gives `SuggestionOut {value,
+  label, detail}`, the label being the value when the plugin gives none. A path without a
+  source, or a connection of another plugin, is `InvalidArguments`. An
   owner's view of a connection adds `enabled`, `single`, its settings without secret values
   (as stored when they no longer validate) and its guest overrides. REST keeps only what
   isn't JSON over a socket.

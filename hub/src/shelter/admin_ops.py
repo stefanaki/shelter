@@ -8,14 +8,16 @@ import asyncio
 from collections.abc import Mapping, Sequence
 
 from pydantic import JsonValue
-from shelter_core import NotFound, OAuth, Plugin, action, query
+from shelter_core import InvalidArguments, NotFound, OAuth, Plugin, action, query
+from shelter_core.forms import SuggestRequest
 
 from shelter.auth import Clients, Pairing
 from shelter.caller import Role
-from shelter.connections import ConnectionInfo, Connections
+from shelter.connections import ConnectionInfo, Connections, keep_secrets
 from shelter.forms import form_of
 from shelter.oauth import Logins
 from shelter.operations import Operations
+from shelter.suggest import source_at, suggestions
 from shelter.view import View
 from shelter.wire import (
     ClientOut,
@@ -24,6 +26,7 @@ from shelter.wire import (
     PendingOut,
     PluginOut,
     SettingsOut,
+    SuggestionOut,
     client_out,
     pending_out,
 )
@@ -91,6 +94,32 @@ class ConnectionOps:
     @query("A connection with its settings, health and guest overrides.")
     async def get(self, id: str) -> ConnectionAdminOut:
         return await self._admin(await self._connections.get(id))
+
+    @query(
+        "Values a plugin suggests for the settings field at `path` (names and list indexes), "
+        "from the settings a form holds now; the stored secrets of connection `id` fill in."
+    )
+    async def suggest(
+        self,
+        plugin: str,
+        path: list[str | int],
+        settings: dict[str, JsonValue],
+        id: str | None = None,
+    ) -> list[SuggestionOut]:
+        installed = self._plugins.get(plugin)
+        if installed is None:
+            raise InvalidArguments(f"plugin {plugin!r} is not installed")
+        source = source_at(self._forms[plugin], path)
+        if source is None:
+            where = ".".join(map(str, path))
+            raise InvalidArguments(f"{plugin}: the field {where!r} has no suggestions")
+        draft: dict[str, JsonValue] = settings
+        if id is not None:
+            info = await self._connections.get(id)
+            if info.plugin != plugin:
+                raise InvalidArguments(f"{id} is not a connection of {plugin}")
+            draft = keep_secrets(installed, info.settings, settings)
+        return await suggestions(installed, source, SuggestRequest(tuple(path), draft))
 
     @action("Add a connection of a plugin and start it.", agent=False, timeout=_CHANGE_TIMEOUT)
     async def add(
