@@ -2457,7 +2457,7 @@
                         "min_length": null,
                         "nullable": true,
                         "pattern": null,
-                        "suggest": null
+                        "suggest": "sinks"
                       },
                       "placeholder": null,
                       "required": false
@@ -2477,7 +2477,7 @@
                         "min_length": null,
                         "nullable": true,
                         "pattern": "^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$",
-                        "suggest": null
+                        "suggest": "bluetooth"
                       },
                       "placeholder": null,
                       "required": false

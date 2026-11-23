@@ -1,10 +1,11 @@
 """A PipeWire connection's settings: the outputs it offers and the players that play there."""
 
 import re
-from typing import Self
+from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from shelter_core import Settings
+from shelter_core.forms import Suggest
 
 LOCAL_ID = r"^[a-z][a-z0-9_]*$"
 BT_ADDRESS = r"^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$"
@@ -20,10 +21,10 @@ class OutputSettings(BaseModel):
 
     id: str = Field(pattern=LOCAL_ID, description="Local id: speakers gives pipewire.speakers")
     name: str = Field(min_length=1, max_length=64, description="What people call it")
-    sink: str | None = Field(
+    sink: Annotated[str, Suggest("sinks")] | None = Field(
         default=None, description="Its wired PipeWire sink name (`pactl list sinks short`)"
     )
-    bluetooth: str | None = Field(
+    bluetooth: Annotated[str, Suggest("bluetooth")] | None = Field(
         default=None,
         pattern=BT_ADDRESS,
         description="Its Bluetooth address (`bluetoothctl devices`)",

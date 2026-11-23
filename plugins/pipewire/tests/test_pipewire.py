@@ -16,6 +16,7 @@ from shelter.caller import Caller
 from shelter.config import Config, Paths
 from shelter.connections import ConnectionInfo
 from shelter.hub import Hub
+from shelter.wire import SuggestionOut
 from shelter_core import InvalidArguments, OperationFailed, PermissionDenied
 from shelter_core.audio import AudioOutput
 from shelter_pipewire import PLUGIN
@@ -729,6 +730,42 @@ class TestAddBluetooth:
 
         with pytest.raises(PermissionDenied):
             await scan(hub, GUEST)
+
+
+class TestSuggestions:
+    async def test_an_output_s_sink_suggests_the_wired_sinks(
+        self, hub: Hub, machine: Machine
+    ) -> None:
+        machine.devices[HEADSET_BT].connected = True  # its sink is found by its address
+
+        found = await suggest(hub, ["outputs", 1, "sink"])
+
+        assert found == [
+            SuggestionOut(value=WIRED_SPEAKERS, label="USB Audio Speakers", detail=None)
+        ]
+
+    async def test_an_output_s_bluetooth_suggests_the_audio_devices_the_machine_knows(
+        self, hub: Hub, machine: Machine
+    ) -> None:
+        machine.devices["00:00:00:00:00:06"] = Device("Pixel 9", icon="phone")
+
+        found = await suggest(hub, ["outputs", 0, "bluetooth"])
+
+        assert found == [
+            SuggestionOut(value=SPEAKERS_BT, label="EDIFIER R1700BT", detail=SPEAKERS_BT),
+            SuggestionOut(value=HEADSET_BT, label="EDIFIER WH700NB Pro", detail=HEADSET_BT),
+            SuggestionOut(value=BUDS_BT, label="REDMI Buds 8 Lite", detail=BUDS_BT),
+        ]
+
+    async def test_no_sound_system_gives_no_suggestions(self, hub: Hub, machine: Machine) -> None:
+        machine.up = False
+
+        assert await suggest(hub, ["outputs", 0, "sink"]) == []
+
+
+async def suggest(hub: Hub, path: list[JsonValue]) -> object:
+    args: dict[str, JsonValue] = {"plugin": "pipewire", "path": path, "settings": SETTINGS}
+    return await hub.operations.run("connections.suggest", args, OWNER)
 
 
 def cast_list(value: JsonValue) -> list[JsonValue]:
