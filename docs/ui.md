@@ -132,7 +132,12 @@ These stop the drift and the stray scrollbars.
   keyboard (`interactive-widget=resizes-content`), so where the browser honours that, `dvh`
   ends above the keyboard.
 - **Layers.** Only shadcn's portalled layers (Popover, Tooltip, Dialog, Sheet, Drawer,
-  toasts) stack above content. No `z-index` in plugin code.
+  toasts) stack above content, and the media toolbar over its own page. No `z-index` in
+  plugin code.
+- **The media toolbar stays at the top** of the main column while its page scrolls
+  (`MediaToolbar`, sticky, a layer over the page's positioned content such as artwork
+  marks). It spans the page's column, flush with its top. Its sections that do not fit
+  fold into a menu, so the bar never scrolls sideways.
 
 ## 6. Components
 
@@ -160,7 +165,9 @@ Compositions in `shelter/`:
 | `ResponsiveDialog` | Drawer below `md`, Dialog from `md`; one API. The title and the `footer` stay in place; the body scrolls between them, in a `ScrollRegion` on the Dialog. The Dialog keeps 2rem from the screen's edges. `size`: `fit` (the default) takes the content's height; `fixed` keeps one size whatever it holds (46rem by 42rem on the Dialog, 80% of the screen's height on the Drawer), for content that loads or changes while it shows. `initialFocus` names what takes the focus on open, which may be a link: Radix passes links over. When `scrollKey` changes, the body scrolls back to its top (a sheet that steps to another item) |
 | `ScrollRegion` | A vertical `ScrollArea` that keeps its width: a thin scrollbar on hover, not the browser's. A card's body, the main column, the catalog and a dialog's body scroll in one |
 | `ConfirmDialog` | AlertDialog for operations with `confirm` (architecture §5.4) |
-| `Page`, `PageHeader`, `Section` | The page container, its title row (title, actions) and titled sections |
+| `Page`, `PageHeader`, `Section` | The page container, its title row (title, actions) and titled sections. A sub-view's `PageHeader` takes `crumbs` (its `Breadcrumbs`, above the title) and `back` (the fallback path of a Back `IconButton` before the title, through `PageRoute.back`) |
+| `Breadcrumbs` | The places on the way to a sub-view (`{label, path}`), as links through `PageRoute.href`; the last is the current place. With more than three, the middle ones fold into a menu behind an ellipsis |
+| `MediaToolbar` | A media page's bar (§5): its `sections` (`{id, label, path}`) on the left as links, the `current` one underlined (`aria-current`); `search` (the field) and `end` (the player picker) on the right. Sections that do not fit go into a menu, which names the current one when it is there. Below `md` the search is an `IconButton` that opens the field across the bar, with a button and Esc to close it; the field reads `ToolbarSearchContext` (`compact`, `close`) |
 | `List`, `ListRow` | Rows in a bordered list (connections, scenes, steps): a title (cut to one line, or `wrap`), muted lines, actions on the right, a link (`href`) and anything below |
 | `Stat`, `ValueRow` | A labelled value (no label on a card, whose frame names it; `card` puts a page's headline number in a Card); a label-value row in a detail view |
 | `RangeSlider`, `ColourSwatches`, `ColourInput` | Slider bound to an entity's `ranges`; swatches from its `options`; a colour picker that reports once picked |

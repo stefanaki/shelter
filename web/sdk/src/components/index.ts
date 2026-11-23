@@ -137,6 +137,7 @@ export {
 } from "./ui/tooltip";
 export { IconButton, type IconButtonProps } from "./shelter/IconButton";
 
+export { Breadcrumbs, type Crumb } from "./shelter/Breadcrumbs";
 export { Choices, type ChoicesProps } from "./shelter/Choices";
 export { ColourInput, type ColourInputProps } from "./shelter/ColourInput";
 export { ColourSwatches, type ColourSwatchesProps } from "./shelter/ColourSwatches";
@@ -151,8 +152,15 @@ export { Markdown } from "./shelter/Markdown";
 export { MediaArt, shapeOf, type ArtShape, type ArtSize, type MediaArtProps } from "./shelter/MediaArt";
 export { MediaHero, type MediaHeroProps } from "./shelter/MediaHero";
 export { MediaGrid, MediaRow, MediaTile } from "./shelter/MediaTiles";
+export {
+  MediaToolbar,
+  ToolbarSearchContext,
+  type MediaToolbarProps,
+  type ToolbarSearch,
+  type ToolbarSection,
+} from "./shelter/MediaToolbar";
 export { MD_UP, useMediaQuery } from "./shelter/media-query";
-export { Page, PageHeader, Section } from "./shelter/Page";
+export { Page, PageHeader, Section, type PageHeaderProps } from "./shelter/Page";
 export { Photo } from "./shelter/Photo";
 export { NowPlaying, type NowPlayingProps } from "./shelter/NowPlaying";
 export { PlayerCard } from "./shelter/PlayerCard";

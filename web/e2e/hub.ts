@@ -3,6 +3,7 @@
 import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { GALLERY, GALLERY_MODULE, GALLERY_PAGE, GALLERY_UI } from "./gallery";
 import { artwork, JELLYFIN_PAGE, JELLYFIN_RESULTS, LIB } from "./jellyfin";
 import { NEWS_IMAGES, NEWS_PAGE, newsEntities, newsImage } from "./news";
 import { COVER, QUEUE, LIB as SPOTIFY_LIB, SPOTIFY_PAGE, SPOTIFY_RESULTS } from "./spotify";
@@ -34,8 +35,8 @@ function ui(plugin: string): { entry: string; css: string[] } {
   return { entry: base + m.entry, css: m.css.map((c) => base + c) };
 }
 
-function connection(id: string, plugin: string, name: string): Json {
-  return { id, plugin, name, status: "running", health: { level: "ok", problem: null }, ui: ui(plugin) };
+function connection(id: string, plugin: string, name: string, built: Json = ui(plugin)): Json {
+  return { id, plugin, name, status: "running", health: { level: "ok", problem: null }, ui: built };
 }
 
 function entity(id: string, plugin: string, type: string, name: string, value: Json, extra: Json = {}): Json {
@@ -402,6 +403,8 @@ export interface HubOptions {
   spotify?: boolean;
   /** Add two groups of headlines and the News page (slice 39b). */
   news?: boolean;
+  /** Add the page of SDK parts no plugin page shows yet (slices 43c–43d). */
+  gallery?: boolean;
   /** Let time run on from NOW: the chat's scroll waits on `Date.now`, which a fixed time stops. */
   runningClock?: boolean;
   /** This client is a screen (slice 40d); `film`: the hub plays a film on it at once. */
@@ -471,6 +474,7 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
       ...(options.cards ? [connection("pipewire", "pipewire", "PipeWire"), connection("screen", "screen", "Screens"), connection("lgtv", "lgtv", "LG TV"), connection("webcam", "webcam", "Webcam")] : []),
       ...(options.jellyfin ? [connection("jellyfin", "jellyfin", "Jellyfin"), ...(options.cards ? [] : [connection("screen", "screen", "Screens")])] : []),
       ...(options.news ? [connection("news", "news", "News")] : []),
+      ...(options.gallery ? [connection(GALLERY, GALLERY, "Media parts", GALLERY_UI)] : []),
     ];
     const entities = [
       ...ENTITIES,
@@ -488,6 +492,7 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
       ...(options.jellyfin ? [JELLYFIN_PAGE] : []),
       ...(options.spotify ? [SPOTIFY_PAGE] : []),
       ...(options.news ? [NEWS_PAGE] : []),
+      ...(options.gallery ? [GALLERY_PAGE] : []),
     ];
     ws.send(JSON.stringify({ type: "sync", connections, entities, pages }));
     ws.onMessage((raw) => {
@@ -523,6 +528,7 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
   });
   await page.route(/\/plugins\/([a-z0-9_]+)\/ui\/(.+)$/, (route, request) => {
     const [, plugin, file] = /\/plugins\/([a-z0-9_]+)\/ui\/(.+)$/.exec(new URL(request.url()).pathname)!;
+    if (plugin === GALLERY) return void route.fulfill({ contentType: "text/javascript", body: GALLERY_MODULE });
     void route.fulfill({ path: join(REPO, UI_DIRS[plugin!]!, "dist", file!) });
   });
   await page.route(NEWS_IMAGES, (route, request) => void route.fulfill(newsImage(request.url())));
