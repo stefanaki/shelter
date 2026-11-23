@@ -5,11 +5,7 @@ import { isRecord, type Drafts, type Kind, type WidgetProps } from "../draft";
 import { Fields } from "../layout";
 import { keyOf, objectDrafts, objectSchema } from "../slot";
 import { optionOf } from "./choice";
-
-const PLAIN: ReadonlySet<FormNode["kind"]> = new Set(["text", "number", "boolean", "choice", "secret", "const"]);
-
-/** A value drawn as one input. */
-export const plain = (node: FormNode): boolean => PLAIN.has(node.kind) || (node.kind === "union" && node.variants.every((v) => plain(v.node)));
+import { plain } from "./shape";
 
 export const objectKind: Kind<ObjectNode, Drafts> = {
   layout: () => "section",
@@ -25,11 +21,13 @@ function ObjectWidget({ node, inner }: WidgetProps<ObjectNode, Drafts>) {
   return <Fields slots={node.fields} scope={inner} />;
 }
 
-/** An object's row line: its first two plain values ("cpu · 2 GB"). */
-export function summary(node: ObjectNode, drafts: Drafts): string {
+/** An object's row line: its first two plain values ("cpu · 2 GB"), but the one named `skip`
+ * (a list item's title). */
+export function summary(node: ObjectNode, drafts: Drafts, skip: string | null = null): string {
   const parts: string[] = [];
   for (const slot of node.fields) {
     const draft = drafts[keyOf(slot.name)];
+    if (slot.name === skip) continue;
     if (!draft || draft.state === "null" || draft.json !== null || typeof draft.draft !== "string") continue;
     const text = shown(slot.node, draft.draft.trim());
     if (text) parts.push(text);

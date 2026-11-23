@@ -1,9 +1,10 @@
 // A slot's draft and its states: set from a stored value or the default, edited, reset, and
 // turned back into JSON. The slot owns whether a value is there; its kind owns the value.
 import { z } from "zod";
-import type { FormSpec, JsonValue, ObjectNode, Slot } from "../api.gen";
+import type { FormNode, FormSpec, JsonValue, ObjectNode, Slot } from "../api.gen";
 import { isRecord, kindOf, refuse, resolve, type Draft, type Drafts, type Kind, type KindContext, type SlotDraft } from "./draft";
 import { parseJson } from "./kinds/jsontext";
+import { isItems, itemSlot, listShape } from "./kinds/shape";
 
 export type Stored = Readonly<Record<string, JsonValue | undefined>>;
 export type Values = Record<string, JsonValue>;
@@ -72,21 +73,33 @@ export function fill(slots: readonly Slot[], drafts: Drafts, ctx: KindContext): 
 }
 
 /** What an object's drafts hold so far, unset slots left out: each slot that checks out, and
- * of a nested object the slots of it that do. */
+ * of a nested object or list the parts of it that do. */
 export function partial(slots: readonly Slot[], drafts: Drafts, ctx: KindContext): Values {
   const out: Values = {};
   for (const slot of slots) {
     const draft = drafts[keyOf(slot.name)];
-    if (!draft) continue;
-    const parsed = slotSchema(slot, ctx).safeParse(draft);
-    const node = resolve(slot.node, ctx.defs);
-    if (parsed.success) {
-      if (parsed.data !== undefined) out[slot.name] = parsed.data;
-    } else if (node.kind === "object" && draft.json === null && isRecord(draft.draft)) {
-      out[slot.name] = partial(node.fields, draft.draft as Drafts, ctx);
-    }
+    const value = draft && soFar(slot, draft, ctx);
+    if (value !== undefined) out[slot.name] = value;
   }
   return out;
+}
+
+/** What a slot holds so far: its value when it checks out, else an object's fields and a
+ * list's items that do; undefined when unset or when nothing does. */
+export function soFar(slot: Slot, draft: SlotDraft, ctx: KindContext): JsonValue | undefined {
+  const parsed = slotSchema(slot, ctx).safeParse(draft);
+  if (parsed.success) return parsed.data;
+  if (draft.state !== "value" || draft.json !== null) return undefined;
+  const node = resolve(slot.node, ctx.defs);
+  if (node.kind === "object" && isRecord(draft.draft)) return partial(node.fields, draft.draft as Drafts, ctx);
+  if (node.kind === "list" && listShape(node) === "items" && isItems(draft.draft)) {
+    const item = itemSlot(node);
+    return draft.draft.flatMap((d) => {
+      const value = soFar(item, d, ctx);
+      return value === undefined ? [] : [value];
+    });
+  }
+  return undefined;
 }
 
 /** From a slot's draft to its value: undefined when unset, so it is left out. */
@@ -125,7 +138,8 @@ export function objectSchema(slots: readonly Slot[], ctx: KindContext): z.ZodTyp
   return schema as unknown as z.ZodType<Values, Drafts>;
 }
 
-/** The stored keys that the form has no slot for, nested objects' too ("first.extra"). */
+/** The stored keys that the form has no slot for, nested objects' and list items' too
+ * ("first.extra", "outputs.0.extra"). */
 export function staleKeys(node: ObjectNode, stored: Stored, defs: FormSpec["defs"], prefix = ""): string[] {
   const names = new Map(node.fields.map((slot) => [slot.name, slot]));
   return Object.keys(stored).flatMap((key) => {
@@ -133,7 +147,16 @@ export function staleKeys(node: ObjectNode, stored: Stored, defs: FormSpec["defs
     const value = stored[key];
     if (value === undefined) return [];
     if (!slot) return [join(prefix, key)];
-    const inner = resolve(slot.node, defs);
-    return inner.kind === "object" && isRecord(value) ? staleKeys(inner, value, defs, join(prefix, key)) : [];
+    return staleIn(slot.node, value, defs, join(prefix, key));
   });
+}
+
+/** The stale keys inside one value of `node`. */
+export function staleIn(node: FormNode, value: JsonValue, defs: FormSpec["defs"], prefix = ""): string[] {
+  const inner = resolve(node, defs);
+  if (inner.kind === "object" && isRecord(value)) return staleKeys(inner, value, defs, prefix);
+  if (inner.kind === "list" && listShape(inner) === "items" && Array.isArray(value)) {
+    return value.flatMap((item, i) => (item === null ? [] : staleIn(inner.item, item, defs, join(prefix, String(i)))));
+  }
+  return [];
 }

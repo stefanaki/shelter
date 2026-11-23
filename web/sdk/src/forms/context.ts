@@ -1,7 +1,7 @@
 // The kinds, messages and definitions of the form being drawn, for its fields and widgets;
 // the field a failed save points at; and the screens of nested objects.
 import { createContext, useContext } from "react";
-import type { ObjectNode } from "../api.gen";
+import type { ListNode, ObjectNode } from "../api.gen";
 import type { KindContext } from "./draft";
 
 const Forms = createContext<KindContext | null>(null);
@@ -47,10 +47,26 @@ export interface Screen {
   node: ObjectNode;
   /** The slots that hold this one, and the slot itself: an edit gives each of them a value. */
   ancestors: readonly string[];
+  /** The object is this item of a list: its screen has a menu to move, copy or remove it. */
+  item?: ScreenItem;
+  /** Set as the screen shows. An item that moves keeps it, so its screen stays as it is. */
+  key?: number;
+}
+
+export interface ScreenItem {
+  /** The path of the list's slot. */
+  list: string;
+  node: ListNode;
+  index: number;
+  /** The list's label. */
+  label: string;
 }
 
 export interface Screens {
   open(screen: Screen): void;
+  /** Shows `screen` in place of the one on top, or goes back with null. A screen with the key of
+   * the one on top (an item that moved) keeps its place; another starts at its top. */
+  swap(screen: Screen | null): void;
   /** The slot whose screen closed last, until its row takes the focus. */
   closed: { current: string | null };
 }

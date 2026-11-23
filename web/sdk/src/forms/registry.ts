@@ -1,5 +1,5 @@
-// The module of each node kind. Tuple, map and union, and a list of anything but plain values
-// or choices, are drawn in slices 42d2 and 42d3; until then they are edited as JSON.
+// The module of each node kind. Tuple, map and union are drawn in slice 42d3; until then they
+// are edited as JSON.
 import type { Registry } from "./draft";
 import { booleanKind } from "./kinds/boolean";
 import { choiceKind } from "./kinds/choice";
