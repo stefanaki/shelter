@@ -149,7 +149,7 @@ v1 paths are relative to `~/dev/shelter`.
 | 42c3 | Kernel and SDK: errors on their fields | done (31a94c8) |
 | 42d | SDK: nested data on screens | split → 42d1, 42d2, 42d3 |
 | 42d1 | SDK: form screens | done (63cc034) |
-| 42d2 | SDK: lists of models | todo |
+| 42d2 | SDK: lists of models | done (2decb80) |
 | 42d3 | SDK: maps, tuples and unions | todo |
 | 42e | Kernel and SDK: suggestions on demand | done (ecc4960) |
 | 42f | Plugins: settings forms | todo |
