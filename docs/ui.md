@@ -512,7 +512,8 @@ through `usePageRoute`.
   or rating and filtered to what is unwatched, through `media.browse`'s `sort` and
   `unwatched`; the route keeps both); Search; Movie detail (backdrop, overview, facts,
   Resume / Play from start, `PlayerPicker`, mark watched); Series detail (seasons as Tabs,
-  episodes with progress, next-up highlighted).
+  episodes with progress, next-up highlighted). Its `WatchedMarks` (the played check and how
+  far an item was watched) go into its shelves', grids' and heroes' slots (U20).
 - **Spotify:** Home (shelves, each with "more" to browse all of it); Search (`Choices`:
   songs, albums, artists, playlists); Album and playlist detail (`TrackList`, play,
   shuffle-play, add to queue, save); Artist detail (top tracks, albums); Queue; Devices (the

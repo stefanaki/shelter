@@ -36,6 +36,7 @@ import { ArrowCounterClockwiseIcon, CheckIcon, FilmStripIcon, InfoIcon, PlayIcon
 import { useState } from "react";
 import { useT, type Translate } from "./i18n";
 import { BackButton, useOpen } from "./nav";
+import { marks, WatchedMarks } from "./WatchedMarks";
 
 const PEOPLE = 12;
 const isSeason = (s: MediaSection) => s.id.startsWith("season:") || s.id === "episodes";
@@ -70,7 +71,9 @@ export function ItemView({ source, item }: { source: string; item: string }) {
         <BackButton />
         {d.item.backdrop ? (
           <>
-            <MediaHero item={d.item} />
+            <MediaHero item={d.item}>
+              <WatchedMarks item={d.item} place="hero" />
+            </MediaHero>
             {line && <Text role="meta">{line}</Text>}
           </>
         ) : (
@@ -227,6 +230,7 @@ function Contents({ section }: { section: MediaSection }) {
       <MediaGrid
         items={section.items}
         onSelect={open}
+        overlay={marks}
         onMore={section.node ? () => route.navigate(["browse", section.node!]) : undefined}
       />
     </Section>

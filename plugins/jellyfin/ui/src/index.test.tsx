@@ -101,6 +101,33 @@ test("home, then a series, a season and an episode played on the screen chosen",
   expect(ops("media.play")).toEqual([{ player: "screen.bedroom", item: RETURN.id, resume: true }]);
 });
 
+test("tiles and the hero show how far an item was watched, and a check once it was", async () => {
+  const seen = item("6", "Stalker", { played: true, backdrop: `${"6".repeat(32)}/Backdrop/0` });
+  fakeHost([entity(LIB, "media_source", {}, { connection: "jellyfin" })], {
+    pages: [PAGE],
+    answer: (action, args) =>
+      action === "media.home"
+        ? [{ id: "resume", title: "Continue watching", items: [FILM, seen] }]
+        : action === "media.detail" && args.item === seen.id
+          ? { item: seen }
+          : null,
+  });
+  const { unmount } = render(<Routed />);
+
+  const [hero, tile] = await screen.findAllByRole("button", { name: /The 400 Blows/ });
+  expect(within(hero!).getByRole("progressbar", { name: "Progress" })).toBeTruthy();
+  expect(within(tile!).getByRole("progressbar", { name: "Progress" })).toBeTruthy();
+  expect(within(tile!).queryByRole("img", { name: "Watched" })).toBeNull();
+  const played = screen.getByRole("button", { name: /Stalker/ });
+  expect(within(played).getByRole("img", { name: "Watched" })).toBeTruthy();
+  expect(within(played).queryByRole("progressbar")).toBeNull();
+  unmount();
+
+  render(<Routed start={["item", seen.id]} />);
+  const heading = await screen.findByRole("heading", { name: "Stalker" });
+  expect(within(heading.parentElement!).getByRole("img", { name: "Watched" })).toBeTruthy();
+});
+
 test("a film resumes where it was left or plays from the start", async () => {
   const { ops } = hub("guest");
   render(<Routed start={["item", FILM.id]} />);

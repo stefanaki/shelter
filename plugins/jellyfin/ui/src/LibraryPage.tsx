@@ -31,6 +31,7 @@ import { useId } from "react";
 import { useT } from "./i18n";
 import { ItemView } from "./ItemView";
 import { BackButton, useOpen } from "./nav";
+import { marks, WatchedMarks } from "./WatchedMarks";
 
 type Tab = "home" | "libraries" | "search";
 const TABS: readonly Tab[] = ["home", "libraries", "search"];
@@ -82,13 +83,18 @@ function HomeView({ source }: { source: string }) {
   const hero = home.data.find((s) => s.id === "resume")?.items[0];
   return (
     <Stack gap={6}>
-      {hero && <MediaHero item={hero} onSelect={open} />}
+      {hero && (
+        <MediaHero item={hero} onSelect={open}>
+          <WatchedMarks item={hero} place="hero" />
+        </MediaHero>
+      )}
       {home.data.map((s) => (
         <MediaRow
           key={s.id}
           title={s.title}
           items={s.items}
           onSelect={open}
+          overlay={marks}
           onMore={s.node ? () => route.navigate(["browse", s.node!]) : undefined}
         />
       ))}
@@ -178,7 +184,7 @@ function Items({ list, none }: { list: MediaList; none?: string }) {
   if (list.items.length === 0) return <EmptyState icon={MagnifyingGlassIcon} title={none ?? t("jf.empty")} />;
   return (
     <Stack gap={4}>
-      <MediaGrid items={list.items} onSelect={open} onMore={list.more ?? undefined} />
+      <MediaGrid items={list.items} onSelect={open} overlay={marks} onMore={list.more ?? undefined} />
       {list.error && <ErrorState message={list.error} onRetry={list.reload} />}
     </Stack>
   );

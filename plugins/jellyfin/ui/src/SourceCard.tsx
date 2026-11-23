@@ -15,6 +15,7 @@ import {
 import { FilmStripIcon } from "@phosphor-icons/react";
 import { useT } from "./i18n";
 import { placeOf } from "./nav";
+import { marks } from "./WatchedMarks";
 
 export function SourceCard({ entity, size }: { entity: EntityOut; size: CardSize }) {
   const t = useT();
@@ -43,6 +44,7 @@ export function SourceCard({ entity, size }: { entity: EntityOut; size: CardSize
       items={first.items}
       size={size.h >= 4 ? "md" : "sm"}
       onSelect={(item) => openPage(placeOf(item))}
+      overlay={marks}
       onMore={() => openPage(first.node ? ["browse", first.node] : [])}
     />
   );
