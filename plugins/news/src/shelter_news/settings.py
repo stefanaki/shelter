@@ -2,9 +2,11 @@
 
 import re
 import unicodedata
+from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
 from shelter_core import Settings
+from shelter_core.forms import ADVANCED, Unit
 
 
 def slug(name: str) -> str:
@@ -15,16 +17,18 @@ def slug(name: str) -> str:
 class FeedSource(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    url: HttpUrl
+    url: HttpUrl = Field(examples=["https://example.org/feed.xml"])
     name: str | None = Field(
         None, max_length=60, description="Shown as the source; the feed's own title if empty"
     )
 
 
 class Group(BaseModel):
+    """A card and a tab of headlines, from its feeds."""
+
     model_config = ConfigDict(extra="forbid")
 
-    name: str = Field(min_length=1, max_length=60)
+    name: str = Field(min_length=1, max_length=60, examples=["World"])
     feeds: list[FeedSource] = Field(min_length=1)
 
     @property
@@ -34,8 +38,10 @@ class Group(BaseModel):
 
 class NewsSettings(Settings):
     groups: list[Group] = Field(min_length=1, description="A card and a tab per group")
-    poll_seconds: int = Field(900, ge=300, le=86400)
-    max_items: int = Field(30, ge=5, le=100, description="Headlines per group")
+    poll_seconds: Annotated[int, Unit("s"), ADVANCED] = Field(
+        900, ge=300, le=86400, title="Poll interval"
+    )
+    max_items: int = Field(30, ge=5, le=100, title="Headlines per group")
 
     @field_validator("groups")
     @classmethod

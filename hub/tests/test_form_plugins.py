@@ -189,6 +189,8 @@ def slot_at(plugin_id: str, path: tuple[str, ...]) -> Slot:
         ("lgtv", ("mac",), "MAC address", None),
         ("lgtv", ("client_key",), "Pairing", None),
         ("lgtv", ("devmode_token",), "Developer Mode token", None),
+        ("news", ("max_items",), "Headlines per group", None),
+        ("news", ("poll_seconds",), "Poll interval", "s"),
         ("pipewire", ("outputs", "sink"), "Wired sink", None),
         ("pipewire", ("outputs", "bluetooth"), "Bluetooth address", None),
         ("pipewire", ("poll_seconds",), "Poll interval", "s"),
@@ -223,6 +225,7 @@ def test_a_field_s_label_and_unit(
     [
         ("k8s", "poll_seconds", "s"),
         ("k8s", "alerts_poll_seconds", "s"),
+        ("news", "poll_seconds", "s"),
         ("pipewire", "poll_seconds", "s"),
         ("weather", "poll_minutes", "min"),
     ],
