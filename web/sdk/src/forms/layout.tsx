@@ -4,7 +4,7 @@
 import { ArrowCounterClockwiseIcon, CaretDownIcon } from "@phosphor-icons/react";
 import { Fragment, useId, useState, type ReactNode } from "react";
 import { useFormContext, useFormState, useWatch, type FieldValues } from "react-hook-form";
-import type { JsonValue, Slot, SlotGroup } from "../api.gen";
+import type { FormNode, JsonValue, Slot, SlotGroup } from "../api.gen";
 import { FOCUS_RING } from "../components/shelter/focus";
 import { IconButton } from "../components/shelter/IconButton";
 import { Badge } from "../components/ui/badge";
@@ -76,11 +76,16 @@ function Group({ title, slots, scope }: { title: string | null; slots: readonly 
 /** A heading row that opens in place; closed, it counts the fields that have a value of their
  * own and a default to go back to. */
 function CollapsedGroup({ title, slots, scope }: { title: string; slots: readonly Slot[]; scope: Scope }) {
-  const { t } = useForms();
+  const { t, kinds } = useForms();
   const [open, setOpen] = useState(false);
   const { control } = useFormContext<FieldValues>();
   const drafts = useWatch({ control, name: slots.map((slot) => join(scope.path, keyOf(slot.name))) }) as SlotDraft[];
-  const count = slots.filter((slot, i) => drafts[i] && changed(slot, drafts[i])).length;
+  const count = slots.filter((slot, i) => {
+    const draft = drafts[i];
+    if (!draft) return false;
+    const own = kindOf(kinds, slot.node).ownState;
+    return own ? own.changed(draft.draft, draft.state) : changed(slot, draft);
+  }).length;
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="flex min-w-0 flex-col gap-6">
       <CollapsibleTrigger className={cn("flex w-full items-center gap-2 rounded-sm text-left text-sm font-semibold", FOCUS_RING)}>
@@ -97,7 +102,10 @@ function CollapsedGroup({ title, slots, scope }: { title: string; slots: readonl
   );
 }
 
-function defaultText(value: JsonValue | undefined, t: SdkT): string | null {
+function defaultText(node: FormNode, value: JsonValue | undefined, t: SdkT): string | null {
+  // A choice's default reads as its option's label.
+  const option = node.kind === "choice" ? node.options.find((o) => o.value === value) : undefined;
+  if (option) return t("form.defaultIs", { value: option.label });
   if (typeof value === "boolean") return t("form.defaultIs", { value: t(value ? "form.on" : "form.off") });
   if (typeof value === "number" || (typeof value === "string" && value !== "")) return t("form.defaultIs", { value });
   return null;
@@ -126,12 +134,13 @@ export function Field({ slot, scope }: { slot: Slot; scope: Scope }) {
     if (formState.isSubmitted) void trigger();
   };
   const reset = slot.default ? () => update(unset(slot, ctx)) : null;
-  const own = !scope.inherited;
+  const clear = node.nullable ? () => update({ state: "null", draft: draft.draft, json: null }) : null;
+  const own = !scope.inherited && !kind.ownState;
   const label = node.label ?? slot.name;
   const misfit = draft.json !== null;
-  const help = misfit ? t("form.misfit") : [node.help, kind.limits?.(node, t), defaultText(slot.default?.value, t)].filter(Boolean).join(" · ");
+  const help = misfit ? t("form.misfit") : [node.help, kind.limits?.(node, t), defaultText(node, slot.default?.value, t)].filter(Boolean).join(" · ");
   const lineId = error || help ? `${id}-line` : undefined;
-  const layout = misfit ? "field" : kind.layout(node);
+  const layout = misfit ? "field" : kind.layout(node, draft.draft);
   const faded = draft.state === "unset" || scope.inherited;
 
   const marks = (
@@ -153,6 +162,7 @@ export function Field({ slot, scope }: { slot: Slot; scope: Scope }) {
       onChange={(next: Draft) => update(edited(slot, kind, next))}
       state={draft.state}
       reset={reset}
+      clear={clear}
       fallback={slot.default}
       id={id}
       label={label}
@@ -183,13 +193,13 @@ export function Field({ slot, scope }: { slot: Slot; scope: Scope }) {
   const head = (
     <div className="flex min-w-0 items-center gap-2">
       {/* A group of controls is named by the label's id; a label for it would point at nothing. */}
-      <FieldLabel id={labelId} htmlFor={layout === "group" ? undefined : id} className="min-w-0">
+      <FieldLabel id={labelId} htmlFor={layout === "group" || layout === "line" ? undefined : id} className="min-w-0">
         {label}
       </FieldLabel>
       {marks}
     </div>
   );
-  if (layout === "row") {
+  if (layout === "row" || layout === "line") {
     return (
       <FieldBox orientation="horizontal" data-state={draft.state} data-invalid={!!error || undefined}>
         <FieldContent className="min-w-0">

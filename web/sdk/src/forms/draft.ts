@@ -7,10 +7,17 @@ import type { useSdkT } from "../i18n";
 
 export type SdkT = ReturnType<typeof useSdkT>;
 
-/** A kind's draft: the text an input holds, a switch, or an object's slots. */
-export type Draft = string | boolean | null | Drafts;
+/** A kind's draft: the text an input holds, a switch, a list's items, a secret, or an
+ * object's slots. */
+export type Draft = string | boolean | null | readonly string[] | SecretDraft | Drafts;
 export interface Drafts {
   [name: string]: SlotDraft;
+}
+
+/** A secret: whether the hub holds one, and the text typed; null keeps the one it holds. */
+export interface SecretDraft {
+  held: boolean;
+  text: string | null;
 }
 
 /** Unset: the default applies and nothing is sent. Null: a nullable field's null. */
@@ -24,8 +31,9 @@ export interface SlotDraft {
 }
 
 /** How a field is laid out: label over control, label over a group of controls (named by
- * the label's id), a switch at the right of its row, a legend over nested fields, or nothing. */
-export type Layout = "field" | "group" | "row" | "section" | "hidden";
+ * the label's id), a switch at the right of its row, a state and its buttons at the right of
+ * the row (named by the label's id), a legend over nested fields, or nothing. */
+export type Layout = "field" | "group" | "row" | "line" | "section" | "hidden";
 
 export interface KindContext {
   kinds: Registry;
@@ -54,6 +62,8 @@ export interface WidgetProps<N extends FormNode, D extends Draft> {
   state: SlotState;
   /** Makes the slot unset again; null when it has no default. */
   reset: (() => void) | null;
+  /** Makes a nullable slot null, even when null is its default; null when it is not nullable. */
+  clear: (() => void) | null;
   /** The slot's default, or null when it has none. */
   fallback: Default | null;
   id: string;
@@ -68,15 +78,21 @@ export interface WidgetProps<N extends FormNode, D extends Draft> {
 
 // Methods, not function properties: a kind's own draft type stays assignable to `Draft`.
 export interface Kind<N extends FormNode, D extends Draft> {
-  layout(node: N): Layout;
+  /** Without a draft: whether the kind is hidden. */
+  layout(node: N, draft?: D): Layout;
+  /** The widget shows whether the slot holds a value and offers its own undo (a secret's
+   * Saved, Replace and Clear): the field shows no default badge, dot or reset, and a
+   * collapsed group counts the slot only when `changed` says so. */
+  ownState?: { changed(draft: D, state: SlotState): boolean };
   /** The draft of a stored value; undefined when this kind cannot hold it. */
   draft(node: N, value: JsonValue, ctx: KindContext): D | undefined;
   /** The draft of no value: an empty input. */
   blank(node: N, ctx: KindContext): D;
   /** The person emptied it: a nullable field becomes null. */
   isBlank?(draft: D): boolean;
-  /** From the draft to its JSON value, with the part of the rules the browser checks. */
-  schema(node: N, ctx: CheckContext): z.ZodType<JsonValue, D>;
+  /** From the draft to its JSON value, with the part of the rules the browser checks;
+   * undefined leaves the slot out (a kept secret). */
+  schema(node: N, ctx: CheckContext): z.ZodType<JsonValue | undefined, D>;
   /** The limits for the field's muted line ("10–600 s"). */
   limits?(node: N, t: SdkT): string | null;
   Widget(props: WidgetProps<N, D>): ReactNode;
