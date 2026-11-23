@@ -2,19 +2,19 @@
 // (docs/ui.md §8.5, U12). react-hook-form holds the inputs; zod checks them.
 import { useMemo, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
-import type { JsonValue } from "../api.gen";
-import { Button } from "../components/ui/button";
-import { Form } from "../components/ui/form";
-import { useSdkT } from "../i18n";
+import type { JsonValue } from "../../api.gen";
+import { Button } from "../../components/ui/button";
+import { Form } from "../../components/ui/form";
+import { useSdkT } from "../../i18n";
 import { SchemaFields } from "./fields";
-import { zodResolver } from "./resolver";
+import { zodResolver } from "../resolver";
 import { schemaFields, type JsonSchema } from "./spec";
 import { changedFields, formSchema, settingsToSend, toInputs, type InputValues, type Values } from "./values";
 
 const NOTHING: Readonly<Record<string, JsonValue | undefined>> = {};
 const NO_SECRETS: readonly string[] = [];
 
-export interface SchemaFormProps {
+export interface JsonSchemaFormProps {
   schema: JsonSchema;
   /** The stored values, shown in the inputs; a value not stored shows the default. */
   stored?: Readonly<Record<string, JsonValue | undefined>>;
@@ -29,7 +29,7 @@ export interface SchemaFormProps {
   children?: ReactNode;
 }
 
-export function SchemaForm({
+export function JsonSchemaForm({
   schema,
   stored = NOTHING,
   secretsSet = NO_SECRETS,
@@ -37,7 +37,7 @@ export function SchemaForm({
   onSubmit,
   onCancel,
   children,
-}: SchemaFormProps) {
+}: JsonSchemaFormProps) {
   const t = useSdkT();
   const fields = useMemo(() => schemaFields(schema), [schema]);
   const initial = useMemo(() => toInputs(fields, stored), [fields, stored]);

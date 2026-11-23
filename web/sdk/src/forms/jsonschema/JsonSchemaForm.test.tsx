@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fakeHost } from "../testing";
-import { inputText, parseText, SchemaForm, schemaFields, type JsonSchema, type Values } from "./index";
+import { fakeHost } from "../../testing";
+import { inputText, parseText, JsonSchemaForm, schemaFields, type JsonSchema, type Values } from "./index";
 
 // Shaped like pydantic's schemas for the Tapo, PipeWire and Spotify settings.
 const TAPO: JsonSchema = {
@@ -110,9 +110,9 @@ describe("parseText", () => {
   });
 });
 
-describe("SchemaForm", () => {
+describe("JsonSchemaForm", () => {
   it("refuses bad input and says why", async () => {
-    render(<SchemaForm schema={TAPO} onSubmit={submit} />);
+    render(<JsonSchemaForm schema={TAPO} onSubmit={submit} />);
     type(/Mac/, "not a mac");
     type(/Poll Seconds/, "3");
     save();
@@ -123,7 +123,7 @@ describe("SchemaForm", () => {
   });
 
   it("adds: sends what was typed, and no default the person left alone", async () => {
-    render(<SchemaForm schema={TAPO} onSubmit={submit} />);
+    render(<JsonSchemaForm schema={TAPO} onSubmit={submit} />);
     expect((field(/Poll Seconds/) as HTMLInputElement).value).toBe("15");
     type(/Username/, "me@example.com");
     type(/Password/, "hunter2");
@@ -135,7 +135,7 @@ describe("SchemaForm", () => {
 
   it("changes: keeps a stored secret left empty, sends the stored values and only the changed fields", async () => {
     const stored = { mac: "AA:BB:CC:DD:EE:FF", poll_seconds: 30, gone: "dropped: the plugin no longer takes it" };
-    render(<SchemaForm schema={TAPO} stored={stored} secretsSet={["username", "password"]} onSubmit={submit} />);
+    render(<JsonSchemaForm schema={TAPO} stored={stored} secretsSet={["username", "password"]} onSubmit={submit} />);
     expect((field(/Password/) as HTMLInputElement).placeholder).toBe("Set (type to change)");
     type(/Poll Seconds/, "60");
     save();
@@ -145,7 +145,7 @@ describe("SchemaForm", () => {
 
   it("a cleared field goes back to its default; a typed secret is sent", async () => {
     const stored = { mac: "AA:BB:CC:DD:EE:FF", poll_seconds: 30 };
-    render(<SchemaForm schema={TAPO} stored={stored} secretsSet={["username", "password"]} onSubmit={submit} />);
+    render(<JsonSchemaForm schema={TAPO} stored={stored} secretsSet={["username", "password"]} onSubmit={submit} />);
     type(/Poll Seconds/, "");
     type(/Password/, "new secret");
     save();
@@ -154,7 +154,7 @@ describe("SchemaForm", () => {
   });
 
   it("edits nested models, lists, choices, switches and suggestions", async () => {
-    render(<SchemaForm schema={OUTPUTS} stored={{ players: ["spotify.pc"] }} onSubmit={submit} />);
+    render(<JsonSchemaForm schema={OUTPUTS} stored={{ players: ["spotify.pc"] }} onSubmit={submit} />);
     save();
     expect(await screen.findByText("Items: at least 1")).toBeTruthy();
 
@@ -203,7 +203,7 @@ describe("SchemaForm", () => {
       fireEvent.keyDown(screen.getByRole("combobox", { name }), { key: "Enter" });
       fireEvent.click(await screen.findByRole("option", { name: option }));
     };
-    render(<SchemaForm schema={schema} stored={{ dim: true }} onSubmit={submit} />);
+    render(<JsonSchemaForm schema={schema} stored={{ dim: true }} onSubmit={submit} />);
     expect(screen.getByRole("combobox", { name: /Dim/ }).textContent).toBe("Yes");
     await pick(/Light/, "Bulb");
     await pick(/^On/, "No");
@@ -217,7 +217,7 @@ describe("SchemaForm", () => {
   });
 
   it("refuses a bad item inside a list, and removes an item", async () => {
-    render(<SchemaForm schema={OUTPUTS} stored={{ outputs: [{ id: "Bad Id", name: "A" }, { id: "b", name: "B" }] }} onSubmit={submit} />);
+    render(<JsonSchemaForm schema={OUTPUTS} stored={{ outputs: [{ id: "Bad Id", name: "A" }, { id: "b", name: "B" }] }} onSubmit={submit} />);
     save();
     expect(await screen.findByText("Not in the expected form")).toBeTruthy();
     fireEvent.click(within(screen.getByRole("group", { name: "Outputs 1" })).getByRole("button", { name: "Remove" }));
@@ -229,7 +229,7 @@ describe("SchemaForm", () => {
   it("stays as it is while a save runs and after it fails", async () => {
     let fail: (err: Error) => void = () => undefined;
     const onSubmit = vi.fn(() => new Promise((_, reject) => (fail = reject)));
-    render(<SchemaForm schema={TAPO} stored={{ mac: "AA:BB:CC:DD:EE:FF" }} secretsSet={["username", "password"]} onSubmit={onSubmit} />);
+    render(<JsonSchemaForm schema={TAPO} stored={{ mac: "AA:BB:CC:DD:EE:FF" }} secretsSet={["username", "password"]} onSubmit={onSubmit} />);
     save();
     await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toHaveProperty("disabled", true));
     await act(async () => fail(new Error("refused")));

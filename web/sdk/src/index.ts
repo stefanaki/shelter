@@ -111,14 +111,14 @@ export {
 } from "./i18n";
 export {
   inputText,
+  JsonSchemaForm,
   parseText,
-  SchemaForm,
   schemaFields,
   settingsToSend,
   type FieldKind,
   type FieldSpec,
   type JsonSchema,
-  type SchemaFormProps,
+  type JsonSchemaFormProps,
   type Values,
 } from "./forms";
 export { type DataSource, type QueryData, type SourceState } from "./source";
