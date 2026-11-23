@@ -2,7 +2,7 @@
 // that reads, checks and draws its drafts (docs/ui.md §8.5).
 import type { ReactNode } from "react";
 import { z } from "zod";
-import type { Default, FormNode, FormSpec, JsonValue } from "../api.gen";
+import type { Default, FormNode, FormSpec, JsonValue, ObjectNode } from "../api.gen";
 import type { useSdkT } from "../i18n";
 
 export type SdkT = ReturnType<typeof useSdkT>;
@@ -93,6 +93,10 @@ export interface Kind<N extends FormNode, D extends Draft> {
   /** From the draft to its JSON value, with the part of the rules the browser checks;
    * undefined leaves the slot out (a kept secret). */
   schema(node: N, ctx: CheckContext): z.ZodType<JsonValue | undefined, D>;
+  /** Its field has the menu of a compound kind: "Edit as JSON", and None when nullable. */
+  compound?: boolean;
+  /** The object whose fields open on a screen of their own; null when drawn in place. */
+  opens?(node: N): ObjectNode | null;
   /** The limits for the field's muted line ("10–600 s"). */
   limits?(node: N, t: SdkT): string | null;
   Widget(props: WidgetProps<N, D>): ReactNode;
@@ -106,6 +110,16 @@ export type Registry = { readonly [K in FormNode["kind"]]: Kind<NodeOf<K>, Draft
 export function kindOf<N extends FormNode>(kinds: Registry, node: N): Kind<N, Draft> {
   // Indexing by a union of kinds gives a union of modules; the node's own kind picks one.
   return kinds[node.kind] as unknown as Kind<N, Draft>;
+}
+
+/** A ref as the node it names, with the ref's own label, help and nullable; any other node as
+ * it is. A name the defs lack gives JSON. */
+export function resolve(node: FormNode, defs: FormSpec["defs"]): FormNode {
+  if (node.kind !== "ref") return node;
+  const { label, help, nullable } = node;
+  const target = defs[node.name];
+  if (!target) return { kind: "json", label, help, nullable, schema: {}, reason: "unknown" };
+  return { ...target, label: label ?? target.label, help: help ?? target.help, nullable };
 }
 
 export const isRecord = (value: unknown): value is { [key: string]: JsonValue } =>

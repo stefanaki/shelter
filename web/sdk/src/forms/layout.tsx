@@ -1,20 +1,17 @@
 // An object's fields in one column (docs/ui.md §8.5): loose fields first, then each group under
-// its heading, collapsed groups last. A field is its label, its control, then one muted line
-// with the help and the limits, which an error replaces.
-import { ArrowCounterClockwiseIcon, CaretDownIcon } from "@phosphor-icons/react";
-import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
+// its heading, collapsed groups last.
+import { CaretDownIcon } from "@phosphor-icons/react";
+import { Fragment, useId, useState } from "react";
 import { useFormContext, useFormState, useWatch, type FieldValues } from "react-hook-form";
-import type { FormNode, JsonValue, Slot, SlotGroup } from "../api.gen";
+import type { FormSpec, Slot, SlotGroup } from "../api.gen";
 import { FOCUS_RING } from "../components/shelter/focus";
-import { IconButton } from "../components/shelter/IconButton";
-import { Badge } from "../components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../components/ui/collapsible";
-import { Field as FieldBox, FieldContent, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSeparator, FieldSet } from "../components/ui/field";
+import { FieldSeparator } from "../components/ui/field";
 import { cn } from "../lib/utils";
 import { holds, useForms, useReveal } from "./context";
-import { kindOf, type Draft, type Scope, type SdkT, type SlotDraft } from "./draft";
-import { JsonEditor } from "./kinds/json";
-import { changed, edited, join, keyOf, unset } from "./slot";
+import { kindOf, resolve, type Scope, type SlotDraft } from "./draft";
+import { Field } from "./field";
+import { changed, join, keyOf } from "./slot";
 
 interface Section {
   group: SlotGroup | null;
@@ -42,12 +39,14 @@ export type Wrong = (path: string) => "own" | "inside" | null;
 
 /** The first field with an error, in the order the fields show; an object's own error comes
  * before its fields'. */
-export function firstError(slots: readonly Slot[], base: string, wrong: Wrong): string | null {
+export function firstError(slots: readonly Slot[], base: string, wrong: Wrong, defs: FormSpec["defs"]): string | null {
   for (const slot of sections(slots).flatMap((section) => section.slots)) {
     const path = join(base, keyOf(slot.name));
     const how = wrong(path);
     if (how === "own") return path;
-    if (how === "inside") return slot.node.kind === "object" ? (firstError(slot.node.fields, join(path, "draft"), wrong) ?? path) : path;
+    if (how !== "inside") continue;
+    const node = resolve(slot.node, defs);
+    return node.kind === "object" ? (firstError(node.fields, join(path, "draft"), wrong, defs) ?? path) : path;
   }
   return null;
 }
@@ -130,149 +129,3 @@ function CollapsedGroup({ title, slots, scope }: { title: string; slots: readonl
   );
 }
 
-function defaultText(node: FormNode, value: JsonValue | undefined, t: SdkT): string | null {
-  // A choice's default reads as its option's label.
-  const option = node.kind === "choice" ? node.options.find((o) => o.value === value) : undefined;
-  if (option) return t("form.defaultIs", { value: option.label });
-  if (typeof value === "boolean") return t("form.defaultIs", { value: t(value ? "form.on" : "form.off") });
-  if (typeof value === "number" || (typeof value === "string" && value !== "")) return t("form.defaultIs", { value });
-  return null;
-}
-
-/** One slot: its label row, its widget (or its stored value as JSON) and its muted line. */
-export function Field({ slot, scope }: { slot: Slot; scope: Scope }) {
-  const ctx = useForms();
-  const { t, kinds } = ctx;
-  const path = join(scope.path, keyOf(slot.name));
-  const { control, setValue, getValues, getFieldState, setError, trigger, clearErrors } = useFormContext<FieldValues>();
-  const draft = useWatch({ control, name: path }) as SlotDraft;
-  const formState = useFormState({ control, name: `${path}.draft` });
-  const reveal = useReveal();
-  const box = useRef<HTMLDivElement & HTMLFieldSetElement>(null);
-  const id = useId();
-  const labelId = `${id}-label`;
-  const node = slot.node;
-  const kind = kindOf(kinds, node);
-
-  const error = getFieldState(`${path}.draft`, formState).error?.message;
-  const update = (next: SlotDraft) => {
-    setValue(path, next, { shouldDirty: true });
-    // An edit inside an unset or null object gives that object a value.
-    for (const above of scope.ancestors) {
-      if (getValues(`${above}.state`) !== "value") setValue(`${above}.state`, "value");
-    }
-    // The hub's errors on this field, the ones it holds and the objects that hold it (a
-    // validator across their fields) go; the others stay.
-    const above = new Set(scope.ancestors.map((a) => `${a}.draft`));
-    for (const key of [...reveal.hub.keys()]) if (holds(path, key) || above.has(key)) reveal.hub.delete(key);
-    const restore = () => {
-      for (const [key, message] of reveal.hub) if (!getFieldState(key).error) setError(key, { type: "hub", message });
-    };
-    if (formState.isSubmitted) void trigger().then(restore);
-    else {
-      // Before a save every error is the hub's.
-      clearErrors();
-      restore();
-    }
-  };
-  const reset = slot.default ? () => update(unset(slot, ctx)) : null;
-  const clear = node.nullable ? () => update({ state: "null", draft: draft.draft, json: null }) : null;
-  const own = !scope.inherited && !kind.ownState;
-  const label = node.label ?? slot.name;
-  const misfit = draft.json !== null;
-  const help = misfit ? t("form.misfit") : [node.help, kind.limits?.(node, t), defaultText(node, slot.default?.value, t)].filter(Boolean).join(" · ");
-  const lineId = error || help ? `${id}-line` : undefined;
-  const layout = misfit ? "field" : kind.layout(node, draft.draft);
-  const faded = draft.state === "unset" || scope.inherited;
-
-  useEffect(() => {
-    // After a failed save the first error takes the focus once, also when its group opens.
-    if (reveal.target !== path || reveal.focused.current === reveal.count) return;
-    reveal.focused.current = reveal.count;
-    focusIn(box.current);
-  }, [reveal, path]);
-
-  const marks = (
-    <>
-      {own && changed(slot, draft) ? <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-info" /> : null}
-      {own && draft.state === "unset" ? <Badge variant="secondary">{t("form.default")}</Badge> : null}
-      {own && changed(slot, draft) && reset ? (
-        <IconButton icon={ArrowCounterClockwiseIcon} label={t("form.reset")} size="sm" className="-my-2" onClick={reset} />
-      ) : null}
-    </>
-  );
-  const line = error ? <FieldError id={lineId}>{error}</FieldError> : help ? <FieldDescription id={lineId}>{help}</FieldDescription> : null;
-  const widget = misfit ? (
-    <JsonEditor node={node} value={draft.json ?? ""} onChange={(json) => update({ ...draft, state: "value", json })} id={id} describedBy={lineId} invalid={!!error} />
-  ) : (
-    <kind.Widget
-      node={node}
-      draft={draft.draft}
-      onChange={(next: Draft) => update(edited(slot, kind, next))}
-      state={draft.state}
-      reset={reset}
-      clear={clear}
-      fallback={slot.default}
-      id={id}
-      label={label}
-      labelId={labelId}
-      describedBy={lineId}
-      invalid={!!error}
-      placeholder={slot.placeholder}
-      inner={{ path: join(path, "draft"), ancestors: [...scope.ancestors, path], inherited: scope.inherited || draft.state !== "value" }}
-    />
-  );
-  const fade = (children: ReactNode) => <div className={cn("min-w-0 transition-opacity", faded && "opacity-60 focus-within:opacity-100")}>{children}</div>;
-
-  if (layout === "section") {
-    // A legend, not a heading: an object sits in a group or another object at any depth.
-    return (
-      <FieldSet ref={box} aria-labelledby={labelId} data-state={draft.state} data-invalid={!!error || undefined} className="min-w-0 gap-4">
-        <FieldLegend variant="label" data-field-head className="mb-0 flex min-w-0 items-center gap-2 font-semibold">
-          <span id={labelId} className="truncate">
-            {label}
-          </span>
-          {marks}
-        </FieldLegend>
-        {line}
-        {widget}
-      </FieldSet>
-    );
-  }
-  const head = (
-    <div data-field-head className="flex min-w-0 items-center gap-2">
-      {/* A group of controls is named by the label's id; a label for it would point at nothing. */}
-      <FieldLabel id={labelId} htmlFor={layout === "group" || layout === "line" ? undefined : id} className="min-w-0">
-        {label}
-      </FieldLabel>
-      {marks}
-    </div>
-  );
-  if (layout === "row" || layout === "line") {
-    return (
-      <FieldBox ref={box} orientation="horizontal" data-state={draft.state} data-invalid={!!error || undefined}>
-        <FieldContent className="min-w-0">
-          {head}
-          {line}
-        </FieldContent>
-        {fade(widget)}
-      </FieldBox>
-    );
-  }
-  return (
-    <FieldBox ref={box} data-state={draft.state} data-invalid={!!error || undefined} className="min-w-0 gap-2">
-      {head}
-      {fade(widget)}
-      {line}
-    </FieldBox>
-  );
-}
-
-const FOCUSABLE = "input, textarea, button, [tabindex]:not([tabindex='-1'])";
-
-/** The control that is marked wrong, else the field's first control (not its reset button). */
-function focusIn(box: HTMLElement | null) {
-  const wrong = box?.querySelector<HTMLElement>('[aria-invalid="true"]');
-  const first = [...(box?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].find((el) => !el.closest("[data-field-head]"));
-  (wrong ?? first)?.focus();
-}

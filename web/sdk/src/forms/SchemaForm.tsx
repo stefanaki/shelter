@@ -1,7 +1,8 @@
 // A form drawn from the hub's form spec (docs/ui.md §8.5, U12): a connection's settings, an
 // operation's arguments. react-hook-form holds the drafts; zod turns them into JSON.
 import { WarningIcon } from "@phosphor-icons/react";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import type { FormSpec, IssueOut, JsonValue, Slot } from "../api.gen";
@@ -11,20 +12,23 @@ import { Button } from "../components/ui/button";
 import { Form } from "../components/ui/form";
 import { CallFailed } from "../errors";
 import { useSdkT } from "../i18n";
-import { FormsProvider, RevealProvider, type Reveal } from "./context";
-import { isRecord, type Drafts, type KindContext, type Scope } from "./draft";
+import { FormsProvider, RevealProvider, ScreensProvider, type Reveal, type Screen, type Screens } from "./context";
+import { isRecord, type Drafts, type KindContext, type Scope, type SlotDraft } from "./draft";
+import { useFormHost, type FormView } from "./FormDialog";
 import { place } from "./issues";
 import { HELD } from "./kinds/secret";
 import { Fields, firstError, type Wrong } from "./layout";
 import { KINDS } from "./registry";
 import { zodResolver } from "./resolver";
-import { keyOf, objectDrafts, objectSchema, rootSlots, staleKeys, WHOLE, type Stored, type Values } from "./slot";
+import { ScreenBody, ScreenHead, screensTo } from "./screens";
+import { fill, keyOf, objectDrafts, objectSchema, rootSlots, staleKeys, WHOLE, type Stored, type Values } from "./slot";
 import { draftValues, SuggestProvider, type Loc, type Suggest } from "./suggest";
 
 const NOTHING: Stored = {};
 const NONE: readonly string[] = [];
 const CLEAN: readonly IssueOut[] = [];
 const TOP: Scope = { path: "", ancestors: [], inherited: false };
+const FIRST: readonly Screen[] = [];
 
 export interface SchemaFormProps {
   form: FormSpec;
@@ -82,13 +86,54 @@ export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues =
   const initial = useMemo(() => rootDrafts(form, slots, stored, secretsSet, ctx), [form, slots, stored, secretsSet, ctx]);
   const resolver = useMemo(() => zodResolver(rootSchema(form, slots, ctx)), [form, slots, ctx]);
   const methods = useForm<Drafts, unknown, Values>({ defaultValues: initial, resolver });
-  const stale = form.root.kind === "object" ? staleKeys(form.root, stored) : [];
+  const stale = form.root.kind === "object" ? staleKeys(form.root, stored, form.defs) : [];
   const [alert, setAlert] = useState<readonly string[]>([]);
   const focused = useRef(0);
   const [hub] = useState(() => new Map<string, string>());
   const [reveal, setReveal] = useState<Reveal>({ count: 0, target: null, focused, hub });
-  const { getFieldState, getValues, setError } = methods;
+  const { getFieldState, getValues, setError, setValue } = methods;
   const ask = useMemo(() => (suggest ? (path: Loc) => suggest(path, draftValues(slots, getValues(), ctx)) : null), [suggest, slots, getValues, ctx]);
+  const host = useFormHost();
+  const formId = useId();
+  const [stack, setStack] = useState(FIRST);
+  const [opened, setOpened] = useState(0);
+  const headFocused = useRef(0);
+  const closed = useRef<string | null>(null);
+
+  /** Shows these screens, each with its fields drafted (a ref's level drafts when it opens). */
+  const enter = useCallback(
+    (next: readonly Screen[]) => {
+      for (const screen of next) {
+        // A slot's draft is typed as any slot's; this one is an object's.
+        const at = `${screen.path}.draft` as `${string}.draft`;
+        const drafts = getValues(at) as unknown as Drafts;
+        if (screen.node.fields.some((slot) => !drafts[keyOf(slot.name)])) setValue(at, fill(screen.node.fields, drafts, ctx) as unknown as SlotDraft["draft"]);
+      }
+      setStack(next);
+    },
+    [getValues, setValue, ctx],
+  );
+  const screens = useMemo<Screens>(
+    () => ({
+      open: (screen) => {
+        enter([...stack, screen]);
+        setOpened((n) => n + 1);
+      },
+      closed,
+    }),
+    [enter, stack],
+  );
+  const screen = stack.at(-1) ?? null;
+  const back = useCallback(() => {
+    closed.current = stack.at(-1)?.path ?? null;
+    setStack(stack.slice(0, -1));
+  }, [stack]);
+  const view = useMemo<FormView>(() => ({ title: screen?.title ?? null, back: screen ? back : null, opened }), [screen, back, opened]);
+  useLayoutEffect(() => {
+    if (!host) return;
+    host.show(view);
+    return () => host.show(undefined);
+  }, [host, view]);
 
   /** Opens what hides the first error, which then takes the focus. */
   const revealFirst = useCallback(() => {
@@ -96,8 +141,10 @@ export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues =
       if (typeof getFieldState(`${path}.draft`).error?.message === "string") return "own";
       return getFieldState(path).invalid ? "inside" : null;
     };
-    setReveal((r) => ({ ...r, count: r.count + 1, target: firstError(slots, "", wrong) }));
-  }, [slots, getFieldState]);
+    const target = firstError(slots, "", wrong, form.defs);
+    if (target) enter(screensTo(slots, target, ctx, (path) => typeof getValues(`${path}.json`) === "string"));
+    setReveal((r) => ({ ...r, count: r.count + 1, target }));
+  }, [slots, getFieldState, getValues, form.defs, ctx, enter]);
 
   const refused = useCallback(
     (found: readonly IssueOut[], message: string | null) => {
@@ -140,41 +187,57 @@ export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues =
     },
   );
   const busy = methods.formState.isSubmitting;
+  const buttons = (
+    <>
+      {onCancel ? (
+        <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>
+          {t("action.cancel")}
+        </Button>
+      ) : null}
+      <Button type="submit" form={formId} disabled={busy}>
+        {submitLabel ?? t("form.save")}
+      </Button>
+    </>
+  );
 
   return (
     <FormsProvider value={ctx}>
       <RevealProvider value={reveal}>
-        <Form {...methods}>
-          <form noValidate className="flex min-w-0 flex-col gap-6" onSubmit={(e) => void submit(e).catch(() => undefined)}>
-            {children}
-            {form.root.kind === "object" && form.root.help ? <p className="text-sm text-muted-foreground">{form.root.help}</p> : null}
-            {stale.length ? (
-              <p role="note" className="flex items-start gap-2 text-sm text-muted-foreground">
-                <Icon icon={WarningIcon} size="sm" tone="warning" />
-                <span className="min-w-0">{t("form.removed", { keys: stale.join(", ") })}</span>
-              </p>
-            ) : null}
-            <SuggestProvider value={ask}>
-              <Fields slots={slots} scope={TOP} />
-            </SuggestProvider>
-            {alert.length ? (
-              <ErrorState
-                title={t("form.refused")}
-                message={alert.length === 1 ? alert[0] : <ul className="list-disc ps-4">{alert.map((line) => <li key={line}>{line}</li>)}</ul>}
-              />
-            ) : null}
-            <div className="flex flex-wrap justify-end gap-2">
-              {onCancel ? (
-                <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>
-                  {t("action.cancel")}
-                </Button>
-              ) : null}
-              <Button type="submit" disabled={busy}>
-                {submitLabel ?? t("form.save")}
-              </Button>
-            </div>
-          </form>
-        </Form>
+        <ScreensProvider value={screens}>
+          {/* Around every screen: a text field on a nested one asks with its own loc. */}
+          <SuggestProvider value={ask}>
+            <Form {...methods}>
+              <form id={formId} noValidate className="flex min-w-0 flex-col gap-6" onSubmit={(e) => void submit(e).catch(() => undefined)}>
+                {screen ? (
+                  <>
+                    {host ? null : <ScreenHead title={screen.title} back={back} opened={opened} focused={headFocused} />}
+                    <ScreenBody key={screen.path} screen={screen} />
+                  </>
+                ) : (
+                  <>
+                    {children}
+                    {form.root.kind === "object" && form.root.help ? <p className="text-sm text-muted-foreground">{form.root.help}</p> : null}
+                    {stale.length ? (
+                      <p role="note" className="flex items-start gap-2 text-sm text-muted-foreground">
+                        <Icon icon={WarningIcon} size="sm" tone="warning" />
+                        <span className="min-w-0">{t("form.removed", { keys: stale.join(", ") })}</span>
+                      </p>
+                    ) : null}
+                    <Fields slots={slots} scope={TOP} />
+                  </>
+                )}
+                {alert.length ? (
+                  <ErrorState
+                    title={t("form.refused")}
+                    message={alert.length === 1 ? alert[0] : <ul className="list-disc ps-4">{alert.map((line) => <li key={line}>{line}</li>)}</ul>}
+                  />
+                ) : null}
+                {host ? null : <div className="flex flex-wrap justify-end gap-2">{buttons}</div>}
+              </form>
+            </Form>
+          </SuggestProvider>
+          {host?.footer ? createPortal(buttons, host.footer) : null}
+        </ScreensProvider>
       </RevealProvider>
     </FormsProvider>
   );

@@ -2,7 +2,7 @@
 // turned back into JSON. The slot owns whether a value is there; its kind owns the value.
 import { z } from "zod";
 import type { FormSpec, JsonValue, ObjectNode, Slot } from "../api.gen";
-import { isRecord, kindOf, refuse, type Draft, type Drafts, type Kind, type KindContext, type SlotDraft } from "./draft";
+import { isRecord, kindOf, refuse, resolve, type Draft, type Drafts, type Kind, type KindContext, type SlotDraft } from "./draft";
 import { parseJson } from "./kinds/jsontext";
 
 export type Stored = Readonly<Record<string, JsonValue | undefined>>;
@@ -65,6 +65,30 @@ export function objectDrafts(slots: readonly Slot[], stored: Stored, ctx: KindCo
   return Object.fromEntries(slots.map((slot) => [keyOf(slot.name), initial(slot, stored, ctx)]));
 }
 
+/** An object's drafts with the slots they lack drafted as if nothing were stored: a ref's
+ * level below is drafted only when its screen opens or the form is checked. */
+export function fill(slots: readonly Slot[], drafts: Drafts, ctx: KindContext): Drafts {
+  return Object.fromEntries(slots.map((slot) => [keyOf(slot.name), drafts[keyOf(slot.name)] ?? initial(slot, {}, ctx)]));
+}
+
+/** What an object's drafts hold so far, unset slots left out: each slot that checks out, and
+ * of a nested object the slots of it that do. */
+export function partial(slots: readonly Slot[], drafts: Drafts, ctx: KindContext): Values {
+  const out: Values = {};
+  for (const slot of slots) {
+    const draft = drafts[keyOf(slot.name)];
+    if (!draft) continue;
+    const parsed = slotSchema(slot, ctx).safeParse(draft);
+    const node = resolve(slot.node, ctx.defs);
+    if (parsed.success) {
+      if (parsed.data !== undefined) out[slot.name] = parsed.data;
+    } else if (node.kind === "object" && draft.json === null && isRecord(draft.draft)) {
+      out[slot.name] = partial(node.fields, draft.draft as Drafts, ctx);
+    }
+  }
+  return out;
+}
+
 /** From a slot's draft to its value: undefined when unset, so it is left out. */
 export function slotSchema(slot: Slot, ctx: KindContext): z.ZodType<JsonValue | undefined, SlotDraft> {
   const { t } = ctx;
@@ -102,13 +126,14 @@ export function objectSchema(slots: readonly Slot[], ctx: KindContext): z.ZodTyp
 }
 
 /** The stored keys that the form has no slot for, nested objects' too ("first.extra"). */
-export function staleKeys(node: ObjectNode, stored: Stored, prefix = ""): string[] {
+export function staleKeys(node: ObjectNode, stored: Stored, defs: FormSpec["defs"], prefix = ""): string[] {
   const names = new Map(node.fields.map((slot) => [slot.name, slot]));
   return Object.keys(stored).flatMap((key) => {
     const slot = names.get(key);
     const value = stored[key];
     if (value === undefined) return [];
     if (!slot) return [join(prefix, key)];
-    return slot.node.kind === "object" && isRecord(value) ? staleKeys(slot.node, value, join(prefix, key)) : [];
+    const inner = resolve(slot.node, defs);
+    return inner.kind === "object" && isRecord(value) ? staleKeys(inner, value, defs, join(prefix, key)) : [];
   });
 }
