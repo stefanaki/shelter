@@ -399,7 +399,8 @@ class Spotify(Connection[SpotifySettings]):
 ```
 
 - A `setup` operation is owner-only and not an agent tool. The Connections screen draws
-  each as a button on its connection. A result of type `OpenUrl` opens in the browser.
+  each as a button on its connection, from `connections.list`; the operation's description
+  is the button's text. A result of type `OpenUrl` opens in the browser.
 - `OAuthLogin` (core) registers the public route, makes and consumes the single-use state
   (it expires after 10 minutes), keeps the PKCE verifier, and calls `finish` with an
   `OAuthCode`: the code, the verifier and the redirect URI. The redirect URI is
@@ -520,7 +521,7 @@ hub → client
   sync        {connections: [...], entities: [...]}
   connection  {id, connection | null, entities}        replaces that connection's slice
   state       {id, value, status, at}                  coalesced
-  event       {entity, type, data}
+  event       {entity, event, data}
   result      {id, ok, result, error}
   channel     {channel, …}
 
@@ -529,10 +530,15 @@ client → hub
   channel     {channel, …}
 ```
 
-- An entity on the wire is `{id, connection, name, types, guests}`.
+- An entity on the wire is `{id, connection, name, types, guests}`. After `sync`, and after
+  each `connection`, a `state` message follows for each of its entities that has a state.
+- An `event` names the event's type id as `event` (`demo.pressed`): `type` is the
+  message's.
 - An `event` goes to every client that may see its entity.
-- A connection on the wire is `{id, plugin, name, status, health, ui, setup}`: `ui` is the
-  bundle's `{entry, css, pages}` from its manifest (§8), `setup` its setup operations.
+- A connection on the wire is `{id, plugin, name, status, health, ui}`: `ui` is the
+  bundle's `{entry, css, pages}` from its manifest (§8), each page `{id, title, icon,
+  guests}`. Its setup operations are not on the socket, which guests read too: the owner's
+  view of a connection in `connections.list` lists them as `setup: [{op, description}]`.
 - The outbox, the per-role view, the 30 s idle close, `ping` and the `pairing` channel are
   as v2.
 
@@ -674,7 +680,7 @@ these parts of it:
 ```tsx
 export default {
   entities: {
-    "tapo.light": { icon: Lightbulb, tone: lightTone, sizes, card: LightCard, detail: LightDetail },
+    "tapo.light": { icon: () => Lightbulb, tone: lightTone, sizes, card: LightCard, detail: LightDetail },
   },
   pages: [{ id: "library", view: Library }],
 } satisfies PluginUi;
@@ -688,10 +694,12 @@ export default {
   connection. Operations check their own permissions; a page grants nothing.
 - **Shared modules.** The shell serves `@shelter/sdk` and `@shelter/media`. The SDK holds the
   design system, the layout primitives, charts, forms and the generic hooks (`useEntity`,
-  `useEntities`, `call`, `useQuery`, `useChannel`, `useTopic`, `useEvent`, `routeUrl`,
+  `useEntities`, `call`, `useQuery`, `useTopic`, `useEvent`, `routeUrl`,
   `usePageRoute`). A component of one domain goes in that domain's module.
-- **Typed calls.** `shelter typegen` writes each package's state types and operations, so
-  `call(light, "set", {on: true})` is checked.
+- **Typed calls.** `shelter typegen` writes each package's state types and its operations
+  map (an operation id with its arguments and its result), so after
+  `const tapo = operations<TapoOperations>()`, `tapo.call(light.id, "tapo.light.set", {on:
+  true})` is checked. `call` with a plain string is for an id known only at run time.
 - **The shell** keeps the frame, navigation, the dashboard, settings, chat and the player.
   Settings draws every connection's form and setup actions the same way. Chat shows while
   an agent connection runs, the player while a media connection does.
@@ -758,6 +766,7 @@ None is a function a person, the agent or a plugin uses; no function is dropped.
 | `clients.broadcast` on a connection | No plugin calls it; only the kernel's `pairing` channel broadcasts |
 | The admin socket's own five routes | The socket serves the one operation entry point as an owner. Every `shelter clients` command stays and calls an operation: `pairing.pending`, `pairing.approve`, `pairing.deny`, `clients.list`, `clients.revoke` |
 | About 30 exports of `@shelter/sdk` that nothing outside it imports | The SDK exports what the shell or a plugin UI uses |
+| The SDK's `SearchField`, `ValueRow`, and the registry's Avatar and Carousel | Nothing draws them; `SearchField` had only its own tests |
 | Redeclaring an operation in a subclass, with its decorator | No v2 plugin subclasses its own connection: each subclasses `Connection` directly. v3 declares an operation once (§4.3) |
 
 ## 12. Where each v2 function goes

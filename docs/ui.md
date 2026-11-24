@@ -120,7 +120,7 @@ These stop the drift and the stray scrollbars.
 - **One scroll region per view.** The main column scrolls; the shell frame, the sidebars and
   the tab bar do not. Lists that scroll on their own (a chat, a long table) use `ScrollArea`.
 - **Nothing scrolls sideways** except an explicit horizontal shelf (media rows),
-  which uses `ScrollArea` with a horizontal bar or Carousel. Flex and grid children that hold
+  which uses `ScrollArea` with a horizontal bar. Flex and grid children that hold
   text get `min-w-0`; long text truncates or wraps, never pushes.
 - **A card scrolls only inside its body.** A card's body is sized for its cell; content
   taller than that scrolls vertically inside the frame (the header stays), never sideways.
@@ -144,13 +144,22 @@ These stop the drift and the stray scrollbars.
 
 ## 6. Components
 
-All shared components live in `@shelter/sdk`, under `web/sdk/src/components/`. `ui/` holds
+Shared components live in `@shelter/sdk`, under `web/sdk/src/components/`. `ui/` holds
 registry components as the shadcn CLI writes them (its `components.json` lives in
 `web/sdk/`); `shelter/` holds compositions of them. Plugins get them through the SDK, so
-there is one copy at runtime (the `/sdk/v2/` shims).
+there is one copy at runtime (the `/sdk/v3/` shims). The SDK's root module exports the
+components that the shell or a plugin UI uses (architecture §11); the shell imports any of
+them by path (`@shelter/sdk/ui/*`, `@shelter/sdk/shelter/*`). The media compositions in
+the table (`MediaToolbar`, `MediaSearch`, `SearchHit`, `MediaArt`, `MediaRow`, `MediaGrid`,
+`TrackList`, `MediaHero`, `NowPlaying`, `PlayerControls`, `SeekBar`, `VolumeControl`,
+`PlayerCard`, `Spectrum`, `PlayerPicker`, `StreamPlayer`, `VideoView`, the media skeletons,
+`DPad` and `Rocker`) are in `@shelter/media` (architecture §8). It imports by path the SDK
+parts that the root module does not export (`ui/command`, `ui/popover` with `PopoverAnchor`,
+`ui/drawer`, `ui/toggle-group`, `ui/table`, `ui/progress`, `ui/slider`, `DropdownMenuItem`,
+`useSdkT`); the shell builds it, so there is still one copy of each.
 
-From the Tailwind 4 registry (`new-york-v4`): Alert, AlertDialog, Avatar, Badge, Breadcrumb,
-Button, Card, Carousel, Chart, Checkbox, Collapsible, Command, Dialog, Drawer, DropdownMenu,
+From the Tailwind 4 registry (`new-york-v4`): Alert, AlertDialog, Badge, Breadcrumb,
+Button, Card, Chart, Checkbox, Collapsible, Command, Dialog, Drawer, DropdownMenu,
 Empty, Field, Form, Input, InputGroup, Kbd, Label, Popover, Progress, RadioGroup, ScrollArea,
 Select, Separator, Sheet, Sidebar, Skeleton, Slider, Sonner, Spinner, Switch, Table, Tabs,
 Textarea, Toggle, ToggleGroup, Tooltip. They import Radix from `radix-ui` and draw charts
@@ -168,25 +177,24 @@ Compositions in `shelter/`:
 | `ResponsiveDialog` | Drawer below `md`, Dialog from `md`; one API. The title and the `footer` stay in place; the body scrolls between them, in a `ScrollRegion` on the Dialog. The Dialog keeps 2rem from the screen's edges. `size`: `fit` (the default) takes the content's height; `fixed` keeps one size whatever it holds (46rem by 42rem on the Dialog, 80% of the screen's height on the Drawer), for content that loads or changes while it shows. `initialFocus` names what takes the focus on open, which may be a link: Radix passes links over. When `scrollKey` changes, the body scrolls back to its top (a sheet that steps to another item). `back` (a callback) goes back one step inside the content (a form's nested screen): a back button before the title, which takes the focus when `scrollKey` changes, and Escape goes back instead of closing, also while a tooltip in the dialog shows |
 | `FormDialog` | The `ResponsiveDialog` around a `SchemaForm`, `size="fixed"`: the form gives it each screen's title and way back and puts Save and Cancel in its footer (§8.5). `useNestedScreen()` tells the caller's own inputs beside the form that a nested screen shows |
 | `ScrollRegion` | A vertical `ScrollArea` that keeps its width: a thin scrollbar on hover, not the browser's. A card's body, the main column, the catalog and a dialog's body scroll in one |
-| `ConfirmDialog` | AlertDialog for operations with `confirm` (architecture §5.4) |
+| `ConfirmDialog` | AlertDialog for operations with `confirm` (architecture §4.3): it calls `target`'s `op` with `args` as confirmed, and stays open until the call settles |
 | `Page`, `PageHeader`, `Section` | The page container, its title row (title, actions) and titled sections. A sub-view's `PageHeader` takes `crumbs` (its `Breadcrumbs`, above the title) and `back` (the fallback path of a Back `IconButton` before the title, through `PageRoute.back`) |
 | `Breadcrumbs` | The places on the way to a sub-view (`{label, path}`), as links through `PageRoute.href`; the last is the current place. With more than three, the middle ones fold into a menu behind an ellipsis |
 | `MediaToolbar` | A media page's bar (§5): its `sections` (`{id, label, path}`) on the left as links, the `current` one underlined (`aria-current`); `search` (the field) and `end` (the player picker) on the right. Sections that do not fit go into a menu, which names the current one when it is there. Below `md` the search is an `IconButton` that opens the field across the bar, with a button and Esc to close it, giving the focus back to the button; the field reads `ToolbarSearchContext` (`compact`, `close`). `/` goes to the search from anywhere but another field |
 | `MediaSearch`, `SearchHit`, `SearchHits` | The toolbar's search field, on the registry's Command and Popover: a search icon, the text, a clear button and a search button. Typed text of two characters or more, 250 ms after the last key, shows the plugin's `hits` component for it in a popover, with "See all results"; focused and empty, it shows the last 8 searches on this page and device (`localStorage`, read and written in `try`, so a refused storage keeps them for the visit), each with a remove button. No row is chosen until the arrow keys choose one, so Enter sends the text (`onSubmit`); on a chosen row it opens it. `SearchHit` is one row: small art (`MediaArt` `xs`), title, subtitle and kind; `SearchHits` draws a list's first items as hits, skeleton rows while it loads and a line when it found nothing |
 | `List`, `ListRow` | Rows in a bordered list (connections, scenes, steps): a title (cut to one line, or `wrap`), muted lines, actions on the right, a link (`href`) or a button with a chevron (`onOpen`, described by `describedBy`), and anything below |
-| `Stat`, `ValueRow` | A labelled value (no label on a card, whose frame names it; `card` puts a page's headline number in a Card); a label-value row in a detail view |
-| `RangeSlider`, `ColourSwatches`, `ColourInput` | Slider bound to an entity's `ranges`; swatches from its `options`; a colour picker that reports once picked |
+| `Stat` | A labelled value (no label on a card, whose frame names it; `card` puts a page's headline number in a Card) |
+| `RangeSlider`, `ColourSwatches`, `ColourInput` | Slider bounded by the `Range` in the entity's state field `range` (0 to 100 without one), narrowed by `min` and `max`; swatches from the list of colours in its state field `list` (V5); a colour picker that reports once picked |
 | `RangeBars` | Rows of low-to-high ranges on one scale (a forecast's days) |
 | `DPad`, `Rocker` | A remote's round direction pad with OK, and its vertical up/down rocker (§11) |
 | `MediaArt`, `MediaRow`, `MediaGrid`, `TrackList` | Artwork through the image route, at a fixed width by size (`xs` for a search hit) or its cell's (`fill`), at the shape's `aspect-ratio` (poster 2:3, square, wide 16:9), with an `overlay` drawn in a layer the size of the artwork, over it, for the plugin's own marks (U20); a titled horizontal shelf of tiles with "See all" (`onMore`), and from `md` with a fine pointer, while it holds more than it shows, back and forward `IconButton`s that scroll it by its width and turn off at its ends; a CSS grid of as many columns as fit at the tile's width (`grid-fill-<n>`), each art filling its cell, so a row has no ragged end (both take `overlay(item)` for each tile); a track table (number, title, length, the page's row actions) whose titles play and which marks the track playing. `MediaGrid` and `TrackList` page a list (`Paging`: `more`, `loading`, `total`): the next page loads as the list's end comes within one screen of the view (`IntersectionObserver` on the nearest scroll region), and a page that failed waits for Retry (the list's `more` is null until then), "Load more" stays under it for the keyboard and the TV, skeletons fill the grid's last row and one more (three rows while it is empty; rows of a track table), and a count reads "120 of 1,432", or "120" with no total, when `total` is given. A tile reports its item; the page decides what opening it does |
 | `MediaHero` | One item's wide artwork across the page (16:9, 4:1 from `md`) with its title over it and its `children` under the subtitle (U20): a button that reports the item (a home's first Continue watching item), or the heading of an item's detail |
-| `SearchField` | A search box that reports its trimmed text on Enter, with its own `placeholder` (else its label) and a `maxLength` |
 | `NowPlaying`, `PlayerControls`, `SeekBar`, `VolumeControl` | Player pieces from a `media_player` entity, each showing only what its capabilities allow: the full view (§10.2) with the plugin's own part (its queue) as children; the transport, with stop, shuffle and repeat unless `compact`; the position, a slider when the player can seek, else a progress bar; the level with mute |
 | `PlayerCard` | A `media_player`'s card body by size (§10.3) |
 | `Spectrum` | Live bars from a plugin topic's frames (`{bands: [0–255, …]}`, low to high, through `useTopic`), drawn on a canvas in the `on` colour (a toned card's tone, read again whenever it starts drawing after a still spell), eased between frames, with peaks that fall slowly; it stops drawing once still, and draws again at a new size. A narrow one gives neighbouring bands one bar, at their loudest; `fill` takes the height its parent leaves; `paused` watches nothing and leaves the bars at rest in their place (a row at rest before any frame) |
 | `PlayerPicker`, `PlayerList` | Choose a player among `players`: with `usePlayerPick(source)`, the players that can play the source's items, this client's own player first as "This device" (`useOwnPlayer()`), the first chosen until the person picks another; or any list. The picker is a button that names the chosen player and its state ("Living room · playing"; the state from `md`); it opens a Popover (a Drawer below `md`) of `PlayerList`: each player with its state and what plays, the chosen one checked, and `rowAction(player)`, the plugin's slot for an action on one row ("Play here"). The player's "Play on…" (§8.6) holds a `PlayerList` |
 | `StreamPlayer` | Plays any `Stream` into one `<video>`: a source's file, natively or through `hls.js` for an HLS transcode where the browser has no HLS (loaded only then), with its subtitles as `<track>`s; or a camera's live picture (`liveStream(entity)`), by WebRTC, then MSE, then MJPEG, only while `active`. One `Playback` out (state, position, duration, error, the live method, and `blocked` when the browser waits for a tap) and one handle (`video`, play, pause, seek, retry), whichever engine plays |
-| `DataTable`, `TimeSeriesChart` | A query's `TableData` and `SeriesData` (`useDataSource`'s state) in a titled Card, with its loading, failed and empty states. The table scrolls inside its own area, at most `max-h-96` tall; long text wraps, other cells keep to one line. The chart draws lines or stacked areas in the five chart tokens (so a query returns at most five named series), "other" in `muted-foreground`, with a legend of each series' latest value |
+| `DataTable`, `TimeSeriesChart` | A query's `TableData` and `SeriesData` (`useQuery`'s state) in a titled Card, with its loading, failed and empty states; a result of another kind, or one that is not data, is a failure. The table scrolls inside its own area, at most `max-h-96` tall; long text wraps, other cells keep to one line. The chart draws lines or stacked areas in the five chart tokens (so a query returns at most five named series), "other" in `muted-foreground`, with a legend of each series' latest value |
 | `VideoView` | A `video` entity's picture where it sits, drawn by `StreamPlayer`: live while on screen, muted, with its LIVE badge and a failure note with "Try again"; `still` shows a snapshot renewed every 30 s while on screen instead. It only shows: a click plays the camera on this device's player (`screen.watch`), whose full-screen view (§8.6) has the sound, full screen and "Play on…"; with no player of its own it is no button. `fill` takes the parent's height (a card's body) and letterboxes the picture; otherwise the frame has the picture's shape, at most 75vh tall |
 | `Photo` | A picture at its parent's width (a photo taken from a camera) |
 | `Markdown` | The SDK's markdown parser drawn with tokens (chat, plugin text) |
@@ -208,40 +216,65 @@ Rules:
   `className` too, merged last (`cn`, which the SDK exports), so a plugin's class wins over
   theirs. On any other SDK component a plugin's `className` only places and sizes it (width,
   margin, flex), never its colour, type or padding.
-- The v1 components (`icons.tsx`, `controls.tsx`, `CardShell`, `Panel`, `layout.tsx`,
-  `idle.tsx`, the media components) and their CSS are gone (slice 30b).
 
 ## 7. Plugin UIs
 
-A plugin UI's default export becomes an object of type `PluginUi`, in place of today's slot
-function. The shell reads `sizes` and which slots exist (a `detail` means an expand button)
-without drawing anything. The shape changes in place: every plugin UI is in this repository
-and is rebuilt with it, so there is no compatibility path. The SDK major versions the shared
-modules a built UI imports; v2 dropped the focus manager, and the hub refuses a UI built for
-another major (architecture §5.4).
+A plugin UI's default export is an object of type `PluginUi` (architecture §8): an entry per
+entity type, and the plugin's pages. The shell reads `sizes` and which slots exist (a
+`detail` means an expand button) without drawing anything. Every plugin UI is in this
+repository and is rebuilt with the SDK, so there is no compatibility path. The SDK major
+versions the shared modules a built UI imports (`/sdk/v3/`); the hub refuses a UI built for
+another major.
 
 ```tsx
 export default {
-  // Per entity type: its cards' sizes in grid cells; omit a type to keep it off the dashboard.
-  sizes: { "tapo.light": { min: [2, 2], default: [3, 2], max: [4, 4] } },
-  icon: (entity) => Lightbulb,               // Phosphor component for the frame and the catalog
-  tone: (entity) => lightTone(entity),       // optional: what it is doing, as a colour (U19)
-  card: ({ entity, size }) => …,             // the body only (U6); size is {w, h} in cells
-  detail: ({ entity }) => …,                 // optional: full controls in the ResponsiveDialog
-  detailSize: "fixed",                       // optional: the detail's `size`; `fit` by default
-  page: ({ page }) => …,
+  entities: {
+    "tapo.light": {
+      // Its cards' sizes in grid cells; leave them out to keep the type off the dashboard.
+      sizes: { min: [2, 2], default: [3, 2], max: [4, 4] },
+      icon: (entity) => LightbulbIcon,       // Phosphor component for the frame and the catalog
+      tone: (entity) => lightTone(entity),   // optional: what it is doing, as a colour (U19)
+      card: ({ entity, size }) => …,         // the body only (U6); size is {w, h} in cells
+      detail: ({ entity }) => …,             // optional: full controls in the ResponsiveDialog
+      detailSize: "fixed",                   // optional: the detail's `size`; `fit` by default
+    },
+  },
+  pages: [{ id: "library", view: ({ connection }) => … }],
 } satisfies PluginUi;
 ```
 
-- `satisfies` types the object; there is no runtime helper. `pluginUi()` stays the plugin's
-  whole Vite config: shared modules from the shell, the manifest, the plugin's sheet. It builds
-  for the browsers Vite targets by default.
+- `satisfies` types the object; there is no runtime helper.
+- **Per type.** The shell draws an entity with the entry of its first type (most specific
+  first) that a loaded UI registers, so a plugin that implements an interface gets the
+  interface's card when it registers none of its own.
+- `pluginUi(root, {pages})` is the plugin's whole Vite config: shared modules from the
+  shell, the manifest, the plugin's sheet. It builds for the browsers Vite targets by
+  default. The manifest lists the plugin's pages with their `id`, `title` (a string, or one
+  per locale), `icon` (a Phosphor name in kebab-case) and `guests`; the hub passes them to
+  clients in the connection's `ui`. `PluginUi.pages` gives each page's view by the same id.
+  A page shows while a connection of its plugin runs, and its view gets that connection's
+  id.
 - A slot left out, or one that returns null, gets the shell's placeholder: a plain message,
   "{name}: no view". The detail tries `detail`, then `card` at the type's `max` size, then
   the placeholder. A card with no `detail` has no expand button. While the module loads,
   a slot draws nothing.
 - `size` lets a card show more as it grows. The card picks what to show from `w` and `h`;
   what is taller than its cell scrolls inside the body (§5).
+- **Entities and calls.** `useEntity`, `useEntities` (by type, a type below it counting, or
+  by connection) and `stateOf` read what the hub sent. `operations<Ops>()` gives `call` and
+  `useQuery` typed by the package's generated operations map (`types.gen.ts`, written by
+  `make typegen`): an operation id with its arguments and its result, so a wrong argument is
+  a type error. `call(target, op, args, {optimistic, confirmed})` shows a failure to the
+  person and rejects; `useQuery(target, op, args, {refresh})` calls while the page is
+  visible, again every `refresh` seconds (at least 5) when given, keeps its last data when a
+  call fails, and makes no call while `target` is unset. The untyped `call` is for an
+  operation id known only at run time (a setup action, an automation's step). A map's
+  `useQuery` is a member (`tapo.useQuery(…)`), not a name of its own, so the rules of hooks
+  hold for it by convention only: call it at the top of a component, never in a condition.
+- **Events.** `useEvent(entity, onEvent)` gets each event the entity emits while it is
+  mounted.
+- **Routes.** `routeUrl(connection, path, params)` is the URL of a connection's route
+  (`/c/<connection>/<path>`), each segment encoded.
 - **Styling (U5).** A plugin UI arranges SDK components with `Stack`, `Inline` and `Grid`
   and sets their props (`variant`, `size`, `gap`, `align`). Its own elements take Tailwind
   classes on the theme's tokens (`bg-muted`, `text-muted-foreground`, `line-clamp-2`), and
@@ -260,16 +293,17 @@ export default {
 - **Icons.** A plugin imports `@phosphor-icons/react` and bundles the icons it uses; their type,
   `IconType`, comes from the SDK. Phosphor is not a shared module.
 - **Tone (U19).** `tone(entity)` gives `{rgb: [r, g, b], level?: 0–1}` or null. The SDK
-  makes one with `hexTone(hex, level?)`, `kelvinTone(kelvin, level?)` (a white light's colour
-  from its temperature) and `playerTone(entity)` (one fixed colour while a player plays or
-  loads, at level 0.4 while it is paused, so pausing keeps the card's colour; else null). Tapo gives a light that is on its colour, or its white, at its brightness; Spotify
-  and the screen give `playerTone`.
+  makes one with `hexTone(hex, level?)` and `kelvinTone(kelvin, level?)` (a white light's
+  colour from its temperature); `@shelter/media` adds `playerTone(entity)` (one fixed colour
+  while a player plays or loads, at level 0.4 while it is paused, so pausing keeps the
+  card's colour; else null). Tapo gives a light that is on its colour, or its white, at its
+  brightness; Spotify and the screen give `playerTone`.
 - **Live streams.** `useTopic(channel, topic, onMessage)` gets the messages of a topic on a
-  plugin's channel (architecture §5.4) while both are set and the component is mounted.
+  connection's channel (architecture §4.5) while both are set and the component is mounted.
   Frames come often: a component keeps them in a ref and draws outside React (`Spectrum`).
 - **Opening a page from a card.** `useOpenPage()(page, path)` opens one of the plugin's
-  pages at a place in it (a `usePageRoute` path) and closes the detail it was called from,
-  through the hash route.
+  pages, by its id, for the card's connection, at a place in it (a `usePageRoute` path), and
+  closes the detail it was called from, through the hash route.
 - **Places in a page.** `usePageRoute()` gives the page's `path`, `href(path)` for links,
   `navigate(path)` to a new place, `replace(path)` for another view of the same place (a
   sort, a filter, a tab) in place of the history entry, so Back does not step through each
@@ -277,7 +311,7 @@ export default {
   entry before is the same page (also after a reload), else to `fallback`, the place's
   parent, in place of the entry, so a link from outside still has a way back. A page has one
   way back; it keeps no trail of its own. `@shelter/sdk/testing`'s `MemoryRoute` gives a
-  test the same route and a list cache in memory.
+  test the same route in memory.
 
 ## 8. The shell
 
