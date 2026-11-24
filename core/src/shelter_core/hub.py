@@ -14,6 +14,9 @@ from shelter_core.events import Event
 from shelter_core.specs import OperationSpec
 from shelter_core.state import EntityStatus, State
 
+# The key of `Catalog.schema` that lists the ids of what an operation may target now.
+TARGETS_KEY = "x-shelter-targets"
+
 
 @dataclass(frozen=True, slots=True)
 class EntityState:
@@ -62,12 +65,26 @@ class EntityInfo:
     guests: bool
 
 
+@dataclass(frozen=True, slots=True)
+class PluginInfo:
+    """An installed plugin. `running`: one of its connections runs now."""
+
+    id: str
+    name: str
+    guidance: str
+    running: bool
+
+
 type Change = StateChanged | EventEmitted | EntityAdded | EntityRemoved
 type Watcher = Callable[[Change], None]
 
 
 class Catalog(Protocol):
     """Every installed plugin's operations, known also while their connections are down."""
+
+    def plugins(self) -> list[PluginInfo]:
+        """Every installed plugin, sorted by id, with its guidance for the agent."""
+        ...
 
     def operations(self) -> list[OperationSpec]:
         """Every plugin's operations, sorted by id; the kernel's own are not among them."""
@@ -84,10 +101,10 @@ class Catalog(Protocol):
         caller: Caller | None = None,
         generator: type[GenerateJsonSchema] = GenerateJsonSchema,
     ) -> dict[str, JsonValue]:
-        """The operation's argument schema as a person fills it in, with the entities it may
-        target now that `caller` may see; by default the hub, which sees all. `generator`
-        writes the argument model's schema. Raises `NotFound`, and `PermissionDenied` for a
-        guest and an operation that is not for guests."""
+        """The operation's argument schema as a person fills it in, with `TARGETS_KEY`: the
+        entities or connections it may target now that `caller` may see; by default the hub,
+        which sees all. `generator` writes the argument model's schema. Raises `NotFound`,
+        and `PermissionDenied` for a guest and an operation that is not for guests."""
         ...
 
     def validate(self, call: Call) -> None:

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { FormSpec, JsonValue } from "../wire.gen";
 import { fakeHost } from "../testing";
 import corpus from "./corpus.gen.json";
-import { boolean, draw, fieldOf, input, menu, number, object, refused, save, sent, slot, spec, text, type } from "./fixtures";
+import { boolean, draw, fieldOf, input, menu, number, object, refused, save, sent, shippedForms, slot, spec, text, type } from "./fixtures";
 
 beforeEach(() => {
   sent.length = 0;
@@ -270,7 +270,7 @@ describe("SchemaForm groups", () => {
 describe("SchemaForm corpus", () => {
   type Entry = { form: FormSpec; values: Record<string, JsonValue>[] };
   const entries: [string, Entry][] = [
-    ...Object.entries(corpus.plugins as Record<string, Entry>),
+    ...Object.entries(shippedForms as Record<string, Entry>),
     ...Object.entries(corpus.cases as Record<string, Entry>),
   ];
 

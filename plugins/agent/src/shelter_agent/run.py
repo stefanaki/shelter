@@ -1,19 +1,15 @@
-"""A request to the agent, and the run that handles it while it is in progress."""
+"""A request to the agent, the client that asked it, and the run that handles it while it
+is in progress."""
 
-import asyncio
-from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Protocol
 
-from shelter_core import Role
+from shelter_core import Caller, Role
 
-from shelter.agent.events import AgentEvent
-from shelter.agent.messages import Message
-from shelter.agent.records import Fact, Shown, Step
-from shelter.agent.tools import Toolset
-from shelter.caller import Caller
-
-# Called on the event loop for each event, so it must be cheap.
-type Emit = Callable[[AgentEvent], None]
+from shelter_agent.events import AgentEvent
+from shelter_agent.messages import Message
+from shelter_agent.records import Fact, Shown, Step
+from shelter_agent.tools import Toolset
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,6 +28,24 @@ class Ask:
     # The client's id for the request, echoed in `started`.
     request: str | None = None
 
+    @property
+    def caller(self) -> Caller:
+        """Who the run's operations are called as: the asking client."""
+        return Caller(self.role, f"assistant for {self.name}", self.client)
+
+
+class Relay(Protocol):
+    """The asking client, as a run reaches it: the agent's channel implements it."""
+
+    def emit(self, event: AgentEvent) -> None:
+        """Called on the event loop for each event, so it must be cheap."""
+        ...
+
+    async def confirm(self, event: AgentEvent) -> bool:
+        """Show the person the call of a `confirm` event and return their answer: True
+        when they approve it. The run bounds the wait."""
+        ...
+
 
 @dataclass(slots=True)
 class Run:
@@ -39,7 +53,7 @@ class Run:
 
     id: str
     ask: Ask
-    emit: Emit
+    relay: Relay
     toolset: Toolset
     started: float
     session: str = ""
@@ -52,11 +66,3 @@ class Run:
     reply: str = ""
     input_tokens: int = 0
     output_tokens: int = 0
-    # Confirmations the person has not answered yet, by tool call id.
-    waiting: dict[str, asyncio.Future[bool]] = field(
-        default_factory=dict[str, asyncio.Future[bool]]
-    )
-
-    @property
-    def caller(self) -> Caller:
-        return Caller(self.ask.role, f"assistant for {self.ask.name}")

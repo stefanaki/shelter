@@ -1,19 +1,17 @@
 """The home right now: the last message of each round, rebuilt every time and never saved
 (D20).
 
-Each entity is a summary of its value: the top-level scalar fields, as compact JSON. Lists,
+Each entity is a summary of its state: the top-level scalar fields, as compact JSON. Lists,
 objects, empty values and long strings are detail, which the agent reads with `state`.
 """
 
 import json
 import logging
 import typing
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import datetime
 
-from shelter_core import Entity, EntityType, Timestamp
-
-from shelter.state import EntityState, State
+from shelter_core import EntityInfo, EntityState, State, Timestamp
 
 log = logging.getLogger(__name__)
 
@@ -26,30 +24,31 @@ SPOKEN = (
 )
 
 type Scalar = bool | int | float | str
+type StateOf = Callable[[str], EntityState | None]
 
 
 def home_snapshot(
-    entities: Sequence[Entity], state: State, *, now: float, locale: str, aloud: bool
+    entities: Sequence[EntityInfo], state_of: StateOf, *, now: float, locale: str, aloud: bool
 ) -> str:
-    """The states of the entities a role may see. It is sent as a user message, so it says
-    it comes from the hub."""
+    """The states of `entities`, read with `state_of` (`hub.state`). It is sent as a user
+    message, so it says it comes from the hub."""
     lines = [
         f"Home right now ({_local(now, '%A %Y-%m-%d %H:%M')}, local time). UI language: {locale}.",
         "The hub adds this message to each request; the person did not write it.",
         "",
         "Entities, as `id: {top-level fields}`:",
     ]
-    lines += [f"- {e.id}: {_state(state.get(e.id))}" for e in entities] or ["- (none)"]
+    lines += [f"- {e.id}: {_entry(e.id, state_of(e.id))}" for e in entities] or ["- (none)"]
     if aloud:
         lines += ["", SPOKEN]
     return "\n".join(lines)
 
 
-def summary(value: EntityType) -> str:
-    """The value's top-level scalar fields as compact JSON, a `Timestamp` as local time."""
+def summary(state: State) -> str:
+    """The state's top-level scalar fields as compact JSON, a `Timestamp` as local time."""
     fields: dict[str, Scalar] = {}
-    for name, field in type(value).model_fields.items():
-        raw: object = getattr(value, name)
+    for name, field in type(state).model_fields.items():
+        raw: object = getattr(state, name)
         if isinstance(raw, (int, float)) and _is_timestamp(field.annotation):
             fields[name] = _local(raw, "%Y-%m-%d %H:%M")
         elif isinstance(raw, float):
@@ -60,7 +59,7 @@ def summary(value: EntityType) -> str:
     return json.dumps(fields, ensure_ascii=False, separators=(",", ":"))
 
 
-def _state(state: EntityState | None) -> str:
+def _entry(entity_id: str, state: EntityState | None) -> str:
     if state is None or state.value is None:
         return "unknown"
     if state.status == "offline":
@@ -68,7 +67,7 @@ def _state(state: EntityState | None) -> str:
     try:
         shown = summary(state.value)
     except Exception:
-        log.exception("could not summarise %s", state.id)
+        log.exception("could not summarise %s", entity_id)
         shown = "unreadable"
     return f"{shown} (last known)" if state.status == "restored" else shown
 

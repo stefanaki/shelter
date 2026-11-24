@@ -275,7 +275,7 @@ An operation is a method of an entity or of a connection (V6).
 | `all(Type) -> list[Type]` | A proxy for every entity of a type; a subclass counts |
 | `watch(fn, type=, entity=)` | State changes, events, and entities coming and going |
 | `call(target, op, args, caller=, confirmed=)` | A call by name, through the one entry point |
-| `catalog` | Every operation: its metadata, its argument schema with the entities it may target now, and `validate` for a call that runs later |
+| `catalog` | Every operation: its metadata, its argument schema with the entities it may target now, and `validate` for a call that runs later; every installed plugin |
 | `clients` | The paired clients, and a watcher for revocation |
 | `public_url` | `[hub] public_url`, for a link that leaves the home (an OAuth redirect) |
 
@@ -285,13 +285,16 @@ An operation is a method of an entity or of a connection (V6).
 - A proxy call runs as the hub: no role check, no confirmation. A plugin that acts for a
   guest checks visibility itself, with `entities()`.
 - `catalog.schema(op, caller=)` is the argument schema with the values and bounds its
-  targets offer, and `x-shelter-targets`: the ids of what it may target now, the running
-  entities of its type or the running connections of its plugin. For a guest it holds only
-  the entities guests see, and an operation not for guests is `PermissionDenied`; the
-  agent asks with the client it acts for. `catalog.validate(call)` refuses
-  an unknown operation or target (`NotFound`), a target of another type or plugin, an
-  entity argument of another type, and arguments that do not parse or that a running
-  target's state does not allow (`InvalidArguments`). A target that is down passes.
+  targets offer, and `x-shelter-targets` (core's `TARGETS_KEY`): the ids of what it may
+  target now, the running entities of its type or the running connections of its plugin.
+  For a guest it holds only the entities guests see, and an operation not for guests is
+  `PermissionDenied`; the agent asks with the client it acts for. `catalog.validate(call)`
+  refuses an unknown operation or target (`NotFound`), a target of another type or
+  plugin, an entity argument of another type, and arguments that do not parse or that a
+  running target's state does not allow (`InvalidArguments`). A target that is down passes.
+  `catalog.plugins()` lists every installed plugin (`PluginInfo`: id, name, its
+  `guidance` for the agent, and `running`, whether one of its connections runs now); the
+  agent's prompt carries the guidance of the running ones.
 - `state` and `entities` read the registry: an automation's condition, the agent's
   snapshot and a screen's TV read them, and a watcher starts from them, since `watch`
   does not replay.
@@ -446,7 +449,8 @@ plugins/<p>/
 
 - `<p>` is the plugin id (`Plugin("tapo", …)`): the hub and the shell's dev server find a
   plugin's UI by its folder.
-- `entities.py` becomes a package `entities/`, one module per type, at about 300 lines.
+- `entities.py` becomes a package `entities/`, one module per type, at about 300 lines. A
+  plugin without entities, such as the agent, has no `entities.py`.
 - A plugin with no settings still has `settings.py`, with an empty model.
 - A leaf module imports neither `connection.py` nor `entities.py`, so it tests alone.
 - Operations stay thin and call into leaf modules. A device adapter is a leaf module;
@@ -661,7 +665,8 @@ Tools come from `hub.catalog`, filtered by the asking client's role. A tool call
 `confirm` operation; the agent shows the call on its channel, waits for the person's
 answer, and calls again with `confirmed=True`. Conversations, runs and facts are
 collections in its store. The transport is its channel, `agent.chat`. Its settings (the
-endpoint, model, API key, limits) are its connection's (V10).
+endpoint, model, API key, limits) are its connection's (V10); v2's `[agent] enabled` is the
+connection's own enabled state (V14).
 
 ### 7.2 Media (v2 §5.7, §6.2, §6.3, and the kernel's `media.py`)
 
@@ -727,6 +732,13 @@ export default {
   map (an operation id with its arguments and its result), so after
   `const tapo = operations<TapoOperations>()`, `tapo.call(light.id, "tapo.light.set", {on:
   true})` is checked. `call` with a plain string is for an id known only at run time.
+  Typegen finds a plugin's UI as the hub does (§4.8) and an interface package's at
+  `interfaces/<i>/ui`, with the entity types the modules of `shelter_<i>` define; it
+  imports that package by name, so the kernel still depends on no interface. The map
+  `<Package>Operations` holds every operation of the package's types (and its
+  connection's), each `{args: <Op id>Args, result}`, the result as serialized. The SDK's
+  `wire.gen.ts` holds the wire's messages, the pairing bodies and `KernelOperations`, which
+  the shell calls. `make lint` fails on a generated file that is out of date.
 - **The shell** keeps the frame, navigation, the dashboard, settings, chat and the player.
   Settings draws every connection's form and setup actions the same way. Chat shows while
   an agent connection runs, the player while a media connection does.

@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { call, operations } from "./operations";
 import { entity, fakeHost } from "./testing";
+import type { KernelOperations } from "./wire.gen";
 
 // The shape `make typegen` writes into a UI package's types.gen.ts.
 interface FixtureOperations {
@@ -68,6 +69,20 @@ test("a wrong argument, an unknown operation and a wrong use of the result are t
     void fixture.call("test.forecast", "test.forecast.hours", { count: 1 }).then((hours) => {
       // @ts-expect-error: the result is a list of hours
       void hours.temperature;
+    });
+  };
+  expect(typeErrors).toBeTypeOf("function");
+});
+
+test("the generated map of the kernel's operations fits operations()", () => {
+  fakeHost();
+  const kernel = operations<KernelOperations>();
+  const typeErrors = () => {
+    void kernel.call("clients", "clients.revoke", { id: "c1" });
+    // @ts-expect-error: `id` is required
+    void kernel.call("clients", "clients.revoke", {});
+    void kernel.call("connections", "connections.list", {}).then((connections) => {
+      void connections[0]?.setup;
     });
   };
   expect(typeErrors).toBeTypeOf("function");

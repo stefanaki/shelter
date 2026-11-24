@@ -4,6 +4,7 @@ import argparse
 import asyncio
 import contextlib
 import getpass
+import json
 import logging
 import os
 import shutil
@@ -26,6 +27,7 @@ from shelter.http import DEFAULT_TV_DIR, DEFAULT_WEB_DIR
 from shelter.hub import Hub
 from shelter.processes import CommandRunner, SystemdRunner, hub_key, run_command
 from shelter.service import Service, unit_dir
+from shelter.typegen import generated_files
 from shelter.wire import CallMessage, ClientOut, PendingOut, ResultMessage
 
 _ADMIN_TIMEOUT_S = 30.0
@@ -38,7 +40,7 @@ def main(
     plugins: Callable[[], Sequence[Plugin]] = discovery.installed,
 ) -> None:
     """`run` runs `systemctl`, `systemd-run`, `loginctl` and `tailscale`. `plugins` gives
-    the plugins `serve` runs."""
+    the plugins `serve` runs and `typegen` reads."""
     args = _parser().parse_args(argv)
     paths = Paths.from_env(os.environ, Path.home())
     match args.cmd:
@@ -48,6 +50,8 @@ def main(
             _backup(paths, args.to, args.keep, scheduled=args.scheduled)
         case "service":
             _service(paths, args, run)
+        case "typegen":
+            print(json.dumps({"files": generated_files(plugins())}))
         case _:
             _clients(paths, args)
 
@@ -86,6 +90,10 @@ def _parser() -> argparse.ArgumentParser:
     install.add_argument("--no-start", action="store_true", help="only write and enable the units")
     ssub.add_parser("uninstall", help="stop the hub and its processes, and remove the units")
     ssub.add_parser("tailscale", help="serve the hub on this machine's tailnet https URL")
+
+    sub.add_parser(
+        "typegen", help="print the schemas of the generated TypeScript types (`make typegen`)"
+    )
     return parser
 
 

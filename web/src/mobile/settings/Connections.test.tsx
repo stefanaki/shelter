@@ -3,16 +3,16 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { CallFailed, type ConnectionAdminOut, type Entity, type FormSpec, type PluginOut } from "@shelter/sdk";
 import { useConnectionForTests, useHub } from "../../core/hub";
 import { leave } from "../../core/router";
-import corpus from "../../../sdk/src/forms/corpus.gen.json";
+import { pluginForm } from "../../../sdk/src/forms/fixtures";
 import { Connections } from "./Connections";
 
 vi.mock("../../core/router", async (original) => ({ ...(await original<object>()), leave: vi.fn() }));
 
 const NO_FORM: FormSpec = { root: { kind: "object", label: null, help: null, nullable: false, fields: [] }, defs: {} };
 
-const TAPO: PluginOut = { id: "tapo", name: "TP-Link Tapo", form: corpus.plugins.tapo.form as FormSpec };
+const TAPO: PluginOut = { id: "tapo", name: "TP-Link Tapo", form: pluginForm("tapo") };
 const SPOTIFY: PluginOut = { id: "spotify", name: "Spotify", form: NO_FORM };
-const WEBCAM: PluginOut = { id: "webcam", name: "Webcam", form: corpus.plugins.webcam.form as FormSpec };
+const WEBCAM: PluginOut = { id: "webcam", name: "Webcam", form: pluginForm("webcam") };
 const CONNECT = { op: "spotify.connect", description: "Connect your Spotify account" };
 const FORGET = { op: "spotify.forget", description: "Forget the saved devices" };
 const LOGIN = { url: "https://accounts.example/authorize?state=s1" };
