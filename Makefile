@@ -1,7 +1,7 @@
 # Shelter v3 dev commands. v2/ is the quarry: no target builds or checks it.
 .DEFAULT_GOAL := help
 
-.PHONY: help install check lint fmt test build dev-web
+.PHONY: help install check lint fmt test ui-e2e ui-baseline build dev-web
 
 # The npm workspaces that exist, from the globs in package.json. The JavaScript steps run
 # once there is one, so a slice that adds a workspace puts it in the gate.
@@ -17,9 +17,10 @@ help: ## Show this help
 install: ## Sync the workspace and the npm workspaces; point git at the repo hooks
 	uv sync --locked --all-packages
 	npm ci
+	cd web && npx playwright install chromium
 	git config core.hooksPath .githooks
 
-check: lint test ## Lint, format check, type check and tests: the gate for every slice
+check: lint test ui-e2e ## Lint, format check, type check, tests and screens: the gate for every slice
 
 lint: ## Lint, check formatting, type-check, and check the styling rule
 	uv run --locked ruff check
@@ -43,6 +44,14 @@ ifdef JS_WORKSPACES
 else
 	@echo "test: no npm workspace yet, web tests skipped"
 endif
+
+ui-e2e: ## Build the shell, then check every screen with Playwright against the fake hub
+	npm run -s build
+	cd web && npx playwright test
+
+ui-baseline: ## Build, then rewrite the local Playwright screenshots
+	npm run -s build
+	cd web && npx playwright test --update-snapshots=all
 
 build: ## Build the shell and the plugin UIs for the hub to serve
 	npm run build

@@ -797,11 +797,16 @@ through `usePageRoute`.
 
 - **Vitest and Testing Library** stay for behaviour: slots, forms, the dashboard store, the
   chat's event handling.
-- **Playwright** (`web/e2e/`) drives the built shell with a scripted hub: the WebSocket is
-  answered by `page.routeWebSocket` from fixture `sync` and `state` messages, and plugin UIs
-  are the repository's builds. It runs at two sizes: 390×844 (phone) and 1440×900
-  (desktop). `phone-light` and `desktop-light` run the
-  shell, card and settings screens in the light scheme.
+- **Playwright** (`web/e2e/`) drives the built shell with a scripted hub on the wire of the
+  architecture §5.4: `page.routeWebSocket` sends `hello`, `sync` and a `state` per entity,
+  answers `call` and the `ping` and `pairing` channels, and shows a guest only what the hub
+  shows one. The shell's own screens draw the fixture plugin, whose module
+  (`e2e/fixture.ts`) is written against the shared modules as a built UI is; a plugin's
+  screens draw its build. It runs at two sizes: 390×844 (phone) and 1440×900 (desktop).
+  `phone-light` and `desktop-light` run the shell, card and settings screens in the light
+  scheme.
+- Each checkout serves the build on its own port, from a hash of its path, so worktrees
+  side by side never share a server; `SHELTER_E2E_PORT` overrides it.
 - Each screen test checks: no horizontal overflow (`scrollWidth ≤ clientWidth` on the
   document and on every card, but for a `MediaRow`'s shelf), no vertical scrollbar outside
   the main column, and a screenshot against its baseline (Playwright's bundled Chromium,

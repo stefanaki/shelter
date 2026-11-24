@@ -1,0 +1,70 @@
+// The fixture UI's cards at each size, the lamp's detail, and a card's call to the hub. Each
+// plugin's own cases return with its slice.
+import { expect, test, type Page } from "@playwright/test";
+import { checkScreen } from "./checks";
+import { SIZED } from "./fixture";
+import { openShell } from "./hub";
+
+/** The sized cards in reading order, wrapped at `columns`. */
+function pack(columns: number) {
+  let x = 0;
+  let y = 0;
+  let row = 0;
+  return SIZED.map(({ fixture, cells: [w, h] }) => {
+    if (x + w > columns) {
+      x = 0;
+      y += row;
+      row = 0;
+    }
+    const item = { entity: fixture.entity.id, x, y, w: Math.min(w, columns), h };
+    x += item.w;
+    row = Math.max(row, h);
+    return item;
+  });
+}
+
+async function openCards(page: Page) {
+  const stored = { version: 1, layouts: { lg: pack(12), md: pack(8), sm: pack(4) }, known: SIZED.map((c) => c.fixture.entity.id) };
+  await page.addInitScript((value) => localStorage.setItem("shelter.dashboard", value), JSON.stringify(stored));
+  await openShell(page, "/#/", { cards: true });
+  for (const { fixture } of SIZED) await expect(page.locator(`[data-card="${fixture.entity.id}"]`)).toBeVisible();
+}
+
+test("each card at its least, default and largest size", async ({ page }) => {
+  await openCards(page);
+  await checkScreen(page, "cards");
+  for (const { fixture } of SIZED) {
+    const card = page.locator(`[data-card="${fixture.entity.id}"]`);
+    await card.scrollIntoViewIfNeeded();
+    await expect(card).toHaveScreenshot(`card-${fixture.entity.id}.png`);
+  }
+});
+
+test("the detail of the lamp", async ({ page }) => {
+  await openCards(page);
+  await page.getByRole("button", { name: "Open Desk lamp (min)" }).click();
+  await expect(page.getByRole("dialog", { name: "Desk lamp (min)" })).toBeVisible();
+  await checkScreen(page, "detail-lamp");
+});
+
+test("a detail opened by a click shows no tooltip; the keyboard's focus does", async ({ page }) => {
+  await openCards(page);
+  await page.getByRole("button", { name: "Open Desk lamp (min)" }).click();
+  await expect(page.getByRole("dialog", { name: "Desk lamp (min)" })).toBeVisible();
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+
+  // On a phone the first Tab brings the focus into the drawer; the second moves it on.
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("tooltip").first()).toHaveText(/./);
+});
+
+test("a card's control calls the hub, and the card draws the state that comes back", async ({ page }) => {
+  await openShell(page, "/#/");
+  const lamp = page.locator('[data-card="fixture.desk"]');
+  await expect(lamp).toHaveAttribute("data-tone", "");
+  await lamp.getByRole("switch", { name: "On" }).click();
+  await expect(lamp.getByRole("switch", { name: "On" })).not.toBeChecked();
+  await expect(lamp).toContainText("Off");
+  await expect(lamp).not.toHaveAttribute("data-tone");
+});

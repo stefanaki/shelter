@@ -637,6 +637,10 @@ count will grow, as v2's did.
   count. `Settings` and its title return in `web/src/mobile/App.tsx` (v2's, in git at
   `c676429`). `RoleChoice` is in `web/src/mobile/RoleChoice.tsx`, for the approve screen;
   `Pairing.tsx` imports it and drops its own copy.
+- **From 16c:** the fake hub answers the `pairing` channel with no request; the e2e spec's
+  pending requests, clients, connections, plugins, suggestions and the `forms` and `cases`
+  corpus return to `web/e2e/hub.ts` from v2's (in git at `e7a791c`), each `call` with its
+  namespace as target.
 
 ### 18. Weather (tracer bullet)
 - **Build:** the first plugin end to end, in the layout of §4.8: the connection, the
@@ -656,6 +660,10 @@ count will grow, as v2's did.
 - **From 16a:** `web/scripts/no-tv.test.ts` checks the shell's and the UIs' paths as one
   set, since no plugin UI was in the repository. With weather's UI back, it checks each
   pathspec again (`it.each`, v2's form), with `interfaces/*/ui/*` joining in slice 28.
+- **From 16c:** the fake hub serves the fixture plugin only. It serves each plugin's UI
+  build again from here, as v2's `web/e2e/hub.ts` did (`UI_DIRS`, in git at `e7a791c`).
+  Each later slice whose e2e spec needs a part of v2's fake hub (its entities, pages,
+  results, channels and routes) takes that part back from the same file onto the v3 wire.
 
 ## Agent, automations and notify
 
