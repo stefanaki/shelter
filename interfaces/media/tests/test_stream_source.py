@@ -1,7 +1,11 @@
-from shelter_core import Connection, Plugin, Settings, State
+from collections.abc import AsyncIterator, Mapping
+
+import pytest
+from shelter_core import Connection, NotFound, Plugin, Settings, State
 from shelter_media import (
     Feed,
     PlayerProfile,
+    Relayed,
     Stream,
     StreamRequest,
     StreamSource,
@@ -24,8 +28,18 @@ class Camera(StreamSource[CameraState], package="webcam"):
 
 
 class Films(StreamSource[State], package="box"):
+    """A plain stream source that gives a URL stream, so it relays its paths."""
+
     async def stream(self, request: StreamRequest) -> Stream:
         return UrlStream(url="Videos/1/stream")
+
+    async def relay(self, path: str, query: str, headers: Mapping[str, str]) -> Relayed:
+        async def body() -> AsyncIterator[bytes]:
+            yield f"{path}?{query} {headers['Range']}".encode()
+
+        async def close() -> None: ...
+
+        return Relayed(206, {"Content-Type": "video/mp4"}, body(), close)
 
 
 class Webcam(Connection[Settings]):
@@ -49,6 +63,20 @@ async def test_a_camera_streams_a_feed_and_keeps_its_status() -> None:
     )
     await camera.streaming(StreamStatus(streaming=True, viewers=2, codec="h264"))
     assert camera.state == CameraState(viewers=2)
+
+
+async def test_a_source_that_gives_a_url_stream_relays_its_paths() -> None:
+    films = Films("films", name="Films")
+    stream = await films.stream(StreamRequest(profile=BROWSER))
+    assert isinstance(stream, UrlStream)
+    relayed = await films.relay(stream.url, "static=true", {"Range": "bytes=0-"})
+    assert relayed.status == 206
+    assert [chunk async for chunk in relayed.body] == [b"Videos/1/stream?static=true bytes=0-"]
+
+
+async def test_a_source_relays_nothing_by_default() -> None:
+    with pytest.raises(NotFound, match="Desk relays no streams"):
+        await Camera("desk", name="Desk").relay("x", "", {})
 
 
 async def test_a_source_may_leave_out_its_status() -> None:

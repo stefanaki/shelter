@@ -1,11 +1,12 @@
 """Anything a player can play from: a library's items, a camera's live picture."""
 
 from abc import abstractmethod
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Literal
 
 from pydantic import Field
-from shelter_core import Entity, State, Value
+from shelter_core import Entity, NotFound, State, Value
 
 from shelter_media.items import MediaItem, MediaTrack
 
@@ -116,6 +117,17 @@ class Feed:
 type Stream = UrlStream | Feed
 
 
+@dataclass(frozen=True, slots=True)
+class Relayed:
+    """A source's answer for a stream URL, passed on to the player as it is read. `close`
+    ends the upstream response; the caller calls it once, however the body ends."""
+
+    status: int
+    headers: dict[str, str]
+    body: AsyncIterator[bytes]
+    close: Callable[[], Awaitable[None]]
+
+
 class StreamStatus(Value):
     """Who is watching a source's stream, and how it goes."""
 
@@ -133,7 +145,13 @@ class StreamSource[S: State](Entity[S]):
 
     @abstractmethod
     async def stream(self, request: StreamRequest) -> Stream:
-        """How a player plays `request.item`, or the source's own picture."""
+        """How a player plays `request.item`, or the source's own picture. A source that
+        cannot be watched now raises, and the viewer gets its error."""
+
+    async def relay(self, path: str, query: str, headers: Mapping[str, str]) -> Relayed:
+        """The bytes of a URL from a `UrlStream`: its `path`, the raw `query`, and the
+        player's `Range`, `If-Range` and `Accept`."""
+        raise NotFound(f"{self.name} relays no streams")
 
     async def streaming(self, status: StreamStatus) -> None:
         """Who is watching the source's feed now. A camera writes it into its state."""

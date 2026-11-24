@@ -1,12 +1,11 @@
 """A library: a stream source whose items people browse and search (Jellyfin, Spotify)."""
 
 from abc import abstractmethod
-from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Annotated, Literal
 
 from pydantic import Field
-from shelter_core import InvalidArguments, NotFound, State, query
+from shelter_core import InvalidArguments, NotFound, State, Value, query
 
 from shelter_media.detail import MediaDetail, MediaSection
 from shelter_media.items import Cursor, ItemId, MediaKind, MediaPage
@@ -19,8 +18,9 @@ MediaSort = Literal["title", "added", "released", "rating"]
 PlayState = Literal["playing", "paused", "stopped"]
 
 
-class LibraryState(State):
-    server: str | None = Field(default=None, description="What it is connected to, for display")
+class LibraryFeatures(Value):
+    """What a library can do. A value of its own, so it stays out of the state's summary."""
+
     streams: bool = Field(
         default=False,
         description="Its items play on any player that plays streams; else only on its own "
@@ -28,21 +28,15 @@ class LibraryState(State):
     )
 
 
+class LibraryState(State):
+    server: str | None = Field(default=None, description="What it is connected to, for display")
+    features: LibraryFeatures = LibraryFeatures()
+
+
 @dataclass(frozen=True, slots=True)
 class Image:
     data: bytes
     content_type: str
-
-
-@dataclass(frozen=True, slots=True)
-class Relayed:
-    """A library's answer for a stream URL, passed on to the player as it is read. `close`
-    ends the upstream response; the caller calls it once, however the body ends."""
-
-    status: int
-    headers: dict[str, str]
-    body: AsyncIterator[bytes]
-    close: Callable[[], Awaitable[None]]
 
 
 class Library[S: LibraryState](StreamSource[S]):
@@ -108,11 +102,6 @@ class Library[S: LibraryState](StreamSource[S]):
     async def image(self, ref: str, width: int | None) -> Image:
         """The artwork `ref` from a `MediaItem.image`, about `width` pixels wide."""
         raise NotFound(f"{self.name} has no images")
-
-    async def relay(self, path: str, query: str, headers: Mapping[str, str]) -> Relayed:
-        """The bytes of a URL from a `UrlStream`: its `path`, the raw `query`, and the
-        player's `Range`, `If-Range` and `Accept`."""
-        raise NotFound(f"{self.name} relays no streams")
 
     async def progress(
         self, item: ItemId, position: float, state: PlayState, session: str | None

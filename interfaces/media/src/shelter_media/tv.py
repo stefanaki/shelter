@@ -2,9 +2,9 @@
 
 import typing
 from abc import abstractmethod
-from typing import Annotated, Literal, cast
+from typing import Annotated, Literal
 
-from pydantic import Field, TypeAdapter, model_validator
+from pydantic import Field
 from shelter_core import Entity, OneOf, Percent, State, Value, action
 
 
@@ -19,10 +19,6 @@ class TvInput(Value):
     connected: bool = Field(description="Something is plugged in")
 
 
-_APPS = TypeAdapter(tuple[TvApp, ...])
-_INPUTS = TypeAdapter(tuple[TvInput, ...])
-
-
 class TvState(State):
     on: bool
     app: str | None = None
@@ -32,36 +28,12 @@ class TvState(State):
     sound_output: str | None = None
     apps: tuple[TvApp, ...] = ()
     inputs: tuple[TvInput, ...] = ()
-    app_ids: tuple[str, ...] = Field(
-        default=(), description="The ids of `apps`: the apps `open` takes"
-    )
-    input_ids: tuple[str, ...] = Field(
-        default=(), description="The ids of `inputs`: the inputs `open` takes"
-    )
     input: str | None = Field(default=None, description="Input on screen, if any")
     address: str | None = Field(
         default=None,
         description="The TV on the network (host name or IP): the Shelter app connecting "
         "from there is this TV's screen player",
     )
-
-    # `OneOf` takes a list of strings, so the ids are fields of their own. They follow
-    # `apps` and `inputs`, so a merge of either keeps them right.
-    @model_validator(mode="before")
-    @classmethod
-    def _ids_of_apps_and_inputs(cls, data: object) -> object:
-        if not isinstance(data, dict):
-            return data
-        fields = cast(dict[str, object], data)
-        apps = _APPS.validate_python(fields.get("apps", ()))
-        inputs = _INPUTS.validate_python(fields.get("inputs", ()))
-        return {
-            **fields,
-            "apps": apps,
-            "inputs": inputs,
-            "app_ids": tuple(app.id for app in apps),
-            "input_ids": tuple(found.id for found in inputs),
-        }
 
 
 Command = Literal[
@@ -94,8 +66,8 @@ class Tv[S: TvState](Entity[S]):
     @abstractmethod
     async def open(
         self,
-        app: Annotated[str, OneOf("app_ids")] | None = None,
-        input: Annotated[str, OneOf("input_ids")] | None = None,
+        app: Annotated[str, OneOf("apps")] | None = None,
+        input: Annotated[str, OneOf("inputs")] | None = None,
     ) -> None: ...
 
     @action(

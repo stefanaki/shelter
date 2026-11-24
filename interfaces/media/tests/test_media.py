@@ -13,8 +13,10 @@ from shelter_core import (
 from shelter_media import (
     Command,
     Cursor,
+    Image,
     ItemId,
     Library,
+    LibraryFeatures,
     LibraryState,
     MediaDetail,
     MediaItem,
@@ -25,6 +27,7 @@ from shelter_media import (
     MediaSort,
     Playable,
     Player,
+    PlayerFeatures,
     PlayerProfile,
     PlayerState,
     PlayState,
@@ -112,6 +115,9 @@ class JellyfinLibrary(Library[LibraryState], package="jellyfin", type_name="libr
 
     async def stream(self, request: StreamRequest) -> Stream:
         return UrlStream(url=f"Videos/{request.item}/stream")
+
+    async def image(self, ref: str, width: int | None) -> Image:
+        return Image(b"\x89PNG", "image/png")
 
     async def progress(
         self, item: ItemId, position: float, state: PlayState, session: str | None
@@ -283,6 +289,7 @@ class TestLibraryMethods:
         library = JellyfinLibrary()
         request = StreamRequest(item=MOVIE.id, profile=BROWSER)
         assert await library.stream(request) == UrlStream(url=f"Videos/{MOVIE.id}/stream")
+        assert await library.image("m1/Primary/0", 300) == Image(b"\x89PNG", "image/png")
         await library.progress(MOVIE.id, 12.5, "paused", None)
         assert library.progress_reports == [(MOVIE.id, 12.5, "paused")]
 
@@ -296,8 +303,10 @@ class TestLibraryMethods:
         }
 
     def test_a_library_streams_only_when_its_state_says_so(self) -> None:
-        assert not LibraryState().streams
-        assert LibraryState(server="jf.home", streams=True).streams
+        assert not LibraryState().features.streams
+        assert LibraryState(
+            server="jf.home", features=LibraryFeatures(streams=True)
+        ).features.streams
 
 
 class TestShuffleAndRepeat:
@@ -424,10 +433,18 @@ class TestPlayer:
     def test_what_a_player_can_do_is_its_state(self) -> None:
         idle = PlayerState(state="idle")
         assert (idle.volume, idle.muted) == (None, None)
-        assert not (idle.can_seek or idle.can_skip or idle.can_stop)
-        assert not (idle.plays_streams or idle.spectrum)
-        soloist = PlayerState(state="idle", can_seek=True, can_skip=True, spectrum=True)
-        assert (soloist.can_seek, soloist.can_skip, soloist.spectrum) == (True, True, True)
+        assert idle.features == PlayerFeatures()
+        assert not any(idle.features.model_dump().values())
+        soloist = PlayerState(
+            state="idle", features=PlayerFeatures(seek=True, skip=True, spectrum=True)
+        )
+        assert soloist.model_dump()["features"] == {
+            "seek": True,
+            "skip": True,
+            "stop": False,
+            "streams": False,
+            "spectrum": True,
+        }
 
     def test_item_backdrop_and_saved_are_unknown_by_default(self) -> None:
         assert (MOVIE.backdrop, MOVIE.saved) == (None, None)

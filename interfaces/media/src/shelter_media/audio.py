@@ -4,7 +4,13 @@ from abc import abstractmethod
 from typing import Annotated
 
 from pydantic import Field
-from shelter_core import Entity, OneOf, Percent, State, action
+from shelter_core import Entity, OneOf, Percent, State, Value, action
+
+
+class AudioOutputFeatures(Value):
+    """What an output can do. A value of its own, so it stays out of the state's summary."""
+
+    bluetooth: bool = Field(default=False, description="Reached over Bluetooth: it takes connect")
 
 
 class AudioOutputState(State):
@@ -18,7 +24,7 @@ class AudioOutputState(State):
     )
     volume: Percent | None = Field(default=None, description="None: no volume to set")
     muted: bool | None = Field(default=None, description="None: no mute")
-    bluetooth: bool = Field(default=False, description="Reached over Bluetooth: it takes connect")
+    features: AudioOutputFeatures = AudioOutputFeatures()
     players: tuple[str, ...] = Field(
         default=(), description="The media players whose sound goes through it"
     )

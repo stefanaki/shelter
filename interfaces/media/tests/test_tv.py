@@ -13,8 +13,8 @@ class LgTv(Tv[TvState], package="lgtv", type_name="tv"):
 
     async def open(
         self,
-        app: Annotated[str, OneOf("app_ids")] | None = None,
-        input: Annotated[str, OneOf("input_ids")] | None = None,
+        app: Annotated[str, OneOf("apps")] | None = None,
+        input: Annotated[str, OneOf("inputs")] | None = None,
     ) -> None: ...
 
     async def remote(
@@ -54,7 +54,7 @@ def test_open_offers_the_tv_apps_and_inputs(ops: dict[str, OperationSpec]) -> No
     assert isinstance(props, dict)
     assert props["app"] == {
         "anyOf": [
-            {"enum": ["netflix", "youtube"], "type": "string", "x-shelter-one-of": "app_ids"},
+            {"enum": ["netflix", "youtube"], "type": "string", "x-shelter-one-of": "apps"},
             {"type": "null"},
         ],
         "default": None,
@@ -63,17 +63,9 @@ def test_open_offers_the_tv_apps_and_inputs(ops: dict[str, OperationSpec]) -> No
     app_input = props["input"]
     assert isinstance(app_input, dict)
     assert app_input["anyOf"] == [
-        {"enum": ["HDMI_1"], "type": "string", "x-shelter-one-of": "input_ids"},
+        {"enum": ["HDMI_1"], "type": "string", "x-shelter-one-of": "inputs"},
         {"type": "null"},
     ]
-
-
-def test_the_ids_follow_the_apps_and_inputs() -> None:
-    assert (LIVING.app_ids, LIVING.input_ids) == (("netflix", "youtube"), ("HDMI_1",))
-    merged = TvState.model_validate(LIVING.model_dump() | {"apps": [], "app_ids": ["stale"]})
-    assert (merged.app_ids, merged.input_ids) == ((), ("HDMI_1",))
-    with pytest.raises(ValidationError):
-        TvState(on=True, apps=({"id": "netflix"},))  # pyright: ignore[reportArgumentType]
 
 
 def test_remote_takes_a_command_or_a_volume(ops: dict[str, OperationSpec]) -> None:

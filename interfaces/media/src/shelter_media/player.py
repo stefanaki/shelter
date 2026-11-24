@@ -4,7 +4,7 @@ from abc import abstractmethod
 from typing import Annotated, Literal, cast
 
 from pydantic import Field, model_validator
-from shelter_core import Entity, InvalidArguments, Percent, State, Timestamp, action
+from shelter_core import Entity, InvalidArguments, Percent, State, Timestamp, Value, action
 
 from shelter_media.items import MediaItem, MediaTrack, Playable
 
@@ -15,6 +15,23 @@ Command = Literal["play", "pause", "toggle", "stop", "next", "previous"]
 TrackKind = Literal["audio", "subtitle"]
 Track = Annotated[str, Field(max_length=100)]
 Position = Annotated[float, Field(ge=0)]
+
+
+class PlayerFeatures(Value):
+    """What a player can do. A value of its own, so it stays out of the state's summary."""
+
+    seek: bool = Field(default=False, description="Its seek works")
+    skip: bool = Field(default=False, description="Its control takes next and previous")
+    stop: bool = Field(default=False, description="Its control takes stop")
+    streams: bool = Field(
+        default=False,
+        description="It plays from any stream source (a screen); else only its own "
+        "connection's items",
+    )
+    spectrum: bool = Field(
+        default=False,
+        description="Its sound is the topic of its entity id on its connection's spectrum channel",
+    )
 
 
 class PlayerState(State):
@@ -42,18 +59,7 @@ class PlayerState(State):
     )
     shuffle: bool | None = Field(default=None, description="None: the player has no shuffle")
     repeat: Repeat | None = Field(default=None, description="None: the player has no repeat")
-    can_seek: bool = Field(default=False, description="Its seek works")
-    can_skip: bool = Field(default=False, description="Its control takes next and previous")
-    can_stop: bool = Field(default=False, description="Its control takes stop")
-    plays_streams: bool = Field(
-        default=False,
-        description="It plays from any stream source (a screen); else only its own "
-        "connection's items",
-    )
-    spectrum: bool = Field(
-        default=False,
-        description="Its sound is the topic of its entity id on its connection's spectrum channel",
-    )
+    features: PlayerFeatures = PlayerFeatures()
 
     @model_validator(mode="before")
     @classmethod
@@ -85,7 +91,7 @@ class PlayerState(State):
 
 class Player[S: PlayerState](Entity[S]):
     """A player that plays its own connection's items (a Spotify device), or, with
-    `plays_streams`, anything a stream source gives (the screen of a TV)."""
+    `features.streams`, anything a stream source gives (the screen of a TV)."""
 
     @action(
         "Play a media item (an id from media.library.browse or search), or show a stream "

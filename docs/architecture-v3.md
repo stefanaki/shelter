@@ -45,7 +45,7 @@ v3 adds the primitives and removes the doors.
 | V10 | **Every connection's settings are in the DB.** `config.toml` keeps machine settings only. |
 | V11 | **Setup actions replace kernel OAuth.** A connection marks an operation `setup`; the Connections screen shows it as a button. |
 | V12 | **A connection serves bytes through routes** it registers, under one kernel path. Replaces the media, video, OAuth and plugin HTTP modules. |
-| V13 | **No camera type.** Anything a player can play from is a `StreamSource`. A `Stream` is a `url` (playable as it is) or a `feed` (raw, the media plugin encodes it). One `play` for both. |
+| V13 | **No camera type.** Anything a player can play from is a `StreamSource`. A `Stream` is a `UrlStream` (playable as it is) or a `Feed` (raw, the media plugin encodes it). One `play` for both. |
 | V14 | **No always-on plugins.** The owner adds a connection of agent, media, automations or notify as of any plugin, and may disable or remove it. `Plugin` has no `single` flag. The shell shows chat and the player while a connection of that plugin runs. |
 | V15 | **Plugin UIs stay runtime bundles.** They register per entity type and declare their own pages. An entity without a card of its own type gets its interface's card. |
 | V16 | **`@shelter/sdk` holds no domain components.** Media ones move to `@shelter/media`. The shell keeps chat and the player. |
@@ -190,7 +190,9 @@ class Light(Entity[LightState]):               # type id: tapo.light
   host)`, and the entity reports each change of state and each event to that
   `EntityHost` (the registry). A state set before is reported then. `detach()` ends it.
 - **Summary.** A state's top-level scalar fields are its summary, for the agent's snapshot
-  and for triggers (D20). Lists and objects are detail.
+  and for triggers (D20). Lists and objects are detail. So a device fact that is not
+  itself state (what a device can do, not what it does now) goes in a nested model, such
+  as `PlayerState.features`, and stays out of the summary.
 - **Device facts** are fields (V5). `OneOf("effects")` takes a parameter's allowed values
   from that state field: its strings, or the `id` of each of its values (a TV's apps);
   `Within("color_temp_range")` its bounds, a `Range` (`{min, max}`). Both reach the schema
@@ -442,6 +444,7 @@ and `shelter service tailscale` are as v2.
 ```python
 class StreamSource[S: State](Entity[S]):           # media.stream_source
     async def stream(self, request: StreamRequest) -> Stream: ...  # abstract
+    async def relay(self, path, query, headers) -> Relayed: ...    # optional; refuses
     async def streaming(self, status: StreamStatus) -> None: ...   # optional; default: nothing
 
 class Library[S: LibraryState](StreamSource[S]):   # media.library (v2's media.Source)
@@ -449,9 +452,8 @@ class Library[S: LibraryState](StreamSource[S]):   # media.library (v2's media.S
     @query(...) async def search(self, query, cursor=None, kinds=None) -> MediaPage
     @query(...) async def detail(self, item) -> MediaDetail        # optional
     @query(...) async def home(self) -> tuple[MediaSection, ...]   # optional
-    async def image(self, ref: str, width: int | None) -> Image: ...
-    async def relay(self, path, query, headers) -> Relayed: ...
-    async def progress(self, item, position, state, session) -> None: ...
+    async def image(self, ref: str, width: int | None) -> Image: ... # optional; refuses
+    async def progress(self, item, position, state, session) -> None: ...  # optional
 
 class Player[S: PlayerState](Entity[S]):           # media.player
     @action(...) async def play(self, item: Playable, resume: bool = True) -> None
@@ -473,21 +475,24 @@ class Player[S: PlayerState](Entity[S]):           # media.player
   which needs encoding: `Feed.device(...)` (a USB camera) or `Feed.url(...)` (a network
   camera's RTSP address), v2's `Source.device` and `Source.url`. A `UrlStream`'s URLs are
   paths that its source's `relay` serves; the media plugin gives the player its own route
-  for them. `StreamRequest.item` is `None` for the source's own stream (a camera's).
+  for them. `StreamRequest.item` is `None` for the source's own stream (a camera's). A
+  source that cannot be watched now raises from `stream`, and the viewer gets its error
+  (v2's `Streams.report`).
 - A library that plays only on its own players (Spotify) refuses `stream`, and its
-  `LibraryState.streams` is false.
-- **Device facts** (V5) replace v2's capabilities. `PlayerState`: `volume` and `muted` are
-  `None` on a player without them; `can_seek`, `can_skip` (next and previous), `can_stop`,
-  `plays_streams` (v2's `stream`: a screen) and `spectrum`. `AudioOutputState`:
-  `connections` (the values `set_output` takes), `bluetooth` (v2's `connect`) and `players`.
-  `TvState`: `app_ids` and `input_ids`, the values `open` takes; they follow `apps` and
-  `inputs`, since `OneOf` takes a list of strings. Play and pause are every player's.
+  `LibraryState.features.streams` is false.
+- **Device facts** (V5) replace v2's capabilities. Those that are state stay top-level:
+  `volume` and `muted` are `None` on a player, a TV or an output without them. The others
+  go in a nested `features` model (§4.2), out of the summary: `PlayerFeatures` (`seek`,
+  `skip` for next and previous, `stop`, `streams` for v2's `stream`: a screen, and
+  `spectrum`), `LibraryFeatures` (`streams`) and `AudioOutputFeatures` (`bluetooth`, v2's
+  `connect`). `AudioOutputState.connections` are the values `set_output` takes;
+  `TvState.apps` and `inputs` those `open` takes. Play and pause are every player's.
 - `PlayerState.stream_source` names the source a player shows, as v2's `video` did; its
   `title` is then the source's name.
 - **`Playable`** is an item id (`<library>:<native id>`) or the id of a `StreamSource`
   entity. So `play` shows a film or a webcam, and v2's `screen.watch` goes away.
 - **`streaming(status)`** tells a source who is watching it (`streaming`, `viewers`, `size`,
-  `codec`, `error`). The webcam writes them into its own state; a library leaves it out.
+  `codec`, `audio`, `error`). The webcam writes them into its own state; a library leaves it out.
 - `shelter_media.tv` has `Tv` (`power`, `open`, `remote`, `toast`) and
   `shelter_media.audio` has `AudioOutput` (`set_output`, `set_volume`, `connect`), as v2's
   contracts. They move to their own package when something outside media needs them.
@@ -513,7 +518,7 @@ endpoint, model, API key, limits) are its connection's (V10).
 - **The screen.** A `Player` per `Tv` entity and per web client, over the channel
   `media.screen` to the TV app and the shell. Play resolves a `Playable` to a `Stream`
   through `hub.get(StreamSource, …).stream(request)`, and reports progress to the library.
-- **The engine.** A `feed` goes through go2rtc (`self.processes`), and the player gets a
+- **The engine.** A `Feed` goes through go2rtc (`self.processes`), and the player gets a
   live stream under the plugin's routes. The engine starts with the first feed. It calls
   `streaming(status)` on the source as viewers come and go.
 - **The byte proxy.** Routes `image/…`, `stream/…` and `live/…`. A live picture keeps
@@ -640,7 +645,7 @@ None is a function a person, the agent or a plugin uses; no function is dropped.
 | Media browse, search, detail, home, sort, totals, saved, queue | `Library` and plugin operations |
 | Playback on a TV, in a browser, on Spotify; tracks, subtitles, progress | `Player`; the media plugin's screen |
 | Artwork and stream bytes through the hub | The media plugin's routes |
-| Cameras: live view, snapshot, on a TV, viewer state | `StreamSource` with a `feed`; the media plugin's engine |
+| Cameras: live view, snapshot, on a TV, viewer state | `StreamSource` with a `Feed`; the media plugin's engine |
 | A player's spectrum | Spotify's channel with `Topics`; unchanged |
 | TV power, apps, remote, toast; audio outputs | `Tv`, `AudioOutput` in `shelter-media` |
 | Automations, scenes, triggers, conditions, references, runs, the editor | The automations plugin, plus event triggers |

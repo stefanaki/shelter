@@ -2,7 +2,7 @@ from typing import Annotated
 
 import pytest
 from shelter_core import Connection, OneOf, OperationSpec, Percent, Plugin, Settings
-from shelter_media.audio import AudioOutput, AudioOutputState
+from shelter_media.audio import AudioOutput, AudioOutputFeatures, AudioOutputState
 
 
 class Output(AudioOutput[AudioOutputState], package="pipewire"):
@@ -39,7 +39,10 @@ def test_operations(ops: dict[str, OperationSpec]) -> None:
 
 def test_set_output_offers_the_output_connections(ops: dict[str, OperationSpec]) -> None:
     speakers = AudioOutputState(
-        active=True, connected=True, connections=("wired", "bluetooth"), bluetooth=True
+        active=True,
+        connected=True,
+        connections=("wired", "bluetooth"),
+        features=AudioOutputFeatures(bluetooth=True),
     )
     props = ops["media.audio_output.set_output"].json_schema([speakers])["properties"]
     assert isinstance(props, dict)
@@ -58,7 +61,7 @@ def test_set_volume_level_is_a_percent(ops: dict[str, OperationSpec]) -> None:
 
 def test_what_an_output_can_do_is_its_state() -> None:
     headset = AudioOutputState(active=False, connected=False)
-    assert (headset.volume, headset.muted, headset.bluetooth) == (None, None, False)
+    assert (headset.volume, headset.muted, headset.features.bluetooth) == (None, None, False)
     assert (headset.connections, headset.players) == ((), ())
 
 
