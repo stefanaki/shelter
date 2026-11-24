@@ -1,4 +1,5 @@
-"""The form spec: a closed tree of nodes that the SDK draws."""
+"""The form spec: a closed tree of nodes that the SDK draws. The hub compiles it from a
+model's JSON Schema."""
 
 from typing import Annotated, Literal
 

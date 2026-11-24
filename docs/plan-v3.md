@@ -81,11 +81,15 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 17 | Shell: settings and setup actions | M | done (6b47834) |
 | 18 | Weather (tracer bullet) | M | done (fe5e723) |
 | 19 | Automations: model, triggers and runs | L | done (89e1b3d) |
-| 20 | Automations: operations and the editor | M | todo |
+| 20a | Automations: operations, the entity's operations and the catalog's events | M | done (446fd4f) |
+| 20b | Automations: the page and the editor | M | todo |
 | 21 | Notify | M | done (161bb99) |
 | 22a | Agent: the model, the store and the snapshot | M | done (46f439b) |
 | 22b | Agent: the loop, tools and the confirmation relay | M | done (2656b95) |
-| 23 | Agent: the channel and chat | M | todo |
+| 23a | Agent: the channel and the history operations | M | done (8deddaa) |
+| 23b | Chat: the agent store and the hub's wiring | M | todo |
+| 23c | Chat: the view | M | todo |
+| 23d | Settings: the Agent tab | S | todo |
 | 24 | Tapo | M | todo |
 | 25 | Kubernetes | M | todo |
 | 26 | News | M | todo |
@@ -720,31 +724,51 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   the tests call them and parse `save`'s arguments as an operation will. v2's tests of
   what only an operation does wait for slice 20.
 
-### 20. Automations: operations and the editor
-- **Build:** `save`, `delete`, `enable`, `run`, `runs`, `definition`, `operations`, the
-  `automation` entity, the page and the editor.
-- **Architecture:** §7.3, §8.
-- **From v2:** `hub/…/automation/ui/`. Slice 19 moved `connection.py`: the decorators
-  and descriptions of its operations, and `step_operations` and `StepOperation` of
-  `steps.py`, are in git at `86f6f9e` (`v2/hub/src/shelter/automation/`).
+### 20a. Automations: operations, the entity's operations and the catalog's events
+- **Build:** `save`, `operations` and `events` as the connection's operations; `run`,
+  `enable`, `delete`, `runs` and `definition` as the `automation` entity's.
+- **Architecture:** §4.4, §7.3.
+- **From v2:** the decorators and descriptions of the operations, and `step_operations` and
+  `StepOperation` of `steps.py`, in git at `86f6f9e` (`v2/hub/src/shelter/automation/`);
+  `hub/tests/test_automation_editor.py`.
 - **Operations:** the connection's plain methods become operations, and the entity gets
   those that act on one automation (`run`, `enable`, `runs`, `definition`, `delete`).
   The plugin's tests then call the operations, and these cases of v2's
   `test_automation.py` return: saving and deleting need a person, guests run scenes only,
   an automation runs a scene, an automation cannot run itself, and the metadata of
   `save`, `delete` and `run`.
-- **Result of `save`:** it returns the entity id; v2 returned `{"saved": id}`, which v2's
-  editor reads (`draft.ts`). Decide the result's shape and update the editor.
-- **Events** (§13): `hub.catalog` has no type's events. Decide where they come from, so
-  saving checks an event trigger's type and fields, and the editor offers them.
+- **Result of `save`:** the entity id, a string (v2 returned `{"saved": id}`).
+- **Events** (§13): `hub.catalog.types()` lists each entity type with its events and their
+  JSON Schema (core, the kernel's catalog), so saving checks an event trigger's type and
+  `match` fields; the `events` query gives them to the editor.
 - **Forms:** `test_a_step_s_arguments_are_json_at_their_values` of v2's
-  `test_form_plugins.py`.
-- **Steps** (slice 6): `catalog.schema` lists a step's targets under `x-shelter-targets`
+  `test_form_plugins.py`. A step's form is `catalog.form(op)`: the form spec moves into
+  core (`shelter_core.form_spec`), and the kernel compiles it, since a plugin uses the SDK
+  only.
+- **Steps** (slice 6): `StepOperation.targets` is `catalog.schema`'s `x-shelter-targets`
   (the running ones, as v2's `serving`). The kernel's operations are not in the catalog, so
   `catalog.spec` and `validate` say `NotFound` for one: v2's `refusal` drops its
   `KERNEL_NAMESPACES` check. `validate` raises `NotFound` for an unknown target too.
-- **Done when:** v2's editor and page tests and the e2e spec pass; a step saves while its
-  connection is down.
+- **Done when:** v2's editor tests pass on operations; a step saves while its connection is
+  down.
+
+### 20b. Automations: the page and the editor
+- **Build:** the plugin's UI: the Automations page, an automation's view and runs, the
+  editor, the scene and automation cards.
+- **Architecture:** §7.3, §8.
+- **From v2:** `hub/…/automation/ui/`, `hub/tests/test_automation_page.py`,
+  `web/e2e/automations.spec.ts`.
+- **From 20a:** the editor reads `save`'s result as the entity id (v2's `draft.ts` read
+  `{"saved": id}`). A step's target is `StepOperation.targets`, apart from its form (v2's
+  form held it as an argument); `docs/ui.md` §8.5 says so, and drops "`connection` while
+  one of two is stopped". An event trigger offers the events of its entity's types from
+  the `events` query, and their fields for `match`. The per-automation calls target the
+  automation's entity: `automation.automation.run`, `…enable`, `…runs`, `…definition`,
+  `…delete`.
+- **Page:** v2's page held the automations with triggers, for owners only; scenes stay on
+  home, where guests run them (v2's `test_automation_page.py`). In v3 the manifest lists
+  the page (§8) and its view filters the entities.
+- **Done when:** v2's editor and page tests and the e2e spec pass.
 - **From 16b:** the command palette lists the scenes again and runs one with the
   automation's `run` operation, then says "Ran {name}" (v2's `web/src/mobile/Palette.tsx`,
   in git at `c676429`), with the scene case of v2's `Shell.test.tsx` ("finds a page, an
@@ -760,6 +784,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   they reach `plugins/automation/ui/src/types.gen.ts` as the result types of its queries and
   its state types. A record that no operation returns goes into `Plugin(..., models=[...])`
   (slice 21).
+- **From 23a** (for 20b): `refusal()` refuses an operation with `meta.ui` False, so a
+  hand-written step cannot call `agent.forget`; test it.
 
 ### 21. Notify
 - **Build:** the push sender, subscriptions as a collection, `push`, and `subscribe`,
@@ -833,33 +859,16 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Done when:** v2's `test_agent.py` passes; a `confirm` operation runs only after the
   person's answer.
 
-### 23. Agent: the channel and chat
-- **Build:** the `agent.chat` channel, the history operations, and `web/src/chat`, shown
-  while an agent connection runs.
-- **Architecture:** §7.1, §8. Updates `docs/ui.md` §9.
-- **From v2:** `hub/…/agent/channel.py`, `admin.py`, `web/src/chat`, `core/agent.ts`,
-  `core/speech.ts`. Slice 16a dropped `cardBox` from `host/CardFrame.tsx`, which only the
-  chat's cards used (v2's, in git at `067d9da`); it returns with them.
-- **The hub's wiring:** v2's `core/hub.ts` (in git at `067d9da`) wired the agent store,
-  and slice 16a left it out: `useAgent` from `createAgentStore` with `send`, the store's
-  `locale`, `speak` and `stopSpeaking`; `connected()` on each `hello`; `disconnected()` on
-  every status but `online`; and each message on `AGENT_CHANNEL` to its `handle`. It
-  returns with the chat.
-- **Package:** `use-stick-to-bottom` returns to `web/package.json` at v2's version (v2's
-  file, in git at `067d9da`).
-- **Done when:** v2's `test_agent_channel.py`, the chat tests and the e2e spec pass.
-- **`useChannel`:** the SDK gets a hook for a connection's channel only if the chat or a
-  plugin page needs one; then it joins the architecture §8's list of hooks.
-- **From 17:** the Settings Agent tab returns: `v2/web/src/mobile/settings/Agent.tsx` (slice
-  17 left it in the quarry), `agent` in `SETTINGS_TABS` (`web/src/core/router.ts`) with its
-  icon and `TabsContent` in `Settings.tsx` (grid of five), v2's `Settings.test.tsx` case
-  "the assistant tab shows the model, forgets a fact and deletes a conversation after
-  confirming", and the e2e `assistant` test with the fake hub's `agent.facts` and
-  `agent.conversations` (v2's `web/e2e/settings.spec.ts` and `hub.ts`, in git at
-  `e7a791c`). Its calls take the agent connection as target. The tab's messages
-  (`settings.agent`, `settings.model`, `settings.facts`, `settings.forget`,
-  `settings.conversations`, `conversation.*` and the rest) stay in the shell's catalogs
-  for it.
+### 23a. Agent: the channel and the history operations
+- **Build:** the `agent.chat` channel, the history operations on the agent's connection,
+  and the bodies a client reads of them in the agent's `Plugin(models=[...])`.
+- **Architecture:** §4.5, §7.1.
+- **From v2:** `hub/…/agent/channel.py`, `admin.py`, `wire.py`, with
+  `test_agent_channel.py`.
+- **Operations:** v2's kernel operations `agent.runs`, `agent.conversations`,
+  `agent.conversation`, `agent.delete_conversation`, `agent.facts` and `agent.forget`
+  become operations of the agent's connection, owner-only and no agent tools. Their ids
+  stay; their target is the agent connection. A fact's id is a string (22a).
 - **From 22b:** the channel implements the run's `Relay` (`shelter_agent.run`): `emit`
   sends each `AgentEvent`, and `confirm` asks the client to approve a call (with
   `client.request`) and returns its answer; the run bounds the wait. v2's `Agent.decide`
@@ -869,22 +878,68 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `plugins/agent/tests/scripted_model.py`, and `agent_home.py` runs an agent connection in
   a hub. Port v2's `test_a_guest_asking_while_the_agent_is_off_is_told_it_is_off` as: a
   disabled agent connection has no `agent.chat` channel, so a guest's request is refused.
+- **From 14b:** v2's typegen wrote the `agent` channel's messages (`AgentMessage`,
+  `AgentRequest`), `ConversationOut`, `ConversationDetailOut` and `Fact` into the SDK's
+  types. They go into the agent's `Plugin(..., models=[...])` (built in slice 21).
+- **Done when:** v2's `test_agent_channel.py` passes on the agent connection; a disabled
+  agent connection has no `agent.chat` channel.
+
+### 23b. Chat: the agent store and the hub's wiring
+- **Build:** the shell's agent store and speech, wired into the hub's store, and the
+  palette's "Ask…" group.
+- **Architecture:** §8.
+- **From v2:** `web/src/core/agent.ts` with `agent.test.ts`, `core/speech.ts`.
+- **Typegen:** `agent` joins `SHELL_PLUGINS` in `web/scripts/typegen.mjs`, so typegen
+  writes the models of 23a with `AgentOperations` into `web/src/core/agent.gen.ts` for the
+  chat. The store takes its types from there.
+- **The hub's wiring:** v2's `core/hub.ts` (in git at `067d9da`) wired the agent store,
+  and slice 16a left it out: `useAgent` from `createAgentStore` with `send`, the store's
+  `locale`, `speak` and `stopSpeaking`; `connected()` on each `hello`; `disconnected()` on
+  every status but `online`; and each message on the agent's channel to its `handle`. It
+  returns with the chat. The channel is `<agent connection>.chat`: the store finds the
+  running connection of the `agent` plugin, and opens its channel; with none, the agent is
+  off.
+- **From 16b (palette):** the palette's "Ask…" group (owner) with `useAgent`'s `send`
+  (v2's `Palette.tsx`, in git at `c676429`), with the "Ask the assistant" case of v2's
+  `Shell.test.tsx`.
+- **Done when:** v2's `agent.test.ts` passes on the agent connection's channel, and the
+  "Ask the assistant" case passes.
+
+### 23c. Chat: the view
+- **Build:** `web/src/chat`, shown while an agent connection runs.
+- **Architecture:** §8. Updates `docs/ui.md` §9.
+- **From v2:** `web/src/chat` (with `elements/` and `Chat.test.tsx`), `web/e2e/chat.spec.ts`.
+  Slice 16a dropped `cardBox` from `host/CardFrame.tsx`, which only the chat's cards used
+  (v2's, in git at `067d9da`); it returns with them.
+- **Package:** `use-stick-to-bottom` returns to `web/package.json` at v2's version (v2's
+  file, in git at `067d9da`).
+- **`useChannel`:** the SDK gets a hook for a connection's channel only if the chat or a
+  plugin page needs one; then it joins the architecture §8's list of hooks.
 - **From 15b:** `Chat.test.tsx`'s "step labels name the target and skip ids" is in the
   SDK's `steps.test.ts` now, on a `Call`; the chat test drops it. A run's step reaches
   `stepLabel` as a `Call` (`{target, op, args}`).
 - **From 16b:** the navigation lists Chat for an owner while an agent connection runs; until
   this slice the `chat` route draws the not-found state. The chat returns in
   `web/src/mobile/App.tsx` with its title, `ChatActions` in the header, and the frame's
-  `scroll` prop (false for the chat, which scrolls its own parts), and the palette's "Ask…"
-  group (owner) with `useAgent`'s `send` (v2's `App.tsx`, `Frame.tsx` and `Palette.tsx`,
-  in git at `c676429`), with the "Ask the assistant" case of v2's `Shell.test.tsx`.
+  `scroll` prop (false for the chat, which scrolls its own parts) (v2's `App.tsx` and
+  `Frame.tsx`, in git at `c676429`).
 - **From 16c:** the fake hub's `agent`, `runs` and `runningClock` options return (v2's
-  `web/e2e/hub.ts`, in git at `e7a791c`): the `agent.chat` channel's status with the saved
-  runs, `agent.facts` and `agent.conversations`.
-- **From 14b:** v2's typegen wrote the `agent` channel's messages (`AgentMessage`,
-  `AgentRequest`), `ConversationOut`, `ConversationDetailOut` and `Fact` into the SDK's
-  types. They go into the agent's `Plugin(..., models=[...])` (built in slice 21), and
-  typegen writes them with `AgentOperations` into `web/src/core/agent.gen.ts` for the chat.
+  `web/e2e/hub.ts`, in git at `e7a791c`): the agent connection's `chat` channel's status
+  with the saved runs.
+- **Done when:** the chat tests and the e2e chat spec pass.
+
+### 23d. Settings: the Agent tab
+- **Build:** the Settings Agent tab (from 17).
+- **From v2:** `v2/web/src/mobile/settings/Agent.tsx` (slice 17 left it in the quarry),
+  `agent` in `SETTINGS_TABS` (`web/src/core/router.ts`) with its icon and `TabsContent` in
+  `Settings.tsx` (grid of five), v2's `Settings.test.tsx` case "the assistant tab shows the
+  model, forgets a fact and deletes a conversation after confirming", and the e2e
+  `assistant` test with the fake hub's `agent.facts` and `agent.conversations` (v2's
+  `web/e2e/settings.spec.ts` and `hub.ts`, in git at `e7a791c`). Its calls take the agent
+  connection as target. The tab's messages (`settings.agent`, `settings.model`,
+  `settings.facts`, `settings.forget`, `settings.conversations`, `conversation.*` and the
+  rest) stay in the shell's catalogs for it.
+- **Done when:** the Settings case and the e2e `assistant` test pass.
 
 ## Device plugins
 
@@ -1217,6 +1272,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   | v2 step | v3 `Call` |
   |---|---|
   | `{op: "weather.refresh", args: {forecast: <id>}}` | `Call(target=<id>, op="weather.forecast.refresh", args={})`; the `forecast` argument goes |
+  | `{op: "automation.run", args: {automation: <id>}}` | `Call(target=<id>, op="automation.automation.run", args={})`; the `automation` argument goes |
+  | `{op: "automation.enable", args: {automation: <id>, enabled: <b>}}` | `Call(target=<id>, op="automation.automation.enable", args={enabled: <b>})` |
   | `{op: "audio.set_output", args: {output: <id>, …}}` | `Call(target=<id>, op="media.audio_output.set_output", args={…})`; the `output` argument goes, `connection` stays |
   | `{op: "audio.set_volume", args: {output: <id>, …}}` | `Call(target=<id>, op="media.audio_output.set_volume", args={…})`; the `output` argument goes, `level` and `muted` stay |
   | `{op: "audio.connect", args: {output: <id>, connected}}` | `Call(target=<id>, op="media.audio_output.connect", args={connected})`; the `output` argument goes |

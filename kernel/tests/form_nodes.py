@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel
 from shelter.forms import form_of
-from shelter.forms.spec import Node, ObjectNode, Slot
+from shelter_core.form_spec import Node, ObjectNode, Slot
 
 
 def slot(model: type[BaseModel], name: str) -> Slot:

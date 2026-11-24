@@ -3,8 +3,8 @@
 import pytest
 from pydantic import JsonValue, ValidationError
 from shelter.forms import form_of
-from shelter.forms.spec import NumberNode, ObjectNode, SecretNode
 from shelter_agent.settings import AgentSettings
+from shelter_core.form_spec import NumberNode, ObjectNode, SecretNode
 
 
 def test_the_defaults_are_v2_s() -> None:

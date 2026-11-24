@@ -3,6 +3,7 @@
 import asyncio
 import logging
 import time
+import uuid
 from collections.abc import Awaitable, Callable, Sequence
 from typing import Literal
 
@@ -49,6 +50,31 @@ class Run(BaseModel):
     def error(self) -> str | None:
         """The first failed step's error."""
         return next((s.error for s in self.steps if not s.ok), None)
+
+
+async def run_automation(
+    hub: Hub,
+    steps: Sequence[Call | Delay],
+    *,
+    automation: str,
+    name: str,
+    cause: str,
+    started_at: float,
+    seconds: float,
+) -> Run:
+    """Run the steps of the automation `automation` (its entity id) and record the run."""
+    clock = time.monotonic()
+    results = await run_steps(hub, steps, seconds=seconds)
+    return Run(
+        id=uuid.uuid4().hex,
+        automation=automation,
+        name=name,
+        cause=cause,
+        started_at=started_at,
+        duration=round(time.monotonic() - clock, 3),
+        outcome=outcome(results),
+        steps=results,
+    )
 
 
 async def run_steps(

@@ -10,14 +10,13 @@ from typing import Protocol
 
 from fastapi import WebSocketDisconnect
 from pydantic import JsonValue, TypeAdapter, ValidationError
-from shelter_core import InvalidArguments, Role
+from shelter_core import InvalidArguments, Role, summarize
 
 from shelter.auth import Client
 from shelter.calls import answer
 from shelter.channels import Channels, SocketClient
 from shelter.operations import Operations
 from shelter.sessions.outbox import Outbox
-from shelter.validation import summarize
 from shelter.wire import (
     CLIENT_MESSAGES,
     CallMessage,

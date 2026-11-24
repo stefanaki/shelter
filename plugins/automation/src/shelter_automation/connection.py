@@ -1,4 +1,6 @@
-"""The automations connection: each saved automation is an `automation` entity.
+"""The automations connection: each saved automation is an `automation` entity. Saving and
+the editor's lists are the connection's operations; the rest act on one automation and are
+its entity's (§7.3).
 
 Steps are checked with `catalog.validate` when saved and run through `hub.call`. Time and sun
 triggers are checked once a minute against local wall time; state and event triggers fire on
@@ -8,7 +10,6 @@ a change or an event of a watched entity.
 import asyncio
 import logging
 import time
-import uuid
 from datetime import tzinfo
 from typing import Annotated, ClassVar
 
@@ -21,18 +22,21 @@ from shelter_core import (
     NotFound,
     OperationFailed,
     StateChanged,
+    action,
+    query,
 )
 
 from shelter_automation.checks import check
 from shelter_automation.conditions import holds
-from shelter_automation.entities import Automation, AutomationState
+from shelter_automation.entities import Automation, automation_state
+from shelter_automation.events import TypeEvents, type_events
 from shelter_automation.model import Conditions, Name, SavedAutomation, Steps, Triggers, slug
 from shelter_automation.references import Seen, fill
-from shelter_automation.runs import Run, outcome, run_steps
+from shelter_automation.runs import Run, run_automation
 from shelter_automation.schedule import Schedule
 from shelter_automation.settings import AutomationSettings
+from shelter_automation.steps import StepOperation, step_operations
 from shelter_automation.store import AutomationStore
-from shelter_automation.summary import summary
 from shelter_automation.ticker import MINUTE, Ticker, minute_of
 from shelter_automation.triggers import EntityTriggers, Firing
 
@@ -81,8 +85,15 @@ class Automations(Connection[AutomationSettings]):
         self.hub.watch(self._changed)
         self.spawn(self._minutes())
 
-    # -- saving and running ---------------------------------------------------------------
+    # -- operations -----------------------------------------------------------------------
 
+    @action(
+        "Make an automation or a scene, or change one (give `automation`); its entity id. "
+        "Use operation ids and arguments from your tools; it runs them as given. An edit "
+        "keeps `enabled` unless it is given.",
+        confirm=True,
+        ui=False,
+    )
     async def save(
         self,
         name: Name,
@@ -94,8 +105,6 @@ class Automations(Connection[AutomationSettings]):
             str | None, Field(description="The one to change, e.g. automation.morning")
         ] = None,
     ) -> str:
-        """Make an automation or a scene, or change `automation`; its entity id. An edit
-        keeps `enabled` unless it is given."""
         triggers, conditions = triggers or [], conditions or []
         check(
             self.hub,
@@ -131,9 +140,31 @@ class Automations(Connection[AutomationSettings]):
                 self._publish(saved)
         return f"{self.id}.{local}"
 
-    async def delete(self, automation: str) -> None:
+    @query("The actions a step may use, with what each may target now and its form", ui=False)
+    async def operations(self) -> list[StepOperation]:
+        return step_operations(self.hub.catalog)
+
+    @query("The events an event trigger may wait for, by entity type", ui=False)
+    async def events(self) -> list[TypeEvents]:
+        return type_events(self.hub.catalog)
+
+    # -- what an automation's operations ask (`Keeper`) ---------------------------------
+
+    async def run_now(self, local_id: str) -> Run:
+        return await self._run(self._known(local_id), "by hand")
+
+    async def set_enabled(self, local_id: str, enabled: bool) -> None:
         async with self._lock:
-            local = self._known(automation)
+            local = self._known(local_id)
+            saved = self._saved[local].model_copy(update={"enabled": enabled})
+            await self._store.put(saved, new=False)
+            self._saved[local] = saved
+            self._triggers.index(self._saved.values())
+            self._publish(saved)
+
+    async def delete(self, local_id: str) -> None:
+        async with self._lock:
+            local = self._known(local_id)
             await self._store.delete(local)
             del self._saved[local]
             del self._made[local]
@@ -142,28 +173,11 @@ class Automations(Connection[AutomationSettings]):
             self._triggers.index(self._saved.values())
             self.remove(local)
 
-    async def enable(self, automation: str, enabled: bool) -> None:
-        """Switch an automation's triggers on or off."""
-        async with self._lock:
-            local = self._known(automation)
-            saved = self._saved[local].model_copy(update={"enabled": enabled})
-            await self._store.put(saved, new=False)
-            self._saved[local] = saved
-            self._triggers.index(self._saved.values())
-            self._publish(saved)
+    async def latest_runs(self, local_id: str, limit: int) -> list[Run]:
+        return await self._store.runs(self._known(local_id), limit)
 
-    async def run(self, automation: str) -> Run:
-        """Run the steps now, without a trigger and without checking the conditions."""
-        return await self._run(self._known(automation), "by hand")
-
-    async def runs(
-        self, automation: str, limit: Annotated[int, Field(ge=1, le=100)] = 20
-    ) -> list[Run]:
-        """The latest runs, newest first."""
-        return await self._store.runs(self._known(automation), limit)
-
-    def definition(self, automation: str) -> SavedAutomation:
-        return self._saved[self._known(automation)]
+    def saved(self, local_id: str) -> SavedAutomation:
+        return self._saved[self._known(local_id)]
 
     def _known(self, automation: str) -> str:
         """The local id of a saved automation, from it or its entity id."""
@@ -232,24 +246,20 @@ class Automations(Connection[AutomationSettings]):
         made = self._made[local]
         token = self._running[local] = object()
         self._republish(local)
-        started, clock = self.now(), time.monotonic()
         try:
-            steps = fill(saved.steps, seen)
-            results = await run_steps(self.hub, steps, seconds=self.run_seconds)
+            run = await run_automation(
+                self.hub,
+                fill(saved.steps, seen),
+                automation=f"{self.id}.{local}",
+                name=saved.name,
+                cause=cause,
+                started_at=self.now(),
+                seconds=self.run_seconds,
+            )
         finally:
             if self._running.get(local) is token:
                 del self._running[local]
             self._republish(local)
-        run = Run(
-            id=uuid.uuid4().hex,
-            automation=f"{self.id}.{local}",
-            name=saved.name,
-            cause=cause,
-            started_at=started,
-            duration=round(time.monotonic() - clock, 3),
-            outcome=outcome(results),
-            steps=results,
-        )
         async with self._lock:
             if self._made.get(local) is not made:
                 return run
@@ -272,7 +282,7 @@ class Automations(Connection[AutomationSettings]):
     # -- entities -------------------------------------------------------------------------
 
     def _add(self, saved: SavedAutomation) -> None:
-        self.add(Automation(saved.id, name=saved.name, scene=saved.scene))
+        self.add(Automation(saved.id, name=saved.name, scene=saved.scene, keeper=self))
         self._publish(saved)
 
     def _republish(self, local: str) -> None:
@@ -281,17 +291,11 @@ class Automations(Connection[AutomationSettings]):
             self._publish(saved)
 
     def _publish(self, saved: SavedAutomation) -> None:
-        last = self._last.get(saved.id)
         next_run = self._schedule.next_run(saved.triggers, self.now()) if saved.enabled else None
         # After a stop the entity is detached, so a run by hand that goes on reports nothing.
-        self.entities[saved.id].state = AutomationState(
-            enabled=saved.enabled,
-            triggers=len(saved.triggers),
-            steps=len(saved.steps),
-            summary=summary(saved),
+        self.entities[saved.id].state = automation_state(
+            saved,
             running=saved.id in self._running,
             next_run=next_run,
-            last_run=last.started_at if last else None,
-            last_outcome=last.outcome if last else None,
-            last_error=last.error if last else None,
+            last=self._last.get(saved.id),
         )
