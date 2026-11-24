@@ -143,7 +143,7 @@ class LightState(State):
     color_temp: int | None = None
     color_temp_range: Range | None = None
     effect: str | None = None
-    effects: list[str] = []
+    effects: list[str] = Field(default_factory=list[str])
 
 class Light(Entity[LightState]):               # type id: tapo.light
     def __init__(self, local_id: str, device: KasaLight) -> None:
@@ -158,24 +158,36 @@ class Light(Entity[LightState]):               # type id: tapo.light
         effect: Annotated[str, OneOf("effects")] | None = None,
     ) -> None:
         await self._device.apply(on=on, color_temp=color_temp, effect=effect)
-        self.update(on=on, color_temp=color_temp, effect=effect)
+        self.state = await self._device.read()
 ```
 
 - An entity has an id (`<connection>.<local_id>`, as v2), a name, its types, a state, a
   status (`live`, `offline`, `restored`) and guest visibility (the plugin's default, an
   owner's override).
-- **Types.** A type id is `<package id>.<snake name>`: `tapo.light`, `media.player`. An
-  entity lists the ids of its class and of each entity class above it, most specific
-  first: `["spotify.player", "media.player"]`.
-- **State.** `self.state = LightState(...)` replaces it; `self.update(**changes)` merges;
-  `self.offline()` marks it unreachable. An equal value does nothing. The last live state
-  is saved and comes back as `restored`.
+- **Types.** A type id is `<package id>.<snake name>`: `tapo.light`, `media.player`. The
+  package id comes from the module (`shelter_tapo` → `tapo`); the class keywords
+  `package=` and `type_name=` set either one (`class SpotifyPlayer(Player,
+  type_name="player")`). An entity lists the ids of its class and of each entity class
+  above it, most specific first: `["spotify.player", "media.player"]`. The class reads its
+  state model from its base: `Light.state_model` is `LightState`.
+- **State.** `self.state = LightState(...)` replaces it; `self.update(**changes)` merges,
+  and a `None` in `changes` is a value; `self.offline()` marks it unreachable. An equal
+  value does nothing. A state that does not validate, or of another model, raises
+  `PluginContractError`. The entity's own status is `None` until its first state, then
+  `live` or `offline`. The last live state is saved and comes back as `restored`, the
+  registry's status for an entity whose connection has not set its state yet.
+- **Reports.** When its connection adds an entity, the kernel calls `attach(connection,
+  host)`, and the entity reports each change of state and each event to that
+  `EntityHost` (the registry). A state set before is reported then. `detach()` ends it.
 - **Summary.** A state's top-level scalar fields are its summary, for the agent's snapshot
   and for triggers (D20). Lists and objects are detail.
 - **Device facts** are fields (V5). `OneOf("effects")` takes a parameter's allowed values
-  from that state field; `Within("color_temp_range")` its bounds. Both reach the schema that
-  the agent and forms get.
-- **Events** (V8). A type declares them and emits them:
+  from that state field; `Within("color_temp_range")` its bounds, a `Range` (`{min, max}`).
+  Both reach the schema that the agent and forms get.
+- **Events** (V8). A type declares them and emits them. A subclass emits its own and
+  those of the classes above it. An event has a type id as an entity type has
+  (`demo.pressed`); emitting an undeclared one raises `PluginContractError`, and one
+  emitted while no connection holds the entity goes nowhere:
 
   ```python
   class Pressed(Event):

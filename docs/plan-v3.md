@@ -181,7 +181,10 @@ count will grow, as v2's did.
   entity, for entities coming and going), encode once per change, restore and the 30 s
   flush.
 - **Architecture:** §5.2.
-- **From v2:** `hub/…/state.py`, `persister.py`, `connection_entities.py`.
+- **From v2:** `hub/…/state.py`, `persister.py`, `connection_entities.py`. The registry
+  implements `EntityHost` (slice 1). v2's `update` merged into a `restored` value; an
+  entity object holds only the state its plugin set, so decide whether `attach` gives it
+  the restored state.
 - **Done when:** tests watch a state change, an event and an entity leaving; restore a
   value as `restored`; drop a saved value whose type is gone.
 
