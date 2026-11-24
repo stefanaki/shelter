@@ -255,9 +255,10 @@ export default {
 - `satisfies` types the object; there is no runtime helper.
 - **Per type.** The shell draws an entity with the entry of its first type (most specific
   first) that a loaded UI registers, so a plugin that implements an interface gets the
-  interface's card when it registers none of its own. It loads the UI of every plugin in
-  view and looks through them in the hub's order of their connections; while a UI that
-  could register a type first is still loading, the slot draws nothing.
+  interface's card when it registers none of its own. It looks through the interfaces' UIs
+  first (`@shelter/media`'s `mediaUi`, built into the shell and always ready), then the UI
+  of every plugin in view, which it loads, in the hub's order of their connections; while a
+  UI that could register a type first is still loading, the slot draws nothing.
 - `pluginUi(root, {pages})` is the plugin's whole Vite config: shared modules from the
   shell, the manifest, the plugin's sheet. It builds for the browsers Vite targets by
   default. The manifest lists the plugin's pages with their `id`, `title` (a string, or one
