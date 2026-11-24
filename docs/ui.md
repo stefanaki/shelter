@@ -160,8 +160,9 @@ parts that the root module does not export (`ui/command`, `ui/popover` with `Pop
 The media parts read the device facts of architecture §6: a player's `features` (`seek`,
 `skip`, `stop`, `streams`, `spectrum`), and its `volume` and `muted`, which are null without
 them. They read two facts of this client from `MediaClientContext`, which the shell
-provides: the running media connection, whose routes serve artwork (`image/<library>/<ref>`)
-and live pictures (`live/<source>/<way>`), and the player this client is (`useOwnPlayer()`).
+provides: the running connection of the `media` plugin, whose routes serve artwork
+(`image/<library>/<ref>`) and live pictures (`live/<source>/<way>`), and the player this
+client is (`useOwnPlayer()`).
 With no media connection, art draws its kind's icon and a picture stays blank.
 `@shelter/media/testing` gives `MediaRoute` (`MemoryRoute` with a page's list cache) and
 `mediaClient()`, a `render` wrapper with a media connection.
@@ -230,9 +231,10 @@ Rules:
 A plugin UI's default export is an object of type `PluginUi` (architecture §8): an entry per
 entity type, and the plugin's pages. The shell reads `sizes` and which slots exist (a
 `detail` means an expand button) without drawing anything. Every plugin UI is in this
-repository and is rebuilt with the SDK, so there is no compatibility path. The SDK major
-versions the shared modules a built UI imports (`/sdk/v3/`); the hub refuses a UI built for
-another major.
+repository and is rebuilt with the SDK, so there is no compatibility path. The shared modules
+are React, `@shelter/sdk` and `@shelter/media`: the shell builds them, puts them on
+`window.__shelter`, and serves a shim of each under `/sdk/v3/`, which a built UI imports in
+their place. The SDK major versions them; the hub refuses a UI built for another major.
 
 ```tsx
 export default {
@@ -254,9 +256,10 @@ export default {
 - `satisfies` types the object; there is no runtime helper.
 - **Per type.** The shell draws an entity with the entry of its first type (most specific
   first) that a loaded UI registers, so a plugin that implements an interface gets the
-  interface's card when it registers none of its own. It loads the UI of every plugin in
-  view and looks through them in the hub's order of their connections; while a UI that
-  could register a type first is still loading, the slot draws nothing.
+  interface's card when it registers none of its own. It looks through the interfaces' UIs
+  first (`@shelter/media`'s `mediaUi`, built into the shell and always ready), then the UI
+  of every plugin in view, which it loads, in the hub's order of their connections; while a
+  UI that could register a type first is still loading, the slot draws nothing.
 - `pluginUi(root, {pages})` is the plugin's whole Vite config: shared modules from the
   shell, the manifest, the plugin's sheet. It builds for the browsers Vite targets by
   default. The manifest lists the plugin's pages with their `id`, `title` (a string, or one
@@ -817,8 +820,9 @@ through `usePageRoute`.
   architecture §5.4: `page.routeWebSocket` sends `hello`, `sync` and a `state` per entity,
   answers `call` and the `ping` and `pairing` channels, and shows a guest only what the hub
   shows one. The shell's own screens draw the fixture plugin, whose module
-  (`e2e/fixture.ts`) is written against the shared modules as a built UI is; a plugin's
-  screens draw its build. It runs at two sizes: 390×844 (phone) and 1440×900 (desktop).
+  (`e2e/fixture.ts`) is written against the shared modules as a built UI is; the gallery
+  fixture plugin (`e2e/gallery.ts`), written the same way, is the page of `@shelter/media`'s
+  parts; a plugin's screens draw its build. It runs at two sizes: 390×844 (phone) and 1440×900 (desktop).
   `phone-light` and `desktop-light` run the shell, card and settings screens in the light
   scheme.
 - Each checkout serves the build on its own port, from a hash of its path, so worktrees

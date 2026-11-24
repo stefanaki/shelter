@@ -10,6 +10,7 @@ const REPO = join(import.meta.dirname, "..", "..");
 
 /** Where each plugin's UI is built, by plugin id. */
 const UI_DIRS: Record<string, string> = {
+  tapo: "plugins/tapo/ui",
   weather: "plugins/weather/ui",
 };
 
@@ -31,7 +32,20 @@ function connection(id: string, name: string): ConnectionOut {
   return { id, plugin: id, name, status: "running", health: { level: "ok", problem: null }, ui: builtUi(id) };
 }
 
-export const PLUGIN_CONNECTIONS: ConnectionOut[] = [connection("weather", "Weather")];
+export const PLUGIN_CONNECTIONS: ConnectionOut[] = [connection("tapo", "TP-Link Tapo"), connection("weather", "Weather")];
+
+const STRIP: Fixture = fixture("tapo.strip", "Strip", ["tapo.light"], {
+  on: true,
+  brightness: 70,
+  color: "#7fb8ff",
+  color_temp: null,
+  effect: null,
+  brightness_range: { min: 1, max: 100 },
+  color_temp_range: { min: 2500, max: 6500 },
+  colors: ["#ff6b5e", "#ffc94d", "#7fb8ff"],
+  effects: ["Aurora", "Bubbling Cauldron", "Candy Cane", "Christmas", "Ocean"],
+  features: { color: true },
+});
 
 const HOURS = Array.from({ length: 24 }, (_, i) => ({
   time: `2026-11-20T${String((12 + i) % 24).padStart(2, "0")}:00`,
@@ -64,4 +78,7 @@ const FORECAST: Fixture = fixture("weather.home", "Athens", ["weather.forecast"]
 });
 
 /** Each plugin's cards at each of the sizes its UI declares. */
-export const PLUGIN_SIZED: SizedFixture[] = sized(FORECAST, { min: [2, 2], default: [4, 2], max: [4, 5] });
+export const PLUGIN_SIZED: SizedFixture[] = [
+  ...sized(STRIP, { min: [2, 2], default: [4, 2], max: [4, 4] }),
+  ...sized(FORECAST, { min: [2, 2], default: [4, 2], max: [4, 5] }),
+];

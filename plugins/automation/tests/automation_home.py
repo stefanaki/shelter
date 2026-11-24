@@ -11,15 +11,17 @@ from typing import Any
 
 import httpx
 from live import NOTES, NoteState
-from pydantic import JsonValue, validate_call
+from pydantic import ConfigDict, JsonValue, TypeAdapter
 from shelter.wire import RunStatus
 from shelter_automation.connection import Automations
 from shelter_automation.entities import Automation, AutomationState
 from shelter_automation.runs import Run
-from shelter_core import Plugin
-from supervision import Kernel, supervising
+from shelter_core import Caller, Plugin
+from supervision import OWNER, Kernel, supervising
 
 WAIT = 2.0
+# Checks that a result is a list of runs and types it so.
+RUNS = TypeAdapter(list[Run], config=ConfigDict(strict=True))
 START = 1_800_000_000.0
 
 
@@ -67,21 +69,27 @@ class Home:
     kernel: Kernel
     clock: Clock
 
-    @property
-    def automations(self) -> Automations:
-        return self.kernel.running("automation", Automations)
-
     async def save(self, **args: Any) -> str:
-        """Saves as the operation will: the arguments are parsed first."""
-        return await validate_call(self.automations.save)(**args)
+        saved = await self.call("automation", "automation.save", **args)
+        assert isinstance(saved, str)
+        return saved
 
-    async def run(self, automation: str) -> Run:
-        return await self.automations.run(automation)
+    async def run(self, automation: str, caller: Caller = OWNER) -> Run:
+        done = await self.kernel.call(automation, "automation.automation.run", {}, caller)
+        assert isinstance(done, Run)
+        return done
 
     async def runs(self, automation: str) -> list[Run]:
-        return await self.automations.runs(automation)
+        return RUNS.validate_python(await self.call(automation, "automation.automation.runs"))
+
+    async def enable(self, automation: str, enabled: bool) -> None:
+        await self.call(automation, "automation.automation.enable", enabled=enabled)
+
+    async def delete(self, automation: str) -> None:
+        await self.call(automation, "automation.automation.delete")
 
     async def call(self, target: str, op: str, **args: JsonValue) -> object:
+        """As an owner who confirmed it."""
         return await self.kernel.call(target, op, args, confirmed=True)
 
     def value(self, entity: str) -> AutomationState:

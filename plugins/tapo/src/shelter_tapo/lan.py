@@ -41,6 +41,10 @@ def bare_mac(mac: str) -> str:
     return mac.replace(":", "").replace("-", "").lower()
 
 
+def device_name(device: Device) -> str:
+    return device.alias or device.model
+
+
 def device_key(model: str, mac: str) -> str:
     """A device's stable local id, kept across address changes: `l530_d9f44f`."""
     return f"{re.sub(r'[^a-z0-9]+', '_', model.lower()).strip('_')}_{bare_mac(mac)[-6:]}"

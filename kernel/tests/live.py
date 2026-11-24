@@ -47,7 +47,11 @@ class Pressed(Event, package="notes"):
     times: int
 
 
-class Note(Entity[NoteState], package="notes", events=[Pressed]):
+class Released(Event, package="notes"):
+    pass
+
+
+class Note(Entity[NoteState], package="notes", events=[Pressed, Released]):
     def __init__(self, local_id: str, text: str, *, guests: bool = False) -> None:
         super().__init__(local_id, name=local_id.title(), guests=guests)
         self.state = NoteState(text=text)

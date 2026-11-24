@@ -1,4 +1,5 @@
 import pytest
+from pydantic import BaseModel, Field, ValidationError, field_validator
 from shelter_core import (
     ConfigError,
     ConfirmationRequired,
@@ -13,6 +14,7 @@ from shelter_core import (
     ShelterError,
     describe_error,
     http_status,
+    summarize,
 )
 
 
@@ -58,3 +60,39 @@ def test_invalid_arguments_carry_their_issues() -> None:
 
 def test_invalid_arguments_have_no_issues_by_default() -> None:
     assert InvalidArguments("no entity 'x'").issues == ()
+
+
+class Inner(BaseModel):
+    level: int = Field(ge=0)
+
+
+class Form(BaseModel):
+    name: str
+    inner: Inner
+
+    @field_validator("name")
+    @classmethod
+    def no_spaces(cls, value: str) -> str:
+        if " " in value:
+            raise ValueError("no spaces")
+        return value
+
+
+def refusal(data: object) -> ValidationError:
+    with pytest.raises(ValidationError) as caught:
+        Form.model_validate(data)
+    return caught.value
+
+
+def test_summarize_says_where_and_what_for_each_problem() -> None:
+    err = refusal({"name": "a b", "inner": {"level": -1}})
+
+    assert summarize(err, "it") == (
+        "name: Value error, no spaces; inner.level: Input should be greater than or equal to 0"
+    )
+
+
+def test_summarize_names_a_problem_with_the_whole_value() -> None:
+    assert summarize(refusal(3), "the form") == (
+        "the form: Input should be a valid dictionary or instance of Form"
+    )

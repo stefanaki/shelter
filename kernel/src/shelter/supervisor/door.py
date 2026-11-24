@@ -13,6 +13,8 @@ from shelter_core import (
     Entity,
     EntityInfo,
     EntityState,
+    EntityTypeInfo,
+    FormSpec,
     OperationSpec,
     PairedClient,
     PluginContractError,
@@ -79,6 +81,9 @@ class DoorCatalog:
     def plugins(self) -> list[PluginInfo]:
         return self._catalog.plugins()
 
+    def types(self) -> list[EntityTypeInfo]:
+        return self._catalog.types()
+
     def operations(self) -> list[OperationSpec]:
         return self._catalog.operations()
 
@@ -93,6 +98,9 @@ class DoorCatalog:
         generator: type[GenerateJsonSchema] = GenerateJsonSchema,
     ) -> dict[str, JsonValue]:
         return self._catalog.schema(op, caller=caller, generator=generator)
+
+    def form(self, op: str, *, caller: Caller | None = None) -> FormSpec:
+        return self._catalog.form(op, caller=caller)
 
     def validate(self, call: Call) -> None:
         self._catalog.validate(call)

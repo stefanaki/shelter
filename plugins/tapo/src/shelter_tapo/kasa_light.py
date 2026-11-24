@@ -1,42 +1,40 @@
-"""Tapo lights: the `tapo.light` entity type, and `KasaLight`, a light through python-kasa."""
+"""A Tapo light through python-kasa (KLAP; needs Third-Party Compatibility on)."""
 
+import asyncio
 import colorsys
+from dataclasses import dataclass
 
 from kasa import Device, Module
 from kasa.interfaces import Light as LightModule
 from kasa.interfaces import LightEffect, LightState
-from pydantic import Field, JsonValue
-from shelter_core import Color, EntityType, InvalidArguments, Percent, Ref, Step
+from shelter_core import InvalidArguments, Range
+
+from shelter_tapo.lan import DEVICE_TIMEOUT, device_name
 
 EFFECT_OFF = LightEffect.LIGHT_EFFECTS_OFF
 
 
-class Light(EntityType, capabilities={"brightness", "color", "color_temp", "effects"}):
-    on: bool
-    brightness: Percent | None = None
-    # Set in color mode; in white mode `color_temp` is set instead.
-    color: Color | None = None
-    color_temp: int | None = Field(default=None, description="Kelvin, in white mode")
-    effect: str | None = Field(default=None, description="The running effect, if any")
+@dataclass(frozen=True, slots=True)
+class LightReading:
+    """A light as of its last read: what it does, and what it can do."""
 
-    def capture(self, entity: Ref["Light"]) -> Step | None:
-        args: dict[str, JsonValue] = {"light": entity.id, "on": self.on}
-        if self.on:
-            if self.brightness is not None:
-                args["brightness"] = self.brightness
-            if self.effect:
-                args["effect"] = self.effect
-            elif self.color:
-                args["color"] = self.color
-            elif self.color_temp:
-                args["color_temp"] = self.color_temp
-        return Step(op=f"{entity.entity.plugin}.set_light", args=args)
+    on: bool
+    brightness: int | None
+    # Set in color mode; in white mode `color_temp` is set instead.
+    color: str | None
+    color_temp: int | None
+    effect: str | None
+    has_color: bool
+    brightness_range: Range | None
+    color_temp_range: Range | None
+    # The colour presets as #rrggbb; white and brightness presets are left out.
+    colors: tuple[str, ...]
+    effects: tuple[str, ...]
 
 
 class KasaLight:
-    """A Tapo light through python-kasa (KLAP; needs Third-Party Compatibility on).
-
-    Its state is the device's as of the last `update()`, which the connection makes."""
+    """A light's device as python-kasa reaches it. What it reads is the device's as of the
+    last `update()`."""
 
     def __init__(self, device: Device, light: LightModule) -> None:
         self._dev = device
@@ -49,81 +47,85 @@ class KasaLight:
         return None if light is None else cls(device, light)
 
     @property
+    def device(self) -> Device:
+        return self._dev
+
+    @property
     def name(self) -> str:
-        return self._dev.alias or self._dev.model
+        return device_name(self._dev)
+
+    async def read(self) -> LightReading:
+        async with asyncio.timeout(DEVICE_TIMEOUT):
+            await self._dev.update()
+        return self.reading()
+
+    def reading(self) -> LightReading:
+        """The light as of the last update. The light reports a temperature of 0 in color
+        mode."""
+        light = self._light
+        temp_range = self._temp_range
+        temp = light.color_temp if temp_range else 0
+        hsv = light.hsv if self._has_color and not temp else None
+        return LightReading(
+            on=self._dev.is_on,
+            brightness=light.brightness if self._dimmable else None,
+            color=hs_to_hex(hsv.hue, hsv.saturation) if hsv else None,
+            color_temp=temp or None,
+            effect=self._effect,
+            has_color=self._has_color,
+            brightness_range=self._brightness_range if self._dimmable else None,
+            color_temp_range=temp_range,
+            colors=self._colors,
+            effects=self._effects_offered,
+        )
+
+    @property
+    def _dimmable(self) -> bool:
+        return self._light.has_feature("brightness")  # pyright: ignore[reportUnknownMemberType]
+
+    @property
+    def _has_color(self) -> bool:
+        return self._light.has_feature("hsv")  # pyright: ignore[reportUnknownMemberType]
 
     @property
     def _effects(self) -> LightEffect | None:
         return self._dev.modules.get(Module.LightEffect)
 
     @property
-    def capabilities(self) -> frozenset[str]:
-        caps: set[str] = set()
-        for cap, attr in (("brightness", "brightness"), ("color", "hsv")):
-            if self._light.has_feature(attr):  # pyright: ignore[reportUnknownMemberType]
-                caps.add(cap)
-        if self.temp_range:
-            caps.add("color_temp")
-        if self.effects:
-            caps.add("effects")
-        return frozenset(caps)
-
-    @property
-    def effects(self) -> tuple[str, ...]:
+    def _effects_offered(self) -> tuple[str, ...]:
         fx = self._effects
         return tuple(e for e in fx.effect_list if e != EFFECT_OFF) if fx else ()
-
-    @property
-    def temp_range(self) -> tuple[int, int] | None:
-        ct = self._dev.modules.get(Module.ColorTemperature)
-        return (ct.valid_temperature_range.min, ct.valid_temperature_range.max) if ct else None
-
-    @property
-    def ranges(self) -> dict[str, tuple[int, int]]:
-        """The bounds the device reports for brightness and white."""
-        ranges: dict[str, tuple[int, int]] = {}
-        brightness = self._light.get_feature("brightness")  # pyright: ignore[reportUnknownMemberType]
-        if brightness is not None:
-            ranges["brightness"] = (brightness.minimum_value, brightness.maximum_value)
-        if self.temp_range:
-            ranges["color_temp"] = self.temp_range
-        return ranges
-
-    @property
-    def colors(self) -> tuple[str, ...]:
-        """The device's colour presets as #rrggbb; white and brightness presets are left out."""
-        presets = self._dev.modules.get(Module.LightPreset)
-        if presets is None or "color" not in self.capabilities:
-            return ()
-        found: dict[str, None] = {}
-        for state in presets.preset_states_list:
-            if state.hue is not None and state.saturation is not None and not state.color_temp:
-                found[hs_to_hex(state.hue, state.saturation)] = None
-        return tuple(found)
-
-    @property
-    def options(self) -> dict[str, tuple[str, ...]]:
-        options = {"effects": self.effects, "colors": self.colors}
-        return {key: values for key, values in options.items() if values}
 
     @property
     def _effect(self) -> str | None:
         fx = self._effects
         return fx.effect if fx and fx.effect != EFFECT_OFF else None
 
-    def value(self) -> Light:
-        """`color` in color mode, `color_temp` in white mode. The light reports a
-        temperature of 0 in color mode."""
-        caps, light = self.capabilities, self._light
-        temp = light.color_temp if "color_temp" in caps else 0
-        hsv = light.hsv if "color" in caps and not temp else None
-        return Light(
-            on=self._dev.is_on,
-            brightness=light.brightness if "brightness" in caps else None,
-            color=hs_to_hex(hsv.hue, hsv.saturation) if hsv else None,
-            color_temp=temp or None,
-            effect=self._effect,
-        )
+    @property
+    def _temp_range(self) -> Range | None:
+        ct = self._dev.modules.get(Module.ColorTemperature)
+        if ct is None:
+            return None
+        bounds = ct.valid_temperature_range
+        return Range(min=bounds.min, max=bounds.max)
+
+    @property
+    def _brightness_range(self) -> Range | None:
+        brightness = self._light.get_feature("brightness")  # pyright: ignore[reportUnknownMemberType]
+        if brightness is None:
+            return None
+        return Range(min=brightness.minimum_value, max=brightness.maximum_value)
+
+    @property
+    def _colors(self) -> tuple[str, ...]:
+        presets = self._dev.modules.get(Module.LightPreset)
+        if presets is None or not self._has_color:
+            return ()
+        found: dict[str, None] = {}
+        for state in presets.preset_states_list:
+            if state.hue is not None and state.saturation is not None and not state.color_temp:
+                found[hs_to_hex(state.hue, state.saturation)] = None
+        return tuple(found)
 
     async def change(
         self,
@@ -135,14 +137,15 @@ class KasaLight:
         effect: str | None,
     ) -> None:
         """Only the given fields change. Brightness 0 turns the light off."""
-        caps = self.capabilities
-        for value, cap in (
-            (color, "color"),
-            (color_temp, "color_temp"),
-            (brightness, "brightness"),
-        ):
-            if value is not None and cap not in caps:
-                raise InvalidArguments(f"{self.name} does not support {cap}")
+        supported = {
+            "color": self._has_color,
+            "color_temp": self._temp_range is not None,
+            "brightness": self._dimmable,
+        }
+        given = {"color": color, "color_temp": color_temp, "brightness": brightness}
+        for feature, value in given.items():
+            if value is not None and not supported[feature]:
+                raise InvalidArguments(f"{self.name} does not support {feature}")
         if brightness == 0:
             on, brightness = False, None
 
@@ -156,7 +159,7 @@ class KasaLight:
             hue = saturation = temp = None
             if color is not None:
                 hue, saturation = hex_to_hs(color)
-                temp = 0 if "color_temp" in caps else None  # 0 is color mode
+                temp = 0 if supported["color_temp"] else None  # 0 is color mode
             if color_temp is not None:
                 temp = color_temp
             if (color or color_temp) and self._effect:

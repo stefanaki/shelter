@@ -8,22 +8,26 @@ from typing import Any
 
 import pytest
 from automation_home import Home, serve, until
-from pydantic import ValidationError
+from pydantic import JsonValue
 from shelter.discovery import installed
 from shelter_automation import PLUGIN
 from shelter_automation.runs import Run
 from shelter_core import (
+    ConfirmationRequired,
     Connection,
     InvalidArguments,
     NotFound,
     OperationFailed,
+    PermissionDenied,
     Plugin,
     Settings,
     action,
 )
+from supervision import GUEST
 
 DAY = 86400.0
 NO_ARGS: dict[str, Any] = {}
+DELAY: dict[str, JsonValue] = {"delay": 1}
 MORNING = {"kind": "time", "at": "07:30", "days": ["mon", "tue", "wed", "thu", "fri"]}
 
 
@@ -60,6 +64,9 @@ def write(note: str, text: str) -> dict[str, Any]:
 def test_the_plugin_is_installed() -> None:
     assert PLUGIN in installed()
     assert [t.type_id for t in PLUGIN.types] == ["automation.automation"]
+    assert PLUGIN.operations["automation.save"].meta.confirm
+    assert PLUGIN.operations["automation.automation.delete"].meta.confirm
+    assert PLUGIN.operations["automation.automation.run"].meta.guests
 
 
 async def test_a_scene_is_saved_and_run(home: Home) -> None:
@@ -91,10 +98,10 @@ async def test_a_scene_is_saved_and_run(home: Home) -> None:
     assert ran.last_run == home.clock.now
     assert not ran.running
 
-    await home.automations.enable(scene, False)
+    await home.enable(scene, False)
     assert not home.value(scene).enabled
 
-    await home.automations.delete(scene)
+    await home.delete(scene)
     assert home.kernel.registry.state(scene) is None
 
 
@@ -115,7 +122,7 @@ async def test_an_automation_is_saved_switched_and_deleted(home: Home) -> None:
     info = home.kernel.registry.info(morning)
     assert info is not None and not info.guests
 
-    await home.automations.enable(morning, False)
+    await home.enable(morning, False)
     assert not home.value(morning).enabled
 
     again = await home.save(name="Mornings", automation=morning, steps=[{"delay": 1}])
@@ -126,7 +133,7 @@ async def test_an_automation_is_saved_switched_and_deleted(home: Home) -> None:
     assert info is not None
     assert (info.name, info.guests) == ("Mornings", True)
 
-    await home.automations.delete(morning)
+    await home.delete(morning)
     assert home.kernel.registry.state(morning) is None
     with pytest.raises(NotFound):
         await home.run(morning)
@@ -156,6 +163,34 @@ async def test_names_give_distinct_ids(home: Home) -> None:
         ({"steps": [{"target": "safe", "op": "safe.pair"}]}, "setup action"),
         ({"steps": [{"target": "connections", "op": "connections.remove"}]}, "no such operation"),
         ({"steps": [{"target": "automation", "op": "notes.ping"}]}, "cannot target"),
+        (
+            {
+                "steps": [{"delay": 1}],
+                "triggers": [{"kind": "event", "entity": "notes.ghost", "event": "notes.pressed"}],
+            },
+            "no entity 'notes.ghost'",
+        ),
+        (
+            {
+                "steps": [{"delay": 1}],
+                "triggers": [{"kind": "event", "entity": "notes.diary", "event": "safe.opened"}],
+            },
+            "emits no event 'safe.opened'",
+        ),
+        (
+            {
+                "steps": [{"delay": 1}],
+                "triggers": [
+                    {
+                        "kind": "event",
+                        "entity": "notes.diary",
+                        "event": "notes.pressed",
+                        "match": {"times.count": 1},
+                    }
+                ],
+            },
+            "no field 'times.count'",
+        ),
         ({"steps": [{"delay": 1}], "automation": "automation.nothing"}, "nothing"),
         (
             {"steps": [{"delay": 1}], "conditions": [{"kind": "sun", "sun": "up"}]},
@@ -173,6 +208,15 @@ async def test_saving_refuses_what_cannot_run(
         with pytest.raises((InvalidArguments, NotFound), match=problem):
             await home.save(name="Bad", **args)
         assert home.kernel.registry.state("automation.bad") is None
+
+
+async def test_saving_and_deleting_need_a_person(home: Home) -> None:
+    with pytest.raises(ConfirmationRequired):
+        await home.kernel.call("automation", "automation.save", {"name": "x", "steps": [DELAY]})
+    scene = await home.save(name="Kept", steps=[DELAY])
+    with pytest.raises(ConfirmationRequired):
+        await home.kernel.call(scene, "automation.automation.delete")
+    assert home.kernel.registry.state(scene) is not None
 
 
 @pytest.mark.parametrize(
@@ -200,7 +244,7 @@ async def test_saving_refuses_what_cannot_run(
 async def test_saving_refuses_a_shape_that_does_not_parse(
     home: Home, args: dict[str, Any], problem: str
 ) -> None:
-    with pytest.raises(ValidationError, match=problem):
+    with pytest.raises(InvalidArguments, match=problem):
         await home.save(name="Bad", **args)
     assert home.kernel.registry.state("automation.bad") is None
 
@@ -253,6 +297,44 @@ async def test_some_steps_failing_is_partial(home: Home) -> None:
     assert home.value(scene).last_outcome == "partial"
 
 
+async def test_an_automation_runs_a_scene(home: Home) -> None:
+    scene = await home.save(name="Popcorn", steps=[write("notes.shopping", "popcorn")])
+    outer = await home.save(
+        name="Evening",
+        triggers=[{"kind": "time", "at": "20:00"}],
+        steps=[{"target": scene, "op": "automation.automation.run", "args": NO_ARGS}],
+    )
+
+    assert (await home.run(outer)).outcome == "ok"
+    assert home.note("notes.shopping") == "popcorn"
+    assert home.value(scene).last_outcome == "ok"
+
+
+async def test_an_automation_cannot_run_itself(home: Home) -> None:
+    loop = await home.save(name="Loop", steps=[{"delay": 0.01}])
+    await home.save(
+        name="Loop",
+        automation=loop,
+        steps=[{"target": loop, "op": "automation.automation.run", "args": NO_ARGS}],
+    )
+
+    done = await home.run(loop)
+
+    assert done.outcome == "failed"
+    assert done.steps[0].error == "Loop is already running"
+
+
+async def test_guests_run_scenes_only(home: Home) -> None:
+    scene = await home.save(name="Movie", steps=[write("notes.shopping", "film")])
+    timed = await home.save(name="Timed", triggers=[MORNING], steps=[write("notes.shopping", "x")])
+
+    assert (await home.run(scene, GUEST)).outcome == "ok"
+    with pytest.raises(PermissionDenied):
+        await home.run(timed, GUEST)
+    with pytest.raises(PermissionDenied):
+        await home.kernel.call(timed, "automation.automation.enable", {"enabled": False}, GUEST)
+
+
 async def test_runs_older_than_keep_days_are_dropped(home: Home) -> None:
     scene = await home.save(name="Tick", steps=[{"delay": 0.01}])
     other = await home.save(name="Tock", steps=[{"delay": 0.01}])
@@ -288,7 +370,7 @@ async def test_automations_and_their_last_runs_come_back_after_a_restart(
 
     async with serve(tmp_path) as home:
         assert (home.value(scene), home.value(timed)) == before
-        assert await home.run(scene)
+        assert await home.run(scene, GUEST)
         assert len(await home.runs(scene)) == 2
 
 
@@ -344,7 +426,7 @@ async def test_a_run_that_lasts_too_long_fails_its_remaining_steps(tmp_path: Pat
 
 async def test_an_edit_keeps_enabled_unless_given(home: Home) -> None:
     timed = await home.save(name="Timed", triggers=[MORNING], steps=[{"delay": 1}])
-    await home.automations.enable(timed, False)
+    await home.enable(timed, False)
 
     await home.save(name="Timed", automation=timed, triggers=[MORNING], steps=[{"delay": 2}])
     assert not home.value(timed).enabled
@@ -356,7 +438,7 @@ async def test_a_run_is_kept_when_its_automation_changes_meanwhile(home: Home) -
     slow = await home.save(name="Slow", triggers=[MORNING], steps=[{"delay": 0.3}])
     first = asyncio.create_task(home.run(slow))
     await until(lambda: home.value(slow).running)
-    await home.automations.enable(slow, False)
+    await home.enable(slow, False)
 
     done = await first
 
@@ -368,7 +450,7 @@ async def test_a_run_outlived_by_a_delete_is_not_kept(home: Home) -> None:
     slow = await home.save(name="Slow", steps=[{"delay": 0.3}])
     first = asyncio.create_task(home.run(slow))
     await until(lambda: home.value(slow).running)
-    await home.automations.delete(slow)
+    await home.delete(slow)
     again = await home.save(name="Slow", steps=[{"delay": 0.01}])
     assert again == slow
 
