@@ -1,20 +1,22 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { CallFailed, type ConnectionAdminOut, type EntityOut, type FormSpec, type PluginOut } from "@shelter/sdk";
-import type { Connection } from "../../core/connection";
+import { CallFailed, type ConnectionAdminOut, type Entity, type FormSpec, type PluginOut } from "@shelter/sdk";
 import { useConnectionForTests, useHub } from "../../core/hub";
 import { leave } from "../../core/router";
-import corpus from "../../../sdk/src/forms/corpus.gen.json";
+import { pluginForm } from "../../../sdk/src/forms/fixtures";
 import { Connections } from "./Connections";
 
 vi.mock("../../core/router", async (original) => ({ ...(await original<object>()), leave: vi.fn() }));
 
 const NO_FORM: FormSpec = { root: { kind: "object", label: null, help: null, nullable: false, fields: [] }, defs: {} };
 
-const TAPO: PluginOut = { id: "tapo", name: "TP-Link Tapo", single: false, form: corpus.plugins.tapo.form as FormSpec, oauth: false };
-const SCREEN: PluginOut = { id: "screen", name: "Screen", single: true, form: NO_FORM, oauth: false };
-const SPOTIFY: PluginOut = { id: "spotify", name: "Spotify", single: false, form: NO_FORM, oauth: true };
-const WEBCAM: PluginOut = { id: "webcam", name: "Webcam", single: false, form: corpus.plugins.webcam.form as FormSpec, oauth: false };
+const TAPO: PluginOut = { id: "tapo", name: "TP-Link Tapo", form: pluginForm("tapo") };
+const SPOTIFY: PluginOut = { id: "spotify", name: "Spotify", form: NO_FORM };
+const WEBCAM: PluginOut = { id: "webcam", name: "Webcam", form: pluginForm("webcam") };
+const CONNECT = { op: "spotify.connect", description: "Connect your Spotify account" };
+const FORGET = { op: "spotify.forget", description: "Forget the saved devices" };
+const LOGIN = { url: "https://accounts.example/authorize?state=s1" };
+const SCRIPT = { op: "spotify.script", description: "Run a script" };
 const CAMERA = { value: "/dev/v4l/by-path/usb-0:5.2", label: "C270 HD WEBCAM", detail: "USB 5.2" };
 
 const conn = (id: string, extra: Partial<ConnectionAdminOut> = {}): ConnectionAdminOut => ({
@@ -25,21 +27,17 @@ const conn = (id: string, extra: Partial<ConnectionAdminOut> = {}): ConnectionAd
   health: { level: "ok", problem: null },
   ui: null,
   enabled: true,
-  single: false,
   settings: { values: { hosts: ["10.0.0.31"], poll_seconds: 30 }, secrets_set: ["username", "password"] },
   guests: {},
+  setup: [],
   ...extra,
 });
 
-const light = (id: string, name: string, guests: boolean): EntityOut => ({
+const light = (id: string, name: string, guests: boolean): Entity => ({
   id,
   connection: id.split(".")[0]!,
-  plugin: "tapo",
-  type: "tapo.light",
   name,
-  capabilities: [],
-  options: {},
-  ranges: {},
+  types: ["tapo.light"],
   guests,
   state: null,
 });
@@ -49,7 +47,7 @@ const REFUSAL = [
   { loc: [], type: "value_error", message: "Value error, hosts and a cloud account", ctx: { error: "hosts and a cloud account" } },
 ];
 
-let calls: { op: string; args: Record<string, unknown>; confirmed?: boolean }[] = [];
+let calls: { target: string; op: string; args: Record<string, unknown>; confirmed: boolean }[] = [];
 let listed: ConnectionAdminOut[] = [];
 let failing: string | null = null;
 let offline = false;
@@ -61,22 +59,23 @@ beforeEach(() => {
   listed = [
     conn("tapo"),
     conn("tapo_office", { health: { level: "degraded", problem: "UI bundle: manifest.json does not parse" } }),
-    conn("screen", { plugin: "screen", name: "Screen", single: true, settings: { values: {}, secrets_set: [] } }),
   ];
   useConnectionForTests({
-    call: (op: string, args: Record<string, unknown>, confirmed?: boolean) => {
-      calls.push({ op, args, confirmed });
+    send: () => true,
+    call: (target: string, op: string, args: object, confirmed = false) => {
+      calls.push({ target, op, args: args as Record<string, unknown>, confirmed });
       if (op === failing && offline) return Promise.reject(new CallFailed({ code: "offline", message: "not connected" }));
       if (op === failing && op === "connections.change") return Promise.reject(new CallFailed({ code: "invalid_arguments", message: "tapo: invalid settings", issues: REFUSAL }));
       if (op === failing) return Promise.reject(new CallFailed({ code: "invalid_settings", message: "bad host" }));
       if (op === "connections.list") return Promise.resolve(listed);
-      if (op === "connections.plugins") return Promise.resolve([TAPO, SCREEN, SPOTIFY, WEBCAM]);
+      if (op === "connections.plugins") return Promise.resolve([TAPO, SPOTIFY, WEBCAM]);
       if (op === "connections.suggest") return Promise.resolve([CAMERA]);
-      if (op === "connections.oauth_start") return Promise.resolve({ url: "https://accounts.example/authorize?state=s1" });
-      if (op === "connections.remove" || op === "connections.set_guests") return Promise.resolve(null);
-      return Promise.resolve(conn(String(args.id ?? "tapo_2")));
+      if (op === CONNECT.op) return Promise.resolve(LOGIN);
+      if (op === SCRIPT.op) return Promise.resolve({ url: "javascript:alert(1)" });
+      if (op === FORGET.op || op === "connections.remove" || op === "connections.set_guests") return Promise.resolve(null);
+      return Promise.resolve(conn(String((args as { id?: string }).id ?? "tapo_2")));
     },
-  } as unknown as Connection);
+  });
   useHub.getState().setLocale("en");
   useHub.setState({ notices: [], entities: {}, order: [] });
 });
@@ -90,12 +89,15 @@ const changes = () => calls.filter((c) => c.op !== "connections.list" && c.op !=
 const row = (title: string) => screen.getByText(title).closest("li")!;
 const press = (name: string, within_: HTMLElement = document.body) => fireEvent.click(within(within_).getByRole("button", { name }));
 
-test("lists the connections a person can change, with their health problems", async () => {
+test("lists the connections with their health problems, each call to the connections namespace", async () => {
   render(<Connections />);
   expect(await screen.findByText("TP-Link Tapo · tapo_office")).toBeTruthy();
   expect(screen.getByText("UI bundle: manifest.json does not parse")).toBeTruthy();
-  expect(screen.queryByText(/Screen/)).toBeNull(); // built in: nothing to change here
   expect(screen.getAllByText("Working")).toHaveLength(1);
+  expect(calls.map((c) => [c.target, c.op])).toEqual([
+    ["connections", "connections.list"],
+    ["connections", "connections.plugins"],
+  ]);
 });
 
 test("changing sends the stored settings with the changed field; a stored secret is kept", async () => {
@@ -110,6 +112,7 @@ test("changing sends the stored settings with the changed field; a stored secret
   press("Save", dialog);
   await waitFor(() => expect(changes()).toHaveLength(1));
   expect(changes()[0]).toMatchObject({
+    target: "connections",
     op: "connections.change",
     args: { id: "tapo_office", settings: { hosts: ["10.0.0.31"], poll_seconds: 60 } },
   });
@@ -187,7 +190,7 @@ test("removing a connection asks first", async () => {
   expect(within(ask).getByText("Remove tapo_office?")).toBeTruthy();
   expect(changes()).toEqual([]);
   press("Remove", ask);
-  await waitFor(() => expect(changes()).toEqual([{ op: "connections.remove", args: { id: "tapo_office" }, confirmed: true }]));
+  await waitFor(() => expect(changes()).toEqual([{ target: "connections", op: "connections.remove", args: { id: "tapo_office" }, confirmed: true }]));
 });
 
 test("adding a connection sends the plugin, the id and its settings, and no untouched default", async () => {
@@ -203,14 +206,13 @@ test("adding a connection sends the plugin, the id and its settings, and no unto
   expect(changes()[0]!.args).toEqual({ plugin: "tapo", id: "tapo_3", settings: { username: "new@example.com", password: "hunter2" } });
 });
 
-test("adding offers only plugins that take connections, and an empty id lets the hub choose", async () => {
+test("adding swaps the form for the chosen plugin, and an empty id lets the hub choose", async () => {
   render(<Connections />);
   await screen.findByText("TP-Link Tapo · tapo_office");
   press("Add a connection");
   const dialog = await screen.findByRole("dialog");
   fireEvent.keyDown(within(dialog).getByRole("combobox", { name: "Plugin" }), { key: "Enter" });
-  expect(await screen.findByRole("option", { name: "Spotify" })).toBeTruthy();
-  expect(screen.queryByRole("option", { name: "Screen" })).toBeNull();
+  expect(await screen.findByRole("option", { name: "Webcam" })).toBeTruthy();
   fireEvent.click(screen.getByRole("option", { name: "Spotify" }));
   // The dialog stays as its form is swapped, and the plugin's choice keeps the focus.
   expect(screen.getByRole("dialog")).toBe(dialog);
@@ -268,29 +270,48 @@ test("an entity is shown to guests, hidden, or left to the plugin", async () => 
 });
 
 const spotify = (extra: Partial<ConnectionAdminOut> = {}) =>
-  conn("spotify", { plugin: "spotify", name: "Spotify", settings: { values: {}, secrets_set: [] }, ...extra });
+  conn("spotify", { plugin: "spotify", name: "Spotify", settings: { values: {}, secrets_set: [] }, setup: [CONNECT, FORGET], ...extra });
 
-test("connect starts the login and sends the browser to the provider", async () => {
+test("a setup action is a button named by its description; an OpenUrl result opens in the browser", async () => {
   listed = [spotify({ health: { level: "degraded", problem: "no account connected" } })];
   render(<Connections />);
-  fireEvent.click(await screen.findByRole("button", { name: "Connect" }));
-  await waitFor(() => expect(leave).toHaveBeenCalledWith("https://accounts.example/authorize?state=s1"));
-  expect(changes()).toMatchObject([{ op: "connections.oauth_start", args: { id: "spotify" } }]);
+  fireEvent.click(await screen.findByRole("button", { name: "Connect your Spotify account" }));
+  await waitFor(() => expect(leave).toHaveBeenCalledWith(LOGIN.url));
+  expect(changes()).toEqual([{ target: "spotify", op: "spotify.connect", args: {}, confirmed: false }]);
 });
 
-test("a healthy account offers to reconnect; other plugins and stopped connections offer nothing", async () => {
-  listed = [spotify(), conn("tapo"), spotify({ id: "spotify_2", status: "error", health: { level: "error", problem: "down" } })];
-  render(<Connections />);
-  expect(await screen.findByRole("button", { name: "Reconnect" })).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Connect" })).toBeNull();
-  expect(screen.getAllByRole("button", { name: "Reconnect" })).toHaveLength(1);
-});
-
-test("a refused login stays on the screen and tells the person why", async () => {
-  failing = "connections.oauth_start";
+test("a setup action that returns nothing says it is done", async () => {
   listed = [spotify()];
   render(<Connections />);
-  fireEvent.click(await screen.findByRole("button", { name: "Reconnect" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Forget the saved devices" }));
+  await waitFor(() => expect(useHub.getState().notices[0]?.text).toBe("Done: Forget the saved devices"));
+  expect(leave).not.toHaveBeenCalled();
+});
+
+test("a URL that is not a web page does not open", async () => {
+  listed = [spotify({ setup: [SCRIPT] })];
+  render(<Connections />);
+  fireEvent.click(await screen.findByRole("button", { name: "Run a script" }));
+  await waitFor(() => expect(useHub.getState().notices[0]?.text).toBe("Run a script: the plugin gave an address that is not a web page."));
+  expect(leave).not.toHaveBeenCalled();
+});
+
+test("a connection that does not run offers no setup action", async () => {
+  listed = [
+    spotify({ status: "error", health: { level: "error", problem: "down" } }),
+    spotify({ id: "spotify_2", enabled: false, status: "stopped" }),
+    conn("tapo"),
+  ];
+  render(<Connections />);
+  await screen.findByText("TP-Link Tapo");
+  expect(screen.queryByRole("button", { name: "Connect your Spotify account" })).toBeNull();
+});
+
+test("a refused setup action stays on the screen and tells the person why", async () => {
+  failing = CONNECT.op;
+  listed = [spotify()];
+  render(<Connections />);
+  fireEvent.click(await screen.findByRole("button", { name: "Connect your Spotify account" }));
   await waitFor(() => expect(useHub.getState().notices[0]?.text).toContain("bad host"));
   expect(leave).not.toHaveBeenCalled();
 });

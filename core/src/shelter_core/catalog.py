@@ -1,8 +1,12 @@
 """The operations of a class: an entity type's and a connection's."""
 
+import typing
+from types import NoneType
+
 from shelter_core.connection import Connection
 from shelter_core.entities import Entity
 from shelter_core.errors import PluginContractError
+from shelter_core.oauth import OpenUrl
 from shelter_core.operations import OperationFn, OperationMeta, operation_meta
 from shelter_core.specs import OperationSpec, read_operation
 from shelter_core.state import State
@@ -36,8 +40,24 @@ def connection_operations(cls: type, namespace: str) -> dict[str, OperationSpec]
     specs: dict[str, OperationSpec] = {}
     for name, _, fn, meta in _declared(cls, reserved):
         spec = read_operation(f"{namespace}.{name}", fn, meta)
+        if meta.setup:
+            _check_setup(spec, fn)
         specs[spec.id] = spec
     return specs
+
+
+# The shell runs a setup action from a button with no arguments, and opens its URL if any.
+_SETUP_RESULTS = (OpenUrl, None, NoneType, OpenUrl | None)
+
+
+def _check_setup(spec: OperationSpec, fn: OperationFn) -> None:
+    required = [name for name, field in spec.args.model_fields.items() if field.is_required()]
+    if required:
+        raise PluginContractError(
+            f"{spec.id}: a setup action is a button; it takes no required argument {required[0]!r}"
+        )
+    if typing.get_type_hints(fn)["return"] not in _SETUP_RESULTS:
+        raise PluginContractError(f"{spec.id}: a setup action returns OpenUrl or None")
 
 
 def _declared(cls: type, base: type) -> list[tuple[str, type, OperationFn, OperationMeta]]:

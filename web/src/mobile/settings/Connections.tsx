@@ -1,15 +1,16 @@
 // Connections (configured copies of plugins): add one, change its settings, switch it off,
-// choose what guests see, remove it, log it in to its account.
+// choose what guests see, remove it, run its setup actions (architecture §4.7).
 import { PlusIcon, SlidersHorizontalIcon, TrashIcon, UsersIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ConnectionAdminOut, OAuthStartOut, PluginOut } from "@shelter/sdk";
+import type { ConnectionAdminOut, JsonValue, OpenUrl, PluginOut, SetupOut } from "@shelter/sdk";
 import { CallFailed, ConfirmDialog, IconButton, List, ListRow, Section } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { Switch } from "@shelter/sdk/ui/switch";
+import { adminCall, adminQuery, opensInBrowser } from "../../core/admin";
 import { useHub } from "../../core/hub";
 import type { Translate } from "../../core/i18n";
 import { leave } from "../../core/router";
-import { AddDialog, ChangeDialog, GuestsDialog } from "./ConnectionDialogs";
+import { AddDialog, ChangeDialog, GuestsDialog, type AddArgs } from "./ConnectionDialogs";
 import { Nothing } from "./List";
 
 type Open = { kind: "add" } | { kind: "change" | "guests"; connection: ConnectionAdminOut } | null;
@@ -32,11 +33,10 @@ export function Connections() {
   const load = useCallback(async () => {
     const seq = ++loads.current;
     try {
-      const { query } = useHub.getState();
-      const [c, p] = await Promise.all([query("connections.list", {}), query("connections.plugins", {})]);
+      const [listed, installed] = await Promise.all([adminQuery("connections.list", {}), adminQuery("connections.plugins", {})]);
       if (seq !== loads.current) return; // a later load has newer data
-      setConnections((c as ConnectionAdminOut[]).filter((x) => !x.single));
-      setPlugins((p as PluginOut[]).filter((x) => !x.single));
+      setConnections(listed);
+      setPlugins(installed);
     } catch (err) {
       useHub.getState().fail(err);
       setConnections((now) => now ?? []);
@@ -46,10 +46,10 @@ export function Connections() {
     void load();
   }, [load, statuses]);
 
-  /** Runs an admin operation; the store tells the person when it fails. */
-  const run = async (op: string, args: Record<string, unknown>): Promise<boolean> => {
+  /** Runs a change; the store tells the person when it fails. */
+  const run = async (change: Promise<unknown>): Promise<boolean> => {
     try {
-      await useHub.getState().call(op, args);
+      await change;
     } catch {
       return false;
     }
@@ -59,23 +59,14 @@ export function Connections() {
 
   /** Adds a connection or changes its settings, then closes the dialog. A refusal rejects,
    * so the dialog's form shows it on its fields, not in a toast. */
-  const save = async (op: string, args: Record<string, unknown>) => {
+  const save = async (change: () => Promise<unknown>) => {
     try {
-      await useHub.getState().query(op, args);
+      await change();
     } catch (err) {
       throw err instanceof CallFailed && err.code === "offline" ? new Error(t("error.offline")) : err;
     }
     await load();
     setOpen(null);
-  };
-
-  const connect = async (id: string) => {
-    try {
-      const { url } = (await useHub.getState().call("connections.oauth_start", { id })) as OAuthStartOut;
-      leave(url);
-    } catch {
-      /* the store told the person */
-    }
   };
 
   const byId = new Map(plugins.map((p) => [p.id, p]));
@@ -94,7 +85,9 @@ export function Connections() {
         <List label={t("settings.connections")}>
           {connections.map((c) => {
             const plugin = byId.get(c.plugin);
-            const loginShown = plugin?.oauth && c.enabled && c.status === "running";
+            // The kernel refuses a setup action of a connection that does not run. One that
+            // runs but is unwell often lacks what a setup action gives (an account).
+            const actions = c.enabled && c.status === "running" ? c.setup : [];
             return (
               <ListRow
                 key={c.id}
@@ -112,18 +105,18 @@ export function Connections() {
                     <Switch
                       checked={c.enabled}
                       aria-label={t("settings.enabled")}
-                      onCheckedChange={(on) => void run("connections.set_enabled", { id: c.id, enabled: on })}
+                      onCheckedChange={(on) => void run(adminCall("connections.set_enabled", { id: c.id, enabled: on }))}
                     />
                   </>
                 }
               >
-                {loginShown ? (
-                  // The hub cannot tell whether an account is set: a plugin without one
-                  // reports it in its health.
-                  <div>
-                    <Button size="sm" variant={c.health.level === "ok" ? "outline" : "default"} onClick={() => void connect(c.id)}>
-                      {c.health.level === "ok" ? t("settings.reconnect") : t("settings.connect")}
-                    </Button>
+                {actions.length ? (
+                  <div className="flex flex-wrap gap-2">
+                    {actions.map((action) => (
+                      <Button key={action.op} size="sm" variant={c.health.level === "ok" ? "outline" : "default"} onClick={() => void runSetup(c.id, action, t)}>
+                        {action.description}
+                      </Button>
+                    ))}
                   </div>
                 ) : null}
               </ListRow>
@@ -133,12 +126,7 @@ export function Connections() {
       ) : null}
 
       {open?.kind === "add" ? (
-        <AddDialog
-          plugins={plugins}
-          taken={taken}
-          onClose={close}
-          onAdd={(args) => save("connections.add", args)}
-        />
+        <AddDialog plugins={plugins} taken={taken} onClose={close} onAdd={(args: AddArgs) => save(() => adminQuery("connections.add", args))} />
       ) : null}
       {open?.kind === "change" && byId.get(open.connection.plugin) ? (
         <ChangeDialog
@@ -146,18 +134,24 @@ export function Connections() {
           connection={open.connection}
           plugin={byId.get(open.connection.plugin)!}
           onClose={close}
-          onSave={(settings) => save("connections.change", { id: open.connection.id, settings })}
+          onSave={(settings: Record<string, JsonValue>) => save(() => adminQuery("connections.change", { id: open.connection.id, settings }))}
         />
       ) : null}
       {open?.kind === "guests" ? (
-        <GuestsDialog key={open.connection.id} connection={open.connection} onClose={close} onSet={(entity, guests) => run("connections.set_guests", { entity, guests })} />
+        <GuestsDialog
+          key={open.connection.id}
+          connection={open.connection}
+          onClose={close}
+          onSet={(entity, guests) => run(adminCall("connections.set_guests", { entity, guests }))}
+        />
       ) : null}
       <ConfirmDialog
         open={asking}
         onOpenChange={setAsking}
         title={t("settings.removeTitle", { name: removing?.id ?? "" })}
         description={t("settings.removeText")}
-        action="connections.remove"
+        target="connections"
+        op="connections.remove"
         args={{ id: removing?.id ?? "" }}
         confirmText={t("settings.remove")}
         destructive
@@ -165,6 +159,21 @@ export function Connections() {
       />
     </Section>
   );
+}
+
+/** Runs a setup action on its connection; core holds it to `OpenUrl | None`, and a URL
+ * opens in the browser. */
+async function runSetup(connection: string, action: SetupOut, t: Translate): Promise<void> {
+  const hub = useHub.getState();
+  let result: OpenUrl | null;
+  try {
+    result = (await hub.call(connection, action.op, {})) as OpenUrl | null;
+  } catch {
+    return; // the store told the person
+  }
+  if (result === null) hub.notify(t("settings.setupDone", { action: action.description }));
+  else if (opensInBrowser(result)) leave(result.url);
+  else hub.notify(t("settings.setupBadUrl", { action: action.description }));
 }
 
 function describe(c: ConnectionAdminOut, plugin: PluginOut | undefined, t: Translate): string {

@@ -1,16 +1,31 @@
-// Settings: each tab, and the forms to add and change a connection (slices 26, 42c2, 42d2, 42d3,
-// 42e, 42f).
+// Settings: each tab, a connection's setup actions, and the forms to add and change a
+// connection.
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { ADDED, CONNECT_SPOTIFY, SPOTIFY_LOGIN } from "./admin";
 import { checkScreen } from "./checks";
-import { ADDED, openShell } from "./hub";
+import { openShell } from "./hub";
 
 const KITCHEN = { code: "482913", name: "Kitchen tablet", created_at: 0, expires_at: 9e9 };
 
 test("connections", async ({ page }) => {
   await openShell(page, "/#/settings/connections");
   await expect(page.getByText("Open-Meteo did not answer; showing the last forecast")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Reconnect" })).toBeVisible();
+  await expect(page.getByRole("button", { name: CONNECT_SPOTIFY.description })).toBeVisible();
   await checkScreen(page, "settings-connections");
+});
+
+test("a setup action that returns a URL opens it", async ({ page }) => {
+  await page.route(`${SPOTIFY_LOGIN.url.split("?")[0]}**`, (route) => route.fulfill({ contentType: "text/html", body: "<h1>Provider login</h1>" }));
+  await openShell(page, "/#/settings/connections");
+  await page.getByRole("button", { name: CONNECT_SPOTIFY.description }).click();
+  await expect(page).toHaveURL(SPOTIFY_LOGIN.url);
+  await expect(page.getByRole("heading", { name: "Provider login" })).toBeVisible();
+});
+
+test("a guest is refused the kernel's operations", async ({ page }) => {
+  await openShell(page, "/#/settings/connections", { role: "guest" });
+  await expect(page.getByText("connections.list is for owners").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: CONNECT_SPOTIFY.description })).toHaveCount(0);
 });
 
 test("a connection's settings form", async ({ page }) => {
@@ -172,13 +187,6 @@ test("approving a pairing", async ({ page }) => {
   await page.getByRole("button", { name: "Approve" }).click();
   await expect(page.getByRole("dialog").getByLabel("Name")).toHaveValue("Kitchen tablet");
   await checkScreen(page, "settings-approve");
-});
-
-test("assistant", async ({ page }) => {
-  await openShell(page, "/#/settings/agent", { agent: true });
-  await expect(page.getByText("Model: qwen3:14b")).toBeVisible();
-  await expect(page.getByText("Dim the lights for a film")).toBeVisible();
-  await checkScreen(page, "settings-agent");
 });
 
 test("language", async ({ page }) => {

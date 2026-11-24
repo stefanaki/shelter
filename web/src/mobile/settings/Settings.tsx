@@ -1,14 +1,12 @@
 // Owner settings: a page of tabs, the open one in the route (docs/ui.md §8.5).
-import { DevicesIcon, PlugIcon, QrCodeIcon, RobotIcon, TranslateIcon } from "@phosphor-icons/react";
+import { DevicesIcon, PlugIcon, QrCodeIcon, TranslateIcon } from "@phosphor-icons/react";
 import { Badge } from "@shelter/sdk/ui/badge";
 import { Label } from "@shelter/sdk/ui/label";
 import { RadioGroup, RadioGroupItem } from "@shelter/sdk/ui/radio-group";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@shelter/sdk/ui/tabs";
-import { Section, type IconType } from "@shelter/sdk";
+import { isLocale, LOCALES, Section, type IconType, type Locale } from "@shelter/sdk";
 import { useHub } from "../../core/hub";
-import { LOCALES, type Locale, type MessageKey } from "../../core/i18n";
 import { navigate, SETTINGS_TABS, type SettingsTab } from "../../core/router";
-import { Agent } from "./Agent";
 import { Connections } from "./Connections";
 import { Devices } from "./Devices";
 import { Pairing } from "./Pairing";
@@ -17,18 +15,24 @@ const ICONS: Record<SettingsTab, IconType> = {
   connections: PlugIcon,
   devices: DevicesIcon,
   pairing: QrCodeIcon,
-  agent: RobotIcon,
   language: TranslateIcon,
 };
+
+function isTab(value: string): value is SettingsTab {
+  return (SETTINGS_TABS as readonly string[]).includes(value);
+}
+
 const LANGUAGE_NAMES: Record<Locale, string> = { en: "English", el: "Ελληνικά" };
 
 export function Settings({ tab = "connections" }: { tab?: SettingsTab }) {
   const t = useHub((s) => s.t);
   const waiting = useHub((s) => s.pending?.length ?? 0);
   return (
-    <Tabs value={tab} onValueChange={(v) => navigate({ name: "settings", tab: v as SettingsTab })} className="flex min-w-0 flex-col gap-4">
-      {/* Five tabs fit a phone only as icons over short labels. */}
-      <TabsList className="grid w-full grid-cols-5 group-data-[orientation=horizontal]/tabs:h-auto md:flex md:w-fit">
+    <Tabs value={tab} onValueChange={(v) => {
+        if (isTab(v)) navigate({ name: "settings", tab: v });
+      }} className="flex min-w-0 flex-col gap-4">
+      {/* The tabs fit a phone only as icons over short labels. */}
+      <TabsList className="grid w-full grid-cols-4 group-data-[orientation=horizontal]/tabs:h-auto md:flex md:w-fit">
         {SETTINGS_TABS.map((id) => {
           const Icon = ICONS[id];
           const waits = id === "pairing" && waiting > 0;
@@ -38,7 +42,7 @@ export function Settings({ tab = "connections" }: { tab?: SettingsTab }) {
                 <Icon aria-hidden className="h-4 w-4 shrink-0" />
                 {waits ? <span aria-hidden className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-primary md:hidden" /> : null}
               </span>
-              <span className="max-w-full truncate">{t(`settings.tab.${id}` as MessageKey)}</span>
+              <span className="max-w-full truncate">{t(`settings.tab.${id}`)}</span>
               {waits ? <span className="sr-only">{t("settings.waiting", { count: waiting })}</span> : null}
               {waits ? (
                 <Badge aria-hidden className="hidden px-1.5 md:inline-flex">
@@ -58,9 +62,6 @@ export function Settings({ tab = "connections" }: { tab?: SettingsTab }) {
       <TabsContent value="pairing" className="mt-0">
         <Pairing />
       </TabsContent>
-      <TabsContent value="agent" className="mt-0">
-        <Agent />
-      </TabsContent>
       <TabsContent value="language" className="mt-0">
         <Language />
       </TabsContent>
@@ -73,7 +74,9 @@ function Language() {
   const locale = useHub((s) => s.locale);
   return (
     <Section title={t("settings.language")}>
-      <RadioGroup aria-label={t("settings.language")} value={locale} onValueChange={(l) => useHub.getState().setLocale(l as Locale, true)}>
+      <RadioGroup aria-label={t("settings.language")} value={locale} onValueChange={(l) => {
+          if (isLocale(l)) useHub.getState().setLocale(l, true);
+        }}>
         {LOCALES.map((l) => (
           <div key={l} className="flex items-center gap-2">
             <RadioGroupItem value={l} id={`locale-${l}`} />

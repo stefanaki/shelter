@@ -484,7 +484,13 @@ desktop / tablet (md and up)                 phone
 ### 8.5 Settings and forms
 
 - Settings is a page with Tabs: Connections, Devices (paired clients), Pairing, Agent
-  (memory facts, conversations), Language.
+  (memory facts, conversations), Language. The Agent tab shows from slice 23, push on this
+  device under Devices from slice 21.
+- A connection's row lists its setup actions (architecture §4.7) as buttons under its
+  name, each labelled by the operation's description, while the connection runs. The shell
+  calls one on its connection with no arguments; an `OpenUrl` result opens in the same tab,
+  any other result gives a "Done" notice, and a failure a toast. The kernel's own
+  operations go to their namespace as target (`connections`, `clients`, `pairing`).
 - `SchemaForm({form, stored, secretsSet, onSubmit, …})` (`web/sdk/src/forms/`) draws a
   `FormSpec`. Its registry has one module per node kind, a mapped type over `kind`: a kind
   without a module does not compile. A module is a draft, a zod schema from the draft to JSON,

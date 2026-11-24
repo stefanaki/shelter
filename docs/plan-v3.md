@@ -78,7 +78,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 16a | Shell: the store, the loader, slots and pages | M | done (f463b62) |
 | 16b | Shell: the dashboard, navigation, the screens and the build | M | done (86c7f25) |
 | 16c | Shell: the Playwright fake hub and the screen tests | M | done (61daac4) |
-| 17 | Shell: settings and setup actions | M | todo |
+| 17 | Shell: settings and setup actions | M | done (6b47834) |
 | 18 | Weather (tracer bullet) | M | todo |
 | 19 | Automations: model, triggers and runs | L | done (89e1b3d) |
 | 20 | Automations: operations and the editor | M | todo |
@@ -775,6 +775,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `kernel/tests/test_store.py` maps it.
 - **Done when:** v2's `test_notify.py` passes on operations; a revoked client's
   subscription is dropped.
+- **From 17:** v2's `Notifications` section of `web/src/mobile/settings/Devices.tsx` (the
+  switch and the test push, in git at `80d694c`, `v2/web/src/mobile/settings/Devices.tsx`)
+  returns under Devices with `push.ts`; slice 17 ported the paired devices only. The
+  `push.*` messages are still in the shell's catalogs.
 - **From 14b:** v2's typegen wrote the push switch's bodies (`PushInfo`,
   `PushSubscriptionIn`, `PushUnsubscribeIn`, `PushTestIn`, `PushSent`) into the SDK's
   types. In v3 they are the arguments and results of notify's operations (§7.4), not route
@@ -848,6 +852,16 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Done when:** v2's `test_agent_channel.py`, the chat tests and the e2e spec pass.
 - **`useChannel`:** the SDK gets a hook for a connection's channel only if the chat or a
   plugin page needs one; then it joins the architecture §8's list of hooks.
+- **From 17:** the Settings Agent tab returns: `v2/web/src/mobile/settings/Agent.tsx` (slice
+  17 left it in the quarry), `agent` in `SETTINGS_TABS` (`web/src/core/router.ts`) with its
+  icon and `TabsContent` in `Settings.tsx` (grid of five), v2's `Settings.test.tsx` case
+  "the assistant tab shows the model, forgets a fact and deletes a conversation after
+  confirming", and the e2e `assistant` test with the fake hub's `agent.facts` and
+  `agent.conversations` (v2's `web/e2e/settings.spec.ts` and `hub.ts`, in git at
+  `e7a791c`). Its calls take the agent connection as target. The tab's messages
+  (`settings.agent`, `settings.model`, `settings.facts`, `settings.forget`,
+  `settings.conversations`, `conversation.*` and the rest) stay in the shell's catalogs
+  for it.
 - **From 22b:** the channel implements the run's `Relay` (`shelter_agent.run`): `emit`
   sends each `AgentEvent`, and `confirm` asks the client to approve a call (with
   `client.request`) and returns its answer; the run bounds the wait. v2's `Agent.decide`

@@ -1,28 +1,40 @@
 // A connection's dialogs: add one, change its settings, choose what guests see.
 import { XIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
-import type { ConnectionAdminOut, EntityOut, JsonValue, PluginOut, Suggest, SuggestionOut } from "@shelter/sdk";
+import type { ConnectionAdminOut, EntityOut, JsonValue, PluginOut, Suggest } from "@shelter/sdk";
 import { FormDialog, IconButton, List, ListRow, ResponsiveDialog, SchemaForm, useNestedScreen } from "@shelter/sdk";
 import { cn } from "@shelter/sdk/lib/utils";
 import { Input } from "@shelter/sdk/ui/input";
 import { Field, FieldDescription, FieldLabel } from "@shelter/sdk/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shelter/sdk/ui/select";
+import { adminQuery } from "../../core/admin";
 import { useHub } from "../../core/hub";
 import { Nothing } from "./List";
 
 type Settings = Record<string, JsonValue>;
-type Guests = "plugin" | "shown" | "hidden";
+const GUESTS = ["plugin", "shown", "hidden"] as const;
+type Guests = (typeof GUESTS)[number];
+
+function isGuests(value: string): value is Guests {
+  return (GUESTS as readonly string[]).includes(value);
+}
 
 /** A settings field's suggestions from its plugin, with a stored connection's secrets. */
 const suggestFor =
   (plugin: string, id?: string): Suggest =>
-  async (path, settings) =>
-    (await useHub.getState().query("connections.suggest", { plugin, path, settings, ...(id ? { id } : {}) })) as SuggestionOut[];
+  (path, settings) =>
+    adminQuery("connections.suggest", { plugin, path: [...path], settings, ...(id ? { id } : {}) });
+
+export interface AddArgs {
+  plugin: string;
+  id?: string;
+  settings: Settings;
+}
 
 interface AddProps {
   plugins: PluginOut[];
   taken: string[];
-  onAdd(args: { plugin: string; id?: string; settings: Settings }): Promise<void>;
+  onAdd(args: AddArgs): Promise<void>;
   onClose(): void;
 }
 
@@ -148,7 +160,9 @@ export function GuestsDialog(props: { connection: ConnectionAdminOut; onSet(enti
               title={e.name}
               meta={e.guests ? t("settings.guestsNow") : t("settings.ownersNow")}
               actions={
-                <Select value={choiceOf(e)} onValueChange={(v) => void choose(local(e), v as Guests)}>
+                <Select value={choiceOf(e)} onValueChange={(v) => {
+                    if (isGuests(v)) void choose(local(e), v);
+                  }}>
                   <SelectTrigger className="w-36" aria-label={t("settings.guestsFor", { name: e.name })}>
                     <SelectValue />
                   </SelectTrigger>

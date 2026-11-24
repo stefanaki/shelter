@@ -33,6 +33,8 @@ class OperationMeta:
             raise PluginContractError("a setup action is not an agent tool")
         if self.setup and self.ui:
             raise PluginContractError("a setup action is not an automation step")
+        if self.setup and self.confirm:
+            raise PluginContractError("a setup action is a button: it asks no confirmation")
 
 
 def action[F: OperationFn](
@@ -50,7 +52,9 @@ def action[F: OperationFn](
     `description` is written for the model. `guests`: guests may call it (on entities they
     see). `confirm`: refused without a person's approval. `agent`: an agent tool. `ui`: shown
     in the automation editor's list of steps. `setup`: a button on its connection in the
-    Connections screen, owner-only; by default it is neither an agent tool nor a step.
+    Connections screen, owner-only; by default it is neither an agent tool nor a step. A
+    setup action asks no confirmation, takes no required argument and returns `OpenUrl` or
+    `None`.
     """
     is_tool = not setup if agent is None else agent
     is_step = not setup if ui is None else ui
