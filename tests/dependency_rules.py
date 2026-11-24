@@ -87,6 +87,7 @@ def files(directory: Path, suffixes: set[str], others: list[Path]) -> list[Path]
         path
         for path in directory.rglob("*")
         if path.suffix in suffixes
+        and path.is_file()  # Playwright's baselines sit in a folder named after their spec
         and not SKIPPED_DIRECTORIES.intersection(path.relative_to(directory).parts)
         and not any(path.is_relative_to(other) for other in others)
     )
