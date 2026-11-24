@@ -238,16 +238,19 @@ async def test_last_states_keep_their_entity_and_save_inserts_and_replaces(
     ]
 
 
-async def test_last_states_delete_the_given_entities(db: Database) -> None:
+async def test_last_states_save_and_delete_together(db: Database) -> None:
     states = LastStates(db)
     await states.save(
         [StoredState(f"a.{n}", n, ("a.light",), False, {"on": True}, 1.0) for n in "xyz"]
     )
 
-    await states.delete(["a.x", "a.z", "a.none"])
-    await states.delete([])
+    await states.save(
+        [StoredState("a.w", "w", ("a.light",), False, {"on": True}, 2.0)],
+        delete=["a.x", "a.z", "a.none"],
+    )
+    await states.save([], delete=[])
 
-    assert [s.entity_id for s in await states.load()] == ["a.y"]
+    assert sorted(s.entity_id for s in await states.load()) == ["a.w", "a.y"]
 
 
 async def test_connection_rows_keep_the_order_they_were_added_in(db: Database) -> None:

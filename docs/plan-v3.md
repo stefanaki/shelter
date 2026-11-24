@@ -236,8 +236,11 @@ count will grow, as v2's did.
   start, with every installed plugin's types by type id; `Persister.run()` in the hub's
   TaskGroup (it flushes once more when cancelled). `ConnectionHost.add` calls
   `registry.add`, `remove` calls `registry.remove`; a stop calls `registry.stopped`, a
-  complete start `registry.started`, removing a connection `registry.forget`. The load and
-  each guest change give `registry.override_guests` the row's overrides, for disabled
+  complete start `registry.started`. Disabling a connection, and the load for each
+  disabled row, call `registry.disabled`; enabling it calls `registry.enabled` before it
+  starts. Removing a connection calls `registry.forget` before `ConnectionRows.remove`
+  (v2 `connections.py:203`: a flush between would write its last states back). The load
+  and each guest change give `registry.override_guests` the row's overrides, for disabled
   connections too. The hub door maps a class to its type id for `entities`, `all` and
   `watch` (a helper class has none), and removes a stopped connection's watchers. A guest
   override is no registry `Change`: the connection listener tells the sessions, as v2.

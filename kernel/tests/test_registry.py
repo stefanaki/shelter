@@ -169,17 +169,22 @@ class TestEntities:
         with pytest.raises(PluginContractError, match="desk"):
             registry.add("hello", Lamp("desk"))
 
-    def test_an_entity_object_is_added_once(
+    def test_an_entity_object_is_added_once_and_a_refusal_changes_nothing(
         self, registry: Registry, changes: list[Change]
     ) -> None:
+        registry.restore(lamp_record("other.desk"), LampState(on=True), at=50.0)
         lamp = Lamp("desk")
         registry.add("hello", lamp)
+        before = list(changes)
         with pytest.raises(PluginContractError, match="already"):
             registry.add("other", lamp)
 
+        assert changes == before
         assert registry.entity("other.desk") is None
-        assert [e.id for e in registry.entities()] == ["hello.desk"]
-        assert changes[-2:] == [EntityAdded("other.desk"), EntityRemoved("other.desk")]
+        assert [e.id for e in registry.entities()] == ["other.desk", "hello.desk"]
+        restored = registry.state("other.desk")
+        assert restored is not None and restored.status == "restored"
+        assert lamp.id == "hello.desk"
 
     def test_a_removed_entity_leaves(self, registry: Registry, changes: list[Change]) -> None:
         lamp = Lamp("desk")
@@ -267,6 +272,72 @@ class TestEntities:
             EntityRemoved("home.desk"),
             EntityRemoved("home.hall"),
         ]
+
+
+class TestDisabled:
+    def test_a_disabled_connections_entities_are_not_listed_but_keep_their_state(
+        self, registry: Registry, changes: list[Change]
+    ) -> None:
+        lamp = Lamp("desk")
+        registry.add("hello", lamp)
+        registry.add("other", Lamp("desk"))
+        lamp.state = LampState(on=True)
+        registry.stopped("hello")
+
+        registry.disabled("hello")
+
+        assert [e.id for e in registry.entities()] == ["other.desk"]
+        assert registry.entity("hello.desk") is None
+        hidden = registry.state("hello.desk")
+        assert hidden is not None and hidden.value == LampState(on=True)
+        assert changes[-1] == EntityRemoved("hello.desk")
+
+    def test_enabling_it_again_brings_them_back_as_restored(
+        self, registry: Registry, changes: list[Change], clock: Clock
+    ) -> None:
+        lamp = Lamp("desk")
+        registry.add("hello", lamp)
+        lamp.state = LampState(on=True)
+        registry.stopped("hello")
+        registry.disabled("hello")
+        clock.now = 300.0
+
+        registry.enabled("hello")
+
+        back = registry.state("hello.desk")
+        assert back is not None
+        assert (back.value, back.status, back.at) == (LampState(on=True), "restored", 100.0)
+        assert [e.id for e in registry.entities()] == ["hello.desk"]
+        assert changes[-2:] == [EntityAdded("hello.desk"), StateChanged("hello.desk", None, back)]
+
+    def test_a_restored_entity_of_a_disabled_connection_is_hidden(self, registry: Registry) -> None:
+        registry.restore(lamp_record("hello.desk"), LampState(on=True), at=50.0)
+
+        registry.disabled("hello")
+        registry.restore(lamp_record("hello.desk"), LampState(on=False), at=60.0)
+
+        assert registry.entities() == []
+        hidden = registry.state("hello.desk")
+        assert hidden is not None and (hidden.value, hidden.at) == (LampState(on=True), 50.0)
+
+    def test_adding_a_hidden_entity_brings_it_back(self, registry: Registry) -> None:
+        registry.restore(lamp_record("hello.desk"), LampState(on=True), at=50.0)
+        registry.disabled("hello")
+        lamp = Lamp("desk")
+
+        registry.add("hello", lamp)
+
+        assert lamp.state == LampState(on=True)
+        assert [e.id for e in registry.entities()] == ["hello.desk"]
+
+    def test_forget_drops_hidden_entities_too(self, registry: Registry) -> None:
+        registry.restore(lamp_record("hello.desk"), LampState(on=True), at=50.0)
+        registry.disabled("hello")
+
+        registry.forget("hello")
+        registry.enabled("hello")
+
+        assert (registry.state("hello.desk"), registry.entities()) == (None, [])
 
 
 class TestGuests:
@@ -421,6 +492,14 @@ class TestWatchers:
         for remove in removers:
             remove()
             remove()
+        registry.add("hello", Lamp("desk"))
+
+        assert seen == []
+
+    def test_a_watcher_removed_by_an_earlier_one_is_not_called(self, registry: Registry) -> None:
+        seen: list[Change] = []
+        registry.watch(lambda change: remove())
+        remove = registry.watch(seen.append)
         registry.add("hello", Lamp("desk"))
 
         assert seen == []

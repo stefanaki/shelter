@@ -2,6 +2,6 @@
 the database."""
 
 from shelter.registry.persister import Persister
-from shelter.registry.registry import EntityRecord, EntityState, Registry, StateMessage
+from shelter.registry.registry import EncodedState, EntityRecord, Registry, StateMessage
 
-__all__ = ["EntityRecord", "EntityState", "Persister", "Registry", "StateMessage"]
+__all__ = ["EncodedState", "EntityRecord", "Persister", "Registry", "StateMessage"]

@@ -40,8 +40,10 @@ class Persister:
         self._rows = rows
         self._types = dict(types)
         self._interval = interval
-        # Saved, or deleted, on the next flush.
+        # Saved on the next flush.
         self._dirty: dict[str, EntityState] = {}
+        # Entities that left. Their saved values go once the registry has forgotten them; a
+        # disabled connection's hidden entities keep theirs.
         self._removed: set[str] = set()
         registry.watch(self._changed)
 
@@ -76,7 +78,8 @@ class Persister:
         """Save what changed since the last flush, and delete the values of entities that
         left. On failure the changes stay to save."""
         dirty, self._dirty = self._dirty, {}
-        removed, self._removed = self._removed, set[str]()
+        removed = {e for e in self._removed if self._registry.record(e) is None}
+        self._removed -= removed
         rows: list[StoredState] = []
         for entity_id, state in dirty.items():
             record = self._registry.record(entity_id)
@@ -87,8 +90,7 @@ class Persister:
                 StoredState(entity_id, record.name, record.types, record.guests, value, state.at)
             )
         try:
-            await self._rows.delete(removed)
-            await self._rows.save(rows)
+            await self._rows.save(rows, delete=removed)
         except BaseException:
             # Newer changes that arrived meanwhile win over the ones put back.
             self._dirty = dirty | self._dirty

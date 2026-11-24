@@ -4,7 +4,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from pydantic import JsonValue
-from sqlalchemy import delete, select
+from sqlalchemy import delete as sql_delete
+from sqlalchemy import select
 from sqlalchemy.dialects.sqlite import insert
 
 from shelter.db.database import Database
@@ -35,7 +36,9 @@ class LastStates:
                 for r in rows
             ]
 
-    async def save(self, states: Iterable[StoredState]) -> None:
+    async def save(self, states: Iterable[StoredState], *, delete: Iterable[str] = ()) -> None:
+        """Insert or replace `states`, and delete the states of the entity ids in `delete`,
+        in one transaction."""
         batch = [
             {
                 "entity_id": s.entity_id,
@@ -47,7 +50,8 @@ class LastStates:
             }
             for s in states
         ]
-        if not batch:
+        gone = list(delete)
+        if not batch and not gone:
             return
         stmt = insert(LastStateRow)
         stmt = stmt.on_conflict_do_update(
@@ -61,11 +65,9 @@ class LastStates:
             },
         )
         async with self._db.writing() as session:
-            await session.execute(stmt, batch)
-
-    async def delete(self, entity_ids: Iterable[str]) -> None:
-        ids = list(entity_ids)
-        if not ids:
-            return
-        async with self._db.writing() as session:
-            await session.execute(delete(LastStateRow).where(LastStateRow.entity_id.in_(ids)))
+            if gone:
+                await session.execute(
+                    sql_delete(LastStateRow).where(LastStateRow.entity_id.in_(gone))
+                )
+            if batch:
+                await session.execute(stmt, batch)

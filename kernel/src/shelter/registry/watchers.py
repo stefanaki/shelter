@@ -10,11 +10,13 @@ log = logging.getLogger(__name__)
 
 
 # Compared by identity, so one function watched twice is two entries.
-@dataclass(frozen=True, slots=True, eq=False)
+@dataclass(slots=True, eq=False)
 class _Entry:
     watcher: Watcher
     # Watching one entity of a type: the type is checked when the change comes.
     type: str | None
+    # Set by the remover, so a change that is being sent skips it from then on.
+    removed: bool = False
 
 
 class Watchers:
@@ -31,18 +33,14 @@ class Watchers:
         """Returns the remover."""
         entry = _Entry(watcher, type)
         if entity is not None:
-            bucket = self._by_entity.setdefault(entity, [])
+            index, key = self._by_entity, entity
         elif type is not None:
-            bucket = self._by_type.setdefault(type, [])
+            index, key = self._by_type, type
         else:
-            bucket = self._all
-        bucket.append(entry)
-
-        def remove() -> None:
-            if entry in bucket:
-                bucket.remove(entry)
-
-        return remove
+            self._all.append(entry)
+            return lambda: self._remove_from_all(entry)
+        index.setdefault(key, []).append(entry)
+        return lambda: self._remove(entry, index, key)
 
     def notify(self, change: Change, types: tuple[str, ...]) -> None:
         """`types` are the type ids of the changed entity."""
@@ -52,9 +50,22 @@ class Watchers:
             *self._all,
         ]
         for entry in entries:
-            if entry.type is not None and entry.type not in types:
+            if entry.removed or (entry.type is not None and entry.type not in types):
                 continue
             try:
                 entry.watcher(change)
             except Exception:
                 log.exception("a watcher failed on %s", change.entity)
+
+    def _remove_from_all(self, entry: _Entry) -> None:
+        entry.removed = True
+        if entry in self._all:
+            self._all.remove(entry)
+
+    def _remove(self, entry: _Entry, index: dict[str, list[_Entry]], key: str) -> None:
+        entry.removed = True
+        bucket = index.get(key, [])
+        if entry in bucket:
+            bucket.remove(entry)
+            if not bucket:
+                del index[key]

@@ -456,12 +456,19 @@ dirty ones every 30 s. It keeps each entity's name, type ids and guest default w
 last state, so `hub.entities` lists it and the catalog can check a saved call while the
 connection is down.
 
-An entity stays known while its connection is down. When the connection stops, its
-entities are detached and go `offline`, and stay listed. When it starts again, an entity
-it adds starts from its last state; once the start is complete, the entities it did not
-add again leave (`EntityRemoved`), and so do their saved states. Removing a connection
-removes all of its entities. `EntityAdded` comes each time a connection adds an entity,
-also after a restart, so a watcher reads the name and the types again.
+An entity stays known while its connection is down. While the connection is enabled but
+not running, its entities stay listed: `restored` until it adds them, `offline` once it
+has stopped. When it starts again, an entity it adds starts from its last state; once the
+start is complete, the entities it did not add again leave (`EntityRemoved`), and so do
+their saved states. While the connection is disabled, its entities are not listed
+(`EntityRemoved`), but `state` still answers for them and their saved states are kept, as
+v2; enabling it brings them back as `restored`. Removing a connection removes all of its
+entities and their saved states. `EntityAdded` comes each time an entity is listed again:
+a connection adds it, also after a restart, or its connection is enabled. So a watcher
+reads the name and the types again.
+
+An entity object is added once: `Entity.connection` is set by `attach` and stays after
+`detach`, and the registry refuses an object that has one, before it changes anything.
 
 ### 5.3 Operations
 

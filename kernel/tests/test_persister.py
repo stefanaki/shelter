@@ -157,6 +157,37 @@ async def test_an_entity_added_again_keeps_its_saved_value(
     assert set(await saved(rows)) == {"hello.desk"}
 
 
+async def test_a_disabled_connection_keeps_its_saved_values(
+    registry: Registry, persister: Persister, rows: LastStates
+) -> None:
+    await rows.save([StoredState("hello.hall", "Hall", ("hello.lamp",), False, {"on": True}, 1.0)])
+    await persister.restore()
+    lamp = Lamp("desk")
+    registry.add("hello", lamp)
+    lamp.state = LampState(on=False)
+    registry.stopped("hello")
+    registry.disabled("hello")
+
+    await persister.flush()
+
+    assert set(await saved(rows)) == {"hello.desk", "hello.hall"}
+    assert (await saved(rows))["hello.desk"].value == {"on": False}
+
+
+async def test_a_disabled_connection_that_is_removed_loses_its_saved_values(
+    registry: Registry, persister: Persister, rows: LastStates
+) -> None:
+    await rows.save([desk({"on": True}, 1.0)])
+    await persister.restore()
+    registry.disabled("hello")
+    await persister.flush()
+
+    registry.forget("hello")
+    await persister.flush()
+
+    assert await saved(rows) == {}
+
+
 async def test_restore_puts_saved_values_back_as_restored(
     registry: Registry, persister: Persister, rows: LastStates
 ) -> None:
