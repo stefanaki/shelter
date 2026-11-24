@@ -11,6 +11,7 @@ from shelter_core.call import Call
 from shelter_core.caller import Caller, Role
 from shelter_core.entities import Entity
 from shelter_core.events import Event
+from shelter_core.form_spec import FormSpec
 from shelter_core.specs import OperationSpec
 from shelter_core.state import EntityStatus, State
 
@@ -127,6 +128,12 @@ class Catalog(Protocol):
         entities or connections it may target now that `caller` may see; by default the hub,
         which sees all. `generator` writes the argument model's schema. Raises `NotFound`,
         and `PermissionDenied` for a guest and an operation that is not for guests."""
+        ...
+
+    def form(self, op: str, *, caller: Caller | None = None) -> FormSpec:
+        """The operation's arguments as a form a person fills in, from `schema`: an entity
+        argument and a `OneOf` argument are choices, of the entities of its type and of the
+        values its targets offer, even of one or none. Raises as `schema` does."""
         ...
 
     def validate(self, call: Call) -> None:

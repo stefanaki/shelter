@@ -14,6 +14,7 @@ from shelter_core import (
     Entity,
     EntityTypeInfo,
     EventInfo,
+    FormSpec,
     InvalidArguments,
     NotFound,
     OperationSpec,
@@ -26,6 +27,7 @@ from shelter_core import (
     State,
 )
 
+from shelter.forms import CHOICE_KEY, FormJsonSchema, compile_form
 from shelter.operations.limits import check_limits
 from shelter.registry import Registry
 from shelter.validation import issues, summarize
@@ -152,6 +154,30 @@ class OperationCatalog:
             for info in self._registry.entities(spec.target.type_id)
             if self._registry.entity(info.id) is not None and (info.guests or not guest)
         )
+
+    def form(self, op: str, *, caller: Caller | None = None) -> FormSpec:
+        spec = self.spec(op)
+        schema = self.schema(op, caller=caller, generator=FormJsonSchema)
+        del schema[TARGETS_KEY]
+        guest = caller is not None and caller.role == "guest"
+        properties = schema.get("properties")
+        fields = properties if isinstance(properties, dict) else {}
+        for param in [*spec.entities, *spec.one_of]:
+            field = fields.get(param)
+            if not isinstance(field, dict):
+                continue
+            # On the property, beside an optional one's `anyOf`: the compiler merges them.
+            field[CHOICE_KEY] = True
+            if param in spec.entities:
+                type_id = spec.entities[param].type_id
+                field["enum"] = list[JsonValue](
+                    sorted(
+                        info.id
+                        for info in self._registry.entities(type_id)
+                        if info.guests or not guest
+                    )
+                )
+        return compile_form(schema, name=op)
 
     def validate(self, call: Call) -> None:
         """A saved call: its target may be down."""

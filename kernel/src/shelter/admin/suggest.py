@@ -6,20 +6,21 @@ import logging
 from collections.abc import Mapping, Sequence
 
 from shelter_core import Plugin, describe_error
-from shelter_core.forms import SuggestRequest
-
-from shelter.admin.models import SuggestionOut
-from shelter.forms import FormSpec, Node
-from shelter.forms.spec import (
+from shelter_core.form_spec import (
+    FormSpec,
     JsonNode,
     ListNode,
     MapNode,
+    Node,
     ObjectNode,
     RefNode,
     TextNode,
     TupleNode,
     UnionNode,
 )
+from shelter_core.forms import SuggestRequest
+
+from shelter.admin.models import SuggestionOut
 
 log = logging.getLogger(__name__)
 
