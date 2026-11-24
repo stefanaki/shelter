@@ -1,9 +1,6 @@
 """The media connection's byte proxy (§7.2): `image/<library>/<ref>?w=<width>`, artwork for
 `<img>`, and `stream/<source>/<path>`, a stream's bytes for `<video>`."""
 
-from collections.abc import Generator
-from contextlib import contextmanager
-
 from shelter_core import (
     Caller,
     Connection,
@@ -23,7 +20,8 @@ from shelter_media_plugin.relay import asked, passed_on
 from shelter_media_plugin.settings import MediaSettings
 
 IMAGE_TIMEOUT = 10.0
-# A source may have to start a transcode before it answers.
+# v2's bound for a source starting a transcode. The proxy bounds `relay` at 10 s until
+# slice 33 decides how a slow start gets its 30 s.
 STREAM_TIMEOUT = 30.0
 # A ref names one version of an image (Jellyfin's tag), so a browser may keep it.
 IMAGE_CACHE_CONTROL = "private, max-age=86400"
@@ -45,9 +43,8 @@ class Media(Connection[MediaSettings]):
     async def _image(self, request: RouteRequest) -> RouteResponse:
         library_id, ref = request.values["library"], request.values["ref"]
         width = image_width(_width(request.params.get("w")))
-        with _hidden_from_guests(request.caller, library_id):
-            library = self._visible(LIBRARY, library_id, request.caller)
-            image = await self._image_of(library, ref, width)
+        library = self._visible(LIBRARY, library_id, request.caller)
+        image = await self._image_of(library, ref, width)
         headers = {"content-type": image.content_type, "cache-control": IMAGE_CACHE_CONTROL}
         return RouteResponse(200, headers, image.data)
 
@@ -61,11 +58,8 @@ class Media(Connection[MediaSettings]):
 
     async def _stream(self, request: RouteRequest) -> RouteResponse:
         source_id = request.values["source"]
-        with _hidden_from_guests(request.caller, source_id):
-            source = self._visible(STREAM_SOURCE, source_id, request.caller)
-            relayed = await source.relay(
-                request.values["path"], request.query, asked(request.headers)
-            )
+        source = self._visible(STREAM_SOURCE, source_id, request.caller)
+        relayed = await source.relay(request.values["path"], request.query, asked(request.headers))
         return await passed_on(relayed, f"{source_id} stream")
 
     def _visible[E: Entity[State]](self, type: type[E], entity_id: str, caller: Caller) -> E:
@@ -77,19 +71,14 @@ class Media(Connection[MediaSettings]):
         source = self.hub.get(type, entity_id)
         # Reading a member finds the entity now: it raises while its connection is down, or
         # if it is not of `type`, before a cached image is served.
-        _ = source.status
+        try:
+            _ = source.status
+        except ConnectionUnavailable:
+            # A guest learns nothing of a source whose connection is down.
+            if caller.role == "guest":
+                raise NotFound(f"no media source {entity_id!r}") from None
+            raise
         return source
-
-
-@contextmanager
-def _hidden_from_guests(caller: Caller, entity_id: str) -> Generator[None]:
-    """A guest learns nothing of a source whose connection is down."""
-    try:
-        yield
-    except ConnectionUnavailable:
-        if caller.role == "guest":
-            raise NotFound(f"no media source {entity_id!r}") from None
-        raise
 
 
 def _width(value: str | None) -> int | None:

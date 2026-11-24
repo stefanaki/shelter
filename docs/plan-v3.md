@@ -1148,7 +1148,13 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   30 s ("a source may have to start a transcode") and `progress` at 10 s. In v3 a proxy
   bounds a method that is no operation at the kernel's 10 s (`Proxies.method_timeout`),
   so `stream`, and the `stream/` route's `relay`, now give up after 10 s where v2 waited
-  30 s. Decide how a source's slow start gets its 30 s back.
+  30 s. Decide how a source's slow start gets its 30 s back, and update
+  `STREAM_TIMEOUT` in `plugins/media/src/shelter_media_plugin/connection.py` with it.
+- **From 31:** an entity class defined in the media plugin passes `package="media"`, so its
+  type id is `media.*`, not `media_plugin.*` (the module is `shelter_media_plugin`).
+- **From 31:** give the media interfaces' type parameters a default
+  (`typing_extensions.TypeVar(..., default=...)`), so `hub.get(Library, …)` is no
+  `Library[Unknown]`; then the media plugin's `LIBRARY` and `STREAM_SOURCE` constants go.
 
 ### 34. Media: the player in the shell and the TV app
 - **Build:** `web/src/player` and `MiniPlayer` return, shown while a media connection

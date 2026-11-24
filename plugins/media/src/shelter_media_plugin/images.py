@@ -30,8 +30,6 @@ def checked(image: Image, what: str) -> Image:
 
 
 class ImageCache:
-    """An in-memory LRU, bounded by total bytes."""
-
     def __init__(self, max_bytes: int = CACHE_BYTES) -> None:
         self._max = max_bytes
         self._size = 0

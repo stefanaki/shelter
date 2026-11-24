@@ -11,6 +11,7 @@ import pytest
 from hub_http import bearer, http_client, hub_app
 from shelter_core import (
     Connection,
+    ConnectionUnavailable,
     Entity,
     NotFound,
     PermissionDenied,
@@ -40,7 +41,7 @@ from shelter_media import (
 )
 from shelter_media_plugin import PLUGIN
 from shelter_media_plugin.connection import Media
-from shelter_media_plugin.images import image_width
+from shelter_media_plugin.images import ImageCache, image_width
 from supervision import GUEST, Kernel, supervising
 
 
@@ -82,6 +83,8 @@ class Pictures(Library[LibraryState], package="pictures", type_name="library"):
         kind, _, _ = ref.partition("/")
         if kind == "gone":
             raise NotFound(f"no image {ref!r}")
+        if kind == "busy":
+            raise ConnectionUnavailable("the server is starting")
         if kind == "broken":
             raise RuntimeError("the server hung up")
         data = f"{self.local_id}:{ref}@{width}#{Fetches.count}".encode()
@@ -182,6 +185,13 @@ async def test_the_library_s_errors_reach_the_client(hub: Hub) -> None:
     assert "the server hung up" in broken.json()["detail"]
 
 
+async def test_a_visible_library_s_own_unavailability_reaches_a_guest(hub: Hub) -> None:
+    response = await hub.get("image/pictures.shared/busy/1", "guest")
+
+    assert response.status_code == 503
+    assert "the server is starting" in response.json()["detail"]
+
+
 async def test_a_guest_gets_only_the_artwork_of_libraries_it_may_see(hub: Hub) -> None:
     shown = await hub.get("image/pictures.private/a1")
     hidden = await hub.get("image/pictures.private/a1", "guest")
@@ -272,3 +282,25 @@ def test_widths_round_up_to_a_few_sizes() -> None:
         1280,
         1280,
     ]
+
+
+def test_the_cache_drops_the_least_recently_used_image_at_its_byte_limit() -> None:
+    cache = ImageCache(max_bytes=40)
+    cache.put(("l", "a", None), Image(b"a" * 10, "image/jpeg"))
+    cache.put(("l", "b", None), Image(b"b" * 10, "image/jpeg"))
+    cache.put(("l", "c", None), Image(b"c" * 10, "image/jpeg"))
+    cache.get(("l", "a", None))
+    cache.put(("l", "d", None), Image(b"d" * 10, "image/jpeg"))
+    cache.put(("l", "e", None), Image(b"e" * 10, "image/jpeg"))
+
+    kept = [ref for ref in "abcde" if cache.get(("l", ref, None)) is not None]
+    assert kept == ["a", "c", "d", "e"]
+
+
+def test_the_cache_keeps_no_image_over_a_quarter_of_its_limit() -> None:
+    cache = ImageCache(max_bytes=40)
+    cache.put(("l", "small", None), Image(b"s" * 10, "image/jpeg"))
+    cache.put(("l", "large", None), Image(b"l" * 11, "image/jpeg"))
+
+    assert cache.get(("l", "small", None)) is not None
+    assert cache.get(("l", "large", None)) is None
