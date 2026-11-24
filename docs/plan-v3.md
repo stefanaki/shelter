@@ -258,8 +258,8 @@ count will grow, as v2's did.
 - **Operations** (built in slice 6, wired here): the supervisor implements
   `shelter.operations.Connections`: `plugins()` maps every connection it knows (running,
   stopped or disabled) to its plugin id, and `running(id)` gives the object of a running
-  one. The assembly builds `Proxies(registry)` and `Operations(installed plugins, registry,
-  supervisor, proxies)`. The hub door's `get` and `all` are `proxies.get` and
+  one. The supervisor builds `Proxies(registry)` and `Operations(installed plugins, registry,
+  supervisor, proxies)`, since operations need it (architecture §5.1). The hub door's `get` and `all` are `proxies.get` and
   `proxies.all`, `catalog` is `operations.catalog`, and `call` is `operations.call` with
   the caller `Caller("owner", <connection id>)` when none is given. Moving the operation
   tests onto the real supervisor is slice 7b.
@@ -282,7 +282,13 @@ count will grow, as v2's did.
 - **From v2:** the catalog tests of `hub/tests/test_advanced.py` that v3 keeps (validate a
   call, the operations without the kernel's, the targets in a schema, an entity of a
   stopped connection, a connection whose plugin lacks the operation), unless
-  `test_catalog.py` has each already.
+  `test_catalog.py` has each already; then remove the file. Slice 7a ported its door tests
+  into `kernel/tests/test_door.py` (reading and following entities, a call as the hub, a
+  stopped connection's listeners). Its channel tests are slice 10's; its stream and
+  progress test is `hub.stream` and `hub.progress`, which §11 removes (the media plugin's
+  slices test the same with `StreamSource`).
+- **Helpers:** `kernel/tests/supervision.py` runs a real supervisor on a temporary
+  database (`supervising(tmp_path, plugins)`), as slice 7a's tests do.
 - **Architecture:** §4.4, §5.3.
 - **Done when:** the operation, catalog and proxy tests pass on the real supervisor;
   `hub_assembly.py` is gone; each catalog test of v2's `test_advanced.py` is ported or
@@ -306,6 +312,10 @@ count will grow, as v2's did.
   .encoded`.
   Slice 8 renamed the kernel's `Clients` to `PairedClients`, its `paired(client)` to
   `is_paired` and `on_revoke` to `watch_revoked`, which returns its remover.
+  Slice 7a: a connection's status and health are `shelter.supervisor.RunStatus` and
+  `Health` (a frozen dataclass); make the wire's models from them. The sessions hear of a
+  connection's change (status, settings, guest overrides) through `Supervisor.watch`, and
+  read it with `Supervisor.get` and `Supervisor.health`.
 - **Done when:** v2's `test_ws.py` and `test_outbox.py` pass on the v3 messages; a guest
   gets no event of an entity it may not see.
 
@@ -314,6 +324,13 @@ count will grow, as v2's did.
   `ping` channels.
 - **Architecture:** §4.5, §5.4.
 - **From v2:** `hub/…/channels.py`, `pairing_channel.py`, `ping_channel.py`.
+- **Host** (slice 7a): `shelter/supervisor/host.py` raises `NotImplementedError` for
+  `channel`; wire it to the channels as `<connection>.<name>`, registered through the
+  hub door's `Removers` so the channel goes when the connection stops (v2's
+  `ScopeClients`). Port v2's `test_advanced.py` channel tests here:
+  `test_a_connection_talks_with_clients_on_its_channel` (without `broadcast`, §11) and the
+  channel half of `test_a_stopped_connection_s_channel_and_listeners_are_gone` (the
+  channel is free to register again).
 - **Done when:** v2's channel tests pass with channels named `<connection>.<name>`.
 
 ### 11. Kernel: processes
@@ -322,7 +339,7 @@ count will grow, as v2's did.
 - **Architecture:** §5.6, §11 (`stop` and `state` are not ported).
 - **From v2:** `hub/…/processes/`; moved, not reshaped.
 - **Done when:** v2's `test_processes.py` passes as module tests of the kernel's
-  `processes`; its hub-level forms are in slice 7.
+  `processes`; its hub-level forms are in slice 7a.
 
 ### 12. Kernel: admin operations and setup actions
 - **Build:** `connections.plugins|list|add|change|set_enabled|remove|set_guests|suggest`,
@@ -335,6 +352,10 @@ count will grow, as v2's did.
   a namespace not in `KERNEL_NAMESPACES`, and a namespace added twice. A kernel operation's
   target is its namespace. `hub.catalog` does not list them (v2's `KERNEL_NAMESPACES`);
   `OperationCatalog.find` gives their specs to the kernel.
+- **Supervisor** (slice 7a): the `connections.*` operations call `Supervisor.list`, `get`,
+  `add`, `change`, `set_enabled`, `remove`, `set_guests` and `health`, and add themselves
+  to `Supervisor.operations`. `ConnectionInfo` has no `single` (V14); v2's tests of single
+  plugins are not ported (§11). `Supervisor.get` stays for the kernel's own use.
 - **Done when:** v2's `test_admin_ops.py` passes; an owner's view of a connection names its
   setup operations, and a guest cannot call one; a stopped connection's setup action is
   `unavailable` (the rest of v2's `hub/tests/test_oauth.py`, removed in slice 3).
@@ -360,6 +381,11 @@ count will grow, as v2's did.
   `test_pending_requests_are_capped` (403), `test_a_cross_origin_pairing_is_refused`,
   `test_the_hub_s_own_origins_may_pair`, `test_a_revoked_client_is_refused` (401) and
   `test_a_paired_client_s_cross_origin_post_is_refused`.
+- **Host** (slice 7a): `shelter/supervisor/host.py` raises `NotImplementedError` for
+  `route` and `public_route`; wire them to the routes, removed when the connection stops.
+- **Health:** v2's `with_ui_problem` (in `hub/…/health.py`, in git at `0592b55`; slice 7a
+  moved the rest into `shelter/supervisor/health.py`) returns: a connection whose plugin's
+  UI is broken is `degraded` with the UI's problem.
 - **Done when:** a test plugin serves bytes and a streamed body through a route; a guest
   is refused an owner route; a public route answers without a token; an `OAuthLogin`
   finishes a login through its route; the pairing routes pass the tests above.
@@ -379,6 +405,11 @@ count will grow, as v2's did.
 - **Makefile:** `tailscale` returns (`shelter service tailscale`).
 - **Clients:** the assembly watches revocation with `PairedClients.watch_revoked` (v2's
   `clients.on_revoke(self.sessions.revoked)` in `hub.py`).
+- **Supervisor** (slice 7a): the assembly builds `Supervisor(plugins, database, registry,
+  clients, http, clock=, hub=config.hub, processes_dir=paths.runtime_dir / "processes",
+  runner=)` with `shelter.discovery.installed()`, and runs inside `async with
+  supervisor.supervising():`, which restores the last states, starts the connections and
+  runs the persister (architecture §5.1). `supervisor.operations` is the one `Operations`.
 - **Typegen** of operations: the plugins' specs are `operations.catalog.operations()`; the
   kernel's are not in it, so read them with `OperationCatalog.find` or add a lister.
 
