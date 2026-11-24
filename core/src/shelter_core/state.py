@@ -27,12 +27,14 @@ class State(BaseModel):
 ONE_OF_KEY = "x-shelter-one-of"
 WITHIN_KEY = "x-shelter-within"
 
-_STRINGS = TypeAdapter(tuple[str, ...])
+_VALUES = TypeAdapter(tuple[object, ...])
+_STRING = TypeAdapter(str)
 
 
 @dataclass(frozen=True, slots=True)
 class OneOf:
-    """Parameter metadata: the allowed values are the target's state field `field`, a list.
+    """Parameter metadata: the allowed values are the target's state field `field`, a list
+    of strings, or of values that each have an `id`.
 
     `effect: Annotated[str, OneOf("effects")]`
     """
@@ -42,7 +44,9 @@ class OneOf:
     def allowed(self, state: State) -> tuple[str, ...]:
         """The values `state` offers; none when its field is `None`."""
         values: object = getattr(state, self.field)
-        return () if values is None else _STRINGS.validate_python(values)
+        if values is None:
+            return ()
+        return tuple(_id_of(value) for value in _VALUES.validate_python(values))
 
     def __get_pydantic_json_schema__(
         self, schema: CoreSchema, handler: GetJsonSchemaHandler
@@ -50,6 +54,11 @@ class OneOf:
         json_schema = handler(schema)
         json_schema[ONE_OF_KEY] = self.field
         return json_schema
+
+
+def _id_of(value: object) -> str:
+    """A string is its own id; a value has an `id` field."""
+    return _STRING.validate_python(value if isinstance(value, str) else getattr(value, "id", None))
 
 
 @dataclass(frozen=True, slots=True)

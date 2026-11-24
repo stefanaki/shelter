@@ -192,8 +192,9 @@ class Light(Entity[LightState]):               # type id: tapo.light
 - **Summary.** A state's top-level scalar fields are its summary, for the agent's snapshot
   and for triggers (D20). Lists and objects are detail.
 - **Device facts** are fields (V5). `OneOf("effects")` takes a parameter's allowed values
-  from that state field; `Within("color_temp_range")` its bounds, a `Range` (`{min, max}`).
-  Both reach the schema that the agent and forms get.
+  from that state field: its strings, or the `id` of each of its values (a TV's apps);
+  `Within("color_temp_range")` its bounds, a `Range` (`{min, max}`). Both reach the schema
+  that the agent and forms get.
 - **Events** (V8). A type declares them and emits them. A subclass emits its own and
   those of the classes above it. An event has a type id as an entity type has
   (`demo.pressed`); emitting an undeclared one raises `PluginContractError`, and one
@@ -241,8 +242,8 @@ An operation is a method of an entity or of a connection (V6).
 - A parameter typed as an entity class takes an entity id on the wire and arrives as a
   proxy of that type. It must be the parameter's whole type. Its schema carries
   `x-shelter-entity: <type id>`.
-- `OneOf` and `Within` need a target: they name a field of its state model, a list of
-  `str` and a `Range`, on a `str` and an `int` parameter. Their schema carries
+- `OneOf` and `Within` need a target: they name a field of its state model, a list (of
+  `str`, or of values with an `id: str`) and a `Range`, on a `str` and an `int` parameter. Their schema carries
   `x-shelter-one-of` and `x-shelter-within` with the field. `spec.json_schema(states)`
   adds the values and the bounds of the given targets' states.
 - A method without a decorator is not on the wire. Other plugins may still call it (§4.4).
