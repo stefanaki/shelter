@@ -88,7 +88,7 @@ ROOMS = Plugin("rooms", "Rooms", Rooms, types=[Room])
 
 @pytest.fixture
 async def home(tmp_path: Path) -> AsyncIterator[Home]:
-    async with serve(tmp_path, plugins=[CHORES, ROOMS]) as running:
+    async with serve(tmp_path, plugins=[CHORES, ROOMS], latitude=37.98, longitude=23.73) as running:
         yield running
 
 
@@ -106,8 +106,8 @@ def slot(operation: StepOperation, name: str) -> Slot:
 async def test_an_owner_reads_an_automation_as_it_was_saved(home: Home) -> None:
     saved = await home.save(
         name="Morning",
-        triggers=[MORNING, {"kind": "time", "at": "21:00"}],
-        conditions=[{"kind": "state", "entity": "notes.diary", "field": "text", "value": "x"}],
+        triggers=[MORNING, {"kind": "sun", "event": "sunrise", "offset": -15}],
+        conditions=[{"kind": "sun", "sun": "down"}],
         steps=[write("notes.shopping", "coffee"), {"delay": 5}],
         enabled=False,
     )
@@ -119,8 +119,8 @@ async def test_an_owner_reads_an_automation_as_it_was_saved(home: Home) -> None:
         "id": "morning",
         "name": "Morning",
         "enabled": False,
-        "triggers": [MORNING, {"kind": "time", "at": "21:00"}],
-        "conditions": [{"kind": "state", "entity": "notes.diary", "field": "text", "value": "x"}],
+        "triggers": [MORNING, {"kind": "sun", "event": "sunrise", "offset": -15}],
+        "conditions": [{"kind": "sun", "sun": "down"}],
         "steps": [write("notes.shopping", "coffee"), {"delay": 5.0}],
     }
     with pytest.raises(NotFound):

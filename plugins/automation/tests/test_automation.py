@@ -370,7 +370,7 @@ async def test_automations_and_their_last_runs_come_back_after_a_restart(
 
     async with serve(tmp_path) as home:
         assert (home.value(scene), home.value(timed)) == before
-        assert await home.run(scene)
+        assert await home.run(scene, GUEST)
         assert len(await home.runs(scene)) == 2
 
 

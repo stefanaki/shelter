@@ -10,7 +10,6 @@ a change or an event of a watched entity.
 import asyncio
 import logging
 import time
-import uuid
 from datetime import tzinfo
 from typing import Annotated, ClassVar
 
@@ -29,16 +28,15 @@ from shelter_core import (
 
 from shelter_automation.checks import check
 from shelter_automation.conditions import holds
-from shelter_automation.entities import Automation, AutomationState
+from shelter_automation.entities import Automation, automation_state
 from shelter_automation.events import TypeEvents, type_events
 from shelter_automation.model import Conditions, Name, SavedAutomation, Steps, Triggers, slug
 from shelter_automation.references import Seen, fill
-from shelter_automation.runs import Run, outcome, run_steps
+from shelter_automation.runs import Run, run_automation
 from shelter_automation.schedule import Schedule
 from shelter_automation.settings import AutomationSettings
 from shelter_automation.steps import StepOperation, step_operations
 from shelter_automation.store import AutomationStore
-from shelter_automation.summary import summary
 from shelter_automation.ticker import MINUTE, Ticker, minute_of
 from shelter_automation.triggers import EntityTriggers, Firing
 
@@ -248,24 +246,20 @@ class Automations(Connection[AutomationSettings]):
         made = self._made[local]
         token = self._running[local] = object()
         self._republish(local)
-        started, clock = self.now(), time.monotonic()
         try:
-            steps = fill(saved.steps, seen)
-            results = await run_steps(self.hub, steps, seconds=self.run_seconds)
+            run = await run_automation(
+                self.hub,
+                fill(saved.steps, seen),
+                automation=f"{self.id}.{local}",
+                name=saved.name,
+                cause=cause,
+                started_at=self.now(),
+                seconds=self.run_seconds,
+            )
         finally:
             if self._running.get(local) is token:
                 del self._running[local]
             self._republish(local)
-        run = Run(
-            id=uuid.uuid4().hex,
-            automation=f"{self.id}.{local}",
-            name=saved.name,
-            cause=cause,
-            started_at=started,
-            duration=round(time.monotonic() - clock, 3),
-            outcome=outcome(results),
-            steps=results,
-        )
         async with self._lock:
             if self._made.get(local) is not made:
                 return run
@@ -297,17 +291,11 @@ class Automations(Connection[AutomationSettings]):
             self._publish(saved)
 
     def _publish(self, saved: SavedAutomation) -> None:
-        last = self._last.get(saved.id)
         next_run = self._schedule.next_run(saved.triggers, self.now()) if saved.enabled else None
         # After a stop the entity is detached, so a run by hand that goes on reports nothing.
-        self.entities[saved.id].state = AutomationState(
-            enabled=saved.enabled,
-            triggers=len(saved.triggers),
-            steps=len(saved.steps),
-            summary=summary(saved),
+        self.entities[saved.id].state = automation_state(
+            saved,
             running=saved.id in self._running,
             next_run=next_run,
-            last_run=last.started_at if last else None,
-            last_outcome=last.outcome if last else None,
-            last_error=last.error if last else None,
+            last=self._last.get(saved.id),
         )

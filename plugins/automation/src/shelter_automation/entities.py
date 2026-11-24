@@ -8,6 +8,7 @@ from shelter_core import Entity, State, Timestamp, action, query
 
 from shelter_automation.model import SavedAutomation
 from shelter_automation.runs import Outcome, Run
+from shelter_automation.summary import summary
 
 
 class AutomationState(State):
@@ -28,6 +29,22 @@ class AutomationState(State):
     @property
     def scene(self) -> bool:
         return self.triggers == 0
+
+
+def automation_state(
+    saved: SavedAutomation, *, running: bool, next_run: float | None, last: Run | None
+) -> AutomationState:
+    return AutomationState(
+        enabled=saved.enabled,
+        triggers=len(saved.triggers),
+        steps=len(saved.steps),
+        summary=summary(saved),
+        running=running,
+        next_run=next_run,
+        last_run=last.started_at if last else None,
+        last_outcome=last.outcome if last else None,
+        last_error=last.error if last else None,
+    )
 
 
 class Keeper(Protocol):

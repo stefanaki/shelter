@@ -46,29 +46,46 @@ def events_of(catalog: Catalog, types: tuple[str, ...]) -> dict[str, EventInfo]:
 
 def has_field(schema: Mapping[str, JsonValue], path: str) -> bool:
     """Whether a dotted path names a field of a JSON Schema: a property, an item of an array
-    (by its index) or a value of a map, in any variant of a union."""
+    (by its index) or a value of a map, in any variant of a union. Below a value the schema
+    does not limit, any path passes, as a reference to it may reach anything."""
     defs = schema.get("$defs")
     nodes: list[JsonValue] = [dict(schema)]
     for key in path.split("."):
-        nodes = [inner for node in nodes for inner in _inner(node, key, defs)]
+        variants = [variant for node in nodes for variant in _variants(node, defs)]
+        if any(_open(variant, key) for variant in variants):
+            return True
+        nodes = [inner for variant in variants for inner in _inner(variant, key)]
         if not nodes:
             return False
     return True
 
 
-def _inner(node: JsonValue, key: str, defs: JsonValue) -> list[JsonValue]:
-    found: list[JsonValue] = []
-    for variant in _variants(node, defs):
-        properties = variant.get("properties")
-        items = variant.get("items")
-        more = variant.get("additionalProperties")
-        if isinstance(properties, dict) and key in properties:
-            found.append(properties[key])
-        elif isinstance(items, dict) and key.isdigit():
-            found.append(items)
-        elif isinstance(more, dict):
-            found.append(more)
-    return found
+# Keywords that limit what a value may be; a schema with none of them takes any value.
+_LIMITS = frozenset(
+    {"type", "properties", "items", "prefixItems", "additionalProperties", "enum", "const"}
+)
+
+
+def _open(variant: dict[str, JsonValue], key: str) -> bool:
+    """Whether `variant` takes any value at `key`."""
+    if not _LIMITS & variant.keys():
+        return True
+    properties = variant.get("properties")
+    named = isinstance(properties, dict) and key in properties
+    return variant.get("additionalProperties") is True and not named
+
+
+def _inner(variant: dict[str, JsonValue], key: str) -> list[JsonValue]:
+    properties = variant.get("properties")
+    items = variant.get("items")
+    more = variant.get("additionalProperties")
+    if isinstance(properties, dict) and key in properties:
+        return [properties[key]]
+    if isinstance(items, dict) and key.isdigit():
+        return [items]
+    if isinstance(more, dict):
+        return [more]
+    return []
 
 
 def _variants(node: JsonValue, defs: JsonValue) -> list[dict[str, JsonValue]]:
