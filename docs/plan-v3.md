@@ -1183,3 +1183,5 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   | v2 step | v3 `Call` |
   |---|---|
   | `{op: "weather.refresh", args: {forecast: <id>}}` | `Call(target=<id>, op="weather.forecast.refresh", args={})`; the `forecast` argument goes |
+  | `{op: "tapo.set_light", args: {light: <id>, …}}` | `Call(target=<id>, op="tapo.light.set", args={…})`; the `light` argument goes, the others stay |
+  | `{op: "tapo.toggle", args: {light: <id>}}` | `Call(target=<id>, op="tapo.light.toggle", args={})`; the `light` argument goes |
