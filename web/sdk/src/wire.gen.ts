@@ -163,6 +163,41 @@ export interface ChannelMessage {
   reply?: number | null;
   [k: string]: unknown;
 }
+/**
+ * What owners get on the `pairing` channel: every request waiting for approval.
+ */
+export interface PairingNotice {
+  pending: PendingOut[];
+}
+export interface PendingOut {
+  code: string;
+  name: string;
+  created_at: number;
+  expires_at: number;
+}
+export type PairingStatus = "pending" | "approved" | "denied";
+/**
+ * The answer to `POST /api/pair`: the code an owner approves, and what the device checks
+ * its request with.
+ */
+export interface PairStartOut {
+  request_id: string;
+  secret: string;
+  code: string;
+  expires_at: number;
+  /**
+   * Where an owner approves it, when the hub knows its public URL.
+   */
+  approve_url: string | null;
+}
+/**
+ * The answer to `POST /api/pair/check`.
+ */
+export interface PairCheckOut {
+  status: PairingStatus;
+  client?: ClientOut | null;
+  token?: string | null;
+}
 export interface CallMessage {
   type: "call";
   id: number | string;

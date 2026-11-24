@@ -7,7 +7,7 @@
 //       pages: [{ id: "library", view: Library }],
 //     } satisfies PluginUi;
 import type { Icon as IconType } from "@phosphor-icons/react";
-import type { ComponentType } from "react";
+import type { ReactNode } from "react";
 import type { Entity } from "./host";
 import type { Tone } from "./tone";
 
@@ -35,8 +35,8 @@ export interface CardSize {
  * while it shows; `fit` takes the content's height. */
 export type DialogSize = "fit" | "fixed";
 
-/** How the shell draws an entity of one type. A slot left out, or one that draws null,
- * gets the shell's fallback. The shell owns the card's frame: name, icon, status, expand
+/** How the shell draws an entity of one type. The shell calls each slot as a function, so
+ * one that returns null gets the shell's fallback, as one left out does. The shell owns the card's frame: name, icon, status, expand
  * (U6). */
 export interface EntityUi {
   /** Left out, the type is not offered on the dashboard. */
@@ -48,10 +48,10 @@ export interface EntityUi {
   tone?(entity: Entity): Tone | null;
   /** The card's body at `size`. Taller content scrolls inside the frame's body (docs/ui.md
    * §5). */
-  card?: ComponentType<{ entity: Entity; size: CardSize }>;
+  card?(props: { entity: Entity; size: CardSize }): ReactNode;
   /** The entity's full controls, in the shell's ResponsiveDialog. Its presence adds the
    * expand button. */
-  detail?: ComponentType<{ entity: Entity }>;
+  detail?(props: { entity: Entity }): ReactNode;
   /** `fit` by default. */
   detailSize?: DialogSize;
 }
@@ -61,7 +61,7 @@ export interface EntityUi {
 export interface PageUi {
   id: string;
   /** `connection` is the id of the connection the page shows. */
-  view: ComponentType<{ connection: string }>;
+  view(props: { connection: string }): ReactNode;
 }
 
 export interface PluginUi {
