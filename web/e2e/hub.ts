@@ -1,13 +1,11 @@
 // A scripted hub on the v3 wire (architecture §5.4): the WebSocket sends `hello`, then `sync`
 // and a `state` per entity, and answers calls and channels; the fixture plugin's UI comes
-// from `fixture.ts`; other /api requests fail as a hub without data would.
+// from `fixture.ts` and the kernel operations' results from `admin.ts`; other /api requests
+// fail as a hub without data would.
 import type { Page, WebSocketRoute } from "@playwright/test";
-import type { CallMessage, ClientMessage, ClientOut, ConnectionOut, HubMessage, JsonValue, PairStartOut, Role } from "../sdk/src/wire.gen";
+import type { CallMessage, ClientMessage, ConnectionOut, HubMessage, JsonValue, PairStartOut, PendingOut, Role } from "../sdk/src/wire.gen";
+import { CASE_RESULTS, CLIENT, FORM_RESULTS, NOW, RESULTS } from "./admin";
 import { FIXTURE_CONNECTION, FIXTURE_MODULE, FIXTURE_UI, FIXTURES, SIZED, type Fixture } from "./fixture";
-
-export const NOW = Date.UTC(2026, 10, 20, 10, 30) / 1000;
-
-const CLIENT = (role: Role): ClientOut => ({ id: "c1", name: "Test device", role, created_at: NOW - 86400, last_seen_at: NOW });
 
 function connection(id: string, name: string): ConnectionOut {
   return { id, plugin: id, name, status: "running", health: { level: "ok", problem: null }, ui: null };
@@ -25,6 +23,12 @@ export interface HubOptions {
   unpaired?: boolean;
   /** Add the lamp and a sensor at each of their sizes (SIZED). */
   cards?: boolean;
+  /** Pairing requests waiting for an owner. */
+  pending?: PendingOut[];
+  /** Connections list a connection of each plugin a person adds, with its fullest settings. */
+  forms?: boolean;
+  /** Connections list the corpus's `Unions` and `Collections` edge-case forms. */
+  cases?: boolean;
 }
 
 /** What a client of `role` sees: a guest gets the entities for guests, and the connections
@@ -50,6 +54,7 @@ class FakeHub {
   constructor(
     private readonly ws: WebSocketRoute,
     private readonly role: Role,
+    private readonly options: HubOptions,
   ) {}
 
   open(connections: ConnectionOut[], fixtures: Fixture[]): void {
@@ -75,17 +80,23 @@ class FakeHub {
   private receive(message: ClientMessage): void {
     if (message.type === "call") return this.call(message);
     if (message.channel === "ping") return this.send({ type: "channel", channel: "ping" });
-    if (message.channel === "pairing" && this.role === "owner") this.send({ type: "channel", channel: "pairing", pending: [] });
+    if (message.channel === "pairing" && this.role === "owner") {
+      this.send({ type: "channel", channel: "pairing", pending: this.options.pending ?? [] });
+    }
   }
 
   /** `fixture.light.set` on a light merges its arguments into the light's state, which
-   * arrives before the result; any other call is not found. */
+   * arrives before the result; an operation with a result in `admin.ts` gets it when its
+   * target is its namespace (a kernel operation, or a setup action of the connection named
+   * as its plugin); any other call is not found. */
   private call({ id, target, op, args = {} }: CallMessage): void {
     const state = this.states.get(target);
     if (op === "fixture.light.set" && state && this.lights.has(target)) {
       this.setState(target, { ...state, ...args });
       return this.send({ type: "result", id, ok: true, result: null, error: null });
     }
+    const result = (this.options.forms ? FORM_RESULTS[op] : undefined) ?? (this.options.cases ? CASE_RESULTS[op] : undefined) ?? RESULTS[op];
+    if (result !== undefined && target === op.split(".")[0]) return this.send({ type: "result", id, ok: true, result, error: null });
     this.send({ type: "result", id, ok: false, result: null, error: { code: "not_found", message: `${target} ${op}`, issues: [] } });
   }
 }
@@ -99,7 +110,7 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
   const fixtures = [...FIXTURES, ...(options.cards ? SIZED.map((s) => s.fixture) : []), SHOPPING];
   await page.routeWebSocket(/\/api\/ws$/, (ws) => {
     if (options.unpaired) return void ws.close({ code: 4401, reason: "not paired" });
-    new FakeHub(ws, options.role ?? "owner").open(connections, fixtures);
+    new FakeHub(ws, options.role ?? "owner", options).open(connections, fixtures);
   });
   await page.route(/\/plugins\/[a-z0-9_]+\/ui\/.+$/, (route, request) => {
     if (new URL(request.url()).pathname === FIXTURE_UI.entry) return route.fulfill({ contentType: "text/javascript", body: FIXTURE_MODULE });
