@@ -178,10 +178,10 @@ async def test_switching_a_connection_off_stops_its_units_only(
     assert systemd.running() == [unit("pc", "den")]
 
 
-async def test_a_unit_that_does_not_stop_fails_the_sweep(
+async def test_a_unit_that_does_not_stop_fails_the_sweep_after_it_stops_the_others(
     systemd: FakeSystemd, runner: SystemdRunner
 ) -> None:
-    await start(runner, players=["pc", "tv"])
+    await start(runner, players=["pc", "tv", "radio"])
     systemd.stuck.add(unit("tv"))
 
     with pytest.raises(OperationFailed) as refused:

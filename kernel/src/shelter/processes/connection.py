@@ -69,11 +69,20 @@ async def stop_except(
     runner: ProcessRunner, keep: Callable[[str, str], bool]
 ) -> list[tuple[str, str]]:
     stopped: list[tuple[str, str]] = []
+    # One unit that does not stop must not keep the others running.
+    failures: list[str] = []
     for connection, name in await runner.owned():
-        if not keep(connection, name):
-            log.info("stopping process %s/%s: nothing wants it any more", connection, name)
+        if keep(connection, name):
+            continue
+        log.info("stopping process %s/%s: nothing wants it any more", connection, name)
+        try:
             await runner.stop(connection, name)
-            stopped.append((connection, name))
+        except OperationFailed as err:
+            failures.append(str(err))
+            continue
+        stopped.append((connection, name))
+    if failures:
+        raise OperationFailed("; ".join(failures))
     return stopped
 
 
