@@ -114,6 +114,15 @@ def test_every_message_both_ways_is_in_the_wire() -> None:
     assert pairing | {"PendingOut", "ClientOut", "Call", "Range", "OpenUrl"} <= defs.keys()
 
 
+def test_the_sdk_gets_the_data_a_query_returns_for_a_page() -> None:
+    defs = wire_defs()
+
+    assert {"SeriesData", "Series", "TableData", "TableColumn", "LocalText"} <= defs.keys()
+    assert defs["SeriesData"]["properties"]["kind"]["const"] == "series"
+    assert "unit" in defs["SeriesData"]["required"]
+    assert defs["TableColumn"]["properties"]["label"]["$ref"] == "#/$defs/LocalText"
+
+
 def test_a_message_s_type_is_a_required_constant() -> None:
     hello = wire_defs()["HelloMessage"]
 
