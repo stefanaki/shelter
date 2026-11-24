@@ -192,8 +192,11 @@ class Light(Entity[LightState]):               # type id: tapo.light
   `offline`. The last live state is saved and comes back as `restored`, the registry's
   status (`EntityStatus`) for an entity whose connection has not set its state yet.
 - **Reports.** When its connection adds an entity, the kernel calls `attach(connection,
-  host)`, and the entity reports each change of state and each event to that
+  host, restored=)`, and the entity reports each change of state and each event to that
   `EntityHost` (the registry). A state set before is reported then. `detach()` ends it.
+  `restored` is the last state the registry knows (restored, or from the run before): an
+  entity without a state of its own starts from it, so `update` merges into it, as v2's
+  did, and it reports nothing until the plugin sets or updates it.
 - **Summary.** A state's top-level scalar fields are its summary, for the agent's snapshot
   and for triggers (D20). Lists and objects are detail. So a device fact that is not
   itself state (what a device can do, not what it does now) goes in a nested model, such

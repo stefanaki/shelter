@@ -124,10 +124,7 @@ class Entity(ABC, Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare var
     # time covers that, and the type still refuses another model on the entity's own class.
     @state.setter
     def state(self, state: S) -> None:  # pyright: ignore[reportGeneralTypeIssues]
-        if not isinstance(state, self.state_model):
-            raise PluginContractError(
-                f"{self.type_id}: a {type(state).__name__} is not a {self.state_model.__name__}"
-            )
+        self._check_model(state)
         if self._status == "live" and state == self._state:
             return
         self._state = state
@@ -164,10 +161,15 @@ class Entity(ABC, Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare var
         the automation editor. None when the type has none."""
         return None
 
-    def attach(self, connection: str, host: EntityHost) -> None:
-        """The kernel calls it when the entity's connection adds it."""
+    def attach(self, connection: str, host: EntityHost, *, restored: S | None = None) -> None:
+        """The kernel calls it when the entity's connection adds it. `restored` is the last
+        state the hub knew: an entity without a state of its own starts from it, so `update`
+        merges into it, and reports nothing until the plugin sets or updates it."""
         if self._connection is not None:
             raise PluginContractError(f"{self.id}: already added to a connection")
+        if restored is not None and self._state is None:
+            self._check_model(restored)
+            self._state = restored
         self._connection = connection
         self._host = host
         self._report()
@@ -175,6 +177,12 @@ class Entity(ABC, Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare var
     def detach(self) -> None:
         """The kernel calls it when the entity's connection removes it or stops."""
         self._host = None
+
+    def _check_model(self, state: State) -> None:
+        if not isinstance(state, self.state_model):
+            raise PluginContractError(
+                f"{self.type_id}: a {type(state).__name__} is not a {self.state_model.__name__}"
+            )
 
     def _report(self) -> None:
         if self._host is not None and self._status is not None:

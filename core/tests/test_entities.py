@@ -87,8 +87,10 @@ class Host:
         self.events.append((entity_id, event))
 
 
-def added[E: Entity[State]](entity: E, host: Host | None = None) -> E:
-    entity.attach("tapo_office", host or Host())
+def added[E: Entity[State]](
+    entity: E, host: Host | None = None, *, restored: State | None = None
+) -> E:
+    entity.attach("tapo_office", host or Host(), restored=restored)
     return entity
 
 
@@ -270,6 +272,46 @@ class TestReports:
         light.detach()
         light.state = LightState(on=True)
         assert (host.states, light.state) == ([], LightState(on=True))
+
+
+class TestRestored:
+    def test_the_restored_state_is_the_state_until_the_plugin_sets_one(self) -> None:
+        host = Host()
+        light = added(Light("desk"), host, restored=LightState(on=True, brightness=40))
+        assert (light.state, light.status, host.states) == (
+            LightState(on=True, brightness=40),
+            None,
+            [],
+        )
+
+    def test_update_merges_into_the_restored_state(self) -> None:
+        host = Host()
+        light = added(Light("desk"), host, restored=LightState(on=True, brightness=40))
+        light.update(on=False)
+        assert host.states == [("tapo_office.desk", LightState(on=False, brightness=40), "live")]
+
+    def test_setting_the_restored_state_confirms_it(self) -> None:
+        host = Host()
+        light = added(Light("desk"), host, restored=LightState(on=True))
+        light.state = LightState(on=True)
+        assert host.states == [("tapo_office.desk", LightState(on=True), "live")]
+
+    def test_offline_keeps_the_restored_state(self) -> None:
+        host = Host()
+        light = added(Light("desk"), host, restored=LightState(on=True))
+        light.offline()
+        assert host.states == [("tapo_office.desk", LightState(on=True), "offline")]
+
+    def test_a_state_set_before_adding_wins(self) -> None:
+        host = Host()
+        light = Light("desk")
+        light.state = LightState(on=False)
+        added(light, host, restored=LightState(on=True))
+        assert host.states == [("tapo_office.desk", LightState(on=False), "live")]
+
+    def test_a_restored_state_of_another_model_is_refused(self) -> None:
+        with pytest.raises(PluginContractError, match="SensorState"):
+            added(Light("desk"), restored=SensorState(value=1))
 
 
 class TestEvents:
