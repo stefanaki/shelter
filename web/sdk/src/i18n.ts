@@ -1,9 +1,9 @@
 // Text for people: the hub's `Text` (a string, or one per locale) and message catalogs.
 // The shell and each plugin UI keep their own catalogs, in en and el.
-import { useCallback } from "react";
 import { useHost } from "./host";
+import type { Locale } from "./wire.gen";
 
-export type Locale = "en" | "el";
+export type { Locale };
 export const LOCALES: readonly Locale[] = ["en", "el"];
 
 /** Text from the hub: a string, or one per locale. */
@@ -69,12 +69,6 @@ export function defineMessages<K extends string>(catalogs: {
 
 export function useLocale(): Locale {
   return useHost((s) => s.locale);
-}
-
-/** Hub `Text` -> a string in the UI's language. */
-export function useText(): (value: Text | null | undefined) => string {
-  const locale = useLocale();
-  return useCallback((value) => text(value, locale), [locale]);
 }
 
 /** The SDK's own strings (cards' badges, states, forms). */

@@ -23,48 +23,62 @@ function fixture(files: Record<string, string>): string {
   return root;
 }
 
-async function buildFixture(root: string) {
+async function buildFixture(root: string, options: Parameters<typeof pluginUi>[1] = {}) {
   // Vitest sets NODE_ENV=test, which makes the React plugin emit the dev JSX runtime.
   const env = process.env.NODE_ENV;
   process.env.NODE_ENV = "production";
   try {
-    await build({ ...pluginUi(root), logLevel: "silent", configFile: false });
+    await build({ ...pluginUi(root, options), logLevel: "silent", configFile: false });
   } finally {
     process.env.NODE_ENV = env;
   }
 }
 
 /** The built sheets' text, and the CSS the manifest lists. */
-async function built(root: string) {
-  await buildFixture(root);
+interface Manifest {
+  entry: string;
+  css: string[];
+  sdk: number;
+  pages: unknown[];
+}
+
+async function built(root: string, options: Parameters<typeof pluginUi>[1] = {}) {
+  await buildFixture(root, options);
   const dist = join(root, "dist");
-  const manifest = JSON.parse(readFileSync(join(dist, "manifest.json"), "utf8")) as { css: string[] };
+  const manifest = JSON.parse(readFileSync(join(dist, "manifest.json"), "utf8")) as Manifest;
   const sheets = readdirSync(dist).filter((f) => f.endsWith(".css"));
-  return { listed: manifest.css, sheets, css: sheets.map((f) => readFileSync(join(dist, f), "utf8")).join("\n") };
+  const css = sheets.map((f) => readFileSync(join(dist, f), "utf8")).join("\n");
+  const entry = readFileSync(join(dist, manifest.entry), "utf8");
+  return { manifest, listed: manifest.css, sheets, css, entry };
 }
 
 const PLAIN = `
-import { Stack, Text, type PluginUi } from "@shelter/sdk";
+import { useEntity, type PluginUi } from "@shelter/sdk";
+function Name({ id }: { id: string }) {
+  return <p>{useEntity(id)?.name}</p>;
+}
 export default {
-  card: ({ entity }) => <Stack gap={2}><Text role="title">{entity.name}</Text></Stack>,
+  entities: { "news.feed": { card: ({ entity }) => <Name id={entity.id} /> } },
 } satisfies PluginUi;
 `;
 
 const STYLED = `
-import { Stack, type PluginUi } from "@shelter/sdk";
+import type { PluginUi } from "@shelter/sdk";
 import css from "./Row.module.css";
 import "./look.css";
 export default {
-  card: () => <Stack className="line-clamp-2"><img className={\`bg-muted \${css.thumb}\`} /></Stack>,
+  entities: { "news.feed": { card: () => <div className="line-clamp-2"><img className={\`bg-muted \${css.thumb}\`} /></div> } },
 } satisfies PluginUi;
 `;
 
 const CLASSES_ONLY = `
-import { Text, type PluginUi } from "@shelter/sdk";
+import type { PluginUi } from "@shelter/sdk";
 export default {
-  card: () => <Text className="line-clamp-2"><img className="aspect-video bg-muted" /></Text>,
+  entities: { "news.feed": { card: () => <p className="line-clamp-2"><img className="aspect-video bg-muted" /></p> } },
 } satisfies PluginUi;
 `;
+
+const LIBRARY = { id: "library", title: { en: "Library", el: "Βιβλιοθήκη" }, icon: "books", guests: true };
 
 describe("pluginUi", () => {
   it("puts the plugin's own CSS files in the manifest's one sheet, and no Tailwind", async () => {
@@ -91,5 +105,26 @@ describe("pluginUi", () => {
 
     expect(sheets).toEqual([]);
     expect(listed).toEqual([]);
+  });
+
+  it("lists the pages it is given in the manifest, with the SDK major", async () => {
+    const { manifest } = await built(fixture({ "index.tsx": PLAIN }), { pages: [LIBRARY] });
+
+    expect(manifest.pages).toEqual([LIBRARY]);
+    expect(manifest.sdk).toBe(3);
+  });
+
+  it("lists no pages when it is given none", async () => {
+    const { manifest } = await built(fixture({ "index.tsx": PLAIN }));
+
+    expect(manifest.pages).toEqual([]);
+  });
+
+  it("imports React and the SDK from the shell's shims, and bundles neither", async () => {
+    const { entry } = await built(fixture({ "index.tsx": PLAIN }));
+
+    expect(entry).toContain('from"/sdk/v3/sdk.js"');
+    expect(entry).toContain('from"/sdk/v3/react-jsx-runtime.js"');
+    expect(entry).not.toMatch(/useSyncExternalStore|createElement/);
   });
 });

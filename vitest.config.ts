@@ -1,4 +1,6 @@
-// One Vitest run for the shell, the SDK, every plugin UI and the TV app (`npm test` at the root).
+// One Vitest run for the shell, the SDK, every interface and plugin UI and the TV app (`npm
+// test` at the root). The projects are globs, so each UI joins the run when its slice brings
+// it back.
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
@@ -7,8 +9,7 @@ const setup = "web/sdk/src/test-setup.ts";
 export default defineConfig({
   test: {
     projects: [
-      "web/vite.config.ts",
-      "webos/app/vite.config.ts",
+      "{web,webos/app}/vite.config.ts",
       {
         plugins: [react()],
         test: {
@@ -21,8 +22,8 @@ export default defineConfig({
       {
         plugins: [react()],
         test: {
-          name: "plugins",
-          include: ["{plugins/*,hub/src/shelter/*}/ui/src/**/*.test.{ts,tsx}"],
+          name: "ui",
+          include: ["{interfaces,plugins}/*/ui/src/**/*.test.{ts,tsx}"],
           environment: "jsdom",
           setupFiles: [setup],
         },

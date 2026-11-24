@@ -1,0 +1,36 @@
+{
+  "name": "@shelter/sdk",
+  "version": "3.0.0",
+  "description": "What a Shelter plugin UI may import: the host's hooks, typed calls, the wire's types, and the Vite preset that builds a plugin UI.",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./vite": "./vite.ts",
+    "./testing": "./src/testing.tsx",
+    "./tsconfig.plugin.json": "./tsconfig.plugin.json"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
+    "@vitejs/plugin-react": "^6.3.0",
+    "react": "^19.3.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "jsdom": "^31.0.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0"
+  },
+  "peerDependencies": {
+    "vite": "^8.3.8"
+  }
+}

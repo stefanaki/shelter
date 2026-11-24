@@ -487,7 +487,7 @@ hub → client
   sync        {connections: [...], entities: [...]}
   connection  {id, connection | null, entities}        replaces that connection's slice
   state       {id, value, status, at}                  coalesced
-  event       {entity, type, data}
+  event       {entity, event, data}
   result      {id, ok, result, error}
   channel     {channel, …}
 
@@ -496,10 +496,14 @@ client → hub
   channel     {channel, …}
 ```
 
-- An entity on the wire is `{id, connection, name, types, guests}`.
+- An entity on the wire is `{id, connection, name, types, guests}`. After `sync`, and after
+  each `connection`, a `state` message follows for each of its entities that has a state.
+- An `event` names the event's type id as `event` (`demo.pressed`): `type` is the
+  message's.
 - An `event` goes to every client that may see its entity.
 - A connection on the wire is `{id, plugin, name, status, health, ui, setup}`: `ui` is the
-  bundle's `{entry, css, pages}` from its manifest (§8), `setup` its setup operations.
+  bundle's `{entry, css, pages}` from its manifest (§8), each page `{id, title, icon,
+  guests}`; `setup` the ids of its setup operations.
 - The outbox, the per-role view, the 30 s idle close, `ping` and the `pairing` channel are
   as v2.
 
@@ -641,7 +645,7 @@ these parts of it:
 ```tsx
 export default {
   entities: {
-    "tapo.light": { icon: Lightbulb, tone: lightTone, sizes, card: LightCard, detail: LightDetail },
+    "tapo.light": { icon: () => Lightbulb, tone: lightTone, sizes, card: LightCard, detail: LightDetail },
   },
   pages: [{ id: "library", view: Library }],
 } satisfies PluginUi;
@@ -657,8 +661,10 @@ export default {
   design system, the layout primitives, charts, forms and the generic hooks (`useEntity`,
   `useEntities`, `call`, `useQuery`, `useChannel`, `useTopic`, `useEvent`, `routeUrl`,
   `usePageRoute`). A component of one domain goes in that domain's module.
-- **Typed calls.** `shelter typegen` writes each package's state types and operations, so
-  `call(light, "set", {on: true})` is checked.
+- **Typed calls.** `shelter typegen` writes each package's state types and its operations
+  map (an operation id with its arguments and its result), so after
+  `const tapo = operations<TapoOperations>()`, `tapo.call(light.id, "tapo.light.set", {on:
+  true})` is checked. `call` with a plain string is for an id known only at run time.
 - **The shell** keeps the frame, navigation, the dashboard, settings, chat and the player.
   Settings draws every connection's form and setup actions the same way. Chat shows while
   an agent connection runs, the player while a media connection does.

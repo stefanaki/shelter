@@ -147,7 +147,7 @@ These stop the drift and the stray scrollbars.
 All shared components live in `@shelter/sdk`, under `web/sdk/src/components/`. `ui/` holds
 registry components as the shadcn CLI writes them (its `components.json` lives in
 `web/sdk/`); `shelter/` holds compositions of them. Plugins get them through the SDK, so
-there is one copy at runtime (the `/sdk/v2/` shims).
+there is one copy at runtime (the `/sdk/v3/` shims).
 
 From the Tailwind 4 registry (`new-york-v4`): Alert, AlertDialog, Avatar, Badge, Breadcrumb,
 Button, Card, Carousel, Chart, Checkbox, Collapsible, Command, Dialog, Drawer, DropdownMenu,
@@ -213,35 +213,60 @@ Rules:
 
 ## 7. Plugin UIs
 
-A plugin UI's default export becomes an object of type `PluginUi`, in place of today's slot
-function. The shell reads `sizes` and which slots exist (a `detail` means an expand button)
-without drawing anything. The shape changes in place: every plugin UI is in this repository
-and is rebuilt with it, so there is no compatibility path. The SDK major versions the shared
-modules a built UI imports; v2 dropped the focus manager, and the hub refuses a UI built for
-another major (architecture §5.4).
+A plugin UI's default export is an object of type `PluginUi` (architecture §8): an entry per
+entity type, and the plugin's pages. The shell reads `sizes` and which slots exist (a
+`detail` means an expand button) without drawing anything. Every plugin UI is in this
+repository and is rebuilt with the SDK, so there is no compatibility path. The SDK major
+versions the shared modules a built UI imports (`/sdk/v3/`); the hub refuses a UI built for
+another major.
 
 ```tsx
 export default {
-  // Per entity type: its cards' sizes in grid cells; omit a type to keep it off the dashboard.
-  sizes: { "tapo.light": { min: [2, 2], default: [3, 2], max: [4, 4] } },
-  icon: (entity) => Lightbulb,               // Phosphor component for the frame and the catalog
-  tone: (entity) => lightTone(entity),       // optional: what it is doing, as a colour (U19)
-  card: ({ entity, size }) => …,             // the body only (U6); size is {w, h} in cells
-  detail: ({ entity }) => …,                 // optional: full controls in the ResponsiveDialog
-  detailSize: "fixed",                       // optional: the detail's `size`; `fit` by default
-  page: ({ page }) => …,
+  entities: {
+    "tapo.light": {
+      // Its cards' sizes in grid cells; leave them out to keep the type off the dashboard.
+      sizes: { min: [2, 2], default: [3, 2], max: [4, 4] },
+      icon: (entity) => LightbulbIcon,       // Phosphor component for the frame and the catalog
+      tone: (entity) => lightTone(entity),   // optional: what it is doing, as a colour (U19)
+      card: ({ entity, size }) => …,         // the body only (U6); size is {w, h} in cells
+      detail: ({ entity }) => …,             // optional: full controls in the ResponsiveDialog
+      detailSize: "fixed",                   // optional: the detail's `size`; `fit` by default
+    },
+  },
+  pages: [{ id: "library", view: ({ connection }) => … }],
 } satisfies PluginUi;
 ```
 
-- `satisfies` types the object; there is no runtime helper. `pluginUi()` stays the plugin's
-  whole Vite config: shared modules from the shell, the manifest, the plugin's sheet. It builds
-  for the browsers Vite targets by default.
+- `satisfies` types the object; there is no runtime helper.
+- **Per type.** The shell draws an entity with the entry of its first type (most specific
+  first) that a loaded UI registers, so a plugin that implements an interface gets the
+  interface's card when it registers none of its own.
+- `pluginUi(root, {pages})` is the plugin's whole Vite config: shared modules from the
+  shell, the manifest, the plugin's sheet. It builds for the browsers Vite targets by
+  default. The manifest lists the plugin's pages with their `id`, `title` (a string, or one
+  per locale), `icon` (a Phosphor name in kebab-case) and `guests`; the hub passes them to
+  clients in the connection's `ui`. `PluginUi.pages` gives each page's view by the same id.
+  A page shows while a connection of its plugin runs, and its view gets that connection's
+  id.
 - A slot left out, or one that returns null, gets the shell's placeholder: a plain message,
   "{name}: no view". The detail tries `detail`, then `card` at the type's `max` size, then
   the placeholder. A card with no `detail` has no expand button. While the module loads,
   a slot draws nothing.
 - `size` lets a card show more as it grows. The card picks what to show from `w` and `h`;
   what is taller than its cell scrolls inside the body (§5).
+- **Entities and calls.** `useEntity`, `useEntities` (by type, a type below it counting, or
+  by connection) and `stateOf` read what the hub sent. `operations<Ops>()` gives `call` and
+  `useQuery` typed by the package's generated operations map (`types.gen.ts`, written by
+  `make typegen`): an operation id with its arguments and its result, so a wrong argument is
+  a type error. `call(target, op, args, {optimistic, confirmed})` shows a failure to the
+  person and rejects; `useQuery(target, op, args, {refresh})` calls while the page is
+  visible, again every `refresh` seconds (at least 5) when given, keeps its last data when a
+  call fails, and makes no call while `target` is unset. The untyped `call` is for an
+  operation id known only at run time (a setup action, an automation's step).
+- **Events.** `useEvent(entity, onEvent)` gets each event the entity emits while it is
+  mounted.
+- **Routes.** `routeUrl(connection, path, params)` is the URL of a connection's route
+  (`/c/<connection>/<path>`), each segment encoded.
 - **Styling (U5).** A plugin UI arranges SDK components with `Stack`, `Inline` and `Grid`
   and sets their props (`variant`, `size`, `gap`, `align`). Its own elements take Tailwind
   classes on the theme's tokens (`bg-muted`, `text-muted-foreground`, `line-clamp-2`), and
@@ -260,16 +285,17 @@ export default {
 - **Icons.** A plugin imports `@phosphor-icons/react` and bundles the icons it uses; their type,
   `IconType`, comes from the SDK. Phosphor is not a shared module.
 - **Tone (U19).** `tone(entity)` gives `{rgb: [r, g, b], level?: 0–1}` or null. The SDK
-  makes one with `hexTone(hex, level?)`, `kelvinTone(kelvin, level?)` (a white light's colour
-  from its temperature) and `playerTone(entity)` (one fixed colour while a player plays or
-  loads, at level 0.4 while it is paused, so pausing keeps the card's colour; else null). Tapo gives a light that is on its colour, or its white, at its brightness; Spotify
-  and the screen give `playerTone`.
+  makes one with `hexTone(hex, level?)` and `kelvinTone(kelvin, level?)` (a white light's
+  colour from its temperature); `@shelter/media` adds `playerTone(entity)` (one fixed colour
+  while a player plays or loads, at level 0.4 while it is paused, so pausing keeps the
+  card's colour; else null). Tapo gives a light that is on its colour, or its white, at its
+  brightness; Spotify and the screen give `playerTone`.
 - **Live streams.** `useTopic(channel, topic, onMessage)` gets the messages of a topic on a
-  plugin's channel (architecture §5.4) while both are set and the component is mounted.
+  connection's channel (architecture §4.5) while both are set and the component is mounted.
   Frames come often: a component keeps them in a ref and draws outside React (`Spectrum`).
 - **Opening a page from a card.** `useOpenPage()(page, path)` opens one of the plugin's
-  pages at a place in it (a `usePageRoute` path) and closes the detail it was called from,
-  through the hash route.
+  pages, by its id, for the card's connection, at a place in it (a `usePageRoute` path), and
+  closes the detail it was called from, through the hash route.
 - **Places in a page.** `usePageRoute()` gives the page's `path`, `href(path)` for links,
   `navigate(path)` to a new place, `replace(path)` for another view of the same place (a
   sort, a filter, a tab) in place of the history entry, so Back does not step through each
@@ -277,7 +303,7 @@ export default {
   entry before is the same page (also after a reload), else to `fallback`, the place's
   parent, in place of the entry, so a link from outside still has a way back. A page has one
   way back; it keeps no trail of its own. `@shelter/sdk/testing`'s `MemoryRoute` gives a
-  test the same route and a list cache in memory.
+  test the same route in memory.
 
 ## 8. The shell
 
