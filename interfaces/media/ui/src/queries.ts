@@ -16,8 +16,21 @@ export interface MediaQuery<T> {
   reload(): void;
 }
 
-/** The answer of `target`'s query `op`, as the operation declares it (`T`); no `args`, no
- * call. */
+type MediaOp = keyof MediaOperations & string;
+
+/** The answer of `target`'s media query `op`, typed by `MediaOperations`; no `args`, no call. */
+export function useHubQuery<Op extends MediaOp>(
+  target: string,
+  op: Op,
+  args: MediaOperations[Op]["args"] | null,
+): MediaQuery<MediaOperations[Op]["result"]>;
+/** A plugin's own query (a queue), whose result `T` the operation declares. A media
+ * operation takes the typed form above. */
+export function useHubQuery<T, Op extends string = string>(
+  target: string,
+  op: Op extends MediaOp ? never : Op,
+  args: object | null,
+): MediaQuery<T>;
 export function useHubQuery<T>(target: string, op: string, args: object | null): MediaQuery<T> {
   // One string, so a new but equal `args` object does not ask again.
   const key = args ? JSON.stringify([target, args]) : null;

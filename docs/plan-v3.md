@@ -956,6 +956,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `0f29c11`), `useOwnPlayer` and the host's `ownPlayer` (v2's `hooks.ts`, `host.ts`), and
   the list cache in `MemoryRoute` (v2's `testing.tsx`). They return in `@shelter/media`.
   The media queries (`media/queries.ts`) call through the SDK's `useQuery` and `call`.
+  `useHubQuery` and the paged lists keep their own effect rather than the SDK's
+  `useQuery`: that one has no `reload` and drops the old answer while it asks again.
 - **Components:** of `components/shelter/`, this slice takes `MediaArt`, `MediaHero`,
   `MediaTiles`, `MediaSearch`, `MediaToolbar`, `SearchHit`, `skeletons`, `paging`,
   `TrackList`, `NowPlaying`, `PlayerCard`, `PlayerControls`, `PlayerPicker`, `SeekBar`,

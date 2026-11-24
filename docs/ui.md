@@ -397,7 +397,7 @@ desktop / tablet (md and up)                 phone
   every view. A new entry starts at the top; a replaced one (`PageRoute.replace`) keeps
   its position. The person scrolling first, or 3 s, ends the wait.
 - **List cache.** The shell gives each page a `ListCache` (`ListCacheContext`): the loaded
-  pages of each `media.browse` and `media.search` list, with their total and cursor, so a
+  pages of each `media.library.browse` and `media.library.search` list, with their total and cursor, so a
   list the person comes back to shows at once at the length it had, with no call. It keeps
   the last 20 lists used, each for 5 minutes after it was loaded; a list's `reload` drops
   it.
@@ -700,21 +700,20 @@ SDK's `Markdown`.
 
 ### 10.1 What the UI needs from the hub
 
-The pages need data the hub does not send yet. Slice 28a fixes the final shape in
-`docs/architecture.md`; this is the agreed direction.
+The pages read the media interfaces (architecture §6) and the plugins' own operations.
 
-| Need | Change | Where |
+| Need | Operation or value | Where |
 |---|---|---|
-| Item detail (overview, year, runtime, genres, rating, backdrop, people) and its children (seasons, episodes, tracks, an artist's albums and top tracks) | `media.detail(source, item) → MediaDetail` query with `sections` | `media.Source` contract |
-| Home shelves in one call (Continue watching, Next up, Latest; Recently played, Playlists, Saved albums, Liked songs) | `media.home(source) → tuple[MediaSection, …]`, each section a title, items and a node to browse for more | `media.Source` contract |
-| Wide artwork | `MediaItem.backdrop` | contract value |
-| Shuffle and repeat state | `MediaPlayer.shuffle: bool \| None`, `MediaPlayer.repeat: Repeat \| None` (None: not supported); set through `media.shuffle(player, on)` and `media.repeat(player, mode)` (`@default`) | `media.Player` contract |
-| Spotify queue | `spotify.queue(player) → MediaPage` | Spotify plugin |
-| Save to library | `spotify.save(source, item, saved)`; `MediaItem.saved: bool \| None` | Spotify plugin, contract value |
-| Watched state | `jellyfin.set_played(source, item, played)` | Jellyfin plugin |
+| Item detail (overview, year, runtime, genres, rating, backdrop, people) and its children (seasons, episodes, tracks, an artist's albums and top tracks) | `media.library.detail(item) → MediaDetail`, with `sections` | `Library` |
+| Home shelves in one call (Continue watching, Next up, Latest; Recently played, Playlists, Saved albums, Liked songs) | `media.library.home() → list[MediaSection]`, each section a title, items and a node to browse for more | `Library` |
+| Wide artwork | `MediaItem.backdrop` | media value |
+| Shuffle and repeat state | `PlayerState.shuffle` and `PlayerState.repeat` (null: not supported); set through `media.player.shuffle(on)` and `media.player.repeat(mode)` | `Player` |
+| Spotify queue | `spotify.queue → MediaPage` | Spotify plugin (slice 36) |
+| Save to library | `spotify.save(item, saved)`; `MediaItem.saved` (null: not supported) | Spotify plugin (slice 36), media value |
+| Watched state | `jellyfin.set_played(item, played)` | Jellyfin plugin (slice 35) |
 
 Playing somewhere else already exists: Spotify's Connect devices and the TV screens are
-`media_player` entities, and `spotify.activate` moves playback. A web client is a screen
+`media.player` entities, and `spotify.activate` moves playback. A web client is a screen
 too (§8.6), so a film plays on the phone or the laptop it was picked on.
 
 ### 10.2 Pages
@@ -722,9 +721,9 @@ too (§8.6), so a film plays on the phone or the laptop it was picked on.
 Both plugins add a `Page` (guests allowed) drawn by their `page` slot, with sub-routes
 through `usePageRoute`.
 
-- **Jellyfin:** a `MediaToolbar` with Home and each library (the top of `media.browse`, in
+- **Jellyfin:** a `MediaToolbar` with Home and each library (the top of `media.library.browse`, in
   the server's order), the search and the `PlayerPicker`. Its places: `[]` Home (a hero
-  for the first Continue watching item, then the shelves from `media.home`, skeletons
+  for the first Continue watching item, then the shelves from `media.library.home`, skeletons
   while they load; a library's "Recently added" shelf sees all of the library newest
   first); `["library", id, sort?, "reverse"?, "unwatched"?]` a library (a bar with its
   count, a sort menu, a reverse button and an Unwatched toggle, which replace the place;
@@ -760,7 +759,8 @@ through `usePageRoute`.
   `media.library.search` a page at a time, with the list's `total` from its first page and
   `reload` for Retry, from the page's list cache when the page loaded the list in the last
   minutes (§8.1);
-  `useHubQuery(target, op, args)` asks any query once per set of arguments (a queue).
+  `useHubQuery(target, op, args)` asks a query once per set of arguments: a media one typed
+  by `MediaOperations`, or a plugin's own (a queue).
 - **Search, lists and the picker** (`@shelter/media`'s, for both pages). Search is a field
   in the page's `MediaToolbar` (`MediaSearch`), not a section of the page: hits as the person
   types, recent searches, and Enter for the page's results place. Long lists page as the
@@ -776,7 +776,7 @@ through `usePageRoute`.
   bars rest and it watches nothing, so pausing does not move the card's controls. On a card
   two cells tall it takes the position's place. A camera shown live has its name as the title and no
   position.
-- Source card: the first `media.home` section as a small `MediaRow`; it opens the page,
+- Library card: the first `media.library.home` section as a small `MediaRow`; it opens the page,
   at the item a tile shows, through `useOpenPage()` (§7). Its detail has every section.
 
 ## 11. LG TV

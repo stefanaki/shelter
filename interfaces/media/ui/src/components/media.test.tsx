@@ -1,9 +1,9 @@
 import { entity, fakeHost, recordingHost } from "@shelter/sdk/testing";
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { useMediaDetail, useMediaHome } from "../queries";
+import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
+import { useHubQuery, useMediaDetail, useMediaHome } from "../queries";
 import { mediaClient } from "../testing";
-import type { MediaItem, PlayerFeatures } from "../types.gen";
+import type { MediaItem, MediaPage, MediaSection, PlayerFeatures } from "../types.gen";
 import { MediaArt } from "./MediaArt";
 import { MediaGrid, MediaRow } from "./MediaTiles";
 import { NowPlaying } from "./NowPlaying";
@@ -360,5 +360,21 @@ describe("useMediaHome and useMediaDetail", () => {
     rerender({ id: `${LIB}:item:a` });
     await waitFor(() => expect(host.calls).toHaveLength(1));
     expect(host.calls.map((c) => [c.target, c.op, c.args])).toEqual([[LIB, "media.library.detail", { item: `${LIB}:item:a` }]]);
+  });
+
+  it("asks a plugin's own query once per set of arguments", async () => {
+    const host = fakeHost([entity(PLAYER, "media.player")]);
+    const { result, rerender } = renderHook(({ n }: { n: number }) => useHubQuery<MediaPage>(PLAYER, "spotify.queue", { n }), {
+      initialProps: { n: 1 },
+    });
+    rerender({ n: 1 });
+    expect(host.calls.map((c) => [c.target, c.op, c.args])).toEqual([[PLAYER, "spotify.queue", { n: 1 }]]);
+    await act(async () => host.calls[0]!.resolve({ items: [] }));
+    expect(result.current.data).toEqual({ items: [] });
+    expectTypeOf(result.current.data).toEqualTypeOf<MediaPage | null>();
+    const home = renderHook(() => useHubQuery(LIB, "media.library.home", {}));
+    expectTypeOf(home.result.current.data).toEqualTypeOf<MediaSection[] | null>();
+    // @ts-expect-error a media operation takes the arguments MediaOperations gives it
+    expectTypeOf(() => useHubQuery(LIB, "media.library.detail", { nope: 1 })).toBeFunction();
   });
 });
