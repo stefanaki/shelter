@@ -11,6 +11,9 @@ from shelter_core import (
     Call,
     Caller,
     Connection,
+    Entity,
+    EntityTypeInfo,
+    EventInfo,
     InvalidArguments,
     NotFound,
     OperationSpec,
@@ -57,6 +60,7 @@ class OperationCatalog:
         self._plugins: dict[str, Plugin] = {}
         self._specs: dict[str, OperationSpec] = {}
         self._kernel: dict[str, OperationSpec] = {}
+        types: dict[str, type[Entity[State]]] = {}
         for plugin in plugins:
             if plugin.id in KERNEL_NAMESPACES:
                 raise PluginContractError(f"plugin id {plugin.id!r} is a kernel namespace")
@@ -66,6 +70,13 @@ class OperationCatalog:
             for spec in plugin.operations.values():
                 # Plugins whose types share an interface share its operations.
                 self._specs.setdefault(spec.id, spec)
+            for entity in plugin.types:
+                above: list[type[Entity[State]]] = [
+                    cls for cls in entity.__mro__ if issubclass(cls, Entity) and not cls.helper
+                ]
+                for cls in above:
+                    types.setdefault(cls.type_id, cls)
+        self._types = [_type_info(types[type_id]) for type_id in sorted(types)]
 
     def add_kernel(self, specs: Mapping[str, OperationSpec]) -> None:
         self._kernel |= specs
@@ -80,6 +91,9 @@ class OperationCatalog:
             PluginInfo(plugin.id, plugin.name, plugin.guidance, plugin.id in running)
             for plugin in sorted(self._plugins.values(), key=lambda plugin: plugin.id)
         ]
+
+    def types(self) -> list[EntityTypeInfo]:
+        return list(self._types)
 
     def operations(self) -> list[OperationSpec]:
         return sorted(self._specs.values(), key=lambda spec: spec.id)
@@ -204,6 +218,11 @@ class OperationCatalog:
     def _serves(self, plugin: str, op: str) -> bool:
         installed = self._plugins.get(plugin)
         return installed is not None and op in installed.operations
+
+
+def _type_info(cls: type[Entity[State]]) -> EntityTypeInfo:
+    events = tuple(EventInfo(e.type_id, e.model_json_schema()) for e in cls.events)
+    return EntityTypeInfo(cls.type_id, events)
 
 
 def _parsed(spec: OperationSpec, args: Mapping[str, JsonValue]) -> dict[str, object]:

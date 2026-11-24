@@ -12,6 +12,7 @@ from shelter.db import ConnectionRows, Database, LastStates, StoredConnection, S
 from shelter_core import (
     Connection,
     Entity,
+    Event,
     NotFound,
     OneOf,
     Plugin,
@@ -34,7 +35,11 @@ class DoorState(State):
     locked: bool = True
 
 
-class Door(Entity[DoorState], package="hello"):
+class Knocked(Event, package="hello"):
+    times: int
+
+
+class Door(Entity[DoorState], package="hello", events=[Knocked]):
     def __init__(self, local_id: str, *, guests: bool = False) -> None:
         super().__init__(local_id, name=local_id.title(), guests=guests)
         self.calls: list[str] = []
@@ -125,7 +130,11 @@ class SpeakerState(State):
     volume: int = 0
 
 
-class Speaker(Entity[SpeakerState], package="audio"):
+class Muted(Event, package="audio"):
+    pass
+
+
+class Speaker(Entity[SpeakerState], package="audio", events=[Muted]):
     @action("Set a speaker's volume", guests=True)
     @abstractmethod
     async def set_volume(self, level: int) -> None: ...

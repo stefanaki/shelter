@@ -275,7 +275,7 @@ An operation is a method of an entity or of a connection (V6).
 | `all(Type) -> list[Type]` | A proxy for every entity of a type; a subclass counts |
 | `watch(fn, type=, entity=)` | State changes, events, and entities coming and going |
 | `call(target, op, args, caller=, confirmed=)` | A call by name, through the one entry point |
-| `catalog` | Every operation: its metadata, its argument schema with the entities it may target now, and `validate` for a call that runs later; every installed plugin |
+| `catalog` | Every operation: its metadata, its argument schema with the entities it may target now, and `validate` for a call that runs later; every installed plugin; every entity type with its events |
 | `clients` | The paired clients, and a watcher for revocation |
 | `public_url` | `[hub] public_url`, for a link that leaves the home (an OAuth redirect) |
 
@@ -295,6 +295,9 @@ An operation is a method of an entity or of a connection (V6).
   `catalog.plugins()` lists every installed plugin (`PluginInfo`: id, name, its
   `guidance` for the agent, and `running`, whether one of its connections runs now); the
   agent's prompt carries the guidance of the running ones.
+- `catalog.types()` lists every entity type that an installed plugin's types are or extend
+  (`EntityTypeInfo`: the type id and its events, each an `EventInfo` with its type id and
+  the JSON Schema of its fields). An entity's events are those of its types.
 - `state` and `entities` read the registry: an automation's condition, the agent's
   snapshot and a screen's TV read them, and a watcher starts from them, since `watch`
   does not replay.

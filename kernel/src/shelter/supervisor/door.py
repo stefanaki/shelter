@@ -13,6 +13,7 @@ from shelter_core import (
     Entity,
     EntityInfo,
     EntityState,
+    EntityTypeInfo,
     OperationSpec,
     PairedClient,
     PluginContractError,
@@ -78,6 +79,9 @@ class DoorCatalog:
 
     def plugins(self) -> list[PluginInfo]:
         return self._catalog.plugins()
+
+    def types(self) -> list[EntityTypeInfo]:
+        return self._catalog.types()
 
     def operations(self) -> list[OperationSpec]:
         return self._catalog.operations()

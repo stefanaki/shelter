@@ -21,6 +21,8 @@ from pydantic import JsonValue
 from shelter_core import (
     TARGETS_KEY,
     Call,
+    EntityTypeInfo,
+    EventInfo,
     InvalidArguments,
     Issue,
     NotFound,
@@ -99,6 +101,36 @@ class TestPlugins:
                 assert catalog.plugins() == [
                     PluginInfo("hello", "Hello", guidance="Lamps dim.", running=True),
                     PluginInfo("other", "Other", guidance="", running=False),
+                ]
+
+
+class TestTypes:
+    async def test_every_entity_type_is_listed_with_the_schema_of_each_of_its_events(
+        self, tmp_path: Path
+    ) -> None:
+        knocked = EventInfo(
+            "hello.knocked",
+            {
+                "additionalProperties": False,
+                "properties": {"times": {"title": "Times", "type": "integer"}},
+                "required": ["times"],
+                "title": "Knocked",
+                "type": "object",
+            },
+        )
+        muted = EventInfo(
+            "audio.muted",
+            {"additionalProperties": False, "properties": {}, "title": "Muted", "type": "object"},
+        )
+
+        async with hub(tmp_path) as (kernel, home):
+            for catalog in (kernel.operations.catalog, home.hub.catalog):
+                assert catalog.types() == [
+                    EntityTypeInfo("audio.speaker", (muted,)),
+                    EntityTypeInfo("hello.door", (knocked,)),
+                    EntityTypeInfo("hello.lamp", ()),
+                    EntityTypeInfo("hello.radio", (muted,)),
+                    EntityTypeInfo("other.tower", (muted,)),
                 ]
 
 

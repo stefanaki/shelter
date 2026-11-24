@@ -75,6 +75,23 @@ class PluginInfo:
     running: bool
 
 
+@dataclass(frozen=True, slots=True)
+class EventInfo:
+    """An event type: its type id and the JSON Schema of its fields."""
+
+    id: str
+    schema: Mapping[str, JsonValue]
+
+
+@dataclass(frozen=True, slots=True)
+class EntityTypeInfo:
+    """An entity type and the events its entities emit: its own and those of the types
+    above it."""
+
+    id: str
+    events: tuple[EventInfo, ...]
+
+
 type Change = StateChanged | EventEmitted | EntityAdded | EntityRemoved
 type Watcher = Callable[[Change], None]
 
@@ -84,6 +101,11 @@ class Catalog(Protocol):
 
     def plugins(self) -> list[PluginInfo]:
         """Every installed plugin, sorted by id, with its guidance for the agent."""
+        ...
+
+    def types(self) -> list[EntityTypeInfo]:
+        """Every entity type that an installed plugin's types are or extend, sorted by id,
+        with its events."""
         ...
 
     def operations(self) -> list[OperationSpec]:
