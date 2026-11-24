@@ -2,11 +2,13 @@
 // entry (`/plugins/tapo/ui/index-3f2a.js`) and CSS; the module is imported once per URL, so
 // a new URL (the plugin was updated) loads the new build and every slot it draws redraws
 // with it. The shell loads the UI of every plugin in view: an entity's card may come from
-// another plugin's UI, the one that registers its type.
+// another plugin's UI, the one that registers its type, or from an interface's UI, which the
+// shell builds in.
 //
 // In the dev server, plugins' UI sources are imported instead of their builds, so editing
 // one hot-reloads. Tests register modules directly (`setLocalUis`).
 import { CubeIcon } from "@phosphor-icons/react";
+import { mediaUi } from "@shelter/media";
 import type { Entity, EntityOut, EntityUi, IconType, PluginUi, UiOut } from "@shelter/sdk";
 import { useEffect, useMemo } from "react";
 import { create } from "zustand";
@@ -88,7 +90,14 @@ export interface PluginModule {
   loaded: Loaded;
 }
 
-/** The UI module of every plugin in view, in the hub's order, loading each the first time. */
+/** The interfaces' UIs: always ready, and ahead of the plugins', so `entryFor` finds an
+ * interface's entry for an entity whose own type no UI registers. */
+const INTERFACE_UIS: readonly PluginModule[] = [
+  { plugin: "@shelter/media", loaded: { status: "ready", ui: mediaUi, key: "@shelter/media" } },
+];
+
+/** The interfaces' UIs, then the UI module of every plugin in view, in the hub's order,
+ * loading each the first time. */
 export function usePluginUis(): readonly PluginModule[] {
   const local = useModules((s) => s.local);
   const byKey = useModules((s) => s.byKey);
@@ -100,12 +109,14 @@ export function usePluginUis(): readonly PluginModule[] {
     }
   }, [local, uis]);
   return useMemo(
-    () =>
-      Object.entries(uis).map(([plugin, built]) => {
+    () => [
+      ...INTERFACE_UIS,
+      ...Object.entries(uis).map(([plugin, built]) => {
         const source = sourceOf(plugin, local[plugin], built);
         const loaded: Loaded = source ? (byKey[source[0]] ?? { status: "loading" }) : { status: "none" };
         return { plugin, loaded };
       }),
+    ],
     [local, byKey, uis],
   );
 }
@@ -123,7 +134,7 @@ export type EntityEntry =
   | { status: "loading" }
   | { status: "ready"; entry: EntityUi; type: string; plugin: string; key: string };
 
-/** Looks for each of `types` (most specific first) in each module (in the hub's order). */
+/** Looks for each of `types` (most specific first) in each module (in `usePluginUis`'s order). */
 export function entryFor(types: readonly string[], modules: readonly PluginModule[]): EntityEntry {
   for (const type of types) {
     for (const { plugin, loaded } of modules) {

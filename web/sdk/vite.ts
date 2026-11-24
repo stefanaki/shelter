@@ -7,9 +7,9 @@
 //     });
 //
 // It builds `src/index.tsx` into `dist/`: content-hashed ES modules and a `manifest.json`
-// the hub reads. React and the SDK are not bundled: imports of them point at the shell's
-// copies under /sdk/v3/. A plugin's Tailwind classes are built into the shell's sheet, which
-// scans plugin sources; its own CSS files become its sheet.
+// the hub reads. React, the SDK and `@shelter/media` are not bundled: imports of them point
+// at the shell's copies under /sdk/v3/. A plugin's Tailwind classes are built into the
+// shell's sheet, which scans plugin sources; its own CSS files become its sheet.
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
 import type { Plugin, UserConfig } from "vite";
