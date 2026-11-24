@@ -1204,3 +1204,5 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   | v2 step | v3 `Call` |
   |---|---|
   | `{op: "weather.refresh", args: {forecast: <id>}}` | `Call(target=<id>, op="weather.forecast.refresh", args={})`; the `forecast` argument goes |
+  | `{op: "automation.run", args: {automation: <id>}}` | `Call(target=<id>, op="automation.automation.run", args={})`; the `automation` argument goes |
+  | `{op: "automation.enable", args: {automation: <id>, enabled: <b>}}` | `Call(target=<id>, op="automation.automation.enable", args={enabled: <b>})` |

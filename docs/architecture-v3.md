@@ -708,8 +708,17 @@ field matches). The location for sun times is its connection's setting.
   id, and `match` maps a field of the event, or a dotted path into it, to the value it must
   have. A step's string argument may say `{event.<path>}`, as it says `{old.<path>}` and
   `{new.<path>}` for a state trigger.
-- Saving checks that an event trigger's entity is known. The hub door lists no type's
-  events, so saving cannot check the event type or its fields (§13).
+- Saving checks that an event trigger's entity is known, that one of its types emits the
+  event (`catalog.types()`), and that each `match` key names a field of the event's schema.
+  An entity of a disabled connection is not listed, so its trigger passes, as a step's
+  target that is down does.
+- The connection's operations are `save` (`confirm`; it returns the entity id),
+  `operations` (the actions a step may use, each with its targets now and
+  `catalog.form`) and `events` (each entity type's events, for the editor). The rest act
+  on one automation, so they are the `automation` entity's: `run` (`guests`, so guests run
+  scenes, the entities they see), `enable`, `delete` (`confirm`), `runs` and
+  `definition`. A step may run a scene; an automation that runs itself fails that step,
+  since it is running.
 
 ### 7.4 Notify (v2 §6.4)
 
@@ -856,6 +865,3 @@ Each is settled in the slice of `docs/plan-v3.md` that first needs it.
 - A route handler's signature (§4.5) is set by slice 3; slice 13 serves it and slice 31
   proves it with the media relay.
 - `docs/ui.md` is edited for §8 by the web slices that change each part.
-- The events of a type (§4.2) are not in `hub.catalog`, so the automations plugin cannot
-  check an event trigger nor offer a type's events in its editor (§7.3). Slice 20 settles
-  it.

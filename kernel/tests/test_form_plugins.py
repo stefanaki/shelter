@@ -49,6 +49,15 @@ def test_a_plugin_s_operations_are_json_only_where_any_value_goes(plugin: Plugin
             assert not reasons, spec.id
 
 
+def test_a_step_s_arguments_are_json_at_their_values() -> None:
+    (automation,) = (p for p in PLUGINS if p.id == "automation")
+
+    found = json_nodes(form_of(automation.operations["automation.save"].args))
+
+    assert found
+    assert all(path.endswith(".value") and reason == "any" for path, reason in found)
+
+
 def fields(plugin_id: str) -> dict[str, Slot]:
     """The top-level slots of a shipped plugin's settings form, by name."""
     (plugin,) = (p for p in PLUGINS if p.id == plugin_id)
