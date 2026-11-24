@@ -8,21 +8,24 @@ from typing import Any
 
 import httpx
 import pytest
-from live import NOTES, serve, synced
-from shelter.caller import Caller
-from shelter.config import Config, Paths
-from shelter.connections import ConnectionInfo
+from assembled import hub_paths, make_hub
+from pydantic import JsonValue
 from shelter.discovery import installed
 from shelter.hub import Hub
+from shelter.supervisor import ConnectionInfo
+from shelter.uis import find_ui
 from shelter_core import (
+    Caller,
     InvalidArguments,
     OperationFailed,
     PermissionDenied,
     SeriesData,
     TableData,
 )
-from shelter_k8s import CPU, CPU_BY_NS, MEM_BY_NS, MEMORY, PLUGIN, K8sSettings, Samples
-from shelter_k8s.types import Alerts, Sensor
+from shelter_k8s import PLUGIN
+from shelter_k8s.connection import CPU, CPU_BY_NS, MEM_BY_NS, MEMORY, Samples
+from shelter_k8s.entities import AlertsState, SensorState
+from shelter_k8s.settings import K8sSettings
 
 WAIT = 5.0
 OWNER = Caller("owner", "phone")
@@ -42,6 +45,9 @@ Af8EBTADAQH/MAoGCCqGSM49BAMCA0gAMEUCID4gGyHhiTi+8B3O7owEXP0q+Lt+
 osYtAzozkx5todd/AiEAr56OSGAx5dB05mdNuA8DImn5mf+S5mrJ6PT/4nqgl+8=
 -----END CERTIFICATE-----
 """
+# What the Cluster page draws: every sensor, the alerts and the three queries.
+PAGE_ENTITIES = ["k8s.cpu", "k8s.memory", "k8s.pods", "k8s.pods_unhealthy", "k8s.nodes"]
+PAGE_QUERIES = ["k8s.cpu_by_namespace", "k8s.memory_by_namespace", "k8s.unhealthy_pods"]
 
 type Json = dict[str, Any]
 
@@ -192,57 +198,60 @@ def cluster() -> Kubernetes:
 
 @pytest.fixture
 async def hub(tmp_path: Path, cluster: Kubernetes) -> AsyncIterator[Hub]:
-    paths = Paths(tmp_path / "config", tmp_path / "data", tmp_path / "run")
-    hub = Hub(
-        config=Config(), paths=paths, plugins=[PLUGIN], transport=httpx.MockTransport(cluster)
-    )
+    hub = make_hub(hub_paths(tmp_path), [PLUGIN], transport=httpx.MockTransport(cluster))
     async with hub.running():
         yield hub
 
 
 async def settled(hub: Hub) -> ConnectionInfo:
     async with asyncio.timeout(WAIT):
-        while (info := await hub.connections.get("k8s")).status == "starting":  # noqa: ASYNC110
+        while (info := await hub.supervisor.get("k8s")).status == "starting":  # noqa: ASYNC110
             await asyncio.sleep(0.01)
     return info
 
 
 async def running(hub: Hub) -> None:
-    await hub.connections.add("k8s", SETTINGS)
+    await hub.supervisor.add("k8s", SETTINGS)
     assert (await settled(hub)).status == "running"
 
 
-def sensor(hub: Hub, local_id: str) -> Sensor:
-    state = hub.state.get(f"k8s.{local_id}")
+def sensor(hub: Hub, local_id: str) -> SensorState:
+    state = hub.registry.state(f"k8s.{local_id}")
     assert state is not None
-    assert isinstance(state.value, Sensor)
+    assert isinstance(state.value, SensorState)
     return state.value
 
 
-def alerts(hub: Hub) -> Alerts:
-    state = hub.state.get("k8s.alerts")
+def alerts(hub: Hub) -> AlertsState:
+    state = hub.registry.state("k8s.alerts")
     assert state is not None
-    assert isinstance(state.value, Alerts)
+    assert isinstance(state.value, AlertsState)
     return state.value
+
+
+async def call(
+    hub: Hub, op: str, args: dict[str, JsonValue] | None = None, caller: Caller = OWNER
+) -> object:
+    return await hub.supervisor.operations.call("k8s", op, args or {}, caller)
 
 
 async def restart(hub: Hub) -> None:
-    await hub.connections.set_enabled("k8s", False)
-    await hub.connections.set_enabled("k8s", True)
+    await hub.supervisor.set_enabled("k8s", False)
+    await hub.supervisor.set_enabled("k8s", True)
     async with asyncio.timeout(WAIT):
-        while (await hub.connections.get("k8s")).status != "running":  # noqa: ASYNC110
+        while (await hub.supervisor.get("k8s")).status != "running":  # noqa: ASYNC110
             await asyncio.sleep(0.01)
 
 
 async def refresh(hub: Hub) -> None:
-    await hub.operations.run("k8s.refresh", {}, OWNER)
+    await call(hub, "k8s.refresh")
 
 
 async def test_polling_sets_the_headline_numbers(hub: Hub, cluster: Kubernetes) -> None:
     await running(hub)
 
-    assert sensor(hub, "cpu") == Sensor(value=18.4, unit="%")
-    assert sensor(hub, "memory") == Sensor(value=52.1, unit="%")
+    assert sensor(hub, "cpu") == SensorState(value=18.4, unit="%")
+    assert sensor(hub, "memory") == SensorState(value=52.1, unit="%")
     assert sensor(hub, "pods").value == 3  # Running, ready or not
     assert sensor(hub, "pods_unhealthy").value == 3
     assert sensor(hub, "nodes").value == 1
@@ -254,7 +263,7 @@ async def test_polling_sets_the_headline_numbers(hub: Hub, cluster: Kubernetes) 
     await refresh(hub)
     assert sensor(hub, "nodes").value == 2
     with pytest.raises(PermissionDenied):
-        await hub.operations.run("k8s.refresh", {}, GUEST)
+        await call(hub, "k8s.refresh", caller=GUEST)
 
 
 async def test_alerts_skip_ignored_ones_and_sort_by_severity_then_newest(
@@ -282,9 +291,9 @@ async def test_alerts_skip_ignored_ones_and_sort_by_severity_then_newest(
     )
     assert crash.since == 1795168800.0
     assert (value.firing, value.critical) == (4, 1)
-    restored = Alerts.model_validate(value.model_dump() | {"firing": 0, "critical": 0})
+    restored = AlertsState.model_validate(value.model_dump() | {"firing": 0, "critical": 0})
     assert (restored.firing, restored.critical) == (4, 1)
-    assert Alerts.model_validate({"alerts": tuple(value.alerts[:2])}).firing == 2
+    assert AlertsState.model_validate({"alerts": tuple(value.alerts[:2])}).firing == 2
 
 
 async def test_latest_is_the_alert_that_fired_last_and_a_resolve_keeps_it(
@@ -320,7 +329,7 @@ async def test_series_queries_keep_the_top_namespaces_and_sum_the_rest(
         series(None, [(60.0, 0.5)]),
     ]
 
-    cpu = await hub.operations.run("k8s.cpu_by_namespace", {"range": "1h"}, GUEST)
+    cpu = await call(hub, "k8s.cpu_by_namespace", {"range": "1h"}, GUEST)
 
     assert isinstance(cpu, SeriesData)
     assert cpu.unit == "cores"
@@ -339,7 +348,7 @@ async def test_series_queries_keep_the_top_namespaces_and_sum_the_rest(
     assert params["step"] == "15"
 
     cluster.matrix = [series("apps", [(0.0, 2.0**31)])]
-    memory = await hub.operations.run("k8s.memory_by_namespace", {"range": "7d"}, GUEST)
+    memory = await call(hub, "k8s.memory_by_namespace", {"range": "7d"}, GUEST)
     assert isinstance(memory, SeriesData)
     assert (memory.unit, memory.series[0].values) == ("GiB", [2.0])
     params = cluster.requests[-1].url.params
@@ -350,13 +359,13 @@ async def test_a_range_outside_the_choices_is_refused(hub: Hub) -> None:
     await running(hub)
 
     with pytest.raises(InvalidArguments, match="range"):
-        await hub.operations.run("k8s.cpu_by_namespace", {"range": "2y"}, GUEST)
+        await call(hub, "k8s.cpu_by_namespace", {"range": "2y"}, GUEST)
 
 
 async def test_unhealthy_pods_name_the_most_telling_reason(hub: Hub) -> None:
     await running(hub)
 
-    table = await hub.operations.run("k8s.unhealthy_pods", {}, GUEST)
+    table = await call(hub, "k8s.unhealthy_pods", {}, GUEST)
 
     assert isinstance(table, TableData)
     assert [c.key for c in table.columns] == ["namespace", "name", "status", "restarts"]
@@ -374,15 +383,15 @@ async def test_query_prometheus_is_an_owner_agent_tool_with_the_reason_for_a_bad
     spec = PLUGIN.operations["k8s.query_prometheus"]
     assert (spec.meta.agent, spec.meta.ui, spec.meta.guests) == (True, False, False)
 
-    result = await hub.operations.run("k8s.query_prometheus", {"promql": "up"}, OWNER)
+    result = await call(hub, "k8s.query_prometheus", {"promql": "up"})
 
     assert isinstance(result, Samples)
     assert len(result.samples) == 50
     assert result.samples[0].model_dump() == {"labels": {"job": "j0"}, "value": 1.0}
     with pytest.raises(InvalidArguments, match="unexpected end of input"):
-        await hub.operations.run("k8s.query_prometheus", {"promql": "up{"}, OWNER)
+        await call(hub, "k8s.query_prometheus", {"promql": "up{"})
     with pytest.raises(PermissionDenied):
-        await hub.operations.run("k8s.query_prometheus", {"promql": "up"}, GUEST)
+        await call(hub, "k8s.query_prometheus", {"promql": "up"}, GUEST)
 
 
 async def test_a_refused_token_fails_the_start_with_a_plain_message(
@@ -390,7 +399,7 @@ async def test_a_refused_token_fails_the_start_with_a_plain_message(
 ) -> None:
     cluster.denied = True
 
-    await hub.connections.add("k8s", SETTINGS)
+    await hub.supervisor.add("k8s", SETTINGS)
 
     info = await settled(hub)
     assert info.status == "error"
@@ -403,7 +412,7 @@ async def test_an_unexpected_answer_fails_with_a_plain_message(
 ) -> None:
     cluster.pods = [{"status": {}}]
 
-    await hub.connections.add("k8s", SETTINGS)
+    await hub.supervisor.add("k8s", SETTINGS)
 
     info = await settled(hub)
     assert info.status == "error"
@@ -428,40 +437,20 @@ def test_settings_take_a_ca_certificate_and_refuse_anything_else() -> None:
         K8sSettings.model_validate({**SETTINGS, "prometheus": "prometheus:9090"})
 
 
-async def test_the_cluster_page_reaches_a_guest_in_sync(
-    tmp_path: Path, cluster: Kubernetes
-) -> None:
-    async with serve(tmp_path, [NOTES, PLUGIN], transport=httpx.MockTransport(cluster)) as live:
-        await live.hub.connections.add("k8s", SETTINGS)
-        await settled(live.hub)
-        ws, sync = await synced(live, "guest")
-        async with ws:
-            (page,) = [p for p in sync["pages"] if p["connection"] == "k8s"]
-            assert page == {
-                "id": "k8s.cluster",
-                "connection": "k8s",
-                "title": {"en": "Cluster", "el": "Cluster"},
-                "icon": "hard-drives",
-                "entities": [
-                    "k8s.cpu",
-                    "k8s.memory",
-                    "k8s.pods",
-                    "k8s.pods_unhealthy",
-                    "k8s.nodes",
-                    "k8s.alerts",
-                ],
-                "queries": [
-                    "k8s.cpu_by_namespace",
-                    "k8s.memory_by_namespace",
-                    "k8s.unhealthy_pods",
-                ],
-            }
-            shown = {e["id"] for e in sync["entities"]}
-            assert set(page["entities"]) <= shown
+async def test_a_guest_sees_everything_the_cluster_page_draws(hub: Hub) -> None:
+    await running(hub)
+
+    for entity_id in [*PAGE_ENTITIES, "k8s.alerts"]:
+        info = hub.registry.info(entity_id)
+        assert info is not None
+        assert info.guests, entity_id
+    for op in PAGE_QUERIES:
+        assert await call(hub, op, {}, GUEST) is not None
 
 
-def test_the_hub_finds_the_plugin() -> None:
+def test_the_hub_finds_the_plugin_and_its_ui() -> None:
     assert PLUGIN in installed()
+    assert find_ui(PLUGIN) == Path(__file__).resolve().parents[1] / "ui"
 
 
 async def test_a_restart_keeps_latest_while_no_new_alert_fires(

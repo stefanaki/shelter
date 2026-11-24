@@ -4,7 +4,15 @@ import pytest
 from pydantic import JsonValue
 from shelter.discovery import installed
 from shelter.forms import FormSpec, form_of
-from shelter.forms.spec import ChoiceNode, ListNode, NumberNode, ObjectNode, Slot, SlotGroup
+from shelter.forms.spec import (
+    ChoiceNode,
+    ListNode,
+    NumberNode,
+    ObjectNode,
+    Slot,
+    SlotGroup,
+    TextNode,
+)
 from shelter_core import Plugin
 
 PLUGINS = installed()
@@ -29,7 +37,7 @@ def json_nodes(form: FormSpec) -> list[tuple[str, str]]:
 
 
 def test_every_shipped_plugin_is_installed() -> None:
-    assert {p.id for p in PLUGINS} >= {"agent", "automation", "weather"}
+    assert {p.id for p in PLUGINS} >= {"agent", "automation", "k8s", "weather"}
 
 
 @pytest.mark.parametrize("plugin", PLUGINS, ids=lambda p: p.id)
@@ -89,6 +97,11 @@ def slot_at(plugin_id: str, path: tuple[str, ...]) -> Slot:
 @pytest.mark.parametrize(
     ("plugin_id", "path", "label", "unit"),
     [
+        ("k8s", ("server",), "API server", None),
+        ("k8s", ("ca_cert",), "CA certificate", None),
+        ("k8s", ("ignore_alerts",), "Ignored alerts", None),
+        ("k8s", ("poll_seconds",), "Poll interval", "s"),
+        ("k8s", ("alerts_poll_seconds",), "Alerts poll interval", "s"),
         ("weather", ("latitude",), "Latitude", "°"),
         ("weather", ("longitude",), "Longitude", "°"),
         ("weather", ("timezone",), "Time zone", None),
@@ -108,6 +121,8 @@ def test_a_field_s_label_and_unit(
 @pytest.mark.parametrize(
     ("plugin_id", "name", "unit"),
     [
+        ("k8s", "poll_seconds", "s"),
+        ("k8s", "alerts_poll_seconds", "s"),
         ("weather", "poll_minutes", "min"),
     ],
 )
@@ -131,7 +146,32 @@ def test_no_other_field_is_a_polling_interval() -> None:
         if "poll" in name or name.endswith(("_seconds", "_minutes"))
     }
 
-    assert polls - NOT_POLLING == {("weather", "poll_minutes")}
+    assert polls - NOT_POLLING == {
+        ("k8s", "poll_seconds"),
+        ("k8s", "alerts_poll_seconds"),
+        ("weather", "poll_minutes"),
+    }
+
+
+def test_kubernetes_groups_its_cluster_and_its_monitoring() -> None:
+    groups = {
+        name: (s.group.title, s.group.collapsed) if s.group else None
+        for name, s in fields("k8s").items()
+    }
+    ca_cert = fields("k8s")["ca_cert"].node
+
+    assert groups == {
+        "server": ("Cluster", False),
+        "token": ("Cluster", False),
+        "ca_cert": ("Cluster", False),
+        "prometheus": ("Monitoring", False),
+        "alertmanager": ("Monitoring", False),
+        "ignore_alerts": ("Monitoring", False),
+        "poll_seconds": ("Advanced", True),
+        "alerts_poll_seconds": ("Advanced", True),
+    }
+    assert isinstance(ca_cert, TextNode)
+    assert (ca_cert.format, ca_cert.label, ca_cert.nullable) == ("code", "CA certificate", True)
 
 
 def test_the_weather_s_unit_reads_as_degrees() -> None:

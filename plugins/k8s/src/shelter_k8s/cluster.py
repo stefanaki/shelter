@@ -11,11 +11,27 @@ from typing import Any, Literal
 
 import httpx
 from pydantic import BaseModel, ValidationError
-from shelter_core import InvalidArguments, OperationFailed, OperationTimeout, describe_error
-
-from shelter_k8s.types import Alert
+from shelter_core import (
+    InvalidArguments,
+    OperationFailed,
+    OperationTimeout,
+    Timestamp,
+    Value,
+    describe_error,
+)
 
 TIMEOUT = 10.0
+
+
+class Alert(Value):
+    """A firing alert, from Prometheus Alertmanager."""
+
+    id: str  # the Alertmanager fingerprint, stable while the alert fires
+    name: str
+    severity: str  # critical | warning | info | none | ...
+    summary: str = ""
+    namespace: str | None = None
+    since: Timestamp
 
 
 @dataclass(frozen=True, slots=True)
@@ -148,9 +164,6 @@ def _reading(source: str) -> Generator[None]:
         yield
     except (KeyError, IndexError, TypeError, ValueError, AttributeError) as err:
         raise OperationFailed(f"unexpected answer from {source}: {err!r}") from err
-
-
-# -- parsing ----------------------------------------------------------------------------
 
 
 def _ts(value: str | None) -> float:
