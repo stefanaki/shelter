@@ -98,7 +98,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 28b | Interfaces: the shell serves and loads `@shelter/media` | M | done (3fcc5f2) |
 | 29 | LG TV | M | todo |
 | 30 | PipeWire | M | todo |
-| 31 | Media: the byte proxy | M | todo |
+| 31 | Media: the byte proxy | M | done (1276e39) |
 | 32 | Media: the engine and live pictures | L | todo |
 | 33 | Media: the screen | L | todo |
 | 34 | Media: the player in the shell and the TV app | L | todo |
