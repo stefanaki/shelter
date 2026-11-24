@@ -995,6 +995,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   shell wraps its tree in `MediaClientContext` with the running media connection's id
   (`connection`), so art and live pictures find their routes; `ownPlayer` stays null until
   slice 34. `@shelter/media/testing`'s `MediaRoute` is the page's list cache in tests.
+- **From 29:** lgtv's UI imports `DPad` and `Rocker` from `@shelter/media`, which its bundle
+  holds until the preset leaves `@shelter/media` out. `@shelter/media` declares
+  `"sideEffects": false`, so a plugin bundle takes only the parts it imports, not the SDK
+  internals the other parts reach by path.
 
 ### 29. LG TV
 - **Build:** the television entity on `tv.Tv`, the developer-mode renewal, the remote UI.
@@ -1212,3 +1216,5 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   | v2 step | v3 `Call` |
   |---|---|
   | `{op: "weather.refresh", args: {forecast: <id>}}` | `Call(target=<id>, op="weather.forecast.refresh", args={})`; the `forecast` argument goes |
+  | `{op: "tv.<name>", args: {tv: <id>, …}}`, `<name>` one of `power`, `open`, `remote`, `toast` | `Call(target=<id>, op="media.tv.<name>", args={…})`; the `tv` argument goes, the others stay |
+  | `{op: "lgtv.renew_devmode", args: {tv: <id>}}` | `Call(target=<connection of <id>>, op="lgtv.renew_devmode", args={})`; the `tv` argument goes. It is a setup action now, and a setup action is no step (§4.3): this slice decides what the import does with such a step |
