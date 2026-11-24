@@ -989,6 +989,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   around `PageSlot`, one `ListCache` per page kept in the shell's memory (v2's
   `web/src/mobile/App.tsx`, `listCache`, in git at `c676429`). v2's `web/e2e/media.spec.ts`
   and its page of SDK parts, `gallery.ts`, return here on the fake hub of slice 16c.
+- **From 28a:** `@shelter/media` exports its entries as `mediaUi` (no default export). The
+  shell wraps its tree in `MediaClientContext` with the running media connection's id
+  (`connection`), so art and live pictures find their routes; `ownPlayer` stays null until
+  slice 34. `@shelter/media/testing`'s `MediaRoute` is the page's list cache in tests.
 
 ### 29. LG TV
 - **Build:** the television entity on `tv.Tv`, the developer-mode renewal, the remote UI.
@@ -1023,6 +1027,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From v2:** `hub/…/media.py`, `http/media.py`.
 - **Done when:** v2's `test_media.py` and `test_media_stream.py` pass through connection
   routes.
+- **From 28a:** `@shelter/media` builds its URLs in `interfaces/media/ui/src/routes.ts`:
+  artwork at `image/<library>/<ref>?w=<width>` of the media connection. The route keeps that
+  shape, or both change together.
 
 ### 32. Media: the engine and live pictures
 - **Build:** go2rtc through `self.processes`, started with the first feed. The `live`
@@ -1050,6 +1057,11 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   watches the hub door (`hub.watch` of `media.stream_source` entities coming) and waits
   until the list is quiet; a member of the hub door or the connection host that says all
   connections have had their first start; or the 20 s bound alone.
+- **From 28a:** `@shelter/media`'s live engine (`stream.ts`, `webrtc.ts`, `mse.ts`) calls
+  `live/<source>/webrtc` (a POST), `live/<source>/mse` (a WebSocket), `live/<source>/mjpeg`
+  and `live/<source>/snapshot.jpg` of the media connection (`routes.ts`). The first two
+  change here with the routes: the offer through the operation, MSE as a GET body, under
+  the tests of `StreamPlayer` and `VideoView`.
 
 ### 33. Media: the screen
 - **Build:** a `Player` per `Tv` and per web client, the `media.screen` channel, `play`
@@ -1071,6 +1083,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From 16c:** v2's `web/e2e/cards.spec.ts` draws the `screen.tv` "Living room TV" player
   card at each size; it returns here, on the fake hub of slice 16c, with its entity in
   `SIZED`.
+- **From 28a:** the message to a player carries what `StreamPlayer` plays,
+  `@shelter/media`'s `PlayerStream` (`interfaces/media/ui/src/stream.ts`): a `FileStream`
+  (a `UrlStream` with the plugin's `stream/` URLs) or a `LiveStream` (`stream_source`,
+  `title`). The model and that type change together.
 
 ### 34. Media: the player in the shell and the TV app
 - **Build:** `web/src/player` and `MiniPlayer` return, shown while a media connection
@@ -1103,6 +1119,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   and `Reply`). It returns with the TV app: a second `TypesFile` in
   `shelter/typegen/__init__.py`, and the shell's `screen` types (slice 33) into the SDK or
   `@shelter/media`.
+- **From 28a:** the shell sets `MediaClientContext.ownPlayer` to this client's player
+  (v2's store `ownPlayer`).
 
 ### 35. Jellyfin
 - **Build:** the library on `Library`, `set_played`, the relay, the page and cards. Its
