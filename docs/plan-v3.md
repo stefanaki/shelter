@@ -80,7 +80,8 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 19 | Automations: model, triggers and runs | L | todo |
 | 20 | Automations: operations and the editor | M | todo |
 | 21 | Notify | M | todo |
-| 22 | Agent: the loop, tools and the store | L | todo |
+| 22a | Agent: the model, the store and the snapshot | M | todo |
+| 22b | Agent: the loop, tools and the confirmation relay | M | todo |
 | 23 | Agent: the channel and chat | M | todo |
 | 24 | Tapo | M | todo |
 | 25 | Kubernetes | M | todo |
@@ -632,30 +633,52 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Done when:** v2's `test_notify.py` passes on operations; a revoked client's
   subscription is dropped.
 
-### 22. Agent: the loop, tools and the store
-- **Build:** the loop, the LLM client, tools from `hub.catalog`, calls as the asking
-  client, the confirmation relay, the snapshot, `state`, `show`, `remember`, `forget`,
-  conversations and facts as collections, the daily limit. `test_agent_snapshot.py`'s TV
-  case uses a test subclass of `TvState` that carries `devmode_hours_left` (LG's, slice 29).
-- **Architecture:** §7.1.
-- **From v2:** `hub/…/agent/` (all but the channel).
-- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
+### 22a. Agent: the model, the store and the snapshot
+- **Build:** the package `plugins/agent` (`shelter-agent`) with its settings, the LLM
+  client and its messages, the records and the store on collections, and the home
+  snapshot. Leaf modules only: `PLUGIN` and the connection come in 22b.
+- **Architecture:** §4.6, §4.8, §7.1.
+- **From v2:** `hub/…/agent/llm.py`, `messages.py`, `records.py`, `store.py`,
+  `snapshot.py`.
+- **Settings:** v2's `LLMSettings` and `AgentSettings` (in `hub/…/config.py`, in git at
+  `7e940ae`; slice 4 removed them) become the agent connection's settings, with v2's
+  `test_config.py` cases for them: the API key stays secret, `max_rounds` is bounded.
+  v2's `[agent] enabled` is the connection's own enabled state (V14).
+- **Forms:** the settings compile to a form without JSON (v2's
+  `test_a_plugin_s_settings_compile_without_json` for this plugin; slice 18 moves the
+  file, and the agent's id joins `test_every_shipped_plugin_is_installed` once 22b gives it
+  `PLUGIN`).
 - **Store:** `sessions`, `agent_runs` and `facts`, as `kernel/tests/test_store.py` maps
   them. A fact's id becomes a string. Each store call is its own transaction: keep a run
   before its session's time and count, and delete a session's runs before the session,
   so a crash leaves only orphan runs, which the next prune drops. Keep the facts cap under
   a lock in the agent: v2 counted and added in one transaction.
-- **Settings:** v2's `LLMSettings` and `AgentSettings` (in `hub/…/config.py`, in git at
-  `7e940ae`; slice 4 removed them) become the agent connection's settings, with v2's
-  `test_config.py` cases for them: the API key stays secret, `max_rounds` is bounded.
+- **Snapshot:** reads `EntityInfo` and `EntityState` from the hub door.
+  `test_agent_snapshot.py`'s TV case uses a test subclass of `TvState` that carries
+  `devmode_hours_left` (LG's, slice 29).
+- **Done when:** v2's `test_agent_llm.py`, `test_agent_store.py` and
+  `test_agent_snapshot.py` pass, with the settings' cases.
+
+### 22b. Agent: the loop, tools and the confirmation relay
+- **Build:** the connection and `PLUGIN`, the loop, tools from `hub.catalog`, calls as the
+  asking client, the confirmation relay, `state`, `show`, `remember`, `forget`, the
+  prompt, the daily limit.
+- **Architecture:** §4.4, §7.1.
+- **From v2:** `hub/…/agent/agent.py`, `run.py`, `events.py`, `steps.py`, `tools.py`,
+  `prompt.py`.
 - **Tools** (slice 6): a tool's schema is `catalog.schema(op, caller=<the asking
   client>)`: for a guest it lists only the targets and values guests see, and refuses an
   operation not for guests (v2 filtered by role). Its targets are `x-shelter-targets`. v2's
   toolset also carried the guidance of the plugins with a running connection
   (`Operations.running_plugins`); the hub door has no member for it yet: decide where it
   comes from here.
-- **Done when:** v2's `test_agent.py`, `_llm.py`, `_snapshot.py` and `_store.py` pass; a
-  `confirm` operation runs only after the person's answer.
+- **Relay:** a `confirm` operation is refused by the kernel; the agent sends the call to
+  the asking client through a seam that slice 23's channel implements, and calls again
+  with `confirmed=True` only after the person's answer. Tested with a double at that seam.
+- **Off:** v2's `test_a_guest_asking_while_the_agent_is_off_is_told_it_is_off` is a
+  disabled agent connection, whose channel is gone (V14, slice 23).
+- **Done when:** v2's `test_agent.py` passes; a `confirm` operation runs only after the
+  person's answer.
 
 ### 23. Agent: the channel and chat
 - **Build:** the `agent.chat` channel, the history operations, and `web/src/chat`, shown
