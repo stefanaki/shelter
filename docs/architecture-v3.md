@@ -247,14 +247,18 @@ An operation is a method of an entity or of a connection (V6).
   an optional one has a body. A member of `Entity` or `Connection` is no operation.
 - The spec (`OperationSpec`) of an operation is what the call path, the agent's tools,
   typegen and forms read: the id, the metadata, the method, the target class (`None` on
-  a connection), the parameters in order, the argument model, the result type (from the
-  return annotation, which is required), the parameters typed as an entity class, and
-  those that `OneOf` and `Within` limit. `entity_operations(cls)` and
+  a connection), the parameters in order, the argument model, the `Caller` parameter,
+  the result type (from the return annotation, which is required), the parameters typed
+  as an entity class, and those that `OneOf` and `Within` limit. `entity_operations(cls)` and
   `connection_operations(cls, namespace)`, where the namespace is the plugin id, read
   every spec of a class.
 - A parameter typed as an entity class takes an entity id on the wire and arrives as a
   proxy of that type. It must be the parameter's whole type. Its schema carries
   `x-shelter-entity: <type id>`.
+- A parameter typed `Caller` (its whole type, at most one) is no argument: `call` passes
+  the caller, so an operation can act for the paired client that asks (notify's
+  `subscribe`). It is in neither the parameters nor the argument model; the spec names it
+  as `caller`. A proxy call passes it as any other argument.
 - `OneOf` and `Within` need a target: they name a field of its state model, a list (of
   `str`, or of values with an `id: str`) and a `Range`, on a `str` and an `int` parameter. Their schema carries
   `x-shelter-one-of` and `x-shelter-within` with the field. `spec.json_schema(states)`
