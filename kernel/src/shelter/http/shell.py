@@ -1,4 +1,4 @@
-"""`/`, `/sw.js`, `/sdk/v2/*`, the brand icons: the built web shell; `/tv/`: the built TV app
+"""`/`, `/sw.js`, `/sdk/v3/*`, the brand icons: the built web shell; `/tv/`: the built TV app
 (§5.4). HTML is never cached, so updates reach phones and the TV."""
 
 from pathlib import Path

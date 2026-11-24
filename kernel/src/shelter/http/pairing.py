@@ -2,14 +2,32 @@
 
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
+from shelter_core import Role
 
-from shelter.auth import Clients, Pairing, PairingStatus
+from shelter.auth import Client, PairedClients, Pairing, PairingStatus
 from shelter.http.auth import Auth, set_token_cookie
-from shelter.wire import ClientOut, client_out
 
 
 class _Wire(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class ClientOut(_Wire):
+    id: str
+    name: str
+    role: Role
+    created_at: float
+    last_seen_at: float | None
+
+
+def client_out(client: Client) -> ClientOut:
+    return ClientOut(
+        id=client.id,
+        name=client.name,
+        role=client.role,
+        created_at=client.created_at,
+        last_seen_at=client.last_seen_at,
+    )
 
 
 class PairStart(_Wire):
@@ -37,7 +55,7 @@ class PairCheckOut(_Wire):
     token: str | None = None
 
 
-def pairing_router(pairing: Pairing, clients: Clients, auth: Auth) -> APIRouter:
+def pairing_router(pairing: Pairing, clients: PairedClients, auth: Auth) -> APIRouter:
     """Errors reach the client through the app's `install_error_handler`."""
     router = APIRouter(prefix="/api")
 
