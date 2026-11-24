@@ -855,6 +855,7 @@ None is a function a person, the agent or a plugin uses; no function is dropped.
 | Cameras: live view, snapshot, on a TV, viewer state | `StreamSource` with a `Feed`; the media plugin's engine |
 | A player's spectrum | Spotify's channel with `Topics`; unchanged |
 | TV power, apps, remote, toast; audio outputs | `Tv`, `AudioOutput` in `shelter-media` |
+| Developer Mode renewal | lgtv's daily job and its setup action; no automation step, since the job renews daily |
 | Automations, scenes, triggers, conditions, references, runs, the editor | The automations plugin, plus event triggers |
 | Web Push | The notify plugin |
 | Spotify login | A setup action |

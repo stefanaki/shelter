@@ -1270,4 +1270,4 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   | `{op: "automation.run", args: {automation: <id>}}` | `Call(target=<id>, op="automation.automation.run", args={})`; the `automation` argument goes |
   | `{op: "automation.enable", args: {automation: <id>, enabled: <b>}}` | `Call(target=<id>, op="automation.automation.enable", args={enabled: <b>})` |
   | `{op: "tv.<name>", args: {tv: <id>, …}}`, `<name>` one of `power`, `open`, `remote`, `toast` | `Call(target=<id>, op="media.tv.<name>", args={…})`; the `tv` argument goes, the others stay |
-  | `{op: "lgtv.renew_devmode", args: {tv: <id>}}` | `Call(target=<connection of <id>>, op="lgtv.renew_devmode", args={})`; the `tv` argument goes. It is a setup action now, and a setup action is no step (§4.3): this slice decides what the import does with such a step |
+  | `{op: "lgtv.renew_devmode", args: {tv: <id>}}` | `Call(target=<connection of <id>>, op="lgtv.renew_devmode", args={})`; the `tv` argument goes. It is a setup action now, and a setup action is no step (§4.3): the import drops such a step and logs it; the connection's daily job renews Developer Mode |
