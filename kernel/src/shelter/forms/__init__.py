@@ -1,4 +1,4 @@
-"""Forms from the hub: a model's JSON Schema compiled into a closed tree of nodes (§4.1)."""
+"""Forms from the hub: a model's JSON Schema compiled into a closed tree of nodes."""
 
 from shelter.forms.choices import CHOICE_KEY
 from shelter.forms.compile import compile_form, form_of

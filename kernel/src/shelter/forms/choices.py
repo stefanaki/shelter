@@ -1,4 +1,4 @@
-"""Choices: an enum, or a union of choices and consts, as one choice node (§4.1)."""
+"""Choices: an enum, or a union of choices and consts, as one choice node."""
 
 from collections.abc import Sequence
 
