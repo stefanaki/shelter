@@ -54,14 +54,16 @@ async def served(app: FastAPI) -> AsyncGenerator[str]:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         serving = asyncio.create_task(server.serve(sockets=[sock]))
-        async with asyncio.timeout(WAIT):
-            while not server.started:  # noqa: ASYNC110
-                await asyncio.sleep(0.01)
         try:
+            async with asyncio.timeout(WAIT):
+                while not server.started:  # noqa: ASYNC110
+                    await asyncio.sleep(0.01)
             yield f"http://127.0.0.1:{sock.getsockname()[1]}"
         finally:
             server.should_exit = True
-            await serving
+            # On the deadline, awaiting the task cancels it.
+            async with asyncio.timeout(WAIT):
+                await serving
 
 
 async def bearer(kernel: Kernel, role: Role = "owner", name: str = "") -> dict[str, str]:
