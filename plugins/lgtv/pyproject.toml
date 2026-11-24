@@ -8,6 +8,7 @@ dependencies = [
     "httpx>=0.27",
     "pydantic>=2.9",
     "shelter-core",
+    "shelter-media",
 ]
 
 [project.entry-points."shelter.plugins"]
@@ -19,6 +20,7 @@ dev = ["shelter"]
 
 [tool.uv.sources]
 shelter-core = { workspace = true }
+shelter-media = { workspace = true }
 shelter = { workspace = true }
 
 [build-system]

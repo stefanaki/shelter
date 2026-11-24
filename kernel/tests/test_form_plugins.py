@@ -4,7 +4,15 @@ import pytest
 from pydantic import JsonValue
 from shelter.discovery import installed
 from shelter.forms import FormSpec, form_of
-from shelter.forms.spec import ChoiceNode, ListNode, NumberNode, ObjectNode, Slot, SlotGroup
+from shelter.forms.spec import (
+    ChoiceNode,
+    ListNode,
+    NumberNode,
+    ObjectNode,
+    SecretNode,
+    Slot,
+    SlotGroup,
+)
 from shelter_core import Plugin
 
 PLUGINS = installed()
@@ -29,7 +37,7 @@ def json_nodes(form: FormSpec) -> list[tuple[str, str]]:
 
 
 def test_every_shipped_plugin_is_installed() -> None:
-    assert {p.id for p in PLUGINS} >= {"agent", "automation", "weather"}
+    assert {p.id for p in PLUGINS} >= {"agent", "automation", "lgtv", "weather"}
 
 
 @pytest.mark.parametrize("plugin", PLUGINS, ids=lambda p: p.id)
@@ -74,6 +82,17 @@ def helps(form: FormSpec) -> list[str]:
     return found
 
 
+def test_an_lg_tv_s_pairing_key_is_managed_and_its_dev_mode_token_advanced() -> None:
+    lgtv = fields("lgtv")
+    key, token = lgtv["client_key"].node, lgtv["devmode_token"].node
+
+    assert isinstance(key, SecretNode)
+    assert isinstance(token, SecretNode)
+    assert (key.managed, key.label) == (True, "Pairing")
+    assert not token.managed
+    assert lgtv["devmode_token"].group == SlotGroup(title="Advanced", collapsed=True)
+
+
 def slot_at(plugin_id: str, path: tuple[str, ...]) -> Slot:
     """The slot at `path` in a plugin's settings form: field names, through list items."""
     found = fields(plugin_id)[path[0]]
@@ -89,6 +108,10 @@ def slot_at(plugin_id: str, path: tuple[str, ...]) -> Slot:
 @pytest.mark.parametrize(
     ("plugin_id", "path", "label", "unit"),
     [
+        ("lgtv", ("host",), "Address", None),
+        ("lgtv", ("mac",), "MAC address", None),
+        ("lgtv", ("client_key",), "Pairing", None),
+        ("lgtv", ("devmode_token",), "Developer Mode token", None),
         ("weather", ("latitude",), "Latitude", "°"),
         ("weather", ("longitude",), "Longitude", "°"),
         ("weather", ("timezone",), "Time zone", None),

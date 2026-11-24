@@ -1,9 +1,9 @@
-"""How each `tv.remote` command reaches a webOS TV."""
+"""How each `media.tv.remote` command reaches a webOS TV."""
 
-# tv.remote commands that set state through the TV's API rather than pressing a button
+# media.tv.remote commands that set state through the TV's API rather than pressing a button
 # (so `mute` mutes, where the MUTE button would toggle).
 STATE_COMMANDS = {"volume_up", "volume_down", "mute", "unmute", "channel_up", "channel_down"}
-# The other tv.remote commands -> webOS remote button names. Playback goes through the
+# The other media.tv.remote commands -> webOS remote button names. Playback goes through the
 # buttons rather than the media.controls API: apps like Jellyfin and Netflix ignore the API
 # but act on the buttons.
 BUTTONS = {

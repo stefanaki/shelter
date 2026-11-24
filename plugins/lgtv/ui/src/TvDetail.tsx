@@ -1,28 +1,18 @@
 // The TV's detail: the physical remote's layout, centred (docs/ui.md §11), then the apps and
 // inputs to open and, on Live TV, the number keys.
-import {
-  Button,
-  Choices,
-  DPad,
-  IconButton,
-  Inline,
-  Rocker,
-  Section,
-  Stack,
-  type EntityOut,
-  type IconType,
-  type Television,
-} from "@shelter/sdk";
+import { DPad, Rocker } from "@shelter/media";
+import { Button, Choices, IconButton, Inline, Section, Stack, type Entity, type IconType } from "@shelter/sdk";
 import { ArrowUUpLeftIcon, ClosedCaptioningIcon, FastForwardIcon, GearSixIcon, HouseIcon, InfoIcon, ListBulletsIcon, PauseIcon, PlayIcon, PowerIcon, RewindIcon, SignInIcon, SpeakerHighIcon, SpeakerXIcon, StopIcon, WaveformIcon, XIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useT, type MessageKey } from "./i18n";
-import { appList, LIVE_TV, useArrowKeys, useTv } from "./tv";
+import { appList, LIVE_TV, useArrowKeys, useTv, type Command } from "./tv";
+import type { LgTvState } from "./types.gen";
 
 const MORE = "__more";
 const MAX_APPS = 12;
-const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
+const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"] as const;
 
-type Key = readonly [command: string, icon: IconType, label: MessageKey];
+type Key = readonly [command: Command, icon: IconType, label: MessageKey];
 
 const NAVIGATION: readonly Key[] = [
   ["back", ArrowUUpLeftIcon, "tv.back"],
@@ -44,11 +34,11 @@ const EXTRAS: readonly Key[] = [
   ["exit", XIcon, "tv.exit"],
 ];
 
-export function Remote({ entity }: { entity: EntityOut }) {
+export function TvDetail({ entity }: { entity: Entity }) {
   const t = useT();
   const tv = useTv(entity);
   const arrows = useArrowKeys();
-  const { v, can, offline } = tv;
+  const { v, offline } = tv;
   if (!v) return null;
   const disabled = offline || !v.on;
   const keys = (row: readonly Key[]) =>
@@ -60,25 +50,21 @@ export function Remote({ entity }: { entity: EntityOut }) {
     <Stack gap={6}>
       <Stack gap={4} align="center">
         <Inline gap={6} justify="center">
-          {can("power") && (
-            <IconButton icon={PowerIcon} label={t("tv.power")} size="lg" pressed={v.on} disabled={offline} onClick={tv.power} />
-          )}
-          {can("mute") && (
+          <IconButton icon={PowerIcon} label={t("tv.power")} size="lg" pressed={v.on} disabled={offline} onClick={tv.power} />
+          {v.muted != null && (
             <IconButton
               icon={v.muted ? SpeakerXIcon : SpeakerHighIcon}
               label={t("tv.mute")}
               size="lg"
-              pressed={!!v.muted}
+              pressed={v.muted}
               disabled={disabled}
               onClick={tv.mute}
             />
           )}
-          {can("remote") && (
-            <IconButton icon={SignInIcon} label={t("tv.input")} size="lg" disabled={disabled} onClick={() => tv.press("source")} />
-          )}
+          <IconButton icon={SignInIcon} label={t("tv.input")} size="lg" disabled={disabled} onClick={() => tv.press("source")} />
         </Inline>
         <Inline gap={4} justify="center">
-          {can("volume") && (
+          {v.volume != null && (
             <Rocker
               label={t("tv.vol")}
               keys={{ up: t("tv.volumeUp"), down: t("tv.volumeDown") }}
@@ -86,26 +72,24 @@ export function Remote({ entity }: { entity: EntityOut }) {
               onPress={(key) => tv.step(key === "up")}
             />
           )}
-          {can("remote") && <DPad label={t("tv.arrows")} keys={arrows} disabled={disabled} onPress={tv.press} />}
-          {can("channels") && (
-            <Rocker
-              label={t("tv.ch")}
-              keys={{ up: t("tv.channelUp"), down: t("tv.channelDown") }}
-              disabled={disabled}
-              onPress={(key) => tv.press(key === "up" ? "channel_up" : "channel_down")}
-            />
-          )}
+          <DPad label={t("tv.arrows")} keys={arrows} disabled={disabled} onPress={tv.press} />
+          <Rocker
+            label={t("tv.ch")}
+            keys={{ up: t("tv.channelUp"), down: t("tv.channelDown") }}
+            disabled={disabled}
+            onPress={(key) => tv.press(key === "up" ? "channel_up" : "channel_down")}
+          />
         </Inline>
-        {can("remote") && <Inline justify="center">{keys(NAVIGATION)}</Inline>}
-        {can("media") && <Inline justify="center">{keys(PLAYBACK)}</Inline>}
-        {can("remote") && <Inline justify="center">{keys(EXTRAS)}</Inline>}
+        <Inline justify="center">{keys(NAVIGATION)}</Inline>
+        <Inline justify="center">{keys(PLAYBACK)}</Inline>
+        <Inline justify="center">{keys(EXTRAS)}</Inline>
       </Stack>
       {v.on && <Launchers entity={entity} v={v} disabled={offline} />}
     </Stack>
   );
 }
 
-function Launchers({ entity, v, disabled }: { entity: EntityOut; v: Television; disabled: boolean }) {
+function Launchers({ entity, v, disabled }: { entity: Entity; v: LgTvState; disabled: boolean }) {
   const t = useT();
   const tv = useTv(entity);
   const [allApps, setAllApps] = useState(false);
@@ -114,7 +98,7 @@ function Launchers({ entity, v, disabled }: { entity: EntityOut; v: Television; 
   const inputs = (v.inputs ?? []).filter((i) => i.connected || i.id === v.input);
   return (
     <>
-      {tv.can("app_launch") && apps.length > 0 && (
+      {apps.length > 0 && (
         <Section title={t("tv.apps")}>
           <Choices
             label={t("tv.apps")}
@@ -129,7 +113,7 @@ function Launchers({ entity, v, disabled }: { entity: EntityOut; v: Television; 
           />
         </Section>
       )}
-      {tv.can("input") && inputs.length > 0 && (
+      {inputs.length > 0 && (
         <Section title={t("tv.inputs")}>
           <Choices
             label={t("tv.inputs")}
@@ -141,7 +125,7 @@ function Launchers({ entity, v, disabled }: { entity: EntityOut; v: Television; 
         </Section>
       )}
       {/* Channel numbers matter on Live TV only. */}
-      {tv.can("remote") && v.app === LIVE_TV && (
+      {v.app === LIVE_TV && (
         <Section title={t("tv.digits")}>
           <Inline gap={2} wrap>
             {DIGITS.map((d) => (

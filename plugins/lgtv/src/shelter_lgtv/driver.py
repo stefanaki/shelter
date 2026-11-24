@@ -77,6 +77,11 @@ class WebOsDriver:
         return self._client is not None and self._client.is_connected()
 
     @property
+    def wakes(self) -> bool:
+        """Wake-on-LAN can turn the TV on: its MAC address is known."""
+        return bool(self._mac)
+
+    @property
     def client_key(self) -> str | None:
         """Set after pairing. The TV shows a prompt when we connect without one."""
         return self._client.client_key if self._client else self._key

@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
+    "@shelter/media": "*",
     "@shelter/sdk": "*"
   }
 }

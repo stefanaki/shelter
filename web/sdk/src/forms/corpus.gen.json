@@ -88,6 +88,126 @@
         }
       ]
     },
+    "lgtv": {
+      "form": {
+        "root": {
+          "label": null,
+          "help": null,
+          "nullable": false,
+          "kind": "object",
+          "fields": [
+            {
+              "name": "host",
+              "node": {
+                "label": "Address",
+                "help": "The TV's address on the LAN. Give it a fixed DHCP lease",
+                "nullable": false,
+                "kind": "text",
+                "format": "plain",
+                "min_length": null,
+                "max_length": null,
+                "pattern": null,
+                "suggest": null
+              },
+              "required": true,
+              "default": null,
+              "group": null,
+              "placeholder": "10.0.0.20"
+            },
+            {
+              "name": "mac",
+              "node": {
+                "label": "MAC address",
+                "help": "To turn the TV on with Wake-on-LAN",
+                "nullable": false,
+                "kind": "text",
+                "format": "plain",
+                "min_length": null,
+                "max_length": null,
+                "pattern": "^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$|^$",
+                "suggest": null
+              },
+              "required": false,
+              "default": {
+                "value": ""
+              },
+              "group": null,
+              "placeholder": "AA:BB:CC:DD:EE:FF"
+            },
+            {
+              "name": "name",
+              "node": {
+                "label": "Name",
+                "help": "Shown in the UI",
+                "nullable": false,
+                "kind": "text",
+                "format": "plain",
+                "min_length": null,
+                "max_length": null,
+                "pattern": null,
+                "suggest": null
+              },
+              "required": false,
+              "default": {
+                "value": "TV"
+              },
+              "group": null,
+              "placeholder": null
+            },
+            {
+              "name": "client_key",
+              "node": {
+                "label": "Pairing",
+                "help": "Set when you accept the prompt on the TV. Disconnect to pair again",
+                "nullable": true,
+                "kind": "secret",
+                "multiline": false,
+                "managed": true
+              },
+              "required": false,
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "placeholder": null
+            },
+            {
+              "name": "devmode_token",
+              "node": {
+                "label": "Developer Mode token",
+                "help": "The Developer Mode session token, so the hub renews Developer Mode",
+                "nullable": true,
+                "kind": "secret",
+                "multiline": false,
+                "managed": false
+              },
+              "required": false,
+              "default": {
+                "value": null
+              },
+              "group": {
+                "title": "Advanced",
+                "collapsed": true
+              },
+              "placeholder": null
+            }
+          ]
+        },
+        "defs": {}
+      },
+      "values": [
+        {
+          "host": "10.0.0.20"
+        },
+        {
+          "host": "10.0.0.20",
+          "mac": "AA:BB:CC:DD:EE:FF",
+          "name": "Living room",
+          "client_key": "0f3c9a",
+          "devmode_token": "d3v"
+        }
+      ]
+    },
     "notify": {
       "form": {
         "root": {

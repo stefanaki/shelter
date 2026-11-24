@@ -8,32 +8,30 @@ from pathlib import Path
 
 import httpx
 import pytest
-import shelter_lgtv
 from aiowebostv.buttons import BUTTONS as WEBOS_BUTTONS
 from aiowebostv.exceptions import WebOsTvPairError, WebOsTvResponseTypeError
 from aiowebostv.models import WebOsTvState
+from assembled import hub_paths, make_hub
 from pydantic import JsonValue
-from shelter.caller import Caller
-from shelter.config import Config, Paths
-from shelter.connections import ConnectionInfo
 from shelter.discovery import installed
 from shelter.hub import Hub
+from shelter.supervisor import ConnectionInfo
 from shelter.uis import find_ui
 from shelter_core import (
-    Entity,
+    Caller,
     InvalidArguments,
     OperationFailed,
     PermissionDenied,
-    Plugin,
-    Scope,
 )
-from shelter_core.tv import COMMANDS, Television, TvApp, TvInput
-from shelter_lgtv import PLUGIN, LgTv
+from shelter_lgtv import PLUGIN
+from shelter_lgtv import connection as connection_module
 from shelter_lgtv import driver as driver_module
+from shelter_lgtv import entities as entities_module
 from shelter_lgtv.devmode import parse_hours
 from shelter_lgtv.driver import magic_packet
+from shelter_lgtv.entities import LgTvFeatures, LgTvState
 from shelter_lgtv.remote import BUTTONS, STATE_COMMANDS
-from shelter_lgtv.settings import LgTvSettings
+from shelter_media.tv import COMMANDS, TvApp, TvInput
 
 WAIT = 5.0
 OWNER = Caller("owner", "phone")
@@ -221,8 +219,8 @@ def tv(monkeypatch: pytest.MonkeyPatch) -> FakeTv:
 
     monkeypatch.setattr(driver_module, "WebOsClient", client)
     monkeypatch.setattr(driver_module, "send_wol", tv.wake)
-    monkeypatch.setattr(shelter_lgtv, "RECONNECT_SECONDS", 0.01)
-    monkeypatch.setattr(shelter_lgtv, "WAKE_WAIT_SECONDS", 0.05)
+    monkeypatch.setattr(connection_module, "RECONNECT_SECONDS", 0.01)
+    monkeypatch.setattr(entities_module, "WAKE_WAIT_SECONDS", 0.05)
     return tv
 
 
@@ -232,54 +230,36 @@ def site() -> LgSite:
 
 
 @pytest.fixture
-def connections() -> list[LgTv]:
-    return []
-
-
-def recording(connections: list[LgTv]) -> Plugin:
-    """The plugin, with each connection made kept in `connections`."""
-
-    class Recorded(LgTv):
-        def __init__(self, scope: Scope, settings: LgTvSettings) -> None:
-            super().__init__(scope, settings)
-            connections.append(self)
-
-    return dataclasses.replace(PLUGIN, connection=Recorded)
-
-
-@pytest.fixture
-async def hub(
-    tmp_path: Path, tv: FakeTv, site: LgSite, connections: list[LgTv]
-) -> AsyncIterator[Hub]:
-    paths = Paths(tmp_path / "config", tmp_path / "data", tmp_path / "run")
-    hub = Hub(
-        config=Config(),
-        paths=paths,
-        plugins=[recording(connections)],
-        transport=httpx.MockTransport(site),
-    )
+async def hub(tmp_path: Path, tv: FakeTv, site: LgSite) -> AsyncIterator[Hub]:
+    hub = make_hub(hub_paths(tmp_path), [PLUGIN], transport=httpx.MockTransport(site))
     async with hub.running():
         yield hub
 
 
 async def settled(hub: Hub) -> ConnectionInfo:
     async with asyncio.timeout(WAIT):
-        while (info := await hub.connections.get("lgtv")).status == "starting":  # noqa: ASYNC110
+        while (info := await hub.supervisor.get("lgtv")).status == "starting":  # noqa: ASYNC110
             await asyncio.sleep(0.01)
     return info
 
 
 async def started(hub: Hub, **settings: JsonValue) -> None:
-    await hub.connections.add("lgtv", {**SETTINGS, **settings})
+    await hub.supervisor.add("lgtv", {**SETTINGS, **settings})
     info = await settled(hub)
     assert info.status == "running", info.problem
 
 
-def value(hub: Hub) -> Television:
-    state = hub.state.get(TV)
+async def restarted(hub: Hub) -> None:
+    await hub.supervisor.set_enabled("lgtv", False)
+    await hub.supervisor.set_enabled("lgtv", True)
+    assert (await settled(hub)).status == "running"
+
+
+def value(hub: Hub) -> LgTvState:
+    state = hub.registry.state(TV)
     assert state is not None
     assert state.status == "live"
-    assert isinstance(state.value, Television)
+    assert isinstance(state.value, LgTvState)
     return state.value
 
 
@@ -289,14 +269,12 @@ async def eventually(check: Callable[[], bool]) -> None:
             await asyncio.sleep(0.01)
 
 
-def entity(hub: Hub) -> Entity:
-    found = hub.operations.validate("tv.toast", {"tv": TV, "message": "x"}).entity
-    assert found is not None
-    return found
+async def renew(hub: Hub) -> None:
+    await hub.supervisor.operations.call("lgtv", "lgtv.renew_devmode", {}, OWNER)
 
 
 async def run(hub: Hub, op: str, caller: Caller = OWNER, /, **args: JsonValue) -> None:
-    await hub.operations.run(op, {"tv": TV, **args}, caller)
+    await hub.supervisor.operations.call(TV, op, args, caller)
 
 
 class TestStart:
@@ -311,36 +289,34 @@ class TestStart:
             TvInput(id="HDMI_1", name="HDMI 1", connected=True),
             TvInput(id="HDMI_2", name="HDMI 2", connected=False),
         )
-        assert (v.input, v.address) == (None, HOST)
-        tv_entity = entity(hub)
-        assert (tv_entity.type_id, tv_entity.name, tv_entity.guests) == ("tv", "TV", False)
-        assert {"power", "wake", "app_launch", "volume", "remote", "input"} <= (
-            tv_entity.capabilities
-        )
-        assert tv_entity.options == {"apps": tuple(sorted(APPS)), "inputs": ("HDMI_1", "HDMI_2")}
+        assert (v.input, v.address, v.features) == (None, HOST, LgTvFeatures(wake=True))
+        info = hub.registry.info(TV)
+        assert info is not None
+        assert (info.types, info.name, info.guests) == (("lgtv.tv", "media.tv"), "TV", False)
 
     async def test_a_tv_that_is_off_is_live_and_off(self, hub: Hub, tv: FakeTv) -> None:
         tv.powered = False
         await started(hub)
 
-        assert value(hub) == Television(on=False, address=HOST)
+        assert value(hub) == LgTvState(on=False, address=HOST, features=LgTvFeatures(wake=True))
 
     async def test_app_names_survive_the_tv_being_off(self, hub: Hub, tv: FakeTv) -> None:
         await started(hub)
-        await hub.connections.set_enabled("lgtv", False)
+        await hub.supervisor.set_enabled("lgtv", False)
         tv.powered = False
-        await hub.connections.set_enabled("lgtv", True)
+        await hub.supervisor.set_enabled("lgtv", True)
         assert (await settled(hub)).status == "running"
 
         v = value(hub)
         assert not v.on
-        assert len(v.apps) == len(APPS)
-        assert entity(hub).options["apps"] == tuple(sorted(APPS))
+        assert sorted(a.id for a in v.apps) == sorted(APPS)
+        with pytest.raises(OperationFailed, match=r"^the TV is off$"):
+            await run(hub, "media.tv.open", app="netflix")
 
     async def test_stop_closes_the_connection(self, hub: Hub, tv: FakeTv) -> None:
         await started(hub)
 
-        await hub.connections.set_enabled("lgtv", False)
+        await hub.supervisor.set_enabled("lgtv", False)
 
         assert not tv.clients[0].is_connected()
 
@@ -357,33 +333,31 @@ class TestPairing:
     async def test_a_new_pairing_key_is_saved_in_the_settings(self, hub: Hub, tv: FakeTv) -> None:
         await started(hub, client_key=None)
 
-        assert (await hub.connections.get("lgtv")).settings["client_key"] == PAIRED_KEY
-        await hub.connections.set_enabled("lgtv", False)
-        await hub.connections.set_enabled("lgtv", True)
-        await settled(hub)
+        assert (await hub.supervisor.get("lgtv")).settings["client_key"] == PAIRED_KEY
+        await restarted(hub)
         assert tv.keys == [None, PAIRED_KEY]
 
     async def test_a_refused_pairing_keeps_running_and_shows_in_health(
-        self, hub: Hub, tv: FakeTv, connections: list[LgTv]
+        self, hub: Hub, tv: FakeTv
     ) -> None:
         tv.accept_pairing = False
         await started(hub, client_key=None)
 
         assert not value(hub).on
-        (lgtv,) = connections
-        await eventually(lambda: lgtv._pairing_problem is not None)  # pyright: ignore[reportPrivateUsage]
-        problem = await lgtv.health()
-        assert problem is not None
-        assert "accept the prompt on the TV" in problem
+        async with asyncio.timeout(WAIT):
+            while (health := await hub.supervisor.health("lgtv")).problem is None:  # noqa: ASYNC110
+                await asyncio.sleep(0.01)
+        assert health.level != "ok"
+        assert "accept the prompt on the TV" in health.problem
 
 
 class TestPower:
     async def test_off_then_on_with_wake_on_lan(self, hub: Hub, tv: FakeTv) -> None:
         await started(hub)
 
-        await run(hub, "tv.power", on=False)
+        await run(hub, "media.tv.power", on=False)
         await eventually(lambda: not value(hub).on)
-        await run(hub, "tv.power", on=True)
+        await run(hub, "media.tv.power", on=True)
 
         assert tv.wakes == [(MAC, HOST)]
         assert value(hub).on
@@ -392,9 +366,9 @@ class TestPower:
         tv.powered = False
         await started(hub, mac="")
 
-        assert "wake" not in entity(hub).capabilities
+        assert value(hub).features == LgTvFeatures(wake=False)
         with pytest.raises(OperationFailed, match="no MAC address"):
-            await run(hub, "tv.power", on=True)
+            await run(hub, "media.tv.power", on=True)
 
     async def test_on_keeps_waking_a_tv_that_does_not_answer(self, hub: Hub, tv: FakeTv) -> None:
         tv.powered = tv.reachable = False
@@ -402,7 +376,7 @@ class TestPower:
 
         with pytest.raises(TimeoutError):
             async with asyncio.timeout(0.3):
-                await run(hub, "tv.power", on=True)
+                await run(hub, "media.tv.power", on=True)
 
         assert len(tv.wakes) > 1
 
@@ -410,15 +384,15 @@ class TestPower:
         await started(hub)
 
         with pytest.raises(PermissionDenied):
-            await run(hub, "tv.power", GUEST, on=False)
+            await run(hub, "media.tv.power", GUEST, on=False)
 
 
 class TestControls:
     async def test_open_an_app_and_show_a_toast(self, hub: Hub, tv: FakeTv) -> None:
         await started(hub)
 
-        await run(hub, "tv.open", app="netflix")
-        await run(hub, "tv.toast", message="Hello")
+        await run(hub, "media.tv.open", app="netflix")
+        await run(hub, "media.tv.toast", message="Hello")
 
         assert value(hub).app_name == "Netflix"
         assert tv.toasts == ["Hello"]
@@ -428,9 +402,9 @@ class TestControls:
 
         for bad in ({}, {"app": "netflix", "input": "HDMI_1"}):
             with pytest.raises(InvalidArguments, match="exactly one of app or input"):
-                await run(hub, "tv.open", **bad)
+                await run(hub, "media.tv.open", **bad)
         with pytest.raises(InvalidArguments, match="not offered"):
-            await run(hub, "tv.open", app="no.such.app")
+            await run(hub, "media.tv.open", app="no.such.app")
 
     async def test_the_tv_refusing_an_app_is_a_plain_error(self, hub: Hub, tv: FakeTv) -> None:
         await started(hub)
@@ -439,12 +413,12 @@ class TestControls:
         with pytest.raises(
             OperationFailed, match=r"^the TV didn't open netflix: 500 Application error$"
         ):
-            await run(hub, "tv.open", app="netflix")
+            await run(hub, "media.tv.open", app="netflix")
 
     async def test_inputs_switch_and_show_as_the_app(self, hub: Hub) -> None:
         await started(hub)
 
-        await run(hub, "tv.open", input="HDMI_1")
+        await run(hub, "media.tv.open", input="HDMI_1")
 
         assert (value(hub).input, value(hub).app_name) == ("HDMI_1", "HDMI 1")
 
@@ -454,29 +428,29 @@ class TestControls:
         tv.apps["new.app"] = "New App"
         await tv.changed()
 
-        assert "new.app" in entity(hub).options["apps"]
-        await run(hub, "tv.open", app="new.app")
+        assert "new.app" in [a.id for a in value(hub).apps]
+        await run(hub, "media.tv.open", app="new.app")
         assert value(hub).app_name == "New App"
 
     async def test_volume_level_and_steps(self, hub: Hub) -> None:
         await started(hub)
 
-        await run(hub, "tv.remote", volume=30)
+        await run(hub, "media.tv.remote", volume=30)
         for command in ("volume_up", "volume_up", "volume_down"):
-            await run(hub, "tv.remote", command=command)
+            await run(hub, "media.tv.remote", command=command)
 
         assert value(hub).volume == 31
         for bad in ({}, {"volume": 5, "command": "volume_up"}):
             with pytest.raises(InvalidArguments, match="exactly one of command or volume"):
-                await run(hub, "tv.remote", **bad)
+                await run(hub, "media.tv.remote", **bad)
 
     async def test_mute_and_unmute_set_it_rather_than_toggle(self, hub: Hub, tv: FakeTv) -> None:
         await started(hub)
 
         for _ in range(2):
-            await run(hub, "tv.remote", command="mute")
+            await run(hub, "media.tv.remote", command="mute")
             assert value(hub).muted is True
-        await run(hub, "tv.remote", command="unmute")
+        await run(hub, "media.tv.remote", command="unmute")
 
         assert value(hub).muted is False
         assert tv.buttons == []
@@ -496,7 +470,7 @@ class TestControls:
         }
 
         for command in pressed:
-            await run(hub, "tv.remote", command=command)
+            await run(hub, "media.tv.remote", command=command)
 
         assert tv.buttons == list(pressed.values())
 
@@ -504,21 +478,21 @@ class TestControls:
         await started(hub)
 
         for command in ("channel_up", "channel_up", "channel_down"):
-            await run(hub, "tv.remote", command=command)
+            await run(hub, "media.tv.remote", command=command)
 
         assert tv.channel == 2
 
     async def test_controls_fail_clearly_while_the_tv_is_off(self, hub: Hub) -> None:
         await started(hub)
-        await run(hub, "tv.power", on=False)
+        await run(hub, "media.tv.power", on=False)
         await eventually(lambda: not value(hub).on)
 
         calls: list[tuple[str, dict[str, JsonValue]]] = [
-            ("tv.remote", {"command": "volume_up"}),
-            ("tv.remote", {"volume": 10}),
-            ("tv.remote", {"command": "ok"}),
-            ("tv.open", {"app": "netflix"}),
-            ("tv.toast", {"message": "Hello"}),
+            ("media.tv.remote", {"command": "volume_up"}),
+            ("media.tv.remote", {"volume": 10}),
+            ("media.tv.remote", {"command": "ok"}),
+            ("media.tv.open", {"app": "netflix"}),
+            ("media.tv.toast", {"message": "Hello"}),
         ]
         for op, args in calls:
             with pytest.raises(OperationFailed, match=r"^the TV is off$"):
@@ -542,7 +516,7 @@ class TestDeveloperMode:
         await eventually(lambda: len(site.requests) == 2)
         site.hours = "998:30:00"
 
-        await run(hub, "lgtv.renew_devmode")
+        await renew(hub)
 
         assert value(hub).devmode_hours_left == 998.5
 
@@ -551,7 +525,7 @@ class TestDeveloperMode:
         await started(hub, devmode_token="s3cret")
 
         with pytest.raises(OperationFailed) as err:
-            await run(hub, "lgtv.renew_devmode")
+            await renew(hub)
 
         assert str(err.value) == "ResetDevModeSession: HTTP 500"
 
@@ -559,7 +533,7 @@ class TestDeveloperMode:
         await started(hub)
 
         with pytest.raises(InvalidArguments, match="no Developer Mode token"):
-            await run(hub, "lgtv.renew_devmode")
+            await renew(hub)
         assert site.requests == []
 
 
@@ -580,6 +554,18 @@ def test_magic_packet() -> None:
     assert len(packet) == 102
     assert packet[:6] == b"\xff" * 6
     assert packet[6:12] == bytes.fromhex("4c22f3000001")
+
+
+def test_the_operations_are_the_tv_s_and_the_renewal_is_a_setup_action() -> None:
+    assert sorted(PLUGIN.operations) == [
+        "lgtv.renew_devmode",
+        "media.tv.open",
+        "media.tv.power",
+        "media.tv.remote",
+        "media.tv.toast",
+    ]
+    renewal = PLUGIN.operations["lgtv.renew_devmode"].meta
+    assert (renewal.setup, renewal.agent, renewal.timeout) == (True, False, 45)
 
 
 def test_the_hub_finds_the_plugin_and_its_ui() -> None:
