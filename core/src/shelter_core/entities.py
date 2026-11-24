@@ -1,5 +1,6 @@
 """Entities: objects with a typed state that emit typed events."""
 
+from abc import ABC
 from collections.abc import Iterable
 from types import get_original_bases
 from typing import ClassVar, Generic, Protocol, TypeVar, get_args, get_origin
@@ -27,18 +28,25 @@ class EntityHost(Protocol):
 S = TypeVar("S", bound=State, covariant=True)
 
 
-class Entity(Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare variance)
+# Abstract, so an interface's abstract operations must be implemented.
+class Entity(ABC, Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare variance)
     """Base class of an entity type, given its state model: `class Light(Entity[LightState])`.
 
     Class keywords: `package` (default: from the module, `shelter_<package>`), `type_name`
-    (default: the class name in snake case) and `events` (the events it emits besides those
-    of the classes above it).
+    (default: the class name in snake case), `events` (the events it emits besides those of
+    the classes above it) and `helper`.
+
+    A `helper` class only shares code with its subclasses: it has no type id of its own, is
+    in none of their `types`, and is never an entity. Its operations take the type id of
+    each type below it.
     """
 
     type_id: ClassVar[str]
     types: ClassVar[tuple[str, ...]] = ()
     events: ClassVar[tuple[type[Event], ...]] = ()
     state_model: ClassVar[type[State]] = State
+    # `Entity` itself is no type either.
+    helper: ClassVar[bool] = True
     _own_events: ClassVar[tuple[type[Event], ...]] = ()
 
     def __init_subclass__(
@@ -47,20 +55,25 @@ class Entity(Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare variance
         package: str | None = None,
         type_name: str | None = None,
         events: Iterable[type[Event]] = (),
+        helper: bool = False,
     ) -> None:
         super().__init_subclass__()
-        cls.type_id = type_id(cls, package=package, type_name=type_name)
+        cls.helper = helper
+        if not helper:
+            cls.type_id = type_id(cls, package=package, type_name=type_name)
         cls.state_model = _state_model(cls) or cls.state_model
         cls._own_events = tuple(events)
         entity_classes: list[type[Entity[State]]] = [
-            c for c in cls.__mro__ if issubclass(c, Entity) and c is not Entity
+            c for c in cls.__mro__ if issubclass(c, Entity)
         ]
-        cls.types = tuple(c.type_id for c in entity_classes)
+        cls.types = tuple(c.type_id for c in entity_classes if not c.helper)
         cls.events = tuple(
             dict.fromkeys(e for c in reversed(entity_classes) for e in c._own_events)
         )
 
     def __init__(self, local_id: str, *, name: str, guests: bool = False) -> None:
+        if type(self).helper:
+            raise PluginContractError(f"{type(self).__name__} is a helper, not an entity type")
         if not local_id or "." in local_id:
             raise PluginContractError(
                 f"{self.type_id}: local id {local_id!r} must be non-empty and have no dots"

@@ -3,7 +3,11 @@
 from dataclasses import dataclass
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, GetJsonSchemaHandler, TypeAdapter
+from pydantic.json_schema import JsonSchemaValue
+from pydantic_core import CoreSchema
+
+from shelter_core.values import Range
 
 # What an entity reports of itself.
 type ReportedStatus = Literal["live", "offline"]
@@ -20,6 +24,12 @@ class State(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", validate_by_name=True)
 
 
+ONE_OF_KEY = "x-shelter-one-of"
+WITHIN_KEY = "x-shelter-within"
+
+_STRINGS = TypeAdapter(tuple[str, ...])
+
+
 @dataclass(frozen=True, slots=True)
 class OneOf:
     """Parameter metadata: the allowed values are the target's state field `field`, a list.
@@ -28,6 +38,18 @@ class OneOf:
     """
 
     field: str
+
+    def allowed(self, state: State) -> tuple[str, ...]:
+        """The values `state` offers; none when its field is `None`."""
+        values: object = getattr(state, self.field)
+        return () if values is None else _STRINGS.validate_python(values)
+
+    def __get_pydantic_json_schema__(
+        self, schema: CoreSchema, handler: GetJsonSchemaHandler
+    ) -> JsonSchemaValue:
+        json_schema = handler(schema)
+        json_schema[ONE_OF_KEY] = self.field
+        return json_schema
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,3 +60,15 @@ class Within:
     """
 
     field: str
+
+    def bounds(self, state: State) -> Range | None:
+        """None when `state` has no range: the device lacks it."""
+        bounds: object = getattr(state, self.field)
+        return bounds if isinstance(bounds, Range) else None
+
+    def __get_pydantic_json_schema__(
+        self, schema: CoreSchema, handler: GetJsonSchemaHandler
+    ) -> JsonSchemaValue:
+        json_schema = handler(schema)
+        json_schema[WITHIN_KEY] = self.field
+        return json_schema

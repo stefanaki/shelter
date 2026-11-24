@@ -170,6 +170,11 @@ class Light(Entity[LightState]):               # type id: tapo.light
   type_name="player")`). An entity lists the ids of its class and of each entity class
   above it, most specific first: `["spotify.player", "media.player"]`. The class reads its
   state model from its base: `Light.state_model` is `LightState`.
+- **Helpers.** A class with the keyword `helper=True` only shares code with its
+  subclasses (`class KasaDevice[S: State](Entity[S], helper=True)`): it has no type id of
+  its own, is in none of their `types`, and is never an entity. A mixin that is not an
+  entity class works the same way. `Entity` is abstract, so an interface's abstract
+  operations must be implemented.
 - **State.** `self.state = LightState(...)` replaces it; `self.update(**changes)` merges,
   and a `None` in `changes` is a value; `self.offline()` marks it unreachable. An equal
   value does nothing. `update` refuses a merge that does not validate, and the setter
@@ -211,13 +216,25 @@ An operation is a method of an entity or of a connection (V6).
   something; it is an agent tool only with `agent=True`.
 - Metadata: the description (written for the model), `guests`, `confirm`, `timeout`
   (10 s), `agent`, `ui` (shown in the automation editor's list of steps; on by default),
-  `setup` (V11).
+  `setup` (V11). A `setup` action is owner-only, is no agent tool, and belongs to a
+  connection.
 - The id is `<type id>.<method>` for the class that declares it: `media.player.play`,
-  `tapo.light.set`, and `<plugin id>.<method>` on a connection: `k8s.cpu`. The agent's tool
-  is the id with underscores. One tool serves every entity of the type; the entity is an
-  argument.
+  `tapo.light.set`, and `<plugin id>.<method>` on a connection: `k8s.cpu`. An operation
+  that a helper or a mixin declares takes the id of the type nearest below it. The agent's
+  tool is the id with underscores. One tool serves every entity of the type; the entity is
+  an argument.
+- The spec (`OperationSpec`) of an operation is what the call path, the agent's tools,
+  typegen and forms read: the id, the metadata, the method, the target class (`None` on
+  a connection), the parameters in order, the argument model, the result type (from the
+  return annotation, which is required), the parameters typed as an entity class, and
+  those that `OneOf` and `Within` limit.
 - A parameter typed as an entity class takes an entity id on the wire and arrives as a
-  proxy of that type.
+  proxy of that type. It must be the parameter's whole type. Its schema carries
+  `x-shelter-entity: <type id>`.
+- `OneOf` and `Within` need a target: they name a field of its state model, a list of
+  `str` and a `Range`, on a `str` and an `int` parameter. Their schema carries
+  `x-shelter-one-of` and `x-shelter-within` with the field. `spec.json_schema(states)`
+  adds the values and the bounds of the given targets' states.
 - A method without a decorator is not on the wire. Other plugins may still call it (§4.4).
 - A guest may call an operation only if it is `guests=True` and every entity it names is
   visible to guests.
