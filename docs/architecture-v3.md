@@ -439,11 +439,11 @@ and `shelter service tailscale` are as v2.
 ## 6. The media interfaces (`shelter-media`)
 
 ```python
-class StreamSource(Entity[S]):                     # media.stream_source
-    async def stream(self, request: StreamRequest) -> Stream: ...
+class StreamSource[S: State](Entity[S]):           # media.stream_source
+    async def stream(self, request: StreamRequest) -> Stream: ...  # abstract
     async def streaming(self, status: StreamStatus) -> None: ...   # optional; default: nothing
 
-class Library(StreamSource[S]):                    # media.library (v2's media.Source)
+class Library[S: LibraryState](StreamSource[S]):   # media.library (v2's media.Source)
     @query(...) async def browse(self, node=None, cursor=None, sort=None, ...) -> MediaPage
     @query(...) async def search(self, query, cursor=None, kinds=None) -> MediaPage
     @query(...) async def detail(self, item) -> MediaDetail        # optional
@@ -452,7 +452,7 @@ class Library(StreamSource[S]):                    # media.library (v2's media.S
     async def relay(self, path, query, headers) -> Relayed: ...
     async def progress(self, item, position, state, session) -> None: ...
 
-class Player(Entity[S]):                           # media.player
+class Player[S: PlayerState](Entity[S]):           # media.player
     @action(...) async def play(self, item: Playable, resume: bool = True) -> None
     @action(...) async def control(self, command: Command) -> None
     @action(...) async def seek(self, position: Position) -> None
@@ -464,10 +464,25 @@ class Player(Entity[S]):                           # media.player
 
 - An abstract method must be implemented. An optional one has a body that refuses with
   `invalid_arguments`, or does nothing.
-- **`Stream`** is `Stream.url(...)`, playable as it is (a path under the media plugin's
-  routes, with tracks and subtitles), or `Stream.feed(...)`, which needs encoding: a device
-  (a USB camera) or a URL (a network camera's RTSP address), v2's `Source.device` and
-  `Source.url`.
+- Each interface is generic in its state model, so an implementation may add fields:
+  `class SpotifyPlayer(Player[SpotifyPlayerState])`. Operation ids follow §4.3:
+  `media.player.play`, `media.library.browse`, `media.tv.power`,
+  `media.audio_output.set_output`.
+- **`Stream`** is a `UrlStream`, playable as it is (with tracks and subtitles), or a `Feed`,
+  which needs encoding: `Feed.device(...)` (a USB camera) or `Feed.url(...)` (a network
+  camera's RTSP address), v2's `Source.device` and `Source.url`. A `UrlStream`'s URLs are
+  paths that its source's `relay` serves; the media plugin gives the player its own route
+  for them. `StreamRequest.item` is `None` for the source's own stream (a camera's).
+- A library that plays only on its own players (Spotify) refuses `stream`, and its
+  `LibraryState.streams` is false.
+- **Device facts** (V5) replace v2's capabilities. `PlayerState`: `volume` and `muted` are
+  `None` on a player without them; `can_seek`, `can_skip` (next and previous), `can_stop`,
+  `plays_streams` (v2's `stream`: a screen) and `spectrum`. `AudioOutputState`:
+  `connections` (the values `set_output` takes), `bluetooth` (v2's `connect`) and `players`.
+  `TvState`: `app_ids` and `input_ids`, the values `open` takes; they follow `apps` and
+  `inputs`, since `OneOf` takes a list of strings. Play and pause are every player's.
+- `PlayerState.stream_source` names the source a player shows, as v2's `video` did; its
+  `title` is then the source's name.
 - **`Playable`** is an item id (`<library>:<native id>`) or the id of a `StreamSource`
   entity. So `play` shows a film or a webcam, and v2's `screen.watch` goes away.
 - **`streaming(status)`** tells a source who is watching it (`streaming`, `viewers`, `size`,
@@ -587,7 +602,7 @@ cards. A Spotify app's redirect URI changes once (§4.7).
 | `Scope`, the basic and advanced tiers, `single`, `hub_database` | One `Connection` surface (V2, V14) |
 | `hub.run`, `hub.stream`, `hub.progress`, `on_change`, `on_entities` | `hub.get`, `all`, `watch`, `call` |
 | Contract types in core | `shelter-media` |
-| Kernel `media.py`, `http/media.py`, `video/`, `http/video.py`, `self.streams`, the `video` type, `screen.watch` | The media plugin, `StreamSource`, `Stream.feed` (V12, V13) |
+| Kernel `media.py`, `http/media.py`, `video/`, `http/video.py`, `self.streams`, the `video` type, `screen.watch` | The media plugin, `StreamSource`, `Feed` (V12, V13) |
 | Kernel `oauth.py`, `http/oauth.py`, the `OAuth` base, `connections.oauth_start` | Setup actions, `OAuthLogin` (V11) |
 | Plugin JSON routes | Operations |
 | Plugin tables in the hub's migrations | `store.collection` (V9) |
@@ -605,7 +620,7 @@ None is a function a person, the agent or a plugin uses; no function is dropped.
 | v2 | Why it is unused |
 |---|---|
 | `connections.get`, `agent.runs` | No UI calls them; tests only |
-| `Source.program`, `Source.frames` | No plugin uses them; `frames` was for tests. `Stream.feed` keeps the device and URL forms |
+| `Source.program`, `Source.frames` | No plugin uses them; `frames` was for tests. `Feed` keeps the device and URL forms |
 | `processes.stop`, `processes.state` on a connection | No plugin calls them; the kernel reads process state for health itself |
 | The admin socket's own five routes | The socket serves the one operation entry point as an owner. Every `shelter clients` command stays and calls an operation: `pairing.pending`, `pairing.approve`, `pairing.deny`, `clients.list`, `clients.revoke` |
 | About 30 exports of `@shelter/sdk` that nothing outside it imports | The SDK exports what the shell or a plugin UI uses |

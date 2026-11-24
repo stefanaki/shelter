@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 members = [
     "shelter",
     "shelter-core",
+    "shelter-media",
     "shelter-workspace",
 ]
 
@@ -355,6 +356,21 @@ dependencies = [
 requires-dist = [
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "pydantic", specifier = ">=2.9" },
+]
+
+[[package]]
+name = "shelter-media"
+version = "0.1.0"
+source = { editable = "interfaces/media" }
+dependencies = [
+    { name = "pydantic" },
+    { name = "shelter-core" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "pydantic", specifier = ">=2.9" },
+    { name = "shelter-core", editable = "core" },
 ]
 
 [[package]]

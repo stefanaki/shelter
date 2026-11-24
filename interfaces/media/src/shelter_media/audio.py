@@ -1,29 +1,30 @@
-"""The `audio_output` contract: where a machine's sound goes (speakers, a headset)."""
+"""An audio output: where a machine's sound goes (speakers, a headset)."""
 
+from abc import abstractmethod
 from typing import Annotated
 
 from pydantic import Field
-
-from shelter_core.contract import Contract
-from shelter_core.entities import EntityType, Option, Ref
-from shelter_core.operations import action
-from shelter_core.values import Percent
+from shelter_core import Entity, OneOf, Percent, State, action
 
 
-class AudioOutput(EntityType, contract=True, capabilities={"volume", "mute", "connect"}):
-    """Speakers or a headset. `connect`: reached over Bluetooth. Options: `connections`
-    (e.g. wired, bluetooth) and `players` (media players whose sound goes through it)."""
-
+class AudioOutputState(State):
     active: bool = Field(description="The sound goes here now")
     connected: bool = Field(description="Reachable now: Bluetooth connected, or cable present")
     connection: str | None = Field(
         default=None, description="Which of the output's connections is in use, e.g. wired"
     )
-    volume: Percent | None = None
-    muted: bool | None = None
+    connections: tuple[str, ...] = Field(
+        default=(), description="The ways it is reached, e.g. wired, bluetooth"
+    )
+    volume: Percent | None = Field(default=None, description="None: no volume to set")
+    muted: bool | None = Field(default=None, description="None: no mute")
+    bluetooth: bool = Field(default=False, description="Reached over Bluetooth: it takes connect")
+    players: tuple[str, ...] = Field(
+        default=(), description="The media players whose sound goes through it"
+    )
 
 
-class Output(Contract, namespace="audio", entity_type=AudioOutput):
+class AudioOutput[S: AudioOutputState](Entity[S]):
     @action(
         "Send the sound (e.g. Spotify on the PC) to an output: speakers or a headset. "
         "Everything playing moves there. A Bluetooth output is connected first. For an output "
@@ -32,19 +33,17 @@ class Output(Contract, namespace="audio", entity_type=AudioOutput):
         guests=True,
         timeout=40,
     )
+    @abstractmethod
     async def set_output(
-        self,
-        output: Ref[AudioOutput],
-        connection: Annotated[str, Option("connections")] | None = None,
+        self, connection: Annotated[str, OneOf("connections")] | None = None
     ) -> None: ...
 
     @action(
         "Set an output's own volume (0-100) and/or mute it. Only the given fields change.",
         guests=True,
     )
-    async def set_volume(
-        self, output: Ref[AudioOutput], level: Percent | None = None, muted: bool | None = None
-    ) -> None: ...
+    @abstractmethod
+    async def set_volume(self, level: Percent | None = None, muted: bool | None = None) -> None: ...
 
     @action(
         "Connect or disconnect a Bluetooth output (a headset, the speakers) without moving "
@@ -52,4 +51,5 @@ class Output(Contract, namespace="audio", entity_type=AudioOutput):
         guests=True,
         timeout=30,
     )
-    async def connect(self, output: Ref[AudioOutput], connected: bool) -> None: ...
+    @abstractmethod
+    async def connect(self, connected: bool) -> None: ...
