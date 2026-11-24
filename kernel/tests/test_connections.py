@@ -241,6 +241,30 @@ async def test_disable_hides_a_connection_s_entities_and_enable_brings_them_back
         await kernel.call("home.desk", "hello.lamp.switch", {"on": False})
 
 
+async def test_a_disabled_connection_s_entities_wait_hidden_until_it_is_enabled(
+    tmp_path: Path,
+) -> None:
+    async with supervising(tmp_path, [HELLO]) as kernel:
+        await kernel.supervisor.add("hello", {}, connection="home")
+        await kernel.until_status("home", "running")
+        await kernel.call("home.desk", "hello.lamp.switch", {"on": True})
+        await kernel.supervisor.set_guests("home.desk", True)
+        await kernel.supervisor.set_enabled("home", False)
+
+    async with supervising(tmp_path, [HELLO]) as again:
+        assert again.registry.entities() == []
+        desk = again.registry.state("home.desk")
+        assert desk is not None and desk.value == LampState(on=True)
+
+        await again.supervisor.set_enabled("home", True)
+
+        # Before its start has run: the hub lists them from what it kept.
+        listed = again.registry.entities()
+        assert [(e.id, e.guests) for e in listed] == [("home.desk", True)]
+        desk = again.registry.state("home.desk")
+        assert desk is not None and (desk.value, desk.status) == (LampState(on=True), "restored")
+
+
 async def test_a_restarted_hub_restores_the_last_states(tmp_path: Path) -> None:
     async with supervising(tmp_path, [HELLO]) as kernel:
         await kernel.supervisor.add("hello", {}, connection="home")

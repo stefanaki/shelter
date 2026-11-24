@@ -150,10 +150,35 @@ class Picky(Connection[PickySettings]):
         pass
 
 
+class LeakySettings(Settings):
+    in_job: bool = False
+    stop_seconds: float = 0.0
+
+
+class Leaky(Connection[LeakySettings]):
+    """Its loop raises when it is cancelled, as a socket that fails to close."""
+
+    async def start(self) -> None:
+        if self.settings.in_job:
+            self.every(0.001, self.leak)
+        else:
+            self.spawn(self.leak())
+
+    async def leak(self) -> None:
+        try:
+            await asyncio.sleep(100)
+        except asyncio.CancelledError:
+            raise OSError("socket close failed") from None
+
+    async def stop(self) -> None:
+        await asyncio.sleep(self.settings.stop_seconds)
+
+
 HELLO = Plugin("hello", "Hello", Hello, types=[Lamp, Meter])
 PICKY = Plugin("picky", "Picky", Picky)
 SLOW = Plugin("slow", "Slow", Hello, types=[Lamp, Meter], start_timeout=0.05)
-PLUGINS = [HELLO, PICKY, SLOW]
+LEAKY = Plugin("leaky", "Leaky", Leaky)
+PLUGINS = [HELLO, PICKY, SLOW, LEAKY]
 
 
 async def stored(kernel: Kernel, connection: str, key: str) -> JsonValue:
@@ -373,6 +398,60 @@ async def test_stop_ends_background_work_and_takes_the_connection_down(tmp_path:
         assert await stored(kernel, "home", "stops") == 1
         with pytest.raises(ConnectionUnavailable):
             await kernel.call("home.desk", "hello.lamp.switch", {"on": True})
+
+
+async def test_a_status_changes_once_the_connection_s_entities_are_offline(
+    tmp_path: Path,
+) -> None:
+    async with supervising(tmp_path, PLUGINS, backoff=Backoff(base=0.3, max=0.3)) as kernel:
+        await hello(kernel)
+        desk: list[str | None] = []
+
+        def heard(_: str) -> None:
+            state = kernel.registry.state("home.desk")
+            desk.append(None if state is None else state.status)
+
+        kernel.supervisor.watch(heard)
+
+        await kernel.call("home", "hello.crash")
+        await kernel.until_status("home", "error")
+        assert desk[0] == "offline"
+
+        await kernel.until_status("home", "running")
+        desk.clear()
+        await kernel.supervisor.set_enabled("home", False)
+        assert desk[0] == "offline"
+
+
+@pytest.mark.parametrize("in_job", [False, True], ids=["spawned", "job"])
+async def test_a_task_that_raises_when_cancelled_still_stops(tmp_path: Path, in_job: bool) -> None:
+    async with supervising(tmp_path, PLUGINS) as kernel:
+        await kernel.supervisor.add("leaky", {"in_job": in_job})
+        await kernel.until_status("leaky", "running")
+
+        async with asyncio.timeout(1):
+            await kernel.supervisor.set_enabled("leaky", False)
+        await asyncio.sleep(0.05)
+
+        assert await kernel.status("leaky") == "stopped"
+        assert kernel.supervisor.running("leaky") is None
+
+
+async def test_a_disable_cancelled_while_it_stops_leaves_the_connection_usable(
+    tmp_path: Path,
+) -> None:
+    async with supervising(tmp_path, PLUGINS) as kernel:
+        await kernel.supervisor.add("leaky", {"stop_seconds": 0.1})
+        await kernel.until_status("leaky", "running")
+
+        with pytest.raises(TimeoutError):
+            async with asyncio.timeout(0.02):
+                await kernel.supervisor.set_enabled("leaky", False)
+
+        await kernel.supervisor.set_enabled("leaky", True)
+        await kernel.until_status("leaky", "running")
+        await kernel.supervisor.remove("leaky")
+        assert await kernel.supervisor.list() == []
 
 
 async def test_a_stopped_connection_can_start_again(tmp_path: Path) -> None:

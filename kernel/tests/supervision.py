@@ -82,7 +82,7 @@ class Kernel:
 
 
 async def until(check: Callable[[], Awaitable[bool]]) -> None:
-    # Polls: status and health have no change event to wait on.
+    # Polls: health has no change event to wait on.
     async with asyncio.timeout(WAIT):
         while not await check():  # noqa: ASYNC110
             await asyncio.sleep(0.005)

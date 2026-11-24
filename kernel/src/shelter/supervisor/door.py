@@ -4,13 +4,16 @@ it ends when the connection stops."""
 from collections.abc import Callable, Mapping
 
 from pydantic import JsonValue
+from pydantic.json_schema import GenerateJsonSchema
 from shelter_core import (
+    Call,
     Caller,
     Clients,
     ConnectionUnavailable,
     Entity,
     EntityInfo,
     EntityState,
+    OperationSpec,
     PairedClient,
     PluginContractError,
     State,
@@ -66,6 +69,31 @@ class DoorClients:
         return self._removers.keep(self._clients.watch_revoked(watcher))
 
 
+class DoorCatalog:
+    """`self.hub.catalog`: the operations' catalog, without the kernel's own members."""
+
+    def __init__(self, catalog: OperationCatalog) -> None:
+        self._catalog = catalog
+
+    def operations(self) -> list[OperationSpec]:
+        return self._catalog.operations()
+
+    def spec(self, op: str) -> OperationSpec:
+        return self._catalog.spec(op)
+
+    def schema(
+        self,
+        op: str,
+        *,
+        caller: Caller | None = None,
+        generator: type[GenerateJsonSchema] = GenerateJsonSchema,
+    ) -> dict[str, JsonValue]:
+        return self._catalog.schema(op, caller=caller, generator=generator)
+
+    def validate(self, call: Call) -> None:
+        self._catalog.validate(call)
+
+
 class HubDoor:
     """A connection's `self.hub`. Its calls run as an owner named after the connection,
     unless they name another caller."""
@@ -87,14 +115,15 @@ class HubDoor:
         self._public_url = public_url
         self._removers = Removers(connection)
         self._clients = DoorClients(clients, self._removers)
+        self._catalog = DoorCatalog(operations.catalog)
 
     @property
     def public_url(self) -> str | None:
         return self._public_url
 
     @property
-    def catalog(self) -> OperationCatalog:
-        return self._operations.catalog
+    def catalog(self) -> DoorCatalog:
+        return self._catalog
 
     @property
     def clients(self) -> DoorClients:

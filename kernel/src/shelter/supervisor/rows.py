@@ -1,17 +1,62 @@
-"""What a stored connection may hold: its id and its settings."""
+"""A stored connection: the id and the settings it may hold, and how it is listed."""
 
 import re
 from collections.abc import Collection, Mapping
+from dataclasses import dataclass, field
 
 from pydantic import JsonValue, ValidationError
 from shelter_core import InvalidArguments, Plugin
 
+from shelter.db import StoredConnection
 from shelter.operations import KERNEL_NAMESPACES
+from shelter.supervisor.health import RunStatus
+from shelter.supervisor.supervised import Supervised
 from shelter.validation import explain, issues
 
 _ID = re.compile(r"^[a-z][a-z0-9_]*$")
 # The `connections.id` column; entity ids add a local id to it.
 _ID_LENGTH = 64
+
+
+@dataclass(frozen=True, slots=True)
+class ConnectionInfo:
+    id: str
+    plugin: str
+    enabled: bool
+    status: RunStatus
+    # Why it is in `error`.
+    problem: str | None = None
+    # As stored, secrets in clear; for the owner's view, which hides them.
+    settings: Mapping[str, JsonValue] = field(default_factory=dict[str, JsonValue], repr=False)
+    # Local entity id -> the owner's guest visibility override.
+    guests: Mapping[str, bool] = field(default_factory=dict[str, bool])
+
+
+def listed(row: StoredConnection, installed: bool, supervised: Supervised | None) -> ConnectionInfo:
+    status: RunStatus = "stopped"
+    problem: str | None = None
+    if not installed:
+        status, problem = "error", f"plugin {row.plugin} is not installed"
+    elif supervised is not None:
+        status, problem = supervised.status, supervised.problem
+    return ConnectionInfo(
+        row.id, row.plugin, row.enabled, status, problem, row.settings, row.guests
+    )
+
+
+def new_row(
+    plugin: Plugin,
+    settings: Mapping[str, JsonValue],
+    taken: Collection[str],
+    *,
+    connection: str | None,
+    enabled: bool,
+) -> StoredConnection:
+    """A row with valid settings, under `connection` or a suggested id."""
+    connection = connection or suggest_id(plugin.id, taken)
+    check_id(connection, taken)
+    stored = validated(plugin, connection, settings)
+    return StoredConnection(connection, plugin.id, enabled, stored, {})
 
 
 def check_id(connection: str, taken: Collection[str]) -> None:

@@ -18,7 +18,7 @@ from shelter_core import (
 
 from shelter.supervisor.backoff import Backoff
 from shelter.supervisor.health import Health, RunStatus, connection_health
-from shelter.supervisor.host import Host, HostParts
+from shelter.supervisor.host import Host, HostParts, cancelling
 from shelter.validation import explain
 
 log = logging.getLogger(__name__)
@@ -56,6 +56,8 @@ class Supervised:
         self._host: Host | None = None
         # Two saves at once would each start from the same settings.
         self._saving = asyncio.Lock()
+        # Set by the supervisor, which runs `run` in its task group.
+        self.task: asyncio.Task[None] | None = None
 
     def running(self) -> Connection[Settings] | None:
         if self.status != "running" or self._host is None or self._host.closed:
@@ -112,6 +114,11 @@ class Supervised:
                 self._set("running")
                 await _forever()
         except Exception as err:
+            if cancelling():
+                # A task raised while the group cancelled it: this is a stop, not a crash.
+                await self._close(host)
+                self._set("stopped")
+                raise asyncio.CancelledError from err
             ran = self.status == "running"
             problem = _problem(ran, err)
             await self._close(host)

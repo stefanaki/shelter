@@ -169,6 +169,7 @@ class Host:
         self._entities[entity.local_id] = entity
 
     def remove(self, local_id: str) -> None:
+        self._check_open()
         if self._entities.pop(local_id, None) is not None:
             self._parts.registry.remove(f"{self._id}.{local_id}")
 
@@ -239,7 +240,17 @@ class Host:
                 await job()
                 self._failing.pop(key, None)
             except Exception as err:
+                if cancelling():
+                    # The job raised while it was cancelled: the connection is stopping.
+                    raise asyncio.CancelledError from err
                 if key not in self._failing:
                     self._log.warning("%s failed: %s", name, describe_error(err), exc_info=True)
                 self._failing[key] = f"{name}: {describe_error(err)}"
             await asyncio.sleep(seconds)
+
+
+def cancelling() -> bool:
+    """The current task is being cancelled, though an error may have replaced the
+    `CancelledError`."""
+    task = asyncio.current_task()
+    return task is not None and task.cancelling() > 0
