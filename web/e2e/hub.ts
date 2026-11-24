@@ -7,7 +7,7 @@ import type { Page, WebSocketRoute } from "@playwright/test";
 import type { CallMessage, ClientMessage, ConnectionOut, HubMessage, JsonValue, PairStartOut, PendingOut, Role } from "../sdk/src/wire.gen";
 import { answerAdmin, CLIENT, NOW } from "./admin";
 import { FIXTURE_CONNECTION, FIXTURE_MODULE, FIXTURE_UI, FIXTURES, SIZED, type Fixture, type SizedFixture } from "./fixture";
-import { PLUGIN_CONNECTIONS, PLUGIN_SIZED, uiFile } from "./plugins";
+import { CLUSTER_CONNECTION, CLUSTER_FIXTURES, CLUSTER_RESULTS, PLUGIN_CONNECTIONS, PLUGIN_SIZED, uiFile } from "./plugins";
 
 function connection(id: string, name: string): ConnectionOut {
   return { id, plugin: id, name, status: "running", health: { level: "ok", problem: null }, ui: null };
@@ -33,6 +33,8 @@ export interface HubOptions {
   forms?: boolean;
   /** Connections list the corpus's `Unions` and `Collections` edge-case forms. */
   cases?: boolean;
+  /** Add a Kubernetes connection with its Cluster page, its entities and its queries. */
+  cluster?: boolean;
 }
 
 /** The fixture's lamp and sensor and each plugin's cards, at each size. */
@@ -93,14 +95,17 @@ class FakeHub {
   }
 
   /** `fixture.light.set` on a light merges its arguments into the light's state, which
-   * arrives before the result; `admin.ts` answers the kernel's operations and the setup
-   * actions; any other call is not found. */
+   * arrives before the result; with `cluster`, its queries answer from `plugins.ts`;
+   * `admin.ts` answers the kernel's operations and the setup actions; any other call is not
+   * found. */
   private call({ id, target, op, args = {} }: CallMessage): void {
     const state = this.states.get(target);
     if (op === "fixture.light.set" && state && this.lights.has(target)) {
       this.setState(target, { ...state, ...args });
       return this.send({ type: "result", id, ok: true, result: null, error: null });
     }
+    const cluster = this.options.cluster && target === CLUSTER_CONNECTION.id ? CLUSTER_RESULTS[op] : undefined;
+    if (cluster !== undefined) return this.send({ type: "result", id, ok: true, result: cluster, error: null });
     const answer = answerAdmin(target, op, args, { ...this.options, role: this.role });
     if (answer && "result" in answer) return this.send({ type: "result", id, ok: true, result: answer.result, error: null });
     if (answer) return this.send({ type: "result", id, ok: false, result: null, error: answer.error });
@@ -113,8 +118,8 @@ const PAIR_START: PairStartOut = { request_id: "r1", secret: "s", code: "482913"
 /** Answer the shell as a hub would, then open `path`. */
 export async function openShell(page: Page, path: string, options: HubOptions = {}): Promise<void> {
   await page.clock.setFixedTime(NOW * 1000);
-  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, NOTES, AGENT, NOTIFY];
-  const fixtures = [...FIXTURES, ...(options.cards ? CARDS.map((s) => s.fixture) : []), SHOPPING];
+  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, ...(options.cluster ? [CLUSTER_CONNECTION] : []), NOTES, AGENT, NOTIFY];
+  const fixtures = [...FIXTURES, ...(options.cards ? CARDS.map((s) => s.fixture) : []), ...(options.cluster ? CLUSTER_FIXTURES : []), SHOPPING];
   await page.routeWebSocket(/\/api\/ws$/, (ws) => {
     if (options.unpaired) return void ws.close({ code: 4401, reason: "not paired" });
     new FakeHub(ws, options.role ?? "owner", options).open(connections, fixtures);
