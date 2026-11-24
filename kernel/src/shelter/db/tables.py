@@ -66,9 +66,12 @@ class LastStateRow(Base):
 
     __tablename__ = "last_states"
     entity_id: Mapped[str] = mapped_column(String(200), primary_key=True)
-    # The entity's type ids, most specific first, so a saved call is checked while its
-    # connection is down.
+    # The entity as the registry lists it while its connection is down. `types` are its type
+    # ids, most specific first, so a saved call is checked then too; `guests` is the
+    # plugin's default.
+    name: Mapped[str] = mapped_column(String(200))
     types: Mapped[list[str]] = mapped_column(JSON)
+    guests: Mapped[bool] = mapped_column(Boolean)
     value: Mapped[dict[str, JsonValue]] = mapped_column(JSON)
     at: Mapped[float] = mapped_column(Float)
 

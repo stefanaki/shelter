@@ -512,6 +512,9 @@ the store. Until the cutover `config.toml` may still hold v2's `[llm]`, `[agent]
 `import-v2` reads them raw into connection settings. Backup, the systemd service and
 `shelter service tailscale` are as v2.
 
+Migration 0006 adds the entity's `name` and `guests` (the plugin's default) to
+`last_states`, for the registry (§5.2).
+
 ## 6. The media interfaces (`shelter-media`)
 
 ```python

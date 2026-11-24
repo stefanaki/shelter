@@ -133,6 +133,22 @@ async def test_a_v2_database_keeps_v2s_plugin_tables_for_import_v2(tmp_path: Pat
     assert {table: len(rows(path, table)) for table in V2_TABLES} == dict.fromkeys(V2_TABLES, 1)
 
 
+async def test_last_states_saved_without_a_name_are_dropped(tmp_path: Path) -> None:
+    path = tmp_path / "shelter.db"
+    migrate_to(path, "0005")
+    with closing(sqlite3.connect(path)) as connection:
+        connection.execute(
+            "INSERT INTO last_states VALUES ('tapo.plug', '{\"on\": true}', 9.0, '[\"tapo.plug\"]')"
+        )
+        connection.commit()
+
+    db = await Database.open(path)
+    try:
+        assert await LastStates(db).load() == []
+    finally:
+        await db.close()
+
+
 async def test_migrations_run_from_empty_and_match_the_tables(db: Database, tmp_path: Path) -> None:
     engine = create_engine(f"sqlite:///{tmp_path / 'data' / 'shelter.db'}")
 
@@ -168,12 +184,14 @@ async def test_opening_tightens_a_loose_file(tmp_path: Path) -> None:
 async def test_opening_again_keeps_the_data(tmp_path: Path) -> None:
     path = tmp_path / "shelter.db"
     first = await Database.open(path)
-    await LastStates(first).save([StoredState("a.b", ("a.t",), {"on": True}, 1.0)])
+    await LastStates(first).save([StoredState("a.b", "B", ("a.t",), False, {"on": True}, 1.0)])
     await first.close()
 
     again = await Database.open(path)
     try:
-        assert await LastStates(again).load() == [StoredState("a.b", ("a.t",), {"on": True}, 1.0)]
+        assert await LastStates(again).load() == [
+            StoredState("a.b", "B", ("a.t",), False, {"on": True}, 1.0)
+        ]
     finally:
         await again.close()
 
@@ -201,23 +219,35 @@ async def test_a_call_that_waits_too_long_for_the_database_times_out(tmp_path: P
     await db.close()
 
 
-async def test_last_states_keep_their_type_ids_and_save_inserts_and_replaces(
+async def test_last_states_keep_their_entity_and_save_inserts_and_replaces(
     db: Database,
 ) -> None:
     states = LastStates(db)
-    await states.save([StoredState("a.one", ("a.light", "light"), {"on": True}, 1.0)])
+    await states.save([StoredState("a.one", "One", ("a.light", "light"), True, {"on": True}, 1.0)])
     await states.save(
         [
-            StoredState("a.one", ("a.light", "light"), {"on": False}, 2.0),
-            StoredState("a.two", ("a.dimmer",), {"level": 3}, 2.0),
+            StoredState("a.one", "Lamp", ("a.light", "light"), False, {"on": False}, 2.0),
+            StoredState("a.two", "Two", ("a.dimmer",), False, {"level": 3}, 2.0),
         ]
     )
     await states.save([])
 
     assert sorted(await states.load(), key=lambda row: row.entity_id) == [
-        StoredState("a.one", ("a.light", "light"), {"on": False}, 2.0),
-        StoredState("a.two", ("a.dimmer",), {"level": 3}, 2.0),
+        StoredState("a.one", "Lamp", ("a.light", "light"), False, {"on": False}, 2.0),
+        StoredState("a.two", "Two", ("a.dimmer",), False, {"level": 3}, 2.0),
     ]
+
+
+async def test_last_states_delete_the_given_entities(db: Database) -> None:
+    states = LastStates(db)
+    await states.save(
+        [StoredState(f"a.{n}", n, ("a.light",), False, {"on": True}, 1.0) for n in "xyz"]
+    )
+
+    await states.delete(["a.x", "a.z", "a.none"])
+    await states.delete([])
+
+    assert [s.entity_id for s in await states.load()] == ["a.y"]
 
 
 async def test_connection_rows_keep_the_order_they_were_added_in(db: Database) -> None:
@@ -260,7 +290,9 @@ async def test_removing_a_connection_deletes_its_store_and_last_states(db: Datab
         await rows.add(StoredConnection(connection, "hello", True, {}, {}))
         await stores.store(connection).set("token", "t")
         await stores.store(connection).collection("notes", StoredNote).put("n", StoredNote())
-        await LastStates(db).save([StoredState(f"{connection}.desk", ("t",), {"on": True}, 1.0)])
+        await LastStates(db).save(
+            [StoredState(f"{connection}.desk", "Desk", ("t",), False, {"on": True}, 1.0)]
+        )
 
     await rows.remove("home_1")
 
