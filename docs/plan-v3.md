@@ -91,7 +91,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 26 | News | M | todo |
 | 27 | Interfaces: `shelter-media` | M | done (edba7b4) |
 | 28a | Interfaces: `@shelter/media`, the module | L | done (c496a63) |
-| 28b | Interfaces: the shell serves and loads `@shelter/media` | M | todo |
+| 28b | Interfaces: the shell serves and loads `@shelter/media` | M | done (3fcc5f2) |
 | 29 | LG TV | M | todo |
 | 30 | PipeWire | M | todo |
 | 31 | Media: the byte proxy | M | todo |
