@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 import shelter_core
-from shelter.auth import Clients
+from shelter.auth import PairedClients
 from shelter.db import ClientRows, Database
 from shelter_core import Caller, PairedClient
 
@@ -24,8 +24,8 @@ async def db(tmp_path: Path) -> AsyncIterator[Database]:
     await db.close()
 
 
-async def loaded(db: Database, clock: Clock) -> Clients:
-    clients = Clients(ClientRows(db), clock)
+async def loaded(db: Database, clock: Clock) -> PairedClients:
+    clients = PairedClients(ClientRows(db), clock)
     await clients.load()
     return clients
 

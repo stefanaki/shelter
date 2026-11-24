@@ -35,7 +35,7 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-class Clients:
+class PairedClients:
     """Kept in memory, by token hash: a home has a handful of clients. The table is the truth."""
 
     def __init__(self, rows: ClientRows, clock: Callable[[], float]) -> None:
