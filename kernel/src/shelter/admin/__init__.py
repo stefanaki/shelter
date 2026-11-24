@@ -13,7 +13,6 @@ from shelter.supervisor import Supervisor
 
 __all__ = ["add_admin_operations", "admin_operation_specs"]
 
-# The class of each namespace's handlers.
 _HANDLERS: Mapping[str, type] = {
     "connections": ConnectionOps,
     "clients": ClientOps,

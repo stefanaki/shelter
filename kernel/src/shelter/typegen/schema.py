@@ -1,6 +1,7 @@
 """One generated TypeScript file as a JSON Schema: its named types and its operations map,
 the shape `web/scripts/typegen.mjs` compiles."""
 
+import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal, cast
@@ -80,14 +81,20 @@ def file_schema(file: TypesFile) -> dict[str, JsonValue]:
 def _operations_map(
     file: TypesFile, found: Mapping[tuple[str, str], Any], defs: dict[str, Any]
 ) -> dict[str, Any]:
-    """Each operation's argument model moves to the definition `<Op id>Args`."""
+    """Each operation's argument model moves to the definition `<Op id>Args`; one that the
+    file refers to elsewhere stays, and the map gets a copy."""
     entries: dict[str, Any] = {}
     for op in sorted(file.operations):
         ref: str = found[("args", op)]["$ref"]
         args_name = f"{pascal(op)}Args"
         if args_name in defs:
             raise RuntimeError(f"{op}: the name {args_name} is taken")
-        defs[args_name] = {**defs.pop(ref.rsplit("/", 1)[1]), "title": args_name}
+        model = ref.rsplit("/", 1)[1]
+        others = [schema for key, schema in found.items() if key != ("args", op)]
+        if f'"{ref}"' in json.dumps([others, defs]):
+            defs[args_name] = {**defs[model], "title": args_name}
+        else:
+            defs[args_name] = {**defs.pop(model), "title": args_name}
         entries[op] = {
             "type": "object",
             "properties": {

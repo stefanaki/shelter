@@ -16,7 +16,7 @@ from shelter.forms.cases import CASES
 from shelter.forms.corpus import CORPUS, SHIPPED_VALUES, Corpus
 from shelter.operations import KERNEL_NAMESPACES
 from shelter.typegen import WIRE_TYPES, generated_files, wire_file
-from shelter.typegen.schema import file_schema
+from shelter.typegen.schema import Named, TypesFile, file_schema
 from shelter_core import Connection, Entity, Plugin, Settings, State, action, query
 from supervision import supervising
 
@@ -108,7 +108,7 @@ def test_every_message_both_ways_is_in_the_wire() -> None:
     }
     assert ref_names(defs["ClientMessage"]["oneOf"]) == {"CallMessage", "ChannelMessage"}
     pairing = {"PairStart", "PairCheck", "PairStartOut", "PairCheckOut", "PairingNotice"}
-    assert pairing | {"PendingOut", "ClientOut", "Call", "Range"} <= defs.keys()
+    assert pairing | {"PendingOut", "ClientOut", "Call", "Range", "OpenUrl"} <= defs.keys()
 
 
 def test_a_message_s_type_is_a_required_constant() -> None:
@@ -195,6 +195,23 @@ def test_a_plugin_s_states_and_operations_go_to_its_ui_in_the_repository(
         "items": {"$ref": "#/$defs/Entry"},
     }
     assert defs["Entry"]["required"] == ["at", "text"]
+
+
+def test_an_argument_model_named_elsewhere_in_the_file_keeps_its_definition() -> None:
+    spec = TAPES.operations["tapes.tape.write"]
+    file = TypesFile(
+        title="Shared",
+        description="",
+        types=[Named.model(spec.args, "validation")],
+        operations={spec.id: spec},
+    )
+
+    defs = as_json(file_schema(file))["$defs"]
+
+    name = spec.args.__name__
+    assert defs[name]["required"] == defs["TapesTapeWriteArgs"]["required"] == ["text"]
+    entry = defs["Operations"]["properties"]["tapes.tape.write"]["properties"]
+    assert entry["args"] == {"$ref": "#/$defs/TapesTapeWriteArgs"}
 
 
 def test_a_plugin_without_ui_sources_in_the_repository_gets_no_types(tmp_path: Path) -> None:

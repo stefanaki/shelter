@@ -123,6 +123,7 @@ export interface ShelterWire {
   PendingOut: PendingOut;
   Call: Call;
   Range: Range;
+  OpenUrl: OpenUrl;
   KernelOperations: KernelOperations;
 }
 /**
@@ -755,6 +756,15 @@ export interface Call {
 export interface Range {
   min: number;
   max: number;
+}
+/**
+ * A setup action's result: the shell opens `url` in the browser.
+ *
+ * This interface was referenced by `ShelterWire`'s JSON-Schema
+ * via the `definition` "OpenUrl".
+ */
+export interface OpenUrl {
+  url: string;
 }
 /**
  * Each operation's arguments and result, by operation id.
