@@ -69,7 +69,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 9 | Kernel: sessions and the wire | M | done (9040e24) |
 | 10 | Kernel: channels | S | todo |
 | 11 | Kernel: processes | S | done (8838353) |
-| 12 | Kernel: admin operations and setup actions | M | todo |
+| 12 | Kernel: admin operations and setup actions | M | done (f3daa9b) |
 | 13 | Kernel: HTTP, connection routes and plugin UIs | M | done (615d230) |
 | 14 | Kernel: the app, the admin socket, the CLI and typegen | M | todo |
 | 15a | SDK: the host, typed calls and the Vite preset | M | done (6e7878f) |
