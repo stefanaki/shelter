@@ -1,5 +1,6 @@
 // The shell on phones and desktops: pairing, the splash, then the frame around the view the
 // route names.
+import { ListCache, ListCacheContext, MediaClientContext, type MediaClient } from "@shelter/media";
 import { EmptyState, Page, PageRouteContext, type PageRoute } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { SignpostIcon } from "@phosphor-icons/react";
@@ -46,23 +47,36 @@ export function MobileApp() {
   );
 }
 
-/** What the shell keeps while it runs (docs/ui.md §8.1): the history entries' marks and the
- * main column's scroll position per entry. */
+/** What the shell keeps while it runs (docs/ui.md §8.1): the history entries' marks, the
+ * main column's scroll position per entry, and each page's list cache. */
 interface Memory {
   marks: HistoryMarks;
   scroll: Map<string, number>;
+  lists: Map<string, ListCache>;
 }
 
 export function Shell({ route }: { route: Route }) {
-  const [memory] = useState<Memory>(() => ({ marks: historyMarks(), scroll: new Map() }));
+  const [memory] = useState<Memory>(() => ({ marks: historyMarks(), scroll: new Map(), lists: new Map() }));
   useEffect(() => memory.marks.start(), [memory]);
   return (
     <OpenConnectionPageContext.Provider value={openPage}>
-      <OffersProvider>
-        <ShellFrame route={route} memory={memory} />
-      </OffersProvider>
+      <ForMedia>
+        <OffersProvider>
+          <ShellFrame route={route} memory={memory} />
+        </OffersProvider>
+      </ForMedia>
     </OpenConnectionPageContext.Provider>
   );
+}
+
+const MEDIA_PLUGIN = "media";
+
+/** Tells the media parts the running media connection, whose routes serve art and live
+ * pictures. */
+function ForMedia({ children }: { children: ReactNode }) {
+  const connection = useHub((s) => s.connections.find((c) => c.plugin === MEDIA_PLUGIN && c.status === "running")?.id ?? null);
+  const client = useMemo<MediaClient>(() => ({ connection, ownPlayer: null }), [connection]);
+  return <MediaClientContext.Provider value={client}>{children}</MediaClientContext.Provider>;
 }
 
 function openPage(connection: string, page: string, path: string[] = []): void {
@@ -199,12 +213,24 @@ function PluginPage({ id, path, memory }: { id: string; path: string[]; memory: 
     }),
     [id, key, memory],
   );
+  const lists = listCache(memory, id);
   if (!page) return <p className="p-6 text-center text-muted-foreground">{t("home.empty")}</p>;
   return (
     <Page>
       <PageRouteContext.Provider value={route}>
-        <PageSlot page={page} />
+        <ListCacheContext.Provider value={lists}>
+          <PageSlot page={page} />
+        </ListCacheContext.Provider>
       </PageRouteContext.Provider>
     </Page>
   );
+}
+
+function listCache(memory: Memory, page: string): ListCache {
+  let lists = memory.lists.get(page);
+  if (!lists) {
+    lists = new ListCache();
+    memory.lists.set(page, lists);
+  }
+  return lists;
 }

@@ -21,6 +21,9 @@ from pydantic import JsonValue
 from shelter_core import (
     TARGETS_KEY,
     Call,
+    EntityTypeInfo,
+    EventInfo,
+    FormSpec,
     InvalidArguments,
     Issue,
     NotFound,
@@ -29,6 +32,7 @@ from shelter_core import (
     Range,
     action,
 )
+from shelter_core.form_spec import BooleanNode, ChoiceNode, ChoiceOption, ObjectNode, Slot
 from supervision import GUEST, Kernel, supervising
 
 
@@ -99,6 +103,36 @@ class TestPlugins:
                 assert catalog.plugins() == [
                     PluginInfo("hello", "Hello", guidance="Lamps dim.", running=True),
                     PluginInfo("other", "Other", guidance="", running=False),
+                ]
+
+
+class TestTypes:
+    async def test_every_entity_type_is_listed_with_the_schema_of_each_of_its_events(
+        self, tmp_path: Path
+    ) -> None:
+        knocked = EventInfo(
+            "hello.knocked",
+            {
+                "additionalProperties": False,
+                "properties": {"times": {"title": "Times", "type": "integer"}},
+                "required": ["times"],
+                "title": "Knocked",
+                "type": "object",
+            },
+        )
+        muted = EventInfo(
+            "audio.muted",
+            {"additionalProperties": False, "properties": {}, "title": "Muted", "type": "object"},
+        )
+
+        async with hub(tmp_path) as (kernel, home):
+            for catalog in (kernel.operations.catalog, home.hub.catalog):
+                assert catalog.types() == [
+                    EntityTypeInfo("audio.speaker", (muted,)),
+                    EntityTypeInfo("hello.door", (knocked,)),
+                    EntityTypeInfo("hello.lamp", ()),
+                    EntityTypeInfo("hello.radio", (muted,)),
+                    EntityTypeInfo("other.tower", (muted,)),
                 ]
 
 
@@ -186,6 +220,71 @@ class TestSchema:
 
             assert catalog.schema("hello.lamp.set")[TARGETS_KEY] == []
             assert catalog.schema("hello.scan")[TARGETS_KEY] == []
+
+
+def slot(form: FormSpec, name: str) -> Slot:
+    assert isinstance(form.root, ObjectNode)
+    return next(s for s in form.root.fields if s.name == name)
+
+
+class TestForm:
+    async def test_the_values_its_targets_offer_are_a_choice(self, tmp_path: Path) -> None:
+        async with hub(tmp_path) as (kernel, home):
+            for catalog in (kernel.operations.catalog, home.hub.catalog):
+                form = catalog.form("hello.lamp.set")
+
+                assert slot(form, "on").node == BooleanNode(label="On")
+                assert slot(form, "effect").node == ChoiceNode(
+                    label="Effect",
+                    nullable=True,
+                    options=[
+                        ChoiceOption(value="Aurora", label="Aurora"),
+                        ChoiceOption(value="Disco", label="Disco"),
+                    ],
+                )
+
+    async def test_one_value_or_none_is_still_a_choice(self, tmp_path: Path) -> None:
+        async with supervising(tmp_path, PLUGINS) as kernel:
+            home = await kernel.start("hello", "home", Hello)
+            catalog = kernel.operations.catalog
+            assert slot(catalog.form("hello.lamp.set"), "effect").node.kind == "choice"
+
+            home.add(Lamp("desk", effects=["Aurora"]))
+
+            effect = slot(catalog.form("hello.lamp.set"), "effect").node
+            assert isinstance(effect, ChoiceNode)
+            assert [o.value for o in effect.options] == ["Aurora"]
+
+    async def test_an_entity_argument_is_a_choice_of_the_entities_of_its_type(
+        self, tmp_path: Path
+    ) -> None:
+        async with hub(tmp_path) as (kernel, home):
+            home.add(Door("back", guests=True))
+            catalog = kernel.operations.catalog
+
+            door = slot(catalog.form("hello.lamp.follow"), "door")
+            seen = slot(catalog.form("hello.lamp.follow", caller=GUEST), "door")
+
+            assert door.required
+            assert door.node == ChoiceNode(
+                label="Door",
+                help="Entity id",
+                options=[
+                    ChoiceOption(value="home.back", label="Home.back"),
+                    ChoiceOption(value="home.front", label="Home.front"),
+                ],
+            )
+            assert isinstance(seen.node, ChoiceNode)
+            assert [o.value for o in seen.node.options] == ["home.back"]
+
+    async def test_a_guest_gets_no_form_of_an_operation_not_for_guests(
+        self, tmp_path: Path
+    ) -> None:
+        async with hub(tmp_path) as (kernel, _):
+            with pytest.raises(PermissionDenied):
+                kernel.operations.catalog.form("hello.lamp.set_white", caller=GUEST)
+            with pytest.raises(NotFound):
+                kernel.operations.catalog.form("hello.nope")
 
 
 class TestValidate:

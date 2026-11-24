@@ -1,0 +1,27 @@
+{
+  "name": "@shelter/media",
+  "version": "3.0.0",
+  "description": "The media interfaces' UI: the cards of media.player and media.stream_source, and the media parts plugin pages draw (art, tiles, search, players, streams, a TV's remote).",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
+    "@shelter/sdk": "*",
+    "hls.js": "^1.7.4",
+    "react": "^19.3.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^19.3.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  }
+}

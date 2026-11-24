@@ -4,6 +4,29 @@ import logging
 from collections.abc import Mapping, Sequence
 
 from pydantic import BaseModel, JsonValue
+from shelter_core.form_spec import (
+    BooleanNode,
+    Choice,
+    ConstNode,
+    Default,
+    FormSpec,
+    JsonNode,
+    JsonReason,
+    ListNode,
+    MapNode,
+    Node,
+    NumberNode,
+    ObjectNode,
+    RefNode,
+    SecretNode,
+    Slot,
+    SlotGroup,
+    TextFormat,
+    TextNode,
+    TupleNode,
+    UnionNode,
+    UnionVariant,
+)
 
 from shelter.forms.choices import enum_node, union_choice
 from shelter.forms.jsonschema import (
@@ -28,29 +51,6 @@ from shelter.forms.labels import (
     variant_label,
 )
 from shelter.forms.schema import FormJsonSchema
-from shelter.forms.spec import (
-    BooleanNode,
-    Choice,
-    ConstNode,
-    Default,
-    FormSpec,
-    JsonNode,
-    JsonReason,
-    ListNode,
-    MapNode,
-    Node,
-    NumberNode,
-    ObjectNode,
-    RefNode,
-    SecretNode,
-    Slot,
-    SlotGroup,
-    TextFormat,
-    TextNode,
-    TupleNode,
-    UnionNode,
-    UnionVariant,
-)
 
 log = logging.getLogger(__name__)
 

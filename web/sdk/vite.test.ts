@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "vite";
 import { afterEach, describe, expect, it } from "vitest";
+import { SHARED_MODULES } from "./shared-modules";
 import { pluginUi } from "./vite";
 
 let dirs: string[] = [];
@@ -97,6 +98,24 @@ export default {
 } satisfies PluginUi;
 `;
 
+/** A UI that uses every shared module. */
+const SHARED = Object.keys(SHARED_MODULES);
+const ALL_SHARED = [
+  ...SHARED.map((module, i) => `import * as shared${i} from ${JSON.stringify(module)};`),
+  `export default { pages: [], shared: [${SHARED.map((_, i) => `shared${i}`).join(", ")}] };`,
+].join("\n");
+
+// Named apart from its import, so the dependency test does not read the SDK importing it.
+const MEDIA = "@shelter/media";
+const REMOTE = `
+import { DPad } from ${JSON.stringify(MEDIA)};
+import type { PluginUi } from "@shelter/sdk";
+const KEYS = { up: "Up", down: "Down", left: "Left", right: "Right", ok: "OK" };
+export default {
+  entities: { "tv.remote": { card: () => <DPad label="Remote" keys={KEYS} onPress={() => undefined} /> } },
+} satisfies PluginUi;
+`;
+
 const LIBRARY = { id: "library", title: { en: "Library", el: "Βιβλιοθήκη" }, icon: "books", guests: true };
 
 describe("pluginUi", () => {
@@ -145,6 +164,20 @@ describe("pluginUi", () => {
     expect(entry).toContain('from"/sdk/v3/sdk.js"');
     expect(entry).toContain('from"/sdk/v3/react-jsx-runtime.js"');
     expect(entry).not.toMatch(/useSyncExternalStore|createElement/);
+  });
+
+  it("imports each shared module from its shim, and bundles none of them", async () => {
+    const { entry } = await built(fixture({ "index.tsx": ALL_SHARED }));
+
+    for (const shim of Object.values(SHARED_MODULES)) expect(entry).toContain(`from"/sdk/v3/${shim}"`);
+    expect(entry).not.toMatch(/useSyncExternalStore|twMerge|hls/);
+  });
+
+  it("takes the media parts from the shell's shim, and bundles none of them", async () => {
+    const { entry } = await built(fixture({ "index.tsx": REMOTE }));
+
+    expect(entry).toMatch(/import\{DPad( as \w+)?\}from"\/sdk\/v3\/media\.js"/);
+    expect(entry).not.toMatch(/aria-label|grid-cols-3|rounded-full/);
   });
 
   it("takes the SDK's components from the shell's shim, and bundles none of them", async () => {

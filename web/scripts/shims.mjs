@@ -1,6 +1,6 @@
-// The shims plugin UIs import React and the SDK from: each re-exports what the shell put on
-// `window.__shelter` at startup (src/host/expose.ts), so a plugin uses the shell's one React
-// and one store. scripts/build-shims.mjs writes them into the build.
+// The shims plugin UIs import React, the SDK and the media parts from: each re-exports what
+// the shell put on `window.__shelter` at startup (src/host/expose.ts), so a plugin uses the
+// shell's one React and one store. scripts/build-shims.mjs writes them into the build.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
