@@ -1,6 +1,8 @@
-"""The weather plugin's entity type, `weather.forecast`: now, the next hours, the next days."""
+"""A forecast as Open-Meteo gives it: now, the next hours and the next days."""
 
-from shelter_core import EntityType, Value
+from dataclasses import dataclass
+
+from shelter_core import Value
 
 
 class WeatherUnits(Value):
@@ -39,17 +41,8 @@ class WeatherDay(Value):
     sunset: str
 
 
-class Forecast(EntityType):
-    location: str
-    temperature: float  # now
-    code: int  # now
-    # Over the next `alert_hours` hours (a setting), from the current one:
-    rain_peak_mm: float  # the highest hourly precipitation
-    rain_prob: float  # the highest probability; 0 when the model gives none
-    snow_cm: float  # the sum
-    gust_max: float
-    thunder: bool
-    alert: str  # one line in the hub's language; empty while dry and calm
+@dataclass(frozen=True, slots=True)
+class Reading:
     units: WeatherUnits
     current: WeatherNow
     hourly: list[WeatherHour]

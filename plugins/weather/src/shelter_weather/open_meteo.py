@@ -1,14 +1,13 @@
-"""The Open-Meteo forecast API: one request, read into a `Forecast`."""
+"""The Open-Meteo forecast API: one request, read into a `Reading`."""
 
 import asyncio
 from typing import Literal
 
 import httpx
 from pydantic import BaseModel, ValidationError
-from shelter_core import Locale, OperationFailed, OperationTimeout, describe_error
+from shelter_core import OperationFailed, OperationTimeout, describe_error
 
-from shelter_weather.forecast import Forecast, WeatherDay, WeatherHour, WeatherNow, WeatherUnits
-from shelter_weather.window import window
+from shelter_weather.forecast import Reading, WeatherDay, WeatherHour, WeatherNow, WeatherUnits
 
 URL = "https://api.open-meteo.com/v1/forecast"
 HOURS = 24
@@ -79,16 +78,12 @@ class _Refusal(BaseModel):
 async def fetch(
     http: httpx.AsyncClient,
     *,
-    location: str,
     latitude: float,
     longitude: float,
     timezone: str,
     temperature_unit: Literal["celsius", "fahrenheit"],
-    alert_hours: int,
-    locale: Locale,
-) -> Forecast:
-    """The forecast for one place. Times are local to `timezone`; the alert fields cover
-    the next `alert_hours` hours, and the alert line is in `locale`."""
+) -> Reading:
+    """The forecast for one place from the current hour, in times local to `timezone`."""
     params: dict[str, str | int | float] = {
         "latitude": latitude,
         "longitude": longitude,
@@ -113,7 +108,7 @@ async def fetch(
         raise OperationFailed(f"Open-Meteo answered {response.status_code}")
     try:
         read = _Response.model_validate_json(response.content)
-        return _forecast(read, location, alert_hours, locale)
+        return _reading(read)
     except ValueError as err:  # a ValidationError, or series of different lengths
         raise OperationFailed(f"Open-Meteo sent an unexpected forecast: {err}") from err
 
@@ -125,7 +120,7 @@ def _reason(response: httpx.Response) -> str:
         return response.text[:200]
 
 
-def _forecast(read: _Response, location: str, alert_hours: int, locale: Locale) -> Forecast:
+def _reading(read: _Response) -> Reading:
     now, h, d = read.current, read.hourly, read.daily
     # The hourly series starts at midnight; keep the next HOURS from the current hour.
     first = next((i for i, t in enumerate(h.time) if t[:13] >= now.time[:13]), 0)
@@ -153,8 +148,6 @@ def _forecast(read: _Response, location: str, alert_hours: int, locale: Locale) 
         )
         for t, temp, code, prob, mm, cm, gust, day in list(series)[first : first + HOURS]
     ]
-    wind_unit = read.current_units.wind_speed_10m
-    ahead = window(hours[:alert_hours], wind_unit=wind_unit, locale=locale)
     days = zip(
         d.time,
         d.weather_code,
@@ -165,17 +158,11 @@ def _forecast(read: _Response, location: str, alert_hours: int, locale: Locale) 
         d.sunset,
         strict=True,
     )
-    return Forecast(
-        location=location,
-        temperature=now.temperature_2m,
-        code=now.weather_code,
-        rain_peak_mm=ahead.rain_peak_mm,
-        rain_prob=ahead.rain_prob,
-        snow_cm=ahead.snow_cm,
-        gust_max=ahead.gust_max,
-        thunder=ahead.thunder,
-        alert=ahead.alert,
-        units=WeatherUnits(temperature=read.current_units.temperature_2m, wind_speed=wind_unit),
+    return Reading(
+        units=WeatherUnits(
+            temperature=read.current_units.temperature_2m,
+            wind_speed=read.current_units.wind_speed_10m,
+        ),
         current=WeatherNow(
             time=now.time,
             temperature=now.temperature_2m,
@@ -188,8 +175,8 @@ def _forecast(read: _Response, location: str, alert_hours: int, locale: Locale) 
         hourly=hours,
         daily=[
             WeatherDay(
-                date=date, code=code, max=hi, min=lo, precip_prob=rain, sunrise=rise, sunset=set_
+                date=date, code=code, max=high, min=low, precip_prob=rain, sunrise=rise, sunset=set_
             )
-            for date, code, hi, lo, rain, rise, set_ in days
+            for date, code, high, low, rain, rise, set_ in days
         ],
     )

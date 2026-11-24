@@ -1,19 +1,19 @@
 // The forecast's card: now, then the next hours, the details and the next days as it grows.
 // Its largest size holds the whole forecast, so it has no detail of its own (U9).
-import { Icon, Inline, intlTag, RangeBars, Stack, stateOf, Text, useLocale, type CardSize, type EntityOut } from "@shelter/sdk";
+import { Icon, Inline, intlTag, RangeBars, Stack, stateOf, Text, useLocale, type CardSize, type Entity } from "@shelter/sdk";
 import { SunHorizonIcon } from "@phosphor-icons/react";
 import { deg, iconFor } from "./conditions";
 import { useT, wmoKey, type Translate } from "./i18n";
-import type { Forecast } from "./types.gen";
+import type { ForecastState } from "./types.gen";
 
 /** From this width a card shows six hours, else three; from TALL the details; from TALLER the days. */
 const WIDE = 4;
 const TALL = 3;
 const TALLER = 4;
 
-export function ForecastCard({ entity, size }: { entity: EntityOut; size: CardSize }) {
+export function ForecastCard({ entity, size }: { entity: Entity; size: CardSize }) {
   const t = useT();
-  const w = stateOf<Forecast>(entity);
+  const w = stateOf<ForecastState>(entity);
   if (!w) return null;
   return (
     <Stack gap={2}>
@@ -25,7 +25,7 @@ export function ForecastCard({ entity, size }: { entity: EntityOut; size: CardSi
   );
 }
 
-function Now({ w, t }: { w: Forecast; t: Translate }) {
+function Now({ w, t }: { w: ForecastState; t: Translate }) {
   const c = w.current;
   const today = w.daily[0];
   return (
@@ -42,7 +42,7 @@ function Now({ w, t }: { w: Forecast; t: Translate }) {
   );
 }
 
-function Hours({ w, t, count }: { w: Forecast; t: Translate; count: number }) {
+function Hours({ w, t, count }: { w: ForecastState; t: Translate; count: number }) {
   return (
     <Inline justify="between" gap={1}>
       {w.hourly.slice(0, count).map((h, i) => (
@@ -58,7 +58,7 @@ function Hours({ w, t, count }: { w: Forecast; t: Translate; count: number }) {
 
 const hm = (iso: string) => iso.slice(11, 16);
 
-function Facts({ w, t }: { w: Forecast; t: Translate }) {
+function Facts({ w, t }: { w: ForecastState; t: Translate }) {
   const c = w.current;
   const today = w.daily[0];
   return (
@@ -78,7 +78,7 @@ function Facts({ w, t }: { w: Forecast; t: Translate }) {
   );
 }
 
-function Days({ w, t }: { w: Forecast; t: Translate }) {
+function Days({ w, t }: { w: ForecastState; t: Translate }) {
   const day = new Intl.DateTimeFormat(intlTag(useLocale()), { weekday: "short", timeZone: "UTC" });
   return (
     <RangeBars

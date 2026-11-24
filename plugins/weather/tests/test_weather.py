@@ -9,22 +9,23 @@ from typing import Any
 
 import httpx
 import pytest
-from shelter.agent.snapshot import summary
-from shelter.caller import Caller
-from shelter.config import Config, HubSettings, Paths
-from shelter.connections import ConnectionInfo
+from assembled import hub_paths, make_hub
+from shelter.config import Config, HubSettings
 from shelter.discovery import installed
 from shelter.hub import Hub
+from shelter.supervisor import ConnectionInfo
 from shelter.uis import find_ui
-from shelter_core import OperationFailed
+from shelter_core import Caller, OperationFailed
 from shelter_weather import PLUGIN
-from shelter_weather.forecast import Forecast, WeatherHour
+from shelter_weather.entities import ForecastState
+from shelter_weather.forecast import WeatherHour
 
 WAIT = 5.0
 # A reply recorded for Corfu on 2026-11-21 at 04:15: showers at 05:00 and 06:00.
 CORFU = Path(__file__).with_name("open_meteo_corfu.json")
 SETTINGS = {"name": "Athens", "latitude": 37.98, "longitude": 23.73, "timezone": "Europe/Athens"}
 GUEST = Caller("guest", "guest phone")
+REFRESH = ("weather.home", "weather.forecast.refresh")
 
 type Handler = Callable[[httpx.Request], httpx.Response]
 
@@ -98,8 +99,8 @@ def service() -> Service:
 
 @contextlib.asynccontextmanager
 async def serving(tmp_path: Path, service: Service, config: Config) -> AsyncGenerator[Hub]:
-    paths = Paths(tmp_path / "config", tmp_path / "data", tmp_path / "run")
-    hub = Hub(config=config, paths=paths, plugins=[PLUGIN], transport=httpx.MockTransport(service))
+    transport = httpx.MockTransport(service)
+    hub = make_hub(hub_paths(tmp_path), [PLUGIN], config=config, transport=transport)
     async with hub.running():
         yield hub
 
@@ -112,19 +113,33 @@ async def hub(tmp_path: Path, service: Service) -> AsyncIterator[Hub]:
 
 async def settled(hub: Hub) -> ConnectionInfo:
     async with asyncio.timeout(WAIT):
-        while (info := await hub.connections.get("weather")).status == "starting":  # noqa: ASYNC110
+        while (info := await hub.supervisor.get("weather")).status == "starting":  # noqa: ASYNC110
             await asyncio.sleep(0.01)
     return info
 
 
-def forecast(hub: Hub) -> Forecast:
-    state = hub.state.get("weather.home")
+def forecast(hub: Hub) -> ForecastState:
+    state = hub.registry.state("weather.home")
     assert state is not None
-    assert isinstance(state.value, Forecast)
+    assert isinstance(state.value, ForecastState)
     return state.value
 
 
-def ahead(value: Forecast) -> tuple[float, float, float, float, bool, str]:
+async def add(hub: Hub, settings: Mapping[str, Any]) -> ConnectionInfo:
+    await hub.supervisor.add("weather", settings)
+    return await settled(hub)
+
+
+async def refresh(hub: Hub) -> None:
+    await hub.supervisor.operations.call(*REFRESH, {}, GUEST)
+
+
+def scalars(value: ForecastState) -> dict[str, object]:
+    dumped = value.model_dump()
+    return {name: v for name, v in dumped.items() if not isinstance(v, (list, dict))}
+
+
+def ahead(value: ForecastState) -> tuple[float, float, float, float, bool, str]:
     """The alert fields."""
     return (
         value.rain_peak_mm,
@@ -139,9 +154,7 @@ def ahead(value: Forecast) -> tuple[float, float, float, float, bool, str]:
 async def test_the_forecast_holds_now_the_next_24_hours_and_the_days(
     hub: Hub, service: Service
 ) -> None:
-    await hub.connections.add("weather", SETTINGS)
-
-    assert (await settled(hub)).status == "running"
+    assert (await add(hub, SETTINGS)).status == "running"
     value = forecast(hub)
     assert value.location == "Athens"
     assert (value.temperature, value.code) == (18.4, 2)
@@ -176,9 +189,7 @@ async def test_alert_hours_sets_the_window_of_a_recorded_reply(
     service.handler = lambda _: httpx.Response(200, json=reply)
     hours = {} if alert_hours is None else {"alert_hours": alert_hours}
 
-    await hub.connections.add("weather", {**SETTINGS, "name": "Corfu", **hours})
-
-    assert (await settled(hub)).status == "running"
+    assert (await add(hub, {**SETTINGS, "name": "Corfu", **hours})).status == "running"
     value = forecast(hub)
     assert (value.temperature, value.code) == (16.2, 80)
     assert value.hourly[1] == WeatherHour(
@@ -246,9 +257,7 @@ async def test_the_alert_fields_cover_the_next_six_hours(
 ) -> None:
     service.handler = lambda _: httpx.Response(200, json=open_meteo(hour=hour, hours=hours))
 
-    await hub.connections.add("weather", SETTINGS)
-
-    assert (await settled(hub)).status == "running"
+    assert (await add(hub, SETTINGS)).status == "running"
     assert ahead(forecast(hub)) == expected
 
 
@@ -262,8 +271,7 @@ async def test_the_alert_is_in_the_hubs_language(tmp_path: Path, service: Servic
     service.handler = lambda _: httpx.Response(200, json=open_meteo(hours=hours))
 
     async with serving(tmp_path, service, Config(hub=HubSettings(locale="el"))) as hub:
-        await hub.connections.add("weather", SETTINGS)
-        await settled(hub)
+        await add(hub, SETTINGS)
 
         assert forecast(hub).alert == (
             "Βροχή από 15:00, έως 5,5 mm/h (70%). Χιόνι από 18:00, 1,2 cm. Ριπές ανέμου έως 55 km/h"
@@ -273,36 +281,41 @@ async def test_the_alert_is_in_the_hubs_language(tmp_path: Path, service: Servic
 async def test_everyone_at_home_sees_it_and_its_alert(hub: Hub, service: Service) -> None:
     wet = open_meteo(hours={"precipitation": {15: 2.0}})
     service.handler = lambda _: httpx.Response(200, json=wet)
-    await hub.connections.add("weather", SETTINGS)
-    await settled(hub)
+    await add(hub, SETTINGS)
 
-    entity = hub.operations.validate("weather.refresh", {"forecast": "weather.home"}).entity
-    assert entity is not None
-    assert (entity.type_id, entity.name, entity.guests) == ("weather.forecast", "Athens", True)
+    info = hub.registry.info("weather.home")
+    assert info is not None
+    assert (info.types, info.name, info.guests) == (("weather.forecast",), "Athens", True)
     assert forecast(hub).alert == "Rain from 15:00, up to 2 mm/h (20%)"
-    # The agent's snapshot shows the alert fields, not the hours or days.
-    assert summary(forecast(hub)) == (
-        '{"location":"Athens","temperature":18.4,"code":2,"rain_peak_mm":2,"rain_prob":20,'
-        '"snow_cm":0,"gust_max":20,"thunder":false,"alert":"Rain from 15:00, up to 2 mm/h (20%)"}'
-    )
+    # The summary, which the agent's snapshot and triggers read, is the alert fields: the
+    # hours and days are lists (D20).
+    assert scalars(forecast(hub)) == {
+        "location": "Athens",
+        "temperature": 18.4,
+        "code": 2,
+        "rain_peak_mm": 2,
+        "rain_prob": 20,
+        "snow_cm": 0,
+        "gust_max": 20,
+        "thunder": False,
+        "alert": "Rain from 15:00, up to 2 mm/h (20%)",
+    }
 
 
 async def test_start_fetches_once_and_the_first_poll_does_not_fetch_again(
     hub: Hub, service: Service
 ) -> None:
-    await hub.connections.add("weather", SETTINGS)
-    await settled(hub)
+    await add(hub, SETTINGS)
     await asyncio.sleep(0.1)
 
     assert len(service.requests) == 1
 
 
 async def test_a_guest_refreshes_the_forecast(hub: Hub, service: Service) -> None:
-    await hub.connections.add("weather", SETTINGS)
-    await settled(hub)
+    await add(hub, SETTINGS)
     service.handler = lambda _: httpx.Response(200, json=open_meteo(temperature=9.5, hour=23))
 
-    await hub.operations.run("weather.refresh", {"forecast": "weather.home"}, GUEST)
+    await refresh(hub)
 
     assert forecast(hub).current.temperature == 9.5
     assert forecast(hub).hourly[0].time == "2026-11-20T23:00"
@@ -314,9 +327,8 @@ async def test_a_refused_request_fails_the_start_with_open_meteos_reason(
     refusal = {"error": True, "reason": "Invalid timezone"}
     service.handler = lambda _: httpx.Response(400, json=refusal)
 
-    await hub.connections.add("weather", {**SETTINGS, "timezone": "Mars/Olympus"})
+    info = await add(hub, {**SETTINGS, "timezone": "Mars/Olympus"})
 
-    info = await settled(hub)
     assert info.status == "error"
     assert info.problem is not None
     assert "Invalid timezone" in info.problem
@@ -335,9 +347,8 @@ async def test_an_unexpected_answer_fails_the_start(
 ) -> None:
     service.handler = lambda _: httpx.Response(200, json=answer)
 
-    await hub.connections.add("weather", SETTINGS)
+    info = await add(hub, SETTINGS)
 
-    info = await settled(hub)
     assert info.status == "error"
     assert info.problem is not None
     assert "unexpected forecast" in info.problem
@@ -346,15 +357,14 @@ async def test_an_unexpected_answer_fails_the_start(
 async def test_an_unreachable_service_fails_a_refresh_with_a_plain_message(
     hub: Hub, service: Service
 ) -> None:
-    await hub.connections.add("weather", SETTINGS)
-    await settled(hub)
+    await add(hub, SETTINGS)
 
     def down(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("connection refused", request=request)
 
     service.handler = down
     with pytest.raises(OperationFailed, match="Open-Meteo cannot be reached: connection refused"):
-        await hub.operations.run("weather.refresh", {"forecast": "weather.home"}, GUEST)
+        await refresh(hub)
 
 
 def test_the_hub_finds_the_plugin_and_its_ui() -> None:

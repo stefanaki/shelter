@@ -1,4 +1,3 @@
-// Weather conditions by WMO code, as Phosphor icons.
 import { CloudIcon, CloudFogIcon, CloudLightningIcon, CloudMoonIcon, CloudRainIcon, CloudSnowIcon, CloudSunIcon, DropIcon, MoonIcon, SunIcon } from "@phosphor-icons/react";
 import type { IconType } from "@shelter/sdk";
 

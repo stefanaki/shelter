@@ -1,11 +1,11 @@
 import { CloudRainIcon, MoonIcon, SunIcon } from "@phosphor-icons/react";
-import type { CardSizes, PluginUi } from "@shelter/sdk";
+import type { CardSizes, EntityUi, PluginUi } from "@shelter/sdk";
 import { render, screen } from "@testing-library/react";
 import { Card, entity, fakeHost } from "@shelter/sdk/testing";
 import { expect, test } from "vitest";
 import { iconFor } from "./conditions";
 import WeatherUi from "./index";
-import type { Forecast } from "./types.gen";
+import type { ForecastState } from "./types.gen";
 
 const ID = "weather.home";
 
@@ -20,7 +20,7 @@ const hours = Array.from({ length: 24 }, (_, i) => ({
   is_day: i < 4,
 }));
 
-const value: Forecast = {
+const value: ForecastState = {
   location: "Athens",
   temperature: 18.4,
   code: 2,
@@ -39,7 +39,7 @@ const value: Forecast = {
   ],
 };
 
-function forecast(state: Forecast | null = value) {
+function forecast(state: ForecastState | null = value) {
   const host = fakeHost([entity(ID, "weather.forecast", { ...state })]);
   const home = host.entity(ID);
   return state ? home : { ...home, state: null };
@@ -79,9 +79,10 @@ test("a clear night shows the moon", () => {
   expect(iconFor(61, false)).toBe(CloudRainIcon);
 });
 
-test("an entity without a value draws nothing; pages and details are not drawn", () => {
-  const { container } = render(<>{WeatherUi.card({ entity: forecast(null), size: { w: 4, h: 5 } })}</>);
+test("an entity without a value draws nothing; the forecast has no detail and the UI no pages", () => {
+  const entry = WeatherUi.entities["weather.forecast"];
+  const { container } = render(<entry.card entity={forecast(null)} size={{ w: 4, h: 5 }} />);
   expect(container.textContent).toBe("");
-  expect((WeatherUi as PluginUi).page).toBeUndefined();
-  expect((WeatherUi as PluginUi).detail).toBeUndefined();
+  expect((entry as EntityUi).detail).toBeUndefined();
+  expect((WeatherUi as PluginUi).pages).toBeUndefined();
 });
