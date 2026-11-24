@@ -649,10 +649,11 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   file, and the agent's id joins `test_every_shipped_plugin_is_installed` once 22b gives it
   `PLUGIN`).
 - **Store:** `sessions`, `agent_runs` and `facts`, as `kernel/tests/test_store.py` maps
-  them. A fact's id becomes a string. Each store call is its own transaction: keep a run
-  before its session's time and count, and delete a session's runs before the session,
-  so a crash leaves only orphan runs, which the next prune drops. Keep the facts cap under
-  a lock in the agent: v2 counted and added in one transaction.
+  them (the agent's own tests then take over those queries). A fact's id becomes a string.
+  Each store call is its own transaction: keep a run before its session's time and count,
+  and delete the session before its runs, so a crash leaves only orphan runs, which the
+  next prune drops; prune also counts again the runs of the sessions it keeps. Keep the
+  facts cap under a lock in the agent: v2 counted and added in one transaction.
 - **Snapshot:** reads `EntityInfo` and `EntityState` from the hub door.
   `test_agent_snapshot.py`'s TV case uses a test subclass of `TvState` that carries
   `devmode_hours_left` (LG's, slice 29).
@@ -665,7 +666,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   prompt, the daily limit.
 - **Architecture:** §4.4, §7.1.
 - **From v2:** `hub/…/agent/agent.py`, `run.py`, `events.py`, `steps.py`, `tools.py`,
-  `prompt.py`.
+  `prompt.py`. `steps.py` drops its `_memory` lock: the store holds the facts cap (22a).
 - **Tools** (slice 6): a tool's schema is `catalog.schema(op, caller=<the asking
   client>)`: for a guest it lists only the targets and values guests see, and refuses an
   operation not for guests (v2 filtered by role). Its targets are `x-shelter-targets`. v2's

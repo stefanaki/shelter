@@ -210,3 +210,31 @@ async def test_a_run_whose_session_is_gone_is_kept_until_prune(
     await store.prune(before=3000.0)
 
     assert await store.run("r1") is None
+
+
+async def test_a_new_session_becomes_the_client_s_current_one(
+    store: AgentStore, clock: Clock
+) -> None:
+    first = await store.new_session("phone")
+    await store.save_run(run("r1", first, at=1000.0))
+    clock.now += 20
+    second = await store.new_session("phone")
+    clock.now += 10
+
+    assert await store.current_session("phone", idle=60) == second
+
+
+async def test_prune_counts_again_the_runs_of_a_session_it_keeps(
+    store: AgentStore, clock: Clock
+) -> None:
+    session = await store.new_session("phone")
+    await store.save_run(run("r1", session, at=1000.0, request="lights on"))
+    clock.now = 5000.0
+    await store.save_run(run("r2", session, at=5000.0, request="louder"))
+
+    await store.prune(before=3000.0)
+
+    kept = await store.conversation(session)
+    assert kept is not None
+    assert (kept.runs, kept.title, kept.last_at) == (1, "louder", 5002.0)
+    assert [r.id for r in await store.session_runs(session)] == ["r2"]

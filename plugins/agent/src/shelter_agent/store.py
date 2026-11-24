@@ -2,9 +2,9 @@
 connection's store (§4.6).
 
 Each store call is its own transaction, so two writes go in a set order. A run is kept
-before its session counts it; a session's runs are deleted before the session. A crash
-between the two leaves a run that its session does not count, or a session without its
-runs, and `prune` drops both in time.
+before its session counts it; a session is deleted before its runs. A crash between the two
+leaves a run that its session does not count, or runs whose session is gone. Neither shows
+in a conversation: `prune` corrects the count and drops the runs.
 """
 
 import asyncio
@@ -36,7 +36,6 @@ class AgentStore:
         return await self.recent_session(client, idle) or await self.new_session(client)
 
     async def recent_session(self, client: str, idle: float) -> str | None:
-        """The client's conversation unless it has been idle for `idle` seconds."""
         latest = await self._sessions.list(group=client, newest_first=True, limit=1)
         if latest and self._clock() - latest[0].last_at < idle:
             return latest[0].id
@@ -49,24 +48,22 @@ class AgentStore:
         return session.id
 
     async def conversations(self, limit: int) -> list[Session]:
-        """Sessions with at least one run, the latest first."""
         sessions = await self._sessions.list(newest_first=True)
         return [session for session in sessions if session.runs][:limit]
 
     async def conversation(self, id: str) -> Session | None:
-        """The session, while it has a run."""
         session = await self._sessions.get(id)
         return session if session is not None and session.runs else None
 
     async def delete_conversation(self, id: str) -> bool:
-        """Forget a session and its runs. False when there is no such session."""
+        """False when there is no such session."""
+        deleted = await self._sessions.delete(id) > 0
         await self._runs.delete(group=id)
-        return await self._sessions.delete(id) > 0
+        return deleted
 
     # -- runs -----------------------------------------------------------------------
 
     async def save_run(self, run: AgentRun) -> None:
-        """Keep the run, then count it on its session and move the session on in time."""
         await self._runs.put(run.id, run, group=run.session, at=run.started_at)
         session = await self._sessions.get(run.session)
         if session is None:
@@ -95,9 +92,19 @@ class AgentStore:
         return await self._runs.count(since=at)
 
     async def prune(self, *, before: float) -> None:
-        """Forget runs that started and sessions that ended before `before`."""
-        await self._runs.delete(before=before)
+        """Forget runs that started and sessions that ended before `before`, and count again
+        the runs of the sessions that stay."""
         await self._sessions.delete(before=before)
+        await self._runs.delete(before=before)
+        for session in await self._sessions.list():
+            runs = await self._runs.count(group=session.id)
+            if runs == session.runs:
+                continue
+            oldest = await self._runs.list(group=session.id, limit=1)
+            recounted = session.model_copy(
+                update={"runs": runs, "title": oldest[0].request if oldest else ""}
+            )
+            await self._sessions.put(session.id, recounted, group=session.client)
 
     # -- facts ----------------------------------------------------------------------
 
