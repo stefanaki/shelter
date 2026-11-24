@@ -1,4 +1,4 @@
-"""`/plugins/<plugin>/ui/*`: the files of each plugin's built UI (D4)."""
+"""`/plugins/<plugin>/ui/*`: the files of each plugin's built UI (V15)."""
 
 from fastapi import APIRouter
 from fastapi.responses import FileResponse

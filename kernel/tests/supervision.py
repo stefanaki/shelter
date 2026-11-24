@@ -18,6 +18,7 @@ from shelter.operations import Operations
 from shelter.processes import ProcessRunner
 from shelter.registry import Registry
 from shelter.supervisor import Backoff, Health, Supervisor
+from shelter.uis import UiLocator
 from shelter.wire import RunStatus
 from shelter_core import Caller, Connection, Plugin, Settings, Store
 
@@ -103,9 +104,11 @@ async def supervising(
     runner: ProcessRunner | None = None,
     backoff: Backoff = QUICK,
     public_url: str | None = None,
+    locate_ui: UiLocator | None = None,
 ) -> AsyncGenerator[Kernel]:
     """A supervisor that runs until the block exits. Entered again with the same `tmp_path`,
-    it is the hub restarted on the same database."""
+    it is the hub restarted on the same database. No plugin has a UI unless `locate_ui`
+    finds one."""
     database = await Database.open(tmp_path / "shelter.db")
     registry = Registry(time.time)
     clients = PairedClients(ClientRows(database), time.time)
@@ -124,6 +127,7 @@ async def supervising(
                 processes_dir=tmp_path / "run" / "processes",
                 runner=runner,
                 backoff=backoff,
+                locate_ui=locate_ui or (lambda _: None),
             )
             async with supervisor.supervising():
                 yield Kernel(supervisor, registry, clients, database)

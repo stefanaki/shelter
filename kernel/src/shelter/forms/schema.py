@@ -16,7 +16,7 @@ class FormJsonSchema(GenerateJsonSchema):
     """Pydantic's JSON Schema, with the real defaults and only the titles a plugin wrote.
 
     A `default_factory` that takes no data runs, so the form shows its default. A field or
-    a class gets no title from its name: the form makes its own label (§4.1).
+    a class gets no title from its name: the form makes its own label.
     """
 
     def generate_inner(self, schema: "CoreSchemaOrField") -> JsonSchemaValue:
@@ -43,6 +43,5 @@ class FormJsonSchema(GenerateJsonSchema):
 
 
 def _titled(cls: type) -> bool:
-    """True if the class's config gives it a title."""
     config: object = getattr(cls, "model_config", None) or getattr(cls, "__pydantic_config__", None)
     return isinstance(config, dict) and "title" in config

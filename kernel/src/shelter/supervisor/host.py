@@ -32,6 +32,7 @@ from shelter.db import Stores
 from shelter.operations import Operations, Proxies
 from shelter.processes import ConnectionProcesses, ProcessRunner
 from shelter.registry import Registry
+from shelter.routes import ConnectionRoutes, Routes
 from shelter.supervisor.door import HubDoor
 
 # `stop()` may release devices over the network; it does not hold up a restart for longer.
@@ -48,6 +49,7 @@ class HostParts:
     proxies: Proxies
     operations: Operations
     channels: Channels
+    routes: Routes
     clients: Clients
     stores: Stores
     http: httpx.AsyncClient
@@ -95,6 +97,8 @@ class Host:
             clients=parts.clients,
             public_url=parts.public_url,
         )
+        self._routes = ConnectionRoutes(connection)
+        self._detach_routes = parts.routes.attach(connection, self._routes)
         self._entities: dict[str, Entity[State]] = {}
         # Per `every` call: "<job name>: <last error>", while it fails.
         self._failing: dict[int, str] = {}
@@ -205,10 +209,12 @@ class Host:
         return channel
 
     def route(self, path: str, handler: RouteHandler, *, guests: bool, timeout: float) -> None:
-        raise NotImplementedError(f"{self._id}: this hub serves no routes yet")
+        self._check_open()
+        self._routes.add(path, handler, guests=guests, timeout=timeout)
 
     def public_route(self, path: str, handler: PublicHandler, *, timeout: float) -> None:
-        raise NotImplementedError(f"{self._id}: this hub serves no routes yet")
+        self._check_open()
+        self._routes.add_public(path, handler, timeout=timeout)
 
     # The supervisor's.
 
@@ -220,11 +226,12 @@ class Host:
             self._log.warning("stopping old processes failed: %s", describe_error(err))
 
     async def close(self) -> None:
-        """After its tasks have ended: drop its watchers, stop the connection, and leave its
-        entities offline."""
+        """After its tasks have ended: drop its watchers, channels and routes, stop the
+        connection, and leave its entities offline."""
         self._closed = True
         # First, so nothing calls into a connection while it stops.
         self._door.close()
+        self._detach_routes()
         self._processes.close()
         try:
             if self._connection is not None:

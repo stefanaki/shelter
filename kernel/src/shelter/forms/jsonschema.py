@@ -81,7 +81,6 @@ def with_defs(schema: Schema, defs: Mapping[str, Schema]) -> Schema:
 
 
 def union_key(schema: Schema) -> str | None:
-    """`anyOf` or `oneOf`, whichever `schema` has."""
     return next((k for k in ("anyOf", "oneOf") if isinstance(schema.get(k), list)), None)
 
 

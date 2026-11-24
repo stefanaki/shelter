@@ -327,7 +327,11 @@ Four ways carry data between a plugin and a client. The first two cover almost e
   bounds the handler (`timeout`, 10 s) until it returns, and maps errors. A segment
   `{name}` takes one segment; a last segment `{name:path}` takes the rest.
   `self.public_route(path, handler)` serves a request that carries no token (an OAuth
-  redirect); its handler checks its own state.
+  redirect); its handler checks its own state. Routes match in the order they were added.
+  A request without a paired token gets 401 for every path that is not a public route, so
+  it learns nothing of a connection's routes. No path value is `.` or `..` or climbs with
+  them, also when encoded. A response carries `X-Content-Type-Options: nosniff` unless
+  its handler set that header.
 
   ```python
   async def handler(request: RouteRequest) -> RouteResponse: ...
@@ -455,7 +459,9 @@ are v2 §5.1. Every connection has a row and is added, disabled and removed the 
 (V14). A plugin that makes sense only once refuses a second connection in `start()`.
 
 The supervisor (`shelter.supervisor`) is the operations' `Connections` (§5.3), so it builds
-the one `Operations` and the `Proxies` they share with every connection's hub door. Its
+the one `Operations` and the `Proxies` they share with every connection's hub door, and the
+`Routes` that every connection's host adds its routes to. It reads the plugins' UIs
+(`supervisor.uis`) when it starts, since a broken one is in health. Its
 `supervising()` block is the hub's running life for connections: it restores the last
 states, starts every enabled connection, stops the processes of connections that are gone
 or off, and flushes the states every 30 s; when the block exits it stops every connection

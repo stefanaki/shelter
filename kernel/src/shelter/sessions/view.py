@@ -21,8 +21,8 @@ ROLES: tuple[Role, ...] = ("owner", "guest")
 
 
 class Uis(Protocol):
-    def out(self, plugin: str) -> UiOut | None:
-        """The plugin's built UI with all its pages; None when it has none."""
+    def served(self, plugin: str, role: Role) -> UiOut | None:
+        """The plugin's built UI with the pages `role` may see; None when it has none."""
         ...
 
 
@@ -81,6 +81,11 @@ class View:
             )
         return slices
 
+    async def connection(self, info: ConnectionInfo) -> ConnectionOut:
+        """A connection as an owner sees it. `NotFound` once it is gone."""
+        found = await self._supervisor.health(info.id)
+        return self._out("owner", info, Health(level=found.level, problem=found.problem))
+
     def _entities(self, role: Role, connection: str) -> list[EntityOut]:
         return [
             EntityOut(
@@ -103,9 +108,6 @@ class View:
         return Health(level=found.level, problem=found.problem)
 
     def _out(self, role: Role, info: ConnectionInfo, health: Health) -> ConnectionOut:
-        ui = self._uis.out(info.plugin)
-        if ui is not None and role == "guest":
-            ui = ui.model_copy(update={"pages": [page for page in ui.pages if page.guests]})
         return ConnectionOut(
             id=info.id,
             plugin=info.plugin,
@@ -113,7 +115,7 @@ class View:
             status=info.status,
             # A problem names hosts and accounts; guests get the level only.
             health=health if role == "owner" else Health(level=health.level),
-            ui=ui,
+            ui=self._uis.served(info.plugin, role),
         )
 
 

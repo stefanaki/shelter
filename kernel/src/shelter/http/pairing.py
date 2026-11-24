@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from shelter.auth import Clients, Pairing, PairingStatus
+from shelter.auth import PairedClients, Pairing, PairingStatus
 from shelter.http.auth import Auth, set_token_cookie
 from shelter.wire import ClientOut, client_out
 
@@ -37,7 +37,7 @@ class PairCheckOut(_Wire):
     token: str | None = None
 
 
-def pairing_router(pairing: Pairing, clients: Clients, auth: Auth) -> APIRouter:
+def pairing_router(pairing: Pairing, clients: PairedClients, auth: Auth) -> APIRouter:
     """Errors reach the client through the app's `install_error_handler`."""
     router = APIRouter(prefix="/api")
 

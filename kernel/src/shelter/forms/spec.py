@@ -1,4 +1,4 @@
-"""The form spec: a closed tree of nodes that the SDK draws, one module per kind (§4.1)."""
+"""The form spec: a closed tree of nodes that the SDK draws."""
 
 from typing import Annotated, Literal
 

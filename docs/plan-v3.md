@@ -69,8 +69,8 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 9 | Kernel: sessions and the wire | M | done (9040e24) |
 | 10 | Kernel: channels | S | todo |
 | 11 | Kernel: processes | S | done (8838353) |
-| 12 | Kernel: admin operations and setup actions | M | todo |
-| 13 | Kernel: HTTP, connection routes and plugin UIs | M | todo |
+| 12 | Kernel: admin operations and setup actions | M | done (f3daa9b) |
+| 13 | Kernel: HTTP, connection routes and plugin UIs | M | done (615d230) |
 | 14 | Kernel: the app, the admin socket, the CLI and typegen | M | todo |
 | 15a | SDK: the host, typed calls and the Vite preset | M | done (6e7878f) |
 | 15b | SDK: components and forms | M | done (16183fb) |
@@ -348,6 +348,9 @@ count will grow, as v2's did.
   and `ping` channels); port them, then remove both files. `PendingOut`,
   `PairingNotice` and `pending_out` were in v2's `wire.py` (in git at `979f1f3`); add them
   to `shelter/wire.py`.
+- **Pairing notices** (from slice 12): v2's `test_admin_ops.py` showed that `pairing.approve`
+  and `pairing.deny` reach the owners on the `pairing` channel before the call's result
+  (`Pairing.on_change`); test it here.
 
 ### 11. Kernel: processes
 - **Build:** systemd user units, adoption by spec hash, the sweep. A connection gets
@@ -385,6 +388,8 @@ count will grow, as v2's did.
   of a connection names its setup operations, and a guest cannot call one; a stopped
   connection's setup action is `unavailable` (the rest of v2's
   `hub/tests/test_oauth.py`, removed in slice 3).
+- **Plugin forms:** `test_form_plugins.py` tests the shipped plugins' forms; none is
+  installed yet, so it stays in `v2/` for slice 18 and the plugin slices.
 
 ### 13. Kernel: HTTP, connection routes and plugin UIs
 - **Build:** the pairing routes, `/c/<connection>/<path>` with the auth, origin and role
@@ -462,6 +467,24 @@ count will grow, as v2's did.
   runs the persister (architecture §5.1). `supervisor.operations` is the one `Operations`.
 - **Typegen** of operations: the plugins' specs are `operations.catalog.operations()`; the
   kernel's are not in it, so read them with `OperationCatalog.find` or add a lister.
+- **HTTP** (slice 13): `shelter.http.install_http(app, pairing=, clients=,
+  routes=supervisor.routes, uis=supervisor.uis, public_url=)` installs pairing, `/c/`, the
+  plugin UIs and the static files, and returns the `Auth`. The app factory makes
+  `FastAPI(lifespan=…)`, calls it, then includes `ws_router(sessions, clients, auth)` with
+  that `Auth`. `kernel/tests/hub_http.py` serves an app in process or on a socket.
+- **Plugin UIs** (slice 13): the assembly passes `supervisor.uis` (`PluginUis`, which
+  loads in `supervising()`) to `View(uis=)`; its `served(plugin, role)` gives the wire's
+  `UiOut` with the pages that role may see. `Supervisor.health` carries a broken UI's
+  problem.
+- **Kernel operations** (slice 12): the assembly calls `shelter.admin.add_admin_operations(
+  supervisor, view, clients, pairing)` once, with the sessions' `View`. Typegen writes their
+  results for the shell (slice 17): `ConnectionAdminOut` (a `ConnectionOut`), `SetupOut`,
+  `PluginOut`, `SettingsOut` and `SuggestionOut` from `shelter.admin.models`, and
+  `ClientOut` and `PendingOut` from `shelter.wire`.
+- **Issues** (from slice 12): v2's `hub/tests/test_issues.py` returns with the wire's
+  error map: a refused `connections.add` or `connections.change` gives `ErrorOut.issues` at
+  the item, the nested field (with its type and ctx) or the root (an empty loc); an
+  operation's bad argument gives its issue; any other refusal gives no issues.
 
 ## The web on v3
 
@@ -558,6 +581,12 @@ count will grow, as v2's did.
   together before the rest is ported.
 - **Architecture:** §4, §4.8, §8.
 - **From v2:** `plugins/weather/`.
+- **Forms:** v2's `hub/tests/test_form_plugins.py` moves to `kernel/tests/` (slice 12 left
+  it in `v2/`: no plugin was installed). Here come its tests over every installed plugin
+  (settings compile without JSON, operations are JSON only where any value goes, no help
+  holds an example) and weather's cases; each later plugin slice adds its own cases and
+  its id to `test_every_shipped_plugin_is_installed`. v2's filter of `single` plugins goes
+  (V14).
 - **Done when:** its tests pass in a real hub; the card shows in the shell from a running
   `shelter serve`; anything the tracer had to change in core or the kernel is in the
   architecture.
@@ -572,6 +601,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   event trigger, conditions, references, runs through `hub.call`.
 - **Architecture:** §7.3.
 - **From v2:** `hub/…/automation/` (all but the operations and the UI).
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Store:** the collections of `kernel/tests/test_store.py`. Each store call is its own
   transaction: keep a run before anything that refers to it, and delete an automation's
   runs before the automation, so a crash leaves only orphan runs, which the next prune
@@ -584,6 +614,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `automation` entity, the page and the editor.
 - **Architecture:** §7.3, §8.
 - **From v2:** `hub/…/automation/connection.py`, `ui/`.
+- **Forms:** `test_a_step_s_arguments_are_json_at_their_values` of v2's
+  `test_form_plugins.py`.
 - **Steps** (slice 6): `catalog.schema` lists a step's targets under `x-shelter-targets`
   (the running ones, as v2's `serving`). The kernel's operations are not in the catalog, so
   `catalog.spec` and `validate` say `NotFound` for one: v2's `refusal` drops its
@@ -596,6 +628,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `unsubscribe`, `key` and `test` as operations. The shell's push settings call them.
 - **Architecture:** §7.4.
 - **From v2:** `hub/…/notify/`, `web/src/core/push.ts`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Store:** `subscriptions` grouped by client, by the endpoint's SHA-256, as
   `kernel/tests/test_store.py` maps it.
 - **Done when:** v2's `test_notify.py` passes on operations; a revoked client's
@@ -608,6 +641,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   case uses a test subclass of `TvState` that carries `devmode_hours_left` (LG's, slice 29).
 - **Architecture:** §7.1.
 - **From v2:** `hub/…/agent/` (all but the channel).
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Store:** `sessions`, `agent_runs` and `facts`, as `kernel/tests/test_store.py` maps
   them. A fact's id becomes a string. Each store call is its own transaction: keep a run
   before its session's time and count, and delete a session's runs before the session,
@@ -643,6 +677,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Build:** the `Light` entity with its device facts in the state, `set` and `toggle`,
   the card.
 - **From v2:** `plugins/tapo/`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests pass; the card's sliders and swatches read their bounds and
   choices from the state.
 
@@ -652,11 +687,13 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `Series` and `TableColumn`) come to core from v2's `core/…/pages.py`, and typegen writes
   them into the SDK's `wire.gen.ts` in place of slice 15b's hand-written copy.
 - **From v2:** `plugins/k8s/`, the data models of `core/…/pages.py` (not `Page`, §11).
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests and the e2e cluster spec pass.
 
 ### 26. News
 - **Build:** the feed-group entities, the page and the cards.
 - **From v2:** `plugins/news/`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests and the e2e news spec pass.
 
 ## Media
@@ -708,12 +745,14 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   app_launch and input go: every `Tv` has them. Volume and mute read the `None` fields,
   apps and inputs their lists.
 - **From v2:** `plugins/lgtv/`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests pass.
 
 ### 30. PipeWire
 - **Build:** the outputs on `audio.AudioOutput`, Bluetooth, the UI. v2's options and
   `connect` capability are the state's `connections`, `players` and `features.bluetooth`.
 - **From v2:** `plugins/pipewire/`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests pass.
 
 ### 31. Media: the byte proxy
@@ -732,6 +771,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   of `core/…/video.py` (`Engine`, `Duplex`, `MjpegStream`; `Video` and `Source` became
   `StreamStatus` and `Feed` in slice 27). A source refuses viewers by raising from
   `stream` (v2's `Streams.report`); v2's registry tests of it are ported here.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Routes are GET only** (§4.5): v2's WebRTC offer (a POST) becomes an operation, and MSE
   (a WebSocket) a streamed GET body. Test what that costs: the codec list moves to the
   query string; go2rtc's MIME type moves into `content-type`, so the handler waits for
@@ -751,6 +791,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `test_a_live_picture_names_its_video` is ported here.
 - **Architecture:** §7.2.
 - **From v2:** `hub/…/screen/`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** v2's `test_screen.py`, `_watch.py` and `_web.py` pass, with `watch` as
   `play`.
 
@@ -767,6 +808,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Build:** the library on `Library`, `set_played`, the relay, the page and cards. Its
   `UrlStream` URLs are relay paths, not v2's `/api/media/<source>/stream/…`.
 - **From v2:** `plugins/jellyfin/`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests and the e2e spec pass.
 
 ### 36. Spotify
@@ -775,6 +817,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   and leaves `features.streams` false; the players set `features` `seek`, `skip` and,
   the Soloist ones, `spectrum`.
 - **From v2:** `plugins/spotify/`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests and the e2e spec pass; a login finishes through
   `/c/<connection>/oauth`.
 
@@ -782,6 +825,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Build:** a `StreamSource` that gives a device feed and keeps `viewers`, `size` and
   `error` in its own state; the card.
 - **From v2:** `plugins/webcam/`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests pass; the card plays through the media plugin's live routes.
 
 ## Cutover

@@ -13,23 +13,23 @@ from shelter_core import (
     Clients,
     Connection,
     ConnectionUnavailable,
-    Entity,
     InvalidArguments,
     NotFound,
     Plugin,
     Settings,
-    State,
 )
 
 from shelter.channels import Channels
 from shelter.config import HubSettings
-from shelter.db import ConnectionRows, Database, LastStates, StoredConnection, Stores
-from shelter.operations import Operations, Proxies
+from shelter.db import ConnectionRows, Database, StoredConnection
+from shelter.operations import Operations
 from shelter.processes import NoProcesses, ProcessRunner
-from shelter.registry import Persister, Registry
+from shelter.registry import Registry
+from shelter.routes import Routes
+from shelter.supervisor.assembly import assemble
 from shelter.supervisor.backoff import Backoff
-from shelter.supervisor.health import Health, connection_health
-from shelter.supervisor.host import HostParts
+from shelter.supervisor.health import Health, connection_health, with_ui_problem
+from shelter.supervisor.listeners import ConnectionListeners
 from shelter.supervisor.rows import (
     ConnectionInfo,
     keep_secrets,
@@ -39,13 +39,15 @@ from shelter.supervisor.rows import (
 )
 from shelter.supervisor.supervised import Supervised
 from shelter.supervisor.sweeps import stop_processes, sweep_leftovers
+from shelter.uis import PluginUis, UiLocator, find_ui
 
 log = logging.getLogger(__name__)
 
 
 class Supervisor:
     """It implements `shelter.operations.Connections`, so it builds the operations, and the
-    proxies they share with every connection's hub door."""
+    proxies they share with every connection's hub door, and the connections' routes. It
+    reads the plugins' UIs, since a broken one is in their connections' health."""
 
     def __init__(
         self,
@@ -60,6 +62,7 @@ class Supervisor:
         processes_dir: Path,
         runner: ProcessRunner | None = None,
         backoff: Backoff | None = None,
+        locate_ui: UiLocator = find_ui,
     ) -> None:
         self._plugins = {plugin.id: plugin for plugin in plugins}
         self._rows = ConnectionRows(database, clock)
@@ -73,56 +76,52 @@ class Supervisor:
         self._group: asyncio.TaskGroup | None = None
         # Changes to one connection must not interleave (stop, store, start).
         self._lock = asyncio.Lock()
-        self._listeners: list[Callable[[str], None]] = []
-        proxies = Proxies(registry)
-        self._operations = Operations(plugins, registry, self, proxies)
-        self._channels = Channels()
-        self._parts = HostParts(
-            registry=registry,
-            proxies=proxies,
-            operations=self._operations,
-            channels=self._channels,
-            clients=clients,
-            stores=Stores(database, clock),
-            http=http,
-            runner=self._runner,
+        self._listeners = ConnectionListeners()
+        self._built = assemble(
+            plugins,
+            self,
+            database,
+            registry,
+            clients,
+            http,
+            clock=clock,
+            hub=hub,
             processes_dir=processes_dir,
-            locale=hub.locale,
-            public_url=hub.public_url,
+            runner=self._runner,
+            locate_ui=locate_ui,
         )
-        types: dict[str, type[Entity[State]]] = {
-            cls.type_id: cls for plugin in plugins for cls in plugin.types
-        }
-        self._persister = Persister(registry, LastStates(database), types)
 
     @property
     def operations(self) -> Operations:
-        return self._operations
+        return self._built.operations
+
+    @property
+    def routes(self) -> Routes:
+        return self._built.routes
+
+    @property
+    def uis(self) -> PluginUis:
+        return self._built.uis
 
     @property
     def channels(self) -> Channels:
-        return self._channels
+        return self._built.channels
 
     def watch(self, listener: Callable[[str], None]) -> Callable[[], None]:
         """Call `listener(connection)` when a connection is added, changed or removed, or
         its status or guest overrides change. Returns the remover."""
-        self._listeners.append(listener)
-
-        def remove() -> None:
-            if listener in self._listeners:
-                self._listeners.remove(listener)
-
-        return remove
+        return self._listeners.add(listener)
 
     @asynccontextmanager
     async def supervising(self) -> AsyncGenerator[None]:
         """Restore the last states, start every enabled connection and supervise them until
         the block exits; then stop every connection and save the states once more."""
-        restored = await self._persister.restore()
+        await asyncio.to_thread(self._built.uis.load)
+        restored = await self._built.persister.restore()
         log.info("restored the last state of %d entities", restored)
         async with asyncio.TaskGroup() as group:
             self._group = group
-            persisting = group.create_task(self._persister.run(), name="persister")
+            persisting = group.create_task(self._built.persister.run(), name="persister")
             try:
                 await self._load()
                 await sweep_leftovers(self._runner, set(self._supervised))
@@ -133,6 +132,9 @@ class Supervisor:
                 self._group = None
                 # After the connections: `stop()` may set values.
                 persisting.cancel()
+
+    def installed(self) -> list[Plugin]:
+        return list(self._plugins.values())
 
     def plugins(self) -> Mapping[str, str]:
         return dict(self._known)
@@ -150,10 +152,12 @@ class Supervisor:
 
     async def health(self, connection: str) -> Health:
         supervised = self._supervised.get(connection)
-        if supervised is not None:
-            return await supervised.health()
-        info = await self.get(connection)
-        return await connection_health(info.status, info.problem, None)
+        if supervised is None:
+            info = await self.get(connection)
+            found = await connection_health(info.status, info.problem, None)
+        else:
+            found = await supervised.health()
+        return with_ui_problem(found, self._built.uis.problem(self._known[connection]))
 
     async def add(
         self,
@@ -283,7 +287,7 @@ class Supervisor:
             connection,
             plugin,
             stored,
-            self._parts,
+            self._built.host,
             backoff=self._backoff,
             store_settings=self._rows.save_settings,
             changed=self._changed,
@@ -315,11 +319,7 @@ class Supervisor:
             raise ConnectionUnavailable("the supervisor is not running")
 
     def _changed(self, connection: str) -> None:
-        for listener in list(self._listeners):
-            try:
-                listener(connection)
-            except Exception:
-                log.exception("connection listener failed on %s", connection)
+        self._listeners.changed(connection)
 
     def _info(self, row: StoredConnection) -> ConnectionInfo:
         return listed(row, row.plugin in self._plugins, self._supervised.get(row.id))
