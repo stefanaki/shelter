@@ -213,6 +213,14 @@ count will grow, as v2's did.
   `public_url`). A connection adds only entities whose class is in its plugin's `types`,
   so the static catalog is complete (v2 refused an operation's entity type that the
   plugin did not list).
+- **Processes** (built in slice 11, wired here): each start gets a new
+  `ConnectionProcesses(runner, id, <runtime dir>/processes/<id>)`, its `sweep()` after the
+  start (a failure is logged), `close()` on stop; health takes `problems(states())`
+  (failed is `error`, restarting is `degraded`). After the load, `stop_except` stops the
+  units of connections that are gone or off; disabling or removing a connection stops its
+  units. The runner arrives through the constructor (`NoProcesses` without one). The
+  hub-level forms of v2's `test_processes.py` (health levels, a start that fails on a
+  refused unit) run here.
 - **Architecture:** §5.1, §4.4.
 - **From v2:** `hub/…/supervisor.py`, `supervised.py`, `connections.py`, `scope.py`,
   `advanced.py`, `health.py`, `backoff.py`, `discovery.py`.
@@ -281,6 +289,8 @@ count will grow, as v2's did.
 - **Done when:** `shelter serve` runs an inline plugin; `shelter clients approve` pairs the
   first owner through the socket; typegen prints the wire models and a plugin's
   operations.
+- **Processes:** `serve` picks `SystemdRunner(run_command, hub=hub_key(data_dir))`, or no
+  runner for `SHELTER_PROCESSES=off`. `test_service.py` uses `kernel/tests/fake_systemd.py`.
 - **Makefile:** `tailscale` returns (`shelter service tailscale`).
 
 ## The web on v3
