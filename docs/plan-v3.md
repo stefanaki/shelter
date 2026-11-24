@@ -80,7 +80,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 16c | Shell: the Playwright fake hub and the screen tests | M | done (61daac4) |
 | 17 | Shell: settings and setup actions | M | todo |
 | 18 | Weather (tracer bullet) | M | todo |
-| 19 | Automations: model, triggers and runs | L | todo |
+| 19 | Automations: model, triggers and runs | L | done (89e1b3d) |
 | 20 | Automations: operations and the editor | M | todo |
 | 21 | Notify | M | todo |
 | 22 | Agent: the loop, tools and the store | L | todo |
@@ -666,7 +666,9 @@ count will grow, as v2's did.
   (settings compile without JSON, operations are JSON only where any value goes, no help
   holds an example) and weather's cases; each later plugin slice adds its own cases and
   its id to `test_every_shipped_plugin_is_installed`. v2's filter of `single` plugins goes
-  (V14).
+  (V14). Slice 19 came first: add `automation` to that test, and drop
+  `test_its_settings_form_has_no_json` of `plugins/automation/tests/test_automation.py`,
+  which the test over every plugin covers.
 - **Done when:** its tests pass in a real hub; the card shows in the shell from a running
   `shelter serve`; anything the tracer had to change in core or the kernel is in the
   architecture.
@@ -693,17 +695,34 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `plugins/automation/`: the plugin id stays `automation` (architecture §4.8).
 - **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Store:** the collections of `kernel/tests/test_store.py`. Each store call is its own
-  transaction: keep a run before anything that refers to it, and delete an automation's
-  runs before the automation, so a crash leaves only orphan runs, which the next prune
-  drops.
+  transaction: keep a run before anything that refers to it, and delete an automation
+  before its runs, so a crash leaves only orphan runs, which nothing lists and the next
+  prune drops (runs first could leave an automation that fires again after a restart).
 - **Done when:** v2's `test_automation.py`, `_triggers.py` and `_thresholds.py` pass; an
   emitted event fires an automation.
+- **Built:** the plugin `automation` (`plugins/automation/`). Its `automation` entity has
+  its state only, so each automation's summary, next run and last run show. `save`,
+  `delete`, `enable`, `run`, `runs` and `definition` are plain methods of the connection;
+  the tests call them and parse `save`'s arguments as an operation will. v2's tests of
+  what only an operation does wait for slice 20.
 
 ### 20. Automations: operations and the editor
 - **Build:** `save`, `delete`, `enable`, `run`, `runs`, `definition`, `operations`, the
   `automation` entity, the page and the editor.
 - **Architecture:** §7.3, §8.
-- **From v2:** `hub/…/automation/connection.py`, `ui/`.
+- **From v2:** `hub/…/automation/ui/`. Slice 19 moved `connection.py`: the decorators
+  and descriptions of its operations, and `step_operations` and `StepOperation` of
+  `steps.py`, are in git at `86f6f9e` (`v2/hub/src/shelter/automation/`).
+- **Operations:** the connection's plain methods become operations, and the entity gets
+  those that act on one automation (`run`, `enable`, `runs`, `definition`, `delete`).
+  The plugin's tests then call the operations, and these cases of v2's
+  `test_automation.py` return: saving and deleting need a person, guests run scenes only,
+  an automation runs a scene, an automation cannot run itself, and the metadata of
+  `save`, `delete` and `run`.
+- **Result of `save`:** it returns the entity id; v2 returned `{"saved": id}`, which v2's
+  editor reads (`draft.ts`). Decide the result's shape and update the editor.
+- **Events** (§13): `hub.catalog` has no type's events. Decide where they come from, so
+  saving checks an event trigger's type and fields, and the editor offers them.
 - **Forms:** `test_a_step_s_arguments_are_json_at_their_values` of v2's
   `test_form_plugins.py`.
 - **Steps** (slice 6): `catalog.schema` lists a step's targets under `x-shelter-targets`
@@ -1029,6 +1048,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `docs/plan-v3.md` replace the v2 documents. A checklist in `docs/cutover.md`: back up,
   stop v2, migrate, import, deploy, update the Spotify redirect URI, repackage the TV
   launcher, check each plugin and each row of `docs/parity.md` on the home.
+  A v2 step `{op, args}` becomes a `Call`: its target is the v2 operation's entity
+  argument, or its connection, and its op the v3 id.
   `import-v2` reads v2's sections raw (`shelter.config.V2_SECTIONS`) and v2's tables
   (`shelter.db.tables.V2_TABLES`); a migration then drops the tables, and both constants
   go, so a v2 section left in `config.toml` is refused by name. The checklist removes the

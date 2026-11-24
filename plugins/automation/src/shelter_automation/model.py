@@ -1,15 +1,15 @@
-"""What automations are made of (§6.1). One without triggers is a scene (D14); any trigger
-fires it (D18).
+"""What automations are made of. One without triggers is a scene (D14); any trigger fires it
+(D18).
 
-These shapes are stored in the database, sent by the editor and filled in by the agent
-(`automation.save`), so the descriptions are written for the model.
+The store keeps these shapes, the editor sends them and the agent fills them in, so the
+descriptions are written for the model.
 """
 
 import re
 from typing import Annotated, Literal, Self
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
-from shelter_core import Step
+from shelter_core import Call
 
 type Day = Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 DAYS: tuple[Day, ...] = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
@@ -19,7 +19,7 @@ HHMM = Annotated[
 type Scalar = str | int | float | bool  # a value in an entity's state
 PATH = r"[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*"
 PATH_HELP = (
-    "A key of the entity's value (e.g. on), or a dotted path into it "
+    "A key of the entity's state (e.g. on), or a dotted path into it "
     "(e.g. current.temperature, daily.0.precip_prob)"
 )
 Path = Annotated[str, Field(pattern=f"^{PATH}$")]
@@ -47,20 +47,20 @@ class Delay(_Def):
     delay: Annotated[float, Field(gt=0, le=MAX_DELAY, description="Seconds to wait")]
 
 
-def _total_delay(steps: list[Step | Delay]) -> list[Step | Delay]:
+def _total_delay(steps: list[Call | Delay]) -> list[Call | Delay]:
     if sum(s.delay for s in steps if isinstance(s, Delay)) > MAX_TOTAL_DELAY:
         raise ValueError(f"the waits add up to more than {MAX_TOTAL_DELAY:g} s")
     return steps
 
 
 Steps = Annotated[
-    list[Step | Delay],
+    list[Call | Delay],
     AfterValidator(_total_delay),
     Field(
         min_length=1,
         max_length=MAX_STEPS,
-        description="In order: {op, args} with an operation id and its arguments as for its "
-        "tool, or {delay: seconds}",
+        description="In order: {target, op, args} with an entity or connection id, an "
+        "operation id and its arguments as for its tool, or {delay: seconds}",
     ),
 ]
 
@@ -86,9 +86,9 @@ class SunTrigger(_Def):
 
 
 class StateTrigger(_Def):
-    """When one field of an entity's value changes (e.g. lgtv.tv `on` to false), or a number
+    """When one field of an entity's state changes (e.g. lgtv.tv `on` to false), or a number
     crosses a line (e.g. weather.home `rain_peak_mm` above 4). Without `field`, any change
-    of its value."""
+    of its state."""
 
     kind: Literal["state"]
     entity: str = Field(description="Entity id, e.g. lgtv.tv")
@@ -119,7 +119,23 @@ class StateTrigger(_Def):
         return self
 
 
-Trigger = Annotated[TimeTrigger | SunTrigger | StateTrigger, Field(discriminator="kind")]
+class EventTrigger(_Def):
+    """When an entity emits an event (e.g. a button's press), and only one whose fields
+    match, if given."""
+
+    kind: Literal["event"]
+    entity: str = Field(description="Entity id, e.g. hue.button")
+    event: str = Field(description="Event type id, e.g. hue.pressed")
+    match: dict[Path, Scalar] = Field(
+        default_factory=dict[Path, Scalar],
+        description="Only when each field of the event, a key or a dotted path into it, has "
+        "this value",
+    )
+
+
+Trigger = Annotated[
+    TimeTrigger | SunTrigger | StateTrigger | EventTrigger, Field(discriminator="kind")
+]
 Triggers = Annotated[
     list[Trigger],
     Field(max_length=MAX_TRIGGERS, description="Any one fires it; none makes it a scene"),
@@ -130,7 +146,7 @@ Triggers = Annotated[
 
 
 class StateCondition(_Def):
-    """An entity's value field compared to a value."""
+    """A field of an entity's state compared to a value."""
 
     kind: Literal["state"]
     entity: str = Field(description="Entity id, e.g. tapo.lamp")

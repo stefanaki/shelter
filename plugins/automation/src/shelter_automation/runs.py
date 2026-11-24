@@ -4,23 +4,25 @@ import asyncio
 import logging
 import time
 from collections.abc import Awaitable, Callable, Sequence
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
-from shelter_core import Hub, ShelterError, Step, describe_error
-from shelter_core.automation import Outcome
+from shelter_core import Call, Hub, ShelterError, describe_error
 
-from shelter.automation.model import Delay
+from shelter_automation.model import Delay
 
 log = logging.getLogger(__name__)
 
 type Sleep = Callable[[float], Awaitable[None]]
+type Outcome = Literal["ok", "partial", "failed"]
 
 
 class StepResult(BaseModel):
-    """One step's result: an operation call (`op`) or a wait (`delay`)."""
+    """One step's result: an operation call (`target`, `op`) or a wait (`delay`)."""
 
     model_config = ConfigDict(frozen=True)
 
+    target: str | None = None
     op: str | None = None
     args: dict[str, JsonValue] = Field(default_factory=dict[str, JsonValue])
     delay: float | None = None
@@ -50,10 +52,11 @@ class Run(BaseModel):
 
 
 async def run_steps(
-    hub: Hub, steps: Sequence[Step | Delay], *, seconds: float, sleep: Sleep = asyncio.sleep
+    hub: Hub, steps: Sequence[Call | Delay], *, seconds: float, sleep: Sleep = asyncio.sleep
 ) -> list[StepResult]:
-    """Each step in order, through `hub.run`. A failed step is recorded and the next runs.
-    After `seconds` the step under way and those after it fail."""
+    """Each step in order, through `hub.call` as confirmed: an owner approved the steps by
+    saving them. A failed step is recorded and the next runs. After `seconds` the step under
+    way and those after it fail."""
     results: list[StepResult] = []
     try:
         async with asyncio.timeout(seconds):
@@ -67,13 +70,15 @@ async def run_steps(
             results.append(
                 StepResult(delay=s.delay, ok=False, error=late, duration=duration)
                 if isinstance(s, Delay)
-                else StepResult(op=s.op, args=s.args, ok=False, error=late, duration=duration)
+                else StepResult(
+                    target=s.target, op=s.op, args=s.args, ok=False, error=late, duration=duration
+                )
             )
     return results
 
 
 async def _run_steps(
-    hub: Hub, steps: Sequence[Step | Delay], sleep: Sleep, results: list[StepResult]
+    hub: Hub, steps: Sequence[Call | Delay], sleep: Sleep, results: list[StepResult]
 ) -> None:
     for step in steps:
         started = time.monotonic()
@@ -84,7 +89,7 @@ async def _run_steps(
             continue
         error: str | None = None
         try:
-            await hub.run(step.op, step.args)
+            await hub.call(step.target, step.op, step.args, confirmed=True)
         except ShelterError as err:
             error = describe_error(err)
         except Exception as err:  # a bug in one plugin must not stop the other steps
@@ -92,7 +97,14 @@ async def _run_steps(
             error = describe_error(err)
         duration = round(time.monotonic() - started, 3)
         results.append(
-            StepResult(op=step.op, args=step.args, ok=error is None, error=error, duration=duration)
+            StepResult(
+                target=step.target,
+                op=step.op,
+                args=step.args,
+                ok=error is None,
+                error=error,
+                duration=duration,
+            )
         )
 
 

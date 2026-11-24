@@ -4,8 +4,8 @@ time and sun conditions hold."""
 from collections.abc import Iterable
 from datetime import UTC, date, datetime, timedelta, tzinfo
 
-from shelter.automation.model import DAYS, SunTrigger, TimeCondition, TimeTrigger, Trigger
-from shelter.automation.sun import Location, sun_times
+from shelter_automation.model import DAYS, SunTrigger, TimeCondition, TimeTrigger, Trigger
+from shelter_automation.sun import Location, sun_times
 
 LOOKAHEAD_DAYS = 8  # so a trigger on one weekday is always found
 
