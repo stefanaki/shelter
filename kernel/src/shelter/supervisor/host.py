@@ -203,11 +203,11 @@ class Host:
 
     def route(self, path: str, handler: RouteHandler, *, guests: bool, timeout: float) -> None:
         self._check_open()
-        self._routes.add(path, timeout=timeout, guests=guests, handler=handler)
+        self._routes.add(path, handler, guests=guests, timeout=timeout)
 
     def public_route(self, path: str, handler: PublicHandler, *, timeout: float) -> None:
         self._check_open()
-        self._routes.add(path, timeout=timeout, public_handler=handler)
+        self._routes.add_public(path, handler, timeout=timeout)
 
     # The supervisor's.
 

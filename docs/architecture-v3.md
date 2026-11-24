@@ -329,7 +329,9 @@ Four ways carry data between a plugin and a client. The first two cover almost e
   `self.public_route(path, handler)` serves a request that carries no token (an OAuth
   redirect); its handler checks its own state. Routes match in the order they were added.
   A request without a paired token gets 401 for every path that is not a public route, so
-  it learns nothing of a connection's routes.
+  it learns nothing of a connection's routes. No path value is `.` or `..` or climbs with
+  them, also when encoded. A response carries `X-Content-Type-Options: nosniff` unless
+  its handler set that header.
 
   ```python
   async def handler(request: RouteRequest) -> RouteResponse: ...

@@ -20,6 +20,8 @@ log = logging.getLogger(__name__)
 PREFIX = "/c"
 # A handler gets the request's headers without the client's credentials.
 _CREDENTIALS = frozenset({"authorization", "cookie"})
+# A browser must not take a route's bytes for another type than the one it says.
+_NOSNIFF = "x-content-type-options"
 
 type Close = Callable[[], Awaitable[None]]
 
@@ -29,32 +31,39 @@ def connection_routes_router(routes: Routes, auth: Auth) -> APIRouter:
     router = APIRouter(prefix=PREFIX)
 
     @router.get("/{connection}/{path:path}", include_in_schema=False)
-    async def serve(connection: str, request: Request) -> Response:
+    async def serve(request: Request) -> Response:
+        connection, segments = _segments(request)
         try:
-            found = routes.find(connection, _segments(request))
+            found = routes.find(connection, segments)
         except ShelterError:
             # A caller who is not paired learns nothing of the connection's routes.
             await auth.client(request)
             raise
-        caller = None if found.route.public else (await auth.client(request)).caller()
+        caller = None if found.public else (await auth.client(request)).caller()
         headers = {k: v for k, v in request.headers.items() if k not in _CREDENTIALS}
         query = request.scope["query_string"].decode("latin-1")
         reply = await routes.serve(found, caller, query=query, headers=headers)
-        return _response(reply, found.route.timeout)
+        try:
+            return _response(reply, found.route.timeout)
+        except Exception:
+            await _closed(reply.close, found.route.timeout)
+            raise
 
     return router
 
 
-def _segments(request: Request) -> list[str]:
-    """The path's segments after `/c/<connection>/`, each decoded on its own, so an encoded
-    `/` stays inside its segment."""
+def _segments(request: Request) -> tuple[str, list[str]]:
+    """The connection id and the path's segments after it, each decoded on its own, so an
+    encoded `/` stays inside its segment."""
     raw: bytes = request.scope.get("raw_path") or request.scope["path"].encode()
-    parts = raw.decode("latin-1").split("/")
-    return [unquote(part) for part in parts[3:]]
+    _, _, connection, *rest = (unquote(part) for part in raw.decode("latin-1").split("/"))
+    return connection, rest
 
 
 def _response(reply: RouteResponse, timeout: float) -> Response:
     headers = dict(reply.headers)
+    if not any(name.lower() == _NOSNIFF for name in headers):
+        headers[_NOSNIFF] = "nosniff"
     if isinstance(reply.body, bytes):
         return _BytesReply(reply.body, reply.status, headers, reply.close, timeout)
     return _StreamedReply(reply.body, reply.status, headers, reply.close, timeout)

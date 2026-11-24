@@ -70,7 +70,10 @@ class RoutePath:
         return shape(self) == shape(other)
 
     def match(self, segments: Sequence[str]) -> dict[str, str] | None:
-        """The parameters' values, if the request's decoded segments match."""
+        """The parameters' values, if the request's decoded segments match. No value climbs:
+        a handler may pass it on as a path."""
+        if any(_climbs(segment) for segment in segments):
+            return None
         values: dict[str, str] = {}
         for index, segment in enumerate(self.segments):
             if segment.rest:
@@ -91,19 +94,31 @@ class RoutePath:
         return values if len(segments) == len(self.segments) else None
 
 
+def _climbs(segment: str) -> bool:
+    """A decoded segment may hold `/`, from `%2F`."""
+    return any(part in (".", "..") for part in segment.split("/"))
+
+
 @dataclass(frozen=True, slots=True)
-class Route:
-    """A route for paired clients has a `handler`; a public route, a `public_handler`."""
+class PairedRoute:
+    """A route for paired clients: owners, and guests if it says so."""
 
     path: RoutePath
+    handler: RouteHandler
+    guests: bool
     timeout: float
-    guests: bool = False
-    handler: RouteHandler | None = None
-    public_handler: PublicHandler | None = None
 
-    @property
-    def public(self) -> bool:
-        return self.public_handler is not None
+
+@dataclass(frozen=True, slots=True)
+class PublicRoute:
+    """A route that serves requests without a token too."""
+
+    path: RoutePath
+    handler: PublicHandler
+    timeout: float
+
+
+type Route = PairedRoute | PublicRoute
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,6 +126,10 @@ class FoundRoute:
     connection: str
     route: Route
     values: Mapping[str, str]
+
+    @property
+    def public(self) -> bool:
+        return isinstance(self.route, PublicRoute)
 
     @property
     def where(self) -> str:
@@ -124,15 +143,13 @@ class ConnectionRoutes:
         self._connection = connection
         self._routes: list[Route] = []
 
-    def add(
-        self,
-        template: str,
-        *,
-        timeout: float,
-        guests: bool = False,
-        handler: RouteHandler | None = None,
-        public_handler: PublicHandler | None = None,
-    ) -> None:
+    def add(self, template: str, handler: RouteHandler, *, guests: bool, timeout: float) -> None:
+        self._routes.append(PairedRoute(self._path(template, timeout), handler, guests, timeout))
+
+    def add_public(self, template: str, handler: PublicHandler, *, timeout: float) -> None:
+        self._routes.append(PublicRoute(self._path(template, timeout), handler, timeout))
+
+    def _path(self, template: str, timeout: float) -> RoutePath:
         where = f"{self._connection}: route {template!r}"
         try:
             path = RoutePath.parse(template)
@@ -142,7 +159,7 @@ class ConnectionRoutes:
             raise PluginContractError(f"{where}: needs a positive timeout")
         if any(route.path.same_requests(path) for route in self._routes):
             raise PluginContractError(f"{where}: registered twice")
-        self._routes.append(Route(path, timeout, guests, handler, public_handler))
+        return path
 
     def find(self, segments: Sequence[str]) -> tuple[Route, dict[str, str]] | None:
         """The first route, in the order they were added, that matches."""
@@ -195,9 +212,9 @@ class Routes:
         not public needs a `caller` of a role it allows."""
         route = found.route
         reply: Awaitable[RouteResponse]
-        if route.public_handler is not None:
-            reply = route.public_handler(PublicRequest(found.values, query, headers))
-        elif route.handler is None or caller is None:
+        if isinstance(route, PublicRoute):
+            reply = route.handler(PublicRequest(found.values, query, headers))
+        elif caller is None:
             raise PermissionDenied(f"{found.where} is for paired clients")
         elif caller.role != "owner" and not route.guests:
             raise PermissionDenied(f"{found.where} is for owners")

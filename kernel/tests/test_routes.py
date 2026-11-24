@@ -48,6 +48,8 @@ class Board(Connection[Settings]):
         self.route("slow", self._slow, timeout=0.05)
         self.route("missing", self._missing)
         self.route("broken", self._broken)
+        self.route("own-nosniff", self._own_nosniff)
+        self.route("bad-header", self._bad_header)
         self.public_route("hello", self._hello)
 
     async def start(self) -> None: ...
@@ -92,6 +94,13 @@ class Board(Connection[Settings]):
 
     async def _broken(self, request: RouteRequest) -> RouteResponse:
         raise RuntimeError("the board fell over")
+
+    async def _own_nosniff(self, request: RouteRequest) -> RouteResponse:
+        return RouteResponse(headers={"X-Content-Type-Options": "nosniff"})
+
+    async def _bad_header(self, request: RouteRequest) -> RouteResponse:
+        # HTTP headers are latin-1: Starlette cannot send this one.
+        return RouteResponse(headers={"x-place": "Ελλάδα"}, close=self._close)
 
     async def _hello(self, request: PublicRequest) -> RouteResponse:
         self.public_requests.append(request)
@@ -150,6 +159,7 @@ async def test_an_owner_gets_a_route_s_bytes(hub: Hub) -> None:
     assert response.content == b"milk"
     assert response.headers["content-type"] == "text/plain"
     assert response.headers["cache-control"] == "no-store"
+    assert response.headers["x-content-type-options"] == "nosniff"
     (request,) = hub.board.requests
     (client,) = hub.kernel.clients.list()
     assert request.caller.role == "owner"
@@ -174,6 +184,44 @@ async def test_a_route_gets_its_path_values_query_and_headers(hub: Hub) -> None:
     assert request.headers["range"] == "bytes=0-"
     assert "authorization" not in request.headers
     assert "cookie" not in request.headers
+
+
+async def test_a_route_s_own_nosniff_header_is_kept_once(hub: Hub) -> None:
+    response = await hub.http.get("/c/board/own-nosniff", headers=await bearer(hub.kernel))
+
+    assert response.headers.get_list("x-content-type-options") == ["nosniff"]
+
+
+async def test_no_path_value_climbs(hub: Hub) -> None:
+    owner = await bearer(hub.kernel)
+
+    for path in (
+        "/c/board/echo/%2E%2E/x",
+        "/c/board/echo/%2e/x",
+        "/c/board/echo/a%2F..%2Fb/x",
+        "/c/board/echo/name/a/%2E%2E/b",
+        "/c/board/echo/name/a%2F..",
+    ):
+        assert (await hub.http.get(path, headers=owner)).status_code == 404, path
+    plain = await hub.http.get("/c/board/echo/a..b/...", headers=owner)
+
+    assert plain.status_code == 200
+    (request,) = hub.board.requests
+    assert request.values == {"name": "a..b", "rest": "..."}
+
+
+async def test_an_encoded_slash_stays_in_the_connection_id(hub: Hub) -> None:
+    response = await hub.http.get("/c/board%2Fx/pins", headers=await bearer(hub.kernel))
+
+    assert response.status_code == 404
+    assert hub.board.requests == []
+
+
+async def test_a_response_that_cannot_be_built_is_closed(hub: Hub) -> None:
+    with pytest.raises(UnicodeEncodeError):
+        await hub.http.get("/c/board/bad-header", headers=await bearer(hub.kernel))
+
+    assert hub.board.closed == 1
 
 
 async def test_a_route_streams_its_body_and_closes_it_once(hub: Hub) -> None:
@@ -240,7 +288,10 @@ async def test_a_guest_may_use_only_a_route_for_guests(hub: Hub) -> None:
 
 
 async def test_a_route_needs_a_paired_client(hub: Hub) -> None:
-    for path in ("/c/board/pins", "/c/board/nothing", "/c/nobody/pins"):
+    await hub.kernel.supervisor.add("down", {})
+    await hub.kernel.until_status("down", "error")
+
+    for path in ("/c/board/pins", "/c/board/nothing", "/c/nobody/pins", "/c/down/x"):
         response = await hub.http.get(path, headers={"Authorization": "Bearer nope"})
         assert response.status_code == 401, path
         assert response.headers["www-authenticate"] == "Bearer"
@@ -344,20 +395,20 @@ async def test_a_crashed_connection_serves_the_routes_of_its_next_run(hub: Hub) 
 )
 def test_a_route_path_must_be_plain(path: str) -> None:
     with pytest.raises(PluginContractError):
-        ConnectionRoutes("board").add(path, timeout=1.0, handler=_nothing)
+        ConnectionRoutes("board").add(path, _nothing, guests=False, timeout=1.0)
 
 
 def test_a_route_is_registered_once() -> None:
     routes = ConnectionRoutes("board")
-    routes.add("image/{ref}", timeout=1.0, handler=_nothing)
+    routes.add("image/{ref}", _nothing, guests=False, timeout=1.0)
 
     with pytest.raises(PluginContractError, match="twice"):
-        routes.add("image/{name}", timeout=1.0, handler=_nothing)
+        routes.add_public("image/{name}", _nothing, timeout=1.0)
     with pytest.raises(PluginContractError, match="positive"):
-        routes.add("other", timeout=0, handler=_nothing)
+        routes.add("other", _nothing, guests=False, timeout=0)
 
 
-async def _nothing(request: RouteRequest) -> RouteResponse:
+async def _nothing(request: PublicRequest) -> RouteResponse:
     return RouteResponse()
 
 
