@@ -454,7 +454,8 @@ plugins/<p>/
 ```
 
 - `<p>` is the plugin id (`Plugin("tapo", …)`): the hub and the shell's dev server find a
-  plugin's UI by its folder.
+  plugin's UI by its folder. The media plugin's module is `shelter_media_plugin` (package
+  `shelter-media-plugin`), since `shelter_media` is the interface package.
 - `entities.py` becomes a package `entities/`, one module per type, at about 300 lines. A
   plugin without entities, such as the agent, has no `entities.py`.
 - A plugin with no settings still has `settings.py`, with an empty model.
@@ -682,11 +683,13 @@ connection's own enabled state (V14).
 - **The engine.** A `Feed` goes through go2rtc (`self.processes`), and the player gets a
   live stream under the plugin's routes. The engine starts with the first feed. It calls
   `streaming(status)` on the source as viewers come and go.
-- **The byte proxy.** Routes `image/…`, `stream/…` and `live/…`. A live picture keeps
-  v2's three transports and their order in the browser (WebRTC, then MSE, then MJPEG), and
-  the snapshot; the TV app uses MSE. Each route checks that the caller may see the source,
-  then calls `image` or `relay` on it, or the engine. The image cache and the header and
-  type filters are v2's.
+- **The byte proxy.** Routes `image/<library>/<ref>?w=<width>`, `stream/<source>/<path>`
+  and `live/…`, for guests too. A live picture keeps v2's three transports and their order
+  in the browser (WebRTC, then MSE, then MJPEG), and the snapshot; the TV app uses MSE.
+  Each route checks that the caller may see the source, then calls `image` or `relay` on
+  it, or the engine. The image cache and the header and type filters are v2's. A guest
+  sees a source that `hub.entities` lists for guests, and gets `NotFound` for any other,
+  also while its connection is down.
 
 ### 7.3 Automations (v2 §6.1)
 
