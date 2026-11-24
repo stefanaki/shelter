@@ -15,7 +15,7 @@ from shelter.cli import main
 from shelter.forms.cases import CASES
 from shelter.forms.corpus import CORPUS, SHIPPED_VALUES, Corpus
 from shelter.operations import KERNEL_NAMESPACES
-from shelter.typegen import WIRE_TYPES, generated_files, wire_file
+from shelter.typegen import WIRE_TYPES, generated_files, plugin_types, wire_file
 from shelter.typegen.schema import Named, TypesFile, file_schema
 from shelter_core import Connection, Entity, Plugin, Settings, State, action, query
 from supervision import supervising
@@ -89,7 +89,10 @@ def test_the_cli_prints_every_file_by_its_path(capsys: pytest.CaptureFixture[str
     main(["typegen"], plugins=lambda: [TAPES])
 
     printed = json.loads(capsys.readouterr().out)
-    assert printed == {"files": as_json(generated_files([TAPES]))}
+    assert printed == {
+        "files": as_json(generated_files([TAPES])),
+        "plugins": as_json(plugin_types([TAPES])),
+    }
     assert printed["files"][WIRE_TYPES] == as_json(file_schema(wire_file()))
     assert CORPUS in printed["files"]
 
@@ -203,12 +206,7 @@ class Ping(BaseModel):
     text: str
 
 
-class BellSettings(Settings):
-    # The corpus holds a sample of the shipped notify's settings.
-    subject: str = "mailto:x@y"
-
-
-class Bell(Connection[BellSettings]):
+class Bell(Connection[TapesSettings]):
     async def start(self) -> None:
         pass
 
@@ -217,8 +215,7 @@ class Bell(Connection[BellSettings]):
         return Entry(at=0, text="")
 
 
-# An id of `SHELL_CALLS`: the shell calls its operations.
-BELL = Plugin("notify", "Bell", Bell, models=[Ping])
+BELL = Plugin("bell", "Bell", Bell, models=[Ping])
 
 
 def test_a_plugin_s_models_go_to_its_ui_with_its_states(tmp_path: Path) -> None:
@@ -233,26 +230,16 @@ def test_a_plugin_s_models_go_to_its_ui_with_its_states(tmp_path: Path) -> None:
     assert schema["$defs"]["Ping"]["required"] == ["text"]
 
 
-def test_a_plugin_the_shell_calls_without_a_ui_gets_its_types_in_the_shell(
-    tmp_path: Path,
-) -> None:
-    files = as_json(generated_files([BELL, TAPES], repo=tmp_path, locate=lambda _: None))
+def test_every_plugin_s_types_are_given_for_the_shell_to_choose() -> None:
+    types = as_json(plugin_types([BELL, TAPES]))
 
-    assert set(files) == {WIRE_TYPES, CORPUS, "web/src/core/notify.gen.ts"}
-    schema = files["web/src/core/notify.gen.ts"]
-    assert schema["title"] == "NotifyTypes"
-    assert schema["required"] == ["Ping", "NotifyOperations"]
-    entry = schema["$defs"]["NotifyOperations"]["properties"]["notify.key"]["properties"]
+    assert set(types) == {"bell", "tapes"}
+    schema = types["bell"]
+    assert schema["title"] == "BellTypes"
+    assert schema["required"] == ["Ping", "BellOperations"]
+    entry = schema["$defs"]["BellOperations"]["properties"]["bell.key"]["properties"]
     assert entry["result"] == {"$ref": "#/$defs/Entry"}
-
-
-def test_a_plugin_the_shell_calls_with_a_ui_gets_its_types_there_only(tmp_path: Path) -> None:
-    ui = tmp_path / "plugins" / "notify" / "ui"
-    (ui / "src").mkdir(parents=True)
-
-    files = generated_files([BELL], repo=tmp_path, locate=lambda _: ui)
-
-    assert set(files) == {WIRE_TYPES, CORPUS, "plugins/notify/ui/src/types.gen.ts"}
+    assert types["tapes"]["required"] == ["TapeState", "TapesOperations"]
 
 
 def test_an_argument_model_named_elsewhere_in_the_file_keeps_its_definition() -> None:

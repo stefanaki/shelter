@@ -1,10 +1,11 @@
 """`shelter typegen`: the JSON Schema of the TypeScript types the web generates, and the SDK's
 corpus of forms (§8, typed calls).
 
-It prints {"files": {path: content}}: the wire's types into the SDK, each UI package's state
-types and operations, those of each plugin the shell calls that has no UI, and the corpus.
-`web/scripts/typegen.mjs` turns each schema into a .ts file, and writes a `.json` path's
-value as it is. Paths are relative to the repository root.
+It prints {"files": {path: content}, "plugins": {id: content}}: the wire's types into the
+SDK, each UI package's state types and operations, and the corpus; and the types of every
+installed plugin, of which the shell takes those it calls. `web/scripts/typegen.mjs` turns
+each schema into a .ts file, and writes a `.json` path's value as it is. Paths are relative
+to the repository root.
 """
 
 from collections.abc import Sequence
@@ -31,23 +32,16 @@ from shelter.uis import UiLocator, find_ui
 
 __all__ = [
     "REPO",
-    "SHELL_CALLS",
     "WIRE_TYPES",
     "UiPackage",
     "generated_files",
-    "shell_types_path",
+    "plugin_types",
     "ui_packages",
     "wire_file",
 ]
 
 REPO = Path(__file__).resolve().parents[4]
 WIRE_TYPES = "web/sdk/src/wire.gen.ts"
-# The plugins whose operations the shell itself calls: notify's for the push switch.
-SHELL_CALLS = frozenset({"notify"})
-
-
-def shell_types_path(plugin: str) -> str:
-    return f"web/src/core/{plugin}.gen.ts"
 
 
 def wire_file() -> TypesFile:
@@ -90,12 +84,16 @@ def generated_files(
         WIRE_TYPES: file_schema(wire_file()),
         CORPUS: corpus(plugins).model_dump(mode="json"),
     }
-    packages = ui_packages(plugins, repo, locate=locate, interface_types=interface_types)
-    for package in packages:
+    for package in ui_packages(plugins, repo, locate=locate, interface_types=interface_types):
         files[types_path(package, repo)] = file_schema(package.types_file())
-    with_ui = {package.name for package in packages}
-    for plugin in plugins:
-        if plugin.id in SHELL_CALLS and plugin.id not in with_ui:
-            shell_file = types_file(plugin.id, plugin.types, plugin.operations, plugin.models)
-            files[shell_types_path(plugin.id)] = file_schema(shell_file)
     return files
+
+
+def plugin_types(plugins: Sequence[Plugin]) -> dict[str, dict[str, JsonValue]]:
+    """Each plugin's types file, by plugin id, for the shell to take those it calls."""
+    return {
+        plugin.id: file_schema(
+            types_file(plugin.id, plugin.types, plugin.operations, plugin.models)
+        )
+        for plugin in plugins
+    }

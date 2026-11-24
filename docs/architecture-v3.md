@@ -746,8 +746,10 @@ export default {
   `wire.gen.ts` holds the wire's messages, the pairing bodies and `KernelOperations`, which
   the shell calls. `make lint` fails on a generated file that is out of date.
   The named types include the plugin's `models` (§4.1). A plugin with a UI gets them in its
-  `ui/src/types.gen.ts`; one the shell calls that has no UI (notify) gets its named types
-  and its `<Name>Operations` map in the shell's `web/src/core/<plugin>.gen.ts`.
+  `ui/src/types.gen.ts`. `shelter typegen` also gives every installed plugin's types, and
+  the shell decides which plugins it calls itself (`SHELL_PLUGINS` in
+  `web/scripts/typegen.mjs`, now notify): each gets its named types and its
+  `<Name>Operations` map in `web/src/core/<plugin>.gen.ts`. The kernel names no plugin (V1).
 - **The shell** keeps the frame, navigation, the dashboard, settings, chat and the player.
   Settings draws every connection's form and setup actions the same way. Chat shows while
   an agent connection runs, the player while a media connection does.
