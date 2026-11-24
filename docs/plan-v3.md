@@ -451,8 +451,10 @@ count will grow, as v2's did.
   inside `async with sessions.running():` (it watches the registry, the supervisor and
   revocation with `PairedClients.watch_revoked`), and mounts `ws_router`. Typegen reads
   `HubMessage` and `ClientMessage` from `shelter.wire`. Port v2's
-  `test_revoking_over_the_admin_socket_closes_the_client_s_sockets` (`test_ws.py`) with
-  the admin socket.
+  `test_revoking_over_the_admin_socket_closes_the_client_s_sockets` (`test_ws.py`, in git
+  at `979f1f3`) with the admin socket.
+- **Channels** (slice 10): the assembly calls `add_kernel_channels(supervisor.channels,
+  pairing)` with the one `Pairing`, which serves `ping` and `pairing` for the hub's life.
 - **Supervisor** (slice 7a): the assembly builds `Supervisor(plugins, database, registry,
   clients, http, clock=, hub=config.hub, processes_dir=paths.runtime_dir / "processes",
   runner=)` with `shelter.discovery.installed()`, and runs inside `async with
