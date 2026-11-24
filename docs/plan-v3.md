@@ -72,7 +72,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 12 | Kernel: admin operations and setup actions | M | done (f3daa9b) |
 | 13 | Kernel: HTTP, connection routes and plugin UIs | M | done (615d230) |
 | 14a | Kernel: the app, the admin socket and the CLI | M | done (e7b8c51) |
-| 14b | Kernel: typegen | M | todo |
+| 14b | Kernel: typegen | M | done (621e9f8) |
 | 15a | SDK: the host, typed calls and the Vite preset | M | done (6e7878f) |
 | 15b | SDK: components and forms | M | done (16183fb) |
 | 16a | Shell: the store, the loader, slots and pages | M | done (f463b62) |
