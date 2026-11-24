@@ -1089,6 +1089,11 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `@shelter/media`'s `PlayerStream` (`interfaces/media/ui/src/stream.ts`): a `FileStream`
   (a `UrlStream` with the plugin's `stream/` URLs) or a `LiveStream` (`stream_source`,
   `title`). The model and that type change together.
+- **From 31:** v2's `media.stream` and `media.progress` bounded a source's `stream` at
+  30 s ("a source may have to start a transcode") and `progress` at 10 s. In v3 a proxy
+  bounds a method that is no operation at the kernel's 10 s (`Proxies.method_timeout`),
+  so `stream`, and the `stream/` route's `relay`, now give up after 10 s where v2 waited
+  30 s. Decide how a source's slow start gets its 30 s back.
 
 ### 34. Media: the player in the shell and the TV app
 - **Build:** `web/src/player` and `MiniPlayer` return, shown while a media connection
