@@ -3,7 +3,7 @@
 import { formatNumber, text, useLocale } from "../../i18n";
 import { cn } from "../../lib/utils";
 import type { QueryState } from "../../query";
-import type { TableColumn, TableData } from "../../query-data";
+import type { TableColumn, TableData } from "../../wire.gen";
 import { ScrollArea, ScrollBar } from "../ui/scroll-area";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { QueryCard } from "./QueryCard";

@@ -91,6 +91,15 @@ export type Choice = string | number | boolean;
 export type JsonReason = "any" | "unknown" | "failed";
 /**
  * This interface was referenced by `ShelterWire`'s JSON-Schema
+ * via the `definition` "LocalText".
+ */
+export type LocalText =
+  | string
+  | {
+      [k: string]: string | undefined;
+    };
+/**
+ * This interface was referenced by `ShelterWire`'s JSON-Schema
  * via the `definition` "TextFormat".
  */
 export type TextFormat =
@@ -124,6 +133,10 @@ export interface ShelterWire {
   Call: Call;
   Range: Range;
   OpenUrl: OpenUrl;
+  SeriesData: SeriesData;
+  Series: Series;
+  TableData: TableData;
+  TableColumn: TableColumn;
   KernelOperations: KernelOperations;
 }
 /**
@@ -765,6 +778,52 @@ export interface Range {
  */
 export interface OpenUrl {
   url: string;
+}
+/**
+ * Series sharing one time axis (unix seconds): a query's result for a chart.
+ *
+ * This interface was referenced by `ShelterWire`'s JSON-Schema
+ * via the `definition` "SeriesData".
+ */
+export interface SeriesData {
+  kind: "series";
+  unit: string | null;
+  times: number[];
+  series: Series[];
+}
+/**
+ * One named line of a chart.
+ *
+ * This interface was referenced by `ShelterWire`'s JSON-Schema
+ * via the `definition` "Series".
+ */
+export interface Series {
+  name: string;
+  values: (number | null)[];
+}
+/**
+ * Rows keyed by column: a query's result for a table.
+ *
+ * This interface was referenced by `ShelterWire`'s JSON-Schema
+ * via the `definition` "TableData".
+ */
+export interface TableData {
+  kind: "table";
+  columns: TableColumn[];
+  rows: {
+    [k: string]: string | number | null | undefined;
+  }[];
+}
+/**
+ * A table's column: the rows' `key`, its heading and its alignment.
+ *
+ * This interface was referenced by `ShelterWire`'s JSON-Schema
+ * via the `definition` "TableColumn".
+ */
+export interface TableColumn {
+  key: string;
+  label: LocalText;
+  align: "start" | "end";
 }
 /**
  * Each operation's arguments and result, by operation id.

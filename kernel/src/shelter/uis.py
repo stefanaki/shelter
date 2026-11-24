@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
-from shelter_core import NotFound, Plugin, Role
+from shelter_core import LocalText, NotFound, Plugin, Role
 
 from shelter.validation import explain
 from shelter.wire import PageOut, UiOut
@@ -38,7 +38,7 @@ class UiPage(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     id: str
-    title: str | dict[str, str]
+    title: LocalText
     icon: str | None = None
     guests: bool = False
 

@@ -3,7 +3,8 @@
 // them. Each plugin slice adds its UI to UI_DIRS and its entities here.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ConnectionOut, UiOut } from "../sdk/src/wire.gen";
+import type { ConnectionOut, JsonValue, PageOut, SeriesData, TableData, UiOut } from "../sdk/src/wire.gen";
+import { NOW } from "./admin";
 import { fixture, sized, type Fixture, type SizedFixture } from "./fixture";
 
 const REPO = join(import.meta.dirname, "..", "..");
@@ -11,15 +12,18 @@ const REPO = join(import.meta.dirname, "..", "..");
 /** Where each plugin's UI is built, by plugin id. */
 const UI_DIRS: Record<string, string> = {
   lgtv: "plugins/lgtv/ui",
+  news: "plugins/news/ui",
+  tapo: "plugins/tapo/ui",
   weather: "plugins/weather/ui",
+  k8s: "plugins/k8s/ui",
 };
 
 /** A plugin's UI as the hub names it, from its build's manifest. */
 function builtUi(plugin: string): UiOut {
   const dist = join(REPO, UI_DIRS[plugin]!, "dist");
-  const manifest = JSON.parse(readFileSync(join(dist, "manifest.json"), "utf8")) as { entry: string; css: string[] };
+  const manifest = JSON.parse(readFileSync(join(dist, "manifest.json"), "utf8")) as { entry: string; css: string[]; pages: PageOut[] };
   const base = `/plugins/${plugin}/ui/`;
-  return { entry: base + manifest.entry, css: manifest.css.map((css) => base + css), pages: [] };
+  return { entry: base + manifest.entry, css: manifest.css.map((css) => base + css), pages: manifest.pages };
 }
 
 /** A file of a plugin's build, or null for a plugin without one here. */
@@ -32,7 +36,27 @@ function connection(id: string, name: string): ConnectionOut {
   return { id, plugin: id, name, status: "running", health: { level: "ok", problem: null }, ui: builtUi(id) };
 }
 
-export const PLUGIN_CONNECTIONS: ConnectionOut[] = [connection("lgtv", "LG webOS TV"), connection("weather", "Weather")];
+export const PLUGIN_CONNECTIONS: ConnectionOut[] = [
+  connection("lgtv", "LG webOS TV"),
+  connection("tapo", "TP-Link Tapo"),
+  connection("weather", "Weather"),
+];
+
+const STRIP: Fixture = fixture("tapo.strip", "Strip", ["tapo.light"], {
+  on: true,
+  brightness: 70,
+  color: "#7fb8ff",
+  color_temp: null,
+  effect: null,
+  brightness_range: { min: 1, max: 100 },
+  color_temp_range: { min: 2500, max: 6500 },
+  colors: ["#ff6b5e", "#ffc94d", "#7fb8ff"],
+  effects: ["Aurora", "Bubbling Cauldron", "Candy Cane", "Christmas", "Ocean"],
+  features: { color: true },
+});
+
+/** The news plugin's connection, with its News page (the hub's `news` option). */
+export const NEWS_CONNECTION = connection("news", "News");
 
 const TV: Fixture = fixture("lgtv.tv", "TV", ["lgtv.tv", "media.tv"], {
   on: true,
@@ -88,5 +112,66 @@ const FORECAST: Fixture = fixture("weather.home", "Athens", ["weather.forecast"]
 /** Each plugin's cards at each of the sizes its UI declares. */
 export const PLUGIN_SIZED: SizedFixture[] = [
   ...sized(TV, { min: [2, 2], default: [4, 2], max: [4, 4] }),
+  ...sized(STRIP, { min: [2, 2], default: [4, 2], max: [4, 4] }),
   ...sized(FORECAST, { min: [2, 2], default: [4, 2], max: [4, 5] }),
 ];
+
+/** A Kubernetes connection with its Cluster page, its entities and its queries' answers. */
+export const CLUSTER_CONNECTION: ConnectionOut = connection("k8s", "Kubernetes");
+
+const sensor = (local: string, name: string, value: number, unit: string | null = null): Fixture =>
+  fixture(`k8s.${local}`, name, ["k8s.sensor"], { value, unit });
+
+export const CLUSTER_FIXTURES: Fixture[] = [
+  sensor("cpu", "CPU", 23.4, "%"),
+  sensor("memory", "Memory", 61.2, "%"),
+  sensor("pods", "Pods running", 42),
+  sensor("pods_unhealthy", "Unhealthy pods", 14),
+  sensor("nodes", "Nodes ready", 3),
+  fixture("k8s.alerts", "Cluster alerts", ["k8s.alerts"], {
+    alerts: [
+      { id: "a", name: "KubePodCrashLooping", namespace: "media", severity: "warning", since: NOW - 3 * 3600, summary: "Pod media/jellyfin-transcoder-6c9f is restarting 4 times every 10 minutes." },
+      { id: "b", name: "KubeProxyDown", namespace: null, severity: "critical", since: NOW - 25 * 60, summary: "KubeProxy has disappeared from Prometheus target discovery." },
+      { id: "c", name: "CPUThrottlingHigh", namespace: "monitoring", severity: "info", since: NOW - 2 * 86400, summary: "38% throttling of CPU in namespace monitoring." },
+    ],
+    latest: null,
+    firing: 3,
+    critical: 1,
+  }),
+];
+
+const NAMESPACES = ["media", "monitoring", "kube-system", "home", "databases", "other"];
+const STEPS = 72; // 6 h every 5 min
+
+function byNamespace(base: number[], unit: string): SeriesData {
+  const times = Array.from({ length: STEPS + 1 }, (_, i) => NOW - (STEPS - i) * 300);
+  const series = NAMESPACES.map((name, n) => ({
+    name,
+    values: times.map((_, i) => Math.round(base[n]! * (1 + 0.25 * Math.sin(i / 6 + n)) * 100) / 100),
+  }));
+  return { kind: "series", unit, times, series };
+}
+
+const label = (en: string) => ({ en, el: en });
+const UNHEALTHY: TableData = {
+  kind: "table",
+  columns: [
+    { key: "namespace", label: label("Namespace"), align: "start" },
+    { key: "name", label: label("Pod"), align: "start" },
+    { key: "status", label: label("Status"), align: "start" },
+    { key: "restarts", label: label("Restarts"), align: "end" },
+  ],
+  rows: Array.from({ length: 14 }, (_, i) => ({
+    namespace: ["media", "monitoring", "home"][i % 3]!,
+    name: `${["jellyfin-transcoder", "prometheus-node-exporter", "zigbee2mqtt-bridge"][i % 3]}-6c9f${i}-x${i}k2p`,
+    status: ["CrashLoopBackOff", "Pending", "ImagePullBackOff"][i % 3]!,
+    restarts: (i * 7) % 40,
+  })),
+};
+
+/** The Cluster page's queries' results, by operation. */
+export const CLUSTER_RESULTS: Record<string, JsonValue> = {
+  "k8s.cpu_by_namespace": byNamespace([1.8, 0.9, 0.6, 0.4, 0.3, 0.5], "cores"),
+  "k8s.memory_by_namespace": byNamespace([6.2, 3.1, 1.4, 1.1, 2.3, 1.9], "GiB"),
+  "k8s.unhealthy_pods": UNHEALTHY,
+};

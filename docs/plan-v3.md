@@ -90,9 +90,9 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 23b | Chat: the agent store and the hub's wiring | M | todo |
 | 23c | Chat: the view | M | todo |
 | 23d | Settings: the Agent tab | S | todo |
-| 24 | Tapo | M | todo |
-| 25 | Kubernetes | M | todo |
-| 26 | News | M | todo |
+| 24 | Tapo | M | done (eaf86f6) |
+| 25 | Kubernetes | M | done (452c2c5) |
+| 26 | News | M | done (7a8bd8e) |
 | 27 | Interfaces: `shelter-media` | M | done (edba7b4) |
 | 28a | Interfaces: `@shelter/media`, the module | L | done (c496a63) |
 | 28b | Interfaces: the shell serves and loads `@shelter/media` | M | done (3fcc5f2) |
@@ -1190,6 +1190,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From 16c:** the fake hub's `jellyfin` option returns (v2's `web/e2e/hub.ts`, in git at
   `e7a791c`), with `jellyfin.ts`'s results, page and artwork, and the stream route that
   serves `film.webm`.
+- **From 26:** `artwork()` is in `web/e2e/gallery.ts`; `jellyfin.ts` drops its own copy
+  and imports it.
 
 ### 36. Spotify
 - **Build:** the account with login as a setup action, the library, the Soloist and
@@ -1267,7 +1269,15 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   | v2 step | v3 `Call` |
   |---|---|
   | `{op: "weather.refresh", args: {forecast: <id>}}` | `Call(target=<id>, op="weather.forecast.refresh", args={})`; the `forecast` argument goes |
+  | `{op: "tapo.set_light", args: {light: <id>, …}}` | `Call(target=<id>, op="tapo.light.set", args={…})`; the `light` argument goes, the others stay |
+  | `{op: "tapo.toggle", args: {light: <id>}}` | `Call(target=<id>, op="tapo.light.toggle", args={})`; the `light` argument goes |
   | `{op: "automation.run", args: {automation: <id>}}` | `Call(target=<id>, op="automation.automation.run", args={})`; the `automation` argument goes |
   | `{op: "automation.enable", args: {automation: <id>, enabled: <b>}}` | `Call(target=<id>, op="automation.automation.enable", args={enabled: <b>})` |
+  | `{op: "k8s.refresh", args: {connection: <id>}}` | `Call(target=<id>, op="k8s.refresh", args={})`; the `connection` argument goes, and without it the target is the only k8s connection |
+  | `{op: "k8s.cpu_by_namespace", args: {connection: <id>, range: <r>}}` | `Call(target=<id>, op="k8s.cpu_by_namespace", args={range: <r>})`; the `connection` argument goes, and without it the target is the only k8s connection |
+  | `{op: "k8s.memory_by_namespace", args: {connection: <id>, range: <r>}}` | `Call(target=<id>, op="k8s.memory_by_namespace", args={range: <r>})`; the `connection` argument goes, and without it the target is the only k8s connection |
+  | `{op: "k8s.unhealthy_pods", args: {connection: <id>}}` | `Call(target=<id>, op="k8s.unhealthy_pods", args={})`; the `connection` argument goes, and without it the target is the only k8s connection |
+  | `{op: "k8s.query_prometheus", args: {connection: <id>, promql: <q>}}` | `Call(target=<id>, op="k8s.query_prometheus", args={promql: <q>})`; the `connection` argument goes, and without it the target is the only k8s connection |
+  | `{op: "news.refresh", args: {connection?: <id>}}` | `Call(target=<id>, op="news.refresh", args={})`; the `connection` argument goes, and without it the target is the one news connection |
   | `{op: "tv.<name>", args: {tv: <id>, …}}`, `<name>` one of `power`, `open`, `remote`, `toast` | `Call(target=<id>, op="media.tv.<name>", args={…})`; the `tv` argument goes, the others stay |
   | `{op: "lgtv.renew_devmode", args: {tv: <id>}}` | `Call(target=<connection of <id>>, op="lgtv.renew_devmode", args={})`; the `tv` argument goes. It is a setup action now, and a setup action is no step (§4.3): the import drops such a step and logs it; the connection's daily job renews Developer Mode |

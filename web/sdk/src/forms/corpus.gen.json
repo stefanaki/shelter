@@ -88,6 +88,228 @@
         }
       ]
     },
+    "k8s": {
+      "form": {
+        "root": {
+          "label": null,
+          "help": null,
+          "nullable": false,
+          "kind": "object",
+          "fields": [
+            {
+              "name": "server",
+              "node": {
+                "label": "API server",
+                "help": "The Kubernetes API's URL",
+                "nullable": false,
+                "kind": "text",
+                "format": "plain",
+                "min_length": null,
+                "max_length": null,
+                "pattern": null,
+                "suggest": null
+              },
+              "required": true,
+              "default": null,
+              "group": {
+                "title": "Cluster",
+                "collapsed": false
+              },
+              "placeholder": "https://10.42.0.232:6443"
+            },
+            {
+              "name": "token",
+              "node": {
+                "label": "Token",
+                "help": "A read-only ServiceAccount token",
+                "nullable": false,
+                "kind": "secret",
+                "multiline": false,
+                "managed": false
+              },
+              "required": true,
+              "default": null,
+              "group": {
+                "title": "Cluster",
+                "collapsed": false
+              },
+              "placeholder": null
+            },
+            {
+              "name": "ca_cert",
+              "node": {
+                "label": "CA certificate",
+                "help": "The cluster CA in PEM, from the token Secret's ca.crt",
+                "nullable": true,
+                "kind": "text",
+                "format": "code",
+                "min_length": null,
+                "max_length": null,
+                "pattern": null,
+                "suggest": null
+              },
+              "required": false,
+              "default": {
+                "value": null
+              },
+              "group": {
+                "title": "Cluster",
+                "collapsed": false
+              },
+              "placeholder": "-----BEGIN CERTIFICATE-----"
+            },
+            {
+              "name": "prometheus",
+              "node": {
+                "label": "Prometheus",
+                "help": "The Prometheus service, as namespace/service:port",
+                "nullable": false,
+                "kind": "text",
+                "format": "plain",
+                "min_length": null,
+                "max_length": null,
+                "pattern": "^[^/\\s]+/[^/\\s]+:\\d+$",
+                "suggest": null
+              },
+              "required": false,
+              "default": {
+                "value": "monitoring/kube-prometheus-kube-prome-prometheus:9090"
+              },
+              "group": {
+                "title": "Monitoring",
+                "collapsed": false
+              },
+              "placeholder": null
+            },
+            {
+              "name": "alertmanager",
+              "node": {
+                "label": "Alertmanager",
+                "help": "The Alertmanager service, as namespace/service:port",
+                "nullable": false,
+                "kind": "text",
+                "format": "plain",
+                "min_length": null,
+                "max_length": null,
+                "pattern": "^[^/\\s]+/[^/\\s]+:\\d+$",
+                "suggest": null
+              },
+              "required": false,
+              "default": {
+                "value": "monitoring/kube-prometheus-kube-prome-alertmanager:9093"
+              },
+              "group": {
+                "title": "Monitoring",
+                "collapsed": false
+              },
+              "placeholder": null
+            },
+            {
+              "name": "ignore_alerts",
+              "node": {
+                "label": "Ignored alerts",
+                "help": "Alert names never shown: heartbeats that always fire",
+                "nullable": false,
+                "kind": "list",
+                "item": {
+                  "label": null,
+                  "help": null,
+                  "nullable": false,
+                  "kind": "text",
+                  "format": "plain",
+                  "min_length": null,
+                  "max_length": null,
+                  "pattern": null,
+                  "suggest": null
+                },
+                "min_items": null,
+                "max_items": null,
+                "unique": false
+              },
+              "required": false,
+              "default": {
+                "value": [
+                  "Watchdog",
+                  "InfoInhibitor"
+                ]
+              },
+              "group": {
+                "title": "Monitoring",
+                "collapsed": false
+              },
+              "placeholder": null
+            },
+            {
+              "name": "poll_seconds",
+              "node": {
+                "label": "Poll interval",
+                "help": null,
+                "nullable": false,
+                "kind": "number",
+                "integer": true,
+                "minimum": 10,
+                "maximum": 600,
+                "exclusive_minimum": null,
+                "exclusive_maximum": null,
+                "multiple_of": null,
+                "unit": "s"
+              },
+              "required": false,
+              "default": {
+                "value": 30
+              },
+              "group": {
+                "title": "Advanced",
+                "collapsed": true
+              },
+              "placeholder": null
+            },
+            {
+              "name": "alerts_poll_seconds",
+              "node": {
+                "label": "Alerts poll interval",
+                "help": null,
+                "nullable": false,
+                "kind": "number",
+                "integer": true,
+                "minimum": 5,
+                "maximum": 300,
+                "exclusive_minimum": null,
+                "exclusive_maximum": null,
+                "multiple_of": null,
+                "unit": "s"
+              },
+              "required": false,
+              "default": {
+                "value": 15
+              },
+              "group": {
+                "title": "Advanced",
+                "collapsed": true
+              },
+              "placeholder": null
+            }
+          ]
+        },
+        "defs": {}
+      },
+      "values": [
+        {
+          "server": "https://10.42.0.232:6443",
+          "token": "eyJhbGciOi"
+        },
+        {
+          "server": "https://10.42.0.232:6443",
+          "token": "eyJhbGciOi",
+          "ca_cert": "-----BEGIN CERTIFICATE-----\nMIIBezCCASGgAwIBAgIUIddwM4vKvcToFlPapFvrD62iwlswCgYIKoZIzj0EAwIw\nEjEQMA4GA1UEAwwHdGVzdC1jYTAgFw0yNjExMjAwNDMwMDRaGA8yMTI2MTAyNzA0\nMzAwNFowEjEQMA4GA1UEAwwHdGVzdC1jYTBZMBMGByqGSM49AgEGCCqGSM49AwEH\nA0IABD98LXgwSyKlgClwTLCVHkPjrEBMyXa7cG+woP4jdIg9TJ1Dyzeolmt1FfR4\nhSOU5SGFK05UynO21vGIUIjdqaKjUzBRMB0GA1UdDgQWBBT/xjnL4c9jea0NVq+D\no0hLTJU6FzAfBgNVHSMEGDAWgBT/xjnL4c9jea0NVq+Do0hLTJU6FzAPBgNVHRMB\nAf8EBTADAQH/MAoGCCqGSM49BAMCA0gAMEUCID4gGyHhiTi+8B3O7owEXP0q+Lt+\nosYtAzozkx5todd/AiEAr56OSGAx5dB05mdNuA8DImn5mf+S5mrJ6PT/4nqgl+8=\n-----END CERTIFICATE-----\n",
+          "prometheus": "monitoring/prometheus:9090",
+          "alertmanager": "monitoring/alertmanager:9093",
+          "poll_seconds": 60,
+          "alerts_poll_seconds": 30,
+          "ignore_alerts": []
+        }
+      ]
+    },
     "lgtv": {
       "form": {
         "root": {
@@ -208,6 +430,210 @@
         }
       ]
     },
+    "news": {
+      "form": {
+        "root": {
+          "label": null,
+          "help": null,
+          "nullable": false,
+          "kind": "object",
+          "fields": [
+            {
+              "name": "groups",
+              "node": {
+                "label": "Groups",
+                "help": "A card and a tab per group",
+                "nullable": false,
+                "kind": "list",
+                "item": {
+                  "label": null,
+                  "help": "A card and a tab of headlines, from its feeds.",
+                  "nullable": false,
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "name": "name",
+                      "node": {
+                        "label": "Name",
+                        "help": null,
+                        "nullable": false,
+                        "kind": "text",
+                        "format": "plain",
+                        "min_length": 1,
+                        "max_length": 60,
+                        "pattern": null,
+                        "suggest": null
+                      },
+                      "required": true,
+                      "default": null,
+                      "group": null,
+                      "placeholder": "World"
+                    },
+                    {
+                      "name": "feeds",
+                      "node": {
+                        "label": "Feeds",
+                        "help": null,
+                        "nullable": false,
+                        "kind": "list",
+                        "item": {
+                          "label": null,
+                          "help": null,
+                          "nullable": false,
+                          "kind": "object",
+                          "fields": [
+                            {
+                              "name": "url",
+                              "node": {
+                                "label": "URL",
+                                "help": null,
+                                "nullable": false,
+                                "kind": "text",
+                                "format": "url",
+                                "min_length": 1,
+                                "max_length": 2083,
+                                "pattern": null,
+                                "suggest": null
+                              },
+                              "required": true,
+                              "default": null,
+                              "group": null,
+                              "placeholder": "https://example.org/feed.xml"
+                            },
+                            {
+                              "name": "name",
+                              "node": {
+                                "label": "Name",
+                                "help": "Shown as the source; the feed's own title if empty",
+                                "nullable": true,
+                                "kind": "text",
+                                "format": "plain",
+                                "min_length": null,
+                                "max_length": 60,
+                                "pattern": null,
+                                "suggest": null
+                              },
+                              "required": false,
+                              "default": {
+                                "value": null
+                              },
+                              "group": null,
+                              "placeholder": null
+                            }
+                          ]
+                        },
+                        "min_items": 1,
+                        "max_items": null,
+                        "unique": false
+                      },
+                      "required": true,
+                      "default": null,
+                      "group": null,
+                      "placeholder": null
+                    }
+                  ]
+                },
+                "min_items": 1,
+                "max_items": null,
+                "unique": false
+              },
+              "required": true,
+              "default": null,
+              "group": null,
+              "placeholder": null
+            },
+            {
+              "name": "poll_seconds",
+              "node": {
+                "label": "Poll interval",
+                "help": null,
+                "nullable": false,
+                "kind": "number",
+                "integer": true,
+                "minimum": 300,
+                "maximum": 86400,
+                "exclusive_minimum": null,
+                "exclusive_maximum": null,
+                "multiple_of": null,
+                "unit": "s"
+              },
+              "required": false,
+              "default": {
+                "value": 900
+              },
+              "group": {
+                "title": "Advanced",
+                "collapsed": true
+              },
+              "placeholder": null
+            },
+            {
+              "name": "max_items",
+              "node": {
+                "label": "Headlines per group",
+                "help": null,
+                "nullable": false,
+                "kind": "number",
+                "integer": true,
+                "minimum": 5,
+                "maximum": 100,
+                "exclusive_minimum": null,
+                "exclusive_maximum": null,
+                "multiple_of": null,
+                "unit": null
+              },
+              "required": false,
+              "default": {
+                "value": 30
+              },
+              "group": null,
+              "placeholder": null
+            }
+          ]
+        },
+        "defs": {}
+      },
+      "values": [
+        {
+          "groups": [
+            {
+              "name": "World",
+              "feeds": [
+                {
+                  "url": "https://example.org/world.rss"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "groups": [
+            {
+              "name": "World",
+              "feeds": [
+                {
+                  "url": "https://example.org/world.rss",
+                  "name": "Example"
+                },
+                {
+                  "url": "https://example.net/feed"
+                }
+              ]
+            },
+            {
+              "name": "Tech",
+              "feeds": [
+                {
+                  "url": "https://example.com/tech.xml"
+                }
+              ]
+            }
+          ],
+          "poll_seconds": 1800,
+          "max_items": 20
+        }
+      ]
+    },
     "notify": {
       "form": {
         "root": {
@@ -244,6 +670,144 @@
         {},
         {
           "subject": "mailto:owner@example.org"
+        }
+      ]
+    },
+    "tapo": {
+      "form": {
+        "root": {
+          "label": null,
+          "help": null,
+          "nullable": false,
+          "kind": "object",
+          "fields": [
+            {
+              "name": "username",
+              "node": {
+                "label": "Email",
+                "help": "Your Tapo account's email",
+                "nullable": false,
+                "kind": "secret",
+                "multiline": false,
+                "managed": false
+              },
+              "required": true,
+              "default": null,
+              "group": null,
+              "placeholder": null
+            },
+            {
+              "name": "password",
+              "node": {
+                "label": "Password",
+                "help": "Your Tapo account's password",
+                "nullable": false,
+                "kind": "secret",
+                "multiline": false,
+                "managed": false
+              },
+              "required": true,
+              "default": null,
+              "group": null,
+              "placeholder": null
+            },
+            {
+              "name": "hosts",
+              "node": {
+                "label": "Addresses",
+                "help": "Devices to try when broadcast discovery misses them",
+                "nullable": false,
+                "kind": "list",
+                "item": {
+                  "label": null,
+                  "help": null,
+                  "nullable": false,
+                  "kind": "text",
+                  "format": "ip",
+                  "min_length": null,
+                  "max_length": null,
+                  "pattern": null,
+                  "suggest": null
+                },
+                "min_items": null,
+                "max_items": null,
+                "unique": false
+              },
+              "required": false,
+              "default": {
+                "value": []
+              },
+              "group": null,
+              "placeholder": "10.0.0.31"
+            },
+            {
+              "name": "poll_seconds",
+              "node": {
+                "label": "Poll interval",
+                "help": null,
+                "nullable": false,
+                "kind": "number",
+                "integer": true,
+                "minimum": 5,
+                "maximum": 300,
+                "exclusive_minimum": null,
+                "exclusive_maximum": null,
+                "multiple_of": null,
+                "unit": "s"
+              },
+              "required": false,
+              "default": {
+                "value": 15
+              },
+              "group": {
+                "title": "Advanced",
+                "collapsed": true
+              },
+              "placeholder": null
+            },
+            {
+              "name": "rediscover_seconds",
+              "node": {
+                "label": "Search interval",
+                "help": "How often to look for lights that went missing, and new ones",
+                "nullable": false,
+                "kind": "number",
+                "integer": true,
+                "minimum": 30,
+                "maximum": null,
+                "exclusive_minimum": null,
+                "exclusive_maximum": null,
+                "multiple_of": null,
+                "unit": "s"
+              },
+              "required": false,
+              "default": {
+                "value": 300
+              },
+              "group": {
+                "title": "Advanced",
+                "collapsed": true
+              },
+              "placeholder": null
+            }
+          ]
+        },
+        "defs": {}
+      },
+      "values": [
+        {
+          "username": "me@example.org",
+          "password": "hunter2"
+        },
+        {
+          "username": "me@example.org",
+          "password": "hunter2",
+          "hosts": [
+            "10.0.0.31",
+            "10.0.0.32"
+          ],
+          "poll_seconds": 30,
+          "rediscover_seconds": 600
         }
       ]
     },

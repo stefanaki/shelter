@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { formatNumber } from "../../i18n";
 import { useQuery, type QueryState } from "../../query";
 import { fakeHost } from "../../testing";
-import type { SeriesData, TableData } from "../../query-data";
+import type { SeriesData, TableData } from "../../wire.gen";
 import { DataTable } from "./DataTable";
 import { TimeSeriesChart } from "./TimeSeriesChart";
 
