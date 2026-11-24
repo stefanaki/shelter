@@ -13,7 +13,7 @@ import pytest
 from assembled import admin_client, app_of, make_hub, serve_hub
 from fastapi import FastAPI
 from hub_http import HUB
-from live import closed_with, receive
+from live import closed_with, receive, receive_until, send_channel
 from shelter.admin_socket import claim
 from shelter.cli import main
 from shelter.config import Paths
@@ -221,3 +221,20 @@ async def test_revoking_over_the_admin_socket_closes_the_client_s_sockets(
         assert await shelter("clients", "revoke", client.id) == 0
 
         assert await closed_with(ws) == 4401
+
+
+async def test_a_pairing_approved_on_the_socket_reaches_owners_on_the_pairing_channel(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async with serve_hub(tmp_path) as served:
+        monkeypatch.setenv("SHELTER_RUNTIME_DIR", str(served.hub.paths.runtime_dir))
+        async with await served.connect() as ws:
+            await send_channel(ws, "pairing")
+            assert (await receive_until(ws, "channel", channel="pairing"))[-1]["pending"] == []
+            tablet = served.hub.pairing.create("Tablet")
+            await receive_until(ws, "channel", channel="pairing")
+
+            assert await shelter("clients", "approve", tablet.code) == 0
+
+            notice = await receive_until(ws, "channel", channel="pairing")
+            assert notice[-1]["pending"] == []

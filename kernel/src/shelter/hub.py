@@ -11,6 +11,7 @@ from shelter_core import Plugin
 
 from shelter.admin import add_admin_operations
 from shelter.auth import PairedClients, Pairing
+from shelter.channels import add_kernel_channels
 from shelter.config import Config, Paths
 from shelter.db import ClientRows, Database
 from shelter.processes import ProcessRunner
@@ -67,6 +68,7 @@ class Hub:
             uis=self.supervisor.uis,
         )
         add_admin_operations(self.supervisor, view, self.clients, self.pairing)
+        add_kernel_channels(self.supervisor.channels, self.pairing)
         self.sessions = Sessions(
             view=view,
             supervisor=self.supervisor,
