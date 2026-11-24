@@ -43,6 +43,7 @@ HISTORY_RUNS = 10
 MAX_REQUEST_CHARS = 2000
 DAY = 86_400.0
 NO_MODEL = "the assistant has no model yet: set its model and API key"
+PLUGIN_ID = "agent"
 
 
 class Agent:
@@ -63,7 +64,7 @@ class Agent:
         self._clock = clock
         self._locale = locale
         self._steps = Steps(hub, store)
-        # The client of each run in progress.
+        # Clients with a run in progress: each runs one request at a time.
         self._active: set[str] = set()
         # Clients whose conversation is being deleted: they start no run meanwhile.
         self._held: set[str] = set()
@@ -124,7 +125,7 @@ class Agent:
             raise ConnectionUnavailable("a conversation of this client is being deleted")
         if ask.client in self._active:
             raise ConnectionUnavailable("the assistant is still working on your last request")
-        tools = toolset(self._hub.catalog, self._hub.entities(), ask.caller)
+        tools = toolset(self._hub.catalog, self._hub.entities(), ask.caller, own_plugin=PLUGIN_ID)
         run = Run(uuid.uuid4().hex, ask, relay, tools, self._clock())
         # Before the first await: one run per client.
         self._active.add(ask.client)
@@ -162,7 +163,8 @@ class Agent:
         finally:
             # Waited for even through another cancel (a closed socket's run, when the hub
             # stops), so the run is saved before the agent stops and the database closes.
-            # Outside the channel's task group: it must outlive the caller's cancellation.
+            # Outside any task group, as the one exception to the rule: it must outlive the
+            # cancellation of the caller's group.
             saving = asyncio.create_task(self._save(llm, run, text, outcome, error))
             interrupted = await _through_cancels(saving)
             saved = saving.result()

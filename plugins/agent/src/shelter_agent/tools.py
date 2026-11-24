@@ -84,8 +84,11 @@ class Toolset:
         return any(entity.id == entity_id for entity in self.entities)
 
 
-def toolset(catalog: Catalog, entities: Sequence[EntityInfo], caller: Caller) -> Toolset:
-    """The tools `caller` may use now, on the entities it may see."""
+def toolset(
+    catalog: Catalog, entities: Sequence[EntityInfo], caller: Caller, *, own_plugin: str
+) -> Toolset:
+    """The tools `caller` may use now, on the entities it may see. The plugins exclude
+    `own_plugin`, the agent's."""
     visible = tuple(
         sorted(
             (entity for entity in entities if caller.role == "owner" or entity.guests),
@@ -97,7 +100,9 @@ def toolset(catalog: Catalog, entities: Sequence[EntityInfo], caller: Caller) ->
         if (tool := _tool(catalog, spec, caller)) is not None:
             tools[tool.name] = tool
     tools |= {tool.name: tool for tool in _own_tools(caller, visible)}
-    running = tuple(plugin for plugin in catalog.plugins() if plugin.running)
+    running = tuple(
+        plugin for plugin in catalog.plugins() if plugin.running and plugin.id != own_plugin
+    )
     return Toolset(tools, running, visible)
 
 

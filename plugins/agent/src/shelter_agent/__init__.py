@@ -2,6 +2,7 @@
 
 from shelter_core import Plugin
 
+from shelter_agent.agent import PLUGIN_ID
 from shelter_agent.connection import Assistant
 
-PLUGIN = Plugin("agent", "Assistant", Assistant)
+PLUGIN = Plugin(PLUGIN_ID, "Assistant", Assistant)

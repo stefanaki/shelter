@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from agent_home import ALIEN, Home, LightState, Person, Rig, Sky, ask, forecast, serve
 from scripted_model import calls, say
-from shelter_agent import PLUGIN
+from shelter_agent import PLUGIN, steps
 from shelter_agent.agent import NO_MODEL
 from shelter_agent.connection import Assistant
 from shelter_agent.messages import Message, SystemMessage, ToolMessage, UserMessage
@@ -41,6 +41,8 @@ async def test_a_request_runs_media_and_a_plugin_s_own_operation(home: Rig) -> N
     assert {"media_player_play", "media_library_search", "home_light_set", "show"} <= set(first)
     assert "remember" in first
     assert "Lights are dimmable." in home.model.system(0)
+    assert "- home (Home)" in home.model.system(0)
+    assert "- agent (" not in home.model.system(0)
     # The tools and the system prompt stay the same, so the prefix stays cacheable (D20).
     assert home.model.tools(2) == first
     assert home.model.system(2) == home.model.system(0)
@@ -140,6 +142,18 @@ async def test_a_confirmed_operation_runs_only_after_the_person_s_answer(home: R
     assert run.result().steps[-1].status == "ok"
 
 
+async def test_a_confirmation_without_an_answer_in_time_is_declined(
+    home: Rig, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(steps, "CONFIRM_TIMEOUT", 0.05)
+    home.model.add(calls(("home_reboot", {"target": "home", "light": "home.living"})), say("Ok."))
+
+    run = await home.agent.run(ask("reboot the light"), Person())
+
+    assert [s.status for s in run.steps] == ["denied"]
+    assert home.kernel.running("home", Home).reboots == 0
+
+
 async def test_a_guest_sees_and_shows_only_what_guests_may_see(tmp_path: Path) -> None:
     async with serve(tmp_path, guests=True) as home:
         home.model.add(
@@ -207,7 +221,7 @@ async def test_it_remembers_and_forgets_a_fact(home: Rig) -> None:
     assert await home.store.facts() == []
 
 
-async def test_a_disabled_agent_connection_takes_no_requests(tmp_path: Path) -> None:
+async def test_a_disabled_agent_connection_does_not_run(tmp_path: Path) -> None:
     async with serve(tmp_path, guests=True) as home:
         await home.kernel.supervisor.set_enabled("agent", False)
         await home.kernel.until_status("agent", "stopped")

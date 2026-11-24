@@ -27,8 +27,8 @@ class Assistant(Connection[AgentSettings]):
         return time.time()
 
     def model(self) -> LLM | None:
-        """The model the settings name; None until they name one and its key. A seam for
-        tests, as `now` is."""
+        """The model the settings name; None until they name one and its key. Tests put a
+        double here."""
         key = self.settings.api_key
         if not self.settings.model or key is None:
             return None
