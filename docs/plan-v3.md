@@ -654,6 +654,10 @@ count will grow, as v2's did.
   pending requests, clients, connections, plugins, suggestions and the `forms` and `cases`
   corpus return to `web/e2e/hub.ts` from v2's (in git at `e7a791c`), each `call` with its
   namespace as target.
+- **From 14b:** `web/sdk/src/wire.gen.ts` has `KernelOperations`, the map of the kernel's
+  operations with their results (`ConnectionAdminOut`, `PluginOut`, `SuggestionOut`,
+  `ClientOut`, `PendingOut`); the settings call them through
+  `operations<KernelOperations>()`.
 
 ### 18. Weather (tracer bullet)
 - **Build:** the first plugin end to end, in the layout of §4.8: the connection, the
@@ -679,6 +683,13 @@ count will grow, as v2's did.
   results, channels and routes) takes that part back from the same file onto the v3 wire.
 - **From 16c:** v2's `web/e2e/cards.spec.ts` draws the forecast card (`weather.home`) at
   each size; it returns here, on the fake hub of slice 16c, with its entity in `SIZED`.
+- **From 14b:** the SDK's form tests read the shipped plugins' forms from `shippedForms`
+  (`web/sdk/src/forms/fixtures.tsx`): the generated corpus's, and v2's frozen copies in
+  `web/sdk/src/forms/unported-plugins.json` for the plugins not ported yet. Each plugin
+  slice, this one first, deletes its plugin's entry there: `make typegen` writes it into
+  `corpus.gen.json` from `SHIPPED_VALUES` (`shelter/forms/corpus.py`). Weather's
+  `ui/src/types.gen.ts` (its state types and `WeatherOperations`) comes from `make typegen`
+  once `plugins/weather/ui/src` exists.
 
 ## Agent, automations and notify
 
@@ -698,6 +709,11 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   drops.
 - **Done when:** v2's `test_automation.py`, `_triggers.py` and `_thresholds.py` pass; an
   emitted event fires an automation.
+- **From 14b:** v2's typegen listed the automation UI's records (`Run`, `SavedAutomation`,
+  `StepOperation`, `SHIPPED_RECORDS`) and the `automation.Automation` contract type. In v3
+  they reach `plugins/automation/ui/src/types.gen.ts` as the result types of its queries and
+  its state types; a record no operation returns needs a way into typegen
+  (`shelter/typegen/packages.py`).
 
 ### 20. Automations: operations and the editor
 - **Build:** `save`, `delete`, `enable`, `run`, `runs`, `definition`, `operations`, the
@@ -733,6 +749,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `kernel/tests/test_store.py` maps it.
 - **Done when:** v2's `test_notify.py` passes on operations; a revoked client's
   subscription is dropped.
+- **From 14b:** v2's typegen wrote the push switch's route bodies (`PushInfo`,
+  `PushSubscriptionIn`, `PushUnsubscribeIn`, `PushTestIn`, `PushSent`) into the SDK's types.
+  Routes are no operations, so typegen has no list of a plugin's route bodies yet: add one
+  to `shelter/typegen/packages.py` (into its UI's `types.gen.ts`), or make them operations.
 
 ### 22. Agent: the loop, tools and the store
 - **Build:** the loop, the LLM client, tools from `hub.catalog`, calls as the asking
@@ -788,6 +808,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From 16c:** the fake hub's `agent`, `runs` and `runningClock` options return (v2's
   `web/e2e/hub.ts`, in git at `e7a791c`): the `agent.chat` channel's status with the saved
   runs, `agent.facts` and `agent.conversations`.
+- **From 14b:** v2's typegen wrote the `agent` channel's messages (`AgentMessage`,
+  `AgentRequest`), `ConversationOut`, `ConversationDetailOut` and `Fact` into the SDK's
+  types. Channel bodies are no operations: add them to typegen as the plugin's own named
+  types (`shelter/typegen/packages.py`), or make the reads operations.
 
 ## Device plugins
 
@@ -812,6 +836,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Done when:** its tests and the e2e cluster spec pass.
 - **From 16c:** the fake hub's `cluster` option returns (v2's `web/e2e/hub.ts`, in git at
   `e7a791c`): `CLUSTER_PAGE`, `CLUSTER_ENTITIES` and the results of the three queries.
+- **From 14b:** the hand-written copies are `web/sdk/src/query-data.ts` (`SeriesData`,
+  `Series`, `TableData`, `TableColumn`, `LocalText`). Add the core models to `wire_file()`
+  in `shelter/typegen/__init__.py`, point the SDK's imports at `wire.gen.ts` and delete the
+  file.
 
 ### 26. News
 - **Build:** the feed-group entities, the page and the cards.
@@ -869,6 +897,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   around `PageSlot`, one `ListCache` per page kept in the shell's memory (v2's
   `web/src/mobile/App.tsx`, `listCache`, in git at `c676429`). v2's `web/e2e/media.spec.ts`
   and its page of SDK parts, `gallery.ts`, return here on the fake hub of slice 16c.
+- **From 14b:** typegen writes `interfaces/media/ui/src/types.gen.ts` once
+  `interfaces/media/ui/src` exists: the state types and `MediaOperations` of every entity
+  type the modules of `shelter_media` define (v2 put `Television`, the media values,
+  `Stream`, `AudioOutput` and `MediaSort` into the SDK's types).
 
 ### 29. LG TV
 - **Build:** the television entity on `tv.Tv`, the developer-mode renewal, the remote UI.
@@ -970,6 +1002,11 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `e7a791c`): this client's player entity, the `media.screen` channel's player and film, and
   `screen.watch`, with the `spotify.pc` player the mini-player shows. "The command palette
   finds an entity" is in `web/e2e/shell.spec.ts` already; it drops from `player.spec.ts`.
+- **From 14b:** v2's typegen wrote `webos/app/src/api.gen.ts` (`_TV_MODELS`: `HelloMsg`,
+  `ChannelMsg`, the pairing bodies, `Stream` and the `screen` channel's `Hello`, `Report`
+  and `Reply`). It returns with the TV app: a second `TypesFile` in
+  `shelter/typegen/__init__.py`, and the shell's `screen` types (slice 33) into the SDK or
+  `@shelter/media`.
 
 ### 35. Jellyfin
 - **Build:** the library on `Library`, `set_played`, the relay, the page and cards. Its
@@ -1020,6 +1057,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Done when:** `docs/parity.md` has no open row; `v2/` does not exist; `make check` is
   green; the reviewer finds no comment that repeats its code and no difference between
   the architecture and the code.
+- **From 14b:** `web/sdk/src/forms/unported-plugins.json` is gone (every plugin slice
+  deleted its entry), and `shippedForms` reads the corpus only.
 
 ### 39. Cutover
 - **Build:** `shelter import-v2`: it adds a connection of agent, media, automations and
