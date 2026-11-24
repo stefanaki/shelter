@@ -645,45 +645,6 @@
         }
       ]
     },
-    "notify": {
-      "form": {
-        "defs": {},
-        "root": {
-          "fields": [
-            {
-              "default": {
-                "value": "mailto:shelter@localhost"
-              },
-              "group": null,
-              "name": "subject",
-              "node": {
-                "format": "plain",
-                "help": null,
-                "kind": "text",
-                "label": "Subject",
-                "max_length": null,
-                "min_length": null,
-                "nullable": false,
-                "pattern": "^(mailto:|https://)\\S+$",
-                "suggest": null
-              },
-              "placeholder": null,
-              "required": false
-            }
-          ],
-          "help": null,
-          "kind": "object",
-          "label": null,
-          "nullable": false
-        }
-      },
-      "values": [
-        {},
-        {
-          "subject": "mailto:owner@example.org"
-        }
-      ]
-    },
     "pipewire": {
       "form": {
         "defs": {},

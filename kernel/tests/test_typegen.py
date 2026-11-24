@@ -197,6 +197,64 @@ def test_a_plugin_s_states_and_operations_go_to_its_ui_in_the_repository(
     assert defs["Entry"]["required"] == ["at", "text"]
 
 
+class Ping(BaseModel):
+    """A body the shell reads that no operation returns."""
+
+    text: str
+
+
+class BellSettings(Settings):
+    # The corpus holds a sample of the shipped notify's settings.
+    subject: str = "mailto:x@y"
+
+
+class Bell(Connection[BellSettings]):
+    async def start(self) -> None:
+        pass
+
+    @query("The bell's key.")
+    async def key(self) -> Entry:
+        return Entry(at=0, text="")
+
+
+# An id of `SHELL_CALLS`: the shell calls its operations.
+BELL = Plugin("notify", "Bell", Bell, models=[Ping])
+
+
+def test_a_plugin_s_models_go_to_its_ui_with_its_states(tmp_path: Path) -> None:
+    ui = tmp_path / "plugins" / "tapes" / "ui"
+    (ui / "src").mkdir(parents=True)
+    tapes = Plugin("tapes", "Tapes", Tapes, types=[Tape], models=[Ping])
+
+    files = as_json(generated_files([tapes], repo=tmp_path, locate=lambda _: ui))
+
+    schema = files["plugins/tapes/ui/src/types.gen.ts"]
+    assert schema["required"] == ["TapeState", "Ping", "TapesOperations"]
+    assert schema["$defs"]["Ping"]["required"] == ["text"]
+
+
+def test_a_plugin_the_shell_calls_without_a_ui_gets_its_types_in_the_shell(
+    tmp_path: Path,
+) -> None:
+    files = as_json(generated_files([BELL, TAPES], repo=tmp_path, locate=lambda _: None))
+
+    assert set(files) == {WIRE_TYPES, CORPUS, "web/src/core/notify.gen.ts"}
+    schema = files["web/src/core/notify.gen.ts"]
+    assert schema["title"] == "NotifyTypes"
+    assert schema["required"] == ["Ping", "NotifyOperations"]
+    entry = schema["$defs"]["NotifyOperations"]["properties"]["notify.key"]["properties"]
+    assert entry["result"] == {"$ref": "#/$defs/Entry"}
+
+
+def test_a_plugin_the_shell_calls_with_a_ui_gets_its_types_there_only(tmp_path: Path) -> None:
+    ui = tmp_path / "plugins" / "notify" / "ui"
+    (ui / "src").mkdir(parents=True)
+
+    files = generated_files([BELL], repo=tmp_path, locate=lambda _: ui)
+
+    assert set(files) == {WIRE_TYPES, CORPUS, "plugins/notify/ui/src/types.gen.ts"}
+
+
 def test_an_argument_model_named_elsewhere_in_the_file_keeps_its_definition() -> None:
     spec = TAPES.operations["tapes.tape.write"]
     file = TypesFile(

@@ -2,8 +2,9 @@
 corpus of forms (§8, typed calls).
 
 It prints {"files": {path: content}}: the wire's types into the SDK, each UI package's state
-types and operations, and the corpus. `web/scripts/typegen.mjs` turns each schema into a .ts
-file, and writes a `.json` path's value as it is. Paths are relative to the repository root.
+types and operations, those of each plugin the shell calls that has no UI, and the corpus.
+`web/scripts/typegen.mjs` turns each schema into a .ts file, and writes a `.json` path's
+value as it is. Paths are relative to the repository root.
 """
 
 from collections.abc import Sequence
@@ -18,14 +19,35 @@ from shelter.admin import admin_operation_specs
 from shelter.admin.models import ConnectionAdminOut, PluginOut, SuggestionOut
 from shelter.forms.corpus import CORPUS, corpus
 from shelter.http.pairing import PairCheck, PairCheckOut, PairStart, PairStartOut
-from shelter.typegen.packages import InterfaceTypes, UiPackage, types_path, ui_packages
+from shelter.typegen.packages import (
+    InterfaceTypes,
+    UiPackage,
+    types_file,
+    types_path,
+    ui_packages,
+)
 from shelter.typegen.schema import Named, TypesFile, file_schema
 from shelter.uis import UiLocator, find_ui
 
-__all__ = ["REPO", "WIRE_TYPES", "UiPackage", "generated_files", "ui_packages", "wire_file"]
+__all__ = [
+    "REPO",
+    "SHELL_CALLS",
+    "WIRE_TYPES",
+    "UiPackage",
+    "generated_files",
+    "shell_types_path",
+    "ui_packages",
+    "wire_file",
+]
 
 REPO = Path(__file__).resolve().parents[4]
 WIRE_TYPES = "web/sdk/src/wire.gen.ts"
+# The plugins whose operations the shell itself calls: notify's for the push switch.
+SHELL_CALLS = frozenset({"notify"})
+
+
+def shell_types_path(plugin: str) -> str:
+    return f"web/src/core/{plugin}.gen.ts"
 
 
 def wire_file() -> TypesFile:
@@ -68,6 +90,12 @@ def generated_files(
         WIRE_TYPES: file_schema(wire_file()),
         CORPUS: corpus(plugins).model_dump(mode="json"),
     }
-    for package in ui_packages(plugins, repo, locate=locate, interface_types=interface_types):
+    packages = ui_packages(plugins, repo, locate=locate, interface_types=interface_types)
+    for package in packages:
         files[types_path(package, repo)] = file_schema(package.types_file())
+    with_ui = {package.name for package in packages}
+    for plugin in plugins:
+        if plugin.id in SHELL_CALLS and plugin.id not in with_ui:
+            shell_file = types_file(plugin.id, plugin.types, plugin.operations, plugin.models)
+            files[shell_types_path(plugin.id)] = file_schema(shell_file)
     return files
