@@ -525,6 +525,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Done when:** v2's `test_agent_channel.py`, the chat tests and the e2e spec pass.
 - **`useChannel`:** the SDK gets a hook for a connection's channel only if the chat or a
   plugin page needs one; then it joins the architecture §8's list of hooks.
+- **From 15b:** `Chat.test.tsx`'s "step labels name the target and skip ids" is in the
+  SDK's `steps.test.ts` now, on a `Call`; the chat test drops it. A run's step reaches
+  `stepLabel` as a `Call` (`{target, op, args}`).
 
 ## Device plugins
 
