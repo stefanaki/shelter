@@ -602,9 +602,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From v2:** `hub/…/automation/` (all but the operations and the UI).
 - **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Store:** the collections of `kernel/tests/test_store.py`. Each store call is its own
-  transaction: keep a run before anything that refers to it, and delete an automation's
-  runs before the automation, so a crash leaves only orphan runs, which the next prune
-  drops.
+  transaction: keep a run before anything that refers to it, and delete the automation
+  before its runs, so a crash leaves only orphan runs, which the next prune drops.
 - **Done when:** v2's `test_automation.py`, `_triggers.py` and `_thresholds.py` pass; an
   emitted event fires an automation.
 
