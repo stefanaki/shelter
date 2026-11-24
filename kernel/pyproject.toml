@@ -14,6 +14,9 @@ dependencies = [
     "websockets>=15",
 ]
 
+[project.scripts]
+shelter = "shelter.cli:main"
+
 [tool.uv.sources]
 shelter-core = { workspace = true }
 

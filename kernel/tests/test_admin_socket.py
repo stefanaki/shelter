@@ -1,4 +1,5 @@
-"""The CLI manages pairings and clients of a running hub over its admin socket."""
+"""The admin socket serves the operation entry point as an owner; the CLI manages pairings
+and clients of a running hub through it."""
 
 import asyncio
 import socket
@@ -9,15 +10,15 @@ from typing import Any
 
 import httpx
 import pytest
+from assembled import admin_client, app_of, make_hub, serve_hub
 from fastapi import FastAPI
-from shelter.admin import claim
-from shelter.app import create_app
+from hub_http import HUB
+from live import closed_with, receive
+from shelter.admin_socket import claim
 from shelter.cli import main
-from shelter.config import Config, Paths
+from shelter.config import Paths
 from shelter.hub import Hub
 from shelter_core import ShelterError
-
-HUB = "http://hub.local"
 
 
 class Running:
@@ -39,8 +40,8 @@ def paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Paths:
 
 
 def app_for(paths: Paths) -> tuple[Hub, FastAPI]:
-    hub = Hub(config=Config(), paths=paths, plugins=[])
-    return hub, create_app(hub)
+    hub = make_hub(paths)
+    return hub, app_of(hub)
 
 
 @pytest.fixture
@@ -183,3 +184,40 @@ async def test_a_stale_socket_is_replaced(paths: Paths) -> None:
     _, app = app_for(paths)
     async with app.router.lifespan_context(app):
         assert await shelter("clients", "list") == 0
+
+
+async def test_the_socket_runs_any_operation_as_an_owner(running: Running) -> None:
+    async with admin_client(running.hub.paths) as admin:
+        response = await admin.post(
+            "/call",
+            json={"type": "call", "id": 1, "target": "connections", "op": "connections.list"},
+        )
+
+    assert response.status_code == 200
+    assert response.json() == {"type": "result", "id": 1, "ok": True, "result": [], "error": None}
+
+
+async def test_a_refused_call_on_the_socket_gives_its_error(running: Running) -> None:
+    async with admin_client(running.hub.paths) as admin:
+        response = await admin.post(
+            "/call",
+            json={"type": "call", "id": 1, "target": "clients", "op": "clients.revoke"},
+        )
+
+    answer = response.json()
+    assert answer["ok"] is False
+    assert answer["error"]["code"] == "invalid_arguments"
+
+
+async def test_revoking_over_the_admin_socket_closes_the_client_s_sockets(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async with serve_hub(tmp_path) as served:
+        monkeypatch.setenv("SHELTER_RUNTIME_DIR", str(served.hub.paths.runtime_dir))
+        ws = await served.connect()
+        assert (await receive(ws))["type"] == "hello"
+        (client,) = served.hub.clients.list()
+
+        assert await shelter("clients", "revoke", client.id) == 0
+
+        assert await closed_with(ws) == 4401

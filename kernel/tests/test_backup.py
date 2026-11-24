@@ -7,10 +7,10 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
+from assembled import make_hub
 from shelter.backup import run_backup
 from shelter.cli import main
-from shelter.config import Config, Paths
-from shelter.hub import Hub
+from shelter.config import Paths
 from shelter_core import OperationFailed
 
 
@@ -30,7 +30,7 @@ def write_config(paths: Paths, text: str) -> None:
 
 
 async def make_database(paths: Paths) -> None:
-    async with Hub(config=Config(), paths=paths, plugins=[]).running():
+    async with make_hub(paths).running():
         pass
 
 
