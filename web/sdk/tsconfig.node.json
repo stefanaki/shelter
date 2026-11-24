@@ -6,6 +6,9 @@
     "moduleResolution": "bundler",
     "strict": true,
     "verbatimModuleSyntax": true,
+    // Node loads vite.ts itself when a plugin UI's Vite config imports it, and needs the
+    // extension of what it imports.
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "noEmit": true,
     "types": ["node"]

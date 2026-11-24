@@ -13,7 +13,7 @@
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
 import type { Plugin, UserConfig } from "vite";
-import { SDK_BASE, SDK_MAJOR, SHARED_MODULES } from "./shared-modules";
+import { SDK_BASE, SDK_MAJOR, SHARED_MODULES } from "./shared-modules.ts";
 
 export { SDK_BASE, SHARED_MODULES };
 
