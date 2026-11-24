@@ -340,6 +340,9 @@ count will grow, as v2's did.
   channel half of `test_a_stopped_connection_s_channel_and_listeners_are_gone` (the
   channel is free to register again).
 - **Done when:** v2's channel tests pass with channels named `<connection>.<name>`.
+- **Pairing notices** (from slice 12): v2's `test_admin_ops.py` showed that `pairing.approve`
+  and `pairing.deny` reach the owners on the `pairing` channel before the call's result
+  (`Pairing.on_change`); test it here.
 
 ### 11. Kernel: processes
 - **Build:** systemd user units, adoption by spec hash, the sweep. A connection gets
@@ -372,6 +375,8 @@ count will grow, as v2's did.
   of a connection names its setup operations, and a guest cannot call one; a stopped
   connection's setup action is `unavailable` (the rest of v2's
   `hub/tests/test_oauth.py`, removed in slice 3).
+- **Plugin forms:** `test_form_plugins.py` tests the shipped plugins' forms; none is
+  installed yet, so it stays in `v2/` for slice 18 and the plugin slices.
 
 ### 13. Kernel: HTTP, connection routes and plugin UIs
 - **Build:** the pairing routes, `/c/<connection>/<path>` with the auth, origin and role
@@ -437,6 +442,11 @@ count will grow, as v2's did.
   runs the persister (architecture §5.1). `supervisor.operations` is the one `Operations`.
 - **Typegen** of operations: the plugins' specs are `operations.catalog.operations()`; the
   kernel's are not in it, so read them with `OperationCatalog.find` or add a lister.
+- **Kernel operations** (slice 12): the assembly calls `shelter.admin.add_admin_operations(
+  supervisor, plugins, clients, pairing)` once, with the plugins the supervisor has. Their
+  results are `shelter.admin.models`; typegen writes them for the shell (slice 17):
+  `ConnectionAdminOut`, `SetupOut`, `PluginOut`, `SettingsOut`, `SuggestionOut`,
+  `ClientOut`, `PendingOut`, `Health`.
 
 ## The web on v3
 
@@ -533,6 +543,12 @@ count will grow, as v2's did.
   together before the rest is ported.
 - **Architecture:** §4, §4.8, §8.
 - **From v2:** `plugins/weather/`.
+- **Forms:** v2's `hub/tests/test_form_plugins.py` moves to `kernel/tests/` (slice 12 left
+  it in `v2/`: no plugin was installed). Here come its tests over every installed plugin
+  (settings compile without JSON, operations are JSON only where any value goes, no help
+  holds an example) and weather's cases; each later plugin slice adds its own cases and
+  its id to `test_every_shipped_plugin_is_installed`. v2's filter of `single` plugins goes
+  (V14).
 - **Done when:** its tests pass in a real hub; the card shows in the shell from a running
   `shelter serve`; anything the tracer had to change in core or the kernel is in the
   architecture.
@@ -559,6 +575,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `automation` entity, the page and the editor.
 - **Architecture:** §7.3, §8.
 - **From v2:** `hub/…/automation/connection.py`, `ui/`.
+- **Forms:** `test_a_step_s_arguments_are_json_at_their_values` of v2's
+  `test_form_plugins.py`.
 - **Steps** (slice 6): `catalog.schema` lists a step's targets under `x-shelter-targets`
   (the running ones, as v2's `serving`). The kernel's operations are not in the catalog, so
   `catalog.spec` and `validate` say `NotFound` for one: v2's `refusal` drops its
@@ -618,6 +636,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Build:** the `Light` entity with its device facts in the state, `set` and `toggle`,
   the card.
 - **From v2:** `plugins/tapo/`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests pass; the card's sliders and swatches read their bounds and
   choices from the state.
 
@@ -627,11 +646,13 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `Series` and `TableColumn`) come to core from v2's `core/…/pages.py`, and typegen writes
   them into the SDK's `wire.gen.ts` in place of slice 15b's hand-written copy.
 - **From v2:** `plugins/k8s/`, the data models of `core/…/pages.py` (not `Page`, §11).
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests and the e2e cluster spec pass.
 
 ### 26. News
 - **Build:** the feed-group entities, the page and the cards.
 - **From v2:** `plugins/news/`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests and the e2e news spec pass.
 
 ## Media
@@ -683,12 +704,14 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   app_launch and input go: every `Tv` has them. Volume and mute read the `None` fields,
   apps and inputs their lists.
 - **From v2:** `plugins/lgtv/`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests pass.
 
 ### 30. PipeWire
 - **Build:** the outputs on `audio.AudioOutput`, Bluetooth, the UI. v2's options and
   `connect` capability are the state's `connections`, `players` and `features.bluetooth`.
 - **From v2:** `plugins/pipewire/`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests pass.
 
 ### 31. Media: the byte proxy
@@ -742,6 +765,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Build:** the library on `Library`, `set_played`, the relay, the page and cards. Its
   `UrlStream` URLs are relay paths, not v2's `/api/media/<source>/stream/…`.
 - **From v2:** `plugins/jellyfin/`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests and the e2e spec pass.
 
 ### 36. Spotify
@@ -750,6 +774,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   and leaves `features.streams` false; the players set `features` `seek`, `skip` and,
   the Soloist ones, `spectrum`.
 - **From v2:** `plugins/spotify/`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests and the e2e spec pass; a login finishes through
   `/c/<connection>/oauth`.
 
@@ -757,6 +782,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Build:** a `StreamSource` that gives a device feed and keeps `viewers`, `size` and
   `error` in its own state; the card.
 - **From v2:** `plugins/webcam/`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests pass; the card plays through the media plugin's live routes.
 
 ## Cutover
