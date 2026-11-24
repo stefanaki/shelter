@@ -74,7 +74,9 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 14 | Kernel: the app, the admin socket, the CLI and typegen | M | todo |
 | 15a | SDK: the host, typed calls and the Vite preset | M | done (6e7878f) |
 | 15b | SDK: components and forms | M | done (16183fb) |
-| 16 | Shell: the store, slots, pages and navigation | L | todo |
+| 16a | Shell: the store, the loader, slots and pages | M | done (f463b62) |
+| 16b | Shell: the dashboard, navigation, the screens and the build | M | done (86c7f25) |
+| 16c | Shell: the Playwright fake hub and the screen tests | M | todo |
 | 17 | Shell: settings and setup actions | M | todo |
 | 18 | Weather (tracer bullet) | M | todo |
 | 19 | Automations: model, triggers and runs | L | todo |
@@ -428,6 +430,11 @@ count will grow, as v2's did.
 - **From 15a:** a UI's manifest is `{entry, css, sdk, pages}`; `sdk` is 3 (`SDK_MAJOR` in
   `web/sdk/vite.ts`), and each page is `{id, title, icon, guests}`. A guest gets only the
   pages with `guests`.
+- **From 16a:** the shell reads the pairing routes' answers as `PairStartOut` and
+  `PairCheckOut` (with `PairingStatus`), and the `pairing` channel's body (slice 10) as
+  `PairingNotice` of `PendingOut`, written by hand into `web/sdk/src/wire.gen.ts` from v2's
+  models. The kernel's models take these names, so typegen (slice 14) writes them with no
+  rename.
 
 ### 14. Kernel: the app, the admin socket, the CLI and typegen
 - **Build:** the hub's assembly and its `running` life. The admin socket serves the
@@ -446,8 +453,8 @@ count will grow, as v2's did.
   15a: they need `shelter typegen`); `lint` runs `typegen-check` again. Typegen replaces
   the hand-written `web/sdk/src/wire.gen.ts` of slice 15a, and writes each UI package's
   `src/types.gen.ts` with its operations map (`{"<op id>": {args, result}}`, as the SDK's
-  `operations<Ops>()` reads it). `json-schema-to-typescript` is a devDependency of the root
-  `package.json` until `web/` returns in slice 16.
+  `operations<Ops>()` reads it). `json-schema-to-typescript` returns as a devDependency of
+  `web/package.json`, which slice 16a brought back without it.
 - **Forms corpus:** `hub/…/forms/corpus.py` comes with `typegen.py` (slice 12 ports the
   rest of `forms/`). Typegen writes `web/sdk/src/forms/corpus.gen.json` again from it, and
   `typegen-check` covers it.
@@ -546,24 +553,77 @@ count will grow, as v2's did.
   and Carousel had no caller and do not return (architecture §11), nor do
   `media-pages.test.tsx`'s `SearchField` cases.
 
-### 16. Shell: the store, slots, pages and navigation
-- **Build:** `web/` returns without `player/`, `chat/` and `MiniPlayer`. The store on the
-  v3 messages, the loader, the card and detail slots with the fallback by type, pages from
-  manifests, the dashboard. The Playwright fake hub on the v3 wire.
-- **Architecture:** §5.4, §8. Updates `docs/ui.md` §8.1–§8.3.
-- **From v2:** `web/src/core`, `host`, `dashboard`, `mobile`, `web/e2e`.
-- **Makefile:** `build`, `dev-web`, `ui-e2e` and `ui-baseline` return; `install` installs
-  Playwright's Chromium again; `check` runs `ui-e2e`, and `lint` the styling check
-  (`web/scripts/check-styling.mjs`).
-- **Done when:** unit tests pass; the e2e shell and dashboard specs pass against the fake
-  hub; an entity with no card of its own type draws its interface's.
+### 16a. Shell: the store, the loader, slots and pages
+- **Build:** the `web` workspace returns with what draws a plugin UI: the store on the v3
+  messages, the socket, the loader of every plugin UI in view, the card, detail and page
+  slots with the fallback by type, the card frame, and the pages this client sees from the
+  connections' manifests. Each page shows while a connection of its plugin runs, once per
+  such connection, and gets that connection; a guest sees only `guests` pages. A slot
+  binds `useOpenPage` to its entity's or page's connection.
+- **Architecture:** §5.4, §8. Updates `docs/ui.md` §7 and §8.1–§8.3.
+- **From v2:** `web/package.json`, `tsconfig.json`, `tsconfig.node.json`,
+  `vite.config.ts`; of `web/src/core` all but `agent.ts` and `speech.ts` (slice 23),
+  `push.ts` (slice 21), and `mount.tsx`, `worker.ts` and `themeColor.ts` (16b); of
+  `web/src/host` all but `expose.ts`, `sources.ts`, `Connection.tsx` and
+  `scrollMemory.ts` (16b); `web/scripts/check-styling.*`, `no-tv.test.ts`,
+  `theme.test.ts`.
+- **Makefile:** `lint` runs the styling check (`web/scripts/check-styling.mjs`).
+- **Done when:** the unit tests of `core` and `host` pass; an entity with no card of its own
+  type draws its interface's.
 - **From 15a:** the store implements the SDK's `HostState`: `entities` with each one's state
   from the `state` messages, `call` and `query` with a target, `watch` for topics and
   `watchEvents` for `event` messages. A `connection` message keeps the known state of each
   entity it still lists until that entity's next `state` message, so a card does not
-  blink. `build-shims.mjs` reads `SDK_BASE` (`/sdk/v3`) and `SHARED_MODULES` from
-  `web/sdk/vite.ts`. The root `vitest.config.ts` moves from `web/sdk/tsconfig.node.json`'s
+  blink. The root `vitest.config.ts` moves from `web/sdk/tsconfig.node.json`'s
   `include` to `web/tsconfig.node.json`'s, as in v2.
+
+### 16b. Shell: the dashboard, navigation, the screens and the build
+- **Build:** the dashboard, the frame, navigation, the command palette, the approve
+  screen, the toasts and the entry; the build (the shims, the web app manifest and worker,
+  the brand icons). The palette lists the scenes once slice 20 brings the automations
+  back; until then it lists pages and entities.
+- **Architecture:** §5.4, §8. Updates `docs/ui.md` §8.1 and §8.2.
+- **From v2:** the rest of `web/src/core` and `web/src/host` named in 16a, `web/src/dashboard`,
+  `web/src/mobile` but `settings/` (slice 17) and `MiniPlayer` (slice 34),
+  `web/src/styles`, `web/src/sw.js`, `web/index.html`, `web/public`, and of `web/scripts`
+  `build-shims.mjs`, `pwa.*`, `brand-icons.mjs` and `entry.test.ts`.
+- **Package:** slice 16a left these out of `web/package.json` and `web/vite.config.ts`
+  (v2's files, in git at `067d9da`), and this slice puts them back at v2's versions: the
+  scripts `dev`, `build` and `preview`; the dependencies `@dnd-kit/core`,
+  `@dnd-kit/utilities`, `@fontsource-variable/geist`, `@fontsource-variable/geist-mono`,
+  `@fontsource/commissioner`, `react-grid-layout`, `sonner` and `zod`; the dev dependencies
+  `@resvg/resvg-js`, `@tailwindcss/node`, `@tailwindcss/oxide` and `@tailwindcss/vite`; and
+  in the Vite config the `tailwind()` and `pwa()` plugins and the dev server's `/api` proxy
+  to the hub. `qrcode-generator` does not return to the shell: only the SDK's `Qr` imports
+  it. `use-stick-to-bottom` is the chat's (slice 23).
+- **Makefile:** `build` and `dev-web` return.
+- **Done when:** the unit tests of the dashboard, the frame, navigation, the palette, the
+  approve screen and the history marks pass; `npm run build` builds the shell;
+  `build-shims.mjs` writes the shims under `SDK_BASE` (`/sdk/v3`) from `SHARED_MODULES` in
+  `web/sdk/vite.ts`.
+
+### 16c. Shell: the Playwright fake hub and the screen tests
+- **Build:** the Playwright fake hub on the v3 wire. No plugin UI is in the repository
+  before slice 18, so the fake hub serves a fixture UI of its own.
+- **Architecture:** §5.4, §8. Updates `docs/ui.md` §12.
+- **From v2:** `web/playwright.config.ts`, `web/e2e` (the shell, dashboard and cards specs
+  and their helpers; each other spec goes with its slice).
+- **Package:** the scripts `e2e` and `e2e:baseline`, `tsc -p e2e/tsconfig.json` in
+  `typecheck`, and the dev dependency `@playwright/test`, at v2's versions (in git at
+  `067d9da`).
+- **Makefile:** `ui-e2e` and `ui-baseline` return; `install` installs Playwright's
+  Chromium again; `check` runs `ui-e2e`. Baselines stay git-ignored, as v2's. The port
+  comes from the environment, so worktrees do not clash.
+- **Done when:** the e2e shell, dashboard and cards specs pass against the fake hub.
+- **From 16b:** the specs go to these slices: `shell`, `dashboard` and `cards` here, with
+  `checks.ts`, `hub.ts` and `tsconfig.json`; of `player.spec.ts`, "the command palette finds
+  an entity" here (the palette is 16b's), opened from Home, and the rest in 34;
+  `settings` in 17; `automations` in 20; `chat` in 23; `cluster` in 25; `news` and
+  `news.ts` in 26; `media` and `gallery.ts` in 28; `jellyfin`, `jellyfin.ts` and
+  `film.webm` in 35; `spotify` and `spotify.ts` in 36. v2's `cards.spec.ts` drew the
+  plugins' cards; here it draws the fixture UI's at each size, and each plugin's cases
+  return with its slice. `gallery.ts` shows how to write a UI module against the shell's
+  shared modules, as the fixture UI is.
 
 ### 17. Shell: settings and setup actions
 - **Build:** the Connections screen (forms, suggestions, enable, remove, guest overrides)
@@ -574,6 +634,11 @@ count will grow, as v2's did.
 - **From v2:** `web/src/mobile/settings/`.
 - **Done when:** the settings tests and e2e spec pass; a setup action that returns
   `OpenUrl` opens it.
+- **From 16b:** until this slice the `settings` route draws the not-found state and its
+  header says so; the navigation and the palette already link to it, with the pending
+  count. `Settings` and its title return in `web/src/mobile/App.tsx` (v2's, in git at
+  `c676429`). `RoleChoice` is in `web/src/mobile/RoleChoice.tsx`, for the approve screen;
+  `Pairing.tsx` imports it and drops its own copy.
 
 ### 18. Weather (tracer bullet)
 - **Build:** the first plugin end to end, in the layout of §4.8: the connection, the
@@ -590,6 +655,9 @@ count will grow, as v2's did.
 - **Done when:** its tests pass in a real hub; the card shows in the shell from a running
   `shelter serve`; anything the tracer had to change in core or the kernel is in the
   architecture.
+- **From 16a:** `web/scripts/no-tv.test.ts` checks the shell's and the UIs' paths as one
+  set, since no plugin UI was in the repository. With weather's UI back, it checks each
+  pathspec again (`it.each`, v2's form), with `interfaces/*/ui/*` joining in slice 28.
 
 ## Agent, automations and notify
 
@@ -600,7 +668,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Build:** the model, the store on collections, state, time and sun triggers, the new
   event trigger, conditions, references, runs through `hub.call`.
 - **Architecture:** §7.3.
-- **From v2:** `hub/…/automation/` (all but the operations and the UI).
+- **From v2:** `hub/…/automation/` (all but the operations and the UI), into
+  `plugins/automation/`: the plugin id stays `automation` (architecture §4.8).
 - **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Store:** the collections of `kernel/tests/test_store.py`. Each store call is its own
   transaction: keep a run before anything that refers to it, and delete an automation's
@@ -622,6 +691,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `KERNEL_NAMESPACES` check. `validate` raises `NotFound` for an unknown target too.
 - **Done when:** v2's editor and page tests and the e2e spec pass; a step saves while its
   connection is down.
+- **From 16b:** the command palette lists the scenes again and runs one with the
+  automation's `run` operation, then says "Ran {name}" (v2's `web/src/mobile/Palette.tsx`,
+  in git at `c676429`), with the scene case of v2's `Shell.test.tsx` ("finds a page, an
+  entity and a scene", and a guest seeing "Movie night").
 
 ### 21. Notify
 - **Build:** the push sender, subscriptions as a collection, `push`, and `subscribe`,
@@ -663,13 +736,28 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Build:** the `agent.chat` channel, the history operations, and `web/src/chat`, shown
   while an agent connection runs.
 - **Architecture:** §7.1, §8. Updates `docs/ui.md` §9.
-- **From v2:** `hub/…/agent/channel.py`, `admin.py`, `web/src/chat`, `core/agent.ts`.
+- **From v2:** `hub/…/agent/channel.py`, `admin.py`, `web/src/chat`, `core/agent.ts`,
+  `core/speech.ts`. Slice 16a dropped `cardBox` from `host/CardFrame.tsx`, which only the
+  chat's cards used (v2's, in git at `067d9da`); it returns with them.
+- **The hub's wiring:** v2's `core/hub.ts` (in git at `067d9da`) wired the agent store,
+  and slice 16a left it out: `useAgent` from `createAgentStore` with `send`, the store's
+  `locale`, `speak` and `stopSpeaking`; `connected()` on each `hello`; `disconnected()` on
+  every status but `online`; and each message on `AGENT_CHANNEL` to its `handle`. It
+  returns with the chat.
+- **Package:** `use-stick-to-bottom` returns to `web/package.json` at v2's version (v2's
+  file, in git at `067d9da`).
 - **Done when:** v2's `test_agent_channel.py`, the chat tests and the e2e spec pass.
 - **`useChannel`:** the SDK gets a hook for a connection's channel only if the chat or a
   plugin page needs one; then it joins the architecture §8's list of hooks.
 - **From 15b:** `Chat.test.tsx`'s "step labels name the target and skip ids" is in the
   SDK's `steps.test.ts` now, on a `Call`; the chat test drops it. A run's step reaches
   `stepLabel` as a `Call` (`{target, op, args}`).
+- **From 16b:** the navigation lists Chat for an owner while an agent connection runs; until
+  this slice the `chat` route draws the not-found state. The chat returns in
+  `web/src/mobile/App.tsx` with its title, `ChatActions` in the header, and the frame's
+  `scroll` prop (false for the chat, which scrolls its own parts), and the palette's "Ask…"
+  group (owner) with `useAgent`'s `send` (v2's `App.tsx`, `Frame.tsx` and `Palette.tsx`,
+  in git at `c676429`), with the "Ask the assistant" case of v2's `Shell.test.tsx`.
 
 ## Device plugins
 
@@ -732,11 +820,18 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   of `parts`, `places`, `media-pages` and `remote`. Those four files stay whole in `v2/`:
   this slice moves their media cases only and deletes the rest, which slice 15b copied
   into the SDK (or, for `SearchField`, dropped). `hls.js` becomes its dependency.
+- **The shell:** it loads `@shelter/media`'s `PluginUi` as a UI that is always ready,
+  ahead of the plugins' in `usePluginUis` (`web/src/host/loader.ts`), so `entryFor` finds
+  `media.player` and `media.stream_source` for an entity whose own type has no entry.
 - **SDK parts by path:** the media components import by path the SDK parts that its root
   module does not export: `ui/command`, `ui/popover` (with `PopoverAnchor`), `ui/drawer`,
   `ui/toggle-group`, `ui/table`, `ui/progress`, `ui/slider`, `DropdownMenuItem` and
   `useSdkT`. `useSdkT` needs an export path for `i18n.ts` in `web/sdk/package.json`. The
   shell builds `@shelter/media`, so each stays one copy.
+- **From 16b:** the shell gives each plugin page a list cache again: `ListCacheContext`
+  around `PageSlot`, one `ListCache` per page kept in the shell's memory (v2's
+  `web/src/mobile/App.tsx`, `listCache`, in git at `c676429`). v2's `web/e2e/media.spec.ts`
+  and its page of SDK parts, `gallery.ts`, return here on the fake hub of slice 16c.
 
 ### 29. LG TV
 - **Build:** the television entity on `tv.Tv`, the developer-mode renewal, the remote UI.
@@ -747,6 +842,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From v2:** `plugins/lgtv/`.
 - **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests pass.
+- **From 16b:** v2's `web/e2e/cards.spec.ts` case "the TV's remote, centred in its detail"
+  returns here, with the TV's card at each size, on the fake hub of slice 16c.
 
 ### 30. PipeWire
 - **Build:** the outputs on `audio.AudioOutput`, Bluetooth, the UI. v2's options and
@@ -791,6 +888,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `test_a_live_picture_names_its_video` is ported here.
 - **Architecture:** §7.2.
 - **From v2:** `hub/…/screen/`.
+- **Its UI:** a player entry of its own either sets `detail` or registers no card, so the
+  detail is `NowPlaying` (slice 34).
 - **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** v2's `test_screen.py`, `_watch.py` and `_web.py` pass, with `watch` as
   `play`.
@@ -799,10 +898,24 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Build:** `web/src/player` and `MiniPlayer` return, shown while a media connection
   runs. `webos/` returns on the `media.screen` channel and the v3 routes.
 - **Architecture:** §8. Updates `docs/ui.md` §8.4 and §8.6.
-- **From v2:** `web/src/player`, `webos/`.
+- **From v2:** `web/src/player`, `webos/`. v2's `core/hub.ts` wired the `ScreenClient` to
+  the socket and the store's `ownPlayer`; slice 16a left both out. `MiniPlayer` drew v2's
+  `DetailBody` (the plugin's detail, else `NowPlaying`); it draws `EntityDetail` now, and
+  `@shelter/media`'s `media.player` entry gives `NowPlaying`. A player entry with a card of
+  its own and no `detail` falls back to that card at its largest size, not to
+  `NowPlaying`: such an entry sets `detail`, or registers no card so the interface's
+  draws it. v2's `DetailBody` gave `NowPlaying` an `onStop` that closed the dialog; the
+  `media.player` detail closes it the same way.
+- **Package:** the player brings no package of its own; `web/package.json` gains
+  `@shelter/media` (slice 28). The player imports nothing else that v2's
+  `web/package.json` (in git at `067d9da`) had and slice 16a left out.
 - **Makefile:** `tv` returns, with `webos/scripts/package.sh`.
 - **Done when:** the player tests and e2e spec pass; the TV app builds for Chromium 87 and
   its tests pass.
+- **From 16b:** the frame's `center` (the header's pill from `md`) and `footer` (the dock
+  above the tab bar) return with `MiniPlayer`, both hidden in the chat, and `WebPlayer` in
+  `MobileApp` (v2's `web/src/mobile/App.tsx` and `Frame.tsx`, in git at `c676429`), with
+  the mini-player cases of v2's `Shell.test.tsx`.
 
 ### 35. Jellyfin
 - **Build:** the library on `Library`, `set_played`, the relay, the page and cards. Its
@@ -827,6 +940,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From v2:** `plugins/webcam/`.
 - **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests pass; the card plays through the media plugin's live routes.
+- **From 16b:** v2's `web/e2e/cards.spec.ts` camera cases return here, on the fake hub of
+  slice 16c: "the camera: a still when small, live from the default size, live in its
+  detail", "a click on the camera's card watches it in the player", and "watching from the
+  camera's detail closes it, so the player takes the clicks".
 
 ## Cutover
 

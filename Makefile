@@ -1,7 +1,7 @@
 # Shelter v3 dev commands. v2/ is the quarry: no target builds or checks it.
 .DEFAULT_GOAL := help
 
-.PHONY: help install check lint fmt test
+.PHONY: help install check lint fmt test build dev-web
 
 # The npm workspaces that exist, from the globs in package.json. The JavaScript steps run
 # once there is one, so a slice that adds a workspace puts it in the gate.
@@ -21,12 +21,13 @@ install: ## Sync the workspace and the npm workspaces; point git at the repo hoo
 
 check: lint test ## Lint, format check, type check and tests: the gate for every slice
 
-lint: ## Lint, check formatting and type-check
+lint: ## Lint, check formatting, type-check, and check the styling rule
 	uv run --locked ruff check
 	uv run --locked ruff format --check
 	uv run --locked pyright
 ifdef JS_WORKSPACES
 	npm run -s typecheck
+	node web/scripts/check-styling.mjs
 else
 	@echo "lint: no npm workspace yet, TypeScript skipped"
 endif
@@ -42,3 +43,9 @@ ifdef JS_WORKSPACES
 else
 	@echo "test: no npm workspace yet, web tests skipped"
 endif
+
+build: ## Build the shell and the plugin UIs for the hub to serve
+	npm run build
+
+dev-web: ## Run the Vite dev server (proxies /api and connection routes to the hub on :8080)
+	cd web && npm run dev

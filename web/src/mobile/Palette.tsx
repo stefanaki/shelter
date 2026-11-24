@@ -1,0 +1,130 @@
+// The command palette (docs/ui.md §8.1): ⌘K, or the header's search button. It finds pages
+// and entities (opens the detail). Guests get the pages and entities they see. On the phone it
+// fills the screen.
+import { IconButton, type Entity } from "@shelter/sdk";
+import { Button } from "@shelter/sdk/ui/button";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@shelter/sdk/ui/command";
+import { Dialog, DialogClose, DialogContent, DialogTitle } from "@shelter/sdk/ui/dialog";
+import { Kbd } from "@shelter/sdk/ui/kbd";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { useEffect, useMemo, useState } from "react";
+import { create } from "zustand";
+import { useHub } from "../core/hub";
+import { useDetail } from "../host/Detail";
+import { entityIcon, entryFor, usePluginUis, type PluginModule } from "../host/loader";
+import { NavIcon } from "../host/PageIcon";
+import type { Nav } from "./nav";
+
+interface PaletteState {
+  open: boolean;
+  setOpen(open: boolean): void;
+}
+
+export const usePalette = create<PaletteState>()((set) => ({ open: false, setOpen: (open) => set({ open }) }));
+
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+
+/** The header's way in: an icon on the phone, a search field look with the shortcut from `md`. */
+export function PaletteButton() {
+  const t = useHub((s) => s.t);
+  const setOpen = usePalette((s) => s.setOpen);
+  return (
+    <>
+      <span className="md:hidden">
+        <IconButton icon={MagnifyingGlassIcon} label={t("palette.open")} onClick={() => setOpen(true)} />
+      </span>
+      <Button
+        variant="outline"
+        size="sm"
+        className="hidden w-56 justify-start gap-2 font-normal text-muted-foreground md:inline-flex"
+        onClick={() => setOpen(true)}
+      >
+        <MagnifyingGlassIcon className="h-4 w-4" aria-hidden />
+        <span className="flex-1 text-left">{t("palette.open")}</span>
+        <Kbd aria-hidden>{MAC ? "⌘K" : "Ctrl K"}</Kbd>
+      </Button>
+    </>
+  );
+}
+
+export function CommandPalette({ nav }: { nav: Nav }) {
+  const t = useHub((s) => s.t);
+  const order = useHub((s) => s.order);
+  const openDetail = useDetail((s) => s.open);
+  const modules = usePluginUis();
+  const { open, setOpen } = usePalette();
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        usePalette.getState().setOpen(!usePalette.getState().open);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // Rebuilt when the entities change, not on state.
+  const entities = useMemo(() => order.flatMap((id) => useHub.getState().entities[id] ?? []), [order]);
+
+  const done = (then: () => void) => {
+    setOpen(false);
+    setQuery("");
+    then();
+  };
+  const destinations = [...nav.main.filter((n) => n.id !== "chat"), ...nav.pages, ...(nav.settings ? [nav.settings] : [])];
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent
+        // Phone: the whole visible area, above the keyboard where the browser resizes the page
+        // for it (docs/ui.md §5). From `md`:
+        // a dialog held near the top, so it does not jump as the results filter.
+        className="left-0 top-0 flex h-dvh max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:max-w-none max-md:[&>button:last-child]:hidden max-md:data-[state=closed]:animate-none max-md:data-[state=open]:animate-none md:left-[50%] md:top-[12%] md:h-auto md:max-w-xl md:translate-x-[-50%] md:rounded-lg md:border"
+      >
+        <DialogTitle className="sr-only">{t("palette.open")}</DialogTitle>
+        <Command className="min-h-0 flex-1 **:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:font-medium **:[[cmdk-group-heading]]:text-muted-foreground **:[[cmdk-group]]:px-2 **:data-[slot=command-input-wrapper]:h-14 **:data-[slot=command-input-wrapper]:border-0 md:**:data-[slot=command-input-wrapper]:h-12 md:**:data-[slot=command-input-wrapper]:pr-12 **:data-[slot=command-input-wrapper]:[&_svg]:size-5 **:[[cmdk-input]]:h-14 **:[[cmdk-input]]:text-base **:[[cmdk-item]]:px-2 **:[[cmdk-item]]:py-3 [&_[cmdk-item]_svg:not([class*='size-'])]:size-5 md:**:[[cmdk-input]]:h-12 md:**:[[cmdk-input]]:text-sm">
+          {/* On the phone, Cancel beside the field stands in for the dialog's small close X. */}
+          <div className="flex items-center border-b">
+            <div className="min-w-0 flex-1">
+              <CommandInput placeholder={t("palette.placeholder")} value={query} onValueChange={setQuery} />
+            </div>
+            <DialogClose asChild>
+              <Button variant="ghost" className="mr-1 md:hidden">
+                {t("palette.cancel")}
+              </Button>
+            </DialogClose>
+          </div>
+          <CommandList className="max-h-none flex-1 overscroll-contain pb-2 md:max-h-[min(60vh,28rem)]">
+            <CommandEmpty>{t("palette.none")}</CommandEmpty>
+            <CommandGroup heading={t("palette.pages")}>
+              {destinations.map((d) => (
+                <CommandItem key={d.id} value={`page ${d.label}`} onSelect={() => done(() => (location.hash = d.href))}>
+                  <NavIcon icon={d.icon} />
+                  {d.label}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+            {entities.length > 0 && (
+              <CommandGroup heading={t("palette.entities")}>
+                {entities.map((e) => (
+                  <CommandItem key={e.id} value={`entity ${e.name} ${e.id}`} onSelect={() => done(() => openDetail(e.id))}>
+                    <EntityIcon entity={e} modules={modules} />
+                    {e.name}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+          </CommandList>
+        </Command>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function EntityIcon({ entity, modules }: { entity: Entity; modules: readonly PluginModule[] }) {
+  const Icon = entityIcon(entity, entryFor(entity.types, modules));
+  return <Icon aria-hidden />;
+}
