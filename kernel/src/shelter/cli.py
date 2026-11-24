@@ -27,7 +27,7 @@ from shelter.http import DEFAULT_TV_DIR, DEFAULT_WEB_DIR
 from shelter.hub import Hub
 from shelter.processes import CommandRunner, SystemdRunner, hub_key, run_command
 from shelter.service import Service, unit_dir
-from shelter.typegen import generated_files
+from shelter.typegen import generated_files, plugin_types
 from shelter.wire import CallMessage, ClientOut, PendingOut, ResultMessage
 
 _ADMIN_TIMEOUT_S = 30.0
@@ -51,7 +51,9 @@ def main(
         case "service":
             _service(paths, args, run)
         case "typegen":
-            print(json.dumps({"files": generated_files(plugins())}))
+            found = plugins()
+            output = {"files": generated_files(found), "plugins": plugin_types(found)}
+            print(json.dumps(output))
         case _:
             _clients(paths, args)
 

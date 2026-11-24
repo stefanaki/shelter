@@ -1,9 +1,11 @@
 """`shelter typegen`: the JSON Schema of the TypeScript types the web generates, and the SDK's
 corpus of forms (§8, typed calls).
 
-It prints {"files": {path: content}}: the wire's types into the SDK, each UI package's state
-types and operations, and the corpus. `web/scripts/typegen.mjs` turns each schema into a .ts
-file, and writes a `.json` path's value as it is. Paths are relative to the repository root.
+It prints {"files": {path: content}, "plugins": {id: content}}: the wire's types into the
+SDK, each UI package's state types and operations, and the corpus; and the types of every
+installed plugin, of which the shell takes those it calls. `web/scripts/typegen.mjs` turns
+each schema into a .ts file, and writes a `.json` path's value as it is. Paths are relative
+to the repository root.
 """
 
 from collections.abc import Sequence
@@ -18,11 +20,25 @@ from shelter.admin import admin_operation_specs
 from shelter.admin.models import ConnectionAdminOut, PluginOut, SuggestionOut
 from shelter.forms.corpus import CORPUS, corpus
 from shelter.http.pairing import PairCheck, PairCheckOut, PairStart, PairStartOut
-from shelter.typegen.packages import InterfaceTypes, UiPackage, types_path, ui_packages
+from shelter.typegen.packages import (
+    InterfaceTypes,
+    UiPackage,
+    types_file,
+    types_path,
+    ui_packages,
+)
 from shelter.typegen.schema import Named, TypesFile, file_schema
 from shelter.uis import UiLocator, find_ui
 
-__all__ = ["REPO", "WIRE_TYPES", "UiPackage", "generated_files", "ui_packages", "wire_file"]
+__all__ = [
+    "REPO",
+    "WIRE_TYPES",
+    "UiPackage",
+    "generated_files",
+    "plugin_types",
+    "ui_packages",
+    "wire_file",
+]
 
 REPO = Path(__file__).resolve().parents[4]
 WIRE_TYPES = "web/sdk/src/wire.gen.ts"
@@ -71,3 +87,13 @@ def generated_files(
     for package in ui_packages(plugins, repo, locate=locate, interface_types=interface_types):
         files[types_path(package, repo)] = file_schema(package.types_file())
     return files
+
+
+def plugin_types(plugins: Sequence[Plugin]) -> dict[str, dict[str, JsonValue]]:
+    """Each plugin's types file, by plugin id, for the shell to take those it calls."""
+    return {
+        plugin.id: file_schema(
+            types_file(plugin.id, plugin.types, plugin.operations, plugin.models)
+        )
+        for plugin in plugins
+    }

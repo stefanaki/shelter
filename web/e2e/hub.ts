@@ -1,15 +1,13 @@
 // A scripted hub on the v3 wire (architecture §5.4): the WebSocket sends `hello`, then `sync`
 // and a `state` per entity, and answers calls and channels; the fixture plugin's UI comes
-// from `fixture.ts`, the repository's plugins' UIs from their builds (`plugins.ts`); other
-// /api requests fail as a hub without data would.
+// from `fixture.ts`, the repository's plugins' UIs from their builds (`plugins.ts`) and the
+// kernel operations' results from `admin.ts`; other /api requests fail as a hub without data
+// would.
 import type { Page, WebSocketRoute } from "@playwright/test";
-import type { CallMessage, ClientMessage, ClientOut, ConnectionOut, HubMessage, JsonValue, PairStartOut, Role } from "../sdk/src/wire.gen";
+import type { CallMessage, ClientMessage, ConnectionOut, HubMessage, JsonValue, PairStartOut, PendingOut, Role } from "../sdk/src/wire.gen";
+import { answerAdmin, CLIENT, NOW } from "./admin";
 import { FIXTURE_CONNECTION, FIXTURE_MODULE, FIXTURE_UI, FIXTURES, SIZED, type Fixture, type SizedFixture } from "./fixture";
 import { PLUGIN_CONNECTIONS, PLUGIN_SIZED, uiFile } from "./plugins";
-
-export const NOW = Date.UTC(2026, 10, 20, 10, 30) / 1000;
-
-const CLIENT = (role: Role): ClientOut => ({ id: "c1", name: "Test device", role, created_at: NOW - 86400, last_seen_at: NOW });
 
 function connection(id: string, name: string): ConnectionOut {
   return { id, plugin: id, name, status: "running", health: { level: "ok", problem: null }, ui: null };
@@ -20,6 +18,8 @@ const NOTES = connection("notes", "Notes");
 const SHOPPING: Fixture = { entity: { id: "notes.shopping", connection: "notes", name: "Shopping list", types: ["notes.list"], guests: true }, value: { items: 3 } };
 /** An agent connection with neither entities nor pages: the navigation lists Chat for it. */
 const AGENT = connection("agent", "Assistant");
+/** A notify connection: the devices settings show push on this device for it. */
+const NOTIFY = connection("notify", "Notifications");
 
 export interface HubOptions {
   role?: Role;
@@ -27,6 +27,12 @@ export interface HubOptions {
   unpaired?: boolean;
   /** Add the cards at each of their sizes (CARDS). */
   cards?: boolean;
+  /** Pairing requests waiting for an owner. */
+  pending?: PendingOut[];
+  /** Connections list a connection of each plugin a person adds, with its fullest settings. */
+  forms?: boolean;
+  /** Connections list the corpus's `Unions` and `Collections` edge-case forms. */
+  cases?: boolean;
 }
 
 /** The fixture's lamp and sensor and each plugin's cards, at each size. */
@@ -55,6 +61,7 @@ class FakeHub {
   constructor(
     private readonly ws: WebSocketRoute,
     private readonly role: Role,
+    private readonly options: HubOptions,
   ) {}
 
   open(connections: ConnectionOut[], fixtures: Fixture[]): void {
@@ -80,17 +87,23 @@ class FakeHub {
   private receive(message: ClientMessage): void {
     if (message.type === "call") return this.call(message);
     if (message.channel === "ping") return this.send({ type: "channel", channel: "ping" });
-    if (message.channel === "pairing" && this.role === "owner") this.send({ type: "channel", channel: "pairing", pending: [] });
+    if (message.channel === "pairing" && this.role === "owner") {
+      this.send({ type: "channel", channel: "pairing", pending: this.options.pending ?? [] });
+    }
   }
 
   /** `fixture.light.set` on a light merges its arguments into the light's state, which
-   * arrives before the result; any other call is not found. */
+   * arrives before the result; `admin.ts` answers the kernel's operations and the setup
+   * actions; any other call is not found. */
   private call({ id, target, op, args = {} }: CallMessage): void {
     const state = this.states.get(target);
     if (op === "fixture.light.set" && state && this.lights.has(target)) {
       this.setState(target, { ...state, ...args });
       return this.send({ type: "result", id, ok: true, result: null, error: null });
     }
+    const answer = answerAdmin(target, op, args, { ...this.options, role: this.role });
+    if (answer && "result" in answer) return this.send({ type: "result", id, ok: true, result: answer.result, error: null });
+    if (answer) return this.send({ type: "result", id, ok: false, result: null, error: answer.error });
     this.send({ type: "result", id, ok: false, result: null, error: { code: "not_found", message: `${target} ${op}`, issues: [] } });
   }
 }
@@ -100,11 +113,11 @@ const PAIR_START: PairStartOut = { request_id: "r1", secret: "s", code: "482913"
 /** Answer the shell as a hub would, then open `path`. */
 export async function openShell(page: Page, path: string, options: HubOptions = {}): Promise<void> {
   await page.clock.setFixedTime(NOW * 1000);
-  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, NOTES, AGENT];
+  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, NOTES, AGENT, NOTIFY];
   const fixtures = [...FIXTURES, ...(options.cards ? CARDS.map((s) => s.fixture) : []), SHOPPING];
   await page.routeWebSocket(/\/api\/ws$/, (ws) => {
     if (options.unpaired) return void ws.close({ code: 4401, reason: "not paired" });
-    new FakeHub(ws, options.role ?? "owner").open(connections, fixtures);
+    new FakeHub(ws, options.role ?? "owner", options).open(connections, fixtures);
   });
   await page.route(/\/plugins\/[a-z0-9_]+\/ui\/.+$/, (route, request) => {
     const path = new URL(request.url()).pathname;

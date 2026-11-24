@@ -13,7 +13,7 @@ export interface Operation {
   result: unknown;
 }
 
-/** `call` and `useQuery` for the operations of one map, keyed by operation id. */
+/** `call`, `query` and `useQuery` for the operations of one map, keyed by operation id. */
 export interface Operations<Ops extends Record<keyof Ops, Operation>> {
   /** Failures are already shown to the person; the promise still rejects, so
    * `.catch(() => undefined)` it. */
@@ -23,6 +23,8 @@ export interface Operations<Ops extends Record<keyof Ops, Operation>> {
     args: Ops[Op]["args"],
     options?: CallOptions,
   ): Promise<Ops[Op]["result"]>;
+  /** A read outside a component. Failures are rethrown only: the caller shows them. */
+  query<Op extends keyof Ops & string>(target: string, op: Op, args: Ops[Op]["args"]): Promise<Ops[Op]["result"]>;
   useQuery<Op extends keyof Ops & string>(
     target: string | null | undefined,
     op: Op,
@@ -35,6 +37,7 @@ export function operations<Ops extends Record<keyof Ops, Operation>>(): Operatio
   // The socket carries JSON; the map's result type is what the operation declares it returns.
   return {
     call: (target, op, args, options) => call(target, op, args, options) as Promise<Ops[typeof op]["result"]>,
+    query: (target, op, args) => hostState().query(target, op, args) as Promise<Ops[typeof op]["result"]>,
     useQuery: (target, op, args, options) =>
       useQuery(target, op, args, options) as QueryState<Ops[typeof op]["result"]>,
   };

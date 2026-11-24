@@ -1,5 +1,7 @@
+import { fakeHost } from "@shelter/sdk/testing";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { disablePush, enablePush, keyBytes, pushEnabled, testPush } from "./push";
+import { disablePush, enablePush, keyBytes, notifyConnection, pushEnabled, testPush } from "./push";
+import { connection } from "./testing";
 
 // RFC 8291's example application server key.
 const KEY = "BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8";
@@ -9,7 +11,7 @@ const SUBSCRIPTION = {
   keys: { p256dh: "BCVx", auth: "BTBZ" },
 };
 
-let requests: { method: string; path: string; body: unknown }[] = [];
+let calls: { target: string; op: string; args: object }[] = [];
 let subscribed = 0;
 let current: { endpoint: string; options: { applicationServerKey: ArrayBuffer }; toJSON: () => object; unsubscribe: () => Promise<boolean> } | null;
 
@@ -26,20 +28,18 @@ function browserSubscription() {
 }
 
 beforeEach(() => {
-  requests = [];
+  calls = [];
   subscribed = 0;
   current = null;
-  vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
-    const path = String(input);
-    const body: unknown = init?.body ? JSON.parse(String(init.body)) : undefined;
-    requests.push({ method: init?.method ?? "GET", path, body });
-    if (path === "/api/notify/subscriptions") {
-      return Promise.resolve(Response.json({ public_key: KEY, subscribed }));
-    }
-    if (path === "/api/notify/subscribe") subscribed = 1;
-    if (path === "/api/notify/unsubscribe") subscribed = 0;
-    if (path === "/api/notify/test") return Promise.resolve(Response.json({ delivered: subscribed }));
-    return Promise.resolve(new Response(null, { status: 204 }));
+  fakeHost([], {
+    answer(target, op, args) {
+      calls.push({ target, op, args });
+      if (op === "notify.key") return { public_key: KEY, subscribed };
+      if (op === "notify.subscribe") subscribed = 1;
+      if (op === "notify.unsubscribe") subscribed = 0;
+      if (op === "notify.test") return { delivered: subscribed };
+      return null;
+    },
   });
   const pushManager = {
     getSubscription: () => Promise.resolve(current),
@@ -71,27 +71,34 @@ test("the hub's base64url key becomes the 65 bytes of a P-256 point", () => {
   expect(Array.from(key.slice(1, 4))).toEqual([0xfe, 0x33, 0xf4]);
 });
 
-test("a device subscribes with the hub's key through the notify plugin's routes", async () => {
-  expect(await pushEnabled()).toBe(false);
+test("push goes through the first running notify connection", () => {
+  const notify = [connection("notify_old", { plugin: "notify", status: "stopped" }), connection("notify", { plugin: "notify" })];
 
-  expect(await enablePush()).toBe("ok");
+  expect(notifyConnection([connection("tapo"), ...notify])).toBe("notify");
+  expect(notifyConnection([connection("tapo"), notify[0]!])).toBeNull();
+});
 
-  expect(requests).toContainEqual({ method: "POST", path: "/api/notify/subscribe", body: SUBSCRIPTION });
-  expect(await pushEnabled()).toBe(true);
-  expect(await testPush("Hello")).toEqual({ delivered: 1 });
-  expect(requests).toContainEqual({ method: "POST", path: "/api/notify/test", body: { message: "Hello" } });
+test("a device subscribes with the hub's key through the notify connection's operations", async () => {
+  expect(await pushEnabled("notify")).toBe(false);
+
+  expect(await enablePush("notify")).toBe("ok");
+
+  expect(calls).toContainEqual({
+    target: "notify",
+    op: "notify.subscribe",
+    args: { endpoint: SUBSCRIPTION.endpoint, keys: SUBSCRIPTION.keys },
+  });
+  expect(await pushEnabled("notify")).toBe(true);
+  expect(await testPush("notify", "Hello")).toEqual({ delivered: 1 });
+  expect(calls).toContainEqual({ target: "notify", op: "notify.test", args: { message: "Hello" } });
 });
 
 test("switching push off unsubscribes at the hub, then in the browser", async () => {
-  await enablePush();
+  await enablePush("notify");
 
-  await disablePush();
+  await disablePush("notify");
 
-  expect(requests).toContainEqual({
-    method: "POST",
-    path: "/api/notify/unsubscribe",
-    body: { endpoint: SUBSCRIPTION.endpoint },
-  });
+  expect(calls).toContainEqual({ target: "notify", op: "notify.unsubscribe", args: { endpoint: SUBSCRIPTION.endpoint } });
   expect(current).toBeNull();
-  expect(await pushEnabled()).toBe(false);
+  expect(await pushEnabled("notify")).toBe(false);
 });

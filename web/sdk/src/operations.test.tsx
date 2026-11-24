@@ -36,6 +36,15 @@ test("an optimistic patch shows at once and is rolled back, with a notice, if th
   expect(host.notices).toEqual(["Error: the light did not answer"]);
 });
 
+test("a typed query outside a component goes to the host and shows no notice", async () => {
+  const host = fakeHost();
+  const hours = fixture.query("test.forecast", "test.forecast.hours", { count: 2 });
+  expect(host.calls.map((c) => [c.target, c.op, c.args])).toEqual([["test.forecast", "test.forecast.hours", { count: 2 }]]);
+  host.calls[0]!.reject("down");
+  await expect(hours).rejects.toThrow("down");
+  expect(host.notices).toEqual([]);
+});
+
 test("a call by a name known at run time takes any operation", async () => {
   const host = fakeHost([], { answer: (target, op) => `${target} ${op}` });
   await expect(call("spotify", "spotify.login", {})).resolves.toBe("spotify spotify.login");

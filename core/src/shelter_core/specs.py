@@ -18,6 +18,7 @@ from pydantic import (
 )
 from pydantic.json_schema import GenerateJsonSchema
 
+from shelter_core.caller import Caller
 from shelter_core.entities import Entity
 from shelter_core.errors import PluginContractError
 from shelter_core.operations import OperationFn, OperationMeta
@@ -33,7 +34,9 @@ class OperationSpec:
 
     `target`: the entity class whose operation it is; `None` for a connection's. `args`: the
     argument model, where a parameter typed as an entity class (`entities`) is the entity's
-    id. `one_of` and `within`: the parameters that a target's state limits.
+    id. `caller`: the parameter typed `Caller`, which the kernel passes and no call sends;
+    it is in neither `params` nor `args`. `one_of` and `within`: the parameters that a
+    target's state limits.
     """
 
     id: str
@@ -44,6 +47,7 @@ class OperationSpec:
     args: type[BaseModel]
     result: TypeAdapter[object]
     entities: Mapping[str, type[Entity[State]]]
+    caller: str | None
     one_of: Mapping[str, OneOf]
     within: Mapping[str, Within]
 
@@ -103,6 +107,7 @@ def read_operation(
     # mapping against every keyword of `create_model`, `__doc__` and `__base__` too.
     fields: dict[str, Any] = {}
     params: list[str] = []
+    caller: str | None = None
     entities: dict[str, type[Entity[State]]] = {}
     one_of: dict[str, OneOf] = {}
     within: dict[str, Within] = {}
@@ -114,6 +119,11 @@ def read_operation(
         if param.name not in hints:
             raise PluginContractError(f"{op_id}: parameter {param.name!r} needs a type")
         hint = hints[param.name]
+        if _is_caller(op_id, hint):
+            if caller is not None:
+                raise PluginContractError(f"{op_id}: an operation takes one Caller parameter")
+            caller = param.name
+            continue
         default = ... if param.default is param.empty else param.default
         params.append(param.name)
         if (entity_class := _entity_class(op_id, hint)) is not None:
@@ -140,6 +150,7 @@ def read_operation(
         args=_args_model(op_id, fields),
         result=_result(op_id, hints["return"]),
         entities=entities,
+        caller=caller,
         one_of=one_of,
         within=within,
     )
@@ -183,6 +194,15 @@ def _entity_class(op_id: str, hint: object) -> type[Entity[State]] | None:
     if any(_is_entity_class(inner) for inner in _inner(hint)):
         raise PluginContractError(f"{op_id}: an entity class must be a parameter's whole type")
     return None
+
+
+def _is_caller(op_id: str, hint: object) -> bool:
+    """Whether a parameter is the caller; `Caller` must be its whole type."""
+    if hint is Caller:
+        return True
+    if Caller in _inner(hint):
+        raise PluginContractError(f"{op_id}: Caller must be a parameter's whole type")
+    return False
 
 
 def _marker[M: (OneOf, Within)](op_id: str, hint: object, kind: type[M], base: type) -> M | None:

@@ -88,6 +88,45 @@
         }
       ]
     },
+    "notify": {
+      "form": {
+        "root": {
+          "label": null,
+          "help": null,
+          "nullable": false,
+          "kind": "object",
+          "fields": [
+            {
+              "name": "subject",
+              "node": {
+                "label": "Subject",
+                "help": "Whom the push services may contact about this sender: a mailto: or https: address",
+                "nullable": false,
+                "kind": "text",
+                "format": "plain",
+                "min_length": null,
+                "max_length": null,
+                "pattern": "^(mailto:|https://)\\S+$",
+                "suggest": null
+              },
+              "required": false,
+              "default": {
+                "value": "mailto:shelter@localhost"
+              },
+              "group": null,
+              "placeholder": null
+            }
+          ]
+        },
+        "defs": {}
+      },
+      "values": [
+        {},
+        {
+          "subject": "mailto:owner@example.org"
+        }
+      ]
+    },
     "weather": {
       "form": {
         "root": {

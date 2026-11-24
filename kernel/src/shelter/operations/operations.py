@@ -77,6 +77,8 @@ class Operations:
             # Refused now, not at the proxy's first use, so the call has no half effect.
             self._running_entity(op, entity_id)
             kwargs[param] = self._proxies.get(entity_class, entity_id)
+        if spec.caller is not None:
+            kwargs[spec.caller] = caller
         if spec.meta.confirm and not confirmed:
             raise ConfirmationRequired(f"{op} needs a person's approval")
         what = f"{op} on {target} for {caller.name}"

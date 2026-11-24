@@ -105,15 +105,17 @@ async def supervising(
     backoff: Backoff = QUICK,
     public_url: str | None = None,
     locate_ui: UiLocator | None = None,
+    transport: httpx.AsyncBaseTransport | None = None,
 ) -> AsyncGenerator[Kernel]:
     """A supervisor that runs until the block exits. Entered again with the same `tmp_path`,
     it is the hub restarted on the same database. No plugin has a UI unless `locate_ui`
-    finds one."""
+    finds one. The connections' HTTP goes to `transport`; without one, every request gets
+    500."""
     database = await Database.open(tmp_path / "shelter.db")
     registry = Registry(time.time)
     clients = PairedClients(ClientRows(database), time.time)
     await clients.load()
-    transport = httpx.MockTransport(lambda _: httpx.Response(500))
+    transport = transport or httpx.MockTransport(lambda _: httpx.Response(500))
     try:
         async with httpx.AsyncClient(transport=transport) as http:
             supervisor = Supervisor(

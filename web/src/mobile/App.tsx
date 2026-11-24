@@ -22,6 +22,7 @@ import { Approve } from "./Approve";
 import { Frame } from "./Frame";
 import { CommandPalette, PaletteButton } from "./Palette";
 import { useNav } from "./nav";
+import { Settings } from "./settings/Settings";
 import { Toasts } from "./Toasts";
 
 export function MobileApp() {
@@ -127,6 +128,7 @@ function useTitle(route: Route): string {
     case "page":
       return page ? pageTitle(page, locale, t) : t("app.name");
     case "settings":
+      return t("nav.settings");
     case "chat":
     case "missing":
       return t("missing.title");
@@ -143,9 +145,14 @@ function View({ route, memory }: { route: Route; memory: Memory }): ReactNode {
           <Approve code={route.code} />
         </Page>
       );
+    case "settings":
+      return (
+        <Page>
+          <Settings tab={route.tab} />
+        </Page>
+      );
     case "page":
       return <PluginPage id={route.id} path={route.path} memory={memory} />;
-    case "settings":
     case "chat":
     case "missing":
       return <NotFound />;

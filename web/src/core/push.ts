@@ -1,7 +1,10 @@
-// Web Push on this device: the service worker (/sw.js) and the subscription the hub's
-// `notify` plugin sends to. Needs a secure origin: the tailnet https address, not LAN http.
-import type { PushInfo, PushSent, PushTestIn, PushUnsubscribeIn } from "@shelter/sdk";
-import { http } from "@shelter/sdk";
+// Web Push on this device: the service worker (/sw.js) and the subscription a `notify`
+// connection sends to, through that connection's operations. Needs a secure origin: the
+// tailnet https address, not LAN http.
+import { operations, type ConnectionOut } from "@shelter/sdk";
+import type { NotifyOperations, PushSent } from "./notify.gen";
+
+const notify = operations<NotifyOperations>();
 
 export type PushSupport = "ok" | "insecure" | "unsupported";
 
@@ -11,6 +14,11 @@ export function pushSupport(): PushSupport {
     return "unsupported";
   }
   return "ok";
+}
+
+/** The notify connection that sends this device's notifications: the first one running. */
+export function notifyConnection(connections: ConnectionOut[]): string | null {
+  return connections.find((c) => c.plugin === "notify" && c.status === "running")?.id ?? null;
 }
 
 /** The hub's public key (base64url) as the bytes `subscribe` wants. */
@@ -25,20 +33,20 @@ async function registration(): Promise<ServiceWorkerRegistration> {
   return navigator.serviceWorker.ready;
 }
 
-/** This device's subscription, if it has one the hub also knows about. */
-export async function pushEnabled(): Promise<boolean> {
+/** This device's subscription, if it has one the connection also knows about. */
+export async function pushEnabled(connection: string): Promise<boolean> {
   if (pushSupport() !== "ok" || Notification.permission !== "granted") return false;
   const reg = await navigator.serviceWorker.getRegistration("/");
   const sub = await reg?.pushManager.getSubscription();
   if (!sub) return false;
-  const info = await http.get<PushInfo>("/api/notify/subscriptions");
+  const info = await notify.query(connection, "notify.key", {});
   return info.subscribed > 0;
 }
 
-/** Ask for permission, subscribe with the hub's key, and tell the hub. */
-export async function enablePush(): Promise<"ok" | "denied"> {
+/** Ask for permission, subscribe with the hub's key, and tell the connection. */
+export async function enablePush(connection: string): Promise<"ok" | "denied"> {
   if ((await Notification.requestPermission()) !== "granted") return "denied";
-  const { public_key } = await http.get<PushInfo>("/api/notify/subscriptions");
+  const { public_key } = await notify.query(connection, "notify.key", {});
   const reg = await registration();
   let sub = await reg.pushManager.getSubscription();
   const key = keyBytes(public_key);
@@ -50,19 +58,21 @@ export async function enablePush(): Promise<"ok" | "denied"> {
     sub = null;
   }
   sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-  await http.post("/api/notify/subscribe", sub.toJSON());
+  const { endpoint, keys } = sub.toJSON();
+  if (!endpoint || !keys?.p256dh || !keys.auth) throw new Error("the browser gave no push keys");
+  await notify.call(connection, "notify.subscribe", { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } });
   return "ok";
 }
 
-export async function disablePush(): Promise<void> {
+export async function disablePush(connection: string): Promise<void> {
   const reg = await navigator.serviceWorker.getRegistration("/");
   const sub = await reg?.pushManager.getSubscription();
   if (!sub) return;
-  await http.post("/api/notify/unsubscribe", { endpoint: sub.endpoint } satisfies PushUnsubscribeIn);
+  await notify.call(connection, "notify.unsubscribe", { endpoint: sub.endpoint });
   await sub.unsubscribe();
 }
 
 /** A test notification to this client's devices, with the text it shows. */
-export async function testPush(message: string): Promise<PushSent> {
-  return http.post<PushSent>("/api/notify/test", { message } satisfies PushTestIn);
+export function testPush(connection: string, message: string): Promise<PushSent> {
+  return notify.call(connection, "notify.test", { message });
 }

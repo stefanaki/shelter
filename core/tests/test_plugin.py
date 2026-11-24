@@ -7,6 +7,7 @@ from shelter_core import (
     Connection,
     Entity,
     InvalidArguments,
+    OpenUrl,
     Percent,
     Plugin,
     PluginContractError,
@@ -231,6 +232,38 @@ class TestConnectionOperations:
         meta = connection_operations(Box, "box")["box.connect"].meta
         assert (meta.setup, meta.agent) == (True, False)
 
+    def test_a_setup_action_returns_a_url_to_open_or_nothing(self) -> None:
+        class Login(Box):
+            @action("Log in", setup=True)
+            async def log_in(self) -> OpenUrl | None:
+                return None
+
+        assert "login.log_in" in connection_operations(Login, "login")
+
+    def test_a_setup_action_with_another_result_is_refused(self) -> None:
+        class Odd(Box):
+            @action("Count the devices", setup=True)
+            async def count(self) -> int:
+                return 1
+
+        with pytest.raises(PluginContractError, match="OpenUrl or None"):
+            connection_operations(Odd, "odd")
+
+    def test_a_setup_action_takes_no_required_argument(self) -> None:
+        class Odd(Box):
+            @action("Pair", setup=True)
+            async def pair(self, code: str, quick: bool = False) -> None: ...
+
+        with pytest.raises(PluginContractError, match="'code'"):
+            connection_operations(Odd, "odd")
+
+    def test_a_setup_action_with_optional_arguments_is_a_button(self) -> None:
+        class Fine(Box):
+            @action("Pair", setup=True)
+            async def pair(self, quick: bool = False) -> None: ...
+
+        assert "fine.pair" in connection_operations(Fine, "fine")
+
     def test_a_subclass_inherits_them(self) -> None:
         class Newer(Box):
             async def firmware(self) -> Firmware:
@@ -293,6 +326,27 @@ class TestPlugin:
     def test_defaults(self) -> None:
         plugin = box_plugin()
         assert (plugin.start_timeout, plugin.guidance, plugin.suggest) == (30.0, "", {})
+        assert plugin.models == ()
+
+    def test_models_are_kept_in_order(self) -> None:
+        class Message(BaseModel):
+            text: str
+
+        class Receipt(BaseModel):
+            at: float
+
+        plugin = Plugin("box", "Box", Box, models=[Message, Receipt])
+        assert plugin.models == (Message, Receipt)
+
+    def test_two_models_with_one_name_are_refused(self) -> None:
+        def message() -> type[BaseModel]:
+            class Message(BaseModel):
+                text: str
+
+            return Message
+
+        with pytest.raises(PluginContractError, match="Message"):
+            Plugin("box", "Box", Box, models=[message(), message()])
 
     @pytest.mark.parametrize("plugin_id", ["", "Box", "my-box", "1box", "a.b"])
     def test_bad_id_is_refused(self, plugin_id: str) -> None:
