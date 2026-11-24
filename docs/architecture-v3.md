@@ -453,6 +453,15 @@ place from the start status, failing jobs, processes, `health()` and the UI bund
 are v2 §5.1. Every connection has a row and is added, disabled and removed the same way
 (V14). A plugin that makes sense only once refuses a second connection in `start()`.
 
+The supervisor (`shelter.supervisor`) is the operations' `Connections` (§5.3), so it builds
+the one `Operations` and the `Proxies` they share with every connection's hub door. Its
+`supervising()` block is the hub's running life for connections: it restores the last
+states, starts every enabled connection, stops the processes of connections that are gone
+or off, and flushes the states every 30 s; when the block exits it stops every connection
+(each `stop()` bounded to 10 s) and flushes once more. A connection's status changes once
+an attempt has stopped, so `error` and `stopped` find its entities offline. A connection id
+may not be a kernel namespace (§5.3), since that is a kernel operation's target.
+
 ### 5.2 Registry
 
 Entities by id and by type, with their state and status. It also holds the watchers: the
