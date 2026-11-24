@@ -19,7 +19,7 @@ HHMM = Annotated[
 type Scalar = str | int | float | bool  # a value in an entity's state
 PATH = r"[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*"
 PATH_HELP = (
-    "A key of the entity's value (e.g. on), or a dotted path into it "
+    "A key of the entity's state (e.g. on), or a dotted path into it "
     "(e.g. current.temperature, daily.0.precip_prob)"
 )
 Path = Annotated[str, Field(pattern=f"^{PATH}$")]
@@ -86,9 +86,9 @@ class SunTrigger(_Def):
 
 
 class StateTrigger(_Def):
-    """When one field of an entity's value changes (e.g. lgtv.tv `on` to false), or a number
+    """When one field of an entity's state changes (e.g. lgtv.tv `on` to false), or a number
     crosses a line (e.g. weather.home `rain_peak_mm` above 4). Without `field`, any change
-    of its value."""
+    of its state."""
 
     kind: Literal["state"]
     entity: str = Field(description="Entity id, e.g. lgtv.tv")
@@ -146,7 +146,7 @@ Triggers = Annotated[
 
 
 class StateCondition(_Def):
-    """An entity's value field compared to a value."""
+    """A field of an entity's state compared to a value."""
 
     kind: Literal["state"]
     entity: str = Field(description="Entity id, e.g. tapo.lamp")

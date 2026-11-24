@@ -28,7 +28,6 @@ class AutomationStore:
         await self._automations.put(automation.id, automation)
 
     async def delete(self, automation: str) -> None:
-        """Forget the automation and its runs."""
         await self._automations.delete(automation)
         await self._runs.delete(group=automation)
 
@@ -36,7 +35,6 @@ class AutomationStore:
         await self._runs.put(run.id, run, group=automation, at=run.started_at)
 
     async def drop_runs(self, *, before: float) -> None:
-        """Forget the runs that started before `before`."""
         await self._runs.delete(before=before)
 
     async def runs(self, automation: str, limit: int) -> list[Run]:

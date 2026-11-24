@@ -40,7 +40,7 @@ DAY = 86400.0
 
 
 class Automations(Connection[AutomationSettings]):
-    # Under the timeout of a run by hand, so a run that runs long is still recorded.
+    # Under the `run` operation's timeout, so a run that runs long is still recorded.
     run_seconds: ClassVar[float] = 3000.0
     # The home's time zone (None: the system's); a seam for tests, as `now` is.
     tz: ClassVar[tzinfo | None] = None
@@ -156,7 +156,9 @@ class Automations(Connection[AutomationSettings]):
         """Run the steps now, without a trigger and without checking the conditions."""
         return await self._run(self._known(automation), "by hand")
 
-    async def runs(self, automation: str, limit: int = 20) -> list[Run]:
+    async def runs(
+        self, automation: str, limit: Annotated[int, Field(ge=1, le=100)] = 20
+    ) -> list[Run]:
         """The latest runs, newest first."""
         return await self._store.runs(self._known(automation), limit)
 
