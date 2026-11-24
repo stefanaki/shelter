@@ -1,40 +1,48 @@
-"""The `agent` channel: a client asks, follows its run as it happens, answers confirmations
-and cancels (§5.4, §5.8)."""
+"""The `chat` channel: a client asks, follows its run as it happens, answers confirmations
+and cancels (§4.5, §7.1)."""
 
 import asyncio
 import logging
-from collections.abc import Coroutine
+from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
 
 from pydantic import JsonValue, ValidationError
 from shelter_core import (
     Body,
     ChannelClient,
+    ChannelHandler,
     ConnectionUnavailable,
     InvalidArguments,
     OperationFailed,
+    OperationTimeout,
     ShelterError,
     describe_error,
+    summarize,
 )
 
-from shelter.agent.agent import Agent
-from shelter.agent.events import AgentEvent
-from shelter.agent.run import Ask
-from shelter.agent.store import AgentStore
-from shelter.agent.wire import (
-    AGENT_CHANNEL,
-    AgentRequests,
+from shelter_agent.agent import Agent
+from shelter_agent.events import AgentEvent
+from shelter_agent.run import Ask
+from shelter_agent.steps import CONFIRM_TIMEOUT
+from shelter_agent.store import AgentStore
+from shelter_agent.wire import (
+    CHAT,
+    AgentRequest,
     AgentStatus,
     AskMsg,
     CancelMsg,
-    DecideMsg,
+    ConfirmAnswer,
     NewMsg,
+    reason,
     run_out,
 )
-from shelter.validation import summarize
-from shelter.wire import error_out
 
 log = logging.getLogger(__name__)
+
+# The run bounds the wait for an answer; this only frees the request if it does not.
+ANSWER_TIMEOUT = CONFIRM_TIMEOUT + 5.0
+
+type OpenChannel = Callable[[str, ChannelHandler], str]
 
 
 @dataclass(slots=True)
@@ -52,21 +60,53 @@ class _Member:
         return self.task is not None and not self.task.done()
 
 
+class _Relay:
+    """A run's way to its asking client: implements the run's `Relay`."""
+
+    def __init__(self, client: ChannelClient, channel: str, member: _Member) -> None:
+        self._client = client
+        self._channel = channel
+        self._member = member
+
+    def emit(self, event: AgentEvent) -> None:
+        if event.event == "started":
+            self._member.run = event.run
+        self._client.send(self._channel, event.model_dump(mode="json"))
+
+    async def confirm(self, event: AgentEvent) -> bool:
+        try:
+            reply = await self._client.request(
+                self._channel, event.model_dump(mode="json"), timeout=ANSWER_TIMEOUT
+            )
+            return ConfirmAnswer.model_validate(reply).approve
+        except (OperationTimeout, ConnectionUnavailable):
+            return False
+        except ValidationError as err:
+            log.warning(
+                "%s answered a confirmation with %s", self._client.name, summarize(err, "it")
+            )
+            return False
+
+
 class AgentChannel:
     """One run at a time per socket; the agent holds one per client. A socket that closes
     cancels its run, which saves it as `cancelled`."""
 
-    def __init__(self, agent: Agent, store: AgentStore) -> None:
+    def __init__(self, agent: Agent, store: AgentStore, open_channel: OpenChannel) -> None:
         self._agent = agent
         self._store = store
+        self._open_channel = open_channel
+        self._channel = ""
         self._members: dict[ChannelClient, _Member] = {}
         self._group: asyncio.TaskGroup | None = None
 
     async def run(self) -> None:
-        """Own the runs until cancelled, which cancels them."""
+        """Open the channel and own the runs until cancelled, which cancels them. The channel
+        opens once the group is there, so no client arrives before its tasks can start."""
         async with asyncio.TaskGroup() as group:
             self._group = group
             try:
+                self._channel = self._open_channel(CHAT, self)
                 await asyncio.Event().wait()
             finally:
                 self._group = None
@@ -82,7 +122,7 @@ class AgentChannel:
         if member is None:
             return
         try:
-            request = AgentRequests.validate_python(msg)
+            request = AgentRequest.model_validate(msg).root
         except ValidationError as err:
             problem = InvalidArguments(summarize(err, "the message"))
             if msg.get("do") == "ask":
@@ -93,9 +133,6 @@ class AgentChannel:
         match request:
             case AskMsg():
                 self._ask(client, member, request)
-            case DecideMsg():
-                if not self._agent.decide(client.id, request.run, request.call, request.approve):
-                    log.debug("%s decided on %s, which waits no more", client.name, request.call)
             case CancelMsg():
                 if member.task and member.busy and request.run in (None, member.run):
                     member.task.cancel()
@@ -126,20 +163,15 @@ class AgentChannel:
         )
         member.task = self._spawn(self._run(client, member, ask))
         if member.task is None:
-            self._refuse(client, msg.request, ConnectionUnavailable("the hub is stopping"))
+            self._refuse(client, msg.request, ConnectionUnavailable("the assistant is stopping"))
 
     async def _run(self, client: ChannelClient, member: _Member, ask: Ask) -> None:
-        def emit(event: AgentEvent) -> None:
-            if event.event == "started":
-                member.run = event.run
-            client.send(AGENT_CHANNEL, event.model_dump(mode="json"))
-
         # Until `started`, every way out tells the client; after it, the run sends `done`.
         try:
             if member.status is not None:
                 # Not awaited directly: cancelling the request must not cancel the status.
                 await asyncio.wait([member.status])
-            await self._agent.run(ask, emit)
+            await self._agent.run(ask, _Relay(client, self._channel, member))
         except asyncio.CancelledError:
             if member.run is None:
                 self._refuse(
@@ -175,7 +207,7 @@ class AgentChannel:
             runs = await self._store.session_runs(session) if session else []
             status = AgentStatus(
                 available=refusal is None,
-                reason=None if refusal is None else error_out(refusal),
+                reason=None if refusal is None else reason(refusal),
                 model=self._agent.model if client.role == "owner" else None,
                 session=session,
                 runs=[run_out(r) for r in runs],
@@ -183,11 +215,11 @@ class AgentChannel:
         except Exception:
             log.exception("cannot tell %s the agent's status", client.name)
             return
-        client.send(AGENT_CHANNEL, status.model_dump(mode="json"))
+        client.send(self._channel, status.model_dump(mode="json"))
 
     def _refuse(self, client: ChannelClient, request: str | None, err: ShelterError) -> None:
         refused = AgentEvent(run="", event="done", request=request, outcome="error", error=str(err))
-        client.send(AGENT_CHANNEL, refused.model_dump(mode="json"))
+        client.send(self._channel, refused.model_dump(mode="json"))
 
     def _spawn(self, work: Coroutine[None, None, None]) -> asyncio.Task[None] | None:
         if self._group is None:

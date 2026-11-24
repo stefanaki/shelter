@@ -8,9 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from shelter_core import ConfigError, Locale
-
-from shelter.validation import summarize
+from shelter_core import ConfigError, Locale, summarize
 
 
 @dataclass(frozen=True, slots=True)

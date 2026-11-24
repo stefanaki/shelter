@@ -86,7 +86,10 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 21 | Notify | M | done (161bb99) |
 | 22a | Agent: the model, the store and the snapshot | M | done (46f439b) |
 | 22b | Agent: the loop, tools and the confirmation relay | M | done (2656b95) |
-| 23 | Agent: the channel and chat | M | todo |
+| 23a | Agent: the channel and the history operations | M | done (8deddaa) |
+| 23b | Chat: the agent store and the hub's wiring | M | todo |
+| 23c | Chat: the view | M | todo |
+| 23d | Settings: the Agent tab | S | todo |
 | 24 | Tapo | M | todo |
 | 25 | Kubernetes | M | todo |
 | 26 | News | M | todo |
@@ -781,6 +784,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   they reach `plugins/automation/ui/src/types.gen.ts` as the result types of its queries and
   its state types. A record that no operation returns goes into `Plugin(..., models=[...])`
   (slice 21).
+- **From 23a** (for 20b): `refusal()` refuses an operation with `meta.ui` False, so a
+  hand-written step cannot call `agent.forget`; test it.
 
 ### 21. Notify
 - **Build:** the push sender, subscriptions as a collection, `push`, and `subscribe`,
@@ -854,33 +859,16 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Done when:** v2's `test_agent.py` passes; a `confirm` operation runs only after the
   person's answer.
 
-### 23. Agent: the channel and chat
-- **Build:** the `agent.chat` channel, the history operations, and `web/src/chat`, shown
-  while an agent connection runs.
-- **Architecture:** §7.1, §8. Updates `docs/ui.md` §9.
-- **From v2:** `hub/…/agent/channel.py`, `admin.py`, `web/src/chat`, `core/agent.ts`,
-  `core/speech.ts`. Slice 16a dropped `cardBox` from `host/CardFrame.tsx`, which only the
-  chat's cards used (v2's, in git at `067d9da`); it returns with them.
-- **The hub's wiring:** v2's `core/hub.ts` (in git at `067d9da`) wired the agent store,
-  and slice 16a left it out: `useAgent` from `createAgentStore` with `send`, the store's
-  `locale`, `speak` and `stopSpeaking`; `connected()` on each `hello`; `disconnected()` on
-  every status but `online`; and each message on `AGENT_CHANNEL` to its `handle`. It
-  returns with the chat.
-- **Package:** `use-stick-to-bottom` returns to `web/package.json` at v2's version (v2's
-  file, in git at `067d9da`).
-- **Done when:** v2's `test_agent_channel.py`, the chat tests and the e2e spec pass.
-- **`useChannel`:** the SDK gets a hook for a connection's channel only if the chat or a
-  plugin page needs one; then it joins the architecture §8's list of hooks.
-- **From 17:** the Settings Agent tab returns: `v2/web/src/mobile/settings/Agent.tsx` (slice
-  17 left it in the quarry), `agent` in `SETTINGS_TABS` (`web/src/core/router.ts`) with its
-  icon and `TabsContent` in `Settings.tsx` (grid of five), v2's `Settings.test.tsx` case
-  "the assistant tab shows the model, forgets a fact and deletes a conversation after
-  confirming", and the e2e `assistant` test with the fake hub's `agent.facts` and
-  `agent.conversations` (v2's `web/e2e/settings.spec.ts` and `hub.ts`, in git at
-  `e7a791c`). Its calls take the agent connection as target. The tab's messages
-  (`settings.agent`, `settings.model`, `settings.facts`, `settings.forget`,
-  `settings.conversations`, `conversation.*` and the rest) stay in the shell's catalogs
-  for it.
+### 23a. Agent: the channel and the history operations
+- **Build:** the `agent.chat` channel, the history operations on the agent's connection,
+  and the bodies a client reads of them in the agent's `Plugin(models=[...])`.
+- **Architecture:** §4.5, §7.1.
+- **From v2:** `hub/…/agent/channel.py`, `admin.py`, `wire.py`, with
+  `test_agent_channel.py`.
+- **Operations:** v2's kernel operations `agent.runs`, `agent.conversations`,
+  `agent.conversation`, `agent.delete_conversation`, `agent.facts` and `agent.forget`
+  become operations of the agent's connection, owner-only and no agent tools. Their ids
+  stay; their target is the agent connection. A fact's id is a string (22a).
 - **From 22b:** the channel implements the run's `Relay` (`shelter_agent.run`): `emit`
   sends each `AgentEvent`, and `confirm` asks the client to approve a call (with
   `client.request`) and returns its answer; the run bounds the wait. v2's `Agent.decide`
@@ -890,22 +878,68 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `plugins/agent/tests/scripted_model.py`, and `agent_home.py` runs an agent connection in
   a hub. Port v2's `test_a_guest_asking_while_the_agent_is_off_is_told_it_is_off` as: a
   disabled agent connection has no `agent.chat` channel, so a guest's request is refused.
+- **From 14b:** v2's typegen wrote the `agent` channel's messages (`AgentMessage`,
+  `AgentRequest`), `ConversationOut`, `ConversationDetailOut` and `Fact` into the SDK's
+  types. They go into the agent's `Plugin(..., models=[...])` (built in slice 21).
+- **Done when:** v2's `test_agent_channel.py` passes on the agent connection; a disabled
+  agent connection has no `agent.chat` channel.
+
+### 23b. Chat: the agent store and the hub's wiring
+- **Build:** the shell's agent store and speech, wired into the hub's store, and the
+  palette's "Ask…" group.
+- **Architecture:** §8.
+- **From v2:** `web/src/core/agent.ts` with `agent.test.ts`, `core/speech.ts`.
+- **Typegen:** `agent` joins `SHELL_PLUGINS` in `web/scripts/typegen.mjs`, so typegen
+  writes the models of 23a with `AgentOperations` into `web/src/core/agent.gen.ts` for the
+  chat. The store takes its types from there.
+- **The hub's wiring:** v2's `core/hub.ts` (in git at `067d9da`) wired the agent store,
+  and slice 16a left it out: `useAgent` from `createAgentStore` with `send`, the store's
+  `locale`, `speak` and `stopSpeaking`; `connected()` on each `hello`; `disconnected()` on
+  every status but `online`; and each message on the agent's channel to its `handle`. It
+  returns with the chat. The channel is `<agent connection>.chat`: the store finds the
+  running connection of the `agent` plugin, and opens its channel; with none, the agent is
+  off.
+- **From 16b (palette):** the palette's "Ask…" group (owner) with `useAgent`'s `send`
+  (v2's `Palette.tsx`, in git at `c676429`), with the "Ask the assistant" case of v2's
+  `Shell.test.tsx`.
+- **Done when:** v2's `agent.test.ts` passes on the agent connection's channel, and the
+  "Ask the assistant" case passes.
+
+### 23c. Chat: the view
+- **Build:** `web/src/chat`, shown while an agent connection runs.
+- **Architecture:** §8. Updates `docs/ui.md` §9.
+- **From v2:** `web/src/chat` (with `elements/` and `Chat.test.tsx`), `web/e2e/chat.spec.ts`.
+  Slice 16a dropped `cardBox` from `host/CardFrame.tsx`, which only the chat's cards used
+  (v2's, in git at `067d9da`); it returns with them.
+- **Package:** `use-stick-to-bottom` returns to `web/package.json` at v2's version (v2's
+  file, in git at `067d9da`).
+- **`useChannel`:** the SDK gets a hook for a connection's channel only if the chat or a
+  plugin page needs one; then it joins the architecture §8's list of hooks.
 - **From 15b:** `Chat.test.tsx`'s "step labels name the target and skip ids" is in the
   SDK's `steps.test.ts` now, on a `Call`; the chat test drops it. A run's step reaches
   `stepLabel` as a `Call` (`{target, op, args}`).
 - **From 16b:** the navigation lists Chat for an owner while an agent connection runs; until
   this slice the `chat` route draws the not-found state. The chat returns in
   `web/src/mobile/App.tsx` with its title, `ChatActions` in the header, and the frame's
-  `scroll` prop (false for the chat, which scrolls its own parts), and the palette's "Ask…"
-  group (owner) with `useAgent`'s `send` (v2's `App.tsx`, `Frame.tsx` and `Palette.tsx`,
-  in git at `c676429`), with the "Ask the assistant" case of v2's `Shell.test.tsx`.
+  `scroll` prop (false for the chat, which scrolls its own parts) (v2's `App.tsx` and
+  `Frame.tsx`, in git at `c676429`).
 - **From 16c:** the fake hub's `agent`, `runs` and `runningClock` options return (v2's
-  `web/e2e/hub.ts`, in git at `e7a791c`): the `agent.chat` channel's status with the saved
-  runs, `agent.facts` and `agent.conversations`.
-- **From 14b:** v2's typegen wrote the `agent` channel's messages (`AgentMessage`,
-  `AgentRequest`), `ConversationOut`, `ConversationDetailOut` and `Fact` into the SDK's
-  types. They go into the agent's `Plugin(..., models=[...])` (built in slice 21), and
-  typegen writes them with `AgentOperations` into `web/src/core/agent.gen.ts` for the chat.
+  `web/e2e/hub.ts`, in git at `e7a791c`): the agent connection's `chat` channel's status
+  with the saved runs.
+- **Done when:** the chat tests and the e2e chat spec pass.
+
+### 23d. Settings: the Agent tab
+- **Build:** the Settings Agent tab (from 17).
+- **From v2:** `v2/web/src/mobile/settings/Agent.tsx` (slice 17 left it in the quarry),
+  `agent` in `SETTINGS_TABS` (`web/src/core/router.ts`) with its icon and `TabsContent` in
+  `Settings.tsx` (grid of five), v2's `Settings.test.tsx` case "the assistant tab shows the
+  model, forgets a fact and deletes a conversation after confirming", and the e2e
+  `assistant` test with the fake hub's `agent.facts` and `agent.conversations` (v2's
+  `web/e2e/settings.spec.ts` and `hub.ts`, in git at `e7a791c`). Its calls take the agent
+  connection as target. The tab's messages (`settings.agent`, `settings.model`,
+  `settings.facts`, `settings.forget`, `settings.conversations`, `conversation.*` and the
+  rest) stay in the shell's catalogs for it.
+- **Done when:** the Settings case and the e2e `assistant` test pass.
 
 ## Device plugins
 

@@ -677,9 +677,13 @@ Tools come from `hub.catalog`, filtered by the asking client's role. A tool call
 `hub.call(target, op, args, caller=<the client>)`. Confirmation: the kernel refuses a
 `confirm` operation; the agent shows the call on its channel, waits for the person's
 answer, and calls again with `confirmed=True`. Conversations, runs and facts are
-collections in its store. The transport is its channel, `agent.chat`. Its settings (the
-endpoint, model, API key, limits) are its connection's (V10); v2's `[agent] enabled` is the
-connection's own enabled state (V14).
+collections in its store. The transport is its channel, `agent.chat`: a client asks,
+cancels and starts a new conversation on it, follows its run's events, and answers a
+`confirm` event, which is a channel request, with `{approve}`. Its status says whether the
+client may ask, and why not as `reason`, `{code, message}`. The history (runs,
+conversations, facts) is read and deleted with owner-only operations on its connection,
+which are no agent tools and no automation steps. Its settings (the endpoint, model, API key, limits) are its
+connection's (V10); v2's `[agent] enabled` is the connection's own enabled state (V14).
 
 ### 7.2 Media (v2 §5.7, §6.2, §6.3, and the kernel's `media.py`)
 
