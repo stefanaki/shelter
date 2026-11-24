@@ -1,6 +1,5 @@
 """One connection's processes (`self.processes`), and what the hub does with all of them."""
 
-import asyncio
 import logging
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
@@ -54,11 +53,7 @@ class ConnectionProcesses(Processes):
         self._wanted.add(name)
 
     async def states(self) -> list[ProcessState]:
-        return list(
-            await asyncio.gather(
-                *(self._runner.state(self._connection, name) for name in sorted(self._wanted))
-            )
-        )
+        return [await self._runner.state(self._connection, name) for name in sorted(self._wanted)]
 
     async def sweep(self) -> None:
         def wanted(connection: str, name: str) -> bool:

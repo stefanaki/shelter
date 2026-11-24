@@ -178,6 +178,19 @@ async def test_switching_a_connection_off_stops_its_units_only(
     assert systemd.running() == [unit("pc", "den")]
 
 
+async def test_a_unit_that_does_not_stop_fails_the_sweep(
+    systemd: FakeSystemd, runner: SystemdRunner
+) -> None:
+    await start(runner, players=["pc", "tv"])
+    systemd.stuck.add(unit("tv"))
+
+    with pytest.raises(OperationFailed) as refused:
+        await start(runner, players=["pc"])
+
+    assert str(refused.value) == f"systemctl --user stop {unit('tv')}: Job for {unit('tv')} failed"
+    assert systemd.running() == [unit("pc"), unit("tv")]
+
+
 async def test_a_unit_another_hub_runs_is_left_alone(
     systemd: FakeSystemd, runner: SystemdRunner
 ) -> None:
