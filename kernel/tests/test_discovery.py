@@ -3,21 +3,16 @@ from dataclasses import dataclass
 from types import ModuleType
 
 import pytest
-from shelter.discovery import discover, entity_types
-from shelter_core import Connection, Contract, EntityType, Plugin, Ref, Settings, action
+from shelter.discovery import discover
+from shelter_core import Connection, Entity, Plugin, Settings, State
 
 
-class Lamp(EntityType):
+class LampState(State):
     on: bool
 
 
-class Screen(EntityType, contract=True):
-    on: bool
-
-
-class Display(Contract, namespace="display", entity_type=Screen):
-    @action("Switch a screen")
-    async def power(self, screen: Ref[Screen], on: bool) -> None: ...
+class Lamp(Entity[LampState], package="hello"):
+    pass
 
 
 class HelloSettings(Settings):
@@ -29,27 +24,8 @@ class Hello(Connection[HelloSettings]):
         pass
 
 
-class Telly(Connection[HelloSettings], Display):
-    async def start(self) -> None:
-        pass
-
-    async def power(self, screen: Ref[Screen], on: bool) -> None:
-        pass
-
-
-class Impostor(Connection[HelloSettings]):
-    async def start(self) -> None:
-        pass
-
-    @action("Not the contract's power")
-    async def power(self, on: bool) -> None:
-        pass
-
-
 HELLO = Plugin("hello", "Hello", Hello, types=[Lamp])
-TELLY = Plugin("telly", "Telly", Telly)
-# Its own `display.power` would shadow the contract's.
-IMPOSTOR = Plugin("display", "Display", Impostor)
+TELLY = Plugin("telly", "Telly", Hello)
 
 
 @dataclass(frozen=True)
@@ -104,16 +80,6 @@ def test_a_second_plugin_with_the_same_id_is_skipped(caplog: pytest.LogCaptureFi
     assert "hello_again" in caplog.text
 
 
-def test_a_plugin_whose_own_operation_is_a_contract_operation_is_skipped(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    with caplog.at_level(logging.ERROR):
-        found = discover([entry("display", IMPOSTOR), entry("telly", TELLY)])
-
-    assert found == [TELLY]
-    assert "display.power" in caplog.text
-
-
 def test_a_plugin_with_a_kernel_namespace_as_its_id_is_skipped(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -124,7 +90,3 @@ def test_a_plugin_with_a_kernel_namespace_as_its_id_is_skipped(
 
     assert found == [HELLO]
     assert "clients" in caplog.text
-
-
-def test_entity_types_map_type_ids_to_classes() -> None:
-    assert entity_types([HELLO, TELLY]) == {"hello.lamp": Lamp, "screen": Screen}
