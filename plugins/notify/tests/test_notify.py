@@ -295,6 +295,7 @@ async def test_a_revoked_clients_subscription_is_dropped(home: Home, service: Pu
     await home.subscribe(lost, service.browser("lost"))
 
     await home.kernel.clients.revoke(lost_client)
+    assert (await home.push(message="At once")).delivered == 1
 
     async def dropped() -> bool:
         return await home.kept(lost_client) == 0
@@ -302,7 +303,7 @@ async def test_a_revoked_clients_subscription_is_dropped(home: Home, service: Pu
     await until(dropped)
     await home.push(message="Hi")
     await home.call("notify.test", kept, message="Test")
-    assert service.names() == ["kept", "kept"]
+    assert service.names() == ["kept", "kept", "kept"]
 
 
 async def test_an_unpaired_clients_subscriptions_are_forgotten_at_start(

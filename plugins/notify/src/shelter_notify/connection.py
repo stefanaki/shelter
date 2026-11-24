@@ -22,6 +22,7 @@ from shelter_core import (
     NotFound,
     OperationFailed,
     PermissionDenied,
+    ShelterError,
     action,
     describe_error,
     query,
@@ -75,7 +76,13 @@ class Notify(Connection[NotifySettings]):
         self.spawn(self._forget(client))
 
     async def _forget(self, client: str) -> None:
-        await self._subscriptions.forget_client(client)
+        # A failure must not crash the connection; sending skips the client anyway, and the
+        # next start forgets it.
+        try:
+            await self._subscriptions.forget_client(client)
+        except ShelterError as err:
+            self.log.warning("could not forget the push subscriptions of %s: %s", client, err)
+            return
         self.log.info("forgot the push subscriptions of unpaired client %s", client)
 
     @action(
@@ -126,7 +133,11 @@ class Notify(Connection[NotifySettings]):
         """Send to every subscription, or one client's. Returns how many got it. None
         getting it fails: `OperationFailed` with the service's reason, else `NotFound`."""
         key = self._started_key()
-        subscriptions = await self._subscriptions.subscriptions(client)
+        paired = {known.id for known in self.hub.clients.paired()}
+        # A client revoked a moment ago may still have its subscriptions.
+        subscriptions = [
+            sub for sub in await self._subscriptions.subscriptions(client) if sub.client in paired
+        ]
         payload = PushMessage(title=title or "Shelter", body=message, url="/")
         body = json.dumps(payload.model_dump(), ensure_ascii=False).encode()
         async with asyncio.TaskGroup() as group:
