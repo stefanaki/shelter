@@ -5,7 +5,7 @@ output, playing streams and Bluetooth devices, through `pactl` (JSON output) and
 import contextlib
 import json
 import re
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncGenerator, AsyncIterator, Sequence
 from dataclasses import dataclass
 from typing import Any, cast
 
@@ -126,7 +126,7 @@ class PactlSystem:
     async def bt_info(self, address: str) -> str:
         return await self._run("bluetoothctl", "info", address)
 
-    def bt_scan(self, seconds: int) -> AsyncIterator[str]:
+    def bt_scan(self, seconds: int) -> AsyncGenerator[str]:
         """Discovery's output, line by line, for `seconds`. BlueZ ends the discovery when
         bluetoothctl exits, also when it is killed."""
         return self._commands.follow(("bluetoothctl", "--timeout", str(seconds), "scan", "on"))

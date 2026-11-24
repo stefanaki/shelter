@@ -24,7 +24,13 @@ from shelter_core import (
 from shelter_pipewire.bluetooth import BluetoothDevice, Pairing
 from shelter_pipewire.commands import Commands, Subprocess
 from shelter_pipewire.entities import Bluetooth, BluetoothState, Output
-from shelter_pipewire.settings import BLUETOOTH, OutputSettings, PipewireSettings, free_id
+from shelter_pipewire.settings import (
+    BLUETOOTH,
+    BLUETOOTH_ID,
+    OutputSettings,
+    PipewireSettings,
+    free_id,
+)
 from shelter_pipewire.state import in_use, output_state, sink_of
 from shelter_pipewire.system import PactlSystem, Sink, pick
 
@@ -34,7 +40,6 @@ SETTLE_SECONDS = 0.3  # changes come in bursts: one refresh per burst
 SINK_WAIT_SECONDS = 15.0  # for a Bluetooth device's sink to appear after it connects
 SINK_POLL_SECONDS = 0.25
 REACH_SECONDS = 30.0  # once the lock is held; within set_output's 40 s
-BLUETOOTH_ID = "bluetooth"
 
 _CONNECTIONS = TypeAdapter(dict[str, str])
 

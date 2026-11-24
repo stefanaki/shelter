@@ -5,7 +5,6 @@ import {
   Choices,
   Inline,
   IconButton,
-  isLive,
   operations,
   RangeSlider,
   Section,
@@ -16,6 +15,7 @@ import {
   type CardSize,
   type Entity,
 } from "@shelter/sdk";
+import { isInUse } from "@shelter/media";
 import { SpeakerHighIcon, SpeakerXIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useT, type MessageKey } from "./i18n";
@@ -135,12 +135,6 @@ function OutputControls({ entity, full }: { entity: Entity; full: boolean }) {
       )}
     </Stack>
   );
-}
-
-// @shelter/media's `isInUse`. Until the shell shares that module (slice 28b), importing it
-// would bundle the whole of it into this UI.
-function isInUse(e: Entity): boolean {
-  return isLive(e) && (stateOf<AudioOutputState>(e)?.active ?? false);
 }
 
 /** Every output: the one in use is selected; picking another moves the sound there. */

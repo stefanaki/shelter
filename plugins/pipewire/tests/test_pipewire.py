@@ -6,7 +6,7 @@ output runs for real."""
 import asyncio
 import dataclasses
 import json
-from collections.abc import AsyncIterator, Callable, Mapping, Sequence
+from collections.abc import AsyncGenerator, AsyncIterator, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -135,7 +135,7 @@ class Machine:
             case _:
                 raise OperationFailed(f"{argv[0]} is not installed")
 
-    async def follow(self, argv: Sequence[str]) -> AsyncIterator[str]:
+    async def follow(self, argv: Sequence[str]) -> AsyncGenerator[str]:
         argv = tuple(argv)
         match argv:
             case ("pactl", "subscribe"):
@@ -148,7 +148,7 @@ class Machine:
             case _:
                 raise AssertionError(argv)
 
-    async def _scan(self) -> AsyncIterator[str]:
+    async def _scan(self) -> AsyncGenerator[str]:
         yield "SetDiscoveryFilter success\n"
         yield "Discovery started\n"
         if self.scan_hangs:
@@ -456,6 +456,10 @@ class TestStart:
                 "output ids must be distinct",
             ),
             ([{"id": "a", "name": "A", "bluetooth": "nope"}], "should match pattern"),
+            (
+                [{"id": "bluetooth", "name": "BT", "sink": "x"}],
+                "bluetooth is no output id: it names the Bluetooth entity",
+            ),
         ],
     )
     async def test_settings_that_do_not_make_sense_are_refused(
@@ -768,6 +772,19 @@ class TestAddBluetooth:
 
         assert len(await outputs_stored(hub, connection)) == 2
 
+    async def test_a_scan_that_does_not_end_fails_and_stops_scanning(
+        self, hub: Hub, machine: Machine, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # A 3 s scan then waits 0.05 s for each line.
+        monkeypatch.setattr(bluetooth, "SCAN_GRACE_SECONDS", -2.95)
+        await started(hub)
+        machine.scan_hangs = True
+
+        with pytest.raises(OperationFailed, match="the Bluetooth scan did not end"):
+            await scan(hub)
+
+        assert not found(hub).scanning
+
     async def test_a_refused_pairing_adds_nothing(self, hub: Hub, machine: Machine) -> None:
         connection = await started(hub)
         await scan(hub)
@@ -790,6 +807,11 @@ class TestAddBluetooth:
 
         with pytest.raises(PermissionDenied):
             await scan(hub, GUEST)
+
+
+def test_adding_bluetooth_devices_is_no_agent_tool(hub: Hub) -> None:
+    for op in (SCAN, ADD):
+        assert not hub.supervisor.operations.catalog.spec(op).meta.agent, op
 
 
 class TestSuggestions:

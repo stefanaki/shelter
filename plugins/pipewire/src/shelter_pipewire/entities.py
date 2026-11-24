@@ -1,6 +1,3 @@
-"""The entities: each audio output, `pipewire.output`, and `pipewire.bluetooth`, which finds
-Bluetooth audio devices to add as outputs."""
-
 from typing import Annotated, Protocol
 
 from pydantic import Field

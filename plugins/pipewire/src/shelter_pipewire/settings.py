@@ -11,6 +11,7 @@ LOCAL_ID = r"^[a-z][a-z0-9_]*$"
 BT_ADDRESS = r"^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$"
 WIRED = "wired"
 BLUETOOTH = "bluetooth"
+BLUETOOTH_ID = "bluetooth"  # the entity that adds Bluetooth devices
 
 
 class OutputSettings(BaseModel):
@@ -70,6 +71,8 @@ class PipewireSettings(Settings):
         ids = [o.id for o in self.outputs]
         if len(set(ids)) != len(ids):
             raise ValueError("output ids must be distinct")
+        if BLUETOOTH_ID in ids:
+            raise ValueError(f"{BLUETOOTH_ID} is no output id: it names the Bluetooth entity")
         return self
 
 

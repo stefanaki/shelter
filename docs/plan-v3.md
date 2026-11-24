@@ -1050,11 +1050,6 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   shell wraps its tree in `MediaClientContext` with the running media connection's id
   (`connection`), so art and live pictures find their routes; `ownPlayer` stays null until
   slice 34. `@shelter/media/testing`'s `MediaRoute` is the page's list cache in tests.
-- **From 30:** a plugin bundle that imports `@shelter/media` before it is shared carries the
-  whole module, and the shell draws no view from it. So the pipewire output card keeps its
-  own copy of `isInUse` (`plugins/pipewire/ui/src/OutputCard.tsx`). This slice imports
-  `@shelter/media`'s instead, and moves `@shelter/media` from the pipewire UI's dev
-  dependencies to its runtime ones.
 
 ### 29. LG TV
 - **Build:** the television entity on `tv.Tv`, the developer-mode renewal, the remote UI.

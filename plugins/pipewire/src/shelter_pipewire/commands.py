@@ -2,7 +2,7 @@
 
 import asyncio
 import contextlib
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncGenerator, Sequence
 from typing import Protocol
 
 from shelter_core import OperationFailed
@@ -16,7 +16,7 @@ class Commands(Protocol):
         reason that is safe to show to people."""
         ...
 
-    def follow(self, argv: Sequence[str]) -> AsyncIterator[str]:
+    def follow(self, argv: Sequence[str]) -> AsyncGenerator[str]:
         """A long-running command's output, line by line, until it exits."""
         ...
 
@@ -41,7 +41,7 @@ class Subprocess:
             )
         return out.decode(errors="replace")
 
-    async def follow(self, argv: Sequence[str]) -> AsyncIterator[str]:
+    async def follow(self, argv: Sequence[str]) -> AsyncGenerator[str]:
         proc = await _spawn(argv, stderr=asyncio.subprocess.DEVNULL)
         assert proc.stdout is not None
         try:

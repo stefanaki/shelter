@@ -81,7 +81,7 @@ test("a connected headset not in use can be disconnected", () => {
   expect(host.calls[0]).toMatchObject({ target: HEADSET, op: "media.audio_output.connect", args: { connected: false } });
 });
 
-test("a wired output offers no disconnect, and no mute or volume it lacks", () => {
+test("an output without Bluetooth offers no disconnect, and no mute or volume it lacks", () => {
   const cable = output(HEADSET, "Line out", {
     active: false,
     connected: true,

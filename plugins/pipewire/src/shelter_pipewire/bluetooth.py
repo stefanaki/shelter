@@ -112,9 +112,10 @@ class Pairing:
             found: set[str] = set()
 
             self._show(True, _audio(seen, found))
+            events = _events(self._system, seconds)
             try:
-                async with _scan_limit(seconds):
-                    async for kind, address, rest in _events(self._system, seconds):
+                async with contextlib.aclosing(events):
+                    async for kind, address, rest in events:
                         if address in skipped:
                             continue
                         if kind == "DEL":
@@ -149,7 +150,7 @@ class Pairing:
 
     async def _find(self, address: str) -> _Seen:
         events = _events(self._system, FIND_SECONDS)
-        async with _scan_limit(FIND_SECONDS), contextlib.aclosing(events):
+        async with contextlib.aclosing(events):
             async for _, found, _ in events:
                 if found == address:
                     return await self._info(address)
@@ -160,20 +161,19 @@ class Pairing:
 
 
 async def _events(system: PactlSystem, seconds: int) -> AsyncGenerator[tuple[str, str, str]]:
-    """A discovery's events about devices, for `seconds`. The caller bounds it with
-    `_scan_limit`: a timeout around a `yield` would cancel the caller's own work."""
-    async for line in system.bt_scan(seconds):
-        if (event := parse_event(line)) is not None:
-            yield event
-
-
-@contextlib.asynccontextmanager
-async def _scan_limit(seconds: int) -> AsyncGenerator[None]:
-    try:
-        async with asyncio.timeout(seconds + SCAN_GRACE_SECONDS):
-            yield
-    except TimeoutError:
-        raise OperationFailed("the Bluetooth scan did not end") from None
+    """A discovery's events about devices, for `seconds`. Only the wait for each line is
+    bounded: the caller's work between events is not the scan's."""
+    async with contextlib.aclosing(system.bt_scan(seconds)) as lines:
+        while True:
+            try:
+                async with asyncio.timeout(seconds + SCAN_GRACE_SECONDS):
+                    line = await anext(lines)
+            except StopAsyncIteration:
+                return
+            except TimeoutError:
+                raise OperationFailed("the Bluetooth scan did not end") from None
+            if (event := parse_event(line)) is not None:
+                yield event
 
 
 async def known_audio(system: PactlSystem) -> list[BluetoothDevice]:
