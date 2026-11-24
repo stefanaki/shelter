@@ -36,8 +36,8 @@ export interface CardSize {
 export type DialogSize = "fit" | "fixed";
 
 /** How the shell draws an entity of one type. The shell calls each slot as a function, so
- * one that returns null gets the shell's fallback, as one left out does. The shell owns the card's frame: name, icon, status, expand
- * (U6). */
+ * one that returns null gets the shell's fallback, as one left out does. The shell owns the
+ * card's frame: name, icon, status, expand (U6). */
 export interface EntityUi {
   /** Left out, the type is not offered on the dashboard. */
   sizes?: CardSizes;
