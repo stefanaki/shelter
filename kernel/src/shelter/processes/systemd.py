@@ -42,8 +42,6 @@ class CommandResult:
 
 
 class CommandRunner(Protocol):
-    """Runs a command with extra environment variables."""
-
     async def __call__(self, argv: Sequence[str], env: Mapping[str, str]) -> CommandResult: ...
 
 
@@ -116,7 +114,10 @@ class SystemdRunner:
 
     async def stop(self, connection: str, name: str) -> ProcessState:
         unit = unit_name(connection, name)
-        await self._ctl("stop", unit)
+        result = await self._ctl("stop", unit)
+        if result.code != 0:
+            raise OperationFailed(f"systemctl --user stop {unit}: {_why(result)}")
+        # A stopped transient unit is gone, so this may fail; only a failed unit needs it.
         await self._ctl("reset-failed", unit)
         self._specs.pop((connection, name), None)
         return ProcessState(name, "stopped")

@@ -27,6 +27,8 @@ class FakeSystemd:
         self.units: dict[str, Unit] = {}
         self.commands: list[list[str]] = []
         self.broken = False
+        # Units whose stop fails.
+        self.stuck: set[str] = set()
         self.enabled: set[str] = set()
         self.reloads = 0
         self.linger = False
@@ -75,6 +77,8 @@ class FakeSystemd:
                 ]
                 return CommandResult(0, "\n".join(lines) + "\n", "")
             case ["stop", unit]:
+                if unit in self.stuck:
+                    return CommandResult(1, "", f"Job for {unit} failed")
                 found = self.units.get(unit)
                 # A stopped transient unit goes away; a failed one stays until reset.
                 if found is not None and found.active != "failed":

@@ -62,7 +62,6 @@ def unit_name(connection: str, name: str) -> str:
 
 
 def describe_exit(code: int | None, fatal: Mapping[int, str]) -> str:
-    """An exit for people: the plugin's words for a fatal code, else what happened."""
     if code is not None and code in fatal:
         return fatal[code]
     if code is None:
