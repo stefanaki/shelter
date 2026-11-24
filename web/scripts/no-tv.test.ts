@@ -1,7 +1,8 @@
 // @vitest-environment node
 // The shell and plugin UIs serve phones and desktops only: the TV is its own app in webos/app/
 // (docs/ui.md §8.4). No TV surface, spatial navigation or `chrome87` build may come back, nor
-// code written for the TV's browser or Tailwind 3 in the SDK's components or the shell.
+// code written for the TV's browser or Tailwind 3 in the components of the SDK or an
+// interface, or in the shell.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -9,9 +10,14 @@ import { expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..", "..");
 const SELF = relative(ROOT, import.meta.filename);
-const UI_CODE = ["web/*", "plugins/*/ui/*"];
+const UI_CODE = ["web/*", "plugins/*/ui/*", "interfaces/*/ui/*"];
 const TV = /norigin|useFocusable|\bSurface\b|chrome87|html\.tv/;
-const LAYOUT_CODE = ["web/sdk/src/components/ui/*", "web/sdk/src/components/shelter/*", "web/src/*"];
+const LAYOUT_CODE = [
+  "web/sdk/src/components/ui/*",
+  "web/sdk/src/components/shelter/*",
+  "interfaces/*/ui/src/components/*",
+  "web/src/*",
+];
 const OLD_TARGET = /chromium ?87|tailwind ?3\b/i;
 
 /** The files git tracks or would add under `pathspec`. */

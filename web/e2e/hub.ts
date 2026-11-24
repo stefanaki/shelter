@@ -1,14 +1,15 @@
 // A scripted hub on the v3 wire (architecture §5.4): the WebSocket sends `hello`, then `sync`
-// and a `state` per entity, and answers calls and channels; the fixture plugin's UI comes
-// from `fixture.ts`, the repository's plugins' UIs from their builds (`plugins.ts`) and the
-// kernel operations' results from `admin.ts`; other /api requests fail as a hub without data
-// would.
+// and a `state` per entity, and answers calls and channels; the fixture's and the gallery's
+// UIs come from `fixture.ts` and `gallery.ts`, the repository's plugins' UIs from their builds
+// (`plugins.ts`) and the kernel operations' results from `admin.ts`; other /api requests fail
+// as a hub without data would.
 import type { Page, WebSocketRoute } from "@playwright/test";
 import type { CallMessage, ClientMessage, ConnectionOut, HubMessage, JsonValue, PairStartOut, PendingOut, Role } from "../sdk/src/wire.gen";
 import { answerAdmin, CLIENT, NOW } from "./admin";
 import { FIXTURE_CONNECTION, FIXTURE_MODULE, FIXTURE_UI, FIXTURES, SIZED, type Fixture, type SizedFixture } from "./fixture";
+import { artwork, GALLERY_ART, GALLERY_CONNECTIONS, GALLERY_FIXTURES, GALLERY_MODULE, GALLERY_UI } from "./gallery";
 import { NEWS_IMAGES, newsFixtures, newsImage } from "./news";
-import { NEWS_CONNECTION, PLUGIN_CONNECTIONS, PLUGIN_SIZED, uiFile } from "./plugins";
+import { CLUSTER_CONNECTION, CLUSTER_FIXTURES, CLUSTER_RESULTS, NEWS_CONNECTION, PLUGIN_CONNECTIONS, PLUGIN_SIZED, uiFile } from "./plugins";
 
 function connection(id: string, name: string): ConnectionOut {
   return { id, plugin: id, name, status: "running", health: { level: "ok", problem: null }, ui: null };
@@ -34,6 +35,10 @@ export interface HubOptions {
   forms?: boolean;
   /** Connections list the corpus's `Unions` and `Collections` edge-case forms. */
   cases?: boolean;
+  /** Add a Kubernetes connection with its Cluster page, its entities and its queries. */
+  cluster?: boolean;
+  /** Add the page of `@shelter/media`'s parts, its players and the media connection. */
+  gallery?: boolean;
   /** Add the news connection: two groups of headlines and the News page. */
   news?: boolean;
 }
@@ -96,14 +101,17 @@ class FakeHub {
   }
 
   /** `fixture.light.set` on a light merges its arguments into the light's state, which
-   * arrives before the result; `admin.ts` answers the kernel's operations and the setup
-   * actions; any other call is not found. */
+   * arrives before the result; with `cluster`, its queries answer from `plugins.ts`;
+   * `admin.ts` answers the kernel's operations and the setup actions; any other call is not
+   * found. */
   private call({ id, target, op, args = {} }: CallMessage): void {
     const state = this.states.get(target);
     if (op === "fixture.light.set" && state && this.lights.has(target)) {
       this.setState(target, { ...state, ...args });
       return this.send({ type: "result", id, ok: true, result: null, error: null });
     }
+    const cluster = this.options.cluster && target === CLUSTER_CONNECTION.id ? CLUSTER_RESULTS[op] : undefined;
+    if (cluster !== undefined) return this.send({ type: "result", id, ok: true, result: cluster, error: null });
     const answer = answerAdmin(target, op, args, { ...this.options, role: this.role });
     if (answer && "result" in answer) return this.send({ type: "result", id, ok: true, result: answer.result, error: null });
     if (answer) return this.send({ type: "result", id, ok: false, result: null, error: answer.error });
@@ -116,8 +124,8 @@ const PAIR_START: PairStartOut = { request_id: "r1", secret: "s", code: "482913"
 /** Answer the shell as a hub would, then open `path`. */
 export async function openShell(page: Page, path: string, options: HubOptions = {}): Promise<void> {
   await page.clock.setFixedTime(NOW * 1000);
-  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, ...(options.news ? [NEWS_CONNECTION] : []), NOTES, AGENT, NOTIFY];
-  const fixtures = [...FIXTURES, ...(options.cards ? CARDS.map((s) => s.fixture) : []), ...(options.news ? newsFixtures(NOW) : []), SHOPPING];
+  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, ...(options.cluster ? [CLUSTER_CONNECTION] : []), ...(options.news ? [NEWS_CONNECTION] : []), NOTES, AGENT, NOTIFY, ...(options.gallery ? GALLERY_CONNECTIONS : [])];
+  const fixtures = [...FIXTURES, ...(options.cards ? CARDS.map((s) => s.fixture) : []), ...(options.cluster ? CLUSTER_FIXTURES : []), ...(options.news ? newsFixtures(NOW) : []), SHOPPING, ...(options.gallery ? GALLERY_FIXTURES : [])];
   await page.routeWebSocket(/\/api\/ws$/, (ws) => {
     if (options.unpaired) return void ws.close({ code: 4401, reason: "not paired" });
     new FakeHub(ws, options.role ?? "owner", options).open(connections, fixtures);
@@ -125,10 +133,12 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
   await page.route(/\/plugins\/[a-z0-9_]+\/ui\/.+$/, (route, request) => {
     const path = new URL(request.url()).pathname;
     if (path === FIXTURE_UI.entry) return route.fulfill({ contentType: "text/javascript", body: FIXTURE_MODULE });
+    if (path === GALLERY_UI.entry) return route.fulfill({ contentType: "text/javascript", body: GALLERY_MODULE });
     const [, plugin, file] = /^\/plugins\/([a-z0-9_]+)\/ui\/([^/]+)$/.exec(path) ?? [];
     const built = plugin && file ? uiFile(plugin, file) : null;
     return built ? route.fulfill({ path: built }) : route.fulfill({ status: 404 });
   });
+  await page.route(GALLERY_ART, (route, request) => route.fulfill({ contentType: "image/svg+xml", body: artwork(new URL(request.url()).pathname) }));
   await page.route(NEWS_IMAGES, (route, request) => route.fulfill(newsImage(request.url())));
   await page.route(/\/api\/(?!ws$).*/, (route, request) => {
     const path = new URL(request.url()).pathname;

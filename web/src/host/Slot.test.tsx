@@ -49,14 +49,9 @@ const LAMP: PluginUi = {
   ],
 };
 
-// An interface's UI: it draws every player whose own type has no card.
-const MEDIA: PluginUi = {
-  entities: { "media.player": { card: ({ entity }) => <p>player {entity.name}</p> } },
-};
-
 const modules = (extra: Record<string, PluginUi> = {}) =>
   Object.fromEntries(
-    Object.entries({ lamp: LAMP, bare: {}, media: MEDIA, spot: {}, ...extra }).map(([plugin, ui]) => [plugin, () => Promise.resolve({ default: ui })]),
+    Object.entries({ lamp: LAMP, bare: {}, spot: {}, ...extra }).map(([plugin, ui]) => [plugin, () => Promise.resolve({ default: ui })]),
   );
 
 beforeEach(() => {
@@ -69,7 +64,7 @@ beforeEach(() => {
     thing("bare.box", { value: 7 }, { types: ["bare.box"] }),
     thing("spot.pc", { state: "idle" }, { types: ["spot.player", "media.player"] }),
   ];
-  const connections = [connection("lamp", { ui: bundle("lamp", ["rooms", "garden", "cellar", "attic"]) }), connection("bare"), connection("media"), connection("spot")];
+  const connections = [connection("lamp", { ui: bundle("lamp", ["rooms", "garden", "cellar", "attic"]) }), connection("bare"), connection("spot")];
   for (const message of synced(things, connections)) useHub.getState().handle(message);
   setLocalUis(modules());
 });
@@ -92,9 +87,9 @@ test("a card takes the size it is given", async () => {
   expect(await screen.findByText("card lamp.desk 4×3")).toBeTruthy();
 });
 
-test("an entity with no card of its own type draws its interface's", async () => {
+test("an entity with no card of its own type draws its interface's, from @shelter/media", async () => {
   render(<EntityCard entityId="spot.pc" />);
-  expect(await screen.findByText("player spot.pc")).toBeTruthy();
+  expect(await screen.findByText("Nothing playing")).toBeTruthy();
 });
 
 test("a card of the entity's own type wins over its interface's", async () => {
@@ -107,7 +102,7 @@ test("a UI that fails to load leaves the type to the next UI that registers one"
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   setLocalUis({ ...modules(), spot: () => Promise.reject(new Error("offline")) });
   render(<EntityCard entityId="spot.pc" />);
-  expect(await screen.findByText("player spot.pc")).toBeTruthy();
+  expect(await screen.findByText("Nothing playing")).toBeTruthy();
 });
 
 test("a UI that never answers counts as failed after a while", async () => {
@@ -118,7 +113,7 @@ test("a UI that never answers counts as failed after a while", async () => {
   await act(() => vi.advanceTimersByTimeAsync(LOAD_TIMEOUT_MS - 1));
   expect(container.textContent).toBe("");
   await act(() => vi.advanceTimersByTimeAsync(1));
-  expect(container.textContent).toBe("player spot.pc");
+  expect(container.textContent).toContain("Nothing playing");
 });
 
 test("a card draws nothing while a UI that may register its type loads", async () => {

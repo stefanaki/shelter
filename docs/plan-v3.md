@@ -81,16 +81,21 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 17 | Shell: settings and setup actions | M | done (6b47834) |
 | 18 | Weather (tracer bullet) | M | done (fe5e723) |
 | 19 | Automations: model, triggers and runs | L | done (89e1b3d) |
-| 20 | Automations: operations and the editor | M | todo |
+| 20a | Automations: operations, the entity's operations and the catalog's events | M | done (446fd4f) |
+| 20b | Automations: the page and the editor | M | todo |
 | 21 | Notify | M | done (161bb99) |
 | 22a | Agent: the model, the store and the snapshot | M | done (46f439b) |
 | 22b | Agent: the loop, tools and the confirmation relay | M | done (2656b95) |
-| 23 | Agent: the channel and chat | M | todo |
-| 24 | Tapo | M | todo |
-| 25 | Kubernetes | M | todo |
+| 23a | Agent: the channel and the history operations | M | done (8deddaa) |
+| 23b | Chat: the agent store and the hub's wiring | M | todo |
+| 23c | Chat: the view | M | todo |
+| 23d | Settings: the Agent tab | S | todo |
+| 24 | Tapo | M | done (eaf86f6) |
+| 25 | Kubernetes | M | done (452c2c5) |
 | 26 | News | M | done (7a8bd8e) |
 | 27 | Interfaces: `shelter-media` | M | done (edba7b4) |
-| 28 | Interfaces: `@shelter/media` | L | todo |
+| 28a | Interfaces: `@shelter/media`, the module | L | done (c496a63) |
+| 28b | Interfaces: the shell serves and loads `@shelter/media` | M | done (3fcc5f2) |
 | 29 | LG TV | M | todo |
 | 30 | PipeWire | M | todo |
 | 31 | Media: the byte proxy | M | todo |
@@ -719,31 +724,51 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   the tests call them and parse `save`'s arguments as an operation will. v2's tests of
   what only an operation does wait for slice 20.
 
-### 20. Automations: operations and the editor
-- **Build:** `save`, `delete`, `enable`, `run`, `runs`, `definition`, `operations`, the
-  `automation` entity, the page and the editor.
-- **Architecture:** §7.3, §8.
-- **From v2:** `hub/…/automation/ui/`. Slice 19 moved `connection.py`: the decorators
-  and descriptions of its operations, and `step_operations` and `StepOperation` of
-  `steps.py`, are in git at `86f6f9e` (`v2/hub/src/shelter/automation/`).
+### 20a. Automations: operations, the entity's operations and the catalog's events
+- **Build:** `save`, `operations` and `events` as the connection's operations; `run`,
+  `enable`, `delete`, `runs` and `definition` as the `automation` entity's.
+- **Architecture:** §4.4, §7.3.
+- **From v2:** the decorators and descriptions of the operations, and `step_operations` and
+  `StepOperation` of `steps.py`, in git at `86f6f9e` (`v2/hub/src/shelter/automation/`);
+  `hub/tests/test_automation_editor.py`.
 - **Operations:** the connection's plain methods become operations, and the entity gets
   those that act on one automation (`run`, `enable`, `runs`, `definition`, `delete`).
   The plugin's tests then call the operations, and these cases of v2's
   `test_automation.py` return: saving and deleting need a person, guests run scenes only,
   an automation runs a scene, an automation cannot run itself, and the metadata of
   `save`, `delete` and `run`.
-- **Result of `save`:** it returns the entity id; v2 returned `{"saved": id}`, which v2's
-  editor reads (`draft.ts`). Decide the result's shape and update the editor.
-- **Events** (§13): `hub.catalog` has no type's events. Decide where they come from, so
-  saving checks an event trigger's type and fields, and the editor offers them.
+- **Result of `save`:** the entity id, a string (v2 returned `{"saved": id}`).
+- **Events** (§13): `hub.catalog.types()` lists each entity type with its events and their
+  JSON Schema (core, the kernel's catalog), so saving checks an event trigger's type and
+  `match` fields; the `events` query gives them to the editor.
 - **Forms:** `test_a_step_s_arguments_are_json_at_their_values` of v2's
-  `test_form_plugins.py`.
-- **Steps** (slice 6): `catalog.schema` lists a step's targets under `x-shelter-targets`
+  `test_form_plugins.py`. A step's form is `catalog.form(op)`: the form spec moves into
+  core (`shelter_core.form_spec`), and the kernel compiles it, since a plugin uses the SDK
+  only.
+- **Steps** (slice 6): `StepOperation.targets` is `catalog.schema`'s `x-shelter-targets`
   (the running ones, as v2's `serving`). The kernel's operations are not in the catalog, so
   `catalog.spec` and `validate` say `NotFound` for one: v2's `refusal` drops its
   `KERNEL_NAMESPACES` check. `validate` raises `NotFound` for an unknown target too.
-- **Done when:** v2's editor and page tests and the e2e spec pass; a step saves while its
-  connection is down.
+- **Done when:** v2's editor tests pass on operations; a step saves while its connection is
+  down.
+
+### 20b. Automations: the page and the editor
+- **Build:** the plugin's UI: the Automations page, an automation's view and runs, the
+  editor, the scene and automation cards.
+- **Architecture:** §7.3, §8.
+- **From v2:** `hub/…/automation/ui/`, `hub/tests/test_automation_page.py`,
+  `web/e2e/automations.spec.ts`.
+- **From 20a:** the editor reads `save`'s result as the entity id (v2's `draft.ts` read
+  `{"saved": id}`). A step's target is `StepOperation.targets`, apart from its form (v2's
+  form held it as an argument); `docs/ui.md` §8.5 says so, and drops "`connection` while
+  one of two is stopped". An event trigger offers the events of its entity's types from
+  the `events` query, and their fields for `match`. The per-automation calls target the
+  automation's entity: `automation.automation.run`, `…enable`, `…runs`, `…definition`,
+  `…delete`.
+- **Page:** v2's page held the automations with triggers, for owners only; scenes stay on
+  home, where guests run them (v2's `test_automation_page.py`). In v3 the manifest lists
+  the page (§8) and its view filters the entities.
+- **Done when:** v2's editor and page tests and the e2e spec pass.
 - **From 16b:** the command palette lists the scenes again and runs one with the
   automation's `run` operation, then says "Ran {name}" (v2's `web/src/mobile/Palette.tsx`,
   in git at `c676429`), with the scene case of v2's `Shell.test.tsx` ("finds a page, an
@@ -759,6 +784,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   they reach `plugins/automation/ui/src/types.gen.ts` as the result types of its queries and
   its state types. A record that no operation returns goes into `Plugin(..., models=[...])`
   (slice 21).
+- **From 23a** (for 20b): `refusal()` refuses an operation with `meta.ui` False, so a
+  hand-written step cannot call `agent.forget`; test it.
 
 ### 21. Notify
 - **Build:** the push sender, subscriptions as a collection, `push`, and `subscribe`,
@@ -832,33 +859,16 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Done when:** v2's `test_agent.py` passes; a `confirm` operation runs only after the
   person's answer.
 
-### 23. Agent: the channel and chat
-- **Build:** the `agent.chat` channel, the history operations, and `web/src/chat`, shown
-  while an agent connection runs.
-- **Architecture:** §7.1, §8. Updates `docs/ui.md` §9.
-- **From v2:** `hub/…/agent/channel.py`, `admin.py`, `web/src/chat`, `core/agent.ts`,
-  `core/speech.ts`. Slice 16a dropped `cardBox` from `host/CardFrame.tsx`, which only the
-  chat's cards used (v2's, in git at `067d9da`); it returns with them.
-- **The hub's wiring:** v2's `core/hub.ts` (in git at `067d9da`) wired the agent store,
-  and slice 16a left it out: `useAgent` from `createAgentStore` with `send`, the store's
-  `locale`, `speak` and `stopSpeaking`; `connected()` on each `hello`; `disconnected()` on
-  every status but `online`; and each message on `AGENT_CHANNEL` to its `handle`. It
-  returns with the chat.
-- **Package:** `use-stick-to-bottom` returns to `web/package.json` at v2's version (v2's
-  file, in git at `067d9da`).
-- **Done when:** v2's `test_agent_channel.py`, the chat tests and the e2e spec pass.
-- **`useChannel`:** the SDK gets a hook for a connection's channel only if the chat or a
-  plugin page needs one; then it joins the architecture §8's list of hooks.
-- **From 17:** the Settings Agent tab returns: `v2/web/src/mobile/settings/Agent.tsx` (slice
-  17 left it in the quarry), `agent` in `SETTINGS_TABS` (`web/src/core/router.ts`) with its
-  icon and `TabsContent` in `Settings.tsx` (grid of five), v2's `Settings.test.tsx` case
-  "the assistant tab shows the model, forgets a fact and deletes a conversation after
-  confirming", and the e2e `assistant` test with the fake hub's `agent.facts` and
-  `agent.conversations` (v2's `web/e2e/settings.spec.ts` and `hub.ts`, in git at
-  `e7a791c`). Its calls take the agent connection as target. The tab's messages
-  (`settings.agent`, `settings.model`, `settings.facts`, `settings.forget`,
-  `settings.conversations`, `conversation.*` and the rest) stay in the shell's catalogs
-  for it.
+### 23a. Agent: the channel and the history operations
+- **Build:** the `agent.chat` channel, the history operations on the agent's connection,
+  and the bodies a client reads of them in the agent's `Plugin(models=[...])`.
+- **Architecture:** §4.5, §7.1.
+- **From v2:** `hub/…/agent/channel.py`, `admin.py`, `wire.py`, with
+  `test_agent_channel.py`.
+- **Operations:** v2's kernel operations `agent.runs`, `agent.conversations`,
+  `agent.conversation`, `agent.delete_conversation`, `agent.facts` and `agent.forget`
+  become operations of the agent's connection, owner-only and no agent tools. Their ids
+  stay; their target is the agent connection. A fact's id is a string (22a).
 - **From 22b:** the channel implements the run's `Relay` (`shelter_agent.run`): `emit`
   sends each `AgentEvent`, and `confirm` asks the client to approve a call (with
   `client.request`) and returns its answer; the run bounds the wait. v2's `Agent.decide`
@@ -868,22 +878,68 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `plugins/agent/tests/scripted_model.py`, and `agent_home.py` runs an agent connection in
   a hub. Port v2's `test_a_guest_asking_while_the_agent_is_off_is_told_it_is_off` as: a
   disabled agent connection has no `agent.chat` channel, so a guest's request is refused.
+- **From 14b:** v2's typegen wrote the `agent` channel's messages (`AgentMessage`,
+  `AgentRequest`), `ConversationOut`, `ConversationDetailOut` and `Fact` into the SDK's
+  types. They go into the agent's `Plugin(..., models=[...])` (built in slice 21).
+- **Done when:** v2's `test_agent_channel.py` passes on the agent connection; a disabled
+  agent connection has no `agent.chat` channel.
+
+### 23b. Chat: the agent store and the hub's wiring
+- **Build:** the shell's agent store and speech, wired into the hub's store, and the
+  palette's "Ask…" group.
+- **Architecture:** §8.
+- **From v2:** `web/src/core/agent.ts` with `agent.test.ts`, `core/speech.ts`.
+- **Typegen:** `agent` joins `SHELL_PLUGINS` in `web/scripts/typegen.mjs`, so typegen
+  writes the models of 23a with `AgentOperations` into `web/src/core/agent.gen.ts` for the
+  chat. The store takes its types from there.
+- **The hub's wiring:** v2's `core/hub.ts` (in git at `067d9da`) wired the agent store,
+  and slice 16a left it out: `useAgent` from `createAgentStore` with `send`, the store's
+  `locale`, `speak` and `stopSpeaking`; `connected()` on each `hello`; `disconnected()` on
+  every status but `online`; and each message on the agent's channel to its `handle`. It
+  returns with the chat. The channel is `<agent connection>.chat`: the store finds the
+  running connection of the `agent` plugin, and opens its channel; with none, the agent is
+  off.
+- **From 16b (palette):** the palette's "Ask…" group (owner) with `useAgent`'s `send`
+  (v2's `Palette.tsx`, in git at `c676429`), with the "Ask the assistant" case of v2's
+  `Shell.test.tsx`.
+- **Done when:** v2's `agent.test.ts` passes on the agent connection's channel, and the
+  "Ask the assistant" case passes.
+
+### 23c. Chat: the view
+- **Build:** `web/src/chat`, shown while an agent connection runs.
+- **Architecture:** §8. Updates `docs/ui.md` §9.
+- **From v2:** `web/src/chat` (with `elements/` and `Chat.test.tsx`), `web/e2e/chat.spec.ts`.
+  Slice 16a dropped `cardBox` from `host/CardFrame.tsx`, which only the chat's cards used
+  (v2's, in git at `067d9da`); it returns with them.
+- **Package:** `use-stick-to-bottom` returns to `web/package.json` at v2's version (v2's
+  file, in git at `067d9da`).
+- **`useChannel`:** the SDK gets a hook for a connection's channel only if the chat or a
+  plugin page needs one; then it joins the architecture §8's list of hooks.
 - **From 15b:** `Chat.test.tsx`'s "step labels name the target and skip ids" is in the
   SDK's `steps.test.ts` now, on a `Call`; the chat test drops it. A run's step reaches
   `stepLabel` as a `Call` (`{target, op, args}`).
 - **From 16b:** the navigation lists Chat for an owner while an agent connection runs; until
   this slice the `chat` route draws the not-found state. The chat returns in
   `web/src/mobile/App.tsx` with its title, `ChatActions` in the header, and the frame's
-  `scroll` prop (false for the chat, which scrolls its own parts), and the palette's "Ask…"
-  group (owner) with `useAgent`'s `send` (v2's `App.tsx`, `Frame.tsx` and `Palette.tsx`,
-  in git at `c676429`), with the "Ask the assistant" case of v2's `Shell.test.tsx`.
+  `scroll` prop (false for the chat, which scrolls its own parts) (v2's `App.tsx` and
+  `Frame.tsx`, in git at `c676429`).
 - **From 16c:** the fake hub's `agent`, `runs` and `runningClock` options return (v2's
-  `web/e2e/hub.ts`, in git at `e7a791c`): the `agent.chat` channel's status with the saved
-  runs, `agent.facts` and `agent.conversations`.
-- **From 14b:** v2's typegen wrote the `agent` channel's messages (`AgentMessage`,
-  `AgentRequest`), `ConversationOut`, `ConversationDetailOut` and `Fact` into the SDK's
-  types. They go into the agent's `Plugin(..., models=[...])` (built in slice 21), and
-  typegen writes them with `AgentOperations` into `web/src/core/agent.gen.ts` for the chat.
+  `web/e2e/hub.ts`, in git at `e7a791c`): the agent connection's `chat` channel's status
+  with the saved runs.
+- **Done when:** the chat tests and the e2e chat spec pass.
+
+### 23d. Settings: the Agent tab
+- **Build:** the Settings Agent tab (from 17).
+- **From v2:** `v2/web/src/mobile/settings/Agent.tsx` (slice 17 left it in the quarry),
+  `agent` in `SETTINGS_TABS` (`web/src/core/router.ts`) with its icon and `TabsContent` in
+  `Settings.tsx` (grid of five), v2's `Settings.test.tsx` case "the assistant tab shows the
+  model, forgets a fact and deletes a conversation after confirming", and the e2e
+  `assistant` test with the fake hub's `agent.facts` and `agent.conversations` (v2's
+  `web/e2e/settings.spec.ts` and `hub.ts`, in git at `e7a791c`). Its calls take the agent
+  connection as target. The tab's messages (`settings.agent`, `settings.model`,
+  `settings.facts`, `settings.forget`, `settings.conversations`, `conversation.*` and the
+  rest) stay in the shell's catalogs for it.
+- **Done when:** the Settings case and the e2e `assistant` test pass.
 
 ## Device plugins
 
@@ -938,12 +994,12 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Done when:** v2's `test_media.py`, `test_tv.py` and `test_audio.py` pass on the
   interfaces; pyright refuses a player that leaves out `play`.
 
-### 28. Interfaces: `@shelter/media`
+### 28a. Interfaces: `@shelter/media`, the module
 - **Build:** the media components and the stream code leave the quarry into
-  `interfaces/media/ui`, a second shared module that the shell serves and the Vite preset
-  leaves out of plugin bundles. It registers the cards of `media.player` and
-  `media.stream_source`. The components read the device facts of the architecture §6
-  (`features.seek`, `features.streams`, …) where v2 read capabilities.
+  `interfaces/media/ui`, the package `@shelter/media`. Its `PluginUi` registers the cards
+  of `media.player` and `media.stream_source`. The components read the device facts of
+  the architecture §6 (`features.seek`, `features.streams`, …) where v2 read
+  capabilities. The shell serving it is slice 28b.
 - **Architecture:** §8. Updates `docs/ui.md` §6 and §10.
 - **From v2:** the media components of `web/sdk/src/components/shelter/`, and
   `web/sdk/src/media/`.
@@ -955,6 +1011,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `0f29c11`), `useOwnPlayer` and the host's `ownPlayer` (v2's `hooks.ts`, `host.ts`), and
   the list cache in `MemoryRoute` (v2's `testing.tsx`). They return in `@shelter/media`.
   The media queries (`media/queries.ts`) call through the SDK's `useQuery` and `call`.
+  `useHubQuery` and the paged lists keep their own effect rather than the SDK's
+  `useQuery`: that one has no `reload` and drops the old answer while it asks again.
 - **Components:** of `components/shelter/`, this slice takes `MediaArt`, `MediaHero`,
   `MediaTiles`, `MediaSearch`, `MediaToolbar`, `SearchHit`, `skeletons`, `paging`,
   `TrackList`, `NowPlaying`, `PlayerCard`, `PlayerControls`, `PlayerPicker`, `SeekBar`,
@@ -964,22 +1022,34 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   of `parts`, `places`, `media-pages` and `remote`. Those four files stay whole in `v2/`:
   this slice moves their media cases only and deletes the rest, which slice 15b copied
   into the SDK (or, for `SearchField`, dropped). `hls.js` becomes its dependency.
-- **The shell:** it loads `@shelter/media`'s `PluginUi` as a UI that is always ready,
-  ahead of the plugins' in `usePluginUis` (`web/src/host/loader.ts`), so `entryFor` finds
-  `media.player` and `media.stream_source` for an entity whose own type has no entry.
 - **SDK parts by path:** the media components import by path the SDK parts that its root
   module does not export: `ui/command`, `ui/popover` (with `PopoverAnchor`), `ui/drawer`,
   `ui/toggle-group`, `ui/table`, `ui/progress`, `ui/slider`, `DropdownMenuItem` and
   `useSdkT`. `useSdkT` needs an export path for `i18n.ts` in `web/sdk/package.json`. The
   shell builds `@shelter/media`, so each stays one copy.
-- **From 16b:** the shell gives each plugin page a list cache again: `ListCacheContext`
-  around `PageSlot`, one `ListCache` per page kept in the shell's memory (v2's
-  `web/src/mobile/App.tsx`, `listCache`, in git at `c676429`). v2's `web/e2e/media.spec.ts`
-  and its page of SDK parts, `gallery.ts`, return here on the fake hub of slice 16c.
 - **From 14b:** typegen writes `interfaces/media/ui/src/types.gen.ts` once
   `interfaces/media/ui/src` exists: the state types and `MediaOperations` of every entity
   type the modules of `shelter_media` define (v2 put `Television`, the media values,
   `Stream`, `AudioOutput` and `MediaSort` into the SDK's types).
+
+### 28b. Interfaces: the shell serves and loads `@shelter/media`
+- **Build:** `@shelter/media` becomes a second shared module: the shell builds it, puts it
+  on `window.__shelter`, and serves its shim under `/sdk/v3/` beside the SDK's; the Vite
+  preset leaves it out of plugin bundles. `web/package.json` gains `@shelter/media`.
+- **Architecture:** §8. `docs/ui.md` §7.
+- **Done when:** a built plugin UI that imports `@shelter/media` draws its parts in the
+  shell, in v2's `media.spec.ts` on the fake hub.
+- **The shell:** it loads `@shelter/media`'s `PluginUi` as a UI that is always ready,
+  ahead of the plugins' in `usePluginUis` (`web/src/host/loader.ts`), so `entryFor` finds
+  `media.player` and `media.stream_source` for an entity whose own type has no entry.
+- **From 16b:** the shell gives each plugin page a list cache again: `ListCacheContext`
+  around `PageSlot`, one `ListCache` per page kept in the shell's memory (v2's
+  `web/src/mobile/App.tsx`, `listCache`, in git at `c676429`). v2's `web/e2e/media.spec.ts`
+  and its page of SDK parts, `gallery.ts`, return here on the fake hub of slice 16c.
+- **From 28a:** `@shelter/media` exports its entries as `mediaUi` (no default export). The
+  shell wraps its tree in `MediaClientContext` with the running media connection's id
+  (`connection`), so art and live pictures find their routes; `ownPlayer` stays null until
+  slice 34. `@shelter/media/testing`'s `MediaRoute` is the page's list cache in tests.
 
 ### 29. LG TV
 - **Build:** the television entity on `tv.Tv`, the developer-mode renewal, the remote UI.
@@ -1014,6 +1084,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From v2:** `hub/…/media.py`, `http/media.py`.
 - **Done when:** v2's `test_media.py` and `test_media_stream.py` pass through connection
   routes.
+- **From 28a:** `@shelter/media` builds its URLs in `interfaces/media/ui/src/routes.ts`:
+  artwork at `image/<library>/<ref>?w=<width>` of the media connection. The route keeps that
+  shape, or both change together.
 
 ### 32. Media: the engine and live pictures
 - **Build:** go2rtc through `self.processes`, started with the first feed. The `live`
@@ -1041,6 +1114,11 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   watches the hub door (`hub.watch` of `media.stream_source` entities coming) and waits
   until the list is quiet; a member of the hub door or the connection host that says all
   connections have had their first start; or the 20 s bound alone.
+- **From 28a:** `@shelter/media`'s live engine (`stream.ts`, `webrtc.ts`, `mse.ts`) calls
+  `live/<source>/webrtc` (a POST), `live/<source>/mse` (a WebSocket), `live/<source>/mjpeg`
+  and `live/<source>/snapshot.jpg` of the media connection (`routes.ts`). The first two
+  change here with the routes: the offer through the operation, MSE as a GET body, under
+  the tests of `StreamPlayer` and `VideoView`.
 
 ### 33. Media: the screen
 - **Build:** a `Player` per `Tv` and per web client, the `media.screen` channel, `play`
@@ -1062,6 +1140,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From 16c:** v2's `web/e2e/cards.spec.ts` draws the `screen.tv` "Living room TV" player
   card at each size; it returns here, on the fake hub of slice 16c, with its entity in
   `SIZED`.
+- **From 28a:** the message to a player carries what `StreamPlayer` plays,
+  `@shelter/media`'s `PlayerStream` (`interfaces/media/ui/src/stream.ts`): a `FileStream`
+  (a `UrlStream` with the plugin's `stream/` URLs) or a `LiveStream` (`stream_source`,
+  `title`). The model and that type change together.
 
 ### 34. Media: the player in the shell and the TV app
 - **Build:** `web/src/player` and `MiniPlayer` return, shown while a media connection
@@ -1094,6 +1176,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   and `Reply`). It returns with the TV app: a second `TypesFile` in
   `shelter/typegen/__init__.py`, and the shell's `screen` types (slice 33) into the SDK or
   `@shelter/media`.
+- **From 28a:** the shell sets `MediaClientContext.ownPlayer` to this client's player
+  (v2's store `ownPlayer`).
 
 ### 35. Jellyfin
 - **Build:** the library on `Library`, `set_played`, the relay, the page and cards. Its
@@ -1106,7 +1190,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From 16c:** the fake hub's `jellyfin` option returns (v2's `web/e2e/hub.ts`, in git at
   `e7a791c`), with `jellyfin.ts`'s results, page and artwork, and the stream route that
   serves `film.webm`.
-- **From 26:** `artwork()` is in `web/e2e/artwork.ts`; `jellyfin.ts` drops its own copy
+- **From 26:** `artwork()` is in `web/e2e/gallery.ts`; `jellyfin.ts` drops its own copy
   and imports it.
 
 ### 36. Spotify
@@ -1185,4 +1269,13 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   | v2 step | v3 `Call` |
   |---|---|
   | `{op: "weather.refresh", args: {forecast: <id>}}` | `Call(target=<id>, op="weather.forecast.refresh", args={})`; the `forecast` argument goes |
+  | `{op: "tapo.set_light", args: {light: <id>, …}}` | `Call(target=<id>, op="tapo.light.set", args={…})`; the `light` argument goes, the others stay |
+  | `{op: "tapo.toggle", args: {light: <id>}}` | `Call(target=<id>, op="tapo.light.toggle", args={})`; the `light` argument goes |
+  | `{op: "automation.run", args: {automation: <id>}}` | `Call(target=<id>, op="automation.automation.run", args={})`; the `automation` argument goes |
+  | `{op: "automation.enable", args: {automation: <id>, enabled: <b>}}` | `Call(target=<id>, op="automation.automation.enable", args={enabled: <b>})` |
+  | `{op: "k8s.refresh", args: {connection: <id>}}` | `Call(target=<id>, op="k8s.refresh", args={})`; the `connection` argument goes, and without it the target is the only k8s connection |
+  | `{op: "k8s.cpu_by_namespace", args: {connection: <id>, range: <r>}}` | `Call(target=<id>, op="k8s.cpu_by_namespace", args={range: <r>})`; the `connection` argument goes, and without it the target is the only k8s connection |
+  | `{op: "k8s.memory_by_namespace", args: {connection: <id>, range: <r>}}` | `Call(target=<id>, op="k8s.memory_by_namespace", args={range: <r>})`; the `connection` argument goes, and without it the target is the only k8s connection |
+  | `{op: "k8s.unhealthy_pods", args: {connection: <id>}}` | `Call(target=<id>, op="k8s.unhealthy_pods", args={})`; the `connection` argument goes, and without it the target is the only k8s connection |
+  | `{op: "k8s.query_prometheus", args: {connection: <id>, promql: <q>}}` | `Call(target=<id>, op="k8s.query_prometheus", args={promql: <q>})`; the `connection` argument goes, and without it the target is the only k8s connection |
   | `{op: "news.refresh", args: {connection?: <id>}}` | `Call(target=<id>, op="news.refresh", args={})`; the `connection` argument goes, and without it the target is the one news connection |

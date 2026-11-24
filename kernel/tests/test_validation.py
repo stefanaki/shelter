@@ -1,6 +1,6 @@
 import pytest
 from pydantic import BaseModel, Field, ValidationError, field_validator
-from shelter.validation import explain, issues, summarize
+from shelter.validation import explain, issues
 from shelter_core import Issue
 
 
@@ -24,20 +24,6 @@ def refusal(data: object) -> ValidationError:
     with pytest.raises(ValidationError) as caught:
         Form.model_validate(data)
     return caught.value
-
-
-def test_summarize_says_where_and_what_for_each_problem() -> None:
-    err = refusal({"name": "a b", "inner": {"level": -1}})
-
-    assert summarize(err, "it") == (
-        "name: Value error, no spaces; inner.level: Input should be greater than or equal to 0"
-    )
-
-
-def test_summarize_names_a_problem_with_the_whole_value() -> None:
-    assert summarize(refusal(3), "the form") == (
-        "the form: Input should be a valid dictionary or instance of Form"
-    )
 
 
 def test_explain_says_any_error() -> None:

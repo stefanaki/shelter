@@ -156,7 +156,16 @@ the table (`MediaToolbar`, `MediaSearch`, `SearchHit`, `MediaArt`, `MediaRow`, `
 `DPad` and `Rocker`) are in `@shelter/media` (architecture §8). It imports by path the SDK
 parts that the root module does not export (`ui/command`, `ui/popover` with `PopoverAnchor`,
 `ui/drawer`, `ui/toggle-group`, `ui/table`, `ui/progress`, `ui/slider`, `DropdownMenuItem`,
-`useSdkT`); the shell builds it, so there is still one copy of each.
+`useSdkT` from `@shelter/sdk/i18n`); the shell builds it, so there is still one copy of each.
+The media parts read the device facts of architecture §6: a player's `features` (`seek`,
+`skip`, `stop`, `streams`, `spectrum`), and its `volume` and `muted`, which are null without
+them. They read two facts of this client from `MediaClientContext`, which the shell
+provides: the running connection of the `media` plugin, whose routes serve artwork
+(`image/<library>/<ref>`) and live pictures (`live/<source>/<way>`), and the player this
+client is (`useOwnPlayer()`).
+With no media connection, art draws its kind's icon and a picture stays blank.
+`@shelter/media/testing` gives `MediaRoute` (`MemoryRoute` with a page's list cache) and
+`mediaClient()`, a `render` wrapper with a media connection.
 
 From the Tailwind 4 registry (`new-york-v4`): Alert, AlertDialog, Badge, Breadcrumb,
 Button, Card, Chart, Checkbox, Collapsible, Command, Dialog, Drawer, DropdownMenu,
@@ -189,13 +198,13 @@ Compositions in `shelter/`:
 | `DPad`, `Rocker` | A remote's round direction pad with OK, and its vertical up/down rocker (§11) |
 | `MediaArt`, `MediaRow`, `MediaGrid`, `TrackList` | Artwork through the image route, at a fixed width by size (`xs` for a search hit) or its cell's (`fill`), at the shape's `aspect-ratio` (poster 2:3, square, wide 16:9), with an `overlay` drawn in a layer the size of the artwork, over it, for the plugin's own marks (U20); a titled horizontal shelf of tiles with "See all" (`onMore`), and from `md` with a fine pointer, while it holds more than it shows, back and forward `IconButton`s that scroll it by its width and turn off at its ends; a CSS grid of as many columns as fit at the tile's width (`grid-fill-<n>`), each art filling its cell, so a row has no ragged end (both take `overlay(item)` for each tile); a track table (number, title, length, the page's row actions) whose titles play and which marks the track playing. `MediaGrid` and `TrackList` page a list (`Paging`: `more`, `loading`, `total`): the next page loads as the list's end comes within one screen of the view (`IntersectionObserver` on the nearest scroll region), and a page that failed waits for Retry (the list's `more` is null until then), "Load more" stays under it for the keyboard and the TV, skeletons fill the grid's last row and one more (three rows while it is empty; rows of a track table), and a count reads "120 of 1,432", or "120" with no total, when `total` is given. A tile reports its item; the page decides what opening it does |
 | `MediaHero` | One item's wide artwork across the page (16:9, 4:1 from `md`) with its title over it and its `children` under the subtitle (U20): a button that reports the item (a home's first Continue watching item), or the heading of an item's detail |
-| `NowPlaying`, `PlayerControls`, `SeekBar`, `VolumeControl` | Player pieces from a `media_player` entity, each showing only what its capabilities allow: the full view (§10.2) with the plugin's own part (its queue) as children; the transport, with stop, shuffle and repeat unless `compact`; the position, a slider when the player can seek, else a progress bar; the level with mute |
-| `PlayerCard` | A `media_player`'s card body by size (§10.3) |
+| `NowPlaying`, `PlayerControls`, `SeekBar`, `VolumeControl` | Player pieces from a `media.player` entity, each showing only what its state allows (`features`, `volume`, `muted`): the full view (§10.2) with the plugin's own part (its queue) as children; the transport, with stop, shuffle and repeat unless `compact`; the position, a slider when the player can seek, else a progress bar; the level with mute |
+| `PlayerCard` | A `media.player`'s card body by size (§10.3) |
 | `Spectrum` | Live bars from a plugin topic's frames (`{bands: [0–255, …]}`, low to high, through `useTopic`), drawn on a canvas in the `on` colour (a toned card's tone, read again whenever it starts drawing after a still spell), eased between frames, with peaks that fall slowly; it stops drawing once still, and draws again at a new size. A narrow one gives neighbouring bands one bar, at their loudest; `fill` takes the height its parent leaves; `paused` watches nothing and leaves the bars at rest in their place (a row at rest before any frame) |
-| `PlayerPicker`, `PlayerList` | Choose a player among `players`: with `usePlayerPick(source)`, the players that can play the source's items, this client's own player first as "This device" (`useOwnPlayer()`), the first chosen until the person picks another; or any list. The picker is a button that names the chosen player and its state ("Living room · playing"; the state from `md`); it opens a Popover (a Drawer below `md`) of `PlayerList`: each player with its state and what plays, the chosen one checked, and `rowAction(player)`, the plugin's slot for an action on one row ("Play here"). The player's "Play on…" (§8.6) holds a `PlayerList` |
-| `StreamPlayer` | Plays any `Stream` into one `<video>`: a source's file, natively or through `hls.js` for an HLS transcode where the browser has no HLS (loaded only then), with its subtitles as `<track>`s; or a camera's live picture (`liveStream(entity)`), by WebRTC, then MSE, then MJPEG, only while `active`. One `Playback` out (state, position, duration, error, the live method, and `blocked` when the browser waits for a tap) and one handle (`video`, play, pause, seek, retry), whichever engine plays |
+| `PlayerPicker`, `PlayerList` | Choose a player among `players`: with `usePlayerPick(library)`, the players that can play the library's items (its own connection's, and any with `features.streams` when the library's `features.streams`), this client's own player first as "This device" (`useOwnPlayer()`), the first chosen until the person picks another; or any list. The picker is a button that names the chosen player and its state ("Living room · playing"; the state from `md`); it opens a Popover (a Drawer below `md`) of `PlayerList`: each player with its state and what plays, the chosen one checked, and `rowAction(player)`, the plugin's slot for an action on one row ("Play here"). The player's "Play on…" (§8.6) holds a `PlayerList` |
+| `StreamPlayer` | Plays any `PlayerStream` into one `<video>`: a library's file (`FileStream`, its URLs the media connection's `stream/` routes), natively or through `hls.js` for an HLS transcode where the browser has no HLS (loaded only then), with its subtitles as `<track>`s; or a stream source's live picture (`liveStream(entity)`), by WebRTC, then MSE, then MJPEG, only while `active`. One `Playback` out (state, position, duration, error, the live method, and `blocked` when the browser waits for a tap) and one handle (`video`, play, pause, seek, retry), whichever engine plays |
 | `DataTable`, `TimeSeriesChart` | A query's `TableData` and `SeriesData` (`useQuery`'s state) in a titled Card, with its loading, failed and empty states; a result of another kind, or one that is not data, is a failure. The table scrolls inside its own area, at most `max-h-96` tall; long text wraps, other cells keep to one line. The chart draws lines or stacked areas in the five chart tokens (so a query returns at most five named series), "other" in `muted-foreground`, with a legend of each series' latest value |
-| `VideoView` | A `video` entity's picture where it sits, drawn by `StreamPlayer`: live while on screen, muted, with its LIVE badge and a failure note with "Try again"; `still` shows a snapshot renewed every 30 s while on screen instead. It only shows: a click plays the camera on this device's player (`screen.watch`), whose full-screen view (§8.6) has the sound, full screen and "Play on…"; with no player of its own it is no button. `fill` takes the parent's height (a card's body) and letterboxes the picture; otherwise the frame has the picture's shape, at most 75vh tall |
+| `VideoView` | A `media.stream_source` entity's picture where it sits, drawn by `StreamPlayer`: live while on screen, muted, with its LIVE badge and a failure note with "Try again"; `still` shows a snapshot renewed every 30 s while on screen instead. It only shows: a click plays the source on this device's player (`media.player.play` with the source's id), whose full-screen view (§8.6) has the sound, full screen and "Play on…"; with no player of its own it is no button. `fill` takes the parent's height (a card's body) and letterboxes the picture; otherwise the frame has the picture's shape, at most 75vh tall |
 | `Photo` | A picture at its parent's width (a photo taken from a camera) |
 | `Markdown` | The SDK's markdown parser drawn with tokens (chat, plugin text) |
 | `EmptyState`, `ErrorState`, `LoadingState` | Empty, Alert and Skeleton presets for slots and queries |
@@ -222,9 +231,10 @@ Rules:
 A plugin UI's default export is an object of type `PluginUi` (architecture §8): an entry per
 entity type, and the plugin's pages. The shell reads `sizes` and which slots exist (a
 `detail` means an expand button) without drawing anything. Every plugin UI is in this
-repository and is rebuilt with the SDK, so there is no compatibility path. The SDK major
-versions the shared modules a built UI imports (`/sdk/v3/`); the hub refuses a UI built for
-another major.
+repository and is rebuilt with the SDK, so there is no compatibility path. The shared modules
+are React, `@shelter/sdk` and `@shelter/media`: the shell builds them, puts them on
+`window.__shelter`, and serves a shim of each under `/sdk/v3/`, which a built UI imports in
+their place. The SDK major versions them; the hub refuses a UI built for another major.
 
 ```tsx
 export default {
@@ -246,9 +256,10 @@ export default {
 - `satisfies` types the object; there is no runtime helper.
 - **Per type.** The shell draws an entity with the entry of its first type (most specific
   first) that a loaded UI registers, so a plugin that implements an interface gets the
-  interface's card when it registers none of its own. It loads the UI of every plugin in
-  view and looks through them in the hub's order of their connections; while a UI that
-  could register a type first is still loading, the slot draws nothing.
+  interface's card when it registers none of its own. It looks through the interfaces' UIs
+  first (`@shelter/media`'s `mediaUi`, built into the shell and always ready), then the UI
+  of every plugin in view, which it loads, in the hub's order of their connections; while a
+  UI that could register a type first is still loading, the slot draws nothing.
 - `pluginUi(root, {pages})` is the plugin's whole Vite config: shared modules from the
   shell, the manifest, the plugin's sheet. It builds for the browsers Vite targets by
   default. The manifest lists the plugin's pages with their `id`, `title` (a string, or one
@@ -317,7 +328,8 @@ export default {
   entry before is the same page (also after a reload), else to `fallback`, the place's
   parent, in place of the entry, so a link from outside still has a way back. A page has one
   way back; it keeps no trail of its own. `@shelter/sdk/testing`'s `MemoryRoute` gives a
-  test the same route in memory.
+  test the same route in memory; `@shelter/media/testing`'s `MediaRoute` adds the page's
+  list cache.
 
 ## 8. The shell
 
@@ -388,7 +400,7 @@ desktop / tablet (md and up)                 phone
   every view. A new entry starts at the top; a replaced one (`PageRoute.replace`) keeps
   its position. The person scrolling first, or 3 s, ends the wait.
 - **List cache.** The shell gives each page a `ListCache` (`ListCacheContext`): the loaded
-  pages of each `media.browse` and `media.search` list, with their total and cursor, so a
+  pages of each `media.library.browse` and `media.library.search` list, with their total and cursor, so a
   list the person comes back to shows at once at the length it had, with no call. It keeps
   the last 20 lists used, each for 5 minutes after it was loaded; a list's `reload` drops
   it.
@@ -691,21 +703,20 @@ SDK's `Markdown`.
 
 ### 10.1 What the UI needs from the hub
 
-The pages need data the hub does not send yet. Slice 28a fixes the final shape in
-`docs/architecture.md`; this is the agreed direction.
+The pages read the media interfaces (architecture §6) and the plugins' own operations.
 
-| Need | Change | Where |
+| Need | Operation or value | Where |
 |---|---|---|
-| Item detail (overview, year, runtime, genres, rating, backdrop, people) and its children (seasons, episodes, tracks, an artist's albums and top tracks) | `media.detail(source, item) → MediaDetail` query with `sections` | `media.Source` contract |
-| Home shelves in one call (Continue watching, Next up, Latest; Recently played, Playlists, Saved albums, Liked songs) | `media.home(source) → tuple[MediaSection, …]`, each section a title, items and a node to browse for more | `media.Source` contract |
-| Wide artwork | `MediaItem.backdrop` | contract value |
-| Shuffle and repeat state | `MediaPlayer.shuffle: bool \| None`, `MediaPlayer.repeat: Repeat \| None` (None: not supported); set through `media.shuffle(player, on)` and `media.repeat(player, mode)` (`@default`) | `media.Player` contract |
-| Spotify queue | `spotify.queue(player) → MediaPage` | Spotify plugin |
-| Save to library | `spotify.save(source, item, saved)`; `MediaItem.saved: bool \| None` | Spotify plugin, contract value |
-| Watched state | `jellyfin.set_played(source, item, played)` | Jellyfin plugin |
+| Item detail (overview, year, runtime, genres, rating, backdrop, people) and its children (seasons, episodes, tracks, an artist's albums and top tracks) | `media.library.detail(item) → MediaDetail`, with `sections` | `Library` |
+| Home shelves in one call (Continue watching, Next up, Latest; Recently played, Playlists, Saved albums, Liked songs) | `media.library.home() → list[MediaSection]`, each section a title, items and a node to browse for more | `Library` |
+| Wide artwork | `MediaItem.backdrop` | media value |
+| Shuffle and repeat state | `PlayerState.shuffle` and `PlayerState.repeat` (null: not supported); set through `media.player.shuffle(on)` and `media.player.repeat(mode)` | `Player` |
+| Spotify queue | `spotify.queue → MediaPage` | Spotify plugin (slice 36) |
+| Save to library | `spotify.save(item, saved)`; `MediaItem.saved` (null: not supported) | Spotify plugin (slice 36), media value |
+| Watched state | `jellyfin.set_played(item, played)` | Jellyfin plugin (slice 35) |
 
 Playing somewhere else already exists: Spotify's Connect devices and the TV screens are
-`media_player` entities, and `spotify.activate` moves playback. A web client is a screen
+`media.player` entities, and `spotify.activate` moves playback. A web client is a screen
 too (§8.6), so a film plays on the phone or the laptop it was picked on.
 
 ### 10.2 Pages
@@ -713,9 +724,9 @@ too (§8.6), so a film plays on the phone or the laptop it was picked on.
 Both plugins add a `Page` (guests allowed) drawn by their `page` slot, with sub-routes
 through `usePageRoute`.
 
-- **Jellyfin:** a `MediaToolbar` with Home and each library (the top of `media.browse`, in
+- **Jellyfin:** a `MediaToolbar` with Home and each library (the top of `media.library.browse`, in
   the server's order), the search and the `PlayerPicker`. Its places: `[]` Home (a hero
-  for the first Continue watching item, then the shelves from `media.home`, skeletons
+  for the first Continue watching item, then the shelves from `media.library.home`, skeletons
   while they load; a library's "Recently added" shelf sees all of the library newest
   first); `["library", id, sort?, "reverse"?, "unwatched"?]` a library (a bar with its
   count, a sort menu, a reverse button and an Unwatched toggle, which replace the place;
@@ -739,20 +750,22 @@ through `usePageRoute`.
   (`TrackList`, play, shuffle-play, add to queue, save) under its breadcrumbs (Home ›
   Artist › Album; Library › Playlist) from the detail's `parents`, Back to the last of
   them; `["browse", node]` a shelf seen whole. An old `["devices"]` link opens Home.
-- **Now playing** (the SDK's, used by the mini-player's detail and popover and the player
-  cards): art, title, `SeekBar`, `PlayerControls` (with shuffle and repeat when the state has them),
-  `VolumeControl`, the audio outputs, audio and subtitle tracks for video, the queue when the
-  plugin has one (the plugin's detail passes it to `NowPlaying` as children). A camera a
-  screen shows live (`video` set, no item) is named by the player's `title`, with no art,
-  position or seek; it pauses and stops like an item. The SDK's
-  `useMediaHome` and `useMediaDetail` ask for `media.home` and `media.detail`;
-  `useMediaBrowse` (with an optional sort, `reverse` and unwatched filter) and
-  `useMediaSearch` (with optional `kinds`) list `media.browse` and `media.search` a page at
-  a time, with the list's `total` from its first page and `reload` for Retry, from the
-  page's list cache when the page loaded the list in the last minutes (§8.1);
-  `useHubQuery(op, args)` asks any query once per set of arguments (a queue).
-- **Search, lists and the picker** (the SDK's, for both pages). Search is a field in the
-  page's `MediaToolbar` (`MediaSearch`), not a section of the page: hits as the person
+- **Now playing** (`@shelter/media`'s, used by the mini-player's detail and popover and the
+  player cards): art, title, `SeekBar`, `PlayerControls` (with shuffle and repeat when the
+  state has them), `VolumeControl`, the audio outputs, audio and subtitle tracks for video,
+  the queue when the plugin has one (the plugin's detail passes it to `NowPlaying` as
+  children). A camera a screen shows live (`stream_source` set, no item) is named by the
+  player's `title`, with no art, position or seek; it pauses and stops like an item. `@shelter/media`'s
+  `useMediaHome` and `useMediaDetail` ask a library for `media.library.home` and
+  `media.library.detail`; `useMediaBrowse` (with an optional sort, `reverse` and unwatched
+  filter) and `useMediaSearch` (with optional `kinds`) list `media.library.browse` and
+  `media.library.search` a page at a time, with the list's `total` from its first page and
+  `reload` for Retry, from the page's list cache when the page loaded the list in the last
+  minutes (§8.1);
+  `useHubQuery(target, op, args)` asks a query once per set of arguments: a media one typed
+  by `MediaOperations`, or a plugin's own (a queue).
+- **Search, lists and the picker** (`@shelter/media`'s, for both pages). Search is a field
+  in the page's `MediaToolbar` (`MediaSearch`), not a section of the page: hits as the person
   types, recent searches, and Enter for the page's results place. Long lists page as the
   person scrolls (`MediaGrid`, `TrackList`), with skeletons and a count; "Load more" stays.
   The player things play on is the toolbar's `PlayerPicker`, whose rows take the plugin's
@@ -761,12 +774,12 @@ through `usePageRoute`.
 ### 10.3 Cards
 
 - Player card: art, title, play/pause; larger sizes add the progress and next/previous
-  (28d's `SeekBar` replaces the progress). A player with the `spectrum` capability shows
+  (28d's `SeekBar` replaces the progress). A player with `features.spectrum` shows
   `Spectrum` while it plays or is paused, filling the height the card leaves; paused, its
   bars rest and it watches nothing, so pausing does not move the card's controls. On a card
   two cells tall it takes the position's place. A camera shown live has its name as the title and no
   position.
-- Source card: the first `media.home` section as a small `MediaRow`; it opens the page,
+- Library card: the first `media.library.home` section as a small `MediaRow`; it opens the page,
   at the item a tile shows, through `useOpenPage()` (§7). Its detail has every section.
 
 ## 11. LG TV
@@ -807,8 +820,9 @@ through `usePageRoute`.
   architecture §5.4: `page.routeWebSocket` sends `hello`, `sync` and a `state` per entity,
   answers `call` and the `ping` and `pairing` channels, and shows a guest only what the hub
   shows one. The shell's own screens draw the fixture plugin, whose module
-  (`e2e/fixture.ts`) is written against the shared modules as a built UI is; a plugin's
-  screens draw its build. It runs at two sizes: 390×844 (phone) and 1440×900 (desktop).
+  (`e2e/fixture.ts`) is written against the shared modules as a built UI is; the gallery
+  fixture plugin (`e2e/gallery.ts`), written the same way, is the page of `@shelter/media`'s
+  parts; a plugin's screens draw its build. It runs at two sizes: 390×844 (phone) and 1440×900 (desktop).
   `phone-light` and `desktop-light` run the shell, card and settings screens in the light
   scheme.
 - Each checkout serves the build on its own port, from a hash of its path, so worktrees

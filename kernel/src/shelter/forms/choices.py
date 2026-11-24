@@ -3,10 +3,10 @@
 from collections.abc import Sequence
 
 from pydantic import JsonValue
+from shelter_core.form_spec import Choice, ChoiceNode, ChoiceOption, ConstNode, Node
 
 from shelter.forms.jsonschema import Schema, as_list, as_str
 from shelter.forms.labels import choice_label
-from shelter.forms.spec import Choice, ChoiceNode, ChoiceOption, ConstNode, Node
 
 # On a field whose enum the hub fills (a step's entities and their options): a choice at any
 # length, even of one value or none, so the person sees what a step targets.

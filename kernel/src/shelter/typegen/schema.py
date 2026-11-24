@@ -2,6 +2,7 @@
 the shape `web/scripts/typegen.mjs` compiles."""
 
 import json
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal, cast
@@ -43,8 +44,10 @@ class TypesFile:
 
 
 def pascal(name: str) -> str:
-    """`tapo.light.set` -> `TapoLightSet`, `media_player` -> `MediaPlayer`."""
-    return "".join(part.capitalize() for part in name.replace(".", "_").split("_"))
+    """`tapo.light.set` -> `TapoLightSet`, `media_player` -> `MediaPlayer`, `k8s` -> `K8S`."""
+    words = "".join(part.capitalize() for part in name.replace(".", "_").split("_"))
+    # As json-schema-to-typescript names a type, so the schema's name is the TypeScript one.
+    return re.sub(r"(?<=\d)[a-z]", lambda letter: letter.group().upper(), words)
 
 
 def file_schema(file: TypesFile) -> dict[str, JsonValue]:

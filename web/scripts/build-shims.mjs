@@ -17,11 +17,13 @@ const server = await createServer({
 });
 try {
   const sdk = await server.ssrLoadModule("/sdk/src/index.ts");
+  const media = await server.ssrLoadModule(require.resolve("@shelter/media"));
   const { SDK_BASE, SHARED_MODULES } = await server.ssrLoadModule("/sdk/shared-modules.ts");
   const names = {
     react: Object.keys(require("react")),
     "react/jsx-runtime": Object.keys(require("react/jsx-runtime")),
     "@shelter/sdk": Object.keys(sdk),
+    "@shelter/media": Object.keys(media),
   };
   const written = writeShims(join(web, "dist"), SDK_BASE, SHARED_MODULES, names);
   console.log(`shims: wrote ${written.length} modules under ${SDK_BASE}`);

@@ -203,9 +203,10 @@ class Light(Entity[LightState]):               # type id: tapo.light
   connection that added it, `None` before; it stays after `detach()`, since an entity
   object is added once.
 - **Summary.** A state's top-level scalar fields are its summary, for the agent's snapshot
-  and for triggers (D20). Lists and objects are detail. So a device fact that is not
-  itself state (what a device can do, not what it does now) goes in a nested model, such
-  as `PlayerState.features`, and stays out of the summary.
+  and for triggers (D20). Lists and objects are detail. So a scalar device fact that is
+  not itself state (what a device can do, not what it does now) goes in a nested model,
+  such as `PlayerState.features`, and stays out of the summary. The lists and `Range`s
+  that `OneOf` and `Within` name stay top-level: they are detail already.
 - **Device facts** are fields (V5). `OneOf("effects")` takes a parameter's allowed values
   from that state field: its strings, or the `id` of each of its values (a TV's apps);
   `Within("color_temp_range")` its bounds, a `Range` (`{min, max}`). Both reach the schema
@@ -239,10 +240,12 @@ An operation is a method of an entity or of a connection (V6).
   `setup` (V11). A `setup` action is owner-only, no agent tool, no automation step, and
   on a connection.
 - The id is `<type id>.<method>` for the class that declares it: `media.player.play`,
-  `tapo.light.set`, and `<plugin id>.<method>` on a connection: `k8s.cpu`. An operation
-  that a helper or a mixin declares takes the id of the type nearest below it. The agent's
-  tool is the id with underscores. One tool serves every entity of the type; the entity is
-  an argument.
+  `tapo.light.set`, and `<plugin id>.<method>` on a connection: `k8s.cpu_by_namespace`. An
+  operation that a helper or a mixin declares takes the id of the type nearest below it.
+  The agent's tool is the id with underscores. One tool serves every entity of the type;
+  the entity is an argument.
+- A `@query` that a page draws as a chart or a table returns core's `SeriesData` or
+  `TableData`.
 - An operation is declared once. A subclass implements it without the decorator, so
   pyright checks the signature against the declaration; the spec, its metadata and its id
   come from the declaration. An interface marks a required operation `@abstractmethod`;
@@ -281,7 +284,7 @@ An operation is a method of an entity or of a connection (V6).
 | `all(Type) -> list[Type]` | A proxy for every entity of a type; a subclass counts |
 | `watch(fn, type=, entity=)` | State changes, events, and entities coming and going |
 | `call(target, op, args, caller=, confirmed=)` | A call by name, through the one entry point |
-| `catalog` | Every operation: its metadata, its argument schema with the entities it may target now, and `validate` for a call that runs later; every installed plugin |
+| `catalog` | Every operation: its metadata, its argument schema with the entities it may target now, its form, and `validate` for a call that runs later; every installed plugin; every entity type with its events |
 | `clients` | The paired clients, and a watcher for revocation |
 | `public_url` | `[hub] public_url`, for a link that leaves the home (an OAuth redirect) |
 
@@ -301,6 +304,13 @@ An operation is a method of an entity or of a connection (V6).
   `catalog.plugins()` lists every installed plugin (`PluginInfo`: id, name, its
   `guidance` for the agent, and `running`, whether one of its connections runs now); the
   agent's prompt carries the guidance of the running ones.
+- `catalog.form(op, caller=)` is the argument schema compiled into a `FormSpec` (core's
+  form tree, which the SDK draws; the kernel compiles it): an entity argument is a choice of
+  the entities of its type the caller sees, and a `OneOf` argument a choice of the values
+  its targets offer, even of one or none. The automation editor draws a step with it.
+- `catalog.types()` lists every entity type that an installed plugin's types are or extend
+  (`EntityTypeInfo`: the type id and its events, each an `EventInfo` with its type id and
+  the JSON Schema of its fields). An entity's events are those of its types.
 - `state` and `entities` read the registry: an automation's condition, the agent's
   snapshot and a screen's TV read them, and a watcher starts from them, since `watch`
   does not replay.
@@ -670,9 +680,13 @@ Tools come from `hub.catalog`, filtered by the asking client's role. A tool call
 `hub.call(target, op, args, caller=<the client>)`. Confirmation: the kernel refuses a
 `confirm` operation; the agent shows the call on its channel, waits for the person's
 answer, and calls again with `confirmed=True`. Conversations, runs and facts are
-collections in its store. The transport is its channel, `agent.chat`. Its settings (the
-endpoint, model, API key, limits) are its connection's (V10); v2's `[agent] enabled` is the
-connection's own enabled state (V14).
+collections in its store. The transport is its channel, `agent.chat`: a client asks,
+cancels and starts a new conversation on it, follows its run's events, and answers a
+`confirm` event, which is a channel request, with `{approve}`. Its status says whether the
+client may ask, and why not as `reason`, `{code, message}`. The history (runs,
+conversations, facts) is read and deleted with owner-only operations on its connection,
+which are no agent tools and no automation steps. Its settings (the endpoint, model, API key, limits) are its
+connection's (V10); v2's `[agent] enabled` is the connection's own enabled state (V14).
 
 ### 7.2 Media (v2 §5.7, §6.2, §6.3, and the kernel's `media.py`)
 
@@ -701,8 +715,17 @@ field matches). The location for sun times is its connection's setting.
   id, and `match` maps a field of the event, or a dotted path into it, to the value it must
   have. A step's string argument may say `{event.<path>}`, as it says `{old.<path>}` and
   `{new.<path>}` for a state trigger.
-- Saving checks that an event trigger's entity is known. The hub door lists no type's
-  events, so saving cannot check the event type or its fields (§13).
+- Saving checks that an event trigger's entity is known, that one of its types emits the
+  event (`catalog.types()`), and that each `match` key names a field of the event's schema.
+  An entity of a disabled connection is not listed, so its trigger passes, as a step's
+  target that is down does.
+- The connection's operations are `save` (`confirm`; it returns the entity id),
+  `operations` (the actions a step may use, each with its targets now and
+  `catalog.form`) and `events` (each entity type's events, for the editor). The rest act
+  on one automation, so they are the `automation` entity's: `run` (`guests`, so guests run
+  scenes, the entities they see), `enable`, `delete` (`confirm`), `runs` and
+  `definition`. A step may run a scene; an automation that runs itself fails that step,
+  since it is running.
 
 ### 7.4 Notify (v2 §6.4)
 
@@ -743,8 +766,8 @@ export default {
   imports that package by name, so the kernel still depends on no interface. The map
   `<Package>Operations` holds every operation of the package's types (and its
   connection's), each `{args: <Op id>Args, result}`, the result as serialized. The SDK's
-  `wire.gen.ts` holds the wire's messages, the pairing bodies and `KernelOperations`, which
-  the shell calls. `make lint` fails on a generated file that is out of date.
+  `wire.gen.ts` holds the wire's messages, the pairing bodies, the query data a page draws
+  (`SeriesData`, `TableData` and their parts) and `KernelOperations`, which the shell calls. `make lint` fails on a generated file that is out of date.
   The named types include the plugin's `models` (§4.1). A plugin with a UI gets them in its
   `ui/src/types.gen.ts`. `shelter typegen` also gives every installed plugin's types, and
   the shell decides which plugins it calls itself (`SHELL_PLUGINS` in
@@ -849,6 +872,3 @@ Each is settled in the slice of `docs/plan-v3.md` that first needs it.
 - A route handler's signature (§4.5) is set by slice 3; slice 13 serves it and slice 31
   proves it with the media relay.
 - `docs/ui.md` is edited for §8 by the web slices that change each part.
-- The events of a type (§4.2) are not in `hub.catalog`, so the automations plugin cannot
-  check an event trigger nor offer a type's events in its editor (§7.3). Slice 20 settles
-  it.

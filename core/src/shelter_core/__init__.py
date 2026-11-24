@@ -6,6 +6,7 @@ from shelter_core.caller import Caller, Role
 from shelter_core.catalog import connection_operations, entity_operations
 from shelter_core.channels import Body, ChannelClient, ChannelHandler
 from shelter_core.connection import Connection, ConnectionHost, Job, Locale
+from shelter_core.data import LocalText, Series, SeriesData, TableColumn, TableData
 from shelter_core.entities import Entity, EntityHost
 from shelter_core.errors import (
     ConfigError,
@@ -21,8 +22,10 @@ from shelter_core.errors import (
     ShelterError,
     describe_error,
     http_status,
+    summarize,
 )
 from shelter_core.events import Event
+from shelter_core.form_spec import FormSpec
 from shelter_core.hub import (
     TARGETS_KEY,
     Catalog,
@@ -32,7 +35,9 @@ from shelter_core.hub import (
     EntityInfo,
     EntityRemoved,
     EntityState,
+    EntityTypeInfo,
     EventEmitted,
+    EventInfo,
     Hub,
     PairedClient,
     PluginInfo,
@@ -82,12 +87,16 @@ __all__ = [
     "EntityRemoved",
     "EntityState",
     "EntityStatus",
+    "EntityTypeInfo",
     "Event",
     "EventEmitted",
+    "EventInfo",
+    "FormSpec",
     "Hub",
     "InvalidArguments",
     "Issue",
     "Job",
+    "LocalText",
     "Locale",
     "NotFound",
     "OAuthCode",
@@ -120,11 +129,15 @@ __all__ = [
     "RouteRequest",
     "RouteResponse",
     "Secret",
+    "Series",
+    "SeriesData",
     "Settings",
     "ShelterError",
     "State",
     "StateChanged",
     "Store",
+    "TableColumn",
+    "TableData",
     "Timestamp",
     "TopicAllowed",
     "TopicChanged",
@@ -142,4 +155,5 @@ __all__ = [
     "query",
     "read_operation",
     "route_path",
+    "summarize",
 ]

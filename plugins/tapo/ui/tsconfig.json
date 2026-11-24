@@ -1,0 +1,4 @@
+{
+  "extends": "@shelter/sdk/tsconfig.plugin.json",
+  "include": ["src"]
+}
