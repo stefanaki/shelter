@@ -81,7 +81,8 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 17 | Shell: settings and setup actions | M | done (6b47834) |
 | 18 | Weather (tracer bullet) | M | todo |
 | 19 | Automations: model, triggers and runs | L | done (89e1b3d) |
-| 20 | Automations: operations and the editor | M | todo |
+| 20a | Automations: operations, the entity's operations and the catalog's events | M | todo |
+| 20b | Automations: the page and the editor | M | todo |
 | 21 | Notify | M | todo |
 | 22a | Agent: the model, the store and the snapshot | M | done (46f439b) |
 | 22b | Agent: the loop, tools and the confirmation relay | M | done (2656b95) |
@@ -719,31 +720,51 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   the tests call them and parse `save`'s arguments as an operation will. v2's tests of
   what only an operation does wait for slice 20.
 
-### 20. Automations: operations and the editor
-- **Build:** `save`, `delete`, `enable`, `run`, `runs`, `definition`, `operations`, the
-  `automation` entity, the page and the editor.
-- **Architecture:** §7.3, §8.
-- **From v2:** `hub/…/automation/ui/`. Slice 19 moved `connection.py`: the decorators
-  and descriptions of its operations, and `step_operations` and `StepOperation` of
-  `steps.py`, are in git at `86f6f9e` (`v2/hub/src/shelter/automation/`).
+### 20a. Automations: operations, the entity's operations and the catalog's events
+- **Build:** `save`, `operations` and `events` as the connection's operations; `run`,
+  `enable`, `delete`, `runs` and `definition` as the `automation` entity's.
+- **Architecture:** §4.4, §7.3.
+- **From v2:** the decorators and descriptions of the operations, and `step_operations` and
+  `StepOperation` of `steps.py`, in git at `86f6f9e` (`v2/hub/src/shelter/automation/`);
+  `hub/tests/test_automation_editor.py`.
 - **Operations:** the connection's plain methods become operations, and the entity gets
   those that act on one automation (`run`, `enable`, `runs`, `definition`, `delete`).
   The plugin's tests then call the operations, and these cases of v2's
   `test_automation.py` return: saving and deleting need a person, guests run scenes only,
   an automation runs a scene, an automation cannot run itself, and the metadata of
   `save`, `delete` and `run`.
-- **Result of `save`:** it returns the entity id; v2 returned `{"saved": id}`, which v2's
-  editor reads (`draft.ts`). Decide the result's shape and update the editor.
-- **Events** (§13): `hub.catalog` has no type's events. Decide where they come from, so
-  saving checks an event trigger's type and fields, and the editor offers them.
+- **Result of `save`:** the entity id, a string (v2 returned `{"saved": id}`).
+- **Events** (§13): `hub.catalog.types()` lists each entity type with its events and their
+  JSON Schema (core, the kernel's catalog), so saving checks an event trigger's type and
+  `match` fields; the `events` query gives them to the editor.
 - **Forms:** `test_a_step_s_arguments_are_json_at_their_values` of v2's
-  `test_form_plugins.py`.
-- **Steps** (slice 6): `catalog.schema` lists a step's targets under `x-shelter-targets`
+  `test_form_plugins.py`. A step's form is `catalog.form(op)`: the form spec moves into
+  core (`shelter_core.form_spec`), and the kernel compiles it, since a plugin uses the SDK
+  only.
+- **Steps** (slice 6): `StepOperation.targets` is `catalog.schema`'s `x-shelter-targets`
   (the running ones, as v2's `serving`). The kernel's operations are not in the catalog, so
   `catalog.spec` and `validate` say `NotFound` for one: v2's `refusal` drops its
   `KERNEL_NAMESPACES` check. `validate` raises `NotFound` for an unknown target too.
-- **Done when:** v2's editor and page tests and the e2e spec pass; a step saves while its
-  connection is down.
+- **Done when:** v2's editor tests pass on operations; a step saves while its connection is
+  down.
+
+### 20b. Automations: the page and the editor
+- **Build:** the plugin's UI: the Automations page, an automation's view and runs, the
+  editor, the scene and automation cards.
+- **Architecture:** §7.3, §8.
+- **From v2:** `hub/…/automation/ui/`, `hub/tests/test_automation_page.py`,
+  `web/e2e/automations.spec.ts`.
+- **From 20a:** the editor reads `save`'s result as the entity id (v2's `draft.ts` read
+  `{"saved": id}`). A step's target is `StepOperation.targets`, apart from its form (v2's
+  form held it as an argument); `docs/ui.md` §8.5 says so, and drops "`connection` while
+  one of two is stopped". An event trigger offers the events of its entity's types from
+  the `events` query, and their fields for `match`. The per-automation calls target the
+  automation's entity: `automation.automation.run`, `…enable`, `…runs`, `…definition`,
+  `…delete`.
+- **Page:** v2's page held the automations with triggers, for owners only; scenes stay on
+  home, where guests run them (v2's `test_automation_page.py`). In v3 the manifest lists
+  the page (§8) and its view filters the entities.
+- **Done when:** v2's editor and page tests and the e2e spec pass.
 - **From 16b:** the command palette lists the scenes again and runs one with the
   automation's `run` operation, then says "Ran {name}" (v2's `web/src/mobile/Palette.tsx`,
   in git at `c676429`), with the scene case of v2's `Shell.test.tsx` ("finds a page, an
