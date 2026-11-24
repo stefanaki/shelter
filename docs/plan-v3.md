@@ -686,7 +686,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   shell builds `@shelter/media`, so each stays one copy.
 - **From 16b:** the shell gives each plugin page a list cache again: `ListCacheContext`
   around `PageSlot`, one `ListCache` per page kept in the shell's memory (v2's
-  `web/src/mobile/App.tsx`, `listCache`, in git at `c676429`).
+  `web/src/mobile/App.tsx`, `listCache`, in git at `c676429`). v2's `web/e2e/media.spec.ts`
+  and its page of SDK parts, `gallery.ts`, return here on the fake hub of slice 16c.
 
 ### 29. LG TV
 - **Build:** the television entity on `tv.Tv`, the developer-mode renewal, the remote UI.
@@ -696,6 +697,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   apps and inputs their lists.
 - **From v2:** `plugins/lgtv/`.
 - **Done when:** its tests pass.
+- **From 16b:** v2's `web/e2e/cards.spec.ts` case "the TV's remote, centred in its detail"
+  returns here, with the TV's card at each size, on the fake hub of slice 16c.
 
 ### 30. PipeWire
 - **Build:** the outputs on `audio.AudioOutput`, Bluetooth, the UI. v2's options and
@@ -786,6 +789,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `error` in its own state; the card.
 - **From v2:** `plugins/webcam/`.
 - **Done when:** its tests pass; the card plays through the media plugin's live routes.
+- **From 16b:** v2's `web/e2e/cards.spec.ts` camera cases return here, on the fake hub of
+  slice 16c: "the camera: a still when small, live from the default size, live in its
+  detail", "a click on the camera's card watches it in the player", and "watching from the
+  camera's detail closes it, so the player takes the clicks".
 
 ## Cutover
 
