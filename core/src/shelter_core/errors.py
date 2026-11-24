@@ -4,12 +4,22 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import ClassVar
 
-from pydantic import JsonValue
+from pydantic import JsonValue, ValidationError
 
 
 def describe_error(err: BaseException) -> str:
     # Some errors have no message: httpx's ConnectTimeout, for one.
     return str(err) or type(err).__name__
+
+
+def summarize(err: ValidationError, whole: str) -> str:
+    """`where: what` for each problem, joined by `; `. `whole` names a problem with the
+    value as a whole."""
+    parts: list[str] = []
+    for error in err.errors():
+        where = ".".join(str(part) for part in error["loc"]) or whole
+        parts.append(f"{where}: {error['msg']}")
+    return "; ".join(parts)
 
 
 def http_status(err: BaseException) -> int:

@@ -4,13 +4,12 @@ import logging
 from collections.abc import Callable, Sequence
 
 from pydantic import BaseModel, JsonValue, ValidationError
-from shelter_core import Collection, Store
+from shelter_core import Collection, Store, summarize
 from sqlalchemy import ColumnElement, delete, func, select
 from sqlalchemy.dialects.sqlite import insert
 
 from shelter.db.database import Database
 from shelter.db.tables import ConnectionKVRow, RecordRow
-from shelter.validation import summarize
 
 log = logging.getLogger(__name__)
 

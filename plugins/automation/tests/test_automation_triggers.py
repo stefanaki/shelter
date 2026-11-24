@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from automation_home import Clock, Home, serve, until
-from pydantic import BaseModel
+from pydantic import BaseModel, JsonValue
 from shelter_automation.conditions import holds
 from shelter_automation.model import SavedAutomation
 from shelter_automation.schedule import Schedule
@@ -19,6 +19,7 @@ from shelter_core import (
     Connection,
     Entity,
     EntityState,
+    Event,
     InvalidArguments,
     Plugin,
     Settings,
@@ -81,8 +82,36 @@ class Tv(Connection[NoSettings]):
         self.add(Television("tv", name="TV")).state = TelevisionState()
 
 
+# -- a doorbell, whose event has a nested model, a list, an optional and an open field ------
+
+
+class Visitor(BaseModel):
+    name: str
+
+
+class Rang(Event, package="door"):
+    visitor: Visitor
+    tags: list[str]
+    note: str | None = None
+    extra: JsonValue = None
+
+
+class BellState(State):
+    ringing: bool = False
+
+
+class Bell(Entity[BellState], package="door", events=[Rang]):
+    pass
+
+
+class Door(Connection[NoSettings]):
+    async def start(self) -> None:
+        self.add(Bell("bell", name="Bell")).state = BellState()
+
+
 CLUSTER = Plugin("k8s", "Kubernetes", Cluster, types=[Alerts])
 TV = Plugin("lgtv", "LG TV", Tv, types=[Television])
+DOOR = Plugin("door", "Door", Door, types=[Bell])
 
 
 # -- helpers ------------------------------------------------------------------------------
@@ -99,7 +128,7 @@ async def home(tmp_path: Path, clock: Clock) -> AsyncGenerator[Home]:
         tmp_path,
         clock=clock,
         tz=ATHENS,
-        plugins=[CLUSTER, TV],
+        plugins=[CLUSTER, TV, DOOR],
         latitude=HOME.latitude,
         longitude=HOME.longitude,
     ) as running:
@@ -462,6 +491,34 @@ async def test_saving_refuses_a_trigger_on_what_does_not_exist(
 ) -> None:
     with pytest.raises(InvalidArguments, match=problem):
         await home.save(name="Bad", triggers=[trigger], steps=[{"delay": 1}])
+
+
+@pytest.mark.parametrize(
+    ("field", "known"),
+    [
+        ("visitor.name", True),
+        ("tags.0", True),
+        ("note", True),
+        ("extra", True),
+        ("extra.any.path", True),
+        ("visitor.age", False),
+        ("tags.first", False),
+        ("note.text", False),
+        ("colour", False),
+    ],
+)
+async def test_an_event_trigger_s_match_names_a_field_of_the_event(
+    home: Home, field: str, known: bool
+) -> None:
+    await home.kernel.supervisor.add("door", {})
+    await home.kernel.until_status("door", "running")
+    trigger = {"kind": "event", "entity": "door.bell", "event": "door.rang", "match": {field: 1}}
+
+    if known:
+        assert await home.save(name="Rang", triggers=[trigger], steps=[{"delay": 1}])
+    else:
+        with pytest.raises(InvalidArguments, match=f"no field {field!r}"):
+            await home.save(name="Rang", triggers=[trigger], steps=[{"delay": 1}])
 
 
 async def test_saving_refuses_a_condition_on_an_unknown_entity(home: Home) -> None:

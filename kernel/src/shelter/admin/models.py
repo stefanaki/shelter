@@ -3,8 +3,8 @@
 from typing import ClassVar
 
 from pydantic import BaseModel, ConfigDict, JsonValue
+from shelter_core import FormSpec
 
-from shelter.forms import FormSpec
 from shelter.wire import ConnectionOut
 
 

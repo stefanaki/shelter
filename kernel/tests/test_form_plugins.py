@@ -3,9 +3,9 @@
 import pytest
 from pydantic import JsonValue
 from shelter.discovery import installed
-from shelter.forms import FormSpec, form_of
-from shelter.forms.spec import ChoiceNode, ListNode, NumberNode, ObjectNode, Slot, SlotGroup
-from shelter_core import Plugin
+from shelter.forms import form_of
+from shelter_core import FormSpec, Plugin
+from shelter_core.form_spec import ChoiceNode, ListNode, NumberNode, ObjectNode, Slot, SlotGroup
 
 PLUGINS = installed()
 
@@ -47,6 +47,15 @@ def test_a_plugin_s_operations_are_json_only_where_any_value_goes(plugin: Plugin
         assert reasons <= {"any"}, spec.id
         if spec.meta.ui:
             assert not reasons, spec.id
+
+
+def test_a_step_s_arguments_are_json_at_their_values() -> None:
+    (automation,) = (p for p in PLUGINS if p.id == "automation")
+
+    found = json_nodes(form_of(automation.operations["automation.save"].args))
+
+    assert found
+    assert all(path.endswith(".value") and reason == "any" for path, reason in found)
 
 
 def fields(plugin_id: str) -> dict[str, Slot]:

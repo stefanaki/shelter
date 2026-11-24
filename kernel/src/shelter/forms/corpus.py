@@ -5,10 +5,10 @@ from collections.abc import Mapping, Sequence
 
 from pydantic import BaseModel, ConfigDict, JsonValue
 from shelter_core import Plugin
+from shelter_core.form_spec import FormSpec
 
 from shelter.forms.cases import CASES
 from shelter.forms.compile import form_of
-from shelter.forms.spec import FormSpec
 
 CORPUS = "web/sdk/src/forms/corpus.gen.json"
 

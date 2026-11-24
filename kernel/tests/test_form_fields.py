@@ -7,7 +7,7 @@ from form_nodes import node, slot
 from pydantic import BaseModel, ConfigDict, Field
 from shelter.forms import FormJsonSchema, compile_form, form_of
 from shelter.forms.cases import Collections, Marked, Odd, Radio, Rule, Unions
-from shelter.forms.spec import (
+from shelter_core.form_spec import (
     BooleanNode,
     ChoiceNode,
     JsonNode,

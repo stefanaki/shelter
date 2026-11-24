@@ -11,6 +11,10 @@ from shelter_core import (
     Call,
     Caller,
     Connection,
+    Entity,
+    EntityTypeInfo,
+    EventInfo,
+    FormSpec,
     InvalidArguments,
     NotFound,
     OperationSpec,
@@ -21,11 +25,13 @@ from shelter_core import (
     Role,
     Settings,
     State,
+    summarize,
 )
 
+from shelter.forms import CHOICE_KEY, FormJsonSchema, compile_form
 from shelter.operations.limits import check_limits
 from shelter.registry import Registry
-from shelter.validation import issues, summarize
+from shelter.validation import issues
 
 # The namespaces of the kernel's own operations. No plugin may take one as its id, so
 # discovery skips such a plugin.
@@ -57,6 +63,7 @@ class OperationCatalog:
         self._plugins: dict[str, Plugin] = {}
         self._specs: dict[str, OperationSpec] = {}
         self._kernel: dict[str, OperationSpec] = {}
+        types: dict[str, type[Entity[State]]] = {}
         for plugin in plugins:
             if plugin.id in KERNEL_NAMESPACES:
                 raise PluginContractError(f"plugin id {plugin.id!r} is a kernel namespace")
@@ -66,6 +73,13 @@ class OperationCatalog:
             for spec in plugin.operations.values():
                 # Plugins whose types share an interface share its operations.
                 self._specs.setdefault(spec.id, spec)
+            for entity in plugin.types:
+                above: list[type[Entity[State]]] = [
+                    cls for cls in entity.__mro__ if issubclass(cls, Entity) and not cls.helper
+                ]
+                for cls in above:
+                    types.setdefault(cls.type_id, cls)
+        self._types = [_type_info(types[type_id]) for type_id in sorted(types)]
 
     def add_kernel(self, specs: Mapping[str, OperationSpec]) -> None:
         self._kernel |= specs
@@ -80,6 +94,9 @@ class OperationCatalog:
             PluginInfo(plugin.id, plugin.name, plugin.guidance, plugin.id in running)
             for plugin in sorted(self._plugins.values(), key=lambda plugin: plugin.id)
         ]
+
+    def types(self) -> list[EntityTypeInfo]:
+        return list(self._types)
 
     def operations(self) -> list[OperationSpec]:
         return sorted(self._specs.values(), key=lambda spec: spec.id)
@@ -138,6 +155,30 @@ class OperationCatalog:
             for info in self._registry.entities(spec.target.type_id)
             if self._registry.entity(info.id) is not None and (info.guests or not guest)
         )
+
+    def form(self, op: str, *, caller: Caller | None = None) -> FormSpec:
+        spec = self.spec(op)
+        schema = self.schema(op, caller=caller, generator=FormJsonSchema)
+        del schema[TARGETS_KEY]
+        guest = caller is not None and caller.role == "guest"
+        properties = schema.get("properties")
+        fields = properties if isinstance(properties, dict) else {}
+        for param in [*spec.entities, *spec.one_of]:
+            field = fields.get(param)
+            if not isinstance(field, dict):
+                continue
+            # On the property, beside an optional one's `anyOf`: the compiler merges them.
+            field[CHOICE_KEY] = True
+            if param in spec.entities:
+                type_id = spec.entities[param].type_id
+                field["enum"] = list[JsonValue](
+                    sorted(
+                        info.id
+                        for info in self._registry.entities(type_id)
+                        if info.guests or not guest
+                    )
+                )
+        return compile_form(schema, name=op)
 
     def validate(self, call: Call) -> None:
         """A saved call: its target may be down."""
@@ -204,6 +245,11 @@ class OperationCatalog:
     def _serves(self, plugin: str, op: str) -> bool:
         installed = self._plugins.get(plugin)
         return installed is not None and op in installed.operations
+
+
+def _type_info(cls: type[Entity[State]]) -> EntityTypeInfo:
+    events = tuple(EventInfo(e.type_id, e.model_json_schema()) for e in cls.events)
+    return EntityTypeInfo(cls.type_id, events)
 
 
 def _parsed(spec: OperationSpec, args: Mapping[str, JsonValue]) -> dict[str, object]:

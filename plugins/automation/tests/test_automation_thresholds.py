@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 from automation_home import Home, serve
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field
 from shelter_core import Connection, Entity, InvalidArguments, Plugin, Settings, State, action
 
 
@@ -140,7 +140,7 @@ async def test_saving_refuses_a_line_with_a_change_and_a_malformed_path(
     home: Home, change: dict[str, Any], problem: str
 ) -> None:
     trigger = {"kind": "state", "entity": "weather.home", "field": "rain_peak_mm", **change}
-    with pytest.raises(ValidationError, match=problem):
+    with pytest.raises(InvalidArguments, match=problem):
         await home.save(name="Bad", triggers=[trigger], steps=[{"delay": 1}])
 
 

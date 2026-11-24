@@ -2,19 +2,9 @@
 
 from pydantic import JsonValue, TypeAdapter, ValidationError
 from pydantic_core import to_jsonable_python
-from shelter_core import Issue, describe_error
+from shelter_core import Issue, describe_error, summarize
 
 _CTX = TypeAdapter(dict[str, JsonValue])
-
-
-def summarize(err: ValidationError, whole: str) -> str:
-    """`where: what` for each problem, joined by `; `. `whole` names a problem with the
-    value as a whole."""
-    parts: list[str] = []
-    for error in err.errors():
-        where = ".".join(str(part) for part in error["loc"]) or whole
-        parts.append(f"{where}: {error['msg']}")
-    return "; ".join(parts)
 
 
 def explain(err: Exception, whole: str) -> str:
