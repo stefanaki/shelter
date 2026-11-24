@@ -78,6 +78,24 @@ export default {
 } satisfies PluginUi;
 `;
 
+const COMPONENTS = `
+import { Button, RangeSlider, Stack, Text, useEntity, type PluginUi } from "@shelter/sdk";
+function Lamp({ id }: { id: string }) {
+  const lamp = useEntity(id);
+  if (!lamp) return null;
+  return (
+    <Stack gap={2}>
+      <Text role="title">{lamp.name}</Text>
+      <RangeSlider entity={lamp} range="brightness_range" label="Brightness" value={null} onCommit={() => undefined} />
+      <Button variant="outline">Off</Button>
+    </Stack>
+  );
+}
+export default {
+  entities: { "tapo.light": { card: ({ entity }) => <Lamp id={entity.id} /> } },
+} satisfies PluginUi;
+`;
+
 const LIBRARY = { id: "library", title: { en: "Library", el: "Βιβλιοθήκη" }, icon: "books", guests: true };
 
 describe("pluginUi", () => {
@@ -126,5 +144,16 @@ describe("pluginUi", () => {
     expect(entry).toContain('from"/sdk/v3/sdk.js"');
     expect(entry).toContain('from"/sdk/v3/react-jsx-runtime.js"');
     expect(entry).not.toMatch(/useSyncExternalStore|createElement/);
+  });
+
+  it("takes the SDK's components from the shell's shim, and bundles none of them", async () => {
+    const { entry, sheets } = await built(fixture({ "index.tsx": COMPONENTS }));
+
+    const sdk = /import\{([^}]*)\}from"\/sdk\/v3\/sdk\.js"/.exec(entry);
+    const names = sdk![1]!.split(",").map((s) => s.split(" as ")[0]);
+    expect(names.sort()).toEqual(["Button", "RangeSlider", "Stack", "Text", "useEntity"]);
+    // Radix, Tailwind's class merging and the components' own code stay in the shell's copy.
+    expect(entry).not.toMatch(/radix|twMerge|data-slot/);
+    expect(sheets).toEqual([]);
   });
 });

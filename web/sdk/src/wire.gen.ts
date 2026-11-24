@@ -1,4 +1,5 @@
-/* Written by hand to docs/architecture-v3.md §5.4 until `make typegen` generates it from the kernel's wire models (slice 14). */
+/* Written by hand to docs/architecture-v3.md §5.4 until `make typegen` generates it from the kernel's wire models (slice 14);
+   the form spec and the query data are core's models (slices 12 and 25). */
 
 export type JsonValue = unknown;
 export type Role = "owner" | "guest";
@@ -177,4 +178,278 @@ export interface CallMessage {
     [k: string]: JsonValue;
   };
   confirmed?: boolean;
+}
+/**
+ * A call to one operation: an automation's step, or what an entity's `capture()` gives.
+ */
+export interface Call {
+  target: string;
+  op: string;
+  args: {
+    [k: string]: JsonValue;
+  };
+}
+/**
+ * Bounds in a state, such as a light's `color_temp_range`.
+ */
+export interface Range {
+  min: number;
+  max: number;
+}
+/**
+ * One string, or one per locale.
+ */
+export type LocalText =
+  | string
+  | {
+      [k: string]: string | undefined;
+    };
+/**
+ * Values over time: an `@query` operation's result for a chart.
+ */
+export interface SeriesData {
+  kind: "series";
+  series: Series[];
+  times: number[];
+  unit: string | null;
+}
+/**
+ * One named line of a chart.
+ */
+export interface Series {
+  name: string;
+  values: (number | null)[];
+}
+/**
+ * Rows keyed by column: an `@query` operation's result for a table.
+ */
+export interface TableData {
+  columns: TableColumn[];
+  kind: "table";
+  rows: {
+    [k: string]: string | number | null | undefined;
+  }[];
+}
+/**
+ * A table's column: the rows' `key`, its heading and its alignment.
+ */
+export interface TableColumn {
+  align: "start" | "end";
+  key: string;
+  label: LocalText;
+}
+/**
+ * A value a plugin suggests for a settings field.
+ */
+export interface SuggestionOut {
+  detail: string | null;
+  label: string;
+  value: string;
+}
+export type FormNode =
+  | TextNode
+  | NumberNode
+  | BooleanNode
+  | ChoiceNode
+  | SecretNode
+  | ObjectNode
+  | ListNode
+  | TupleNode
+  | MapNode
+  | UnionNode
+  | RefNode
+  | ConstNode
+  | JsonNode;
+export type Bound = number;
+export type Choice = string | number | boolean;
+export type JsonReason = "any" | "unknown" | "failed";
+export type TextFormat =
+  | "plain"
+  | "multiline"
+  | "code"
+  | "url"
+  | "email"
+  | "ip"
+  | "path"
+  | "date"
+  | "time"
+  | "datetime"
+  | "duration";
+/**
+ * A form: its root object and the nodes of the recursive models it holds, by name.
+ */
+export interface FormSpec {
+  defs: {
+    [k: string]: FormNode | undefined;
+  };
+  root: ObjectNode | JsonNode;
+}
+export interface TextNode {
+  format: TextFormat;
+  help: string | null;
+  kind: "text";
+  label: string | null;
+  max_length: number | null;
+  min_length: number | null;
+  nullable: boolean;
+  pattern: string | null;
+  /**
+   * The plugin's suggestion source
+   */
+  suggest: string | null;
+}
+export interface NumberNode {
+  exclusive_maximum: Bound | null;
+  exclusive_minimum: Bound | null;
+  help: string | null;
+  integer: boolean;
+  kind: "number";
+  label: string | null;
+  maximum: Bound | null;
+  minimum: Bound | null;
+  multiple_of: Bound | null;
+  nullable: boolean;
+  unit: string | null;
+}
+export interface BooleanNode {
+  help: string | null;
+  kind: "boolean";
+  label: string | null;
+  nullable: boolean;
+}
+export interface ChoiceNode {
+  help: string | null;
+  kind: "choice";
+  label: string | null;
+  nullable: boolean;
+  options: ChoiceOption[];
+}
+export interface ChoiceOption {
+  label: string;
+  value: Choice;
+}
+export interface SecretNode {
+  help: string | null;
+  kind: "secret";
+  label: string | null;
+  /**
+   * Set by the plugin's own flow; nobody types it
+   */
+  managed: boolean;
+  multiline: boolean;
+  nullable: boolean;
+}
+export interface ObjectNode {
+  fields: Slot[];
+  help: string | null;
+  kind: "object";
+  label: string | null;
+  nullable: boolean;
+}
+/**
+ * A field of an object.
+ */
+export interface Slot {
+  /**
+   * None: no default
+   */
+  default: Default | null;
+  group: SlotGroup | null;
+  /**
+   * The wire key: the field's alias
+   */
+  name: string;
+  node: FormNode;
+  /**
+   * The first of the field's examples
+   */
+  placeholder: string | null;
+  required: boolean;
+}
+/**
+ * A slot's default, which may be null.
+ */
+export interface Default {
+  value: JsonValue;
+}
+export interface SlotGroup {
+  collapsed: boolean;
+  title: string;
+}
+export interface ListNode {
+  help: string | null;
+  item: FormNode;
+  kind: "list";
+  label: string | null;
+  max_items: number | null;
+  min_items: number | null;
+  nullable: boolean;
+  unique: boolean;
+}
+export interface TupleNode {
+  help: string | null;
+  items: FormNode[];
+  kind: "tuple";
+  label: string | null;
+  nullable: boolean;
+}
+export interface MapNode {
+  help: string | null;
+  key: TextNode;
+  kind: "map";
+  label: string | null;
+  nullable: boolean;
+  value: FormNode;
+}
+export interface UnionNode {
+  help: string | null;
+  kind: "union";
+  label: string | null;
+  nullable: boolean;
+  /**
+   * The discriminator's key, if the union has one
+   */
+  tag: string | null;
+  variants: UnionVariant[];
+}
+export interface UnionVariant {
+  label: string;
+  node: FormNode;
+  /**
+   * The tag's value; None in a union without a tag
+   */
+  tag: Choice | null;
+}
+export interface RefNode {
+  help: string | null;
+  kind: "ref";
+  label: string | null;
+  /**
+   * The key of its node in the form's defs
+   */
+  name: string;
+  nullable: boolean;
+}
+/**
+ * Not shown; sent when its slot has a value (stored, or required).
+ */
+export interface ConstNode {
+  help: string | null;
+  kind: "const";
+  label: string | null;
+  nullable: boolean;
+  value: JsonValue;
+}
+/**
+ * The fallback: a JSON editor for this part, with its own JSON Schema.
+ */
+export interface JsonNode {
+  help: string | null;
+  kind: "json";
+  label: string | null;
+  nullable: boolean;
+  reason: JsonReason;
+  schema: {
+    [k: string]: JsonValue | undefined;
+  };
 }
