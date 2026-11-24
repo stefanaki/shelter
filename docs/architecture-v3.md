@@ -391,7 +391,8 @@ class Spotify(Connection[SpotifySettings]):
 ```
 
 - A `setup` operation is owner-only and not an agent tool. The Connections screen draws
-  each as a button on its connection. A result of type `OpenUrl` opens in the browser.
+  each as a button on its connection, from `connections.list`; the operation's description
+  is the button's text. A result of type `OpenUrl` opens in the browser.
 - `OAuthLogin` (core) registers the public route, makes and consumes the single-use state
   (it expires after 10 minutes), keeps the PKCE verifier, and calls `finish` with an
   `OAuthCode`: the code, the verifier and the redirect URI. The redirect URI is
@@ -501,9 +502,10 @@ client → hub
 - An `event` names the event's type id as `event` (`demo.pressed`): `type` is the
   message's.
 - An `event` goes to every client that may see its entity.
-- A connection on the wire is `{id, plugin, name, status, health, ui, setup}`: `ui` is the
+- A connection on the wire is `{id, plugin, name, status, health, ui}`: `ui` is the
   bundle's `{entry, css, pages}` from its manifest (§8), each page `{id, title, icon,
-  guests}`; `setup` the ids of its setup operations.
+  guests}`. Its setup operations are not on the socket, which guests read too: the owner's
+  view of a connection in `connections.list` lists them as `setup: [{op, description}]`.
 - The outbox, the per-role view, the 30 s idle close, `ping` and the `pairing` channel are
   as v2.
 
@@ -659,7 +661,7 @@ export default {
   connection. Operations check their own permissions; a page grants nothing.
 - **Shared modules.** The shell serves `@shelter/sdk` and `@shelter/media`. The SDK holds the
   design system, the layout primitives, charts, forms and the generic hooks (`useEntity`,
-  `useEntities`, `call`, `useQuery`, `useChannel`, `useTopic`, `useEvent`, `routeUrl`,
+  `useEntities`, `call`, `useQuery`, `useTopic`, `useEvent`, `routeUrl`,
   `usePageRoute`). A component of one domain goes in that domain's module.
 - **Typed calls.** `shelter typegen` writes each package's state types and its operations
   map (an operation id with its arguments and its result), so after

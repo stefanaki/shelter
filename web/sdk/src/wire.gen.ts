@@ -53,10 +53,6 @@ export interface ConnectionOut {
    * Its plugin's UI bundle; null draws the shell's fallback.
    */
   ui: UiOut | null;
-  /**
-   * The ids of its setup operations.
-   */
-  setup: string[];
 }
 export interface Health {
   level: "ok" | "degraded" | "error";
