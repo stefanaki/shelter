@@ -21,11 +21,12 @@ from shelter_core import (
     Role,
     Settings,
     State,
+    summarize,
 )
 
 from shelter.operations.limits import check_limits
 from shelter.registry import Registry
-from shelter.validation import issues, summarize
+from shelter.validation import issues
 
 # The namespaces of the kernel's own operations. No plugin may take one as its id, so
 # discovery skips such a plugin.

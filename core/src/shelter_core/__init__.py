@@ -21,6 +21,7 @@ from shelter_core.errors import (
     ShelterError,
     describe_error,
     http_status,
+    summarize,
 )
 from shelter_core.events import Event
 from shelter_core.hub import (
@@ -142,4 +143,5 @@ __all__ = [
     "query",
     "read_operation",
     "route_path",
+    "summarize",
 ]
