@@ -2,6 +2,8 @@
 
 from shelter_core import forms
 from shelter_core.call import Call
+from shelter_core.catalog import connection_operations, entity_operations
+from shelter_core.connection import Connection
 from shelter_core.entities import Entity, EntityHost
 from shelter_core.errors import (
     ConfigError,
@@ -19,6 +21,7 @@ from shelter_core.errors import (
 )
 from shelter_core.events import Event
 from shelter_core.operations import OperationFn, OperationMeta, action, operation_meta, query
+from shelter_core.plugin import Plugin
 from shelter_core.settings import PublicSettings, Secret, Settings
 from shelter_core.specs import OperationSpec, read_operation
 from shelter_core.state import EntityStatus, OneOf, ReportedStatus, State, Within
@@ -29,6 +32,7 @@ __all__ = [
     "Color",
     "ConfigError",
     "ConfirmationRequired",
+    "Connection",
     "ConnectionUnavailable",
     "Entity",
     "EntityHost",
@@ -45,6 +49,7 @@ __all__ = [
     "OperationTimeout",
     "Percent",
     "PermissionDenied",
+    "Plugin",
     "PluginContractError",
     "PublicSettings",
     "Range",
@@ -57,7 +62,9 @@ __all__ = [
     "Value",
     "Within",
     "action",
+    "connection_operations",
     "describe_error",
+    "entity_operations",
     "forms",
     "operation_meta",
     "query",

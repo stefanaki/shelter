@@ -160,7 +160,10 @@ count will grow, as v2's did.
   helpers: `Topics`, `OAuthLogin`, `OpenUrl`, `Pkce`.
 - **Architecture:** §4.1, §4.4–§4.7. Settles the route handler's signature (§13).
 - **From v2:** `core/…/connection.py`, `hub.py`, `topics.py`, `routes.py`, `processes.py`,
-  `oauth.py`.
+  `oauth.py`. Slice 2 made `core/…/connection.py` with the bare `Connection[S]` class
+  that `Plugin` needs; port v2's members into it. Port the `TestConnection` tests of v2's
+  `core/tests/test_plugin.py` (in git at `92ea320`; slice 2 moved the rest), and test that
+  a decorated `stop` is refused as a member of `Connection` (`connection_operations`).
 - **Done when:** pyright strict passes on the public API with no `Any`; tests run `Topics`
   and `OAuthLogin` (state used once, PKCE kept, a foreign state refused) against doubles
   of the protocols.
@@ -204,7 +207,9 @@ count will grow, as v2's did.
 - **Build:** stored connections to running ones: start under a timeout, `every` and
   `spawn`, stop, backoff, health, `save_settings`, guest overrides, discovery by entry
   point. The connection's context with every member of §4.1, and the hub door (`get`,
-  `all`, `watch`, `call`, `catalog`, `clients`).
+  `all`, `watch`, `call`, `catalog`, `clients`). A connection adds only entities whose
+  class is in its plugin's `types`, so the static catalog is complete (v2 refused an
+  operation's entity type that the plugin did not list).
 - **Architecture:** §5.1, §4.4.
 - **From v2:** `hub/…/supervisor.py`, `supervised.py`, `connections.py`, `scope.py`,
   `advanced.py`, `health.py`, `backoff.py`, `discovery.py`.

@@ -112,7 +112,11 @@ PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
 
 `Plugin` is the static description: id, name, connection class, its entity classes
 (`types`, so the catalog is known while no connection runs), `guidance` for the agent,
-`start_timeout`, `suggestions` for the settings form.
+`start_timeout`, and `suggest`, a source for each `Suggest` marker of its settings form.
+Its `operations` are its catalog: the connection's and those of every type (§4.3).
+Defining it refuses a type that leaves out an abstract operation, a helper class in
+`types`, two types with one id, and a `Suggest` marker without its source or a source no
+marker names.
 
 A `Connection[S]` is one running use of a plugin. Everything it may use is ready in
 `__init__`. This is the whole surface; there are no tiers.
@@ -223,11 +227,16 @@ An operation is a method of an entity or of a connection (V6).
   that a helper or a mixin declares takes the id of the type nearest below it. The agent's
   tool is the id with underscores. One tool serves every entity of the type; the entity is
   an argument.
+- An operation is declared once. A subclass implements it without the decorator, so
+  pyright checks the signature against the declaration; the spec, its metadata and its id
+  come from the declaration. An interface marks a required operation `@abstractmethod`;
+  an optional one has a body. A member of `Entity` or `Connection` is no operation.
 - The spec (`OperationSpec`) of an operation is what the call path, the agent's tools,
   typegen and forms read: the id, the metadata, the method, the target class (`None` on
   a connection), the parameters in order, the argument model, the result type (from the
   return annotation, which is required), the parameters typed as an entity class, and
-  those that `OneOf` and `Within` limit.
+  those that `OneOf` and `Within` limit. `entity_operations(cls)` and
+  `connection_operations(cls, plugin_id)` read every spec of a class.
 - A parameter typed as an entity class takes an entity id on the wire and arrives as a
   proxy of that type. It must be the parameter's whole type. Its schema carries
   `x-shelter-entity: <type id>`.
