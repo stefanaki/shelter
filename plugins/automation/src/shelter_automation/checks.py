@@ -5,6 +5,7 @@ from dataclasses import replace
 
 from shelter_core import Call, Hub, InvalidArguments, NotFound
 
+from shelter_automation.events import events_of, has_field
 from shelter_automation.model import (
     Condition,
     Delay,
@@ -42,7 +43,7 @@ def check(
         if isinstance(trigger, StateTrigger):
             _check_entity(hub, trigger.entity, trigger.field, f"trigger {n}")
         elif isinstance(trigger, EventTrigger):
-            _check_entity(hub, trigger.entity, None, f"trigger {n}")
+            _check_event(hub, trigger, f"trigger {n}")
     for n, condition in enumerate(conditions, 1):
         if isinstance(condition, StateCondition):
             _check_entity(hub, condition.entity, condition.field, f"condition {n}")
@@ -60,6 +61,22 @@ def _check_entity(hub: Hub, entity: str, field: str | None, where: str) -> None:
         and not reaches(state.value.model_dump(mode="json"), field)
     ):
         raise InvalidArguments(f"{where}: {entity} has no field {field!r}")
+
+
+def _check_event(hub: Hub, trigger: EventTrigger, where: str) -> None:
+    info = next((e for e in hub.entities() if e.id == trigger.entity), None)
+    if info is None:
+        # The hub door lists no entity of a disabled connection, but keeps its state: such
+        # an entity passes, as a step's target that is down does.
+        if hub.state(trigger.entity) is None:
+            raise InvalidArguments(f"{where}: no entity {trigger.entity!r}")
+        return
+    event = events_of(hub.catalog, info.types).get(trigger.event)
+    if event is None:
+        raise InvalidArguments(f"{where}: {trigger.entity} emits no event {trigger.event!r}")
+    for field in trigger.match:
+        if not has_field(event.schema, field):
+            raise InvalidArguments(f"{where}: {trigger.event} has no field {field!r}")
 
 
 def _check_steps(hub: Hub, steps: Sequence[Call | Delay]) -> None:

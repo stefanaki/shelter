@@ -22,8 +22,10 @@ from shelter_core.errors import (
     ShelterError,
     describe_error,
     http_status,
+    summarize,
 )
 from shelter_core.events import Event
+from shelter_core.form_spec import FormSpec
 from shelter_core.hub import (
     TARGETS_KEY,
     Catalog,
@@ -33,7 +35,9 @@ from shelter_core.hub import (
     EntityInfo,
     EntityRemoved,
     EntityState,
+    EntityTypeInfo,
     EventEmitted,
+    EventInfo,
     Hub,
     PairedClient,
     PluginInfo,
@@ -83,8 +87,11 @@ __all__ = [
     "EntityRemoved",
     "EntityState",
     "EntityStatus",
+    "EntityTypeInfo",
     "Event",
     "EventEmitted",
+    "EventInfo",
+    "FormSpec",
     "Hub",
     "InvalidArguments",
     "Issue",
@@ -148,4 +155,5 @@ __all__ = [
     "query",
     "read_operation",
     "route_path",
+    "summarize",
 ]

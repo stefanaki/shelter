@@ -4,9 +4,9 @@ import json
 import re
 
 from pydantic import JsonValue
+from shelter_core.form_spec import Choice, Node
 
 from shelter.forms.jsonschema import as_list, as_str, def_name
-from shelter.forms.spec import Choice, Node
 
 _ACRONYMS = frozenset(
     {"api", "ca", "dns", "fps", "http", "https", "id", "ip", "mac", "tls", "tv", "uri", "url"}

@@ -3,8 +3,9 @@
 import pytest
 from pydantic import JsonValue
 from shelter.discovery import installed
-from shelter.forms import FormSpec, form_of
-from shelter.forms.spec import (
+from shelter.forms import form_of
+from shelter_core import FormSpec, Plugin
+from shelter_core.form_spec import (
     ChoiceNode,
     ListNode,
     NumberNode,
@@ -13,7 +14,6 @@ from shelter.forms.spec import (
     SlotGroup,
     TextNode,
 )
-from shelter_core import Plugin
 
 PLUGINS = installed()
 
@@ -37,7 +37,7 @@ def json_nodes(form: FormSpec) -> list[tuple[str, str]]:
 
 
 def test_every_shipped_plugin_is_installed() -> None:
-    assert {p.id for p in PLUGINS} >= {"agent", "automation", "k8s", "weather"}
+    assert {p.id for p in PLUGINS} >= {"agent", "automation", "k8s", "tapo", "weather"}
 
 
 @pytest.mark.parametrize("plugin", PLUGINS, ids=lambda p: p.id)
@@ -55,6 +55,15 @@ def test_a_plugin_s_operations_are_json_only_where_any_value_goes(plugin: Plugin
         assert reasons <= {"any"}, spec.id
         if spec.meta.ui:
             assert not reasons, spec.id
+
+
+def test_a_step_s_arguments_are_json_at_their_values() -> None:
+    (automation,) = (p for p in PLUGINS if p.id == "automation")
+
+    found = json_nodes(form_of(automation.operations["automation.save"].args))
+
+    assert found
+    assert all(path.endswith(".value") and reason == "any" for path, reason in found)
 
 
 def fields(plugin_id: str) -> dict[str, Slot]:
@@ -102,6 +111,10 @@ def slot_at(plugin_id: str, path: tuple[str, ...]) -> Slot:
         ("k8s", ("ignore_alerts",), "Ignored alerts", None),
         ("k8s", ("poll_seconds",), "Poll interval", "s"),
         ("k8s", ("alerts_poll_seconds",), "Alerts poll interval", "s"),
+        ("tapo", ("username",), "Email", None),
+        ("tapo", ("hosts",), "Addresses", None),
+        ("tapo", ("poll_seconds",), "Poll interval", "s"),
+        ("tapo", ("rediscover_seconds",), "Search interval", "s"),
         ("weather", ("latitude",), "Latitude", "°"),
         ("weather", ("longitude",), "Longitude", "°"),
         ("weather", ("timezone",), "Time zone", None),
@@ -123,6 +136,8 @@ def test_a_field_s_label_and_unit(
     [
         ("k8s", "poll_seconds", "s"),
         ("k8s", "alerts_poll_seconds", "s"),
+        ("tapo", "poll_seconds", "s"),
+        ("tapo", "rediscover_seconds", "s"),
         ("weather", "poll_minutes", "min"),
     ],
 )
@@ -149,6 +164,8 @@ def test_no_other_field_is_a_polling_interval() -> None:
     assert polls - NOT_POLLING == {
         ("k8s", "poll_seconds"),
         ("k8s", "alerts_poll_seconds"),
+        ("tapo", "poll_seconds"),
+        ("tapo", "rediscover_seconds"),
         ("weather", "poll_minutes"),
     }
 

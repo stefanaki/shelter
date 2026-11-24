@@ -7,9 +7,10 @@ from typing import Annotated, Any
 import pytest
 from form_nodes import node, slot
 from pydantic import BaseModel, ConfigDict, Field
-from shelter.forms import CHOICE_KEY, FormSpec, compile_form, form_of
+from shelter.forms import CHOICE_KEY, compile_form, form_of
 from shelter.forms.cases import CASES, Collections, Folder, Marked, Odd, Unions
-from shelter.forms.spec import (
+from shelter_core import FormSpec
+from shelter_core.form_spec import (
     ChoiceNode,
     ChoiceOption,
     ConstNode,

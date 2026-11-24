@@ -349,6 +349,144 @@
         }
       ]
     },
+    "tapo": {
+      "form": {
+        "root": {
+          "label": null,
+          "help": null,
+          "nullable": false,
+          "kind": "object",
+          "fields": [
+            {
+              "name": "username",
+              "node": {
+                "label": "Email",
+                "help": "Your Tapo account's email",
+                "nullable": false,
+                "kind": "secret",
+                "multiline": false,
+                "managed": false
+              },
+              "required": true,
+              "default": null,
+              "group": null,
+              "placeholder": null
+            },
+            {
+              "name": "password",
+              "node": {
+                "label": "Password",
+                "help": "Your Tapo account's password",
+                "nullable": false,
+                "kind": "secret",
+                "multiline": false,
+                "managed": false
+              },
+              "required": true,
+              "default": null,
+              "group": null,
+              "placeholder": null
+            },
+            {
+              "name": "hosts",
+              "node": {
+                "label": "Addresses",
+                "help": "Devices to try when broadcast discovery misses them",
+                "nullable": false,
+                "kind": "list",
+                "item": {
+                  "label": null,
+                  "help": null,
+                  "nullable": false,
+                  "kind": "text",
+                  "format": "ip",
+                  "min_length": null,
+                  "max_length": null,
+                  "pattern": null,
+                  "suggest": null
+                },
+                "min_items": null,
+                "max_items": null,
+                "unique": false
+              },
+              "required": false,
+              "default": {
+                "value": []
+              },
+              "group": null,
+              "placeholder": "10.0.0.31"
+            },
+            {
+              "name": "poll_seconds",
+              "node": {
+                "label": "Poll interval",
+                "help": null,
+                "nullable": false,
+                "kind": "number",
+                "integer": true,
+                "minimum": 5,
+                "maximum": 300,
+                "exclusive_minimum": null,
+                "exclusive_maximum": null,
+                "multiple_of": null,
+                "unit": "s"
+              },
+              "required": false,
+              "default": {
+                "value": 15
+              },
+              "group": {
+                "title": "Advanced",
+                "collapsed": true
+              },
+              "placeholder": null
+            },
+            {
+              "name": "rediscover_seconds",
+              "node": {
+                "label": "Search interval",
+                "help": "How often to look for lights that went missing, and new ones",
+                "nullable": false,
+                "kind": "number",
+                "integer": true,
+                "minimum": 30,
+                "maximum": null,
+                "exclusive_minimum": null,
+                "exclusive_maximum": null,
+                "multiple_of": null,
+                "unit": "s"
+              },
+              "required": false,
+              "default": {
+                "value": 300
+              },
+              "group": {
+                "title": "Advanced",
+                "collapsed": true
+              },
+              "placeholder": null
+            }
+          ]
+        },
+        "defs": {}
+      },
+      "values": [
+        {
+          "username": "me@example.org",
+          "password": "hunter2"
+        },
+        {
+          "username": "me@example.org",
+          "password": "hunter2",
+          "hosts": [
+            "10.0.0.31",
+            "10.0.0.32"
+          ],
+          "poll_seconds": 30,
+          "rediscover_seconds": 600
+        }
+      ]
+    },
     "weather": {
       "form": {
         "root": {
