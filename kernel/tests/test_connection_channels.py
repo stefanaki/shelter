@@ -19,22 +19,28 @@ from shelter_core import (
 
 
 class Greeter:
-    """Greets an owner with its address and hello, and echoes what it says. A guest gets
-    nothing: this channel is for owners."""
+    """Greets a client with its role, its address and its hello, and echoes what it says."""
 
     def __init__(self, channel: str) -> None:
         self.channel = channel
 
     def opened(self, client: ChannelClient, hello: Body) -> None:
-        if client.role == "owner":
-            client.send(self.channel, {"address": client.address, "hello": hello})
+        greeting: Body = {"role": client.role, "address": client.address, "hello": hello}
+        client.send(self.channel, greeting)
 
     def message(self, client: ChannelClient, msg: Body) -> None:
-        if client.role == "owner":
-            client.send(self.channel, {"echo": msg})
+        client.send(self.channel, {"echo": msg})
 
     def closed(self, client: ChannelClient) -> None:
         pass
+
+
+class OwnersOnly(Greeter):
+    """Answers owners only."""
+
+    def opened(self, client: ChannelClient, hello: Body) -> None:
+        if client.role == "owner":
+            super().opened(client, hello)
 
 
 class WatcherSettings(Settings):
@@ -46,6 +52,8 @@ class Watcher(Connection[WatcherSettings]):
         super().__init__(host)
         self.greeter = Greeter("")
         self.greeter.channel = self.channel("watch", self.greeter)
+        owners = OwnersOnly("")
+        owners.channel = self.channel("owners", owners)
 
     async def start(self) -> None:
         pass
@@ -73,14 +81,26 @@ async def test_a_connection_talks_with_clients_on_its_channel(home: Running) -> 
     async with ws, guest:
         await send_channel(ws, "watcher.watch", n=1)
         greeting = (await receive_until(ws, "channel", channel="watcher.watch"))[-1]
+        assert greeting["role"] == "owner"
         assert greeting["address"] == "127.0.0.1"
         assert greeting["hello"] == {"n": 1}
         await send_channel(ws, "watcher.watch", n=2)
         echo = (await receive_until(ws, "channel", channel="watcher.watch"))[-1]
         assert echo["echo"] == {"n": 2}
 
-        # The handler refuses guests: the guest gets only the call's result.
-        await send_channel(guest, "watcher.watch", n=1)
+        await send_channel(guest, "watcher.watch")
+        greeting = (await receive_until(guest, "channel", channel="watcher.watch"))[-1]
+        assert greeting["role"] == "guest"
+
+
+async def test_a_handler_may_refuse_guests(home: Running) -> None:
+    owner, _, _ = await synced(home)
+    guest, _, _ = await synced(home, "guest")
+    async with owner, guest:
+        await send_channel(owner, "watcher.owners")
+        await receive_until(owner, "channel", channel="watcher.owners")
+
+        await send_channel(guest, "watcher.owners")
         assert [m["type"] for m in await call(guest, 1, "notes", "notes.ping")] == ["result"]
 
 

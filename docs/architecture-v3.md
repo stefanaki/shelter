@@ -550,8 +550,8 @@ client → hub
   view of a connection in `connections.list` lists them as `setup: [{op, description}]`.
 - A client's outbox sends in order. A newer `state`, `connection` or `latest` channel
   message replaces the unsent one of its key and goes last, so an event never comes before
-  the slice that brings its entity. A client with 1000 results and events unsent is closed
-  (1013) and syncs again.
+  the slice that brings its entity. A client with 1000 results, events and channel messages
+  without `latest` unsent is closed (1013) and syncs again.
 - The per-role view, the 30 s idle close, `ping` and the `pairing` channel are as v2.
 
 **HTTP**

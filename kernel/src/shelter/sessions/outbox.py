@@ -12,8 +12,9 @@ type Key = tuple[str, str] | int
 class Outbox:
     """Messages in the order they were put. A message put with a key replaces the unsent one
     of that key and goes last, so a slow client skips intermediate values, never the last.
-    Messages that each count (results, events) are capped: past `limit` of them unsent, the
-    rest are dropped and `full` is called once, for the session to close."""
+    Messages that each count (results, events, channel messages without `latest`) are capped:
+    past `limit` of them unsent, the rest are dropped and `full` is called once, for the
+    session to close."""
 
     def __init__(self, *, limit: int, full: Callable[[], None]) -> None:
         self._limit = limit

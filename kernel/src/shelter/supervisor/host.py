@@ -99,6 +99,7 @@ class Host:
         )
         self._routes = ConnectionRoutes(connection)
         self._detach_routes = parts.routes.attach(connection, self._routes)
+        self._channel_removers: list[Callable[[], None]] = []
         self._entities: dict[str, Entity[State]] = {}
         # Per `every` call: "<job name>: <last error>", while it fails.
         self._failing: dict[int, str] = {}
@@ -205,7 +206,7 @@ class Host:
         if not name:
             raise PluginContractError(f"{self._id}: a channel needs a name")
         channel = f"{self._id}.{name}"
-        self._door.keep(self._parts.channels.register(channel, handler))
+        self._channel_removers.append(self._parts.channels.register(channel, handler))
         return channel
 
     def route(self, path: str, handler: RouteHandler, *, guests: bool, timeout: float) -> None:
@@ -232,6 +233,8 @@ class Host:
         # First, so nothing calls into a connection while it stops.
         self._door.close()
         self._detach_routes()
+        for remove in self._channel_removers:
+            remove()
         self._processes.close()
         try:
             if self._connection is not None:

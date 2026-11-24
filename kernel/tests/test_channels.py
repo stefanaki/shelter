@@ -3,6 +3,7 @@ channel; the kernel's `ping` and `pairing` channels."""
 
 import asyncio
 import json
+import time
 from collections.abc import AsyncGenerator
 from pathlib import Path
 from typing import Any
@@ -11,9 +12,10 @@ import pytest
 from kernel_ops import add_kernel_operations
 from live import WAIT, Running, call, receive_until, send_channel, serve, synced
 from pydantic import JsonValue
-from shelter.auth import Client, PairingRequest
-from shelter.channels import SocketClient
+from shelter.auth import Client, Pairing, PairingRequest
+from shelter.channels import Channels, SocketClient, add_kernel_channels
 from shelter.sessions import Outbox
+from shelter.wire import ChannelMessage
 from shelter_core import ChannelClient, ConnectionUnavailable, OperationTimeout, PluginContractError
 from websockets.asyncio.client import ClientConnection
 
@@ -88,7 +90,9 @@ async def test_a_message_on_an_unknown_channel_is_dropped(running: Running) -> N
         assert [m["type"] for m in await call(ws, 1, "notes", "notes.ping")] == ["result"]
 
 
-async def test_a_failing_handler_does_not_end_the_session(running: Running) -> None:
+async def test_a_failing_handler_does_not_end_the_session(
+    running: Running, caplog: pytest.LogCaptureFixture
+) -> None:
     class Failing(Recorder):
         def opened(self, client: ChannelClient, hello: dict[str, JsonValue]) -> None:
             raise RuntimeError("broken")
@@ -99,6 +103,8 @@ async def test_a_failing_handler_does_not_end_the_session(running: Running) -> N
         await send_channel(ws, "tv")
 
         assert (await call(ws, 1, "notes", "notes.ping"))[-1]["ok"]
+    failed = [r.getMessage() for r in caplog.records if r.name == "shelter.channels.channels"]
+    assert failed == ["handler of channel tv failed"]
 
 
 async def test_a_request_on_a_channel_gets_the_client_s_reply(running: Running) -> None:
@@ -224,18 +230,24 @@ def _notices(seen: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
     return [m["pending"] for m in seen if m["type"] == "channel"]
 
 
-async def test_an_owner_that_closed_the_pairing_channel_hears_no_more(running: Running) -> None:
-    owner, _, _ = await synced(running)
-    await send_channel(owner, "pairing")
-    await receive_until(owner, "channel", channel="pairing")
-    await owner.close()
+async def test_an_owner_whose_session_ended_hears_no_more_of_pairing() -> None:
+    channels = Channels()
+    pairing = Pairing(time.time)
+    add_kernel_channels(channels, pairing)
+    gone, staying = _outbox(), _outbox()
+    gone_client, staying_client = _socket_client(gone), _socket_client(staying)
+    for client in (gone_client, staying_client):
+        channels.receive(client, ChannelMessage(channel="pairing"))
+    await gone.take()
+    await staying.take()
 
-    running.pairing.create("Tablet")
-    other, _, _ = await synced(running)
-    async with other:
-        await send_channel(other, "pairing")
-        (pending,) = (await receive_until(other, "channel", channel="pairing"))[-1]["pending"]
-        assert pending["name"] == "Tablet"
+    channels.closed(gone_client)
+    pairing.create("Tablet")
+    gone.put("end")
+
+    assert await gone.take() == ["end"]
+    (notice,) = [json.loads(text) for text in await staying.take()]
+    assert [p["name"] for p in notice["pending"]] == ["Tablet"]
 
 
 def _pending(request: PairingRequest) -> dict[str, JsonValue]:
@@ -250,12 +262,16 @@ def _pending(request: PairingRequest) -> dict[str, JsonValue]:
 # -- the outbox --
 
 
+def _outbox() -> Outbox:
+    return Outbox(limit=100, full=lambda: None)
+
+
 def _socket_client(outbox: Outbox) -> SocketClient:
     return SocketClient(Client("c1", "phone", "owner", 0.0, None), outbox, None)
 
 
 async def test_a_channel_message_sent_as_latest_replaces_its_unsent_predecessor() -> None:
-    outbox = Outbox(limit=100, full=lambda: None)
+    outbox = _outbox()
     client = _socket_client(outbox)
     client.send("spotify.spectrum", {"topic": "a", "n": 1}, latest="a")
     client.send("spotify.spectrum", {"topic": "b", "n": 1}, latest="b")
@@ -268,7 +284,7 @@ async def test_a_channel_message_sent_as_latest_replaces_its_unsent_predecessor(
 
 
 async def test_one_latest_key_on_two_channels_keeps_both() -> None:
-    outbox = Outbox(limit=100, full=lambda: None)
+    outbox = _outbox()
     client = _socket_client(outbox)
     client.send("one", {"n": 1}, latest="k")
     client.send("two", {"n": 2}, latest="k")
@@ -277,7 +293,7 @@ async def test_one_latest_key_on_two_channels_keeps_both() -> None:
 
 
 def test_a_message_may_not_set_the_kernel_s_keys() -> None:
-    client = _socket_client(Outbox(limit=100, full=lambda: None))
+    client = _socket_client(_outbox())
 
     with pytest.raises(PluginContractError, match="channel"):
         client.send("tv", {"channel": "pairing"})

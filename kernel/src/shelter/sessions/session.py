@@ -39,7 +39,8 @@ _TRY_AGAIN_LATER = 1013
 _CLOSE_TIMEOUT = 5.0
 # A client that takes no message for this long is closed; it syncs again on reconnect.
 SEND_TIMEOUT = 30.0
-# Results and events a client may leave unsent; past it the client is closed and syncs again.
+# Results, events and channel messages without `latest` a client may leave unsent; past it
+# the client is closed and syncs again.
 QUEUE_LIMIT = 1000
 
 _FIELDS: TypeAdapter[dict[str, JsonValue]] = TypeAdapter(dict[str, JsonValue])
