@@ -37,7 +37,7 @@ class LightState(State):
     effect: str | None = Field(default=None, description="The running effect, if any")
     brightness_range: Range | None = None
     color_temp_range: Range | None = Field(default=None, description="Kelvin")
-    colors: list[Color] = Field(default_factory=list[str], description="The colour presets")
+    colors: list[Color] = Field(default_factory=list[Color], description="The colour presets")
     effects: list[str] = Field(default_factory=list[str])
     features: LightFeatures
 
@@ -85,12 +85,17 @@ class Light(Entity[LightState]):
             self.state = light_state(device.reading())
         return replaced
 
+    async def retire(self) -> KasaLight | None:
+        """Let go of its device, after the call in flight on it. Returns that device."""
+        async with self._lock:
+            replaced, self._device = self._device, None
+        return replaced
+
     async def refresh(self) -> None:
         """Read the light; it is offline while that fails."""
-        device = self._reachable()
         try:
             async with self._lock:
-                self.state = light_state(await device.read())
+                self.state = light_state(await self._reachable().read())
         except Exception:
             self.offline()
             raise
@@ -112,8 +117,8 @@ class Light(Entity[LightState]):
         | None = None,
         effect: Annotated[str, OneOf("effects")] | None = None,
     ) -> None:
-        device = self._reachable()
         async with self._lock:
+            device = self._reachable()
             await device.change(
                 on=on, color=color, brightness=brightness, color_temp=color_temp, effect=effect
             )
@@ -123,8 +128,8 @@ class Light(Entity[LightState]):
         "Turn a light on if it is off, or off if it is on.", guests=True, timeout=ACTION_TIMEOUT
     )
     async def toggle(self) -> None:
-        device = self._reachable()
         async with self._lock:
+            device = self._reachable()
             await device.toggle()
             self.state = light_state(await device.read())
 
@@ -143,6 +148,7 @@ class Light(Entity[LightState]):
         return Call(target=self.id, op="tapo.light.set", args=args)
 
     def _reachable(self) -> KasaLight:
+        """Hold its lock: the device may be replaced until then."""
         if self._device is None:
             raise OperationFailed(f"{self.name} is offline")
         return self._device

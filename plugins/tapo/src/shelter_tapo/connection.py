@@ -95,9 +95,16 @@ class Tapo(Connection[TapoSettings]):
             return
         key = device_key(device.model, device.mac)
         light = self._lights.get(key)
+        retired = None
+        if light is not None and light.name != kasa.name:
+            # An entity's name is fixed: a light renamed in the Tapo app comes back as a new
+            # entity of the same id.
+            retired = await light.retire()
+            self.remove(key)
+            light = None
         if light is None:
             light = self._lights[key] = self.add(Light(key, kasa.name))
-        replaced = await light.adopt(kasa)
+        replaced = await light.adopt(kasa) or retired
         self._known[key] = KnownLight(mac=device.mac, name=kasa.name, model=device.model)
         self.log.info("light %s: %s at %s", key, kasa.name, device.host)
         if replaced is not None:
@@ -133,6 +140,7 @@ class Tapo(Connection[TapoSettings]):
 
     async def poll(self) -> None:
         held = {key: light for key, light in self._lights.items() if light.device}
+        # Gathered, not in a task group: one silent light must not cancel the others' reads.
         results = await asyncio.gather(
             *(light.refresh() for light in held.values()), return_exceptions=True
         )

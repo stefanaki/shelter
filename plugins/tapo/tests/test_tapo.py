@@ -75,6 +75,8 @@ class Lamp:
     reachable: bool = True
     answers: bool = True
     hangs: bool = False
+    # While set and not yet set free, a change waits for it.
+    gate: asyncio.Event | None = None
     account: str | None = None
     requests: list[Request] = field(default_factory=list[Request])
     disconnects: int = 0
@@ -111,6 +113,8 @@ class FakeLightModule:
         return self._lamp.color_temp
 
     async def set_state(self, state: KasaLightState) -> None:
+        if self._lamp.gate is not None:
+            await self._lamp.gate.wait()
         given = {k: v for k, v in dataclasses.asdict(state).items() if v is not None}
         self._device.request("set_state", **given)
         lamp = self._lamp
@@ -643,7 +647,10 @@ def captured(home: Home, local_id: str) -> Call:
 class TestCapture:
     async def test_a_light_with_an_effect_comes_back_to_it(self, hub: Hub, home: Home) -> None:
         home.strip.on, home.strip.brightness, home.strip.effect = True, 40, "Aurora"
+        # A colour under the effect: the effect is what comes back.
+        home.strip.hue, home.strip.saturation, home.strip.color_temp = 120, 100, 0
         await started(hub)
+        assert light(hub, STRIP).color == "#00ff00"
 
         assert captured(home, "l900_000002") == Call(
             target=STRIP, op=SET, args={"on": True, "brightness": 40, "effect": "Aurora"}
@@ -793,6 +800,52 @@ class TestRediscovery:
 
         await restarted(hub, desk_gone)
         assert status(hub, "tapo.l530_000003") == "offline"
+
+    async def test_a_missing_light_renamed_meanwhile_comes_back_with_its_new_name(
+        self, hub: Hub, home: Home
+    ) -> None:
+        await started(hub)
+
+        def strip_gone() -> None:
+            home.strip.reachable = False
+
+        await restarted(hub, strip_gone)
+        home.strip.reachable, home.strip.alias = True, "Shelf"
+
+        await home.connection().rediscover()
+
+        assert name(hub, STRIP) == "Shelf"
+        assert light(hub, STRIP).on is False
+        await call(hub, STRIP, TOGGLE)
+        assert light(hub, STRIP).on
+
+    async def test_a_call_waiting_while_the_light_moves_uses_its_new_address(
+        self, hub: Hub, home: Home
+    ) -> None:
+        await started(hub)
+        tapo = home.connection()
+        home.strip.host = "192.0.2.99"  # a new DHCP lease
+        with pytest.raises(OperationFailed):
+            await tapo.poll()
+        home.strip.gate = asyncio.Event()
+        # The first call holds the light, on the device at the old address.
+        first = asyncio.create_task(call(hub, STRIP, TOGGLE))
+        await asyncio.sleep(0.01)
+        logins = home.logins()[1]
+        rediscovery = asyncio.create_task(tapo.rediscover())
+        await until(lambda: home.logins()[1] > logins)
+        for _ in range(10):  # the rediscovery waits for the light
+            await asyncio.sleep(0)
+        second = asyncio.create_task(call(hub, STRIP, TOGGLE))
+        await asyncio.sleep(0.01)
+
+        home.strip.gate.set()
+
+        with pytest.raises(OperationFailed, match="unreachable"):
+            await first
+        await rediscovery
+        await second
+        assert light(hub, STRIP).on
 
     async def test_rediscovery_leaves_the_lights_that_answer_alone(
         self, hub: Hub, home: Home
