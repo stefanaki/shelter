@@ -341,6 +341,11 @@ count will grow, as v2's did.
 - **From 15a:** a UI's manifest is `{entry, css, sdk, pages}`; `sdk` is 3 (`SDK_MAJOR` in
   `web/sdk/vite.ts`), and each page is `{id, title, icon, guests}`. A guest gets only the
   pages with `guests`.
+- **From 16a:** the shell reads the pairing routes' answers as `PairStartOut` and
+  `PairCheckOut` (with `PairingStatus`), and the `pairing` channel's body (slice 10) as
+  `PairingNotice` of `PendingOut`, written by hand into `web/sdk/src/wire.gen.ts` from v2's
+  models. The kernel's models take these names, so typegen (slice 14) writes them with no
+  rename.
 
 ### 14. Kernel: the app, the admin socket, the CLI and typegen
 - **Build:** the hub's assembly and its `running` life. The admin socket serves the
@@ -548,7 +553,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Build:** the `agent.chat` channel, the history operations, and `web/src/chat`, shown
   while an agent connection runs.
 - **Architecture:** §7.1, §8. Updates `docs/ui.md` §9.
-- **From v2:** `hub/…/agent/channel.py`, `admin.py`, `web/src/chat`, `core/agent.ts`.
+- **From v2:** `hub/…/agent/channel.py`, `admin.py`, `web/src/chat`, `core/agent.ts`,
+  `core/speech.ts`. Slice 16a dropped `cardBox` from `host/CardFrame.tsx`, which only the
+  chat's cards used (v2's, in git at `067d9da`); it returns with them.
 - **Done when:** v2's `test_agent_channel.py`, the chat tests and the e2e spec pass.
 - **`useChannel`:** the SDK gets a hook for a connection's channel only if the chat or a
   plugin page needs one; then it joins the architecture §8's list of hooks.
@@ -614,6 +621,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   of `parts`, `places`, `media-pages` and `remote`. Those four files stay whole in `v2/`:
   this slice moves their media cases only and deletes the rest, which slice 15b copied
   into the SDK (or, for `SearchField`, dropped). `hls.js` becomes its dependency.
+- **The shell:** it loads `@shelter/media`'s `PluginUi` as a UI that is always ready,
+  ahead of the plugins' in `usePluginUis` (`web/src/host/loader.ts`), so `entryFor` finds
+  `media.player` and `media.stream_source` for an entity whose own type has no entry.
 - **SDK parts by path:** the media components import by path the SDK parts that its root
   module does not export: `ui/command`, `ui/popover` (with `PopoverAnchor`), `ui/drawer`,
   `ui/toggle-group`, `ui/table`, `ui/progress`, `ui/slider`, `DropdownMenuItem` and
@@ -677,7 +687,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Build:** `web/src/player` and `MiniPlayer` return, shown while a media connection
   runs. `webos/` returns on the `media.screen` channel and the v3 routes.
 - **Architecture:** §8. Updates `docs/ui.md` §8.4 and §8.6.
-- **From v2:** `web/src/player`, `webos/`.
+- **From v2:** `web/src/player`, `webos/`. v2's `core/hub.ts` wired the `ScreenClient` to
+  the socket and the store's `ownPlayer`; slice 16a left both out. `MiniPlayer` drew v2's
+  `DetailBody` (the plugin's detail, else `NowPlaying`); it draws `EntityDetail` now, and
+  `@shelter/media`'s `media.player` entry gives `NowPlaying`.
 - **Makefile:** `tv` returns, with `webos/scripts/package.sh`.
 - **Done when:** the player tests and e2e spec pass; the TV app builds for Chromium 87 and
   its tests pass.
