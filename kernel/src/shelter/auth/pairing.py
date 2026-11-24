@@ -1,4 +1,4 @@
-"""Pairing requests (§5.5).
+"""Pairing requests.
 
 1. A new client asks to pair. It gets a 6-digit code to show and a secret only it holds.
 2. An owner approves the code with a role, or denies it.
@@ -14,9 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
-from shelter_core import NotFound, PermissionDenied
-
-from shelter.caller import Role
+from shelter_core import NotFound, PermissionDenied, Role
 
 log = logging.getLogger(__name__)
 
@@ -50,7 +48,6 @@ class Pairing:
         self._listeners: list[Callable[[], None]] = []
 
     def on_change(self, listener: Callable[[], None]) -> None:
-        """Call `listener()` when a request is created, approved or denied."""
         self._listeners.append(listener)
 
     def create(self, name: str) -> PairingRequest:
@@ -103,6 +100,7 @@ class Pairing:
         """The result for the client that asked. A finished request is collected only once."""
         self._expire()
         request = self._requests.get(request_id)
+        # Bytes, since compare_digest refuses a str that is not ASCII.
         if request is None or not secrets.compare_digest(request.secret.encode(), secret.encode()):
             raise NotFound("unknown or expired pairing request")
         if request.status != "pending":
