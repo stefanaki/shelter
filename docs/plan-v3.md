@@ -63,7 +63,8 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 4 | Kernel: config, database and the store | M | done (0a395af) |
 | 5 | Kernel: the registry | M | done (1fea743) |
 | 6 | Kernel: operations and proxies | M | done (badb097) |
-| 7 | Kernel: the supervisor and the hub door | L | todo |
+| 7a | Kernel: the supervisor and the hub door | L | todo |
+| 7b | Kernel: the operation tests on the real supervisor | M | todo |
 | 8 | Kernel: clients and pairing | S | done (88d1216) |
 | 9 | Kernel: sessions and the wire | M | todo |
 | 10 | Kernel: channels | S | todo |
@@ -210,7 +211,7 @@ count will grow, as v2's did.
   an entity operation lists the ids of the entities it may target now (v2's
   `test_schema_lists_the_given_entities`).
 
-### 7. Kernel: the supervisor and the hub door
+### 7a. Kernel: the supervisor and the hub door
 - **Build:** stored connections to running ones: start under a timeout, `every` and
   `spawn`, stop, backoff, health, `save_settings`, guest overrides, discovery by entry
   point. The connection's context with every member of §4.1 (`ConnectionHost`), and the
@@ -260,15 +261,32 @@ count will grow, as v2's did.
   one. The assembly builds `Proxies(registry)` and `Operations(installed plugins, registry,
   supervisor, proxies)`. The hub door's `get` and `all` are `proxies.get` and
   `proxies.all`, `catalog` is `operations.catalog`, and `call` is `operations.call` with
-  the caller `Caller("owner", <connection id>)` when none is given. The operation tests
-  use `kernel/tests/hub_assembly.py` (`TestHub`, a stand-in for the supervisor); move them
-  onto the real supervisor and remove `TestHub`.
+  the caller `Caller("owner", <connection id>)` when none is given. Moving the operation
+  tests onto the real supervisor is slice 7b.
 - **Kernel namespaces:** `shelter.operations.KERNEL_NAMESPACES` lists them; `Operations`
   refuses a plugin with such an id. Discovery reads the same constant and skips (and logs)
   such a plugin, as v2 `discovery.py:43`; port v2's `test_discovery.py:117`.
 - **Attached once:** v2's `test_a_connection_is_attached_once` (Operations) becomes: the
   registry refuses an entity added twice (slice 5), and the supervisor refuses to start a
   connection that runs; test the second here.
+- **Split:** 7a builds everything above and tests the hub door's members directly, with
+  the tests of v2's `test_advanced.py` that are about the door (reading and following
+  entities, calls as the hub, a stopped connection's watchers). Channels (`channel`) and
+  routes (`route`, `public_route`) are members of the host that slices 10 and 13 wire.
+
+### 7b. Kernel: the operation tests on the real supervisor
+- **Build:** no new code. `kernel/tests/test_operations.py`, `test_catalog.py` and
+  `test_proxies.py` use `kernel/tests/hub_assembly.py` (`TestHub`, a stand-in for the
+  supervisor); move them onto the real supervisor of slice 7a, with inline plugins, and
+  remove `TestHub` and `hub_assembly.py`.
+- **From v2:** the catalog tests of `hub/tests/test_advanced.py` that v3 keeps (validate a
+  call, the operations without the kernel's, the targets in a schema, an entity of a
+  stopped connection, a connection whose plugin lacks the operation), unless
+  `test_catalog.py` has each already.
+- **Architecture:** §4.4, §5.3.
+- **Done when:** the operation, catalog and proxy tests pass on the real supervisor;
+  `hub_assembly.py` is gone; each catalog test of v2's `test_advanced.py` is ported or
+  shown to be in `test_catalog.py`.
 
 ### 8. Kernel: clients and pairing
 - **Build:** paired clients, hashed tokens, roles, pairing with approval, revocation.
