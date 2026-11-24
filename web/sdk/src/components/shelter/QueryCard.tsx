@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useSdkT } from "../../i18n";
 import type { QueryState } from "../../query";
-import type { SeriesData, TableData } from "../../wire.gen";
+import type { SeriesData, TableData } from "../../query-data";
 import { Card } from "../ui/card";
 import { ErrorState, LoadingState } from "./states";
 

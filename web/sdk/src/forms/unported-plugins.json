@@ -1,0 +1,1999 @@
+{
+  "description": "v2's generated forms of the shipped plugins that v3 has not ported yet. A plugin's slice deletes its entry: typegen writes it into corpus.gen.json.",
+  "plugins": {
+    "automation": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "latitude",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": false,
+                "kind": "number",
+                "label": "Latitude",
+                "maximum": 90,
+                "minimum": -90,
+                "multiple_of": null,
+                "nullable": true,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "longitude",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": false,
+                "kind": "number",
+                "label": "Longitude",
+                "maximum": 180,
+                "minimum": -180,
+                "multiple_of": null,
+                "nullable": true,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 30
+              },
+              "group": null,
+              "name": "keep_days",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Keep days",
+                "maximum": null,
+                "minimum": 1,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {},
+        {
+          "keep_days": 14,
+          "latitude": 37.98,
+          "longitude": 23.73
+        }
+      ]
+    },
+    "jellyfin": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": null,
+              "group": null,
+              "name": "url",
+              "node": {
+                "format": "plain",
+                "help": "Where the hub reaches the server",
+                "kind": "text",
+                "label": "Server URL",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": "^https?://\\S+$",
+                "suggest": null
+              },
+              "placeholder": "http://10.0.0.5:8096",
+              "required": true
+            },
+            {
+              "default": {
+                "value": "shelter"
+              },
+              "group": null,
+              "name": "username",
+              "node": {
+                "format": "plain",
+                "help": "A Jellyfin user without admin rights",
+                "kind": "text",
+                "label": "Username",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": null,
+              "group": null,
+              "name": "password",
+              "node": {
+                "help": "That user's password",
+                "kind": "secret",
+                "label": "Password",
+                "managed": false,
+                "multiline": false,
+                "nullable": false
+              },
+              "placeholder": null,
+              "required": true
+            },
+            {
+              "default": {
+                "value": "Jellyfin"
+              },
+              "group": null,
+              "name": "name",
+              "node": {
+                "format": "plain",
+                "help": "Shown in the UI",
+                "kind": "text",
+                "label": "Name",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {
+          "password": "hunter2",
+          "url": "http://10.0.0.5:8096"
+        },
+        {
+          "name": "Films",
+          "password": "hunter2",
+          "url": "https://media.home",
+          "username": "living_room"
+        }
+      ]
+    },
+    "k8s": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": null,
+              "group": {
+                "collapsed": false,
+                "title": "Cluster"
+              },
+              "name": "server",
+              "node": {
+                "format": "plain",
+                "help": "The Kubernetes API's URL",
+                "kind": "text",
+                "label": "API server",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": "https://10.42.0.232:6443",
+              "required": true
+            },
+            {
+              "default": null,
+              "group": {
+                "collapsed": false,
+                "title": "Cluster"
+              },
+              "name": "token",
+              "node": {
+                "help": "A read-only ServiceAccount token",
+                "kind": "secret",
+                "label": "Token",
+                "managed": false,
+                "multiline": false,
+                "nullable": false
+              },
+              "placeholder": null,
+              "required": true
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": {
+                "collapsed": false,
+                "title": "Cluster"
+              },
+              "name": "ca_cert",
+              "node": {
+                "format": "code",
+                "help": "The cluster CA in PEM, from the token Secret's ca.crt",
+                "kind": "text",
+                "label": "CA certificate",
+                "max_length": null,
+                "min_length": null,
+                "nullable": true,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": "-----BEGIN CERTIFICATE-----",
+              "required": false
+            },
+            {
+              "default": {
+                "value": "monitoring/kube-prometheus-kube-prome-prometheus:9090"
+              },
+              "group": {
+                "collapsed": false,
+                "title": "Monitoring"
+              },
+              "name": "prometheus",
+              "node": {
+                "format": "plain",
+                "help": "The Prometheus service, as namespace/service:port",
+                "kind": "text",
+                "label": "Prometheus",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": "^[^/\\s]+/[^/\\s]+:\\d+$",
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": "monitoring/kube-prometheus-kube-prome-alertmanager:9093"
+              },
+              "group": {
+                "collapsed": false,
+                "title": "Monitoring"
+              },
+              "name": "alertmanager",
+              "node": {
+                "format": "plain",
+                "help": "The Alertmanager service, as namespace/service:port",
+                "kind": "text",
+                "label": "Alertmanager",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": "^[^/\\s]+/[^/\\s]+:\\d+$",
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": [
+                  "Watchdog",
+                  "InfoInhibitor"
+                ]
+              },
+              "group": {
+                "collapsed": false,
+                "title": "Monitoring"
+              },
+              "name": "ignore_alerts",
+              "node": {
+                "help": "Alert names never shown: heartbeats that always fire",
+                "item": {
+                  "format": "plain",
+                  "help": null,
+                  "kind": "text",
+                  "label": null,
+                  "max_length": null,
+                  "min_length": null,
+                  "nullable": false,
+                  "pattern": null,
+                  "suggest": null
+                },
+                "kind": "list",
+                "label": "Ignored alerts",
+                "max_items": null,
+                "min_items": null,
+                "nullable": false,
+                "unique": false
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 30
+              },
+              "group": {
+                "collapsed": true,
+                "title": "Advanced"
+              },
+              "name": "poll_seconds",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Poll interval",
+                "maximum": 600,
+                "minimum": 10,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": "s"
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 15
+              },
+              "group": {
+                "collapsed": true,
+                "title": "Advanced"
+              },
+              "name": "alerts_poll_seconds",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Alerts poll interval",
+                "maximum": 300,
+                "minimum": 5,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": "s"
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {
+          "server": "https://10.42.0.232:6443",
+          "token": "eyJhbGciOi"
+        },
+        {
+          "alertmanager": "monitoring/alertmanager:9093",
+          "alerts_poll_seconds": 30,
+          "ca_cert": "-----BEGIN CERTIFICATE-----\nMIIBezCCASGgAwIBAgIUIddwM4vKvcToFlPapFvrD62iwlswCgYIKoZIzj0EAwIw\nEjEQMA4GA1UEAwwHdGVzdC1jYTAgFw0yNjExMjAwNDMwMDRaGA8yMTI2MTAyNzA0\nMzAwNFowEjEQMA4GA1UEAwwHdGVzdC1jYTBZMBMGByqGSM49AgEGCCqGSM49AwEH\nA0IABD98LXgwSyKlgClwTLCVHkPjrEBMyXa7cG+woP4jdIg9TJ1Dyzeolmt1FfR4\nhSOU5SGFK05UynO21vGIUIjdqaKjUzBRMB0GA1UdDgQWBBT/xjnL4c9jea0NVq+D\no0hLTJU6FzAfBgNVHSMEGDAWgBT/xjnL4c9jea0NVq+Do0hLTJU6FzAPBgNVHRMB\nAf8EBTADAQH/MAoGCCqGSM49BAMCA0gAMEUCID4gGyHhiTi+8B3O7owEXP0q+Lt+\nosYtAzozkx5todd/AiEAr56OSGAx5dB05mdNuA8DImn5mf+S5mrJ6PT/4nqgl+8=\n-----END CERTIFICATE-----\n",
+          "ignore_alerts": [],
+          "poll_seconds": 60,
+          "prometheus": "monitoring/prometheus:9090",
+          "server": "https://10.42.0.232:6443",
+          "token": "eyJhbGciOi"
+        }
+      ]
+    },
+    "lgtv": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": null,
+              "group": null,
+              "name": "host",
+              "node": {
+                "format": "plain",
+                "help": "The TV's address on the LAN. Give it a fixed DHCP lease",
+                "kind": "text",
+                "label": "Address",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": "10.0.0.20",
+              "required": true
+            },
+            {
+              "default": {
+                "value": ""
+              },
+              "group": null,
+              "name": "mac",
+              "node": {
+                "format": "plain",
+                "help": "To turn the TV on with Wake-on-LAN",
+                "kind": "text",
+                "label": "MAC address",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": "^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$|^$",
+                "suggest": null
+              },
+              "placeholder": "AA:BB:CC:DD:EE:FF",
+              "required": false
+            },
+            {
+              "default": {
+                "value": "TV"
+              },
+              "group": null,
+              "name": "name",
+              "node": {
+                "format": "plain",
+                "help": "Shown in the UI",
+                "kind": "text",
+                "label": "Name",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "client_key",
+              "node": {
+                "help": "Set when you accept the prompt on the TV. Disconnect to pair again",
+                "kind": "secret",
+                "label": "Pairing",
+                "managed": true,
+                "multiline": false,
+                "nullable": true
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": {
+                "collapsed": true,
+                "title": "Advanced"
+              },
+              "name": "devmode_token",
+              "node": {
+                "help": "The Developer Mode session token, so the hub renews Developer Mode",
+                "kind": "secret",
+                "label": "Developer Mode token",
+                "managed": false,
+                "multiline": false,
+                "nullable": true
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {
+          "host": "10.0.0.20"
+        },
+        {
+          "client_key": "0f3c9a",
+          "devmode_token": "d3v",
+          "host": "10.0.0.20",
+          "mac": "AA:BB:CC:DD:EE:FF",
+          "name": "Living room"
+        }
+      ]
+    },
+    "news": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": null,
+              "group": null,
+              "name": "groups",
+              "node": {
+                "help": "A card and a tab per group",
+                "item": {
+                  "fields": [
+                    {
+                      "default": null,
+                      "group": null,
+                      "name": "name",
+                      "node": {
+                        "format": "plain",
+                        "help": null,
+                        "kind": "text",
+                        "label": "Name",
+                        "max_length": 60,
+                        "min_length": 1,
+                        "nullable": false,
+                        "pattern": null,
+                        "suggest": null
+                      },
+                      "placeholder": "World",
+                      "required": true
+                    },
+                    {
+                      "default": null,
+                      "group": null,
+                      "name": "feeds",
+                      "node": {
+                        "help": null,
+                        "item": {
+                          "fields": [
+                            {
+                              "default": null,
+                              "group": null,
+                              "name": "url",
+                              "node": {
+                                "format": "url",
+                                "help": null,
+                                "kind": "text",
+                                "label": "URL",
+                                "max_length": 2083,
+                                "min_length": 1,
+                                "nullable": false,
+                                "pattern": null,
+                                "suggest": null
+                              },
+                              "placeholder": "https://example.org/feed.xml",
+                              "required": true
+                            },
+                            {
+                              "default": {
+                                "value": null
+                              },
+                              "group": null,
+                              "name": "name",
+                              "node": {
+                                "format": "plain",
+                                "help": "Shown as the source; the feed's own title if empty",
+                                "kind": "text",
+                                "label": "Name",
+                                "max_length": 60,
+                                "min_length": null,
+                                "nullable": true,
+                                "pattern": null,
+                                "suggest": null
+                              },
+                              "placeholder": null,
+                              "required": false
+                            }
+                          ],
+                          "help": null,
+                          "kind": "object",
+                          "label": null,
+                          "nullable": false
+                        },
+                        "kind": "list",
+                        "label": "Feeds",
+                        "max_items": null,
+                        "min_items": 1,
+                        "nullable": false,
+                        "unique": false
+                      },
+                      "placeholder": null,
+                      "required": true
+                    }
+                  ],
+                  "help": "A card and a tab of headlines, from its feeds.",
+                  "kind": "object",
+                  "label": null,
+                  "nullable": false
+                },
+                "kind": "list",
+                "label": "Groups",
+                "max_items": null,
+                "min_items": 1,
+                "nullable": false,
+                "unique": false
+              },
+              "placeholder": null,
+              "required": true
+            },
+            {
+              "default": {
+                "value": 900
+              },
+              "group": {
+                "collapsed": true,
+                "title": "Advanced"
+              },
+              "name": "poll_seconds",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Poll interval",
+                "maximum": 86400,
+                "minimum": 300,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": "s"
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 30
+              },
+              "group": null,
+              "name": "max_items",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Headlines per group",
+                "maximum": 100,
+                "minimum": 5,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {
+          "groups": [
+            {
+              "feeds": [
+                {
+                  "url": "https://example.org/world.rss"
+                }
+              ],
+              "name": "World"
+            }
+          ]
+        },
+        {
+          "groups": [
+            {
+              "feeds": [
+                {
+                  "name": "Example",
+                  "url": "https://example.org/world.rss"
+                },
+                {
+                  "url": "https://example.net/feed"
+                }
+              ],
+              "name": "World"
+            },
+            {
+              "feeds": [
+                {
+                  "url": "https://example.com/tech.xml"
+                }
+              ],
+              "name": "Tech"
+            }
+          ],
+          "max_items": 20,
+          "poll_seconds": 1800
+        }
+      ]
+    },
+    "notify": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": {
+                "value": "mailto:shelter@localhost"
+              },
+              "group": null,
+              "name": "subject",
+              "node": {
+                "format": "plain",
+                "help": null,
+                "kind": "text",
+                "label": "Subject",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": "^(mailto:|https://)\\S+$",
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {},
+        {
+          "subject": "mailto:owner@example.org"
+        }
+      ]
+    },
+    "pipewire": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": null,
+              "group": null,
+              "name": "outputs",
+              "node": {
+                "help": "A speaker or a headset, reached over a cable (a sink that is always there), over\nBluetooth (a device to connect first; its sink appears once it is), or both.",
+                "item": {
+                  "fields": [
+                    {
+                      "default": null,
+                      "group": null,
+                      "name": "id",
+                      "node": {
+                        "format": "plain",
+                        "help": "Local ID: speakers gives pipewire.speakers",
+                        "kind": "text",
+                        "label": "ID",
+                        "max_length": null,
+                        "min_length": null,
+                        "nullable": false,
+                        "pattern": "^[a-z][a-z0-9_]*$",
+                        "suggest": null
+                      },
+                      "placeholder": "speakers",
+                      "required": true
+                    },
+                    {
+                      "default": null,
+                      "group": null,
+                      "name": "name",
+                      "node": {
+                        "format": "plain",
+                        "help": "What people call it",
+                        "kind": "text",
+                        "label": "Name",
+                        "max_length": 64,
+                        "min_length": 1,
+                        "nullable": false,
+                        "pattern": null,
+                        "suggest": null
+                      },
+                      "placeholder": "Speakers",
+                      "required": true
+                    },
+                    {
+                      "default": {
+                        "value": null
+                      },
+                      "group": null,
+                      "name": "sink",
+                      "node": {
+                        "format": "plain",
+                        "help": "Its PipeWire sink, when it has a cable",
+                        "kind": "text",
+                        "label": "Wired sink",
+                        "max_length": null,
+                        "min_length": null,
+                        "nullable": true,
+                        "pattern": null,
+                        "suggest": "sinks"
+                      },
+                      "placeholder": null,
+                      "required": false
+                    },
+                    {
+                      "default": {
+                        "value": null
+                      },
+                      "group": null,
+                      "name": "bluetooth",
+                      "node": {
+                        "format": "plain",
+                        "help": "Its address, when it connects over Bluetooth",
+                        "kind": "text",
+                        "label": "Bluetooth address",
+                        "max_length": null,
+                        "min_length": null,
+                        "nullable": true,
+                        "pattern": "^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$",
+                        "suggest": "bluetooth"
+                      },
+                      "placeholder": "AA:BB:CC:DD:EE:FF",
+                      "required": false
+                    }
+                  ],
+                  "help": "A speaker or a headset, reached over a cable (a sink that is always there), over\nBluetooth (a device to connect first; its sink appears once it is), or both.",
+                  "kind": "object",
+                  "label": null,
+                  "nullable": false
+                },
+                "kind": "list",
+                "label": "Outputs",
+                "max_items": null,
+                "min_items": 1,
+                "nullable": false,
+                "unique": false
+              },
+              "placeholder": null,
+              "required": true
+            },
+            {
+              "default": {
+                "value": []
+              },
+              "group": null,
+              "name": "players",
+              "node": {
+                "help": "Media players whose sound plays on this machine",
+                "item": {
+                  "format": "plain",
+                  "help": null,
+                  "kind": "text",
+                  "label": null,
+                  "max_length": null,
+                  "min_length": null,
+                  "nullable": false,
+                  "pattern": null,
+                  "suggest": null
+                },
+                "kind": "list",
+                "label": "Players",
+                "max_items": null,
+                "min_items": null,
+                "nullable": false,
+                "unique": false
+              },
+              "placeholder": "spotify.pc",
+              "required": false
+            },
+            {
+              "default": {
+                "value": 10
+              },
+              "group": {
+                "collapsed": true,
+                "title": "Advanced"
+              },
+              "name": "poll_seconds",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Poll interval",
+                "maximum": 300,
+                "minimum": 2,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": "s"
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {
+          "outputs": [
+            {
+              "id": "speakers",
+              "name": "Speakers",
+              "sink": "alsa_output.usb"
+            }
+          ]
+        },
+        {
+          "outputs": [
+            {
+              "id": "speakers",
+              "name": "Speakers",
+              "sink": "alsa_output.pci-0000_00_1f.3"
+            },
+            {
+              "bluetooth": "AA:BB:CC:DD:EE:FF",
+              "id": "headset",
+              "name": "Headset"
+            }
+          ],
+          "players": [
+            "spotify.pc"
+          ],
+          "poll_seconds": 5
+        }
+      ]
+    },
+    "screen": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": {
+                "value": false
+              },
+              "group": null,
+              "name": "allow_any",
+              "node": {
+                "help": null,
+                "kind": "boolean",
+                "label": "Allow any",
+                "nullable": false
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {},
+        {
+          "allow_any": true
+        }
+      ]
+    },
+    "spotify": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": null,
+              "group": {
+                "collapsed": false,
+                "title": "Account"
+              },
+              "name": "client_id",
+              "node": {
+                "format": "plain",
+                "help": "Your Spotify developer app's client ID",
+                "kind": "text",
+                "label": "Client ID",
+                "max_length": 100,
+                "min_length": 1,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": "4f1c2b\u2026",
+              "required": true
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": {
+                "collapsed": false,
+                "title": "Account"
+              },
+              "name": "refresh_token",
+              "node": {
+                "help": "Set when you connect the account",
+                "kind": "secret",
+                "label": "Spotify account",
+                "managed": true,
+                "multiline": false,
+                "nullable": true
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": "Spotify"
+              },
+              "group": null,
+              "name": "name",
+              "node": {
+                "format": "plain",
+                "help": "Shown in the UI",
+                "kind": "text",
+                "label": "Name",
+                "max_length": 64,
+                "min_length": 1,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": []
+              },
+              "group": {
+                "collapsed": false,
+                "title": "Soloist players"
+              },
+              "name": "players",
+              "node": {
+                "help": "Soloist players to run on this machine",
+                "item": {
+                  "fields": [
+                    {
+                      "default": null,
+                      "group": null,
+                      "name": "id",
+                      "node": {
+                        "format": "plain",
+                        "help": "Local ID: pc gives the player spotify.pc",
+                        "kind": "text",
+                        "label": "ID",
+                        "max_length": null,
+                        "min_length": null,
+                        "nullable": false,
+                        "pattern": "^[a-z][a-z0-9_]*$",
+                        "suggest": null
+                      },
+                      "placeholder": "pc",
+                      "required": true
+                    },
+                    {
+                      "default": null,
+                      "group": null,
+                      "name": "name",
+                      "node": {
+                        "format": "plain",
+                        "help": "Its name in Spotify",
+                        "kind": "text",
+                        "label": "Name",
+                        "max_length": 64,
+                        "min_length": 1,
+                        "nullable": false,
+                        "pattern": null,
+                        "suggest": null
+                      },
+                      "placeholder": "PC",
+                      "required": true
+                    },
+                    {
+                      "default": {
+                        "value": null
+                      },
+                      "group": null,
+                      "name": "data_dir",
+                      "node": {
+                        "format": "path",
+                        "help": "Where it keeps its login. Default: Soloist's own (~/.local/share/soloist) for the first player, ~/.local/share/soloist-<id> after",
+                        "kind": "text",
+                        "label": "Data folder",
+                        "max_length": null,
+                        "min_length": null,
+                        "nullable": true,
+                        "pattern": null,
+                        "suggest": null
+                      },
+                      "placeholder": null,
+                      "required": false
+                    },
+                    {
+                      "default": {
+                        "value": null
+                      },
+                      "group": null,
+                      "name": "pipewire_device",
+                      "node": {
+                        "format": "plain",
+                        "help": "Where it plays. Default: the default output",
+                        "kind": "text",
+                        "label": "PipeWire node",
+                        "max_length": null,
+                        "min_length": null,
+                        "nullable": true,
+                        "pattern": null,
+                        "suggest": null
+                      },
+                      "placeholder": null,
+                      "required": false
+                    }
+                  ],
+                  "help": null,
+                  "kind": "object",
+                  "label": null,
+                  "nullable": false
+                },
+                "kind": "list",
+                "label": "Players",
+                "max_items": null,
+                "min_items": null,
+                "nullable": false,
+                "unique": false
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": {
+                "collapsed": false,
+                "title": "Soloist players"
+              },
+              "name": "soloist_api_key",
+              "node": {
+                "help": "From developer.spotify.com/dashboard/soloist",
+                "kind": "secret",
+                "label": "Soloist API key",
+                "managed": false,
+                "multiline": false,
+                "nullable": true
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": "~/.local/bin/soloist"
+              },
+              "group": {
+                "collapsed": false,
+                "title": "Soloist players"
+              },
+              "name": "soloist_binary",
+              "node": {
+                "format": "path",
+                "help": null,
+                "kind": "text",
+                "label": "Soloist program",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": true
+              },
+              "group": {
+                "collapsed": false,
+                "title": "Other devices"
+              },
+              "name": "other_devices",
+              "node": {
+                "help": "Other Spotify Connect devices, such as a phone",
+                "kind": "boolean",
+                "label": "Show as players",
+                "nullable": false
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": []
+              },
+              "group": {
+                "collapsed": false,
+                "title": "Other devices"
+              },
+              "name": "ignore",
+              "node": {
+                "help": "Spotify device names never shown as players",
+                "item": {
+                  "format": "plain",
+                  "help": null,
+                  "kind": "text",
+                  "label": null,
+                  "max_length": null,
+                  "min_length": null,
+                  "nullable": false,
+                  "pattern": null,
+                  "suggest": null
+                },
+                "kind": "list",
+                "label": "Ignored devices",
+                "max_items": null,
+                "min_items": null,
+                "nullable": false,
+                "unique": false
+              },
+              "placeholder": "Kitchen",
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {
+          "client_id": "4f1c2b"
+        },
+        {
+          "client_id": "4f1c2b",
+          "ignore": [
+            "Kitchen"
+          ],
+          "name": "Music",
+          "other_devices": false,
+          "players": [
+            {
+              "id": "pc",
+              "name": "PC"
+            },
+            {
+              "data_dir": "/home/me/.local/share/soloist-den",
+              "id": "den",
+              "name": "Den",
+              "pipewire_device": "alsa_output.usb"
+            }
+          ],
+          "refresh_token": "AQD",
+          "soloist_api_key": "k3y",
+          "soloist_binary": "/usr/local/bin/soloist"
+        }
+      ]
+    },
+    "streams": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": {
+                "value": "go2rtc"
+              },
+              "group": null,
+              "name": "go2rtc",
+              "node": {
+                "format": "plain",
+                "help": null,
+                "kind": "text",
+                "label": "Go2rtc",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 1984
+              },
+              "group": null,
+              "name": "api_port",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "API port",
+                "maximum": 65535,
+                "minimum": 1,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 8554
+              },
+              "group": null,
+              "name": "rtsp_port",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Rtsp port",
+                "maximum": 65535,
+                "minimum": 1,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 8555
+              },
+              "group": null,
+              "name": "webrtc_port",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Webrtc port",
+                "maximum": 65535,
+                "minimum": 1,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "name": "interfaces",
+              "node": {
+                "help": null,
+                "item": {
+                  "format": "plain",
+                  "help": null,
+                  "kind": "text",
+                  "label": null,
+                  "max_length": null,
+                  "min_length": null,
+                  "nullable": false,
+                  "pattern": null,
+                  "suggest": null
+                },
+                "kind": "list",
+                "label": "Interfaces",
+                "max_items": null,
+                "min_items": null,
+                "nullable": true,
+                "unique": false
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": []
+              },
+              "group": null,
+              "name": "candidates",
+              "node": {
+                "help": null,
+                "item": {
+                  "format": "plain",
+                  "help": null,
+                  "kind": "text",
+                  "label": null,
+                  "max_length": null,
+                  "min_length": null,
+                  "nullable": false,
+                  "pattern": null,
+                  "suggest": null
+                },
+                "kind": "list",
+                "label": "Candidates",
+                "max_items": null,
+                "min_items": null,
+                "nullable": false,
+                "unique": false
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": "auto"
+              },
+              "group": null,
+              "name": "encoder",
+              "node": {
+                "help": null,
+                "kind": "choice",
+                "label": "Encoder",
+                "nullable": false,
+                "options": [
+                  {
+                    "label": "H264 nvenc",
+                    "value": "h264_nvenc"
+                  },
+                  {
+                    "label": "H264 v4l2m2m",
+                    "value": "h264_v4l2m2m"
+                  },
+                  {
+                    "label": "Libx264",
+                    "value": "libx264"
+                  },
+                  {
+                    "label": "Auto",
+                    "value": "auto"
+                  }
+                ]
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {},
+        {
+          "api_port": 1985,
+          "candidates": [
+            "10.0.0.5:8556"
+          ],
+          "encoder": "libx264",
+          "go2rtc": "/usr/bin/go2rtc",
+          "interfaces": [
+            "eth0"
+          ],
+          "rtsp_port": 8555,
+          "webrtc_port": 8556
+        }
+      ]
+    },
+    "tapo": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": null,
+              "group": null,
+              "name": "username",
+              "node": {
+                "help": "Your Tapo account's email",
+                "kind": "secret",
+                "label": "Email",
+                "managed": false,
+                "multiline": false,
+                "nullable": false
+              },
+              "placeholder": null,
+              "required": true
+            },
+            {
+              "default": null,
+              "group": null,
+              "name": "password",
+              "node": {
+                "help": "Your Tapo account's password",
+                "kind": "secret",
+                "label": "Password",
+                "managed": false,
+                "multiline": false,
+                "nullable": false
+              },
+              "placeholder": null,
+              "required": true
+            },
+            {
+              "default": {
+                "value": []
+              },
+              "group": null,
+              "name": "hosts",
+              "node": {
+                "help": "Devices to try when broadcast discovery misses them",
+                "item": {
+                  "format": "ip",
+                  "help": null,
+                  "kind": "text",
+                  "label": null,
+                  "max_length": null,
+                  "min_length": null,
+                  "nullable": false,
+                  "pattern": null,
+                  "suggest": null
+                },
+                "kind": "list",
+                "label": "Addresses",
+                "max_items": null,
+                "min_items": null,
+                "nullable": false,
+                "unique": false
+              },
+              "placeholder": "10.0.0.31",
+              "required": false
+            },
+            {
+              "default": {
+                "value": 15
+              },
+              "group": {
+                "collapsed": true,
+                "title": "Advanced"
+              },
+              "name": "poll_seconds",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Poll interval",
+                "maximum": 300,
+                "minimum": 5,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": "s"
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 300
+              },
+              "group": {
+                "collapsed": true,
+                "title": "Advanced"
+              },
+              "name": "rediscover_seconds",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": "How often to look for lights that went missing, and new ones",
+                "integer": true,
+                "kind": "number",
+                "label": "Search interval",
+                "maximum": null,
+                "minimum": 30,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": "s"
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {
+          "password": "hunter2",
+          "username": "me@example.org"
+        },
+        {
+          "hosts": [
+            "10.0.0.31",
+            "10.0.0.32"
+          ],
+          "password": "hunter2",
+          "poll_seconds": 30,
+          "rediscover_seconds": 600,
+          "username": "me@example.org"
+        }
+      ]
+    },
+    "weather": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": {
+                "value": "Home"
+              },
+              "group": null,
+              "name": "name",
+              "node": {
+                "format": "plain",
+                "help": "Shown as the location name",
+                "kind": "text",
+                "label": "Name",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": null,
+              "group": null,
+              "name": "latitude",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": false,
+                "kind": "number",
+                "label": "Latitude",
+                "maximum": 90,
+                "minimum": -90,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": "\u00b0"
+              },
+              "placeholder": "37.98",
+              "required": true
+            },
+            {
+              "default": null,
+              "group": null,
+              "name": "longitude",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": false,
+                "kind": "number",
+                "label": "Longitude",
+                "maximum": 180,
+                "minimum": -180,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": "\u00b0"
+              },
+              "placeholder": "23.73",
+              "required": true
+            },
+            {
+              "default": {
+                "value": "auto"
+              },
+              "group": null,
+              "name": "timezone",
+              "node": {
+                "format": "plain",
+                "help": "An IANA name, or auto for the place's own",
+                "kind": "text",
+                "label": "Time zone",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": "Europe/Athens",
+              "required": false
+            },
+            {
+              "default": {
+                "value": "celsius"
+              },
+              "group": null,
+              "name": "temperature_unit",
+              "node": {
+                "help": null,
+                "kind": "choice",
+                "label": "Temperature unit",
+                "nullable": false,
+                "options": [
+                  {
+                    "label": "\u00b0C",
+                    "value": "celsius"
+                  },
+                  {
+                    "label": "\u00b0F",
+                    "value": "fahrenheit"
+                  }
+                ]
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 10
+              },
+              "group": {
+                "collapsed": true,
+                "title": "Advanced"
+              },
+              "name": "poll_minutes",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Poll interval",
+                "maximum": 120,
+                "minimum": 1,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": "min"
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 6
+              },
+              "group": null,
+              "name": "alert_hours",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": "How far ahead the alert fields look",
+                "integer": true,
+                "kind": "number",
+                "label": "Alerts ahead",
+                "maximum": 24,
+                "minimum": 1,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": "h"
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {
+          "latitude": 37.98,
+          "longitude": 23.73
+        },
+        {
+          "alert_hours": 12,
+          "latitude": 37.98,
+          "longitude": 23.73,
+          "name": "Athens",
+          "poll_minutes": 30,
+          "temperature_unit": "fahrenheit",
+          "timezone": "Europe/Athens"
+        }
+      ]
+    },
+    "webcam": {
+      "form": {
+        "defs": {},
+        "root": {
+          "fields": [
+            {
+              "default": {
+                "value": "Camera"
+              },
+              "group": null,
+              "name": "name",
+              "node": {
+                "format": "plain",
+                "help": "Its name",
+                "kind": "text",
+                "label": "Name",
+                "max_length": 64,
+                "min_length": 1,
+                "nullable": false,
+                "pattern": null,
+                "suggest": null
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": "/dev/video0"
+              },
+              "group": null,
+              "name": "device",
+              "node": {
+                "format": "plain",
+                "help": "Its USB port, or a V4L2 device path",
+                "kind": "text",
+                "label": "Camera",
+                "max_length": null,
+                "min_length": null,
+                "nullable": false,
+                "pattern": null,
+                "suggest": "cameras"
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 1280
+              },
+              "group": {
+                "collapsed": true,
+                "title": "Picture"
+              },
+              "name": "width",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Width",
+                "maximum": 3840,
+                "minimum": 160,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": "px"
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 960
+              },
+              "group": {
+                "collapsed": true,
+                "title": "Picture"
+              },
+              "name": "height",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Height",
+                "maximum": 2160,
+                "minimum": 120,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": "px"
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": 30
+              },
+              "group": {
+                "collapsed": true,
+                "title": "Picture"
+              },
+              "name": "fps",
+              "node": {
+                "exclusive_maximum": null,
+                "exclusive_minimum": null,
+                "help": null,
+                "integer": true,
+                "kind": "number",
+                "label": "Frame rate",
+                "maximum": 60,
+                "minimum": 1,
+                "multiple_of": null,
+                "nullable": false,
+                "unit": "fps"
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": true
+              },
+              "group": null,
+              "name": "audio",
+              "node": {
+                "help": "Send the camera's microphone with the picture",
+                "kind": "boolean",
+                "label": "Audio",
+                "nullable": false
+              },
+              "placeholder": null,
+              "required": false
+            },
+            {
+              "default": {
+                "value": false
+              },
+              "group": null,
+              "name": "guests",
+              "node": {
+                "help": "Guests (and the TV) may watch too. Off: owners only",
+                "kind": "boolean",
+                "label": "Guests",
+                "nullable": false
+              },
+              "placeholder": null,
+              "required": false
+            }
+          ],
+          "help": null,
+          "kind": "object",
+          "label": null,
+          "nullable": false
+        }
+      },
+      "values": [
+        {},
+        {
+          "audio": false,
+          "device": "/dev/v4l/by-path/usb-0:1:1.0-video-index0",
+          "fps": 15,
+          "guests": true,
+          "height": 480,
+          "name": "Door",
+          "width": 640
+        }
+      ]
+    }
+  }
+}

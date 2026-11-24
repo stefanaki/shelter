@@ -4,7 +4,7 @@ import type { FormSpec, IssueOut, JsonValue } from "../wire.gen";
 import { CallFailed } from "../errors";
 import { fakeHost } from "../testing";
 import corpus from "./corpus.gen.json";
-import { draw, fieldOf, input, list, menu, number, object, save, sent, slot, spec, text, type } from "./fixtures";
+import { draw, fieldOf, input, list, menu, number, object, save, sent, shippedForms, slot, spec, text, type } from "./fixtures";
 import { SchemaForm } from "./index";
 import { locate } from "./issues";
 
@@ -14,9 +14,9 @@ beforeEach(() => {
 });
 
 type Entry = { form: FormSpec; values: Record<string, JsonValue>[] };
-const pipewire = corpus.plugins.pipewire as Entry;
-const news = corpus.plugins.news as Entry;
-const spotify = corpus.plugins.spotify as Entry;
+const pipewire = shippedForms.pipewire as Entry;
+const news = shippedForms.news as Entry;
+const spotify = shippedForms.spotify as Entry;
 const folder = corpus.cases.Folder as Entry;
 const collections = corpus.cases.Collections as Entry;
 
