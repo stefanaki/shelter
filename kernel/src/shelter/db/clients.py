@@ -23,7 +23,6 @@ class ClientRows:
         self._db = db
 
     async def load(self) -> list[StoredClient]:
-        """Clients that are not revoked, in the order they paired."""
         async with self._db.reading() as session:
             rows = await session.scalars(
                 select(ClientRow)
@@ -53,7 +52,6 @@ class ClientRows:
             )
 
     async def revoke(self, client: str, at: float) -> bool:
-        """Mark the client revoked. False when it is unknown or already revoked."""
         async with self._db.writing() as session:
             row = await session.get(ClientRow, client)
             if row is None or row.revoked_at is not None:

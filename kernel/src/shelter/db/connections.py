@@ -28,7 +28,6 @@ class ConnectionRows:
         self._clock = clock
 
     async def load(self) -> dict[str, StoredConnection]:
-        """Every connection by id, in the order they were added."""
         async with self._db.reading() as session:
             rows = await session.scalars(
                 select(ConnectionRow).order_by(ConnectionRow.created_at, ConnectionRow.id)
@@ -65,7 +64,6 @@ class ConnectionRows:
         await self._update(connection, guests=guests)
 
     async def remove(self, connection: str) -> None:
-        """Delete the connection with its store and its entities' last states."""
         async with self._db.writing() as session:
             await session.execute(delete(ConnectionRow).where(ConnectionRow.id == connection))
             await session.execute(

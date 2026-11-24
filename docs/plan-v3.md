@@ -200,7 +200,8 @@ count will grow, as v2's did.
   catalog (also for a connection that is down), `validate` for a saved call, and the typed
   proxies of `hub.get` and `hub.all`.
 - **Architecture:** §4.4, §5.3.
-- **From v2:** `hub/…/operations.py`, `limits.py`, `validation.py`, `caller.py`.
+- **From v2:** `hub/…/operations.py`, `limits.py`, `caller.py`. Slice 4 moved
+  `validation.py` to the kernel.
 - **Done when:** tests call an entity's and a connection's operation; refuse a guest, an
   unconfirmed call, a value outside `OneOf` and `Within`; time a call out; call through a
   proxy and get `ConnectionUnavailable` for a stopped connection; the catalog's schema of
@@ -360,9 +361,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   event trigger, conditions, references, runs through `hub.call`.
 - **Architecture:** §7.3.
 - **From v2:** `hub/…/automation/` (all but the operations and the UI).
-- **Store:** the collections of `kernel/tests/test_store.py`. `last_run` is a field on the
-  automation; decide whether dropping old runs clears it (v2's `last_runs` lost a pruned
-  run).
+- **Store:** the collections of `kernel/tests/test_store.py`. Each store call is its own
+  transaction: keep a run before anything that refers to it, and delete an automation's
+  runs before the automation, so a crash leaves only orphan runs, which the next prune
+  drops.
 - **Done when:** v2's `test_automation.py`, `_triggers.py` and `_thresholds.py` pass; an
   emitted event fires an automation.
 
@@ -391,8 +393,11 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   case uses a test subclass of `TvState` that carries `devmode_hours_left` (LG's, slice 29).
 - **Architecture:** §7.1.
 - **From v2:** `hub/…/agent/` (all but the channel).
-- **Store:** `sessions`, `conversations`, `agent_runs` and `facts`, as
-  `kernel/tests/test_store.py` maps them. A fact's id becomes a string.
+- **Store:** `sessions`, `agent_runs` and `facts`, as `kernel/tests/test_store.py` maps
+  them. A fact's id becomes a string. Each store call is its own transaction: keep a run
+  before its session's time and count, and delete a session's runs before the session,
+  so a crash leaves only orphan runs, which the next prune drops. Keep the facts cap under
+  a lock in the agent: v2 counted and added in one transaction.
 - **Settings:** v2's `LLMSettings` and `AgentSettings` (in `hub/…/config.py`, in git at
   `7e940ae`; slice 4 removed them) become the agent connection's settings, with v2's
   `test_config.py` cases for them: the API key stays secret, `max_rounds` is bounded.

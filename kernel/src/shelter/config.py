@@ -10,6 +10,8 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from shelter_core import ConfigError, Locale
 
+from shelter.validation import summarize
+
 
 @dataclass(frozen=True, slots=True)
 class Paths:
@@ -20,9 +22,6 @@ class Paths:
 
     @classmethod
     def from_env(cls, env: Mapping[str, str], home: Path) -> "Paths":
-        """XDG directories under `shelter/`; `SHELTER_CONFIG_DIR`, `SHELTER_DATA_DIR` and
-        `SHELTER_RUNTIME_DIR` override them. Without `XDG_RUNTIME_DIR` the runtime directory
-        is `run/` in the data directory."""
         config = Path(env.get("XDG_CONFIG_HOME") or home / ".config") / "shelter"
         data = Path(
             env.get("SHELTER_DATA_DIR")
@@ -96,12 +95,4 @@ def load_config(path: Path) -> Config:
     try:
         return Config.model_validate(machine)
     except ValidationError as err:
-        raise ConfigError(f"{path}: {_problems(err)}") from None
-
-
-def _problems(err: ValidationError) -> str:
-    problems: list[str] = []
-    for error in err.errors():
-        where = ".".join(str(part) for part in error["loc"])
-        problems.append(f"{where}: {error['msg']}")
-    return "; ".join(problems)
+        raise ConfigError(f"{path}: {summarize(err, 'the file')}") from None

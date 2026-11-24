@@ -2,6 +2,7 @@
 
 import asyncio
 import os
+import sqlite3
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -11,6 +12,7 @@ from alembic.config import Config as AlembicConfig
 from shelter_core import OperationTimeout
 from sqlalchemy import event
 from sqlalchemy.engine.interfaces import DBAPIConnection
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -25,7 +27,7 @@ TIMEOUT = 10.0
 
 
 def migrate(path: Path) -> None:
-    """Bring the schema up to date. Blocking."""
+    """Blocking."""
     config = AlembicConfig()
     config.set_main_option("script_location", str(MIGRATIONS))
     config.set_main_option("sqlalchemy.url", f"sqlite:///{path}")
@@ -33,7 +35,6 @@ def migrate(path: Path) -> None:
 
 
 def _prepare(path: Path) -> None:
-    """Make the file private (0600; a new directory 0700), then migrate it."""
     private_dir(path.parent)
     # Created before SQLite opens it, so no other user can ever read it.
     os.close(os.open(path, os.O_CREAT | os.O_WRONLY, 0o600))
@@ -48,18 +49,29 @@ def _pragmas(connection: DBAPIConnection, _: ConnectionPoolEntry) -> None:
     cursor.close()
 
 
+def _busy(err: OperationalError) -> bool:
+    # The extended result codes (SQLITE_BUSY_SNAPSHOT, …) keep the primary code in the low byte.
+    return (
+        isinstance(err.orig, sqlite3.OperationalError)
+        and err.orig.sqlite_errorcode & 0xFF == sqlite3.SQLITE_BUSY
+    )
+
+
 class Database:
-    """Built without I/O; `prepare` creates and migrates the file before first use. Each
-    `reading` or `writing` block is bounded by `timeout` seconds."""
+    """Built without I/O; `prepare` creates and migrates the file before first use.
+
+    A `reading` or `writing` block that waits `timeout` seconds raises `OperationTimeout`:
+    SQLite bounds a wait for its lock, and `asyncio.timeout` a wait in Python. Neither stops
+    a statement SQLite is running; its caller waits for it to end."""
 
     def __init__(self, path: Path, timeout: float = TIMEOUT) -> None:
         self._path = path
         self._timeout = timeout
         self._engine = create_async_engine(
             f"sqlite+aiosqlite:///{path}",
-            # SQLite waits for a lock a little longer than the bound, so a caller sees the
-            # bound's error and the waiting thread ends soon after it.
-            connect_args={"timeout": timeout + 1.0},
+            # A cancelled call's rollback queues behind its statement in aiosqlite's thread,
+            # so the statement itself must give up on a lock within the bound.
+            connect_args={"timeout": timeout},
         )
         event.listen(self._engine.sync_engine, "connect", _pragmas)
         self._sessions = async_sessionmaker(self._engine, expire_on_commit=False)
@@ -71,7 +83,6 @@ class Database:
         return db
 
     async def prepare(self) -> None:
-        """Create the file if needed, make it private and migrate it."""
         await asyncio.to_thread(_prepare, self._path)
 
     @asynccontextmanager
@@ -81,7 +92,6 @@ class Database:
 
     @asynccontextmanager
     async def writing(self) -> AsyncGenerator[AsyncSession]:
-        """A session in a transaction, committed when the block ends without an error."""
         async with self._bounded(), self._sessions.begin() as session:
             yield session
 
@@ -91,7 +101,14 @@ class Database:
             async with asyncio.timeout(self._timeout):
                 yield
         except TimeoutError:
-            raise OperationTimeout(f"the database did not answer in {self._timeout:g} s") from None
+            raise self._timed_out() from None
+        except OperationalError as err:
+            if _busy(err):
+                raise self._timed_out() from None
+            raise
+
+    def _timed_out(self) -> OperationTimeout:
+        return OperationTimeout(f"the database did not answer in {self._timeout:g} s")
 
     async def close(self) -> None:
         await self._engine.dispose()

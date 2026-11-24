@@ -351,18 +351,21 @@ the records that match every given id, group and time bound. `delete` returns ho
 deleted. A list is ordered by `at`, then by when each record was added. `put` replaces a
 record with the same id; without `at`, a new record is at now and a replaced one keeps its
 time, so an edited automation or a renewed push subscription keeps its place. A stored
-record that no longer validates is skipped and logged. `Store` and `Collection` are
-protocols in core; the kernel implements them, each call bounded (10 s,
-`OperationTimeout`).
+record that no longer validates is skipped and logged. Each call is its own transaction;
+a change to two records is two calls, so a plugin orders them to leave only harmless
+orphans after a crash. `Store` and `Collection` are protocols in core; the kernel
+implements them. A call that waits 10 s raises `OperationTimeout`: SQLite bounds the wait
+for its lock, and `asyncio.timeout` a wait in Python. Neither stops a statement SQLite is
+running, so a statement stuck in I/O holds its caller.
 
 The queries of v2's automation, agent and notify stores map onto collections
 (`kernel/tests/test_store.py` runs each one):
 
-- Automations: `automations`, and `runs` grouped by automation at their start. The last
-  run of each automation is a field on the automation, written with each run.
-- Agent: `sessions` grouped by client at their last activity, for the client's current
-  conversation; `conversations`, one per session once it has a run, with its title and
-  run count; `agent_runs` grouped by session at their start; `facts`.
+- Automations: `automations`, and `runs` grouped by automation at their start. At start
+  the plugin reads each automation's last run, the newest of its group, as v2 did.
+- Agent: `sessions` grouped by client at their last activity, with the title and run
+  count; the conversations are the sessions with a run, newest first. `agent_runs`
+  grouped by session at their start; `facts`.
 - Notify: `subscriptions` grouped by client, by the endpoint's hash. Unpaired clients come
   from `hub.clients`.
 

@@ -30,7 +30,6 @@ class LastStates:
             return [StoredState(r.entity_id, tuple(r.types), r.value, r.at) for r in rows]
 
     async def save(self, states: Iterable[StoredState]) -> None:
-        """Insert or replace, in one transaction."""
         batch = [
             {"entity_id": s.entity_id, "types": list(s.types), "value": s.value, "at": s.at}
             for s in states

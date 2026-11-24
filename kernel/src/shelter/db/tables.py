@@ -43,8 +43,6 @@ class Base(DeclarativeBase):
 
 
 class ConnectionRow(Base):
-    """One connection of a plugin with its settings, secrets included."""
-
     __tablename__ = "connections"
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     plugin: Mapped[str] = mapped_column(String(64), index=True)
@@ -57,8 +55,6 @@ class ConnectionRow(Base):
 
 
 class ConnectionKVRow(Base):
-    """A key of a connection's store."""
-
     __tablename__ = "connection_kv"
     connection_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     key: Mapped[str] = mapped_column(String(200), primary_key=True)
@@ -78,8 +74,6 @@ class LastStateRow(Base):
 
 
 class ClientRow(Base):
-    """A paired client (TV, phone, CLI). The token is stored hashed."""
-
     __tablename__ = "clients"
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     name: Mapped[str] = mapped_column(String(100))
@@ -91,8 +85,6 @@ class ClientRow(Base):
 
 
 class RecordRow(Base):
-    """A record of a collection in a connection's store."""
-
     __tablename__ = "records"
     __table_args__ = (
         UniqueConstraint("connection_id", "collection", "id"),

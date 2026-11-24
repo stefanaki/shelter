@@ -180,16 +180,21 @@ async def test_opening_again_keeps_the_data(tmp_path: Path) -> None:
 
 async def test_a_call_that_waits_too_long_for_the_database_times_out(tmp_path: Path) -> None:
     path = tmp_path / "shelter.db"
-    db = Database(path, timeout=0.2)
+    bound = 0.3
+    db = Database(path, timeout=bound)
     await db.prepare()
     store = Stores(db, time.time).store("home")
     with closing(sqlite3.connect(path, isolation_level=None)) as other:
         other.execute("BEGIN EXCLUSIVE")
+        started = time.monotonic()
         try:
             with pytest.raises(OperationTimeout, match="database"):
                 await store.set("key", 1)
+            waited = time.monotonic() - started
         finally:
             other.execute("ROLLBACK")
+
+    assert bound <= waited < bound + 0.5
 
     await store.set("key", 2)
     assert await store.get("key") == 2

@@ -54,24 +54,17 @@ class Run(BaseModel):
 class Automation(BaseModel):
     id: str
     name: str
-    last_run: Run | None = None
 
 
 class Session(BaseModel):
+    """A conversation once it has a run."""
+
     id: str
     client: str
     created_at: float
     last_at: float
-
-
-class Conversation(BaseModel):
-    """A session once it has a run."""
-
-    id: str
-    client: str
-    title: str
-    runs: int
-    last_at: float
+    title: str = ""
+    runs: int = 0
 
 
 class AgentRun(BaseModel):
@@ -207,11 +200,7 @@ async def test_a_record_that_no_longer_validates_is_skipped_and_logged(
 
 
 async def record_run(store: Store, automation: Automation, run: Run) -> None:
-    """Keep a run, and the automation's last run on the automation."""
     await store.collection("runs", Run).put(run.id, run, group=automation.id, at=run.started_at)
-    await store.collection("automations", Automation).put(
-        automation.id, automation.model_copy(update={"last_run": run})
-    )
 
 
 async def test_automation_store_automations_lists_every_automation_oldest_first(
@@ -240,11 +229,13 @@ async def test_automation_store_put_replaces_an_automation_and_keeps_its_place(
 
 async def test_automation_store_delete_forgets_an_automation_and_its_runs(store: Store) -> None:
     night, away = Automation(id="night", name="Night"), Automation(id="away", name="Away")
+    for automation in (night, away):
+        await store.collection("automations", Automation).put(automation.id, automation)
     await record_run(store, night, Run(id="r1", automation="night", started_at=1.0))
     await record_run(store, away, Run(id="r2", automation="away", started_at=2.0))
 
-    await store.collection("automations", Automation).delete("night")
     await store.collection("runs", Run).delete(group="night")
+    await store.collection("automations", Automation).delete("night")
 
     assert ids(await store.collection("automations", Automation).list()) == ["away"]
     assert ids(await store.collection("runs", Run).list()) == ["r2"]
@@ -260,17 +251,20 @@ async def test_automation_store_add_run_keeps_the_run_under_its_automation(store
     assert await store.collection("runs", Run).count(group="night") == 1
 
 
-async def test_automation_store_last_runs_is_a_field_on_each_automation(store: Store) -> None:
+async def test_automation_store_last_runs_reads_each_automations_latest_run(
+    store: Store,
+) -> None:
     night, away = Automation(id="night", name="Night"), Automation(id="away", name="Away")
-    await store.collection("automations", Automation).put("away", away)
+    for automation in (night, away):
+        await store.collection("automations", Automation).put(automation.id, automation)
     await record_run(store, night, Run(id="r1", automation="night", started_at=1.0))
     await record_run(store, night, Run(id="r2", automation="night", started_at=2.0))
+    runs = store.collection("runs", Run)
 
-    last_runs = {
-        a.id: a.last_run.id
-        for a in await store.collection("automations", Automation).list()
-        if a.last_run is not None
-    }
+    last_runs: dict[str, str] = {}
+    for automation in await store.collection("automations", Automation).list():
+        for run in await runs.list(group=automation.id, newest_first=True, limit=1):
+            last_runs[automation.id] = run.id
 
     assert last_runs == {"night": "r2"}
 
@@ -321,26 +315,32 @@ async def new_session(store: Store, id: str, client: str, now: float) -> Session
 
 
 async def save_run(store: Store, run: AgentRun) -> None:
-    """Keep the run; the session's conversation counts it, and both move on in time."""
-    ended = run.started_at + run.duration
+    """Keep the run, then count it on its session and move the session on in time."""
     await store.collection("agent_runs", AgentRun).put(
         run.id, run, group=run.session, at=run.started_at
     )
-    conversations = store.collection("conversations", Conversation)
-    known = await conversations.get(run.session)
-    if known is None:
-        conversation = Conversation(
-            id=run.session, client=run.client, title=run.request, runs=1, last_at=ended
-        )
-    else:
-        last_at = max(known.last_at, ended)
-        conversation = known.model_copy(update={"runs": known.runs + 1, "last_at": last_at})
-    await conversations.put(run.session, conversation, at=conversation.last_at)
     sessions = store.collection("sessions", Session)
     session = await sessions.get(run.session)
-    if session is not None:
-        moved = session.model_copy(update={"last_at": conversation.last_at})
-        await sessions.put(session.id, moved, group=session.client, at=moved.last_at)
+    if session is None:
+        return
+    counted = session.model_copy(
+        update={
+            "title": session.title or run.request,
+            "runs": session.runs + 1,
+            "last_at": max(session.last_at, run.started_at + run.duration),
+        }
+    )
+    await sessions.put(counted.id, counted, group=counted.client, at=counted.last_at)
+
+
+async def conversations(store: Store, limit: int) -> list[Session]:
+    sessions = await store.collection("sessions", Session).list(newest_first=True)
+    return [session for session in sessions if session.runs][:limit]
+
+
+async def conversation(store: Store, id: str) -> Session | None:
+    session = await store.collection("sessions", Session).get(id)
+    return session if session is not None and session.runs else None
 
 
 async def test_agent_store_recent_session_is_the_clients_latest_while_not_idle(
@@ -350,7 +350,7 @@ async def test_agent_store_recent_session_is_the_clients_latest_while_not_idle(
     await save_run(store, AgentRun(id="r1", session="s1", client="phone", started_at=10.0))
 
     assert await recent_session(store, "phone", now=100.0) == Session(
-        id="s1", client="phone", created_at=0.0, last_at=11.0
+        id="s1", client="phone", created_at=0.0, last_at=11.0, runs=1
     )
     assert await recent_session(store, "phone", now=11.0 + IDLE) is None
     assert await recent_session(store, "tv", now=100.0) is None
@@ -397,14 +397,11 @@ async def test_agent_store_conversations_lists_sessions_with_runs_latest_first(
         store, AgentRun(id="c", session="s1", client="phone", started_at=4.0, request="off")
     )
 
-    conversations = await store.collection("conversations", Conversation).list(
-        newest_first=True, limit=10
-    )
-
-    assert [(c.id, c.title, c.runs) for c in conversations] == [
+    assert [(c.id, c.title, c.runs) for c in await conversations(store, limit=10)] == [
         ("s1", "lights", 2),
         ("s2", "play", 1),
     ]
+    assert ids(await conversations(store, limit=1)) == ["s1"]
 
 
 async def test_agent_store_conversation_gets_one_session_with_runs(store: Store) -> None:
@@ -412,10 +409,8 @@ async def test_agent_store_conversation_gets_one_session_with_runs(store: Store)
     await new_session(store, "s2", "phone", now=1.0)
     await save_run(store, AgentRun(id="a", session="s1", client="phone", started_at=2.0))
 
-    conversations = store.collection("conversations", Conversation)
-
-    assert (await conversations.get("s1")) is not None
-    assert await conversations.get("s2") is None
+    assert await conversation(store, "s1") is not None
+    assert await conversation(store, "s2") is None
 
 
 async def test_agent_store_delete_conversation_forgets_the_session_and_its_runs(
@@ -427,10 +422,9 @@ async def test_agent_store_delete_conversation_forgets_the_session_and_its_runs(
             store, AgentRun(id=f"{session}-r", session=session, client="phone", started_at=1.0)
         )
 
-    deleted = await store.collection("conversations", Conversation).delete("s1")
-    await store.collection("sessions", Session).delete("s1")
     await store.collection("agent_runs", AgentRun).delete(group="s1")
-    again = await store.collection("conversations", Conversation).delete("s1")
+    deleted = await store.collection("sessions", Session).delete("s1")
+    again = await store.collection("sessions", Session).delete("s1")
 
     assert (deleted, again) == (1, 0)
     assert ids(await store.collection("sessions", Session).list()) == ["s2"]
@@ -477,11 +471,9 @@ async def test_agent_store_prune_forgets_runs_and_sessions_before_a_time(store: 
 
     await store.collection("agent_runs", AgentRun).delete(before=cutoff)
     await store.collection("sessions", Session).delete(before=cutoff)
-    await store.collection("conversations", Conversation).delete(before=cutoff)
 
     assert ids(await store.collection("agent_runs", AgentRun).list()) == ["b"]
     assert ids(await store.collection("sessions", Session).list()) == ["new"]
-    assert ids(await store.collection("conversations", Conversation).list()) == ["new"]
 
 
 MAX_FACTS = 3

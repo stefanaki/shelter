@@ -10,6 +10,7 @@ from sqlalchemy.dialects.sqlite import insert
 
 from shelter.db.database import Database
 from shelter.db.tables import ConnectionKVRow, RecordRow
+from shelter.validation import summarize
 
 log = logging.getLogger(__name__)
 
@@ -183,14 +184,6 @@ class _Collection[M: BaseModel]:
                 row.id,
                 self._name,
                 self._model.__name__,
-                _problems(err),
+                summarize(err, "the value"),
             )
             return None
-
-
-def _problems(err: ValidationError) -> str:
-    problems: list[str] = []
-    for error in err.errors():
-        where = ".".join(str(part) for part in error["loc"]) or "the value"
-        problems.append(f"{where}: {error['msg']}")
-    return "; ".join(problems)
