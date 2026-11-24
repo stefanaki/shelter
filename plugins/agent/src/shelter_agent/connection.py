@@ -1,13 +1,27 @@
-"""The agent's connection: the model its settings name, the agent's loop, and its store."""
+"""The agent's connection: the model its settings name, the agent's loop, its store, its
+channel, and the history operations for owners."""
 
 import time
+from typing import Annotated
 
-from shelter_core import Connection, ConnectionHost
+from pydantic import Field
+from shelter_core import Connection, ConnectionHost, NotFound, action, query
 
 from shelter_agent.agent import NO_MODEL, Agent
+from shelter_agent.channel import AgentChannel
 from shelter_agent.llm import LLM, OpenAICompatible
+from shelter_agent.records import Fact
 from shelter_agent.settings import AgentSettings
 from shelter_agent.store import AgentStore
+from shelter_agent.wire import (
+    AgentRunOut,
+    ConversationDetailOut,
+    ConversationOut,
+    conversation_out,
+    run_out,
+)
+
+type Limit = Annotated[int, Field(ge=1, le=200)]
 
 
 class Assistant(Connection[AgentSettings]):
@@ -22,6 +36,7 @@ class Assistant(Connection[AgentSettings]):
             clock=self.now,
             locale=self.locale,
         )
+        self.chat = AgentChannel(self.agent, self.agent_store, self.channel)
 
     def now(self) -> float:
         return time.time()
@@ -41,7 +56,50 @@ class Assistant(Connection[AgentSettings]):
         )
 
     async def start(self) -> None:
-        pass
+        self.spawn(self.chat.run())
 
     async def health(self) -> str | None:
         return NO_MODEL if self.agent.model is None else None
+
+    # -- history, for owners ----------------------------------------------------------------
+
+    @query("The latest requests to the assistant from every client, newest first.")
+    async def runs(self, limit: Limit = 50) -> list[AgentRunOut]:
+        return [run_out(r) for r in await self.agent_store.runs(limit)]
+
+    @query("Conversations with the assistant on every client, the latest first.")
+    async def conversations(self, limit: Limit = 50) -> list[ConversationOut]:
+        names = self._client_names()
+        return [
+            conversation_out(c, names.get(c.client))
+            for c in await self.agent_store.conversations(limit)
+        ]
+
+    @query("A conversation with its requests, the oldest first.")
+    async def conversation(self, id: str) -> ConversationDetailOut:
+        found = await self.agent_store.conversation(id)
+        if found is None:
+            raise NotFound(f"no conversation {id}")
+        runs = await self.agent_store.session_runs(id)
+        return ConversationDetailOut(
+            conversation=conversation_out(found, self._client_names().get(found.client)),
+            runs=[run_out(r) for r in runs],
+        )
+
+    @action("Delete a conversation and its requests.", agent=False, ui=False)
+    async def delete_conversation(self, id: str) -> None:
+        found = await self.agent_store.conversation(id)
+        if found is None or not await self.agent.delete_conversation(found):
+            raise NotFound(f"no conversation {id}")
+
+    @query("What the assistant remembers for owners, the oldest first.")
+    async def facts(self) -> list[Fact]:
+        return await self.agent_store.facts()
+
+    @action("Forget a remembered fact.", agent=False, ui=False)
+    async def forget(self, id: str) -> None:
+        if not await self.agent_store.delete_fact(id):
+            raise NotFound(f"no fact {id}")
+
+    def _client_names(self) -> dict[str, str]:
+        return {c.id: c.name for c in self.hub.clients.paired()}
