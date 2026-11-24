@@ -60,7 +60,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 1 | Core: errors, settings, state and entities | M | done (93a8839) |
 | 2 | Core: operations and the plugin | M | done (4c6c221) |
 | 3 | Core: the connection and its protocols | M | done (a2effda) |
-| 4 | Kernel: config, database and the store | M | todo |
+| 4 | Kernel: config, database and the store | M | done (0a395af) |
 | 5 | Kernel: the registry | M | todo |
 | 6 | Kernel: operations and proxies | M | todo |
 | 7 | Kernel: the supervisor and the hub door | L | todo |
