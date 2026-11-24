@@ -367,6 +367,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   case uses a test subclass of `TvState` that carries `devmode_hours_left` (LG's, slice 29).
 - **Architecture:** §7.1.
 - **From v2:** `hub/…/agent/` (all but the channel).
+- **Settings:** v2's `LLMSettings` and `AgentSettings` (in `hub/…/config.py`, in git at
+  `7e940ae`; slice 4 removed them) become the agent connection's settings, with v2's
+  `test_config.py` cases for them: the API key stays secret, `max_rounds` is bounded.
 - **Done when:** v2's `test_agent.py`, `_llm.py`, `_snapshot.py` and `_store.py` pass; a
   `confirm` operation runs only after the person's answer.
 
@@ -527,6 +530,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `docs/plan-v3.md` replace the v2 documents. A checklist in `docs/cutover.md`: back up,
   stop v2, migrate, import, deploy, update the Spotify redirect URI, repackage the TV
   launcher, check each plugin and each row of `docs/parity.md` on the home.
+  `import-v2` reads v2's sections raw (`shelter.config.V2_SECTIONS`); then the constant
+  goes, so a v2 section left in `config.toml` is refused by name. The checklist removes the
+  sections. Decide whether `load_config` still refuses a file others can read once it holds
+  no secret.
 - **Architecture:** §10.
 - **Makefile:** `deploy` returns. Not before: it would replace v2 on the home.
 - **Done when:** a copy of the home's v2 database and `config.toml` starts under v3 with

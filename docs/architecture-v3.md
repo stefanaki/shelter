@@ -478,12 +478,14 @@ Auth and processes are v2 §5.5 and §5.6 unchanged.
 
 | What | Where |
 |---|---|
-| Machine settings: port, public URL, locale, backup folder and count | `config.toml` |
+| Machine settings: host, port, public URL, locale, backup folder and count | `config.toml` |
 | Connections (settings, secrets, enabled, guest overrides), clients, last states, store keys, store records | `shelter.db` (SQLite, WAL) |
 | The admin socket, the hub locks | As v2 |
 
-The `connections` and `clients` tables keep v2's shape (V18). Backup, the systemd service
-and `shelter service tailscale` are as v2.
+The `connections` and `clients` tables keep v2's shape (V18). Until the cutover
+`config.toml` may still hold v2's `[llm]`, `[agent]`, `[automation]`, `[streams]`,
+`[screen]` and `[notify]`: the hub skips them, and `import-v2` reads them raw into
+connection settings. Backup, the systemd service and `shelter service tailscale` are as v2.
 
 ## 6. The media interfaces (`shelter-media`)
 

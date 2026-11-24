@@ -1,0 +1,13 @@
+# Copy to ~/.config/shelter/config.toml and `chmod 600` it. Every value shown is the default.
+# It holds this machine's settings only: connections and their settings live in the database.
+
+[hub]
+host = "0.0.0.0"
+port = 8080
+locale = "en"        # en | el
+# Where links from outside the home reach the hub: pairing QR codes, OAuth redirects.
+# public_url = "https://my-pc.my-tailnet.ts.net"
+
+[backup]             # nightly, by `shelter service install`'s timer
+# path = "/mnt/nas/shelter"   # a folder that exists (a mounted share); unset: no backups
+keep = 14            # the newest archives kept

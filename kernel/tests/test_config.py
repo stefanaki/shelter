@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from shelter.config import BackupSettings, Config, Paths, load_config
+from shelter.config import V2_SECTIONS, BackupSettings, Config, HubSettings, Paths, load_config
 from shelter_core import ConfigError
 
 
@@ -15,36 +15,60 @@ def test_a_missing_file_gives_the_defaults(tmp_path: Path) -> None:
     assert load_config(tmp_path / "config.toml") == Config()
 
 
-def test_reads_sections_and_keeps_the_api_key_secret(tmp_path: Path) -> None:
+def test_reads_the_machine_settings(tmp_path: Path) -> None:
     path = write(
         tmp_path / "config.toml",
         """
         [hub]
         port = 9000
+        locale = "el"
         public_url = "https://hub.example"
-
-        [llm]
-        model = "some/model"
-        api_key = "sk-123"
 
         [backup]
         path = "~/nas/shelter"
         keep = 7
-
-        [automation]
-        latitude = 37.9
         """,
     )
 
     config = load_config(path)
 
-    assert config.hub.port == 9000
-    assert config.hub.public_url == "https://hub.example"
-    assert config.llm.api_key is not None
-    assert config.llm.api_key.get_secret_value() == "sk-123"
-    assert "sk-123" not in repr(config)
+    assert config.hub == HubSettings(port=9000, locale="el", public_url="https://hub.example")
     assert config.backup == BackupSettings(path=Path("~/nas/shelter"), keep=7)
-    assert config.plugins == {"automation": {"latitude": 37.9}}
+
+
+def test_v2_sections_are_left_for_import_v2(tmp_path: Path) -> None:
+    path = write(
+        tmp_path / "config.toml",
+        """
+        [hub]
+        port = 9000
+
+        [llm]
+        model = "some/model"
+        api_key = "sk-123"
+
+        [agent]
+        max_rounds = 99
+
+        [automation]
+        latitude = 37.9
+
+        [streams]
+        go2rtc = "go2rtc"
+
+        [screen]
+        allow_any = true
+
+        [notify]
+        subject = "mailto:me@example.com"
+        """,
+    )
+
+    config = load_config(path)
+
+    assert config == Config(hub=HubSettings(port=9000))
+    assert "sk-123" not in repr(config)
+    assert {"llm", "agent", "automation", "streams", "screen", "notify"} == V2_SECTIONS
 
 
 @pytest.mark.parametrize("mode", [0o644, 0o640, 0o604])
@@ -60,8 +84,9 @@ def test_refuses_a_file_others_can_read(tmp_path: Path, mode: int) -> None:
     [
         ("[hub]\nport = 0", "hub.port"),
         ("[hub]\nprot = 8080", "hub.prot"),
-        ("nope = 1", "nope: Input should be a valid dictionary"),
-        ("[agent]\nmax_rounds = 99", "agent.max_rounds"),
+        ("[backup]\nkeep = 0", "backup.keep"),
+        ("nope = 1", "nope: Extra inputs are not permitted"),
+        ("[weather]\nkey = 1", "weather: Extra inputs are not permitted"),
         ("[hub\n", "TOML"),
     ],
 )

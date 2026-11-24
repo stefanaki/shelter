@@ -1,8 +1,5 @@
-"""Machine settings from `config.toml`, written only by the person (D8), and where files live.
-
-The kernel reads `[hub]`, `[llm]`, `[agent]` and `[backup]`; any other table is a single
-plugin's (§4.7).
-"""
+"""Machine settings from `config.toml`, written only by the person, and where files live
+(§5.7). Connections' settings are in the database (V10)."""
 
 import stat
 import tomllib
@@ -10,7 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, SecretStr, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from shelter_core import ConfigError, Locale
 
 
@@ -60,28 +57,9 @@ class HubSettings(_Section):
     host: str = "0.0.0.0"
     port: int = Field(default=8080, ge=1, le=65535)
     locale: Locale = "en"
-    # How owners' phones reach the hub (e.g. the tailnet https URL); used in pairing QR codes.
+    # How a link from outside the home reaches the hub (e.g. the tailnet https URL): pairing
+    # QR codes and OAuth redirects.
     public_url: str | None = None
-
-
-class LLMSettings(_Section):
-    base_url: str = "https://openrouter.ai/api/v1"
-    model: str = ""
-    api_key: SecretStr | None = None
-    # Mark prompt cache points (`cache_control`); off for an endpoint that refuses them.
-    cache: bool = True
-
-
-class AgentSettings(_Section):
-    enabled: bool = True
-    # Each request costs money; guests get the agent only when set.
-    guests: bool = False
-    max_rounds: int = Field(default=8, ge=1, le=30)
-    max_tokens: int = Field(default=1024, ge=64)
-    # A runaway guard; money limits live at the provider.
-    daily_runs: int = Field(default=300, ge=1)
-    session_idle_minutes: float = Field(default=30.0, gt=0)
-    keep_days: int = Field(default=30, ge=1)
 
 
 class BackupSettings(_Section):
@@ -90,25 +68,19 @@ class BackupSettings(_Section):
     keep: int = Field(default=14, ge=1)
 
 
-type _Table = dict[str, JsonValue]
-
-
 class Config(_Section):
     hub: HubSettings = HubSettings()
-    llm: LLMSettings = LLMSettings()
-    agent: AgentSettings = AgentSettings()
     backup: BackupSettings = BackupSettings()
-    # Every other table, by plugin id: a single plugin's settings (`[automation]`), which
-    # that plugin's own model validates.
-    plugins: dict[str, _Table] = Field(default_factory=dict[str, _Table])
 
 
-_KERNEL = frozenset({"hub", "llm", "agent", "backup"})
+# v2 kept plugin settings here. `shelter import-v2` reads them raw into connection settings
+# (V10), so until the cutover the hub skips them.
+V2_SECTIONS = frozenset({"llm", "agent", "automation", "streams", "screen", "notify"})
 
 
 def load_config(path: Path) -> Config:
-    """The settings in `path`, or the defaults when it does not exist. The file holds the
-    LLM key, so one that other users can read is refused."""
+    """The settings in `path`, or the defaults when it does not exist. A v2 file holds the LLM
+    key, so one that other users can read is refused."""
     try:
         if not path.exists():
             return Config()
@@ -120,17 +92,16 @@ def load_config(path: Path) -> Config:
         raise ConfigError(f"{path}: {err.strerror or err}") from None
     except tomllib.TOMLDecodeError as err:
         raise ConfigError(f"{path}: invalid TOML: {err}") from None
-    kernel = {name: data.pop(name) for name in _KERNEL & data.keys()}
+    machine = {name: value for name, value in data.items() if name not in V2_SECTIONS}
     try:
-        return Config.model_validate({**kernel, "plugins": data})
+        return Config.model_validate(machine)
     except ValidationError as err:
         raise ConfigError(f"{path}: {_problems(err)}") from None
 
 
 def _problems(err: ValidationError) -> str:
-    def where(loc: tuple[int | str, ...]) -> str:
-        # A plugin's table is top-level in the file.
-        parts = loc[1:] if loc[:1] == ("plugins",) else loc
-        return ".".join(str(part) for part in parts)
-
-    return "; ".join(f"{where(e['loc'])}: {e['msg']}" for e in err.errors())
+    problems: list[str] = []
+    for error in err.errors():
+        where = ".".join(str(part) for part in error["loc"])
+        problems.append(f"{where}: {error['msg']}")
+    return "; ".join(problems)
