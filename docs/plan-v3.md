@@ -236,12 +236,17 @@ count will grow, as v2's did.
 - **Done when:** the tests of v2's `test_supervisor.py`, `test_connections.py` and
   `test_advanced.py` that v3 keeps pass against inline plugins; a stopped connection loses
   its watchers.
+- **Clients** (built in slice 8 as `PairedClients`, wired here): the hub door's
+  `clients.watch_revoked` registers through the connection, and the connection calls the
+  returned remover on stop. A test shows that a stopped connection's revocation watcher is
+  not called.
 
 ### 8. Kernel: clients and pairing
 - **Build:** paired clients, hashed tokens, roles, pairing with approval, revocation.
 - **Architecture:** §5.5.
 - **From v2:** `hub/…/auth/`, `db/clients.py`; moved, not reshaped.
-- **Done when:** v2's `test_clients.py` and `test_pairing.py` pass.
+- **Done when:** v2's `test_clients.py` and `test_pairing.py` pass; the HTTP forms of
+  `test_pairing.py` are in slice 13.
 
 ### 9. Kernel: sessions and the wire
 - **Build:** the wire models, the WebSocket session, the outbox, the per-role view,
@@ -249,8 +254,8 @@ count will grow, as v2's did.
   client that sees its entity (settles §13).
 - **Architecture:** §5.4.
 - **From v2:** `hub/…/sessions.py`, `outbox.py`, `view.py`, `wire.py`, `http/ws.py`.
-  Slice 8 renamed `Clients.paired(client)` to `is_paired` and `on_revoke` to
-  `watch_revoked`, which returns its remover.
+  Slice 8 renamed the kernel's `Clients` to `PairedClients`, its `paired(client)` to
+  `is_paired` and `on_revoke` to `watch_revoked`, which returns its remover.
 - **Done when:** v2's `test_ws.py` and `test_outbox.py` pass on the v3 messages; a guest
   gets no event of an entity it may not see.
 
@@ -287,9 +292,12 @@ count will grow, as v2's did.
 - **From v2:** `hub/…/http/`, `routes.py`, `uis.py`. `http/media.py` and `http/video.py`
   stay in the quarry for slices 31 and 32. Slice 3 moved `http/oauth.py` into `OAuthLogin`,
   and the status map of `http/errors.py` into core's `http_status`, which the kernel uses.
-- **Pairing routes** (`http/pairing.py`, `http/auth.py`; slice 8 ported `auth/`): the
-  HTTP forms of v2's `test_pairing.py` run here. `test_a_client_pairs_end_to_end` (the
-  `approve_url`, the HttpOnly `SameSite=Strict` cookie, the bearer token),
+- **Pairing routes** (`http/pairing.py`, `http/auth.py`; slice 8 ported `auth/`): `git mv`
+  `v2/hub/tests/test_pairing.py`, which slice 8 left in the quarry, to
+  `kernel/tests/test_pairing_routes.py` (slice 8's module tests of `Pairing` are
+  `kernel/tests/test_pairing.py`). Its HTTP tests run here:
+  `test_a_client_pairs_end_to_end` (the `approve_url`, the HttpOnly `SameSite=Strict`
+  cookie, the bearer token),
   `test_a_browser_gets_no_token_in_the_body`, `test_an_unpaired_caller_is_refused`,
   `test_a_finished_request_can_be_collected_once` (404, one client),
   `test_a_wrong_secret_does_not_collect` and `test_a_non_ascii_secret_does_not_collect`
@@ -314,6 +322,8 @@ count will grow, as v2's did.
 - **Processes:** `serve` picks `SystemdRunner(run_command, hub=hub_key(data_dir))`, or no
   runner for `SHELTER_PROCESSES=off`. `test_service.py` uses `kernel/tests/fake_systemd.py`.
 - **Makefile:** `tailscale` returns (`shelter service tailscale`).
+- **Clients:** the assembly watches revocation with `PairedClients.watch_revoked` (v2's
+  `clients.on_revoke(self.sessions.revoked)` in `hub.py`).
 
 ## The web on v3
 
