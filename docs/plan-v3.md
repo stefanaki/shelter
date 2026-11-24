@@ -762,6 +762,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   they reach `plugins/automation/ui/src/types.gen.ts` as the result types of its queries and
   its state types. A record that no operation returns goes into `Plugin(..., models=[...])`
   (slice 21).
+- **From 23a** (for 20b): `refusal()` refuses an operation with `meta.ui` False, so a
+  hand-written step cannot call `agent.forget`; test it.
 
 ### 21. Notify
 - **Build:** the push sender, subscriptions as a collection, `push`, and `subscribe`,
