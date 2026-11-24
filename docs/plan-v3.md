@@ -58,7 +58,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 |---|---|---|---|
 | 0 | The branch and the quarry | S | done (ef900be) |
 | 1 | Core: errors, settings, state and entities | M | done (93a8839) |
-| 2 | Core: operations and the plugin | M | todo |
+| 2 | Core: operations and the plugin | M | done (4c6c221) |
 | 3 | Core: the connection and its protocols | M | todo |
 | 4 | Kernel: config, database and the store | M | todo |
 | 5 | Kernel: the registry | M | todo |
