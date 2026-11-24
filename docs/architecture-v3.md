@@ -113,7 +113,9 @@ PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
 
 `Plugin` is the static description: id, name, connection class, its entity classes
 (`types`, so the catalog is known while no connection runs), `guidance` for the agent,
-`start_timeout`, and `suggest`, a source for each `Suggest` marker of its settings form.
+`start_timeout`, `suggest`, a source for each `Suggest` marker of its settings form, and
+`models`, the bodies a client reads that no operation returns (notify's push message), so
+typegen writes them too; two of one name are refused.
 Its `operations` are its catalog: the connection's and those of every type (§4.3).
 Defining it refuses a type that leaves out an abstract operation, a helper class in
 `types`, two types with one id, and a `Suggest` marker without its source or a source no
@@ -728,6 +730,9 @@ export default {
   map (an operation id with its arguments and its result), so after
   `const tapo = operations<TapoOperations>()`, `tapo.call(light.id, "tapo.light.set", {on:
   true})` is checked. `call` with a plain string is for an id known only at run time.
+  The named types include the plugin's `models` (§4.1). A plugin with a UI gets them in its
+  `ui/src/types.gen.ts`; one the shell calls that has no UI (notify) gets its named types
+  and its `<Name>Operations` map in the shell's `web/src/core/<plugin>.gen.ts`.
 - **The shell** keeps the frame, navigation, the dashboard, settings, chat and the player.
   Settings draws every connection's form and setup actions the same way. Chat shows while
   an agent connection runs, the player while a media connection does.

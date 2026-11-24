@@ -293,6 +293,27 @@ class TestPlugin:
     def test_defaults(self) -> None:
         plugin = box_plugin()
         assert (plugin.start_timeout, plugin.guidance, plugin.suggest) == (30.0, "", {})
+        assert plugin.models == ()
+
+    def test_models_are_kept_in_order(self) -> None:
+        class Message(BaseModel):
+            text: str
+
+        class Receipt(BaseModel):
+            at: float
+
+        plugin = Plugin("box", "Box", Box, models=[Message, Receipt])
+        assert plugin.models == (Message, Receipt)
+
+    def test_two_models_with_one_name_are_refused(self) -> None:
+        def message() -> type[BaseModel]:
+            class Message(BaseModel):
+                text: str
+
+            return Message
+
+        with pytest.raises(PluginContractError, match="Message"):
+            Plugin("box", "Box", Box, models=[message(), message()])
 
     @pytest.mark.parametrize("plugin_id", ["", "Box", "my-box", "1box", "a.b"])
     def test_bad_id_is_refused(self, plugin_id: str) -> None:
