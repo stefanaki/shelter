@@ -71,7 +71,8 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 12 | Kernel: admin operations and setup actions | M | todo |
 | 13 | Kernel: HTTP, connection routes and plugin UIs | M | todo |
 | 14 | Kernel: the app, the admin socket, the CLI and typegen | M | todo |
-| 15 | SDK: the host, typed calls and registration per type | L | todo |
+| 15a | SDK: the host, typed calls and the Vite preset | M | todo |
+| 15b | SDK: components and forms | M | todo |
 | 16 | Shell: the store, slots, pages and navigation | L | todo |
 | 17 | Shell: settings and setup actions | M | todo |
 | 18 | Weather (tracer bullet) | M | todo |
@@ -97,7 +98,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 38 | The audit: nothing dropped, nothing stale | M | todo |
 | 39 | Cutover | M | todo |
 
-40 slices. L slices are expected to split when they are sized (`/slice` step 2), so the
+41 slices. L slices are expected to split when they are sized (`/slice` step 2), so the
 count will grow, as v2's did.
 
 ---
@@ -338,27 +339,50 @@ count will grow, as v2's did.
   operations.
 - **Processes:** `serve` picks `SystemdRunner(run_command, hub=hub_key(data_dir))`, or no
   runner for `SHELTER_PROCESSES=off`. `test_service.py` uses `kernel/tests/fake_systemd.py`.
-- **Makefile:** `tailscale` returns (`shelter service tailscale`).
+- **Makefile:** `tailscale` returns (`shelter service tailscale`). `typegen` and
+  `typegen-check` return with `web/scripts/typegen.mjs` and its test (moved from slice
+  15a: they need `shelter typegen`); `lint` runs `typegen-check` again. Typegen replaces
+  the hand-written `web/sdk/src/wire.gen.ts` of slice 15a, and writes each UI package's
+  `src/types.gen.ts` with its operations map (`{"<op id>": {args, result}}`, as the SDK's
+  `operations<Ops>()` reads it). `json-schema-to-typescript` is a devDependency of the root
+  `package.json` until `web/` returns in slice 16.
 - **Clients:** the assembly watches revocation with `PairedClients.watch_revoked` (v2's
   `clients.on_revoke(self.sessions.revoked)` in `hub.py`).
 
 ## The web on v3
 
-### 15. SDK: the host, typed calls and registration per type
-- **Build:** `web/sdk` returns from the quarry without its media components, which wait
-  for slice 28. `HostState` on the v3 wire, `call(target, op, args)` typed from the
-  generated operations, `useQuery`, `useEvent`, `routeUrl`, the `PluginUi` shape of §8,
-  the Vite preset with pages in the manifest. Exports that nothing imports are dropped.
-- **Architecture:** §8, §11. Updates `docs/ui.md` §7.
-- **From v2:** `web/sdk/`.
-- **Makefile:** `typegen` and `typegen-check` return, with `web/scripts/typegen.mjs`;
-  `lint` runs `typegen-check` again. The root `vitest.config.ts` returns from `v2/`, and
-  the root `test` script (`vitest run`) runs it. Its projects are globs (`web`, `web/sdk`,
-  `interfaces/*/ui`, `plugins/*/ui`, `webos/app`, the launcher) so each UI joins the run
-  when its slice brings it back, with no edit. `make check` runs `npm test` once a
-  workspace exists. The npm versions come from `v2/package-lock.json`.
+### 15a. SDK: the host, typed calls and the Vite preset
+- **Build:** `web/sdk` returns from the quarry with what a plugin UI runs on: the wire's
+  messages, `HostState` on the v3 wire, `call(target, op, args)` and `useQuery` typed from
+  a package's generated operations, `useEvent`, `routeUrl`, the `PluginUi` shape of §8,
+  i18n, tones, the test host, and the Vite preset with pages in the manifest. Exports that
+  nothing imports are dropped. The wire's types are one module, `web/sdk/src/wire.gen.ts`,
+  written by hand to §5.4 in the shape typegen emits, until slice 14 generates it.
+- **Architecture:** §5.4, §8, §11. Updates `docs/ui.md` §7.
+- **From v2:** `web/sdk/`: `package.json`, `vite.ts`, `tsconfig.plugin.json`, and of `src/`
+  `host.ts`, `hooks.ts`, `source.ts` (as `useQuery`), `errors.ts`, `http.ts`, `i18n.ts`,
+  `time.ts`, `tone.ts`, `testing.tsx`, `test-setup.ts`, with their tests.
+- **Makefile:** the root `vitest.config.ts` returns from `v2/`, and the root `test` script
+  (`vitest run`) runs it. Its projects are globs (`web`, `web/sdk`, `interfaces/*/ui`,
+  `plugins/*/ui`, `webos/app`, the launcher) so each UI joins the run when its slice
+  brings it back, with no edit. `make check` runs `npm test` and the typecheck once a
+  workspace exists. The npm versions come from `v2/package-lock.json`. `typegen` and
+  `typegen-check` need `shelter typegen`, so they return in slice 14.
 - **Done when:** the SDK's own tests pass; a wrong argument to `call` is a type error in a
-  test fixture.
+  test fixture; a plugin UI's build lists its pages in its manifest.
+
+### 15b. SDK: components and forms
+- **Build:** the design system returns: `components/ui`, the compositions of
+  `components/shelter` that are not media (slice 28), `forms/` with its corpus,
+  `ui/markdown`, `Qr`, `steps`, `lib/utils`, the theme and the Tailwind preset.
+  `RangeSlider` and `ColourSwatches` read a `Range` and a list from the entity's state (V5)
+  where v2 read `ranges` and `options`; `DataTable` and `TimeSeriesChart` draw the state of
+  `useQuery`; `stepLabel` labels a `Call` (`{target, op, args}`). Exports that nothing
+  imports are dropped (§11).
+- **Architecture:** §8, §11. Updates `docs/ui.md` §6.
+- **From v2:** the rest of `web/sdk/` but `src/media/` and the media components.
+- **Done when:** their tests pass; the Vite preset's test builds a fixture that draws SDK
+  components.
 
 ### 16. Shell: the store, slots, pages and navigation
 - **Build:** `web/` returns without `player/`, `chat/` and `MiniPlayer`. The store on the
