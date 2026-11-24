@@ -82,7 +82,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 18 | Weather (tracer bullet) | M | todo |
 | 19 | Automations: model, triggers and runs | L | done (89e1b3d) |
 | 20 | Automations: operations and the editor | M | todo |
-| 21 | Notify | M | todo |
+| 21 | Notify | M | done (161bb99) |
 | 22a | Agent: the model, the store and the snapshot | M | done (46f439b) |
 | 22b | Agent: the loop, tools and the confirmation relay | M | done (2656b95) |
 | 23 | Agent: the channel and chat | M | todo |
