@@ -24,6 +24,10 @@ class PairCheck(_Wire):
 
 
 class PairStartOut(_Wire):
+    """The answer to `POST /api/pair`: the code an owner approves, and what the device checks
+    its request with. `approve_url` is where an owner approves it, when the hub knows its
+    public URL."""
+
     request_id: str
     secret: str
     code: str
@@ -32,6 +36,8 @@ class PairStartOut(_Wire):
 
 
 class PairCheckOut(_Wire):
+    """The answer to `POST /api/pair/check`."""
+
     status: PairingStatus
     client: ClientOut | None = None
     token: str | None = None

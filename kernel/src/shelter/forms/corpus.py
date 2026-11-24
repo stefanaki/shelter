@@ -1,5 +1,5 @@
 """The corpus of forms for the SDK's tests: each shipped plugin's settings and each edge-case
-model, with its form spec and valid stored values. `make typegen` writes it (§4.1)."""
+model, with its form spec and valid stored values. `make typegen` writes it."""
 
 from collections.abc import Mapping, Sequence
 

@@ -715,6 +715,13 @@ export default {
   map (an operation id with its arguments and its result), so after
   `const tapo = operations<TapoOperations>()`, `tapo.call(light.id, "tapo.light.set", {on:
   true})` is checked. `call` with a plain string is for an id known only at run time.
+  Typegen finds a plugin's UI as the hub does (§4.8) and an interface package's at
+  `interfaces/<i>/ui`, with the entity types the modules of `shelter_<i>` define; it
+  imports that package by name, so the kernel still depends on no interface. The map
+  `<Package>Operations` holds every operation of the package's types (and its
+  connection's), each `{args: <Op id>Args, result}`, the result as serialized. The SDK's
+  `wire.gen.ts` holds the wire's messages, the pairing bodies and `KernelOperations`, which
+  the shell calls. `make lint` fails on a generated file that is out of date.
 - **The shell** keeps the frame, navigation, the dashboard, settings, chat and the player.
   Settings draws every connection's form and setup actions the same way. Chat shows while
   an agent connection runs, the player while a media connection does.
