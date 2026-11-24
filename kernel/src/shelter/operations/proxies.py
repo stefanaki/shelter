@@ -22,16 +22,15 @@ from shelter_core import (
 from shelter.operations.bounded import bounded, failed
 from shelter.registry import Registry
 
-# A method that is no operation gets an operation's default timeout.
-_METHOD_TIMEOUT = 10.0
-
 
 class Proxies:
     """The proxies of `hub.get` and `hub.all`, and of a call's entity arguments. A proxy finds
-    its entity at each call and runs it as the hub: no role check, no confirmation."""
+    its entity at each call and runs it as the hub: no role check, no confirmation.
+    `method_timeout` bounds a coroutine method that is no operation."""
 
-    def __init__(self, registry: Registry) -> None:
+    def __init__(self, registry: Registry, *, method_timeout: float = 10.0) -> None:
         self._registry = registry
+        self._method_timeout = method_timeout
         self._classes: dict[type[Entity[State]], type[EntityProxy]] = {}
 
     def get[E: Entity[State]](self, cls: type[E], entity_id: str) -> E:
@@ -49,7 +48,7 @@ class Proxies:
             raise PluginContractError(f"{cls.__name__} is a helper, not an entity type")
         proxy_class = self._classes.get(cls)
         if proxy_class is None:
-            proxy_class = EntityProxy.subclass(cls)
+            proxy_class = EntityProxy.subclass(cls, self._method_timeout)
             self._classes[cls] = proxy_class
         return proxy_class
 
@@ -65,7 +64,8 @@ class Proxies:
 
 class EntityProxy:
     """The members that every proxy class has in place of `Entity`'s. It comes before the
-    interface in the proxy class's bases, so these win over the interface's."""
+    interface in the proxy class's bases, and the proxy class forwards none of these names,
+    so they win over an entity class that overrides them."""
 
     _interface: ClassVar[type[Entity[State]]]
 
@@ -90,22 +90,26 @@ class EntityProxy:
 
     @property
     def name(self) -> str:
-        return self._proxied().name
+        return self._read("name", lambda entity: entity.name)
 
     @property
     def guests(self) -> bool:
-        return self._proxied().guests
+        return self._read("guests", lambda entity: entity.guests)
 
     @property
     def status(self) -> ReportedStatus | None:
-        return self._proxied().status
+        return self._read("status", lambda entity: entity.status)
 
     @property
     def state(self) -> State:
-        return self._proxied().state
+        return self._read("state", lambda entity: entity.state)
+
+    @state.setter
+    def state(self, state: State) -> None:
+        raise self._not_its_own("state")
 
     def capture(self) -> Call | None:
-        return self._proxied().capture()
+        return self._read("capture", lambda entity: entity.capture())
 
     def update(self, **changes: object) -> None:
         raise self._not_its_own("update")
@@ -136,26 +140,43 @@ class EntityProxy:
             raise NotFound(f"{entity_id} is not a {self._interface.type_id}")
         return entity
 
+    def _read[T](self, member: str, read: Callable[[Entity[State]], T]) -> T:
+        """`read` of the entity now, with a plugin's error in the core hierarchy."""
+        entity = self._proxied()
+        try:
+            return read(entity)
+        except ShelterError:
+            raise
+        except Exception as err:
+            raise failed(f"{member} on {self._proxied_id}", err) from err
+
     def _not_its_own(self, member: str) -> PluginContractError:
         return PluginContractError(
             f"{self._proxied_id}: {member} is for its own connection, not a proxy"
         )
 
     @classmethod
-    def subclass(cls, interface: type[Entity[State]]) -> type["EntityProxy"]:
+    def subclass(cls, interface: type[Entity[State]], method_timeout: float) -> type["EntityProxy"]:
         """A proxy class of `interface`: its public methods and properties forward to the
         entity."""
         timeouts = {
             spec.method: spec.meta.timeout for spec in entity_operations(interface).values()
         }
+        members = _members(interface)
+        if taken := sorted(name for name in members if _is_proxy_only(name)):
+            raise PluginContractError(
+                f"{interface.__name__}: a proxy has its own {', '.join(taken)}"
+            )
 
         def body(namespace: dict[str, object]) -> None:
             namespace["_interface"] = interface
-            for name, member in _members(interface).items():
+            for name, member in members.items():
+                if hasattr(EntityProxy, name):
+                    continue
                 if isinstance(member, property):
                     namespace[name] = cls._forward_property(name)
                 elif inspect.iscoroutinefunction(member):
-                    timeout = timeouts.get(name, _METHOD_TIMEOUT)
+                    timeout = timeouts.get(name, method_timeout)
                     namespace[name] = cls._forward_coroutine(name, timeout)
                 else:
                     namespace[name] = cls._forward_function(name)
@@ -165,6 +186,11 @@ class EntityProxy:
         proxy_class = types.new_class(
             f"{interface.__name__}Proxy", (cls, interface), {"helper": True}, body
         )
+        if abstract := sorted(getattr(proxy_class, "__abstractmethods__", ())):
+            raise PluginContractError(
+                f"{interface.__name__}: a proxy forwards only public members, so "
+                f"{', '.join(abstract)} cannot be abstract"
+            )
         if not issubclass(proxy_class, EntityProxy):
             raise TypeError(f"{proxy_class.__name__} is not an EntityProxy")
         return proxy_class
@@ -181,13 +207,7 @@ class EntityProxy:
     @staticmethod
     def _forward_function(name: str) -> Callable[..., object]:
         def forward(self: EntityProxy, *args: object, **kwargs: object) -> object:
-            method = getattr(self._proxied(), name)
-            try:
-                return method(*args, **kwargs)
-            except ShelterError:
-                raise
-            except Exception as err:
-                raise failed(f"{name} on {self.id}", err) from err
+            return self._read(name, lambda entity: getattr(entity, name)(*args, **kwargs))
 
         forward.__name__ = forward.__qualname__ = name
         return forward
@@ -195,7 +215,7 @@ class EntityProxy:
     @staticmethod
     def _forward_property(name: str) -> property:
         def read(self: EntityProxy) -> object:
-            return getattr(self._proxied(), name)
+            return self._read(name, lambda entity: getattr(entity, name))
 
         return property(read)
 
@@ -213,3 +233,8 @@ def _members(cls: type[Entity[State]]) -> dict[str, object]:
             if inspect.isfunction(member) or isinstance(member, property):
                 members[name] = member
     return members
+
+
+def _is_proxy_only(name: str) -> bool:
+    """A member of the proxy that `Entity` lacks would hide the interface's own."""
+    return hasattr(EntityProxy, name) and not hasattr(Entity, name)

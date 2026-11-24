@@ -1,10 +1,23 @@
+import json
+
 import pytest
 from hello_plugin import HELLO, OTHER, Door, Hello, Lamp, LampState, Other, Radio, Tower
 from hub_assembly import TestHub
 from pydantic import JsonValue
 from shelter.operations import TARGETS_KEY
 from shelter.registry import EntityRecord
-from shelter_core import Call, InvalidArguments, Issue, NotFound, Range, action
+from shelter_core import (
+    Call,
+    Caller,
+    InvalidArguments,
+    Issue,
+    NotFound,
+    PermissionDenied,
+    Range,
+    action,
+)
+
+GUEST = Caller("guest", "visitor")
 
 
 @pytest.fixture
@@ -115,6 +128,18 @@ class TestSchema:
         assert schema["properties"] == {
             "seconds": {"default": 1, "title": "Seconds", "type": "integer"}
         }
+
+    async def test_a_guest_s_schema_shows_only_what_guests_see(
+        self, hub: TestHub, home: Hello
+    ) -> None:
+        hub.registry.override_guests("home", {"hall": True})
+
+        schema = hub.operations.catalog.schema("hello.lamp.set", caller=GUEST)
+
+        assert schema[TARGETS_KEY] == ["home.hall"]
+        assert "Aurora" not in json.dumps(schema)
+        with pytest.raises(PermissionDenied, match="guests"):
+            hub.operations.catalog.schema("hello.lamp.set_white", caller=GUEST)
 
     def test_an_operation_targets_nothing_while_no_connection_runs(self, hub: TestHub) -> None:
         assert hub.operations.catalog.schema("hello.lamp.set")[TARGETS_KEY] == []

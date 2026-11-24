@@ -1,16 +1,43 @@
+from abc import abstractmethod
+from collections.abc import Callable
+
 import pytest
 from hello_plugin import HELLO, OTHER, Door, Hello, Lamp, LampState, Other, Radio, Speaker, Tower
 from hub_assembly import TestHub
+from shelter.operations import Proxies
 from shelter.registry import EntityRecord
 from shelter_core import (
     ConnectionUnavailable,
     Entity,
+    Event,
     NotFound,
     OperationFailed,
     OperationTimeout,
     PluginContractError,
     State,
 )
+
+
+class Pressed(Event, package="hello"):
+    pass
+
+
+class Moody(Lamp, package="hello"):
+    def update(self, **changes: object) -> None:
+        super().update(**changes)
+
+    def offline(self) -> None:
+        super().offline()
+
+
+class Shy(Lamp, package="hello"):
+    @abstractmethod
+    def _secret(self) -> None: ...
+
+
+class Odd(Lamp, package="hello"):
+    def subclass(self) -> str:
+        return "odd"
 
 
 @pytest.fixture
@@ -97,6 +124,52 @@ class TestCalls:
             desk.offline()
         assert held(hub, "home.desk", Lamp).state.on is False
 
+    async def test_a_proxy_refuses_every_change_of_the_entity(
+        self, hub: TestHub, home: Hello
+    ) -> None:
+        desk = hub.proxies.get(Lamp, "home.desk")
+        refusals: list[Callable[[], None]] = [
+            lambda: setattr(desk, "state", LampState(on=True)),
+            lambda: desk.emit(Pressed()),
+            lambda: desk.attach("home", hub.registry),
+            desk.detach,
+        ]
+
+        for refused in refusals:
+            with pytest.raises(PluginContractError, match=r"home\.desk"):
+                refused()
+        assert held(hub, "home.desk", Lamp).state.on is False
+
+    async def test_an_entity_class_that_overrides_a_change_still_refuses_it(
+        self, hub: TestHub, home: Hello
+    ) -> None:
+        home.add(Moody("moody"))
+        moody = hub.proxies.get(Moody, "home.moody")
+
+        with pytest.raises(PluginContractError, match="update"):
+            moody.update(on=True)
+        with pytest.raises(PluginContractError, match="offline"):
+            moody.offline()
+        assert held(hub, "home.moody", Moody).status == "live"
+
+    async def test_a_proxy_reaches_an_optional_interface_method(
+        self, hub: TestHub, home: Hello
+    ) -> None:
+        radio = hub.proxies.get(Speaker, "home.radio")
+        await radio.set_volume(5)
+
+        await radio.mute()
+
+        assert held(hub, "home.radio", Radio).state.volume == 0
+
+    def test_an_interface_with_a_private_abstract_member_has_no_proxy(self, hub: TestHub) -> None:
+        with pytest.raises(PluginContractError, match="_secret"):
+            hub.proxies.get(Shy, "home.shy")
+
+    def test_an_interface_member_the_proxy_has_is_refused(self, hub: TestHub) -> None:
+        with pytest.raises(PluginContractError, match="subclass"):
+            hub.proxies.get(Odd, "home.odd")
+
     def test_a_helper_class_has_no_proxy(self, hub: TestHub) -> None:
         with pytest.raises(PluginContractError, match="helper"):
             hub.proxies.get(Entity, "home.desk")
@@ -156,6 +229,24 @@ class TestBounds:
     async def test_a_plugin_error_becomes_operation_failed(self, hub: TestHub, home: Hello) -> None:
         with pytest.raises(OperationFailed, match="bad state"):
             await hub.proxies.get(Lamp, "home.desk").fail()
+
+    async def test_a_method_that_is_no_operation_has_the_default_bound(
+        self, hub: TestHub, home: Hello
+    ) -> None:
+        proxies = Proxies(hub.registry, method_timeout=0.01)
+
+        with pytest.raises(OperationTimeout, match="linger"):
+            await proxies.get(Lamp, "home.desk").linger()
+
+    async def test_a_sync_member_s_error_becomes_operation_failed(
+        self, hub: TestHub, home: Hello
+    ) -> None:
+        desk = hub.proxies.get(Lamp, "home.desk")
+
+        with pytest.raises(OperationFailed, match=r"broken on home\.desk failed: cracked"):
+            desk.broken()
+        with pytest.raises(OperationFailed, match=r"fragile on home\.desk failed: cracked"):
+            _ = desk.fragile
 
     async def test_a_shelter_error_passes_through(self, hub: TestHub, home: Hello) -> None:
         with pytest.raises(NotFound, match="no such scene"):

@@ -78,10 +78,16 @@ class Catalog(Protocol):
         ...
 
     def schema(
-        self, op: str, *, generator: type[GenerateJsonSchema] = GenerateJsonSchema
+        self,
+        op: str,
+        *,
+        caller: Caller | None = None,
+        generator: type[GenerateJsonSchema] = GenerateJsonSchema,
     ) -> dict[str, JsonValue]:
         """The operation's argument schema as a person fills it in, with the entities it may
-        target now. `generator` writes the argument model's schema. Raises `NotFound`."""
+        target now that `caller` may see; by default the hub, which sees all. `generator`
+        writes the argument model's schema. Raises `NotFound`, and `PermissionDenied` for a
+        guest and an operation that is not for guests."""
         ...
 
     def validate(self, call: Call) -> None:

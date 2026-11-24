@@ -98,12 +98,22 @@ class Lamp(Entity[LampState], package="hello"):
         self.calls.append(f"blink {times}")
         return times
 
+    async def linger(self) -> None:
+        await asyncio.sleep(1)
+
     def brightest(self) -> str:
         return f"{self.local_id} at full"
+
+    def broken(self) -> str:
+        raise ValueError("cracked")
 
     @property
     def effect_count(self) -> int:
         return len(self.state.effects)
+
+    @property
+    def fragile(self) -> int:
+        raise ValueError("cracked")
 
 
 class SpeakerState(State):
@@ -115,6 +125,10 @@ class Speaker(Entity[SpeakerState], package="audio"):
     @abstractmethod
     async def set_volume(self, level: int) -> None: ...
 
+    @action("Mute a speaker")
+    async def mute(self) -> None:
+        await self.set_volume(0)
+
 
 class Radio(Speaker, package="hello"):
     def __init__(self, local_id: str, *, guests: bool = False) -> None:
@@ -124,6 +138,7 @@ class Radio(Speaker, package="hello"):
 
     async def set_volume(self, level: int) -> None:
         self.calls.append(f"radio volume {level}")
+        self.update(volume=level)
 
 
 class Tower(Speaker, package="other"):

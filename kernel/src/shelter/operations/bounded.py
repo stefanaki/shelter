@@ -25,6 +25,5 @@ async def bounded[T](what: str, seconds: float, call: Awaitable[T]) -> T:
 
 
 def failed(what: str, err: Exception) -> OperationFailed:
-    """`err` from a plugin's code, logged with its traceback."""
     log.error("%s failed", what, exc_info=err)
     return OperationFailed(f"{what} failed: {describe_error(err)}")

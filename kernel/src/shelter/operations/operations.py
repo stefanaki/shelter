@@ -16,7 +16,7 @@ from shelter_core import (
 )
 
 from shelter.operations.bounded import bounded
-from shelter.operations.catalog import Connections, OperationCatalog
+from shelter.operations.catalog import KERNEL_NAMESPACES, Connections, OperationCatalog
 from shelter.operations.proxies import Proxies
 from shelter.registry import Registry
 
@@ -45,11 +45,15 @@ class Operations:
     def add_kernel(self, namespace: str, handlers: object) -> None:
         """Add the `@action` and `@query` methods of `handlers` as `<namespace>.<method>`,
         called with the target `namespace`. They are owner-only and no agent tools."""
+        if namespace not in KERNEL_NAMESPACES:
+            raise RuntimeError(f"{namespace!r} is not a kernel namespace")
+        if namespace in self._kernel:
+            raise RuntimeError(f"the kernel's {namespace!r} operations are added already")
         specs = connection_operations(type(handlers), namespace)
         for spec in specs.values():
             if spec.meta.guests or spec.meta.agent:
                 raise RuntimeError(f"{spec.id}: kernel operations are owner-only, no tools")
-        self._catalog.add_kernel(namespace, specs)
+        self._catalog.add_kernel(specs)
         self._kernel[namespace] = handlers
 
     async def call(
@@ -61,21 +65,18 @@ class Operations:
         *,
         confirmed: bool = False,
     ) -> object:
-        """Run `op` on `target`, an entity id or a connection id, as `caller`."""
+        """Run `op` on `target` as `caller`. The target is an entity id, a connection id, or
+        for a kernel operation its namespace."""
         spec = self._catalog.find(op)
         if caller.role == "guest" and not spec.meta.guests:
             raise PermissionDenied(f"{op} is not allowed for guests")
-        kwargs = self._catalog.checked(spec, target, args)
+        kwargs = self._catalog.checked(spec, target, args, caller.role)
         method = self._method(spec, target)
-        named: list[str] = []
         for param, entity_class in spec.entities.items():
             entity_id = str(kwargs[param])
             # Refused now, not at the proxy's first use, so the call has no half effect.
             self._running_entity(op, entity_id)
             kwargs[param] = self._proxies.get(entity_class, entity_id)
-            named.append(entity_id)
-        if caller.role == "guest":
-            self._check_guests(op, [target, *named] if spec.target is not None else named)
         if spec.meta.confirm and not confirmed:
             raise ConfirmationRequired(f"{op} needs a person's approval")
         what = f"{op} on {target} for {caller.name}"
@@ -97,9 +98,3 @@ class Operations:
             connection = entity_id.rpartition(".")[0]
             raise ConnectionUnavailable(f"{op}: connection {connection!r} is not running")
         return entity
-
-    def _check_guests(self, op: str, entity_ids: list[str]) -> None:
-        for entity_id in entity_ids:
-            info = self._registry.info(entity_id)
-            if info is None or not info.guests:
-                raise PermissionDenied(f"{op}: {entity_id} is not visible to guests")

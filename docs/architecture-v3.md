@@ -283,9 +283,11 @@ An operation is a method of an entity or of a connection (V6).
   `ConnectionUnavailable` while the entity's connection is down.
 - A proxy call runs as the hub: no role check, no confirmation. A plugin that acts for a
   guest checks visibility itself, with `entities()`.
-- `catalog.schema(op)` is the argument schema with the values and bounds its targets
-  offer, and `x-shelter-targets`: the ids of what it may target now, the running entities
-  of its type or the running connections of its plugin. `catalog.validate(call)` refuses
+- `catalog.schema(op, caller=)` is the argument schema with the values and bounds its
+  targets offer, and `x-shelter-targets`: the ids of what it may target now, the running
+  entities of its type or the running connections of its plugin. For a guest it holds only
+  the entities guests see, and an operation not for guests is `PermissionDenied`; the
+  agent asks with the client it acts for. `catalog.validate(call)` refuses
   an unknown operation or target (`NotFound`), a target of another type or plugin, an
   entity argument of another type, and arguments that do not parse or that a running
   target's state does not allow (`InvalidArguments`). A target that is down passes.
@@ -478,12 +480,15 @@ An entity object is added once: `Entity.connection` is set by `attach` and stays
 
 ### 5.3 Operations
 
-`call(target, op, args, caller, confirmed=False)` is the one way to run an operation: find
-the target, parse the arguments, check `OneOf` and `Within`, resolve entity arguments, check
-the role and guest visibility, refuse a `confirm` operation that is not confirmed, bound
-the call, map errors. The UI, the agent and automations all use it. An unknown operation
-or target is `NotFound`; a target of another type or plugin is `InvalidArguments`; a known
-target whose connection is down is `ConnectionUnavailable`. The kernel's own operations
+`call(target, op, args, caller, confirmed=False)` is the one way to run an operation. In
+order: find the operation; refuse a guest an operation not for guests; parse the
+arguments; refuse a guest the target or an entity argument that guests do not see, an
+unknown entity the same way, so a guest learns nothing of a hidden one; check the target;
+check `OneOf` and `Within` against its state; resolve entity arguments to proxies; refuse
+a `confirm` operation that is not confirmed; bound the call; map errors. The UI, the agent
+and automations all use it. An unknown operation or target is `NotFound`; a target of
+another type or plugin is `InvalidArguments`; a known target whose connection is down is
+`ConnectionUnavailable`. The kernel's own operations
 (`connections.*`, `clients.*`, `pairing.*`) are registered beside the plugins', owner-only
 and no agent tools. Their target is their namespace (`call("pairing", "pairing.approve",
 …)`), and `hub.catalog` does not list them, so no plugin offers them as a tool or a step.
@@ -492,8 +497,11 @@ The kernel needs two things of the supervisor here (`Connections`): the plugin o
 connection it knows, running or not, and the object of a running one. Entity objects come
 from the registry. A proxy class is built once per entity class: a subclass of it, after a
 base that stands in for `Entity`'s own members, with a forwarder for each of its public
-methods and properties. A proxy refuses `update`, `offline` and `emit`: only the entity's
-own connection changes it.
+methods and properties, except the names that base has. A proxy refuses setting `state`,
+`update`, `offline`, `emit`, `attach` and `detach`, also when the entity class overrides
+them: only the entity's own connection changes it. An entity class with a private abstract
+member, or a public member named like one of the proxy's own (`subclass`), has no proxy.
+A plugin's error in a proxied method or property becomes `OperationFailed`.
 
 ### 5.4 Sessions and the wire
 

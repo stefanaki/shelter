@@ -13,6 +13,7 @@ from shelter_core import (
     OperationFailed,
     OperationTimeout,
     PermissionDenied,
+    Plugin,
     PluginContractError,
     Range,
     action,
@@ -334,6 +335,35 @@ class TestRoles:
 
         assert home.desk.calls == ["follow home.front locked=True"]
 
+    @pytest.mark.parametrize(
+        ("target", "args"),
+        [
+            ("home.hall", {"on": True, "effect": "Nope"}),
+            ("home.back", {"on": True}),
+            ("home.attic", {"on": True}),
+        ],
+        ids=["value it does not offer", "another type", "unknown"],
+    )
+    async def test_a_guest_learns_nothing_of_a_target_it_may_not_see(
+        self, hub: TestHub, home: Home, target: str, args: dict[str, JsonValue]
+    ) -> None:
+        with pytest.raises(PermissionDenied) as refused:
+            await call(hub, target, "hello.lamp.set", args, GUEST)
+
+        assert str(refused.value) == f"hello.lamp.set: {target} is not visible to guests"
+
+    async def test_a_guest_learns_nothing_of_an_entity_argument_it_may_not_see(
+        self, hub: TestHub, home: Home
+    ) -> None:
+        cabin = await hub.start("cabin", "hello", Hello)
+        cabin.add(Door("porch"))
+        hub.stop("cabin")
+
+        for door in ("cabin.porch", "cabin.attic"):
+            with pytest.raises(PermissionDenied) as refused:
+                await call(hub, "home.desk", "hello.lamp.follow", {"door": door}, GUEST)
+            assert str(refused.value) == f"hello.lamp.follow: {door} is not visible to guests"
+
     async def test_the_owner_s_override_decides_what_guests_see(
         self, hub: TestHub, home: Home
     ) -> None:
@@ -424,6 +454,11 @@ class TestKernelOperations:
         hub.operations.add_kernel("connections", Desk())
         with pytest.raises(RuntimeError, match="connections"):
             hub.operations.add_kernel("connections", Desk())
+
+
+def test_a_kernel_namespace_is_refused_to_a_plugin() -> None:
+    with pytest.raises(PluginContractError, match="pairing"):
+        TestHub(Plugin("pairing", "Pairing", Hello, types=[Lamp, Door]))
 
 
 def test_a_plugin_id_is_installed_once() -> None:
