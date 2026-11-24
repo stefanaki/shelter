@@ -8,12 +8,12 @@ from pydantic import JsonValue
 
 
 def describe_error(err: BaseException) -> str:
-    """An error for people: its message, or its type when it has none (e.g. ConnectTimeout)."""
+    # Some errors have no message: httpx's ConnectTimeout, for one.
     return str(err) or type(err).__name__
 
 
 class ShelterError(Exception):
-    """Base class. `code` is stable and safe to show to clients."""
+    """`code` is stable and safe to show to clients."""
 
     code: ClassVar[str] = "error"
 
@@ -24,9 +24,9 @@ class NotFound(ShelterError):
 
 @dataclass(frozen=True, slots=True)
 class Issue:
-    """One problem with one value, as pydantic reports it: a form shows it on its field.
-    `loc` is field names and list indexes, empty for the value as a whole; `type` and `ctx`
-    are pydantic's (`string_too_short`, `{"min_length": 3}`)."""
+    """One problem with one value, as pydantic reports it, so a form shows it on its field.
+    `loc` is empty for the value as a whole; `type` and `ctx` are pydantic's
+    (`string_too_short`, `{"min_length": 3}`)."""
 
     loc: tuple[str | int, ...]
     type: str
@@ -47,7 +47,7 @@ class PermissionDenied(ShelterError):
 
 
 class ConfirmationRequired(ShelterError):
-    """The operation has `confirm=True` and a person did not approve the call."""
+    """The operation needs a person's approval and the call has none."""
 
     code = "confirmation_required"
 
@@ -67,12 +67,12 @@ class OperationFailed(ShelterError):
 
 
 class PluginContractError(ShelterError):
-    """A plugin breaks the plugin contract (found when it is loaded or registers something)."""
+    """A plugin breaks a rule of the SDK."""
 
     code = "plugin_contract"
 
 
 class ConfigError(ShelterError):
-    """The hub's `config.toml` cannot be used; the hub does not start."""
+    """The hub's `config.toml` cannot be used, so the hub does not start."""
 
     code = "config"

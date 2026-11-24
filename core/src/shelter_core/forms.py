@@ -1,4 +1,4 @@
-"""Markers for a settings form or an operation's arguments (§4.1).
+"""Markers for a settings form or an operation's arguments.
 
 Each marker goes in a field's `Annotated[...]` and adds one `x-shelter-*` key to the field's
 JSON Schema; the hub compiles that schema into the form. A widget follows from the type.

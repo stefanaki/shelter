@@ -130,7 +130,8 @@ count will grow, as v2's did.
   `state`, `update`, `offline`), type ids, `Event` and `emit`, `OneOf` and `Within`, `Call`
   and `capture`.
 - **Architecture:** §4.2.
-- **From v2:** `core/…/errors.py`, `settings.py`, `values.py`, `entities.py`.
+- **From v2:** `core/…/errors.py`, `settings.py`, `values.py`, `entities.py`, `forms.py`
+  (settings need `Managed`), `steps.py` (as `call.py`).
 - **Done when:** tests set, merge and refuse state; list an entity's types most specific
   first; emit a declared event and refuse an undeclared one; refuse a nested secret.
 
@@ -141,7 +142,11 @@ count will grow, as v2's did.
   entity class. Abstract and optional methods of an interface. `Plugin` with `types`, and
   its static catalog.
 - **Architecture:** §4.1, §4.3.
-- **From v2:** `core/…/operations.py`, `plugin.py`. `contract.py` is not ported.
+- **From v2:** `core/…/operations.py`, `plugin.py`. `contract.py` is not ported. The
+  `Plugin(suggest=)` tests of v2's `core/tests/test_forms.py` (in git at `c392d2d`;
+  slice 1 moved the rest): a source for each `Suggest` marker, nested ones too; a marker
+  without its source and a source no marker names are refused; settings without a JSON
+  Schema have no sources.
 - **Done when:** tests read specs from an entity class, an interface and a connection; a
   subclass that leaves out an abstract operation fails when the `Plugin` is defined; an
   undecorated method has no spec.

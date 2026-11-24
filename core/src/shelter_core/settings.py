@@ -1,7 +1,7 @@
-"""A connection's settings: a form in the UI, stored in the DB with its secrets (D8)."""
+"""A connection's settings: a form in the UI, stored in the DB with its secrets."""
 
 import types
-from typing import Annotated, Any, Union, cast, get_args, get_origin
+from typing import Annotated, TypeGuard, Union, get_args, get_origin
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, Secret, TypeAdapter
 
@@ -20,25 +20,24 @@ class PublicSettings(BaseModel):
     secrets_set: frozenset[str] = Field(default_factory=frozenset[str])
 
 
-def _union_members(annotation: Any) -> tuple[Any, ...]:
+def _union_members(annotation: object) -> tuple[object, ...]:
     """The members of a union, or the annotation itself, without their `Annotated` metadata."""
     members = get_args(annotation) if get_origin(annotation) in (Union, types.UnionType) else ()
     return tuple(_bare(member) for member in members or (annotation,))
 
 
-def _bare(annotation: Any) -> Any:
+def _bare(annotation: object) -> object:
     return get_args(annotation)[0] if get_origin(annotation) is Annotated else annotation
 
 
-def _marked_managed(annotation: Any, metadata: list[Any]) -> bool:
-    """True if a field's own metadata, or that of one of its union members, has `Managed`."""
+def _marked_managed(annotation: object, metadata: list[object]) -> bool:
+    """`Managed` in a field's own metadata or in that of one of its union members."""
     members = get_args(annotation) if get_origin(annotation) in (Union, types.UnionType) else ()
     found = [*metadata, *(m for member in members for m in getattr(member, "__metadata__", ()))]
     return any(isinstance(m, Managed) for m in found)
 
 
-def _holds_managed(annotation: Any, seen: frozenset[type] = frozenset()) -> bool:
-    """True if `Managed` marks anything inside `annotation`, nested models included."""
+def _holds_managed(annotation: object, seen: frozenset[type] = frozenset()) -> bool:
     if isinstance(annotation, Managed):
         return True
     if isinstance(annotation, type) and issubclass(annotation, BaseModel):
@@ -52,18 +51,17 @@ def _holds_managed(annotation: Any, seen: frozenset[type] = frozenset()) -> bool
     return any(_holds_managed(arg, seen) for arg in get_args(annotation))
 
 
-def _is_secret_type(annotation: Any) -> bool:
+def _is_secret_type(annotation: object) -> bool:
     target = get_origin(annotation) or annotation
     return isinstance(target, type) and issubclass(target, Secret)
 
 
-def _is_secret(annotation: Any) -> bool:
-    """True for `Secret[T]`, also as a member of a union (`Secret[str] | None`)."""
+def _is_secret(annotation: object) -> bool:
+    """`Secret[T]`, also as a member of a union (`Secret[str] | None`)."""
     return any(_is_secret_type(member) for member in _union_members(annotation))
 
 
-def _holds_secret(annotation: Any, seen: frozenset[type] = frozenset()) -> bool:
-    """True if a `Secret` appears anywhere inside `annotation`, nested models included."""
+def _holds_secret(annotation: object, seen: frozenset[type] = frozenset()) -> bool:
     if _is_secret_type(annotation):
         return True
     if isinstance(annotation, type) and issubclass(annotation, BaseModel):
@@ -88,15 +86,15 @@ def _mark_secrets(schema: dict[str, JsonValue], model: type[BaseModel]) -> None:
 class Settings(BaseModel):
     """Base class for a plugin's settings. Mark secret fields with `Secret[T]`.
 
-    Secrets are top-level fields only: `stored()` and `public()` handle them by field. So
-    are `Managed` fields, which must be secrets with a default.
+    Secrets are top-level fields only, because `stored()` and `public()` handle them by
+    field. So are `Managed` fields, which must be secrets with a default.
     """
 
     # Stale fields are an error, not dropped silently: the owner edits the connection.
     model_config = ConfigDict(extra="forbid", json_schema_extra=_mark_secrets)
 
     @classmethod
-    def __pydantic_init_subclass__(cls, **kwargs: Any) -> None:
+    def __pydantic_init_subclass__(cls, **kwargs: object) -> None:
         super().__pydantic_init_subclass__(**kwargs)
         for name, field in cls.model_fields.items():
             members = _union_members(field.annotation)
@@ -130,9 +128,9 @@ class Settings(BaseModel):
         values = self.model_dump(mode="json", by_alias=True)
         for name in self.secret_fields():
             value: object = getattr(self, name)
-            if isinstance(value, Secret):
+            if _is_secret_value(value):
                 key = type(self).model_fields[name].alias or name
-                values[key] = _reveal(cast("Secret[object]", value))
+                values[key] = _reveal(value)
         return values
 
     def public(self) -> PublicSettings:
@@ -144,6 +142,10 @@ class Settings(BaseModel):
                 fields[name].alias or name for name in secrets if getattr(self, name) is not None
             ),
         )
+
+
+def _is_secret_value(value: object) -> TypeGuard[Secret[object]]:
+    return isinstance(value, Secret)
 
 
 def _reveal(secret: Secret[object]) -> JsonValue:
