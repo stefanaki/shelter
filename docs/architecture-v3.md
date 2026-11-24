@@ -38,7 +38,7 @@ v3 adds the primitives and removes the doors.
 | V3 | **An entity is an object**: typed state, operations, events. Operations are its methods. |
 | V4 | **An interface is an abstract entity class in an interface package**, not in core. A plugin imports core and interface packages, never another plugin. |
 | V5 | **Device facts are state.** `capabilities`, `options` and `ranges` go away. A field that is `None` means the device lacks it. |
-| V6 | **A connection may have operations too**, for what belongs to no entity. A call's target is an entity id or a connection id. |
+| V6 | **A connection may have operations too**, for what belongs to no entity. A call's target is an entity id or a connection id; a kernel operation's target is its namespace (`pairing`, `connections`, `clients`). |
 | V7 | **Plugins call each other through typed proxies.** `@action` and `@query` only decide what clients and the agent may call. |
 | V8 | **Entities emit typed events.** Replaces v2's D11. |
 | V9 | **One store.** Key-value, and collections of typed records. No plugin tables, SQL or migrations. |
@@ -74,7 +74,7 @@ tool from the start (D19), the agent's snapshot and `state` tool (D20).
  └──────────┬────────────────────────────────────────────────────────────────────┘
             │ connections, all on the same SDK
  ┌──────────▼────────────────────────────────────────────────────────────────────┐
- │ plugins:  agent · media · automations · notify · tapo · lgtv · pipewire ·     │
+ │ plugins:  agent · media · automation · notify · tapo · lgtv · pipewire ·      │
  │           k8s · jellyfin · spotify · weather · webcam · news · …              │
  └───────────────────────────────────────────────────────────────────────────────┘
        every plugin imports core + interface packages, nothing else
@@ -89,8 +89,9 @@ core/                 shelter-core: the SDK (§4). Depends on pydantic and httpx
 kernel/               shelter: the kernel (§5), the CLI, the DB and its migrations.
 interfaces/media/     shelter-media: StreamSource, Library, Player, Tv, AudioOutput and
                       their values. ui/: @shelter/media.
-plugins/<p>/          shelter-<p>: agent, media, automations, notify, tapo, spotify, …
-                      Each has its Python, its ui/ and its tests, as v2.
+plugins/<p>/          shelter-<p>: agent, media, automation, notify, tapo, spotify, …
+                      Each has its Python, its ui/ and its tests, as v2. <p> is the
+                      plugin id.
 web/  web/sdk/        the shell and @shelter/sdk.
 webos/                the TV app and the launcher, as v2.
 tests/                repo-wide tests: the direction of dependencies below.
@@ -440,6 +441,8 @@ plugins/<p>/
       <Type>Card.tsx  <Type>Detail.tsx  <Name>Page.tsx  …
 ```
 
+- `<p>` is the plugin id (`Plugin("tapo", …)`): the hub and the shell's dev server find a
+  plugin's UI by its folder.
 - `entities.py` becomes a package `entities/`, one module per type, at about 300 lines.
 - A plugin with no settings still has `settings.py`, with an empty model.
 - A leaf module imports neither `connection.py` nor `entities.py`, so it tests alone.
@@ -550,8 +553,8 @@ client → hub
   view of a connection in `connections.list` lists them as `setup: [{op, description}]`.
 - A client's outbox sends in order. A newer `state`, `connection` or `latest` channel
   message replaces the unsent one of its key and goes last, so an event never comes before
-  the slice that brings its entity. A client with 1000 results and events unsent is closed
-  (1013) and syncs again.
+  the slice that brings its entity. A client with 1000 results, events and channel messages
+  without `latest` unsent is closed (1013) and syncs again.
 - The per-role view, the 30 s idle close, `ping` and the `pairing` channel are as v2.
 
 **HTTP**

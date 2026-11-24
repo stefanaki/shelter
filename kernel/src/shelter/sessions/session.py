@@ -1,4 +1,5 @@
-"""One client's socket: hello and sync, then its outbox out and its calls in (§5.4)."""
+"""One client's socket: hello and sync, then its outbox out and its calls and channel
+messages in (§5.4)."""
 
 import asyncio
 import contextlib
@@ -13,6 +14,7 @@ from shelter_core import InvalidArguments, Role
 
 from shelter.auth import Client
 from shelter.calls import answer
+from shelter.channels import Channels, SocketClient
 from shelter.operations import Operations
 from shelter.sessions.outbox import Outbox
 from shelter.validation import summarize
@@ -37,14 +39,25 @@ _TRY_AGAIN_LATER = 1013
 _CLOSE_TIMEOUT = 5.0
 # A client that takes no message for this long is closed; it syncs again on reconnect.
 SEND_TIMEOUT = 30.0
-# Results and events a client may leave unsent; past it the client is closed and syncs again.
+# Results, events and channel messages without `latest` a client may leave unsent; past it
+# the client is closed and syncs again.
 QUEUE_LIMIT = 1000
 
 _FIELDS: TypeAdapter[dict[str, JsonValue]] = TypeAdapter(dict[str, JsonValue])
 
 
+class Peer(Protocol):
+    @property
+    def host(self) -> str: ...
+
+
 class Socket(Protocol):
     """An accepted WebSocket, as Starlette's."""
+
+    @property
+    def client(self) -> Peer | None:
+        """The peer's address, if known."""
+        ...
 
     async def send_text(self, data: str) -> None: ...
 
@@ -68,12 +81,18 @@ class _Closed(Exception):
 
 
 class Session:
-    def __init__(self, socket: Socket, client: Client, operations: Operations) -> None:
+    def __init__(
+        self, socket: Socket, client: Client, operations: Operations, channels: Channels
+    ) -> None:
         self.client = client
         self.role: Role = client.role
         self.outbox = Outbox(limit=QUEUE_LIMIT, full=self._overflowed)
         self._socket = socket
         self._operations = operations
+        self._channels = channels
+        peer = socket.client
+        address = None if peer is None else peer.host
+        self._channel_client = SocketClient(client, self.outbox, address)
         # Connections this client was shown, so it is told only of those that leave its view.
         self._known: set[str] = set()
         self._synced = False
@@ -118,6 +137,7 @@ class Session:
             log.exception("session of %s failed", self.client.name)
             self._close_code = _INTERNAL_ERROR
         finally:
+            self._channels.closed(self._channel_client)
             await self.close_now(self._close_code)
 
     def _overflowed(self) -> None:
@@ -161,7 +181,7 @@ class Session:
                 self._refuse(text, err)
                 continue
             if isinstance(received, ChannelMessage):
-                log.debug("no channel %s for %s", received.channel, self.client.name)
+                self._channels.receive(self._channel_client, received)
             else:
                 tasks.create_task(self._call(received))
 

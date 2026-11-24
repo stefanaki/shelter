@@ -10,12 +10,15 @@ export {
   useHost,
   type CallOptions,
   type Entity,
+  type EntityState,
+  type HostState,
+  type OpenPage,
   type PageRoute,
 } from "./host";
 export { call, operations } from "./operations";
 export { useQuery } from "./query";
 export { routeUrl } from "./routes";
-export type { CardSize, CardSizes, IconType, PluginUi } from "./plugin-ui";
+export type { CardSize, CardSizes, EntityUi, IconType, PluginUi } from "./plugin-ui";
 export { CallFailed } from "./errors";
 export { ApiFailure, http } from "./http";
 export {
