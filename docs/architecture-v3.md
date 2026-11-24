@@ -541,12 +541,18 @@ client → hub
 - An `event` names the event's type id as `event` (`demo.pressed`): `type` is the
   message's.
 - An `event` goes to every client that may see its entity.
+- A guest sees a connection through an entity or a page for guests. Its `ui` lists only
+  the pages for guests, and its `health` only the level: a problem names hosts and
+  accounts.
 - A connection on the wire is `{id, plugin, name, status, health, ui}`: `ui` is the
   bundle's `{entry, css, pages}` from its manifest (§8), each page `{id, title, icon,
   guests}`. Its setup operations are not on the socket, which guests read too: the owner's
   view of a connection in `connections.list` lists them as `setup: [{op, description}]`.
-- The outbox, the per-role view, the 30 s idle close, `ping` and the `pairing` channel are
-  as v2.
+- A client's outbox sends in order. A newer `state`, `connection` or `latest` channel
+  message replaces the unsent one of its key and goes last, so an event never comes before
+  the slice that brings its entity. A client with 1000 results and events unsent is closed
+  (1013) and syncs again.
+- The per-role view, the 30 s idle close, `ping` and the `pairing` channel are as v2.
 
 **HTTP**
 

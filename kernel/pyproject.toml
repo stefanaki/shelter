@@ -10,6 +10,8 @@ dependencies = [
     "fastapi>=0.165.0",
     "shelter-core",
     "sqlalchemy[asyncio]>=2.0.36",
+    "uvicorn>=0.38",
+    "websockets>=15",
 ]
 
 [tool.uv.sources]
