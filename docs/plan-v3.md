@@ -73,7 +73,8 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 14 | Kernel: the app, the admin socket, the CLI and typegen | M | todo |
 | 15a | SDK: the host, typed calls and the Vite preset | M | done (6e7878f) |
 | 15b | SDK: components and forms | M | done (16183fb) |
-| 16 | Shell: the store, slots, pages and navigation | L | todo |
+| 16a | Shell: the store, the loader, slots and pages | M | todo |
+| 16b | Shell: the dashboard, navigation and the screens | M | todo |
 | 17 | Shell: settings and setup actions | M | todo |
 | 18 | Weather (tracer bullet) | M | todo |
 | 19 | Automations: model, triggers and runs | L | todo |
@@ -426,24 +427,49 @@ count will grow, as v2's did.
   and Carousel had no caller and do not return (architecture §11), nor do
   `media-pages.test.tsx`'s `SearchField` cases.
 
-### 16. Shell: the store, slots, pages and navigation
-- **Build:** `web/` returns without `player/`, `chat/` and `MiniPlayer`. The store on the
-  v3 messages, the loader, the card and detail slots with the fallback by type, pages from
-  manifests, the dashboard. The Playwright fake hub on the v3 wire.
-- **Architecture:** §5.4, §8. Updates `docs/ui.md` §8.1–§8.3.
-- **From v2:** `web/src/core`, `host`, `dashboard`, `mobile`, `web/e2e`.
-- **Makefile:** `build`, `dev-web`, `ui-e2e` and `ui-baseline` return; `install` installs
-  Playwright's Chromium again; `check` runs `ui-e2e`, and `lint` the styling check
-  (`web/scripts/check-styling.mjs`).
-- **Done when:** unit tests pass; the e2e shell and dashboard specs pass against the fake
-  hub; an entity with no card of its own type draws its interface's.
+### 16a. Shell: the store, the loader, slots and pages
+- **Build:** the `web` workspace returns with what draws a plugin UI: the store on the v3
+  messages, the socket, the loader of every plugin UI in view, the card, detail and page
+  slots with the fallback by type, the card frame, and the pages this client sees from the
+  connections' manifests. Each page shows while a connection of its plugin runs, once per
+  such connection, and gets that connection; a guest sees only `guests` pages. A slot
+  binds `useOpenPage` to its entity's or page's connection.
+- **Architecture:** §5.4, §8. Updates `docs/ui.md` §7 and §8.1–§8.3.
+- **From v2:** `web/package.json`, `tsconfig.json`, `tsconfig.node.json`,
+  `vite.config.ts`; of `web/src/core` all but `agent.ts` and `speech.ts` (slice 23),
+  `push.ts` (slice 21), and `mount.tsx`, `worker.ts` and `themeColor.ts` (16b); of
+  `web/src/host` all but `expose.ts`, `sources.ts`, `Connection.tsx` and
+  `scrollMemory.ts` (16b); `web/scripts/check-styling.*`, `no-tv.test.ts`,
+  `theme.test.ts`.
+- **Makefile:** `lint` runs the styling check (`web/scripts/check-styling.mjs`).
+- **Done when:** the unit tests of `core` and `host` pass; an entity with no card of its own
+  type draws its interface's.
 - **From 15a:** the store implements the SDK's `HostState`: `entities` with each one's state
   from the `state` messages, `call` and `query` with a target, `watch` for topics and
   `watchEvents` for `event` messages. A `connection` message keeps the known state of each
   entity it still lists until that entity's next `state` message, so a card does not
-  blink. `build-shims.mjs` reads `SDK_BASE` (`/sdk/v3`) and `SHARED_MODULES` from
-  `web/sdk/vite.ts`. The root `vitest.config.ts` moves from `web/sdk/tsconfig.node.json`'s
+  blink. The root `vitest.config.ts` moves from `web/sdk/tsconfig.node.json`'s
   `include` to `web/tsconfig.node.json`'s, as in v2.
+
+### 16b. Shell: the dashboard, navigation and the screens
+- **Build:** the dashboard, the frame, navigation, the command palette, the approve
+  screen, the toasts and the entry; the build (the shims, the web app manifest and worker,
+  the brand icons); the Playwright fake hub on the v3 wire. No plugin UI is in the
+  repository before slice 18, so the fake hub serves a fixture UI of its own. The palette
+  lists the scenes once slice 20 brings the automations back; until then it lists pages and
+  entities.
+- **Architecture:** §5.4, §8. Updates `docs/ui.md` §8.1, §8.2 and §12.
+- **From v2:** the rest of `web/src/core` and `web/src/host` named in 16a, `web/src/dashboard`,
+  `web/src/mobile` but `settings/` (slice 17) and `MiniPlayer` (slice 34),
+  `web/src/styles`, `web/src/sw.js`, `web/index.html`, `web/public`, `web/playwright.config.ts`,
+  `web/e2e` (the shell, dashboard and cards specs and their helpers; each other spec goes
+  with its slice), and of `web/scripts` `build-shims.mjs`, `pwa.*`, `brand-icons.mjs` and
+  `entry.test.ts`.
+- **Makefile:** `build`, `dev-web`, `ui-e2e` and `ui-baseline` return; `install` installs
+  Playwright's Chromium again; `check` runs `ui-e2e`. Baselines stay git-ignored, as v2's.
+- **Done when:** unit tests pass; the e2e shell, dashboard and cards specs pass against the
+  fake hub; `build-shims.mjs` writes the shims under `SDK_BASE` (`/sdk/v3`) from
+  `SHARED_MODULES` in `web/sdk/vite.ts`.
 
 ### 17. Shell: settings and setup actions
 - **Build:** the Connections screen (forms, suggestions, enable, remove, guest overrides)
