@@ -2,11 +2,11 @@
 
 import logging
 from collections.abc import Iterable
-from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
-from shelter.automation.model import SavedAutomation, SunTrigger, TimeTrigger
-from shelter.automation.schedule import Schedule
+from shelter_automation.model import SavedAutomation, SunTrigger, TimeTrigger
+from shelter_automation.schedule import Schedule
+from shelter_automation.triggers import Firing
 
 log = logging.getLogger(__name__)
 
@@ -14,12 +14,6 @@ MINUTE = 60.0
 # A late tick still fires the minutes it missed, up to this many; a longer gap (the hub was
 # down, the machine slept) fires only the minute it ends in.
 CATCH_UP = 3
-
-
-@dataclass(frozen=True, slots=True)
-class Firing:
-    automation: str  # its local id
-    cause: str
 
 
 def minute_of(at: float) -> float:

@@ -1,4 +1,4 @@
-"""Sunrise and sunset, computed in the hub (the "sunrise equation", NOAA's simplification:
+"""Sunrise and sunset, computed here (the "sunrise equation", NOAA's simplification:
 within a minute or two at mid latitudes, which is plenty for lights)."""
 
 import math

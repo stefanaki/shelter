@@ -4,10 +4,10 @@ from collections.abc import Callable
 
 from shelter_core import EntityState
 
-from shelter.automation.model import Condition, StateCondition, TimeCondition
-from shelter.automation.references import resolve
-from shelter.automation.schedule import Schedule
-from shelter.automation.triggers import number, same
+from shelter_automation.model import Condition, StateCondition, TimeCondition
+from shelter_automation.references import resolve
+from shelter_automation.schedule import Schedule
+from shelter_automation.triggers import number, same
 
 type Lookup = Callable[[str], EntityState | None]
 

@@ -1,19 +1,13 @@
-"""The `automation` entity type (§6.1): one per saved automation. One without triggers is a
-scene (D14): it runs only when asked, guests included."""
-
-from typing import Literal
+"""The `automation` entity: one per saved automation. One without triggers is a scene (D14):
+it runs only when asked, guests included."""
 
 from pydantic import Field
+from shelter_core import Entity, State, Timestamp
 
-from shelter_core.entities import EntityType
-from shelter_core.values import Timestamp
-
-type Outcome = Literal["ok", "partial", "failed"]
+from shelter_automation.runs import Outcome
 
 
-class Automation(EntityType, contract=True):
-    """An automation's state. The automations plugin keeps it."""
-
+class AutomationState(State):
     enabled: bool = Field(default=True, description="Off: its triggers do not fire")
     triggers: int = Field(default=0, ge=0, description="How many triggers; 0 is a scene")
     steps: int = Field(default=0, ge=0, description="How many steps")
@@ -31,3 +25,8 @@ class Automation(EntityType, contract=True):
     @property
     def scene(self) -> bool:
         return self.triggers == 0
+
+
+class Automation(Entity[AutomationState]):
+    def __init__(self, local_id: str, *, name: str, scene: bool) -> None:
+        super().__init__(local_id, name=name, guests=scene)

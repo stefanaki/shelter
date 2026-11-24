@@ -5,6 +5,7 @@ requires-python = ">=3.12"
 [manifest]
 members = [
     "shelter",
+    "shelter-automation",
     "shelter-core",
     "shelter-media",
     "shelter-workspace",
@@ -621,6 +622,29 @@ requires-dist = [
     { name = "uvicorn", specifier = ">=0.38" },
     { name = "websockets", specifier = ">=15" },
 ]
+
+[[package]]
+name = "shelter-automation"
+version = "0.1.0"
+source = { editable = "plugins/automation" }
+dependencies = [
+    { name = "pydantic" },
+    { name = "shelter-core" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "shelter" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "pydantic", specifier = ">=2.9" },
+    { name = "shelter-core", editable = "core" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "shelter", editable = "kernel" }]
 
 [[package]]
 name = "shelter-core"
