@@ -10,15 +10,16 @@ const REPO = join(import.meta.dirname, "..", "..");
 
 /** Where each plugin's UI is built, by plugin id. */
 const UI_DIRS: Record<string, string> = {
+  news: "plugins/news/ui",
   weather: "plugins/weather/ui",
 };
 
 /** A plugin's UI as the hub names it, from its build's manifest. */
 function builtUi(plugin: string): UiOut {
   const dist = join(REPO, UI_DIRS[plugin]!, "dist");
-  const manifest = JSON.parse(readFileSync(join(dist, "manifest.json"), "utf8")) as { entry: string; css: string[] };
+  const manifest = JSON.parse(readFileSync(join(dist, "manifest.json"), "utf8")) as UiOut;
   const base = `/plugins/${plugin}/ui/`;
-  return { entry: base + manifest.entry, css: manifest.css.map((css) => base + css), pages: [] };
+  return { entry: base + manifest.entry, css: manifest.css.map((css) => base + css), pages: manifest.pages };
 }
 
 /** A file of a plugin's build, or null for a plugin without one here. */
@@ -32,6 +33,9 @@ function connection(id: string, name: string): ConnectionOut {
 }
 
 export const PLUGIN_CONNECTIONS: ConnectionOut[] = [connection("weather", "Weather")];
+
+/** The news plugin's connection, with its News page (the hub's `news` option). */
+export const NEWS_CONNECTION = connection("news", "News");
 
 const HOURS = Array.from({ length: 24 }, (_, i) => ({
   time: `2026-11-20T${String((12 + i) % 24).padStart(2, "0")}:00`,

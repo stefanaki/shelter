@@ -1106,6 +1106,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From 16c:** the fake hub's `jellyfin` option returns (v2's `web/e2e/hub.ts`, in git at
   `e7a791c`), with `jellyfin.ts`'s results, page and artwork, and the stream route that
   serves `film.webm`.
+- **From 26:** `artwork()` is in `web/e2e/artwork.ts`; `jellyfin.ts` drops its own copy
+  and imports it.
 
 ### 36. Spotify
 - **Build:** the account with login as a setup action, the library, the Soloist and

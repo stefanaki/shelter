@@ -1,7 +1,8 @@
-// The news plugin's page and a group's card (slice 39b).
+// The news plugin's page and a group's card.
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { NOW } from "./admin";
 import { checkScreen } from "./checks";
-import { NOW, openShell } from "./hub";
+import { openShell } from "./hub";
 import { newsSeen } from "./news";
 
 /** Start with both groups shown up to 2 h ago and a World headline opened (`newsSeen`). */
@@ -34,6 +35,13 @@ test("the news page: all the groups' headlines, then one group's", async ({ page
   await expect(news.getByRole("link")).toHaveCount(3);
   await imagesSettled(page);
   await checkScreen(page, "news-tech");
+});
+
+test("a guest reads the news page", async ({ page }) => {
+  await openShell(page, "/#/page/news.news", { news: true, role: "guest" });
+  const news = page.locator('[data-page="news.news"]');
+  await expect(news.getByRole("tab", { name: "Tech" })).toBeVisible();
+  await expect(news.getByRole("link").first()).toContainText("Harbour reopens");
 });
 
 test("a group's card on the dashboard", async ({ page }) => {

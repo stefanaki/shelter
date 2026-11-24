@@ -1,7 +1,9 @@
-// The news plugin's fixtures (slice 39b): two groups of headlines, their page and their images.
-import { artwork } from "./jellyfin";
+// The news plugin's fixtures: two groups of headlines and their images.
+import type { JsonValue } from "../sdk/src/wire.gen";
+import { artwork } from "./artwork";
+import { fixture, type Fixture } from "./fixture";
 
-type Json = Record<string, unknown>;
+type Json = Record<string, JsonValue>;
 
 /** Images come from this host; `broken` ones answer 404, so their rows show none. */
 export const NEWS_IMAGES = /^https:\/\/img\.news\.test\//;
@@ -55,11 +57,11 @@ function items(rows: [string, string, string][], now: number, every: number): Js
   }));
 }
 
-export function newsEntities(entity: (id: string, plugin: string, type: string, name: string, value: Json) => Json, now: number): Json[] {
+export function newsFixtures(now: number): Fixture[] {
   const world = items(HEADLINES, now, 47 * 60);
   const tech = items(TECH, now - 20 * 60, 3 * 3600);
-  const feed = (list: Json[]) => ({ items: list, count: list.length, latest_title: list[0]!.title, latest_at: list[0]!.published });
-  return [entity("news.world", "news", "news.feed", "World", feed(world)), entity("news.tech", "news", "news.feed", "Tech", feed(tech))];
+  const feed = (list: Json[]) => ({ items: list, count: list.length, latest_title: list[0]!.title!, latest_at: list[0]!.published! });
+  return [fixture("news.world", "World", ["news.feed"], feed(world)), fixture("news.tech", "Tech", ["news.feed"], feed(tech))];
 }
 
 /** This device's record: both groups shown up to items 2 h old, and World's third headline
@@ -68,12 +70,3 @@ export function newsSeen(now: number): string {
   const third = linkOf(2, HEADLINES[2]![0]);
   return JSON.stringify({ read: [third], shown: { "news.world": now - 2 * 3600, "news.tech": now - 2 * 3600 } });
 }
-
-export const NEWS_PAGE: Json = {
-  id: "news.news",
-  connection: "news",
-  title: { en: "News", el: "Ειδήσεις" },
-  icon: "newspaper",
-  entities: ["news.world", "news.tech"],
-  queries: [],
-};
