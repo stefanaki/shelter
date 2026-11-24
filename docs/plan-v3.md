@@ -62,14 +62,15 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 3 | Core: the connection and its protocols | M | done (a2effda) |
 | 4 | Kernel: config, database and the store | M | done (0a395af) |
 | 5 | Kernel: the registry | M | done (1fea743) |
-| 6 | Kernel: operations and proxies | M | todo |
-| 7 | Kernel: the supervisor and the hub door | L | todo |
+| 6 | Kernel: operations and proxies | M | done (badb097) |
+| 7a | Kernel: the supervisor and the hub door | L | done (23e6a0a) |
+| 7b | Kernel: the operation tests on the real supervisor | M | done (17a361e) |
 | 8 | Kernel: clients and pairing | S | done (88d1216) |
-| 9 | Kernel: sessions and the wire | M | todo |
+| 9 | Kernel: sessions and the wire | M | done (9040e24) |
 | 10 | Kernel: channels | S | todo |
 | 11 | Kernel: processes | S | done (8838353) |
-| 12 | Kernel: admin operations and setup actions | M | todo |
-| 13 | Kernel: HTTP, connection routes and plugin UIs | M | todo |
+| 12 | Kernel: admin operations and setup actions | M | done (f3daa9b) |
+| 13 | Kernel: HTTP, connection routes and plugin UIs | M | done (615d230) |
 | 14 | Kernel: the app, the admin socket, the CLI and typegen | M | todo |
 | 15a | SDK: the host, typed calls and the Vite preset | M | done (6e7878f) |
 | 15b | SDK: components and forms | M | done (16183fb) |
@@ -213,7 +214,7 @@ count will grow, as v2's did.
   an entity operation lists the ids of the entities it may target now (v2's
   `test_schema_lists_the_given_entities`).
 
-### 7. Kernel: the supervisor and the hub door
+### 7a. Kernel: the supervisor and the hub door
 - **Build:** stored connections to running ones: start under a timeout, `every` and
   `spawn`, stop, backoff, health, `save_settings`, guest overrides, discovery by entry
   point. The connection's context with every member of §4.1 (`ConnectionHost`), and the
@@ -257,6 +258,44 @@ count will grow, as v2's did.
   `clients.watch_revoked` registers through the connection, and the connection calls the
   returned remover on stop. A test shows that a stopped connection's revocation watcher is
   not called.
+- **Operations** (built in slice 6, wired here): the supervisor implements
+  `shelter.operations.Connections`: `plugins()` maps every connection it knows (running,
+  stopped or disabled) to its plugin id, and `running(id)` gives the object of a running
+  one. The supervisor builds `Proxies(registry)` and `Operations(installed plugins, registry,
+  supervisor, proxies)`, since operations need it (architecture §5.1). The hub door's `get` and `all` are `proxies.get` and
+  `proxies.all`, `catalog` is `operations.catalog`, and `call` is `operations.call` with
+  the caller `Caller("owner", <connection id>)` when none is given. Moving the operation
+  tests onto the real supervisor is slice 7b.
+- **Kernel namespaces:** `shelter.operations.KERNEL_NAMESPACES` lists them; `Operations`
+  refuses a plugin with such an id. Discovery reads the same constant and skips (and logs)
+  such a plugin, as v2 `discovery.py:43`; port v2's `test_discovery.py:117`.
+- **Attached once:** v2's `test_a_connection_is_attached_once` (Operations) becomes: the
+  registry refuses an entity added twice (slice 5), and the supervisor refuses to start a
+  connection that runs; test the second here.
+- **Split:** 7a builds everything above and tests the hub door's members directly, with
+  the tests of v2's `test_advanced.py` that are about the door (reading and following
+  entities, calls as the hub, a stopped connection's watchers). Channels (`channel`) and
+  routes (`route`, `public_route`) are members of the host that slices 10 and 13 wire.
+
+### 7b. Kernel: the operation tests on the real supervisor
+- **Build:** no new code. `kernel/tests/test_operations.py`, `test_catalog.py` and
+  `test_proxies.py` use `kernel/tests/hub_assembly.py` (`TestHub`, a stand-in for the
+  supervisor); move them onto the real supervisor of slice 7a, with inline plugins, and
+  remove `TestHub` and `hub_assembly.py`.
+- **From v2:** the catalog tests of `hub/tests/test_advanced.py` that v3 keeps (validate a
+  call, the operations without the kernel's, the targets in a schema, an entity of a
+  stopped connection, a connection whose plugin lacks the operation), unless
+  `test_catalog.py` has each already; then remove the file. Slice 7a ported its door tests
+  into `kernel/tests/test_door.py` (reading and following entities, a call as the hub, a
+  stopped connection's listeners). Its channel tests are slice 10's; its stream and
+  progress test is `hub.stream` and `hub.progress`, which §11 removes (the media plugin's
+  slices test the same with `StreamSource`).
+- **Helpers:** `kernel/tests/supervision.py` runs a real supervisor on a temporary
+  database (`supervising(tmp_path, plugins)`), as slice 7a's tests do.
+- **Architecture:** §4.4, §5.3.
+- **Done when:** the operation, catalog and proxy tests pass on the real supervisor;
+  `hub_assembly.py` is gone; each catalog test of v2's `test_advanced.py` is ported or
+  shown to be in `test_catalog.py`.
 
 ### 8. Kernel: clients and pairing
 - **Build:** paired clients, hashed tokens, roles, pairing with approval, revocation.
@@ -276,6 +315,10 @@ count will grow, as v2's did.
   .encoded`.
   Slice 8 renamed the kernel's `Clients` to `PairedClients`, its `paired(client)` to
   `is_paired` and `on_revoke` to `watch_revoked`, which returns its remover.
+  Slice 7a: a connection's status and health are `shelter.supervisor.RunStatus` and
+  `Health` (a frozen dataclass); make the wire's models from them. The sessions hear of a
+  connection's change (status, settings, guest overrides) through `Supervisor.watch`, and
+  read it with `Supervisor.get` and `Supervisor.health`.
 - **Done when:** v2's `test_ws.py` and `test_outbox.py` pass on the v3 messages; a guest
   gets no event of an entity it may not see.
 - **Names:** the wire models take the names of the SDK's hand-written
@@ -291,7 +334,25 @@ count will grow, as v2's did.
   `ping` channels.
 - **Architecture:** §4.5, §5.4.
 - **From v2:** `hub/…/channels.py`, `pairing_channel.py`, `ping_channel.py`.
+- **Host** (slice 7a): `shelter/supervisor/host.py` raises `NotImplementedError` for
+  `channel`; wire it to the channels as `<connection>.<name>`, registered through the
+  hub door's `Removers` so the channel goes when the connection stops (v2's
+  `ScopeClients`). Port v2's `test_advanced.py` channel tests (in git at 979f1f3) here:
+  `test_a_connection_talks_with_clients_on_its_channel` (without `broadcast`, §11) and the
+  channel half of `test_a_stopped_connection_s_channel_and_listeners_are_gone` (the
+  channel is free to register again).
 - **Done when:** v2's channel tests pass with channels named `<connection>.<name>`.
+- **Sessions** (slice 9): `shelter/sessions/session.py` parses a client's `channel`
+  message and drops it; hand it to the channels, give each session a `SocketClient` on its
+  outbox (its `address` needs the socket's peer, so `Socket` gains `client`), and tell the
+  channels when the session ends. v2's `hub/tests/test_ws.py` and `test_outbox.py` stay in
+  the quarry for their channel tests (`SocketClient` with `latest`, requests, the `pairing`
+  and `ping` channels); port them, then remove both files. `PendingOut`,
+  `PairingNotice` and `pending_out` were in v2's `wire.py` (in git at `979f1f3`); add them
+  to `shelter/wire.py`.
+- **Pairing notices** (from slice 12): v2's `test_admin_ops.py` showed that `pairing.approve`
+  and `pairing.deny` reach the owners on the `pairing` channel before the call's result
+  (`Pairing.on_change`); test it here.
 
 ### 11. Kernel: processes
 - **Build:** systemd user units, adoption by spec hash, the sweep. A connection gets
@@ -299,7 +360,7 @@ count will grow, as v2's did.
 - **Architecture:** §5.6, §11 (`stop` and `state` are not ported).
 - **From v2:** `hub/…/processes/`; moved, not reshaped.
 - **Done when:** v2's `test_processes.py` passes as module tests of the kernel's
-  `processes`; its hub-level forms are in slice 7.
+  `processes`; its hub-level forms are in slice 7a.
 
 ### 12. Kernel: admin operations and setup actions
 - **Build:** `connections.plugins|list|add|change|set_enabled|remove|set_guests|suggest`,
@@ -311,9 +372,26 @@ count will grow, as v2's did.
 - **From v2:** `hub/…/admin_ops.py`, `suggest.py`, and `hub/…/forms/` but `corpus.py`
   (slice 14), with `hub/tests/test_forms.py`, `test_form_fields.py`,
   `test_form_plugins.py` and `form_nodes.py`.
+- **Wire** (slice 9): `shelter/wire.py` has the socket's models only. v2's `SettingsOut`,
+  `ConnectionAdminOut`, `PluginOut` and `SuggestionOut` (in git at `979f1f3`) return
+  there; `ConnectionAdminOut` drops `single` (V14) and adds `setup`, `PluginOut` drops
+  `single` (V14) and `oauth` (§11), and `OAuthStartOut` does not return (§11). The owner's `ConnectionOut` of a connection is the `View`'s
+  (`shelter.sessions`): add the method v2 had, `connection(info)`.
+- **Operations** (slice 6): `Operations.add_kernel(namespace, handlers)` registers a
+  handler class's `@action` and `@query` methods; it refuses one for guests or the agent,
+  a namespace not in `KERNEL_NAMESPACES`, and a namespace added twice. A kernel operation's
+  target is its namespace. `hub.catalog` does not list them (v2's `KERNEL_NAMESPACES`);
+  `OperationCatalog.find` gives their specs to the kernel.
+- **Supervisor** (slice 7a): the `connections.*` operations call `Supervisor.list`, `get`,
+  `add`, `change`, `set_enabled`, `remove`, `set_guests` and `health`, and add themselves
+  to `Supervisor.operations`. `ConnectionInfo` has no `single` (V14); v2's tests of single
+  plugins are not ported (§11). `Supervisor.get` stays for the kernel's own use.
 - **Done when:** v2's `test_admin_ops.py` and the form tests above pass; an owner's view
-  of a connection names its setup operations, and a guest cannot call one; a stopped connection's setup action is
-  `unavailable` (the rest of v2's `hub/tests/test_oauth.py`, removed in slice 3).
+  of a connection names its setup operations, and a guest cannot call one; a stopped
+  connection's setup action is `unavailable` (the rest of v2's
+  `hub/tests/test_oauth.py`, removed in slice 3).
+- **Plugin forms:** `test_form_plugins.py` tests the shipped plugins' forms; none is
+  installed yet, so it stays in `v2/` for slice 18 and the plugin slices.
 
 ### 13. Kernel: HTTP, connection routes and plugin UIs
 - **Build:** the pairing routes, `/c/<connection>/<path>` with the auth, origin and role
@@ -336,9 +414,19 @@ count will grow, as v2's did.
   `test_pending_requests_are_capped` (403), `test_a_cross_origin_pairing_is_refused`,
   `test_the_hub_s_own_origins_may_pair`, `test_a_revoked_client_is_refused` (401) and
   `test_a_paired_client_s_cross_origin_post_is_refused`.
+- **Host** (slice 7a): `shelter/supervisor/host.py` raises `NotImplementedError` for
+  `route` and `public_route`; wire them to the routes, removed when the connection stops.
+- **Health:** v2's `with_ui_problem` (in `hub/…/health.py`, in git at `0592b55`; slice 7a
+  moved the rest into `shelter/supervisor/health.py`) returns: a connection whose plugin's
+  UI is broken is `degraded` with the UI's problem.
 - **Done when:** a test plugin serves bytes and a streamed body through a route; a guest
   is refused an owner route; a public route answers without a token; an `OAuthLogin`
   finishes a login through its route; the pairing routes pass the tests above.
+- **Sessions** (slice 9): slice 9 moved `http/auth.py` and `http/ws.py` (`ws_router`)
+  into `shelter/http/`, with `Auth` unchanged. Its `View` takes a `shelter.sessions.Uis`
+  (`out(plugin) -> UiOut | None`, with every page) and gives a guest only the pages for
+  guests; `PluginUis` implements it. The UI's problem on the wire is the health the `View`
+  reads from `Supervisor.health`.
 - **From 15a:** a UI's manifest is `{entry, css, sdk, pages}`; `sdk` is 3 (`SDK_MAJOR` in
   `web/sdk/vite.ts`), and each page is `{id, title, icon, guests}`. A guest gets only the
   pages with `guests`.
@@ -370,8 +458,38 @@ count will grow, as v2's did.
 - **Forms corpus:** `hub/…/forms/corpus.py` comes with `typegen.py` (slice 12 ports the
   rest of `forms/`). Typegen writes `web/sdk/src/forms/corpus.gen.json` again from it, and
   `typegen-check` covers it.
-- **Clients:** the assembly watches revocation with `PairedClients.watch_revoked` (v2's
-  `clients.on_revoke(self.sessions.revoked)` in `hub.py`).
+- **Sessions** (slice 9): the assembly builds `View(plugins=, supervisor=, registry=,
+  uis=)` and `Sessions(view=, supervisor=, registry=, clients=, version=, locale=)`, runs
+  inside `async with sessions.running():` (it watches the registry, the supervisor and
+  revocation with `PairedClients.watch_revoked`), and mounts `ws_router`. Typegen reads
+  `HubMessage` and `ClientMessage` from `shelter.wire`. Port v2's
+  `test_revoking_over_the_admin_socket_closes_the_client_s_sockets` (`test_ws.py`) with
+  the admin socket.
+- **Supervisor** (slice 7a): the assembly builds `Supervisor(plugins, database, registry,
+  clients, http, clock=, hub=config.hub, processes_dir=paths.runtime_dir / "processes",
+  runner=)` with `shelter.discovery.installed()`, and runs inside `async with
+  supervisor.supervising():`, which restores the last states, starts the connections and
+  runs the persister (architecture §5.1). `supervisor.operations` is the one `Operations`.
+- **Typegen** of operations: the plugins' specs are `operations.catalog.operations()`; the
+  kernel's are not in it, so read them with `OperationCatalog.find` or add a lister.
+- **HTTP** (slice 13): `shelter.http.install_http(app, pairing=, clients=,
+  routes=supervisor.routes, uis=supervisor.uis, public_url=)` installs pairing, `/c/`, the
+  plugin UIs and the static files, and returns the `Auth`. The app factory makes
+  `FastAPI(lifespan=…)`, calls it, then includes `ws_router(sessions, clients, auth)` with
+  that `Auth`. `kernel/tests/hub_http.py` serves an app in process or on a socket.
+- **Plugin UIs** (slice 13): the assembly passes `supervisor.uis` (`PluginUis`, which
+  loads in `supervising()`) to `View(uis=)`; its `served(plugin, role)` gives the wire's
+  `UiOut` with the pages that role may see. `Supervisor.health` carries a broken UI's
+  problem.
+- **Kernel operations** (slice 12): the assembly calls `shelter.admin.add_admin_operations(
+  supervisor, view, clients, pairing)` once, with the sessions' `View`. Typegen writes their
+  results for the shell (slice 17): `ConnectionAdminOut` (a `ConnectionOut`), `SetupOut`,
+  `PluginOut`, `SettingsOut` and `SuggestionOut` from `shelter.admin.models`, and
+  `ClientOut` and `PendingOut` from `shelter.wire`.
+- **Issues** (from slice 12): v2's `hub/tests/test_issues.py` returns with the wire's
+  error map: a refused `connections.add` or `connections.change` gives `ErrorOut.issues` at
+  the item, the nested field (with its type and ctx) or the root (an empty loc); an
+  operation's bad argument gives its issue; any other refusal gives no issues.
 
 ## The web on v3
 
@@ -526,6 +644,12 @@ count will grow, as v2's did.
   together before the rest is ported.
 - **Architecture:** §4, §4.8, §8.
 - **From v2:** `plugins/weather/`.
+- **Forms:** v2's `hub/tests/test_form_plugins.py` moves to `kernel/tests/` (slice 12 left
+  it in `v2/`: no plugin was installed). Here come its tests over every installed plugin
+  (settings compile without JSON, operations are JSON only where any value goes, no help
+  holds an example) and weather's cases; each later plugin slice adds its own cases and
+  its id to `test_every_shipped_plugin_is_installed`. v2's filter of `single` plugins goes
+  (V14).
 - **Done when:** its tests pass in a real hub; the card shows in the shell from a running
   `shelter serve`; anything the tracer had to change in core or the kernel is in the
   architecture.
@@ -544,6 +668,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Architecture:** §7.3.
 - **From v2:** `hub/…/automation/` (all but the operations and the UI), into
   `plugins/automation/`: the plugin id stays `automation` (architecture §4.8).
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Store:** the collections of `kernel/tests/test_store.py`. Each store call is its own
   transaction: keep a run before anything that refers to it, and delete an automation's
   runs before the automation, so a crash leaves only orphan runs, which the next prune
@@ -556,6 +681,12 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `automation` entity, the page and the editor.
 - **Architecture:** §7.3, §8.
 - **From v2:** `hub/…/automation/connection.py`, `ui/`.
+- **Forms:** `test_a_step_s_arguments_are_json_at_their_values` of v2's
+  `test_form_plugins.py`.
+- **Steps** (slice 6): `catalog.schema` lists a step's targets under `x-shelter-targets`
+  (the running ones, as v2's `serving`). The kernel's operations are not in the catalog, so
+  `catalog.spec` and `validate` say `NotFound` for one: v2's `refusal` drops its
+  `KERNEL_NAMESPACES` check. `validate` raises `NotFound` for an unknown target too.
 - **Done when:** v2's editor and page tests and the e2e spec pass; a step saves while its
   connection is down.
 - **From 16b:** the command palette lists the scenes again and runs one with the
@@ -568,6 +699,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `unsubscribe`, `key` and `test` as operations. The shell's push settings call them.
 - **Architecture:** §7.4.
 - **From v2:** `hub/…/notify/`, `web/src/core/push.ts`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Store:** `subscriptions` grouped by client, by the endpoint's SHA-256, as
   `kernel/tests/test_store.py` maps it.
 - **Done when:** v2's `test_notify.py` passes on operations; a revoked client's
@@ -580,6 +712,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   case uses a test subclass of `TvState` that carries `devmode_hours_left` (LG's, slice 29).
 - **Architecture:** §7.1.
 - **From v2:** `hub/…/agent/` (all but the channel).
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Store:** `sessions`, `agent_runs` and `facts`, as `kernel/tests/test_store.py` maps
   them. A fact's id becomes a string. Each store call is its own transaction: keep a run
   before its session's time and count, and delete a session's runs before the session,
@@ -588,6 +721,12 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Settings:** v2's `LLMSettings` and `AgentSettings` (in `hub/…/config.py`, in git at
   `7e940ae`; slice 4 removed them) become the agent connection's settings, with v2's
   `test_config.py` cases for them: the API key stays secret, `max_rounds` is bounded.
+- **Tools** (slice 6): a tool's schema is `catalog.schema(op, caller=<the asking
+  client>)`: for a guest it lists only the targets and values guests see, and refuses an
+  operation not for guests (v2 filtered by role). Its targets are `x-shelter-targets`. v2's
+  toolset also carried the guidance of the plugins with a running connection
+  (`Operations.running_plugins`); the hub door has no member for it yet: decide where it
+  comes from here.
 - **Done when:** v2's `test_agent.py`, `_llm.py`, `_snapshot.py` and `_store.py` pass; a
   `confirm` operation runs only after the person's answer.
 
@@ -624,6 +763,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Build:** the `Light` entity with its device facts in the state, `set` and `toggle`,
   the card.
 - **From v2:** `plugins/tapo/`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests pass; the card's sliders and swatches read their bounds and
   choices from the state.
 
@@ -633,11 +773,13 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `Series` and `TableColumn`) come to core from v2's `core/…/pages.py`, and typegen writes
   them into the SDK's `wire.gen.ts` in place of slice 15b's hand-written copy.
 - **From v2:** `plugins/k8s/`, the data models of `core/…/pages.py` (not `Page`, §11).
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests and the e2e cluster spec pass.
 
 ### 26. News
 - **Build:** the feed-group entities, the page and the cards.
 - **From v2:** `plugins/news/`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests and the e2e news spec pass.
 
 ## Media
@@ -696,6 +838,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   app_launch and input go: every `Tv` has them. Volume and mute read the `None` fields,
   apps and inputs their lists.
 - **From v2:** `plugins/lgtv/`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests pass.
 - **From 16b:** v2's `web/e2e/cards.spec.ts` case "the TV's remote, centred in its detail"
   returns here, with the TV's card at each size, on the fake hub of slice 16c.
@@ -704,6 +847,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Build:** the outputs on `audio.AudioOutput`, Bluetooth, the UI. v2's options and
   `connect` capability are the state's `connections`, `players` and `features.bluetooth`.
 - **From v2:** `plugins/pipewire/`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests pass.
 
 ### 31. Media: the byte proxy
@@ -722,6 +866,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   of `core/…/video.py` (`Engine`, `Duplex`, `MjpegStream`; `Video` and `Source` became
   `StreamStatus` and `Feed` in slice 27). A source refuses viewers by raising from
   `stream` (v2's `Streams.report`); v2's registry tests of it are ported here.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Routes are GET only** (§4.5): v2's WebRTC offer (a POST) becomes an operation, and MSE
   (a WebSocket) a streamed GET body. Test what that costs: the codec list moves to the
   query string; go2rtc's MIME type moves into `content-type`, so the handler waits for
@@ -743,6 +888,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From v2:** `hub/…/screen/`.
 - **Its UI:** a player entry of its own either sets `detail` or registers no card, so the
   detail is `NowPlaying` (slice 34).
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** v2's `test_screen.py`, `_watch.py` and `_web.py` pass, with `watch` as
   `play`.
 
@@ -773,6 +919,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Build:** the library on `Library`, `set_played`, the relay, the page and cards. Its
   `UrlStream` URLs are relay paths, not v2's `/api/media/<source>/stream/…`.
 - **From v2:** `plugins/jellyfin/`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests and the e2e spec pass.
 
 ### 36. Spotify
@@ -781,6 +928,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   and leaves `features.streams` false; the players set `features` `seek`, `skip` and,
   the Soloist ones, `spectrum`.
 - **From v2:** `plugins/spotify/`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests and the e2e spec pass; a login finishes through
   `/c/<connection>/oauth`.
 
@@ -788,6 +936,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Build:** a `StreamSource` that gives a device feed and keeps `viewers`, `size` and
   `error` in its own state; the card.
 - **From v2:** `plugins/webcam/`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests pass; the card plays through the media plugin's live routes.
 - **From 16b:** v2's `web/e2e/cards.spec.ts` camera cases return here, on the fake hub of
   slice 16c: "the camera: a still when small, live from the default size, live in its

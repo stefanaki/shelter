@@ -6,6 +6,7 @@ export type Role = "owner" | "guest";
 export type Locale = "en" | "el";
 export type EntityStatus = "live" | "offline" | "restored";
 export type RunStatus = "starting" | "running" | "error" | "stopped";
+export type HealthLevel = "ok" | "degraded" | "error";
 /**
  * Every message the hub sends on the socket.
  */
@@ -56,7 +57,7 @@ export interface ConnectionOut {
   ui: UiOut | null;
 }
 export interface Health {
-  level: "ok" | "degraded" | "error";
+  level: HealthLevel;
   problem: string | null;
 }
 /**

@@ -1,0 +1,19 @@
+"""The kernel's own operations (§5.3): `connections.*`, `clients.*` and `pairing.*`. They are
+owner-only, no agent tools, and their target is their namespace."""
+
+from shelter.admin.clients import ClientOps, PairingOps
+from shelter.admin.connections import ConnectionOps
+from shelter.auth import PairedClients, Pairing
+from shelter.sessions import View
+from shelter.supervisor import Supervisor
+
+__all__ = ["add_admin_operations"]
+
+
+def add_admin_operations(
+    supervisor: Supervisor, view: View, clients: PairedClients, pairing: Pairing
+) -> None:
+    operations = supervisor.operations
+    operations.add_kernel("connections", ConnectionOps(supervisor, view))
+    operations.add_kernel("clients", ClientOps(clients))
+    operations.add_kernel("pairing", PairingOps(pairing))

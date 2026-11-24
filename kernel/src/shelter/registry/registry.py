@@ -2,9 +2,7 @@
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import ClassVar, Literal
 
-from pydantic import BaseModel, ConfigDict, JsonValue
 from shelter_core import (
     Entity,
     EntityAdded,
@@ -22,24 +20,13 @@ from shelter_core import (
 )
 
 from shelter.registry.watchers import Watchers
+from shelter.wire import StateMessage
 
 
 @dataclass(frozen=True, slots=True)
 class EncodedState(EntityState):
     # The `state` message, encoded once per change for every client.
     encoded: str = field(repr=False, compare=False)
-
-
-class StateMessage(BaseModel):
-    """The wire's `state` message (§5.4)."""
-
-    model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True, extra="forbid")
-
-    type: Literal["state"] = "state"
-    id: str
-    value: dict[str, JsonValue] | None
-    status: EntityStatus
-    at: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,6 +80,11 @@ class Registry:
         """Of a listed or a hidden entity."""
         hidden = self._hidden.get(entity_id)
         return self._records.get(entity_id) if hidden is None else hidden.record
+
+    def info(self, entity_id: str) -> EntityInfo | None:
+        """Of a listed entity, with the owner's guest override."""
+        record = self._records.get(entity_id)
+        return None if record is None else self._info(record)
 
     def entity(self, entity_id: str) -> Entity[State] | None:
         """The object of a running connection; None while its connection is down."""

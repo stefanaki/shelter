@@ -284,6 +284,14 @@ An operation is a method of an entity or of a connection (V6).
   `ConnectionUnavailable` while the entity's connection is down.
 - A proxy call runs as the hub: no role check, no confirmation. A plugin that acts for a
   guest checks visibility itself, with `entities()`.
+- `catalog.schema(op, caller=)` is the argument schema with the values and bounds its
+  targets offer, and `x-shelter-targets`: the ids of what it may target now, the running
+  entities of its type or the running connections of its plugin. For a guest it holds only
+  the entities guests see, and an operation not for guests is `PermissionDenied`; the
+  agent asks with the client it acts for. `catalog.validate(call)` refuses
+  an unknown operation or target (`NotFound`), a target of another type or plugin, an
+  entity argument of another type, and arguments that do not parse or that a running
+  target's state does not allow (`InvalidArguments`). A target that is down passes.
 - `state` and `entities` read the registry: an automation's condition, the agent's
   snapshot and a screen's TV read them, and a watcher starts from them, since `watch`
   does not replay.
@@ -320,7 +328,11 @@ Four ways carry data between a plugin and a client. The first two cover almost e
   bounds the handler (`timeout`, 10 s) until it returns, and maps errors. A segment
   `{name}` takes one segment; a last segment `{name:path}` takes the rest.
   `self.public_route(path, handler)` serves a request that carries no token (an OAuth
-  redirect); its handler checks its own state.
+  redirect); its handler checks its own state. Routes match in the order they were added.
+  A request without a paired token gets 401 for every path that is not a public route, so
+  it learns nothing of a connection's routes. No path value is `.` or `..` or climbs with
+  them, also when encoded. A response carries `X-Content-Type-Options: nosniff` unless
+  its handler set that header.
 
   ```python
   async def handler(request: RouteRequest) -> RouteResponse: ...
@@ -449,6 +461,17 @@ place from the start status, failing jobs, processes, `health()` and the UI bund
 are v2 §5.1. Every connection has a row and is added, disabled and removed the same way
 (V14). A plugin that makes sense only once refuses a second connection in `start()`.
 
+The supervisor (`shelter.supervisor`) is the operations' `Connections` (§5.3), so it builds
+the one `Operations` and the `Proxies` they share with every connection's hub door, and the
+`Routes` that every connection's host adds its routes to. It reads the plugins' UIs
+(`supervisor.uis`) when it starts, since a broken one is in health. Its
+`supervising()` block is the hub's running life for connections: it restores the last
+states, starts every enabled connection, stops the processes of connections that are gone
+or off, and flushes the states every 30 s; when the block exits it stops every connection
+(each `stop()` bounded to 10 s) and flushes once more. A connection's status changes once
+an attempt has stopped, so `error` and `stopped` find its entities offline. A connection id
+may not be a kernel namespace (§5.3), since that is a kernel operation's target.
+
 ### 5.2 Registry
 
 Entities by id and by type, with their state and status. It also holds the watchers: the
@@ -476,12 +499,28 @@ An entity object is added once: `Entity.connection` is set by `attach` and stays
 
 ### 5.3 Operations
 
-`call(target, op, args, caller, confirmed=False)` is the one way to run an operation: find
-the target, parse the arguments, check `OneOf` and `Within`, resolve entity arguments, check
-the role and guest visibility, refuse a `confirm` operation that is not confirmed, bound
-the call, map errors. The UI, the agent and automations all use it. The kernel's own
-operations (`connections.*`, `clients.*`, `pairing.*`) are registered in the same catalog,
-owner-only; a call names its namespace as the target (`pairing`).
+`call(target, op, args, caller, confirmed=False)` is the one way to run an operation. In
+order: find the operation; refuse a guest an operation not for guests; parse the
+arguments; refuse a guest the target or an entity argument that guests do not see, an
+unknown entity the same way, so a guest learns nothing of a hidden one; check the target;
+check `OneOf` and `Within` against its state; resolve entity arguments to proxies; refuse
+a `confirm` operation that is not confirmed; bound the call; map errors. The UI, the agent
+and automations all use it. An unknown operation or target is `NotFound`; a target of
+another type or plugin is `InvalidArguments`; a known target whose connection is down is
+`ConnectionUnavailable`. The kernel's own operations
+(`connections.*`, `clients.*`, `pairing.*`) are registered beside the plugins', owner-only
+and no agent tools. Their target is their namespace (`call("pairing", "pairing.approve",
+…)`), and `hub.catalog` does not list them, so no plugin offers them as a tool or a step.
+
+The kernel needs two things of the supervisor here (`Connections`): the plugin of every
+connection it knows, running or not, and the object of a running one. Entity objects come
+from the registry. A proxy class is built once per entity class: a subclass of it, after a
+base that stands in for `Entity`'s own members, with a forwarder for each of its public
+methods and properties, except the names that base has. A proxy refuses setting `state`,
+`update`, `offline`, `emit`, `attach` and `detach`, also when the entity class overrides
+them: only the entity's own connection changes it. An entity class with a private abstract
+member, or a public member named like one of the proxy's own (`subclass`), has no proxy.
+A plugin's error in a proxied method or property becomes `OperationFailed`.
 
 ### 5.4 Sessions and the wire
 
@@ -505,12 +544,18 @@ client → hub
 - An `event` names the event's type id as `event` (`demo.pressed`): `type` is the
   message's.
 - An `event` goes to every client that may see its entity.
+- A guest sees a connection through an entity or a page for guests. Its `ui` lists only
+  the pages for guests, and its `health` only the level: a problem names hosts and
+  accounts.
 - A connection on the wire is `{id, plugin, name, status, health, ui}`: `ui` is the
   bundle's `{entry, css, pages}` from its manifest (§8), each page `{id, title, icon,
   guests}`. Its setup operations are not on the socket, which guests read too: the owner's
   view of a connection in `connections.list` lists them as `setup: [{op, description}]`.
-- The outbox, the per-role view, the 30 s idle close, `ping` and the `pairing` channel are
-  as v2.
+- A client's outbox sends in order. A newer `state`, `connection` or `latest` channel
+  message replaces the unsent one of its key and goes last, so an event never comes before
+  the slice that brings its entity. A client with 1000 results and events unsent is closed
+  (1013) and syncs again.
+- The per-role view, the 30 s idle close, `ping` and the `pairing` channel are as v2.
 
 **HTTP**
 

@@ -1,0 +1,271 @@
+import json
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+import pytest
+from hello_plugin import (
+    HELLO,
+    OTHER,
+    PLUGINS,
+    Door,
+    Hello,
+    Lamp,
+    Other,
+    Radio,
+    Tower,
+    keep_down,
+    store_attic,
+)
+from pydantic import JsonValue
+from shelter.operations import TARGETS_KEY
+from shelter_core import (
+    Call,
+    InvalidArguments,
+    Issue,
+    NotFound,
+    PermissionDenied,
+    Range,
+    action,
+)
+from supervision import GUEST, Kernel, supervising
+
+
+@asynccontextmanager
+async def hub(tmp_path: Path) -> AsyncGenerator[tuple[Kernel, Hello]]:
+    """The hub with the connection `home` running."""
+    async with supervising(tmp_path, PLUGINS) as kernel:
+        home = await kernel.start("hello", "home", Hello)
+        home.add(Lamp("desk", effects=["Aurora"], color_temp_range=Range(min=2500, max=6500)))
+        home.add(Lamp("hall", effects=["Disco"], color_temp_range=Range(min=2700, max=4000)))
+        home.add(Door("front"))
+        yield kernel, home
+
+
+class Desk:
+    @action("Rename the hub.", agent=False)
+    async def rename(self, name: str) -> str:
+        return name
+
+
+def validate(kernel: Kernel, target: str, op: str, args: dict[str, JsonValue]) -> None:
+    kernel.operations.catalog.validate(Call(target=target, op=op, args=args))
+
+
+class TestOperations:
+    async def test_every_plugin_s_operations_are_known_while_none_runs(
+        self, tmp_path: Path
+    ) -> None:
+        async with supervising(tmp_path, PLUGINS) as kernel:
+            catalog = kernel.operations.catalog
+
+            ids = [spec.id for spec in catalog.operations()]
+
+            assert ids == sorted(HELLO.operations.keys() | OTHER.operations.keys())
+            assert "audio.speaker.set_volume" in ids
+            assert catalog.spec("hello.door.unlock").meta.confirm
+
+    async def test_the_kernel_s_operations_are_not_in_the_catalog(self, tmp_path: Path) -> None:
+        async with hub(tmp_path) as (kernel, home):
+            kernel.operations.add_kernel("connections", Desk())
+            rename = Call(target="connections", op="connections.rename", args={"name": "x"})
+
+            for catalog in (kernel.operations.catalog, home.hub.catalog):
+                assert "connections.rename" not in [s.id for s in catalog.operations()]
+                with pytest.raises(NotFound, match=r"connections\.rename"):
+                    catalog.spec("connections.rename")
+                with pytest.raises(NotFound, match=r"connections\.rename"):
+                    catalog.validate(rename)
+                with pytest.raises(NotFound, match=r"connections\.rename"):
+                    catalog.schema("connections.rename")
+
+    async def test_an_unknown_operation_is_not_found(self, tmp_path: Path) -> None:
+        async with supervising(tmp_path, PLUGINS) as kernel:
+            with pytest.raises(NotFound, match=r"hello\.nope"):
+                kernel.operations.catalog.spec("hello.nope")
+            with pytest.raises(NotFound, match=r"hello\.nope"):
+                kernel.operations.catalog.schema("hello.nope")
+
+
+class TestSchema:
+    async def test_the_schema_lists_the_entities_it_may_target_now(self, tmp_path: Path) -> None:
+        await store_attic(tmp_path)
+
+        async with hub(tmp_path) as (kernel, _):
+            cabin = await kernel.start("hello", "cabin", Hello)
+            cabin.add(Lamp("porch"))
+
+            schema = kernel.operations.catalog.schema("hello.lamp.set")
+
+            assert schema[TARGETS_KEY] == ["cabin.porch", "home.desk", "home.hall"]
+
+    async def test_the_schema_offers_what_its_targets_offer(self, tmp_path: Path) -> None:
+        async with hub(tmp_path) as (kernel, _):
+            catalog = kernel.operations.catalog
+
+            effect = catalog.schema("hello.lamp.set")["properties"]
+            kelvin = catalog.schema("hello.lamp.set_white")["properties"]
+
+            assert isinstance(effect, dict) and isinstance(kelvin, dict)
+            assert effect["effect"] == {
+                "anyOf": [
+                    {"enum": ["Aurora", "Disco"], "type": "string", "x-shelter-one-of": "effects"},
+                    {"type": "null"},
+                ],
+                "default": None,
+                "title": "Effect",
+            }
+            assert kelvin["kelvin"] == {
+                "maximum": 6500,
+                "minimum": 2500,
+                "title": "Kelvin",
+                "type": "integer",
+                "x-shelter-within": "color_temp_range",
+            }
+
+    async def test_an_interface_operation_targets_the_entities_of_every_plugin(
+        self, tmp_path: Path
+    ) -> None:
+        async with hub(tmp_path) as (kernel, home):
+            home.add(Radio("radio"))
+            other = await kernel.start("other", "other", Other)
+            other.add(Tower("tower"))
+
+            schema = kernel.operations.catalog.schema("audio.speaker.set_volume")
+
+            assert schema[TARGETS_KEY] == ["home.radio", "other.tower"]
+
+    async def test_a_connection_operation_targets_the_running_connections_of_its_plugin(
+        self, tmp_path: Path
+    ) -> None:
+        async with hub(tmp_path) as (kernel, _):
+            await kernel.start("hello", "cabin", Hello)
+            await kernel.start("other", "other", Other)
+            await kernel.supervisor.add("hello", {"hang": True}, connection="attic")
+            await kernel.supervisor.add("hello", {}, connection="shed", enabled=False)
+
+            schema = kernel.operations.catalog.schema("hello.scan")
+
+            assert schema[TARGETS_KEY] == ["cabin", "home"]
+            assert schema["properties"] == {
+                "seconds": {"default": 1, "title": "Seconds", "type": "integer"}
+            }
+
+    async def test_a_guest_s_schema_shows_only_what_guests_see(self, tmp_path: Path) -> None:
+        async with hub(tmp_path) as (kernel, _):
+            catalog = kernel.operations.catalog
+            await kernel.supervisor.set_guests("home.hall", True)
+
+            schema = catalog.schema("hello.lamp.set", caller=GUEST)
+
+            assert schema[TARGETS_KEY] == ["home.hall"]
+            assert "Aurora" not in json.dumps(schema)
+            with pytest.raises(PermissionDenied, match="guests"):
+                catalog.schema("hello.lamp.set_white", caller=GUEST)
+
+    async def test_an_operation_targets_nothing_while_no_connection_runs(
+        self, tmp_path: Path
+    ) -> None:
+        async with supervising(tmp_path, PLUGINS) as kernel:
+            catalog = kernel.operations.catalog
+
+            assert catalog.schema("hello.lamp.set")[TARGETS_KEY] == []
+            assert catalog.schema("hello.scan")[TARGETS_KEY] == []
+
+
+class TestValidate:
+    async def test_a_call_that_would_run_passes_and_does_not_run(self, tmp_path: Path) -> None:
+        async with hub(tmp_path) as (kernel, home):
+            validate(kernel, "home.desk", "hello.lamp.set", {"on": True, "effect": "Aurora"})
+            validate(kernel, "home", "hello.scan", {"seconds": 3})
+
+            desk = home.entities["desk"]
+            assert isinstance(desk, Lamp) and desk.calls == []
+
+    @pytest.mark.parametrize(
+        ("target", "op", "args", "error"),
+        [
+            ("home.desk", "hello.nope", {}, r"hello\.nope"),
+            ("home.attic", "hello.lamp.set", {"on": True}, r"home\.attic"),
+            ("cabin", "hello.scan", {}, "cabin"),
+        ],
+    )
+    async def test_an_unknown_operation_or_target_is_not_found(
+        self,
+        tmp_path: Path,
+        target: str,
+        op: str,
+        args: dict[str, JsonValue],
+        error: str,
+    ) -> None:
+        async with hub(tmp_path) as (kernel, _):
+            with pytest.raises(NotFound, match=error):
+                validate(kernel, target, op, args)
+
+    @pytest.mark.parametrize(
+        ("target", "op", "args", "error"),
+        [
+            ("home.front", "hello.lamp.set", {"on": True}, r"home\.front"),
+            ("home.desk", "hello.lamp.set", {"on": "maybe"}, "on"),
+            ("home.desk", "hello.lamp.set", {"on": True, "colour": "red"}, "colour"),
+            ("home.desk", "hello.lamp.set", {"on": True, "effect": "Disco"}, "Disco"),
+            ("home.desk", "hello.lamp.follow", {"door": "home.hall"}, r"home\.hall"),
+            ("home.desk", "hello.lamp.follow", {"door": "home.attic"}, r"home\.attic"),
+            ("home.desk", "hello.lamp.follow", {"door": "ghost.door"}, r"ghost\.door"),
+            ("home.desk", "audio.speaker.set_volume", {"level": 1}, r"home\.desk"),
+        ],
+    )
+    async def test_a_call_that_would_not_run_is_refused(
+        self,
+        tmp_path: Path,
+        target: str,
+        op: str,
+        args: dict[str, JsonValue],
+        error: str,
+    ) -> None:
+        async with hub(tmp_path) as (kernel, _):
+            with pytest.raises(InvalidArguments, match=error):
+                validate(kernel, target, op, args)
+
+    async def test_a_refused_argument_gives_an_issue_at_its_parameter(self, tmp_path: Path) -> None:
+        async with hub(tmp_path) as (kernel, _):
+            with pytest.raises(InvalidArguments) as refused:
+                validate(kernel, "home.desk", "hello.lamp.set", {})
+
+            assert refused.value.issues == (
+                Issue(loc=("on",), type="missing", message="Field required", ctx={}),
+            )
+
+    async def test_a_call_on_a_stopped_connection_passes_once_its_arguments_parse(
+        self, tmp_path: Path
+    ) -> None:
+        async with hub(tmp_path) as (kernel, _):
+            await keep_down(kernel, "home")
+
+            validate(kernel, "home.desk", "hello.lamp.set_white", {"kelvin": 99999})
+            validate(kernel, "home.desk", "hello.lamp.follow", {"door": "home.front"})
+            validate(kernel, "home", "hello.scan", {})
+            with pytest.raises(InvalidArguments, match="kelvin"):
+                validate(kernel, "home.desk", "hello.lamp.set_white", {"kelvin": "warm"})
+
+    async def test_a_call_on_a_disabled_connection_passes(self, tmp_path: Path) -> None:
+        async with hub(tmp_path) as (kernel, _):
+            await kernel.supervisor.set_enabled("home", False)
+
+            validate(kernel, "home.desk", "hello.lamp.set", {"on": True})
+            validate(kernel, "home", "hello.scan", {})
+
+    async def test_a_call_on_a_restored_entity_passes(self, tmp_path: Path) -> None:
+        await store_attic(tmp_path)
+
+        async with supervising(tmp_path, PLUGINS) as kernel:
+            validate(kernel, "attic.bulb", "hello.lamp.set", {"on": True})
+
+    async def test_a_connection_of_another_plugin_is_refused(self, tmp_path: Path) -> None:
+        async with hub(tmp_path) as (kernel, _):
+            await kernel.start("other", "other", Other)
+            await kernel.supervisor.add("other", {}, connection="spare", enabled=False)
+
+            for connection in ("other", "spare"):
+                with pytest.raises(InvalidArguments, match=connection):
+                    validate(kernel, connection, "hello.scan", {})

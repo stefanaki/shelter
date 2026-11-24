@@ -365,6 +365,16 @@ class TestGuests:
 
         assert [e.guests for e in registry.entities()] == [True]
 
+    def test_info_gives_one_listed_entity_with_the_override(self, registry: Registry) -> None:
+        registry.add("hello", Lamp("desk", guests=False))
+        registry.override_guests("hello", {"desk": True})
+
+        assert registry.info("hello.desk") == EntityInfo(
+            "hello.desk", "hello", "Desk", ("hello.lamp",), guests=True
+        )
+        registry.disabled("hello")
+        assert registry.info("hello.desk") is None
+
 
 class TestRestore:
     def test_a_restored_value_is_known_as_restored(
