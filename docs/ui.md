@@ -360,7 +360,8 @@ desktop / tablet (md and up)                 phone
   theme's `sidebar` and `background` colours, the brand icons with a maskable one) and the
   service worker `sw.js` from `web/src/sw.js`. The worker keeps the build's assets and the
   phone's page in a cache named by the build, loads the page from the network first and
-  falls back to the kept one, and never touches `/api`. It also shows push notifications.
+  falls back to the kept one, and never touches `/api` or a connection's routes (`/c/`). It
+  also shows push notifications.
   The shell registers it on a secure origin.
 - **Mini-player:** shown while any player the client sees is playing or paused: art, title,
   where it plays, play/pause, and a switcher when several play. Hidden in the chat. On the

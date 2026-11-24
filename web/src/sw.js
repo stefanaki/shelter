@@ -1,8 +1,9 @@
 // Shelter's service worker. It keeps the phone shell of one build, so the installed app opens
 // when the hub is out of reach, and it shows the hub's push notifications (the `notify`
 // plugin). scripts/pwa.mjs prepends `BUILD` (the build's id) and `PRECACHE` (its files).
-// Nothing under /api is touched.
+// Nothing under /api or a connection's routes (/c/: pictures, relays, live streams) is touched.
 const CACHE = `shelter-${BUILD}`;
+const HUB_PATHS = ["/api/", "/c/"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -25,7 +26,8 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (HUB_PATHS.some((prefix) => url.pathname.startsWith(prefix))) return;
   if (request.mode === "navigate") {
     // The network first, so a new build reaches the phone; the kept shell only when it fails.
     if (url.pathname === "/") event.respondWith(fetch(request).catch(() => cached("/")));
