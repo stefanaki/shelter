@@ -8,10 +8,10 @@ from typing import Protocol
 import httpx
 import pytest
 from pydantic import JsonValue
-from shelter.agent import (
+from shelter_agent.llm import OpenAICompatible
+from shelter_agent.messages import (
     AssistantMessage,
     Message,
-    OpenAICompatible,
     SystemMessage,
     ToolCall,
     ToolDef,

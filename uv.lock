@@ -5,6 +5,7 @@ requires-python = ">=3.12"
 [manifest]
 members = [
     "shelter",
+    "shelter-agent",
     "shelter-core",
     "shelter-media",
     "shelter-workspace",
@@ -620,6 +621,35 @@ requires-dist = [
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.36" },
     { name = "uvicorn", specifier = ">=0.38" },
     { name = "websockets", specifier = ">=15" },
+]
+
+[[package]]
+name = "shelter-agent"
+version = "0.1.0"
+source = { editable = "plugins/agent" }
+dependencies = [
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "shelter-core" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "shelter" },
+    { name = "shelter-media" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.28.1" },
+    { name = "pydantic", specifier = ">=2.9" },
+    { name = "shelter-core", editable = "core" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "shelter", editable = "kernel" },
+    { name = "shelter-media", editable = "interfaces/media" },
 ]
 
 [[package]]

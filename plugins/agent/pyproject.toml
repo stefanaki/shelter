@@ -1,0 +1,23 @@
+[project]
+name = "shelter-agent"
+version = "0.1.0"
+description = "Shelter plugin: the assistant, a model that uses the home's operations as tools"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28.1",
+    "pydantic>=2.9",
+    "shelter-core",
+]
+
+[dependency-groups]
+# The tests run the store on the hub's database, and the snapshot on media states.
+dev = ["shelter", "shelter-media"]
+
+[tool.uv.sources]
+shelter-core = { workspace = true }
+shelter = { workspace = true }
+shelter-media = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"
