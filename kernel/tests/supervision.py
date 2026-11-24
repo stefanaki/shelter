@@ -17,7 +17,8 @@ from shelter.db import ClientRows, ConnectionRows, Database, Stores
 from shelter.operations import Operations
 from shelter.processes import ProcessRunner
 from shelter.registry import Registry
-from shelter.supervisor import Backoff, Health, RunStatus, Supervisor
+from shelter.supervisor import Backoff, Health, Supervisor
+from shelter.wire import RunStatus
 from shelter_core import Caller, Connection, Plugin, Settings, Store
 
 OWNER = Caller("owner", "phone")

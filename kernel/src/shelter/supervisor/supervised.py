@@ -17,9 +17,10 @@ from shelter_core import (
 )
 
 from shelter.supervisor.backoff import Backoff
-from shelter.supervisor.health import Health, RunStatus, connection_health
+from shelter.supervisor.health import Health, connection_health
 from shelter.supervisor.host import Host, HostParts, cancelling
 from shelter.validation import explain
+from shelter.wire import RunStatus
 
 log = logging.getLogger(__name__)
 
