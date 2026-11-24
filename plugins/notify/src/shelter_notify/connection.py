@@ -1,7 +1,8 @@
-"""The notify connection: the hub as its own Web Push sender (§6.4).
+"""The notify connection: the hub as its own Web Push sender.
 
-Browsers subscribe with the hub's VAPID public key through the plugin's routes. Each message
-is encrypted for its subscriber and posted to the subscription's endpoint (FCM for Chrome).
+A browser subscribes with the hub's VAPID public key through the connection's operations.
+Each message is encrypted for its subscriber and posted to the subscription's endpoint (FCM
+for Chrome).
 """
 
 import asyncio
@@ -14,27 +15,22 @@ import httpx
 from cryptography.hazmat.primitives.asymmetric import ec
 from pydantic import Field
 from shelter_core import (
+    Caller,
     Connection,
+    ConnectionHost,
     ConnectionUnavailable,
     NotFound,
     OperationFailed,
-    RouteCaller,
-    Scope,
+    PermissionDenied,
     action,
     describe_error,
+    query,
 )
 
-from shelter.notify.models import (
-    MAX_TEXT,
-    PushInfo,
-    PushSent,
-    PushSubscriptionIn,
-    PushTestIn,
-    PushUnsubscribeIn,
-)
-from shelter.notify.settings import NotifySettings
-from shelter.notify.store import Gone, Outcome, Refused, Subscription, SubscriptionStore
-from shelter.notify.webpush import (
+from shelter_notify.models import MAX_TEXT, Endpoint, PushInfo, PushKeys, PushMessage, PushSent
+from shelter_notify.settings import NotifySettings
+from shelter_notify.subscriptions import Gone, Outcome, Refused, Subscription, SubscriptionStore
+from shelter_notify.webpush import (
     b64d,
     b64e,
     encrypt,
@@ -43,7 +39,6 @@ from shelter.notify.webpush import (
     raw_public,
     vapid_authorization,
 )
-from shelter.scope import hub_database
 
 KEY = "vapid_key"
 # A phone that is off gets it within a day, or not at all.
@@ -54,18 +49,17 @@ NO_PHONE = "no phone has notifications switched on"
 class Notify(Connection[NotifySettings]):
     send_seconds: ClassVar[float] = 15.0
 
-    def __init__(self, scope: Scope, settings: NotifySettings) -> None:
-        super().__init__(scope, settings)
-        self._subscriptions = SubscriptionStore(hub_database(scope))
+    def __init__(self, host: ConnectionHost[NotifySettings]) -> None:
+        super().__init__(host)
+        self._subscriptions = SubscriptionStore(self.store)
         self._key: ec.EllipticCurvePrivateKey | None = None
-        self.routes.get("subscriptions", self._info)
-        self.routes.post("subscribe", self._subscribe, body=PushSubscriptionIn)
-        self.routes.post("unsubscribe", self._unsubscribe, body=PushUnsubscribeIn)
-        self.routes.post("test", self._test, body=PushTestIn, timeout=30.0)
 
     async def start(self) -> None:
         self._key = await self._load_key()
-        await self._forget_unpaired()
+        self.hub.clients.watch_revoked(self._revoked)
+        paired = {client.id for client in self.hub.clients.paired()}
+        for client in await self._subscriptions.forget_unpaired(paired):
+            self.log.info("forgot the push subscriptions of unpaired client %s", client)
 
     async def _load_key(self) -> ec.EllipticCurvePrivateKey:
         # Made once and kept: a new key would leave every browser's subscription useless.
@@ -76,6 +70,13 @@ class Notify(Connection[NotifySettings]):
         await self.store.set(KEY, b64e(private_key_raw(key)))
         self.log.info("made the hub's push key")
         return key
+
+    def _revoked(self, client: str) -> None:
+        self.spawn(self._forget(client))
+
+    async def _forget(self, client: str) -> None:
+        await self._subscriptions.forget_client(client)
+        self.log.info("forgot the push subscriptions of unpaired client %s", client)
 
     @action(
         "Send a push notification to the owners' phones (those with notifications switched "
@@ -88,27 +89,36 @@ class Notify(Connection[NotifySettings]):
         message: Annotated[str, Field(min_length=1, max_length=MAX_TEXT)],
         title: Annotated[str, Field(max_length=100)] | None = None,
     ) -> PushSent:
-        delivered = await self._send(message, title)
-        return PushSent(delivered=delivered)
+        return PushSent(delivered=await self._send(message, title))
 
-    # -- routes -------------------------------------------------------------------------
+    # -- this device's push, for the shell's settings -------------------------------------
 
-    async def _info(self, caller: RouteCaller) -> PushInfo:
-        mine = await self._subscriptions.subscriptions(caller.client)
+    @query("The hub's push key, and how many subscriptions this device has", ui=False)
+    async def key(self, caller: Caller) -> PushInfo:
+        mine = await self._subscriptions.subscriptions(_client(caller))
         public = b64e(raw_public(self._started_key().public_key()))
         return PushInfo(public_key=public, subscribed=len(mine))
 
-    async def _subscribe(self, caller: RouteCaller, body: PushSubscriptionIn) -> None:
-        await self._subscriptions.put(
-            caller.client, body.endpoint, body.keys.p256dh, body.keys.auth, time.time()
-        )
+    @action("Send this device's notifications here", agent=False, ui=False)
+    async def subscribe(self, endpoint: Endpoint, keys: PushKeys, caller: Caller) -> None:
+        await self._subscriptions.put(_client(caller), endpoint, keys.p256dh, keys.auth)
 
-    async def _unsubscribe(self, caller: RouteCaller, body: PushUnsubscribeIn) -> None:
-        await self._subscriptions.remove(caller.client, body.endpoint)
+    @action("Stop this device's notifications here", agent=False, ui=False)
+    async def unsubscribe(
+        self, endpoint: Annotated[str, Field(max_length=2000)], caller: Caller
+    ) -> None:
+        await self._subscriptions.remove(_client(caller), endpoint)
 
-    async def _test(self, caller: RouteCaller, body: PushTestIn) -> PushSent:
-        delivered = await self._send(body.message, None, client=caller.client)
-        return PushSent(delivered=delivered)
+    @action(
+        "Send a test notification to this device, with its text in the device's language",
+        agent=False,
+        ui=False,
+        timeout=30.0,
+    )
+    async def test(
+        self, message: Annotated[str, Field(min_length=1, max_length=200)], caller: Caller
+    ) -> PushSent:
+        return PushSent(delivered=await self._send(message, None, client=_client(caller)))
 
     # -- sending ------------------------------------------------------------------------
 
@@ -116,10 +126,9 @@ class Notify(Connection[NotifySettings]):
         """Send to every subscription, or one client's. Returns how many got it. None
         getting it fails: `OperationFailed` with the service's reason, else `NotFound`."""
         key = self._started_key()
-        await self._forget_unpaired()
         subscriptions = await self._subscriptions.subscriptions(client)
-        payload = {"title": title or "Shelter", "body": message, "url": "/"}
-        body = json.dumps(payload, ensure_ascii=False).encode()
+        payload = PushMessage(title=title or "Shelter", body=message, url="/")
+        body = json.dumps(payload.model_dump(), ensure_ascii=False).encode()
         async with asyncio.TaskGroup() as group:
             tasks = {
                 sub.id: group.create_task(self._send_one(sub, body, key)) for sub in subscriptions
@@ -162,11 +171,14 @@ class Notify(Connection[NotifySettings]):
             return Refused(f"the push service refused it ({reply.status_code})")
         return None
 
-    async def _forget_unpaired(self) -> None:
-        for client in await self._subscriptions.forget_unpaired():
-            self.log.info("forgot the push subscriptions of unpaired client %s", client)
-
     def _started_key(self) -> ec.EllipticCurvePrivateKey:
         if self._key is None:
             raise ConnectionUnavailable("notify has not started")
         return self._key
+
+
+def _client(caller: Caller) -> str:
+    """The paired client a device's push belongs to."""
+    if caller.client is None:
+        raise PermissionDenied("only a paired device has push notifications")
+    return caller.client
