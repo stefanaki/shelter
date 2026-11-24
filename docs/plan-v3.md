@@ -79,7 +79,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 16b | Shell: the dashboard, navigation, the screens and the build | M | done (86c7f25) |
 | 16c | Shell: the Playwright fake hub and the screen tests | M | done (61daac4) |
 | 17 | Shell: settings and setup actions | M | todo |
-| 18 | Weather (tracer bullet) | M | todo |
+| 18 | Weather (tracer bullet) | M | done (fe5e723) |
 | 19 | Automations: model, triggers and runs | L | done (89e1b3d) |
 | 20 | Automations: operations and the editor | M | todo |
 | 21 | Notify | M | todo |
