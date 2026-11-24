@@ -1,10 +1,12 @@
+import logging
 from collections.abc import AsyncIterator
 from pathlib import Path
 
 import pytest
-from shelter.auth import Clients
-from shelter.caller import Caller
+import shelter_core
+from shelter.auth import PairedClients
 from shelter.db import ClientRows, Database
+from shelter_core import Caller, PairedClient
 
 
 class Clock:
@@ -22,8 +24,8 @@ async def db(tmp_path: Path) -> AsyncIterator[Database]:
     await db.close()
 
 
-async def loaded(db: Database, clock: Clock) -> Clients:
-    clients = Clients(ClientRows(db), clock)
+async def loaded(db: Database, clock: Clock) -> PairedClients:
+    clients = PairedClients(ClientRows(db), clock)
     await clients.load()
     return clients
 
@@ -35,7 +37,7 @@ async def test_a_token_authenticates_its_client_after_a_restart(db: Database) ->
     again = await loaded(db, clock)
 
     assert await again.authenticate(token) == client
-    assert client.caller() == Caller("owner", "Phone")
+    assert client.caller() == Caller("owner", "Phone", client.id)
     assert again.owners_exist()
 
 
@@ -94,3 +96,56 @@ async def test_a_revoked_token_no_longer_authenticates(db: Database) -> None:
     assert not clients.owners_exist()
     assert [c.id for c in (await loaded(db, clock)).list()] == [kept.id]
     assert not await clients.revoke(client.id)
+
+
+async def test_paired_lists_the_clients_in_the_order_they_paired(db: Database) -> None:
+    clock = Clock()
+    clients = await loaded(db, clock)
+    phone, _ = await clients.create("Phone", "owner")
+    clock.now += 1
+    tv, _ = await clients.create("TV", "guest")
+
+    assert clients.paired() == [
+        PairedClient(phone.id, "Phone", "owner"),
+        PairedClient(tv.id, "TV", "guest"),
+    ]
+    assert clients.is_paired(tv.id)
+    await clients.revoke(tv.id)
+    assert not clients.is_paired(tv.id)
+
+
+async def test_a_revocation_watcher_gets_the_client_until_it_is_removed(db: Database) -> None:
+    clients = await loaded(db, Clock())
+    phone, _ = await clients.create("Phone", "owner")
+    tv, _ = await clients.create("TV", "guest")
+    door: shelter_core.Clients = clients
+    revoked: list[str] = []
+    remove = door.watch_revoked(revoked.append)
+
+    await clients.revoke(phone.id)
+    await clients.revoke(phone.id)
+    remove()
+    await clients.revoke(tv.id)
+
+    assert revoked == [phone.id]
+
+
+async def test_a_failing_revocation_watcher_does_not_stop_the_others(
+    db: Database, caplog: pytest.LogCaptureFixture
+) -> None:
+    clients = await loaded(db, Clock())
+    phone, token = await clients.create("Phone", "owner")
+    revoked: list[str] = []
+
+    def fail(client: str) -> None:
+        raise RuntimeError("watcher broke")
+
+    clients.watch_revoked(fail)
+    clients.watch_revoked(revoked.append)
+
+    with caplog.at_level(logging.ERROR):
+        assert await clients.revoke(phone.id)
+
+    assert revoked == [phone.id]
+    assert await clients.authenticate(token) is None
+    assert "revocation watcher failed" in caplog.text

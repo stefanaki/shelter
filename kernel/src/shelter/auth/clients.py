@@ -1,4 +1,4 @@
-"""Paired clients and their tokens. A token is random and stored only as its SHA-256 hash."""
+"""Paired clients and their tokens. A token is stored only as its SHA-256 hash."""
 
 import hashlib
 import logging
@@ -7,7 +7,8 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from shelter.caller import Caller, Role
+from shelter_core import Caller, PairedClient, Role
+
 from shelter.db import ClientRows, StoredClient
 
 log = logging.getLogger(__name__)
@@ -27,14 +28,14 @@ class Client:
     last_seen_at: float | None
 
     def caller(self) -> Caller:
-        return Caller(self.role, self.name)
+        return Caller(self.role, self.name, self.id)
 
 
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-class Clients:
+class PairedClients:
     """Kept in memory, by token hash: a home has a handful of clients. The table is the truth."""
 
     def __init__(self, rows: ClientRows, clock: Callable[[], float]) -> None:
@@ -44,9 +45,14 @@ class Clients:
         self._touched: dict[str, float] = {}
         self._revoked: list[Callable[[str], None]] = []
 
-    def on_revoke(self, listener: Callable[[str], None]) -> None:
-        """Call `listener(client)` when a client is unpaired, to close its sockets."""
-        self._revoked.append(listener)
+    def watch_revoked(self, watcher: Callable[[str], None]) -> Callable[[], None]:
+        self._revoked.append(watcher)
+
+        def remove() -> None:
+            if watcher in self._revoked:
+                self._revoked.remove(watcher)
+
+        return remove
 
     async def load(self) -> None:
         self._by_hash = {row.token_hash: _client(row) for row in await self._rows.load()}
@@ -79,25 +85,30 @@ class Clients:
             await self._rows.touch(client.id, now)
         return client
 
-    def paired(self, client: str) -> bool:
+    def is_paired(self, client: str) -> bool:
         return any(c.id == client for c in self._by_hash.values())
 
+    def paired(self) -> list[PairedClient]:
+        return [PairedClient(c.id, c.name, c.role) for c in self.list()]
+
     def list(self) -> list[Client]:
-        """Paired clients in the order they paired."""
         return sorted(self._by_hash.values(), key=lambda c: c.created_at)
 
     def owners_exist(self) -> bool:
         return any(c.role == "owner" for c in self._by_hash.values())
 
     async def revoke(self, client: str) -> bool:
-        """Unpair a client: its token stops working at once. False when it is unknown."""
+        """Unpair a client: its token stops working at once. False when it is not paired."""
         revoked = await self._rows.revoke(client, self._clock())
         self._by_hash = {h: c for h, c in self._by_hash.items() if c.id != client}
         self._touched.pop(client, None)
         if revoked:
             log.info("client %s unpaired", client)
-            for listener in list(self._revoked):
-                listener(client)
+            for watcher in list(self._revoked):
+                try:
+                    watcher(client)
+                except Exception:
+                    log.exception("revocation watcher failed")
         return revoked
 
 
