@@ -4,14 +4,14 @@ import asyncio
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-from shelter.auth import Clients
+from shelter.auth import PairedClients
 from shelter.http.auth import Auth, origin_allowed, token_from
 from shelter.sessions import FORBIDDEN, UNAUTHORIZED, Sessions
 
 HANDSHAKE_TIMEOUT = 10.0
 
 
-def ws_router(sessions: Sessions, clients: Clients, auth: Auth) -> APIRouter:
+def ws_router(sessions: Sessions, clients: PairedClients, auth: Auth) -> APIRouter:
     router = APIRouter()
 
     @router.websocket("/api/ws")

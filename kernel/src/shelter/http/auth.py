@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 from fastapi import HTTPException, Request, Response
 from fastapi.datastructures import Headers
 
-from shelter.auth import Client, Clients
+from shelter.auth import Client, PairedClients
 
 COOKIE = "shelter_token"
 _TEN_YEARS = 10 * 365 * 24 * 3600
@@ -49,7 +49,7 @@ def set_token_cookie(request: Request, response: Response, token: str) -> None:
 class Auth:
     """`client` is the FastAPI dependency for routes that need a paired client."""
 
-    def __init__(self, clients: Clients, *, public_url: str | None) -> None:
+    def __init__(self, clients: PairedClients, *, public_url: str | None) -> None:
         self._clients = clients
         self.public_url = public_url
 

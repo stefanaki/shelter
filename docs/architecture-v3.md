@@ -535,6 +535,9 @@ client → hub
 - An `event` names the event's type id as `event` (`demo.pressed`): `type` is the
   message's.
 - An `event` goes to every client that may see its entity.
+- A guest sees a connection through an entity or a page for guests. Its `ui` lists only
+  the pages for guests, and its `health` only the level: a problem names hosts and
+  accounts.
 - A connection on the wire is `{id, plugin, name, status, health, ui}`: `ui` is the
   bundle's `{entry, css, pages}` from its manifest (§8), each page `{id, title, icon,
   guests}`. Its setup operations are not on the socket, which guests read too: the owner's

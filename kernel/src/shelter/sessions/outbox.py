@@ -1,4 +1,4 @@
-"""One socket's outgoing messages, coalesced so a slow client never falls behind (§5.3)."""
+"""One socket's outgoing messages, coalesced so a slow client never falls behind (§5.4)."""
 
 import asyncio
 from collections import deque

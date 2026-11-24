@@ -340,6 +340,14 @@ count will grow, as v2's did.
   channel half of `test_a_stopped_connection_s_channel_and_listeners_are_gone` (the
   channel is free to register again).
 - **Done when:** v2's channel tests pass with channels named `<connection>.<name>`.
+- **Sessions** (slice 9): `shelter/sessions/session.py` parses a client's `channel`
+  message and drops it; hand it to the channels, give each session a `SocketClient` on its
+  outbox (its `address` needs the socket's peer, so `Socket` gains `client`), and tell the
+  channels when the session ends. v2's `hub/tests/test_ws.py` and `test_outbox.py` stay in
+  the quarry for their channel tests (`SocketClient` with `latest`, requests, the `pairing`
+  and `ping` channels); port them, then remove both files. `PendingOut` and
+  `PairingNotice` were in v2's `wire.py` (in git at `979f1f3`); add them to
+  `shelter/wire.py`.
 
 ### 11. Kernel: processes
 - **Build:** systemd user units, adoption by spec hash, the sweep. A connection gets
@@ -359,6 +367,11 @@ count will grow, as v2's did.
 - **From v2:** `hub/…/admin_ops.py`, `suggest.py`, and `hub/…/forms/` but `corpus.py`
   (slice 14), with `hub/tests/test_forms.py`, `test_form_fields.py`,
   `test_form_plugins.py` and `form_nodes.py`.
+- **Wire** (slice 9): `shelter/wire.py` has the socket's models only. v2's `SettingsOut`,
+  `ConnectionAdminOut`, `PluginOut` and `SuggestionOut` (in git at `979f1f3`) return
+  there; `ConnectionAdminOut` drops `single` (V14) and adds `setup`, and `OAuthStartOut`
+  does not return (§11). The owner's `ConnectionOut` of a connection is the `View`'s
+  (`shelter.sessions`): add the method v2 had, `connection(info)`.
 - **Operations** (slice 6): `Operations.add_kernel(namespace, handlers)` registers a
   handler class's `@action` and `@query` methods; it refuses one for guests or the agent,
   a namespace not in `KERNEL_NAMESPACES`, and a namespace added twice. A kernel operation's
@@ -402,6 +415,11 @@ count will grow, as v2's did.
 - **Done when:** a test plugin serves bytes and a streamed body through a route; a guest
   is refused an owner route; a public route answers without a token; an `OAuthLogin`
   finishes a login through its route; the pairing routes pass the tests above.
+- **Sessions** (slice 9): slice 9 moved `http/auth.py` and `http/ws.py` (`ws_router`)
+  into `shelter/http/`, with `Auth` unchanged. Its `View` takes a `shelter.sessions.Uis`
+  (`out(plugin) -> UiOut | None`, with every page) and gives a guest only the pages for
+  guests; `PluginUis` implements it. The UI's problem on the wire is the health the `View`
+  reads from `Supervisor.health`.
 - **From 15a:** a UI's manifest is `{entry, css, sdk, pages}`; `sdk` is 3 (`SDK_MAJOR` in
   `web/sdk/vite.ts`), and each page is `{id, title, icon, guests}`. A guest gets only the
   pages with `guests`.
@@ -428,8 +446,13 @@ count will grow, as v2's did.
 - **Forms corpus:** `hub/…/forms/corpus.py` comes with `typegen.py` (slice 12 ports the
   rest of `forms/`). Typegen writes `web/sdk/src/forms/corpus.gen.json` again from it, and
   `typegen-check` covers it.
-- **Clients:** the assembly watches revocation with `PairedClients.watch_revoked` (v2's
-  `clients.on_revoke(self.sessions.revoked)` in `hub.py`).
+- **Sessions** (slice 9): the assembly builds `View(plugins=, supervisor=, registry=,
+  uis=)` and `Sessions(view=, supervisor=, registry=, clients=, version=, locale=)`, runs
+  inside `async with sessions.running():` (it watches the registry, the supervisor and
+  revocation with `PairedClients.watch_revoked`), and mounts `ws_router`. Typegen reads
+  `HubMessage` and `ClientMessage` from `shelter.wire`. Port v2's
+  `test_revoking_over_the_admin_socket_closes_the_client_s_sockets` (`test_ws.py`) with
+  the admin socket.
 - **Supervisor** (slice 7a): the assembly builds `Supervisor(plugins, database, registry,
   clients, http, clock=, hub=config.hub, processes_dir=paths.runtime_dir / "processes",
   runner=)` with `shelter.discovery.installed()`, and runs inside `async with
