@@ -160,8 +160,9 @@ parts that the root module does not export (`ui/command`, `ui/popover` with `Pop
 The media parts read the device facts of architecture §6: a player's `features` (`seek`,
 `skip`, `stop`, `streams`, `spectrum`), and its `volume` and `muted`, which are null without
 them. They read two facts of this client from `MediaClientContext`, which the shell
-provides: the running media connection, whose routes serve artwork (`image/<library>/<ref>`)
-and live pictures (`live/<source>/<way>`), and the player this client is (`useOwnPlayer()`).
+provides: the running connection of the `media` plugin, whose routes serve artwork
+(`image/<library>/<ref>`) and live pictures (`live/<source>/<way>`), and the player this
+client is (`useOwnPlayer()`).
 With no media connection, art draws its kind's icon and a picture stays blank.
 `@shelter/media/testing` gives `MediaRoute` (`MemoryRoute` with a page's list cache) and
 `mediaClient()`, a `render` wrapper with a media connection.
