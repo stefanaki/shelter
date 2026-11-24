@@ -503,6 +503,10 @@ count will grow, as v2's did.
   `ConnectionAdminOut` (a `ConnectionOut`), `SetupOut`, `PluginOut`, `SettingsOut` and
   `SuggestionOut` from `shelter.admin.models`, and `ClientOut` and `PendingOut` from
   `shelter.wire`.
+- **From 17:** slice 17 wrote `ConnectionAdminOut`, `SettingsOut`, `SetupOut`,
+  `PluginOut` and core's `OpenUrl` into `wire.gen.ts` by hand; typegen writes them. The
+  shell's `KernelOperations` map in `web/src/core/admin.ts` is hand-written too: generate
+  it from the kernel's operations, or leave it and check it against them.
 
 ## The web on v3
 
@@ -752,6 +756,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `kernel/tests/test_store.py` maps it.
 - **Done when:** v2's `test_notify.py` passes on operations; a revoked client's
   subscription is dropped.
+- **From 17:** v2's `Notifications` section of `web/src/mobile/settings/Devices.tsx` (the
+  switch and the test push, in git at `80d694c`, `v2/web/src/mobile/settings/Devices.tsx`)
+  returns under Devices with `push.ts`; slice 17 ported the paired devices only. The
+  `push.*` messages are still in the shell's catalogs.
 
 ### 22. Agent: the loop, tools and the store
 - **Build:** the loop, the LLM client, tools from `hub.catalog`, calls as the asking
@@ -795,6 +803,13 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Done when:** v2's `test_agent_channel.py`, the chat tests and the e2e spec pass.
 - **`useChannel`:** the SDK gets a hook for a connection's channel only if the chat or a
   plugin page needs one; then it joins the architecture §8's list of hooks.
+- **From 17:** the Settings Agent tab returns: `v2/web/src/mobile/settings/Agent.tsx` (slice
+  17 left it in the quarry), `agent` in `SETTINGS_TABS` (`web/src/core/router.ts`) with its
+  icon and `TabsContent` in `Settings.tsx` (grid of five), v2's `Settings.test.tsx` case
+  "the assistant tab shows the model, forgets a fact and deletes a conversation after
+  confirming", and the e2e `assistant` test with the fake hub's `agent.facts` and
+  `agent.conversations` (v2's `web/e2e/settings.spec.ts` and `hub.ts`, in git at
+  `e7a791c`). Its calls take the agent connection as target.
 - **From 15b:** `Chat.test.tsx`'s "step labels name the target and skip ids" is in the
   SDK's `steps.test.ts` now, on a `Call`; the chat test drops it. A run's step reaches
   `stepLabel` as a `Call` (`{target, op, args}`).
