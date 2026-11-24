@@ -64,7 +64,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 5 | Kernel: the registry | M | todo |
 | 6 | Kernel: operations and proxies | M | todo |
 | 7 | Kernel: the supervisor and the hub door | L | todo |
-| 8 | Kernel: clients and pairing | S | todo |
+| 8 | Kernel: clients and pairing | S | done (88d1216) |
 | 9 | Kernel: sessions and the wire | M | todo |
 | 10 | Kernel: channels | S | todo |
 | 11 | Kernel: processes | S | done (8838353) |
