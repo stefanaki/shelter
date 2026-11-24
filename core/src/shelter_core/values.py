@@ -1,6 +1,6 @@
 """Value types shared by states, events and operation parameters."""
 
-from typing import Annotated, Self
+from typing import Annotated, ClassVar, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -13,7 +13,7 @@ type Timestamp = Annotated[float, Field(description="Epoch seconds")]
 class Value(BaseModel):
     """Base class of a model nested in a state, an event or a result."""
 
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True, extra="forbid")
 
 
 class Range(Value):

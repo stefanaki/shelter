@@ -12,7 +12,7 @@ class Event(BaseModel):
     Class keywords, as an entity class has: `package` and `type_name`.
     """
 
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True, extra="forbid")
 
     type_id: ClassVar[str]
 

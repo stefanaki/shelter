@@ -1,7 +1,7 @@
 """An entity's state, and the markers that tie an operation's parameter to a state field."""
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, GetJsonSchemaHandler, TypeAdapter
 from pydantic.json_schema import JsonSchemaValue
@@ -21,7 +21,9 @@ class State(BaseModel):
     it."""
 
     # By name too: `update` merges into a dump by field name.
-    model_config = ConfigDict(frozen=True, extra="forbid", validate_by_name=True)
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        frozen=True, extra="forbid", validate_by_name=True
+    )
 
 
 ONE_OF_KEY = "x-shelter-one-of"

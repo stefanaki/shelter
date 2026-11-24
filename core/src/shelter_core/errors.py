@@ -39,7 +39,7 @@ class InvalidArguments(ShelterError):
 
     def __init__(self, message: str, issues: Sequence[Issue] = ()) -> None:
         super().__init__(message)
-        self.issues = tuple(issues)
+        self.issues: tuple[Issue, ...] = tuple(issues)
 
 
 class PermissionDenied(ShelterError):

@@ -1,7 +1,7 @@
 """A connection's settings: a form in the UI, stored in the DB with its secrets."""
 
 import types
-from typing import Annotated, TypeGuard, Union, get_args, get_origin
+from typing import Annotated, ClassVar, TypeGuard, Union, get_args, get_origin
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, Secret, TypeAdapter
 
@@ -14,7 +14,7 @@ __all__ = ["PublicSettings", "Secret", "Settings"]
 class PublicSettings(BaseModel):
     """What a client may see: the values without secrets, and which secrets are set."""
 
-    model_config = ConfigDict(frozen=True)
+    model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True)
 
     values: dict[str, JsonValue]
     secrets_set: frozenset[str] = Field(default_factory=frozenset[str])
@@ -91,7 +91,7 @@ class Settings(BaseModel):
     """
 
     # Stale fields are an error, not dropped silently: the owner edits the connection.
-    model_config = ConfigDict(extra="forbid", json_schema_extra=_mark_secrets)
+    model_config: ClassVar[ConfigDict] = ConfigDict(extra="forbid", json_schema_extra=_mark_secrets)
 
     @classmethod
     def __pydantic_init_subclass__(cls, **kwargs: object) -> None:
