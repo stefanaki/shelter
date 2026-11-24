@@ -8,4 +8,5 @@ export const SHARED_MODULES: Readonly<Record<string, string>> = {
   react: "react.js",
   "react/jsx-runtime": "react-jsx-runtime.js",
   "@shelter/sdk": "sdk.js",
+  "@shelter/media": "media.js",
 };

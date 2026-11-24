@@ -3,6 +3,5 @@
 from shelter.forms.choices import CHOICE_KEY
 from shelter.forms.compile import compile_form, form_of
 from shelter.forms.schema import FormJsonSchema
-from shelter.forms.spec import FormSpec, Node
 
-__all__ = ["CHOICE_KEY", "FormJsonSchema", "FormSpec", "Node", "compile_form", "form_of"]
+__all__ = ["CHOICE_KEY", "FormJsonSchema", "compile_form", "form_of"]

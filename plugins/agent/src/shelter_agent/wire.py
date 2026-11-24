@@ -1,17 +1,16 @@
-"""What clients see of the agent (§5.4, §5.8): the `agent` channel's messages and the
-records of its operations."""
+"""What clients see of the agent (§7.1): the `chat` channel's messages and the records of its
+history operations."""
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
-from shelter_core import Role
+from pydantic import BaseModel, ConfigDict, Field, RootModel
+from shelter_core import Role, ShelterError
 
-from shelter.agent.agent import MAX_REQUEST_CHARS
-from shelter.agent.events import AgentEvent
-from shelter.agent.records import AgentRun, Conversation, RunOutcome, Shown, Step
-from shelter.wire import ErrorOut
+from shelter_agent.agent import MAX_REQUEST_CHARS
+from shelter_agent.events import AgentEvent
+from shelter_agent.records import AgentRun, RunOutcome, Session, Shown, Step
 
-AGENT_CHANNEL = "agent"
+CHAT = "chat"
 
 
 class _Out(BaseModel):
@@ -57,14 +56,25 @@ class ConversationOut(_Out):
     runs: int
 
 
-def conversation_out(conversation: Conversation, client_name: str | None) -> ConversationOut:
-    return ConversationOut(**conversation.model_dump(), client_name=client_name)
+def conversation_out(session: Session, client_name: str | None) -> ConversationOut:
+    return ConversationOut(**session.model_dump(), client_name=client_name)
 
 
 class ConversationDetailOut(_Out):
     conversation: ConversationOut
     # The oldest first.
     runs: list[AgentRunOut]
+
+
+class Reason(_Out):
+    """Why the agent is not available: an error's wire code and its message."""
+
+    code: str
+    message: str
+
+
+def reason(err: ShelterError) -> Reason:
+    return Reason(code=err.code, message=str(err))
 
 
 class AgentStatus(_Out):
@@ -74,7 +84,7 @@ class AgentStatus(_Out):
     event: Literal["status"] = "status"
     available: bool
     # Why not, when not available.
-    reason: ErrorOut | None
+    reason: Reason | None
     # Owners only.
     model: str | None
     # None until the client's next request starts one.
@@ -83,7 +93,9 @@ class AgentStatus(_Out):
     runs: list[AgentRunOut]
 
 
-type AgentNotice = AgentStatus | AgentEvent
+class AgentMessage(RootModel[Annotated[AgentStatus | AgentEvent, Field(discriminator="event")]]):
+    """A message of the hub on the channel. A `confirm` event is a request: the client
+    answers it with a `ConfirmAnswer`."""
 
 
 # -- client → hub --
@@ -107,15 +119,6 @@ class AskMsg(_Request):
     aloud: bool = False
 
 
-class DecideMsg(_Request):
-    """Answer a `confirm` event of this client's run."""
-
-    do: Literal["decide"]
-    run: str
-    call: str
-    approve: bool
-
-
 class CancelMsg(_Request):
     """Stop this client's run: the one named, or whichever runs."""
 
@@ -129,8 +132,11 @@ class NewMsg(_Request):
     do: Literal["new"]
 
 
-type AgentRequest = AskMsg | DecideMsg | CancelMsg | NewMsg
+class AgentRequest(RootModel[Annotated[AskMsg | CancelMsg | NewMsg, Field(discriminator="do")]]):
+    """A message of the client on the channel."""
 
-AgentRequests: TypeAdapter[AgentRequest] = TypeAdapter(
-    Annotated[AgentRequest, Field(discriminator="do")]
-)
+
+class ConfirmAnswer(_Request):
+    """The client's reply to a `confirm` event: whether the person approves the call."""
+
+    approve: bool

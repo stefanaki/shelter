@@ -18,7 +18,12 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-const NAMES = { react: ["useState", "default"], "react/jsx-runtime": ["jsx", "jsxs"], "@shelter/sdk": ["call", "useEntity"] };
+const NAMES = {
+  react: ["useState", "default"],
+  "react/jsx-runtime": ["jsx", "jsxs"],
+  "@shelter/sdk": ["call", "useEntity"],
+  "@shelter/media": ["PlayerCard", "mediaUi"],
+};
 
 describe("the shims", () => {
   it("writes one file per shared module under SDK_BASE", () => {
@@ -29,12 +34,15 @@ describe("the shims", () => {
     const sdk = readFileSync(join(dist, "sdk", "v3", SHARED_MODULES["@shelter/sdk"]!), "utf8");
     expect(sdk).toContain('const m = window.__shelter["@shelter/sdk"];');
     expect(sdk).toContain("export const { call, useEntity } = m;");
+    const media = readFileSync(join(dist, "sdk", "v3", SHARED_MODULES["@shelter/media"]!), "utf8");
+    expect(media).toContain('const m = window.__shelter["@shelter/media"];');
+    expect(media).toContain("export const { PlayerCard, mediaUi } = m;");
   });
 
   it("refuses a shared module with no export names, and writes nothing", () => {
     const dist = scratch();
-    expect(() => writeShims(dist, SDK_BASE, { ...SHARED_MODULES, "@shelter/media": "media.js" }, NAMES)).toThrow(
-      "no export names for the shared module @shelter/media",
+    expect(() => writeShims(dist, SDK_BASE, { ...SHARED_MODULES, "@shelter/news": "news.js" }, NAMES)).toThrow(
+      "no export names for the shared module @shelter/news",
     );
     expect(() => readFileSync(join(dist, "sdk", "v3", "sdk.js"))).toThrow();
   });
