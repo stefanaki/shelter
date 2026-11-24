@@ -9,10 +9,10 @@ from typing import Protocol
 
 from fastapi import WebSocketDisconnect
 from pydantic import JsonValue, TypeAdapter, ValidationError
-from pydantic_core import to_jsonable_python
-from shelter_core import InvalidArguments, OperationFailed, Role, ShelterError, describe_error
+from shelter_core import InvalidArguments, Role
 
 from shelter.auth import Client
+from shelter.calls import answer
 from shelter.operations import Operations
 from shelter.sessions.outbox import Outbox
 from shelter.validation import summarize
@@ -179,15 +179,5 @@ class Session:
         self.outbox.put(ResultMessage(id=call_id, ok=False, error=error).model_dump_json())
 
     async def _call(self, call: CallMessage) -> None:
-        try:
-            result = await self._operations.call(
-                call.target, call.op, call.args, self.client.caller(), confirmed=call.confirmed
-            )
-            reply = ResultMessage(id=call.id, ok=True, result=to_jsonable_python(result))
-        except ShelterError as err:
-            reply = ResultMessage(id=call.id, ok=False, error=error_out(err))
-        except Exception as err:
-            log.exception("%s from %s failed", call.op, self.client.name)
-            failed = OperationFailed(f"{call.op} failed: {describe_error(err)}")
-            reply = ResultMessage(id=call.id, ok=False, error=error_out(failed))
+        reply = await answer(self._operations, call, self.client.caller())
         self.outbox.put(reply.model_dump_json())
