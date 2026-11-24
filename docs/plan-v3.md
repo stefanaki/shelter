@@ -688,6 +688,14 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Done when:** v2's `test_agent_channel.py`, the chat tests and the e2e spec pass.
 - **`useChannel`:** the SDK gets a hook for a connection's channel only if the chat or a
   plugin page needs one; then it joins the architecture §8's list of hooks.
+- **From 22b:** the channel implements the run's `Relay` (`shelter_agent.run`): `emit`
+  sends each `AgentEvent`, and `confirm` asks the client to approve a call (with
+  `client.request`) and returns its answer; the run bounds the wait. v2's `Agent.decide`
+  and `Run.waiting` are gone with it. `Agent` keeps `refusal`, `model`, `conversation`,
+  `new_conversation` and `delete_conversation` for the channel and the history
+  operations. An event's call is `target`, `op`, `args`, as a step's. The model double is
+  `plugins/agent/tests/scripted_model.py`, and `agent_home.py` runs an agent connection in
+  a hub.
 - **From 15b:** `Chat.test.tsx`'s "step labels name the target and skip ids" is in the
   SDK's `steps.test.ts` now, on a `Call`; the chat test drops it. A run's step reaches
   `stepLabel` as a `Call` (`{target, op, args}`).
