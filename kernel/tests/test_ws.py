@@ -3,14 +3,16 @@ closing."""
 
 import asyncio
 import json
-from collections.abc import AsyncGenerator, Mapping
+from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping
 from pathlib import Path
 from typing import Any
 
 import pytest
 from live import (
+    NOTES,
     WAIT,
     Running,
+    assemble,
     call,
     closed_with,
     receive,
@@ -22,6 +24,7 @@ from live import (
 )
 from shelter.sessions import session
 from shelter.wire import PageOut, UiOut
+from supervision import supervising, until
 
 
 @pytest.fixture
@@ -257,6 +260,40 @@ async def test_a_guest_sees_a_connection_through_a_page_for_guests(tmp_path: Pat
             assert [c["id"] for c in sync["connections"]] == ["notes"]
 
 
+async def test_a_guest_page_of_a_connection_that_does_not_run_shows_nothing(
+    tmp_path: Path,
+) -> None:
+    page = PageOut(id="board", title="Board", icon=None, guests=True)
+    ui = UiOut(entry="/plugins/notes/ui/index.js", css=[], pages=[page])
+    async with serve(tmp_path, uis={"notes": ui}) as running:
+        await running.kernel.supervisor.set_guests("notes.shopping", False)
+        guest, _, _ = await synced(running, "guest")
+        async with guest:
+            await running.kernel.supervisor.set_enabled("notes", False)
+            await receive_until(guest, "connection", id="notes", connection=None)
+
+        guest, sync, _ = await synced(running, "guest")
+        async with guest:
+            assert sync == {"type": "sync", "connections": [], "entities": []}
+
+
+async def test_a_guest_override_turned_off_takes_an_entity_and_its_news_from_guests(
+    running: Running,
+) -> None:
+    guest, _, _ = await synced(running, "guest")
+    owner, _, _ = await synced(running)
+    async with guest, owner:
+        await running.kernel.supervisor.set_guests("notes.shopping", False)
+        slice_ = (await receive_until(guest, "connection", id="notes"))[-1]
+        assert (slice_["connection"], slice_["entities"]) == (None, [])
+
+        await call(owner, 1, "notes.shopping", "notes.note.write", text="tea")
+        await call(owner, 2, "notes.shopping", "notes.note.press")
+        seen = await call(guest, 3, "notes", "notes.ping")
+
+        assert [m["type"] for m in seen] == ["result"]
+
+
 async def test_a_guest_does_not_see_a_connection_without_an_entity_or_a_page_for_it(
     running: Running,
 ) -> None:
@@ -311,6 +348,45 @@ async def test_a_client_revoked_before_its_session_starts_is_closed(running: Run
     assert socket.closed == 4401
 
 
+async def test_a_client_that_lets_too_many_messages_pile_up_is_closed(
+    running: Running, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(session, "QUEUE_LIMIT", 2)
+    client, _ = await running.kernel.clients.create("phone", "owner")
+    # It takes hello, sync and the two states, then no more.
+    socket = _Socket(takes=4)
+
+    async with asyncio.timeout(WAIT), asyncio.TaskGroup() as tasks:
+        serving = tasks.create_task(running.sessions.serve(socket, client))
+        await until(socket.has_taken(4))
+        for _ in range(5):
+            await running.kernel.call("notes.shopping", "notes.note.press")
+        await serving
+
+    assert socket.closed == 1013
+
+
+async def test_sessions_hear_of_nothing_once_they_stop_running(tmp_path: Path) -> None:
+    async with supervising(tmp_path, [NOTES]) as kernel:
+        await kernel.supervisor.add("notes", {})
+        await started(kernel, "notes")
+        sessions = assemble(kernel)
+        client, _ = await kernel.clients.create("phone", "owner")
+        socket = _Socket(takes=100)
+
+        async with asyncio.TaskGroup() as tasks:
+            async with sessions.running():
+                serving = tasks.create_task(sessions.serve(socket, client))
+                await until(socket.has_taken(4))
+            await kernel.call("notes.shopping", "notes.note.write", {"text": "tea"})
+            await kernel.supervisor.set_guests("notes.diary", True)
+            await kernel.clients.revoke(client.id)
+            await asyncio.sleep(0.1)
+
+            assert (socket.taken, socket.closed) == (4, None)
+            serving.cancel()
+
+
 class _Socket:
     """A socket whose client takes `takes` messages, then no more, and sends `says`."""
 
@@ -333,6 +409,12 @@ class _Socket:
 
     async def close(self, code: int = 1000) -> None:
         self.closed = code
+
+    def has_taken(self, taken: int) -> Callable[[], Awaitable[bool]]:
+        async def check() -> bool:
+            return self.taken == taken
+
+        return check
 
 
 def _events(seen: list[dict[str, Any]]) -> list[dict[str, Any]]:

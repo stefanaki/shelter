@@ -118,8 +118,9 @@ class View:
 
 
 def _shown(role: Role, connection: ConnectionOut, entities: list[EntityOut]) -> bool:
-    """A guest sees a connection only through an entity or a page it may see."""
-    pages = [] if connection.ui is None else connection.ui.pages
+    """A guest sees a connection only through an entity or a page it may see. A page shows
+    only while its connection runs (§8)."""
+    pages = [] if connection.ui is None or connection.status != "running" else connection.ui.pages
     return role == "owner" or bool(entities) or bool(pages)
 
 

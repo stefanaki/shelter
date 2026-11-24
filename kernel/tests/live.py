@@ -130,20 +130,7 @@ async def serve(
 ) -> AsyncGenerator[Running]:
     """Sessions with a running `notes` connection, served until the block exits."""
     async with supervising(tmp_path, plugins) as kernel:
-        view = View(
-            plugins=plugins,
-            supervisor=kernel.supervisor,
-            registry=kernel.registry,
-            uis=Bundles(uis or {}),
-        )
-        sessions = Sessions(
-            view=view,
-            supervisor=kernel.supervisor,
-            registry=kernel.registry,
-            clients=kernel.clients,
-            version="0.1.0",
-            locale=locale,
-        )
+        sessions = assemble(kernel, plugins, uis=uis, locale=locale)
         auth = Auth(kernel.clients, public_url=None)
         app = FastAPI()
         app.include_router(ws_router(sessions, kernel.clients, auth))
@@ -151,17 +138,42 @@ async def serve(
         async with sessions.running():
             with socket.socket() as sock:
                 sock.bind(("127.0.0.1", 0))
+                # A plain task: a fixture's setup and teardown run in different tasks, so no
+                # TaskGroup can span them.
                 serving = asyncio.create_task(server.serve(sockets=[sock]))
-                async with asyncio.timeout(WAIT):
-                    while not server.started:  # noqa: ASYNC110
-                        await asyncio.sleep(0.01)
-                await kernel.supervisor.add("notes", {})
-                await started(kernel, "notes")
                 try:
+                    async with asyncio.timeout(WAIT):
+                        while not server.started:  # noqa: ASYNC110
+                            await asyncio.sleep(0.01)
+                    await kernel.supervisor.add("notes", {})
+                    await started(kernel, "notes")
                     yield Running(kernel, sessions, sock.getsockname()[1])
                 finally:
                     server.should_exit = True
                     await serving
+
+
+def assemble(
+    kernel: Kernel,
+    plugins: Sequence[Plugin] = (NOTES,),
+    *,
+    uis: Mapping[str, UiOut] | None = None,
+    locale: Locale = "en",
+) -> Sessions:
+    view = View(
+        plugins=plugins,
+        supervisor=kernel.supervisor,
+        registry=kernel.registry,
+        uis=Bundles(uis or {}),
+    )
+    return Sessions(
+        view=view,
+        supervisor=kernel.supervisor,
+        registry=kernel.registry,
+        clients=kernel.clients,
+        version="0.1.0",
+        locale=locale,
+    )
 
 
 async def started(kernel: Kernel, connection: str) -> None:

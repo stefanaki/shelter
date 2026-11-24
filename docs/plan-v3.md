@@ -345,9 +345,9 @@ count will grow, as v2's did.
   outbox (its `address` needs the socket's peer, so `Socket` gains `client`), and tell the
   channels when the session ends. v2's `hub/tests/test_ws.py` and `test_outbox.py` stay in
   the quarry for their channel tests (`SocketClient` with `latest`, requests, the `pairing`
-  and `ping` channels); port them, then remove both files. `PendingOut` and
-  `PairingNotice` were in v2's `wire.py` (in git at `979f1f3`); add them to
-  `shelter/wire.py`.
+  and `ping` channels); port them, then remove both files. `PendingOut`,
+  `PairingNotice` and `pending_out` were in v2's `wire.py` (in git at `979f1f3`); add them
+  to `shelter/wire.py`.
 
 ### 11. Kernel: processes
 - **Build:** systemd user units, adoption by spec hash, the sweep. A connection gets
@@ -369,8 +369,8 @@ count will grow, as v2's did.
   `test_form_plugins.py` and `form_nodes.py`.
 - **Wire** (slice 9): `shelter/wire.py` has the socket's models only. v2's `SettingsOut`,
   `ConnectionAdminOut`, `PluginOut` and `SuggestionOut` (in git at `979f1f3`) return
-  there; `ConnectionAdminOut` drops `single` (V14) and adds `setup`, and `OAuthStartOut`
-  does not return (§11). The owner's `ConnectionOut` of a connection is the `View`'s
+  there; `ConnectionAdminOut` drops `single` (V14) and adds `setup`, `PluginOut` drops
+  `single` (V14) and `oauth` (§11), and `OAuthStartOut` does not return (§11). The owner's `ConnectionOut` of a connection is the `View`'s
   (`shelter.sessions`): add the method v2 had, `connection(info)`.
 - **Operations** (slice 6): `Operations.add_kernel(namespace, handlers)` registers a
   handler class's `@action` and `@query` methods; it refuses one for guests or the agent,

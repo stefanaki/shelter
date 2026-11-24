@@ -542,8 +542,11 @@ client → hub
   bundle's `{entry, css, pages}` from its manifest (§8), each page `{id, title, icon,
   guests}`. Its setup operations are not on the socket, which guests read too: the owner's
   view of a connection in `connections.list` lists them as `setup: [{op, description}]`.
-- The outbox, the per-role view, the 30 s idle close, `ping` and the `pairing` channel are
-  as v2.
+- A client's outbox sends in order. A newer `state`, `connection` or `latest` channel
+  message replaces the unsent one of its key and goes last, so an event never comes before
+  the slice that brings its entity. A client with 1000 results and events unsent is closed
+  (1013) and syncs again.
+- The per-role view, the 30 s idle close, `ping` and the `pairing` channel are as v2.
 
 **HTTP**
 

@@ -1,4 +1,5 @@
-"""The socket's messages (§5.4). `web/sdk/src/wire.gen.ts` is generated from these models."""
+"""The socket's messages (§5.4). `web/sdk/src/wire.gen.ts` mirrors these models; typegen
+writes it from them once slice 14 brings it back."""
 
 from typing import Annotated, ClassVar, Literal
 

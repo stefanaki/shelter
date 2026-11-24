@@ -37,6 +37,8 @@ _TRY_AGAIN_LATER = 1013
 _CLOSE_TIMEOUT = 5.0
 # A client that takes no message for this long is closed; it syncs again on reconnect.
 SEND_TIMEOUT = 30.0
+# Results and events a client may leave unsent; past it the client is closed and syncs again.
+QUEUE_LIMIT = 1000
 
 _FIELDS: TypeAdapter[dict[str, JsonValue]] = TypeAdapter(dict[str, JsonValue])
 
@@ -69,7 +71,7 @@ class Session:
     def __init__(self, socket: Socket, client: Client, operations: Operations) -> None:
         self.client = client
         self.role: Role = client.role
-        self.outbox = Outbox()
+        self.outbox = Outbox(limit=QUEUE_LIMIT, full=self._overflowed)
         self._socket = socket
         self._operations = operations
         # Connections this client was shown, so it is told only of those that leave its view.
@@ -117,6 +119,10 @@ class Session:
             self._close_code = _INTERNAL_ERROR
         finally:
             await self.close_now(self._close_code)
+
+    def _overflowed(self) -> None:
+        log.info("client %s let too many messages pile up; closing its socket", self.client.name)
+        self.close(_TRY_AGAIN_LATER)
 
     async def close_now(self, code: int) -> None:
         with contextlib.suppress(Exception):

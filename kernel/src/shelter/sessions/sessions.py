@@ -90,7 +90,6 @@ class Sessions:
         return Synced(sync, self._states(sync.entities))
 
     def _states(self, entities: list[EntityOut]) -> list[tuple[str, str]]:
-        """Each entity's id and `state` message, of those that have a state."""
         found = ((entity.id, self._registry.state(entity.id)) for entity in entities)
         return [(entity_id, state.encoded) for entity_id, state in found if state is not None]
 
