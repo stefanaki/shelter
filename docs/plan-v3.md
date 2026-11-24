@@ -263,6 +263,12 @@ count will grow, as v2's did.
   the caller `Caller("owner", <connection id>)` when none is given. The operation tests
   use `kernel/tests/hub_assembly.py` (`TestHub`, a stand-in for the supervisor); move them
   onto the real supervisor and remove `TestHub`.
+- **Kernel namespaces:** `shelter.operations.KERNEL_NAMESPACES` lists them; `Operations`
+  refuses a plugin with such an id. Discovery reads the same constant and skips (and logs)
+  such a plugin, as v2 `discovery.py:43`; port v2's `test_discovery.py:117`.
+- **Attached once:** v2's `test_a_connection_is_attached_once` (Operations) becomes: the
+  registry refuses an entity added twice (slice 5), and the supervisor refuses to start a
+  connection that runs; test the second here.
 
 ### 8. Kernel: clients and pairing
 - **Build:** paired clients, hashed tokens, roles, pairing with approval, revocation.
@@ -308,7 +314,7 @@ count will grow, as v2's did.
 - **From v2:** `hub/…/admin_ops.py`, `suggest.py`.
 - **Operations** (slice 6): `Operations.add_kernel(namespace, handlers)` registers a
   handler class's `@action` and `@query` methods; it refuses one for guests or the agent,
-  a namespace that is a plugin id, and a namespace added twice. A kernel operation's
+  a namespace not in `KERNEL_NAMESPACES`, and a namespace added twice. A kernel operation's
   target is its namespace. `hub.catalog` does not list them (v2's `KERNEL_NAMESPACES`);
   `OperationCatalog.find` gives their specs to the kernel.
 - **Done when:** v2's `test_admin_ops.py` passes; an owner's view of a connection names its
@@ -460,8 +466,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Settings:** v2's `LLMSettings` and `AgentSettings` (in `hub/…/config.py`, in git at
   `7e940ae`; slice 4 removed them) become the agent connection's settings, with v2's
   `test_config.py` cases for them: the API key stays secret, `max_rounds` is bounded.
-- **Tools** (slice 6): a tool's targets are `catalog.schema(op)["x-shelter-targets"]`;
-  for a guest, keep those that `hub.entities()` shows to guests (v2 filtered by role). v2's
+- **Tools** (slice 6): a tool's schema is `catalog.schema(op, caller=<the asking
+  client>)`: for a guest it lists only the targets and values guests see, and refuses an
+  operation not for guests (v2 filtered by role). Its targets are `x-shelter-targets`. v2's
   toolset also carried the guidance of the plugins with a running connection
   (`Operations.running_plugins`); the hub door has no member for it yet: decide where it
   comes from here.
