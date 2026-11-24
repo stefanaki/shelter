@@ -172,7 +172,7 @@ class Other(Connection[HelloSettings]):
             await asyncio.Event().wait()
 
 
-HELLO = Plugin("hello", "Hello", Hello, types=[Lamp, Door, Radio])
+HELLO = Plugin("hello", "Hello", Hello, types=[Lamp, Door, Radio], guidance="Lamps dim.")
 OTHER = Plugin("other", "Other", Other, types=[Tower])
 PLUGINS = [HELLO, OTHER]
 

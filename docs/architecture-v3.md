@@ -274,7 +274,7 @@ An operation is a method of an entity or of a connection (V6).
 | `all(Type) -> list[Type]` | A proxy for every entity of a type; a subclass counts |
 | `watch(fn, type=, entity=)` | State changes, events, and entities coming and going |
 | `call(target, op, args, caller=, confirmed=)` | A call by name, through the one entry point |
-| `catalog` | Every operation: its metadata, its argument schema with the entities it may target now, and `validate` for a call that runs later |
+| `catalog` | Every operation: its metadata, its argument schema with the entities it may target now, and `validate` for a call that runs later; every installed plugin |
 | `clients` | The paired clients, and a watcher for revocation |
 | `public_url` | `[hub] public_url`, for a link that leaves the home (an OAuth redirect) |
 
@@ -284,13 +284,16 @@ An operation is a method of an entity or of a connection (V6).
 - A proxy call runs as the hub: no role check, no confirmation. A plugin that acts for a
   guest checks visibility itself, with `entities()`.
 - `catalog.schema(op, caller=)` is the argument schema with the values and bounds its
-  targets offer, and `x-shelter-targets`: the ids of what it may target now, the running
-  entities of its type or the running connections of its plugin. For a guest it holds only
-  the entities guests see, and an operation not for guests is `PermissionDenied`; the
+  targets offer, and `x-shelter-targets` (core's `TARGETS_KEY`): the ids of what it may
+  target now, the running entities of its type or the running connections of its plugin.
+  For a guest it holds only the entities guests see, and an operation not for guests is `PermissionDenied`; the
   agent asks with the client it acts for. `catalog.validate(call)` refuses
   an unknown operation or target (`NotFound`), a target of another type or plugin, an
   entity argument of another type, and arguments that do not parse or that a running
   target's state does not allow (`InvalidArguments`). A target that is down passes.
+  `catalog.plugins()` lists every installed plugin (`PluginInfo`: id, name, its
+  `guidance` for the agent, and `running`, whether one of its connections runs now); the
+  agent's prompt carries the guidance of the running ones.
 - `state` and `entities` read the registry: an automation's condition, the agent's
   snapshot and a screen's TV read them, and a watcher starts from them, since `watch`
   does not replay.

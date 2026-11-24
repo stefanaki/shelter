@@ -18,13 +18,14 @@ from hello_plugin import (
     store_attic,
 )
 from pydantic import JsonValue
-from shelter.operations import TARGETS_KEY
 from shelter_core import (
+    TARGETS_KEY,
     Call,
     InvalidArguments,
     Issue,
     NotFound,
     PermissionDenied,
+    PluginInfo,
     Range,
     action,
 )
@@ -85,6 +86,20 @@ class TestOperations:
                 kernel.operations.catalog.spec("hello.nope")
             with pytest.raises(NotFound, match=r"hello\.nope"):
                 kernel.operations.catalog.schema("hello.nope")
+
+
+class TestPlugins:
+    async def test_every_installed_plugin_is_listed_with_its_guidance_and_whether_it_runs(
+        self, tmp_path: Path
+    ) -> None:
+        async with hub(tmp_path) as (kernel, home):
+            await kernel.supervisor.add("other", {"hang": True}, connection="tower")
+
+            for catalog in (kernel.operations.catalog, home.hub.catalog):
+                assert catalog.plugins() == [
+                    PluginInfo("hello", "Hello", guidance="Lamps dim.", running=True),
+                    PluginInfo("other", "Other", guidance="", running=False),
+                ]
 
 
 class TestSchema:

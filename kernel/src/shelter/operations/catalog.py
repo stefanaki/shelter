@@ -7,6 +7,7 @@ from typing import Protocol
 from pydantic import JsonValue, ValidationError
 from pydantic.json_schema import GenerateJsonSchema
 from shelter_core import (
+    TARGETS_KEY,
     Call,
     Caller,
     Connection,
@@ -16,6 +17,7 @@ from shelter_core import (
     PermissionDenied,
     Plugin,
     PluginContractError,
+    PluginInfo,
     Role,
     Settings,
     State,
@@ -25,8 +27,6 @@ from shelter.operations.limits import check_limits
 from shelter.registry import Registry
 from shelter.validation import issues, summarize
 
-# The schema key that lists the ids of what an operation may target now.
-TARGETS_KEY = "x-shelter-targets"
 # The namespaces of the kernel's own operations. No plugin may take one as its id, so
 # discovery skips such a plugin.
 KERNEL_NAMESPACES = frozenset({"connections", "clients", "pairing"})
@@ -69,6 +69,17 @@ class OperationCatalog:
 
     def add_kernel(self, specs: Mapping[str, OperationSpec]) -> None:
         self._kernel |= specs
+
+    def plugins(self) -> list[PluginInfo]:
+        running = {
+            plugin
+            for connection, plugin in self._connections.plugins().items()
+            if self._connections.running(connection) is not None
+        }
+        return [
+            PluginInfo(plugin.id, plugin.name, plugin.guidance, plugin.id in running)
+            for plugin in sorted(self._plugins.values(), key=lambda plugin: plugin.id)
+        ]
 
     def operations(self) -> list[OperationSpec]:
         return sorted(self._specs.values(), key=lambda spec: spec.id)
