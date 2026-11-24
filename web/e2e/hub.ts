@@ -1,9 +1,11 @@
 // A scripted hub on the v3 wire (architecture §5.4): the WebSocket sends `hello`, then `sync`
 // and a `state` per entity, and answers calls and channels; the fixture plugin's UI comes
-// from `fixture.ts`; other /api requests fail as a hub without data would.
+// from `fixture.ts`, the repository's plugins' UIs from their builds (`plugins.ts`); other
+// /api requests fail as a hub without data would.
 import type { Page, WebSocketRoute } from "@playwright/test";
 import type { CallMessage, ClientMessage, ClientOut, ConnectionOut, HubMessage, JsonValue, PairStartOut, Role } from "../sdk/src/wire.gen";
-import { FIXTURE_CONNECTION, FIXTURE_MODULE, FIXTURE_UI, FIXTURES, SIZED, type Fixture } from "./fixture";
+import { FIXTURE_CONNECTION, FIXTURE_MODULE, FIXTURE_UI, FIXTURES, SIZED, type Fixture, type SizedFixture } from "./fixture";
+import { PLUGIN_CONNECTIONS, PLUGIN_SIZED, uiFile } from "./plugins";
 
 export const NOW = Date.UTC(2026, 10, 20, 10, 30) / 1000;
 
@@ -23,9 +25,12 @@ export interface HubOptions {
   role?: Role;
   /** The hub says this device is not paired. */
   unpaired?: boolean;
-  /** Add the lamp and a sensor at each of their sizes (SIZED). */
+  /** Add the cards at each of their sizes (CARDS). */
   cards?: boolean;
 }
+
+/** The fixture's lamp and sensor and each plugin's cards, at each size. */
+export const CARDS: SizedFixture[] = [...SIZED, ...PLUGIN_SIZED];
 
 /** What a client of `role` sees: a guest gets the entities for guests, and the connections
  * it sees through one of them or, while the connection runs, a page for guests; with only
@@ -95,15 +100,18 @@ const PAIR_START: PairStartOut = { request_id: "r1", secret: "s", code: "482913"
 /** Answer the shell as a hub would, then open `path`. */
 export async function openShell(page: Page, path: string, options: HubOptions = {}): Promise<void> {
   await page.clock.setFixedTime(NOW * 1000);
-  const connections = [FIXTURE_CONNECTION, NOTES, AGENT];
-  const fixtures = [...FIXTURES, ...(options.cards ? SIZED.map((s) => s.fixture) : []), SHOPPING];
+  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, NOTES, AGENT];
+  const fixtures = [...FIXTURES, ...(options.cards ? CARDS.map((s) => s.fixture) : []), SHOPPING];
   await page.routeWebSocket(/\/api\/ws$/, (ws) => {
     if (options.unpaired) return void ws.close({ code: 4401, reason: "not paired" });
     new FakeHub(ws, options.role ?? "owner").open(connections, fixtures);
   });
   await page.route(/\/plugins\/[a-z0-9_]+\/ui\/.+$/, (route, request) => {
-    if (new URL(request.url()).pathname === FIXTURE_UI.entry) return route.fulfill({ contentType: "text/javascript", body: FIXTURE_MODULE });
-    return route.fulfill({ status: 404 });
+    const path = new URL(request.url()).pathname;
+    if (path === FIXTURE_UI.entry) return route.fulfill({ contentType: "text/javascript", body: FIXTURE_MODULE });
+    const [, plugin, file] = /^\/plugins\/([a-z0-9_]+)\/ui\/([^/]+)$/.exec(path) ?? [];
+    const built = plugin && file ? uiFile(plugin, file) : null;
+    return built ? route.fulfill({ path: built }) : route.fulfill({ status: 404 });
   });
   await page.route(/\/api\/(?!ws$).*/, (route, request) => {
     const path = new URL(request.url()).pathname;
