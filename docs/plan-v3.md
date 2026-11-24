@@ -505,8 +505,9 @@ count will grow, as v2's did.
   `shelter.wire`.
 - **From 17:** slice 17 wrote `ConnectionAdminOut`, `SettingsOut`, `SetupOut`,
   `PluginOut` and core's `OpenUrl` into `wire.gen.ts` by hand; typegen writes them. The
-  shell's `KernelOperations` map in `web/src/core/admin.ts` is hand-written too: generate
-  it from the kernel's operations, or leave it and check it against them.
+  shell's `KernelOperations` map in `web/src/core/admin.ts` is hand-written too: typegen
+  writes it from the kernel's operations, and `typegen-check` covers it. Then
+  `adminCall` and `adminQuery` are built on `operations<KernelOperations>()`.
 
 ## The web on v3
 
@@ -809,7 +810,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   "the assistant tab shows the model, forgets a fact and deletes a conversation after
   confirming", and the e2e `assistant` test with the fake hub's `agent.facts` and
   `agent.conversations` (v2's `web/e2e/settings.spec.ts` and `hub.ts`, in git at
-  `e7a791c`). Its calls take the agent connection as target.
+  `e7a791c`). Its calls take the agent connection as target. The tab's messages
+  (`settings.agent`, `settings.model`, `settings.facts`, `settings.forget`,
+  `settings.conversations`, `conversation.*` and the rest) stay in the shell's catalogs
+  for it.
 - **From 15b:** `Chat.test.tsx`'s "step labels name the target and skip ids" is in the
   SDK's `steps.test.ts` now, on a `Call`; the chat test drops it. A run's step reaches
   `stepLabel` as a `Call` (`{target, op, args}`).
