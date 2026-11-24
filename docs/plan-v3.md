@@ -66,7 +66,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 7a | Kernel: the supervisor and the hub door | L | done (23e6a0a) |
 | 7b | Kernel: the operation tests on the real supervisor | M | done (17a361e) |
 | 8 | Kernel: clients and pairing | S | done (88d1216) |
-| 9 | Kernel: sessions and the wire | M | todo |
+| 9 | Kernel: sessions and the wire | M | done (9040e24) |
 | 10 | Kernel: channels | S | todo |
 | 11 | Kernel: processes | S | done (8838353) |
 | 12 | Kernel: admin operations and setup actions | M | todo |
