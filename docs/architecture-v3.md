@@ -124,16 +124,20 @@ A `Connection[S]` is one running use of a plugin. Everything it may use is ready
 | Member | What |
 |---|---|
 | `id`, `settings`, `locale`, `log`, `http` | As v2 |
-| `add(entity)`, `remove(local_id)`, `entities` | Its entities |
+| `add(entity)`, `remove(local_id)`, `entities` | Its entities; `add` returns the entity |
 | `every(seconds, job, now=)` | Polling; a failing job makes health `degraded` |
 | `spawn(coro)` | A long-lived loop; if it raises, the connection crashed |
 | `save_settings(**changes)` | A refreshed token; validated and stored |
 | `store` | Key-value and collections (§4.6) |
-| `processes` | Programs that outlive the hub (§5.6) |
-| `channel(name, handler)` | Live messages with clients (§4.5) |
-| `route(path, handler, guests=)` | Bytes over HTTP (§4.5) |
+| `processes` | Programs that outlive the hub (§5.6): `ensure`, `keep`, `directory` |
+| `channel(name, handler)` | Live messages with clients (§4.5); returns the channel id |
+| `route(path, handler, guests=, public=, timeout=)` | Bytes over HTTP (§4.5) |
 | `hub` | The rest of the home (§4.4) |
-| `start()`, `stop()`, `health()` | Overridden; as v2 |
+| `start()`, `stop()`, `health()` | Overridden; as v2. `start` is abstract |
+
+The kernel builds a connection as `Tapo(host)`: `host` is its `ConnectionHost[S]`, the
+protocol for the kernel's side of one connection, and every member reads from it or
+passes to it. A plugin that overrides `__init__` takes `host` and calls `super()`.
 
 `Settings` and `Secret[T]` are as v2. Settings are stored in the DB for every connection
 (V10); there is no settings migration.
@@ -261,6 +265,7 @@ An operation is a method of an entity or of a connection (V6).
 | `call(target, op, args, caller=, confirmed=)` | A call by name, through the one entry point |
 | `catalog` | Every operation: its metadata, its argument schema with the entities it may target now, and `validate` for a call that runs later |
 | `clients` | The paired clients, and a watcher for revocation |
+| `public_url` | `[hub] public_url`, for a link that leaves the home (an OAuth redirect) |
 
 - A proxy has the interface's type, so pyright checks the call. It finds the entity object
   at call time, bounds the call, maps errors to the core hierarchy, and raises
@@ -268,7 +273,13 @@ An operation is a method of an entity or of a connection (V6).
 - A proxy call runs as the hub: no role check, no confirmation. A plugin that acts for a
   guest checks visibility itself.
 - `call` is for callers that hold a name, not a type: the agent's tools and automation
-  steps. `caller` defaults to the hub (an owner named after the connection).
+  steps. `caller` defaults to the hub (an owner named after the connection). A `Caller` is
+  a role, a name for logs, and the paired client it acts for, if any.
+- `watch` calls `fn` with one `Change`: `StateChanged(entity, old, new)`, where each is
+  an `EntityState(value, status, at)` and `old` is None at first; `EventEmitted(entity,
+  event)`; `EntityAdded(entity)`; `EntityRemoved(entity)`. It returns the remover.
+- `clients.paired()` lists the paired clients; `clients.watch_revoked(fn)` calls `fn`
+  with a client's id when it is unpaired.
 - A connection that stops loses its watchers.
 
 ### 4.5 Channels and routes
@@ -285,14 +296,27 @@ Four ways carry data between a plugin and a client. The first two cover almost e
 - **Channel.** `self.channel(name, handler)` handles `<connection>.<name>`. The handler
   has `opened`, `message` and `closed`; it answers with `client.send`, asks with `await
   client.request`, and sends frames a slow client may skip with `latest=`. `Topics` is the
-  helper for streams that cost something to make. All as v2 §5.4. Used by the media screen
-  (the hub tells a TV to play), the agent (a reply in pieces) and Spotify's spectrum.
-- **Route.** `self.route("image/{ref}", handler, guests=False)` serves
+  helper for streams that cost something to make. All as v2 §5.4. Used by the media
+  screen (the hub tells a TV to play), the agent (a reply in pieces) and Spotify's
+  spectrum. There is no broadcast: a handler sends to the clients that opened its channel.
+- **Route.** `self.route("image/{ref}", handler, guests=False)` serves GET
   `/c/<connection>/image/<ref>`. The kernel checks the token, the origin and the role,
-  bounds the handler, and maps errors. The handler gets the caller, the path values, the
-  query and the request headers, and returns bytes or a streamed body with a status and
-  headers. A handler may mark a route `public` for a request that carries no token (an
-  OAuth redirect); it then checks its own state.
+  bounds the handler (`timeout`, 10 s) until it returns, and maps errors. A segment
+  `{name}` takes one segment; a last segment `{name:path}` takes the rest. A route may be
+  `public` for a request that carries no token (an OAuth redirect); its handler then checks
+  its own state.
+
+  ```python
+  async def handler(request: RouteRequest) -> RouteResponse: ...
+  ```
+
+  `RouteRequest` has the `caller` (None on a public route), the path `values`, the raw
+  `query` (and `params`, decoded), and the `headers` by lowercase name without the
+  client's credentials. `RouteResponse` has a `status`, `headers`, a `body` of bytes or an
+  async iterator of chunks, and `close`, which the kernel calls once however the response
+  ends. This is what v2's media relay needs: it passes `range` and `accept` on and
+  streams the source's answer back. A route answers GET only: anything with a body is an
+  operation.
 
 ### 4.6 Store
 
@@ -305,9 +329,10 @@ await runs.count(since=midnight)
 await runs.delete(before=cutoff)
 ```
 
-A record is an id, an optional `group`, a time `at` and the model as JSON. Collections
-list by group and time range, count, and delete by id, group or time range. A stored
-record that no longer validates is skipped and logged.
+A record is an id, an optional `group`, a time `at` (now unless given) and the model as
+JSON. Collections get a record by id, list by group and time range, count, and delete by
+id, group or time range. A stored record that no longer validates is skipped and logged.
+`Store` and `Collection` are protocols in core; the kernel implements them.
 
 ### 4.7 Setup actions and login
 
@@ -585,7 +610,8 @@ cards. A Spotify app's redirect URI changes once (§4.7).
 | `Contract`, `@default`, hub-only methods, `Ref`, "the first `Ref` is the target" | Abstract entity classes, plain methods (V4, V7) |
 | Per-plugin operation ids, the implicit `connection` argument | `call {target, op}` (V6) |
 | `Scope`, the basic and advanced tiers, `single`, `hub_database` | One `Connection` surface (V2, V14) |
-| `hub.run`, `hub.stream`, `hub.progress`, `on_change`, `on_entities` | `hub.get`, `all`, `watch`, `call` |
+| `hub.run`, `hub.stream`, `hub.progress`, `hub.state`, `hub.entities`, `on_change`, `on_entities` | `hub.get`, `all`, `watch`, `call` |
+| `self.clients.register` | `self.channel` |
 | Contract types in core | `shelter-media` |
 | Kernel `media.py`, `http/media.py`, `video/`, `http/video.py`, `self.streams`, the `video` type, `screen.watch` | The media plugin, `StreamSource`, `Stream.feed` (V12, V13) |
 | Kernel `oauth.py`, `http/oauth.py`, the `OAuth` base, `connections.oauth_start` | Setup actions, `OAuthLogin` (V11) |
@@ -607,6 +633,7 @@ None is a function a person, the agent or a plugin uses; no function is dropped.
 | `connections.get`, `agent.runs` | No UI calls them; tests only |
 | `Source.program`, `Source.frames` | No plugin uses them; `frames` was for tests. `Stream.feed` keeps the device and URL forms |
 | `processes.stop`, `processes.state` on a connection | No plugin calls them; the kernel reads process state for health itself |
+| `clients.broadcast` on a connection | No plugin calls it; only the kernel's `pairing` channel broadcasts |
 | The admin socket's own five routes | The socket serves the one operation entry point as an owner. Every `shelter clients` command stays and calls an operation: `pairing.pending`, `pairing.approve`, `pairing.deny`, `clients.list`, `clients.revoke` |
 | About 30 exports of `@shelter/sdk` that nothing outside it imports | The SDK exports what the shell or a plugin UI uses |
 | Redeclaring an operation in a subclass, with its decorator | No v2 plugin subclasses its own connection: each subclasses `Connection` directly. v3 declares an operation once (§4.3) |
@@ -640,6 +667,6 @@ Each is settled in the slice of `docs/plan-v3.md` that first needs it.
 
 - The collection API (§4.6), against the agent's, the automations' and notify's queries:
   slice 4. The "last run of each automation" query becomes a field on the automation.
-- A route handler's signature (§4.5), against the media relay's header rules: slices 3
-  and 13, proven in slice 31.
+- A route handler's signature (§4.5) is set by slice 3; slice 13 serves it and slice 31
+  proves it with the media relay.
 - `docs/ui.md` is edited for §8 by the web slices that change each part.

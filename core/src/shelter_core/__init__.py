@@ -2,8 +2,10 @@
 
 from shelter_core import forms
 from shelter_core.call import Call
+from shelter_core.caller import Caller, Role
 from shelter_core.catalog import connection_operations, entity_operations
-from shelter_core.connection import Connection
+from shelter_core.channels import Body, ChannelClient, ChannelHandler
+from shelter_core.connection import Connection, ConnectionHost, Job, Locale
 from shelter_core.entities import Entity, EntityHost
 from shelter_core.errors import (
     ConfigError,
@@ -20,26 +22,58 @@ from shelter_core.errors import (
     describe_error,
 )
 from shelter_core.events import Event
+from shelter_core.hub import (
+    Catalog,
+    Change,
+    Clients,
+    EntityAdded,
+    EntityRemoved,
+    EntityState,
+    EventEmitted,
+    Hub,
+    PairedClient,
+    StateChanged,
+    Watcher,
+)
 from shelter_core.operations import OperationFn, OperationMeta, action, operation_meta, query
 from shelter_core.plugin import Plugin
+from shelter_core.processes import Processes, ProcessState, ProcessStatus
+from shelter_core.routes import RouteHandler, RouteRequest, RouteResponse, route_path
 from shelter_core.settings import PublicSettings, Secret, Settings
 from shelter_core.specs import OperationSpec, read_operation
 from shelter_core.state import EntityStatus, OneOf, ReportedStatus, State, Within
+from shelter_core.store import Collection, Store
 from shelter_core.values import Color, Percent, Range, Timestamp, Value
 
 __all__ = [
+    "Body",
     "Call",
+    "Caller",
+    "Catalog",
+    "Change",
+    "ChannelClient",
+    "ChannelHandler",
+    "Clients",
+    "Collection",
     "Color",
     "ConfigError",
     "ConfirmationRequired",
     "Connection",
+    "ConnectionHost",
     "ConnectionUnavailable",
     "Entity",
+    "EntityAdded",
     "EntityHost",
+    "EntityRemoved",
+    "EntityState",
     "EntityStatus",
     "Event",
+    "EventEmitted",
+    "Hub",
     "InvalidArguments",
     "Issue",
+    "Job",
+    "Locale",
     "NotFound",
     "OneOf",
     "OperationFailed",
@@ -47,19 +81,30 @@ __all__ = [
     "OperationMeta",
     "OperationSpec",
     "OperationTimeout",
+    "PairedClient",
     "Percent",
     "PermissionDenied",
     "Plugin",
     "PluginContractError",
+    "ProcessState",
+    "ProcessStatus",
+    "Processes",
     "PublicSettings",
     "Range",
     "ReportedStatus",
+    "Role",
+    "RouteHandler",
+    "RouteRequest",
+    "RouteResponse",
     "Secret",
     "Settings",
     "ShelterError",
     "State",
+    "StateChanged",
+    "Store",
     "Timestamp",
     "Value",
+    "Watcher",
     "Within",
     "action",
     "connection_operations",
@@ -69,4 +114,5 @@ __all__ = [
     "operation_meta",
     "query",
     "read_operation",
+    "route_path",
 ]

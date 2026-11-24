@@ -62,6 +62,8 @@ class BoxSettings(Settings):
 
 
 class Box(Connection[BoxSettings]):
+    async def start(self) -> None: ...
+
     @query("Firmware version")
     async def firmware(self) -> Firmware:
         return Firmware(version="1.0")
@@ -324,7 +326,7 @@ class Outputs(Settings):
 
 
 class Speakers(Connection[Outputs]):
-    pass
+    async def start(self) -> None: ...
 
 
 class Opaque:
@@ -339,7 +341,7 @@ class Wiring(Settings):
 
 
 class Wired(Connection[Wiring]):
-    pass
+    async def start(self) -> None: ...
 
 
 async def nothing(request: SuggestRequest) -> list[Suggestion]:

@@ -33,7 +33,7 @@ class Lamp(Entity[LampState], package="box"):
 
 
 class Box(Connection[Settings]):
-    pass
+    async def start(self) -> None: ...
 
 
 class Right(Speaker, package="box"):

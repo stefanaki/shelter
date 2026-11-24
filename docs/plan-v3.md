@@ -208,10 +208,11 @@ count will grow, as v2's did.
 ### 7. Kernel: the supervisor and the hub door
 - **Build:** stored connections to running ones: start under a timeout, `every` and
   `spawn`, stop, backoff, health, `save_settings`, guest overrides, discovery by entry
-  point. The connection's context with every member of §4.1, and the hub door (`get`,
-  `all`, `watch`, `call`, `catalog`, `clients`). A connection adds only entities whose
-  class is in its plugin's `types`, so the static catalog is complete (v2 refused an
-  operation's entity type that the plugin did not list).
+  point. The connection's context with every member of §4.1 (`ConnectionHost`), and the
+  hub door (`get`, `all`, `watch`, `call`, `catalog`, `clients`, `public_url`). A
+  connection adds only entities whose class is in its plugin's `types`, so the static
+  catalog is complete (v2 refused an operation's entity type that the plugin did not
+  list).
 - **Architecture:** §5.1, §4.4.
 - **From v2:** `hub/…/supervisor.py`, `supervised.py`, `connections.py`, `scope.py`,
   `advanced.py`, `health.py`, `backoff.py`, `discovery.py`.
@@ -436,7 +437,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Build:** go2rtc through `self.processes`, started with the first feed. The `live`
   routes: WebRTC, MSE, MJPEG, snapshot. `streaming(status)` to the source.
 - **Architecture:** §7.2.
-- **From v2:** `hub/…/streams/`, `video/registry.py`, `http/video.py`.
+- **From v2:** `hub/…/streams/`, `video/registry.py`, `http/video.py`. A route answers GET
+  only (§4.5): v2's WebRTC offer (a POST) becomes an operation, and MSE (a WebSocket) a
+  streamed GET body.
 - **Done when:** v2's `test_streams.py` and `test_video.py` pass with a test
   `StreamSource` that gives a feed.
 
