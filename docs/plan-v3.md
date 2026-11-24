@@ -249,6 +249,8 @@ count will grow, as v2's did.
   client that sees its entity (settles §13).
 - **Architecture:** §5.4.
 - **From v2:** `hub/…/sessions.py`, `outbox.py`, `view.py`, `wire.py`, `http/ws.py`.
+  Slice 8 renamed `Clients.paired(client)` to `is_paired` and `on_revoke` to
+  `watch_revoked`, which returns its remover.
 - **Done when:** v2's `test_ws.py` and `test_outbox.py` pass on the v3 messages; a guest
   gets no event of an entity it may not see.
 
@@ -285,9 +287,19 @@ count will grow, as v2's did.
 - **From v2:** `hub/…/http/`, `routes.py`, `uis.py`. `http/media.py` and `http/video.py`
   stay in the quarry for slices 31 and 32. Slice 3 moved `http/oauth.py` into `OAuthLogin`,
   and the status map of `http/errors.py` into core's `http_status`, which the kernel uses.
+- **Pairing routes** (`http/pairing.py`, `http/auth.py`; slice 8 ported `auth/`): the
+  HTTP forms of v2's `test_pairing.py` run here. `test_a_client_pairs_end_to_end` (the
+  `approve_url`, the HttpOnly `SameSite=Strict` cookie, the bearer token),
+  `test_a_browser_gets_no_token_in_the_body`, `test_an_unpaired_caller_is_refused`,
+  `test_a_finished_request_can_be_collected_once` (404, one client),
+  `test_a_wrong_secret_does_not_collect` and `test_a_non_ascii_secret_does_not_collect`
+  (404), `test_a_denied_request_creates_no_client`, `test_a_request_expires` (404),
+  `test_pending_requests_are_capped` (403), `test_a_cross_origin_pairing_is_refused`,
+  `test_the_hub_s_own_origins_may_pair`, `test_a_revoked_client_is_refused` (401) and
+  `test_a_paired_client_s_cross_origin_post_is_refused`.
 - **Done when:** a test plugin serves bytes and a streamed body through a route; a guest
   is refused an owner route; a public route answers without a token; an `OAuthLogin`
-  finishes a login through its route.
+  finishes a login through its route; the pairing routes pass the tests above.
 
 ### 14. Kernel: the app, the admin socket, the CLI and typegen
 - **Build:** the hub's assembly and its `running` life. The admin socket serves the
