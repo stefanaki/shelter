@@ -142,6 +142,7 @@ export const en = {
   "missing.text": "Nothing lives at this address.",
   "missing.home": "Go home",
 
+  "page.of": "{page}: {connection}",
   "page.unavailable": "This page can't be shown right now.",
   "slot.none": "{name}: no view",
 

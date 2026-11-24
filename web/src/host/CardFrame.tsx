@@ -1,32 +1,24 @@
 // The card frame (docs/ui.md §8.3, U6): the shell's header around the plugin's body, with
-// the plugin's icon, the entity's name, its status when not running, and the expand button that opens the
-// detail (the shell's one DetailDialog). Offline entities dim the body and disable its
-// controls. A plugin's tone (U19) colours the frame; the theme decides how.
+// the entry's icon, the entity's name, its status when not running, and the expand button
+// that opens the detail (the shell's one DetailDialog). Offline entities dim the body and
+// disable its controls. The entry's tone (U19) colours the frame; the theme decides how.
 import type { CSSProperties } from "react";
-import { IconButton, ScrollRegion, type CardSize, type EntityOut, type PluginUi, type Tone } from "@shelter/sdk";
+import { IconButton, ScrollRegion, type CardSize, type Entity, type Tone } from "@shelter/sdk";
 import { cn } from "@shelter/sdk/lib/utils";
 import { Card } from "@shelter/sdk/ui/card";
 import { ArrowsOutSimpleIcon, CubeIcon, XIcon } from "@phosphor-icons/react";
 import { useHub } from "../core/hub";
 import type { MessageKey } from "../core/i18n";
 import { useDetail } from "./Detail";
+import { useEntityEntry } from "./loader";
 import { EntityCard } from "./Slot";
 import { toneInk } from "./toneInk";
 
 export type CardStatus = "running" | "degraded" | "offline";
 
-const CELL_REM = 5;
-const GAP_REM = 1;
-const span = (cells: number) => `${cells * CELL_REM + (cells - 1) * GAP_REM}rem`;
-
-/** A card's box outside the grid (a card in the chat): its size in cells, as the
- * dashboard draws it. */
-export function cardBox(size: CardSize): { width: string; height: string } {
-  return { width: span(size.w), height: span(size.h) };
-}
-
 // Running is the normal case and draws nothing, so a dot on the dashboard means a problem.
 const DOT: Record<Exclude<CardStatus, "running">, string> = { degraded: "bg-warning", offline: "bg-offline" };
+const STATUS_LABEL: Record<Exclude<CardStatus, "running">, MessageKey> = { degraded: "status.degraded", offline: "status.offline" };
 
 /** The tone's data as the custom properties the theme's `[data-tone]` rules read (U4). */
 function toneStyle(tone: Tone): CSSProperties {
@@ -38,9 +30,9 @@ function toneStyle(tone: Tone): CSSProperties {
   } as CSSProperties;
 }
 
-/** Running when live on a healthy connection; degraded when stale or its connection has a
- * problem; offline without a value. */
-export function statusOf(entity: EntityOut, healthy: boolean): CardStatus {
+/** Running when live on a healthy connection; degraded when restored or its connection has
+ * a problem; offline without a state. */
+export function statusOf(entity: Entity, healthy: boolean): CardStatus {
   const status = entity.state?.status;
   if (!entity.state || status === "offline") return "offline";
   return status === "live" && healthy ? "running" : "degraded";
@@ -48,14 +40,12 @@ export function statusOf(entity: EntityOut, healthy: boolean): CardStatus {
 
 export function CardFrame({
   entity,
-  ui,
   size,
   editing = false,
   dragAnywhere = false,
   onRemove,
 }: {
-  entity: EntityOut;
-  ui: PluginUi | null;
+  entity: Entity;
   size: CardSize;
   editing?: boolean;
   /** While editing, the whole card is a drag handle, not only its header. */
@@ -65,10 +55,12 @@ export function CardFrame({
   const t = useHub((s) => s.t);
   const healthy = useHub((s) => (s.connections.find((c) => c.id === entity.connection)?.health.level ?? "ok") === "ok");
   const openDetail = useDetail((s) => s.open);
-  const Icon = ui?.icon?.(entity) ?? CubeIcon;
+  const found = useEntityEntry(entity);
+  const entry = found.status === "ready" ? found.entry : null;
+  const Icon = entry?.icon?.(entity) ?? CubeIcon;
   const status = statusOf(entity, healthy);
   const offline = status === "offline";
-  const tone = offline ? null : (ui?.tone?.(entity) ?? null);
+  const tone = offline ? null : (entry?.tone?.(entity) ?? null);
   return (
     <Card
       className={cn(
@@ -95,9 +87,9 @@ export function CardFrame({
         />
         <span className="min-w-0 flex-1 truncate text-sm font-medium">{entity.name}</span>
         {status !== "running" && (
-          <span role="img" aria-label={t(`status.${status}` as MessageKey)} className={cn("mr-2 h-2 w-2 shrink-0 rounded-full", DOT[status])} />
+          <span role="img" aria-label={t(STATUS_LABEL[status])} className={cn("mr-2 h-2 w-2 shrink-0 rounded-full", DOT[status])} />
         )}
-        {ui?.detail && !editing && (
+        {entry?.detail && !editing && (
           <IconButton icon={ArrowsOutSimpleIcon} size="sm" label={t("card.expand", { name: entity.name })} onClick={() => openDetail(entity.id)} />
         )}
         {editing && onRemove && <IconButton icon={XIcon} size="sm" label={t("card.remove", { name: entity.name })} onClick={onRemove} />}

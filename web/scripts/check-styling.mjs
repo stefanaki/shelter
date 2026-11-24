@@ -5,7 +5,7 @@
 // but media, supports, container and keyframes, hand-drawn SVG in TSX, or an icon set other
 // than Phosphor.
 //
-//     node web/scripts/check-styling.mjs       every file git tracks or would add
+//     node web/scripts/check-styling.mjs       every file git tracks or would add, but v2/'s
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -21,9 +21,9 @@ export const ALLOWED_CSS = [
 ];
 
 const STYLESHEET = /\.(css|scss|sass|less|styl)$/;
-// A plugin UI's own sheets, which its build lists in its manifest (U5).
-const PLUGIN_UI = /^(?:plugins|hub\/src\/shelter)\/([^/]+)\/ui\//;
-const PLUGIN_CSS = /^(?:plugins|hub\/src\/shelter)\/([^/]+)\/ui\/src\/.+\.css$/;
+// A plugin or interface UI's own sheets, which its build lists in its manifest (U5).
+const PLUGIN_UI = /^(?:plugins|interfaces)\/([^/]+)\/ui\//;
+const PLUGIN_CSS = /^(?:plugins|interfaces)\/([^/]+)\/ui\/src\/.+\.css$/;
 // The at-rules a plugin sheet may hold. No Tailwind ones: its build runs no Tailwind.
 const PLUGIN_AT_RULES = new Set(["media", "supports", "container", "keyframes"]);
 const HEX = /#[0-9a-f]{3,8}\b/i;
@@ -107,7 +107,8 @@ export function stylingProblems(paths, text) {
 function main() {
   const root = join(import.meta.dirname, "..", "..");
   const listed = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { cwd: root, encoding: "utf8" });
-  const paths = listed.split("\n").filter((path) => path && existsSync(join(root, path)));
+  // v2/ is the quarry of the port: no check reads it.
+  const paths = listed.split("\n").filter((path) => path && !path.startsWith("v2/") && existsSync(join(root, path)));
   const problems = stylingProblems(paths, (path) => readFileSync(join(root, path), "utf8"));
   for (const problem of problems) console.error(problem);
   if (problems.length > 0) process.exit(1);

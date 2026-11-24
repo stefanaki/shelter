@@ -1,4 +1,4 @@
-// Pairing from the new device's side (ARCHITECTURE §11.2): get a code, show it, poll until
+// Pairing from the new device's side (architecture §5.5): get a code, show it, poll until
 // an owner approves. The request survives a reload (it lives 10 minutes on the hub).
 import type { PairCheckOut, PairStartOut } from "@shelter/sdk";
 import { http } from "@shelter/sdk";

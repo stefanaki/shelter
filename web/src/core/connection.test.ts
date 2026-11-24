@@ -55,9 +55,9 @@ afterEach(() => {
 test("calls resolve with their result", async () => {
   conn.start();
   sockets[0]!.open();
-  const p = conn.call("light.set", { entity: "a" });
-  const sent = JSON.parse(sockets[0]!.sent[0]!) as { id: number; op: string };
-  expect(sent).toEqual({ type: "call", id: sent.id, op: "light.set", args: { entity: "a" }, confirmed: false });
+  const p = conn.call("tapo.a", "tapo.light.set", { on: true });
+  const sent = JSON.parse(sockets[0]!.sent[0]!) as { id: number };
+  expect(sent).toEqual({ type: "call", id: sent.id, target: "tapo.a", op: "tapo.light.set", args: { on: true }, confirmed: false });
   sockets[0]!.receive({ type: "result", id: sent.id, ok: true, result: 42, error: null });
   await expect(p).resolves.toBe(42);
 });
@@ -65,7 +65,7 @@ test("calls resolve with their result", async () => {
 test("failed calls reject with the hub's error code", async () => {
   conn.start();
   sockets[0]!.open();
-  const p = conn.call("x.y", {});
+  const p = conn.call("x", "x.y", {});
   sockets[0]!.receive({ type: "result", id: 1, ok: false, result: null, error: { code: "permission_denied", message: "no" } });
   await expect(p).rejects.toMatchObject({ code: "permission_denied" });
 });
@@ -73,7 +73,7 @@ test("failed calls reject with the hub's error code", async () => {
 test("a refusal rejects with the hub's issues", async () => {
   conn.start();
   sockets[0]!.open();
-  const p = conn.call("x.y", {});
+  const p = conn.call("x", "x.y", {});
   const issues = [{ loc: ["level"], type: "less_than_equal", message: "Input should be less than or equal to 10", ctx: { le: 10 } }];
   sockets[0]!.receive({ type: "result", id: 1, ok: false, result: null, error: { code: "invalid_arguments", message: "x.y: level", issues } });
   const err = await p.catch((e: unknown) => e);
@@ -84,7 +84,7 @@ test("a refusal rejects with the hub's issues", async () => {
 test("reconnects with backoff and fails pending calls", async () => {
   conn.start();
   sockets[0]!.open();
-  const p = conn.call("x.y", {});
+  const p = conn.call("x", "x.y", {});
   sockets[0]!.close();
   await expect(p).rejects.toBeInstanceOf(CallFailed);
   expect(statuses).toEqual(["connecting", "online", "offline"]);
@@ -118,7 +118,7 @@ test("a missed pong reconnects without waiting for the dead socket's close event
   conn.start();
   sockets[0]!.open();
   zombify(sockets[0]!);
-  const p = conn.call("x.y", {});
+  const p = conn.call("x", "x.y", {});
   vi.advanceTimersByTime(25_000 + 10_000 + 1);
   await expect(p).rejects.toMatchObject({ code: "offline" });
   expect(statuses.at(-1)).toBe("offline");

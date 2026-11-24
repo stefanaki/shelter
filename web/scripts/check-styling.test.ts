@@ -44,7 +44,7 @@ describe("the styling check", () => {
     expect(stylingProblems([path], none)).toEqual([`${path}: a stylesheet; styling lives in the SDK, the Tailwind entry and plugin UIs`]);
   });
 
-  it.each(["plugins/news/ui/src/Row.module.css", "plugins/news/ui/src/parts/look.css", "hub/src/shelter/screen/ui/src/Screen.module.css"])(
+  it.each(["plugins/news/ui/src/Row.module.css", "plugins/news/ui/src/parts/look.css", "interfaces/media/ui/src/Screen.module.css"])(
     "allows the plugin UI's stylesheet %s",
     (path) => {
       expect(stylingProblems([path], none)).toEqual([]);

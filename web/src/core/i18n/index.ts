@@ -1,11 +1,10 @@
-// Message catalogs (en, el) and formatting through Intl with the UI's locale.
+// The shell's message catalogs (en, el) and its translator.
+import { isLocale, translator as sdkTranslator, type Locale, type Translate as SdkTranslate } from "@shelter/sdk";
 import { el } from "./el";
 import { en, type MessageKey } from "./en";
 
 export type { MessageKey };
-import { isLocale, translator as sdkTranslator, type Locale, type Translate as SdkTranslate } from "@shelter/sdk";
 
-export { intlTag, isLocale, LOCALES, type Locale } from "@shelter/sdk";
 export const CATALOGS: Record<Locale, Record<MessageKey, string>> = { en, el };
 
 export type Translate = SdkTranslate<MessageKey>;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ChannelMsg } from "@shelter/sdk";
+import type { ChannelMessage } from "@shelter/sdk";
 import { TopicWatches } from "./topics";
 
 function setup() {
@@ -14,7 +14,7 @@ function setup() {
 const watch = (topic: string) => ({ type: "channel", channel: "spotify.spectrum", do: "watch", topic });
 const unwatch = (topic: string) => ({ type: "channel", channel: "spotify.spectrum", do: "unwatch", topic });
 const frame = (topic: string, n: number) =>
-  ({ type: "channel", channel: "spotify.spectrum", topic, bands: [n] }) as ChannelMsg;
+  ({ type: "channel", channel: "spotify.spectrum", topic, bands: [n] }) as ChannelMessage;
 
 describe("topic watches", () => {
   it("sends one watch for many views and one unwatch after the last", () => {

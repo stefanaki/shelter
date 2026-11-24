@@ -144,6 +144,7 @@ export const el: Record<MessageKey, string> = {
   "missing.text": "Δεν υπάρχει τίποτα σε αυτή τη διεύθυνση.",
   "missing.home": "Αρχική",
 
+  "page.of": "{page}: {connection}",
   "page.unavailable": "Αυτή η σελίδα δεν μπορεί να εμφανιστεί τώρα.",
   "slot.none": "{name}: χωρίς προβολή",
 

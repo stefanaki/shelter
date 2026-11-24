@@ -1,6 +1,6 @@
 // The WebSocket to the hub: live state in, operation calls out. Reconnects with backoff;
 // stops when the hub says this client isn't paired (close code 4401).
-import { CallFailed, type CallMsg, type ChannelMsg, type HubMessage } from "@shelter/sdk";
+import { CallFailed, type CallMessage, type ChannelMessage, type HubMessage } from "@shelter/sdk";
 
 export type ConnStatus = "connecting" | "online" | "offline" | "unpaired";
 
@@ -82,13 +82,14 @@ export class Connection {
     return true;
   }
 
-  call(op: string, args: Record<string, unknown>, confirmed = false): Promise<unknown> {
+  /** Calls `op` on `target`, an entity id or a connection id. */
+  call(target: string, op: string, args: object, confirmed = false): Promise<unknown> {
     const ws = this.ws;
     if (!ws || ws.readyState !== WebSocket.OPEN) {
       return Promise.reject(new CallFailed({ code: "offline", message: "not connected" }));
     }
     const id = this.nextId++;
-    const msg: CallMsg = { type: "call", id, op, args, confirmed };
+    const msg: CallMessage = { type: "call", id, target, op, args: { ...args }, confirmed };
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
       ws.send(JSON.stringify(msg));
@@ -171,7 +172,7 @@ export class Connection {
   private ping(timeoutMs = PONG_TIMEOUT_MS): void {
     const ws = this.ws;
     if (ws?.readyState !== WebSocket.OPEN) return;
-    const ping: ChannelMsg = { type: "channel", channel: PING_CHANNEL };
+    const ping: ChannelMessage = { type: "channel", channel: PING_CHANNEL };
     ws.send(JSON.stringify(ping));
     clearTimeout(this.pongTimer);
     // A socket can stay "open" through sleep or a network change without working.

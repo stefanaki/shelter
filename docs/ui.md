@@ -246,17 +246,21 @@ export default {
 - `satisfies` types the object; there is no runtime helper.
 - **Per type.** The shell draws an entity with the entry of its first type (most specific
   first) that a loaded UI registers, so a plugin that implements an interface gets the
-  interface's card when it registers none of its own.
+  interface's card when it registers none of its own. It loads the UI of every plugin in
+  view and looks through them in the hub's order of their connections; while a UI that
+  could register a type first is still loading, the slot draws nothing.
 - `pluginUi(root, {pages})` is the plugin's whole Vite config: shared modules from the
   shell, the manifest, the plugin's sheet. It builds for the browsers Vite targets by
   default. The manifest lists the plugin's pages with their `id`, `title` (a string, or one
   per locale), `icon` (a Phosphor name in kebab-case) and `guests`; the hub passes them to
   clients in the connection's `ui`. `PluginUi.pages` gives each page's view by the same id.
-  A page shows while a connection of its plugin runs, and its view gets that connection's
-  id.
-- A slot left out, or one that returns null, gets the shell's placeholder: a plain message,
-  "{name}: no view". The detail tries `detail`, then `card` at the type's `max` size, then
-  the placeholder. A card with no `detail` has no expand button. While the module loads,
+  A page shows once for each connection of its plugin that runs, and its view gets that
+  connection's id. The shell routes it as `<connection>.<page>`; when more than one
+  connection shows it, its title names the connection ("Library: Den"). A guest sees only
+  the pages marked `guests`.
+- The shell calls each slot as a function. A slot left out, or one that returns null, gets
+  the shell's placeholder: a plain message, "{name}: no view". The detail tries `detail`,
+  then `card` at the type's `max` size, then the placeholder. A card with no `detail` has no expand button. While the module loads,
   a slot draws nothing.
 - `size` lets a card show more as it grows. The card picks what to show from `w` and `h`;
   what is taller than its cell scrolls inside the body (§5).
@@ -333,12 +337,12 @@ desktop / tablet (md and up)                 phone
 
 - **Desktop and tablet:** shadcn Sidebar on the left, `collapsible="icon"`: an icon rail with
   tooltips, expandable to labels. It lists Home, Chat (owner), each page the client sees
-  (with `Page.icon`), and Settings (owner, with the pending-pairing count as a Badge).
+  (with its `icon`), and Settings (owner, with the pending-pairing count as a Badge).
 - **Phone:** a bottom tab bar: Home, Chat (owner), Pages (opens a Sheet listing the pages),
   Settings (owner).
-- `Page.icon` is a Phosphor icon name in kebab-case (`flow-arrow`). The shell draws it through
-  a map in `web/src/host/PageIcon.tsx` of the names the hub and plugins use, so it bundles only
-  those; an unknown name draws `SquaresFour`.
+- A page's `icon` is a Phosphor icon name in kebab-case (`flow-arrow`). The shell draws it
+  through a map in `web/src/host/PageIcon.tsx` of the names the plugins use, so it bundles
+  only those; an unknown name draws `SquaresFour`.
 - **Header:** the view's title and its actions as `IconButton`s (the dashboard's edit
   button, a page's own actions). The header is the view's only title; views draw none of
   their own. A plugin page's sub-view (one automation of the Automations page) is the
@@ -424,11 +428,12 @@ desktop / tablet (md and up)                 phone
 
 ### 8.3 Cards
 
-- **Frame (shell).** shadcn Card: header with the plugin's `icon`, the entity name and a
+- **Frame (shell).** shadcn Card: header with the entry's `icon`, the entity name and a
   status dot when it is not running (`warning` degraded, `offline` offline); the expand
-  `IconButton` when the plugin has a `detail`. Offline entities dim the body and disable its
-  controls.
-- **Tone (U19).** When the plugin's `tone` gives a value and the entity is not offline, the
+  `IconButton` when the entry has a `detail`. Offline entities dim the body and disable its
+  controls. A card keeps its entity's last state through a `sync` or `connection` message
+  until the entity's next `state`, so it does not blink.
+- **Tone (U19).** When the entry's `tone` gives a value and the entity is not offline, the
   frame sets `data-tone`, and `--tone`, `--tone-on-dark`, `--tone-on-light` and `--tone-level`
   through `style`; it draws its border in the tone at 30% (`border-tone/30`), the header icon
   at Phosphor's `duotone` weight in `text-tone`, and one `aria-hidden` wash layer
@@ -437,13 +442,14 @@ desktop / tablet (md and up)                 phone
 - **Body (plugin).** The main state and one primary action at the smallest size: a light's
   switch, a player's play/pause, a scene's run, an automation's on/off switch (with when it
   runs; owners only). Larger sizes add controls.
-- **Detail.** `ResponsiveDialog` titled with the entity's name, drawing the plugin's `detail`
-  slot, or its `card` at `max` size when it has none (§7). Its size is the plugin's
+- **Detail.** `ResponsiveDialog` titled with the entity's name, drawing the entry's `detail`
+  slot, or its `card` at `max` size when it has none (§7). Its size is the entry's
   `detailSize`: `fixed` for a detail whose lists load or change (Spotify's shelves and
-  queue, a news group), `fit` for controls. It opens once the plugin's UI is in, so it takes
-  its size once. Swipe-down on the phone closes it.
-- **Placeholder.** A plugin with no UI, a failed one, or a slot that draws nothing gets the
-  shell's placeholder (§7). The shell does not guess at an entity's controls.
+  queue, a news group), `fit` for controls. It opens once the UI that draws it is in, so it
+  takes its size once. Swipe-down on the phone closes it.
+- **Placeholder.** An entity whose types no loaded UI registers, or a slot that draws
+  nothing, gets the shell's placeholder (§7). The shell does not guess at an entity's
+  controls.
 
 ### 8.4 The TV
 

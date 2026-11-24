@@ -21,12 +21,13 @@ install: ## Sync the workspace and the npm workspaces; point git at the repo hoo
 
 check: lint test ## Lint, format check, type check and tests: the gate for every slice
 
-lint: ## Lint, check formatting and type-check
+lint: ## Lint, check formatting, type-check, and check the styling rule
 	uv run --locked ruff check
 	uv run --locked ruff format --check
 	uv run --locked pyright
 ifdef JS_WORKSPACES
 	npm run -s typecheck
+	node web/scripts/check-styling.mjs
 else
 	@echo "lint: no npm workspace yet, TypeScript skipped"
 endif

@@ -1,10 +1,11 @@
-// Topics watched on plugin channels (architecture §5.4). Views of one topic share one watch.
-// The hub forgets watches with the socket, and a connection's with each of its runs, so they
-// are sent again on each hello and whenever a connection says it runs; a repeated watch
-// counts once. While the page is hidden nobody sees the frames, so the hub is told to stop.
-import type { ChannelMsg } from "@shelter/sdk";
+// Topics watched on connections' channels (architecture §4.5). Views of one topic share one
+// watch. The hub forgets watches with the socket, and a connection's with each of its runs,
+// so they are sent again on each hello and whenever a connection says it runs; a repeated
+// watch counts once. While the page is hidden nobody sees the frames, so the hub is told to
+// stop.
+import type { ChannelMessage } from "@shelter/sdk";
 
-export type TopicListener = (msg: ChannelMsg) => void;
+export type TopicListener = (msg: ChannelMessage) => void;
 
 interface Watch {
   channel: string;
@@ -39,8 +40,8 @@ export class TopicWatches {
   }
 
   /** A channel message from the hub: to the listeners of its topic, if it has one. */
-  deliver(msg: ChannelMsg): void {
-    const topic = (msg as { topic?: unknown }).topic;
+  deliver(msg: ChannelMessage): void {
+    const topic = msg.topic;
     if (typeof topic !== "string") return;
     for (const { listener } of this.watches.get(keyOf(msg.channel, topic))?.listeners ?? []) listener(msg);
   }
