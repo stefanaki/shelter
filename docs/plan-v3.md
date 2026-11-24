@@ -90,7 +90,8 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 25 | Kubernetes | M | todo |
 | 26 | News | M | todo |
 | 27 | Interfaces: `shelter-media` | M | done (edba7b4) |
-| 28 | Interfaces: `@shelter/media` | L | todo |
+| 28a | Interfaces: `@shelter/media`, the module | L | todo |
+| 28b | Interfaces: the shell serves and loads `@shelter/media` | M | todo |
 | 29 | LG TV | M | todo |
 | 30 | PipeWire | M | todo |
 | 31 | Media: the byte proxy | M | todo |
@@ -930,12 +931,12 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Done when:** v2's `test_media.py`, `test_tv.py` and `test_audio.py` pass on the
   interfaces; pyright refuses a player that leaves out `play`.
 
-### 28. Interfaces: `@shelter/media`
+### 28a. Interfaces: `@shelter/media`, the module
 - **Build:** the media components and the stream code leave the quarry into
-  `interfaces/media/ui`, a second shared module that the shell serves and the Vite preset
-  leaves out of plugin bundles. It registers the cards of `media.player` and
-  `media.stream_source`. The components read the device facts of the architecture §6
-  (`features.seek`, `features.streams`, …) where v2 read capabilities.
+  `interfaces/media/ui`, the package `@shelter/media`. Its `PluginUi` registers the cards
+  of `media.player` and `media.stream_source`. The components read the device facts of
+  the architecture §6 (`features.seek`, `features.streams`, …) where v2 read
+  capabilities. The shell serving it is slice 28b.
 - **Architecture:** §8. Updates `docs/ui.md` §6 and §10.
 - **From v2:** the media components of `web/sdk/src/components/shelter/`, and
   `web/sdk/src/media/`.
@@ -955,22 +956,30 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   of `parts`, `places`, `media-pages` and `remote`. Those four files stay whole in `v2/`:
   this slice moves their media cases only and deletes the rest, which slice 15b copied
   into the SDK (or, for `SearchField`, dropped). `hls.js` becomes its dependency.
-- **The shell:** it loads `@shelter/media`'s `PluginUi` as a UI that is always ready,
-  ahead of the plugins' in `usePluginUis` (`web/src/host/loader.ts`), so `entryFor` finds
-  `media.player` and `media.stream_source` for an entity whose own type has no entry.
 - **SDK parts by path:** the media components import by path the SDK parts that its root
   module does not export: `ui/command`, `ui/popover` (with `PopoverAnchor`), `ui/drawer`,
   `ui/toggle-group`, `ui/table`, `ui/progress`, `ui/slider`, `DropdownMenuItem` and
   `useSdkT`. `useSdkT` needs an export path for `i18n.ts` in `web/sdk/package.json`. The
   shell builds `@shelter/media`, so each stays one copy.
-- **From 16b:** the shell gives each plugin page a list cache again: `ListCacheContext`
-  around `PageSlot`, one `ListCache` per page kept in the shell's memory (v2's
-  `web/src/mobile/App.tsx`, `listCache`, in git at `c676429`). v2's `web/e2e/media.spec.ts`
-  and its page of SDK parts, `gallery.ts`, return here on the fake hub of slice 16c.
 - **From 14b:** typegen writes `interfaces/media/ui/src/types.gen.ts` once
   `interfaces/media/ui/src` exists: the state types and `MediaOperations` of every entity
   type the modules of `shelter_media` define (v2 put `Television`, the media values,
   `Stream`, `AudioOutput` and `MediaSort` into the SDK's types).
+
+### 28b. Interfaces: the shell serves and loads `@shelter/media`
+- **Build:** `@shelter/media` becomes a second shared module: the shell builds it, puts it
+  on `window.__shelter`, and serves its shim under `/sdk/v3/` beside the SDK's; the Vite
+  preset leaves it out of plugin bundles. `web/package.json` gains `@shelter/media`.
+- **Architecture:** §8. `docs/ui.md` §7.
+- **Done when:** a built plugin UI that imports `@shelter/media` draws its parts in the
+  shell, in v2's `media.spec.ts` on the fake hub.
+- **The shell:** it loads `@shelter/media`'s `PluginUi` as a UI that is always ready,
+  ahead of the plugins' in `usePluginUis` (`web/src/host/loader.ts`), so `entryFor` finds
+  `media.player` and `media.stream_source` for an entity whose own type has no entry.
+- **From 16b:** the shell gives each plugin page a list cache again: `ListCacheContext`
+  around `PageSlot`, one `ListCache` per page kept in the shell's memory (v2's
+  `web/src/mobile/App.tsx`, `listCache`, in git at `c676429`). v2's `web/e2e/media.spec.ts`
+  and its page of SDK parts, `gallery.ts`, return here on the fake hub of slice 16c.
 
 ### 29. LG TV
 - **Build:** the television entity on `tv.Tv`, the developer-mode renewal, the remote UI.
