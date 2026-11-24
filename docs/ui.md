@@ -820,8 +820,9 @@ through `usePageRoute`.
   architecture §5.4: `page.routeWebSocket` sends `hello`, `sync` and a `state` per entity,
   answers `call` and the `ping` and `pairing` channels, and shows a guest only what the hub
   shows one. The shell's own screens draw the fixture plugin, whose module
-  (`e2e/fixture.ts`) is written against the shared modules as a built UI is; a plugin's
-  screens draw its build. It runs at two sizes: 390×844 (phone) and 1440×900 (desktop).
+  (`e2e/fixture.ts`) is written against the shared modules as a built UI is; the gallery
+  fixture plugin (`e2e/gallery.ts`), written the same way, is the page of `@shelter/media`'s
+  parts; a plugin's screens draw its build. It runs at two sizes: 390×844 (phone) and 1440×900 (desktop).
   `phone-light` and `desktop-light` run the shell, card and settings screens in the light
   scheme.
 - Each checkout serves the build on its own port, from a hash of its path, so worktrees
