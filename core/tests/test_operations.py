@@ -150,6 +150,10 @@ class TestMetadata:
         with pytest.raises(PluginContractError, match="owner-only"):
             action("x", setup=True, guests=True)
 
+    def test_a_setup_action_asks_no_confirmation(self) -> None:
+        with pytest.raises(PluginContractError, match="confirm"):
+            action("x", setup=True, confirm=True)
+
     def test_a_setup_action_cannot_be_an_agent_tool(self) -> None:
         with pytest.raises(PluginContractError, match="agent"):
             action("x", setup=True, agent=True)

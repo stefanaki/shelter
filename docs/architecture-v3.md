@@ -405,7 +405,10 @@ class Spotify(Connection[SpotifySettings]):
 
 - A `setup` operation is owner-only and not an agent tool. The Connections screen draws
   each as a button on its connection, from `connections.list`; the operation's description
-  is the button's text. A result of type `OpenUrl` opens in the browser.
+  is the button's text. A setup action asks no confirmation, takes no required argument
+  and returns `OpenUrl` or `None`; core refuses any other (`PluginContractError`). The
+  shell opens a returned `http(s)` URL in the browser and says the action is done
+  otherwise.
 - `OAuthLogin` (core) registers the public route, makes and consumes the single-use state
   (it expires after 10 minutes), keeps the PKCE verifier, and calls `finish` with an
   `OAuthCode`: the code, the verifier and the redirect URI. The redirect URI is
