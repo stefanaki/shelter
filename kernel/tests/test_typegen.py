@@ -16,7 +16,7 @@ from shelter.forms.cases import CASES
 from shelter.forms.corpus import CORPUS, SHIPPED_VALUES, Corpus
 from shelter.operations import KERNEL_NAMESPACES
 from shelter.typegen import WIRE_TYPES, generated_files, plugin_types, wire_file
-from shelter.typegen.schema import Named, TypesFile, file_schema
+from shelter.typegen.schema import Named, TypesFile, file_schema, pascal
 from shelter_core import Connection, Entity, Plugin, Settings, State, action, query
 from supervision import supervising
 
@@ -350,3 +350,9 @@ def test_the_corpus_holds_the_shipped_plugins_and_every_edge_case_with_valid_val
         assert form.values, name
         for value in form.values:
             models[name].model_validate(value)
+
+
+def test_a_name_is_written_as_the_typescript_compiler_writes_it() -> None:
+    # It capitalises a letter after a digit, so the schema's name is the TypeScript name.
+    assert pascal("k8s.cpu_by_namespace") == "K8SCpuByNamespace"
+    assert pascal("tapo.light.set") == "TapoLightSet"

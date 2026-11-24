@@ -28,7 +28,7 @@ export type ChartRange = "1h" | "6h" | "24h" | "7d";
 export interface K8STypes {
   SensorState: SensorState;
   AlertsState: AlertsState;
-  K8sOperations: K8SOperations;
+  K8SOperations: K8SOperations;
 }
 /**
  * This interface was referenced by `K8STypes`'s JSON-Schema
@@ -72,7 +72,7 @@ export interface Alert {
  * Each operation's arguments and result, by operation id.
  *
  * This interface was referenced by `K8STypes`'s JSON-Schema
- * via the `definition` "K8sOperations".
+ * via the `definition` "K8SOperations".
  */
 export interface K8SOperations {
   "k8s.cpu_by_namespace": {
@@ -98,7 +98,7 @@ export interface K8SOperations {
 }
 /**
  * This interface was referenced by `K8STypes`'s JSON-Schema
- * via the `definition` "K8sCpuByNamespaceArgs".
+ * via the `definition` "K8SCpuByNamespaceArgs".
  */
 export interface K8SCpuByNamespaceArgs {
   range?: "1h" | "6h" | "24h" | "7d";
@@ -127,14 +127,14 @@ export interface Series {
 }
 /**
  * This interface was referenced by `K8STypes`'s JSON-Schema
- * via the `definition` "K8sMemoryByNamespaceArgs".
+ * via the `definition` "K8SMemoryByNamespaceArgs".
  */
 export interface K8SMemoryByNamespaceArgs {
   range?: "1h" | "6h" | "24h" | "7d";
 }
 /**
  * This interface was referenced by `K8STypes`'s JSON-Schema
- * via the `definition` "K8sQueryPrometheusArgs".
+ * via the `definition` "K8SQueryPrometheusArgs".
  */
 export interface K8SQueryPrometheusArgs {
   promql: string;
@@ -158,12 +158,12 @@ export interface Sample {
 }
 /**
  * This interface was referenced by `K8STypes`'s JSON-Schema
- * via the `definition` "K8sRefreshArgs".
+ * via the `definition` "K8SRefreshArgs".
  */
 export interface K8SRefreshArgs {}
 /**
  * This interface was referenced by `K8STypes`'s JSON-Schema
- * via the `definition` "K8sUnhealthyPodsArgs".
+ * via the `definition` "K8SUnhealthyPodsArgs".
  */
 export interface K8SUnhealthyPodsArgs {}
 /**
