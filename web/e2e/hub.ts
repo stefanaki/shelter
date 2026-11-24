@@ -16,6 +16,8 @@ const NOTES = connection("notes", "Notes");
 const SHOPPING: Fixture = { entity: { id: "notes.shopping", connection: "notes", name: "Shopping list", types: ["notes.list"], guests: true }, value: { items: 3 } };
 /** An agent connection with neither entities nor pages: the navigation lists Chat for it. */
 const AGENT = connection("agent", "Assistant");
+/** A notify connection: the devices settings show push on this device for it. */
+const NOTIFY = connection("notify", "Notifications");
 
 export interface HubOptions {
   role?: Role;
@@ -106,7 +108,7 @@ const PAIR_START: PairStartOut = { request_id: "r1", secret: "s", code: "482913"
 /** Answer the shell as a hub would, then open `path`. */
 export async function openShell(page: Page, path: string, options: HubOptions = {}): Promise<void> {
   await page.clock.setFixedTime(NOW * 1000);
-  const connections = [FIXTURE_CONNECTION, NOTES, AGENT];
+  const connections = [FIXTURE_CONNECTION, NOTES, AGENT, NOTIFY];
   const fixtures = [...FIXTURES, ...(options.cards ? SIZED.map((s) => s.fixture) : []), SHOPPING];
   await page.routeWebSocket(/\/api\/ws$/, (ws) => {
     if (options.unpaired) return void ws.close({ code: 4401, reason: "not paired" });

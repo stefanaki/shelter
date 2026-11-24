@@ -1,8 +1,8 @@
 // Web Push on this device: the service worker (/sw.js) and the subscription a `notify`
 // connection sends to, through that connection's operations. Needs a secure origin: the
 // tailnet https address, not LAN http.
-import { hostState, operations, type ConnectionOut } from "@shelter/sdk";
-import type { NotifyOperations, PushInfo, PushSent } from "./notify.gen";
+import { operations, type ConnectionOut } from "@shelter/sdk";
+import type { NotifyOperations, PushSent } from "./notify.gen";
 
 const notify = operations<NotifyOperations>();
 
@@ -28,10 +28,6 @@ export function keyBytes(base64url: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
 
-function pushInfo(connection: string): Promise<PushInfo> {
-  return hostState().query(connection, "notify.key", {}) as Promise<PushInfo>;
-}
-
 async function registration(): Promise<ServiceWorkerRegistration> {
   await navigator.serviceWorker.register("/sw.js");
   return navigator.serviceWorker.ready;
@@ -43,14 +39,14 @@ export async function pushEnabled(connection: string): Promise<boolean> {
   const reg = await navigator.serviceWorker.getRegistration("/");
   const sub = await reg?.pushManager.getSubscription();
   if (!sub) return false;
-  const info = await pushInfo(connection);
+  const info = await notify.query(connection, "notify.key", {});
   return info.subscribed > 0;
 }
 
 /** Ask for permission, subscribe with the hub's key, and tell the connection. */
 export async function enablePush(connection: string): Promise<"ok" | "denied"> {
   if ((await Notification.requestPermission()) !== "granted") return "denied";
-  const { public_key } = await pushInfo(connection);
+  const { public_key } = await notify.query(connection, "notify.key", {});
   const reg = await registration();
   let sub = await reg.pushManager.getSubscription();
   const key = keyBytes(public_key);

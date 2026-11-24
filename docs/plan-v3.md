@@ -659,11 +659,6 @@ count will grow, as v2's did.
   operations with their results (`ConnectionAdminOut`, `PluginOut`, `SuggestionOut`,
   `ClientOut`, `PendingOut`); the settings call them through
   `operations<KernelOperations>()`.
-- **From 21:** the push switch of v2's `Devices.tsx` calls `web/src/core/push.ts`, whose
-  functions now take the notify connection's id: `notifyConnection(connections)` gives
-  the first running one. The section shows while it is not null; the switch and the test
-  pass it. v2's settings tests that stub `/api/notify/…` call `notify.key` and the other
-  operations on the fake hub instead.
 
 ### 18. Weather (tracer bullet)
 - **Build:** the first plugin end to end, in the layout of §4.8: the connection, the
