@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { ConstNode, FormSpec, JsonValue } from "../wire.gen";
 import { fakeHost } from "../testing";
 import corpus from "./corpus.gen.json";
-import { draw, input, map, menu, number, object, sent, slot, spec, text, tuple, union } from "./fixtures";
+import { draw, input, map, menu, number, object, sent, shippedForms, slot, spec, text, tuple, union } from "./fixtures";
 import { SchemaForm } from "./index";
 import { locate } from "./issues";
 
@@ -111,7 +111,7 @@ describe("locate through maps, tuples and unions", () => {
 });
 
 describe("SchemaForm corpus fields", () => {
-  const entries = [...Object.entries(corpus.plugins as Record<string, Entry>), ...Object.entries(corpus.cases as Record<string, Entry>)].filter(([name]) => name !== "Odd");
+  const entries = [...Object.entries(shippedForms as Record<string, Entry>), ...Object.entries(corpus.cases as Record<string, Entry>)].filter(([name]) => name !== "Odd");
 
   it.each(entries)("shows %s's values on every screen with no JSON field", (_name, { form, values }) => {
     for (const value of values) {

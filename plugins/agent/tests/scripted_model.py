@@ -3,7 +3,8 @@
 import json
 from collections.abc import Sequence
 
-from shelter.agent import Message, OnText, SystemMessage, ToolCall, ToolDef, Turn
+from shelter_agent.llm import OnText
+from shelter_agent.messages import Message, SystemMessage, ToolCall, ToolDef, Turn
 
 
 class Scripted:
@@ -12,6 +13,7 @@ class Scripted:
     def __init__(self, *turns: Turn) -> None:
         self._turns = list(turns)
         self.sent: list[tuple[list[Message], list[str]]] = []
+        self.definitions: list[list[ToolDef]] = []
         self.cache_points: list[tuple[int, ...]] = []
 
     @property
@@ -30,7 +32,8 @@ class Scripted:
         on_text: OnText,
         cache_points: Sequence[int] = (),
     ) -> Turn:
-        self.sent.append((list(messages), [t.name for t in tools]))
+        self.sent.append((list(messages), [tool.name for tool in tools]))
+        self.definitions.append(list(tools))
         self.cache_points.append(tuple(cache_points))
         turn = self._turns.pop(0)
         if turn.text:
@@ -39,6 +42,9 @@ class Scripted:
 
     def tools(self, call: int) -> list[str]:
         return self.sent[call][1]
+
+    def tool(self, call: int, name: str) -> ToolDef:
+        return next(tool for tool in self.definitions[call] if tool.name == name)
 
     def system(self, call: int) -> str:
         return "\n".join(m.content for m in self.sent[call][0] if isinstance(m, SystemMessage))

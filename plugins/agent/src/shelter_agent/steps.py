@@ -1,5 +1,5 @@
-"""One tool call of a run: an operation, through the confirmation gate, or one of the
-agent's own tools. Whatever happens, the model reads a result."""
+"""One tool call of a run: an operation, called as the asking client, or one of the agent's
+own tools. Whatever happens, the model reads a result."""
 
 import asyncio
 import json
@@ -10,30 +10,29 @@ from typing import cast
 from pydantic import BaseModel, JsonValue, ValidationError
 from pydantic_core import PydanticSerializationError, to_jsonable_python
 from shelter_core import (
+    ConfirmationRequired,
+    Hub,
     InvalidArguments,
     NotFound,
     OperationFailed,
-    PermissionDenied,
     ShelterError,
 )
 
-from shelter.agent.events import AgentEvent
-from shelter.agent.messages import AssistantMessage, Message, ToolCall, ToolMessage
-from shelter.agent.records import RunOutcome, Shown, Step, StepStatus
-from shelter.agent.run import Run
-from shelter.agent.store import AgentStore
-from shelter.agent.tools import (
+from shelter_agent.events import AgentEvent
+from shelter_agent.messages import AssistantMessage, Message, ToolCall, ToolMessage
+from shelter_agent.records import RunOutcome, Shown, Step, StepStatus
+from shelter_agent.run import Run
+from shelter_agent.store import AgentStore
+from shelter_agent.tools import (
     OWN_TOOLS,
     STATE,
+    TARGET,
     ForgetArgs,
     RememberArgs,
     ShowArgs,
     StateArgs,
     Tool,
 )
-from shelter.operations import Operations
-from shelter.state import State
-from shelter.validation import summarize
 
 CONFIRM_TIMEOUT = 120.0  # seconds to wait for the person to approve or deny
 MAX_RESULT_CHARS = 6000  # of one tool result, as the model reads it
@@ -42,17 +41,14 @@ MAX_VALUE_CHARS = 4000
 
 
 class Steps:
-    def __init__(self, operations: Operations, store: AgentStore, state: State) -> None:
-        self._operations = operations
+    def __init__(self, hub: Hub, store: AgentStore) -> None:
+        self._hub = hub
         self._store = store
-        self._state = state
-        # `add_fact` counts, then inserts: one write at a time keeps the cap.
-        self._memory = asyncio.Lock()
 
     async def take(self, run: Run, tool: Tool | None, call: ToolCall) -> str:
         """Run one tool call and return what the model reads. Raises only when cancelled:
         a failure is a result the model can react to."""
-        step = Step(call=call.id, operation=tool.operation if tool else call.name, status="running")
+        step = Step(call=call.id, op=tool.op if tool else call.name, status="running")
         began = time.monotonic()
 
         def finish(status: StepStatus, text: str, error: str | None = None) -> str:
@@ -71,27 +67,31 @@ class Steps:
         try:
             if tool is None:
                 raise NotFound(f"there is no tool {call.name!r}")
-            step = step.model_copy(update={"args": _arguments(call)})
-            if tool.operation == STATE:
+            args = _arguments(call)
+            if tool.op in OWN_TOOLS:
+                step = step.model_copy(update={"args": args})
                 _announce(run, step)
-                return finish("ok", self._read(run, step.args))
-            if tool.operation in OWN_TOOLS:
+                if tool.op == STATE:
+                    return finish("ok", self._read(run, args))
+                return finish("ok", result_text(await self._own(run, tool.op, args)))
+            target = args.pop(TARGET, None)
+            if not isinstance(target, str):
+                raise InvalidArguments(f"{call.name} needs a {TARGET}")
+            step = step.model_copy(update={"target": target, "args": args})
+            if not tool.confirm:
                 _announce(run, step)
-                return finish("ok", result_text(await self._own(run, tool.operation, step.args)))
-            confirmed = False
-            if tool.confirm:
-                # A person approves only a valid call.
-                checked = self._operations.validate(tool.operation, step.args)
-                if checked.entity is not None and not run.toolset.sees(checked.entity.id):
-                    raise PermissionDenied(f"{checked.entity.id} is not visible to you")
+            try:
+                result = await self._hub.call(target, tool.op, args, caller=run.ask.caller)
+            except ConfirmationRequired:
+                # The kernel checked the call before it refused it: a person approves only
+                # a valid call.
                 if not await self._ask(run, step):
                     error = "the person declined this"
                     return finish("denied", result_text(_error("denied", error)), error)
-                confirmed = True
-            _announce(run, step)
-            result = await self._operations.run(
-                tool.operation, step.args, run.caller, confirmed=confirmed
-            )
+                _announce(run, step)
+                result = await self._hub.call(
+                    target, tool.op, args, caller=run.ask.caller, confirmed=True
+                )
             return finish("ok", result_text({"ok": True} if result is None else _jsonable(result)))
         except ShelterError as err:
             return finish("failed", result_text(_error(err.code, str(err))), str(err))
@@ -108,36 +108,31 @@ class Steps:
             raise
 
     async def _ask(self, run: Run, step: Step) -> bool:
-        """The confirmation gate: wait for the run's own client to approve or deny."""
-        waiting = asyncio.get_running_loop().create_future()
-        run.waiting[step.call] = waiting
+        """The confirmation relay: the run's own client approves or denies the call."""
+        event = AgentEvent(
+            run=run.id,
+            event="confirm",
+            call=step.call,
+            target=step.target,
+            op=step.op,
+            args=step.args,
+            description=self._hub.catalog.spec(step.op).meta.description,
+        )
         try:
-            run.emit(
-                AgentEvent(
-                    run=run.id,
-                    event="confirm",
-                    call=step.call,
-                    operation=step.operation,
-                    args=step.args,
-                    description=self._operations.spec(step.operation).meta.description,
-                )
-            )
             async with asyncio.timeout(CONFIRM_TIMEOUT):
-                return await waiting
+                return await run.relay.confirm(event)
         except TimeoutError:
             return False
-        finally:
-            del run.waiting[step.call]
 
     def _read(self, run: Run, args: dict[str, JsonValue]) -> str:
-        """`state`: each value as the state channel sends it, not compacted. An entity the
-        role may not see is unknown, as one that does not exist."""
+        """`state`: each value as a client gets it, not compacted. An entity the client may
+        not see is unknown, as one that does not exist."""
         ids = list(dict.fromkeys(_parse(StateArgs, args).entities))
-        if not any(run.toolset.sees(i) for i in ids):
+        if not any(run.toolset.sees(id) for id in ids):
             raise NotFound(f"no entity {', '.join(ids)}")
         states: list[JsonValue] = []
         for id in ids:
-            current = self._state.get(id)
+            current = self._hub.state(id)
             if not run.toolset.sees(id):
                 states.append({"id": id, **_error("not_found", f"no entity {id}")})
             elif current is None:
@@ -157,12 +152,10 @@ class Steps:
                 if not shown:
                     raise InvalidArguments("give at least one entity from the home snapshot")
                 run.shown.append(Shown(entities=shown))
-                run.emit(AgentEvent(run=run.id, event="show", entities=shown))
+                run.relay.emit(AgentEvent(run=run.id, event="show", entities=shown))
                 return {"shown": list[JsonValue](shown)}
             case "remember":
-                text = _parse(RememberArgs, args).fact
-                async with self._memory:
-                    fact = await self._store.add_fact(text, run=run.id)
+                fact = await self._store.add_fact(_parse(RememberArgs, args).fact, run=run.id)
                 if fact is None:
                     raise OperationFailed("the list of remembered facts is full")
                 return {"remembered": fact.id}
@@ -176,12 +169,13 @@ class Steps:
 
 
 def _announce(run: Run, step: Step) -> None:
-    run.emit(
+    run.relay.emit(
         AgentEvent(
             run=run.id,
             event="step",
             call=step.call,
-            operation=step.operation,
+            target=step.target,
+            op=step.op,
             args=step.args,
             status=step.status,
             error=step.error,
@@ -203,7 +197,11 @@ def _parse[M: BaseModel](model: type[M], args: dict[str, JsonValue]) -> M:
     try:
         return model.model_validate(args)
     except ValidationError as err:
-        raise InvalidArguments(summarize(err, "arguments")) from None
+        problems = (
+            f"{'.'.join(str(part) for part in error['loc']) or 'arguments'}: {error['msg']}"
+            for error in err.errors()
+        )
+        raise InvalidArguments("; ".join(problems)) from None
 
 
 def _jsonable(result: object) -> JsonValue:

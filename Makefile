@@ -1,7 +1,7 @@
 # Shelter v3 dev commands. v2/ is the quarry: no target builds or checks it.
 .DEFAULT_GOAL := help
 
-.PHONY: help install check lint fmt test ui-e2e ui-baseline build dev-web tailscale
+.PHONY: help install check lint fmt test ui-e2e ui-baseline typegen typegen-check build dev-web tailscale
 
 # The npm workspaces that exist, from the globs in package.json. The JavaScript steps run
 # once there is one, so a slice that adds a workspace puts it in the gate.
@@ -22,12 +22,13 @@ install: ## Sync the workspace and the npm workspaces; point git at the repo hoo
 
 check: lint test ui-e2e ## Lint, format check, type check, tests and screens: the gate for every slice
 
-lint: ## Lint, check formatting, type-check, and check the styling rule
+lint: ## Lint, check formatting, type-check, and check the generated types and the styling rule
 	uv run --locked ruff check
 	uv run --locked ruff format --check
 	uv run --locked pyright
 ifdef JS_WORKSPACES
 	npm run -s typecheck
+	$(MAKE) -s typegen-check
 	node web/scripts/check-styling.mjs
 else
 	@echo "lint: no npm workspace yet, TypeScript skipped"
@@ -52,6 +53,12 @@ ui-e2e: ## Build the shell, then check every screen with Playwright against the 
 ui-baseline: ## Build, then rewrite the local Playwright screenshots
 	npm run -s build
 	cd web && npx playwright test --update-snapshots=all
+
+typegen: ## Generate the TypeScript types and the forms corpus from the kernel's models
+	uv run --locked -q shelter typegen | node web/scripts/typegen.mjs
+
+typegen-check: ## Fail if a generated type or the forms corpus is out of date
+	uv run --locked -q shelter typegen | node web/scripts/typegen.mjs --check
 
 build: ## Build the shell and the plugin UIs for the hub to serve
 	npm run build

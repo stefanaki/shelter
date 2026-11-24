@@ -24,6 +24,7 @@ from shelter_core.errors import (
 )
 from shelter_core.events import Event
 from shelter_core.hub import (
+    TARGETS_KEY,
     Catalog,
     Change,
     Clients,
@@ -34,6 +35,7 @@ from shelter_core.hub import (
     EventEmitted,
     Hub,
     PairedClient,
+    PluginInfo,
     StateChanged,
     Watcher,
 )
@@ -57,6 +59,7 @@ from shelter_core.topics import TopicAllowed, TopicChanged, Topics
 from shelter_core.values import Color, Percent, Range, Timestamp, Value
 
 __all__ = [
+    "TARGETS_KEY",
     "Body",
     "Call",
     "Caller",
@@ -103,6 +106,7 @@ __all__ = [
     "Pkce",
     "Plugin",
     "PluginContractError",
+    "PluginInfo",
     "ProcessState",
     "ProcessStatus",
     "Processes",

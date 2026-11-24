@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, JsonValue
 
-from shelter.agent.records import RunOutcome, StepStatus
+from shelter_agent.records import RunOutcome, StepStatus
 
 type AgentEventKind = Literal["started", "text", "step", "confirm", "show", "done"]
 
@@ -14,8 +14,8 @@ class AgentEvent(BaseModel):
 
     started   session, and `request`: the id the client gave its request
     text      text: the next piece of the reply
-    step      call, operation, args, status; error when it failed
-    confirm   call, operation, args, description: waiting for the person to decide
+    step      call, target, op, args, status; error when it failed
+    confirm   call, target, op, args, description: waiting for the person to decide
     show      entities: entity ids to draw in the reply as their cards
     done      outcome, answer (all of the reply), error, input_tokens, output_tokens
     """
@@ -28,7 +28,9 @@ class AgentEvent(BaseModel):
     session: str | None = None
     text: str | None = None
     call: str | None = None
-    operation: str | None = None
+    # None for the agent's own tools.
+    target: str | None = None
+    op: str | None = None
     args: dict[str, JsonValue] | None = None
     status: StepStatus | None = None
     description: str | None = None

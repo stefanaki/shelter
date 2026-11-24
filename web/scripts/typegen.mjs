@@ -1,7 +1,7 @@
 // Writes the files from `shelter typegen` (on stdin: {"files": {path: content}}), one per path:
-// a JSON Schema becomes TypeScript (the hub's wire models into sdk/src/api.gen.ts, the TV app's
-// into webos/app/src/api.gen.ts), and a `.json` path's value is written as it is (the SDK's
-// corpus of forms). Paths are relative to the repository root.
+// a JSON Schema becomes TypeScript (the kernel's wire models into sdk/src/wire.gen.ts, each UI
+// package's state types and operations into its src/types.gen.ts), and a `.json` path's value
+// is written as it is (the SDK's corpus of forms). Paths are relative to the repository root.
 //   node scripts/typegen.mjs           write the files
 //   node scripts/typegen.mjs --check   fail if a file is out of date (run by `make lint`)
 import { compile } from "json-schema-to-typescript";

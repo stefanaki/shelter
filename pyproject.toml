@@ -24,7 +24,13 @@ asyncio_default_fixture_loop_scope = "function"
 addopts = ["--import-mode=importlib"]
 # The dependency rules of the repo-wide tests, and the test doubles of core, the kernel and
 # the plugins.
-pythonpath = ["tests", "core/tests", "kernel/tests", "plugins/automation/tests"]
+pythonpath = [
+    "tests",
+    "core/tests",
+    "kernel/tests",
+    "plugins/agent/tests",
+    "plugins/automation/tests",
+]
 testpaths = ["tests", "core/tests", "kernel/tests", "interfaces/*/tests", "plugins/*/tests"]
 # v2/ is the quarry: nothing in it is run.
 norecursedirs = ["v2", ".*", "node_modules", "dist", "build"]
@@ -46,4 +52,10 @@ typeCheckingMode = "strict"
 venvPath = "."
 venv = ".venv"
 reportUnnecessaryTypeIgnoreComment = "error"
-extraPaths = ["tests", "core/tests", "kernel/tests", "plugins/automation/tests"]
+extraPaths = [
+    "tests",
+    "core/tests",
+    "kernel/tests",
+    "plugins/agent/tests",
+    "plugins/automation/tests",
+]

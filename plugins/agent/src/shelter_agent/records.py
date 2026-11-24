@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 from shelter_core import Role
 
-from shelter.agent.messages import Message
+from shelter_agent.messages import Message
 
 type RunOutcome = Literal["ok", "limit", "cancelled", "error"]
 type StepStatus = Literal["running", "ok", "failed", "denied"]
@@ -19,8 +19,11 @@ class _Record(BaseModel):
 class Step(_Record):
     """One tool call of a run."""
 
-    call: str
-    operation: str = Field(description="The operation id, or the agent's own tool")
+    call: str = Field(description="The model's id for the tool call")
+    target: str | None = Field(
+        default=None, description="The entity or connection; None for the agent's own tools"
+    )
+    op: str = Field(description="The operation id, or the name of the agent's own tool")
     args: dict[str, JsonValue] = Field(default_factory=dict[str, JsonValue])
     status: StepStatus
     error: str | None = None
@@ -59,21 +62,21 @@ class AgentRun(_Record):
     output_tokens: int = 0
 
 
-class Conversation(_Record):
-    """A session that has at least one run."""
+class Session(_Record):
+    """A client's conversation with the agent; listed once it has a run."""
 
     id: str
     client: str
     created_at: float
     last_at: float
-    title: str = Field(description="Its first request")
-    runs: int
+    title: str = Field(default="", description="Its first request")
+    runs: int = 0
 
 
 class Fact(_Record):
     """Something an owner asked the agent to keep in mind. Hub-wide."""
 
-    id: int
+    id: str
     text: str
     created_at: float
     run: str | None = Field(default=None, description="The run that remembered it")
