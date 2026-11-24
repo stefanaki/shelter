@@ -4,6 +4,7 @@ for tests."""
 import asyncio
 import json
 import socket
+import time
 from collections.abc import AsyncGenerator, Mapping, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -13,6 +14,8 @@ from typing import Any
 import pytest
 import uvicorn
 from fastapi import FastAPI
+from shelter.auth import Pairing
+from shelter.channels import add_kernel_channels
 from shelter.http import Auth, ws_router
 from shelter.sessions import Sessions, View
 from shelter.wire import HUB_MESSAGES, UiOut
@@ -101,6 +104,7 @@ class Bundles:
 class Running:
     kernel: Kernel
     sessions: Sessions
+    pairing: Pairing
     port: int
 
     @property
@@ -131,6 +135,8 @@ async def serve(
     """Sessions with a running `notes` connection, served until the block exits."""
     async with supervising(tmp_path, plugins) as kernel:
         sessions = assemble(kernel, plugins, uis=uis, locale=locale)
+        pairing = Pairing(time.time)
+        add_kernel_channels(kernel.supervisor.channels, pairing)
         auth = Auth(kernel.clients, public_url=None)
         app = FastAPI()
         app.include_router(ws_router(sessions, kernel.clients, auth))
@@ -147,7 +153,7 @@ async def serve(
                             await asyncio.sleep(0.01)
                     await kernel.supervisor.add("notes", {})
                     await started(kernel, "notes")
-                    yield Running(kernel, sessions, sock.getsockname()[1])
+                    yield Running(kernel, sessions, pairing, sock.getsockname()[1])
                 finally:
                     server.should_exit = True
                     await serving
@@ -220,6 +226,10 @@ async def call(
     message = {"type": "call", "id": call_id, "target": target, "op": op, "args": args}
     await ws.send(json.dumps(message))
     return await receive_until(ws, "result", id=call_id)
+
+
+async def send_channel(ws: ClientConnection, channel: str, **body: object) -> None:
+    await ws.send(json.dumps({"type": "channel", "channel": channel, **body}))
 
 
 def texts(states: Mapping[str, dict[str, Any]]) -> dict[str, str]:

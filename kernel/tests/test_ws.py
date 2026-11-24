@@ -395,6 +395,7 @@ class _Socket:
         self.says = [json.dumps(m) for m in says or []]
         self.taken = 0
         self.closed: int | None = None
+        self.client = None
 
     async def send_text(self, data: str) -> None:
         if self.taken == self.takes:

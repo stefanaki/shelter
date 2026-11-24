@@ -21,6 +21,7 @@ from shelter_core import (
     State,
 )
 
+from shelter.channels import Channels
 from shelter.config import HubSettings
 from shelter.db import ConnectionRows, Database, LastStates, StoredConnection, Stores
 from shelter.operations import Operations, Proxies
@@ -75,10 +76,12 @@ class Supervisor:
         self._listeners: list[Callable[[str], None]] = []
         proxies = Proxies(registry)
         self._operations = Operations(plugins, registry, self, proxies)
+        self._channels = Channels()
         self._parts = HostParts(
             registry=registry,
             proxies=proxies,
             operations=self._operations,
+            channels=self._channels,
             clients=clients,
             stores=Stores(database, clock),
             http=http,
@@ -95,6 +98,10 @@ class Supervisor:
     @property
     def operations(self) -> Operations:
         return self._operations
+
+    @property
+    def channels(self) -> Channels:
+        return self._channels
 
     def watch(self, listener: Callable[[str], None]) -> Callable[[], None]:
         """Call `listener(connection)` when a connection is added, changed or removed, or

@@ -27,6 +27,7 @@ from shelter_core import (
     describe_error,
 )
 
+from shelter.channels import Channels
 from shelter.db import Stores
 from shelter.operations import Operations, Proxies
 from shelter.processes import ConnectionProcesses, ProcessRunner
@@ -46,6 +47,7 @@ class HostParts:
     registry: Registry
     proxies: Proxies
     operations: Operations
+    channels: Channels
     clients: Clients
     stores: Stores
     http: httpx.AsyncClient
@@ -195,7 +197,12 @@ class Host:
         self._settings = await self._save_settings(changes)
 
     def channel(self, name: str, handler: ChannelHandler) -> str:
-        raise NotImplementedError(f"{self._id}: this hub serves no channels yet")
+        self._check_open()
+        if not name:
+            raise PluginContractError(f"{self._id}: a channel needs a name")
+        channel = f"{self._id}.{name}"
+        self._door.keep(self._parts.channels.register(channel, handler))
+        return channel
 
     def route(self, path: str, handler: RouteHandler, *, guests: bool, timeout: float) -> None:
         raise NotImplementedError(f"{self._id}: this hub serves no routes yet")

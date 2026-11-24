@@ -168,6 +168,10 @@ class HubDoor:
             confirmed=confirmed,
         )
 
+    def keep(self, remove: Callable[[], None]) -> None:
+        """The kernel's: run `remove` when the connection stops."""
+        self._removers.keep(remove)
+
     def close(self) -> None:
         self._removers.close()
 
