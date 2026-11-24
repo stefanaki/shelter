@@ -63,11 +63,11 @@ class Assistant(Connection[AgentSettings]):
 
     # -- history, for owners ----------------------------------------------------------------
 
-    @query("The latest requests to the assistant from every client, newest first.")
+    @query("The latest requests to the assistant from every client, newest first.", ui=False)
     async def runs(self, limit: Limit = 50) -> list[AgentRunOut]:
         return [run_out(r) for r in await self.agent_store.runs(limit)]
 
-    @query("Conversations with the assistant on every client, the latest first.")
+    @query("Conversations with the assistant on every client, the latest first.", ui=False)
     async def conversations(self, limit: Limit = 50) -> list[ConversationOut]:
         names = self._client_names()
         return [
@@ -75,7 +75,7 @@ class Assistant(Connection[AgentSettings]):
             for c in await self.agent_store.conversations(limit)
         ]
 
-    @query("A conversation with its requests, the oldest first.")
+    @query("A conversation with its requests, the oldest first.", ui=False)
     async def conversation(self, id: str) -> ConversationDetailOut:
         found = await self.agent_store.conversation(id)
         if found is None:
@@ -92,7 +92,7 @@ class Assistant(Connection[AgentSettings]):
         if found is None or not await self.agent.delete_conversation(found):
             raise NotFound(f"no conversation {id}")
 
-    @query("What the assistant remembers for owners, the oldest first.")
+    @query("What the assistant remembers for owners, the oldest first.", ui=False)
     async def facts(self) -> list[Fact]:
         return await self.agent_store.facts()
 

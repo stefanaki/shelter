@@ -13,6 +13,7 @@ from agent_home import HOME, Home, LightState, scripted
 from live import NOTES, WAIT, Running, call, receive_until, send_channel, serve
 from pydantic import JsonValue
 from scripted_model import Scripted, calls, say
+from shelter_agent import PLUGIN
 from shelter_agent.connection import Assistant
 from shelter_agent.wire import AgentMessage
 from shelter_core import Role, State
@@ -273,15 +274,17 @@ async def test_a_guest_asking_while_the_agent_is_off_gets_no_channel(tmp_path: P
         await hub.running.kernel.supervisor.set_enabled("agent", False)
         await hub.running.kernel.until_status("agent", "stopped")
         ws = await hub.running.connect(await hub.running.token("guest"))
-        async with ws:
+        owner = await hub.running.connect(await hub.running.token())
+        async with ws, owner:
             await receive_until(ws, "sync")
             await send_channel(ws, CHAT, do="ask", text="hello", request="r1")
 
             seen = await call(ws, 1, "notes.shopping", "notes.note.write", text="eggs")
 
             assert not any(m["type"] == "channel" for m in seen)
-            refused = (await call(ws, 2, "agent", "agent.facts"))[-1]
-            assert refused["error"] is not None
+            await receive_until(owner, "sync")
+            refused = (await call(owner, 1, "agent", "agent.facts"))[-1]
+            assert refused["error"]["code"] == "unavailable"
 
 
 async def test_a_bad_request_is_refused_with_its_problem(hub: Hub) -> None:
@@ -324,3 +327,25 @@ async def test_a_conversation_is_not_deleted_while_its_client_has_a_run(hub: Hub
         await notices(ws, "done", run=confirm["run"])
         assert await result(ws, 2, "agent.delete_conversation", id=session) is None
         assert await result(ws, 3, "agent.runs") == []
+
+
+HISTORY = {
+    "agent.runs",
+    "agent.conversations",
+    "agent.conversation",
+    "agent.delete_conversation",
+    "agent.facts",
+    "agent.forget",
+}
+
+
+async def test_the_history_operations_are_no_tools_and_no_steps(hub: Hub) -> None:
+    hub.model.add(say("Hi."))
+    ws, _ = await opened(hub)
+    async with ws:
+        await ask(ws, "hello")
+        await notices(ws, "done")
+
+    assert set(PLUGIN.operations) == HISTORY
+    assert not any(spec.meta.agent or spec.meta.ui for spec in PLUGIN.operations.values())
+    assert not {op.replace(".", "_") for op in HISTORY} & set(hub.model.tools(0))

@@ -17,6 +17,7 @@ from shelter_core import (
     OperationTimeout,
     ShelterError,
     describe_error,
+    summarize,
 )
 
 from shelter_agent.agent import Agent
@@ -37,6 +38,9 @@ from shelter_agent.wire import (
 )
 
 log = logging.getLogger(__name__)
+
+# The run bounds the wait for an answer; this only frees the request if it does not.
+ANSWER_TIMEOUT = CONFIRM_TIMEOUT + 5.0
 
 type OpenChannel = Callable[[str, ChannelHandler], str]
 
@@ -72,13 +76,15 @@ class _Relay:
     async def confirm(self, event: AgentEvent) -> bool:
         try:
             reply = await self._client.request(
-                self._channel, event.model_dump(mode="json"), timeout=CONFIRM_TIMEOUT
+                self._channel, event.model_dump(mode="json"), timeout=ANSWER_TIMEOUT
             )
             return ConfirmAnswer.model_validate(reply).approve
         except (OperationTimeout, ConnectionUnavailable):
             return False
         except ValidationError as err:
-            log.warning("%s answered a confirmation with %s", self._client.name, _problem(err))
+            log.warning(
+                "%s answered a confirmation with %s", self._client.name, summarize(err, "it")
+            )
             return False
 
 
@@ -118,7 +124,7 @@ class AgentChannel:
         try:
             request = AgentRequest.model_validate(msg).root
         except ValidationError as err:
-            problem = InvalidArguments(_problem(err))
+            problem = InvalidArguments(summarize(err, "the message"))
             if msg.get("do") == "ask":
                 self._refuse(client, _request_id(msg.get("request")), problem)
             else:
@@ -220,14 +226,6 @@ class AgentChannel:
             work.close()
             return None
         return self._group.create_task(work)
-
-
-def _problem(err: ValidationError) -> str:
-    """`where: what` for each problem of a message, joined by `; `."""
-    return "; ".join(
-        f"{'.'.join(str(part) for part in error['loc']) or 'the message'}: {error['msg']}"
-        for error in err.errors()
-    )
 
 
 def _request_id(value: JsonValue) -> str | None:
