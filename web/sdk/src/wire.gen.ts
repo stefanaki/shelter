@@ -164,6 +164,18 @@ export interface ChannelMessage {
   reply?: number | null;
   [k: string]: unknown;
 }
+/**
+ * What owners get on the `pairing` channel: every pending request.
+ */
+export interface PairingNotice {
+  pending: PendingOut[];
+}
+export interface PendingOut {
+  code: string;
+  name: string;
+  created_at: number;
+  expires_at: number;
+}
 export interface CallMessage {
   type: "call";
   id: number | string;
