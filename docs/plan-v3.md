@@ -87,7 +87,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 22b | Agent: the loop, tools and the confirmation relay | M | done (2656b95) |
 | 23 | Agent: the channel and chat | M | todo |
 | 24 | Tapo | M | todo |
-| 25 | Kubernetes | M | todo |
+| 25 | Kubernetes | M | done (452c2c5) |
 | 26 | News | M | todo |
 | 27 | Interfaces: `shelter-media` | M | done (edba7b4) |
 | 28 | Interfaces: `@shelter/media` | L | todo |
