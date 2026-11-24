@@ -1,6 +1,6 @@
-// Writes dist/sdk/v2/*.js: the modules plugin UIs import React and the SDK from
-// (plugin-ui-plan decision 6). Each one re-exports what the shell put on `window.__shelter`
-// at startup (src/host/expose.ts), so a plugin uses the shell's one React and one store.
+// Writes the shims under SDK_BASE (dist/sdk/v3/*.js): the modules plugin UIs import React and
+// the SDK from. Each one re-exports what the shell put on `window.__shelter` at startup
+// (src/host/expose.ts), so a plugin uses the shell's one React and one store.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
@@ -10,7 +10,7 @@ const web = join(import.meta.dirname, "..");
 const require = createRequire(join(web, "package.json"));
 const IDENT = /^[A-Za-z_$][\w$]*$/;
 
-/** Export names of the shared modules, keyed like SHARED_MODULES in sdk/vite.ts. */
+/** Export names of each module in SHARED_MODULES (sdk/vite.ts), with the map and SDK_BASE. */
 async function exportNames() {
   const server = await createServer({
     root: web,
@@ -27,6 +27,9 @@ async function exportNames() {
       "react/jsx-runtime": Object.keys(require("react/jsx-runtime")),
       "@shelter/sdk": Object.keys(sdk),
     };
+    for (const module of Object.keys(vite.SHARED_MODULES)) {
+      if (!names[module]) throw new Error(`build-shims: no export names for the shared module ${module}`);
+    }
     return { names, shared: vite.SHARED_MODULES, base: vite.SDK_BASE };
   } finally {
     await server.close();

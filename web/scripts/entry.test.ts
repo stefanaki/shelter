@@ -7,10 +7,11 @@ import { describe, expect, it } from "vitest";
 
 const REPO = join(import.meta.dirname, "..", "..");
 const STYLES = join(REPO, "web", "src", "styles");
+const UI_PARENTS = ["plugins", "interfaces"];
 
-// Every plugin UI's entry: the `ui/` folders under `plugins/` and `hub/src/shelter/`.
-function pluginEntries(): string[] {
-  return ["plugins", "hub/src/shelter"].flatMap((parent) =>
+/** Every plugin and interface UI's entry. */
+function uiEntries(): string[] {
+  return UI_PARENTS.filter((parent) => existsSync(join(REPO, parent))).flatMap((parent) =>
     readdirSync(join(REPO, parent))
       .map((name) => `${parent}/${name}/ui/src/index.tsx`)
       .filter((entry) => existsSync(join(REPO, entry))),
@@ -18,16 +19,20 @@ function pluginEntries(): string[] {
 }
 
 describe("the Tailwind entry", () => {
-  it("scans every plugin UI's sources but its tests, so their classes join the shell's sheet", async () => {
+  it("scans every plugin and interface UI's sources but their tests, so their classes join the shell's sheet", async () => {
     // The shell's own build reads the entry the same way (@tailwindcss/vite).
     const compiler = await compile(readFileSync(join(STYLES, "app.css"), "utf8"), { base: STYLES, onDependency: () => {} });
+    const sources = compiler.sources.map((s) => `${s.negated ? "not " : ""}${relative(REPO, join(s.base, s.pattern))}`);
+    expect(sources).toEqual(
+      expect.arrayContaining(
+        UI_PARENTS.flatMap((parent) => [`${parent}/*/ui/src/**/*.{ts,tsx}`, `not ${parent}/*/ui/src/**/*.test.{ts,tsx}`]),
+      ),
+    );
+
     const scanner = new Scanner({ sources: compiler.sources });
     scanner.scan();
     const files = scanner.files.map((f) => relative(REPO, f));
-
-    const entries = pluginEntries();
-    expect(entries).toEqual(expect.arrayContaining(["plugins/k8s/ui/src/index.tsx", "hub/src/shelter/screen/ui/src/index.tsx"]));
-    expect(files).toEqual(expect.arrayContaining(entries));
-    expect(files.filter((f) => /^(plugins|hub)\//.test(f) && (/\.test\.tsx?$/.test(f) || f.includes("/dist/")))).toEqual([]);
+    expect(files).toEqual(expect.arrayContaining(uiEntries()));
+    expect(files.filter((f) => /^(plugins|interfaces)\//.test(f) && (/\.test\.tsx?$/.test(f) || f.includes("/dist/")))).toEqual([]);
   });
 });
