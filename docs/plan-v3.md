@@ -1183,3 +1183,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   | v2 step | v3 `Call` |
   |---|---|
   | `{op: "weather.refresh", args: {forecast: <id>}}` | `Call(target=<id>, op="weather.forecast.refresh", args={})`; the `forecast` argument goes |
+  | `{op: "k8s.refresh", args: {connection: <id>}}` | `Call(target=<id>, op="k8s.refresh", args={})`; the `connection` argument goes, and without it the target is the only k8s connection |
+  | `{op: "k8s.cpu_by_namespace", args: {connection: <id>, range: <r>}}` | `Call(target=<id>, op="k8s.cpu_by_namespace", args={range: <r>})`; the `connection` argument goes, and without it the target is the only k8s connection |
+  | `{op: "k8s.memory_by_namespace", args: {connection: <id>, range: <r>}}` | `Call(target=<id>, op="k8s.memory_by_namespace", args={range: <r>})`; the `connection` argument goes, and without it the target is the only k8s connection |
+  | `{op: "k8s.unhealthy_pods", args: {connection: <id>}}` | `Call(target=<id>, op="k8s.unhealthy_pods", args={})`; the `connection` argument goes, and without it the target is the only k8s connection |
+  | `{op: "k8s.query_prometheus", args: {connection: <id>, promql: <q>}}` | `Call(target=<id>, op="k8s.query_prometheus", args={promql: <q>})`; the `connection` argument goes, and without it the target is the only k8s connection |
