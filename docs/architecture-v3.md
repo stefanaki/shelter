@@ -239,10 +239,12 @@ An operation is a method of an entity or of a connection (V6).
   `setup` (V11). A `setup` action is owner-only, no agent tool, no automation step, and
   on a connection.
 - The id is `<type id>.<method>` for the class that declares it: `media.player.play`,
-  `tapo.light.set`, and `<plugin id>.<method>` on a connection: `k8s.cpu`. An operation
-  that a helper or a mixin declares takes the id of the type nearest below it. The agent's
-  tool is the id with underscores. One tool serves every entity of the type; the entity is
-  an argument.
+  `tapo.light.set`, and `<plugin id>.<method>` on a connection: `k8s.cpu_by_namespace`. An
+  operation that a helper or a mixin declares takes the id of the type nearest below it.
+  The agent's tool is the id with underscores. One tool serves every entity of the type;
+  the entity is an argument.
+- A `@query` that a page draws as a chart or a table returns core's `SeriesData` or
+  `TableData`.
 - An operation is declared once. A subclass implements it without the decorator, so
   pyright checks the signature against the declaration; the spec, its metadata and its id
   come from the declaration. An interface marks a required operation `@abstractmethod`;
@@ -743,8 +745,8 @@ export default {
   imports that package by name, so the kernel still depends on no interface. The map
   `<Package>Operations` holds every operation of the package's types (and its
   connection's), each `{args: <Op id>Args, result}`, the result as serialized. The SDK's
-  `wire.gen.ts` holds the wire's messages, the pairing bodies and `KernelOperations`, which
-  the shell calls. `make lint` fails on a generated file that is out of date.
+  `wire.gen.ts` holds the wire's messages, the pairing bodies, the query data a page draws
+  (`SeriesData`, `TableData` and their parts) and `KernelOperations`, which the shell calls. `make lint` fails on a generated file that is out of date.
   The named types include the plugin's `models` (§4.1). A plugin with a UI gets them in its
   `ui/src/types.gen.ts`. `shelter typegen` also gives every installed plugin's types, and
   the shell decides which plugins it calls itself (`SHELL_PLUGINS` in
