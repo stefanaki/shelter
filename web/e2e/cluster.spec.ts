@@ -1,4 +1,4 @@
-// The Kubernetes plugin's Cluster page (slice 27d).
+// The Kubernetes plugin's Cluster page and its alerts card, from its build.
 import { expect, test } from "@playwright/test";
 import { checkScreen } from "./checks";
 import { openShell } from "./hub";
@@ -15,6 +15,13 @@ test("the cluster page, its tables scrolling inside their own area", async ({ pa
   await checkScreen(page, "cluster");
   await cluster.getByRole("heading", { name: "Health", exact: true }).evaluate((el) => el.scrollIntoView({ block: "start" }));
   await checkScreen(page, "cluster-health");
+});
+
+test("a guest sees the cluster page", async ({ page }) => {
+  await openShell(page, "/#/page/k8s.cluster", { cluster: true, role: "guest" });
+  const cluster = page.locator('[data-page="k8s.cluster"]');
+  await expect(cluster.getByText("Nodes")).toBeVisible();
+  await expect(cluster.getByRole("cell", { name: "KubeProxyDown" })).toBeVisible();
 });
 
 test("the alerts card on the dashboard", async ({ page }) => {

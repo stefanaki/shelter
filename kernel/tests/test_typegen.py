@@ -16,7 +16,7 @@ from shelter.forms.cases import CASES
 from shelter.forms.corpus import CORPUS, SHIPPED_VALUES, Corpus
 from shelter.operations import KERNEL_NAMESPACES
 from shelter.typegen import WIRE_TYPES, generated_files, plugin_types, wire_file
-from shelter.typegen.schema import Named, TypesFile, file_schema
+from shelter.typegen.schema import Named, TypesFile, file_schema, pascal
 from shelter_core import Connection, Entity, Plugin, Settings, State, action, query
 from supervision import supervising
 
@@ -112,6 +112,15 @@ def test_every_message_both_ways_is_in_the_wire() -> None:
     assert ref_names(defs["ClientMessage"]["oneOf"]) == {"CallMessage", "ChannelMessage"}
     pairing = {"PairStart", "PairCheck", "PairStartOut", "PairCheckOut", "PairingNotice"}
     assert pairing | {"PendingOut", "ClientOut", "Call", "Range", "OpenUrl"} <= defs.keys()
+
+
+def test_the_sdk_gets_the_data_a_query_returns_for_a_page() -> None:
+    defs = wire_defs()
+
+    assert {"SeriesData", "Series", "TableData", "TableColumn", "LocalText"} <= defs.keys()
+    assert defs["SeriesData"]["properties"]["kind"]["const"] == "series"
+    assert "unit" in defs["SeriesData"]["required"]
+    assert defs["TableColumn"]["properties"]["label"]["$ref"] == "#/$defs/LocalText"
 
 
 def test_a_message_s_type_is_a_required_constant() -> None:
@@ -341,3 +350,9 @@ def test_the_corpus_holds_the_shipped_plugins_and_every_edge_case_with_valid_val
         assert form.values, name
         for value in form.values:
             models[name].model_validate(value)
+
+
+def test_a_name_is_written_as_the_typescript_compiler_writes_it() -> None:
+    # It capitalises a letter after a digit, so the schema's name is the TypeScript name.
+    assert pascal("k8s.cpu_by_namespace") == "K8SCpuByNamespace"
+    assert pascal("tapo.light.set") == "TapoLightSet"

@@ -91,7 +91,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 23c | Chat: the view | M | todo |
 | 23d | Settings: the Agent tab | S | todo |
 | 24 | Tapo | M | done (eaf86f6) |
-| 25 | Kubernetes | M | todo |
+| 25 | Kubernetes | M | done (452c2c5) |
 | 26 | News | M | todo |
 | 27 | Interfaces: `shelter-media` | M | done (edba7b4) |
 | 28a | Interfaces: `@shelter/media`, the module | L | done (c496a63) |
@@ -1282,3 +1282,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   | `{op: "tapo.toggle", args: {light: <id>}}` | `Call(target=<id>, op="tapo.light.toggle", args={})`; the `light` argument goes |
   | `{op: "automation.run", args: {automation: <id>}}` | `Call(target=<id>, op="automation.automation.run", args={})`; the `automation` argument goes |
   | `{op: "automation.enable", args: {automation: <id>, enabled: <b>}}` | `Call(target=<id>, op="automation.automation.enable", args={enabled: <b>})` |
+  | `{op: "k8s.refresh", args: {connection: <id>}}` | `Call(target=<id>, op="k8s.refresh", args={})`; the `connection` argument goes, and without it the target is the only k8s connection |
+  | `{op: "k8s.cpu_by_namespace", args: {connection: <id>, range: <r>}}` | `Call(target=<id>, op="k8s.cpu_by_namespace", args={range: <r>})`; the `connection` argument goes, and without it the target is the only k8s connection |
+  | `{op: "k8s.memory_by_namespace", args: {connection: <id>, range: <r>}}` | `Call(target=<id>, op="k8s.memory_by_namespace", args={range: <r>})`; the `connection` argument goes, and without it the target is the only k8s connection |
+  | `{op: "k8s.unhealthy_pods", args: {connection: <id>}}` | `Call(target=<id>, op="k8s.unhealthy_pods", args={})`; the `connection` argument goes, and without it the target is the only k8s connection |
+  | `{op: "k8s.query_prometheus", args: {connection: <id>, promql: <q>}}` | `Call(target=<id>, op="k8s.query_prometheus", args={promql: <q>})`; the `connection` argument goes, and without it the target is the only k8s connection |

@@ -8,6 +8,7 @@ members = [
     "shelter-agent",
     "shelter-automation",
     "shelter-core",
+    "shelter-k8s",
     "shelter-media",
     "shelter-media-plugin",
     "shelter-notify",
@@ -1402,6 +1403,31 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "pydantic", specifier = ">=2.9" },
 ]
+
+[[package]]
+name = "shelter-k8s"
+version = "0.1.0"
+source = { editable = "plugins/k8s" }
+dependencies = [
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "shelter-core" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "shelter" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.28.1" },
+    { name = "pydantic", specifier = ">=2.9" },
+    { name = "shelter-core", editable = "core" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "shelter", editable = "kernel" }]
 
 [[package]]
 name = "shelter-media"

@@ -1,22 +1,15 @@
-import type { PluginUi } from "@shelter/sdk";
+import type { SeriesData, TableData } from "@shelter/sdk";
 import { render, screen, within } from "@testing-library/react";
-import type { PageOut, SeriesData, TableData } from "@shelter/sdk";
-import { entity, fakeHost, type FakeHostOptions } from "@shelter/sdk/testing";
+import { Card, entity, fakeHost, type FakeHostOptions } from "@shelter/sdk/testing";
 import { expect, test } from "vitest";
 import K8sUi from "./index";
-import type { Alerts } from "./types.gen";
+import type { AlertsState } from "./types.gen";
 
-const page = (connection: string): PageOut => ({
-  id: `${connection}.cluster`,
-  connection,
-  title: { en: "Cluster", el: "Cluster" },
-  icon: "server",
-  entities: ["cpu", "memory", "pods", "pods_unhealthy", "nodes", "alerts"].map((l) => `${connection}.${l}`),
-  queries: ["k8s.cpu_by_namespace", "k8s.memory_by_namespace", "k8s.unhealthy_pods"],
-});
+const ClusterPage = K8sUi.pages.find((p) => p.id === "cluster")!.view;
+
 const sensor = (id: string, value: number | null, unit: string | null = null) =>
-  entity(id, "k8s.sensor", { value, unit }, { capabilities: ["numeric"], guests: true });
-const ALERTS: Alerts = {
+  entity(id, "k8s.sensor", { value, unit }, { guests: true });
+const ALERTS: AlertsState = {
   alerts: [{ id: "a", name: "KubeProxyDown", severity: "critical", summary: "Gone.", namespace: null, since: 0 }],
   latest: null,
 };
@@ -42,12 +35,11 @@ const TABLE: TableData = {
 
 /** A host whose queries answer with `table` for unhealthy pods and SERIES otherwise. */
 function host(connection: string, table: TableData, opts: FakeHostOptions = {}) {
-  const asked: [string, Record<string, unknown>][] = [];
+  const asked: [string, string, object][] = [];
   const h = fakeHost([sensor(`${connection}.cpu`, 4.83, "%"), sensor(`${connection}.nodes`, 3), alerts(`${connection}.alerts`)], {
-    pages: [page(connection)],
-    answer(op, args) {
-      asked.push([op, args]);
-      return op.endsWith(".unhealthy_pods") ? table : SERIES;
+    answer(target, op, args) {
+      asked.push([target, op, args]);
+      return op === "k8s.unhealthy_pods" ? table : SERIES;
     },
     ...opts,
   });
@@ -56,7 +48,7 @@ function host(connection: string, table: TableData, opts: FakeHostOptions = {}) 
 
 test("a guest sees the cluster's numbers, charts, alerts and unhealthy pods", async () => {
   const h = host("k8s", TABLE, { role: "guest" });
-  render(<>{K8sUi.page!({ page: "k8s.cluster" })}</>);
+  render(<ClusterPage connection="k8s" />);
   expect(screen.getByText("CPU")).toBeTruthy();
   expect(screen.getByText("4.8")).toBeTruthy();
   expect(screen.getByText("Nodes")).toBeTruthy();
@@ -72,60 +64,50 @@ test("a guest sees the cluster's numbers, charts, alerts and unhealthy pods", as
   expect(screen.getAllByText("1.5 cores")).toHaveLength(2); // each legend at the last point
   expect(h.asked).toEqual(
     expect.arrayContaining([
-      ["k8s.cpu_by_namespace", { range: "6h", connection: "k8s" }],
-      ["k8s.memory_by_namespace", { range: "6h", connection: "k8s" }],
-      ["k8s.unhealthy_pods", { connection: "k8s" }],
+      ["k8s", "k8s.cpu_by_namespace", { range: "6h" }],
+      ["k8s", "k8s.memory_by_namespace", { range: "6h" }],
+      ["k8s", "k8s.unhealthy_pods", {}],
     ]),
   );
 });
 
-test("a second cluster's page draws its own entities and calls with its connection", async () => {
+test("a second cluster's page draws its own entities and calls its own connection", async () => {
   const h = host("lab", { ...TABLE, rows: [] });
-  render(<>{K8sUi.page!({ page: "lab.cluster" })}</>);
+  render(<ClusterPage connection="lab" />);
   expect(screen.getByText("4.8")).toBeTruthy();
   expect(await screen.findByText("All pods healthy")).toBeTruthy();
-  expect(h.asked.every(([, args]) => args.connection === "lab")).toBe(true);
+  expect(h.asked.length).toBe(3);
+  expect(h.asked.every(([target]) => target === "lab")).toBe(true);
 });
 
 test("empty series and no alerts say so in their cards", async () => {
   fakeHost([entity("k8s.alerts", "k8s.alerts", { alerts: [] })], {
-    pages: [page("k8s")],
-    answer: (op) => (op.endsWith(".unhealthy_pods") ? TABLE : { ...SERIES, series: [] }),
+    answer: (_target, op) => (op === "k8s.unhealthy_pods" ? TABLE : { ...SERIES, series: [] }),
   });
-  render(<>{K8sUi.page!({ page: "k8s.cluster" })}</>);
+  render(<ClusterPage connection="k8s" />);
   expect(await screen.findAllByText("No data")).toHaveLength(2);
   expect(screen.getByText("No alerts")).toBeTruthy();
 });
 
 test("a failed query shows in its card and raises no notice", async () => {
   const h = fakeHost([], {
-    pages: [page("k8s")],
     answer() {
       throw new Error("connection 'k8s' is not running");
     },
   });
-  render(<>{K8sUi.page!({ page: "k8s.cluster" })}</>);
+  render(<ClusterPage connection="k8s" />);
   expect(await screen.findAllByText("connection 'k8s' is not running")).toHaveLength(3);
   expect(screen.getAllByText("Can't load right now")).toHaveLength(3);
   expect(h.notices).toEqual([]);
 });
 
-test("no query is called before the page arrives", () => {
-  const h = fakeHost([sensor("k8s.cpu", 1)]);
-  render(<>{K8sUi.page!({ page: "k8s.cluster" })}</>);
-  expect(screen.getByText("1")).toBeTruthy(); // the numbers do not wait for it
-  expect(h.calls).toEqual([]);
-});
-
-test("a sensor's card is its number; other slots are left to the shell", () => {
-  const cpu = sensor("k8s.cpu", 4.83, "%");
-  fakeHost([cpu]);
-  render(<>{K8sUi.card!({ entity: cpu, size: { w: 2, h: 2 } })}</>);
+test("a sensor's card is its number, and no type has a detail", () => {
+  fakeHost([sensor("k8s.cpu", 4.83, "%")]);
+  render(<Card ui={K8sUi} id="k8s.cpu" />);
   expect(screen.getByText("4.8")).toBeTruthy();
   expect(screen.getByText("%")).toBeTruthy();
   expect(screen.queryByText("k8s.cpu")).toBeNull(); // the frame names it
-  expect(K8sUi.page!({ page: "k8s.other" })).toBeNull();
-  expect((K8sUi as PluginUi).detail).toBeUndefined();
+  expect(Object.values(K8sUi.entities).every((e) => !("detail" in e))).toBe(true);
 });
 
 test("a number without a live value says why", () => {
@@ -135,8 +117,8 @@ test("a number without a live value says why", () => {
   fakeHost([restored, offline]);
   render(
     <>
-      {K8sUi.card!({ entity: restored, size: { w: 2, h: 2 } })}
-      {K8sUi.card!({ entity: offline, size: { w: 2, h: 2 } })}
+      <Card ui={K8sUi} id="k8s.pods" />
+      <Card ui={K8sUi} id="k8s.nodes" />
     </>,
   );
   expect(screen.getByText("41")).toBeTruthy();
@@ -147,18 +129,19 @@ test("a number without a live value says why", () => {
 
 test("the alerts card says how long each alert has fired, or that none fire", () => {
   const now = Date.now() / 1000;
-  const firing = entity("k8s.alerts", "k8s.alerts", {
-    alerts: [
-      { id: "a", name: "NodeDown", severity: "warning", since: now - 3 * 3600, namespace: "kube-system", summary: "A node is gone." },
-      { id: "b", name: "Old", severity: "none", since: now - 3 * 86400 },
-    ],
-  });
-  const quiet = entity("k8s.quiet", "k8s.alerts", { alerts: [] });
-  fakeHost([firing, quiet]);
+  fakeHost([
+    entity("k8s.alerts", "k8s.alerts", {
+      alerts: [
+        { id: "a", name: "NodeDown", severity: "warning", since: now - 3 * 3600, namespace: "kube-system", summary: "A node is gone." },
+        { id: "b", name: "Old", severity: "none", since: now - 3 * 86400 },
+      ],
+    }),
+    entity("k8s.quiet", "k8s.alerts", { alerts: [] }),
+  ]);
   render(
     <>
-      {K8sUi.card!({ entity: firing, size: { w: 4, h: 3 } })}
-      {K8sUi.card!({ entity: quiet, size: { w: 3, h: 2 } })}
+      <Card ui={K8sUi} id="k8s.alerts" />
+      <Card ui={K8sUi} id="k8s.quiet" size="min" />
     </>,
   );
   expect(screen.getByText("2 firing")).toBeTruthy();
@@ -172,11 +155,12 @@ test("the alerts card says how long each alert has fired, or that none fire", ()
 });
 
 test("a narrow alerts card leaves the summaries to wider sizes", () => {
-  const firing = entity("k8s.alerts", "k8s.alerts", {
-    alerts: [{ id: "a", name: "NodeDown", severity: "critical", since: 0, summary: "A node is gone." }],
-  });
-  fakeHost([firing]);
-  render(<>{K8sUi.card!({ entity: firing, size: { w: 3, h: 2 } })}</>);
+  fakeHost([
+    entity("k8s.alerts", "k8s.alerts", {
+      alerts: [{ id: "a", name: "NodeDown", severity: "critical", since: 0, summary: "A node is gone." }],
+    }),
+  ]);
+  render(<Card ui={K8sUi} id="k8s.alerts" size="min" />);
   expect(screen.getByText("NodeDown")).toBeTruthy();
   expect(screen.getByText("Critical")).toBeTruthy();
   expect(screen.queryByText("A node is gone.")).toBeNull();

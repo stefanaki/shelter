@@ -1,7 +1,6 @@
 // @shelter/sdk: what a plugin UI may import (architecture §8, docs/ui.md §7). The shell
 // serves it as a shared module, versioned by major: a UI built for v3 imports /sdk/v3/.
 export type * from "./wire.gen";
-export type * from "./query-data";
 export { isLive, stateOf, useEntities, useEntity, useEvent, useOpenPage, usePageRoute, useRole, useTopic } from "./hooks";
 export {
   hostState,

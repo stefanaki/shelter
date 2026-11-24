@@ -8,14 +8,14 @@ import {
   Text,
   useNow,
   type CardSize,
-  type EntityOut,
+  type Entity,
   type IconTone,
   type IconType,
   type TableData,
 } from "@shelter/sdk";
 import { InfoIcon, WarningCircleIcon, WarningOctagonIcon } from "@phosphor-icons/react";
 import { useT, type MessageKey, type Translate } from "./i18n";
-import type { Alert, Alerts } from "./types.gen";
+import type { Alert, AlertsState } from "./types.gen";
 
 interface Severity {
   key: MessageKey;
@@ -45,10 +45,10 @@ function since(seconds: number, now: number, t: Translate): string {
   return t("time.days", { n: Math.floor(hours / 24) });
 }
 
-export function AlertsCard({ entity, size }: { entity: EntityOut; size: CardSize }) {
+export function AlertsCard({ entity, size }: { entity: Entity; size: CardSize }) {
   const t = useT();
   const now = useNow(60_000).getTime();
-  const alerts = stateOf<Alerts>(entity)?.alerts ?? [];
+  const alerts = stateOf<AlertsState>(entity)?.alerts ?? [];
   return (
     <Stack gap={3}>
       <Text role="value">{alerts.length ? t("alerts.count", { n: alerts.length }) : t("alerts.none")}</Text>
@@ -74,10 +74,10 @@ export function AlertsCard({ entity, size }: { entity: EntityOut; size: CardSize
 }
 
 /** The firing alerts as the page's table. */
-export function useAlertsTable(entity: EntityOut | undefined): TableData | null {
+export function useAlertsTable(entity: Entity | undefined): TableData | null {
   const t = useT();
   const now = useNow(60_000).getTime();
-  const value = entity && stateOf<Alerts>(entity);
+  const value = stateOf<AlertsState>(entity);
   if (!value) return null;
   const column = (key: string, label: MessageKey, align: "start" | "end" = "start") => ({ key, label: t(label), align });
   return {
