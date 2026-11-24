@@ -218,9 +218,15 @@ count will grow, as v2's did.
   start (a failure is logged), `close()` on stop; health takes `problems(states())`
   (failed is `error`, restarting is `degraded`). After the load, `stop_except` stops the
   units of connections that are gone or off; disabling or removing a connection stops its
-  units. The runner arrives through the constructor (`NoProcesses` without one). The
-  hub-level forms of v2's `test_processes.py` (health levels, a start that fails on a
-  refused unit) run here.
+  units. A settings change keeps the units: the next start ensures the new spec (v2
+  §5.6). The runner arrives through the constructor (`NoProcesses` without one). The
+  hub-level forms of v2's `test_processes.py` run here: a fatal exit makes health `error`
+  and a restart `degraded`; a refused unit fails the start; the sweep after the load stops
+  a gone and a disabled connection's units and keeps an enabled one's;
+  `set_enabled(False)` and `remove` stop the units; `connections.change` keeps a kept unit
+  and restarts one whose spec changed; a broken user manager fails the connection, the hub
+  still runs and the failed load-time sweep is logged; a hub without a runner gives the
+  connection status `error` with "player: this hub runs no processes".
 - **Architecture:** §5.1, §4.4.
 - **From v2:** `hub/…/supervisor.py`, `supervised.py`, `connections.py`, `scope.py`,
   `advanced.py`, `health.py`, `backoff.py`, `discovery.py`.
@@ -255,7 +261,8 @@ count will grow, as v2's did.
   `ensure`, `keep` and `directory`.
 - **Architecture:** §5.6, §11 (`stop` and `state` are not ported).
 - **From v2:** `hub/…/processes/`; moved, not reshaped.
-- **Done when:** v2's `test_processes.py` passes.
+- **Done when:** v2's `test_processes.py` passes as module tests of the kernel's
+  `processes`; its hub-level forms are in slice 7.
 
 ### 12. Kernel: admin operations and setup actions
 - **Build:** `connections.plugins|list|add|change|set_enabled|remove|set_guests|suggest`,
