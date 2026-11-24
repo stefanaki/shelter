@@ -132,4 +132,5 @@ test("a view with no screen yet, and a hash no route matches, show the not-found
   expect(screen.getByRole("link", { name: "Go home" })).toBeTruthy();
   rerender(<Shell route={parseRoute("#/settings")} />);
   expect(screen.getByRole("link", { name: "Go home" })).toBeTruthy();
+  expect(within(screen.getByRole("banner")).getByRole("heading").textContent).toBe("Page not found");
 });

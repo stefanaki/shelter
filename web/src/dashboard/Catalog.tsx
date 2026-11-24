@@ -6,10 +6,10 @@ import { cn } from "@shelter/sdk/lib/utils";
 import { Badge } from "@shelter/sdk/ui/badge";
 import { Input } from "@shelter/sdk/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@shelter/sdk/ui/sheet";
-import { CheckIcon, CubeIcon, DotsSixVerticalIcon, PlusIcon } from "@phosphor-icons/react";
+import { CheckIcon, DotsSixVerticalIcon, PlusIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import { useHub } from "../core/hub";
-import { entryFor, usePluginUis } from "../host/loader";
+import { entityIcon, entryFor, usePluginUis } from "../host/loader";
 import { useCatalogDrag } from "./drag";
 import { layoutFor, newEntities, type Offer } from "./layout";
 import { useOffers } from "./offers";
@@ -44,13 +44,12 @@ function CatalogList({ draggable }: { draggable: boolean }) {
                   const entity = entities[id];
                   const offer = byEntity.get(id)!;
                   if (!entity) return null;
-                  const found = entryFor(entity.types, modules);
                   return (
                     <CatalogEntry
                       key={id}
                       offer={offer}
                       name={entity.name}
-                      Icon={(found.status === "ready" ? found.entry.icon?.(entity) : null) ?? CubeIcon}
+                      Icon={entityIcon(entity, entryFor(entity.types, modules))}
                       placed={placed.has(id)}
                       fresh={fresh.has(id)}
                       draggable={draggable}

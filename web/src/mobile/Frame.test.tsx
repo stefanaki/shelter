@@ -57,7 +57,7 @@ test("an owner gets Home, Chat, the pages and Settings with the pending count", 
   expect(screen.getAllByRole("button", { name: /Pages/ })).toHaveLength(1);
 });
 
-test("Chat shows while an agent connection runs", () => {
+test("Chat hides while no agent connection runs", () => {
   signIn("owner", [K8S, connection("agent", { status: "stopped" })]);
   render(<Shell />);
   const [rail] = navs();

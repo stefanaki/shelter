@@ -6,12 +6,12 @@ import { Button } from "@shelter/sdk/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@shelter/sdk/ui/command";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@shelter/sdk/ui/dialog";
 import { Kbd } from "@shelter/sdk/ui/kbd";
-import { CubeIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
 import { useHub } from "../core/hub";
 import { useDetail } from "../host/Detail";
-import { entryFor, usePluginUis, type PluginModule } from "../host/loader";
+import { entityIcon, entryFor, usePluginUis, type PluginModule } from "../host/loader";
 import { NavIcon } from "../host/PageIcon";
 import type { Nav } from "./nav";
 
@@ -124,9 +124,7 @@ export function CommandPalette({ nav }: { nav: Nav }) {
   );
 }
 
-/** The entity's icon from the entry it is drawn with, or a box. */
 function EntityIcon({ entity, modules }: { entity: Entity; modules: readonly PluginModule[] }) {
-  const found = entryFor(entity.types, modules);
-  const Icon = (found.status === "ready" ? found.entry.icon?.(entity) : null) ?? CubeIcon;
+  const Icon = entityIcon(entity, entryFor(entity.types, modules));
   return <Icon aria-hidden />;
 }

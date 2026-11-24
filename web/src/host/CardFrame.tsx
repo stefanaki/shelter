@@ -6,11 +6,11 @@ import type { CSSProperties } from "react";
 import { IconButton, ScrollRegion, type CardSize, type Entity, type Tone } from "@shelter/sdk";
 import { cn } from "@shelter/sdk/lib/utils";
 import { Card } from "@shelter/sdk/ui/card";
-import { ArrowsOutSimpleIcon, CubeIcon, XIcon } from "@phosphor-icons/react";
+import { ArrowsOutSimpleIcon, XIcon } from "@phosphor-icons/react";
 import { useHub } from "../core/hub";
 import type { MessageKey } from "../core/i18n";
 import { useDetail } from "./Detail";
-import { useEntityEntry } from "./loader";
+import { entityIcon, useEntityEntry } from "./loader";
 import { EntityCard } from "./Slot";
 import { toneInk } from "./toneInk";
 
@@ -57,7 +57,7 @@ export function CardFrame({
   const openDetail = useDetail((s) => s.open);
   const found = useEntityEntry(entity);
   const entry = found.status === "ready" ? found.entry : null;
-  const Icon = entry?.icon?.(entity) ?? CubeIcon;
+  const Icon = entityIcon(entity, found);
   const status = statusOf(entity, healthy);
   const offline = status === "offline";
   const tone = offline ? null : (entry?.tone?.(entity) ?? null);

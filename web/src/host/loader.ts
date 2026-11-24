@@ -6,7 +6,8 @@
 //
 // In the dev server, plugins' UI sources are imported instead of their builds, so editing
 // one hot-reloads. Tests register modules directly (`setLocalUis`).
-import type { EntityOut, EntityUi, PluginUi, UiOut } from "@shelter/sdk";
+import { CubeIcon } from "@phosphor-icons/react";
+import type { Entity, EntityOut, EntityUi, IconType, PluginUi, UiOut } from "@shelter/sdk";
 import { useEffect, useMemo } from "react";
 import { create } from "zustand";
 import { useHub } from "../core/hub";
@@ -133,6 +134,12 @@ export function entryFor(types: readonly string[], modules: readonly PluginModul
     }
   }
   return { status: "none" };
+}
+
+/** The icon of the entry `found` for `entity`, else a box: for the card frame, the catalog
+ * and the palette. */
+export function entityIcon(entity: Entity, found: EntityEntry): IconType {
+  return (found.status === "ready" ? found.entry.icon?.(entity) : null) ?? CubeIcon;
 }
 
 /** The entry `entity` is drawn with (`entryFor`), loading every plugin's UI; none for no
