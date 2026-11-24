@@ -23,6 +23,7 @@ from shelter_core.errors import (
     http_status,
 )
 from shelter_core.events import Event
+from shelter_core.form_spec import FormSpec
 from shelter_core.hub import (
     TARGETS_KEY,
     Catalog,
@@ -32,7 +33,9 @@ from shelter_core.hub import (
     EntityInfo,
     EntityRemoved,
     EntityState,
+    EntityTypeInfo,
     EventEmitted,
+    EventInfo,
     Hub,
     PairedClient,
     PluginInfo,
@@ -82,8 +85,11 @@ __all__ = [
     "EntityRemoved",
     "EntityState",
     "EntityStatus",
+    "EntityTypeInfo",
     "Event",
     "EventEmitted",
+    "EventInfo",
+    "FormSpec",
     "Hub",
     "InvalidArguments",
     "Issue",
