@@ -67,7 +67,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 8 | Kernel: clients and pairing | S | todo |
 | 9 | Kernel: sessions and the wire | M | todo |
 | 10 | Kernel: channels | S | todo |
-| 11 | Kernel: processes | S | todo |
+| 11 | Kernel: processes | S | done (8838353) |
 | 12 | Kernel: admin operations and setup actions | M | todo |
 | 13 | Kernel: HTTP, connection routes and plugin UIs | M | todo |
 | 14 | Kernel: the app, the admin socket, the CLI and typegen | M | todo |
