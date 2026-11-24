@@ -888,6 +888,13 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   MJPEG body holds one of Chromium's 6 connections per host.
 - **Done when:** v2's `test_streams.py` and `test_video.py` pass with a test
   `StreamSource` that gives a feed.
+- **First start** (from slice 14a): v2's hub told `VideoRegistry.settle()` once every
+  connection had had its first start (`Supervisor.settled()` on each change, v2
+  `hub.py:96,154`), so the engine's first sync, bounded to 20 s, did not hand go2rtc half
+  the list. The v3 hub sends no such signal. Decide where it comes from: the media plugin
+  watches the hub door (`hub.watch` of `media.stream_source` entities coming) and waits
+  until the list is quiet; a member of the hub door or the connection host that says all
+  connections have had their first start; or the 20 s bound alone.
 
 ### 33. Media: the screen
 - **Build:** a `Player` per `Tv` and per web client, the `media.screen` channel, `play`

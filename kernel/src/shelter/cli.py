@@ -28,8 +28,7 @@ from shelter.processes import CommandRunner, SystemdRunner, hub_key, run_command
 from shelter.service import Service, unit_dir
 from shelter.wire import CallMessage, ClientOut, PendingOut, ResultMessage
 
-# Seconds the CLI waits for the hub to answer.
-_ADMIN_TIMEOUT = 30.0
+_ADMIN_TIMEOUT_S = 30.0
 
 
 def main(
@@ -253,15 +252,21 @@ def _call(paths: Paths, op: str, args: dict[str, JsonValue] | None = None) -> Js
     socket = paths.admin_socket
     transport = httpx.HTTPTransport(uds=str(socket))
     try:
-        with httpx.Client(transport=transport, base_url="http://hub", timeout=_ADMIN_TIMEOUT) as c:
-            response = c.post("/call", json=call.model_dump(mode="json"))
+        with httpx.Client(
+            transport=transport, base_url="http://hub", timeout=_ADMIN_TIMEOUT_S
+        ) as admin:
+            response = admin.post("/call", json=call.model_dump(mode="json"))
     except httpx.TimeoutException:
-        _fail(f"the hub did not answer in {_ADMIN_TIMEOUT:.0f} s")
+        _fail(f"the hub did not answer in {_ADMIN_TIMEOUT_S:.0f} s")
     except httpx.TransportError:
         _fail(f"cannot reach the hub at {socket}. Is it running?")
     if response.is_error:
         _fail(f"the hub refused the call: {response.status_code} {response.text}")
-    result = _read(ResultMessage, response.json())
+    try:
+        answer = response.json()
+    except ValueError:
+        _fail("the hub sent an unexpected answer")
+    result = _read(ResultMessage, answer)
     if result.error is not None:
         _fail(result.error.message)
     return result.result

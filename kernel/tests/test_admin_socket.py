@@ -27,16 +27,18 @@ class Running:
         self.http = http
 
 
+def use_paths(monkeypatch: pytest.MonkeyPatch, paths: Paths) -> None:
+    """The CLI finds the hub at `paths`."""
+    monkeypatch.setenv("SHELTER_CONFIG_DIR", str(paths.config_dir))
+    monkeypatch.setenv("SHELTER_DATA_DIR", str(paths.data_dir))
+    monkeypatch.setenv("SHELTER_RUNTIME_DIR", str(paths.runtime_dir))
+
+
 @pytest.fixture
 def paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Paths:
-    env = {
-        "SHELTER_CONFIG_DIR": str(tmp_path / "config"),
-        "SHELTER_DATA_DIR": str(tmp_path / "data"),
-        "SHELTER_RUNTIME_DIR": str(tmp_path / "run"),
-    }
-    for name, value in env.items():
-        monkeypatch.setenv(name, value)
-    return Paths.from_env(env, tmp_path)
+    paths = Paths(tmp_path / "config", tmp_path / "data", tmp_path / "run")
+    use_paths(monkeypatch, paths)
+    return paths
 
 
 def app_for(paths: Paths) -> tuple[Hub, FastAPI]:
@@ -197,6 +199,22 @@ async def test_the_socket_runs_any_operation_as_an_owner(running: Running) -> No
     assert response.json() == {"type": "result", "id": 1, "ok": True, "result": [], "error": None}
 
 
+async def test_the_first_device_approved_without_a_role_is_an_owner(
+    running: Running, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert not running.hub.clients.owners_exist()
+    started = await pair(running, "Laptop")
+
+    assert await shelter("clients", "approve", started["code"]) == 0
+
+    assert "Approved Laptop as owner" in capsys.readouterr().out
+    checked = await check(running, started)
+    assert checked["client"]["role"] == "owner"
+    (client,) = running.hub.clients.list()
+    assert client.role == "owner"
+    assert running.hub.clients.owners_exist()
+
+
 async def test_a_refused_call_on_the_socket_gives_its_error(running: Running) -> None:
     async with admin_client(running.hub.paths) as admin:
         response = await admin.post(
@@ -213,21 +231,21 @@ async def test_revoking_over_the_admin_socket_closes_the_client_s_sockets(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     async with serve_hub(tmp_path) as served:
-        monkeypatch.setenv("SHELTER_RUNTIME_DIR", str(served.hub.paths.runtime_dir))
-        ws = await served.connect()
-        assert (await receive(ws))["type"] == "hello"
-        (client,) = served.hub.clients.list()
+        use_paths(monkeypatch, served.hub.paths)
+        async with await served.connect() as ws:
+            assert (await receive(ws))["type"] == "hello"
+            (client,) = served.hub.clients.list()
 
-        assert await shelter("clients", "revoke", client.id) == 0
+            assert await shelter("clients", "revoke", client.id) == 0
 
-        assert await closed_with(ws) == 4401
+            assert await closed_with(ws) == 4401
 
 
 async def test_a_pairing_approved_on_the_socket_reaches_owners_on_the_pairing_channel(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     async with serve_hub(tmp_path) as served:
-        monkeypatch.setenv("SHELTER_RUNTIME_DIR", str(served.hub.paths.runtime_dir))
+        use_paths(monkeypatch, served.hub.paths)
         async with await served.connect() as ws:
             await send_channel(ws, "pairing")
             assert (await receive_until(ws, "channel", channel="pairing"))[-1]["pending"] == []
