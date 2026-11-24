@@ -283,6 +283,12 @@ An operation is a method of an entity or of a connection (V6).
   `ConnectionUnavailable` while the entity's connection is down.
 - A proxy call runs as the hub: no role check, no confirmation. A plugin that acts for a
   guest checks visibility itself, with `entities()`.
+- `catalog.schema(op)` is the argument schema with the values and bounds its targets
+  offer, and `x-shelter-targets`: the ids of what it may target now, the running entities
+  of its type or the running connections of its plugin. `catalog.validate(call)` refuses
+  an unknown operation or target (`NotFound`), a target of another type or plugin, an
+  entity argument of another type, and arguments that do not parse or that a running
+  target's state does not allow (`InvalidArguments`). A target that is down passes.
 - `state` and `entities` read the registry: an automation's condition, the agent's
   snapshot and a screen's TV read them, and a watcher starts from them, since `watch`
   does not replay.
@@ -475,9 +481,19 @@ An entity object is added once: `Entity.connection` is set by `attach` and stays
 `call(target, op, args, caller, confirmed=False)` is the one way to run an operation: find
 the target, parse the arguments, check `OneOf` and `Within`, resolve entity arguments, check
 the role and guest visibility, refuse a `confirm` operation that is not confirmed, bound
-the call, map errors. The UI, the agent and automations all use it. The kernel's own
-operations (`connections.*`, `clients.*`, `pairing.*`) are registered in the same catalog,
-owner-only.
+the call, map errors. The UI, the agent and automations all use it. An unknown operation
+or target is `NotFound`; a target of another type or plugin is `InvalidArguments`; a known
+target whose connection is down is `ConnectionUnavailable`. The kernel's own operations
+(`connections.*`, `clients.*`, `pairing.*`) are registered beside the plugins', owner-only
+and no agent tools. Their target is their namespace (`call("pairing", "pairing.approve",
+…)`), and `hub.catalog` does not list them, so no plugin offers them as a tool or a step.
+
+The kernel needs two things of the supervisor here (`Connections`): the plugin of every
+connection it knows, running or not, and the object of a running one. Entity objects come
+from the registry. A proxy class is built once per entity class: a subclass of it, after a
+base that stands in for `Entity`'s own members, with a forwarder for each of its public
+methods and properties. A proxy refuses `update`, `offline` and `emit`: only the entity's
+own connection changes it.
 
 ### 5.4 Sessions and the wire
 

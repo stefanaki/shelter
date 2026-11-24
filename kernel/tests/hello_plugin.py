@@ -1,0 +1,154 @@
+"""Tiny inline plugins for the operation tests: `hello` has lamps and doors, and `hello` and
+`other` both have speakers of one interface."""
+
+import asyncio
+from abc import abstractmethod
+from typing import Annotated
+
+from pydantic import Field
+from shelter_core import (
+    Connection,
+    Entity,
+    NotFound,
+    OneOf,
+    Plugin,
+    Range,
+    Settings,
+    State,
+    Within,
+    action,
+    query,
+)
+
+
+class HelloSettings(Settings):
+    pass
+
+
+class DoorState(State):
+    locked: bool = True
+
+
+class Door(Entity[DoorState], package="hello"):
+    def __init__(self, local_id: str, *, guests: bool = False) -> None:
+        super().__init__(local_id, name=local_id.title(), guests=guests)
+        self.calls: list[str] = []
+        self.state = DoorState()
+
+    @action("Unlock a door", confirm=True)
+    async def unlock(self) -> None:
+        self.calls.append("unlock")
+        self.update(locked=False)
+
+    @query("Whether a door is locked", guests=True)
+    async def is_locked(self) -> bool:
+        return self.state.locked
+
+
+class LampState(State):
+    on: bool = False
+    effects: list[str] = Field(default_factory=list[str])
+    color_temp_range: Range | None = None
+
+
+class Lamp(Entity[LampState], package="hello"):
+    def __init__(
+        self,
+        local_id: str,
+        *,
+        guests: bool = False,
+        effects: list[str] | None = None,
+        color_temp_range: Range | None = None,
+    ) -> None:
+        super().__init__(local_id, name=local_id.title(), guests=guests)
+        self.calls: list[str] = []
+        self.state = LampState(effects=effects or [], color_temp_range=color_temp_range)
+
+    @action("Switch a lamp", guests=True)
+    async def set(self, on: bool, effect: Annotated[str, OneOf("effects")] | None = None) -> str:
+        self.calls.append(f"set {on} {effect}")
+        return f"{self.id} {on}"
+
+    @action("Change a lamp's white")
+    async def set_white(self, kelvin: Annotated[int, Within("color_temp_range")]) -> None:
+        self.calls.append(f"set_white {kelvin}")
+
+    @action("Light a lamp while a door is open", guests=True)
+    async def follow(self, door: Door) -> None:
+        self.calls.append(f"follow {door.id} locked={await door.is_locked()}")
+
+    @action("Take too long", timeout=0.01)
+    async def slow(self) -> None:
+        await asyncio.sleep(1)
+
+    @action("Fail")
+    async def fail(self) -> None:
+        raise ValueError("bad state")
+
+    @action("Fail on purpose")
+    async def missing(self) -> None:
+        raise NotFound("no such scene")
+
+    @action("Time out inside")
+    async def inner_timeout(self) -> None:
+        raise TimeoutError
+
+    async def blink(self, times: int) -> int:
+        """Not on the wire; other plugins may still call it."""
+        self.calls.append(f"blink {times}")
+        return times
+
+    def brightest(self) -> str:
+        return f"{self.local_id} at full"
+
+    @property
+    def effect_count(self) -> int:
+        return len(self.state.effects)
+
+
+class SpeakerState(State):
+    volume: int = 0
+
+
+class Speaker(Entity[SpeakerState], package="audio"):
+    @action("Set a speaker's volume", guests=True)
+    @abstractmethod
+    async def set_volume(self, level: int) -> None: ...
+
+
+class Radio(Speaker, package="hello"):
+    def __init__(self, local_id: str, *, guests: bool = False) -> None:
+        super().__init__(local_id, name=local_id.title(), guests=guests)
+        self.calls: list[str] = []
+        self.state = SpeakerState()
+
+    async def set_volume(self, level: int) -> None:
+        self.calls.append(f"radio volume {level}")
+
+
+class Tower(Speaker, package="other"):
+    def __init__(self, local_id: str) -> None:
+        super().__init__(local_id, name=local_id.title())
+        self.calls: list[str] = []
+        self.state = SpeakerState()
+
+    async def set_volume(self, level: int) -> None:
+        self.calls.append(f"tower volume {level}")
+
+
+class Hello(Connection[HelloSettings]):
+    async def start(self) -> None:
+        pass
+
+    @query("Scan the network")
+    async def scan(self, seconds: int = 1) -> list[str]:
+        return [self.id, str(seconds)]
+
+
+class Other(Connection[HelloSettings]):
+    async def start(self) -> None:
+        pass
+
+
+HELLO = Plugin("hello", "Hello", Hello, types=[Lamp, Door, Radio])
+OTHER = Plugin("other", "Other", Other, types=[Tower])
