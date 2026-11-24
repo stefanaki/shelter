@@ -56,6 +56,12 @@ class Kernel:
     ) -> object:
         return await self.operations.call(target, op, args or {}, caller, confirmed=confirmed)
 
+    async def start[C: Connection[Settings]](self, plugin: str, connection: str, cls: type[C]) -> C:
+        """Add a connection of `plugin` and wait until it runs."""
+        await self.supervisor.add(plugin, {}, connection=connection)
+        await self.until_status(connection, "running")
+        return self.running(connection, cls)
+
     def running[C: Connection[Settings]](self, connection: str, cls: type[C]) -> C:
         found = self.supervisor.running(connection)
         assert isinstance(found, cls), f"{connection} is not running"
