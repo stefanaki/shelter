@@ -205,12 +205,24 @@ def _checked_one_of(op_id: str, one_of: OneOf, target: type[Entity[State]] | Non
     model = _state_model(op_id, "OneOf", target)
     members = _field_types(model, one_of.field)
     if not any(
-        get_origin(m) in (list, tuple, set, frozenset) and str in get_args(m) for m in members
+        get_origin(m) in (list, tuple, set, frozenset) and any(map(_has_id, get_args(m)))
+        for m in members
     ):
         raise PluginContractError(
-            f"{op_id}: OneOf({one_of.field!r}) must name a list field of str of {model.__name__}"
+            f"{op_id}: OneOf({one_of.field!r}) must name a list field of {model.__name__}, "
+            "of str or of values with an id"
         )
     return one_of
+
+
+def _has_id(element: object) -> bool:
+    """A string is its own id; a model has a field `id`, a string."""
+    if element is str:
+        return True
+    if isinstance(element, type) and issubclass(element, BaseModel):
+        id_field = element.model_fields.get("id")
+        return id_field is not None and id_field.annotation is str
+    return False
 
 
 def _checked_within(op_id: str, within: Within, target: type[Entity[State]] | None) -> Within:

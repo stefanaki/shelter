@@ -1,26 +1,26 @@
-"""What the media pages show beyond a browse page: one item's detail and a source's home."""
+"""What the media pages show beyond a browse page: one item's detail and a library's home."""
 
 from typing import Annotated
 
 from pydantic import Field
+from shelter_core import Value
 
-from shelter_core.media.values import MediaItem
-from shelter_core.values import Value
+from shelter_media.items import MediaItem
 
 
 class MediaSection(Value):
     """A titled row of items: a home shelf, a detail's seasons, episodes or tracks."""
 
-    id: str = Field(description="Stable within the source, e.g. 'continue', 'season:2'")
+    id: str = Field(description="Stable within the library, e.g. 'continue', 'season:2'")
     title: str
     items: tuple[MediaItem, ...]
-    node: str | None = Field(default=None, description="Item id to media.browse for more")
+    node: str | None = Field(default=None, description="Item id to browse for more")
 
 
 class MediaPerson(Value):
     name: str
     role: str | None = Field(default=None, description="'Director', a character's name, …")
-    image: str | None = Field(default=None, description="Artwork ref for the image proxy")
+    image: str | None = Field(default=None, description="Artwork ref for the image route")
 
 
 class MediaDetail(Value):

@@ -83,7 +83,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 24 | Tapo | M | todo |
 | 25 | Kubernetes | M | todo |
 | 26 | News | M | todo |
-| 27 | Interfaces: `shelter-media` | M | todo |
+| 27 | Interfaces: `shelter-media` | M | done (edba7b4) |
 | 28 | Interfaces: `@shelter/media` | L | todo |
 | 29 | LG TV | M | todo |
 | 30 | PipeWire | M | todo |
@@ -362,7 +362,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 ### 22. Agent: the loop, tools and the store
 - **Build:** the loop, the LLM client, tools from `hub.catalog`, calls as the asking
   client, the confirmation relay, the snapshot, `state`, `show`, `remember`, `forget`,
-  conversations and facts as collections, the daily limit.
+  conversations and facts as collections, the daily limit. `test_agent_snapshot.py`'s TV
+  case uses a test subclass of `TvState` that carries `devmode_hours_left` (LG's, slice 29).
 - **Architecture:** §7.1.
 - **From v2:** `hub/…/agent/` (all but the channel).
 - **Done when:** v2's `test_agent.py`, `_llm.py`, `_snapshot.py` and `_store.py` pass; a
@@ -398,8 +399,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 ## Media
 
 ### 27. Interfaces: `shelter-media`
-- **Build:** `interfaces/media/`: `StreamSource`, `Library`, `Player`, `Stream` (`url`,
-  `feed`), `Playable`, `StreamStatus`, the values, `tv.Tv`, `audio.AudioOutput`.
+- **Build:** `interfaces/media/`: `StreamSource`, `Library`, `Player`, `Stream`
+  (`UrlStream`, `Feed`), `Playable`, `StreamStatus`, the values, `tv.Tv`,
+  `audio.AudioOutput`.
 - **Architecture:** §6.
 - **From v2:** `core/…/media/`, `tv.py`, `audio.py`, `video.py` (the device and URL forms).
 - **Done when:** v2's `test_media.py`, `test_tv.py` and `test_audio.py` pass on the
@@ -409,7 +411,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Build:** the media components and the stream code leave the quarry into
   `interfaces/media/ui`, a second shared module that the shell serves and the Vite preset
   leaves out of plugin bundles. It registers the cards of `media.player` and
-  `media.stream_source`.
+  `media.stream_source`. The components read the device facts of the architecture §6
+  (`features.seek`, `features.streams`, …) where v2 read capabilities.
 - **Architecture:** §8. Updates `docs/ui.md` §6 and §10.
 - **From v2:** the media components of `web/sdk/src/components/shelter/`, and
   `web/sdk/src/media/`.
@@ -418,11 +421,16 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 
 ### 29. LG TV
 - **Build:** the television entity on `tv.Tv`, the developer-mode renewal, the remote UI.
+  Its state subclasses `TvState` with `devmode_hours_left` and `wake` (v2's capability,
+  read by its tests). The UI's `can(…)` checks for power, remote, media, channels,
+  app_launch and input go: every `Tv` has them. Volume and mute read the `None` fields,
+  apps and inputs their lists.
 - **From v2:** `plugins/lgtv/`.
 - **Done when:** its tests pass.
 
 ### 30. PipeWire
-- **Build:** the outputs on `audio.AudioOutput`, Bluetooth, the UI.
+- **Build:** the outputs on `audio.AudioOutput`, Bluetooth, the UI. v2's options and
+  `connect` capability are the state's `connections`, `players` and `features.bluetooth`.
 - **From v2:** `plugins/pipewire/`.
 - **Done when:** its tests pass.
 
@@ -438,15 +446,23 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Build:** go2rtc through `self.processes`, started with the first feed. The `live`
   routes: WebRTC, MSE, MJPEG, snapshot. `streaming(status)` to the source.
 - **Architecture:** §7.2.
-- **From v2:** `hub/…/streams/`, `video/registry.py`, `http/video.py`. A route answers GET
-  only (§4.5): v2's WebRTC offer (a POST) becomes an operation, and MSE (a WebSocket) a
-  streamed GET body.
+- **From v2:** `hub/…/streams/`, `video/registry.py`, `http/video.py`, and what is left
+  of `core/…/video.py` (`Engine`, `Duplex`, `MjpegStream`; `Video` and `Source` became
+  `StreamStatus` and `Feed` in slice 27). A source refuses viewers by raising from
+  `stream` (v2's `Streams.report`); v2's registry tests of it are ported here.
+- **Routes are GET only** (§4.5): v2's WebRTC offer (a POST) becomes an operation, and MSE
+  (a WebSocket) a streamed GET body.
 - **Done when:** v2's `test_streams.py` and `test_video.py` pass with a test
   `StreamSource` that gives a feed.
 
 ### 33. Media: the screen
 - **Build:** a `Player` per `Tv` and per web client, the `media.screen` channel, `play`
-  of a `Playable` (an item or a stream source), tracks, progress to the library.
+  of a `Playable` (an item or a stream source), tracks, progress to the library. The
+  players set `features` `streams`, `seek` and `stop`, and `volume` and `muted` (v2's
+  screen capabilities): a library's items find their players by them. The message to a
+  player (v2's `Stream`, with `kind: live`) is the plugin's own model; it turns a
+  `UrlStream`'s relay paths into its `stream/` route. v2's
+  `test_a_live_picture_names_its_video` is ported here.
 - **Architecture:** §7.2.
 - **From v2:** `hub/…/screen/`.
 - **Done when:** v2's `test_screen.py`, `_watch.py` and `_web.py` pass, with `watch` as
@@ -462,13 +478,16 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   its tests pass.
 
 ### 35. Jellyfin
-- **Build:** the library on `Library`, `set_played`, the relay, the page and cards.
+- **Build:** the library on `Library`, `set_played`, the relay, the page and cards. Its
+  `UrlStream` URLs are relay paths, not v2's `/api/media/<source>/stream/…`.
 - **From v2:** `plugins/jellyfin/`.
 - **Done when:** its tests and the e2e spec pass.
 
 ### 36. Spotify
 - **Build:** the account with login as a setup action, the library, the Soloist and
-  Connect players, the spectrum channel, the page and cards.
+  Connect players, the spectrum channel, the page and cards. The library refuses `stream`
+  and leaves `features.streams` false; the players set `features` `seek`, `skip` and,
+  the Soloist ones, `spectrum`.
 - **From v2:** `plugins/spotify/`.
 - **Done when:** its tests and the e2e spec pass; a login finishes through
   `/c/<connection>/oauth`.

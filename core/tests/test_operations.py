@@ -13,6 +13,7 @@ from shelter_core import (
     PluginContractError,
     Range,
     State,
+    Value,
     Within,
     action,
     operation_meta,
@@ -40,6 +41,25 @@ class Light(Entity[LightState], package="tapo"):
 
     @action("Follow another light")
     async def follow(self, leader: "Light", fade: int = 0) -> None: ...
+
+
+class App(Value):
+    id: str
+    name: str
+
+
+class Unnamed(Value):
+    name: str
+
+
+class TvState(State):
+    apps: tuple[App, ...] = ()
+    unnamed: tuple[Unnamed, ...] = ()
+
+
+class Tv(Entity[TvState], package="box"):
+    @action("Open an app")
+    async def open(self, app: Annotated[str, OneOf("apps")]) -> None: ...
 
 
 class PlayerState(State):
@@ -326,6 +346,23 @@ class TestOneOf:
         spec = spec_of(Light.set)
         spec.json_schema([state(["Ocean"])])
         assert "enum" not in str(spec.args.model_json_schema())
+
+    def test_a_list_of_values_offers_their_ids(self) -> None:
+        tv = TvState(apps=(App(id="netflix", name="Netflix"), App(id="youtube", name="YouTube")))
+        assert OneOf("apps").allowed(tv) == ("netflix", "youtube")
+        app = properties(spec_of(Tv.open, "box.tv.open", Tv).json_schema([tv]))["app"]
+        assert app == {
+            "enum": ["netflix", "youtube"],
+            "title": "App",
+            "type": "string",
+            "x-shelter-one-of": "apps",
+        }
+
+    def test_values_without_an_id_are_refused(self) -> None:
+        async def unnamed(self: Tv, app: Annotated[str, OneOf("unnamed")]) -> None: ...
+
+        with pytest.raises(PluginContractError, match="list field"):
+            read_operation("box.tv.unnamed", unnamed, META, Tv)
 
     def test_it_needs_an_entity_target(self) -> None:
         async def loose(effect: Annotated[str, OneOf("effects")]) -> None: ...
