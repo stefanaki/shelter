@@ -1,12 +1,13 @@
 // A scripted hub on the v3 wire (architecture §5.4): the WebSocket sends `hello`, then `sync`
-// and a `state` per entity, and answers calls and channels; the fixture plugin's UI comes
-// from `fixture.ts`, the repository's plugins' UIs from their builds (`plugins.ts`) and the
-// kernel operations' results from `admin.ts`; other /api requests fail as a hub without data
-// would.
+// and a `state` per entity, and answers calls and channels; the fixture's and the gallery's
+// UIs come from `fixture.ts` and `gallery.ts`, the repository's plugins' UIs from their builds
+// (`plugins.ts`) and the kernel operations' results from `admin.ts`; other /api requests fail
+// as a hub without data would.
 import type { Page, WebSocketRoute } from "@playwright/test";
 import type { CallMessage, ClientMessage, ConnectionOut, HubMessage, JsonValue, PairStartOut, PendingOut, Role } from "../sdk/src/wire.gen";
 import { answerAdmin, CLIENT, NOW } from "./admin";
 import { FIXTURE_CONNECTION, FIXTURE_MODULE, FIXTURE_UI, FIXTURES, SIZED, type Fixture, type SizedFixture } from "./fixture";
+import { artwork, GALLERY_ART, GALLERY_CONNECTIONS, GALLERY_FIXTURES, GALLERY_MODULE, GALLERY_UI } from "./gallery";
 import { PLUGIN_CONNECTIONS, PLUGIN_SIZED, uiFile } from "./plugins";
 
 function connection(id: string, name: string): ConnectionOut {
@@ -33,6 +34,8 @@ export interface HubOptions {
   forms?: boolean;
   /** Connections list the corpus's `Unions` and `Collections` edge-case forms. */
   cases?: boolean;
+  /** Add the page of `@shelter/media`'s parts, its players and the media connection. */
+  gallery?: boolean;
 }
 
 /** The fixture's lamp and sensor and each plugin's cards, at each size. */
@@ -113,8 +116,8 @@ const PAIR_START: PairStartOut = { request_id: "r1", secret: "s", code: "482913"
 /** Answer the shell as a hub would, then open `path`. */
 export async function openShell(page: Page, path: string, options: HubOptions = {}): Promise<void> {
   await page.clock.setFixedTime(NOW * 1000);
-  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, NOTES, AGENT, NOTIFY];
-  const fixtures = [...FIXTURES, ...(options.cards ? CARDS.map((s) => s.fixture) : []), SHOPPING];
+  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, NOTES, AGENT, NOTIFY, ...(options.gallery ? GALLERY_CONNECTIONS : [])];
+  const fixtures = [...FIXTURES, ...(options.cards ? CARDS.map((s) => s.fixture) : []), SHOPPING, ...(options.gallery ? GALLERY_FIXTURES : [])];
   await page.routeWebSocket(/\/api\/ws$/, (ws) => {
     if (options.unpaired) return void ws.close({ code: 4401, reason: "not paired" });
     new FakeHub(ws, options.role ?? "owner", options).open(connections, fixtures);
@@ -122,10 +125,12 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
   await page.route(/\/plugins\/[a-z0-9_]+\/ui\/.+$/, (route, request) => {
     const path = new URL(request.url()).pathname;
     if (path === FIXTURE_UI.entry) return route.fulfill({ contentType: "text/javascript", body: FIXTURE_MODULE });
+    if (path === GALLERY_UI.entry) return route.fulfill({ contentType: "text/javascript", body: GALLERY_MODULE });
     const [, plugin, file] = /^\/plugins\/([a-z0-9_]+)\/ui\/([^/]+)$/.exec(path) ?? [];
     const built = plugin && file ? uiFile(plugin, file) : null;
     return built ? route.fulfill({ path: built }) : route.fulfill({ status: 404 });
   });
+  await page.route(GALLERY_ART, (route, request) => route.fulfill({ contentType: "image/svg+xml", body: artwork(new URL(request.url()).pathname) }));
   await page.route(/\/api\/(?!ws$).*/, (route, request) => {
     const path = new URL(request.url()).pathname;
     if (path === "/api/pair") return route.fulfill({ json: PAIR_START });

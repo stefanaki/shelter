@@ -1,4 +1,5 @@
-// The SDK's media parts that no plugin page shows yet (slices 43c–43d), on the gallery page.
+// `@shelter/media`'s parts in a plugin UI that imports them from the shell, on the gallery's
+// page, and its card of a player whose own type has none.
 import { expect, test } from "@playwright/test";
 import { checkScreen } from "./checks";
 import { openShell } from "./hub";
@@ -6,7 +7,7 @@ import { openShell } from "./hub";
 const PAGE = "/#/page/gallery.media";
 
 test("the media toolbar: sections, search and player, at the top while the page scrolls", async ({ page }, info) => {
-  await openShell(page, `${PAGE}/shows`, { gallery: true, jellyfin: true });
+  await openShell(page, `${PAGE}/shows`, { gallery: true });
   const sections = page.getByRole("navigation", { name: "Sections" });
   await expect(page.getByRole("heading", { name: "Aguirre, the Wrath of God" })).toBeVisible();
   // The phone folds the sections that do not fit into a menu, which names the current one.
@@ -26,7 +27,7 @@ test("the media toolbar: sections, search and player, at the top while the page 
 
 test("below md, the search opens across the toolbar", async ({ page }, info) => {
   test.skip(info.project.name !== "phone", "the phone's search is a button");
-  await openShell(page, PAGE, { gallery: true, jellyfin: true });
+  await openShell(page, PAGE, { gallery: true });
   await page.getByRole("button", { name: "Search this page" }).click();
   await expect(page.getByRole("combobox", { name: "Search films and shows" })).toBeFocused();
   await checkScreen(page, "media-toolbar-search");
@@ -35,7 +36,7 @@ test("below md, the search opens across the toolbar", async ({ page }, info) => 
 });
 
 test("the search's hits pop over the page as the person types", async ({ page }, info) => {
-  await openShell(page, PAGE, { gallery: true, jellyfin: true });
+  await openShell(page, PAGE, { gallery: true });
   await expect(page.getByRole("navigation", { name: "Sections" })).toBeVisible();
   if (info.project.name === "phone") await page.getByRole("button", { name: "Search this page" }).click();
   else await page.keyboard.press("/");
@@ -48,7 +49,7 @@ test("the search's hits pop over the page as the person types", async ({ page },
 });
 
 test("a grid fills its rows, and counts what it shows", async ({ page }) => {
-  await openShell(page, `${PAGE}/grid`, { gallery: true, jellyfin: true });
+  await openShell(page, `${PAGE}/grid`, { gallery: true });
   await expect(page.getByText("14 of 1,432")).toBeVisible();
   await expect(page.getByRole("button", { name: "Load more" })).toBeVisible();
   // The first row's last tile ends where the grid does: no ragged gap.
@@ -63,15 +64,24 @@ test("a grid fills its rows, and counts what it shows", async ({ page }) => {
 });
 
 test("a grid on its way: skeletons fill the last row and one more", async ({ page }) => {
-  await openShell(page, `${PAGE}/loading`, { gallery: true, jellyfin: true });
+  await openShell(page, `${PAGE}/loading`, { gallery: true });
   await expect(page.locator("[aria-busy='true']")).toBeVisible();
   await checkScreen(page, "media-grid-loading");
 });
 
 test("the player picker: a popover from md, a drawer below it", async ({ page }) => {
-  await openShell(page, PAGE, { gallery: true, jellyfin: true });
+  await openShell(page, PAGE, { gallery: true });
   await page.getByRole("button", { name: /^Desk speakers/ }).click();
   await expect(page.getByRole("radio", { name: "Desk speakers" })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByRole("button", { name: "Play here" })).toHaveCount(2);
   await checkScreen(page, "media-player-picker");
+});
+
+test("a player with no card of its own type gets @shelter/media's, its art through the media connection", async ({ page }) => {
+  await openShell(page, "/#/", { gallery: true });
+  const card = page.locator('[data-card="gallery.desk"]');
+  await expect(card).toContainText("So What");
+  await expect(card.locator("img").first()).toHaveAttribute("src", /^\/c\/media\/image\/gallery\.library\/t0\/Primary\/0\?w=\d+$/);
+  await card.scrollIntoViewIfNeeded();
+  await expect(card).toHaveScreenshot("card-media-player.png");
 });
