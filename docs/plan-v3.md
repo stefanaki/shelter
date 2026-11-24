@@ -301,12 +301,16 @@ count will grow, as v2's did.
 
 ### 12. Kernel: admin operations and setup actions
 - **Build:** `connections.plugins|list|add|change|set_enabled|remove|set_guests|suggest`,
-  `clients.list|revoke`, `pairing.pending|approve|deny`. A connection's view lists its
-  `setup` operations.
+  `clients.list|revoke`, `pairing.pending|approve|deny`. The owner's view of a connection
+  in `connections.list` lists its setup operations as `setup: [{op, description}]`; the
+  socket's `ConnectionOut` does not carry them, so a guest never sees them. The form spec
+  compiler, which `admin_ops.py` and `suggest.py` import.
 - **Architecture:** §4.7, §5.3, §11 (`connections.get` is not ported).
-- **From v2:** `hub/…/admin_ops.py`, `suggest.py`.
-- **Done when:** v2's `test_admin_ops.py` passes; an owner's view of a connection names its
-  setup operations, and a guest cannot call one; a stopped connection's setup action is
+- **From v2:** `hub/…/admin_ops.py`, `suggest.py`, and `hub/…/forms/` but `corpus.py`
+  (slice 14), with `hub/tests/test_forms.py`, `test_form_fields.py`,
+  `test_form_plugins.py` and `form_nodes.py`.
+- **Done when:** v2's `test_admin_ops.py` and the form tests above pass; an owner's view
+  of a connection names its setup operations, and a guest cannot call one; a stopped connection's setup action is
   `unavailable` (the rest of v2's `hub/tests/test_oauth.py`, removed in slice 3).
 
 ### 13. Kernel: HTTP, connection routes and plugin UIs
@@ -356,6 +360,9 @@ count will grow, as v2's did.
   `src/types.gen.ts` with its operations map (`{"<op id>": {args, result}}`, as the SDK's
   `operations<Ops>()` reads it). `json-schema-to-typescript` is a devDependency of the root
   `package.json` until `web/` returns in slice 16.
+- **Forms corpus:** `hub/…/forms/corpus.py` comes with `typegen.py` (slice 12 ports the
+  rest of `forms/`). Typegen writes `web/sdk/src/forms/corpus.gen.json` again from it, and
+  `typegen-check` covers it.
 - **Clients:** the assembly watches revocation with `PairedClients.watch_revoked` (v2's
   `clients.on_revoke(self.sessions.revoked)` in `hub.py`).
 
@@ -397,8 +404,26 @@ count will grow, as v2's did.
   `TimeSeriesChart` refuse data of another kind and a reply that is not data (v2's
   `source.test.tsx`: "data of another kind is an error", "a reply that is not data is an
   error"). `i18n.ts` keeps `useSdkT`, the strings of these components. `DialogSize` is in
-  `plugin-ui.ts`; `ResponsiveDialog` takes it from there. The form spec's types join
-  `wire.gen.ts` by hand from v2's `api.gen.ts`, as slice 15a wrote the wire's.
+  `plugin-ui.ts`; `ResponsiveDialog` takes it from there. The form spec's types, and
+  `SeriesData` and `TableData` with their parts, join `wire.gen.ts` by hand from v2's
+  `api.gen.ts`, as slice 15a wrote the wire's; typegen replaces them (slices 14 and 25).
+- **Package:** slice 15a left these out of `web/sdk/package.json` (v2's file, in git at
+  `0f29c11`), and this slice puts them back: the exports `./ui/*`, `./shelter/*`,
+  `./lib/utils`, `./tailwind.css` and `./theme.css`, and the dependencies `radix-ui`,
+  `recharts`, `react-hook-form`, `zod`, `cmdk`, `sonner`, `vaul`, `clsx`,
+  `class-variance-authority`, `tailwind-merge`, `embla-carousel-react`,
+  `qrcode-generator`, `tailwindcss`, `tw-animate-css` and `postcss`, at v2's versions.
+  `hls.js` goes to `@shelter/media` (slice 28).
+- **Components:** of `components/shelter/`, this slice takes `Breadcrumbs`, `Choices`,
+  `ColourInput`, `ColourSwatches`, `ConfirmDialog`, `DataTable`, `TimeSeriesChart`,
+  `QueryCard`, `focus.ts`, `IconButton`, `Icon`, `layout`, `List`, `Markdown`, `Page`,
+  `Photo`, `RangeBars`, `RangeSlider`, `repeat.ts`, `ResponsiveDialog`, `media-query.ts`
+  (a CSS media query, which `ResponsiveDialog` uses), `ScrollRegion`, `SearchField`,
+  `states`, `values`, and the tests `data`, `List`, `shelter` and `Photo`. Slice 28 takes
+  the rest. Of the mixed tests, this slice takes the cases of its own components:
+  `parts.test.tsx` but `PlayerCard`, `places.test.tsx` but `MediaToolbar`,
+  `media-pages.test.tsx`'s `SearchField` cases, `remote.test.tsx`'s `IconButton` and
+  `repeat` cases.
 
 ### 16. Shell: the store, slots, pages and navigation
 - **Build:** `web/` returns without `player/`, `chat/` and `MiniPlayer`. The store on the
@@ -413,12 +438,17 @@ count will grow, as v2's did.
   hub; an entity with no card of its own type draws its interface's.
 - **From 15a:** the store implements the SDK's `HostState`: `entities` with each one's state
   from the `state` messages, `call` and `query` with a target, `watch` for topics and
-  `watchEvents` for `event` messages. `build-shims.mjs` reads `SDK_BASE` (`/sdk/v3`) and
-  `SHARED_MODULES` from `web/sdk/vite.ts`.
+  `watchEvents` for `event` messages. A `connection` message keeps the known state of each
+  entity it still lists until that entity's next `state` message, so a card does not
+  blink. `build-shims.mjs` reads `SDK_BASE` (`/sdk/v3`) and `SHARED_MODULES` from
+  `web/sdk/vite.ts`. The root `vitest.config.ts` moves from `web/sdk/tsconfig.node.json`'s
+  `include` to `web/tsconfig.node.json`'s, as in v2.
 
 ### 17. Shell: settings and setup actions
 - **Build:** the Connections screen (forms, suggestions, enable, remove, guest overrides)
-  with each connection's setup actions as buttons, clients, pairing.
+  with each connection's setup actions as buttons, clients, pairing. The buttons come from
+  `setup: [{op, description}]` in `connections.list` (slice 12); a button's text is the
+  operation's description.
 - **Architecture:** §4.7, §8. Updates `docs/ui.md` §8.5.
 - **From v2:** `web/src/mobile/settings/`.
 - **Done when:** the settings tests and e2e spec pass; a setup action that returns
@@ -493,6 +523,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Architecture:** §7.1, §8. Updates `docs/ui.md` §9.
 - **From v2:** `hub/…/agent/channel.py`, `admin.py`, `web/src/chat`, `core/agent.ts`.
 - **Done when:** v2's `test_agent_channel.py`, the chat tests and the e2e spec pass.
+- **`useChannel`:** the SDK gets a hook for a connection's channel only if the chat or a
+  plugin page needs one; then it joins the architecture §8's list of hooks.
 
 ## Device plugins
 
@@ -505,8 +537,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 
 ### 25. Kubernetes
 - **Build:** the sensor and alert entities, the chart and table queries on the
-  connection, the page in the UI.
-- **From v2:** `plugins/k8s/`.
+  connection, the page in the UI. The query results `SeriesData` and `TableData` (with
+  `Series` and `TableColumn`) come to core from v2's `core/…/pages.py`, and typegen writes
+  them into the SDK's `wire.gen.ts` in place of slice 15b's hand-written copy.
+- **From v2:** `plugins/k8s/`, the data models of `core/…/pages.py` (not `Page`, §11).
 - **Done when:** its tests and the e2e cluster spec pass.
 
 ### 26. News
@@ -541,6 +575,14 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `0f29c11`), `useOwnPlayer` and the host's `ownPlayer` (v2's `hooks.ts`, `host.ts`), and
   the list cache in `MemoryRoute` (v2's `testing.tsx`). They return in `@shelter/media`.
   The media queries (`media/queries.ts`) call through the SDK's `useQuery` and `call`.
+- **Components:** of `components/shelter/`, this slice takes `MediaArt`, `MediaHero`,
+  `MediaTiles`, `MediaSearch`, `MediaToolbar`, `SearchHit`, `skeletons`, `paging`,
+  `TrackList`, `NowPlaying`, `PlayerCard`, `PlayerControls`, `PlayerPicker`, `SeekBar`,
+  `VolumeControl`, `StreamPlayer`, `VideoView`, `VideoFrame`, `Spectrum` (a player's
+  bars), `DPad` and `Rocker` (a TV's remote), and the tests `lists`, `media`,
+  `PlayerPicker`, `search`, `Spectrum`, `StreamPlayer`, `VideoView`, with the media cases
+  of `parts`, `places`, `media-pages` and `remote` (slice 15b takes the rest). `hls.js`
+  becomes its dependency.
 
 ### 29. LG TV
 - **Build:** the television entity on `tv.Tv`, the developer-mode renewal, the remote UI.
