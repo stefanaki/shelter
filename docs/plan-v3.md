@@ -76,7 +76,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 15b | SDK: components and forms | M | done (16183fb) |
 | 16a | Shell: the store, the loader, slots and pages | M | done (f463b62) |
 | 16b | Shell: the dashboard, navigation, the screens and the build | M | done (86c7f25) |
-| 16c | Shell: the Playwright fake hub and the screen tests | M | todo |
+| 16c | Shell: the Playwright fake hub and the screen tests | M | done (61daac4) |
 | 17 | Shell: settings and setup actions | M | todo |
 | 18 | Weather (tracer bullet) | M | todo |
 | 19 | Automations: model, triggers and runs | L | todo |
