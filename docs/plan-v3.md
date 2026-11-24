@@ -201,7 +201,9 @@ count will grow, as v2's did.
   proxies of `hub.get` and `hub.all`.
 - **Architecture:** §4.4, §5.3.
 - **From v2:** `hub/…/operations.py`, `limits.py`, `caller.py`. Slice 4 moved
-  `validation.py` to the kernel.
+  `validation.py` to the kernel. Slice 5's `Registry` gives the parts: `entity(id)` is the
+  live object (None while its connection is down: `ConnectionUnavailable`), `entities(type
+  id)` and `record(id)` the known ones, also restored.
 - **Done when:** tests call an entity's and a connection's operation; refuse a guest, an
   unconfirmed call, a value outside `OneOf` and `Within`; time a call out; call through a
   proxy and get `ConnectionUnavailable` for a stopped connection; the catalog's schema of
@@ -230,6 +232,15 @@ count will grow, as v2's did.
   and restarts one whose spec changed; a broken user manager fails the connection, the hub
   still runs and the failed load-time sweep is logged; a hub without a runner gives the
   connection status `error` with "player: this hub runs no processes".
+- **Registry** (built in slice 5, wired here): `Persister.restore()` before connections
+  start, with every installed plugin's types by type id; `Persister.run()` in the hub's
+  TaskGroup (it flushes once more when cancelled). `ConnectionHost.add` calls
+  `registry.add`, `remove` calls `registry.remove`; a stop calls `registry.stopped`, a
+  complete start `registry.started`, removing a connection `registry.forget`. The load and
+  each guest change give `registry.override_guests` the row's overrides, for disabled
+  connections too. The hub door maps a class to its type id for `entities`, `all` and
+  `watch` (a helper class has none), and removes a stopped connection's watchers. A guest
+  override is no registry `Change`: the connection listener tells the sessions, as v2.
 - **Architecture:** §5.1, §4.4.
 - **From v2:** `hub/…/supervisor.py`, `supervised.py`, `connections.py`, `scope.py`,
   `advanced.py`, `health.py`, `backoff.py`, `discovery.py`.
@@ -249,6 +260,9 @@ count will grow, as v2's did.
   client that sees its entity (settles §13).
 - **Architecture:** §5.4.
 - **From v2:** `hub/…/sessions.py`, `outbox.py`, `view.py`, `wire.py`, `http/ws.py`.
+  Slice 5 put the `state` message in `shelter/registry/registry.py` (`StateMessage`); move
+  it to the wire models. A session watches the registry and sends `registry.state(id)
+  .encoded`.
 - **Done when:** v2's `test_ws.py` and `test_outbox.py` pass on the v3 messages; a guest
   gets no event of an entity it may not see.
 

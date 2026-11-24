@@ -450,8 +450,16 @@ functions that other parts registered to be called when a state changes, an even
 emitted, or an entity comes or goes (v2's `on_change` listeners). The kernel's Sessions
 watch to send changes to clients; plugins watch through `hub.watch` (§4.4). It encodes a state
 once per change, restores the last states on start with status `restored`, and flushes
-dirty ones every 30 s. It keeps each entity's type ids with its last state, so the catalog
-can check a saved call while the connection is down.
+dirty ones every 30 s. It keeps each entity's name, type ids and guest default with its
+last state, so `hub.entities` lists it and the catalog can check a saved call while the
+connection is down.
+
+An entity stays known while its connection is down. When the connection stops, its
+entities are detached and go `offline`, and stay listed. When it starts again, an entity
+it adds starts from its last state; once the start is complete, the entities it did not
+add again leave (`EntityRemoved`), and so do their saved states. Removing a connection
+removes all of its entities. `EntityAdded` comes each time a connection adds an entity,
+also after a restart, so a watcher reads the name and the types again.
 
 ### 5.3 Operations
 
