@@ -31,6 +31,8 @@ class OperationMeta:
             raise PluginContractError("a setup action is owner-only: it takes no guests")
         if self.setup and self.agent:
             raise PluginContractError("a setup action is not an agent tool")
+        if self.setup and self.ui:
+            raise PluginContractError("a setup action is not an automation step")
 
 
 def action[F: OperationFn](
@@ -40,18 +42,21 @@ def action[F: OperationFn](
     confirm: bool = False,
     timeout: float = 10.0,
     agent: bool | None = None,
-    ui: bool = True,
+    ui: bool | None = None,
     setup: bool = False,
 ) -> Callable[[F], F]:
     """Declare an operation that changes something.
 
     `description` is written for the model. `guests`: guests may call it (on entities they
-    see). `confirm`: refused without a person's approval. `agent`: an agent tool; by default
-    it is, unless `setup`. `ui`: shown in the automation editor's list of steps. `setup`: a
-    button on its connection in the Connections screen, owner-only.
+    see). `confirm`: refused without a person's approval. `agent`: an agent tool. `ui`: shown
+    in the automation editor's list of steps. `setup`: a button on its connection in the
+    Connections screen, owner-only; by default it is neither an agent tool nor a step.
     """
     is_tool = not setup if agent is None else agent
-    return _mark(OperationMeta("action", description, guests, confirm, timeout, is_tool, ui, setup))
+    is_step = not setup if ui is None else ui
+    return _mark(
+        OperationMeta("action", description, guests, confirm, timeout, is_tool, is_step, setup)
+    )
 
 
 def query[F: OperationFn](

@@ -120,7 +120,7 @@ class TestEntityOperations:
         class Both(Speaker, Mixer, package="box"):
             async def set_volume(self, level: int) -> None: ...
 
-        with pytest.raises(PluginContractError, match="set_volume"):
+        with pytest.raises(PluginContractError, match="Speaker and Mixer both declare set_volume"):
             entity_operations(Both)
 
     def test_an_entity_member_is_not_an_operation(self) -> None:
@@ -193,6 +193,22 @@ class TestHelpers:
 
     def test_a_mixin_is_a_helper(self) -> None:
         assert sorted(entity_operations(DimPlug)) == ["box.dim_plug.dim", "box.plug.rename"]
+
+    def test_a_type_that_reaches_a_helper_through_two_types_is_refused(self) -> None:
+        class PlugStrip(Plug, Strip, package="box"):
+            pass
+
+        with pytest.raises(
+            PluginContractError, match=r"Plug and Strip each bring the operations of Kasa"
+        ):
+            entity_operations(PlugStrip)
+
+    def test_a_helper_takes_no_type_id(self) -> None:
+        for keywords in ({"package": "box"}, {"type_name": "kasa"}):
+            with pytest.raises(PluginContractError, match="a helper has no type id"):
+
+                class Named(Entity[PlugState], helper=True, **keywords):  # pyright: ignore[reportUnusedClass]
+                    pass
 
     def test_a_helper_is_never_an_entity(self) -> None:
         with pytest.raises(PluginContractError, match="helper"):

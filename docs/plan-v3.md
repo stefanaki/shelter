@@ -201,7 +201,9 @@ count will grow, as v2's did.
 - **From v2:** `hub/…/operations.py`, `limits.py`, `validation.py`, `caller.py`.
 - **Done when:** tests call an entity's and a connection's operation; refuse a guest, an
   unconfirmed call, a value outside `OneOf` and `Within`; time a call out; call through a
-  proxy and get `ConnectionUnavailable` for a stopped connection.
+  proxy and get `ConnectionUnavailable` for a stopped connection; the catalog's schema of
+  an entity operation lists the ids of the entities it may target now (v2's
+  `test_schema_lists_the_given_entities`).
 
 ### 7. Kernel: the supervisor and the hub door
 - **Build:** stored connections to running ones: start under a timeout, `every` and

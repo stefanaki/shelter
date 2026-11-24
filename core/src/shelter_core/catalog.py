@@ -59,19 +59,39 @@ def _declared(cls: type, base: type) -> list[tuple[str, type, OperationFn, Opera
             )
         owner, meta = declarations[-1]
         if len(declarations) > 1:
-            raise PluginContractError(
-                f"{cls.__name__}.{name}: {owner.__name__} declares it; implement it without "
-                "a decorator"
-            )
+            raise PluginContractError(_declared_twice(cls, name, [k for k, _ in declarations]))
         found.append((name, owner, vars(owner)[name], meta))
     return found
 
 
+def _declared_twice(cls: type, name: str, declaring: list[type]) -> str:
+    """`declaring` runs from the most derived class to the one above all others."""
+    first, top = declaring[0], declaring[-1]
+    if all(issubclass(first, klass) for klass in declaring):
+        return (
+            f"{cls.__name__}.{name}: {top.__name__} declares it; implement it without a decorator"
+        )
+    names = " and ".join(klass.__name__ for klass in declaring)
+    every = "both" if len(declaring) == 2 else "all"
+    return f"{cls.__name__}.{name}: {names} {every} declare {name}"
+
+
 def _nearest_type(cls: type[Entity[State]], owner: type) -> type[Entity[State]]:
-    """`owner` if it is a type, else the type in `cls`'s bases nearest below it."""
+    """`owner` if it is a type, else the one type in `cls`'s bases nearest below it."""
     below_owner: list[type[Entity[State]]] = [
         klass
         for klass in cls.__mro__
         if issubclass(klass, Entity) and not klass.helper and issubclass(klass, owner)
     ]
-    return below_owner[-1]
+    nearest = [
+        klass
+        for klass in below_owner
+        if not any(other is not klass and issubclass(klass, other) for other in below_owner)
+    ]
+    if len(nearest) > 1:
+        names = " and ".join(klass.__name__ for klass in nearest)
+        raise PluginContractError(
+            f"{cls.__name__}: {names} each bring the operations of {owner.__name__}, "
+            "so they would have two ids"
+        )
+    return nearest[0]

@@ -220,8 +220,8 @@ An operation is a method of an entity or of a connection (V6).
   something; it is an agent tool only with `agent=True`.
 - Metadata: the description (written for the model), `guests`, `confirm`, `timeout`
   (10 s), `agent`, `ui` (shown in the automation editor's list of steps; on by default),
-  `setup` (V11). A `setup` action is owner-only, is no agent tool, and belongs to a
-  connection.
+  `setup` (V11). A `setup` action is owner-only, no agent tool, no automation step, and
+  on a connection.
 - The id is `<type id>.<method>` for the class that declares it: `media.player.play`,
   `tapo.light.set`, and `<plugin id>.<method>` on a connection: `k8s.cpu`. An operation
   that a helper or a mixin declares takes the id of the type nearest below it. The agent's
@@ -236,7 +236,8 @@ An operation is a method of an entity or of a connection (V6).
   a connection), the parameters in order, the argument model, the result type (from the
   return annotation, which is required), the parameters typed as an entity class, and
   those that `OneOf` and `Within` limit. `entity_operations(cls)` and
-  `connection_operations(cls, plugin_id)` read every spec of a class.
+  `connection_operations(cls, namespace)`, where the namespace is the plugin id, read
+  every spec of a class.
 - A parameter typed as an entity class takes an entity id on the wire and arrives as a
   proxy of that type. It must be the parameter's whole type. Its schema carries
   `x-shelter-entity: <type id>`.
@@ -608,6 +609,7 @@ None is a function a person, the agent or a plugin uses; no function is dropped.
 | `processes.stop`, `processes.state` on a connection | No plugin calls them; the kernel reads process state for health itself |
 | The admin socket's own five routes | The socket serves the one operation entry point as an owner. Every `shelter clients` command stays and calls an operation: `pairing.pending`, `pairing.approve`, `pairing.deny`, `clients.list`, `clients.revoke` |
 | About 30 exports of `@shelter/sdk` that nothing outside it imports | The SDK exports what the shell or a plugin UI uses |
+| Redeclaring an operation in a subclass, with its decorator | No v2 plugin subclasses its own connection: each subclasses `Connection` directly. v3 declares an operation once (§4.3) |
 
 ## 12. Where each v2 function goes
 

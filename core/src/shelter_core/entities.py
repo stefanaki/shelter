@@ -37,8 +37,8 @@ class Entity(ABC, Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare var
     the classes above it) and `helper`.
 
     A `helper` class only shares code with its subclasses: it has no type id of its own, is
-    in none of their `types`, and is never an entity. Its operations take the type id of
-    each type below it.
+    in none of their `types`, and is never an entity. Its operations take the id of the type
+    nearest below it.
     """
 
     type_id: ClassVar[str]
@@ -58,6 +58,8 @@ class Entity(ABC, Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare var
         helper: bool = False,
     ) -> None:
         super().__init_subclass__()
+        if helper and (package is not None or type_name is not None):
+            raise PluginContractError(f"{cls.__name__}: a helper has no type id to name")
         cls.helper = helper
         if not helper:
             cls.type_id = type_id(cls, package=package, type_name=type_name)

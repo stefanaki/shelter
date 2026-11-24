@@ -117,6 +117,15 @@ class TestMetadata:
         assert meta is not None
         assert (meta.setup, meta.agent) == (True, False)
 
+    def test_a_setup_action_is_no_automation_step(self) -> None:
+        @action("Connect your account", setup=True)
+        async def connect() -> None: ...
+
+        meta = operation_meta(connect)
+        assert meta is not None and not meta.ui
+        with pytest.raises(PluginContractError, match="automation step"):
+            action("x", setup=True, ui=True)
+
     def test_a_setup_action_is_owner_only(self) -> None:
         with pytest.raises(PluginContractError, match="owner-only"):
             action("x", setup=True, guests=True)
