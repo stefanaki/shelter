@@ -230,9 +230,10 @@ Rules:
 A plugin UI's default export is an object of type `PluginUi` (architecture §8): an entry per
 entity type, and the plugin's pages. The shell reads `sizes` and which slots exist (a
 `detail` means an expand button) without drawing anything. Every plugin UI is in this
-repository and is rebuilt with the SDK, so there is no compatibility path. The SDK major
-versions the shared modules a built UI imports (`/sdk/v3/`); the hub refuses a UI built for
-another major.
+repository and is rebuilt with the SDK, so there is no compatibility path. The shared modules
+are React, `@shelter/sdk` and `@shelter/media`: the shell builds them, puts them on
+`window.__shelter`, and serves a shim of each under `/sdk/v3/`, which a built UI imports in
+their place. The SDK major versions them; the hub refuses a UI built for another major.
 
 ```tsx
 export default {
