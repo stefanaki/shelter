@@ -81,6 +81,11 @@ class View:
             )
         return slices
 
+    async def connection(self, info: ConnectionInfo) -> ConnectionOut:
+        """A connection as an owner sees it. `NotFound` once it is gone."""
+        found = await self._supervisor.health(info.id)
+        return self._out("owner", info, Health(level=found.level, problem=found.problem))
+
     def _entities(self, role: Role, connection: str) -> list[EntityOut]:
         return [
             EntityOut(

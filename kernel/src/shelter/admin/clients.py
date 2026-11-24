@@ -2,8 +2,8 @@
 
 from shelter_core import NotFound, Role, action, query
 
-from shelter.admin.models import ClientOut, PendingOut, client_out, pending_out
 from shelter.auth import PairedClients, Pairing
+from shelter.wire import ClientOut, PendingOut, client_out, pending_out
 
 
 class ClientOps:

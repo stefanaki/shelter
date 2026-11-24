@@ -7,8 +7,8 @@ from contextlib import closing
 from pathlib import Path
 
 import pytest
+from kernel_ops import add_kernel_operations
 from pydantic import JsonValue, TypeAdapter
-from shelter.admin import add_admin_operations
 from shelter.admin.connections import public_settings
 from shelter.auth import Pairing
 from shelter.forms import form_of
@@ -93,7 +93,7 @@ def pairing() -> Pairing:
 @pytest.fixture
 async def kernel(tmp_path: Path, pairing: Pairing) -> AsyncIterator[Kernel]:
     async with supervising(tmp_path, PLUGINS) as kernel:
-        add_admin_operations(kernel.supervisor, kernel.clients, pairing)
+        add_kernel_operations(kernel, pairing)
         await kernel.supervisor.add("notes", {})
         await kernel.until_status("notes", "running")
         yield kernel
@@ -145,6 +145,7 @@ async def test_an_owner_adds_changes_and_removes_a_connection(kernel: Kernel) ->
         True,
     )
     assert added["settings"] == {"values": {"user": "ann"}, "secrets_set": ["password"]}
+    assert added["ui"] is None
     await kernel.until_status("locks", "running")
 
     # The form leaves the password out: it keeps its stored value.
@@ -217,7 +218,7 @@ async def test_a_connection_whose_plugin_is_gone_shows_no_settings_or_actions(
     async with supervising(tmp_path, PLUGINS) as kernel:
         await kernel.supervisor.add("locks", {"user": "a", "password": "p"})
     async with supervising(tmp_path, [NOTES]) as kernel:
-        add_admin_operations(kernel.supervisor, kernel.clients, Pairing(time.time))
+        add_kernel_operations(kernel)
 
         locks = (await listed(kernel))["locks"]
 

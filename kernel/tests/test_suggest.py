@@ -1,17 +1,15 @@
 """`connections.suggest`: a settings field's suggestions on demand."""
 
 import asyncio
-import time
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Annotated, cast
 
 import pytest
 import shelter.admin.suggest
+from kernel_ops import add_kernel_operations
 from pydantic import BaseModel, Field, JsonValue
-from shelter.admin import add_admin_operations
 from shelter.admin.models import SuggestionOut
-from shelter.auth import Pairing
 from shelter_core import Connection, InvalidArguments, Plugin, Secret, Settings
 from shelter_core.forms import Suggest, Suggestion, SuggestRequest
 from supervision import Kernel, supervising
@@ -102,7 +100,7 @@ FRONT_AND_BACK = [
 async def kernel(tmp_path: Path) -> AsyncIterator[Kernel]:
     asked.clear()
     async with supervising(tmp_path, [GATES, BOLTS]) as kernel:
-        add_admin_operations(kernel.supervisor, kernel.clients, Pairing(time.time))
+        add_kernel_operations(kernel)
         yield kernel
 
 

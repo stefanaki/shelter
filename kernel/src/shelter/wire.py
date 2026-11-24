@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter
 from shelter_core import EntityStatus, InvalidArguments, Locale, Role, ShelterError
 
-from shelter.auth import Client
+from shelter.auth import Client, PairingRequest
 
 type RunStatus = Literal["starting", "running", "error", "stopped"]
 type HealthLevel = Literal["ok", "degraded", "error"]
@@ -39,6 +39,22 @@ def client_out(client: Client) -> ClientOut:
         role=client.role,
         created_at=client.created_at,
         last_seen_at=client.last_seen_at,
+    )
+
+
+class PendingOut(_Wire):
+    code: str
+    name: str
+    created_at: float
+    expires_at: float
+
+
+def pending_out(request: PairingRequest) -> PendingOut:
+    return PendingOut(
+        code=request.code,
+        name=request.name,
+        created_at=request.created_at,
+        expires_at=request.expires_at,
     )
 
 

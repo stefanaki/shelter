@@ -475,9 +475,10 @@ count will grow, as v2's did.
   `UiOut` with the pages that role may see. `Supervisor.health` carries a broken UI's
   problem.
 - **Kernel operations** (slice 12): the assembly calls `shelter.admin.add_admin_operations(
-  supervisor, clients, pairing)` once. Their results are `shelter.admin.models`; typegen
-  writes them for the shell (slice 17): `ConnectionAdminOut`, `SetupOut`, `PluginOut`,
-  `SettingsOut`, `SuggestionOut`, `ClientOut`, `PendingOut`, `Health`.
+  supervisor, view, clients, pairing)` once, with the sessions' `View`. Typegen writes their
+  results for the shell (slice 17): `ConnectionAdminOut` (a `ConnectionOut`), `SetupOut`,
+  `PluginOut`, `SettingsOut` and `SuggestionOut` from `shelter.admin.models`, and
+  `ClientOut` and `PendingOut` from `shelter.wire`.
 - **Issues** (from slice 12): v2's `hub/tests/test_issues.py` returns with the wire's
   error map: a refused `connections.add` or `connections.change` gives `ErrorOut.issues` at
   the item, the nested field (with its type and ctx) or the root (an empty loc); an

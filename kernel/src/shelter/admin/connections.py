@@ -9,7 +9,6 @@ from shelter_core.forms import SuggestRequest
 
 from shelter.admin.models import (
     ConnectionAdminOut,
-    Health,
     PluginOut,
     SettingsOut,
     SetupOut,
@@ -17,6 +16,7 @@ from shelter.admin.models import (
 )
 from shelter.admin.suggest import source_at, suggestions
 from shelter.forms import form_of
+from shelter.sessions import View
 from shelter.supervisor import ConnectionInfo, Supervisor
 from shelter.supervisor.rows import keep_secrets
 
@@ -53,10 +53,11 @@ def setup_actions(plugin: Plugin | None) -> list[SetupOut]:
 
 
 class ConnectionOps:
-    def __init__(self, supervisor: Supervisor) -> None:
+    def __init__(self, supervisor: Supervisor, view: View) -> None:
         self._plugins = {p.id: p for p in supervisor.installed()}
         self._forms = {p.id: form_of(p.settings) for p in self._plugins.values()}
         self._supervisor = supervisor
+        self._view = view
 
     @query("Installed plugins, with the settings form to add a connection of each.")
     async def plugins(self) -> list[PluginOut]:
@@ -144,14 +145,10 @@ class ConnectionOps:
 
     async def _admin(self, info: ConnectionInfo) -> ConnectionAdminOut:
         plugin = self._plugins.get(info.plugin)
-        health = await self._supervisor.health(info.id)
+        out = await self._view.connection(info)
         return ConnectionAdminOut(
-            id=info.id,
-            plugin=info.plugin,
-            name=info.plugin if plugin is None else plugin.name,
+            **out.model_dump(),
             enabled=info.enabled,
-            status=info.status,
-            health=Health(level=health.level, problem=health.problem),
             settings=public_settings(plugin, info.settings),
             guests=dict(info.guests),
             setup=setup_actions(plugin),
