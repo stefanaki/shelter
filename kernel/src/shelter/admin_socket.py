@@ -1,4 +1,5 @@
-"""The admin socket: what the `shelter` CLI does on a running hub (§5.5).
+"""The admin socket: the operation entry point for the `shelter` CLI on a running hub, as an
+owner (§11).
 
 Access control is the filesystem: the socket is 0600 in a 0700 directory. Nothing is
 trusted because it comes from loopback, so this is never served on the network.
@@ -13,55 +14,23 @@ from pathlib import Path
 
 import uvicorn
 from fastapi import FastAPI
-from pydantic import BaseModel, ConfigDict, Field
-from shelter_core import NotFound, ShelterError
+from shelter_core import Caller, ShelterError
 
-from shelter.auth import Clients, Pairing
-from shelter.caller import Role
+from shelter.calls import answer
 from shelter.config import Paths
 from shelter.files import private_dir
-from shelter.http import install_error_handler
-from shelter.wire import ClientOut, PendingOut, client_out, pending_out
+from shelter.operations import Operations
+from shelter.wire import CallMessage, ResultMessage
+
+ADMIN = Caller("owner", "admin socket")
 
 
-class _Wire(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-
-class Approve(_Wire):
-    code: str
-    role: Role = "owner"
-    name: str | None = Field(default=None, max_length=100)
-
-
-class Deny(_Wire):
-    code: str
-
-
-def admin_app(pairing: Pairing, clients: Clients) -> FastAPI:
+def admin_app(operations: Operations) -> FastAPI:
     app = FastAPI(title="Shelter admin", openapi_url=None, docs_url=None, redoc_url=None)
-    install_error_handler(app)
 
-    @app.get("/pairing")
-    async def pending() -> list[PendingOut]:
-        return [pending_out(r) for r in pairing.pending()]
-
-    @app.post("/pairing/approve")
-    async def approve(body: Approve) -> PendingOut:
-        return pending_out(pairing.approve(body.code, body.role, body.name))
-
-    @app.post("/pairing/deny")
-    async def deny(body: Deny) -> PendingOut:
-        return pending_out(pairing.deny(body.code))
-
-    @app.get("/clients")
-    async def list_clients() -> list[ClientOut]:
-        return [client_out(c) for c in clients.list()]
-
-    @app.post("/clients/{client}/revoke", status_code=204)
-    async def revoke(client: str) -> None:
-        if not await clients.revoke(client):
-            raise NotFound(f"no client {client}")
+    @app.post("/call")
+    async def call(message: CallMessage) -> ResultMessage:
+        return await answer(operations, message, ADMIN)
 
     return app
 

@@ -165,7 +165,7 @@ export interface ChannelMessage {
   [k: string]: unknown;
 }
 /**
- * What owners get on the `pairing` channel: every request waiting for approval.
+ * What owners get on the `pairing` channel: every pending request.
  */
 export interface PairingNotice {
   pending: PendingOut[];

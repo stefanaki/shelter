@@ -4,19 +4,19 @@ import argparse
 import asyncio
 import contextlib
 import getpass
-import json
 import logging
 import os
 import shutil
 import sys
+from collections.abc import Callable, Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import NoReturn
 
 import httpx
 import uvicorn
-from pydantic import TypeAdapter, ValidationError
-from shelter_core import ShelterError
+from pydantic import JsonValue, TypeAdapter, ValidationError
+from shelter_core import Plugin, ShelterError
 
 from shelter import discovery, tailscale
 from shelter.app import create_app
@@ -26,24 +26,24 @@ from shelter.http import DEFAULT_TV_DIR, DEFAULT_WEB_DIR
 from shelter.hub import Hub
 from shelter.processes import CommandRunner, SystemdRunner, hub_key, run_command
 from shelter.service import Service, unit_dir
-from shelter.wire import ClientOut, PendingOut
+from shelter.wire import CallMessage, ClientOut, PendingOut, ResultMessage
 
-# Seconds the CLI waits for the hub to answer.
-_ADMIN_TIMEOUT = 30.0
+_ADMIN_TIMEOUT_S = 30.0
 
 
-def main(argv: list[str] | None = None, *, run: CommandRunner = run_command) -> None:
-    """`run` runs `systemctl`, `systemd-run`, `loginctl` and `tailscale`."""
+def main(
+    argv: list[str] | None = None,
+    *,
+    run: CommandRunner = run_command,
+    plugins: Callable[[], Sequence[Plugin]] = discovery.installed,
+) -> None:
+    """`run` runs `systemctl`, `systemd-run`, `loginctl` and `tailscale`. `plugins` gives
+    the plugins `serve` runs."""
     args = _parser().parse_args(argv)
     paths = Paths.from_env(os.environ, Path.home())
     match args.cmd:
         case "serve":
-            _serve(paths, args.host, args.port, run)
-        case "typegen":
-            # Only here: the corpus of forms, with its sample values, is not for `serve`.
-            from shelter.typegen import all_schemas
-
-            print(json.dumps(all_schemas(discovery.installed()), indent=2, sort_keys=True))
+            _serve(paths, args.host, args.port, run, plugins())
         case "backup":
             _backup(paths, args.to, args.keep, scheduled=args.scheduled)
         case "service":
@@ -86,12 +86,12 @@ def _parser() -> argparse.ArgumentParser:
     install.add_argument("--no-start", action="store_true", help="only write and enable the units")
     ssub.add_parser("uninstall", help="stop the hub and its processes, and remove the units")
     ssub.add_parser("tailscale", help="serve the hub on this machine's tailnet https URL")
-
-    sub.add_parser("typegen", help="print the JSON Schemas the web's types are generated from")
     return parser
 
 
-def _serve(paths: Paths, host: str | None, port: int | None, run: CommandRunner) -> None:
+def _serve(
+    paths: Paths, host: str | None, port: int | None, run: CommandRunner, plugins: Sequence[Plugin]
+) -> None:
     logger = logging.getLogger("shelter")
     handler = logging.StreamHandler()
     handler.setFormatter(logging.Formatter("%(levelname)s:     [%(name)s] %(message)s"))
@@ -104,12 +104,12 @@ def _serve(paths: Paths, host: str | None, port: int | None, run: CommandRunner)
     # `off` keeps a test hub away from the user's systemd manager.
     match os.environ.get("SHELTER_PROCESSES", "systemd"):
         case "systemd":
-            processes = SystemdRunner(run, hub=hub_key(paths.data_dir))
+            runner = SystemdRunner(run, hub=hub_key(paths.data_dir))
         case "off":
-            processes = None
+            runner = None
         case other:
             _fail(f"SHELTER_PROCESSES={other}: use systemd or off")
-    hub = Hub(config=config, paths=paths, plugins=discovery.installed(), processes=processes)
+    hub = Hub(config=config, paths=paths, plugins=plugins, runner=runner)
     failed = False
 
     def stop() -> None:
@@ -221,61 +221,62 @@ def _config(paths: Paths) -> Config:
 def _clients(paths: Paths, args: argparse.Namespace) -> None:
     match args.clients_cmd:
         case "pending":
-            pending = _read(list[PendingOut], _admin(paths, "GET", "/pairing"))
+            pending = _read(list[PendingOut], _call(paths, "pairing.pending"))
             if not pending:
                 print("No pairing requests. Open the hub in a browser on the new device.")
             for request in pending:
                 print(f"{request.code}  {request.name}")
         case "approve":
-            body = {"code": args.code, "role": args.role, "name": args.name}
-            approved = _read(PendingOut, _admin(paths, "POST", "/pairing/approve", body))
+            approve = {"code": args.code, "role": args.role, "name": args.name}
+            approved = _read(PendingOut, _call(paths, "pairing.approve", approve))
             print(f"Approved {approved.name} as {args.role}. The device finishes pairing itself.")
         case "deny":
-            _admin(paths, "POST", "/pairing/deny", {"code": args.code})
+            _call(paths, "pairing.deny", {"code": args.code})
             print("Denied.")
         case "list":
-            clients = _read(list[ClientOut], _admin(paths, "GET", "/clients"))
+            clients = _read(list[ClientOut], _call(paths, "clients.list"))
             if not clients:
                 print("No paired clients.")
             for client in clients:
                 print(f"{client.id}  {client.role:<6} {client.name}")
         case "revoke":
-            _admin(paths, "POST", f"/clients/{args.client}/revoke")
+            _call(paths, "clients.revoke", {"id": args.client})
             print("Revoked.")
         case _:
             _fail(f"unknown clients command {args.clients_cmd}")
 
 
-def _admin(
-    paths: Paths, method: str, path: str, body: dict[str, str | None] | None = None
-) -> httpx.Response:
+def _call(paths: Paths, op: str, args: dict[str, JsonValue] | None = None) -> JsonValue:
+    """Run a kernel operation on the hub as its owner; its target is its namespace."""
+    call = CallMessage(id=1, target=op.partition(".")[0], op=op, args=args or {})
     socket = paths.admin_socket
     transport = httpx.HTTPTransport(uds=str(socket))
     try:
-        with httpx.Client(transport=transport, base_url="http://hub", timeout=_ADMIN_TIMEOUT) as c:
-            response = c.request(method, path, json=body)
+        with httpx.Client(
+            transport=transport, base_url="http://hub", timeout=_ADMIN_TIMEOUT_S
+        ) as admin:
+            response = admin.post("/call", json=call.model_dump(mode="json"))
     except httpx.TimeoutException:
-        _fail(f"the hub did not answer in {_ADMIN_TIMEOUT:.0f} s")
+        _fail(f"the hub did not answer in {_ADMIN_TIMEOUT_S:.0f} s")
     except httpx.TransportError:
         _fail(f"cannot reach the hub at {socket}. Is it running?")
     if response.is_error:
-        _fail(_detail(response))
-    return response
-
-
-def _read[T](model: type[T], response: httpx.Response) -> T:
+        _fail(f"the hub refused the call: {response.status_code} {response.text}")
     try:
-        return TypeAdapter(model).validate_json(response.content)
+        answer = response.json()
+    except ValueError:
+        _fail("the hub sent an unexpected answer")
+    result = _read(ResultMessage, answer)
+    if result.error is not None:
+        _fail(result.error.message)
+    return result.result
+
+
+def _read[T](model: type[T], value: JsonValue) -> T:
+    try:
+        return TypeAdapter(model).validate_python(value)
     except ValidationError as err:
         _fail(f"the hub sent an unexpected answer: {err}")
-
-
-def _detail(response: httpx.Response) -> str:
-    try:
-        detail = response.json().get("detail")
-    except ValueError:
-        detail = None
-    return detail if isinstance(detail, str) else f"{response.status_code} {response.text}"
 
 
 def _fail(message: str) -> NoReturn:

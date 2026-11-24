@@ -1,10 +1,11 @@
-"""Client channels: a handler talks with each client that opens its channel (§5.4)."""
+"""Client channels (§4.5): a handler talks with each client that opens its channel."""
 
 import asyncio
 import itertools
 import json
 import logging
 from collections.abc import Callable, Mapping
+from typing import Protocol
 
 from pydantic import JsonValue
 from shelter_core import (
@@ -13,23 +14,30 @@ from shelter_core import (
     ConnectionUnavailable,
     OperationTimeout,
     PluginContractError,
+    Role,
 )
 
 from shelter.auth import Client
-from shelter.caller import Role
-from shelter.outbox import Outbox
-from shelter.wire import ChannelMsg
+from shelter.wire import ChannelMessage
 
 # The kernel's own keys on a channel message; a body may not use them.
-_RESERVED = frozenset(ChannelMsg.model_fields)
+_RESERVED = frozenset(ChannelMessage.model_fields)
 
 log = logging.getLogger(__name__)
+
+
+class Outgoing(Protocol):
+    """A session's outbox. A protocol, as `shelter.sessions` imports the supervisor, which
+    imports this module."""
+
+    def put(self, text: str) -> None: ...
+    def put_latest(self, key: tuple[str, str], text: str) -> None: ...
 
 
 class SocketClient:
     """A `ChannelClient` on one session's outbox. The session and `Channels` drive the rest."""
 
-    def __init__(self, client: Client, outbox: Outbox, address: str | None) -> None:
+    def __init__(self, client: Client, outbox: Outgoing, address: str | None) -> None:
         self.id = client.id
         self.name = client.name
         self.role: Role = client.role
@@ -43,9 +51,11 @@ class SocketClient:
         self, channel: str, msg: Mapping[str, JsonValue], *, latest: str | None = None
     ) -> None:
         text = encode(channel, msg)
+        if self._closed:
+            return
         if latest is None:
-            self.deliver(text)
-        elif not self._closed:
+            self._outbox.put(text)
+        else:
             self._outbox.put_latest(("channel", f"{channel}\0{latest}"), text)
 
     async def request(
@@ -62,7 +72,7 @@ class SocketClient:
         reply = self._waiting[key] = asyncio.get_running_loop().create_future()
         deadline = asyncio.timeout(timeout)
         try:
-            self.deliver(encode(channel, msg, request))
+            self._outbox.put(encode(channel, msg, request))
             async with deadline:
                 return await reply
         except TimeoutError:
@@ -73,10 +83,6 @@ class SocketClient:
             raise
         finally:
             del self._waiting[key]
-
-    def deliver(self, text: str) -> None:
-        if not self._closed:
-            self._outbox.put(text)
 
     def replied(self, channel: str, request: int, body: Body) -> None:
         reply = self._waiting.get((channel, request))
@@ -104,34 +110,29 @@ def encode(channel: str, msg: Mapping[str, JsonValue], request: int | None = Non
 
 
 class Channels:
-    """Handlers by channel, and the clients that opened each one."""
+    """Handlers by channel, and the clients that opened each one. A handler decides what a
+    client of each role may do on its channel."""
 
     def __init__(self) -> None:
         self._handlers: dict[str, ChannelHandler] = {}
         self._open: dict[str, set[SocketClient]] = {}
 
-    def register(self, channel: str, handler: ChannelHandler) -> None:
+    def register(self, channel: str, handler: ChannelHandler) -> Callable[[], None]:
+        """Returns the remover. A client that writes on the channel after it is removed opens
+        it anew, with the handler registered by then."""
         if channel in self._handlers:
             raise PluginContractError(f"channel {channel!r} is already registered")
         self._handlers[channel] = handler
         self._open[channel] = set()
 
-    def unregister(self, channel: str) -> None:
-        """Drop the handler. A client that writes on the channel again opens it anew, with
-        the handler registered by then."""
-        self._handlers.pop(channel, None)
-        self._open.pop(channel, None)
+        def remove() -> None:
+            if self._handlers.get(channel) is handler:
+                del self._handlers[channel]
+                del self._open[channel]
 
-    def broadcast(
-        self, channel: str, msg: Mapping[str, JsonValue], *, role: Role | None = None
-    ) -> None:
-        """Send `msg` to every client of `role` (any role when None) that opened `channel`."""
-        text = encode(channel, msg)
-        for client in self._open.get(channel, ()):
-            if role is None or client.role == role:
-                client.deliver(text)
+        return remove
 
-    def receive(self, client: SocketClient, msg: ChannelMsg) -> None:
+    def receive(self, client: SocketClient, msg: ChannelMessage) -> None:
         if msg.reply is not None:
             client.replied(msg.channel, msg.reply, msg.body)
             return
@@ -147,13 +148,14 @@ class Channels:
             _guard(msg.channel, handler.opened, client, msg.body)
 
     def closed(self, client: SocketClient) -> None:
-        """The client's socket closed: fail its requests, then tell each channel it opened."""
+        """The client's session ended: fail its requests, then tell each channel it opened."""
         client.close()
-        # A copy: a handler may register a channel.
+        # A copy: a handler may register or remove a channel.
         for channel, members in list(self._open.items()):
-            if client in members:
+            handler = self._handlers.get(channel)
+            if handler is not None and client in members:
                 members.discard(client)
-                _guard(channel, self._handlers[channel].closed, client)
+                _guard(channel, handler.closed, client)
 
 
 def _guard[*A](channel: str, call: Callable[[*A], None], *args: *A) -> None:

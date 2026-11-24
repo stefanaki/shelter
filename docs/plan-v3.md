@@ -67,11 +67,12 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 7b | Kernel: the operation tests on the real supervisor | M | done (17a361e) |
 | 8 | Kernel: clients and pairing | S | done (88d1216) |
 | 9 | Kernel: sessions and the wire | M | done (9040e24) |
-| 10 | Kernel: channels | S | todo |
+| 10 | Kernel: channels | S | done (a4bdc9f) |
 | 11 | Kernel: processes | S | done (8838353) |
 | 12 | Kernel: admin operations and setup actions | M | done (f3daa9b) |
 | 13 | Kernel: HTTP, connection routes and plugin UIs | M | done (615d230) |
-| 14 | Kernel: the app, the admin socket, the CLI and typegen | M | todo |
+| 14a | Kernel: the app, the admin socket and the CLI | M | done (e7b8c51) |
+| 14b | Kernel: typegen | M | todo |
 | 15a | SDK: the host, typed calls and the Vite preset | M | done (6e7878f) |
 | 15b | SDK: components and forms | M | done (16183fb) |
 | 16a | Shell: the store, the loader, slots and pages | M | done (f463b62) |
@@ -370,7 +371,7 @@ count will grow, as v2's did.
   compiler, which `admin_ops.py` and `suggest.py` import.
 - **Architecture:** §4.7, §5.3, §11 (`connections.get` is not ported).
 - **From v2:** `hub/…/admin_ops.py`, `suggest.py`, and `hub/…/forms/` but `corpus.py`
-  (slice 14), with `hub/tests/test_forms.py`, `test_form_fields.py`,
+  (slice 14b), with `hub/tests/test_forms.py`, `test_form_fields.py`,
   `test_form_plugins.py` and `form_nodes.py`.
 - **Wire** (slice 9): `shelter/wire.py` has the socket's models only. v2's `SettingsOut`,
   `ConnectionAdminOut`, `PluginOut` and `SuggestionOut` (in git at `979f1f3`) return
@@ -433,45 +434,32 @@ count will grow, as v2's did.
 - **From 16a:** the shell reads the pairing routes' answers as `PairStartOut` and
   `PairCheckOut` (with `PairingStatus`), and the `pairing` channel's body (slice 10) as
   `PairingNotice` of `PendingOut`, written by hand into `web/sdk/src/wire.gen.ts` from v2's
-  models. The kernel's models take these names, so typegen (slice 14) writes them with no
+  models. The kernel's models take these names, so typegen (slice 14b) writes them with no
   rename.
 
-### 14. Kernel: the app, the admin socket, the CLI and typegen
+### 14a. Kernel: the app, the admin socket and the CLI
 - **Build:** the hub's assembly and its `running` life. The admin socket serves the
-  operation entry point as an owner. The CLI: `serve`, `clients`, `backup`, `service`,
-  `typegen`. Typegen writes each package's state types and operations.
-- **Architecture:** §5, §8 (typed calls), §11.
+  operation entry point as an owner. The CLI: `serve`, `clients`, `backup`, `service`.
+- **Architecture:** §5, §11.
 - **From v2:** `hub/…/hub.py`, `app.py`, `admin.py`, `cli.py`, `backup.py`, `service.py`,
-  `tailscale.py`, `typegen.py`.
+  `tailscale.py`, with `test_hub.py`, `test_admin.py`, `test_serve.py`, `test_backup.py`,
+  `test_service.py` and `test_issues.py`.
 - **Done when:** `shelter serve` runs an inline plugin; `shelter clients approve` pairs the
-  first owner through the socket; typegen prints the wire models and a plugin's
-  operations.
+  first owner through the socket; every `shelter clients` command calls an operation.
 - **Processes:** `serve` picks `SystemdRunner(run_command, hub=hub_key(data_dir))`, or no
   runner for `SHELTER_PROCESSES=off`. `test_service.py` uses `kernel/tests/fake_systemd.py`.
-- **Makefile:** `tailscale` returns (`shelter service tailscale`). `typegen` and
-  `typegen-check` return with `web/scripts/typegen.mjs` and its test (moved from slice
-  15a: they need `shelter typegen`); `lint` runs `typegen-check` again. Typegen replaces
-  the hand-written `web/sdk/src/wire.gen.ts` of slice 15a, and writes each UI package's
-  `src/types.gen.ts` with its operations map (`{"<op id>": {args, result}}`, as the SDK's
-  `operations<Ops>()` reads it). `json-schema-to-typescript` returns as a devDependency of
-  `web/package.json`, which slice 16a brought back without it.
-- **Forms corpus:** `hub/…/forms/corpus.py` comes with `typegen.py` (slice 12 ports the
-  rest of `forms/`). Typegen writes `web/sdk/src/forms/corpus.gen.json` again from it, and
-  `typegen-check` covers it.
+- **Makefile:** `tailscale` returns (`shelter service tailscale`).
 - **Sessions** (slice 9): the assembly builds `View(plugins=, supervisor=, registry=,
   uis=)` and `Sessions(view=, supervisor=, registry=, clients=, version=, locale=)`, runs
   inside `async with sessions.running():` (it watches the registry, the supervisor and
-  revocation with `PairedClients.watch_revoked`), and mounts `ws_router`. Typegen reads
-  `HubMessage` and `ClientMessage` from `shelter.wire`. Port v2's
-  `test_revoking_over_the_admin_socket_closes_the_client_s_sockets` (`test_ws.py`) with
-  the admin socket.
+  revocation with `PairedClients.watch_revoked`), and mounts `ws_router`. Port v2's
+  `test_revoking_over_the_admin_socket_closes_the_client_s_sockets` (`test_ws.py`, in git
+  at `979f1f3`) with the admin socket.
 - **Supervisor** (slice 7a): the assembly builds `Supervisor(plugins, database, registry,
   clients, http, clock=, hub=config.hub, processes_dir=paths.runtime_dir / "processes",
   runner=)` with `shelter.discovery.installed()`, and runs inside `async with
   supervisor.supervising():`, which restores the last states, starts the connections and
   runs the persister (architecture §5.1). `supervisor.operations` is the one `Operations`.
-- **Typegen** of operations: the plugins' specs are `operations.catalog.operations()`; the
-  kernel's are not in it, so read them with `OperationCatalog.find` or add a lister.
 - **HTTP** (slice 13): `shelter.http.install_http(app, pairing=, clients=,
   routes=supervisor.routes, uis=supervisor.uis, public_url=)` installs pairing, `/c/`, the
   plugin UIs and the static files, and returns the `Auth`. The app factory makes
@@ -482,14 +470,39 @@ count will grow, as v2's did.
   `UiOut` with the pages that role may see. `Supervisor.health` carries a broken UI's
   problem.
 - **Kernel operations** (slice 12): the assembly calls `shelter.admin.add_admin_operations(
-  supervisor, view, clients, pairing)` once, with the sessions' `View`. Typegen writes their
-  results for the shell (slice 17): `ConnectionAdminOut` (a `ConnectionOut`), `SetupOut`,
-  `PluginOut`, `SettingsOut` and `SuggestionOut` from `shelter.admin.models`, and
-  `ClientOut` and `PendingOut` from `shelter.wire`.
+  supervisor, view, clients, pairing)` once, with the sessions' `View`.
+- **Channels** (slice 10): the assembly calls `add_kernel_channels(supervisor.channels,
+  pairing)` with the one `Pairing`, which serves `ping` and `pairing` for the hub's life.
 - **Issues** (from slice 12): v2's `hub/tests/test_issues.py` returns with the wire's
   error map: a refused `connections.add` or `connections.change` gives `ErrorOut.issues` at
   the item, the nested field (with its type and ctx) or the root (an empty loc); an
   operation's bad argument gives its issue; any other refusal gives no issues.
+
+### 14b. Kernel: typegen
+- **Build:** `shelter typegen` writes each package's state types and operations, the wire's
+  models and the forms corpus.
+- **Architecture:** §5.4, §8 (typed calls).
+- **From v2:** `hub/…/typegen.py`, `forms/corpus.py`, `web/scripts/typegen.mjs`,
+  `typegen.d.mts` and `typegen.test.ts`, with `test_typegen.py`.
+- **Done when:** typegen prints the wire models and a plugin's operations; `make lint` fails
+  on a stale generated file.
+- **Makefile:** `typegen` and `typegen-check` return with `web/scripts/typegen.mjs` and its
+  test (moved from slice 15a: they need `shelter typegen`); `lint` runs `typegen-check`
+  again. Typegen replaces the hand-written `web/sdk/src/wire.gen.ts` of slice 15a, and
+  writes each UI package's `src/types.gen.ts` with its operations map (`{"<op id>": {args,
+  result}}`, as the SDK's `operations<Ops>()` reads it). `json-schema-to-typescript`
+  returns as a devDependency of `web/package.json`, which slice 16a brought back without
+  it.
+- **Forms corpus:** `hub/…/forms/corpus.py` comes with `typegen.py` (slice 12 ports the
+  rest of `forms/`). Typegen writes `web/sdk/src/forms/corpus.gen.json` again from it, and
+  `typegen-check` covers it.
+- **Wire:** typegen reads `HubMessage` and `ClientMessage` from `shelter.wire`.
+- **Typegen** of operations: the plugins' specs are `operations.catalog.operations()`; the
+  kernel's are not in it, so read them with `OperationCatalog.find` or add a lister.
+- **Kernel operations** (slice 12): typegen writes their results for the shell (slice 17):
+  `ConnectionAdminOut` (a `ConnectionOut`), `SetupOut`, `PluginOut`, `SettingsOut` and
+  `SuggestionOut` from `shelter.admin.models`, and `ClientOut` and `PendingOut` from
+  `shelter.wire`.
 
 ## The web on v3
 
@@ -499,7 +512,7 @@ count will grow, as v2's did.
   a package's generated operations, `useEvent`, `routeUrl`, the `PluginUi` shape of §8,
   i18n, tones, the test host, and the Vite preset with pages in the manifest. Exports that
   nothing imports are dropped. The wire's types are one module, `web/sdk/src/wire.gen.ts`,
-  written by hand to §5.4 in the shape typegen emits, until slice 14 generates it.
+  written by hand to §5.4 in the shape typegen emits, until slice 14b generates it.
 - **Architecture:** §5.4, §8, §11. Updates `docs/ui.md` §7.
 - **From v2:** `web/sdk/`: `package.json`, `vite.ts`, `tsconfig.plugin.json`, and of `src/`
   `host.ts`, `hooks.ts`, `source.ts` (as `useQuery`), `errors.ts`, `http.ts`, `i18n.ts`,
@@ -509,7 +522,7 @@ count will grow, as v2's did.
   `plugins/*/ui`, `webos/app`, the launcher) so each UI joins the run when its slice
   brings it back, with no edit. `make check` runs `npm test` and the typecheck once a
   workspace exists. The npm versions come from `v2/package-lock.json`. `typegen` and
-  `typegen-check` need `shelter typegen`, so they return in slice 14.
+  `typegen-check` need `shelter typegen`, so they return in slice 14b.
 - **Done when:** the SDK's own tests pass; a wrong argument to `call` is a type error in a
   test fixture; a plugin UI's build lists its pages in its manifest.
 
@@ -904,6 +917,13 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   MJPEG body holds one of Chromium's 6 connections per host.
 - **Done when:** v2's `test_streams.py` and `test_video.py` pass with a test
   `StreamSource` that gives a feed.
+- **First start** (from slice 14a): v2's hub told `VideoRegistry.settle()` once every
+  connection had had its first start (`Supervisor.settled()` on each change, v2
+  `hub.py:96,154`), so the engine's first sync, bounded to 20 s, did not hand go2rtc half
+  the list. The v3 hub sends no such signal. Decide where it comes from: the media plugin
+  watches the hub door (`hub.watch` of `media.stream_source` entities coming) and waits
+  until the list is quiet; a member of the hub door or the connection host that says all
+  connections have had their first start; or the 20 s bound alone.
 
 ### 33. Media: the screen
 - **Build:** a `Player` per `Tv` and per web client, the `media.screen` channel, `play`
