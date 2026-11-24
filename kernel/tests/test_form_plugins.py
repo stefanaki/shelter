@@ -29,7 +29,7 @@ def json_nodes(form: FormSpec) -> list[tuple[str, str]]:
 
 
 def test_every_shipped_plugin_is_installed() -> None:
-    assert {p.id for p in PLUGINS} >= {"agent", "automation", "weather"}
+    assert {p.id for p in PLUGINS} >= {"agent", "automation", "tapo", "weather"}
 
 
 @pytest.mark.parametrize("plugin", PLUGINS, ids=lambda p: p.id)
@@ -89,6 +89,10 @@ def slot_at(plugin_id: str, path: tuple[str, ...]) -> Slot:
 @pytest.mark.parametrize(
     ("plugin_id", "path", "label", "unit"),
     [
+        ("tapo", ("username",), "Email", None),
+        ("tapo", ("hosts",), "Addresses", None),
+        ("tapo", ("poll_seconds",), "Poll interval", "s"),
+        ("tapo", ("rediscover_seconds",), "Search interval", "s"),
         ("weather", ("latitude",), "Latitude", "°"),
         ("weather", ("longitude",), "Longitude", "°"),
         ("weather", ("timezone",), "Time zone", None),
@@ -108,6 +112,8 @@ def test_a_field_s_label_and_unit(
 @pytest.mark.parametrize(
     ("plugin_id", "name", "unit"),
     [
+        ("tapo", "poll_seconds", "s"),
+        ("tapo", "rediscover_seconds", "s"),
         ("weather", "poll_minutes", "min"),
     ],
 )
@@ -131,7 +137,11 @@ def test_no_other_field_is_a_polling_interval() -> None:
         if "poll" in name or name.endswith(("_seconds", "_minutes"))
     }
 
-    assert polls - NOT_POLLING == {("weather", "poll_minutes")}
+    assert polls - NOT_POLLING == {
+        ("tapo", "poll_seconds"),
+        ("tapo", "rediscover_seconds"),
+        ("weather", "poll_minutes"),
+    }
 
 
 def test_the_weather_s_unit_reads_as_degrees() -> None:

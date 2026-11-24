@@ -9,28 +9,29 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
+from assembled import hub_paths, make_hub
 from kasa import AuthenticationError, Credentials, Discover, Module
-from kasa.interfaces.light import HSV, ColorTempRange, LightState
+from kasa.interfaces.light import HSV, ColorTempRange
+from kasa.interfaces.light import LightState as KasaLightState
 from pydantic import JsonValue
-from shelter.caller import Caller
-from shelter.config import Config, Paths
-from shelter.connections import ConnectionInfo
 from shelter.discovery import installed
 from shelter.hub import Hub
+from shelter.supervisor import ConnectionInfo
 from shelter.uis import find_ui
-from shelter.wire import ConnectionAdminOut
 from shelter_core import (
-    Entity,
+    Call,
+    Caller,
+    ConnectionHost,
     InvalidArguments,
     OperationFailed,
     PermissionDenied,
     Plugin,
-    Ref,
-    Scope,
-    Step,
+    Range,
 )
-from shelter_tapo import PLUGIN, Tapo
-from shelter_tapo.light import Light, hex_to_hs, hs_to_hex
+from shelter_tapo import PLUGIN
+from shelter_tapo.connection import Tapo
+from shelter_tapo.entities import Light, LightFeatures, LightState
+from shelter_tapo.kasa_light import hex_to_hs, hs_to_hex
 from shelter_tapo.settings import TapoSettings
 
 WAIT = 5.0
@@ -38,9 +39,11 @@ OWNER = Caller("owner", "phone")
 GUEST = Caller("guest", "guest phone")
 ACCOUNT: dict[str, JsonValue] = {"username": "me@example.com", "password": "pw"}
 OTHER: dict[str, JsonValue] = {"username": "other@example.com", "password": "pw"}
-ALL_CAPS = frozenset({"brightness", "color", "color_temp", "effects"})
 BULB, STRIP = "tapo.l530_000001", "tapo.l900_000002"
+SET, TOGGLE = "tapo.light.set", "tapo.light.toggle"
 EFFECT_OFF = "Off"
+# What a light does; the rest of its state is what it can do.
+DOING = {"on", "brightness", "color", "color_temp", "effect"}
 
 
 type Request = tuple[str, dict[str, object]]
@@ -107,7 +110,7 @@ class FakeLightModule:
     def color_temp(self) -> int:
         return self._lamp.color_temp
 
-    async def set_state(self, state: LightState) -> None:
+    async def set_state(self, state: KasaLightState) -> None:
         given = {k: v for k, v in dataclasses.asdict(state).items() if v is not None}
         self._device.request("set_state", **given)
         lamp = self._lamp
@@ -146,7 +149,7 @@ class FakeFeature:
 
 @dataclass(frozen=True, slots=True)
 class FakeLightPreset:
-    preset_states_list: tuple[LightState, ...]
+    preset_states_list: tuple[KasaLightState, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -174,7 +177,7 @@ class FakeDevice:
         if lamp.presets:
             self.modules[Module.LightPreset] = FakeLightPreset(
                 tuple(
-                    LightState(brightness=50, hue=h, saturation=s, color_temp=t)
+                    KasaLightState(brightness=50, hue=h, saturation=s, color_temp=t)
                     for h, s, t in lamp.presets
                 )
             )
@@ -265,8 +268,8 @@ def recording(home: Home) -> Plugin:
     """The plugin, with each connection made kept in `home`."""
 
     class Recorded(Tapo):
-        def __init__(self, scope: Scope, settings: TapoSettings) -> None:
-            super().__init__(scope, settings)
+        def __init__(self, host: ConnectionHost[TapoSettings]) -> None:
+            super().__init__(host)
             home.connections.append(self)
 
         def every(
@@ -287,8 +290,7 @@ def home(monkeypatch: pytest.MonkeyPatch) -> Home:
 
 @pytest.fixture
 async def hub(tmp_path: Path, home: Home) -> AsyncIterator[Hub]:
-    paths = Paths(tmp_path / "config", tmp_path / "data", tmp_path / "run")
-    hub = Hub(config=Config(), paths=paths, plugins=[recording(home)])
+    hub = make_hub(hub_paths(tmp_path), [recording(home)])
     async with hub.running():
         yield hub
 
@@ -301,20 +303,20 @@ async def until(done: Callable[[], object]) -> None:
 
 async def settled(hub: Hub, connection: str = "tapo") -> ConnectionInfo:
     async with asyncio.timeout(WAIT):
-        while (info := await hub.connections.get(connection)).status == "starting":  # noqa: ASYNC110
+        while (info := await hub.supervisor.get(connection)).status == "starting":  # noqa: ASYNC110
             await asyncio.sleep(0.01)
     return info
 
 
 async def started(hub: Hub, settings: Mapping[str, JsonValue] = ACCOUNT) -> str:
-    connection = await hub.connections.add("tapo", settings)
+    connection = await hub.supervisor.add("tapo", settings)
     assert (await settled(hub, connection)).status == "running"
     return connection
 
 
 async def failed(hub: Hub, settings: Mapping[str, JsonValue] = ACCOUNT) -> str:
     """The problem of a connection with these settings, which fails its start."""
-    info = await settled(hub, await hub.connections.add("tapo", settings))
+    info = await settled(hub, await hub.supervisor.add("tapo", settings))
     assert info.status == "error"
     assert info.problem is not None
     return info.problem
@@ -322,91 +324,119 @@ async def failed(hub: Hub, settings: Mapping[str, JsonValue] = ACCOUNT) -> str:
 
 async def restarted(hub: Hub, change: Callable[[], None]) -> None:
     """Stop the connection, `change` the LAN, start it again."""
-    await hub.connections.set_enabled("tapo", False)
+    await hub.supervisor.set_enabled("tapo", False)
     change()
-    await hub.connections.set_enabled("tapo", True)
+    await hub.supervisor.set_enabled("tapo", True)
     assert (await settled(hub)).status == "running"
 
 
-async def health(hub: Hub) -> str:
-    found = await hub.operations.run("connections.get", {"id": "tapo"}, OWNER)
-    assert isinstance(found, ConnectionAdminOut)
-    return found.health.level
-
-
 def status(hub: Hub, entity_id: str) -> str:
-    state = hub.state.get(entity_id)
+    state = hub.registry.state(entity_id)
     assert state is not None
     return state.status
 
 
-def light(hub: Hub, entity_id: str) -> Light:
-    state = hub.state.get(entity_id)
+def light(hub: Hub, entity_id: str) -> LightState:
+    state = hub.registry.state(entity_id)
     assert state is not None
     assert state.status == "live"
-    assert isinstance(state.value, Light)
+    assert isinstance(state.value, LightState)
     return state.value
 
 
-def entity(hub: Hub, entity_id: str) -> Entity:
-    found = hub.operations.validate("tapo.toggle", {"light": entity_id}).entity
-    assert found is not None
-    return found
+def doing(
+    on: bool,
+    brightness: int | None = None,
+    color: str | None = None,
+    color_temp: int | None = None,
+    effect: str | None = None,
+) -> dict[str, object]:
+    return {
+        "on": on,
+        "brightness": brightness,
+        "color": color,
+        "color_temp": color_temp,
+        "effect": effect,
+    }
 
 
-async def set_light(hub: Hub, caller: Caller = OWNER, **args: JsonValue) -> None:
-    await hub.operations.run("tapo.set_light", args, caller)
+def now(hub: Hub, entity_id: str) -> dict[str, object]:
+    """What the light does."""
+    return light(hub, entity_id).model_dump(include=DOING)
+
+
+def name(hub: Hub, entity_id: str) -> str:
+    info = hub.registry.info(entity_id)
+    assert info is not None
+    return info.name
+
+
+async def call(
+    hub: Hub, entity_id: str, op: str, caller: Caller = OWNER, **args: JsonValue
+) -> None:
+    await hub.supervisor.operations.call(entity_id, op, args, caller)
+
+
+async def set_light(hub: Hub, entity_id: str, caller: Caller = OWNER, **args: JsonValue) -> None:
+    await call(hub, entity_id, SET, caller, **args)
 
 
 class TestStart:
-    async def test_each_light_found_is_an_entity(self, hub: Hub) -> None:
+    async def test_each_light_found_is_an_entity_with_its_facts(self, hub: Hub) -> None:
         await started(hub)
 
-        strip = entity(hub, STRIP)
-        assert (strip.type_id, strip.name, strip.guests) == ("tapo.light", "Strip", True)
-        assert strip.capabilities == ALL_CAPS
-        assert strip.options == {"effects": ("Aurora", "Sunset")}
-        assert strip.ranges == {"brightness": (0, 100), "color_temp": (2500, 9000)}
-        assert light(hub, STRIP) == Light(on=False, brightness=60, color_temp=2700)
-        assert entity(hub, BULB).name == "Bulb"
-        assert light(hub, BULB) == Light(on=False, brightness=60, color_temp=2700)
+        info = hub.registry.info(STRIP)
+        assert info is not None
+        assert (info.types, info.name, info.guests) == (("tapo.light",), "Strip", True)
+        assert light(hub, STRIP) == LightState(
+            on=False,
+            brightness=60,
+            color_temp=2700,
+            brightness_range=Range(min=0, max=100),
+            color_temp_range=Range(min=2500, max=9000),
+            effects=["Aurora", "Sunset"],
+            features=LightFeatures(color=True),
+        )
+        assert name(hub, BULB) == "Bulb"
+        assert now(hub, BULB) == doing(on=False, brightness=60, color_temp=2700)
 
     async def test_a_light_broadcast_misses_is_found_at_a_given_host(
         self, hub: Hub, home: Home
     ) -> None:
         home.missed = {home.strip.host}
         await started(hub)
-        assert hub.state.get(STRIP) is None
+        assert hub.registry.state(STRIP) is None
 
-        await hub.connections.change("tapo", {**ACCOUNT, "hosts": [home.strip.host]})
+        await hub.supervisor.change("tapo", {**ACCOUNT, "hosts": [home.strip.host]})
 
         assert (await settled(hub)).status == "running"
         assert light(hub, STRIP).on is False
         assert light(hub, BULB).on is False
 
-    async def test_a_bulb_without_color_has_no_color_capability(self, hub: Hub, home: Home) -> None:
+    async def test_a_bulb_without_color_has_no_color_facts(self, hub: Hub, home: Home) -> None:
         home.bulb.colors, home.bulb.effects, home.bulb.temp_range = False, (), None
         await started(hub)
 
-        bulb = entity(hub, BULB)
-        assert (bulb.capabilities, bulb.options) == (frozenset({"brightness"}), {})
-        assert bulb.ranges == {"brightness": (0, 100)}
-        assert light(hub, BULB) == Light(on=False, brightness=60)
+        assert light(hub, BULB) == LightState(
+            on=False,
+            brightness=60,
+            brightness_range=Range(min=0, max=100),
+            features=LightFeatures(color=False),
+        )
 
     async def test_the_colour_presets_are_the_light_s_colours(self, hub: Hub, home: Home) -> None:
         # Red, a repeat of it, a white preset and a brightness-only preset.
         home.bulb.presets = ((0, 100, 0), (0, 100, None), (30, 0, 2700), (None, None, None))
-        home.bulb.effects = ()
         await started(hub)
 
-        assert entity(hub, BULB).options == {"colors": ("#ff0000",)}
+        assert light(hub, BULB).colors == ["#ff0000"]
 
     async def test_a_device_that_is_not_a_light_is_left_out(self, hub: Hub, home: Home) -> None:
         plug = Lamp("P110", "00:00:00:00:00:03", "192.0.2.12", "Plug", light=False)
         home.lamps.append(plug)
         await started(hub)
 
-        assert hub.state.get("tapo.p110_000003") is None
+        assert hub.registry.state("tapo.p110_000003") is None
         assert plug.disconnects == 1
         # Rediscovery does not log in to it again.
         await home.connection().rediscover()
@@ -423,7 +453,8 @@ class TestStart:
 
         assert light(hub, BULB).on is False
         assert light(hub, f"{other}.l900_000002").on is False
-        assert (hub.state.get(STRIP), hub.state.get(f"{other}.l530_000001")) == (None, None)
+        assert hub.registry.state(STRIP) is None
+        assert hub.registry.state(f"{other}.l530_000001") is None
         assert home.strip.disconnects == 1  # refused, then let go
         # The other account's light is not worth a warning.
         assert [r.levelno for r in caplog.records if "not this account's" in r.message] == [
@@ -445,6 +476,18 @@ class TestStart:
         (warning,) = (r for r in caplog.records if "now refuses this login" in r.message)
         assert warning.levelno == logging.WARNING
         assert warning.message.startswith("L900 at 192.0.2.11 now refuses this login")
+
+    async def test_a_light_renamed_in_the_app_takes_its_new_name_at_the_next_start(
+        self, hub: Hub, home: Home
+    ) -> None:
+        await started(hub)
+
+        def renamed() -> None:
+            home.strip.alias = "Shelf"
+
+        await restarted(hub, renamed)
+
+        assert name(hub, STRIP) == "Shelf"
 
     async def test_no_lights_fails_the_start_with_the_setup_help(
         self, hub: Hub, home: Home
@@ -470,36 +513,40 @@ class TestStart:
         self, hub: Hub, home: Home
     ) -> None:
         home.bulb.hangs = True
-        await hub.connections.add("tapo", ACCOUNT)
+        await hub.supervisor.add("tapo", ACCOUNT)
         await until(lambda: home.bulb.requests and home.strip.requests)
 
-        await hub.connections.set_enabled("tapo", False)
+        await hub.supervisor.set_enabled("tapo", False)
 
         await until(lambda: (home.bulb.disconnects, home.strip.disconnects) == (1, 1))
 
     async def test_an_address_that_is_not_one_is_refused(self, hub: Hub) -> None:
         with pytest.raises(InvalidArguments):
-            await hub.connections.add("tapo", {**ACCOUNT, "hosts": ["192.0.2"]})
+            await hub.supervisor.add("tapo", {**ACCOUNT, "hosts": ["192.0.2"]})
 
     async def test_stop_disconnects_every_light(self, hub: Hub, home: Home) -> None:
         await started(hub)
 
-        await hub.connections.set_enabled("tapo", False)
+        await hub.supervisor.set_enabled("tapo", False)
 
         assert (home.bulb.disconnects, home.strip.disconnects) == (1, 1)
 
 
 class TestOperations:
+    def test_the_light_s_operations_target_it(self) -> None:
+        assert set(PLUGIN.operations) == {SET, TOGGLE}
+        assert all(spec.target is Light for spec in PLUGIN.operations.values())
+
     async def test_a_color_turns_the_light_on_in_color_mode(self, hub: Hub, home: Home) -> None:
         await started(hub)
 
-        await set_light(hub, light=STRIP, color="#007aff")
+        await set_light(hub, STRIP, color="#007aff")
 
         hue, saturation = hex_to_hs("#007aff")
         assert home.strip.changes() == [
             ("set_state", {"hue": hue, "saturation": saturation, "color_temp": 0})
         ]
-        assert light(hub, STRIP) == Light(on=True, brightness=60, color=hs_to_hex(hue, saturation))
+        assert now(hub, STRIP) == doing(on=True, brightness=60, color=hs_to_hex(hue, saturation))
 
     async def test_a_color_temperature_outside_the_light_s_range_is_refused(
         self, hub: Hub, home: Home
@@ -507,22 +554,22 @@ class TestOperations:
         await started(hub)
 
         with pytest.raises(InvalidArguments, match="color_temp=9000 is outside 2500 to 6500"):
-            await set_light(hub, light=BULB, color_temp=9000)
+            await set_light(hub, BULB, color_temp=9000)
         assert home.bulb.changes() == []
 
     async def test_the_strip_reaches_its_top_white(self, hub: Hub, home: Home) -> None:
         await started(hub)
 
-        await set_light(hub, light=STRIP, color_temp=9000, brightness=30)
+        await set_light(hub, STRIP, color_temp=9000, brightness=30)
 
         assert home.strip.changes() == [("set_state", {"brightness": 30, "color_temp": 9000})]
-        assert light(hub, STRIP) == Light(on=True, brightness=30, color_temp=9000)
+        assert now(hub, STRIP) == doing(on=True, brightness=30, color_temp=9000)
 
     async def test_a_color_stops_the_running_effect_first(self, hub: Hub, home: Home) -> None:
         home.strip.on, home.strip.effect = True, "Aurora"
         await started(hub)
 
-        await set_light(hub, light=STRIP, color="#ff0000")
+        await set_light(hub, STRIP, color="#ff0000")
 
         assert [name for name, _ in home.strip.changes()] == ["set_effect", "set_state"]
         assert home.strip.changes()[0] == ("set_effect", {"effect": "Off", "brightness": None})
@@ -531,7 +578,7 @@ class TestOperations:
     async def test_an_effect_on_a_light_that_is_off_turns_it_on(self, hub: Hub, home: Home) -> None:
         await started(hub)
 
-        await set_light(hub, light=STRIP, effect="Sunset", brightness=70)
+        await set_light(hub, STRIP, effect="Sunset", brightness=70)
 
         assert home.strip.changes() == [
             ("set_effect", {"effect": "Sunset", "brightness": 70}),
@@ -543,21 +590,21 @@ class TestOperations:
         await started(hub)
 
         with pytest.raises(InvalidArguments, match="not offered"):
-            await set_light(hub, light=BULB, effect="Aurora")
+            await set_light(hub, BULB, effect="Aurora")
 
     async def test_a_capability_the_light_lacks_is_refused(self, hub: Hub, home: Home) -> None:
         home.bulb.colors = False
         await started(hub)
 
         with pytest.raises(InvalidArguments, match="Bulb does not support color"):
-            await set_light(hub, light=BULB, color="#ff0000")
+            await set_light(hub, BULB, color="#ff0000")
         assert home.bulb.changes() == []
 
     async def test_brightness_zero_turns_the_light_off(self, hub: Hub, home: Home) -> None:
         home.bulb.on = True
         await started(hub)
 
-        await set_light(hub, light=BULB, brightness=0)
+        await set_light(hub, BULB, brightness=0)
 
         assert home.bulb.changes() == [("turn_off", {})]
         assert not light(hub, BULB).on
@@ -565,26 +612,55 @@ class TestOperations:
     async def test_a_guest_toggles_and_changes_a_light(self, hub: Hub) -> None:
         await started(hub)
 
-        await hub.operations.run("tapo.toggle", {"light": BULB}, GUEST)
+        await call(hub, BULB, TOGGLE, GUEST)
         assert light(hub, BULB).on
-        await set_light(hub, GUEST, light=BULB, brightness=20)
+        await set_light(hub, BULB, GUEST, brightness=20)
         assert light(hub, BULB).brightness == 20
-        await hub.operations.run("tapo.toggle", {"light": BULB}, GUEST)
+        await call(hub, BULB, TOGGLE, GUEST)
         assert not light(hub, BULB).on
 
     async def test_a_light_hidden_from_guests_refuses_them(self, hub: Hub) -> None:
         await started(hub)
-        await hub.connections.set_guests(BULB, False)
+        await hub.supervisor.set_guests(BULB, False)
 
         with pytest.raises(PermissionDenied):
-            await hub.operations.run("tapo.toggle", {"light": BULB}, GUEST)
+            await call(hub, BULB, TOGGLE, GUEST)
 
     async def test_an_unreachable_light_fails_the_call(self, hub: Hub, home: Home) -> None:
         await started(hub)
         home.bulb.reachable = False
 
         with pytest.raises(OperationFailed, match="unreachable"):
-            await hub.operations.run("tapo.toggle", {"light": BULB}, OWNER)
+            await call(hub, BULB, TOGGLE)
+
+
+def captured(home: Home, local_id: str) -> Call:
+    found = home.connection().entities[local_id].capture()
+    assert found is not None
+    return found
+
+
+class TestCapture:
+    async def test_a_light_with_an_effect_comes_back_to_it(self, hub: Hub, home: Home) -> None:
+        home.strip.on, home.strip.brightness, home.strip.effect = True, 40, "Aurora"
+        await started(hub)
+
+        assert captured(home, "l900_000002") == Call(
+            target=STRIP, op=SET, args={"on": True, "brightness": 40, "effect": "Aurora"}
+        )
+
+    async def test_a_light_that_is_off_comes_back_off(self, hub: Hub, home: Home) -> None:
+        home.bulb.on = True
+        await started(hub)
+        white = captured(home, "l530_000001")
+        assert white == Call(
+            target=BULB, op=SET, args={"on": True, "brightness": 60, "color_temp": 2700}
+        )
+        await call(hub, BULB, TOGGLE)
+
+        assert captured(home, "l530_000001") == Call(target=BULB, op=SET, args={"on": False})
+        await hub.supervisor.operations.call(white.target, white.op, white.args, OWNER)
+        assert now(hub, BULB) == doing(on=True, brightness=60, color_temp=2700)
 
 
 class TestPolling:
@@ -595,7 +671,7 @@ class TestPolling:
 
         await home.connection().poll()
 
-        assert light(hub, BULB) == Light(on=True, brightness=10, color="#00ff00")
+        assert now(hub, BULB) == doing(on=True, brightness=10, color="#00ff00")
 
     async def test_a_silent_light_is_offline_and_the_other_stays_live(
         self, hub: Hub, home: Home
@@ -638,7 +714,7 @@ class TestPolling:
         await restarted(hub, strip_gone)
 
         with pytest.raises(OperationFailed, match="Strip is offline"):
-            await hub.operations.run("tapo.toggle", {"light": STRIP}, OWNER)
+            await call(hub, STRIP, TOGGLE)
 
 
 class TestRediscovery:
@@ -654,7 +730,7 @@ class TestRediscovery:
         tapo = home.connection()
 
         assert status(hub, STRIP) == "offline"
-        assert entity(hub, STRIP).name == "Strip"
+        assert name(hub, STRIP) == "Strip"
         with pytest.raises(OperationFailed, match="not reachable: l900_000002"):
             await tapo.rediscover()
 
@@ -662,12 +738,11 @@ class TestRediscovery:
         logins = home.logins()
         await tapo.rediscover()
 
-        assert light(hub, STRIP) == Light(on=False, brightness=60, color_temp=2700)
-        strip = entity(hub, STRIP)
-        assert (strip.capabilities, strip.ranges["color_temp"]) == (ALL_CAPS, (2500, 9000))
+        assert now(hub, STRIP) == doing(on=False, brightness=60, color_temp=2700)
+        assert light(hub, STRIP).color_temp_range == Range(min=2500, max=9000)
         # Only the strip logs in again; the bulb answers its polls.
         assert home.logins() == [logins[0], logins[1] + 1]
-        await set_light(hub, light=STRIP, on=True)
+        await set_light(hub, STRIP, on=True)
         assert light(hub, STRIP).on
 
     async def test_a_start_that_finds_none_of_its_known_lights_keeps_them_offline(
@@ -710,7 +785,7 @@ class TestRediscovery:
 
         await home.connection().rediscover()
 
-        assert entity(hub, "tapo.l530_000003").name == "Desk"
+        assert name(hub, "tapo.l530_000003") == "Desk"
         assert light(hub, "tapo.l530_000003").on is False
 
         def desk_gone() -> None:
@@ -733,21 +808,8 @@ class TestRediscovery:
 async def until_health(hub: Hub, level: str) -> None:
     async with asyncio.timeout(WAIT):
         # Health has no change event to wait on.
-        while await health(hub) != level:  # noqa: ASYNC110
+        while (await hub.supervisor.health("tapo")).level != level:  # noqa: ASYNC110
             await asyncio.sleep(0.01)
-
-
-def test_capture_gives_the_step_that_brings_the_light_back() -> None:
-    strip = Entity.create("tapo", "tapo", "strip", Light, "Strip", ALL_CAPS)
-    on = Light(on=True, brightness=40, color="#ff0000", effect="Aurora")
-
-    assert on.capture(Ref(strip)) == Step(
-        op="tapo.set_light",
-        args={"light": "tapo.strip", "on": True, "brightness": 40, "effect": "Aurora"},
-    )
-    assert Light(on=False, brightness=40).capture(Ref(strip)) == Step(
-        op="tapo.set_light", args={"light": "tapo.strip", "on": False}
-    )
 
 
 def test_the_hub_finds_the_plugin_and_its_ui() -> None:

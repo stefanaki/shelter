@@ -1,5 +1,6 @@
 // A Tapo light: the switch, then brightness, white, colour and effects as the card grows; all
-// of them in the detail. Bounds and colours come from the entity, as the device reports them.
+// of them in the detail. Bounds and colours come from the light's state, as the device
+// reports them.
 import {
   Choices,
   ColourInput,
@@ -8,19 +9,21 @@ import {
   Inline,
   isLive,
   kelvinTone,
+  operations,
   RangeSlider,
   Stack,
   stateOf,
   Switch,
   Text,
-  useAction,
   type CardSize,
-  type EntityOut,
-  type RangeOut,
+  type Entity,
+  type Range,
   type Tone,
 } from "@shelter/sdk";
 import { useT } from "./i18n";
-import type { Light } from "./types.gen";
+import type { LightState, TapoLightSetArgs, TapoOperations } from "./types.gen";
+
+const tapo = operations<TapoOperations>();
 
 // Not empty: a toggle group reads an empty value as no selection.
 const NO_EFFECT = "__none";
@@ -38,37 +41,31 @@ export function partsFor(size: CardSize): ReadonlySet<Part> {
   return new Set(["brightness"]);
 }
 
-export function LightCard({ entity, size }: { entity: EntityOut; size: CardSize }) {
+export function LightCard({ entity, size }: { entity: Entity; size: CardSize }) {
   return <LightControls entity={entity} parts={partsFor(size)} />;
 }
 
-export function LightDetail({ entity }: { entity: EntityOut }) {
+export function LightDetail({ entity }: { entity: Entity }) {
   return <LightControls entity={entity} parts={ALL} />;
 }
 
-function LightControls({ entity, parts }: { entity: EntityOut; parts: ReadonlySet<Part> }) {
+function LightControls({ entity, parts }: { entity: Entity; parts: ReadonlySet<Part> }) {
   const t = useT();
-  const call = useAction();
-  const v = stateOf<Light>(entity);
+  const v = stateOf<LightState>(entity);
   if (!v) return null;
-  const can = (cap: string) => entity.capabilities.includes(cap);
   // A restored value may be out of date, but the light may well answer.
   const disabled = entity.state?.status === "offline";
-  const temps = entity.ranges.color_temp;
+  const temps = v.color_temp_range;
   const white = temps ? middleWhite(temps) : null;
-  const colors = entity.options.colors ?? [];
-  const effects = entity.options.effects ?? [];
+  const colors = v.colors ?? [];
+  const effects = v.effects ?? [];
 
-  const set = (args: Partial<Light>, patch: Partial<Light> = args) =>
-    void call(`${entity.plugin}.set_light`, { light: entity.id, ...args }, {
-      entityId: entity.id,
-      patch: { on: true, ...patch },
-    }).catch(() => undefined);
+  // The switch turns it on or off; every other change turns it on.
+  const set = (args: Omit<TapoLightSetArgs, "on">, patch: Partial<LightState> = args) =>
+    void tapo.call(entity.id, "tapo.light.set", args, { optimistic: { entityId: entity.id, patch: { on: true, ...patch } } }).catch(() => undefined);
   const setColor = (color: string) => set({ color }, { color, color_temp: null, effect: null });
   const toggle = () =>
-    void call(`${entity.plugin}.toggle`, { light: entity.id }, { entityId: entity.id, patch: { on: !v.on } }).catch(
-      () => undefined,
-    );
+    void tapo.call(entity.id, "tapo.light.toggle", {}, { optimistic: { entityId: entity.id, patch: { on: !v.on } } }).catch(() => undefined);
   const stopEffect = () => {
     if (v.color) setColor(v.color);
     else if (white != null) set({ color_temp: v.color_temp ?? white }, { effect: null });
@@ -88,12 +85,12 @@ function LightControls({ entity, parts }: { entity: EntityOut; parts: ReadonlySe
         </Stack>
         <Switch checked={v.on} disabled={disabled} aria-label={t("light.power")} onCheckedChange={toggle} />
       </Inline>
-      {parts.has("brightness") && can("brightness") && entity.ranges.brightness && (
+      {parts.has("brightness") && v.brightness_range && (
         <RangeSlider
           entity={entity}
-          range="brightness"
+          range="brightness_range"
           label={t("light.brightness")}
-          value={v.brightness ?? entity.ranges.brightness.max}
+          value={v.brightness ?? v.brightness_range.max}
           // Brightness 0 turns the light off; the switch does that.
           min={1}
           format={(b) => `${b}%`}
@@ -101,10 +98,10 @@ function LightControls({ entity, parts }: { entity: EntityOut; parts: ReadonlySe
           onCommit={(brightness) => set({ brightness })}
         />
       )}
-      {parts.has("white") && can("color_temp") && temps && (
+      {parts.has("white") && temps && (
         <RangeSlider
           entity={entity}
-          range="color_temp"
+          range="color_temp_range"
           label={t("light.colorTemp")}
           // No value in colour mode: the light shows a colour, not a white.
           value={v.color_temp ?? null}
@@ -114,20 +111,20 @@ function LightControls({ entity, parts }: { entity: EntityOut; parts: ReadonlySe
           onCommit={(color_temp) => set({ color_temp }, { color_temp, color: null, effect: null })}
         />
       )}
-      {parts.has("colour") && can("color") && colors.length > 0 && (
+      {parts.has("colour") && v.features.color && colors.length > 0 && (
         <ColourSwatches
           entity={entity}
-          option="colors"
+          list="colors"
           label={t("light.color")}
           selected={color ? nearestColor(color, colors) : null}
           disabled={disabled}
           onSelect={setColor}
         />
       )}
-      {parts.has("colour") && can("color") && colors.length === 0 && (
+      {parts.has("colour") && v.features.color && colors.length === 0 && (
         <ColourInput label={t("light.color")} value={color ?? "#ffffff"} disabled={disabled} onPick={setColor} />
       )}
-      {parts.has("effects") && can("effects") && effects.length > 0 && (
+      {parts.has("effects") && effects.length > 0 && (
         <Stack gap={1.5}>
           <Text role="body">{t("light.effect")}</Text>
           <Choices
@@ -144,26 +141,22 @@ function LightControls({ entity, parts }: { entity: EntityOut; parts: ReadonlySe
 }
 
 /** A light that is on: its colour, or its white, at its brightness (docs/ui.md U19). */
-export function lightTone(entity: EntityOut): Tone | null {
-  const v = stateOf<Light>(entity);
+export function lightTone(entity: Entity): Tone | null {
+  const v = stateOf<LightState>(entity);
   if (!v?.on) return null;
-  const level = v.brightness == null ? undefined : v.brightness / (entity.ranges.brightness?.max ?? 100);
+  const level = v.brightness == null ? undefined : v.brightness / (v.brightness_range?.max ?? 100);
   return (v.color ? hexTone(v.color, level) : null) ?? kelvinTone(v.color_temp ?? PLAIN_WHITE, level);
 }
 
 /** The white in the middle of the light's range, on the slider's step (counted from its min). */
-export function middleWhite(range: RangeOut): number {
+export function middleWhite(range: Range): number {
   const steps = Math.round((range.max - range.min) / 2 / TEMP_STEP);
   return Math.min(range.max, range.min + steps * TEMP_STEP);
 }
 
 /** #rrggbb -> [hue 0-360, saturation 0-100], like the plugin's Python side. */
 export function hexToHs(hex: string): [number, number] {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [
-    number,
-    number,
-    number,
-  ];
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
   const max = Math.max(r, g, b);
   const d = max - Math.min(r, g, b);
   const s = max === 0 ? 0 : d / max;
