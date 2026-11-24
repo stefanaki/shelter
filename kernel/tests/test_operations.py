@@ -13,7 +13,7 @@ from hello_plugin import (
     Other,
     Radio,
     Tower,
-    stop,
+    keep_down,
     store_attic,
 )
 from pydantic import JsonValue
@@ -146,7 +146,7 @@ class TestTargets:
 class TestDown:
     async def test_an_entity_of_a_stopped_connection_is_unavailable(self, tmp_path: Path) -> None:
         async with hub(tmp_path) as (kernel, _):
-            await stop(kernel, "home")
+            await keep_down(kernel, "home")
 
             with pytest.raises(ConnectionUnavailable, match="home"):
                 await kernel.call("home.desk", "hello.lamp.set", {"on": True})
@@ -178,7 +178,7 @@ class TestDown:
 
     async def test_a_connection_that_does_not_run_is_unavailable(self, tmp_path: Path) -> None:
         async with hub(tmp_path) as (kernel, _):
-            await stop(kernel, "home")
+            await keep_down(kernel, "home")
 
             with pytest.raises(ConnectionUnavailable, match="home"):
                 await kernel.call("home", "hello.scan")
@@ -311,7 +311,7 @@ class TestEntityArguments:
         async with hub(tmp_path) as (kernel, _):
             cabin = await kernel.start("hello", "cabin", Hello)
             cabin.add(Door("porch"))
-            await stop(kernel, "cabin")
+            await keep_down(kernel, "cabin")
 
             with pytest.raises(ConnectionUnavailable, match="cabin"):
                 await kernel.call("home.desk", "hello.lamp.follow", {"door": "cabin.porch"})
@@ -366,7 +366,7 @@ class TestRoles:
         async with hub(tmp_path) as (kernel, _):
             cabin = await kernel.start("hello", "cabin", Hello)
             cabin.add(Door("porch"))
-            await stop(kernel, "cabin")
+            await keep_down(kernel, "cabin")
 
             for door in ("cabin.porch", "cabin.attic"):
                 with pytest.raises(PermissionDenied) as refused:

@@ -1,5 +1,6 @@
 """Tiny inline plugins for the operation tests: `hello` has lamps and doors, and `hello` and
-`other` both have speakers of one interface."""
+`other` both have speakers of one interface. `keep_down` and `store_attic` give a test a
+connection that does not run, on the real supervisor."""
 
 import asyncio
 from abc import abstractmethod
@@ -176,7 +177,7 @@ OTHER = Plugin("other", "Other", Other, types=[Tower])
 PLUGINS = [HELLO, OTHER]
 
 
-async def stop(kernel: Kernel, connection: str) -> None:
+async def keep_down(kernel: Kernel, connection: str) -> None:
     """Stop a running connection. It stays enabled, but its next start hangs."""
     await kernel.supervisor.change(connection, {"hang": True})
 
@@ -186,10 +187,10 @@ async def store_attic(tmp_path: Path) -> None:
     of its lamp `bulb`. The hub restores the bulb, and the attic never runs."""
     database = await Database.open(tmp_path / "shelter.db")
     try:
-        attic = StoredConnection("attic", "hello", True, {"hang": True}, {})
+        attic = StoredConnection("attic", "hello", enabled=True, settings={"hang": True}, guests={})
         await ConnectionRows(database, lambda: 1.0).add(attic)
         value = LampState().model_dump(mode="json")
-        bulb = StoredState("attic.bulb", "Bulb", Lamp.types, False, value, 1.0)
+        bulb = StoredState("attic.bulb", "Bulb", Lamp.types, guests=False, value=value, at=1.0)
         await LastStates(database).save([bulb])
     finally:
         await database.close()

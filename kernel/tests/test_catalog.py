@@ -14,7 +14,7 @@ from hello_plugin import (
     Other,
     Radio,
     Tower,
-    stop,
+    keep_down,
     store_attic,
 )
 from pydantic import JsonValue
@@ -76,11 +76,15 @@ class TestOperations:
                     catalog.spec("connections.rename")
                 with pytest.raises(NotFound, match=r"connections\.rename"):
                     catalog.validate(rename)
+                with pytest.raises(NotFound, match=r"connections\.rename"):
+                    catalog.schema("connections.rename")
 
     async def test_an_unknown_operation_is_not_found(self, tmp_path: Path) -> None:
         async with supervising(tmp_path, PLUGINS) as kernel:
             with pytest.raises(NotFound, match=r"hello\.nope"):
                 kernel.operations.catalog.spec("hello.nope")
+            with pytest.raises(NotFound, match=r"hello\.nope"):
+                kernel.operations.catalog.schema("hello.nope")
 
 
 class TestSchema:
@@ -236,7 +240,7 @@ class TestValidate:
         self, tmp_path: Path
     ) -> None:
         async with hub(tmp_path) as (kernel, _):
-            await stop(kernel, "home")
+            await keep_down(kernel, "home")
 
             validate(kernel, "home.desk", "hello.lamp.set_white", {"kelvin": 99999})
             validate(kernel, "home.desk", "hello.lamp.follow", {"door": "home.front"})
@@ -249,6 +253,7 @@ class TestValidate:
             await kernel.supervisor.set_enabled("home", False)
 
             validate(kernel, "home.desk", "hello.lamp.set", {"on": True})
+            validate(kernel, "home", "hello.scan", {})
 
     async def test_a_call_on_a_restored_entity_passes(self, tmp_path: Path) -> None:
         await store_attic(tmp_path)

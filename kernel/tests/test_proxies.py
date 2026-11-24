@@ -14,7 +14,7 @@ from hello_plugin import (
     Radio,
     Speaker,
     Tower,
-    stop,
+    keep_down,
     store_attic,
 )
 from shelter.operations import Proxies
@@ -54,6 +54,7 @@ class Odd(Lamp, package="hello"):
         return "odd"
 
 
+# A connection adds only entities whose class is in its plugin's `types`.
 HELLO = Plugin("hello", "Hello", Hello, types=[Lamp, Door, Radio, Moody])
 PLUGINS = [HELLO, OTHER]
 
@@ -215,7 +216,7 @@ class TestFinding:
     async def test_a_proxy_of_a_stopped_connection_is_unavailable(self, tmp_path: Path) -> None:
         async with hub(tmp_path) as (kernel, _, other):
             desk = other.hub.get(Lamp, "home.desk")
-            await stop(kernel, "home")
+            await keep_down(kernel, "home")
 
             with pytest.raises(ConnectionUnavailable, match="home"):
                 await desk.set(True)
