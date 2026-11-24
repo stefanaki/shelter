@@ -254,6 +254,15 @@ count will grow, as v2's did.
   `clients.watch_revoked` registers through the connection, and the connection calls the
   returned remover on stop. A test shows that a stopped connection's revocation watcher is
   not called.
+- **Operations** (built in slice 6, wired here): the supervisor implements
+  `shelter.operations.Connections`: `plugins()` maps every connection it knows (running,
+  stopped or disabled) to its plugin id, and `running(id)` gives the object of a running
+  one. The assembly builds `Proxies(registry)` and `Operations(installed plugins, registry,
+  supervisor, proxies)`. The hub door's `get` and `all` are `proxies.get` and
+  `proxies.all`, `catalog` is `operations.catalog`, and `call` is `operations.call` with
+  the caller `Caller("owner", <connection id>)` when none is given. The operation tests
+  use `kernel/tests/hub_assembly.py` (`TestHub`, a stand-in for the supervisor); move them
+  onto the real supervisor and remove `TestHub`.
 
 ### 8. Kernel: clients and pairing
 - **Build:** paired clients, hashed tokens, roles, pairing with approval, revocation.
@@ -297,6 +306,11 @@ count will grow, as v2's did.
   `setup` operations.
 - **Architecture:** §4.7, §5.3, §11 (`connections.get` is not ported).
 - **From v2:** `hub/…/admin_ops.py`, `suggest.py`.
+- **Operations** (slice 6): `Operations.add_kernel(namespace, handlers)` registers a
+  handler class's `@action` and `@query` methods; it refuses one for guests or the agent,
+  a namespace that is a plugin id, and a namespace added twice. A kernel operation's
+  target is its namespace. `hub.catalog` does not list them (v2's `KERNEL_NAMESPACES`);
+  `OperationCatalog.find` gives their specs to the kernel.
 - **Done when:** v2's `test_admin_ops.py` passes; an owner's view of a connection names its
   setup operations, and a guest cannot call one; a stopped connection's setup action is
   `unavailable` (the rest of v2's `hub/tests/test_oauth.py`, removed in slice 3).
@@ -341,6 +355,8 @@ count will grow, as v2's did.
 - **Makefile:** `tailscale` returns (`shelter service tailscale`).
 - **Clients:** the assembly watches revocation with `PairedClients.watch_revoked` (v2's
   `clients.on_revoke(self.sessions.revoked)` in `hub.py`).
+- **Typegen** of operations: the plugins' specs are `operations.catalog.operations()`; the
+  kernel's are not in it, so read them with `OperationCatalog.find` or add a lister.
 
 ## The web on v3
 
@@ -412,6 +428,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `automation` entity, the page and the editor.
 - **Architecture:** §7.3, §8.
 - **From v2:** `hub/…/automation/connection.py`, `ui/`.
+- **Steps** (slice 6): `catalog.schema` lists a step's targets under `x-shelter-targets`
+  (the running ones, as v2's `serving`). The kernel's operations are not in the catalog, so
+  `catalog.spec` and `validate` say `NotFound` for one: v2's `refusal` drops its
+  `KERNEL_NAMESPACES` check. `validate` raises `NotFound` for an unknown target too.
 - **Done when:** v2's editor and page tests and the e2e spec pass; a step saves while its
   connection is down.
 
@@ -440,6 +460,11 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Settings:** v2's `LLMSettings` and `AgentSettings` (in `hub/…/config.py`, in git at
   `7e940ae`; slice 4 removed them) become the agent connection's settings, with v2's
   `test_config.py` cases for them: the API key stays secret, `max_rounds` is bounded.
+- **Tools** (slice 6): a tool's targets are `catalog.schema(op)["x-shelter-targets"]`;
+  for a guest, keep those that `hub.entities()` shows to guests (v2 filtered by role). v2's
+  toolset also carried the guidance of the plugins with a running connection
+  (`Operations.running_plugins`); the hub door has no member for it yet: decide where it
+  comes from here.
 - **Done when:** v2's `test_agent.py`, `_llm.py`, `_snapshot.py` and `_store.py` pass; a
   `confirm` operation runs only after the person's answer.
 
