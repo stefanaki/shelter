@@ -74,9 +74,6 @@ def helps(form: FormSpec) -> list[str]:
     return found
 
 
-ADVANCED_GROUP = ("Advanced", True)
-
-
 def slot_at(plugin_id: str, path: tuple[str, ...]) -> Slot:
     """The slot at `path` in a plugin's settings form: field names, through list items."""
     found = fields(plugin_id)[path[0]]

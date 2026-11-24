@@ -162,6 +162,6 @@ describe("pluginUi", () => {
     const preset = join(import.meta.dirname, "vite.ts");
     const script = `const { pluginUi } = await import(${JSON.stringify(preset)}); console.log(typeof pluginUi);`;
 
-    expect(execFileSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8" }).trim()).toBe("function");
+    expect(execFileSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8", timeout: 10000 }).trim()).toBe("function");
   });
 });

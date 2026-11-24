@@ -1,8 +1,10 @@
-from shelter_core import Connection
+from shelter_core import Connection, Locale
 
 from shelter_weather import open_meteo
-from shelter_weather.entities import Forecast, forecast_state
+from shelter_weather.entities import Forecast, ForecastState
+from shelter_weather.forecast import Reading
 from shelter_weather.settings import WeatherSettings
+from shelter_weather.window import window
 
 LOCAL_ID = "home"
 
@@ -27,3 +29,24 @@ class Weather(Connection[WeatherSettings]):
             alert_hours=self.settings.alert_hours,
             locale=self.locale,
         )
+
+
+def forecast_state(
+    reading: Reading, *, location: str, alert_hours: int, locale: Locale
+) -> ForecastState:
+    ahead = window(reading.hourly[:alert_hours], wind_unit=reading.units.wind_speed, locale=locale)
+    return ForecastState(
+        location=location,
+        temperature=reading.current.temperature,
+        code=reading.current.code,
+        rain_peak_mm=ahead.rain_peak_mm,
+        rain_prob=ahead.rain_prob,
+        snow_cm=ahead.snow_cm,
+        gust_max=ahead.gust_max,
+        thunder=ahead.thunder,
+        alert=ahead.alert,
+        units=reading.units,
+        current=reading.current,
+        hourly=reading.hourly,
+        daily=reading.daily,
+    )

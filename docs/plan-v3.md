@@ -1167,3 +1167,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   every connection running, every automation, conversation and push subscription present,
   and no settings entered again; the checklist has been run on the home; `v3` is merged
   to `main`.
+- **From 18:** the import maps each v2 step's operation id to v3's. Each plugin slice adds
+  the rows of its operations whose id or arguments changed:
+
+  | v2 step | v3 `Call` |
+  |---|---|
+  | `{op: "weather.refresh", args: {forecast: <id>}}` | `Call(target=<id>, op="weather.forecast.refresh", args={})`; the `forecast` argument goes |

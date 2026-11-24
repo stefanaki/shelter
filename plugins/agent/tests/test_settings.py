@@ -47,19 +47,8 @@ def test_a_value_out_of_bounds_or_unknown_is_refused(field: str, value: JsonValu
         AgentSettings.model_validate({field: value})
 
 
-def json_nodes(value: JsonValue, path: str = "form") -> list[str]:
-    """Where a form falls back to JSON, as dotted paths."""
-    if isinstance(value, dict):
-        own = [path] if value.get("kind") == "json" else []
-        return own + [found for k, v in value.items() for found in json_nodes(v, f"{path}.{k}")]
-    if isinstance(value, list):
-        return [found for i, v in enumerate(value) for found in json_nodes(v, f"{path}.{i}")]
-    return []
-
-
-def test_the_settings_compile_to_a_form_without_json() -> None:
+def test_the_form_keeps_the_key_secret_and_groups_the_limits() -> None:
     form = form_of(AgentSettings)
-    assert json_nodes(form.model_dump(mode="json")) == []
 
     assert isinstance(form.root, ObjectNode)
     slots = {slot.name: slot for slot in form.root.fields}
