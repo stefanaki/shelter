@@ -19,6 +19,7 @@ async function imagesSettled(page: Page): Promise<void> {
 
 test("the news page: all the groups' headlines, then one group's", async ({ page }) => {
   await openShell(page, "/#/page/news.news", { news: true });
+  await expect(page.getByRole("banner").getByRole("heading", { name: "News" })).toBeVisible();
   const news = page.locator('[data-page="news.news"]');
   await expect(news.getByRole("tab", { name: "All" })).toHaveAttribute("aria-selected", "true");
   await expect(news.getByRole("link").first()).toContainText("Harbour reopens");
@@ -39,6 +40,7 @@ test("the news page: all the groups' headlines, then one group's", async ({ page
 
 test("a guest reads the news page", async ({ page }) => {
   await openShell(page, "/#/page/news.news", { news: true, role: "guest" });
+  await expect(page.getByRole("banner").getByRole("heading", { name: "News" })).toBeVisible();
   const news = page.locator('[data-page="news.news"]');
   await expect(news.getByRole("tab", { name: "Tech" })).toBeVisible();
   await expect(news.getByRole("link").first()).toContainText("Harbour reopens");

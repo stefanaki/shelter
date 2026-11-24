@@ -12,7 +12,7 @@ from shelter_news.merge import Article, Source, merge
 from shelter_news.parse import PARSER_VERSION, parse
 from shelter_news.settings import FeedSource, NewsSettings
 
-CACHE = "feeds"  # store key
+CACHE = "feeds"
 
 
 class News(Connection[NewsSettings]):
