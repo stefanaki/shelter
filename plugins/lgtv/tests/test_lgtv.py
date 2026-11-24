@@ -300,7 +300,9 @@ class TestStart:
 
         assert value(hub) == LgTvState(on=False, address=HOST, features=LgTvFeatures(wake=True))
 
-    async def test_app_names_survive_the_tv_being_off(self, hub: Hub, tv: FakeTv) -> None:
+    async def test_app_names_and_levels_survive_the_tv_being_off(
+        self, hub: Hub, tv: FakeTv
+    ) -> None:
         await started(hub)
         await hub.supervisor.set_enabled("lgtv", False)
         tv.powered = False
@@ -309,6 +311,7 @@ class TestStart:
 
         v = value(hub)
         assert not v.on
+        assert (v.volume, v.muted) == (12, False)
         assert sorted(a.id for a in v.apps) == sorted(APPS)
         with pytest.raises(OperationFailed, match=r"^the TV is off$"):
             await run(hub, "media.tv.open", app="netflix")
@@ -357,6 +360,7 @@ class TestPower:
 
         await run(hub, "media.tv.power", on=False)
         await eventually(lambda: not value(hub).on)
+        assert (value(hub).volume, value(hub).muted) == (12, False)
         await run(hub, "media.tv.power", on=True)
 
         assert tv.wakes == [(MAC, HOST)]

@@ -15,6 +15,7 @@ from typing import Any, cast
 from aiowebostv import WebOsClient, WebOsTvPairError
 
 CONNECT_TIMEOUT = 10.0
+DISCONNECT_TIMEOUT = 5.0
 
 _log = logging.getLogger(__name__)
 
@@ -24,7 +25,7 @@ class PairingRejected(Exception):
 
 
 class NotConnected(Exception):
-    """A command needs the TV's connection, and there is none."""
+    pass
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,7 +124,9 @@ class WebOsDriver:
         except WebOsTvPairError as err:
             raise PairingRejected(str(err)) from err
         except BaseException:
-            await self._client.disconnect()
+            with contextlib.suppress(TimeoutError):
+                async with asyncio.timeout(DISCONNECT_TIMEOUT):
+                    await self._client.disconnect()
             raise
 
     async def wait_closed(self) -> None:
@@ -139,7 +142,6 @@ class WebOsDriver:
             await self._client.disconnect()
 
     async def wake(self) -> None:
-        """Send Wake-on-LAN."""
         await asyncio.to_thread(send_wol, self._mac, self._host)
 
     def _require(self) -> WebOsClient:

@@ -16,6 +16,9 @@ const tvValue: LgTvState = {
   features: { wake: true },
 };
 
+// As the plugin sends a TV that is off: nothing on screen, the last levels kept.
+const OFF: Partial<LgTvState> = { on: false, app: null, app_name: null, input: null };
+
 let sent: { target: string; op: string; args: object }[] = [];
 
 const show = (value: Partial<LgTvState>, size: keyof CardSizes = "default") => {
@@ -57,7 +60,7 @@ test("the input on screen is shown in place of the app, with the volume", () => 
 });
 
 test("the switch turns the TV on, and an off TV shows no volume", () => {
-  show({ on: false });
+  show(OFF);
   expect(screen.getByText("Off")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Volume up" })).toBeNull();
   fireEvent.click(screen.getByRole("switch", { name: "Power" }));
@@ -95,7 +98,11 @@ test("the arrows on the tallest card press the TV's keys", () => {
 });
 
 test("a TV without volume or mute shows no keys for them", () => {
-  show({ volume: null, muted: null });
+  const view = show({ volume: null, muted: null });
   expect(screen.getByRole("switch", { name: "Power" })).toBeTruthy();
   expect(screen.queryByRole("button")).toBeNull();
+  view.unmount();
+  show({ volume: null, muted: null }, "max");
+  expect(screen.getByRole("switch", { name: "Power" })).toBeTruthy();
+  expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Up", "Left", "OK", "Right", "Down"]);
 });

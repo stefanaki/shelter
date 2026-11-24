@@ -37,11 +37,15 @@ class LgTv(Connection[LgTvSettings]):
         self._tv = Television(LOCAL_ID, self.settings.name, self._driver, self._kick.set)
         self._apps: dict[str, str] = {}
         self._inputs: tuple[TvInputInfo, ...] = ()
+        # The last level the TV reported, kept while it is off: None would mean it has none.
+        self._volume: int | None = None
+        self._muted: bool | None = None
         self._devmode_hours_left: float | None = None
         self._pairing_problem: str | None = None
 
     async def start(self) -> None:
         self._apps = await self._load_apps()
+        self._keep_last_levels()
         self.add(self._tv)
         self._driver.on_change(self._publish)
         await self._publish()
@@ -63,7 +67,11 @@ class LgTv(Connection[LgTvSettings]):
     async def health(self) -> str | None:
         return self._pairing_problem
 
-    # -- connection and state --
+    def _keep_last_levels(self) -> None:
+        """Volume and mute from the run before, so a TV that is off still shows it has them."""
+        last = self.hub.state(f"{self.id}.{LOCAL_ID}")
+        if last is not None and isinstance(last.value, LgTvState):
+            self._volume, self._muted = last.value.volume, last.value.muted
 
     async def _load_apps(self) -> dict[str, str]:
         """App names, kept so the card lists them while the TV is off."""
@@ -122,6 +130,10 @@ class LgTv(Connection[LgTvSettings]):
             self._apps = dict(snap.apps)
         if snap.inputs:
             self._inputs = snap.inputs
+        if snap.volume is not None:
+            self._volume = snap.volume
+        if snap.muted is not None:
+            self._muted = snap.muted
         self._tv.show(self._state(snap))
         # Saved after the state is set, so a later publish cannot be overtaken by this one.
         if new_apps:
@@ -135,8 +147,8 @@ class LgTv(Connection[LgTvSettings]):
             on=on,
             app=snap.app if on else None,
             app_name=self._app_name(snap) if on and snap.app else None,
-            volume=snap.volume,
-            muted=snap.muted,
+            volume=self._volume,
+            muted=self._muted,
             sound_output=snap.sound_output,
             apps=tuple(TvApp(id=app_id, name=title) for app_id, title in apps),
             inputs=tuple(
@@ -155,9 +167,7 @@ class LgTv(Connection[LgTvSettings]):
         shown = next((i for i in self._inputs if i.app_id == snap.app), None)
         return shown.name if shown else snap.app
 
-    # -- Developer Mode --
-
-    @action("Renew the TV's Developer Mode session now", setup=True, timeout=45)
+    @action("Renew Developer Mode now (needs the token)", setup=True, timeout=45)
     async def renew_devmode(self) -> None:
         if not self.settings.devmode_token:
             raise InvalidArguments("no Developer Mode token is set up")

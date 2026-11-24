@@ -13,7 +13,6 @@ TIMEOUT = 20.0
 
 
 async def renew(http: httpx.AsyncClient, token: str) -> float:
-    """Renew the session and return the hours left."""
     await _request(http, "ResetDevModeSession", token)
     reply = await _request(http, "CheckDevModeSession", token)
     # The time left comes back in errorMsg, as "HHH:MM:SS".

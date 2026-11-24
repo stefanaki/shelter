@@ -24,6 +24,9 @@ const tvValue: LgTvState = {
   features: { wake: true },
 };
 
+// As the plugin sends a TV that is off: nothing on screen, the last levels kept.
+const OFF: Partial<LgTvState> = { on: false, app: null, app_name: null, input: null };
+
 let sent: { target: string; op: string; args: object }[] = [];
 
 const show = (value: Partial<LgTvState>) => {
@@ -89,10 +92,11 @@ test("power turns the TV off; an off TV takes only the power key", () => {
   press("Power");
   expect(sent).toEqual([{ target: "lgtv.tv", op: "media.tv.power", args: { on: false } }]);
   unmount();
-  show({ on: false });
+  show(OFF);
   expect((button("Power") as HTMLButtonElement).disabled).toBe(false);
-  expect((button("Up") as HTMLButtonElement).disabled).toBe(true);
-  expect((button("Volume up") as HTMLButtonElement).disabled).toBe(true);
+  for (const name of ["Up", "Volume up", "Mute", "Next channel", "Play"]) {
+    expect((button(name) as HTMLButtonElement).disabled).toBe(true);
+  }
   expect(screen.queryByRole("radiogroup", { name: "Apps" })).toBeNull();
 });
 
