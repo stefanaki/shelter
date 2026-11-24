@@ -7,6 +7,7 @@ from shelter_core import (
     Entity,
     Plugin,
     PluginContractError,
+    PublicRequest,
     RouteRequest,
     RouteResponse,
     Settings,
@@ -44,6 +45,10 @@ async def nothing() -> None: ...
 
 
 async def empty(request: RouteRequest) -> RouteResponse:
+    return RouteResponse()
+
+
+async def anonymous(request: PublicRequest) -> RouteResponse:
     return RouteResponse()
 
 
@@ -118,11 +123,19 @@ class TestConnection:
         box, host = new_box()
 
         box.route("image/{ref}", empty)
-        box.route("oauth", empty, public=True, timeout=30)
+        box.route("stream/{path:path}", empty, guests=True, timeout=20)
 
-        image, oauth = host.routes["image/{ref}"], host.routes["oauth"]
-        assert (image.guests, image.public, image.timeout) == (False, False, 10.0)
-        assert (oauth.guests, oauth.public, oauth.timeout) == (False, True, 30)
+        image, stream = host.routes["image/{ref}"], host.routes["stream/{path:path}"]
+        assert (image.guests, image.timeout) == (False, 10.0)
+        assert (stream.guests, stream.timeout) == (True, 20)
+
+    def test_a_public_route_is_registered_apart(self) -> None:
+        box, host = new_box()
+
+        box.public_route("oauth", anonymous, timeout=30)
+
+        assert host.routes == {}
+        assert host.public_routes["oauth"].timeout == 30
 
     def test_a_connection_must_start(self) -> None:
         class Idle(Connection[Settings]):

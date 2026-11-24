@@ -209,10 +209,10 @@ count will grow, as v2's did.
 - **Build:** stored connections to running ones: start under a timeout, `every` and
   `spawn`, stop, backoff, health, `save_settings`, guest overrides, discovery by entry
   point. The connection's context with every member of §4.1 (`ConnectionHost`), and the
-  hub door (`get`, `all`, `watch`, `call`, `catalog`, `clients`, `public_url`). A
-  connection adds only entities whose class is in its plugin's `types`, so the static
-  catalog is complete (v2 refused an operation's entity type that the plugin did not
-  list).
+  hub door (`state`, `entities`, `get`, `all`, `watch`, `call`, `catalog`, `clients`,
+  `public_url`). A connection adds only entities whose class is in its plugin's `types`,
+  so the static catalog is complete (v2 refused an operation's entity type that the
+  plugin did not list).
 - **Architecture:** §5.1, §4.4.
 - **From v2:** `hub/…/supervisor.py`, `supervised.py`, `connections.py`, `scope.py`,
   `advanced.py`, `health.py`, `backoff.py`, `discovery.py`.
@@ -265,7 +265,8 @@ count will grow, as v2's did.
   bundles and their manifests, with `pages`.
 - **Architecture:** §4.5, §5.4 (HTTP), §8.
 - **From v2:** `hub/…/http/`, `routes.py`, `uis.py`. `http/media.py` and `http/video.py`
-  stay in the quarry for slices 31 and 32. Slice 3 moved `http/oauth.py` into `OAuthLogin`.
+  stay in the quarry for slices 31 and 32. Slice 3 moved `http/oauth.py` into `OAuthLogin`,
+  and the status map of `http/errors.py` into core's `http_status`, which the kernel uses.
 - **Done when:** a test plugin serves bytes and a streamed body through a route; a guest
   is refused an owner route; a public route answers without a token; an `OAuthLogin`
   finishes a login through its route.
@@ -451,7 +452,11 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `StreamStatus` and `Feed` in slice 27). A source refuses viewers by raising from
   `stream` (v2's `Streams.report`); v2's registry tests of it are ported here.
 - **Routes are GET only** (§4.5): v2's WebRTC offer (a POST) becomes an operation, and MSE
-  (a WebSocket) a streamed GET body.
+  (a WebSocket) a streamed GET body. Test what that costs: the codec list moves to the
+  query string; go2rtc's MIME type moves into `content-type`, so the handler waits for
+  go2rtc's first message within the route's timeout; a failure mid-stream loses the close
+  reason that `webos/app/src/live.ts` shows; on a plain-http LAN (HTTP/1.1) each MSE or
+  MJPEG body holds one of Chromium's 6 connections per host.
 - **Done when:** v2's `test_streams.py` and `test_video.py` pass with a test
   `StreamSource` that gives a feed.
 

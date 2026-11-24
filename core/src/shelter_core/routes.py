@@ -15,15 +15,15 @@ def route_path(connection: str, path: str) -> str:
 
 
 @dataclass(frozen=True, slots=True)
-class RouteRequest:
-    """A GET of a connection's route.
+class PublicRequest:
+    """A GET of a connection's route as a public route's handler gets it: with no caller,
+    since the request may carry no token.
 
-    `caller`: None on a public route. `values`: the path's `{name}` values, decoded.
-    `query`: the query string as sent, without `?`. `headers`: by lowercase name, without
-    the client's credentials (`authorization`, `cookie`).
+    `values`: the path's `{name}` values, decoded. `query`: the query string as sent,
+    without `?`. `headers`: by lowercase name, without the client's credentials
+    (`authorization`, `cookie`).
     """
 
-    caller: Caller | None
     values: Mapping[str, str]
     query: str
     headers: Mapping[str, str]
@@ -32,6 +32,13 @@ class RouteRequest:
     def params(self) -> dict[str, str]:
         """The query's parameters, decoded. Of a repeated name, the last one counts."""
         return dict(parse_qsl(self.query))
+
+
+@dataclass(frozen=True, slots=True)
+class RouteRequest(PublicRequest):
+    """A GET of a connection's route by a paired client, whose role the kernel checked."""
+
+    caller: Caller
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,3 +53,4 @@ class RouteResponse:
 
 
 type RouteHandler = Callable[[RouteRequest], Awaitable[RouteResponse]]
+type PublicHandler = Callable[[PublicRequest], Awaitable[RouteResponse]]

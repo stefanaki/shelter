@@ -20,6 +20,7 @@ from shelter_core.errors import (
     PluginContractError,
     ShelterError,
     describe_error,
+    http_status,
 )
 from shelter_core.events import Event
 from shelter_core.hub import (
@@ -27,6 +28,7 @@ from shelter_core.hub import (
     Change,
     Clients,
     EntityAdded,
+    EntityInfo,
     EntityRemoved,
     EntityState,
     EventEmitted,
@@ -39,7 +41,14 @@ from shelter_core.oauth import OAuthCode, OAuthFinish, OAuthLogin, OpenUrl, Pkce
 from shelter_core.operations import OperationFn, OperationMeta, action, operation_meta, query
 from shelter_core.plugin import Plugin
 from shelter_core.processes import Processes, ProcessState, ProcessStatus
-from shelter_core.routes import RouteHandler, RouteRequest, RouteResponse, route_path
+from shelter_core.routes import (
+    PublicHandler,
+    PublicRequest,
+    RouteHandler,
+    RouteRequest,
+    RouteResponse,
+    route_path,
+)
 from shelter_core.settings import PublicSettings, Secret, Settings
 from shelter_core.specs import OperationSpec, read_operation
 from shelter_core.state import EntityStatus, OneOf, ReportedStatus, State, Within
@@ -66,6 +75,7 @@ __all__ = [
     "Entity",
     "EntityAdded",
     "EntityHost",
+    "EntityInfo",
     "EntityRemoved",
     "EntityState",
     "EntityStatus",
@@ -96,6 +106,8 @@ __all__ = [
     "ProcessState",
     "ProcessStatus",
     "Processes",
+    "PublicHandler",
+    "PublicRequest",
     "PublicSettings",
     "Range",
     "ReportedStatus",
@@ -121,6 +133,7 @@ __all__ = [
     "describe_error",
     "entity_operations",
     "forms",
+    "http_status",
     "operation_meta",
     "query",
     "read_operation",

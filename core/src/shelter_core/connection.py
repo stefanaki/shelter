@@ -11,7 +11,7 @@ from shelter_core.channels import ChannelHandler
 from shelter_core.entities import Entity
 from shelter_core.hub import Hub
 from shelter_core.processes import Processes
-from shelter_core.routes import ROUTE_TIMEOUT, RouteHandler
+from shelter_core.routes import ROUTE_TIMEOUT, PublicHandler, RouteHandler
 from shelter_core.settings import Settings
 from shelter_core.state import State
 from shelter_core.store import Store
@@ -49,9 +49,8 @@ class ConnectionHost[S: Settings](Protocol):
     def spawn(self, coro: Coroutine[object, object, None]) -> None: ...
     async def save_settings(self, changes: Mapping[str, object]) -> None: ...
     def channel(self, name: str, handler: ChannelHandler) -> str: ...
-    def route(
-        self, path: str, handler: RouteHandler, *, guests: bool, public: bool, timeout: float
-    ) -> None: ...
+    def route(self, path: str, handler: RouteHandler, *, guests: bool, timeout: float) -> None: ...
+    def public_route(self, path: str, handler: PublicHandler, *, timeout: float) -> None: ...
 
 
 # Covariant, so a `type[Connection[TapoSettings]]` is a `type[Connection[Settings]]`.
@@ -61,7 +60,7 @@ S = TypeVar("S", bound=Settings, covariant=True)
 class Connection(ABC, Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare variance)
     """Base class of a plugin's connection: `class Tapo(Connection[TapoSettings])`. Its
     `@action` and `@query` methods are the operations `<plugin id>.<method>`. Everything it
-    may use is ready in `__init__`."""
+    may use is ready in `__init__`. The kernel builds it again for each start."""
 
     def __init__(self, host: ConnectionHost[S]) -> None:
         self._host = host
@@ -140,18 +139,24 @@ class Connection(ABC, Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare
         handler: RouteHandler,
         *,
         guests: bool = False,
-        public: bool = False,
         timeout: float = ROUTE_TIMEOUT,
     ) -> None:
-        """Serve GET `/c/<connection id>/<path>` (§4.5) until the connection stops.
+        """Serve GET `/c/<connection id>/<path>` (§4.5) to paired clients until the
+        connection stops.
 
         `path` is lowercase segments (`a-z`, `0-9`, `_`, `-`, `.`) joined by `/`. A segment
         `{name}` takes any one segment; a last segment `{name:path}` takes the rest. A route
-        is for owners unless it says `guests`. A `public` route takes requests without a
-        token, so its handler checks its own state. `timeout` bounds the handler until it
+        is for owners unless it says `guests`. `timeout` bounds the handler until it
         returns its response.
         """
-        self._host.route(path, handler, guests=guests, public=public, timeout=timeout)
+        self._host.route(path, handler, guests=guests, timeout=timeout)
+
+    def public_route(
+        self, path: str, handler: PublicHandler, *, timeout: float = ROUTE_TIMEOUT
+    ) -> None:
+        """Serve `path` as `route` does, also to a request without a token (an OAuth
+        redirect). Its handler checks its own state."""
+        self._host.public_route(path, handler, timeout=timeout)
 
     @abstractmethod
     async def start(self) -> None:

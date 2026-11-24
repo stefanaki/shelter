@@ -131,13 +131,14 @@ A `Connection[S]` is one running use of a plugin. Everything it may use is ready
 | `store` | Key-value and collections (§4.6) |
 | `processes` | Programs that outlive the hub (§5.6): `ensure`, `keep`, `directory` |
 | `channel(name, handler)` | Live messages with clients (§4.5); returns the channel id |
-| `route(path, handler, guests=, public=, timeout=)` | Bytes over HTTP (§4.5) |
+| `route(path, handler, guests=, timeout=)`, `public_route(path, handler, timeout=)` | Bytes over HTTP (§4.5) |
 | `hub` | The rest of the home (§4.4) |
 | `start()`, `stop()`, `health()` | Overridden; as v2. `start` is abstract |
 
 The kernel builds a connection as `Tapo(host)`: `host` is its `ConnectionHost[S]`, the
 protocol for the kernel's side of one connection, and every member reads from it or
-passes to it. A plugin that overrides `__init__` takes `host` and calls `super()`.
+passes to it. A plugin that overrides `__init__` takes `host` and calls `super()`. The
+kernel builds the connection again for each start.
 
 `Settings` and `Secret[T]` are as v2. Settings are stored in the DB for every connection
 (V10); there is no settings migration.
@@ -262,6 +263,8 @@ An operation is a method of an entity or of a connection (V6).
 
 | Member | What |
 |---|---|
+| `state(entity_id) -> EntityState \| None` | Any entity's state, status and time; the restored one while its connection is down |
+| `entities(type=) -> list[EntityInfo]` | Every entity (of a type; a subclass counts), also while its connection is down: id, connection, name, types, and `guests` after the owner's override |
 | `get(Type, entity_id) -> Type` | A typed proxy to another connection's entity |
 | `all(Type) -> list[Type]` | A proxy for every entity of a type; a subclass counts |
 | `watch(fn, type=, entity=)` | State changes, events, and entities coming and going |
@@ -274,7 +277,10 @@ An operation is a method of an entity or of a connection (V6).
   at call time, bounds the call, maps errors to the core hierarchy, and raises
   `ConnectionUnavailable` while the entity's connection is down.
 - A proxy call runs as the hub: no role check, no confirmation. A plugin that acts for a
-  guest checks visibility itself.
+  guest checks visibility itself, with `entities()`.
+- `state` and `entities` read the registry: an automation's condition, the agent's
+  snapshot and a screen's TV read them, and a watcher starts from them, since `watch`
+  does not replay.
 - `call` is for callers that hold a name, not a type: the agent's tools and automation
   steps. `caller` defaults to the hub (an owner named after the connection). A `Caller` is
   a role, a name for logs, and the paired client it acts for, if any.
@@ -306,21 +312,27 @@ Four ways carry data between a plugin and a client. The first two cover almost e
 - **Route.** `self.route("image/{ref}", handler, guests=False)` serves GET
   `/c/<connection>/image/<ref>`. The kernel checks the token, the origin and the role,
   bounds the handler (`timeout`, 10 s) until it returns, and maps errors. A segment
-  `{name}` takes one segment; a last segment `{name:path}` takes the rest. A route may be
-  `public` for a request that carries no token (an OAuth redirect); its handler then checks
-  its own state.
+  `{name}` takes one segment; a last segment `{name:path}` takes the rest.
+  `self.public_route(path, handler)` serves a request that carries no token (an OAuth
+  redirect); its handler checks its own state.
 
   ```python
   async def handler(request: RouteRequest) -> RouteResponse: ...
+  async def public_handler(request: PublicRequest) -> RouteResponse: ...
   ```
 
-  `RouteRequest` has the `caller` (None on a public route), the path `values`, the raw
-  `query` (and `params`, decoded), and the `headers` by lowercase name without the
-  client's credentials. `RouteResponse` has a `status`, `headers`, a `body` of bytes or an
+  `PublicRequest` has the path `values`, the raw `query` (and `params`, decoded), and the
+  `headers` by lowercase name without the client's credentials. `RouteRequest` adds the
+  `caller`. `RouteResponse` has a `status`, `headers`, a `body` of bytes or an
   async iterator of chunks, and `close`, which the kernel calls once however the response
   ends. This is what v2's media relay needs: it passes `range` and `accept` on and
   streams the source's answer back. A route answers GET only: anything with a body is an
   operation.
+- **Errors over HTTP.** Each class of core's error hierarchy carries its wire `code` and
+  its HTTP `status`: `InvalidArguments` 400, `PermissionDenied` 403, `NotFound` 404,
+  `ConfirmationRequired` 409, `OperationFailed` 502, `ConnectionUnavailable` 503,
+  `OperationTimeout` 504, any other error 500. `http_status(err)` is the one map; the
+  kernel's HTTP and a handler that writes its own error page (`OAuthLogin`) both use it.
 
 ### 4.6 Store
 
@@ -342,7 +354,8 @@ id, group or time range. A stored record that no longer validates is skipped and
 
 ```python
 class Spotify(Connection[SpotifySettings]):
-    def __init__(self, ...) -> None:
+    def __init__(self, host: ConnectionHost[SpotifySettings]) -> None:
+        super().__init__(host)
         self._login = OAuthLogin(self, path="oauth", finish=self._finish)
 
     @action("Connect your Spotify account", setup=True)
@@ -358,9 +371,10 @@ class Spotify(Connection[SpotifySettings]):
 - `OAuthLogin` (core) registers the public route, makes and consumes the single-use state
   (it expires after 10 minutes), keeps the PKCE verifier, and calls `finish` with an
   `OAuthCode`: the code, the verifier and the redirect URI. The redirect URI is
-  `[hub] public_url` + `/c/<connection>/oauth`; a login needs that URL with https. A
-  finished login sends the browser to the shell's settings; a refused one shows a page
-  with the reason.
+  `[hub] public_url` + `/c/<connection>/oauth`; a login needs that URL with https.
+  `OAuthLogin` bounds `finish` (30 s) and serves its route with `public_route`. A finished
+  login sends the browser to the shell's settings. Any failure, a refusal, a timeout or a
+  plugin's bug, shows a page with the reason and the error's HTTP status.
 - A connection without its account says so in `health()`, as v2.
 
 ### 4.8 A plugin's files
@@ -638,7 +652,7 @@ cards. A Spotify app's redirect URI changes once (§4.7).
 | `Contract`, `@default`, hub-only methods, `Ref`, "the first `Ref` is the target" | Abstract entity classes, plain methods (V4, V7) |
 | Per-plugin operation ids, the implicit `connection` argument | `call {target, op}` (V6) |
 | `Scope`, the basic and advanced tiers, `single`, `hub_database` | One `Connection` surface (V2, V14) |
-| `hub.run`, `hub.stream`, `hub.progress`, `hub.state`, `hub.entities`, `on_change`, `on_entities` | `hub.get`, `all`, `watch`, `call` |
+| `hub.run`, `hub.stream`, `hub.progress`, `on_change`, `on_entities` | `hub.get`, `all`, `watch`, `call` |
 | `self.clients.register` | `self.channel` |
 | Contract types in core | `shelter-media` |
 | Kernel `media.py`, `http/media.py`, `video/`, `http/video.py`, `self.streams`, the `video` type, `screen.watch` | The media plugin, `StreamSource`, `Feed` (V12, V13) |

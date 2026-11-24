@@ -49,6 +49,19 @@ class EntityRemoved:
     entity: str
 
 
+@dataclass(frozen=True, slots=True)
+class EntityInfo:
+    """An entity as the registry knows it, also while its connection is down. `types` are
+    its type ids, most specific first; `guests` is its visibility after the owner's
+    override."""
+
+    id: str
+    connection: str
+    name: str
+    types: tuple[str, ...]
+    guests: bool
+
+
 type Change = StateChanged | EventEmitted | EntityAdded | EntityRemoved
 type Watcher = Callable[[Change], None]
 
@@ -57,7 +70,7 @@ class Catalog(Protocol):
     """Every installed plugin's operations, known also while their connections are down."""
 
     def operations(self) -> list[OperationSpec]:
-        """Every plugin's operations, by id; the kernel's own are not among them."""
+        """Every plugin's operations, sorted by id; the kernel's own are not among them."""
         ...
 
     def spec(self, op: str) -> OperationSpec:
@@ -108,6 +121,16 @@ class Hub(Protocol):
 
     @property
     def clients(self) -> Clients: ...
+
+    def state(self, entity_id: str) -> EntityState | None:
+        """The registry's state of any entity: the restored one while its connection is
+        down. None for an entity it does not know."""
+        ...
+
+    def entities(self, type: type[Entity[State]] | None = None) -> list[EntityInfo]:
+        """Every entity of `type` (a subclass counts), or every entity, also those whose
+        connection is down."""
+        ...
 
     def get[E: Entity[State]](self, type: type[E], entity_id: str) -> E:
         """A proxy to another connection's entity. It finds the entity at each call, and

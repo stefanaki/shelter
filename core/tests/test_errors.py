@@ -12,27 +12,34 @@ from shelter_core import (
     PluginContractError,
     ShelterError,
     describe_error,
+    http_status,
 )
 
 
 @pytest.mark.parametrize(
-    ("error", "code"),
+    ("error", "code", "status"),
     [
-        (ShelterError, "error"),
-        (NotFound, "not_found"),
-        (InvalidArguments, "invalid_arguments"),
-        (PermissionDenied, "permission_denied"),
-        (ConfirmationRequired, "confirmation_required"),
-        (ConnectionUnavailable, "unavailable"),
-        (OperationTimeout, "timeout"),
-        (OperationFailed, "failed"),
-        (PluginContractError, "plugin_contract"),
-        (ConfigError, "config"),
+        (ShelterError, "error", 500),
+        (NotFound, "not_found", 404),
+        (InvalidArguments, "invalid_arguments", 400),
+        (PermissionDenied, "permission_denied", 403),
+        (ConfirmationRequired, "confirmation_required", 409),
+        (ConnectionUnavailable, "unavailable", 503),
+        (OperationTimeout, "timeout", 504),
+        (OperationFailed, "failed", 502),
+        (PluginContractError, "plugin_contract", 500),
+        (ConfigError, "config", 500),
     ],
 )
-def test_every_error_has_a_stable_code(error: type[ShelterError], code: str) -> None:
+def test_every_error_has_a_stable_code_and_http_status(
+    error: type[ShelterError], code: str, status: int
+) -> None:
     assert error.code == code
-    assert issubclass(error, ShelterError)
+    assert http_status(error("x")) == status
+
+
+def test_any_other_error_is_an_internal_one() -> None:
+    assert http_status(ValueError("x")) == 500
 
 
 def test_describe_error_uses_the_message() -> None:

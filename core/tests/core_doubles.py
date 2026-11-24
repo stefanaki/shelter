@@ -14,9 +14,12 @@ from shelter_core import (
     Clients,
     Collection,
     Entity,
+    EntityInfo,
+    EntityState,
     Event,
     Locale,
     ProcessState,
+    PublicHandler,
     ReportedStatus,
     RouteHandler,
     Settings,
@@ -29,7 +32,12 @@ from shelter_core import (
 class Route:
     handler: RouteHandler
     guests: bool
-    public: bool
+    timeout: float
+
+
+@dataclass(frozen=True, slots=True)
+class PublicRoute:
+    handler: PublicHandler
     timeout: float
 
 
@@ -84,6 +92,12 @@ class Home:
     def clients(self) -> Clients:
         raise NotImplementedError
 
+    def state(self, entity_id: str) -> EntityState | None:
+        raise NotImplementedError
+
+    def entities(self, type: type[Entity[State]] | None = None) -> list[EntityInfo]:
+        raise NotImplementedError
+
     def get[E: Entity[State]](self, type: type[E], entity_id: str) -> E:
         raise NotImplementedError
 
@@ -133,6 +147,7 @@ class Host[S: Settings]:
         self.saved: list[Mapping[str, object]] = []
         self.channels: dict[str, ChannelHandler] = {}
         self.routes: dict[str, Route] = {}
+        self.public_routes: dict[str, PublicRoute] = {}
 
     def add(self, entity: Entity[State]) -> None:
         self.entities[entity.local_id] = entity
@@ -162,7 +177,8 @@ class Host[S: Settings]:
         self.channels[name] = handler
         return f"{self.id}.{name}"
 
-    def route(
-        self, path: str, handler: RouteHandler, *, guests: bool, public: bool, timeout: float
-    ) -> None:
-        self.routes[path] = Route(handler, guests, public, timeout)
+    def route(self, path: str, handler: RouteHandler, *, guests: bool, timeout: float) -> None:
+        self.routes[path] = Route(handler, guests, timeout)
+
+    def public_route(self, path: str, handler: PublicHandler, *, timeout: float) -> None:
+        self.public_routes[path] = PublicRoute(handler, timeout)
