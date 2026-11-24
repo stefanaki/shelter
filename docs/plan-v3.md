@@ -81,7 +81,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 17 | Shell: settings and setup actions | M | done (6b47834) |
 | 18 | Weather (tracer bullet) | M | done (fe5e723) |
 | 19 | Automations: model, triggers and runs | L | done (89e1b3d) |
-| 20a | Automations: operations, the entity's operations and the catalog's events | M | todo |
+| 20a | Automations: operations, the entity's operations and the catalog's events | M | done (446fd4f) |
 | 20b | Automations: the page and the editor | M | todo |
 | 21 | Notify | M | done (161bb99) |
 | 22a | Agent: the model, the store and the snapshot | M | done (46f439b) |
