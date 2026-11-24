@@ -1,7 +1,9 @@
 """The kernel's operations: connections, clients and pairing, called as on the wire."""
 
+import sqlite3
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -47,9 +49,17 @@ class NoteSettings(Settings):
 
 
 class Notes(Connection[NoteSettings]):
+    # Set by a test: runs when the connection's health is asked for.
+    on_health: Callable[[], None] | None = None
+
     async def start(self) -> None:
         self.add(Note("shopping", "milk", guests=True))
         self.add(Note("diary", "secret"))
+
+    async def health(self) -> str | None:
+        if self.on_health is not None:
+            self.on_health()
+        return None
 
 
 class LockSettings(Settings):
@@ -83,7 +93,7 @@ def pairing() -> Pairing:
 @pytest.fixture
 async def kernel(tmp_path: Path, pairing: Pairing) -> AsyncIterator[Kernel]:
     async with supervising(tmp_path, PLUGINS) as kernel:
-        add_admin_operations(kernel.supervisor, PLUGINS, kernel.clients, pairing)
+        add_admin_operations(kernel.supervisor, kernel.clients, pairing)
         await kernel.supervisor.add("notes", {})
         await kernel.until_status("notes", "running")
         yield kernel
@@ -207,13 +217,28 @@ async def test_a_connection_whose_plugin_is_gone_shows_no_settings_or_actions(
     async with supervising(tmp_path, PLUGINS) as kernel:
         await kernel.supervisor.add("locks", {"user": "a", "password": "p"})
     async with supervising(tmp_path, [NOTES]) as kernel:
-        add_admin_operations(kernel.supervisor, [NOTES], kernel.clients, Pairing(time.time))
+        add_admin_operations(kernel.supervisor, kernel.clients, Pairing(time.time))
 
         locks = (await listed(kernel))["locks"]
 
     assert (locks["name"], locks["status"]) == ("locks", "error")
     assert locks["settings"] == {"values": {}, "secrets_set": []}
     assert locks["setup"] == []
+
+
+async def test_a_connection_removed_while_listed_is_left_out(
+    kernel: Kernel, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await kernel.supervisor.add("locks", {"user": "a", "password": "p"}, enabled=False)
+
+    def remove_locks() -> None:
+        # Another writer, so the row goes after the list is read and before its health.
+        with closing(sqlite3.connect(tmp_path / "shelter.db", isolation_level=None)) as db:
+            db.execute("DELETE FROM connections WHERE id = 'locks'")
+
+    monkeypatch.setattr(Notes, "on_health", staticmethod(remove_locks))
+
+    assert list(await listed(kernel)) == ["notes"]
 
 
 async def test_an_owner_lists_and_revokes_clients(kernel: Kernel) -> None:

@@ -127,6 +127,9 @@ class Supervisor:
                 # After the connections: `stop()` may set values.
                 persisting.cancel()
 
+    def installed(self) -> list[Plugin]:
+        return list(self._plugins.values())
+
     def plugins(self) -> Mapping[str, str]:
         return dict(self._known)
 

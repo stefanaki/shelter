@@ -443,10 +443,13 @@ count will grow, as v2's did.
 - **Typegen** of operations: the plugins' specs are `operations.catalog.operations()`; the
   kernel's are not in it, so read them with `OperationCatalog.find` or add a lister.
 - **Kernel operations** (slice 12): the assembly calls `shelter.admin.add_admin_operations(
-  supervisor, plugins, clients, pairing)` once, with the plugins the supervisor has. Their
-  results are `shelter.admin.models`; typegen writes them for the shell (slice 17):
-  `ConnectionAdminOut`, `SetupOut`, `PluginOut`, `SettingsOut`, `SuggestionOut`,
-  `ClientOut`, `PendingOut`, `Health`.
+  supervisor, clients, pairing)` once. Their results are `shelter.admin.models`; typegen
+  writes them for the shell (slice 17): `ConnectionAdminOut`, `SetupOut`, `PluginOut`,
+  `SettingsOut`, `SuggestionOut`, `ClientOut`, `PendingOut`, `Health`.
+- **Issues** (from slice 12): v2's `hub/tests/test_issues.py` returns with the wire's
+  error map: a refused `connections.add` or `connections.change` gives `ErrorOut.issues` at
+  the item, the nested field (with its type and ctx) or the root (an empty loc); an
+  operation's bad argument gives its issue; any other refusal gives no issues.
 
 ## The web on v3
 
@@ -563,6 +566,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   event trigger, conditions, references, runs through `hub.call`.
 - **Architecture:** §7.3.
 - **From v2:** `hub/…/automation/` (all but the operations and the UI).
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Store:** the collections of `kernel/tests/test_store.py`. Each store call is its own
   transaction: keep a run before anything that refers to it, and delete an automation's
   runs before the automation, so a crash leaves only orphan runs, which the next prune
@@ -589,6 +593,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `unsubscribe`, `key` and `test` as operations. The shell's push settings call them.
 - **Architecture:** §7.4.
 - **From v2:** `hub/…/notify/`, `web/src/core/push.ts`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Store:** `subscriptions` grouped by client, by the endpoint's SHA-256, as
   `kernel/tests/test_store.py` maps it.
 - **Done when:** v2's `test_notify.py` passes on operations; a revoked client's
@@ -601,6 +606,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   case uses a test subclass of `TvState` that carries `devmode_hours_left` (LG's, slice 29).
 - **Architecture:** §7.1.
 - **From v2:** `hub/…/agent/` (all but the channel).
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Store:** `sessions`, `agent_runs` and `facts`, as `kernel/tests/test_store.py` maps
   them. A fact's id becomes a string. Each store call is its own transaction: keep a run
   before its session's time and count, and delete a session's runs before the session,
@@ -730,6 +736,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   of `core/…/video.py` (`Engine`, `Duplex`, `MjpegStream`; `Video` and `Source` became
   `StreamStatus` and `Feed` in slice 27). A source refuses viewers by raising from
   `stream` (v2's `Streams.report`); v2's registry tests of it are ported here.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Routes are GET only** (§4.5): v2's WebRTC offer (a POST) becomes an operation, and MSE
   (a WebSocket) a streamed GET body. Test what that costs: the codec list moves to the
   query string; go2rtc's MIME type moves into `content-type`, so the handler waits for
@@ -749,6 +756,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `test_a_live_picture_names_its_video` is ported here.
 - **Architecture:** §7.2.
 - **From v2:** `hub/…/screen/`.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** v2's `test_screen.py`, `_watch.py` and `_web.py` pass, with `watch` as
   `play`.
 

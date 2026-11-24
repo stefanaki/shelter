@@ -99,34 +99,36 @@ FRONT_AND_BACK = [
 
 
 @pytest.fixture
-async def hub(tmp_path: Path) -> AsyncIterator[Kernel]:
+async def kernel(tmp_path: Path) -> AsyncIterator[Kernel]:
     asked.clear()
     async with supervising(tmp_path, [GATES, BOLTS]) as kernel:
-        add_admin_operations(kernel.supervisor, [GATES, BOLTS], kernel.clients, Pairing(time.time))
+        add_admin_operations(kernel.supervisor, kernel.clients, Pairing(time.time))
         yield kernel
 
 
-async def suggest(hub: Kernel, path: list[JsonValue], **args: JsonValue) -> object:
-    return await hub.call(
+async def suggest(kernel: Kernel, path: list[JsonValue], **args: JsonValue) -> object:
+    return await kernel.call(
         "connections", "connections.suggest", {"plugin": "gates", "path": path, **args}
     )
 
 
-async def test_a_nested_field_s_source_gets_the_draft_with_the_stored_secrets(hub: Kernel) -> None:
-    await hub.supervisor.add("gates", {"token": "t0k3n"})
+async def test_a_nested_field_s_source_gets_the_draft_with_the_stored_secrets(
+    kernel: Kernel,
+) -> None:
+    await kernel.supervisor.add("gates", {"token": "t0k3n"})
     draft: dict[str, JsonValue] = {"doors": [{"name": "Hall"}, {"name": "Yard"}], "note": "typed"}
 
-    found = await suggest(hub, ["doors", 1, "lock"], settings=draft, id="gates")
+    found = await suggest(kernel, ["doors", 1, "lock"], settings=draft, id="gates")
 
     assert found == FRONT_AND_BACK
     assert asked == [SuggestRequest(("doors", 1, "lock"), {**draft, "token": "t0k3n"})]
 
 
-async def test_a_secret_in_the_draft_wins_and_a_new_connection_has_none(hub: Kernel) -> None:
-    await hub.supervisor.add("gates", {"token": "t0k3n"})
+async def test_a_secret_in_the_draft_wins_and_a_new_connection_has_none(kernel: Kernel) -> None:
+    await kernel.supervisor.add("gates", {"token": "t0k3n"})
 
-    await suggest(hub, ["doors", 0, "lock"], settings={"token": "typed"}, id="gates")
-    await suggest(hub, ["doors", 0, "lock"], settings={})
+    await suggest(kernel, ["doors", 0, "lock"], settings={"token": "typed"}, id="gates")
+    await suggest(kernel, ["doors", 0, "lock"], settings={})
 
     assert [request.draft for request in asked] == [{"token": "typed"}, {}]
 
@@ -142,9 +144,9 @@ async def test_a_secret_in_the_draft_wins_and_a_new_connection_has_none(hub: Ker
     ],
 )
 async def test_a_source_is_found_through_a_tuple_a_map_a_union_and_a_ref(
-    hub: Kernel, path: list[JsonValue]
+    kernel: Kernel, path: list[JsonValue]
 ) -> None:
-    assert await suggest(hub, path, settings={}) == FRONT_AND_BACK
+    assert await suggest(kernel, path, settings={}) == FRONT_AND_BACK
     assert [request.path for request in asked] == [tuple(path)]
 
 
@@ -158,7 +160,7 @@ async def test_a_source_is_found_through_a_tuple_a_map_a_union_and_a_ref(
     ],
 )
 async def test_a_slow_failing_or_odd_source_gives_nothing_and_a_log_line(
-    hub: Kernel,
+    kernel: Kernel,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
     field: str,
@@ -166,26 +168,26 @@ async def test_a_slow_failing_or_odd_source_gives_nothing_and_a_log_line(
 ) -> None:
     monkeypatch.setattr(shelter.admin.suggest, "SUGGEST_TIMEOUT", 0.05)
 
-    assert await suggest(hub, [field], settings={}) == []
+    assert await suggest(kernel, [field], settings={}) == []
     assert logged in caplog.text
 
 
 @pytest.mark.parametrize("path", [["note"], ["doors", "x", "lock"], ["doors"], ["gone"]])
-async def test_a_field_without_a_source_is_refused(hub: Kernel, path: list[JsonValue]) -> None:
+async def test_a_field_without_a_source_is_refused(kernel: Kernel, path: list[JsonValue]) -> None:
     with pytest.raises(InvalidArguments, match="has no suggestions"):
-        await suggest(hub, path, settings={})
+        await suggest(kernel, path, settings={})
 
 
-async def test_another_plugin_s_connection_is_refused_and_its_secrets_stay(hub: Kernel) -> None:
-    await hub.supervisor.add("bolts", {"token": "b0lt"})
+async def test_another_plugin_s_connection_is_refused_and_its_secrets_stay(kernel: Kernel) -> None:
+    await kernel.supervisor.add("bolts", {"token": "b0lt"})
 
     with pytest.raises(InvalidArguments, match="bolts is not a connection of gates"):
-        await suggest(hub, ["doors", 0, "lock"], settings={}, id="bolts")
+        await suggest(kernel, ["doors", 0, "lock"], settings={}, id="bolts")
     assert asked == []
 
 
-async def test_a_plugin_not_installed_is_refused(hub: Kernel) -> None:
+async def test_a_plugin_not_installed_is_refused(kernel: Kernel) -> None:
     with pytest.raises(InvalidArguments, match="not installed"):
-        await hub.call(
+        await kernel.call(
             "connections", "connections.suggest", {"plugin": "doors", "path": ["x"], "settings": {}}
         )

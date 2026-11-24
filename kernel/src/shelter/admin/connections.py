@@ -1,10 +1,10 @@
 """`connections.*`: the owner adds, changes, enables, removes and lists connections."""
 
 import asyncio
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 
 from pydantic import JsonValue
-from shelter_core import InvalidArguments, Plugin, action, query
+from shelter_core import InvalidArguments, NotFound, Plugin, action, query
 from shelter_core.forms import SuggestRequest
 
 from shelter.admin.models import (
@@ -48,14 +48,14 @@ def setup_actions(plugin: Plugin | None) -> list[SetupOut]:
     return [
         SetupOut(op=spec.id, description=spec.meta.description)
         for spec in plugin.operations.values()
-        if spec.target is None and spec.meta.setup
+        if spec.meta.setup
     ]
 
 
 class ConnectionOps:
-    def __init__(self, plugins: Sequence[Plugin], supervisor: Supervisor) -> None:
-        self._plugins = {p.id: p for p in plugins}
-        self._forms = {p.id: form_of(p.settings) for p in plugins}
+    def __init__(self, supervisor: Supervisor) -> None:
+        self._plugins = {p.id: p for p in supervisor.installed()}
+        self._forms = {p.id: form_of(p.settings) for p in self._plugins.values()}
         self._supervisor = supervisor
 
     @query("Installed plugins, with the settings form to add a connection of each.")
@@ -132,8 +132,15 @@ class ConnectionOps:
     async def list(self) -> list[ConnectionAdminOut]:
         # Together: each waits for its plugin's health check.
         async with asyncio.TaskGroup() as tasks:
-            found = [tasks.create_task(self._admin(i)) for i in await self._supervisor.list()]
-        return [task.result() for task in found]
+            found = [tasks.create_task(self._listed(i)) for i in await self._supervisor.list()]
+        return [out for task in found if (out := task.result()) is not None]
+
+    async def _listed(self, info: ConnectionInfo) -> ConnectionAdminOut | None:
+        """None for a connection removed while the list was made."""
+        try:
+            return await self._admin(info)
+        except NotFound:
+            return None
 
     async def _admin(self, info: ConnectionInfo) -> ConnectionAdminOut:
         plugin = self._plugins.get(info.plugin)
