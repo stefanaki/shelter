@@ -1,11 +1,14 @@
 """Tiny inline plugins for the operation tests: `hello` has lamps and doors, and `hello` and
-`other` both have speakers of one interface."""
+`other` both have speakers of one interface. `keep_down` and `store_attic` give a test a
+connection that does not run, on the real supervisor."""
 
 import asyncio
 from abc import abstractmethod
+from pathlib import Path
 from typing import Annotated
 
 from pydantic import Field
+from shelter.db import ConnectionRows, Database, LastStates, StoredConnection, StoredState
 from shelter_core import (
     Connection,
     Entity,
@@ -19,10 +22,12 @@ from shelter_core import (
     action,
     query,
 )
+from supervision import Kernel
 
 
 class HelloSettings(Settings):
-    pass
+    # Its start waits until it is cancelled: the connection never runs.
+    hang: bool = False
 
 
 class DoorState(State):
@@ -153,7 +158,8 @@ class Tower(Speaker, package="other"):
 
 class Hello(Connection[HelloSettings]):
     async def start(self) -> None:
-        pass
+        if self.settings.hang:
+            await asyncio.Event().wait()
 
     @query("Scan the network")
     async def scan(self, seconds: int = 1) -> list[str]:
@@ -162,8 +168,29 @@ class Hello(Connection[HelloSettings]):
 
 class Other(Connection[HelloSettings]):
     async def start(self) -> None:
-        pass
+        if self.settings.hang:
+            await asyncio.Event().wait()
 
 
 HELLO = Plugin("hello", "Hello", Hello, types=[Lamp, Door, Radio])
 OTHER = Plugin("other", "Other", Other, types=[Tower])
+PLUGINS = [HELLO, OTHER]
+
+
+async def keep_down(kernel: Kernel, connection: str) -> None:
+    """Stop a running connection. It stays enabled, but its next start hangs."""
+    await kernel.supervisor.change(connection, {"hang": True})
+
+
+async def store_attic(tmp_path: Path) -> None:
+    """Before the hub starts: the connection `attic`, whose start hangs, and the last state
+    of its lamp `bulb`. The hub restores the bulb, and the attic never runs."""
+    database = await Database.open(tmp_path / "shelter.db")
+    try:
+        attic = StoredConnection("attic", "hello", enabled=True, settings={"hang": True}, guests={})
+        await ConnectionRows(database, lambda: 1.0).add(attic)
+        value = LampState().model_dump(mode="json")
+        bulb = StoredState("attic.bulb", "Bulb", Lamp.types, guests=False, value=value, at=1.0)
+        await LastStates(database).save([bulb])
+    finally:
+        await database.close()

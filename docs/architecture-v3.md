@@ -327,7 +327,11 @@ Four ways carry data between a plugin and a client. The first two cover almost e
   bounds the handler (`timeout`, 10 s) until it returns, and maps errors. A segment
   `{name}` takes one segment; a last segment `{name:path}` takes the rest.
   `self.public_route(path, handler)` serves a request that carries no token (an OAuth
-  redirect); its handler checks its own state.
+  redirect); its handler checks its own state. Routes match in the order they were added.
+  A request without a paired token gets 401 for every path that is not a public route, so
+  it learns nothing of a connection's routes. No path value is `.` or `..` or climbs with
+  them, also when encoded. A response carries `X-Content-Type-Options: nosniff` unless
+  its handler set that header.
 
   ```python
   async def handler(request: RouteRequest) -> RouteResponse: ...
@@ -455,7 +459,9 @@ are v2 §5.1. Every connection has a row and is added, disabled and removed the 
 (V14). A plugin that makes sense only once refuses a second connection in `start()`.
 
 The supervisor (`shelter.supervisor`) is the operations' `Connections` (§5.3), so it builds
-the one `Operations` and the `Proxies` they share with every connection's hub door. Its
+the one `Operations` and the `Proxies` they share with every connection's hub door, and the
+`Routes` that every connection's host adds its routes to. It reads the plugins' UIs
+(`supervisor.uis`) when it starts, since a broken one is in health. Its
 `supervising()` block is the hub's running life for connections: it restores the last
 states, starts every enabled connection, stops the processes of connections that are gone
 or off, and flushes the states every 30 s; when the block exits it stops every connection
@@ -535,12 +541,18 @@ client → hub
 - An `event` names the event's type id as `event` (`demo.pressed`): `type` is the
   message's.
 - An `event` goes to every client that may see its entity.
+- A guest sees a connection through an entity or a page for guests. Its `ui` lists only
+  the pages for guests, and its `health` only the level: a problem names hosts and
+  accounts.
 - A connection on the wire is `{id, plugin, name, status, health, ui}`: `ui` is the
   bundle's `{entry, css, pages}` from its manifest (§8), each page `{id, title, icon,
   guests}`. Its setup operations are not on the socket, which guests read too: the owner's
   view of a connection in `connections.list` lists them as `setup: [{op, description}]`.
-- The outbox, the per-role view, the 30 s idle close, `ping` and the `pairing` channel are
-  as v2.
+- A client's outbox sends in order. A newer `state`, `connection` or `latest` channel
+  message replaces the unsent one of its key and goes last, so an event never comes before
+  the slice that brings its entity. A client with 1000 results and events unsent is closed
+  (1013) and syncs again.
+- The per-role view, the 30 s idle close, `ping` and the `pairing` channel are as v2.
 
 **HTTP**
 

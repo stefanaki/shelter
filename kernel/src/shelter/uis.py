@@ -1,10 +1,10 @@
-"""Plugin UIs (D4): the built module each plugin ships to draw its cards and pages.
+"""Plugin UIs (V15): the built module each plugin ships to draw its entities and pages.
 
 A plugin's UI is the `ui/` folder beside its code. The SDK's Vite preset builds it into
-`ui/dist/` with a `manifest.json`: the entry file, its CSS and the SDK major it was built for.
-The hub reads the manifest when it starts, serves the files under `/plugins/<plugin>/ui/` and
-names them in each of the plugin's connections. A UI built for another SDK major, or a broken
-one, is not served; the connections' health says why.
+`ui/dist/` with a `manifest.json`: the entry file, its CSS, the SDK major it was built for and
+its pages. The hub reads the manifest when it starts, serves the files under
+`/plugins/<plugin>/ui/` and names them in each of the plugin's connections. A UI built for
+another SDK major, or a broken one, is not served; the connections' health says why.
 """
 
 import json
@@ -16,25 +16,38 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from pydantic import BaseModel
-from shelter_core import NotFound, Plugin
+from pydantic import BaseModel, ConfigDict
+from shelter_core import NotFound, Plugin, Role
 
 from shelter.validation import explain
-from shelter.wire import UiOut
+from shelter.wire import PageOut, UiOut
 
 log = logging.getLogger(__name__)
 
-# The plugin UI SDK the shell serves at /sdk/v2/; `SDK_MAJOR` in web/sdk/vite.ts.
-SDK_MAJOR = 2
+# The plugin UI SDK the shell serves at /sdk/v3/; `SDK_MAJOR` in web/sdk/vite.ts.
+SDK_MAJOR = 3
 MANIFEST = "manifest.json"
 
 type UiLocator = Callable[[Plugin], Path | None]
+
+
+class UiPage(BaseModel):
+    """A page of a plugin's UI, as its manifest lists it. `title` is one string or one per
+    locale; `icon` a Phosphor icon's name in kebab-case."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: str
+    title: str | dict[str, str]
+    icon: str | None = None
+    guests: bool = False
 
 
 class _Manifest(BaseModel):
     entry: str
     css: list[str] = []
     sdk: int
+    pages: list[UiPage] = []
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,13 +58,23 @@ class PluginUi:
     dist: Path
     entry: str | None = None
     css: tuple[str, ...] = ()
+    pages: tuple[UiPage, ...] = ()
     problem: str | None = None
 
-    def out(self) -> UiOut | None:
+    def served(self, role: Role) -> UiOut | None:
+        """A guest gets only the pages for guests."""
         if self.entry is None:
             return None
         base = f"/plugins/{self.plugin}/ui"
-        return UiOut(entry=f"{base}/{self.entry}", css=[f"{base}/{name}" for name in self.css])
+        return UiOut(
+            entry=f"{base}/{self.entry}",
+            css=[f"{base}/{name}" for name in self.css],
+            pages=[
+                PageOut(id=page.id, title=page.title, icon=page.icon, guests=page.guests)
+                for page in self.pages
+                if role == "owner" or page.guests
+            ],
+        )
 
 
 def find_ui(plugin: Plugin) -> Path | None:
@@ -99,7 +122,7 @@ def read_ui(plugin: str, dist: Path) -> PluginUi:
     for name in (read.entry, *read.css):
         if not _servable(dist, name):
             return PluginUi(plugin, dist, problem=f"its UI is missing {name!r}")
-    return PluginUi(plugin, dist, read.entry, tuple(read.css))
+    return PluginUi(plugin, dist, read.entry, tuple(read.css), tuple(read.pages))
 
 
 class PluginUis:
@@ -111,6 +134,7 @@ class PluginUis:
         self._uis: dict[str, PluginUi] = {}
 
     def load(self) -> None:
+        """Reads the files: run it in a thread."""
         uis: dict[str, PluginUi] = {}
         for plugin in self._plugins:
             try:
@@ -134,9 +158,9 @@ class PluginUis:
             log.warning("plugin %s: its UI is not built (make build)", plugin.id)
         return ui
 
-    def out(self, plugin: str) -> UiOut | None:
+    def served(self, plugin: str, role: Role) -> UiOut | None:
         ui = self._uis.get(plugin)
-        return ui.out() if ui else None
+        return ui.served(role) if ui else None
 
     def problem(self, plugin: str) -> str | None:
         ui = self._uis.get(plugin)

@@ -9,9 +9,9 @@ from shelter_core import InvalidArguments, Plugin
 
 from shelter.db import StoredConnection
 from shelter.operations import KERNEL_NAMESPACES
-from shelter.supervisor.health import RunStatus
 from shelter.supervisor.supervised import Supervised
 from shelter.validation import explain, issues
+from shelter.wire import RunStatus
 
 _ID = re.compile(r"^[a-z][a-z0-9_]*$")
 # The `connections.id` column; entity ids add a local id to it.

@@ -2,15 +2,12 @@
 
 import asyncio
 from dataclasses import dataclass
-from typing import Literal
 
 from shelter_core import describe_error
 
 from shelter.processes import problems
 from shelter.supervisor.host import Host
-
-type RunStatus = Literal["starting", "running", "stopped", "error"]
-type HealthLevel = Literal["ok", "degraded", "error"]
+from shelter.wire import HealthLevel, RunStatus
 
 # Health is asked for while a client waits; a slow check reports as failed.
 HEALTH_TIMEOUT = 5.0
@@ -44,3 +41,12 @@ async def connection_health(status: RunStatus, problem: str | None, host: Host |
     if found is not None or restarting is not None:
         return Health(level="degraded", problem="; ".join(p for p in (found, restarting) if p))
     return Health(level="ok")
+
+
+def with_ui_problem(health: Health, problem: str | None) -> Health:
+    """A connection whose plugin's UI is broken says so; a running one is `degraded`. The UI
+    belongs to the plugin, so a stopped connection names it too."""
+    if problem is None:
+        return health
+    found = problem if health.problem is None else f"{health.problem}; {problem}"
+    return Health(level="degraded" if health.level == "ok" else health.level, problem=found)
