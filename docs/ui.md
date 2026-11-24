@@ -260,8 +260,8 @@ export default {
   the pages marked `guests`.
 - The shell calls each slot as a function. A slot left out, or one that returns null, gets
   the shell's placeholder: a plain message, "{name}: no view". The detail tries `detail`,
-  then `card` at the type's `max` size, then the placeholder. A card with no `detail` has no expand button. While the module loads,
-  a slot draws nothing.
+  then `card` at the type's `max` size, then the placeholder. A card with no `detail` has
+  no expand button. While the module loads, a slot draws nothing.
 - `size` lets a card show more as it grows. The card picks what to show from `w` and `h`;
   what is taller than its cell scrolls inside the body (§5).
 - **Entities and calls.** `useEntity`, `useEntities` (by type, a type below it counting, or
@@ -394,8 +394,8 @@ desktop / tablet (md and up)                 phone
 - **Grid.** `react-grid-layout`, responsive by the main column's width: `lg` ≥ 1200px, 12
   columns; `md` ≥ 768px, 8 columns; `sm` below, 4 columns. Rows are 5rem; the margin is
   the `gap-4` length. Cards snap to cells and resize between their type's `min` and `max`.
-- **Items** are entity cards, keyed by entity id. An entity whose plugin gives no size for
-  its type is not offered. A plugin with no UI, or a failed one, offers its entities at the
+- **Items** are entity cards, keyed by entity id. An entity whose entry gives no size is
+  not offered. An entity whose types no loaded UI registers is offered at the
   placeholder's sizes (§8.3).
 - **Edit mode.** The header's pencil button enters it. Cards show a ring, a grab cursor, a
   resize corner and a remove `IconButton` (no grip icon); their bodies go inert, and the

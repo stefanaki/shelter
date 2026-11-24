@@ -12,12 +12,16 @@ import { create } from "zustand";
 import { useHub } from "../core/hub";
 
 export type Loaded =
-  | { status: "none" } // the plugin has no UI: the shell's placeholder is its look
+  | { status: "none" } // the plugin has no UI
   | { status: "loading" }
   | { status: "ready"; ui: PluginUi; key: string }
   | { status: "failed"; error: string };
 
 type Importer = () => Promise<{ default: PluginUi }>;
+
+// A build that never answers would keep blank every card it might draw: `entryFor` waits for
+// each UI that is still loading.
+export const LOAD_TIMEOUT_MS = 10_000;
 
 interface Modules {
   byKey: Record<string, Loaded>;
@@ -37,7 +41,11 @@ function load(key: string, importer: Importer): void {
   if (byKey[key]) return;
   useModules.setState({ byKey: { ...byKey, [key]: { status: "loading" } } });
   const settle = (loaded: Loaded) => useModules.setState((s) => ({ byKey: { ...s.byKey, [key]: loaded } }));
-  importer().then(
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${key}: no answer in ${LOAD_TIMEOUT_MS / 1000} s`)), LOAD_TIMEOUT_MS);
+  });
+  Promise.race([importer(), timeout]).finally(() => clearTimeout(timer)).then(
     (module) =>
       module.default && typeof module.default === "object"
         ? settle({ status: "ready", ui: module.default, key })
@@ -112,7 +120,7 @@ export function usePluginUi(plugin: string): Loaded {
 export type EntityEntry =
   | { status: "none" }
   | { status: "loading" }
-  | { status: "ready"; entry: EntityUi; plugin: string; key: string };
+  | { status: "ready"; entry: EntityUi; type: string; plugin: string; key: string };
 
 /** Looks for each of `types` (most specific first) in each module (in the hub's order). */
 export function entryFor(types: readonly string[], modules: readonly PluginModule[]): EntityEntry {
@@ -121,7 +129,7 @@ export function entryFor(types: readonly string[], modules: readonly PluginModul
       if (loaded.status === "loading") return { status: "loading" };
       if (loaded.status !== "ready") continue;
       const entry = loaded.ui.entities?.[type];
-      if (entry) return { status: "ready", entry, plugin, key: loaded.key };
+      if (entry) return { status: "ready", entry, type, plugin, key: loaded.key };
     }
   }
   return { status: "none" };

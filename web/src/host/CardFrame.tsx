@@ -75,7 +75,6 @@ export function CardFrame({
     >
       {/* Under the content and over the card's surface, inside its isolated stack. */}
       {tone && <div className="pointer-events-none absolute inset-0 -z-10 bg-tone-wash opacity-tone" aria-hidden />}
-      {/* While editing, the header is the drag handle. */}
       <div
         data-drag-handle={editing || undefined}
         className={cn("flex h-10 shrink-0 items-center gap-2 pl-3 pr-1", editing && "cursor-grab touch-none")}

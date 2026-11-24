@@ -7,7 +7,7 @@ import { OpenPageContext, type CardSize, type CardSizes, type Entity, type Entit
 import { Component, createContext, useCallback, useContext, type ReactNode } from "react";
 import { useHub } from "../core/hub";
 import { pageTitle, type ShownPage } from "../core/view";
-import { useEntityEntry, usePluginUi } from "./loader";
+import { useEntityEntry, usePluginUi, type EntityEntry } from "./loader";
 
 /** The sizes of the shell's placeholder card (an entity no loaded UI draws). */
 export const PLACEHOLDER_SIZES: CardSizes = { min: [2, 2], default: [4, 2], max: [6, 4] };
@@ -38,7 +38,7 @@ export function EntityCard({ entityId, size }: { entityId: string; size?: CardSi
   const card = entry?.card;
   return (
     <Slot
-      source={found}
+      source={entrySource(found)}
       connection={entity.connection}
       draw={card && (() => card({ entity, size: size ?? defaultSize(entry) }))}
       fallback={<Placeholder entity={entity} />}
@@ -54,7 +54,7 @@ export function EntityDetail({ entity }: { entity: Entity }) {
   const detail = entry?.detail;
   return (
     <Slot
-      source={found}
+      source={entrySource(found)}
       connection={entity.connection}
       draw={detail && (() => detail({ entity }))}
       fallback={<EntityCard entityId={entity.id} size={largestSize(entry)} />}
@@ -68,7 +68,7 @@ export function PageSlot({ page }: { page: ShownPage }) {
   const view = loaded.status === "ready" ? loaded.ui.pages?.find((p) => p.id === page.page.id)?.view : undefined;
   const source: Source =
     loaded.status === "ready"
-      ? { status: "ready", plugin: page.plugin, key: loaded.key }
+      ? { status: "ready", plugin: page.plugin, key: `${loaded.key}#${page.id}` }
       : { status: loaded.status === "loading" ? "loading" : "none" };
   return (
     <section className="min-w-0" data-page={page.id}>
@@ -104,8 +104,14 @@ function FallbackPage({ page }: { page: ShownPage }) {
 }
 
 /** The module a slot draws with, as far as it has loaded; none when there is none or it
- * failed. */
+ * failed. `key` names the function the slot calls: another one is another component, so
+ * its hooks start afresh. */
 type Source = { status: "none" | "loading" } | { status: "ready"; plugin: string; key: string };
+
+function entrySource(found: EntityEntry): Source {
+  if (found.status !== "ready") return found;
+  return { status: "ready", plugin: found.plugin, key: `${found.key}#${found.type}` };
+}
 
 /** `draw` calls one slot of a module; missing, it is the fallback. */
 function Slot({

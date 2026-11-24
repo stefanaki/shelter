@@ -1,13 +1,31 @@
 import { useOpenPage, type PluginUi } from "@shelter/sdk";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, expect, test, vi } from "vitest";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useHub } from "../core/hub";
 import { bundle, connection, synced, thing } from "../core/testing";
-import { setLocalUis } from "./loader";
+import { LOAD_TIMEOUT_MS, setLocalUis } from "./loader";
 import { EntityCard, EntityDetail, OpenConnectionPageContext, PageSlot } from "./Slot";
 
 function Rooms({ connection }: { connection: string }) {
   return <p>rooms of {connection}</p>;
+}
+
+// Two views of one module with different hooks: a slot that reused one's component for the
+// other would break the rules of hooks.
+function Garden() {
+  const [beds] = useState(3);
+  return <p>{beds} beds</p>;
+}
+
+function Cellar() {
+  const [bottles] = useState(12);
+  const label = useMemo(() => `${bottles} bottles`, [bottles]);
+  const seen = useRef(0);
+  useEffect(() => {
+    seen.current += 1;
+  });
+  return <p>{label}</p>;
 }
 
 function OpensRooms() {
@@ -24,7 +42,11 @@ const LAMP: PluginUi = {
     },
     "lamp.switch": { card: () => <OpensRooms /> },
   },
-  pages: [{ id: "rooms", view: Rooms }],
+  pages: [
+    { id: "rooms", view: Rooms },
+    { id: "garden", view: Garden },
+    { id: "cellar", view: Cellar },
+  ],
 };
 
 // An interface's UI: it draws every player whose own type has no card.
@@ -47,9 +69,14 @@ beforeEach(() => {
     thing("bare.box", { value: 7 }, { types: ["bare.box"] }),
     thing("spot.pc", { state: "idle" }, { types: ["spot.player", "media.player"] }),
   ];
-  const connections = [connection("lamp", { ui: bundle("lamp", ["rooms", "garden"]) }), connection("bare"), connection("media"), connection("spot")];
+  const connections = [connection("lamp", { ui: bundle("lamp", ["rooms", "garden", "cellar", "attic"]) }), connection("bare"), connection("media"), connection("spot")];
   for (const message of synced(things, connections)) useHub.getState().handle(message);
   setLocalUis(modules());
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 const entity = (id: string) => useHub.getState().entities[id]!;
@@ -74,6 +101,24 @@ test("a card of the entity's own type wins over its interface's", async () => {
   setLocalUis(modules({ spot: { entities: { "spot.player": { card: () => <p>spot's own</p> } } } }));
   render(<EntityCard entityId="spot.pc" />);
   expect(await screen.findByText("spot's own")).toBeTruthy();
+});
+
+test("a UI that fails to load leaves the type to the next UI that registers one", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  setLocalUis({ ...modules(), spot: () => Promise.reject(new Error("offline")) });
+  render(<EntityCard entityId="spot.pc" />);
+  expect(await screen.findByText("player spot.pc")).toBeTruthy();
+});
+
+test("a UI that never answers counts as failed after a while", async () => {
+  vi.useFakeTimers();
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  setLocalUis({ ...modules(), spot: () => new Promise(() => undefined) });
+  const { container } = render(<EntityCard entityId="spot.pc" />);
+  await act(() => vi.advanceTimersByTimeAsync(LOAD_TIMEOUT_MS - 1));
+  expect(container.textContent).toBe("");
+  await act(() => vi.advanceTimersByTimeAsync(1));
+  expect(container.textContent).toBe("player spot.pc");
 });
 
 test("a card draws nothing while a UI that may register its type loads", async () => {
@@ -117,9 +162,19 @@ test("a page is its plugin's view, for its connection", async () => {
 });
 
 test("a page its plugin's UI does not draw is the shell's fallback", async () => {
-  render(<PageSlot page={page("lamp.garden")} />);
+  render(<PageSlot page={page("lamp.attic")} />);
   expect(await screen.findByText("This page can't be shown right now.")).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "garden" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "attic" })).toBeTruthy();
+});
+
+test("going from one page of a plugin to another draws the other's view afresh", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const { rerender } = render(<PageSlot page={page("lamp.garden")} />);
+  expect(await screen.findByText("3 beds")).toBeTruthy();
+  rerender(<PageSlot page={page("lamp.cellar")} />);
+  expect(await screen.findByText("12 bottles")).toBeTruthy();
+  rerender(<PageSlot page={page("lamp.garden")} />);
+  expect(await screen.findByText("3 beds")).toBeTruthy();
 });
 
 test("a card opens a page of its own connection", async () => {
