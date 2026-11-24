@@ -9,8 +9,11 @@ dependencies = [
     "shelter-core",
 ]
 
+[project.entry-points."shelter.plugins"]
+agent = "shelter_agent"
+
 [dependency-groups]
-# The tests run the store on the hub's database, and the snapshot on media states.
+# The tests run the connection in a real hub, with media entities to act on.
 dev = ["shelter", "shelter-media"]
 
 [tool.uv.sources]

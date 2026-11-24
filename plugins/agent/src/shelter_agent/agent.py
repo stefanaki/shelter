@@ -1,10 +1,10 @@
-"""The agent's loop (§5.8).
+"""The agent's loop (§7.1).
 
 One request is a run: build the prompt, call the model, run the tools it asks for one at a
 time, feed the results back, and repeat until it answers in text or a limit stops it. Tools
-run through `Operations.run` with the asker's role, so the agent can do what that person's
-client could. An operation with `confirm=True` runs only after the person approves it on
-their client: the loop waits here, in the hub, and no model output can skip that.
+run through `hub.call` as the asking client, so the agent can do what that person's client
+could. The kernel refuses an operation with `confirm=True` until a person approves it: the
+run asks its client and calls again only after the answer, so no model output can skip it.
 """
 
 import asyncio
@@ -14,26 +14,26 @@ from collections.abc import Callable
 
 from shelter_core import (
     ConnectionUnavailable,
+    Hub,
     InvalidArguments,
+    Locale,
     PermissionDenied,
     Role,
     ShelterError,
     describe_error,
 )
 
-from shelter.agent.events import AgentEvent
-from shelter.agent.llm import LLM
-from shelter.agent.messages import Message, SystemMessage, ToolMessage, UserMessage
-from shelter.agent.prompt import system_prompt
-from shelter.agent.records import AgentRun, Conversation, RunOutcome
-from shelter.agent.run import Ask, Emit, Run
-from shelter.agent.snapshot import home_snapshot
-from shelter.agent.steps import Steps, closed
-from shelter.agent.store import AgentStore
-from shelter.agent.tools import Toolbox
-from shelter.config import AgentSettings
-from shelter.operations import Operations
-from shelter.state import State
+from shelter_agent.events import AgentEvent
+from shelter_agent.llm import LLM
+from shelter_agent.messages import Message, SystemMessage, ToolMessage, UserMessage
+from shelter_agent.prompt import system_prompt
+from shelter_agent.records import AgentRun, RunOutcome, Session
+from shelter_agent.run import Ask, Relay, Run
+from shelter_agent.settings import AgentSettings
+from shelter_agent.snapshot import home_snapshot
+from shelter_agent.steps import Steps, closed
+from shelter_agent.store import AgentStore
+from shelter_agent.tools import toolset
 
 log = logging.getLogger(__name__)
 
@@ -42,30 +42,29 @@ HISTORY_CHARS = 24_000  # of earlier runs in the conversation sent along
 HISTORY_RUNS = 10
 MAX_REQUEST_CHARS = 2000
 DAY = 86_400.0
+NO_MODEL = "the assistant has no model yet: set its model and API key"
 
 
 class Agent:
     def __init__(
         self,
         *,
-        operations: Operations,
-        toolbox: Toolbox,
+        hub: Hub,
         store: AgentStore,
-        state: State,
         settings: AgentSettings,
         llm: LLM | None,
         clock: Callable[[], float],
-        locale: str,
+        locale: Locale,
     ) -> None:
-        self._toolbox = toolbox
+        self._hub = hub
         self._store = store
-        self._state = state
         self._settings = settings
         self._llm = llm
         self._clock = clock
         self._locale = locale
-        self._steps = Steps(operations, store, state)
-        self._active: dict[str, Run] = {}
+        self._steps = Steps(hub, store)
+        # The client of each run in progress.
+        self._active: set[str] = set()
         # Clients whose conversation is being deleted: they start no run meanwhile.
         self._held: set[str] = set()
 
@@ -75,27 +74,13 @@ class Agent:
 
     def refusal(self, role: Role) -> ShelterError | None:
         """Why `role` cannot use the agent, or None when it can."""
-        if not self._settings.enabled:
-            return ConnectionUnavailable("the assistant is switched off ([agent] enabled)")
         if self._llm is None:
-            return ConnectionUnavailable(
-                "the assistant has no model yet: set [llm] model and api_key"
-            )
+            return ConnectionUnavailable(NO_MODEL)
         if role != "owner" and not self._settings.guests:
             return PermissionDenied("the assistant is for owners only")
         return None
 
-    def decide(self, client: str, run: str, call: str, approve: bool) -> bool:
-        """Answer a `confirm` event. Only the client that owns the run may. False when
-        nothing waits: answered already, timed out, or not this client's."""
-        active = self._active.get(client)
-        waiting = active.waiting.get(call) if active and active.id == run else None
-        if waiting is None or waiting.done():
-            return False
-        waiting.set_result(approve)
-        return True
-
-    async def delete_conversation(self, conversation: Conversation) -> bool:
+    async def delete_conversation(self, conversation: Session) -> bool:
         """Forget a conversation and its runs. Refused while its client has a run, and no
         run of that client starts until it is gone, so none saves into a deleted session.
         False when it is gone already."""
@@ -124,7 +109,7 @@ class Agent:
     def _idle(self) -> float:
         return self._settings.session_idle_minutes * 60
 
-    async def run(self, ask: Ask, emit: Emit) -> AgentRun:
+    async def run(self, ask: Ask, relay: Relay) -> AgentRun:
         """Handle one request and return the saved run. Refusals raise before it starts;
         after that a problem ends the run with an outcome. Cancelling the task stops the
         run and saves it."""
@@ -139,21 +124,21 @@ class Agent:
             raise ConnectionUnavailable("a conversation of this client is being deleted")
         if ask.client in self._active:
             raise ConnectionUnavailable("the assistant is still working on your last request")
-        toolset = self._toolbox.toolset(ask.role)
-        run = Run(uuid.uuid4().hex, ask, emit, toolset, self._clock())
+        tools = toolset(self._hub.catalog, self._hub.entities(), ask.caller)
+        run = Run(uuid.uuid4().hex, ask, relay, tools, self._clock())
         # Before the first await: one run per client.
-        self._active[ask.client] = run
+        self._active.add(ask.client)
         try:
             if await self._store.runs_since(self._clock() - DAY) >= self._settings.daily_runs:
                 raise ConnectionUnavailable("the assistant reached its daily limit of requests")
             run.session = await self._store.current_session(ask.client, self._idle)
             return await self._run(llm, run, text)
         finally:
-            del self._active[ask.client]
+            self._active.discard(ask.client)
 
     async def _run(self, llm: LLM, run: Run, text: str) -> AgentRun:
         run.messages.append(UserMessage(content=text))
-        run.emit(
+        run.relay.emit(
             AgentEvent(run=run.id, event="started", session=run.session, request=run.ask.request)
         )
         outcome: RunOutcome = "error"
@@ -181,7 +166,7 @@ class Agent:
             saving = asyncio.create_task(self._save(llm, run, text, outcome, error))
             interrupted = await _through_cancels(saving)
             saved = saving.result()
-            run.emit(
+            run.relay.emit(
                 AgentEvent(
                     run=run.id,
                     event="done",
@@ -211,7 +196,7 @@ class Agent:
 
     async def _loop(self, llm: LLM, run: Run, history: list[Message]) -> RunOutcome:
         async def on_text(text: str) -> None:
-            run.emit(AgentEvent(run=run.id, event="text", text=text))
+            run.relay.emit(AgentEvent(run=run.id, event="text", text=text))
 
         tools = run.toolset.tools
         system = SystemMessage(content=system_prompt(run.toolset, run.facts))
@@ -241,7 +226,11 @@ class Agent:
     def _snapshot(self, run: Run) -> Message:
         aloud = run.ask.spoken or run.ask.aloud
         snapshot = home_snapshot(
-            run.toolset.entities, self._state, now=self._clock(), locale=self._locale, aloud=aloud
+            run.toolset.entities,
+            self._hub.state,
+            now=self._clock(),
+            locale=self._locale,
+            aloud=aloud,
         )
         return UserMessage(content=snapshot)
 
