@@ -1,5 +1,5 @@
-// The phone against the v2 protocol: not paired, pairs over HTTP, then connects and shows
-// the empty home of a hub without connections.
+// The phone against the hub's wire: not paired, pairs over HTTP, then connects and shows the
+// empty home of a hub without connections.
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { startHub } from "../core/hub";
@@ -60,7 +60,7 @@ test("an unpaired phone pairs, connects and shows an empty home in the hub's loc
   act(() => {
     socket.open();
     socket.receive({ type: "hello", client: OWNER, version: "0.1.0", locale: "el" });
-    socket.receive({ type: "sync", connections: [], entities: [], pages: [] });
+    socket.receive({ type: "sync", connections: [], entities: [] });
   });
 
   expect(await screen.findByText("Δεν υπάρχουν κάρτες. Επεξεργαστείτε τον πίνακα για να προσθέσετε.")).toBeTruthy();

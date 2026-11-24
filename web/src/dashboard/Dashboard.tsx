@@ -28,14 +28,14 @@ function remPx(): number {
 }
 
 export function Dashboard() {
-  const { ready, offers, uis } = useOffers();
+  const { ready, offers } = useOffers();
   const open = useDashboard((s) => s.open);
   const dashboard = useDashboard((s) => s.dashboard);
   useEffect(() => {
     if (ready) open(offers);
   }, [ready, offers, open]);
   if (!ready || !dashboard) return <LoadingState />;
-  return <Grid offers={offers} uis={uis} />;
+  return <Grid offers={offers} />;
 }
 
 /** A catalog entry over the grid, and the cell it would land on. */
@@ -47,7 +47,7 @@ interface Drop {
   h: number;
 }
 
-function Grid({ offers, uis }: { offers: Offer[]; uis: ReturnType<typeof useOffers>["uis"] }) {
+function Grid({ offers }: { offers: Offer[] }) {
   const t = useHub((s) => s.t);
   const { dashboard, editing, setBreakpoint, setItems, remove } = useDashboard(
     useShallow((s) => ({ dashboard: s.dashboard, editing: s.editing, setBreakpoint: s.setBreakpoint, setItems: s.setItems, remove: s.remove })),
@@ -185,7 +185,6 @@ function Grid({ offers, uis }: { offers: Offer[]; uis: ReturnType<typeof useOffe
                   <GridCard
                     id={it.entity}
                     offered={sizes.has(it.entity)}
-                    uis={uis}
                     size={{ w: l.w, h: l.h }}
                     editing={editing}
                     dragAnywhere={finePointer}
@@ -207,7 +206,6 @@ function Grid({ offers, uis }: { offers: Offer[]; uis: ReturnType<typeof useOffe
 function GridCard({
   id,
   offered,
-  uis,
   size,
   editing,
   dragAnywhere,
@@ -215,7 +213,6 @@ function GridCard({
 }: {
   id: string;
   offered: boolean;
-  uis: ReturnType<typeof useOffers>["uis"];
   size: CardSize;
   editing: boolean;
   dragAnywhere: boolean;
@@ -223,9 +220,7 @@ function GridCard({
 }) {
   const entity = useHub((s) => s.entities[id]);
   if (!entity || !offered) return <MissingCard entity={id} onRemove={onRemove} />;
-  return (
-    <CardFrame entity={entity} ui={uis[entity.plugin] ?? null} size={size} editing={editing} dragAnywhere={dragAnywhere} onRemove={onRemove} />
-  );
+  return <CardFrame entity={entity} size={size} editing={editing} dragAnywhere={dragAnywhere} onRemove={onRemove} />;
 }
 
 /** The header's buttons on the dashboard: edit, then reset, add (phone) and done. */

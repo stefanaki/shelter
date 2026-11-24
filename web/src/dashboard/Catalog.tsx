@@ -9,6 +9,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@shelter/sdk/ui/sh
 import { CheckIcon, CubeIcon, DotsSixVerticalIcon, PlusIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import { useHub } from "../core/hub";
+import { entryFor, usePluginUis } from "../host/loader";
 import { useCatalogDrag } from "./drag";
 import { layoutFor, newEntities, type Offer } from "./layout";
 import { useOffers } from "./offers";
@@ -17,7 +18,8 @@ import { useDashboard } from "./store";
 function CatalogList({ draggable }: { draggable: boolean }) {
   const t = useHub((s) => s.t);
   const entities = useHub((s) => s.entities);
-  const { offers, groups, uis } = useOffers();
+  const { offers, groups } = useOffers();
+  const modules = usePluginUis();
   const { dashboard, breakpoint, add } = useDashboard();
   const [search, setSearch] = useState("");
   const byEntity = useMemo(() => new Map(offers.map((o) => [o.entity, o])), [offers]);
@@ -42,12 +44,13 @@ function CatalogList({ draggable }: { draggable: boolean }) {
                   const entity = entities[id];
                   const offer = byEntity.get(id)!;
                   if (!entity) return null;
+                  const found = entryFor(entity.types, modules);
                   return (
                     <CatalogEntry
                       key={id}
                       offer={offer}
                       name={entity.name}
-                      Icon={uis[entity.plugin]?.icon?.(entity) ?? CubeIcon}
+                      Icon={(found.status === "ready" ? found.entry.icon?.(entity) : null) ?? CubeIcon}
                       placed={placed.has(id)}
                       fresh={fresh.has(id)}
                       draggable={draggable}

@@ -28,10 +28,7 @@ export function Frame({
   nav,
   title,
   actions,
-  center,
   aside,
-  footer,
-  scroll = true,
   mainRef,
   children,
 }: {
@@ -39,14 +36,8 @@ export function Frame({
   title: ReactNode;
   /** IconButtons for the view. */
   actions?: ReactNode;
-  /** In the header's middle, from `md`: the mini-player. */
-  center?: ReactNode;
   /** Beside the main column, from `md`: the dashboard's catalog while editing. */
   aside?: ReactNode;
-  /** Above the tab bar: the mini-player. */
-  footer?: ReactNode;
-  /** False for a view that fills the column and scrolls its own parts (the chat). */
-  scroll?: boolean;
   /** The main column's scroll region, whose position the shell keeps per entry. */
   mainRef?: Ref<HTMLDivElement>;
   children: ReactNode;
@@ -56,31 +47,24 @@ export function Frame({
     // Not `h-screen`: on phones `100vh` ignores the browser's toolbars and hides the tab bar.
     <SidebarProvider defaultOpen={false} className="h-dvh min-h-0 overflow-hidden bg-background">
       <AppSidebar nav={nav} />
-      {/* `mobile-app`: the scope plugin CSS modules not rebuilt yet use (slices 27-30). */}
-      <div className="mobile-app flex min-w-0 flex-1 flex-col">
-        {/* The two sides grow alike, so `center` sits in the middle while the actions fit. */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* The two sides grow alike, so a part between them would sit in the middle. */}
         <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-sidebar px-4">
           <div className="flex min-w-0 flex-1 basis-0 items-center gap-2">
             <SidebarTrigger className="hidden md:inline-flex" aria-label={t("nav.toggle")} />
             <h1 className="min-w-0 truncate text-base font-semibold">{title}</h1>
           </div>
-          {center}
           <div className="flex flex-1 basis-0 items-center justify-end gap-1">{actions}</div>
         </header>
         <ConnectionBanner />
         <div className="flex min-h-0 flex-1">
           <main className="flex min-w-0 flex-1 flex-col">
-            {scroll ? (
-              <ScrollRegion ref={mainRef} className="flex-1" data-scroll="main">
-                {children}
-              </ScrollRegion>
-            ) : (
-              <div className="flex min-h-0 flex-1 flex-col">{children}</div>
-            )}
+            <ScrollRegion ref={mainRef} className="flex-1" data-scroll="main">
+              {children}
+            </ScrollRegion>
           </main>
           {aside}
         </div>
-        {footer}
         <TabBar nav={nav} />
       </div>
     </SidebarProvider>

@@ -1,18 +1,17 @@
-// The command palette (docs/ui.md §8.1): ⌘K, or the header's search button. It finds pages,
-// entities (opens the detail), scenes (runs them) and "Ask…" (starts a chat). Guests get the
-// pages, entities and scenes they see. On the phone it fills the screen.
-import { IconButton, stateOf, type EntityOut, type IconType } from "@shelter/sdk";
+// The command palette (docs/ui.md §8.1): ⌘K, or the header's search button. It finds pages
+// and entities (opens the detail). Guests get the pages and entities they see. On the phone it
+// fills the screen.
+import { IconButton, type Entity } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@shelter/sdk/ui/command";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@shelter/sdk/ui/dialog";
 import { Kbd } from "@shelter/sdk/ui/kbd";
-import { ChatCircleIcon, CubeIcon, MagnifyingGlassIcon, PlayIcon } from "@phosphor-icons/react";
+import { CubeIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
-import { useAgent, useHub } from "../core/hub";
-import { navigate } from "../core/router";
-import { useOffers } from "../dashboard/offers";
+import { useHub } from "../core/hub";
 import { useDetail } from "../host/Detail";
+import { entryFor, usePluginUis, type PluginModule } from "../host/loader";
 import { NavIcon } from "../host/PageIcon";
 import type { Nav } from "./nav";
 
@@ -22,12 +21,6 @@ interface PaletteState {
 }
 
 export const usePalette = create<PaletteState>()((set) => ({ open: false, setOpen: (open) => set({ open }) }));
-
-/** A scene: an automation with no triggers, as the automation plugin tells them apart. */
-function isScene(e: EntityOut): boolean {
-  const v = stateOf<{ triggers?: number }>(e);
-  return e.type === "automation" && !!v && (v.triggers ?? 0) === 0;
-}
 
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -56,12 +49,9 @@ export function PaletteButton() {
 
 export function CommandPalette({ nav }: { nav: Nav }) {
   const t = useHub((s) => s.t);
-  const owner = useHub((s) => s.client?.role === "owner");
   const order = useHub((s) => s.order);
-  const call = useHub((s) => s.call);
-  const notify = useHub((s) => s.notify);
   const openDetail = useDetail((s) => s.open);
-  const { uis } = useOffers();
+  const modules = usePluginUis();
   const { open, setOpen } = usePalette();
   const [query, setQuery] = useState("");
 
@@ -77,10 +67,7 @@ export function CommandPalette({ nav }: { nav: Nav }) {
   }, []);
 
   // Rebuilt when the entities change, not on state.
-  const { devices, scenes } = useMemo(() => {
-    const all = order.flatMap((id) => useHub.getState().entities[id] ?? []);
-    return { devices: all.filter((e) => !isScene(e)), scenes: all.filter(isScene) };
-  }, [order]);
+  const entities = useMemo(() => order.flatMap((id) => useHub.getState().entities[id] ?? []), [order]);
 
   const done = (then: () => void) => {
     setOpen(false);
@@ -120,52 +107,14 @@ export function CommandPalette({ nav }: { nav: Nav }) {
                 </CommandItem>
               ))}
             </CommandGroup>
-            {devices.length > 0 && (
+            {entities.length > 0 && (
               <CommandGroup heading={t("palette.entities")}>
-                {devices.map((e) => (
+                {entities.map((e) => (
                   <CommandItem key={e.id} value={`entity ${e.name} ${e.id}`} onSelect={() => done(() => openDetail(e.id))}>
-                    <EntityIcon entity={e} icon={uis[e.plugin]?.icon} />
+                    <EntityIcon entity={e} modules={modules} />
                     {e.name}
                   </CommandItem>
                 ))}
-              </CommandGroup>
-            )}
-            {scenes.length > 0 && (
-              <CommandGroup heading={t("palette.scenes")}>
-                {scenes.map((e) => (
-                  <CommandItem
-                    key={e.id}
-                    value={`scene ${e.name}`}
-                    onSelect={() =>
-                      done(
-                        () =>
-                          void call("automation.run", { automation: e.id }).then(
-                            () => notify(t("palette.ran", { name: e.name })),
-                            () => undefined,
-                          ),
-                      )
-                    }
-                  >
-                    <PlayIcon aria-hidden />
-                    {e.name}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            )}
-            {owner && (
-              <CommandGroup heading={t("nav.chat")}>
-                <CommandItem
-                  value={`ask ${query}`}
-                  onSelect={() =>
-                    done(() => {
-                      navigate({ name: "chat" });
-                      if (query.trim()) useAgent.getState().send(query.trim());
-                    })
-                  }
-                >
-                  <ChatCircleIcon aria-hidden />
-                  {query.trim() ? t("palette.askAbout", { query: query.trim() }) : t("palette.ask")}
-                </CommandItem>
               </CommandGroup>
             )}
           </CommandList>
@@ -175,8 +124,9 @@ export function CommandPalette({ nav }: { nav: Nav }) {
   );
 }
 
-/** The entity's icon from its plugin, or a box. */
-function EntityIcon({ entity, icon }: { entity: EntityOut; icon?: (e: EntityOut) => IconType | null }) {
-  const Icon = icon?.(entity) ?? CubeIcon;
+/** The entity's icon from the entry it is drawn with, or a box. */
+function EntityIcon({ entity, modules }: { entity: Entity; modules: readonly PluginModule[] }) {
+  const found = entryFor(entity.types, modules);
+  const Icon = (found.status === "ready" ? found.entry.icon?.(entity) : null) ?? CubeIcon;
   return <Icon aria-hidden />;
 }

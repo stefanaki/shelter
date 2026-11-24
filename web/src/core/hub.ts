@@ -2,11 +2,12 @@
 import { provideHost, type ChannelMessage } from "@shelter/sdk";
 import { Connection } from "./connection";
 import { browserLocale } from "./i18n";
-import { createHubStore, PAIRING_CHANNEL, savedLocale } from "./store";
+import { createHubStore, PAIRING_CHANNEL, savedLocale, type HubSocket } from "./store";
 
 let connection: Connection | null = null;
+let fakeSocket: HubSocket | null = null;
 
-export const useHub = createHubStore(() => connection);
+export const useHub = createHubStore(() => fakeSocket ?? connection);
 // Plugin UIs read entities and call operations through the SDK, which reads this store.
 provideHost(useHub);
 
@@ -43,9 +44,9 @@ export function startHub(): void {
   });
 }
 
-/** Tests: route calls to a fake connection. */
-export function useConnectionForTests(fake: Connection | null): void {
-  connection = fake;
+/** Tests: route calls to a fake socket. */
+export function useConnectionForTests(fake: HubSocket | null): void {
+  fakeSocket = fake;
 }
 
 /** After pairing finished: the cookie is set, connect again. */

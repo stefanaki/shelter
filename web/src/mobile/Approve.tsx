@@ -1,12 +1,11 @@
 // The page a pairing QR code opens: an owner approves (or denies) a new device.
 import { useState } from "react";
-import type { PendingOut } from "@shelter/sdk";
+import type { PendingOut, Role } from "@shelter/sdk";
 import { Button, buttonVariants } from "@shelter/sdk/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@shelter/sdk/ui/card";
 import { useHub } from "../core/hub";
-import type { MessageKey } from "../core/i18n";
 import { href } from "../core/router";
-import { RoleChoice, type Role } from "./settings/Pairing";
+import { RoleChoice } from "./RoleChoice";
 
 type Outcome = { kind: "approved"; name: string; role: Role } | { kind: "denied" } | null;
 
@@ -34,7 +33,7 @@ export function Approve({ code }: { code: string }) {
     </Card>
   );
   if (outcome?.kind === "approved") {
-    const roleName = t(`role.${outcome.role}` as MessageKey);
+    const roleName = t(`role.${outcome.role}`);
     return note(t("approve.done", { name: outcome.name, role: roleName }));
   }
   if (outcome?.kind === "denied") {
@@ -51,10 +50,10 @@ export function Approve({ code }: { code: string }) {
     try {
       const call = useHub.getState().call;
       if (approve) {
-        const r = (await call("pairing.approve", { code, role })) as PendingOut;
+        const r = (await call("pairing", "pairing.approve", { code, role })) as PendingOut;
         setOutcome({ kind: "approved", name: r.name, role });
       } else {
-        await call("pairing.deny", { code });
+        await call("pairing", "pairing.deny", { code });
         setOutcome({ kind: "denied" });
       }
     } catch {

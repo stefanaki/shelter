@@ -124,38 +124,47 @@ describe("editing", () => {
 });
 
 describe("offers", () => {
-  const light = (id: string, plugin: string) => ({
-    id,
-    plugin,
-    connection: plugin,
-    type: `${plugin}.light`,
-    name: id,
-    capabilities: [],
-    options: {},
-    ranges: {},
-    guests: false,
-    state: { value: {}, status: "live" as const, at: 0 },
-  });
+  const thing = (id: string, types: string[]) => {
+    const connection = id.split(".")[0]!;
+    return { id, connection, name: id, types, guests: false, state: { value: {}, status: "live" as const, at: 0 } };
+  };
   const rows = [
     { plugin: "tapo", name: "Tapo", entities: ["tapo.a", "tapo.b"] },
     { plugin: "bare", name: "Bare", entities: ["bare.x"] },
     { plugin: "broken", name: "Broken", entities: ["broken.y"] },
   ];
   const entities = Object.fromEntries(
-    [light("tapo.a", "tapo"), { ...light("tapo.b", "tapo"), type: "tapo.plug" }, light("bare.x", "bare"), light("broken.y", "broken")].map((e) => [e.id, e]),
+    [thing("tapo.a", ["tapo.light"]), thing("tapo.b", ["tapo.plug"]), thing("bare.x", ["bare.thing"]), thing("broken.y", ["broken.thing"])].map(
+      (e) => [e.id, e],
+    ),
   );
-  const ui = { sizes: { "tapo.light": LIGHT } };
+  const tapo = { entities: { "tapo.light": { sizes: LIGHT }, "tapo.plug": {} } };
 
-  it("offers sized types, and every entity of a plugin with no UI or a failed one at the fallback's sizes", () => {
-    const { offers } = offersFrom(rows, entities, {
-      tapo: { status: "ready", ui, key: "t" },
-      bare: { status: "none" },
-      broken: { status: "failed", error: "boom" },
-    });
+  it("offers the sized types, and every entity no loaded UI draws at the placeholder's sizes", () => {
+    const { offers, groups } = offersFrom(rows, entities, [
+      { plugin: "tapo", loaded: { status: "ready", ui: tapo, key: "t" } },
+      { plugin: "bare", loaded: { status: "none" } },
+      { plugin: "broken", loaded: { status: "failed", error: "boom" } },
+    ]);
     expect(offers).toEqual([
       { entity: "tapo.a", sizes: LIGHT },
       { entity: "bare.x", sizes: PLACEHOLDER_SIZES },
       { entity: "broken.y", sizes: PLACEHOLDER_SIZES },
-    ]); // tapo.b: its plugin gives its type no size
+    ]); // tapo.b: its entry gives no size
+    expect(groups.map((g) => [g.plugin, g.entities])).toEqual([
+      ["tapo", ["tapo.a"]],
+      ["bare", ["bare.x"]],
+      ["broken", ["broken.y"]],
+    ]);
+  });
+
+  it("offers an entity at the size of another UI's entry for one of its types", () => {
+    const media = { entities: { "media.player": { sizes: WIDE } } };
+    const speaker = thing("spotify.pc", ["spotify.speaker", "media.player"]);
+    const { offers } = offersFrom([{ plugin: "spotify", name: "Spotify", entities: ["spotify.pc"] }], { "spotify.pc": speaker }, [
+      { plugin: "spotify", loaded: { status: "none" } },
+      { plugin: "media", loaded: { status: "ready", ui: media, key: "m" } },
+    ]);
+    expect(offers).toEqual([{ entity: "spotify.pc", sizes: WIDE }]);
   });
 });

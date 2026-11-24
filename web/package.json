@@ -4,6 +4,9 @@
   "version": "3.0.0",
   "type": "module",
   "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build && node scripts/build-shims.mjs && node scripts/brand-icons.mjs web dist",
+    "preview": "vite preview",
     "test": "vitest run --root .. --project web",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json"
   },

@@ -1,14 +1,13 @@
 // The shell on phones and desktops: pairing, the splash, then the frame around the view the
 // route names.
-import { EmptyState, ListCache, ListCacheContext, MD_UP, OpenPageContext, Page, PageRouteContext, useMediaQuery, type PageRoute } from "@shelter/sdk";
+import { EmptyState, Page, PageRouteContext, type PageRoute } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { SignpostIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Chat, ChatActions } from "../chat/Chat";
 import { historyMarks, type HistoryMarks } from "../core/history";
 import { reconnect, useHub } from "../core/hub";
 import { href, navigate, useRoute, type Route } from "../core/router";
-import { text } from "../core/view";
+import { pageId, pageTitle } from "../core/view";
 import { CatalogPanel, CatalogSheet } from "../dashboard/Catalog";
 import { CatalogDnd } from "../dashboard/drag";
 import { Dashboard, DashboardActions } from "../dashboard/Dashboard";
@@ -18,14 +17,11 @@ import { DetailDialog, useDetail } from "../host/Detail";
 import { Splash } from "../host/Connection";
 import { PairingScreen } from "../host/PairingScreen";
 import { useScrollMemory } from "../host/scrollMemory";
-import { PageSlot } from "../host/Slot";
-import { WebPlayer } from "../player/Player";
+import { OpenConnectionPageContext, PageSlot } from "../host/Slot";
 import { Approve } from "./Approve";
 import { Frame } from "./Frame";
-import { MiniPlayer } from "./MiniPlayer";
 import { CommandPalette, PaletteButton } from "./Palette";
 import { useNav } from "./nav";
-import { Settings } from "./settings/Settings";
 import { Toasts } from "./Toasts";
 
 export function MobileApp() {
@@ -44,35 +40,33 @@ export function MobileApp() {
   return (
     <>
       <Shell route={route} />
-      <WebPlayer />
       <Toasts />
     </>
   );
 }
 
-/** What the shell keeps while it runs (docs/ui.md §8.1): the history entries' marks, the
- * main column's scroll position per entry, and each page's list cache. */
+/** What the shell keeps while it runs (docs/ui.md §8.1): the history entries' marks and the
+ * main column's scroll position per entry. */
 interface Memory {
   marks: HistoryMarks;
   scroll: Map<string, number>;
-  lists: Map<string, ListCache>;
 }
 
 export function Shell({ route }: { route: Route }) {
-  const [memory] = useState<Memory>(() => ({ marks: historyMarks(), scroll: new Map(), lists: new Map() }));
+  const [memory] = useState<Memory>(() => ({ marks: historyMarks(), scroll: new Map() }));
   useEffect(() => memory.marks.start(), [memory]);
   return (
-    <OpenPageContext.Provider value={openPage}>
+    <OpenConnectionPageContext.Provider value={openPage}>
       <OffersProvider>
         <ShellFrame route={route} memory={memory} />
       </OffersProvider>
-    </OpenPageContext.Provider>
+    </OpenConnectionPageContext.Provider>
   );
 }
 
-function openPage(id: string, path: string[] = []): void {
+function openPage(connection: string, page: string, path: string[] = []): void {
   useDetail.getState().close();
-  navigate({ name: "page", id, path });
+  navigate({ name: "page", id: pageId(connection, page), path });
 }
 
 function ShellFrame({ route, memory }: { route: Route; memory: Memory }) {
@@ -82,9 +76,7 @@ function ShellFrame({ route, memory }: { route: Route; memory: Memory }) {
   useScrollMemory(main, mark.key, memory.scroll);
   const title = useTitle(route);
   const home = route.name === "home";
-  const chat = route.name === "chat";
   const editing = useDashboard((s) => s.editing && home);
-  const wide = useMediaQuery(MD_UP);
   useDoneOffHome(home);
   useCloseDetailOnRoute(route);
   return (
@@ -95,14 +87,10 @@ function ShellFrame({ route, memory }: { route: Route; memory: Memory }) {
         actions={
           <>
             {home && <DashboardActions />}
-            {chat && <ChatActions conversation={route.conversation} />}
             <PaletteButton />
           </>
         }
-        center={chat || !wide ? undefined : <MiniPlayer form="pill" />}
         aside={editing ? <CatalogPanel /> : undefined}
-        footer={chat || wide ? undefined : <MiniPlayer form="dock" />}
-        scroll={!chat}
         mainRef={main}
       >
         <View route={route} memory={memory} />
@@ -136,12 +124,10 @@ function useTitle(route: Route): string {
   switch (route.name) {
     case "approve":
       return t("approve.title");
-    case "settings":
-      return t("nav.settings");
-    case "chat":
-      return t("nav.chat");
     case "page":
-      return page ? text(page.title, locale) : t("app.name");
+      return page ? pageTitle(page, locale, t) : t("app.name");
+    case "settings":
+    case "chat":
     case "missing":
       return t("missing.title");
     default:
@@ -157,16 +143,10 @@ function View({ route, memory }: { route: Route; memory: Memory }): ReactNode {
           <Approve code={route.code} />
         </Page>
       );
-    case "settings":
-      return (
-        <Page>
-          <Settings tab={route.tab} />
-        </Page>
-      );
     case "page":
       return <PluginPage id={route.id} path={route.path} memory={memory} />;
+    case "settings":
     case "chat":
-      return <Chat conversation={route.conversation} />;
     case "missing":
       return <NotFound />;
     default:
@@ -212,21 +192,12 @@ function PluginPage({ id, path, memory }: { id: string; path: string[]; memory: 
     }),
     [id, key, memory],
   );
-  const lists = listCache(memory, id);
   if (!page) return <p className="p-6 text-center text-muted-foreground">{t("home.empty")}</p>;
   return (
     <Page>
       <PageRouteContext.Provider value={route}>
-        <ListCacheContext.Provider value={lists}>
-          <PageSlot page={page} />
-        </ListCacheContext.Provider>
+        <PageSlot page={page} />
       </PageRouteContext.Provider>
     </Page>
   );
-}
-
-function listCache(memory: Memory, page: string): ListCache {
-  let lists = memory.lists.get(page);
-  if (!lists) memory.lists.set(page, (lists = new ListCache()));
-  return lists;
 }

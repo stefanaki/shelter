@@ -1,14 +1,12 @@
-import { usePageRoute, type PageOut, type PluginUi } from "@shelter/sdk";
+import { usePageRoute, type PluginUi } from "@shelter/sdk";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, test } from "vitest";
 import { useHub } from "../core/hub";
 import { useRoute } from "../core/router";
-import { connection } from "../core/testing";
+import { bundle, connection } from "../core/testing";
 import { resetDashboard } from "../dashboard/store";
 import { setLocalUis } from "../host/loader";
 import { Shell } from "./App";
-
-const CLUSTER: PageOut = { id: "k8s.cluster", title: "Cluster", icon: "chart-line", connection: "k8s", entities: [], queries: [] };
 
 /** A page that shows where it is, opens a pod, sorts in place, and goes Back to the pods. */
 function Places() {
@@ -23,7 +21,7 @@ function Places() {
   );
 }
 
-const K8s: PluginUi = { page: () => <Places /> };
+const K8s: PluginUi = { pages: [{ id: "cluster", view: () => <Places /> }] };
 
 function App() {
   return <Shell route={useRoute()} />;
@@ -43,7 +41,7 @@ beforeEach(() => {
   setLocalUis({ k8s: () => Promise.resolve({ default: K8s }) });
   act(() => {
     useHub.getState().handle({ type: "hello", client: { id: "c1", name: "phone", role: "owner", created_at: 0, last_seen_at: null }, version: "1", locale: "en" });
-    useHub.getState().handle({ type: "sync", entities: [], connections: [connection("k8s")], pages: [CLUSTER] });
+    useHub.getState().handle({ type: "sync", entities: [], connections: [connection("k8s", { ui: bundle("k8s", ["cluster"]) })] });
   });
 });
 

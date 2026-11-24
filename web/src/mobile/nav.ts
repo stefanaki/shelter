@@ -1,11 +1,13 @@
-// What the frame's navigation lists (docs/ui.md §8.1): Home, Chat (owner), the pages this
-// client sees, Settings (owner, with the pending pairings).
-import type { IconType, PageOut } from "@shelter/sdk";
+// What the frame's navigation lists (docs/ui.md §8.1): Home, Chat (owner, while an agent
+// connection runs), the pages this client sees, Settings (owner, with the pending pairings).
+import type { IconType } from "@shelter/sdk";
 import { ChatCircleIcon, GearSixIcon, HouseIcon } from "@phosphor-icons/react";
 import { useMemo } from "react";
 import { useHub } from "../core/hub";
 import { href, type Route } from "../core/router";
-import { text } from "../core/view";
+import { pageTitle } from "../core/view";
+
+const AGENT_PLUGIN = "agent";
 
 export interface NavItem {
   id: string;
@@ -28,19 +30,20 @@ export function useNav(route: Route): Nav {
   const t = useHub((s) => s.t);
   const owner = useHub((s) => s.client?.role === "owner");
   const pending = useHub((s) => s.pending?.length ?? 0);
+  const agent = useHub((s) => s.connections.some((c) => c.plugin === AGENT_PLUGIN && c.status === "running"));
   const pages = useHub((s) => s.pages);
   const locale = useHub((s) => s.locale);
   return useMemo(() => {
     const main: NavItem[] = [
       { id: "home", label: t("nav.home"), href: href({ name: "home" }), icon: HouseIcon, active: route.name === "home" },
     ];
-    if (owner)
+    if (owner && agent)
       main.push({ id: "chat", label: t("nav.chat"), href: href({ name: "chat" }), icon: ChatCircleIcon, active: route.name === "chat" });
-    const pageItems = pages.map((p: PageOut) => ({
+    const pageItems = pages.map((p) => ({
       id: p.id,
-      label: text(p.title, locale),
+      label: pageTitle(p, locale, t),
       href: href({ name: "page", id: p.id, path: [] }),
-      icon: p.icon,
+      icon: p.page.icon,
       active: route.name === "page" && route.id === p.id,
     }));
     const settings: NavItem | null = owner
@@ -54,5 +57,5 @@ export function useNav(route: Route): Nav {
         }
       : null;
     return { main, pages: pageItems, settings };
-  }, [t, owner, pending, pages, locale, route]);
+  }, [t, owner, agent, pending, pages, locale, route]);
 }

@@ -336,10 +336,11 @@ desktop / tablet (md and up)                 phone
 ```
 
 - **Desktop and tablet:** shadcn Sidebar on the left, `collapsible="icon"`: an icon rail with
-  tooltips, expandable to labels. It lists Home, Chat (owner), each page the client sees
-  (with its `icon`), and Settings (owner, with the pending-pairing count as a Badge).
-- **Phone:** a bottom tab bar: Home, Chat (owner), Pages (opens a Sheet listing the pages),
-  Settings (owner).
+  tooltips, expandable to labels. It lists Home, Chat (owner, while an agent connection
+  runs), each page the client sees (with its `icon`), and Settings (owner, with the
+  pending-pairing count as a Badge).
+- **Phone:** a bottom tab bar: Home, Chat (as on the rail), Pages (opens a Sheet listing the
+  pages), Settings (owner).
 - A page's `icon` is a Phosphor icon name in kebab-case (`flow-arrow`). The shell draws it
   through a map in `web/src/host/PageIcon.tsx` of the names the plugins use, so it bundles
   only those; an unknown name draws `SquaresFour`.
@@ -369,8 +370,8 @@ desktop / tablet (md and up)                 phone
   capped to the space below, which scrolls.
 - **Command palette:** ⌘K (Ctrl K), or the header's search button: an icon on the phone,
   a search field look with the shortcut from `md`. shadcn Command over pages, entities
-  (opens the detail), scenes (runs them) and "Ask…" (starts a chat). Guests get pages and
-  the entities and scenes they see. On the phone it is `h-dvh` tall, so the on-screen
+  (opens the detail, with the icon of the entry that draws it), scenes (runs them) and
+  "Ask…" (starts a chat). Guests get pages and the entities and scenes they see. On the phone it is `h-dvh` tall, so the on-screen
   keyboard does not cover the results where the browser resizes the page for it (§5); from
   `md` it is a dialog held near the top.
 - **Toasts:** Sonner, for operation results and errors, pairing requests (owner) and push
@@ -406,8 +407,9 @@ desktop / tablet (md and up)                 phone
   Shift with an arrow key resizes it. Done, or leaving Home, ends it. Outside edit mode
   nothing moves, so touch scrolling and taps are safe.
 - **Catalog.** A sidebar (a Sheet on the phone) listing every entity the client sees that
-  has a size, grouped by connection under its plugin's name, with a search field. Placed
-  entities are marked. Entities that appeared since the person last looked are marked new.
+  has a size, grouped by plugin under the name of its first connection, with a search
+  field. Placed entities are marked. Entities that appeared since the person last looked
+  are marked new.
   An item is dragged onto the grid with `@dnd-kit/core` (pointer events; an overlay follows
   the pointer, and the cards make room for a placeholder as for a move) or added with its
   button at the first free spot. On touch and from the keyboard, the button is the way in.
