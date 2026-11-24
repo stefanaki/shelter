@@ -85,6 +85,7 @@ export const en = {
   "settings.revokeText": "It must pair again to use the hub.",
   "settings.approveCode": "Code {code}",
   "settings.deviceName": "Name",
+  "settings.setupDone": "Done: {action}",
 
   "nav.home": "Home",
   "nav.settings": "Settings",

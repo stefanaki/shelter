@@ -1,33 +1,14 @@
 // Devices waiting to pair: approve one with a role and a name, or deny it.
 import { useState } from "react";
-import type { PendingOut } from "@shelter/sdk";
+import type { PendingOut, Role } from "@shelter/sdk";
 import { List, ListRow, LoadingState, ResponsiveDialog, Section } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { Input } from "@shelter/sdk/ui/input";
 import { Label } from "@shelter/sdk/ui/label";
-import { RadioGroup, RadioGroupItem } from "@shelter/sdk/ui/radio-group";
+import { adminCall } from "../../core/admin";
 import { useHub } from "../../core/hub";
+import { RoleChoice } from "../RoleChoice";
 import { Nothing } from "./List";
-
-export type Role = "owner" | "guest";
-
-/** Owner or guest, guest first: the safer choice. */
-export function RoleChoice({ value, onChange }: { value: Role; onChange(role: Role): void }) {
-  const t = useHub((s) => s.t);
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label id="pair-role">{t("approve.role")}</Label>
-      <RadioGroup aria-labelledby="pair-role" value={value} onValueChange={(r) => onChange(r as Role)}>
-        {(["guest", "owner"] as const).map((r) => (
-          <div key={r} className="flex items-center gap-2">
-            <RadioGroupItem value={r} id={`role-${r}`} />
-            <Label htmlFor={`role-${r}`}>{t(`role.${r}`)}</Label>
-          </div>
-        ))}
-      </RadioGroup>
-    </div>
-  );
-}
 
 export function Pairing() {
   const t = useHub((s) => s.t);
@@ -36,7 +17,7 @@ export function Pairing() {
 
   const deny = async (r: PendingOut) => {
     try {
-      await useHub.getState().call("pairing.deny", { code: r.code });
+      await adminCall("pairing.deny", { code: r.code });
       useHub.getState().notify(t("approve.denied"));
     } catch {
       /* the store has told the person */
@@ -86,7 +67,7 @@ function ApproveDialog({ request, onClose }: { request: PendingOut; onClose(): v
     try {
       const typed = name.trim();
       const args = typed && typed !== request.name ? { code: request.code, role, name: typed } : { code: request.code, role };
-      const done = (await useHub.getState().call("pairing.approve", args)) as PendingOut;
+      const done = await adminCall("pairing.approve", args);
       useHub.getState().notify(t("approve.done", { name: done.name, role: t(`role.${role}`) }));
       onClose();
     } catch {

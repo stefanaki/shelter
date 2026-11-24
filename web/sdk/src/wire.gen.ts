@@ -1,5 +1,6 @@
 /* Written by hand to docs/architecture-v3.md §5.4 until `make typegen` generates it from the kernel's wire models (slice 14);
-   the form spec and the query data are core's models (slices 12 and 25). */
+   the form spec and the query data are core's models (slices 12 and 25); the admin results are the kernel's
+   (`shelter.admin.models`) and `OpenUrl` core's. */
 
 export type JsonValue = unknown;
 export type Role = "owner" | "guest";
@@ -287,6 +288,53 @@ export interface SuggestionOut {
   detail: string | null;
   label: string;
   value: string;
+}
+/**
+ * What an owner manages of a connection.
+ */
+export interface ConnectionAdminOut {
+  id: string;
+  plugin: string;
+  name: string;
+  status: RunStatus;
+  health: Health;
+  /**
+   * Its plugin's UI bundle; null draws the shell's fallback.
+   */
+  ui: UiOut | null;
+  enabled: boolean;
+  settings: SettingsOut;
+  guests: {
+    [k: string]: boolean;
+  };
+  setup: SetupOut[];
+}
+/**
+ * A connection's settings for its form. Secret values never leave the hub.
+ */
+export interface SettingsOut {
+  values: {
+    [k: string]: JsonValue;
+  };
+  secrets_set: string[];
+}
+/**
+ * A setup action of a connection: a button whose text is the description.
+ */
+export interface SetupOut {
+  op: string;
+  description: string;
+}
+export interface PluginOut {
+  id: string;
+  name: string;
+  form: FormSpec;
+}
+/**
+ * A setup action's result: the shell opens `url` in the browser.
+ */
+export interface OpenUrl {
+  url: string;
 }
 export type FormNode =
   | TextNode

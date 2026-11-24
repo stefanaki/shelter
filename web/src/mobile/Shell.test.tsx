@@ -130,7 +130,14 @@ test("a view with no screen yet, and a hash no route matches, show the not-found
   hub("owner");
   const { rerender } = render(<Shell route={parseRoute("#/nowhere")} />);
   expect(screen.getByRole("link", { name: "Go home" })).toBeTruthy();
-  rerender(<Shell route={parseRoute("#/settings")} />);
+  rerender(<Shell route={parseRoute("#/chat")} />);
   expect(screen.getByRole("link", { name: "Go home" })).toBeTruthy();
   expect(within(screen.getByRole("banner")).getByRole("heading").textContent).toBe("Page not found");
+});
+
+test("settings shows its tabs under its title", () => {
+  hub("owner");
+  render(<Shell route={parseRoute("#/settings/pairing")} />);
+  expect(within(screen.getByRole("banner")).getByRole("heading").textContent).toBe("Settings");
+  expect(screen.getByRole("tab", { name: /Pairing/, selected: true })).toBeTruthy();
 });

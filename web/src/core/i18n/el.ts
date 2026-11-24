@@ -87,6 +87,7 @@ export const el: Record<MessageKey, string> = {
   "settings.revokeText": "Θα πρέπει να γίνει ξανά σύζευξη για να χρησιμοποιήσει τον κόμβο.",
   "settings.approveCode": "Κωδικός {code}",
   "settings.deviceName": "Όνομα",
+  "settings.setupDone": "Έγινε: {action}",
 
   "nav.home": "Αρχική",
   "nav.settings": "Ρυθμίσεις",

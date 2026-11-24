@@ -1,8 +1,9 @@
 // The page a pairing QR code opens: an owner approves (or denies) a new device.
 import { useState } from "react";
-import type { PendingOut, Role } from "@shelter/sdk";
+import type { Role } from "@shelter/sdk";
 import { Button, buttonVariants } from "@shelter/sdk/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@shelter/sdk/ui/card";
+import { adminCall } from "../core/admin";
 import { useHub } from "../core/hub";
 import { href } from "../core/router";
 import { RoleChoice } from "./RoleChoice";
@@ -48,12 +49,11 @@ export function Approve({ code }: { code: string }) {
   const answer = async (approve: boolean) => {
     setBusy(true);
     try {
-      const call = useHub.getState().call;
       if (approve) {
-        const r = (await call("pairing", "pairing.approve", { code, role })) as PendingOut;
+        const r = await adminCall("pairing.approve", { code, role });
         setOutcome({ kind: "approved", name: r.name, role });
       } else {
-        await call("pairing", "pairing.deny", { code });
+        await adminCall("pairing.deny", { code });
         setOutcome({ kind: "denied" });
       }
     } catch {
