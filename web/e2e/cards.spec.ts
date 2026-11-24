@@ -1,5 +1,5 @@
-// The fixture UI's and each plugin's cards at each size, the lamp's detail, and a card's
-// call to the hub. Each plugin's own cases return with its slice.
+// The fixture UI's and each plugin's cards at each size, the lamp's and the strip's details,
+// and a card's call to the hub. Each plugin's own cases return with its slice.
 import { expect, test, type Page } from "@playwright/test";
 import { checkScreen } from "./checks";
 import { CARDS, openShell } from "./hub";
@@ -39,12 +39,17 @@ test("each card at its least, default and largest size", async ({ page }) => {
   }
 });
 
-test("the detail of the lamp", async ({ page }) => {
-  await openCards(page);
-  await page.getByRole("button", { name: "Open Desk lamp (min)" }).click();
-  await expect(page.getByRole("dialog", { name: "Desk lamp (min)" })).toBeVisible();
-  await checkScreen(page, "detail-lamp");
-});
+for (const { name, screen } of [
+  { name: "Desk lamp (min)", screen: "detail-lamp" },
+  { name: "Strip (min)", screen: "detail-strip" },
+]) {
+  test(`the detail of ${name}`, async ({ page }) => {
+    await openCards(page);
+    await page.getByRole("button", { name: `Open ${name}` }).click();
+    await expect(page.getByRole("dialog", { name })).toBeVisible();
+    await checkScreen(page, screen);
+  });
+}
 
 test("a detail opened by a click shows no tooltip; the keyboard's focus does", async ({ page }) => {
   await openCards(page);
