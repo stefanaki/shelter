@@ -4,7 +4,7 @@
 // fail as a hub without data would.
 import type { Page, WebSocketRoute } from "@playwright/test";
 import type { CallMessage, ClientMessage, ConnectionOut, HubMessage, JsonValue, PairStartOut, PendingOut, Role } from "../sdk/src/wire.gen";
-import { CASE_RESULTS, CLIENT, FORM_RESULTS, NOW, RESULTS } from "./admin";
+import { answerAdmin, CLIENT, NOW } from "./admin";
 import { FIXTURE_CONNECTION, FIXTURE_MODULE, FIXTURE_UI, FIXTURES, SIZED, type Fixture } from "./fixture";
 
 function connection(id: string, name: string): ConnectionOut {
@@ -86,17 +86,17 @@ class FakeHub {
   }
 
   /** `fixture.light.set` on a light merges its arguments into the light's state, which
-   * arrives before the result; an operation with a result in `admin.ts` gets it when its
-   * target is its namespace (a kernel operation, or a setup action of the connection named
-   * as its plugin); any other call is not found. */
+   * arrives before the result; `admin.ts` answers the kernel's operations and the setup
+   * actions; any other call is not found. */
   private call({ id, target, op, args = {} }: CallMessage): void {
     const state = this.states.get(target);
     if (op === "fixture.light.set" && state && this.lights.has(target)) {
       this.setState(target, { ...state, ...args });
       return this.send({ type: "result", id, ok: true, result: null, error: null });
     }
-    const result = (this.options.forms ? FORM_RESULTS[op] : undefined) ?? (this.options.cases ? CASE_RESULTS[op] : undefined) ?? RESULTS[op];
-    if (result !== undefined && target === op.split(".")[0]) return this.send({ type: "result", id, ok: true, result, error: null });
+    const answer = answerAdmin(target, op, args, { ...this.options, role: this.role });
+    if (answer && "result" in answer) return this.send({ type: "result", id, ok: true, result: answer.result, error: null });
+    if (answer) return this.send({ type: "result", id, ok: false, result: null, error: answer.error });
     this.send({ type: "result", id, ok: false, result: null, error: { code: "not_found", message: `${target} ${op}`, issues: [] } });
   }
 }

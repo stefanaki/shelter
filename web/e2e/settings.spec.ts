@@ -22,6 +22,12 @@ test("a setup action that returns a URL opens it", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Provider login" })).toBeVisible();
 });
 
+test("a guest is refused the kernel's operations", async ({ page }) => {
+  await openShell(page, "/#/settings/connections", { role: "guest" });
+  await expect(page.getByText("connections.list is for owners").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: CONNECT_SPOTIFY.description })).toHaveCount(0);
+});
+
 test("a connection's settings form", async ({ page }) => {
   await openShell(page, "/#/settings/connections");
   await page.getByRole("listitem").filter({ hasText: "tapo_desk" }).getByRole("button", { name: "Change settings" }).click();
