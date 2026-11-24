@@ -1,36 +1,38 @@
 // An audio output (speakers, a headset): use it, mute it and set its volume; taller, pick its
 // connection. The detail adds every output, to move the sound to another.
 import {
-  type AudioOutput,
   Button,
   Choices,
   Inline,
   IconButton,
-  isInUse,
+  isLive,
+  operations,
   RangeSlider,
   Section,
   Stack,
   stateOf,
   Text,
-  useAction,
   useEntities,
   type CardSize,
-  type EntityOut,
+  type Entity,
 } from "@shelter/sdk";
 import { SpeakerHighIcon, SpeakerXIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useT, type MessageKey } from "./i18n";
+import type { AudioOutputState, PipewireOperations } from "./types.gen";
 
-export const OUTPUT = "audio_output";
+const pipewire = operations<PipewireOperations>();
+
+const AUDIO_OUTPUT = "media.audio_output";
 
 /** From this height a card has room for the connection choice. */
 const TALL = 3;
 
-export function OutputCard({ entity, size }: { entity: EntityOut; size: CardSize }) {
+export function OutputCard({ entity, size }: { entity: Entity; size: CardSize }) {
   return <OutputControls entity={entity} full={size.h >= TALL} />;
 }
 
-export function OutputDetail({ entity }: { entity: EntityOut }) {
+export function OutputDetail({ entity }: { entity: Entity }) {
   const t = useT();
   return (
     <Stack gap={6}>
@@ -42,24 +44,28 @@ export function OutputDetail({ entity }: { entity: EntityOut }) {
   );
 }
 
-function OutputControls({ entity, full }: { entity: EntityOut; full: boolean }) {
+function OutputControls({ entity, full }: { entity: Entity; full: boolean }) {
   const t = useT();
-  const call = useAction();
   // The connection being switched to while the hub works: Bluetooth takes seconds.
   const [pending, setPending] = useState<string | null>(null);
-  const v = stateOf<AudioOutput>(entity);
+  const v = stateOf<AudioOutputState>(entity);
   if (!v) return null;
-  const can = (cap: string) => entity.capabilities.includes(cap);
   const disabled = entity.state?.status === "offline" || pending !== null;
-  const connections = entity.options.connections ?? [];
+  const connections = v.connections ?? [];
   const via = (c: string) => t(`audio.via.${c}` as MessageKey);
 
-  const run = (action: string, args: Record<string, unknown>, patch?: Partial<AudioOutput>) =>
-    call(action, { output: entity.id, ...args }, patch ? { entityId: entity.id, patch } : undefined).catch(() => undefined);
+  const optimistic = (patch: Partial<AudioOutputState>) => ({ optimistic: { entityId: entity.id, patch } });
+  const setVolume = (args: { level?: number; muted?: boolean }, patch: Partial<AudioOutputState>) =>
+    void pipewire.call(entity.id, "media.audio_output.set_volume", args, optimistic(patch)).catch(() => undefined);
+  const disconnect = () =>
+    void pipewire.call(entity.id, "media.audio_output.connect", { connected: false }, optimistic({ connected: false })).catch(() => undefined);
   // Without a connection, the hub uses the one used last.
   const use = (connection?: string) => {
     setPending(connection ?? "");
-    void run("audio.set_output", connection ? { connection } : {}).finally(() => setPending(null));
+    void pipewire
+      .call(entity.id, "media.audio_output.set_output", connection ? { connection } : {})
+      .catch(() => undefined)
+      .finally(() => setPending(null));
   };
 
   const status =
@@ -79,13 +85,13 @@ function OutputControls({ entity, full }: { entity: EntityOut; full: boolean }) 
           )}
         </Stack>
         <Inline gap={1}>
-          {v.connected && can("mute") && (
+          {v.connected && v.muted != null && (
             <IconButton
               icon={v.muted ? SpeakerXIcon : SpeakerHighIcon}
               label={t("audio.mute")}
-              pressed={!!v.muted}
+              pressed={v.muted}
               disabled={disabled}
-              onClick={() => void run("audio.set_volume", { muted: !v.muted }, { muted: !v.muted })}
+              onClick={() => setVolume({ muted: !v.muted }, { muted: !v.muted })}
             />
           )}
           {!v.active && (
@@ -95,7 +101,7 @@ function OutputControls({ entity, full }: { entity: EntityOut; full: boolean }) 
           )}
         </Inline>
       </Inline>
-      {v.connected && can("volume") && v.volume != null && (
+      {v.connected && v.volume != null && (
         <RangeSlider
           entity={entity}
           range="volume"
@@ -103,7 +109,7 @@ function OutputControls({ entity, full }: { entity: EntityOut; full: boolean }) 
           value={v.volume}
           format={(n) => `${n}%`}
           disabled={disabled}
-          onCommit={(level) => void run("audio.set_volume", { level }, { volume: level })}
+          onCommit={(level) => setVolume({ level }, { volume: level })}
         />
       )}
       {full && connections.length > 1 && (
@@ -120,14 +126,9 @@ function OutputControls({ entity, full }: { entity: EntityOut; full: boolean }) 
           />
         </Stack>
       )}
-      {full && v.connection === "bluetooth" && v.connected && !v.active && can("connect") && (
+      {full && v.connection === "bluetooth" && v.connected && !v.active && v.features?.bluetooth && (
         <Inline>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={disabled}
-            onClick={() => void run("audio.connect", { connected: false }, { connected: false })}
-          >
+          <Button variant="outline" size="sm" disabled={disabled} onClick={disconnect}>
             {t("audio.disconnect")}
           </Button>
         </Inline>
@@ -136,11 +137,16 @@ function OutputControls({ entity, full }: { entity: EntityOut; full: boolean }) 
   );
 }
 
+// @shelter/media's `isInUse`. Until the shell shares that module (slice 28b), importing it
+// would bundle the whole of it into this UI.
+function isInUse(e: Entity): boolean {
+  return isLive(e) && (stateOf<AudioOutputState>(e)?.active ?? false);
+}
+
 /** Every output: the one in use is selected; picking another moves the sound there. */
 function Outputs() {
   const t = useT();
-  const call = useAction();
-  const outputs = useEntities({ type: OUTPUT });
+  const outputs = useEntities({ type: AUDIO_OUTPUT });
   const inUse = outputs.find(isInUse)?.id ?? null;
   return (
     <Choices
@@ -148,7 +154,7 @@ function Outputs() {
       choices={outputs.map((o) => ({ id: o.id, label: o.name }))}
       selected={inUse}
       onSelect={(id) => {
-        if (id !== inUse) void call("audio.set_output", { output: id }).catch(() => undefined);
+        if (id !== inUse) void pipewire.call(id, "media.audio_output.set_output", {}).catch(() => undefined);
       }}
     />
   );

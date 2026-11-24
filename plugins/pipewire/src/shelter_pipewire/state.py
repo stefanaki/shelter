@@ -1,6 +1,8 @@
 """An output's state from what the sound system reports."""
 
-from shelter_core.audio import AudioOutput
+from collections.abc import Sequence
+
+from shelter_media.audio import AudioOutputFeatures, AudioOutputState
 
 from shelter_pipewire.settings import BLUETOOTH, WIRED, OutputSettings
 from shelter_pipewire.system import Sink, pick
@@ -20,13 +22,23 @@ def sink_of(out: OutputSettings, connection: str, sinks: list[Sink]) -> Sink | N
     return pick(sinks, name=out.sink)
 
 
-def value_of(out: OutputSettings, sinks: list[Sink], default: str | None, bt: bool) -> AudioOutput:
+def output_state(
+    out: OutputSettings,
+    sinks: list[Sink],
+    default: str | None,
+    bt: bool,
+    players: Sequence[str],
+) -> AudioOutputState:
+    """`bt`: its Bluetooth device is connected. `players`: the players that play here."""
     connection = in_use(out, bt)
     sink = sink_of(out, connection, sinks)
-    return AudioOutput(
+    return AudioOutputState(
         active=sink is not None and sink.name == default,
         connected=sink is not None or bt,
         connection=connection,
+        connections=tuple(out.connections),
         volume=sink.volume if sink else None,
         muted=sink.muted if sink else None,
+        features=AudioOutputFeatures(bluetooth=out.bluetooth is not None),
+        players=tuple(players),
     )

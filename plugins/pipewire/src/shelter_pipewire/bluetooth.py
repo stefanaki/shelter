@@ -1,4 +1,4 @@
-"""Finding and pairing Bluetooth audio devices, for the `pipewire.bluetooth` entity.
+"""Finding and pairing Bluetooth audio devices.
 
 A scan lists the audio devices BlueZ already knows, then the ones a discovery finds, as
 they appear. Pairing logs in with no PIN (headsets and speakers have no keypad) and trusts
@@ -6,12 +6,12 @@ the device, so it can connect again by itself.
 """
 
 import asyncio
+import contextlib
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import AsyncGenerator, Callable, Iterable
 from dataclasses import dataclass, replace
 
-from pydantic import Field
-from shelter_core import EntityType, OperationFailed, Value
+from shelter_core import OperationFailed, Value
 
 from shelter_pipewire.system import PactlSystem
 
@@ -23,6 +23,8 @@ _RSSI = re.compile(r"\((-?\d+)\)\s*$|^(-?\d+)$")
 _DEVICE = re.compile(r"^Device ([0-9A-F]{2}(?::[0-9A-F]{2}){5})\b", re.MULTILINE)
 AUDIO_ICON = "audio-"  # audio-headset, audio-headphones, audio-card (speakers)
 FIND_SECONDS = 15  # to find a device again that BlueZ forgot since the scan
+# bluetoothctl ends a discovery after its --timeout; this bounds a bluetoothctl that does not.
+SCAN_GRACE_SECONDS = 5.0
 
 
 class BluetoothDevice(Value):
@@ -34,11 +36,8 @@ class BluetoothDevice(Value):
     rssi: int | None = None  # signal strength in dBm; None when not seen in this scan
 
 
-class Bluetooth(EntityType, name="bluetooth"):
-    """The Bluetooth audio devices to add as outputs: those found by the last scan."""
-
-    scanning: bool = False
-    devices: list[BluetoothDevice] = Field(default_factory=list[BluetoothDevice])
+# Gets whether the scan still runs, and each new list of devices.
+type Publish = Callable[[bool, list[BluetoothDevice]], None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,13 +93,14 @@ def parse_event(line: str) -> tuple[str, str, str] | None:
 
 
 class Pairing:
-    """Scans for audio devices and pairs them. `publish` gets each new list of devices."""
+    """Scans for audio devices and pairs them."""
 
-    def __init__(self, system: PactlSystem, publish: Callable[[Bluetooth], None]) -> None:
+    def __init__(self, system: PactlSystem, publish: Publish) -> None:
         self._system = system
         self._publish = publish
         self._lock = asyncio.Lock()
-        self._shown = Bluetooth()
+        self._scanning = False
+        self._devices: list[BluetoothDevice] = []
 
     async def scan(self, seconds: int, skip: Iterable[str]) -> None:
         """Publish the audio devices known and found in `seconds`, leaving out `skip`."""
@@ -111,34 +111,30 @@ class Pairing:
             seen = {a: await self._info(a) for a in await _known(self._system) if a not in skipped}
             found: set[str] = set()
 
-            def publish(scanning: bool) -> None:
-                self._show(Bluetooth(scanning=scanning, devices=_audio(seen, found)))
-
-            publish(True)
+            self._show(True, _audio(seen, found))
             try:
-                async for line in self._system.bt_scan(seconds):
-                    if (event := parse_event(line)) is None or event[1] in skipped:
-                        continue
-                    kind, address, rest = event
-                    if kind == "DEL":
-                        seen.pop(address, None)
-                    elif kind == "NEW" or address not in seen:
-                        seen[address] = await self._info(address)
-                    elif m := _FIELD.match(rest):
-                        seen[address] = _apply(seen[address], m.group(1), m.group(2))
-                    found.add(address)
-                    publish(True)
+                async with _scan_limit(seconds):
+                    async for kind, address, rest in _events(self._system, seconds):
+                        if address in skipped:
+                            continue
+                        if kind == "DEL":
+                            seen.pop(address, None)
+                        elif kind == "NEW" or address not in seen:
+                            seen[address] = await self._info(address)
+                        elif m := _FIELD.match(rest):
+                            seen[address] = _apply(seen[address], m.group(1), m.group(2))
+                        found.add(address)
+                        self._show(True, _audio(seen, found))
             finally:
-                publish(False)
+                self._show(False, self._devices)
 
     def forget(self, address: str) -> None:
         """Drop a device from the list: it is an output now."""
-        kept = [d for d in self._shown.devices if d.address != address]
-        self._show(self._shown.model_copy(update={"devices": kept}))
+        self._show(self._scanning, [d for d in self._devices if d.address != address])
 
-    def _show(self, value: Bluetooth) -> None:
-        self._shown = value
-        self._publish(value)
+    def _show(self, scanning: bool, devices: list[BluetoothDevice]) -> None:
+        self._scanning, self._devices = scanning, devices
+        self._publish(scanning, devices)
 
     async def pair(self, address: str) -> str:
         """Pair and trust the device; its name."""
@@ -152,13 +148,32 @@ class Pairing:
             return seen.name or address
 
     async def _find(self, address: str) -> _Seen:
-        async for line in self._system.bt_scan(FIND_SECONDS):
-            if (event := parse_event(line)) and event[1] == address:
-                return await self._info(address)
+        events = _events(self._system, FIND_SECONDS)
+        async with _scan_limit(FIND_SECONDS), contextlib.aclosing(events):
+            async for _, found, _ in events:
+                if found == address:
+                    return await self._info(address)
         raise OperationFailed("it was not found: put it in pairing mode and try again")
 
     async def _info(self, address: str) -> _Seen:
         return await _info(self._system, address)
+
+
+async def _events(system: PactlSystem, seconds: int) -> AsyncGenerator[tuple[str, str, str]]:
+    """A discovery's events about devices, for `seconds`. The caller bounds it with
+    `_scan_limit`: a timeout around a `yield` would cancel the caller's own work."""
+    async for line in system.bt_scan(seconds):
+        if (event := parse_event(line)) is not None:
+            yield event
+
+
+@contextlib.asynccontextmanager
+async def _scan_limit(seconds: int) -> AsyncGenerator[None]:
+    try:
+        async with asyncio.timeout(seconds + SCAN_GRACE_SECONDS):
+            yield
+    except TimeoutError:
+        raise OperationFailed("the Bluetooth scan did not end") from None
 
 
 async def known_audio(system: PactlSystem) -> list[BluetoothDevice]:

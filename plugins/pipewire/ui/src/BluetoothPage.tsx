@@ -7,37 +7,38 @@ import {
   FieldDescription,
   FieldGroup,
   FieldTitle,
+  operations,
   Section,
   Spinner,
   stateOf,
-  useAction,
   useEntity,
-  usePage,
-  type EntityOut,
+  type Entity,
 } from "@shelter/sdk";
 import { BluetoothIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useT, type MessageKey } from "./i18n";
-import type { Bluetooth, BluetoothDevice } from "./types.gen";
+import type { BluetoothDevice, BluetoothState, PipewireOperations } from "./types.gen";
 
-export function BluetoothPage({ page }: { page: string }) {
-  const entity = useEntity(usePage(page)?.entities[0] ?? "");
+const pipewire = operations<PipewireOperations>();
+
+export function BluetoothPage({ connection }: { connection: string }) {
+  const entity = useEntity(`${connection}.bluetooth`);
   return entity ? <Devices entity={entity} /> : null;
 }
 
-function Devices({ entity }: { entity: EntityOut }) {
+function Devices({ entity }: { entity: Entity }) {
   const t = useT();
-  const call = useAction();
   // Pairing takes seconds; one device at a time.
   const [adding, setAdding] = useState<string | null>(null);
-  const v = stateOf<Bluetooth>(entity);
+  const v = stateOf<BluetoothState>(entity);
   const scanning = !!v?.scanning;
   const devices = v?.devices ?? [];
 
-  const scan = () => void call(`${entity.plugin}.scan_bluetooth`, { bluetooth: entity.id }).catch(() => undefined);
+  const scan = () => void pipewire.call(entity.id, "pipewire.bluetooth.scan", {}).catch(() => undefined);
   const add = (device: BluetoothDevice) => {
     setAdding(device.address);
-    void call(`${entity.plugin}.add_bluetooth`, { bluetooth: entity.id, address: device.address })
+    void pipewire
+      .call(entity.id, "pipewire.bluetooth.add", { address: device.address })
       .catch(() => undefined)
       .finally(() => setAdding(null));
   };

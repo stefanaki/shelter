@@ -4,23 +4,36 @@ prints it, colours included) over an in-memory sound system. The plugin's parsin
 output runs for real."""
 
 import asyncio
+import dataclasses
 import json
 from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
-import shelter_pipewire
+from assembled import hub_paths, make_hub
 from pydantic import JsonValue
-from shelter.caller import Caller
-from shelter.config import Config, Paths
-from shelter.connections import ConnectionInfo
+from shelter.admin.models import SuggestionOut
+from shelter.discovery import installed
 from shelter.hub import Hub
-from shelter.wire import SuggestionOut
-from shelter_core import InvalidArguments, OperationFailed, PermissionDenied
-from shelter_core.audio import AudioOutput
-from shelter_pipewire import PLUGIN
-from shelter_pipewire.bluetooth import Bluetooth, BluetoothDevice
+from shelter.supervisor import ConnectionInfo
+from shelter.uis import find_ui
+from shelter_core import (
+    Caller,
+    ConnectionHost,
+    InvalidArguments,
+    OperationFailed,
+    PermissionDenied,
+    Plugin,
+)
+from shelter_media.audio import AudioOutputFeatures, AudioOutputState
+from shelter_pipewire import PLUGIN, bluetooth, connection
+from shelter_pipewire.bluetooth import BluetoothDevice
+from shelter_pipewire.connection import PipeWire
+from shelter_pipewire.entities import BluetoothState
+from shelter_pipewire.settings import PipewireSettings
+from shelter_pipewire.sources import suggestions
+from shelter_pipewire.system import PactlSystem
 
 # -- the machine: a USB sound card's speaker output, and three paired Bluetooth devices --
 # In range but not known yet: a new headset in pairing mode and a smart plug.
@@ -87,6 +100,8 @@ class Machine:
     )
     # Set: a scan waits on it after the first device it finds.
     scan_pause: asyncio.Event | None = None
+    # A scan that never ends, as bluetoothctl stuck on BlueZ.
+    scan_hangs: bool = False
     default: str = WIRED_SPEAKERS
     streams: dict[int, str] = field(default_factory=lambda: {7: WIRED_SPEAKERS})
     up: bool = True
@@ -136,6 +151,8 @@ class Machine:
     async def _scan(self) -> AsyncIterator[str]:
         yield "SetDiscoveryFilter success\n"
         yield "Discovery started\n"
+        if self.scan_hangs:
+            await asyncio.Event().wait()
         yield f"{ANSI_CHG} Device {HEADSET_BT} RSSI: 0xffffffc4 (-60)\n"
         for n, (address, d) in enumerate(list(self.nearby.items())):
             self.devices[address] = self.nearby.pop(address)  # BlueZ knows it now
@@ -302,6 +319,9 @@ WAIT = 5.0
 OWNER = Caller("owner", "phone")
 GUEST = Caller("guest", "guest phone")
 SPEAKERS, HEADSET = "pipewire.speakers", "pipewire.headset"
+SET_OUTPUT = "media.audio_output.set_output"
+SET_VOLUME = "media.audio_output.set_volume"
+CONNECT = "media.audio_output.connect"
 SETTINGS: dict[str, JsonValue] = {
     "outputs": [
         {"id": "speakers", "name": "Speakers", "sink": WIRED_SPEAKERS, "bluetooth": SPEAKERS_BT},
@@ -312,46 +332,61 @@ SETTINGS: dict[str, JsonValue] = {
 }
 
 
+def on_machine(machine: Machine) -> Plugin:
+    """The plugin, with the sound tools of `machine` in place of the real ones."""
+
+    class OnMachine(PipeWire):
+        def __init__(self, host: ConnectionHost[PipewireSettings]) -> None:
+            super().__init__(host, machine)
+
+    return dataclasses.replace(
+        PLUGIN, connection=OnMachine, suggest=suggestions(lambda: PactlSystem(machine))
+    )
+
+
 @pytest.fixture
 def machine(monkeypatch: pytest.MonkeyPatch) -> Machine:
-    machine = Machine()
-    monkeypatch.setattr(shelter_pipewire, "Subprocess", lambda: machine)
-    monkeypatch.setattr(shelter_pipewire, "SETTLE_SECONDS", 0.01)
-    monkeypatch.setattr(shelter_pipewire, "SINK_POLL_SECONDS", 0.0)
-    return machine
+    monkeypatch.setattr(connection, "SETTLE_SECONDS", 0.01)
+    monkeypatch.setattr(connection, "SINK_POLL_SECONDS", 0.0)
+    return Machine()
 
 
 @pytest.fixture
 async def hub(tmp_path: Path, machine: Machine) -> AsyncIterator[Hub]:
-    paths = Paths(tmp_path / "config", tmp_path / "data", tmp_path / "run")
-    hub = Hub(config=Config(), paths=paths, plugins=[PLUGIN])
+    hub = make_hub(hub_paths(tmp_path), [on_machine(machine)])
     async with hub.running():
         yield hub
 
 
 async def settled(hub: Hub, connection: str = "pipewire") -> ConnectionInfo:
     async with asyncio.timeout(WAIT):
-        while (info := await hub.connections.get(connection)).status == "starting":  # noqa: ASYNC110
+        while (info := await hub.supervisor.get(connection)).status == "starting":  # noqa: ASYNC110
             await asyncio.sleep(0.01)
     return info
 
 
 async def started(hub: Hub, settings: Mapping[str, JsonValue] = SETTINGS) -> str:
-    connection = await hub.connections.add("pipewire", settings)
+    connection = await hub.supervisor.add("pipewire", settings)
     assert (await settled(hub, connection)).status == "running"
     return connection
 
 
-def value(hub: Hub, entity_id: str) -> AudioOutput:
-    state = hub.state.get(entity_id)
+async def restarted(hub: Hub, connection: str) -> None:
+    await hub.supervisor.set_enabled(connection, False)
+    await hub.supervisor.set_enabled(connection, True)
+    assert (await settled(hub, connection)).status == "running"
+
+
+def value(hub: Hub, entity_id: str) -> AudioOutputState:
+    state = hub.registry.state(entity_id)
     assert state is not None
     assert state.status == "live"
-    assert isinstance(state.value, AudioOutput)
+    assert isinstance(state.value, AudioOutputState)
     return state.value
 
 
 def status(hub: Hub, entity_id: str) -> str | None:
-    state = hub.state.get(entity_id)
+    state = hub.registry.state(entity_id)
     return state.status if state else None
 
 
@@ -361,14 +396,30 @@ async def until(check: Callable[[], bool]) -> None:
             await asyncio.sleep(0.01)
 
 
-async def run(hub: Hub, op: str, caller: Caller = OWNER, **args: JsonValue) -> None:
-    await hub.operations.run(op, args, caller)
+async def call(hub: Hub, target: str, op: str, caller: Caller = OWNER, **args: JsonValue) -> None:
+    await hub.supervisor.operations.call(target, op, args, caller)
 
 
-SPEAKERS_WIRED = AudioOutput(
-    active=True, connected=True, connection="wired", volume=64, muted=False
-)
-HEADSET_OFF = AudioOutput(active=False, connected=False, connection="bluetooth")
+# What the speakers and the headset are, whatever they do.
+SPEAKERS_ARE: dict[str, object] = {
+    "connections": ("wired", "bluetooth"),
+    "players": ("spotify.pc",),
+    "features": AudioOutputFeatures(bluetooth=True),
+}
+HEADSET_IS: dict[str, object] = {**SPEAKERS_ARE, "connections": ("bluetooth",)}
+
+
+def speakers(**doing: object) -> AudioOutputState:
+    return AudioOutputState.model_validate({**SPEAKERS_ARE, **doing})
+
+
+def headset(**doing: object) -> AudioOutputState:
+    return AudioOutputState.model_validate({**HEADSET_IS, **doing})
+
+
+SPEAKERS_WIRED = speakers(active=True, connected=True, connection="wired", volume=64, muted=False)
+HEADSET_OFF = headset(active=False, connected=False, connection="bluetooth")
+HEADSET_ON = headset(active=False, connected=True, connection="bluetooth", volume=50, muted=False)
 
 
 class TestStart:
@@ -377,21 +428,19 @@ class TestStart:
     ) -> None:
         await started(hub)
 
-        speakers = hub.operations.validate("audio.connect", {"output": SPEAKERS, "connected": True})
-        assert speakers.entity is not None
-        assert (speakers.entity.type_id, speakers.entity.name) == ("audio_output", "Speakers")
-        assert speakers.entity.guests
-        assert speakers.entity.capabilities == {"volume", "mute", "connect"}
-        assert speakers.entity.options == {
-            "connections": ("wired", "bluetooth"),
-            "players": ("spotify.pc",),
-        }
+        info = hub.registry.info(SPEAKERS)
+        assert info is not None
+        assert (info.types, info.name, info.guests) == (
+            ("pipewire.output", "media.audio_output"),
+            "Speakers",
+            True,
+        )
         assert value(hub, SPEAKERS) == SPEAKERS_WIRED
         assert value(hub, HEADSET) == HEADSET_OFF
 
     async def test_no_sound_system_fails_the_start(self, hub: Hub, machine: Machine) -> None:
         machine.up = False
-        connection = await hub.connections.add("pipewire", SETTINGS)
+        connection = await hub.supervisor.add("pipewire", SETTINGS)
 
         info = await settled(hub, connection)
         assert info.status == "error"
@@ -413,7 +462,7 @@ class TestStart:
         self, hub: Hub, outputs: JsonValue, reason: str
     ) -> None:
         with pytest.raises(InvalidArguments, match=reason):
-            await hub.connections.add("pipewire", {"outputs": outputs})
+            await hub.supervisor.add("pipewire", {"outputs": outputs})
 
 
 class TestSetOutput:
@@ -423,9 +472,9 @@ class TestSetOutput:
         await started(hub)
         machine.devices[HEADSET_BT].sink_after = 3  # its sink takes a moment to appear
 
-        await run(hub, "audio.set_output", output=HEADSET)
+        await call(hub, HEADSET, SET_OUTPUT)
 
-        headset = bt_sink(HEADSET_BT)
+        sink = bt_sink(HEADSET_BT)
         assert machine.changes() == [
             ("bluetoothctl", "connect", HEADSET_BT),
             (
@@ -434,12 +483,10 @@ class TestSetOutput:
                 f"bluez_card.{HEADSET_BT.replace(':', '_')}",
                 "a2dp-sink",
             ),
-            ("pactl", "set-default-sink", headset),
-            ("pactl", "move-sink-input", "7", headset),
+            ("pactl", "set-default-sink", sink),
+            ("pactl", "move-sink-input", "7", sink),
         ]
-        assert value(hub, HEADSET) == AudioOutput(
-            active=True, connected=True, connection="bluetooth", volume=50, muted=False
-        )
+        assert value(hub, HEADSET) == HEADSET_ON.model_copy(update={"active": True})
         assert not value(hub, SPEAKERS).active
 
     async def test_the_speakers_switch_between_bluetooth_and_cable(
@@ -447,11 +494,11 @@ class TestSetOutput:
     ) -> None:
         await started(hub)
 
-        await run(hub, "audio.set_output", output=SPEAKERS, connection="bluetooth")
+        await call(hub, SPEAKERS, SET_OUTPUT, connection="bluetooth")
         assert machine.default == bt_sink(SPEAKERS_BT)
         assert value(hub, SPEAKERS).connection == "bluetooth"
 
-        await run(hub, "audio.set_output", output=SPEAKERS, connection="wired")
+        await call(hub, SPEAKERS, SET_OUTPUT, connection="wired")
         # The speakers listen to Bluetooth while it is connected: it is let go of.
         assert not machine.devices[SPEAKERS_BT].connected
         assert machine.default == WIRED_SPEAKERS
@@ -462,14 +509,12 @@ class TestSetOutput:
         self, hub: Hub, machine: Machine
     ) -> None:
         connection = await started(hub)
-        await run(hub, "audio.set_output", output=SPEAKERS, connection="bluetooth")
-        await run(hub, "audio.set_output", output=HEADSET)
+        await call(hub, SPEAKERS, SET_OUTPUT, connection="bluetooth")
+        await call(hub, HEADSET, SET_OUTPUT)
 
         # Also after a restart.
-        await hub.connections.set_enabled(connection, False)
-        await hub.connections.set_enabled(connection, True)
-        await settled(hub, connection)
-        await run(hub, "audio.set_output", output=SPEAKERS)
+        await restarted(hub, connection)
+        await call(hub, SPEAKERS, SET_OUTPUT)
 
         assert machine.default == bt_sink(SPEAKERS_BT)
         assert value(hub, SPEAKERS).connection == "bluetooth"
@@ -481,7 +526,7 @@ class TestSetOutput:
         machine.devices[HEADSET_BT].reachable = False
 
         with pytest.raises(OperationFailed, match="is it on and nearby"):
-            await run(hub, "audio.set_output", output=HEADSET)
+            await call(hub, HEADSET, SET_OUTPUT)
 
         assert machine.default == WIRED_SPEAKERS
         assert value(hub, HEADSET) == HEADSET_OFF
@@ -493,30 +538,30 @@ class TestSetOutput:
         machine.devices[SPEAKERS_BT].reachable = False
 
         with pytest.raises(OperationFailed):
-            await run(hub, "audio.set_output", output=SPEAKERS, connection="bluetooth")
+            await call(hub, SPEAKERS, SET_OUTPUT, connection="bluetooth")
 
         assert value(hub, SPEAKERS) == SPEAKERS_WIRED
 
     async def test_a_sink_that_never_appears_fails_the_switch(
         self, hub: Hub, machine: Machine, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(shelter_pipewire, "SINK_WAIT_SECONDS", 0.05)
+        monkeypatch.setattr(connection, "SINK_WAIT_SECONDS", 0.05)
         await started(hub)
         machine.devices[HEADSET_BT].sink_after = 10**6
 
         with pytest.raises(OperationFailed, match="no sound output appeared"):
-            await run(hub, "audio.set_output", output=HEADSET)
+            await call(hub, HEADSET, SET_OUTPUT)
 
     async def test_a_connection_the_output_lacks_is_refused(self, hub: Hub) -> None:
         await started(hub)
 
         with pytest.raises(InvalidArguments):
-            await run(hub, "audio.set_output", output=HEADSET, connection="wired")
+            await call(hub, HEADSET, SET_OUTPUT, connection="wired")
 
     async def test_guests_may_switch(self, hub: Hub, machine: Machine) -> None:
         await started(hub)
 
-        await run(hub, "audio.set_output", GUEST, output=HEADSET)
+        await call(hub, HEADSET, SET_OUTPUT, GUEST)
 
         assert machine.default == bt_sink(HEADSET_BT)
 
@@ -525,8 +570,8 @@ class TestVolumeAndConnect:
     async def test_volume_and_mute_change_the_sink_in_use(self, hub: Hub, machine: Machine) -> None:
         await started(hub)
 
-        await run(hub, "audio.set_volume", output=SPEAKERS, level=30)
-        await run(hub, "audio.set_volume", output=SPEAKERS, muted=True)
+        await call(hub, SPEAKERS, SET_VOLUME, level=30)
+        await call(hub, SPEAKERS, SET_VOLUME, muted=True)
 
         assert machine.changes() == [
             ("pactl", "set-sink-volume", WIRED_SPEAKERS, "30%"),
@@ -538,20 +583,18 @@ class TestVolumeAndConnect:
         await started(hub)
 
         with pytest.raises(OperationFailed, match="Headset is not connected"):
-            await run(hub, "audio.set_volume", output=HEADSET, level=30)
+            await call(hub, HEADSET, SET_VOLUME, level=30)
 
     async def test_connect_and_disconnect_leave_the_sound_where_it_is(
         self, hub: Hub, machine: Machine
     ) -> None:
         await started(hub)
 
-        await run(hub, "audio.connect", output=HEADSET, connected=True)
-        assert value(hub, HEADSET) == AudioOutput(
-            active=False, connected=True, connection="bluetooth", volume=50, muted=False
-        )
+        await call(hub, HEADSET, CONNECT, connected=True)
+        assert value(hub, HEADSET) == HEADSET_ON
         assert machine.default == WIRED_SPEAKERS
 
-        await run(hub, "audio.connect", output=HEADSET, connected=False)
+        await call(hub, HEADSET, CONNECT, connected=False)
         assert value(hub, HEADSET) == HEADSET_OFF
 
     async def test_a_cable_only_output_has_nothing_to_connect(self, hub: Hub) -> None:
@@ -560,11 +603,10 @@ class TestVolumeAndConnect:
         }
         await started(hub, settings)
 
-        speakers = hub.operations.validate("audio.set_volume", {"output": SPEAKERS}).entity
-        assert speakers is not None
-        assert speakers.capabilities == {"volume", "mute"}
+        assert value(hub, SPEAKERS).features == AudioOutputFeatures(bluetooth=False)
+        assert value(hub, SPEAKERS).connections == ("wired",)
         with pytest.raises(InvalidArguments, match="Speakers has no Bluetooth"):
-            await run(hub, "audio.connect", output=SPEAKERS, connected=True)
+            await call(hub, SPEAKERS, CONNECT, connected=True)
 
 
 class TestChanges:
@@ -593,7 +635,7 @@ class TestChanges:
     async def test_following_starts_again_after_the_sound_system_restarts(
         self, hub: Hub, machine: Machine, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(shelter_pipewire, "RECONNECT_SECONDS", 0.01)
+        monkeypatch.setattr(connection, "RECONNECT_SECONDS", 0.01)
         await started(hub)
         machine.up = False
         machine.changed()  # the last event: `pactl subscribe` ends after it
@@ -609,24 +651,31 @@ class TestChanges:
 
 
 BLUETOOTH = "pipewire.bluetooth"
+SCAN, ADD = "pipewire.bluetooth.scan", "pipewire.bluetooth.add"
 NEW_HEADSET = "pipewire.sony_wh_1000xm5"
 SONY = BluetoothDevice(address=NEW_BT, name="Sony WH-1000XM5", paired=False, rssi=-48)
 BUDS = BluetoothDevice(address=BUDS_BT, name="REDMI Buds 8 Lite", paired=True)
 
 
-def found(hub: Hub) -> Bluetooth:
-    state = hub.state.get(BLUETOOTH)
+def found(hub: Hub) -> BluetoothState:
+    state = hub.registry.state(BLUETOOTH)
     assert state is not None
-    assert isinstance(state.value, Bluetooth)
+    assert isinstance(state.value, BluetoothState)
     return state.value
 
 
 async def scan(hub: Hub, caller: Caller = OWNER) -> None:
-    await run(hub, "pipewire.scan_bluetooth", caller, bluetooth=BLUETOOTH, seconds=3)
+    await call(hub, BLUETOOTH, SCAN, caller, seconds=3)
 
 
 async def add(hub: Hub, address: str, **args: JsonValue) -> None:
-    await run(hub, "pipewire.add_bluetooth", OWNER, bluetooth=BLUETOOTH, address=address, **args)
+    await call(hub, BLUETOOTH, ADD, OWNER, address=address, **args)
+
+
+async def outputs_stored(hub: Hub, connection: str) -> list[JsonValue]:
+    outputs = (await hub.supervisor.get(connection)).settings["outputs"]
+    assert isinstance(outputs, list)
+    return outputs
 
 
 class TestAddBluetooth:
@@ -634,17 +683,20 @@ class TestAddBluetooth:
         self, hub: Hub, machine: Machine
     ) -> None:
         await started(hub)
-        assert found(hub) == Bluetooth()
+        assert found(hub) == BluetoothState()
+        info = hub.registry.info(BLUETOOTH)
+        assert info is not None
+        assert not info.guests
         machine.scan_pause = asyncio.Event()
 
         scanning = asyncio.create_task(scan(hub))
         # Known devices that are not outputs yet, then each one the scan finds.
-        await until(lambda: found(hub) == Bluetooth(scanning=True, devices=[SONY, BUDS]))
+        await until(lambda: found(hub) == BluetoothState(scanning=True, devices=[SONY, BUDS]))
         machine.scan_pause.set()
         await scanning
 
         # Not the smart plug (not audio), not the outputs; the buds were not in range.
-        assert found(hub) == Bluetooth(scanning=False, devices=[SONY, BUDS])
+        assert found(hub) == BluetoothState(scanning=False, devices=[SONY, BUDS])
         assert ("bluetoothctl", "--timeout", "3", "scan", "on") in machine.commands
 
     async def test_adding_a_device_pairs_trusts_and_connects_it_as_an_output(
@@ -657,12 +709,9 @@ class TestAddBluetooth:
 
         assert ("bluetoothctl", "--agent", "NoInputNoOutput", "pair", NEW_BT) in machine.commands
         assert ("bluetoothctl", "trust", NEW_BT) in machine.commands
-        assert value(hub, NEW_HEADSET) == AudioOutput(
-            active=False, connected=True, connection="bluetooth", volume=50, muted=False
-        )
+        assert value(hub, NEW_HEADSET) == HEADSET_ON
         assert found(hub).devices == [BUDS]
-        stored = cast_list((await hub.connections.get(connection)).settings["outputs"])
-        assert stored[-1] == {
+        assert (await outputs_stored(hub, connection))[-1] == {
             "id": "sony_wh_1000xm5",
             "name": "Sony WH-1000XM5",
             "sink": None,
@@ -670,9 +719,7 @@ class TestAddBluetooth:
         }
 
         # Also after a restart.
-        await hub.connections.set_enabled(connection, False)
-        await hub.connections.set_enabled(connection, True)
-        await settled(hub, connection)
+        await restarted(hub, connection)
         assert value(hub, NEW_HEADSET).connected
 
     async def test_a_device_is_found_again_when_bluez_forgot_it(
@@ -706,7 +753,20 @@ class TestAddBluetooth:
         with pytest.raises(OperationFailed, match="put it in pairing mode"):
             await add(hub, NEW_BT)
 
-        assert len(cast_list((await hub.connections.get(connection)).settings["outputs"])) == 2
+        assert len(await outputs_stored(hub, connection)) == 2
+
+    async def test_a_scan_that_does_not_end_fails_the_add(
+        self, hub: Hub, machine: Machine, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(bluetooth, "FIND_SECONDS", 0)
+        monkeypatch.setattr(bluetooth, "SCAN_GRACE_SECONDS", 0.05)
+        connection = await started(hub)
+        machine.scan_hangs = True
+
+        with pytest.raises(OperationFailed, match="the Bluetooth scan did not end"):
+            await add(hub, NEW_BT)
+
+        assert len(await outputs_stored(hub, connection)) == 2
 
     async def test_a_refused_pairing_adds_nothing(self, hub: Hub, machine: Machine) -> None:
         connection = await started(hub)
@@ -716,8 +776,8 @@ class TestAddBluetooth:
         with pytest.raises(OperationFailed, match="AuthenticationFailed"):
             await add(hub, NEW_BT)
 
-        assert len(cast_list((await hub.connections.get(connection)).settings["outputs"])) == 2
-        assert hub.state.get(NEW_HEADSET) is None
+        assert len(await outputs_stored(hub, connection)) == 2
+        assert hub.registry.state(NEW_HEADSET) is None
 
     async def test_a_device_that_is_an_output_already_is_refused(self, hub: Hub) -> None:
         await started(hub)
@@ -765,9 +825,9 @@ class TestSuggestions:
 
 async def suggest(hub: Hub, path: list[JsonValue]) -> object:
     args: dict[str, JsonValue] = {"plugin": "pipewire", "path": path, "settings": SETTINGS}
-    return await hub.operations.run("connections.suggest", args, OWNER)
+    return await hub.supervisor.operations.call("connections", "connections.suggest", args, OWNER)
 
 
-def cast_list(value: JsonValue) -> list[JsonValue]:
-    assert isinstance(value, list)
-    return value
+def test_the_hub_finds_the_plugin_and_its_ui() -> None:
+    assert PLUGIN in installed()
+    assert find_ui(PLUGIN) == Path(__file__).resolve().parents[1] / "ui"

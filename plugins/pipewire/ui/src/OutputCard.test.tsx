@@ -1,30 +1,31 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { usePlayerOutputs, whereItPlays, type CardSizes, type EntityOut } from "@shelter/sdk";
+import type { CardSizes, Entity } from "@shelter/sdk";
+import { usePlayerOutputs, whereItPlays } from "@shelter/media";
 import { Card, Detail, entity, fakeHost } from "@shelter/sdk/testing";
 import { expect, test } from "vitest";
 import PipewireUi from "./index";
+import type { AudioOutputState } from "./types.gen";
 
 const SPEAKERS = "pipewire.speakers";
 const HEADSET = "pipewire.headset";
 const PC = "spotify.pc";
+const OUTPUT = ["pipewire.output", "media.audio_output"];
 
-const output = (id: string, name: string, value: Record<string, unknown>, connections: string[]) =>
-  entity(id, "audio_output", value, {
-    name,
-    capabilities: ["volume", "mute", "connect"],
-    options: { connections, players: [PC] },
-  });
+const output = (id: string, name: string, value: AudioOutputState) =>
+  entity(id, OUTPUT, { players: [PC], features: { bluetooth: true }, ...value }, { name });
 
-const speakers = output(
-  SPEAKERS,
-  "Speakers",
-  { active: true, connected: true, connection: "wired", volume: 64, muted: false },
-  ["wired", "bluetooth"],
-);
-const headset = output(HEADSET, "Headset", { active: false, connected: true, connection: "bluetooth" }, ["bluetooth"]);
-const pc = entity(PC, "media_player", { state: "playing", position: 0, position_at: 0 }, { name: "PC" });
+const speakers = output(SPEAKERS, "Speakers", {
+  active: true,
+  connected: true,
+  connection: "wired",
+  connections: ["wired", "bluetooth"],
+  volume: 64,
+  muted: false,
+});
+const headset = output(HEADSET, "Headset", { active: false, connected: true, connection: "bluetooth", connections: ["bluetooth"] });
+const pc = entity(PC, ["spotify.player", "media.player"], { state: "playing", position: 0, position_at: 0 }, { name: "PC" });
 
-const show = (id: string, size: keyof CardSizes | "detail" = "max", list: EntityOut[] = [speakers, headset, pc]) => {
+const show = (id: string, size: keyof CardSizes | "detail" = "max", list: Entity[] = [speakers, headset, pc]) => {
   const host = fakeHost(list);
   const view = render(size === "detail" ? <Detail ui={PipewireUi} id={id} /> : <Card ui={PipewireUi} id={id} size={size} />);
   return { host, view };
@@ -56,34 +57,50 @@ test("the speakers in use show their connection and volume, and offer cable or B
   expect(screen.getByText("64%")).toBeTruthy();
 
   fireEvent.click(screen.getByRole("radio", { name: "Bluetooth" }));
-  expect(host.calls[0]).toMatchObject({ action: "audio.set_output", args: { output: SPEAKERS, connection: "bluetooth" } });
+  expect(host.calls[0]).toMatchObject({ target: SPEAKERS, op: "media.audio_output.set_output", args: { connection: "bluetooth" } });
   expect(screen.getByText("Connecting…")).toBeTruthy();
   await act(async () => host.calls[0]!.resolve());
   expect(screen.queryByText("Connecting…")).toBeNull();
 });
 
 test("a headset that is not connected offers Use, which connects it on the hub", () => {
-  const away = output(HEADSET, "Headset", { active: false, connected: false, connection: "bluetooth" }, ["bluetooth"]);
+  const away = output(HEADSET, "Headset", { active: false, connected: false, connection: "bluetooth", connections: ["bluetooth"] });
   const { host } = show(HEADSET, "max", [speakers, away]);
   expect(screen.getByText("Not connected")).toBeTruthy();
   expect(screen.queryByRole("radiogroup", { name: "Connection" })).toBeNull(); // one connection: no choice
   expect(screen.queryByRole("slider", { name: "Volume" })).toBeNull();
 
   fireEvent.click(screen.getByRole("button", { name: "Use" }));
-  expect(host.calls[0]).toMatchObject({ action: "audio.set_output", args: { output: HEADSET } });
+  expect(host.calls[0]).toMatchObject({ target: HEADSET, op: "media.audio_output.set_output", args: {} });
   expect(host.calls[0]!.args).not.toHaveProperty("connection");
 });
 
 test("a connected headset not in use can be disconnected", () => {
   const { host } = show(HEADSET);
   fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
-  expect(host.calls[0]).toMatchObject({ action: "audio.connect", args: { output: HEADSET, connected: false } });
+  expect(host.calls[0]).toMatchObject({ target: HEADSET, op: "media.audio_output.connect", args: { connected: false } });
+});
+
+test("a wired output offers no disconnect, and no mute or volume it lacks", () => {
+  const cable = output(HEADSET, "Line out", {
+    active: false,
+    connected: true,
+    connection: "bluetooth",
+    connections: ["bluetooth"],
+    volume: null,
+    muted: null,
+    features: { bluetooth: false },
+  });
+  show(HEADSET, "max", [cable]);
+  expect(screen.queryByRole("button", { name: "Disconnect" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Mute" })).toBeNull();
+  expect(screen.queryByRole("slider", { name: "Volume" })).toBeNull();
 });
 
 test("mute is optimistic", () => {
   const { host } = show(SPEAKERS, "min");
   fireEvent.click(screen.getByRole("button", { name: "Mute" }));
-  expect(host.calls[0]).toMatchObject({ action: "audio.set_volume", args: { output: SPEAKERS, muted: true } });
+  expect(host.calls[0]).toMatchObject({ target: SPEAKERS, op: "media.audio_output.set_volume", args: { muted: true } });
   expect(screen.getByRole("button", { name: "Mute" }).getAttribute("aria-pressed")).toBe("true");
 });
 
@@ -102,7 +119,7 @@ test("the detail lists every output and moves the sound to another", () => {
     ["Headset", "false"],
   ]);
   fireEvent.click(screen.getByRole("radio", { name: "Headset" }));
-  expect(host.calls[0]).toMatchObject({ action: "audio.set_output", args: { output: HEADSET } });
+  expect(host.calls[0]).toMatchObject({ target: HEADSET, op: "media.audio_output.set_output", args: {} });
 });
 
 test("a player says which output its sound goes to", () => {
