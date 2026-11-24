@@ -1,5 +1,5 @@
-"""Suggestions on demand (§4.1): a settings field's source, found by the field's path in the
-form, run within a time limit."""
+"""Suggestions on demand: a settings field's source, found by the field's path in the form,
+run within a time limit."""
 
 import asyncio
 import logging
@@ -8,6 +8,7 @@ from collections.abc import Mapping, Sequence
 from shelter_core import Plugin, describe_error
 from shelter_core.forms import SuggestRequest
 
+from shelter.admin.models import SuggestionOut
 from shelter.forms import FormSpec, Node
 from shelter.forms.spec import (
     JsonNode,
@@ -19,7 +20,6 @@ from shelter.forms.spec import (
     TupleNode,
     UnionNode,
 )
-from shelter.wire import SuggestionOut
 
 log = logging.getLogger(__name__)
 
