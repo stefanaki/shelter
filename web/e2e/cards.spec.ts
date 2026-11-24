@@ -1,16 +1,15 @@
-// The fixture UI's cards at each size, the lamp's detail, and a card's call to the hub. Each
-// plugin's own cases return with its slice.
+// The fixture UI's and each plugin's cards at each size, the lamp's detail, and a card's
+// call to the hub. Each plugin's own cases return with its slice.
 import { expect, test, type Page } from "@playwright/test";
 import { checkScreen } from "./checks";
-import { SIZED } from "./fixture";
-import { openShell } from "./hub";
+import { CARDS, openShell } from "./hub";
 
 /** The sized cards in reading order, wrapped at `columns`. */
 function pack(columns: number) {
   let x = 0;
   let y = 0;
   let row = 0;
-  return SIZED.map(({ fixture, cells: [w, h] }) => {
+  return CARDS.map(({ fixture, cells: [w, h] }) => {
     if (x + w > columns) {
       x = 0;
       y += row;
@@ -24,16 +23,16 @@ function pack(columns: number) {
 }
 
 async function openCards(page: Page) {
-  const stored = { version: 1, layouts: { lg: pack(12), md: pack(8), sm: pack(4) }, known: SIZED.map((c) => c.fixture.entity.id) };
+  const stored = { version: 1, layouts: { lg: pack(12), md: pack(8), sm: pack(4) }, known: CARDS.map((c) => c.fixture.entity.id) };
   await page.addInitScript((value) => localStorage.setItem("shelter.dashboard", value), JSON.stringify(stored));
   await openShell(page, "/#/", { cards: true });
-  for (const { fixture } of SIZED) await expect(page.locator(`[data-card="${fixture.entity.id}"]`)).toBeVisible();
+  for (const { fixture } of CARDS) await expect(page.locator(`[data-card="${fixture.entity.id}"]`)).toBeVisible();
 }
 
 test("each card at its least, default and largest size", async ({ page }) => {
   await openCards(page);
   await checkScreen(page, "cards");
-  for (const { fixture } of SIZED) {
+  for (const { fixture } of CARDS) {
     const card = page.locator(`[data-card="${fixture.entity.id}"]`);
     await card.scrollIntoViewIfNeeded();
     await expect(card).toHaveScreenshot(`card-${fixture.entity.id}.png`);

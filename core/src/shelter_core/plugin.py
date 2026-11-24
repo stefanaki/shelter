@@ -6,6 +6,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import get_args, get_origin
 
+from pydantic import BaseModel
+
 from shelter_core.catalog import connection_operations, entity_operations
 from shelter_core.connection import Connection
 from shelter_core.entities import Entity
@@ -24,8 +26,9 @@ class Plugin:
 
     `types`: its entity types, so its catalog is known while no connection runs.
     `guidance`: added to the agent's prompt while the plugin runs. `suggest`: the sources
-    that its settings' `Suggest` markers name, by name. `operations`: the catalog, the
-    connection's operations and those of every type.
+    that its settings' `Suggest` markers name, by name. `models`: the bodies a client reads
+    that no operation returns (a push message), so typegen writes them too. `operations`:
+    the catalog, the connection's operations and those of every type.
     """
 
     id: str
@@ -35,6 +38,7 @@ class Plugin:
     guidance: str = ""
     start_timeout: float = 30.0
     suggest: Mapping[str, SuggestSource] = field(default_factory=dict[str, SuggestSource])
+    models: Sequence[type[BaseModel]] = ()
     settings: type[Settings] = field(init=False)
     operations: Mapping[str, OperationSpec] = field(init=False)
 
@@ -60,7 +64,11 @@ class Plugin:
         for entity_class in self.types:
             # Types that share an interface share its operations.
             operations |= entity_operations(entity_class)
+        names = [model.__name__ for model in self.models]
+        if twice := sorted({name for name in names if names.count(name) > 1}):
+            raise PluginContractError(f"{self.id}: two of its models are named {twice[0]}")
         object.__setattr__(self, "types", tuple(self.types))
+        object.__setattr__(self, "models", tuple(self.models))
         object.__setattr__(self, "settings", _settings_type(self.connection))
         object.__setattr__(self, "operations", operations)
         _check_suggest(self.id, self.settings, self.suggest)

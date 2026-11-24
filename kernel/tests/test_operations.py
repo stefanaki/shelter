@@ -18,6 +18,7 @@ from hello_plugin import (
 )
 from pydantic import JsonValue
 from shelter_core import (
+    Caller,
     ConfirmationRequired,
     ConnectionUnavailable,
     InvalidArguments,
@@ -318,6 +319,13 @@ class TestEntityArguments:
 
 
 class TestRoles:
+    async def test_an_operation_is_given_its_caller(self, tmp_path: Path) -> None:
+        phone = Caller("guest", "Phone", "c1")
+        async with hub(tmp_path) as (kernel, _):
+            assert await kernel.call("home", "hello.asker", {}, phone) == "guest Phone c1"
+            with pytest.raises(InvalidArguments):
+                await kernel.call("home", "hello.asker", {"caller": "c2"}, phone)
+
     async def test_a_guest_needs_a_guest_operation(self, tmp_path: Path) -> None:
         async with hub(tmp_path) as (kernel, home):
             with pytest.raises(PermissionDenied, match="guests"):

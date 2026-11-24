@@ -113,7 +113,9 @@ PLUGIN = Plugin("tapo", "TP-Link Tapo", Tapo, types=[Light], guidance="…")
 
 `Plugin` is the static description: id, name, connection class, its entity classes
 (`types`, so the catalog is known while no connection runs), `guidance` for the agent,
-`start_timeout`, and `suggest`, a source for each `Suggest` marker of its settings form.
+`start_timeout`, `suggest`, a source for each `Suggest` marker of its settings form, and
+`models`, the bodies a client reads that no operation returns (notify's push message), so
+typegen writes them too; two of one name are refused.
 Its `operations` are its catalog: the connection's and those of every type (§4.3).
 Defining it refuses a type that leaves out an abstract operation, a helper class in
 `types`, two types with one id, and a `Suggest` marker without its source or a source no
@@ -247,14 +249,18 @@ An operation is a method of an entity or of a connection (V6).
   an optional one has a body. A member of `Entity` or `Connection` is no operation.
 - The spec (`OperationSpec`) of an operation is what the call path, the agent's tools,
   typegen and forms read: the id, the metadata, the method, the target class (`None` on
-  a connection), the parameters in order, the argument model, the result type (from the
-  return annotation, which is required), the parameters typed as an entity class, and
-  those that `OneOf` and `Within` limit. `entity_operations(cls)` and
+  a connection), the parameters in order, the argument model, the `Caller` parameter,
+  the result type (from the return annotation, which is required), the parameters typed
+  as an entity class, and those that `OneOf` and `Within` limit. `entity_operations(cls)` and
   `connection_operations(cls, namespace)`, where the namespace is the plugin id, read
   every spec of a class.
 - A parameter typed as an entity class takes an entity id on the wire and arrives as a
   proxy of that type. It must be the parameter's whole type. Its schema carries
   `x-shelter-entity: <type id>`.
+- A parameter typed `Caller` (its whole type, at most one) is no argument: `call` passes
+  the caller, so an operation can act for the paired client that asks (notify's
+  `subscribe`). It is in neither the parameters nor the argument model; the spec names it
+  as `caller`. A proxy of an entity operation passes it as any other argument.
 - `OneOf` and `Within` need a target: they name a field of its state model, a list (of
   `str`, or of values with an `id: str`) and a `Range`, on a `str` and an `int` parameter. Their schema carries
   `x-shelter-one-of` and `x-shelter-within` with the field. `spec.json_schema(states)`
@@ -746,6 +752,11 @@ export default {
   connection's), each `{args: <Op id>Args, result}`, the result as serialized. The SDK's
   `wire.gen.ts` holds the wire's messages, the pairing bodies and `KernelOperations`, which
   the shell calls. `make lint` fails on a generated file that is out of date.
+  The named types include the plugin's `models` (§4.1). A plugin with a UI gets them in its
+  `ui/src/types.gen.ts`. `shelter typegen` also gives every installed plugin's types, and
+  the shell decides which plugins it calls itself (`SHELL_PLUGINS` in
+  `web/scripts/typegen.mjs`, now notify): each gets its named types and its
+  `<Name>Operations` map in `web/src/core/<plugin>.gen.ts`. The kernel names no plugin (V1).
 - **The shell** keeps the frame, navigation, the dashboard, settings, chat and the player.
   Settings draws every connection's form and setup actions the same way. Chat shows while
   an agent connection runs, the player while a media connection does.

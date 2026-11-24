@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { render, stalePaths } from "./typegen.mjs";
+import { render, shellFiles, SHELL_PLUGINS, stalePaths } from "./typegen.mjs";
 
 const CORPUS = "web/sdk/src/forms/corpus.gen.json";
 const corpus = { plugins: {}, cases: { Folder: { form: { root: { kind: "object", fields: [] }, defs: {} }, values: [{}] } } };
@@ -60,5 +60,18 @@ describe("typegen of a UI package", () => {
     const ts = await render("plugins/tapes/ui/src/types.gen.ts", schema);
     expect(ts).toContain('export interface TapesOperations {\n  "tapes.tape.write": {\n    args: TapesTapeWriteArgs;\n    result: null;\n  };\n}');
     expect(ts).toContain("export interface TapesTapeWriteArgs {\n  text: string;\n  repeat?: number;\n}");
+  });
+});
+
+describe("typegen of the plugins the shell calls", () => {
+  const bell = { title: "BellTypes", type: "object" };
+
+  it("writes the types of each into the shell's core", () => {
+    expect(shellFiles({ bell, tapes: {} }, ["bell"])).toEqual({ "web/src/core/bell.gen.ts": bell });
+    expect(SHELL_PLUGINS).toEqual(["notify"]);
+  });
+
+  it("fails for a plugin that is not installed", () => {
+    expect(() => shellFiles({ tapes: {} }, ["bell"])).toThrow("bell");
   });
 });
