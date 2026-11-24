@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict
 from shelter_core import NotFound, Plugin, Role
 
 from shelter.validation import explain
+from shelter.wire import PageOut, UiOut
 
 log = logging.getLogger(__name__)
 
@@ -50,15 +51,6 @@ class _Manifest(BaseModel):
 
 
 @dataclass(frozen=True, slots=True)
-class ServedUi:
-    """A built UI as one role gets it: the URLs of its entry and CSS, and its pages."""
-
-    entry: str
-    css: tuple[str, ...]
-    pages: tuple[UiPage, ...]
-
-
-@dataclass(frozen=True, slots=True)
 class PluginUi:
     """A plugin's built UI as the hub serves it, or why it does not."""
 
@@ -69,15 +61,19 @@ class PluginUi:
     pages: tuple[UiPage, ...] = ()
     problem: str | None = None
 
-    def served(self, role: Role) -> ServedUi | None:
+    def served(self, role: Role) -> UiOut | None:
         """A guest gets only the pages for guests."""
         if self.entry is None:
             return None
         base = f"/plugins/{self.plugin}/ui"
-        return ServedUi(
+        return UiOut(
             entry=f"{base}/{self.entry}",
-            css=tuple(f"{base}/{name}" for name in self.css),
-            pages=tuple(page for page in self.pages if role == "owner" or page.guests),
+            css=[f"{base}/{name}" for name in self.css],
+            pages=[
+                PageOut(id=page.id, title=page.title, icon=page.icon, guests=page.guests)
+                for page in self.pages
+                if role == "owner" or page.guests
+            ],
         )
 
 
@@ -162,7 +158,7 @@ class PluginUis:
             log.warning("plugin %s: its UI is not built (make build)", plugin.id)
         return ui
 
-    def served(self, plugin: str, role: Role) -> ServedUi | None:
+    def served(self, plugin: str, role: Role) -> UiOut | None:
         ui = self._uis.get(plugin)
         return ui.served(role) if ui else None
 

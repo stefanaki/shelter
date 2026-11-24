@@ -463,16 +463,12 @@ count will grow, as v2's did.
 - **HTTP** (slice 13): `shelter.http.install_http(app, pairing=, clients=,
   routes=supervisor.routes, uis=supervisor.uis, public_url=)` installs pairing, `/c/`, the
   plugin UIs and the static files, and returns the `Auth`. The app factory makes
-  `FastAPI(lifespan=…)`, calls it, then includes slice 9's WebSocket router with that
-  `Auth`. `uvicorn` moves from the root dev group to the kernel's dependencies.
-  `kernel/tests/hub_http.py` serves an app in process or on a socket.
-- **Plugin UIs** (slice 13): a connection's `ui` on the wire is
-  `supervisor.uis.served(plugin, role)` (a guest gets only the pages for guests), mapped to
-  `UiOut` and `PageOut`. Port the socket half of v2's `test_plugin_uis.py`: the `ui` in
-  `sync`, kept in the `connection` message of a stopped connection; none when unbuilt or
-  broken; a guest's health of a broken UI has the level only. `Supervisor.health` already
-  carries the UI's problem. Slice 13 defined `ClientOut` in `shelter/http/pairing.py` for
-  `/api/pair/check`; use the wire model of slice 9 there instead.
+  `FastAPI(lifespan=…)`, calls it, then includes `ws_router(sessions, clients, auth)` with
+  that `Auth`. `kernel/tests/hub_http.py` serves an app in process or on a socket.
+- **Plugin UIs** (slice 13): the assembly passes `supervisor.uis` (`PluginUis`, which
+  loads in `supervising()`) to `View(uis=)`; its `served(plugin, role)` gives the wire's
+  `UiOut` with the pages that role may see. `Supervisor.health` carries a broken UI's
+  problem.
 
 ## The web on v3
 

@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from built_uis import at, build_ui
 from live import (
     NOTES,
     WAIT,
@@ -23,7 +24,7 @@ from live import (
     texts,
 )
 from shelter.sessions import session
-from shelter.wire import PageOut, UiOut
+from shelter.uis import SDK_MAJOR
 from supervision import supervising, until
 
 
@@ -234,25 +235,66 @@ async def test_a_call_without_its_type_is_refused(running: Running) -> None:
 
 async def test_a_guest_gets_only_the_pages_for_guests(tmp_path: Path) -> None:
     pages = [
-        PageOut(id="shopping", title="Shopping", icon="basket", guests=True),
-        PageOut(id="diary", title={"en": "Diary", "el": "Ημερολόγιο"}, icon=None, guests=False),
+        {"id": "shopping", "title": "Shopping", "icon": "basket", "guests": True},
+        {"id": "diary", "title": {"en": "Diary", "el": "Ημερολόγιο"}, "icon": None},
     ]
-    ui = UiOut(entry="/plugins/notes/ui/index.js", css=[], pages=pages)
-    async with serve(tmp_path, uis={"notes": ui}) as running:
+    ui = build_ui(tmp_path / "notes-ui", pages=pages)
+    async with serve(tmp_path, locate_ui=at(ui)) as running:
         owner, owner_sync, _ = await synced(running)
         guest, guest_sync, _ = await synced(running, "guest")
         async with owner, guest:
             (seen,) = owner_sync["connections"]
             assert [p["id"] for p in seen["ui"]["pages"]] == ["shopping", "diary"]
             (seen,) = guest_sync["connections"]
-            assert seen["ui"]["entry"] == "/plugins/notes/ui/index.js"
+            assert seen["ui"]["entry"] == "/plugins/notes/ui/index-1a2b.js"
             assert [p["id"] for p in seen["ui"]["pages"]] == ["shopping"]
 
 
+async def test_a_stopped_connection_keeps_its_ui(tmp_path: Path) -> None:
+    ui = build_ui(tmp_path / "notes-ui")
+    async with serve(tmp_path, locate_ui=at(ui)) as running:
+        owner, sync, _ = await synced(running)
+        async with owner:
+            (notes,) = sync["connections"]
+            assert notes["ui"] == {
+                "entry": "/plugins/notes/ui/index-1a2b.js",
+                "css": ["/plugins/notes/ui/index-5e6f.css"],
+                "pages": [],
+            }
+            await running.kernel.supervisor.set_enabled("notes", False)
+            stopped = (await receive_until(owner, "connection", id="notes"))[-1]
+            assert stopped["connection"]["ui"] == notes["ui"]
+
+
+async def test_a_broken_ui_is_not_sent_and_a_guest_gets_its_health_level_only(
+    tmp_path: Path,
+) -> None:
+    ui = build_ui(tmp_path / "notes-ui", sdk=SDK_MAJOR - 1)
+    async with serve(tmp_path, locate_ui=at(ui)) as running:
+        owner, sync, _ = await synced(running)
+        async with owner:
+            (notes,) = sync["connections"]
+            assert notes["ui"] is None
+            assert notes["health"]["level"] == "degraded"
+            assert f"built for SDK v{SDK_MAJOR - 1}" in notes["health"]["problem"]
+        guest, sync, _ = await synced(running, "guest")
+        async with guest:
+            (notes,) = sync["connections"]
+            assert notes["health"] == {"level": "degraded", "problem": None}
+
+
+async def test_a_plugin_without_a_built_ui_sends_none(running: Running) -> None:
+    owner, sync, _ = await synced(running)
+    async with owner:
+        (notes,) = sync["connections"]
+        assert notes["ui"] is None
+        assert notes["health"] == {"level": "ok", "problem": None}
+
+
 async def test_a_guest_sees_a_connection_through_a_page_for_guests(tmp_path: Path) -> None:
-    page = PageOut(id="board", title="Board", icon=None, guests=True)
-    ui = UiOut(entry="/plugins/notes/ui/index.js", css=[], pages=[page])
-    async with serve(tmp_path, uis={"notes": ui}) as running:
+    page = {"id": "board", "title": "Board", "icon": None, "guests": True}
+    ui = build_ui(tmp_path / "notes-ui", pages=[page])
+    async with serve(tmp_path, locate_ui=at(ui)) as running:
         await running.kernel.supervisor.set_guests("notes.shopping", False)
         guest, sync, _ = await synced(running, "guest")
         async with guest:
@@ -263,9 +305,9 @@ async def test_a_guest_sees_a_connection_through_a_page_for_guests(tmp_path: Pat
 async def test_a_guest_page_of_a_connection_that_does_not_run_shows_nothing(
     tmp_path: Path,
 ) -> None:
-    page = PageOut(id="board", title="Board", icon=None, guests=True)
-    ui = UiOut(entry="/plugins/notes/ui/index.js", css=[], pages=[page])
-    async with serve(tmp_path, uis={"notes": ui}) as running:
+    page = {"id": "board", "title": "Board", "icon": None, "guests": True}
+    ui = build_ui(tmp_path / "notes-ui", pages=[page])
+    async with serve(tmp_path, locate_ui=at(ui)) as running:
         await running.kernel.supervisor.set_guests("notes.shopping", False)
         guest, _, _ = await synced(running, "guest")
         async with guest:

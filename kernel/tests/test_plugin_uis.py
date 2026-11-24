@@ -2,16 +2,17 @@
 and in their connections' health when broken."""
 
 import importlib.util
-import json
 import sys
 import sysconfig
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from built_uis import at, broken_manifest, build_ui
 from hub_http import http_client, hub_app
 from shelter.supervisor import Health
-from shelter.uis import SDK_MAJOR, ServedUi, UiPage, find_ui
+from shelter.uis import SDK_MAJOR, find_ui
+from shelter.wire import PageOut, UiOut
 from shelter_core import Connection, Plugin, Settings
 from supervision import Kernel, supervising
 
@@ -33,34 +34,13 @@ class Notes(Connection[Settings]):
 NOTES = Plugin("notes", "Notes", Notes)
 
 
-def build_ui(ui: Path, *, sdk: int = SDK_MAJOR, entry: str = "index-1a2b.js") -> Path:
-    """A plugin's `ui/` folder as the SDK's Vite preset leaves it after a build."""
-    dist = ui / "dist"
-    dist.mkdir(parents=True)
-    (dist / "index-1a2b.js").write_text("export default () => null")
-    (dist / "chunk-3c4d.js").write_text("export const x = 1")
-    (dist / "index-5e6f.css").write_text(".card{}")
-    manifest = {"entry": entry, "css": ["index-5e6f.css"], "sdk": sdk, "pages": PAGES}
-    (dist / "manifest.json").write_text(json.dumps(manifest))
-    return ui
-
-
-def broken_manifest(ui: Path) -> None:
-    (ui / "dist").mkdir(parents=True)
-    (ui / "dist" / "manifest.json").write_text("{")
-
-
-def at(ui: Path) -> Callable[[Plugin], Path | None]:
-    return lambda plugin: ui if plugin.id == "notes" else None
-
-
 async def notes_running(kernel: Kernel) -> None:
     await kernel.supervisor.add("notes", {})
     await kernel.until_status("notes", "running")
 
 
 async def test_a_plugin_s_ui_is_served_with_its_pages(tmp_path: Path) -> None:
-    ui = build_ui(tmp_path / "notes-ui")
+    ui = build_ui(tmp_path / "notes-ui", pages=PAGES)
     async with supervising(tmp_path, [NOTES], locate_ui=at(ui)) as kernel:
         await notes_running(kernel)
 
@@ -68,14 +48,14 @@ async def test_a_plugin_s_ui_is_served_with_its_pages(tmp_path: Path) -> None:
         guest = kernel.supervisor.uis.served("notes", "guest")
         health = await kernel.supervisor.health("notes")
 
-    library, admin = (UiPage.model_validate(page) for page in PAGES)
-    assert owner == ServedUi(
+    library, admin = (PageOut.model_validate(page) for page in PAGES)
+    assert owner == UiOut(
         entry="/plugins/notes/ui/index-1a2b.js",
-        css=("/plugins/notes/ui/index-5e6f.css",),
-        pages=(library, admin),
+        css=["/plugins/notes/ui/index-5e6f.css"],
+        pages=[library, admin],
     )
     assert guest is not None
-    assert guest.pages == (library,)
+    assert guest.pages == [library]
     assert health == Health(level="ok")
 
 

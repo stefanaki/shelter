@@ -15,7 +15,8 @@ import uvicorn
 from fastapi import FastAPI
 from shelter.http import Auth, ws_router
 from shelter.sessions import Sessions, View
-from shelter.wire import HUB_MESSAGES, UiOut
+from shelter.uis import UiLocator
+from shelter.wire import HUB_MESSAGES
 from shelter_core import (
     Connection,
     Entity,
@@ -88,16 +89,6 @@ NOTES = Plugin("notes", "Notes", Notes, types=[Note])
 
 
 @dataclass(frozen=True, slots=True)
-class Bundles:
-    """Plugin UIs by plugin id, as the hub finds them on disk."""
-
-    uis: Mapping[str, UiOut]
-
-    def out(self, plugin: str) -> UiOut | None:
-        return self.uis.get(plugin)
-
-
-@dataclass(frozen=True, slots=True)
 class Running:
     kernel: Kernel
     sessions: Sessions
@@ -125,12 +116,12 @@ async def serve(
     tmp_path: Path,
     plugins: Sequence[Plugin] = (NOTES,),
     *,
-    uis: Mapping[str, UiOut] | None = None,
+    locate_ui: UiLocator | None = None,
     locale: Locale = "en",
 ) -> AsyncGenerator[Running]:
     """Sessions with a running `notes` connection, served until the block exits."""
-    async with supervising(tmp_path, plugins) as kernel:
-        sessions = assemble(kernel, plugins, uis=uis, locale=locale)
+    async with supervising(tmp_path, plugins, locate_ui=locate_ui) as kernel:
+        sessions = assemble(kernel, plugins, locale=locale)
         auth = Auth(kernel.clients, public_url=None)
         app = FastAPI()
         app.include_router(ws_router(sessions, kernel.clients, auth))
@@ -157,14 +148,13 @@ def assemble(
     kernel: Kernel,
     plugins: Sequence[Plugin] = (NOTES,),
     *,
-    uis: Mapping[str, UiOut] | None = None,
     locale: Locale = "en",
 ) -> Sessions:
     view = View(
         plugins=plugins,
         supervisor=kernel.supervisor,
         registry=kernel.registry,
-        uis=Bundles(uis or {}),
+        uis=kernel.supervisor.uis,
     )
     return Sessions(
         view=view,
