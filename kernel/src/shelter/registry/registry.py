@@ -94,6 +94,11 @@ class Registry:
         hidden = self._hidden.get(entity_id)
         return self._records.get(entity_id) if hidden is None else hidden.record
 
+    def info(self, entity_id: str) -> EntityInfo | None:
+        """Of a listed entity, with the owner's guest override."""
+        record = self._records.get(entity_id)
+        return None if record is None else self._info(record)
+
     def entity(self, entity_id: str) -> Entity[State] | None:
         """The object of a running connection; None while its connection is down."""
         return self._held.get(entity_id)
