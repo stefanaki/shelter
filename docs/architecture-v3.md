@@ -203,9 +203,10 @@ class Light(Entity[LightState]):               # type id: tapo.light
   connection that added it, `None` before; it stays after `detach()`, since an entity
   object is added once.
 - **Summary.** A state's top-level scalar fields are its summary, for the agent's snapshot
-  and for triggers (D20). Lists and objects are detail. So a device fact that is not
-  itself state (what a device can do, not what it does now) goes in a nested model, such
-  as `PlayerState.features`, and stays out of the summary.
+  and for triggers (D20). Lists and objects are detail. So a scalar device fact that is
+  not itself state (what a device can do, not what it does now) goes in a nested model,
+  such as `PlayerState.features`, and stays out of the summary. The lists and `Range`s
+  that `OneOf` and `Within` name stay top-level: they are detail already.
 - **Device facts** are fields (V5). `OneOf("effects")` takes a parameter's allowed values
   from that state field: its strings, or the `id` of each of its values (a TV's apps);
   `Within("color_temp_range")` its bounds, a `Range` (`{min, max}`). Both reach the schema
