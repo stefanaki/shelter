@@ -46,7 +46,14 @@ osYtAzozkx5todd/AiEAr56OSGAx5dB05mdNuA8DImn5mf+S5mrJ6PT/4nqgl+8=
 -----END CERTIFICATE-----
 """
 # What the Cluster page draws: every sensor, the alerts and the three queries.
-PAGE_ENTITIES = ["k8s.cpu", "k8s.memory", "k8s.pods", "k8s.pods_unhealthy", "k8s.nodes"]
+PAGE_ENTITIES = [
+    "k8s.cpu",
+    "k8s.memory",
+    "k8s.pods",
+    "k8s.pods_unhealthy",
+    "k8s.nodes",
+    "k8s.alerts",
+]
 PAGE_QUERIES = ["k8s.cpu_by_namespace", "k8s.memory_by_namespace", "k8s.unhealthy_pods"]
 
 type Json = dict[str, Any]
@@ -440,7 +447,7 @@ def test_settings_take_a_ca_certificate_and_refuse_anything_else() -> None:
 async def test_a_guest_sees_everything_the_cluster_page_draws(hub: Hub) -> None:
     await running(hub)
 
-    for entity_id in [*PAGE_ENTITIES, "k8s.alerts"]:
+    for entity_id in PAGE_ENTITIES:
         info = hub.registry.info(entity_id)
         assert info is not None
         assert info.guests, entity_id
