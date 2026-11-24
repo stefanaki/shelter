@@ -9,6 +9,7 @@ from datetime import datetime, tzinfo
 from pathlib import Path
 from typing import Any
 
+import httpx
 from live import NOTES, NoteState
 from pydantic import JsonValue, validate_call
 from shelter.wire import RunStatus
@@ -125,13 +126,15 @@ async def serve(
     tz: tzinfo | None = None,
     run_seconds: float = Automations.run_seconds,
     plugins: Sequence[Plugin] = (),
+    transport: httpx.AsyncBaseTransport | None = None,
     **settings: JsonValue,
 ) -> AsyncGenerator[Home]:
     """A hub with a notes and an automations connection. Entered again with the same
-    `tmp_path`, it is the hub restarted, and the connections it keeps start again."""
+    `tmp_path`, it is the hub restarted, and the connections it keeps start again. The
+    connections' HTTP goes to `transport`."""
     clock = clock or Clock()
     plugin = automations(clock, tz=tz, run_seconds=run_seconds)
-    async with supervising(tmp_path, [NOTES, plugin, *plugins]) as kernel:
+    async with supervising(tmp_path, [NOTES, plugin, *plugins], transport=transport) as kernel:
         kept = {connection.id for connection in await kernel.supervisor.list()}
         for connection, connection_settings in (("notes", {}), ("automation", settings)):
             if connection not in kept:
