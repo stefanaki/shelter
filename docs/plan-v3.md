@@ -64,7 +64,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 5 | Kernel: the registry | M | done (1fea743) |
 | 6 | Kernel: operations and proxies | M | done (badb097) |
 | 7a | Kernel: the supervisor and the hub door | L | done (23e6a0a) |
-| 7b | Kernel: the operation tests on the real supervisor | M | todo |
+| 7b | Kernel: the operation tests on the real supervisor | M | done (17a361e) |
 | 8 | Kernel: clients and pairing | S | done (88d1216) |
 | 9 | Kernel: sessions and the wire | M | todo |
 | 10 | Kernel: channels | S | todo |
