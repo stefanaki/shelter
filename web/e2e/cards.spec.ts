@@ -46,6 +46,13 @@ test("the detail of the lamp", async ({ page }) => {
   await checkScreen(page, "detail-lamp");
 });
 
+test("the detail of Speakers (min)", async ({ page }) => {
+  await openCards(page);
+  await page.getByRole("button", { name: "Open Speakers (min)" }).click();
+  await expect(page.getByRole("dialog", { name: "Speakers (min)" })).toBeVisible();
+  await checkScreen(page, "detail-speakers");
+});
+
 test("a detail opened by a click shows no tooltip; the keyboard's focus does", async ({ page }) => {
   await openCards(page);
   await page.getByRole("button", { name: "Open Desk lamp (min)" }).click();
