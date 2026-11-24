@@ -172,10 +172,11 @@ class Light(Entity[LightState]):               # type id: tapo.light
   state model from its base: `Light.state_model` is `LightState`.
 - **State.** `self.state = LightState(...)` replaces it; `self.update(**changes)` merges,
   and a `None` in `changes` is a value; `self.offline()` marks it unreachable. An equal
-  value does nothing. A state that does not validate, or of another model, raises
-  `PluginContractError`. The entity's own status is `None` until its first state, then
-  `live` or `offline`. The last live state is saved and comes back as `restored`, the
-  registry's status for an entity whose connection has not set its state yet.
+  value does nothing. `update` refuses a merge that does not validate, and the setter
+  refuses another model, with `PluginContractError`. The entity's own status
+  (`ReportedStatus`) is `None` until its first state or `offline()`, then `live` or
+  `offline`. The last live state is saved and comes back as `restored`, the registry's
+  status (`EntityStatus`) for an entity whose connection has not set its state yet.
 - **Reports.** When its connection adds an entity, the kernel calls `attach(connection,
   host)`, and the entity reports each change of state and each event to that
   `EntityHost` (the registry). A state set before is reported then. `detach()` ends it.

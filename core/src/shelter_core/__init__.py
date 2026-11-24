@@ -19,7 +19,7 @@ from shelter_core.errors import (
 )
 from shelter_core.events import Event
 from shelter_core.settings import PublicSettings, Secret, Settings
-from shelter_core.state import EntityStatus, OneOf, State, Within
+from shelter_core.state import EntityStatus, OneOf, ReportedStatus, State, Within
 from shelter_core.values import Color, Percent, Range, Timestamp, Value
 
 __all__ = [
@@ -43,6 +43,7 @@ __all__ = [
     "PluginContractError",
     "PublicSettings",
     "Range",
+    "ReportedStatus",
     "Secret",
     "Settings",
     "ShelterError",

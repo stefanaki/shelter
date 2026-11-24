@@ -2,21 +2,23 @@
 
 from collections.abc import Iterable
 from types import get_original_bases
-from typing import ClassVar, Generic, Protocol, TypeGuard, TypeVar, get_args, get_origin
+from typing import ClassVar, Generic, Protocol, TypeVar, get_args, get_origin
 
 from pydantic import ValidationError
 
 from shelter_core.call import Call
 from shelter_core.errors import PluginContractError
 from shelter_core.events import Event
-from shelter_core.state import EntityStatus, State
+from shelter_core.state import ReportedStatus, State
 from shelter_core.type_ids import type_id
 
 
 class EntityHost(Protocol):
     """What an entity reports to once its connection adds it: the kernel's registry."""
 
-    def state_changed(self, entity_id: str, state: State | None, status: EntityStatus) -> None: ...
+    def state_changed(
+        self, entity_id: str, state: State | None, status: ReportedStatus
+    ) -> None: ...
 
     def event_emitted(self, entity_id: str, event: Event) -> None: ...
 
@@ -69,7 +71,7 @@ class Entity(Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare variance
         self._connection: str | None = None
         self._host: EntityHost | None = None
         self._state: S | None = None
-        self._status: EntityStatus | None = None
+        self._status: ReportedStatus | None = None
 
     @property
     def local_id(self) -> str:
@@ -93,7 +95,7 @@ class Entity(Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare variance
         return self._guests
 
     @property
-    def status(self) -> EntityStatus | None:
+    def status(self) -> ReportedStatus | None:
         """None until the first state or `offline()`."""
         return self._status
 
@@ -103,10 +105,11 @@ class Entity(Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare variance
             raise PluginContractError(f"{self.type_id} {self._local_id!r}: no state yet")
         return self._state
 
-    # Typed `State`, not `S`: a covariant `S` cannot be a parameter. The check is at runtime.
+    # A covariant `S` as a parameter is unsound through an `Entity[State]`; the check at run
+    # time covers that, and the type still refuses another model on the entity's own class.
     @state.setter
-    def state(self, state: State) -> None:
-        if not self._is_own_state(state):
+    def state(self, state: S) -> None:  # pyright: ignore[reportGeneralTypeIssues]
+        if not isinstance(state, self.state_model):
             raise PluginContractError(
                 f"{self.type_id}: a {type(state).__name__} is not a {self.state_model.__name__}"
             )
@@ -158,20 +161,20 @@ class Entity(Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare variance
         """The kernel calls it when the entity's connection removes it or stops."""
         self._host = None
 
-    def _is_own_state(self, state: State) -> TypeGuard[S]:
-        return isinstance(state, self.state_model)
-
     def _report(self) -> None:
         if self._host is not None and self._status is not None:
             self._host.state_changed(self.id, self._state, self._status)
 
 
 def _state_model(cls: type) -> type[State] | None:
-    """The state model in the bases as written (`Entity[LightState]`), if one is a class."""
+    """The state model in the bases as written: `LightState` from `Entity[LightState]`, and
+    the bound `PlayerState` from `Entity[S]` in `class Player[S: PlayerState]`."""
     for base in get_original_bases(cls):
         origin = get_origin(base)
         if isinstance(origin, type) and issubclass(origin, Entity):
             argument: object = get_args(base)[0]
+            if isinstance(argument, TypeVar):
+                argument = argument.__bound__
             if isinstance(argument, type) and issubclass(argument, State):
                 return argument
     return None

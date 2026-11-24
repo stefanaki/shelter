@@ -5,7 +5,10 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-# `restored`: the last live state from the database, not yet confirmed by the plugin.
+# What an entity reports of itself.
+type ReportedStatus = Literal["live", "offline"]
+# The registry's: `restored` is the last live state from the database, not yet confirmed by
+# the plugin.
 type EntityStatus = Literal["live", "offline", "restored"]
 
 
@@ -13,7 +16,8 @@ class State(BaseModel):
     """Base class of an entity type's state. A field that is `None` means the device lacks
     it."""
 
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    # By name too: `update` merges into a dump by field name.
+    model_config = ConfigDict(frozen=True, extra="forbid", validate_by_name=True)
 
 
 @dataclass(frozen=True, slots=True)

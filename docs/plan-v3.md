@@ -146,7 +146,9 @@ count will grow, as v2's did.
   `Plugin(suggest=)` tests of v2's `core/tests/test_forms.py` (in git at `c392d2d`;
   slice 1 moved the rest): a source for each `Suggest` marker, nested ones too; a marker
   without its source and a source no marker names are refused; settings without a JSON
-  Schema have no sources.
+  Schema have no sources. Decide how a helper base or a mixin (`TapoDevice(Entity[S])`, a
+  private `_KasaBase`) stays out of `types` and the catalog: slice 1 gives every entity
+  subclass a type id.
 - **Done when:** tests read specs from an entity class, an interface and a connection; a
   subclass that leaves out an abstract operation fails when the `Plugin` is defined; an
   undecorated method has no spec.

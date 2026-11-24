@@ -5,12 +5,12 @@ from pydantic import Field, ValidationError
 from shelter_core import (
     Call,
     Entity,
-    EntityStatus,
     Event,
     OneOf,
     Percent,
     PluginContractError,
     Range,
+    ReportedStatus,
     State,
     Within,
 )
@@ -77,10 +77,10 @@ class Remote(Button, package="demo", events=[Held]):
 
 class Host:
     def __init__(self) -> None:
-        self.states: list[tuple[str, State | None, EntityStatus]] = []
+        self.states: list[tuple[str, State | None, ReportedStatus]] = []
         self.events: list[tuple[str, Event]] = []
 
-    def state_changed(self, entity_id: str, state: State | None, status: EntityStatus) -> None:
+    def state_changed(self, entity_id: str, state: State | None, status: ReportedStatus) -> None:
         self.states.append((entity_id, state, status))
 
     def event_emitted(self, entity_id: str, event: Event) -> None:
@@ -126,6 +126,12 @@ class TestTypes:
 
     def test_the_state_model_comes_from_the_type_argument(self) -> None:
         assert (Light.state_model, SpotifyPlayer.state_model) == (LightState, PlayerState)
+
+    def test_the_state_model_of_a_generic_class_is_its_bound(self) -> None:
+        class Speaker[S: PlayerState](Entity[S], package="media"):
+            pass
+
+        assert Speaker.state_model is PlayerState
 
 
 class TestEntity:
@@ -184,7 +190,7 @@ class TestState:
     def test_a_state_of_another_model_is_refused(self) -> None:
         light = Light("desk")
         with pytest.raises(PluginContractError, match="SensorState"):
-            light.state = SensorState(value=1)
+            light.state = SensorState(value=1)  # pyright: ignore[reportAttributeAccessIssue]
 
     def test_there_is_no_state_before_the_first(self) -> None:
         light = Light("desk")
@@ -193,6 +199,20 @@ class TestState:
             _ = light.state
         with pytest.raises(PluginContractError, match="no state"):
             light.update(on=True)
+
+    def test_update_keeps_an_aliased_field(self) -> None:
+        class DimmerState(State):
+            level: int = Field(alias="lvl")
+            on: bool
+
+        class Dimmer(Entity[DimmerState], package="demo"):
+            pass
+
+        dimmer = Dimmer("hall", name="Hall")
+        dimmer.state = DimmerState.model_validate({"lvl": 3, "on": True})
+        dimmer.update(on=False)
+        dimmer.update(level=5)
+        assert (dimmer.state.level, dimmer.state.on) == (5, False)
 
     def test_offline_keeps_the_last_state(self) -> None:
         light = Light("desk")
