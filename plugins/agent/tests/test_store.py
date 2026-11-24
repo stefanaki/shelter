@@ -1,22 +1,14 @@
-"""Where the agent keeps conversations, runs and remembered facts."""
+"""Where the agent keeps conversations, runs and remembered facts, on the hub's store."""
 
+import asyncio
 from collections.abc import AsyncIterator
 from pathlib import Path
 
 import pytest
-from shelter.agent import (
-    MAX_FACTS,
-    AgentRun,
-    AgentStore,
-    AssistantMessage,
-    Conversation,
-    Shown,
-    Step,
-    ToolCall,
-    ToolMessage,
-    UserMessage,
-)
-from shelter.db import Database
+from shelter.db import Database, Stores
+from shelter_agent.messages import AssistantMessage, ToolCall, ToolMessage, UserMessage
+from shelter_agent.records import AgentRun, Session, Shown, Step
+from shelter_agent.store import MAX_FACTS, AgentStore
 
 
 class Clock:
@@ -41,13 +33,13 @@ def clock() -> Clock:
 
 @pytest.fixture
 def store(db: Database, clock: Clock) -> AgentStore:
-    return AgentStore(db, clock)
+    return AgentStore(Stores(db, clock).store("agent"), clock)
 
 
 def run(
     id: str, session: str, *, at: float, request: str = "dim the lights", client: str = "phone"
 ) -> AgentRun:
-    call = ToolCall(id="c1", name="tapo_set_light", arguments='{"brightness":25}')
+    call = ToolCall(id="c1", name="tapo_light_set", arguments='{"brightness":25}')
     return AgentRun(
         id=id,
         session=session,
@@ -68,7 +60,8 @@ def run(
         steps=[
             Step(
                 call="c1",
-                operation="tapo.set_light",
+                target="tapo.desk",
+                op="tapo.light.set",
                 args={"brightness": 25},
                 status="ok",
                 result='{"ok":true}',
@@ -127,13 +120,15 @@ async def test_conversations_list_sessions_with_requests(store: AgentStore, cloc
     await store.new_session("phone")  # nothing asked in it
 
     assert await store.conversations(limit=10) == [
-        Conversation(
+        Session(
             id=evening, client="tv", created_at=2000.0, last_at=2002.0, title="play a movie", runs=1
         ),
-        Conversation(
+        Session(
             id=morning, client="phone", created_at=1000.0, last_at=1012.0, title="lights on", runs=2
         ),
     ]
+    assert [c.id for c in await store.conversations(limit=1)] == [evening]
+    assert await store.conversation(morning) is not None
 
 
 async def test_deleting_a_conversation_forgets_its_runs(store: AgentStore) -> None:
@@ -192,3 +187,26 @@ async def test_the_list_of_facts_is_capped(store: AgentStore) -> None:
     assert MAX_FACTS == 50
     assert await store.add_fact("one too many") is None
     assert len(await store.facts()) == MAX_FACTS
+
+
+async def test_many_facts_at_once_stop_at_the_cap(store: AgentStore) -> None:
+    added = await asyncio.gather(*(store.add_fact(f"fact {n}") for n in range(MAX_FACTS + 5)))
+
+    assert sum(fact is not None for fact in added) == MAX_FACTS
+    assert len(await store.facts()) == MAX_FACTS
+
+
+async def test_a_run_whose_session_is_gone_is_kept_until_prune(
+    store: AgentStore, clock: Clock
+) -> None:
+    session = await store.new_session("phone")
+    await store.delete_conversation(session)
+    await store.save_run(run("r1", session, at=1000.0))
+
+    assert [r.id for r in await store.session_runs(session)] == ["r1"]
+    assert await store.conversations(limit=10) == []
+
+    clock.now = 5000.0
+    await store.prune(before=3000.0)
+
+    assert await store.run("r1") is None
