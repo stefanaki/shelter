@@ -67,7 +67,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 7b | Kernel: the operation tests on the real supervisor | M | done (17a361e) |
 | 8 | Kernel: clients and pairing | S | done (88d1216) |
 | 9 | Kernel: sessions and the wire | M | done (9040e24) |
-| 10 | Kernel: channels | S | todo |
+| 10 | Kernel: channels | S | done (a4bdc9f) |
 | 11 | Kernel: processes | S | done (8838353) |
 | 12 | Kernel: admin operations and setup actions | M | done (f3daa9b) |
 | 13 | Kernel: HTTP, connection routes and plugin UIs | M | done (615d230) |
