@@ -733,6 +733,7 @@ None is a function a person, the agent or a plugin uses; no function is dropped.
 | `clients.broadcast` on a connection | No plugin calls it; only the kernel's `pairing` channel broadcasts |
 | The admin socket's own five routes | The socket serves the one operation entry point as an owner. Every `shelter clients` command stays and calls an operation: `pairing.pending`, `pairing.approve`, `pairing.deny`, `clients.list`, `clients.revoke` |
 | About 30 exports of `@shelter/sdk` that nothing outside it imports | The SDK exports what the shell or a plugin UI uses |
+| The SDK's `SearchField`, `ValueRow`, and the registry's Avatar and Carousel | Nothing draws them; `SearchField` had only its own tests |
 | Redeclaring an operation in a subclass, with its decorator | No v2 plugin subclasses its own connection: each subclasses `Connection` directly. v3 declares an operation once (§4.3) |
 
 ## 12. Where each v2 function goes

@@ -1,4 +1,4 @@
-// Labelled values: a stat (a card's hero) and a label-value row (a detail view).
+// A labelled value: a card's hero, or one of a page's headline numbers.
 import type { ReactNode } from "react";
 import { Card } from "../ui/card";
 
@@ -34,16 +34,6 @@ function StatBody({ label, value, unit, hint }: Omit<StatProps, "card">) {
         {unit ? <span className="text-sm text-muted-foreground">{unit}</span> : null}
       </span>
       {hint ? <span className="truncate text-xs text-muted-foreground">{hint}</span> : null}
-    </div>
-  );
-}
-
-/** A label on the left, its value on the right. */
-export function ValueRow({ label, value }: { label: ReactNode; value: ReactNode }) {
-  return (
-    <div className="flex min-w-0 items-center justify-between gap-4 border-b py-2 text-sm last:border-b-0">
-      <span className="truncate text-muted-foreground">{label}</span>
-      <span className="min-w-0 truncate text-right font-medium tabular-nums">{value}</span>
     </div>
   );
 }

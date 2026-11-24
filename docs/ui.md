@@ -120,7 +120,7 @@ These stop the drift and the stray scrollbars.
 - **One scroll region per view.** The main column scrolls; the shell frame, the sidebars and
   the tab bar do not. Lists that scroll on their own (a chat, a long table) use `ScrollArea`.
 - **Nothing scrolls sideways** except an explicit horizontal shelf (media rows),
-  which uses `ScrollArea` with a horizontal bar or Carousel. Flex and grid children that hold
+  which uses `ScrollArea` with a horizontal bar. Flex and grid children that hold
   text get `min-w-0`; long text truncates or wraps, never pushes.
 - **A card scrolls only inside its body.** A card's body is sized for its cell; content
   taller than that scrolls vertically inside the frame (the header stays), never sideways.
@@ -153,10 +153,13 @@ them by path (`@shelter/sdk/ui/*`, `@shelter/sdk/shelter/*`). The media composit
 the table (`MediaToolbar`, `MediaSearch`, `SearchHit`, `MediaArt`, `MediaRow`, `MediaGrid`,
 `TrackList`, `MediaHero`, `NowPlaying`, `PlayerControls`, `SeekBar`, `VolumeControl`,
 `PlayerCard`, `Spectrum`, `PlayerPicker`, `StreamPlayer`, `VideoView`, the media skeletons,
-`DPad` and `Rocker`) are in `@shelter/media` (architecture §8).
+`DPad` and `Rocker`) are in `@shelter/media` (architecture §8). It imports by path the SDK
+parts that the root module does not export (`ui/command`, `ui/popover` with `PopoverAnchor`,
+`ui/drawer`, `ui/toggle-group`, `ui/table`, `ui/progress`, `ui/slider`, `DropdownMenuItem`,
+`useSdkT`); the shell builds it, so there is still one copy of each.
 
-From the Tailwind 4 registry (`new-york-v4`): Alert, AlertDialog, Avatar, Badge, Breadcrumb,
-Button, Card, Carousel, Chart, Checkbox, Collapsible, Command, Dialog, Drawer, DropdownMenu,
+From the Tailwind 4 registry (`new-york-v4`): Alert, AlertDialog, Badge, Breadcrumb,
+Button, Card, Chart, Checkbox, Collapsible, Command, Dialog, Drawer, DropdownMenu,
 Empty, Field, Form, Input, InputGroup, Kbd, Label, Popover, Progress, RadioGroup, ScrollArea,
 Select, Separator, Sheet, Sidebar, Skeleton, Slider, Sonner, Spinner, Switch, Table, Tabs,
 Textarea, Toggle, ToggleGroup, Tooltip. They import Radix from `radix-ui` and draw charts
@@ -180,13 +183,12 @@ Compositions in `shelter/`:
 | `MediaToolbar` | A media page's bar (§5): its `sections` (`{id, label, path}`) on the left as links, the `current` one underlined (`aria-current`); `search` (the field) and `end` (the player picker) on the right. Sections that do not fit go into a menu, which names the current one when it is there. Below `md` the search is an `IconButton` that opens the field across the bar, with a button and Esc to close it, giving the focus back to the button; the field reads `ToolbarSearchContext` (`compact`, `close`). `/` goes to the search from anywhere but another field |
 | `MediaSearch`, `SearchHit`, `SearchHits` | The toolbar's search field, on the registry's Command and Popover: a search icon, the text, a clear button and a search button. Typed text of two characters or more, 250 ms after the last key, shows the plugin's `hits` component for it in a popover, with "See all results"; focused and empty, it shows the last 8 searches on this page and device (`localStorage`, read and written in `try`, so a refused storage keeps them for the visit), each with a remove button. No row is chosen until the arrow keys choose one, so Enter sends the text (`onSubmit`); on a chosen row it opens it. `SearchHit` is one row: small art (`MediaArt` `xs`), title, subtitle and kind; `SearchHits` draws a list's first items as hits, skeleton rows while it loads and a line when it found nothing |
 | `List`, `ListRow` | Rows in a bordered list (connections, scenes, steps): a title (cut to one line, or `wrap`), muted lines, actions on the right, a link (`href`) or a button with a chevron (`onOpen`, described by `describedBy`), and anything below |
-| `Stat`, `ValueRow` | A labelled value (no label on a card, whose frame names it; `card` puts a page's headline number in a Card); a label-value row in a detail view |
+| `Stat` | A labelled value (no label on a card, whose frame names it; `card` puts a page's headline number in a Card) |
 | `RangeSlider`, `ColourSwatches`, `ColourInput` | Slider bounded by the `Range` in the entity's state field `range` (0 to 100 without one), narrowed by `min` and `max`; swatches from the list of colours in its state field `list` (V5); a colour picker that reports once picked |
 | `RangeBars` | Rows of low-to-high ranges on one scale (a forecast's days) |
 | `DPad`, `Rocker` | A remote's round direction pad with OK, and its vertical up/down rocker (§11) |
 | `MediaArt`, `MediaRow`, `MediaGrid`, `TrackList` | Artwork through the image route, at a fixed width by size (`xs` for a search hit) or its cell's (`fill`), at the shape's `aspect-ratio` (poster 2:3, square, wide 16:9), with an `overlay` drawn in a layer the size of the artwork, over it, for the plugin's own marks (U20); a titled horizontal shelf of tiles with "See all" (`onMore`), and from `md` with a fine pointer, while it holds more than it shows, back and forward `IconButton`s that scroll it by its width and turn off at its ends; a CSS grid of as many columns as fit at the tile's width (`grid-fill-<n>`), each art filling its cell, so a row has no ragged end (both take `overlay(item)` for each tile); a track table (number, title, length, the page's row actions) whose titles play and which marks the track playing. `MediaGrid` and `TrackList` page a list (`Paging`: `more`, `loading`, `total`): the next page loads as the list's end comes within one screen of the view (`IntersectionObserver` on the nearest scroll region), and a page that failed waits for Retry (the list's `more` is null until then), "Load more" stays under it for the keyboard and the TV, skeletons fill the grid's last row and one more (three rows while it is empty; rows of a track table), and a count reads "120 of 1,432", or "120" with no total, when `total` is given. A tile reports its item; the page decides what opening it does |
 | `MediaHero` | One item's wide artwork across the page (16:9, 4:1 from `md`) with its title over it and its `children` under the subtitle (U20): a button that reports the item (a home's first Continue watching item), or the heading of an item's detail |
-| `SearchField` | A search box that reports its trimmed text on Enter, with its own `placeholder` (else its label) and a `maxLength` |
 | `NowPlaying`, `PlayerControls`, `SeekBar`, `VolumeControl` | Player pieces from a `media_player` entity, each showing only what its capabilities allow: the full view (§10.2) with the plugin's own part (its queue) as children; the transport, with stop, shuffle and repeat unless `compact`; the position, a slider when the player can seek, else a progress bar; the level with mute |
 | `PlayerCard` | A `media_player`'s card body by size (§10.3) |
 | `Spectrum` | Live bars from a plugin topic's frames (`{bands: [0–255, …]}`, low to high, through `useTopic`), drawn on a canvas in the `on` colour (a toned card's tone, read again whenever it starts drawing after a still spell), eased between frames, with peaks that fall slowly; it stops drawing once still, and draws again at a new size. A narrow one gives neighbouring bands one bar, at their loudest; `fill` takes the height its parent leaves; `paused` watches nothing and leaves the bars at rest in their place (a row at rest before any frame) |

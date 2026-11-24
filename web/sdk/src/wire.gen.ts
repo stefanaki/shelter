@@ -180,17 +180,23 @@ export interface CallMessage {
   confirmed?: boolean;
 }
 /**
- * A call to one operation: an automation's step, or what an entity's `capture()` gives.
+ * An operation call that runs later: an automation's step, or what `capture` gives.
  */
 export interface Call {
+  /**
+   * An entity id or a connection id
+   */
   target: string;
+  /**
+   * The operation id, such as tapo.light.set
+   */
   op: string;
   args: {
     [k: string]: JsonValue;
   };
 }
 /**
- * Bounds in a state, such as a light's `color_temp_range`.
+ * Integer bounds that differ per device, such as a light's color temperatures.
  */
 export interface Range {
   min: number;

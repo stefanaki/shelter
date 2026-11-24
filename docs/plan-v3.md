@@ -411,19 +411,20 @@ count will grow, as v2's did.
   `0f29c11`), and this slice puts them back: the exports `./ui/*`, `./shelter/*`,
   `./lib/utils`, `./tailwind.css` and `./theme.css`, and the dependencies `radix-ui`,
   `recharts`, `react-hook-form`, `zod`, `cmdk`, `sonner`, `vaul`, `clsx`,
-  `class-variance-authority`, `tailwind-merge`, `embla-carousel-react`,
-  `qrcode-generator`, `tailwindcss`, `tw-animate-css` and `postcss`, at v2's versions.
-  `hls.js` goes to `@shelter/media` (slice 28).
+  `class-variance-authority`, `tailwind-merge`, `qrcode-generator`, `tailwindcss`, `tw-animate-css` and `postcss`, at v2's versions.
+  `hls.js` goes to `@shelter/media` (slice 28). `embla-carousel-react` does not return:
+  Carousel had no caller (architecture §11).
 - **Components:** of `components/shelter/`, this slice takes `Breadcrumbs`, `Choices`,
   `ColourInput`, `ColourSwatches`, `ConfirmDialog`, `DataTable`, `TimeSeriesChart`,
   `QueryCard`, `focus.ts`, `IconButton`, `Icon`, `layout`, `List`, `Markdown`, `Page`,
   `Photo`, `RangeBars`, `RangeSlider`, `repeat.ts`, `ResponsiveDialog`, `media-query.ts`
-  (a CSS media query, which `ResponsiveDialog` uses), `ScrollRegion`, `SearchField`,
-  `states`, `values`, and the tests `data`, `List`, `shelter` and `Photo`. Slice 28 takes
+  (a CSS media query, which `ResponsiveDialog` uses), `ScrollRegion`, `states`, `values`
+  (`Stat`), and the tests `data`, `List`, `shelter` and `Photo`. Slice 28 takes
   the rest. Of the mixed tests, this slice takes the cases of its own components:
-  `parts.test.tsx` but `PlayerCard`, `places.test.tsx` but `MediaToolbar`,
-  `media-pages.test.tsx`'s `SearchField` cases, `remote.test.tsx`'s `IconButton` and
-  `repeat` cases.
+  `parts.test.tsx` but `PlayerCard`, `places.test.tsx` but `MediaToolbar`, and
+  `remote.test.tsx`'s `IconButton` and `repeat` cases. `SearchField`, `ValueRow`, Avatar
+  and Carousel had no caller and do not return (architecture §11), nor do
+  `media-pages.test.tsx`'s `SearchField` cases.
 
 ### 16. Shell: the store, slots, pages and navigation
 - **Build:** `web/` returns without `player/`, `chat/` and `MiniPlayer`. The store on the
@@ -584,8 +585,14 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `VolumeControl`, `StreamPlayer`, `VideoView`, `VideoFrame`, `Spectrum` (a player's
   bars), `DPad` and `Rocker` (a TV's remote), and the tests `lists`, `media`,
   `PlayerPicker`, `search`, `Spectrum`, `StreamPlayer`, `VideoView`, with the media cases
-  of `parts`, `places`, `media-pages` and `remote` (slice 15b takes the rest). `hls.js`
-  becomes its dependency.
+  of `parts`, `places`, `media-pages` and `remote`. Those four files stay whole in `v2/`:
+  this slice moves their media cases only and deletes the rest, which slice 15b copied
+  into the SDK (or, for `SearchField`, dropped). `hls.js` becomes its dependency.
+- **SDK parts by path:** the media components import by path the SDK parts that its root
+  module does not export: `ui/command`, `ui/popover` (with `PopoverAnchor`), `ui/drawer`,
+  `ui/toggle-group`, `ui/table`, `ui/progress`, `ui/slider`, `DropdownMenuItem` and
+  `useSdkT`. `useSdkT` needs an export path for `i18n.ts` in `web/sdk/package.json`. The
+  shell builds `@shelter/media`, so each stays one copy.
 
 ### 29. LG TV
 - **Build:** the television entity on `tv.Tv`, the developer-mode renewal, the remote UI.

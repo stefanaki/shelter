@@ -114,9 +114,9 @@ describe("ConfirmDialog", () => {
         open
         onOpenChange={onOpenChange}
         title="Remove the connection?"
-        target="k8s"
-        op="k8s.remove_alert"
-        args={{ alert: "disk" }}
+        target="connections"
+        op="connections.remove"
+        args={{ id: "tapo.desk" }}
         onDone={onDone}
       />,
     );
