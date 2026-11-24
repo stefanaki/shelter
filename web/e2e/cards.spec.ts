@@ -42,6 +42,7 @@ test("each card at its least, default and largest size", async ({ page }) => {
 for (const { name, screen } of [
   { name: "Desk lamp (min)", screen: "detail-lamp" },
   { name: "Strip (min)", screen: "detail-strip" },
+  { name: "Speakers (min)", screen: "detail-speakers" },
 ]) {
   test(`the detail of ${name}`, async ({ page }) => {
     await openCards(page);
@@ -50,13 +51,6 @@ for (const { name, screen } of [
     await checkScreen(page, screen);
   });
 }
-
-test("the detail of Speakers (min)", async ({ page }) => {
-  await openCards(page);
-  await page.getByRole("button", { name: "Open Speakers (min)" }).click();
-  await expect(page.getByRole("dialog", { name: "Speakers (min)" })).toBeVisible();
-  await checkScreen(page, "detail-speakers");
-});
 
 test("a detail opened by a click shows no tooltip; the keyboard's focus does", async ({ page }) => {
   await openCards(page);
