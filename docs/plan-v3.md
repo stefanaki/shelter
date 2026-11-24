@@ -364,8 +364,8 @@ count will grow, as v2's did.
   15a: they need `shelter typegen`); `lint` runs `typegen-check` again. Typegen replaces
   the hand-written `web/sdk/src/wire.gen.ts` of slice 15a, and writes each UI package's
   `src/types.gen.ts` with its operations map (`{"<op id>": {args, result}}`, as the SDK's
-  `operations<Ops>()` reads it). `json-schema-to-typescript` is a devDependency of the root
-  `package.json` until `web/` returns in slice 16.
+  `operations<Ops>()` reads it). `json-schema-to-typescript` returns as a devDependency of
+  `web/package.json`, which slice 16a brought back without it.
 - **Forms corpus:** `hub/…/forms/corpus.py` comes with `typegen.py` (slice 12 ports the
   rest of `forms/`). Typegen writes `web/sdk/src/forms/corpus.gen.json` again from it, and
   `typegen-check` covers it.
@@ -470,6 +470,16 @@ count will grow, as v2's did.
   `web/e2e` (the shell, dashboard and cards specs and their helpers; each other spec goes
   with its slice), and of `web/scripts` `build-shims.mjs`, `pwa.*`, `brand-icons.mjs` and
   `entry.test.ts`.
+- **Package:** slice 16a left these out of `web/package.json` and `web/vite.config.ts`
+  (v2's files, in git at `067d9da`), and this slice puts them back at v2's versions: the
+  scripts `dev`, `build`, `preview`, `e2e` and `e2e:baseline`, and `tsc -p
+  e2e/tsconfig.json` in `typecheck`; the dependencies `@dnd-kit/core`,
+  `@dnd-kit/utilities`, `@fontsource-variable/geist`, `@fontsource-variable/geist-mono`,
+  `@fontsource/commissioner`, `react-grid-layout`, `sonner` and `zod`; the dev dependencies
+  `@playwright/test`, `@resvg/resvg-js`, `@tailwindcss/node`, `@tailwindcss/oxide` and
+  `@tailwindcss/vite`; and in the Vite config the `tailwind()` and `pwa()` plugins and the
+  dev server's `/api` proxy to the hub. `qrcode-generator` does not return to the shell:
+  only the SDK's `Qr` imports it. `use-stick-to-bottom` is the chat's (slice 23).
 - **Makefile:** `build`, `dev-web`, `ui-e2e` and `ui-baseline` return; `install` installs
   Playwright's Chromium again; `check` runs `ui-e2e`. Baselines stay git-ignored, as v2's.
 - **Done when:** unit tests pass; the e2e shell, dashboard and cards specs pass against the
@@ -495,6 +505,9 @@ count will grow, as v2's did.
 - **Done when:** its tests pass in a real hub; the card shows in the shell from a running
   `shelter serve`; anything the tracer had to change in core or the kernel is in the
   architecture.
+- **From 16a:** `web/scripts/no-tv.test.ts` checks the shell's and the UIs' paths as one
+  set, since no plugin UI was in the repository. With weather's UI back, it checks each
+  pathspec again (`it.each`, v2's form), with `interfaces/*/ui/*` joining in slice 28.
 
 ## Agent, automations and notify
 
@@ -556,6 +569,13 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From v2:** `hub/…/agent/channel.py`, `admin.py`, `web/src/chat`, `core/agent.ts`,
   `core/speech.ts`. Slice 16a dropped `cardBox` from `host/CardFrame.tsx`, which only the
   chat's cards used (v2's, in git at `067d9da`); it returns with them.
+- **The hub's wiring:** v2's `core/hub.ts` (in git at `067d9da`) wired the agent store,
+  and slice 16a left it out: `useAgent` from `createAgentStore` with `send`, the store's
+  `locale`, `speak` and `stopSpeaking`; `connected()` on each `hello`; `disconnected()` on
+  every status but `online`; and each message on `AGENT_CHANNEL` to its `handle`. It
+  returns with the chat.
+- **Package:** `use-stick-to-bottom` returns to `web/package.json` at v2's version (v2's
+  file, in git at `067d9da`).
 - **Done when:** v2's `test_agent_channel.py`, the chat tests and the e2e spec pass.
 - **`useChannel`:** the SDK gets a hook for a connection's channel only if the chat or a
   plugin page needs one; then it joins the architecture §8's list of hooks.
@@ -680,6 +700,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `test_a_live_picture_names_its_video` is ported here.
 - **Architecture:** §7.2.
 - **From v2:** `hub/…/screen/`.
+- **Its UI:** a player entry of its own either sets `detail` or registers no card, so the
+  detail is `NowPlaying` (slice 34).
 - **Done when:** v2's `test_screen.py`, `_watch.py` and `_web.py` pass, with `watch` as
   `play`.
 
@@ -690,7 +712,14 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From v2:** `web/src/player`, `webos/`. v2's `core/hub.ts` wired the `ScreenClient` to
   the socket and the store's `ownPlayer`; slice 16a left both out. `MiniPlayer` drew v2's
   `DetailBody` (the plugin's detail, else `NowPlaying`); it draws `EntityDetail` now, and
-  `@shelter/media`'s `media.player` entry gives `NowPlaying`.
+  `@shelter/media`'s `media.player` entry gives `NowPlaying`. A player entry with a card of
+  its own and no `detail` falls back to that card at its largest size, not to
+  `NowPlaying`: such an entry sets `detail`, or registers no card so the interface's
+  draws it. v2's `DetailBody` gave `NowPlaying` an `onStop` that closed the dialog; the
+  `media.player` detail closes it the same way.
+- **Package:** the player brings no package of its own; `web/package.json` gains
+  `@shelter/media` (slice 28). The player imports nothing else that v2's
+  `web/package.json` (in git at `067d9da`) had and slice 16a left out.
 - **Makefile:** `tv` returns, with `webos/scripts/package.sh`.
 - **Done when:** the player tests and e2e spec pass; the TV app builds for Chromium 87 and
   its tests pass.
