@@ -226,7 +226,7 @@ describe("SchemaForm maps", () => {
     const memory = within(screen.getByRole("group", { name: "Item 2" }));
     expect(await memory.findByText("At most 100")).toBeTruthy();
     expect(within(screen.getByRole("group", { name: "Item 1" })).getByText("Characters: at most 2")).toBeTruthy();
-    expect(document.activeElement).toBe(within(screen.getByRole("group", { name: "Item 1" })).getByLabelText("Key"));
+    await waitFor(() => expect(document.activeElement).toBe(within(screen.getByRole("group", { name: "Item 1" })).getByLabelText("Key")));
   });
 
   it("puts an issue at a key it has no row for on the map", async () => {
@@ -241,7 +241,7 @@ describe("SchemaForm tuples", () => {
     draw(spec([slot("pair", tuple([tagged, number()]))]), { pair: [{ name: "", tags: [] }, 1] });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(title()).toBe("Item 1"));
-    expect(document.activeElement).toBe(input("name"));
+    await waitFor(() => expect(document.activeElement).toBe(input("name")));
     expect(sent).toEqual([]);
   });
 

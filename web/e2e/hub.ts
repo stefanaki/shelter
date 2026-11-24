@@ -28,14 +28,15 @@ export interface HubOptions {
 }
 
 /** What a client of `role` sees: a guest gets the entities for guests, and the connections
- * it sees through one of them or a page for guests, with only those pages and the health's
- * level. */
+ * it sees through one of them or, while the connection runs, a page for guests; with only
+ * those pages and the health's level. */
 function viewFor(role: Role, connections: ConnectionOut[], fixtures: Fixture[]): { connections: ConnectionOut[]; fixtures: Fixture[] } {
   if (role === "owner") return { connections, fixtures };
   const shown = fixtures.filter((f) => f.entity.guests);
   const seen = connections.flatMap((c) => {
     const pages = (c.ui?.pages ?? []).filter((p) => p.guests);
-    if (!pages.length && !shown.some((f) => f.entity.connection === c.id)) return [];
+    const throughPage = c.status === "running" && pages.length > 0;
+    if (!throughPage && !shown.some((f) => f.entity.connection === c.id)) return [];
     return [{ ...c, health: { level: c.health.level, problem: null }, ui: c.ui && { ...c.ui, pages } }];
   });
   return { connections: seen, fixtures: shown };
@@ -44,6 +45,7 @@ function viewFor(role: Role, connections: ConnectionOut[], fixtures: Fixture[]):
 /** One socket's hub: what it sent and how it answers. */
 class FakeHub {
   private readonly states = new Map<string, Record<string, JsonValue>>();
+  private readonly lights = new Set<string>();
 
   constructor(
     private readonly ws: WebSocketRoute,
@@ -54,7 +56,10 @@ class FakeHub {
     const view = viewFor(this.role, connections, fixtures);
     this.send({ type: "hello", client: CLIENT(this.role), version: "3.0.0", locale: "en" });
     this.send({ type: "sync", connections: view.connections, entities: view.fixtures.map((f) => f.entity) });
-    for (const { entity, value } of view.fixtures) this.setState(entity.id, value);
+    for (const { entity, value } of view.fixtures) {
+      if (entity.types.includes("fixture.light")) this.lights.add(entity.id);
+      this.setState(entity.id, value);
+    }
     this.ws.onMessage((raw) => this.receive(JSON.parse(String(raw)) as ClientMessage));
   }
 
@@ -73,11 +78,11 @@ class FakeHub {
     if (message.channel === "pairing" && this.role === "owner") this.send({ type: "channel", channel: "pairing", pending: [] });
   }
 
-  /** `fixture.light.set` merges its arguments into the light's state, which arrives before
-   * the result; any other operation is not found. */
+  /** `fixture.light.set` on a light merges its arguments into the light's state, which
+   * arrives before the result; any other call is not found. */
   private call({ id, target, op, args = {} }: CallMessage): void {
     const state = this.states.get(target);
-    if (op === "fixture.light.set" && state) {
+    if (op === "fixture.light.set" && state && this.lights.has(target)) {
       this.setState(target, { ...state, ...args });
       return this.send({ type: "result", id, ok: true, result: null, error: null });
     }
@@ -93,7 +98,7 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
   const connections = [FIXTURE_CONNECTION, NOTES, AGENT];
   const fixtures = [...FIXTURES, ...(options.cards ? SIZED.map((s) => s.fixture) : []), SHOPPING];
   await page.routeWebSocket(/\/api\/ws$/, (ws) => {
-    if (options.unpaired) return void ws.close({ code: 4401, reason: "unpaired" });
+    if (options.unpaired) return void ws.close({ code: 4401, reason: "not paired" });
     new FakeHub(ws, options.role ?? "owner").open(connections, fixtures);
   });
   await page.route(/\/plugins\/[a-z0-9_]+\/ui\/.+$/, (route, request) => {

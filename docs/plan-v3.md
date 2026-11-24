@@ -664,6 +664,8 @@ count will grow, as v2's did.
   build again from here, as v2's `web/e2e/hub.ts` did (`UI_DIRS`, in git at `e7a791c`).
   Each later slice whose e2e spec needs a part of v2's fake hub (its entities, pages,
   results, channels and routes) takes that part back from the same file onto the v3 wire.
+- **From 16c:** v2's `web/e2e/cards.spec.ts` draws the forecast card (`weather.home`) at
+  each size; it returns here, on the fake hub of slice 16c, with its entity in `SIZED`.
 
 ## Agent, automations and notify
 
@@ -701,6 +703,12 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   automation's `run` operation, then says "Ran {name}" (v2's `web/src/mobile/Palette.tsx`,
   in git at `c676429`), with the scene case of v2's `Shell.test.tsx` ("finds a page, an
   entity and a scene", and a guest seeing "Movie night").
+- **From 16c:** v2's `web/e2e/cards.spec.ts` draws the `automation.bedtime` card at each
+  size; it returns here, on the fake hub of slice 16c, with its entity in `SIZED`. The fake
+  hub's `automations` option returns (v2's `web/e2e/hub.ts`, in git at `e7a791c`): the
+  `automation.morning` entity, `DEFINITIONS`, `SET_LIGHT`, and the results of
+  `automation.runs`, `automation.operations` and `automation.definition`, with the
+  Automations page.
 
 ### 21. Notify
 - **Build:** the push sender, subscriptions as a collection, `push`, and `subscribe`,
@@ -764,6 +772,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `scroll` prop (false for the chat, which scrolls its own parts), and the palette's "Ask…"
   group (owner) with `useAgent`'s `send` (v2's `App.tsx`, `Frame.tsx` and `Palette.tsx`,
   in git at `c676429`), with the "Ask the assistant" case of v2's `Shell.test.tsx`.
+- **From 16c:** the fake hub's `agent`, `runs` and `runningClock` options return (v2's
+  `web/e2e/hub.ts`, in git at `e7a791c`): the `agent.chat` channel's status with the saved
+  runs, `agent.facts` and `agent.conversations`.
 
 ## Device plugins
 
@@ -774,6 +785,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests pass; the card's sliders and swatches read their bounds and
   choices from the state.
+- **From 16c:** v2's `web/e2e/cards.spec.ts` draws the Strip light at each size; it returns
+  here, on the fake hub of slice 16c, with its entity in `SIZED`, with the case "the detail
+  of Strip (min)".
 
 ### 25. Kubernetes
 - **Build:** the sensor and alert entities, the chart and table queries on the
@@ -783,12 +797,16 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From v2:** `plugins/k8s/`, the data models of `core/…/pages.py` (not `Page`, §11).
 - **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests and the e2e cluster spec pass.
+- **From 16c:** the fake hub's `cluster` option returns (v2's `web/e2e/hub.ts`, in git at
+  `e7a791c`): `CLUSTER_PAGE`, `CLUSTER_ENTITIES` and the results of the three queries.
 
 ### 26. News
 - **Build:** the feed-group entities, the page and the cards.
 - **From v2:** `plugins/news/`.
 - **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests and the e2e news spec pass.
+- **From 16c:** the fake hub's `news` option returns (v2's `web/e2e/hub.ts`, in git at
+  `e7a791c`), with `news.ts`'s entities, page and images.
 
 ## Media
 
@@ -857,6 +875,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From v2:** `plugins/pipewire/`.
 - **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests pass.
+- **From 16c:** v2's `web/e2e/cards.spec.ts` draws the Speakers output at each size; it
+  returns here, on the fake hub of slice 16c, with its entity in `SIZED`, with the case "the
+  detail of Speakers (min)".
 
 ### 31. Media: the byte proxy
 - **Build:** `plugins/media/`: the `image` and `stream` routes, the image cache, the relay
@@ -899,6 +920,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** v2's `test_screen.py`, `_watch.py` and `_web.py` pass, with `watch` as
   `play`.
+- **From 16c:** v2's `web/e2e/cards.spec.ts` draws the `screen.tv` "Living room TV" player
+  card at each size; it returns here, on the fake hub of slice 16c, with its entity in
+  `SIZED`.
 
 ### 34. Media: the player in the shell and the TV app
 - **Build:** `web/src/player` and `MiniPlayer` return, shown while a media connection
@@ -922,6 +946,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   above the tab bar) return with `MiniPlayer`, both hidden in the chat, and `WebPlayer` in
   `MobileApp` (v2's `web/src/mobile/App.tsx` and `Frame.tsx`, in git at `c676429`), with
   the mini-player cases of v2's `Shell.test.tsx`.
+- **From 16c:** the fake hub's `webPlayer` option returns (v2's `web/e2e/hub.ts`, in git at
+  `e7a791c`): this client's player entity, the `media.screen` channel's player and film, and
+  `screen.watch`, with the `spotify.pc` player the mini-player shows. "The command palette
+  finds an entity" is in `web/e2e/shell.spec.ts` already; it drops from `player.spec.ts`.
 
 ### 35. Jellyfin
 - **Build:** the library on `Library`, `set_played`, the relay, the page and cards. Its
@@ -929,6 +957,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From v2:** `plugins/jellyfin/`.
 - **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests and the e2e spec pass.
+- **From 16c:** the fake hub's `jellyfin` option returns (v2's `web/e2e/hub.ts`, in git at
+  `e7a791c`), with `jellyfin.ts`'s results, page and artwork, and the stream route that
+  serves `film.webm`.
 
 ### 36. Spotify
 - **Build:** the account with login as a setup action, the library, the Soloist and
@@ -939,6 +970,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Done when:** its tests and the e2e spec pass; a login finishes through
   `/c/<connection>/oauth`.
+- **From 16c:** the fake hub's `spotify` option returns (v2's `web/e2e/hub.ts`, in git at
+  `e7a791c`), with `spotify.ts`'s results, page and cover, and the Spotify library and Pixel
+  8 entities.
 
 ### 37. Webcam
 - **Build:** a `StreamSource` that gives a device feed and keeps `viewers`, `size` and

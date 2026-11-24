@@ -11,6 +11,7 @@ test("home", async ({ page }) => {
   // Drawn by the entry of its second type, the sensor's.
   await expect(page.locator('[data-card="fixture.hall"]')).toContainText("19");
   await expect(page.locator('[data-placeholder="notes.shopping"]')).toHaveText("Shopping list: no view");
+  await expect(page.getByRole("link", { name: "Assistant" })).toBeVisible();
   await checkScreen(page, "home");
 });
 
