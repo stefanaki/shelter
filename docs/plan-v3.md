@@ -335,7 +335,7 @@ count will grow, as v2's did.
 - **Host** (slice 7a): `shelter/supervisor/host.py` raises `NotImplementedError` for
   `channel`; wire it to the channels as `<connection>.<name>`, registered through the
   hub door's `Removers` so the channel goes when the connection stops (v2's
-  `ScopeClients`). Port v2's `test_advanced.py` channel tests here:
+  `ScopeClients`). Port v2's `test_advanced.py` channel tests (in git at 979f1f3) here:
   `test_a_connection_talks_with_clients_on_its_channel` (without `broadcast`, §11) and the
   channel half of `test_a_stopped_connection_s_channel_and_listeners_are_gone` (the
   channel is free to register again).
