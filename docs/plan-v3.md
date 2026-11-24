@@ -62,7 +62,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 3 | Core: the connection and its protocols | M | done (a2effda) |
 | 4 | Kernel: config, database and the store | M | done (0a395af) |
 | 5 | Kernel: the registry | M | done (1fea743) |
-| 6 | Kernel: operations and proxies | M | todo |
+| 6 | Kernel: operations and proxies | M | done (badb097) |
 | 7 | Kernel: the supervisor and the hub door | L | todo |
 | 8 | Kernel: clients and pairing | S | done (88d1216) |
 | 9 | Kernel: sessions and the wire | M | todo |
