@@ -38,7 +38,7 @@ v3 adds the primitives and removes the doors.
 | V3 | **An entity is an object**: typed state, operations, events. Operations are its methods. |
 | V4 | **An interface is an abstract entity class in an interface package**, not in core. A plugin imports core and interface packages, never another plugin. |
 | V5 | **Device facts are state.** `capabilities`, `options` and `ranges` go away. A field that is `None` means the device lacks it. |
-| V6 | **A connection may have operations too**, for what belongs to no entity. A call's target is an entity id or a connection id. |
+| V6 | **A connection may have operations too**, for what belongs to no entity. A call's target is an entity id or a connection id; a kernel operation's target is its namespace (`pairing`, `connections`, `clients`). |
 | V7 | **Plugins call each other through typed proxies.** `@action` and `@query` only decide what clients and the agent may call. |
 | V8 | **Entities emit typed events.** Replaces v2's D11. |
 | V9 | **One store.** Key-value, and collections of typed records. No plugin tables, SQL or migrations. |
@@ -74,7 +74,7 @@ tool from the start (D19), the agent's snapshot and `state` tool (D20).
  └──────────┬────────────────────────────────────────────────────────────────────┘
             │ connections, all on the same SDK
  ┌──────────▼────────────────────────────────────────────────────────────────────┐
- │ plugins:  agent · media · automations · notify · tapo · lgtv · pipewire ·     │
+ │ plugins:  agent · media · automation · notify · tapo · lgtv · pipewire ·      │
  │           k8s · jellyfin · spotify · weather · webcam · news · …              │
  └───────────────────────────────────────────────────────────────────────────────┘
        every plugin imports core + interface packages, nothing else
@@ -89,8 +89,9 @@ core/                 shelter-core: the SDK (§4). Depends on pydantic and httpx
 kernel/               shelter: the kernel (§5), the CLI, the DB and its migrations.
 interfaces/media/     shelter-media: StreamSource, Library, Player, Tv, AudioOutput and
                       their values. ui/: @shelter/media.
-plugins/<p>/          shelter-<p>: agent, media, automations, notify, tapo, spotify, …
-                      Each has its Python, its ui/ and its tests, as v2.
+plugins/<p>/          shelter-<p>: agent, media, automation, notify, tapo, spotify, …
+                      Each has its Python, its ui/ and its tests, as v2. <p> is the
+                      plugin id.
 web/  web/sdk/        the shell and @shelter/sdk.
 webos/                the TV app and the launcher, as v2.
 tests/                repo-wide tests: the direction of dependencies below.
@@ -443,6 +444,8 @@ plugins/<p>/
       <Type>Card.tsx  <Type>Detail.tsx  <Name>Page.tsx  …
 ```
 
+- `<p>` is the plugin id (`Plugin("tapo", …)`): the hub and the shell's dev server find a
+  plugin's UI by its folder.
 - `entities.py` becomes a package `entities/`, one module per type, at about 300 lines. A
   plugin without entities, such as the agent, has no `entities.py`.
 - A plugin with no settings still has `settings.py`, with an empty model.
@@ -554,8 +557,8 @@ client → hub
   view of a connection in `connections.list` lists them as `setup: [{op, description}]`.
 - A client's outbox sends in order. A newer `state`, `connection` or `latest` channel
   message replaces the unsent one of its key and goes last, so an event never comes before
-  the slice that brings its entity. A client with 1000 results and events unsent is closed
-  (1013) and syncs again.
+  the slice that brings its entity. A client with 1000 results, events and channel messages
+  without `latest` unsent is closed (1013) and syncs again.
 - The per-role view, the 30 s idle close, `ping` and the `pairing` channel are as v2.
 
 **HTTP**
@@ -683,6 +686,15 @@ runs them with `hub.call` as confirmed (an owner approved them by saving), and k
 automations and runs in its store. New: an **event trigger** (entity, event type, optional
 field matches). The location for sun times is its connection's setting.
 
+- A step is a `Call` (`{target, op, args}`) or a wait (`{delay}`). A step may not be a
+  `confirm` operation (it would run with no person to ask) or a `setup` one (§4.3).
+- An event trigger is `{kind: event, entity, event, match}`: `event` is the event's type
+  id, and `match` maps a field of the event, or a dotted path into it, to the value it must
+  have. A step's string argument may say `{event.<path>}`, as it says `{old.<path>}` and
+  `{new.<path>}` for a state trigger.
+- Saving checks that an event trigger's entity is known. The hub door lists no type's
+  events, so saving cannot check the event type or its fields (§13).
+
 ### 7.4 Notify (v2 §6.4)
 
 `notify.push` as v2. Subscribe, unsubscribe, the public key and the test are operations on
@@ -781,7 +793,7 @@ None is a function a person, the agent or a plugin uses; no function is dropped.
 | `Source.program`, `Source.frames` | No plugin uses them; `frames` was for tests. `Feed` keeps the device and URL forms |
 | `processes.stop`, `processes.state` on a connection | No plugin calls them; the kernel reads process state for health itself |
 | `clients.broadcast` on a connection | No plugin calls it; only the kernel's `pairing` channel broadcasts |
-| The admin socket's own five routes | The socket serves the one operation entry point as an owner. Every `shelter clients` command stays and calls an operation: `pairing.pending`, `pairing.approve`, `pairing.deny`, `clients.list`, `clients.revoke` |
+| The admin socket's own five routes | The socket serves the one operation entry point as an owner: `POST /call` takes a `call` message and answers its `result` (§5.4). Every `shelter clients` command stays and calls an operation: `pairing.pending`, `pairing.approve`, `pairing.deny`, `clients.list`, `clients.revoke` |
 | About 30 exports of `@shelter/sdk` that nothing outside it imports | The SDK exports what the shell or a plugin UI uses |
 | The SDK's `SearchField`, `ValueRow`, and the registry's Avatar and Carousel | Nothing draws them; `SearchField` had only its own tests |
 | Redeclaring an operation in a subclass, with its decorator | No v2 plugin subclasses its own connection: each subclasses `Connection` directly. v3 declares an operation once (§4.3) |
@@ -816,3 +828,6 @@ Each is settled in the slice of `docs/plan-v3.md` that first needs it.
 - A route handler's signature (§4.5) is set by slice 3; slice 13 serves it and slice 31
   proves it with the media relay.
 - `docs/ui.md` is edited for §8 by the web slices that change each part.
+- The events of a type (§4.2) are not in `hub.catalog`, so the automations plugin cannot
+  check an event trigger nor offer a type's events in its editor (§7.3). Slice 20 settles
+  it.

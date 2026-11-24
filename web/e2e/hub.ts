@@ -1,0 +1,115 @@
+// A scripted hub on the v3 wire (architecture §5.4): the WebSocket sends `hello`, then `sync`
+// and a `state` per entity, and answers calls and channels; the fixture plugin's UI comes
+// from `fixture.ts`; other /api requests fail as a hub without data would.
+import type { Page, WebSocketRoute } from "@playwright/test";
+import type { CallMessage, ClientMessage, ClientOut, ConnectionOut, HubMessage, JsonValue, PairStartOut, Role } from "../sdk/src/wire.gen";
+import { FIXTURE_CONNECTION, FIXTURE_MODULE, FIXTURE_UI, FIXTURES, SIZED, type Fixture } from "./fixture";
+
+export const NOW = Date.UTC(2026, 10, 20, 10, 30) / 1000;
+
+const CLIENT = (role: Role): ClientOut => ({ id: "c1", name: "Test device", role, created_at: NOW - 86400, last_seen_at: NOW });
+
+function connection(id: string, name: string): ConnectionOut {
+  return { id, plugin: id, name, status: "running", health: { level: "ok", problem: null }, ui: null };
+}
+
+/** A plugin without a UI: the shell draws its entity with the placeholder. */
+const NOTES = connection("notes", "Notes");
+const SHOPPING: Fixture = { entity: { id: "notes.shopping", connection: "notes", name: "Shopping list", types: ["notes.list"], guests: true }, value: { items: 3 } };
+/** An agent connection with neither entities nor pages: the navigation lists Chat for it. */
+const AGENT = connection("agent", "Assistant");
+
+export interface HubOptions {
+  role?: Role;
+  /** The hub says this device is not paired. */
+  unpaired?: boolean;
+  /** Add the lamp and a sensor at each of their sizes (SIZED). */
+  cards?: boolean;
+}
+
+/** What a client of `role` sees: a guest gets the entities for guests, and the connections
+ * it sees through one of them or, while the connection runs, a page for guests; with only
+ * those pages and the health's level. */
+function viewFor(role: Role, connections: ConnectionOut[], fixtures: Fixture[]): { connections: ConnectionOut[]; fixtures: Fixture[] } {
+  if (role === "owner") return { connections, fixtures };
+  const shown = fixtures.filter((f) => f.entity.guests);
+  const seen = connections.flatMap((c) => {
+    const pages = (c.ui?.pages ?? []).filter((p) => p.guests);
+    const throughPage = c.status === "running" && pages.length > 0;
+    if (!throughPage && !shown.some((f) => f.entity.connection === c.id)) return [];
+    return [{ ...c, health: { level: c.health.level, problem: null }, ui: c.ui && { ...c.ui, pages } }];
+  });
+  return { connections: seen, fixtures: shown };
+}
+
+/** One socket's hub: what it sent and how it answers. */
+class FakeHub {
+  private readonly states = new Map<string, Record<string, JsonValue>>();
+  private readonly lights = new Set<string>();
+
+  constructor(
+    private readonly ws: WebSocketRoute,
+    private readonly role: Role,
+  ) {}
+
+  open(connections: ConnectionOut[], fixtures: Fixture[]): void {
+    const view = viewFor(this.role, connections, fixtures);
+    this.send({ type: "hello", client: CLIENT(this.role), version: "3.0.0", locale: "en" });
+    this.send({ type: "sync", connections: view.connections, entities: view.fixtures.map((f) => f.entity) });
+    for (const { entity, value } of view.fixtures) {
+      if (entity.types.includes("fixture.light")) this.lights.add(entity.id);
+      this.setState(entity.id, value);
+    }
+    this.ws.onMessage((raw) => this.receive(JSON.parse(String(raw)) as ClientMessage));
+  }
+
+  private send(message: HubMessage): void {
+    this.ws.send(JSON.stringify(message));
+  }
+
+  private setState(id: string, value: Record<string, JsonValue>): void {
+    this.states.set(id, value);
+    this.send({ type: "state", id, value, status: "live", at: NOW });
+  }
+
+  private receive(message: ClientMessage): void {
+    if (message.type === "call") return this.call(message);
+    if (message.channel === "ping") return this.send({ type: "channel", channel: "ping" });
+    if (message.channel === "pairing" && this.role === "owner") this.send({ type: "channel", channel: "pairing", pending: [] });
+  }
+
+  /** `fixture.light.set` on a light merges its arguments into the light's state, which
+   * arrives before the result; any other call is not found. */
+  private call({ id, target, op, args = {} }: CallMessage): void {
+    const state = this.states.get(target);
+    if (op === "fixture.light.set" && state && this.lights.has(target)) {
+      this.setState(target, { ...state, ...args });
+      return this.send({ type: "result", id, ok: true, result: null, error: null });
+    }
+    this.send({ type: "result", id, ok: false, result: null, error: { code: "not_found", message: `${target} ${op}`, issues: [] } });
+  }
+}
+
+const PAIR_START: PairStartOut = { request_id: "r1", secret: "s", code: "482913", expires_at: NOW + 600, approve_url: null };
+
+/** Answer the shell as a hub would, then open `path`. */
+export async function openShell(page: Page, path: string, options: HubOptions = {}): Promise<void> {
+  await page.clock.setFixedTime(NOW * 1000);
+  const connections = [FIXTURE_CONNECTION, NOTES, AGENT];
+  const fixtures = [...FIXTURES, ...(options.cards ? SIZED.map((s) => s.fixture) : []), SHOPPING];
+  await page.routeWebSocket(/\/api\/ws$/, (ws) => {
+    if (options.unpaired) return void ws.close({ code: 4401, reason: "not paired" });
+    new FakeHub(ws, options.role ?? "owner").open(connections, fixtures);
+  });
+  await page.route(/\/plugins\/[a-z0-9_]+\/ui\/.+$/, (route, request) => {
+    if (new URL(request.url()).pathname === FIXTURE_UI.entry) return route.fulfill({ contentType: "text/javascript", body: FIXTURE_MODULE });
+    return route.fulfill({ status: 404 });
+  });
+  await page.route(/\/api\/(?!ws$).*/, (route, request) => {
+    const path = new URL(request.url()).pathname;
+    if (path === "/api/pair") return route.fulfill({ json: PAIR_START });
+    if (path === "/api/pair/check") return route.fulfill({ json: { status: "pending" } });
+    return route.fulfill({ status: 404, json: { code: "not_found", message: path } });
+  });
+  await page.goto(path);
+}

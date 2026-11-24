@@ -58,6 +58,12 @@ def pending_out(request: PairingRequest) -> PendingOut:
     )
 
 
+class PairingNotice(_Wire):
+    """What owners get on the `pairing` channel: every pending request."""
+
+    pending: list[PendingOut]
+
+
 class IssueOut(_Wire):
     """One problem at its place in the arguments or settings."""
 

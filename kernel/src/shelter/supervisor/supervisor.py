@@ -19,6 +19,7 @@ from shelter_core import (
     Settings,
 )
 
+from shelter.channels import Channels
 from shelter.config import HubSettings
 from shelter.db import ConnectionRows, Database, StoredConnection
 from shelter.operations import Operations
@@ -101,6 +102,10 @@ class Supervisor:
     @property
     def uis(self) -> PluginUis:
         return self._built.uis
+
+    @property
+    def channels(self) -> Channels:
+        return self._built.channels
 
     def watch(self, listener: Callable[[str], None]) -> Callable[[], None]:
         """Call `listener(connection)` when a connection is added, changed or removed, or

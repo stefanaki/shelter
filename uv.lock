@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 members = [
     "shelter",
     "shelter-agent",
+    "shelter-automation",
     "shelter-core",
     "shelter-media",
     "shelter-workspace",
@@ -651,6 +652,29 @@ dev = [
     { name = "shelter", editable = "kernel" },
     { name = "shelter-media", editable = "interfaces/media" },
 ]
+
+[[package]]
+name = "shelter-automation"
+version = "0.1.0"
+source = { editable = "plugins/automation" }
+dependencies = [
+    { name = "pydantic" },
+    { name = "shelter-core" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "shelter" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "pydantic", specifier = ">=2.9" },
+    { name = "shelter-core", editable = "core" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "shelter", editable = "kernel" }]
 
 [[package]]
 name = "shelter-core"

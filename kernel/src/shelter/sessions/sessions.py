@@ -72,7 +72,7 @@ class Sessions:
 
     async def serve(self, socket: Socket, client: Client) -> None:
         """Run an accepted socket's session until either side closes it."""
-        session = Session(socket, client, self._supervisor.operations)
+        session = Session(socket, client, self._supervisor.operations, self._supervisor.channels)
         hello = HelloMessage(client=client_out(client), version=self._version, locale=self._locale)
         # A revoke while the client authenticated found no session to close.
         if not self._clients.is_paired(client.id):
