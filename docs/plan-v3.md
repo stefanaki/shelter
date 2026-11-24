@@ -88,7 +88,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 23 | Agent: the channel and chat | M | todo |
 | 24 | Tapo | M | todo |
 | 25 | Kubernetes | M | todo |
-| 26 | News | M | todo |
+| 26 | News | M | done (7a8bd8e) |
 | 27 | Interfaces: `shelter-media` | M | done (edba7b4) |
 | 28 | Interfaces: `@shelter/media` | L | todo |
 | 29 | LG TV | M | todo |
