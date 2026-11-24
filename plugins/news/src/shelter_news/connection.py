@@ -1,38 +1,35 @@
-"""News: headlines from groups of RSS and Atom feeds, a `news.feed` entity per group."""
-
 import asyncio
 import time
-from collections.abc import Sequence
 from urllib.parse import urlsplit
 
 from pydantic import ValidationError
-from shelter_core import Connection, OperationFailed, Page, Plugin, Scope, ShelterError, action
+from shelter_core import Connection, ConnectionHost, OperationFailed, ShelterError, action
 
 from shelter_news.cache import Cache, FeedCache, refreshed
+from shelter_news.entities import Feed, FeedState
 from shelter_news.fetch import NotModified, RetryLater, fetch, waiting
-from shelter_news.merge import Source, merge
+from shelter_news.merge import Article, Source, merge
 from shelter_news.parse import PARSER_VERSION, parse
-from shelter_news.settings import FeedSource, Group, NewsSettings
-from shelter_news.types import Article, Feed
-
-__all__ = ["PLUGIN", "Article", "Feed", "FeedSource", "Group", "NewsSettings"]
+from shelter_news.settings import FeedSource, NewsSettings
 
 CACHE = "feeds"  # store key
 
 
 class News(Connection[NewsSettings]):
-    def __init__(self, scope: Scope, settings: NewsSettings) -> None:
-        super().__init__(scope, settings)
+    def __init__(self, host: ConnectionHost[NewsSettings]) -> None:
+        super().__init__(host)
         # A feed in two groups is fetched once.
-        self._urls = list(dict.fromkeys(str(f.url) for g in settings.groups for f in g.feeds))
+        groups = self.settings.groups
+        self._urls = list(dict.fromkeys(str(f.url) for g in groups for f in g.feeds))
         self._cache = Cache()
         self._failures: dict[str, str] = {}  # by URL
+        self._feeds: dict[str, Feed] = {}  # by group slug
         # `refresh` and the timer may poll at once; each reads and writes `_cache`.
         self._lock = asyncio.Lock()
 
     async def start(self) -> None:
         for group in self.settings.groups:
-            self.entities.add(group.slug, Feed, group.name, guests=True)
+            self._feeds[group.slug] = self.add(Feed(group.slug, group.name))
         await self._load()
         await self.poll()
         # A feed that asked to wait answered; its stored entries still show.
@@ -71,7 +68,7 @@ class News(Connection[NewsSettings]):
                 self._cache = cache
             for group in self.settings.groups:
                 items = merge([self._source(f) for f in group.feeds], self.settings.max_items)
-                self.entities[group.slug].set(Feed(items=items))
+                self._feeds[group.slug].state = feed_state(items)
 
     async def _poll(self, url: str, now: float) -> tuple[FeedCache, str | None]:
         """The feed after one fetch, and why it failed, if it did."""
@@ -120,32 +117,16 @@ class News(Connection[NewsSettings]):
     async def refresh(self) -> None:
         await self.poll()
 
-    def pages(self) -> Sequence[Page]:
-        return [
-            Page(
-                "news",
-                {"en": "News", "el": "Ειδήσεις"},
-                icon="newspaper",
-                guests=True,
-                entities=[g.slug for g in self.settings.groups],
-            )
-        ]
+
+def feed_state(items: list[Article]) -> FeedState:
+    newest = items[0] if items else None
+    return FeedState(
+        items=items,
+        count=len(items),
+        latest_title=newest.title if newest else None,
+        latest_at=newest.published if newest else None,
+    )
 
 
 def _host(url: str) -> str:
     return urlsplit(url).hostname or url
-
-
-PLUGIN = Plugin(
-    "news",
-    "News (RSS and Atom)",
-    News,
-    types=[Feed],
-    start_timeout=60,  # every feed at once, each up to fetch.TIMEOUT, then parsing
-    guidance=(
-        "A news.feed entity is one group of news feeds; its snapshot shows count, "
-        "latest_title and latest_at. For a group's headlines, call state on its entity: "
-        "`items` lists each article's title, source, published, link and summary, newest "
-        "first."
-    ),
-)

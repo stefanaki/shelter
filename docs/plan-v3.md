@@ -1183,3 +1183,4 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   | v2 step | v3 `Call` |
   |---|---|
   | `{op: "weather.refresh", args: {forecast: <id>}}` | `Call(target=<id>, op="weather.forecast.refresh", args={})`; the `forecast` argument goes |
+  | `{op: "news.refresh", args: {connection?: <id>}}` | `Call(target=<id>, op="news.refresh", args={})`; the `connection` argument goes, and without it the target is the one news connection |

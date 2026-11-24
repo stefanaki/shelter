@@ -1,10 +1,12 @@
-import { PageRouteContext, type EntityOut, type PageOut } from "@shelter/sdk";
-import { Card, Detail, entity, fakeHost } from "@shelter/sdk/testing";
+import type { Entity } from "@shelter/sdk";
+import { Card, Detail, entity, fakeHost, MemoryRoute } from "@shelter/sdk/testing";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { useState } from "react";
 import { afterEach, expect, onTestFinished, test, vi } from "vitest";
 import NewsUi from "./index";
 import type { Article } from "./types.gen";
+
+const FEED = NewsUi.entities["news.feed"];
+const NEWS_PAGE = NewsUi.pages.find((p) => p.id === "news")!;
 
 const NOW = Date.now() / 1000;
 
@@ -32,31 +34,20 @@ function article(n: number, source: string, hoursAgo: number, image: string | nu
 const WORLD = Array.from({ length: 12 }, (_, i) => article(i + 1, "BBC", i * 2 + 1));
 const LOCAL = [article(1, "ERT", 0.5), article(2, "ERT", 4), article(3, "ERT", 30, null)];
 
-const feed = (id: string, name: string, items: Article[]): EntityOut =>
-  entity(id, "news.feed", { items, count: items.length }, { name, guests: true });
-
-const PAGE: PageOut = {
-  id: "news.news",
-  connection: "news",
-  title: { en: "News", el: "Ειδήσεις" },
-  icon: "newspaper",
-  entities: ["news.world", "news.local"],
-  queries: [],
-};
+const feed = (id: string, name: string, items: Article[]): Entity =>
+  entity(id, "news.feed", { items, count: items.length, latest_title: items[0]?.title ?? null, latest_at: items[0]?.published ?? null }, { name, guests: true });
 
 function card(id: string, w: number, h: number) {
-  const Card = NewsUi.card;
   const e = [feed("news.world", "World", WORLD), feed("news.local", "Local", LOCAL)].find((f) => f.id === id)!;
-  return render(<Card entity={e} size={{ w, h }} />);
+  return render(<FEED.card entity={e} size={{ w, h }} />);
 }
 
-/** The News page with a working page route. */
+/** The News page of the connection `news`, with a working page route. */
 function Page() {
-  const [path, setPath] = useState<string[]>([]);
   return (
-    <PageRouteContext.Provider value={{ path, href: () => "#", navigate: setPath, replace: setPath, back: setPath }}>
-      {NewsUi.page({ page: "news.news" })}
-    </PageRouteContext.Provider>
+    <MemoryRoute>
+      <NEWS_PAGE.view connection="news" />
+    </MemoryRoute>
   );
 }
 
@@ -140,8 +131,7 @@ test("the sheet shows the whole summary, a paragraph each", () => {
   fakeHost();
   const second = `Then ${"the story goes on ".repeat(80).trim()}.`;
   const long = { ...article(1, "ERT", 0.5), summary: `What happened first.\n${second}` };
-  const Card = NewsUi.card;
-  const { container } = render(<Card entity={feed("news.local", "Local", [long])} size={{ w: 4, h: 4 }} />);
+  const { container } = render(<FEED.card entity={feed("news.local", "Local", [long])} size={{ w: 4, h: 4 }} />);
   fireEvent.click(within(container).getAllByRole("link")[0]!);
 
   const sheet = screen.getByRole("dialog");
@@ -197,8 +187,7 @@ test("the sheet follows its article as a poll changes the list, and keeps one th
 
 test("the last headline's sheet stops at its end", () => {
   fakeHost();
-  const Detail = NewsUi.detail;
-  const { container } = render(<Detail entity={feed("news.local", "Local", LOCAL)} />);
+  const { container } = render(<FEED.detail entity={feed("news.local", "Local", LOCAL)} />);
   fireEvent.click(within(container).getAllByRole("link").at(-1)!);
   expect((screen.getByRole("button", { name: "Next" }) as HTMLButtonElement).disabled).toBe(true);
   fireEvent.keyDown(screen.getByRole("dialog"), { key: "ArrowRight" }); // the last stays
@@ -229,9 +218,8 @@ test("showing the group keeps its dots for the visit, then clears them", () => {
   const world = feed("news.world", "World", WORLD);
   fakeHost([world]);
   seen({ "news.world": 4 });
-  const Detail = NewsUi.detail;
 
-  const open = render(<Detail entity={world} />);
+  const open = render(<FEED.detail entity={world} />);
   expect(open.container.querySelectorAll("[data-new]")).toHaveLength(2); // still, though now recorded
   open.unmount();
 
@@ -256,7 +244,7 @@ test("an item that arrives while the group shows is dotted, and not new afterwar
 });
 
 test("the page dots the new items of the groups it shows", () => {
-  fakeHost([feed("news.world", "World", WORLD.slice(0, 3)), feed("news.local", "Local", LOCAL)], { pages: [PAGE] });
+  fakeHost([feed("news.world", "World", WORLD.slice(0, 3)), feed("news.local", "Local", LOCAL)]);
   seen({ "news.world": 2, "news.local": 2 });
   render(<Page />);
 
@@ -265,7 +253,7 @@ test("the page dots the new items of the groups it shows", () => {
 });
 
 test("the page has All and a tab per group; All merges them in date order", () => {
-  fakeHost([feed("news.world", "World", WORLD.slice(0, 3)), feed("news.local", "Local", LOCAL)], { pages: [PAGE], role: "guest" });
+  fakeHost([feed("news.world", "World", WORLD.slice(0, 3)), feed("news.local", "Local", LOCAL)], { role: "guest" });
   render(<Page />);
 
   const tabs = screen.getAllByRole("tab").map((t) => t.textContent);
@@ -289,13 +277,19 @@ test("the page has All and a tab per group; All merges them in date order", () =
 
 test("All stays All beside a group named Undefined, and counts a tracked link once", () => {
   const tracked = { ...LOCAL[0]!, id: "other-guid", link: `${LOCAL[0]!.link}?utm_source=rss#top` };
-  fakeHost([feed("news.undefined", "Undefined", [tracked]), feed("news.local", "Local", LOCAL)], {
-    pages: [{ ...PAGE, entities: ["news.undefined", "news.local"] }],
-  });
+  fakeHost([feed("news.undefined", "Undefined", [tracked]), feed("news.local", "Local", LOCAL)]);
   render(<Page />);
 
   expect(screen.getByRole("tab", { name: "All" }).getAttribute("aria-selected")).toBe("true");
   expect(titles(screen.getByRole("list"))).toEqual(["ERT headline 1", "ERT headline 2", "ERT headline 3"]);
+});
+
+test("the page shows only its own connection's groups", () => {
+  fakeHost([feed("news.world", "World", WORLD.slice(0, 1)), feed("news_2.local", "Local", LOCAL)]);
+  render(<Page />);
+
+  expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["All", "World"]);
+  expect(titles(screen.getByRole("list"))).toEqual(["BBC headline 1"]);
 });
 
 test("two articles that share a guid both show, each its own row", () => {
@@ -303,22 +297,21 @@ test("two articles that share a guid both show, each its own row", () => {
   const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
   onTestFinished(() => errors.mockRestore());
   const twins = [article(1, "BBC", 1), { ...article(2, "BBC", 2), id: "BBC-1" }];
-  const { container } = render(<NewsUi.card entity={feed("news.world", "World", twins)} size={{ w: 4, h: 4 }} />);
+  const { container } = render(<FEED.card entity={feed("news.world", "World", twins)} size={{ w: 4, h: 4 }} />);
   expect(titles(container)).toEqual(["BBC headline 1", "BBC headline 2"]);
   expect(errors).not.toHaveBeenCalled(); // React's duplicate key warning
 });
 
 test("the detail lists every item; an empty group says so", () => {
   fakeHost([feed("news.world", "World", WORLD), feed("news.quiet", "Quiet", [])]);
-  const Detail = NewsUi.detail;
-  const world = render(<Detail entity={feed("news.world", "World", WORLD)} />).container;
+  const world = render(<FEED.detail entity={feed("news.world", "World", WORLD)} />).container;
   expect(within(world).getAllByRole("link")).toHaveLength(12);
-  const quiet = render(<Detail entity={feed("news.quiet", "Quiet", [])} />).container;
+  const quiet = render(<FEED.detail entity={feed("news.quiet", "Quiet", [])} />).container;
   expect(quiet.textContent).toBe("No headlines yet");
 });
 
 test("labels are in Greek too", () => {
-  fakeHost([feed("news.world", "World", WORLD.slice(0, 1))], { pages: [PAGE], locale: "el" });
+  fakeHost([feed("news.world", "World", WORLD.slice(0, 1))], { locale: "el" });
   render(<Page />);
   expect(screen.getByRole("tab", { name: "Όλα" })).toBeTruthy();
   expect(screen.getByText(/BBC · 1 ώρ\./)).toBeTruthy();

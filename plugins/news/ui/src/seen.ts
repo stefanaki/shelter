@@ -1,8 +1,8 @@
 // What this device has read, and what of each group it has shown: per-device conveniences, in
 // localStorage. Without storage (a private window) nothing is dimmed and nothing is new.
-import { stateOf, type EntityOut } from "@shelter/sdk";
+import { stateOf, type Entity } from "@shelter/sdk";
 import { useEffect, useState } from "react";
-import type { Article, Feed } from "./types.gen";
+import type { Article, FeedState } from "./types.gen";
 
 const KEY = "shelter.news";
 const CHANGED = "shelter-news-seen";
@@ -67,10 +67,10 @@ export function useSeen(): Seen {
 
 /** The record as it was when the view opened, so its dots stay until the person leaves.
  * Showing `groups` records the newest item of each, also of items that arrive meanwhile. */
-export function useShowing(groups: EntityOut[]): Record<string, number> {
+export function useShowing(groups: Entity[]): Record<string, number> {
   const [before] = useState(() => load().shown);
   const newest = groups.flatMap((g) => {
-    const items = stateOf<Feed>(g)?.items ?? [];
+    const items = stateOf<FeedState>(g)?.items ?? [];
     return items.length ? [[g.id, Math.max(...items.map(timeOf))] as const] : [];
   });
   const key = JSON.stringify(newest);
@@ -85,13 +85,13 @@ export function useShowing(groups: EntityOut[]): Record<string, number> {
 /** What `groups`' rows mark: the links read on this device, and the unread items newer than
  * the newest this device had shown of their group (`before`). A group never shown here has
  * nothing new. */
-export function marksOf(groups: EntityOut[], before: Record<string, number>, seen: Seen): Marks {
+export function marksOf(groups: Entity[], before: Record<string, number>, seen: Seen): Marks {
   const read = new Set(seen.read);
   const fresh = new Set<string>();
   for (const g of groups) {
     const shown = before[g.id];
     if (shown === undefined) continue;
-    for (const a of stateOf<Feed>(g)?.items ?? []) if (timeOf(a) > shown && !read.has(a.link)) fresh.add(a.link);
+    for (const a of stateOf<FeedState>(g)?.items ?? []) if (timeOf(a) > shown && !read.has(a.link)) fresh.add(a.link);
   }
   return { read, fresh };
 }

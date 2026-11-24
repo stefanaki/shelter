@@ -8,18 +8,18 @@ from pathlib import Path
 
 import httpx
 import pytest
-import shelter_news
-from live import NOTES, serve, synced
+from assembled import hub_paths, make_hub
 from pydantic import JsonValue, ValidationError
-from shelter.caller import Caller
-from shelter.config import Config, Paths
-from shelter.connections import ConnectionInfo
+from shelter.discovery import installed
 from shelter.hub import Hub
-from shelter.wire import ConnectionAdminOut
-from shelter_core import PermissionDenied
-from shelter_news import PLUGIN, Feed, NewsSettings
+from shelter.supervisor import ConnectionInfo
+from shelter.uis import find_ui
+from shelter_core import Caller, PermissionDenied
+from shelter_news import PLUGIN, connection
+from shelter_news.entities import FeedState
 from shelter_news.fetch import USER_AGENT
 from shelter_news.parse import PARSER_VERSION
+from shelter_news.settings import NewsSettings
 
 WAIT = 5.0
 OWNER = Caller("owner", "phone")
@@ -85,8 +85,7 @@ def web() -> Web:
 
 @pytest.fixture
 async def hub(tmp_path: Path, web: Web) -> AsyncIterator[Hub]:
-    paths = Paths(tmp_path / "config", tmp_path / "data", tmp_path / "run")
-    hub = Hub(config=Config(), paths=paths, plugins=[PLUGIN], transport=httpx.MockTransport(web))
+    hub = make_hub(hub_paths(tmp_path), [PLUGIN], transport=httpx.MockTransport(web))
     async with hub.running():
         yield hub
 
@@ -100,38 +99,36 @@ def group(name: str, *feeds: str | tuple[str, str]) -> JsonValue:
 
 async def settled(hub: Hub) -> ConnectionInfo:
     async with asyncio.timeout(WAIT):
-        while (info := await hub.connections.get("news")).status == "starting":  # noqa: ASYNC110
+        while (info := await hub.supervisor.get("news")).status == "starting":  # noqa: ASYNC110
             await asyncio.sleep(0.01)
     return info
 
 
 async def running(hub: Hub, *groups: JsonValue, max_items: int = 30) -> None:
-    await hub.connections.add("news", {"groups": list(groups), "max_items": max_items})
+    await hub.supervisor.add("news", {"groups": list(groups), "max_items": max_items})
     info = await settled(hub)
     assert info.status == "running", info
 
 
 async def restart(hub: Hub) -> None:
-    await hub.connections.set_enabled("news", False)
-    await hub.connections.set_enabled("news", True)
+    await hub.supervisor.set_enabled("news", False)
+    await hub.supervisor.set_enabled("news", True)
     assert (await settled(hub)).status == "running"
 
 
-async def refresh(hub: Hub) -> None:
-    await hub.operations.run("news.refresh", {}, OWNER)
+async def refresh(hub: Hub, caller: Caller = OWNER) -> None:
+    await hub.supervisor.operations.call("news", "news.refresh", {}, caller)
 
 
-def feed(hub: Hub, local_id: str) -> Feed:
-    state = hub.state.get(f"news.{local_id}")
+def feed(hub: Hub, local_id: str) -> FeedState:
+    state = hub.registry.state(f"news.{local_id}")
     assert state is not None
-    assert isinstance(state.value, Feed)
+    assert isinstance(state.value, FeedState)
     return state.value
 
 
 async def health(hub: Hub) -> str | None:
-    found = await hub.operations.run("connections.get", {"id": "news"}, OWNER)
-    assert isinstance(found, ConnectionAdminOut)
-    return found.health.problem
+    return (await hub.supervisor.health("news")).problem
 
 
 async def test_each_group_gets_an_entity_of_its_feeds_merged_newest_first(
@@ -156,8 +153,9 @@ async def test_each_group_gets_an_entity_of_its_feeds_merged_newest_first(
     assert {a.source for a in feed(hub, "ελλάδα").items} == {"Δημόσια"}
     # a feed in two groups is fetched once
     assert len(web.fetched(ERT)) == 1
-    entity, _ = hub.operations.target("news.world_news")
-    assert (entity.name, entity.guests) == ("World news", True)
+    info = hub.registry.info("news.world_news")
+    assert info is not None
+    assert (info.types, info.name, info.guests) == (("news.feed",), "World news", True)
 
 
 async def test_a_quiet_feed_keeps_its_newest_three_beside_a_busy_one(hub: Hub, web: Web) -> None:
@@ -249,7 +247,7 @@ async def test_a_start_after_a_parser_change_parses_every_feed_again(
     seen = feed(hub, "all").items[0].first_seen
     assert seen is not None
 
-    monkeypatch.setattr(shelter_news, "PARSER_VERSION", PARSER_VERSION + 1)
+    monkeypatch.setattr(connection, "PARSER_VERSION", PARSER_VERSION + 1)
     await restart(hub)
 
     assert "If-None-Match" not in web.fetched(BBC)[-1].headers
@@ -313,8 +311,8 @@ async def test_an_ended_wait_does_not_save_a_start_where_every_feed_fails(
     await running(hub, group("All", BBC))
     web.answers[BBC] = lambda _: httpx.Response(500)
 
-    await hub.connections.set_enabled("news", False)
-    await hub.connections.set_enabled("news", True)
+    await hub.supervisor.set_enabled("news", False)
+    await hub.supervisor.set_enabled("news", True)
 
     assert (await settled(hub)).status == "error"
 
@@ -353,7 +351,7 @@ async def test_a_failing_feed_keeps_its_entries_and_shows_in_health(hub: Hub, we
 
 async def test_a_start_where_every_feed_fails_fails(hub: Hub, web: Web) -> None:
     web.answers.clear()
-    await hub.connections.add("news", {"groups": [group("All", BBC, ERT)]})
+    await hub.supervisor.add("news", {"groups": [group("All", BBC, ERT)]})
 
     info = await settled(hub)
 
@@ -365,28 +363,14 @@ async def test_only_the_owner_refreshes(hub: Hub, web: Web) -> None:
 
     await refresh(hub)
     with pytest.raises(PermissionDenied):
-        await hub.operations.run("news.refresh", {}, GUEST)
+        await refresh(hub, GUEST)
 
     assert len(web.fetched(BBC)) == 2
 
 
-async def test_the_news_page_reaches_a_guest_in_sync(tmp_path: Path, web: Web) -> None:
-    async with serve(tmp_path, [NOTES, PLUGIN], transport=httpx.MockTransport(web)) as live:
-        await live.hub.connections.add(
-            "news", {"groups": [group("World", BBC), group("Local", ERT)]}
-        )
-        await settled(live.hub)
-        ws, sync = await synced(live, "guest")
-        async with ws:
-            (page,) = [p for p in sync["pages"] if p["connection"] == "news"]
-            assert page == {
-                "id": "news.news",
-                "connection": "news",
-                "title": {"en": "News", "el": "Ειδήσεις"},
-                "icon": "newspaper",
-                "entities": ["news.world", "news.local"],
-                "queries": [],
-            }
+def test_the_hub_finds_the_plugin_and_its_ui() -> None:
+    assert PLUGIN in installed()
+    assert find_ui(PLUGIN) == Path(__file__).resolve().parents[1] / "ui"
 
 
 def test_the_settings_refuse_two_groups_with_one_slug() -> None:

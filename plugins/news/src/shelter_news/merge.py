@@ -3,11 +3,25 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from shelter_core import Timestamp, Value
+
 from shelter_news.cache import Kept
 from shelter_news.links import normalise
-from shelter_news.types import Article
 
 QUIET = 3  # each feed's newest entries that a busy feed cannot push out
+
+
+class Article(Value):
+    """One headline."""
+
+    id: str  # the entry's guid, else its link
+    title: str
+    link: str
+    source: str  # the feed's name in the settings, else its own title
+    published: Timestamp | None = None
+    summary: str = ""  # plain text, a paragraph a line
+    image: str | None = None
+    first_seen: Timestamp | None = None  # when the hub first saw it
 
 
 @dataclass(frozen=True, slots=True)
