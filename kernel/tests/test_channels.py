@@ -5,8 +5,10 @@ import asyncio
 import json
 from collections.abc import AsyncGenerator
 from pathlib import Path
+from typing import Any
 
 import pytest
+from kernel_ops import add_kernel_operations
 from live import WAIT, Running, call, receive_until, send_channel, serve, synced
 from pydantic import JsonValue
 from shelter.auth import Client, PairingRequest
@@ -196,7 +198,10 @@ async def test_pending_pairings_reach_owners_on_the_pairing_channel(running: Run
         assert notice["pending"] == []
 
 
-async def test_a_pairing_notice_comes_before_what_follows_the_change(running: Running) -> None:
+async def test_an_owner_hears_of_an_approval_or_a_denial_before_its_result(
+    running: Running,
+) -> None:
+    add_kernel_operations(running.kernel, running.pairing)
     owner, _, _ = await synced(running)
     async with owner:
         await send_channel(owner, "pairing")
@@ -205,11 +210,18 @@ async def test_a_pairing_notice_comes_before_what_follows_the_change(running: Ru
         tv = running.pairing.create("TV")
         await receive_until(owner, "channel", pending=[_pending(tablet), _pending(tv)])
 
-        running.pairing.approve(tablet.code, "guest")
-        seen = await call(owner, 1, "notes", "notes.ping")
+        seen = await call(
+            owner, 1, "pairing", "pairing.approve", code=tablet.code, role="guest", name="Hall"
+        )
+        assert seen[-1]["result"]["name"] == "Hall"
+        assert _notices(seen) == [[_pending(tv)]]
+        seen = await call(owner, 2, "pairing", "pairing.deny", code=tv.code)
+        assert seen[-1]["ok"]
+        assert _notices(seen) == [[]]
 
-        assert [m["type"] for m in seen] == ["channel", "result"]
-        assert seen[0]["pending"] == [_pending(tv)]
+
+def _notices(seen: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
+    return [m["pending"] for m in seen if m["type"] == "channel"]
 
 
 async def test_an_owner_that_closed_the_pairing_channel_hears_no_more(running: Running) -> None:
