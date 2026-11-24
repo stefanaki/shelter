@@ -52,9 +52,11 @@ export function adminQuery<Op extends KernelOp>(op: Op, args: Args<Op>): Result<
   return useHub.getState().query(namespaceOf(op), op, args) as Result<Op>;
 }
 
-/** A setup action's result that the shell opens in the browser. */
-export function isOpenUrl(result: unknown): result is OpenUrl {
-  if (typeof result !== "object" || result === null) return false;
-  const keys = Object.keys(result);
-  return keys.length === 1 && keys[0] === "url" && typeof (result as { url: unknown }).url === "string";
+/** Whether the shell opens a setup action's URL: a web page, never a script or a file. */
+export function opensInBrowser({ url }: OpenUrl): boolean {
+  try {
+    return ["http:", "https:"].includes(new URL(url).protocol);
+  } catch {
+    return false;
+  }
 }

@@ -16,6 +16,7 @@ const WEBCAM: PluginOut = { id: "webcam", name: "Webcam", form: corpus.plugins.w
 const CONNECT = { op: "spotify.connect", description: "Connect your Spotify account" };
 const FORGET = { op: "spotify.forget", description: "Forget the saved devices" };
 const LOGIN = { url: "https://accounts.example/authorize?state=s1" };
+const SCRIPT = { op: "spotify.script", description: "Run a script" };
 const CAMERA = { value: "/dev/v4l/by-path/usb-0:5.2", label: "C270 HD WEBCAM", detail: "USB 5.2" };
 
 const conn = (id: string, extra: Partial<ConnectionAdminOut> = {}): ConnectionAdminOut => ({
@@ -70,6 +71,7 @@ beforeEach(() => {
       if (op === "connections.plugins") return Promise.resolve([TAPO, SPOTIFY, WEBCAM]);
       if (op === "connections.suggest") return Promise.resolve([CAMERA]);
       if (op === CONNECT.op) return Promise.resolve(LOGIN);
+      if (op === SCRIPT.op) return Promise.resolve({ url: "javascript:alert(1)" });
       if (op === FORGET.op || op === "connections.remove" || op === "connections.set_guests") return Promise.resolve(null);
       return Promise.resolve(conn(String((args as { id?: string }).id ?? "tapo_2")));
     },
@@ -278,11 +280,19 @@ test("a setup action is a button named by its description; an OpenUrl result ope
   expect(changes()).toEqual([{ target: "spotify", op: "spotify.connect", args: {}, confirmed: false }]);
 });
 
-test("a setup action with another result says it is done", async () => {
+test("a setup action that returns nothing says it is done", async () => {
   listed = [spotify()];
   render(<Connections />);
   fireEvent.click(await screen.findByRole("button", { name: "Forget the saved devices" }));
   await waitFor(() => expect(useHub.getState().notices[0]?.text).toBe("Done: Forget the saved devices"));
+  expect(leave).not.toHaveBeenCalled();
+});
+
+test("a URL that is not a web page does not open", async () => {
+  listed = [spotify({ setup: [SCRIPT] })];
+  render(<Connections />);
+  fireEvent.click(await screen.findByRole("button", { name: "Run a script" }));
+  await waitFor(() => expect(useHub.getState().notices[0]?.text).toBe("Run a script: the plugin gave an address that is not a web page."));
   expect(leave).not.toHaveBeenCalled();
 });
 

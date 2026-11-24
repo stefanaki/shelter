@@ -28,7 +28,9 @@ export function Settings({ tab = "connections" }: { tab?: SettingsTab }) {
   const t = useHub((s) => s.t);
   const waiting = useHub((s) => s.pending?.length ?? 0);
   return (
-    <Tabs value={tab} onValueChange={(v) => isTab(v) && navigate({ name: "settings", tab: v })} className="flex min-w-0 flex-col gap-4">
+    <Tabs value={tab} onValueChange={(v) => {
+        if (isTab(v)) navigate({ name: "settings", tab: v });
+      }} className="flex min-w-0 flex-col gap-4">
       {/* The tabs fit a phone only as icons over short labels. */}
       <TabsList className="grid w-full grid-cols-4 group-data-[orientation=horizontal]/tabs:h-auto md:flex md:w-fit">
         {SETTINGS_TABS.map((id) => {
@@ -72,7 +74,9 @@ function Language() {
   const locale = useHub((s) => s.locale);
   return (
     <Section title={t("settings.language")}>
-      <RadioGroup aria-label={t("settings.language")} value={locale} onValueChange={(l) => isLocale(l) && useHub.getState().setLocale(l, true)}>
+      <RadioGroup aria-label={t("settings.language")} value={locale} onValueChange={(l) => {
+          if (isLocale(l)) useHub.getState().setLocale(l, true);
+        }}>
         {LOCALES.map((l) => (
           <div key={l} className="flex items-center gap-2">
             <RadioGroupItem value={l} id={`locale-${l}`} />

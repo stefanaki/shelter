@@ -2,11 +2,11 @@
 // choose what guests see, remove it, run its setup actions (architecture §4.7).
 import { PlusIcon, SlidersHorizontalIcon, TrashIcon, UsersIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ConnectionAdminOut, JsonValue, PluginOut, SetupOut } from "@shelter/sdk";
+import type { ConnectionAdminOut, JsonValue, OpenUrl, PluginOut, SetupOut } from "@shelter/sdk";
 import { CallFailed, ConfirmDialog, IconButton, List, ListRow, Section } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { Switch } from "@shelter/sdk/ui/switch";
-import { adminCall, adminQuery, isOpenUrl } from "../../core/admin";
+import { adminCall, adminQuery, opensInBrowser } from "../../core/admin";
 import { useHub } from "../../core/hub";
 import type { Translate } from "../../core/i18n";
 import { leave } from "../../core/router";
@@ -85,7 +85,8 @@ export function Connections() {
         <List label={t("settings.connections")}>
           {connections.map((c) => {
             const plugin = byId.get(c.plugin);
-            // The kernel refuses a setup action of a connection that does not run.
+            // The kernel refuses a setup action of a connection that does not run. One that
+            // runs but is unwell often lacks what a setup action gives (an account).
             const actions = c.enabled && c.status === "running" ? c.setup : [];
             return (
               <ListRow
@@ -112,7 +113,7 @@ export function Connections() {
                 {actions.length ? (
                   <div className="flex flex-wrap gap-2">
                     {actions.map((action) => (
-                      <Button key={action.op} size="sm" variant="outline" onClick={() => void runSetup(c.id, action, t)}>
+                      <Button key={action.op} size="sm" variant={c.health.level === "ok" ? "outline" : "default"} onClick={() => void runSetup(c.id, action, t)}>
                         {action.description}
                       </Button>
                     ))}
@@ -160,17 +161,19 @@ export function Connections() {
   );
 }
 
-/** Runs a setup action on its connection: an `OpenUrl` result opens in the browser. */
+/** Runs a setup action on its connection; core holds it to `OpenUrl | None`, and a URL
+ * opens in the browser. */
 async function runSetup(connection: string, action: SetupOut, t: Translate): Promise<void> {
   const hub = useHub.getState();
-  let result: unknown;
+  let result: OpenUrl | null;
   try {
-    result = await hub.call(connection, action.op, {});
+    result = (await hub.call(connection, action.op, {})) as OpenUrl | null;
   } catch {
     return; // the store told the person
   }
-  if (isOpenUrl(result)) leave(result.url);
-  else hub.notify(t("settings.setupDone", { action: action.description }));
+  if (result === null) hub.notify(t("settings.setupDone", { action: action.description }));
+  else if (opensInBrowser(result)) leave(result.url);
+  else hub.notify(t("settings.setupBadUrl", { action: action.description }));
 }
 
 function describe(c: ConnectionAdminOut, plugin: PluginOut | undefined, t: Translate): string {

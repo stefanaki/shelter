@@ -42,8 +42,6 @@ export const en = {
   "settings.plugin": "Plugin",
   "settings.connectionId": "Id",
   "settings.connectionIdHint": "Lowercase, like tapo_office. Leave it empty for the next free one.",
-  "settings.connect": "Connect",
-  "settings.reconnect": "Reconnect",
   "settings.pending": "Waiting to pair",
   "settings.noPending": "No devices are waiting.",
   "settings.clients": "Paired devices",
@@ -86,6 +84,7 @@ export const en = {
   "settings.approveCode": "Code {code}",
   "settings.deviceName": "Name",
   "settings.setupDone": "Done: {action}",
+  "settings.setupBadUrl": "{action}: the plugin gave an address that is not a web page.",
 
   "nav.home": "Home",
   "nav.settings": "Settings",

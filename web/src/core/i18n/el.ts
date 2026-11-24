@@ -44,8 +44,6 @@ export const el: Record<MessageKey, string> = {
   "settings.plugin": "Πρόσθετο",
   "settings.connectionId": "Αναγνωριστικό",
   "settings.connectionIdHint": "Πεζά, όπως tapo_office. Αφήστε το κενό για το επόμενο ελεύθερο.",
-  "settings.connect": "Σύνδεση",
-  "settings.reconnect": "Νέα σύνδεση",
   "settings.pending": "Αναμένουν σύζευξη",
   "settings.noPending": "Καμία συσκευή δεν περιμένει.",
   "settings.clients": "Συζευγμένες συσκευές",
@@ -88,6 +86,7 @@ export const el: Record<MessageKey, string> = {
   "settings.approveCode": "Κωδικός {code}",
   "settings.deviceName": "Όνομα",
   "settings.setupDone": "Έγινε: {action}",
+  "settings.setupBadUrl": "{action}: το πρόσθετο έδωσε διεύθυνση που δεν είναι ιστοσελίδα.",
 
   "nav.home": "Αρχική",
   "nav.settings": "Ρυθμίσεις",

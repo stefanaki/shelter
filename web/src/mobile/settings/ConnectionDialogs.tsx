@@ -160,7 +160,9 @@ export function GuestsDialog(props: { connection: ConnectionAdminOut; onSet(enti
               title={e.name}
               meta={e.guests ? t("settings.guestsNow") : t("settings.ownersNow")}
               actions={
-                <Select value={choiceOf(e)} onValueChange={(v) => isGuests(v) && void choose(local(e), v)}>
+                <Select value={choiceOf(e)} onValueChange={(v) => {
+                    if (isGuests(v)) void choose(local(e), v);
+                  }}>
                   <SelectTrigger className="w-36" aria-label={t("settings.guestsFor", { name: e.name })}>
                     <SelectValue />
                   </SelectTrigger>
