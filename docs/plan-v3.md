@@ -77,7 +77,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 16 | Shell: the store, slots, pages and navigation | L | todo |
 | 17 | Shell: settings and setup actions | M | todo |
 | 18 | Weather (tracer bullet) | M | todo |
-| 19 | Automations: model, triggers and runs | L | todo |
+| 19 | Automations: model, triggers and runs | L | done (89e1b3d) |
 | 20 | Automations: operations and the editor | M | todo |
 | 21 | Notify | M | todo |
 | 22 | Agent: the loop, tools and the store | L | todo |
