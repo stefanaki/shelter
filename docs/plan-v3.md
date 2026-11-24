@@ -627,6 +627,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `test_automation.py` return: saving and deleting need a person, guests run scenes only,
   an automation runs a scene, an automation cannot run itself, and the metadata of
   `save`, `delete` and `run`.
+- **Result of `save`:** it returns the entity id; v2 returned `{"saved": id}`, which v2's
+  editor reads (`draft.ts`). Decide the result's shape and update the editor.
 - **Events** (§13): `hub.catalog` has no type's events. Decide where they come from, so
   saving checks an event trigger's type and fields, and the editor offers them.
 - **Forms:** `test_a_step_s_arguments_are_json_at_their_values` of v2's
