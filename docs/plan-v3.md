@@ -495,6 +495,15 @@ count will grow, as v2's did.
   Chromium again; `check` runs `ui-e2e`. Baselines stay git-ignored, as v2's. The port
   comes from the environment, so worktrees do not clash.
 - **Done when:** the e2e shell, dashboard and cards specs pass against the fake hub.
+- **From 16b:** the specs go to these slices: `shell`, `dashboard` and `cards` here, with
+  `checks.ts`, `hub.ts` and `tsconfig.json`; of `player.spec.ts`, "the command palette finds
+  an entity" here (the palette is 16b's), opened from Home, and the rest in 34;
+  `settings` in 17; `automations` in 20; `chat` in 23; `cluster` in 25; `news` and
+  `news.ts` in 26; `media` and `gallery.ts` in 28; `jellyfin`, `jellyfin.ts` and
+  `film.webm` in 35; `spotify` and `spotify.ts` in 36. v2's `cards.spec.ts` drew the
+  plugins' cards; here it draws the fixture UI's at each size, and each plugin's cases
+  return with its slice. `gallery.ts` shows how to write a UI module against the shell's
+  shared modules, as the fixture UI is.
 
 ### 17. Shell: settings and setup actions
 - **Build:** the Connections screen (forms, suggestions, enable, remove, guest overrides)
@@ -505,6 +514,11 @@ count will grow, as v2's did.
 - **From v2:** `web/src/mobile/settings/`.
 - **Done when:** the settings tests and e2e spec pass; a setup action that returns
   `OpenUrl` opens it.
+- **From 16b:** until this slice the `settings` route draws the not-found state and its
+  header says so; the navigation and the palette already link to it, with the pending
+  count. `Settings` and its title return in `web/src/mobile/App.tsx` (v2's, in git at
+  `c676429`). `RoleChoice` is in `web/src/mobile/RoleChoice.tsx`, for the approve screen;
+  `Pairing.tsx` imports it and drops its own copy.
 
 ### 18. Weather (tracer bullet)
 - **Build:** the first plugin end to end, in the layout of §4.8: the connection, the
@@ -543,6 +557,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From v2:** `hub/…/automation/connection.py`, `ui/`.
 - **Done when:** v2's editor and page tests and the e2e spec pass; a step saves while its
   connection is down.
+- **From 16b:** the command palette lists the scenes again and runs one with the
+  automation's `run` operation, then says "Ran {name}" (v2's `web/src/mobile/Palette.tsx`,
+  in git at `c676429`), with the scene case of v2's `Shell.test.tsx` ("finds a page, an
+  entity and a scene", and a guest seeing "Movie night").
 
 ### 21. Notify
 - **Build:** the push sender, subscriptions as a collection, `push`, and `subscribe`,
@@ -592,6 +610,12 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From 15b:** `Chat.test.tsx`'s "step labels name the target and skip ids" is in the
   SDK's `steps.test.ts` now, on a `Call`; the chat test drops it. A run's step reaches
   `stepLabel` as a `Call` (`{target, op, args}`).
+- **From 16b:** the navigation lists Chat for an owner while an agent connection runs; until
+  this slice the `chat` route draws the not-found state. The chat returns in
+  `web/src/mobile/App.tsx` with its title, `ChatActions` in the header, and the frame's
+  `scroll` prop (false for the chat, which scrolls its own parts), and the palette's "Ask…"
+  group (owner) with `useAgent`'s `send` (v2's `App.tsx`, `Frame.tsx` and `Palette.tsx`,
+  in git at `c676429`), with the "Ask the assistant" case of v2's `Shell.test.tsx`.
 
 ## Device plugins
 
@@ -659,6 +683,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `ui/toggle-group`, `ui/table`, `ui/progress`, `ui/slider`, `DropdownMenuItem` and
   `useSdkT`. `useSdkT` needs an export path for `i18n.ts` in `web/sdk/package.json`. The
   shell builds `@shelter/media`, so each stays one copy.
+- **From 16b:** the shell gives each plugin page a list cache again: `ListCacheContext`
+  around `PageSlot`, one `ListCache` per page kept in the shell's memory (v2's
+  `web/src/mobile/App.tsx`, `listCache`, in git at `c676429`).
 
 ### 29. LG TV
 - **Build:** the television entity on `tv.Tv`, the developer-mode renewal, the remote UI.
@@ -733,6 +760,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Makefile:** `tv` returns, with `webos/scripts/package.sh`.
 - **Done when:** the player tests and e2e spec pass; the TV app builds for Chromium 87 and
   its tests pass.
+- **From 16b:** the frame's `center` (the header's pill from `md`) and `footer` (the dock
+  above the tab bar) return with `MiniPlayer`, both hidden in the chat, and `WebPlayer` in
+  `MobileApp` (v2's `web/src/mobile/App.tsx` and `Frame.tsx`, in git at `c676429`), with
+  the mini-player cases of v2's `Shell.test.tsx`.
 
 ### 35. Jellyfin
 - **Build:** the library on `Library`, `set_played`, the relay, the page and cards. Its
