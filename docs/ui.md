@@ -258,6 +258,8 @@ export default {
   connection's id. The shell routes it as `<connection>.<page>`; when more than one
   connection shows it, its title names the connection ("Library: Den"). A guest sees only
   the pages marked `guests`.
+- **Dev server.** `make dev-web` imports each plugin's `ui/src/index.tsx` from source, found
+  by its folder (`plugins/<plugin id>/ui`), so editing it hot-reloads.
 - The shell calls each slot as a function. A slot left out, or one that returns null, gets
   the shell's placeholder: a plain message, "{name}: no view". The detail tries `detail`,
   then `card` at the type's `max` size, then the placeholder. A card with no `detail` has

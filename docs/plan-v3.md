@@ -542,7 +542,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Build:** the model, the store on collections, state, time and sun triggers, the new
   event trigger, conditions, references, runs through `hub.call`.
 - **Architecture:** §7.3.
-- **From v2:** `hub/…/automation/` (all but the operations and the UI).
+- **From v2:** `hub/…/automation/` (all but the operations and the UI), into
+  `plugins/automation/`: the plugin id stays `automation` (architecture §4.8).
 - **Store:** the collections of `kernel/tests/test_store.py`. Each store call is its own
   transaction: keep a run before anything that refers to it, and delete an automation's
   runs before the automation, so a crash leaves only orphan runs, which the next prune
