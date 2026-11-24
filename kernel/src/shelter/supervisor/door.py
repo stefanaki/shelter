@@ -16,6 +16,7 @@ from shelter_core import (
     OperationSpec,
     PairedClient,
     PluginContractError,
+    PluginInfo,
     State,
     Watcher,
 )
@@ -74,6 +75,9 @@ class DoorCatalog:
 
     def __init__(self, catalog: OperationCatalog) -> None:
         self._catalog = catalog
+
+    def plugins(self) -> list[PluginInfo]:
+        return self._catalog.plugins()
 
     def operations(self) -> list[OperationSpec]:
         return self._catalog.operations()

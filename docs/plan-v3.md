@@ -80,10 +80,11 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 16c | Shell: the Playwright fake hub and the screen tests | M | done (61daac4) |
 | 17 | Shell: settings and setup actions | M | todo |
 | 18 | Weather (tracer bullet) | M | todo |
-| 19 | Automations: model, triggers and runs | L | todo |
+| 19 | Automations: model, triggers and runs | L | done (89e1b3d) |
 | 20 | Automations: operations and the editor | M | todo |
 | 21 | Notify | M | todo |
-| 22 | Agent: the loop, tools and the store | L | todo |
+| 22a | Agent: the model, the store and the snapshot | M | done (46f439b) |
+| 22b | Agent: the loop, tools and the confirmation relay | M | done (2656b95) |
 | 23 | Agent: the channel and chat | M | todo |
 | 24 | Tapo | M | todo |
 | 25 | Kubernetes | M | todo |
@@ -670,7 +671,9 @@ count will grow, as v2's did.
   (settings compile without JSON, operations are JSON only where any value goes, no help
   holds an example) and weather's cases; each later plugin slice adds its own cases and
   its id to `test_every_shipped_plugin_is_installed`. v2's filter of `single` plugins goes
-  (V14).
+  (V14). Slices 19 and 22b came first: add `automation` and `agent` to that test, and drop
+  `test_its_settings_form_has_no_json` of `plugins/automation/tests/test_automation.py`,
+  which the test over every plugin covers.
 - **Done when:** its tests pass in a real hub; the card shows in the shell from a running
   `shelter serve`; anything the tracer had to change in core or the kernel is in the
   architecture.
@@ -686,7 +689,8 @@ count will grow, as v2's did.
 - **From 14b:** the SDK's form tests read the shipped plugins' forms from `shippedForms`
   (`web/sdk/src/forms/fixtures.tsx`): the generated corpus's, and v2's frozen copies in
   `web/sdk/src/forms/unported-plugins.json` for the plugins not ported yet. Each plugin
-  slice, this one first, deletes its plugin's entry there: `make typegen` writes it into
+  slice deletes its plugin's entry there (slice 19 did for `automation`, so this one does
+  for `weather`): `make typegen` writes it into
   `corpus.gen.json` from `SHIPPED_VALUES` (`shelter/forms/corpus.py`). Weather's
   `ui/src/types.gen.ts` (its state types and `WeatherOperations`) comes from `make typegen`
   once `plugins/weather/ui/src` exists.
@@ -704,22 +708,34 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `plugins/automation/`: the plugin id stays `automation` (architecture §4.8).
 - **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
 - **Store:** the collections of `kernel/tests/test_store.py`. Each store call is its own
-  transaction: keep a run before anything that refers to it, and delete an automation's
-  runs before the automation, so a crash leaves only orphan runs, which the next prune
-  drops.
+  transaction: keep a run before anything that refers to it, and delete an automation
+  before its runs, so a crash leaves only orphan runs, which nothing lists and the next
+  prune drops (runs first could leave an automation that fires again after a restart).
 - **Done when:** v2's `test_automation.py`, `_triggers.py` and `_thresholds.py` pass; an
   emitted event fires an automation.
-- **From 14b:** v2's typegen listed the automation UI's records (`Run`, `SavedAutomation`,
-  `StepOperation`, `SHIPPED_RECORDS`) and the `automation.Automation` contract type. In v3
-  they reach `plugins/automation/ui/src/types.gen.ts` as the result types of its queries and
-  its state types; a record no operation returns needs a way into typegen
-  (`shelter/typegen/packages.py`).
+- **Built:** the plugin `automation` (`plugins/automation/`). Its `automation` entity has
+  its state only, so each automation's summary, next run and last run show. `save`,
+  `delete`, `enable`, `run`, `runs` and `definition` are plain methods of the connection;
+  the tests call them and parse `save`'s arguments as an operation will. v2's tests of
+  what only an operation does wait for slice 20.
 
 ### 20. Automations: operations and the editor
 - **Build:** `save`, `delete`, `enable`, `run`, `runs`, `definition`, `operations`, the
   `automation` entity, the page and the editor.
 - **Architecture:** §7.3, §8.
-- **From v2:** `hub/…/automation/connection.py`, `ui/`.
+- **From v2:** `hub/…/automation/ui/`. Slice 19 moved `connection.py`: the decorators
+  and descriptions of its operations, and `step_operations` and `StepOperation` of
+  `steps.py`, are in git at `86f6f9e` (`v2/hub/src/shelter/automation/`).
+- **Operations:** the connection's plain methods become operations, and the entity gets
+  those that act on one automation (`run`, `enable`, `runs`, `definition`, `delete`).
+  The plugin's tests then call the operations, and these cases of v2's
+  `test_automation.py` return: saving and deleting need a person, guests run scenes only,
+  an automation runs a scene, an automation cannot run itself, and the metadata of
+  `save`, `delete` and `run`.
+- **Result of `save`:** it returns the entity id; v2 returned `{"saved": id}`, which v2's
+  editor reads (`draft.ts`). Decide the result's shape and update the editor.
+- **Events** (§13): `hub.catalog` has no type's events. Decide where they come from, so
+  saving checks an event trigger's type and fields, and the editor offers them.
 - **Forms:** `test_a_step_s_arguments_are_json_at_their_values` of v2's
   `test_form_plugins.py`.
 - **Steps** (slice 6): `catalog.schema` lists a step's targets under `x-shelter-targets`
@@ -738,6 +754,11 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `automation.morning` entity, `DEFINITIONS`, `SET_LIGHT`, and the results of
   `automation.runs`, `automation.operations` and `automation.definition`, with the
   Automations page.
+- **From 14b:** v2's typegen listed the automation UI's records (`Run`, `SavedAutomation`,
+  `StepOperation`, `SHIPPED_RECORDS`) and the `automation.Automation` contract type. In v3
+  they reach `plugins/automation/ui/src/types.gen.ts` as the result types of its queries and
+  its state types. A record that no operation returns goes into `Plugin(..., models=[...])`
+  (slice 21).
 
 ### 21. Notify
 - **Build:** the push sender, subscriptions as a collection, `push`, and `subscribe`,
@@ -749,35 +770,61 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `kernel/tests/test_store.py` maps it.
 - **Done when:** v2's `test_notify.py` passes on operations; a revoked client's
   subscription is dropped.
-- **From 14b:** v2's typegen wrote the push switch's route bodies (`PushInfo`,
-  `PushSubscriptionIn`, `PushUnsubscribeIn`, `PushTestIn`, `PushSent`) into the SDK's types.
-  Routes are no operations, so typegen has no list of a plugin's route bodies yet: add one
-  to `shelter/typegen/packages.py` (into its UI's `types.gen.ts`), or make them operations.
+- **From 14b:** v2's typegen wrote the push switch's bodies (`PushInfo`,
+  `PushSubscriptionIn`, `PushUnsubscribeIn`, `PushTestIn`, `PushSent`) into the SDK's
+  types. In v3 they are the arguments and results of notify's operations (§7.4), not route
+  bodies. Build `Plugin(..., models=[...])` in core: the models a plugin's UI or the shell
+  reads that no operation returns. Typegen writes them with the plugin's types, and writes
+  the types and `<Name>Operations` of each plugin the shell calls (notify, agent,
+  automation) into `web/src/core/<plugin>.gen.ts`, which `make typegen-check` covers.
 
-### 22. Agent: the loop, tools and the store
-- **Build:** the loop, the LLM client, tools from `hub.catalog`, calls as the asking
-  client, the confirmation relay, the snapshot, `state`, `show`, `remember`, `forget`,
-  conversations and facts as collections, the daily limit. `test_agent_snapshot.py`'s TV
-  case uses a test subclass of `TvState` that carries `devmode_hours_left` (LG's, slice 29).
-- **Architecture:** §7.1.
-- **From v2:** `hub/…/agent/` (all but the channel).
-- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
-- **Store:** `sessions`, `agent_runs` and `facts`, as `kernel/tests/test_store.py` maps
-  them. A fact's id becomes a string. Each store call is its own transaction: keep a run
-  before its session's time and count, and delete a session's runs before the session,
-  so a crash leaves only orphan runs, which the next prune drops. Keep the facts cap under
-  a lock in the agent: v2 counted and added in one transaction.
+### 22a. Agent: the model, the store and the snapshot
+- **Build:** the package `plugins/agent` (`shelter-agent`) with its settings, the LLM
+  client and its messages, the records and the store on collections, and the home
+  snapshot. Leaf modules only: `PLUGIN` and the connection come in 22b.
+- **Architecture:** §4.6, §4.8, §7.1.
+- **From v2:** `hub/…/agent/llm.py`, `messages.py`, `records.py`, `store.py`,
+  `snapshot.py`.
 - **Settings:** v2's `LLMSettings` and `AgentSettings` (in `hub/…/config.py`, in git at
   `7e940ae`; slice 4 removed them) become the agent connection's settings, with v2's
   `test_config.py` cases for them: the API key stays secret, `max_rounds` is bounded.
+  v2's `[agent] enabled` is the connection's own enabled state (V14).
+- **Forms:** the settings compile to a form without JSON (v2's
+  `test_a_plugin_s_settings_compile_without_json` for this plugin; slice 18 moves the
+  file, and the agent's id joins `test_every_shipped_plugin_is_installed` once 22b gives it
+  `PLUGIN`).
+- **Store:** `sessions`, `agent_runs` and `facts`, as `kernel/tests/test_store.py` maps
+  them (the agent's own tests then take over those queries). A fact's id becomes a string.
+  Each store call is its own transaction: keep a run before its session's time and count,
+  and delete the session before its runs, so a crash leaves only orphan runs, which the
+  next prune drops; prune also counts again the runs of the sessions it keeps. Keep the
+  facts cap under a lock in the agent: v2 counted and added in one transaction.
+- **Snapshot:** reads `EntityInfo` and `EntityState` from the hub door.
+  `test_agent_snapshot.py`'s TV case uses a test subclass of `TvState` that carries
+  `devmode_hours_left` (LG's, slice 29).
+- **Done when:** v2's `test_agent_llm.py`, `test_agent_store.py` and
+  `test_agent_snapshot.py` pass, with the settings' cases.
+
+### 22b. Agent: the loop, tools and the confirmation relay
+- **Build:** the connection and `PLUGIN`, the loop, tools from `hub.catalog`, calls as the
+  asking client, the confirmation relay, `state`, `show`, `remember`, `forget`, the
+  prompt, the daily limit.
+- **Architecture:** §4.4, §7.1.
+- **From v2:** `hub/…/agent/agent.py`, `run.py`, `events.py`, `steps.py`, `tools.py`,
+  `prompt.py`. `steps.py` drops its `_memory` lock: the store holds the facts cap (22a).
 - **Tools** (slice 6): a tool's schema is `catalog.schema(op, caller=<the asking
   client>)`: for a guest it lists only the targets and values guests see, and refuses an
   operation not for guests (v2 filtered by role). Its targets are `x-shelter-targets`. v2's
   toolset also carried the guidance of the plugins with a running connection
   (`Operations.running_plugins`); the hub door has no member for it yet: decide where it
   comes from here.
-- **Done when:** v2's `test_agent.py`, `_llm.py`, `_snapshot.py` and `_store.py` pass; a
-  `confirm` operation runs only after the person's answer.
+- **Relay:** a `confirm` operation is refused by the kernel; the agent sends the call to
+  the asking client through a seam that slice 23's channel implements, and calls again
+  with `confirmed=True` only after the person's answer. Tested with a double at that seam.
+- **Off:** v2's `test_a_guest_asking_while_the_agent_is_off_is_told_it_is_off` is a
+  disabled agent connection, whose channel is gone (V14, slice 23).
+- **Done when:** v2's `test_agent.py` passes; a `confirm` operation runs only after the
+  person's answer.
 
 ### 23. Agent: the channel and chat
 - **Build:** the `agent.chat` channel, the history operations, and `web/src/chat`, shown
@@ -796,6 +843,15 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Done when:** v2's `test_agent_channel.py`, the chat tests and the e2e spec pass.
 - **`useChannel`:** the SDK gets a hook for a connection's channel only if the chat or a
   plugin page needs one; then it joins the architecture §8's list of hooks.
+- **From 22b:** the channel implements the run's `Relay` (`shelter_agent.run`): `emit`
+  sends each `AgentEvent`, and `confirm` asks the client to approve a call (with
+  `client.request`) and returns its answer; the run bounds the wait. v2's `Agent.decide`
+  and `Run.waiting` are gone with it. `Agent` keeps `refusal`, `model`, `conversation`,
+  `new_conversation` and `delete_conversation` for the channel and the history
+  operations. An event's call is `target`, `op`, `args`, as a step's. The model double is
+  `plugins/agent/tests/scripted_model.py`, and `agent_home.py` runs an agent connection in
+  a hub. Port v2's `test_a_guest_asking_while_the_agent_is_off_is_told_it_is_off` as: a
+  disabled agent connection has no `agent.chat` channel, so a guest's request is refused.
 - **From 15b:** `Chat.test.tsx`'s "step labels name the target and skip ids" is in the
   SDK's `steps.test.ts` now, on a `Call`; the chat test drops it. A run's step reaches
   `stepLabel` as a `Call` (`{target, op, args}`).
@@ -810,8 +866,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   runs, `agent.facts` and `agent.conversations`.
 - **From 14b:** v2's typegen wrote the `agent` channel's messages (`AgentMessage`,
   `AgentRequest`), `ConversationOut`, `ConversationDetailOut` and `Fact` into the SDK's
-  types. Channel bodies are no operations: add them to typegen as the plugin's own named
-  types (`shelter/typegen/packages.py`), or make the reads operations.
+  types. They go into the agent's `Plugin(..., models=[...])` (built in slice 21), and
+  typegen writes them with `AgentOperations` into `web/src/core/agent.gen.ts` for the chat.
 
 ## Device plugins
 
@@ -1053,6 +1109,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   name, no alias or adapter, no unused export, operation, route or setting (the search of
   2026-11-24, run again). **As described:** each decision V1 to V18 and each section of
   the architecture is checked against the code; where they differ, one of them is fixed.
+  **From 22b:** core refuses an operation parameter named `target` with
+  `PluginContractError`, since an agent tool puts its target under that name; the agent's
+  skip of such a tool then goes.
 - **Architecture:** all of it; §11, §12.
 - **Done when:** `docs/parity.md` has no open row; `v2/` does not exist; `make check` is
   green; the reviewer finds no comment that repeats its code and no difference between
@@ -1068,6 +1127,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `docs/plan-v3.md` replace the v2 documents. A checklist in `docs/cutover.md`: back up,
   stop v2, migrate, import, deploy, update the Spotify redirect URI, repackage the TV
   launcher, check each plugin and each row of `docs/parity.md` on the home.
+  A v2 step `{op, args}` becomes a `Call`: its target is the v2 operation's entity
+  argument, or its connection, and its op the v3 id.
   `import-v2` reads v2's sections raw (`shelter.config.V2_SECTIONS`) and v2's tables
   (`shelter.db.tables.V2_TABLES`); a migration then drops the tables, and both constants
   go, so a v2 section left in `config.toml` is refused by name. The checklist removes the

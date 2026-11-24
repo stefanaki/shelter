@@ -275,7 +275,7 @@ An operation is a method of an entity or of a connection (V6).
 | `all(Type) -> list[Type]` | A proxy for every entity of a type; a subclass counts |
 | `watch(fn, type=, entity=)` | State changes, events, and entities coming and going |
 | `call(target, op, args, caller=, confirmed=)` | A call by name, through the one entry point |
-| `catalog` | Every operation: its metadata, its argument schema with the entities it may target now, and `validate` for a call that runs later |
+| `catalog` | Every operation: its metadata, its argument schema with the entities it may target now, and `validate` for a call that runs later; every installed plugin |
 | `clients` | The paired clients, and a watcher for revocation |
 | `public_url` | `[hub] public_url`, for a link that leaves the home (an OAuth redirect) |
 
@@ -285,13 +285,16 @@ An operation is a method of an entity or of a connection (V6).
 - A proxy call runs as the hub: no role check, no confirmation. A plugin that acts for a
   guest checks visibility itself, with `entities()`.
 - `catalog.schema(op, caller=)` is the argument schema with the values and bounds its
-  targets offer, and `x-shelter-targets`: the ids of what it may target now, the running
-  entities of its type or the running connections of its plugin. For a guest it holds only
-  the entities guests see, and an operation not for guests is `PermissionDenied`; the
-  agent asks with the client it acts for. `catalog.validate(call)` refuses
-  an unknown operation or target (`NotFound`), a target of another type or plugin, an
-  entity argument of another type, and arguments that do not parse or that a running
-  target's state does not allow (`InvalidArguments`). A target that is down passes.
+  targets offer, and `x-shelter-targets` (core's `TARGETS_KEY`): the ids of what it may
+  target now, the running entities of its type or the running connections of its plugin.
+  For a guest it holds only the entities guests see, and an operation not for guests is
+  `PermissionDenied`; the agent asks with the client it acts for. `catalog.validate(call)`
+  refuses an unknown operation or target (`NotFound`), a target of another type or
+  plugin, an entity argument of another type, and arguments that do not parse or that a
+  running target's state does not allow (`InvalidArguments`). A target that is down passes.
+  `catalog.plugins()` lists every installed plugin (`PluginInfo`: id, name, its
+  `guidance` for the agent, and `running`, whether one of its connections runs now); the
+  agent's prompt carries the guidance of the running ones.
 - `state` and `entities` read the registry: an automation's condition, the agent's
   snapshot and a screen's TV read them, and a watcher starts from them, since `watch`
   does not replay.
@@ -443,7 +446,8 @@ plugins/<p>/
 
 - `<p>` is the plugin id (`Plugin("tapo", …)`): the hub and the shell's dev server find a
   plugin's UI by its folder.
-- `entities.py` becomes a package `entities/`, one module per type, at about 300 lines.
+- `entities.py` becomes a package `entities/`, one module per type, at about 300 lines. A
+  plugin without entities, such as the agent, has no `entities.py`.
 - A plugin with no settings still has `settings.py`, with an empty model.
 - A leaf module imports neither `connection.py` nor `entities.py`, so it tests alone.
 - Operations stay thin and call into leaf modules. A device adapter is a leaf module;
@@ -658,7 +662,8 @@ Tools come from `hub.catalog`, filtered by the asking client's role. A tool call
 `confirm` operation; the agent shows the call on its channel, waits for the person's
 answer, and calls again with `confirmed=True`. Conversations, runs and facts are
 collections in its store. The transport is its channel, `agent.chat`. Its settings (the
-endpoint, model, API key, limits) are its connection's (V10).
+endpoint, model, API key, limits) are its connection's (V10); v2's `[agent] enabled` is the
+connection's own enabled state (V14).
 
 ### 7.2 Media (v2 §5.7, §6.2, §6.3, and the kernel's `media.py`)
 
@@ -680,6 +685,15 @@ It watches state and events through `hub.watch`, checks steps with `catalog.vali
 runs them with `hub.call` as confirmed (an owner approved them by saving), and keeps
 automations and runs in its store. New: an **event trigger** (entity, event type, optional
 field matches). The location for sun times is its connection's setting.
+
+- A step is a `Call` (`{target, op, args}`) or a wait (`{delay}`). A step may not be a
+  `confirm` operation (it would run with no person to ask) or a `setup` one (§4.3).
+- An event trigger is `{kind: event, entity, event, match}`: `event` is the event's type
+  id, and `match` maps a field of the event, or a dotted path into it, to the value it must
+  have. A step's string argument may say `{event.<path>}`, as it says `{old.<path>}` and
+  `{new.<path>}` for a state trigger.
+- Saving checks that an event trigger's entity is known. The hub door lists no type's
+  events, so saving cannot check the event type or its fields (§13).
 
 ### 7.4 Notify (v2 §6.4)
 
@@ -821,3 +835,6 @@ Each is settled in the slice of `docs/plan-v3.md` that first needs it.
 - A route handler's signature (§4.5) is set by slice 3; slice 13 serves it and slice 31
   proves it with the media relay.
 - `docs/ui.md` is edited for §8 by the web slices that change each part.
+- The events of a type (§4.2) are not in `hub.catalog`, so the automations plugin cannot
+  check an event trigger nor offer a type's events in its editor (§7.3). Slice 20 settles
+  it.
