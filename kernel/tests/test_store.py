@@ -234,8 +234,8 @@ async def test_automation_store_delete_forgets_an_automation_and_its_runs(store:
     await record_run(store, night, Run(id="r1", automation="night", started_at=1.0))
     await record_run(store, away, Run(id="r2", automation="away", started_at=2.0))
 
-    await store.collection("runs", Run).delete(group="night")
     await store.collection("automations", Automation).delete("night")
+    await store.collection("runs", Run).delete(group="night")
 
     assert ids(await store.collection("automations", Automation).list()) == ["away"]
     assert ids(await store.collection("runs", Run).list()) == ["r2"]
