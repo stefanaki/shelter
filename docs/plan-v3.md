@@ -256,15 +256,16 @@ count will grow, as v2's did.
 - **Architecture:** §4.7, §5.3, §11 (`connections.get` is not ported).
 - **From v2:** `hub/…/admin_ops.py`, `suggest.py`.
 - **Done when:** v2's `test_admin_ops.py` passes; an owner's view of a connection names its
-  setup operations, and a guest cannot call one.
+  setup operations, and a guest cannot call one; a stopped connection's setup action is
+  `unavailable` (the rest of v2's `hub/tests/test_oauth.py`, removed in slice 3).
 
 ### 13. Kernel: HTTP, connection routes and plugin UIs
 - **Build:** the pairing routes, `/c/<connection>/<path>` with the auth, origin and role
   checks, `public` routes, the bound and the error mapping. Static files. Plugin UI
   bundles and their manifests, with `pages`.
 - **Architecture:** §4.5, §5.4 (HTTP), §8.
-- **From v2:** `hub/…/http/`, `routes.py`, `uis.py`. `http/media.py`, `http/video.py` and
-  `http/oauth.py` stay in the quarry for slices 31 and 32.
+- **From v2:** `hub/…/http/`, `routes.py`, `uis.py`. `http/media.py` and `http/video.py`
+  stay in the quarry for slices 31 and 32. Slice 3 moved `http/oauth.py` into `OAuthLogin`.
 - **Done when:** a test plugin serves bytes and a streamed body through a route; a guest
   is refused an owner route; a public route answers without a token; an `OAuthLogin`
   finishes a login through its route.

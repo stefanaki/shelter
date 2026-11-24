@@ -296,9 +296,10 @@ Four ways carry data between a plugin and a client. The first two cover almost e
 - **Channel.** `self.channel(name, handler)` handles `<connection>.<name>`. The handler
   has `opened`, `message` and `closed`; it answers with `client.send`, asks with `await
   client.request`, and sends frames a slow client may skip with `latest=`. `Topics` is the
-  helper for streams that cost something to make. All as v2 §5.4. Used by the media
-  screen (the hub tells a TV to play), the agent (a reply in pieces) and Spotify's
-  spectrum. There is no broadcast: a handler sends to the clients that opened its channel.
+  helper for streams that cost something to make: `Topics(self, name, changed)` handles
+  the channel `name` itself. All as v2 §5.4. Used by the media screen (the hub tells a TV
+  to play), the agent (a reply in pieces) and Spotify's spectrum. There is no broadcast:
+  a handler sends to the clients that opened its channel.
 - **Route.** `self.route("image/{ref}", handler, guests=False)` serves GET
   `/c/<connection>/image/<ref>`. The kernel checks the token, the origin and the role,
   bounds the handler (`timeout`, 10 s) until it returns, and maps errors. A segment
@@ -343,14 +344,20 @@ class Spotify(Connection[SpotifySettings]):
 
     @action("Connect your Spotify account", setup=True)
     async def connect(self) -> OpenUrl:
-        return self._login.start(AUTHORIZE_URL, scopes=SCOPES)
+        return self._login.start(AUTHORIZE_URL, client_id=CLIENT_ID, scopes=SCOPES)
+
+    async def _finish(self, code: OAuthCode) -> None:
+        await self.api.log_in(code.code, code.verifier, code.redirect_uri)
 ```
 
 - A `setup` operation is owner-only and not an agent tool. The Connections screen draws
   each as a button on its connection. A result of type `OpenUrl` opens in the browser.
-- `OAuthLogin` (core) registers the public route, makes and consumes the single-use state,
-  keeps the PKCE verifier, and calls `finish` with the redirect's parameters. The redirect
-  URI is `[hub] public_url` + `/c/<connection>/oauth`.
+- `OAuthLogin` (core) registers the public route, makes and consumes the single-use state
+  (it expires after 10 minutes), keeps the PKCE verifier, and calls `finish` with an
+  `OAuthCode`: the code, the verifier and the redirect URI. The redirect URI is
+  `[hub] public_url` + `/c/<connection>/oauth`; a login needs that URL with https. A
+  finished login sends the browser to the shell's settings; a refused one shows a page
+  with the reason.
 - A connection without its account says so in `health()`, as v2.
 
 ### 4.8 A plugin's files

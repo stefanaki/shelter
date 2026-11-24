@@ -35,6 +35,7 @@ from shelter_core.hub import (
     StateChanged,
     Watcher,
 )
+from shelter_core.oauth import OAuthCode, OAuthFinish, OAuthLogin, OpenUrl, Pkce
 from shelter_core.operations import OperationFn, OperationMeta, action, operation_meta, query
 from shelter_core.plugin import Plugin
 from shelter_core.processes import Processes, ProcessState, ProcessStatus
@@ -43,6 +44,7 @@ from shelter_core.settings import PublicSettings, Secret, Settings
 from shelter_core.specs import OperationSpec, read_operation
 from shelter_core.state import EntityStatus, OneOf, ReportedStatus, State, Within
 from shelter_core.store import Collection, Store
+from shelter_core.topics import TopicAllowed, TopicChanged, Topics
 from shelter_core.values import Color, Percent, Range, Timestamp, Value
 
 __all__ = [
@@ -75,7 +77,11 @@ __all__ = [
     "Job",
     "Locale",
     "NotFound",
+    "OAuthCode",
+    "OAuthFinish",
+    "OAuthLogin",
     "OneOf",
+    "OpenUrl",
     "OperationFailed",
     "OperationFn",
     "OperationMeta",
@@ -84,6 +90,7 @@ __all__ = [
     "PairedClient",
     "Percent",
     "PermissionDenied",
+    "Pkce",
     "Plugin",
     "PluginContractError",
     "ProcessState",
@@ -103,6 +110,9 @@ __all__ = [
     "StateChanged",
     "Store",
     "Timestamp",
+    "TopicAllowed",
+    "TopicChanged",
+    "Topics",
     "Value",
     "Watcher",
     "Within",

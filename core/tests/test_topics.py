@@ -1,7 +1,8 @@
 from collections.abc import Mapping
 
+from core_doubles import Host
 from pydantic import JsonValue
-from shelter_core import Body, Role, Topics
+from shelter_core import Body, Connection, Role, Settings, Topics
 
 
 class Client:
@@ -37,6 +38,14 @@ class Changes:
         self.seen.append((topic, watched))
 
 
+class Spotify(Connection[Settings]):
+    async def start(self) -> None: ...
+
+
+def spectrum(changes: Changes) -> Topics:
+    return Topics(Spotify(Host(Settings(), id="spotify")), "spectrum", changes)
+
+
 def watch(topic: str) -> Body:
     return {"do": "watch", "topic": topic}
 
@@ -45,9 +54,17 @@ def unwatch(topic: str) -> Body:
     return {"do": "unwatch", "topic": topic}
 
 
+def test_it_registers_its_channel() -> None:
+    host = Host(Settings(), id="spotify")
+    topics = Topics(Spotify(host), "spectrum", Changes())
+
+    assert topics.channel == "spotify.spectrum"
+    assert host.channels == {"spectrum": topics}
+
+
 def test_a_topic_is_watched_from_its_first_watcher_to_its_last() -> None:
     changes = Changes()
-    topics = Topics("spotify.spectrum", changes)
+    topics = spectrum(changes)
     phone, tv = Client("phone"), Client("tv")
 
     topics.opened(phone, watch("spotify.pc"))
@@ -62,7 +79,7 @@ def test_a_topic_is_watched_from_its_first_watcher_to_its_last() -> None:
 
 def test_a_closed_socket_stops_watching_its_topics() -> None:
     changes = Changes()
-    topics = Topics("spotify.spectrum", changes)
+    topics = spectrum(changes)
     phone = Client("phone")
     topics.opened(phone, watch("spotify.pc"))
     topics.message(phone, watch("spotify.desk"))
@@ -79,7 +96,7 @@ def test_a_closed_socket_stops_watching_its_topics() -> None:
 
 def test_watching_twice_counts_once() -> None:
     changes = Changes()
-    topics = Topics("spotify.spectrum", changes)
+    topics = spectrum(changes)
     phone = Client("phone")
     topics.opened(phone, watch("spotify.pc"))
     topics.message(phone, watch("spotify.pc"))
@@ -90,7 +107,7 @@ def test_watching_twice_counts_once() -> None:
 
 
 def test_a_publish_reaches_the_topic_s_watchers_as_the_latest_frame() -> None:
-    topics = Topics("spotify.spectrum", Changes())
+    topics = spectrum(Changes())
     phone, tv, other = Client("phone"), Client("tv"), Client("other")
     topics.opened(phone, watch("spotify.pc"))
     topics.opened(tv, watch("spotify.pc"))
@@ -107,7 +124,10 @@ def test_a_publish_reaches_the_topic_s_watchers_as_the_latest_frame() -> None:
 def test_a_topic_the_client_may_not_watch_is_ignored() -> None:
     changes = Changes()
     topics = Topics(
-        "spotify.spectrum", changes, allowed=lambda client, topic: client.role == "owner"
+        Spotify(Host(Settings(), id="spotify")),
+        "spectrum",
+        changes,
+        allowed=lambda client, topic: client.role == "owner",
     )
     guest = Client("guest", "guest")
 
@@ -120,7 +140,7 @@ def test_a_topic_the_client_may_not_watch_is_ignored() -> None:
 
 def test_a_message_that_is_not_a_watch_is_ignored() -> None:
     changes = Changes()
-    topics = Topics("spotify.spectrum", changes)
+    topics = spectrum(changes)
     phone = Client("phone")
 
     topics.opened(phone, {})

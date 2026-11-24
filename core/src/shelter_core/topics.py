@@ -1,4 +1,4 @@
-"""Topics: a channel whose clients watch named streams, such as a player's spectrum (§5.4).
+"""Topics: a channel whose clients watch named streams, such as a player's spectrum (§4.5).
 
 A client sends `{do: "watch", topic}` and `{do: "unwatch", topic}`; its socket closing
 unwatches everything. The plugin hears when a topic gains its first watcher and loses its
@@ -9,7 +9,9 @@ from collections.abc import Callable, Mapping
 
 from pydantic import JsonValue
 
-from shelter_core.hub import Body, ChannelClient
+from shelter_core.channels import Body, ChannelClient
+from shelter_core.connection import Connection
+from shelter_core.settings import Settings
 
 type TopicChanged = Callable[[str, bool], None]
 type TopicAllowed = Callable[[ChannelClient, str], bool]
@@ -20,16 +22,22 @@ def _anyone(client: ChannelClient, topic: str) -> bool:
 
 
 class Topics:
-    """A `ChannelHandler` that tracks who watches which topic. `changed(topic, watched)` is
-    called on the event loop and must be cheap; `allowed` refuses a client a topic."""
+    """A channel handler that tracks who watches which topic. It handles the connection's
+    channel `name`. `changed(topic, watched)` is called on the event loop and must be cheap;
+    `allowed` refuses a client a topic."""
 
     def __init__(
-        self, channel: str, changed: TopicChanged, *, allowed: TopicAllowed = _anyone
+        self,
+        connection: Connection[Settings],
+        name: str,
+        changed: TopicChanged,
+        *,
+        allowed: TopicAllowed = _anyone,
     ) -> None:
-        self.channel = channel
         self._changed = changed
         self._allowed = allowed
         self._watchers: dict[str, set[ChannelClient]] = {}
+        self.channel: str = connection.channel(name, self)
 
     def watched(self) -> frozenset[str]:
         return frozenset(self._watchers)
