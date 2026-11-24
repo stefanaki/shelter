@@ -4,7 +4,10 @@ version = "0.1.0"
 description = "The Shelter kernel: runs connections and serves their entities to clients"
 requires-python = ">=3.12"
 dependencies = [
+    "aiosqlite>=0.22.1",
+    "alembic>=1.20.1",
     "shelter-core",
+    "sqlalchemy[asyncio]>=2.0.36",
 ]
 
 [tool.uv.sources]

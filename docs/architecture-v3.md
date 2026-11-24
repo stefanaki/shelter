@@ -345,10 +345,26 @@ await runs.count(since=midnight)
 await runs.delete(before=cutoff)
 ```
 
-A record is an id, an optional `group`, a time `at` (now unless given) and the model as
-JSON. Collections get a record by id, list by group and time range, count, and delete by
-id, group or time range. A stored record that no longer validates is skipped and logged.
-`Store` and `Collection` are protocols in core; the kernel implements them.
+A record is an id, an optional `group`, a time `at` and the model as JSON. Collections get
+a record by id, list by group and time range (`since <= at < before`), count, and delete
+the records that match every given id, group and time bound. `delete` returns how many it
+deleted. A list is ordered by `at`, then by when each record was added. `put` replaces a
+record with the same id; without `at`, a new record is at now and a replaced one keeps its
+time, so an edited automation or a renewed push subscription keeps its place. A stored
+record that no longer validates is skipped and logged. `Store` and `Collection` are
+protocols in core; the kernel implements them, each call bounded (10 s,
+`OperationTimeout`).
+
+The queries of v2's automation, agent and notify stores map onto collections
+(`kernel/tests/test_store.py` runs each one):
+
+- Automations: `automations`, and `runs` grouped by automation at their start. The last
+  run of each automation is a field on the automation, written with each run.
+- Agent: `sessions` grouped by client at their last activity, for the client's current
+  conversation; `conversations`, one per session once it has a run, with its title and
+  run count; `agent_runs` grouped by session at their start; `facts`.
+- Notify: `subscriptions` grouped by client, by the endpoint's hash. Unpaired clients come
+  from `hub.clients`.
 
 ### 4.7 Setup actions and login
 
@@ -482,10 +498,13 @@ Auth and processes are v2 §5.5 and §5.6 unchanged.
 | Connections (settings, secrets, enabled, guest overrides), clients, last states, store keys, store records | `shelter.db` (SQLite, WAL) |
 | The admin socket, the hub locks | As v2 |
 
-The `connections` and `clients` tables keep v2's shape (V18). Until the cutover
-`config.toml` may still hold v2's `[llm]`, `[agent]`, `[automation]`, `[streams]`,
-`[screen]` and `[notify]`: the hub skips them, and `import-v2` reads them raw into
-connection settings. Backup, the systemd service and `shelter service tailscale` are as v2.
+The `connections` and `clients` tables keep v2's shape (V18). Migration 0005 adds `records`
+and replaces `last_states.type` with `types`, the entity's type ids; it empties the last
+states (§10). v2's plugin tables stay, unmapped, until `shelter import-v2` copies them into
+the store. Until the cutover `config.toml` may still hold v2's `[llm]`, `[agent]`,
+`[automation]`, `[streams]`, `[screen]` and `[notify]`: the hub skips them, and
+`import-v2` reads them raw into connection settings. Backup, the systemd service and
+`shelter service tailscale` are as v2.
 
 ## 6. The media interfaces (`shelter-media`)
 
@@ -709,8 +728,6 @@ None is a function a person, the agent or a plugin uses; no function is dropped.
 
 Each is settled in the slice of `docs/plan-v3.md` that first needs it.
 
-- The collection API (§4.6), against the agent's, the automations' and notify's queries:
-  slice 4. The "last run of each automation" query becomes a field on the automation.
 - A route handler's signature (§4.5) is set by slice 3; slice 13 serves it and slice 31
   proves it with the media relay.
 - `docs/ui.md` is edited for §8 by the web slices that change each part.

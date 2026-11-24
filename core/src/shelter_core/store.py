@@ -9,13 +9,15 @@ from pydantic import BaseModel, JsonValue
 
 class Collection[M: BaseModel](Protocol):
     """Records of one model. A record is an id, an optional `group`, a time `at` (epoch
-    seconds) and its value. `since` and `before` bound `at`: `since <= at < before`. A stored
-    record that no longer validates is skipped and logged."""
+    seconds) and its value. `since` and `before` bound `at`: `since <= at < before`. Records
+    with the same `at` keep the order they were added in. A stored record that no longer
+    validates is skipped and logged."""
 
     async def put(
         self, id: str, value: M, *, group: str | None = None, at: float | None = None
     ) -> None:
-        """Add the record `id`, or replace it. `at` is now when not given."""
+        """Add the record `id`, or replace its value and group. Without `at`, a new record
+        is at now and a replaced one keeps its time."""
         ...
 
     async def get(self, id: str) -> M | None: ...

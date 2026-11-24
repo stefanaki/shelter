@@ -190,6 +190,8 @@ count will grow, as v2's did.
   implements `EntityHost` (slice 1). v2's `update` merged into a `restored` value; an
   entity object holds only the state its plugin set, so decide whether `attach` gives it
   the restored state.
+  Slice 4's `LastStates` keeps each entity's `types`, not its name; if `hub.entities`
+  needs the name of an entity whose connection is down, add a column with a migration.
 - **Done when:** tests watch a state change, an event and an entity leaving; restore a
   value as `restored`; drop a saved value whose type is gone.
 
@@ -341,6 +343,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   event trigger, conditions, references, runs through `hub.call`.
 - **Architecture:** §7.3.
 - **From v2:** `hub/…/automation/` (all but the operations and the UI).
+- **Store:** the collections of `kernel/tests/test_store.py`. `last_run` is a field on the
+  automation; decide whether dropping old runs clears it (v2's `last_runs` lost a pruned
+  run).
 - **Done when:** v2's `test_automation.py`, `_triggers.py` and `_thresholds.py` pass; an
   emitted event fires an automation.
 
@@ -357,6 +362,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `unsubscribe`, `key` and `test` as operations. The shell's push settings call them.
 - **Architecture:** §7.4.
 - **From v2:** `hub/…/notify/`, `web/src/core/push.ts`.
+- **Store:** `subscriptions` grouped by client, by the endpoint's SHA-256, as
+  `kernel/tests/test_store.py` maps it.
 - **Done when:** v2's `test_notify.py` passes on operations; a revoked client's
   subscription is dropped.
 
@@ -367,6 +374,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   case uses a test subclass of `TvState` that carries `devmode_hours_left` (LG's, slice 29).
 - **Architecture:** §7.1.
 - **From v2:** `hub/…/agent/` (all but the channel).
+- **Store:** `sessions`, `conversations`, `agent_runs` and `facts`, as
+  `kernel/tests/test_store.py` maps them. A fact's id becomes a string.
 - **Settings:** v2's `LLMSettings` and `AgentSettings` (in `hub/…/config.py`, in git at
   `7e940ae`; slice 4 removed them) become the agent connection's settings, with v2's
   `test_config.py` cases for them: the API key stays secret, `max_rounds` is bounded.
@@ -530,8 +539,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `docs/plan-v3.md` replace the v2 documents. A checklist in `docs/cutover.md`: back up,
   stop v2, migrate, import, deploy, update the Spotify redirect URI, repackage the TV
   launcher, check each plugin and each row of `docs/parity.md` on the home.
-  `import-v2` reads v2's sections raw (`shelter.config.V2_SECTIONS`); then the constant
-  goes, so a v2 section left in `config.toml` is refused by name. The checklist removes the
+  `import-v2` reads v2's sections raw (`shelter.config.V2_SECTIONS`) and v2's tables
+  (`shelter.db.tables.V2_TABLES`); a migration then drops the tables, and both constants
+  go, so a v2 section left in `config.toml` is refused by name. The checklist removes the
   sections. Decide whether `load_config` still refuses a file others can read once it holds
   no secret.
 - **Architecture:** §10.

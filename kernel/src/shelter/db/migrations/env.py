@@ -3,7 +3,7 @@
 from alembic import context
 from sqlalchemy import create_engine, pool
 
-from shelter.db.tables import Base
+from shelter.db.tables import Base, in_kernel_schema
 
 url = context.config.get_main_option("sqlalchemy.url")
 if not url:
@@ -12,7 +12,12 @@ if not url:
 engine = create_engine(url, poolclass=pool.NullPool)
 with engine.connect() as connection:
     # SQLite cannot ALTER most things; batch mode rebuilds tables.
-    context.configure(connection=connection, target_metadata=Base.metadata, render_as_batch=True)
+    context.configure(
+        connection=connection,
+        target_metadata=Base.metadata,
+        render_as_batch=True,
+        include_object=in_kernel_schema,
+    )
     with context.begin_transaction():
         context.run_migrations()
 engine.dispose()
