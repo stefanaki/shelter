@@ -74,7 +74,8 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 15a | SDK: the host, typed calls and the Vite preset | M | done (6e7878f) |
 | 15b | SDK: components and forms | M | done (16183fb) |
 | 16a | Shell: the store, the loader, slots and pages | M | done (f463b62) |
-| 16b | Shell: the dashboard, navigation and the screens | M | todo |
+| 16b | Shell: the dashboard, navigation, the screens and the build | M | todo |
+| 16c | Shell: the Playwright fake hub and the screen tests | M | todo |
 | 17 | Shell: settings and setup actions | M | todo |
 | 18 | Weather (tracer bullet) | M | todo |
 | 19 | Automations: model, triggers and runs | L | todo |
@@ -456,35 +457,44 @@ count will grow, as v2's did.
   blink. The root `vitest.config.ts` moves from `web/sdk/tsconfig.node.json`'s
   `include` to `web/tsconfig.node.json`'s, as in v2.
 
-### 16b. Shell: the dashboard, navigation and the screens
+### 16b. Shell: the dashboard, navigation, the screens and the build
 - **Build:** the dashboard, the frame, navigation, the command palette, the approve
   screen, the toasts and the entry; the build (the shims, the web app manifest and worker,
-  the brand icons); the Playwright fake hub on the v3 wire. No plugin UI is in the
-  repository before slice 18, so the fake hub serves a fixture UI of its own. The palette
-  lists the scenes once slice 20 brings the automations back; until then it lists pages and
-  entities.
-- **Architecture:** §5.4, §8. Updates `docs/ui.md` §8.1, §8.2 and §12.
+  the brand icons). The palette lists the scenes once slice 20 brings the automations
+  back; until then it lists pages and entities.
+- **Architecture:** §5.4, §8. Updates `docs/ui.md` §8.1 and §8.2.
 - **From v2:** the rest of `web/src/core` and `web/src/host` named in 16a, `web/src/dashboard`,
   `web/src/mobile` but `settings/` (slice 17) and `MiniPlayer` (slice 34),
-  `web/src/styles`, `web/src/sw.js`, `web/index.html`, `web/public`, `web/playwright.config.ts`,
-  `web/e2e` (the shell, dashboard and cards specs and their helpers; each other spec goes
-  with its slice), and of `web/scripts` `build-shims.mjs`, `pwa.*`, `brand-icons.mjs` and
-  `entry.test.ts`.
+  `web/src/styles`, `web/src/sw.js`, `web/index.html`, `web/public`, and of `web/scripts`
+  `build-shims.mjs`, `pwa.*`, `brand-icons.mjs` and `entry.test.ts`.
 - **Package:** slice 16a left these out of `web/package.json` and `web/vite.config.ts`
   (v2's files, in git at `067d9da`), and this slice puts them back at v2's versions: the
-  scripts `dev`, `build`, `preview`, `e2e` and `e2e:baseline`, and `tsc -p
-  e2e/tsconfig.json` in `typecheck`; the dependencies `@dnd-kit/core`,
+  scripts `dev`, `build` and `preview`; the dependencies `@dnd-kit/core`,
   `@dnd-kit/utilities`, `@fontsource-variable/geist`, `@fontsource-variable/geist-mono`,
   `@fontsource/commissioner`, `react-grid-layout`, `sonner` and `zod`; the dev dependencies
-  `@playwright/test`, `@resvg/resvg-js`, `@tailwindcss/node`, `@tailwindcss/oxide` and
-  `@tailwindcss/vite`; and in the Vite config the `tailwind()` and `pwa()` plugins and the
-  dev server's `/api` proxy to the hub. `qrcode-generator` does not return to the shell:
-  only the SDK's `Qr` imports it. `use-stick-to-bottom` is the chat's (slice 23).
-- **Makefile:** `build`, `dev-web`, `ui-e2e` and `ui-baseline` return; `install` installs
-  Playwright's Chromium again; `check` runs `ui-e2e`. Baselines stay git-ignored, as v2's.
-- **Done when:** unit tests pass; the e2e shell, dashboard and cards specs pass against the
-  fake hub; `build-shims.mjs` writes the shims under `SDK_BASE` (`/sdk/v3`) from
-  `SHARED_MODULES` in `web/sdk/vite.ts`.
+  `@resvg/resvg-js`, `@tailwindcss/node`, `@tailwindcss/oxide` and `@tailwindcss/vite`; and
+  in the Vite config the `tailwind()` and `pwa()` plugins and the dev server's `/api` proxy
+  to the hub. `qrcode-generator` does not return to the shell: only the SDK's `Qr` imports
+  it. `use-stick-to-bottom` is the chat's (slice 23).
+- **Makefile:** `build` and `dev-web` return.
+- **Done when:** the unit tests of the dashboard, the frame, navigation, the palette, the
+  approve screen and the history marks pass; `npm run build` builds the shell;
+  `build-shims.mjs` writes the shims under `SDK_BASE` (`/sdk/v3`) from `SHARED_MODULES` in
+  `web/sdk/vite.ts`.
+
+### 16c. Shell: the Playwright fake hub and the screen tests
+- **Build:** the Playwright fake hub on the v3 wire. No plugin UI is in the repository
+  before slice 18, so the fake hub serves a fixture UI of its own.
+- **Architecture:** §5.4, §8. Updates `docs/ui.md` §12.
+- **From v2:** `web/playwright.config.ts`, `web/e2e` (the shell, dashboard and cards specs
+  and their helpers; each other spec goes with its slice).
+- **Package:** the scripts `e2e` and `e2e:baseline`, `tsc -p e2e/tsconfig.json` in
+  `typecheck`, and the dev dependency `@playwright/test`, at v2's versions (in git at
+  `067d9da`).
+- **Makefile:** `ui-e2e` and `ui-baseline` return; `install` installs Playwright's
+  Chromium again; `check` runs `ui-e2e`. Baselines stay git-ignored, as v2's. The port
+  comes from the environment, so worktrees do not clash.
+- **Done when:** the e2e shell, dashboard and cards specs pass against the fake hub.
 
 ### 17. Shell: settings and setup actions
 - **Build:** the Connections screen (forms, suggestions, enable, remove, guest overrides)
