@@ -31,7 +31,7 @@ router, the screen channel, the media and stream hooks, i18n).
 | U1 | **shadcn/ui is the design system.** Its token names, its components (on Radix) and its registry. A component comes from the registry before anyone writes one. |
 | U2 | **One look, in the system's scheme.** shadcn tuned: a surface ramp, one "on" colour, tinted borders. Dark, and light where the system is light. No theme switch, setting, build flag or per-look branch. |
 | U3 | **Tailwind CSS 4**, configured in CSS (§4). Tokens are whole colours in the registry's form; opacity modifiers mix them. |
-| U4 | **Styling lives in the SDK, the shell and plugin UIs.** No CSS files apart from the theme (`web/sdk/src/theme.css`, custom properties only, with the light scheme's media query), the preset (`web/sdk/src/tailwind.css`), the Tailwind entry, the dashboard grid's sheet (§4), the plugin UIs' own sheets (`plugins/*/ui/src/`, `hub/src/shelter/*/ui/src/`, U5) and the TV app's own sheet (§8.4). No hex, px or arbitrary values (`[13px]`) outside registry components; the TV app's sheet is plain CSS for the TV alone, outside these rules. The SDK, the shell and plugin UIs set `style` only for values that come from data (a size, a position, an opacity, a colour), including custom properties that carry data for the theme to read (a card's `--tone`, U19). `web/scripts/check-styling.mjs` (in `make lint`) refuses any other stylesheet in the repository, a declaration in the theme that is not a custom property, and in a plugin sheet a selector that does not start with its own class (`<plugin>-…` in a plain sheet), a hex or px value, or an at-rule but media, supports, container and keyframes. |
+| U4 | **Styling lives in the SDK, the shell and plugin UIs.** No CSS files apart from the theme (`web/sdk/src/theme.css`, custom properties only, with the light scheme's media query), the preset (`web/sdk/src/tailwind.css`), the Tailwind entry, the dashboard grid's sheet (§4), the plugin and interface UIs' own sheets (`plugins/*/ui/src/`, `interfaces/*/ui/src/`, U5) and the TV app's own sheet (§8.4). No hex, px or arbitrary values (`[13px]`) outside registry components; the TV app's sheet is plain CSS for the TV alone, outside these rules. The SDK, the shell and plugin UIs set `style` only for values that come from data (a size, a position, an opacity, a colour), including custom properties that carry data for the theme to read (a card's `--tone`, U19). `web/scripts/check-styling.mjs` (in `make lint`) refuses any other stylesheet in the repository, a declaration in the theme that is not a custom property, and in a plugin sheet a selector that does not start with its own class (`<plugin>-…` in a plain sheet), a hex or px value, or an at-rule but media, supports, container and keyframes. |
 | U5 | **A plugin styles its own components with the shell's tokens.** A plugin UI composes SDK components and layout primitives through their props, and gives a one-off look of its own (a headline row) Tailwind classes on the theme's tokens, or a CSS file of its own (`*.module.css` for scoped classes). It never restyles an SDK component's insides. Each selector of a plugin sheet starts with a class of its own: a plain sheet is global and outside Tailwind's layers, so it beats every utility. A look several plugins share goes into the SDK. |
 | U6 | **The shell owns the card frame.** Name, icon, status, the expand button and the edit handles are the shell's. A plugin draws the card's body and its detail view. |
 | U7 | **Composable dashboard on pointer devices.** A grid of entity cards that a person places and resizes, one layout per breakpoint, stored in the device's `localStorage`. |
@@ -84,8 +84,8 @@ registry's form (`--background: rgb(9 9 11)`); an opacity modifier mixes one wit
   type sizes and shadows are Tailwind's scales; the radii derive from `radius`; nothing else
   is added but the utilities below. It names the SDK's sources, so any build that imports
   it sees their classes, whatever its root.
-- The entry also names the plugin UIs' sources (`plugins/*/ui/src`,
-  `hub/src/shelter/*/ui/src`, their tests left out), so a plugin's Tailwind classes are in
+- The entry also names the plugin and interface UIs' sources (`plugins/*/ui/src`,
+  `interfaces/*/ui/src`, their tests left out), so a plugin's Tailwind classes are in
   the shell's one sheet, in Tailwind's order. A plugin's own copy of a utility would load
   after the shell's and beat its variants: a plugin's `.hidden` over the sidebar's
   `md:flex`.
@@ -246,18 +246,24 @@ export default {
 - `satisfies` types the object; there is no runtime helper.
 - **Per type.** The shell draws an entity with the entry of its first type (most specific
   first) that a loaded UI registers, so a plugin that implements an interface gets the
-  interface's card when it registers none of its own.
+  interface's card when it registers none of its own. It loads the UI of every plugin in
+  view and looks through them in the hub's order of their connections; while a UI that
+  could register a type first is still loading, the slot draws nothing.
 - `pluginUi(root, {pages})` is the plugin's whole Vite config: shared modules from the
   shell, the manifest, the plugin's sheet. It builds for the browsers Vite targets by
   default. The manifest lists the plugin's pages with their `id`, `title` (a string, or one
   per locale), `icon` (a Phosphor name in kebab-case) and `guests`; the hub passes them to
   clients in the connection's `ui`. `PluginUi.pages` gives each page's view by the same id.
-  A page shows while a connection of its plugin runs, and its view gets that connection's
-  id.
-- A slot left out, or one that returns null, gets the shell's placeholder: a plain message,
-  "{name}: no view". The detail tries `detail`, then `card` at the type's `max` size, then
-  the placeholder. A card with no `detail` has no expand button. While the module loads,
-  a slot draws nothing.
+  A page shows once for each connection of its plugin that runs, and its view gets that
+  connection's id. The shell routes it as `<connection>.<page>`; when more than one
+  connection shows it, its title names the connection ("Library: Den"). A guest sees only
+  the pages marked `guests`.
+- **Dev server.** `make dev-web` imports each plugin's `ui/src/index.tsx` from source, found
+  by its folder (`plugins/<plugin id>/ui`), so editing it hot-reloads.
+- The shell calls each slot as a function. A slot left out, or one that returns null, gets
+  the shell's placeholder: a plain message, "{name}: no view". The detail tries `detail`,
+  then `card` at the type's `max` size, then the placeholder. A card with no `detail` has
+  no expand button. While the module loads, a slot draws nothing.
 - `size` lets a card show more as it grows. The card picks what to show from `w` and `h`;
   what is taller than its cell scrolls inside the body (§5).
 - **Entities and calls.** `useEntity`, `useEntities` (by type, a type below it counting, or
@@ -332,13 +338,14 @@ desktop / tablet (md and up)                 phone
 ```
 
 - **Desktop and tablet:** shadcn Sidebar on the left, `collapsible="icon"`: an icon rail with
-  tooltips, expandable to labels. It lists Home, Chat (owner), each page the client sees
-  (with `Page.icon`), and Settings (owner, with the pending-pairing count as a Badge).
-- **Phone:** a bottom tab bar: Home, Chat (owner), Pages (opens a Sheet listing the pages),
-  Settings (owner).
-- `Page.icon` is a Phosphor icon name in kebab-case (`flow-arrow`). The shell draws it through
-  a map in `web/src/host/PageIcon.tsx` of the names the hub and plugins use, so it bundles only
-  those; an unknown name draws `SquaresFour`.
+  tooltips, expandable to labels. It lists Home, Chat (owner, while an agent connection
+  runs), each page the client sees (with its `icon`), and Settings (owner, with the
+  pending-pairing count as a Badge).
+- **Phone:** a bottom tab bar: Home, Chat (as on the rail), Pages (opens a Sheet listing the
+  pages), Settings (owner).
+- A page's `icon` is a Phosphor icon name in kebab-case (`flow-arrow`). The shell draws it
+  through a map in `web/src/host/PageIcon.tsx` of the names the plugins use, so it bundles
+  only those; an unknown name draws `SquaresFour`.
 - **Header:** the view's title and its actions as `IconButton`s (the dashboard's edit
   button, a page's own actions). The header is the view's only title; views draw none of
   their own. A plugin page's sub-view (one automation of the Automations page) is the
@@ -355,7 +362,8 @@ desktop / tablet (md and up)                 phone
   theme's `sidebar` and `background` colours, the brand icons with a maskable one) and the
   service worker `sw.js` from `web/src/sw.js`. The worker keeps the build's assets and the
   phone's page in a cache named by the build, loads the page from the network first and
-  falls back to the kept one, and never touches `/api`. It also shows push notifications.
+  falls back to the kept one, and never touches `/api` or a connection's routes (`/c/`). It
+  also shows push notifications.
   The shell registers it on a secure origin.
 - **Mini-player:** shown while any player the client sees is playing or paused: art, title,
   where it plays, play/pause, and a switcher when several play. Hidden in the chat. On the
@@ -365,10 +373,10 @@ desktop / tablet (md and up)                 phone
   capped to the space below, which scrolls.
 - **Command palette:** ⌘K (Ctrl K), or the header's search button: an icon on the phone,
   a search field look with the shortcut from `md`. shadcn Command over pages, entities
-  (opens the detail), scenes (runs them) and "Ask…" (starts a chat). Guests get pages and
-  the entities and scenes they see. On the phone it is `h-dvh` tall, so the on-screen
-  keyboard does not cover the results where the browser resizes the page for it (§5); from
-  `md` it is a dialog held near the top.
+  (opens the detail, with the icon of the entry that draws it), scenes (runs them) and
+  "Ask…" (starts a chat). Guests get pages and the entities and scenes they see. On the
+  phone it is `h-dvh` tall, so the on-screen keyboard does not cover the results where the
+  browser resizes the page for it (§5); from `md` it is a dialog held near the top.
 - **Toasts:** Sonner, for operation results and errors, pairing requests (owner) and push
   messages in the foreground. The connection banner stays a fixed line under the header.
 - **History marks.** The shell marks each history entry in `history.state` with the plugin
@@ -390,8 +398,8 @@ desktop / tablet (md and up)                 phone
 - **Grid.** `react-grid-layout`, responsive by the main column's width: `lg` ≥ 1200px, 12
   columns; `md` ≥ 768px, 8 columns; `sm` below, 4 columns. Rows are 5rem; the margin is
   the `gap-4` length. Cards snap to cells and resize between their type's `min` and `max`.
-- **Items** are entity cards, keyed by entity id. An entity whose plugin gives no size for
-  its type is not offered. A plugin with no UI, or a failed one, offers its entities at the
+- **Items** are entity cards, keyed by entity id. An entity whose entry gives no size is
+  not offered. An entity whose types no loaded UI registers is offered at the
   placeholder's sizes (§8.3).
 - **Edit mode.** The header's pencil button enters it. Cards show a ring, a grab cursor, a
   resize corner and a remove `IconButton` (no grip icon); their bodies go inert, and the
@@ -402,8 +410,9 @@ desktop / tablet (md and up)                 phone
   Shift with an arrow key resizes it. Done, or leaving Home, ends it. Outside edit mode
   nothing moves, so touch scrolling and taps are safe.
 - **Catalog.** A sidebar (a Sheet on the phone) listing every entity the client sees that
-  has a size, grouped by connection under its plugin's name, with a search field. Placed
-  entities are marked. Entities that appeared since the person last looked are marked new.
+  has a size, grouped by plugin under the name of its first connection, with a search
+  field. Placed entities are marked. Entities that appeared since the person last looked
+  are marked new.
   An item is dragged onto the grid with `@dnd-kit/core` (pointer events; an overlay follows
   the pointer, and the cards make room for a placeholder as for a move) or added with its
   button at the first free spot. On touch and from the keyboard, the button is the way in.
@@ -424,11 +433,12 @@ desktop / tablet (md and up)                 phone
 
 ### 8.3 Cards
 
-- **Frame (shell).** shadcn Card: header with the plugin's `icon`, the entity name and a
+- **Frame (shell).** shadcn Card: header with the entry's `icon`, the entity name and a
   status dot when it is not running (`warning` degraded, `offline` offline); the expand
-  `IconButton` when the plugin has a `detail`. Offline entities dim the body and disable its
-  controls.
-- **Tone (U19).** When the plugin's `tone` gives a value and the entity is not offline, the
+  `IconButton` when the entry has a `detail`. Offline entities dim the body and disable its
+  controls. A card keeps its entity's last state through a `sync` or `connection` message
+  until the entity's next `state`, so it does not blink.
+- **Tone (U19).** When the entry's `tone` gives a value and the entity is not offline, the
   frame sets `data-tone`, and `--tone`, `--tone-on-dark`, `--tone-on-light` and `--tone-level`
   through `style`; it draws its border in the tone at 30% (`border-tone/30`), the header icon
   at Phosphor's `duotone` weight in `text-tone`, and one `aria-hidden` wash layer
@@ -437,13 +447,14 @@ desktop / tablet (md and up)                 phone
 - **Body (plugin).** The main state and one primary action at the smallest size: a light's
   switch, a player's play/pause, a scene's run, an automation's on/off switch (with when it
   runs; owners only). Larger sizes add controls.
-- **Detail.** `ResponsiveDialog` titled with the entity's name, drawing the plugin's `detail`
-  slot, or its `card` at `max` size when it has none (§7). Its size is the plugin's
+- **Detail.** `ResponsiveDialog` titled with the entity's name, drawing the entry's `detail`
+  slot, or its `card` at `max` size when it has none (§7). Its size is the entry's
   `detailSize`: `fixed` for a detail whose lists load or change (Spotify's shelves and
-  queue, a news group), `fit` for controls. It opens once the plugin's UI is in, so it takes
-  its size once. Swipe-down on the phone closes it.
-- **Placeholder.** A plugin with no UI, a failed one, or a slot that draws nothing gets the
-  shell's placeholder (§7). The shell does not guess at an entity's controls.
+  queue, a news group), `fit` for controls. It opens once the UI that draws it is in, so it
+  takes its size once. Swipe-down on the phone closes it.
+- **Placeholder.** An entity whose types no loaded UI registers, or a slot that draws
+  nothing, gets the shell's placeholder (§7). The shell does not guess at an entity's
+  controls.
 
 ### 8.4 The TV
 

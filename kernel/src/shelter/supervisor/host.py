@@ -27,6 +27,7 @@ from shelter_core import (
     describe_error,
 )
 
+from shelter.channels import Channels
 from shelter.db import Stores
 from shelter.operations import Operations, Proxies
 from shelter.processes import ConnectionProcesses, ProcessRunner
@@ -47,6 +48,7 @@ class HostParts:
     registry: Registry
     proxies: Proxies
     operations: Operations
+    channels: Channels
     routes: Routes
     clients: Clients
     stores: Stores
@@ -97,6 +99,7 @@ class Host:
         )
         self._routes = ConnectionRoutes(connection)
         self._detach_routes = parts.routes.attach(connection, self._routes)
+        self._channel_removers: list[Callable[[], None]] = []
         self._entities: dict[str, Entity[State]] = {}
         # Per `every` call: "<job name>: <last error>", while it fails.
         self._failing: dict[int, str] = {}
@@ -199,7 +202,12 @@ class Host:
         self._settings = await self._save_settings(changes)
 
     def channel(self, name: str, handler: ChannelHandler) -> str:
-        raise NotImplementedError(f"{self._id}: this hub serves no channels yet")
+        self._check_open()
+        if not name:
+            raise PluginContractError(f"{self._id}: a channel needs a name")
+        channel = f"{self._id}.{name}"
+        self._channel_removers.append(self._parts.channels.register(channel, handler))
+        return channel
 
     def route(self, path: str, handler: RouteHandler, *, guests: bool, timeout: float) -> None:
         self._check_open()
@@ -219,12 +227,14 @@ class Host:
             self._log.warning("stopping old processes failed: %s", describe_error(err))
 
     async def close(self) -> None:
-        """After its tasks have ended: drop its watchers, stop the connection, and leave its
-        entities offline."""
+        """After its tasks have ended: drop its watchers, channels and routes, stop the
+        connection, and leave its entities offline."""
         self._closed = True
         # First, so nothing calls into a connection while it stops.
         self._door.close()
         self._detach_routes()
+        for remove in self._channel_removers:
+            remove()
         self._processes.close()
         try:
             if self._connection is not None:

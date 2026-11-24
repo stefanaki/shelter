@@ -13,16 +13,9 @@
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
 import type { Plugin, UserConfig } from "vite";
+import { SDK_BASE, SDK_MAJOR, SHARED_MODULES } from "./shared-modules";
 
-const SDK_MAJOR = 3;
-export const SDK_BASE = `/sdk/v${SDK_MAJOR}`;
-
-/** Modules the shell shares with plugin UIs, and the shim each one is served as. */
-export const SHARED_MODULES: Record<string, string> = {
-  react: "react.js",
-  "react/jsx-runtime": "react-jsx-runtime.js",
-  "@shelter/sdk": "sdk.js",
-};
+export { SDK_BASE, SHARED_MODULES };
 
 /** One of the plugin's pages, as the hub passes it to clients. Its view is the `PluginUi`'s
  * page of the same id. */
