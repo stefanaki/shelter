@@ -276,6 +276,13 @@ count will grow, as v2's did.
   `is_paired` and `on_revoke` to `watch_revoked`, which returns its remover.
 - **Done when:** v2's `test_ws.py` and `test_outbox.py` pass on the v3 messages; a guest
   gets no event of an entity it may not see.
+- **Names:** the wire models take the names of the SDK's hand-written
+  `web/sdk/src/wire.gen.ts` (slice 15a), so typegen regenerates it with no rename:
+  `HelloMessage`, `SyncMessage`, `ConnectionMessage`, `StateMessage`, `EventMessage`,
+  `ResultMessage`, `ChannelMessage`, `CallMessage`, the unions `HubMessage` and
+  `ClientMessage`, and `ClientOut`, `ConnectionOut`, `Health`, `UiOut`, `PageOut`,
+  `EntityOut`, `ErrorOut`, `IssueOut`. Where the kernel's model and that file differ, the
+  file follows the model.
 
 ### 10. Kernel: channels
 - **Build:** `self.channel`, request and reply, `latest`, and the kernel's `pairing` and
@@ -326,6 +333,9 @@ count will grow, as v2's did.
 - **Done when:** a test plugin serves bytes and a streamed body through a route; a guest
   is refused an owner route; a public route answers without a token; an `OAuthLogin`
   finishes a login through its route; the pairing routes pass the tests above.
+- **From 15a:** a UI's manifest is `{entry, css, sdk, pages}`; `sdk` is 3 (`SDK_MAJOR` in
+  `web/sdk/vite.ts`), and each page is `{id, title, icon, guests}`. A guest gets only the
+  pages with `guests`.
 
 ### 14. Kernel: the app, the admin socket, the CLI and typegen
 - **Build:** the hub's assembly and its `running` life. The admin socket serves the
@@ -383,6 +393,12 @@ count will grow, as v2's did.
 - **From v2:** the rest of `web/sdk/` but `src/media/` and the media components.
 - **Done when:** their tests pass; the Vite preset's test builds a fixture that draws SDK
   components.
+- **From 15a:** `useQuery` does not check a result's `kind`, so `DataTable` and
+  `TimeSeriesChart` refuse data of another kind and a reply that is not data (v2's
+  `source.test.tsx`: "data of another kind is an error", "a reply that is not data is an
+  error"). `i18n.ts` keeps `useSdkT`, the strings of these components. `DialogSize` is in
+  `plugin-ui.ts`; `ResponsiveDialog` takes it from there. The form spec's types join
+  `wire.gen.ts` by hand from v2's `api.gen.ts`, as slice 15a wrote the wire's.
 
 ### 16. Shell: the store, slots, pages and navigation
 - **Build:** `web/` returns without `player/`, `chat/` and `MiniPlayer`. The store on the
@@ -395,6 +411,10 @@ count will grow, as v2's did.
   (`web/scripts/check-styling.mjs`).
 - **Done when:** unit tests pass; the e2e shell and dashboard specs pass against the fake
   hub; an entity with no card of its own type draws its interface's.
+- **From 15a:** the store implements the SDK's `HostState`: `entities` with each one's state
+  from the `state` messages, `call` and `query` with a target, `watch` for topics and
+  `watchEvents` for `event` messages. `build-shims.mjs` reads `SDK_BASE` (`/sdk/v3`) and
+  `SHARED_MODULES` from `web/sdk/vite.ts`.
 
 ### 17. Shell: settings and setup actions
 - **Build:** the Connections screen (forms, suggestions, enable, remove, guest overrides)
@@ -516,6 +536,11 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `web/sdk/src/media/`.
 - **Done when:** their tests pass in the new module; `@shelter/sdk` imports nothing from
   it.
+- **From 15a:** slice 15a took these out of the SDK, because they read a media player:
+  `playerTone` and its test (v2's `web/sdk/src/tone.ts` and `tone.test.ts`, in git at
+  `0f29c11`), `useOwnPlayer` and the host's `ownPlayer` (v2's `hooks.ts`, `host.ts`), and
+  the list cache in `MemoryRoute` (v2's `testing.tsx`). They return in `@shelter/media`.
+  The media queries (`media/queries.ts`) call through the SDK's `useQuery` and `call`.
 
 ### 29. LG TV
 - **Build:** the television entity on `tv.Tv`, the developer-mode renewal, the remote UI.
