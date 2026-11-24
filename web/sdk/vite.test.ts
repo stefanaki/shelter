@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -155,5 +156,12 @@ describe("pluginUi", () => {
     // Radix, Tailwind's class merging and the components' own code stay in the shell's copy.
     expect(entry).not.toMatch(/radix|twMerge|data-slot/);
     expect(sheets).toEqual([]);
+  });
+
+  it("loads in Node itself, as a plugin UI's Vite config imports it from node_modules", () => {
+    const preset = join(import.meta.dirname, "vite.ts");
+    const script = `const { pluginUi } = await import(${JSON.stringify(preset)}); console.log(typeof pluginUi);`;
+
+    expect(execFileSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8", timeout: 10000 }).trim()).toBe("function");
   });
 });

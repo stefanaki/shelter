@@ -5,6 +5,7 @@ import pytest
 from pydantic import BaseModel, Field, JsonValue, ValidationError
 from pydantic.json_schema import GenerateJsonSchema
 from shelter_core import (
+    Caller,
     Color,
     Entity,
     OneOf,
@@ -312,6 +313,33 @@ class TestEntityParameter:
 
         schema = spec_of(Light.follow).json_schema(generator=Untitled)
         assert "title" not in str(properties(schema)["leader"])
+
+
+class TestCallerParameter:
+    def test_it_is_named_and_is_no_argument(self) -> None:
+        async def mine(caller: Caller, hours: int = 6) -> None: ...
+
+        spec = read_operation("x.mine", mine, META)
+        assert spec.caller == "caller"
+        assert spec.params == ("hours",)
+        assert list(properties(spec.json_schema())) == ["hours"]
+        with pytest.raises(ValidationError):
+            spec.args.model_validate({"caller": {"role": "owner", "name": "x"}})
+
+    def test_an_operation_without_one(self) -> None:
+        assert spec_of(cpu, "k8s.cpu", None).caller is None
+
+    def test_it_must_be_the_whole_type(self) -> None:
+        async def maybe(caller: Caller | None = None) -> None: ...
+
+        with pytest.raises(PluginContractError, match="whole type"):
+            read_operation("x.maybe", maybe, META)
+
+    def test_one_operation_has_one(self) -> None:
+        async def two(asker: Caller, other: Caller) -> None: ...
+
+        with pytest.raises(PluginContractError, match="one Caller"):
+            read_operation("x.two", two, META)
 
 
 class TestOneOf:

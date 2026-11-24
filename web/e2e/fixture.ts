@@ -5,6 +5,7 @@ import type { ConnectionOut, EntityOut, JsonValue, PageOut, UiOut } from "../sdk
 
 type Size = "min" | "default" | "max";
 const SIZE_NAMES: Size[] = ["min", "default", "max"];
+export type Sizes = Record<Size, [number, number]>;
 
 const FIXTURE = "fixture";
 const PAGES: PageOut[] = [
@@ -14,7 +15,7 @@ const PAGES: PageOut[] = [
 export const FIXTURE_UI: UiOut = { entry: `/plugins/${FIXTURE}/ui/index.js`, css: [], pages: PAGES };
 
 /** The card sizes the module declares, by entity type. */
-const SIZES: Record<string, Record<Size, [number, number]>> = {
+const SIZES: Record<string, Sizes> = {
   "fixture.light": { min: [2, 2], default: [4, 2], max: [4, 4] },
   "fixture.sensor": { min: [2, 2], default: [2, 2], max: [4, 3] },
 };
@@ -26,7 +27,7 @@ export interface Fixture {
   value: Record<string, JsonValue>;
 }
 
-function fixture(id: string, name: string, types: string[], value: Record<string, JsonValue>, guests = true): Fixture {
+export function fixture(id: string, name: string, types: string[], value: Record<string, JsonValue>, guests = true): Fixture {
   return { entity: { id, connection: id.split(".")[0]!, name, types, guests }, value };
 }
 
@@ -49,13 +50,21 @@ export const FIXTURES: Fixture[] = [
   fixture("fixture.hall", "Hall thermostat", ["fixture.thermostat", "fixture.sensor"], { value: 19, unit: "°C" }, false),
 ];
 
-/** One copy of the lamp and of a sensor per size, with the size in its id and name. */
-export const SIZED: { fixture: Fixture; cells: [number, number] }[] = [LAMP, TEMPERATURE].flatMap((base) =>
-  SIZE_NAMES.map((size) => ({
+export interface SizedFixture {
+  fixture: Fixture;
+  cells: [number, number];
+}
+
+/** One copy of `base` per size, with the size in its id and name. */
+export function sized(base: Fixture, sizes: Sizes): SizedFixture[] {
+  return SIZE_NAMES.map((size) => ({
     fixture: { entity: { ...base.entity, id: `${base.entity.id}_${size}`, name: `${base.entity.name} (${size})` }, value: base.value },
-    cells: SIZES[base.entity.types[0]!]![size],
-  })),
-);
+    cells: sizes[size],
+  }));
+}
+
+/** The lamp and a sensor at each size. */
+export const SIZED: SizedFixture[] = [LAMP, TEMPERATURE].flatMap((base) => sized(base, SIZES[base.entity.types[0]!]!));
 
 export const FIXTURE_CONNECTION: ConnectionOut = {
   id: FIXTURE,

@@ -15,7 +15,7 @@ from shelter.cli import main
 from shelter.forms.cases import CASES
 from shelter.forms.corpus import CORPUS, SHIPPED_VALUES, Corpus
 from shelter.operations import KERNEL_NAMESPACES
-from shelter.typegen import WIRE_TYPES, generated_files, wire_file
+from shelter.typegen import WIRE_TYPES, generated_files, plugin_types, wire_file
 from shelter.typegen.schema import Named, TypesFile, file_schema
 from shelter_core import Connection, Entity, Plugin, Settings, State, action, query
 from supervision import supervising
@@ -89,7 +89,10 @@ def test_the_cli_prints_every_file_by_its_path(capsys: pytest.CaptureFixture[str
     main(["typegen"], plugins=lambda: [TAPES])
 
     printed = json.loads(capsys.readouterr().out)
-    assert printed == {"files": as_json(generated_files([TAPES]))}
+    assert printed == {
+        "files": as_json(generated_files([TAPES])),
+        "plugins": as_json(plugin_types([TAPES])),
+    }
     assert printed["files"][WIRE_TYPES] == as_json(file_schema(wire_file()))
     assert CORPUS in printed["files"]
 
@@ -195,6 +198,48 @@ def test_a_plugin_s_states_and_operations_go_to_its_ui_in_the_repository(
         "items": {"$ref": "#/$defs/Entry"},
     }
     assert defs["Entry"]["required"] == ["at", "text"]
+
+
+class Ping(BaseModel):
+    """A body the shell reads that no operation returns."""
+
+    text: str
+
+
+class Bell(Connection[TapesSettings]):
+    async def start(self) -> None:
+        pass
+
+    @query("The bell's key.")
+    async def key(self) -> Entry:
+        return Entry(at=0, text="")
+
+
+BELL = Plugin("bell", "Bell", Bell, models=[Ping])
+
+
+def test_a_plugin_s_models_go_to_its_ui_with_its_states(tmp_path: Path) -> None:
+    ui = tmp_path / "plugins" / "tapes" / "ui"
+    (ui / "src").mkdir(parents=True)
+    tapes = Plugin("tapes", "Tapes", Tapes, types=[Tape], models=[Ping])
+
+    files = as_json(generated_files([tapes], repo=tmp_path, locate=lambda _: ui))
+
+    schema = files["plugins/tapes/ui/src/types.gen.ts"]
+    assert schema["required"] == ["TapeState", "Ping", "TapesOperations"]
+    assert schema["$defs"]["Ping"]["required"] == ["text"]
+
+
+def test_every_plugin_s_types_are_given_for_the_shell_to_choose() -> None:
+    types = as_json(plugin_types([BELL, TAPES]))
+
+    assert set(types) == {"bell", "tapes"}
+    schema = types["bell"]
+    assert schema["title"] == "BellTypes"
+    assert schema["required"] == ["Ping", "BellOperations"]
+    entry = schema["$defs"]["BellOperations"]["properties"]["bell.key"]["properties"]
+    assert entry["result"] == {"$ref": "#/$defs/Entry"}
+    assert types["tapes"]["required"] == ["TapeState", "TapesOperations"]
 
 
 def test_an_argument_model_named_elsewhere_in_the_file_keeps_its_definition() -> None:

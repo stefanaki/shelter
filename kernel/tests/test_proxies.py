@@ -19,6 +19,7 @@ from hello_plugin import (
 )
 from shelter.operations import Proxies
 from shelter_core import (
+    Caller,
     ConnectionUnavailable,
     Entity,
     Event,
@@ -28,6 +29,7 @@ from shelter_core import (
     Plugin,
     PluginContractError,
     State,
+    action,
 )
 from supervision import Kernel, supervising
 
@@ -49,13 +51,19 @@ class Shy(Lamp, package="hello"):
     def _secret(self) -> None: ...
 
 
+class Polite(Lamp, package="hello"):
+    @action("Greet whoever asks.")
+    async def greet(self, caller: Caller) -> str:
+        return f"hello {caller.name}"
+
+
 class Odd(Lamp, package="hello"):
     def subclass(self) -> str:
         return "odd"
 
 
 # A connection adds only entities whose class is in its plugin's `types`.
-HELLO = Plugin("hello", "Hello", Hello, types=[Lamp, Door, Radio, Moody])
+HELLO = Plugin("hello", "Hello", Hello, types=[Lamp, Door, Radio, Moody, Polite])
 PLUGINS = [HELLO, OTHER]
 
 
@@ -104,6 +112,14 @@ class TestCalls:
             assert (desk.name, desk.guests, desk.status) == ("Desk", False, "live")
             assert desk.state.effects == ["Aurora", "Disco"]
             assert desk.types == ("hello.lamp",)
+
+    async def test_a_proxy_passes_a_caller_parameter_as_an_argument(self, tmp_path: Path) -> None:
+        async with hub(tmp_path) as (_, home, other):
+            home.add(Polite("porch"))
+
+            porch = other.hub.get(Polite, "home.porch")
+
+            assert await porch.greet(Caller("owner", "other")) == "hello other"
 
     async def test_a_proxy_call_runs_as_the_hub_without_confirmation(self, tmp_path: Path) -> None:
         async with hub(tmp_path) as (kernel, _, other):

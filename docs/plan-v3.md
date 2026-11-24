@@ -79,10 +79,10 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 16b | Shell: the dashboard, navigation, the screens and the build | M | done (86c7f25) |
 | 16c | Shell: the Playwright fake hub and the screen tests | M | done (61daac4) |
 | 17 | Shell: settings and setup actions | M | done (6b47834) |
-| 18 | Weather (tracer bullet) | M | todo |
+| 18 | Weather (tracer bullet) | M | done (fe5e723) |
 | 19 | Automations: model, triggers and runs | L | done (89e1b3d) |
 | 20 | Automations: operations and the editor | M | todo |
-| 21 | Notify | M | todo |
+| 21 | Notify | M | done (161bb99) |
 | 22a | Agent: the model, the store and the snapshot | M | done (46f439b) |
 | 22b | Agent: the loop, tools and the confirmation relay | M | done (2656b95) |
 | 23 | Agent: the channel and chat | M | todo |
@@ -766,7 +766,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `unsubscribe`, `key` and `test` as operations. The shell's push settings call them.
 - **Architecture:** §7.4.
 - **From v2:** `hub/…/notify/`, `web/src/core/push.ts`.
-- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (in git at `531b6b5`)
+  join `kernel/tests/test_form_plugins.py`, and its id joins
+  `test_every_shipped_plugin_is_installed`.
 - **Store:** `subscriptions` grouped by client, by the endpoint's SHA-256, as
   `kernel/tests/test_store.py` maps it.
 - **Done when:** v2's `test_notify.py` passes on operations; a revoked client's
@@ -890,7 +892,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Build:** the `Light` entity with its device facts in the state, `set` and `toggle`,
   the card.
 - **From v2:** `plugins/tapo/`.
-- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (in git at `531b6b5`)
+  join `kernel/tests/test_form_plugins.py`, and its id joins
+  `test_every_shipped_plugin_is_installed`.
 - **Done when:** its tests pass; the card's sliders and swatches read their bounds and
   choices from the state.
 - **From 16c:** v2's `web/e2e/cards.spec.ts` draws the Strip light at each size; it returns
@@ -903,7 +907,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `Series` and `TableColumn`) come to core from v2's `core/…/pages.py`, and typegen writes
   them into the SDK's `wire.gen.ts` in place of slice 15b's hand-written copy.
 - **From v2:** `plugins/k8s/`, the data models of `core/…/pages.py` (not `Page`, §11).
-- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (in git at `531b6b5`)
+  join `kernel/tests/test_form_plugins.py`, and its id joins
+  `test_every_shipped_plugin_is_installed`.
 - **Done when:** its tests and the e2e cluster spec pass.
 - **From 16c:** the fake hub's `cluster` option returns (v2's `web/e2e/hub.ts`, in git at
   `e7a791c`): `CLUSTER_PAGE`, `CLUSTER_ENTITIES` and the results of the three queries.
@@ -915,7 +921,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 ### 26. News
 - **Build:** the feed-group entities, the page and the cards.
 - **From v2:** `plugins/news/`.
-- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (in git at `531b6b5`)
+  join `kernel/tests/test_form_plugins.py`, and its id joins
+  `test_every_shipped_plugin_is_installed`.
 - **Done when:** its tests and the e2e news spec pass.
 - **From 16c:** the fake hub's `news` option returns (v2's `web/e2e/hub.ts`, in git at
   `e7a791c`), with `news.ts`'s entities, page and images.
@@ -942,6 +950,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `web/sdk/src/media/`.
 - **Done when:** their tests pass in the new module; `@shelter/sdk` imports nothing from
   it.
+- **From 18:** `interfaces/*/ui/*` joins `UI_CODE` in `web/scripts/no-tv.test.ts`.
 - **From 15a:** slice 15a took these out of the SDK, because they read a media player:
   `playerTone` and its test (v2's `web/sdk/src/tone.ts` and `tone.test.ts`, in git at
   `0f29c11`), `useOwnPlayer` and the host's `ownPlayer` (v2's `hooks.ts`, `host.ts`), and
@@ -988,7 +997,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   app_launch and input go: every `Tv` has them. Volume and mute read the `None` fields,
   apps and inputs their lists.
 - **From v2:** `plugins/lgtv/`.
-- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (in git at `531b6b5`)
+  join `kernel/tests/test_form_plugins.py`, and its id joins
+  `test_every_shipped_plugin_is_installed`.
 - **Done when:** its tests pass.
 - **From 16b:** v2's `web/e2e/cards.spec.ts` case "the TV's remote, centred in its detail"
   returns here, with the TV's card at each size, on the fake hub of slice 16c.
@@ -997,7 +1008,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Build:** the outputs on `audio.AudioOutput`, Bluetooth, the UI. v2's options and
   `connect` capability are the state's `connections`, `players` and `features.bluetooth`.
 - **From v2:** `plugins/pipewire/`.
-- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (in git at `531b6b5`)
+  join `kernel/tests/test_form_plugins.py`, and its id joins
+  `test_every_shipped_plugin_is_installed`.
 - **Done when:** its tests pass.
 - **From 16c:** v2's `web/e2e/cards.spec.ts` draws the Speakers output at each size; it
   returns here, on the fake hub of slice 16c, with its entity in `SIZED`, with the case "the
@@ -1019,7 +1032,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   of `core/…/video.py` (`Engine`, `Duplex`, `MjpegStream`; `Video` and `Source` became
   `StreamStatus` and `Feed` in slice 27). A source refuses viewers by raising from
   `stream` (v2's `Streams.report`); v2's registry tests of it are ported here.
-- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (in git at `531b6b5`)
+  join `kernel/tests/test_form_plugins.py`, and its id joins
+  `test_every_shipped_plugin_is_installed`.
 - **Routes are GET only** (§4.5): v2's WebRTC offer (a POST) becomes an operation, and MSE
   (a WebSocket) a streamed GET body. Test what that costs: the codec list moves to the
   query string; go2rtc's MIME type moves into `content-type`, so the handler waits for
@@ -1048,7 +1063,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From v2:** `hub/…/screen/`.
 - **Its UI:** a player entry of its own either sets `detail` or registers no card, so the
   detail is `NowPlaying` (slice 34).
-- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (in git at `531b6b5`)
+  join `kernel/tests/test_form_plugins.py`, and its id joins
+  `test_every_shipped_plugin_is_installed`.
 - **Done when:** v2's `test_screen.py`, `_watch.py` and `_web.py` pass, with `watch` as
   `play`.
 - **From 16c:** v2's `web/e2e/cards.spec.ts` draws the `screen.tv` "Living room TV" player
@@ -1091,7 +1108,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Build:** the library on `Library`, `set_played`, the relay, the page and cards. Its
   `UrlStream` URLs are relay paths, not v2's `/api/media/<source>/stream/…`.
 - **From v2:** `plugins/jellyfin/`.
-- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (in git at `531b6b5`)
+  join `kernel/tests/test_form_plugins.py`, and its id joins
+  `test_every_shipped_plugin_is_installed`.
 - **Done when:** its tests and the e2e spec pass.
 - **From 16c:** the fake hub's `jellyfin` option returns (v2's `web/e2e/hub.ts`, in git at
   `e7a791c`), with `jellyfin.ts`'s results, page and artwork, and the stream route that
@@ -1103,7 +1122,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   and leaves `features.streams` false; the players set `features` `seek`, `skip` and,
   the Soloist ones, `spectrum`.
 - **From v2:** `plugins/spotify/`.
-- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (in git at `531b6b5`)
+  join `kernel/tests/test_form_plugins.py`, and its id joins
+  `test_every_shipped_plugin_is_installed`.
 - **Done when:** its tests and the e2e spec pass; a login finishes through
   `/c/<connection>/oauth`.
 - **From 16c:** the fake hub's `spotify` option returns (v2's `web/e2e/hub.ts`, in git at
@@ -1114,7 +1135,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Build:** a `StreamSource` that gives a device feed and keeps `viewers`, `size` and
   `error` in its own state; the card.
 - **From v2:** `plugins/webcam/`.
-- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (slice 18 moves the file).
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (in git at `531b6b5`)
+  join `kernel/tests/test_form_plugins.py`, and its id joins
+  `test_every_shipped_plugin_is_installed`.
 - **Done when:** its tests pass; the card plays through the media plugin's live routes.
 - **From 16b:** v2's `web/e2e/cards.spec.ts` camera cases return here, on the fake hub of
   slice 16c: "the camera: a still when small, live from the default size, live in its
@@ -1163,3 +1186,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   every connection running, every automation, conversation and push subscription present,
   and no settings entered again; the checklist has been run on the home; `v3` is merged
   to `main`.
+- **From 18:** the import maps each v2 step's operation id to v3's. Each plugin slice adds
+  the rows of its operations whose id or arguments changed:
+
+  | v2 step | v3 `Call` |
+  |---|---|
+  | `{op: "weather.refresh", args: {forecast: <id>}}` | `Call(target=<id>, op="weather.forecast.refresh", args={})`; the `forecast` argument goes |

@@ -87,6 +87,225 @@
           "keep_days": 14
         }
       ]
+    },
+    "notify": {
+      "form": {
+        "root": {
+          "label": null,
+          "help": null,
+          "nullable": false,
+          "kind": "object",
+          "fields": [
+            {
+              "name": "subject",
+              "node": {
+                "label": "Subject",
+                "help": "Whom the push services may contact about this sender: a mailto: or https: address",
+                "nullable": false,
+                "kind": "text",
+                "format": "plain",
+                "min_length": null,
+                "max_length": null,
+                "pattern": "^(mailto:|https://)\\S+$",
+                "suggest": null
+              },
+              "required": false,
+              "default": {
+                "value": "mailto:shelter@localhost"
+              },
+              "group": null,
+              "placeholder": null
+            }
+          ]
+        },
+        "defs": {}
+      },
+      "values": [
+        {},
+        {
+          "subject": "mailto:owner@example.org"
+        }
+      ]
+    },
+    "weather": {
+      "form": {
+        "root": {
+          "label": null,
+          "help": null,
+          "nullable": false,
+          "kind": "object",
+          "fields": [
+            {
+              "name": "name",
+              "node": {
+                "label": "Name",
+                "help": "Shown as the location name",
+                "nullable": false,
+                "kind": "text",
+                "format": "plain",
+                "min_length": null,
+                "max_length": null,
+                "pattern": null,
+                "suggest": null
+              },
+              "required": false,
+              "default": {
+                "value": "Home"
+              },
+              "group": null,
+              "placeholder": null
+            },
+            {
+              "name": "latitude",
+              "node": {
+                "label": "Latitude",
+                "help": null,
+                "nullable": false,
+                "kind": "number",
+                "integer": false,
+                "minimum": -90,
+                "maximum": 90,
+                "exclusive_minimum": null,
+                "exclusive_maximum": null,
+                "multiple_of": null,
+                "unit": "°"
+              },
+              "required": true,
+              "default": null,
+              "group": null,
+              "placeholder": "37.98"
+            },
+            {
+              "name": "longitude",
+              "node": {
+                "label": "Longitude",
+                "help": null,
+                "nullable": false,
+                "kind": "number",
+                "integer": false,
+                "minimum": -180,
+                "maximum": 180,
+                "exclusive_minimum": null,
+                "exclusive_maximum": null,
+                "multiple_of": null,
+                "unit": "°"
+              },
+              "required": true,
+              "default": null,
+              "group": null,
+              "placeholder": "23.73"
+            },
+            {
+              "name": "timezone",
+              "node": {
+                "label": "Time zone",
+                "help": "An IANA name, or auto for the place's own",
+                "nullable": false,
+                "kind": "text",
+                "format": "plain",
+                "min_length": null,
+                "max_length": null,
+                "pattern": null,
+                "suggest": null
+              },
+              "required": false,
+              "default": {
+                "value": "auto"
+              },
+              "group": null,
+              "placeholder": "Europe/Athens"
+            },
+            {
+              "name": "temperature_unit",
+              "node": {
+                "label": "Temperature unit",
+                "help": null,
+                "nullable": false,
+                "kind": "choice",
+                "options": [
+                  {
+                    "value": "celsius",
+                    "label": "°C"
+                  },
+                  {
+                    "value": "fahrenheit",
+                    "label": "°F"
+                  }
+                ]
+              },
+              "required": false,
+              "default": {
+                "value": "celsius"
+              },
+              "group": null,
+              "placeholder": null
+            },
+            {
+              "name": "poll_minutes",
+              "node": {
+                "label": "Poll interval",
+                "help": null,
+                "nullable": false,
+                "kind": "number",
+                "integer": true,
+                "minimum": 1,
+                "maximum": 120,
+                "exclusive_minimum": null,
+                "exclusive_maximum": null,
+                "multiple_of": null,
+                "unit": "min"
+              },
+              "required": false,
+              "default": {
+                "value": 10
+              },
+              "group": {
+                "title": "Advanced",
+                "collapsed": true
+              },
+              "placeholder": null
+            },
+            {
+              "name": "alert_hours",
+              "node": {
+                "label": "Alerts ahead",
+                "help": "How far ahead the alert fields look",
+                "nullable": false,
+                "kind": "number",
+                "integer": true,
+                "minimum": 1,
+                "maximum": 24,
+                "exclusive_minimum": null,
+                "exclusive_maximum": null,
+                "multiple_of": null,
+                "unit": "h"
+              },
+              "required": false,
+              "default": {
+                "value": 6
+              },
+              "group": null,
+              "placeholder": null
+            }
+          ]
+        },
+        "defs": {}
+      },
+      "values": [
+        {
+          "latitude": 37.98,
+          "longitude": 23.73
+        },
+        {
+          "name": "Athens",
+          "latitude": 37.98,
+          "longitude": 23.73,
+          "timezone": "Europe/Athens",
+          "temperature_unit": "fahrenheit",
+          "poll_minutes": 30,
+          "alert_hours": 12
+        }
+      ]
     }
   },
   "cases": {

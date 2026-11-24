@@ -10,6 +10,7 @@ from typing import Annotated
 from pydantic import Field
 from shelter.db import ConnectionRows, Database, LastStates, StoredConnection, StoredState
 from shelter_core import (
+    Caller,
     Connection,
     Entity,
     NotFound,
@@ -164,6 +165,10 @@ class Hello(Connection[HelloSettings]):
     @query("Scan the network")
     async def scan(self, seconds: int = 1) -> list[str]:
         return [self.id, str(seconds)]
+
+    @query("Say who asks", guests=True)
+    async def asker(self, caller: Caller) -> str:
+        return f"{caller.role} {caller.name} {caller.client}"
 
 
 class Other(Connection[HelloSettings]):

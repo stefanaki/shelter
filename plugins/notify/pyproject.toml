@@ -1,0 +1,26 @@
+[project]
+name = "shelter-notify"
+version = "0.1.0"
+description = "Shelter plugin: Web Push notifications to the owners' phones"
+requires-python = ">=3.12"
+dependencies = [
+    "cryptography>=50.0.2",
+    "httpx>=0.28.1",
+    "pydantic>=2.9",
+    "shelter-core",
+]
+
+[project.entry-points."shelter.plugins"]
+notify = "shelter_notify"
+
+[dependency-groups]
+# The tests run the connection in a real hub.
+dev = ["shelter"]
+
+[tool.uv.sources]
+shelter-core = { workspace = true }
+shelter = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"

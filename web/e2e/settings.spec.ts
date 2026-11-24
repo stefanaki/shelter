@@ -173,6 +173,7 @@ test("a field's suggestions", async ({ page }) => {
 test("devices", async ({ page }) => {
   await openShell(page, "/#/settings/devices");
   await expect(page.getByText("Living room TV")).toBeVisible();
+  await expect(page.getByRole("switch", { name: "On this phone" })).toBeVisible();
   await checkScreen(page, "settings-devices");
 });
 

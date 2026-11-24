@@ -9,7 +9,7 @@ import { expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..", "..");
 const SELF = relative(ROOT, import.meta.filename);
-const UI_CODE = ["web/*", "plugins/*/ui/*", "interfaces/*/ui/*"];
+const UI_CODE = ["web/*", "plugins/*/ui/*"];
 const TV = /norigin|useFocusable|\bSurface\b|chrome87|html\.tv/;
 const LAYOUT_CODE = ["web/sdk/src/components/ui/*", "web/sdk/src/components/shelter/*", "web/src/*"];
 const OLD_TARGET = /chromium ?87|tailwind ?3\b/i;
@@ -32,8 +32,8 @@ function linesMatching(paths: string[], pattern: RegExp): string[] {
   );
 }
 
-it("finds no TV surface in the shell, the SDK or a plugin or interface UI", () => {
-  const paths = UI_CODE.flatMap(filesUnder);
+it.each(UI_CODE)("finds no TV surface in %s", (pathspec) => {
+  const paths = filesUnder(pathspec);
   expect(paths.length).toBeGreaterThan(0);
   expect(linesMatching(paths, TV)).toEqual([]);
 });
