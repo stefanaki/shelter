@@ -584,8 +584,8 @@ count will grow, as v2's did.
   it in `v2/`: no plugin was installed). Here come its tests over every installed plugin
   (settings compile without JSON, operations are JSON only where any value goes, no help
   holds an example) and weather's cases; each later plugin slice adds its own cases and
-  its id to `test_every_shipped_plugin_is_installed`. v2's filter of `single` plugins goes
-  (V14).
+  its id to `test_every_shipped_plugin_is_installed`; `agent` is in it from the start
+  (slice 22b installs it). v2's filter of `single` plugins goes (V14).
 - **Done when:** its tests pass in a real hub; the card shows in the shell from a running
   `shelter serve`; anything the tracer had to change in core or the kernel is in the
   architecture.
@@ -695,7 +695,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `new_conversation` and `delete_conversation` for the channel and the history
   operations. An event's call is `target`, `op`, `args`, as a step's. The model double is
   `plugins/agent/tests/scripted_model.py`, and `agent_home.py` runs an agent connection in
-  a hub.
+  a hub. Port v2's `test_a_guest_asking_while_the_agent_is_off_is_told_it_is_off` as: a
+  disabled agent connection has no `agent.chat` channel, so a guest's request is refused.
 - **From 15b:** `Chat.test.tsx`'s "step labels name the target and skip ids" is in the
   SDK's `steps.test.ts` now, on a `Call`; the chat test drops it. A run's step reaches
   `stepLabel` as a `Call` (`{target, op, args}`).
@@ -868,6 +869,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   name, no alias or adapter, no unused export, operation, route or setting (the search of
   2026-11-24, run again). **As described:** each decision V1 to V18 and each section of
   the architecture is checked against the code; where they differ, one of them is fixed.
+  **From 22b:** core refuses an operation parameter named `target` with
+  `PluginContractError`, since an agent tool puts its target under that name; the agent's
+  skip of such a tool then goes.
 - **Architecture:** all of it; §11, §12.
 - **Done when:** `docs/parity.md` has no open row; `v2/` does not exist; `make check` is
   green; the reviewer finds no comment that repeats its code and no difference between

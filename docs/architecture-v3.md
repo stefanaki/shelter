@@ -286,11 +286,11 @@ An operation is a method of an entity or of a connection (V6).
 - `catalog.schema(op, caller=)` is the argument schema with the values and bounds its
   targets offer, and `x-shelter-targets` (core's `TARGETS_KEY`): the ids of what it may
   target now, the running entities of its type or the running connections of its plugin.
-  For a guest it holds only the entities guests see, and an operation not for guests is `PermissionDenied`; the
-  agent asks with the client it acts for. `catalog.validate(call)` refuses
-  an unknown operation or target (`NotFound`), a target of another type or plugin, an
-  entity argument of another type, and arguments that do not parse or that a running
-  target's state does not allow (`InvalidArguments`). A target that is down passes.
+  For a guest it holds only the entities guests see, and an operation not for guests is
+  `PermissionDenied`; the agent asks with the client it acts for. `catalog.validate(call)`
+  refuses an unknown operation or target (`NotFound`), a target of another type or
+  plugin, an entity argument of another type, and arguments that do not parse or that a
+  running target's state does not allow (`InvalidArguments`). A target that is down passes.
   `catalog.plugins()` lists every installed plugin (`PluginInfo`: id, name, its
   `guidance` for the agent, and `running`, whether one of its connections runs now); the
   agent's prompt carries the guidance of the running ones.
@@ -443,7 +443,8 @@ plugins/<p>/
       <Type>Card.tsx  <Type>Detail.tsx  <Name>Page.tsx  …
 ```
 
-- `entities.py` becomes a package `entities/`, one module per type, at about 300 lines.
+- `entities.py` becomes a package `entities/`, one module per type, at about 300 lines. A
+  plugin without entities, such as the agent, has no `entities.py`.
 - A plugin with no settings still has `settings.py`, with an empty model.
 - A leaf module imports neither `connection.py` nor `entities.py`, so it tests alone.
 - Operations stay thin and call into leaf modules. A device adapter is a leaf module;
