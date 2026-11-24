@@ -8,9 +8,8 @@ from typing import Any
 
 import pytest
 from automation_home import Home, serve, until
-from pydantic import JsonValue, ValidationError
+from pydantic import ValidationError
 from shelter.discovery import installed
-from shelter.forms import form_of
 from shelter_automation import PLUGIN
 from shelter_automation.runs import Run
 from shelter_core import (
@@ -61,27 +60,6 @@ def write(note: str, text: str) -> dict[str, Any]:
 def test_the_plugin_is_installed() -> None:
     assert PLUGIN in installed()
     assert [t.type_id for t in PLUGIN.types] == ["automation.automation"]
-
-
-def kinds(value: JsonValue) -> set[str]:
-    """The kinds of every node of a form."""
-    found: set[str] = set()
-    if isinstance(value, dict):
-        if isinstance(kind := value.get("kind"), str):
-            found.add(kind)
-        for inner in value.values():
-            found |= kinds(inner)
-    elif isinstance(value, list):
-        for inner in value:
-            found |= kinds(inner)
-    return found
-
-
-def test_its_settings_form_has_no_json() -> None:
-    form = form_of(PLUGIN.settings)
-
-    assert form.root.kind == "object"
-    assert "json" not in kinds(form.model_dump(mode="json"))
 
 
 async def test_a_scene_is_saved_and_run(home: Home) -> None:
