@@ -93,6 +93,12 @@ class Entity(ABC, Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare var
         return self._local_id
 
     @property
+    def connection(self) -> str | None:
+        """The connection that added it; None before. An entity is added once, so a detached
+        one keeps it."""
+        return self._connection
+
+    @property
     def id(self) -> str:
         if self._connection is None:
             raise PluginContractError(

@@ -159,6 +159,13 @@ class TestEntity:
         with pytest.raises(PluginContractError, match="already"):
             light.attach("tapo_other", Host())
 
+    def test_connection_is_none_until_added_and_stays_after_detach(self) -> None:
+        light = Light("desk")
+        assert light.connection is None
+        added(light)
+        light.detach()
+        assert light.connection == "tapo_office"
+
 
 class TestState:
     def test_set_replaces_the_state(self) -> None:
