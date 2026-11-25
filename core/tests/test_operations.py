@@ -222,6 +222,12 @@ class TestSignature:
         with pytest.raises(PluginContractError, match="args"):
             read_operation("x.var", var, META)
 
+    def test_a_parameter_named_target_is_refused(self) -> None:
+        async def aim(target: str) -> None: ...
+
+        with pytest.raises(PluginContractError, match="target"):
+            read_operation("x.aim", aim, META)
+
     def test_untyped_parameter_is_refused(self) -> None:
         async def untyped(hours) -> None: ...  # pyright: ignore[reportMissingParameterType, reportUnknownParameterType]
 

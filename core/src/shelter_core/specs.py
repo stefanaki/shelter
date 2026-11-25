@@ -26,6 +26,8 @@ from shelter_core.state import ONE_OF_KEY, WITHIN_KEY, OneOf, State, Within
 from shelter_core.values import Range
 
 _ENTITY_KEY = "x-shelter-entity"
+# An agent tool takes what it acts on under this name, so no operation's parameter has it.
+TARGET_PARAM = "target"
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -116,6 +118,8 @@ def read_operation(
             continue
         if param.kind not in (param.POSITIONAL_OR_KEYWORD, param.KEYWORD_ONLY):
             raise PluginContractError(f"{op_id}: *args and **kwargs are not allowed")
+        if param.name == TARGET_PARAM:
+            raise PluginContractError(f"{op_id}: no parameter may be named {TARGET_PARAM!r}")
         if param.name not in hints:
             raise PluginContractError(f"{op_id}: parameter {param.name!r} needs a type")
         hint = hints[param.name]

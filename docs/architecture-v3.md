@@ -264,6 +264,8 @@ An operation is a method of an entity or of a connection (V6).
   the caller, so an operation can act for the paired client that asks (notify's
   `subscribe`). It is in neither the parameters nor the argument model; the spec names it
   as `caller`. A proxy of an entity operation passes it as any other argument.
+- No parameter is named `target` (core's `TARGET_PARAM`): an agent tool takes what it acts
+  on under that name. The spec refuses one with `PluginContractError`.
 - `OneOf` and `Within` need a target: they name a field of its state model, a list (of
   `str`, or of values with an `id: str`) and a `Range`, on a `str` and an `int` parameter. Their schema carries
   `x-shelter-one-of` and `x-shelter-within` with the field. `spec.json_schema(states)`

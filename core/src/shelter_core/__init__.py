@@ -57,7 +57,7 @@ from shelter_core.routes import (
     route_path,
 )
 from shelter_core.settings import PublicSettings, Secret, Settings
-from shelter_core.specs import OperationSpec, read_operation
+from shelter_core.specs import TARGET_PARAM, OperationSpec, read_operation
 from shelter_core.state import EntityStatus, OneOf, ReportedStatus, State, Within
 from shelter_core.store import Collection, Store
 from shelter_core.topics import TopicAllowed, TopicChanged, Topics
@@ -65,6 +65,7 @@ from shelter_core.values import Color, Percent, Range, Timestamp, Value
 
 __all__ = [
     "TARGETS_KEY",
+    "TARGET_PARAM",
     "Body",
     "Call",
     "Caller",
