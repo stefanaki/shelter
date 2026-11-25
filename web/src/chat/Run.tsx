@@ -4,7 +4,7 @@
 import { Markdown, plainText, stepLabel } from "@shelter/sdk";
 import { CopyIcon, SpeakerHighIcon } from "@phosphor-icons/react";
 import { memo } from "react";
-import type { ChatStep, ChatTurn, Confirm } from "../core/agent";
+import type { ChatStep, ChatTurn, Confirm } from "../core/turns";
 import { useAgent, useHub } from "../core/hub";
 import type { Translate } from "../core/i18n";
 import { speak } from "../core/speech";
