@@ -3,11 +3,10 @@
 import type { IconType } from "@shelter/sdk";
 import { ChatCircleIcon, GearSixIcon, HouseIcon } from "@phosphor-icons/react";
 import { useMemo } from "react";
+import { agentConnection } from "../core/agent";
 import { useHub } from "../core/hub";
 import { href, type Route } from "../core/router";
 import { pageTitle } from "../core/view";
-
-const AGENT_PLUGIN = "agent";
 
 export interface NavItem {
   id: string;
@@ -30,7 +29,7 @@ export function useNav(route: Route): Nav {
   const t = useHub((s) => s.t);
   const owner = useHub((s) => s.client?.role === "owner");
   const pending = useHub((s) => s.pending?.length ?? 0);
-  const agent = useHub((s) => s.connections.some((c) => c.plugin === AGENT_PLUGIN && c.status === "running"));
+  const agent = useHub((s) => agentConnection(s.connections) !== null);
   const pages = useHub((s) => s.pages);
   const locale = useHub((s) => s.locale);
   return useMemo(() => {

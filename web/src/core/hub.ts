@@ -1,7 +1,10 @@
-// The app's one hub connection and store.
+// The app's one hub connection and store, and the conversation with the assistant over it.
 import { provideHost, type ChannelMessage } from "@shelter/sdk";
+import { agentChannel, createAgentStore } from "./agent";
+import type { AgentMessage } from "./agent.gen";
 import { Connection } from "./connection";
 import { browserLocale } from "./i18n";
+import { speak, stopSpeaking } from "./speech";
 import { createHubStore, PAIRING_CHANNEL, savedLocale, type HubSocket } from "./store";
 
 let connection: Connection | null = null;
@@ -10,6 +13,16 @@ let fakeSocket: HubSocket | null = null;
 export const useHub = createHubStore(() => fakeSocket ?? connection);
 // Plugin UIs read entities and call operations through the SDK, which reads this store.
 provideHost(useHub);
+
+export const useAgent = createAgentStore({
+  send: (message) => (fakeSocket ?? connection)?.send(message) ?? false,
+  locale: () => useHub.getState().locale,
+  speak,
+  stopSpeaking,
+});
+useHub.subscribe((state) => {
+  if (state.synced) useAgent.getState().setConnections(state.connections);
+});
 
 let started = false;
 const openPairing: ChannelMessage = { type: "channel", channel: PAIRING_CHANNEL };
@@ -26,9 +39,15 @@ export function startHub(): void {
       if (message.type === "hello") {
         if (!savedLocale()) useHub.getState().setLocale(message.locale);
         if (message.client.role === "owner") connection?.send(openPairing);
+        useAgent.getState().connected();
+      } else if (message.type === "channel" && message.channel === agentChannel(useAgent.getState().connection)) {
+        useAgent.getState().handle(message as ChannelMessage & AgentMessage, message.id);
       }
     },
-    status: (status) => useHub.getState().setStatus(status),
+    status: (status) => {
+      if (status !== "online") useAgent.getState().disconnected();
+      useHub.getState().setStatus(status);
+    },
   });
   connection.start();
   setInterval(() => useHub.getState().tick(), 1000);

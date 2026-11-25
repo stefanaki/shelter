@@ -1,8 +1,8 @@
-// Voice, version 1: the browser's own speech recognition and synthesis (ARCHITECTURE §9).
-// Recognition needs a secure page (the tailnet https address) and, on Android, Chrome.
-import type { Locale } from "./i18n";
+// The chat's voice: the browser's own speech recognition and synthesis. Recognition needs a
+// secure page (the tailnet https address) and, on Android, Chrome.
+import type { Locale } from "@shelter/sdk";
 
-/** BCP 47 tag the speech engines get for a UI language. */
+/** The BCP 47 tag the speech engines get for a UI language. */
 export const speechTag = (locale: Locale) => (locale === "el" ? "el-GR" : "en-US");
 
 // The Web Speech API isn't in TypeScript's DOM types; this is the part we use.
