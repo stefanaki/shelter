@@ -9,6 +9,7 @@ import logging
 import os
 import shutil
 import sys
+import time
 from collections.abc import Callable, Sequence
 from datetime import datetime
 from pathlib import Path
@@ -25,6 +26,7 @@ from shelter.backup import run_backup
 from shelter.config import Config, Paths, load_config
 from shelter.http import DEFAULT_TV_DIR, DEFAULT_WEB_DIR
 from shelter.hub import Hub
+from shelter.import_v2 import import_v2
 from shelter.processes import CommandRunner, SystemdRunner, hub_key, run_command
 from shelter.service import Service, unit_dir
 from shelter.typegen import generated_files, plugin_types
@@ -54,6 +56,8 @@ def main(
             found = plugins()
             output = {"files": generated_files(found), "plugins": plugin_types(found)}
             print(json.dumps(output))
+        case "import-v2":
+            _import_v2(paths, plugins())
         case _:
             _clients(paths, args)
 
@@ -92,6 +96,12 @@ def _parser() -> argparse.ArgumentParser:
     install.add_argument("--no-start", action="store_true", help="only write and enable the units")
     ssub.add_parser("uninstall", help="stop the hub and its processes, and remove the units")
     ssub.add_parser("tailscale", help="serve the hub on this machine's tailnet https URL")
+
+    sub.add_parser(
+        "import-v2",
+        help="once, with the hub stopped: move v2's agent, media, automation and notify "
+        "settings and data into connections",
+    )
 
     sub.add_parser(
         "typegen", help="print the schemas of the generated TypeScript types (`make typegen`)"
@@ -201,6 +211,22 @@ def _service(paths: Paths, args: argparse.Namespace, run: CommandRunner) -> None
                 _fail(f"unknown service command {args.service_cmd}")
     except ShelterError as err:
         _fail(str(err))
+
+
+def _import_v2(paths: Paths, plugins: Sequence[Plugin]) -> None:
+    try:
+        imported = asyncio.run(import_v2(paths, plugins, time.time))
+    except ShelterError as err:
+        _fail(str(err))
+    for row in imported.connections:
+        print(f"added connection {row.id}" + ("" if row.enabled else " (disabled)"))
+    for (connection, collection), count in sorted(imported.records.items()):
+        print(f"copied {count} {collection} of {connection}")
+    for line in imported.dropped:
+        print(f"left out {line}")
+    if imported.sections:
+        names = ", ".join(f"[{name}]" for name in imported.sections)
+        print(f"Now remove {names} from {paths.config_file}: the hub refuses them.")
 
 
 def _positive(value: str) -> int:

@@ -45,12 +45,13 @@ def claim(paths: Paths) -> Generator[socket.socket]:
     with contextlib.ExitStack() as held:
         # One directory may serve as both; flock refuses a second descriptor on one file.
         for directory in dict.fromkeys(d.resolve() for d in (paths.data_dir, paths.runtime_dir)):
-            held.enter_context(_lock(directory))
+            held.enter_context(hold_directory(directory))
         yield held.enter_context(_listen(paths.admin_socket))
 
 
 @contextlib.contextmanager
-def _lock(directory: Path) -> Generator[None]:
+def hold_directory(directory: Path) -> Generator[None]:
+    """Hold `directory` for this process alone, as a running hub does."""
     private_dir(directory)
     lock = os.open(directory / "hub.lock", os.O_CREAT | os.O_RDWR, 0o600)
     try:

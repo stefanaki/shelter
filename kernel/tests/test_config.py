@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from shelter.config import V2_SECTIONS, BackupSettings, Config, HubSettings, Paths, load_config
+from shelter.config import BackupSettings, Config, HubSettings, Paths, load_config
 from shelter_core import ConfigError
 
 
@@ -36,47 +36,21 @@ def test_reads_the_machine_settings(tmp_path: Path) -> None:
     assert config.backup == BackupSettings(path=Path("~/nas/shelter"), keep=7)
 
 
-def test_v2_sections_are_left_for_import_v2(tmp_path: Path) -> None:
-    path = write(
-        tmp_path / "config.toml",
-        """
-        [hub]
-        port = 9000
+@pytest.mark.parametrize("section", ["llm", "agent", "automation", "streams", "screen", "notify"])
+def test_a_v2_section_left_after_the_import_is_refused_by_name(
+    tmp_path: Path, section: str
+) -> None:
+    path = write(tmp_path / "config.toml", f"[{section}]\nkey = 1\n")
 
-        [llm]
-        model = "some/model"
-        api_key = "sk-123"
-
-        [agent]
-        max_rounds = 99
-
-        [automation]
-        latitude = 37.9
-
-        [streams]
-        go2rtc = "go2rtc"
-
-        [screen]
-        allow_any = true
-
-        [notify]
-        subject = "mailto:me@example.com"
-        """,
-    )
-
-    config = load_config(path)
-
-    assert config == Config(hub=HubSettings(port=9000))
-    assert "sk-123" not in repr(config)
-    assert {"llm", "agent", "automation", "streams", "screen", "notify"} == V2_SECTIONS
+    with pytest.raises(ConfigError, match=f"{section}: Extra inputs are not permitted"):
+        load_config(path)
 
 
 @pytest.mark.parametrize("mode", [0o644, 0o640, 0o604])
-def test_refuses_a_file_others_can_read(tmp_path: Path, mode: int) -> None:
-    path = write(tmp_path / "config.toml", "", mode)
+def test_a_file_others_can_read_is_read(tmp_path: Path, mode: int) -> None:
+    path = write(tmp_path / "config.toml", "[hub]\nport = 9000\n", mode)
 
-    with pytest.raises(ConfigError, match="chmod 600"):
-        load_config(path)
+    assert load_config(path) == Config(hub=HubSettings(port=9000))
 
 
 @pytest.mark.parametrize(

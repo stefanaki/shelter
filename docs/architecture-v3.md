@@ -614,14 +614,16 @@ Auth and processes are v2 §5.5 and §5.6 unchanged.
 
 The `connections` and `clients` tables keep v2's shape (V18). Migration 0005 adds `records`
 and replaces `last_states.type` with `types`, the entity's type ids; it empties the last
-states (§10). v2's plugin tables stay, unmapped, until `shelter import-v2` copies them into
-the store. Until the cutover `config.toml` may still hold v2's `[llm]`, `[agent]`,
-`[automation]`, `[streams]`, `[screen]` and `[notify]`: the hub skips them, and
-`import-v2` reads them raw into connection settings. Backup, the systemd service and
-`shelter service tailscale` are as v2.
+states (§10). Backup, the systemd service and `shelter service tailscale` are as v2.
 
 Migration 0006 adds the entity's `name` and `guests` (the plugin's default) to
-`last_states`, for the registry (§5.2).
+`last_states`, for the registry (§5.2). Migration 0007 drops v2's plugin tables, which
+`shelter import-v2` empties into the store first (§10); while one still holds a row the
+migration fails, so the hub does not start on a v2 database that was not imported.
+
+`config.toml` holds no secret, so the hub reads it whatever its mode. A v2 section left in
+it (`[llm]`, `[agent]`, `[automation]`, `[streams]`, `[screen]`, `[notify]`) is refused by
+name, as any unknown section is.
 
 ## 6. The media interfaces (`shelter-media`)
 
@@ -865,12 +867,20 @@ order; this is its outline.
 5. Cut over.
 
 Data: the `connections` and `clients` tables are kept, so connections, their secrets and
-paired devices carry over. The cutover command adds a connection of agent, media,
-automations and notify, each with the settings of its v2 `config.toml` section, and copies
-the automations and their runs, the agent's conversations and facts, and the push
-subscriptions into the store. Only the last states start empty; each plugin sets them
-again when it starts. Entity ids do not change, so dashboards in `localStorage` keep their
-cards. A Spotify app's redirect URI changes once (§4.7).
+paired devices carry over. The cutover command, `shelter import-v2`, runs once with the hub
+stopped. It adds the connections `agent`, `media`, `automation` and `notify`, each with the
+settings of its v2 `config.toml` sections (`[llm]` and `[agent]`, whose `enabled` is the
+connection's own; `[streams]` and `[screen]`, whose `allow_any` is `allow_any_screen`), and
+copies the automations and their runs, the agent's conversations, runs and facts, and the
+push subscriptions into their stores. Each v2 step becomes a `Call` by the table in
+`docs/plan-v3.md` slice 39; a step that is a setup action now is left out and reported, and
+an automation left with no call goes. A step it cannot map stops the import before it
+writes anything, naming the automation and the step; the person changes it in v2 and runs
+the import again. The import writes in one transaction, then migrates to the head (§5.7).
+Only the last states start empty; each plugin sets them again when it starts. Entity ids do
+not change, but a v2 screen `screen.<local>` is the media connection's `media.<local>`, so
+dashboards in `localStorage` keep their cards except a screen's. A Spotify app's redirect
+URI changes once (§4.7). `docs/cutover.md` is the checklist.
 
 ## 11. What goes away from v2
 
