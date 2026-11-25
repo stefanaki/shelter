@@ -1475,7 +1475,7 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "shelter", editable = "apps/hub" },
-    { name = "shelter-media", editable = "interfaces/media" },
+    { name = "shelter-media", editable = "packages/media" },
 ]
 
 [[package]]
@@ -1537,7 +1537,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "pydantic", specifier = ">=2.9" },
     { name = "shelter-core", editable = "packages/sdk" },
-    { name = "shelter-media", editable = "interfaces/media" },
+    { name = "shelter-media", editable = "packages/media" },
 ]
 
 [package.metadata.requires-dev]
@@ -1591,7 +1591,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.27" },
     { name = "pydantic", specifier = ">=2.9" },
     { name = "shelter-core", editable = "packages/sdk" },
-    { name = "shelter-media", editable = "interfaces/media" },
+    { name = "shelter-media", editable = "packages/media" },
 ]
 
 [package.metadata.requires-dev]
@@ -1600,7 +1600,7 @@ dev = [{ name = "shelter", editable = "apps/hub" }]
 [[package]]
 name = "shelter-media"
 version = "0.1.0"
-source = { editable = "interfaces/media" }
+source = { editable = "packages/media" }
 dependencies = [
     { name = "pydantic" },
     { name = "shelter-core" },
@@ -1635,7 +1635,7 @@ dev = [
 requires-dist = [
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "shelter-core", editable = "packages/sdk" },
-    { name = "shelter-media", editable = "interfaces/media" },
+    { name = "shelter-media", editable = "packages/media" },
     { name = "websockets", specifier = ">=15" },
 ]
 
@@ -1718,7 +1718,7 @@ dev = [
 requires-dist = [
     { name = "pydantic", specifier = ">=2.9" },
     { name = "shelter-core", editable = "packages/sdk" },
-    { name = "shelter-media", editable = "interfaces/media" },
+    { name = "shelter-media", editable = "packages/media" },
 ]
 
 [package.metadata.requires-dev]
@@ -1748,7 +1748,7 @@ requires-dist = [
     { name = "numpy", specifier = ">=2.1" },
     { name = "pydantic", specifier = ">=2.9" },
     { name = "shelter-core", editable = "packages/sdk" },
-    { name = "shelter-media", editable = "interfaces/media" },
+    { name = "shelter-media", editable = "packages/media" },
     { name = "websockets", specifier = ">=15" },
 ]
 
@@ -1825,7 +1825,7 @@ dev = [
 requires-dist = [
     { name = "pydantic", specifier = ">=2.9" },
     { name = "shelter-core", editable = "packages/sdk" },
-    { name = "shelter-media", editable = "interfaces/media" },
+    { name = "shelter-media", editable = "packages/media" },
 ]
 
 [package.metadata.requires-dev]

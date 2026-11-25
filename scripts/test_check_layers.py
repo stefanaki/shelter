@@ -16,8 +16,8 @@ def tree(tmp_path: Path) -> Path:
     for path, text in {
         "packages/sdk/src/shelter_core/__init__.py": "",
         "apps/hub/src/shelter/__init__.py": "",
-        "interfaces/media/src/shelter_media/__init__.py": "",
-        "interfaces/clock/src/shelter_clock/__init__.py": "",
+        "packages/media/src/shelter_media/__init__.py": "",
+        "packages/clock/src/shelter_clock/__init__.py": "",
         "plugins/tapo/src/shelter_tapo/__init__.py": "",
         "plugins/lgtv/src/shelter_lgtv/__init__.py": "",
         "plugins/media/src/shelter_media_plugin/__init__.py": "",
@@ -61,8 +61,8 @@ def write(root: Path, path: str, text: str) -> None:
             '[project]\nname = "shelter-tapo"\ndependencies = ["shelter-media-plugin"]\n',
             "shelter_media_plugin",
         ),
-        ("interfaces/media/src/shelter_media/tv.py", "import shelter_lgtv\n", "shelter_lgtv"),
-        ("interfaces/media/src/shelter_media/tv.py", "import shelter\n", "shelter"),
+        ("packages/media/src/shelter_media/tv.py", "import shelter_lgtv\n", "shelter_lgtv"),
+        ("packages/media/src/shelter_media/tv.py", "import shelter\n", "shelter"),
         (
             "packages/sdk/src/shelter_core/entity.py",
             "from shelter_media import Player\n",
@@ -132,7 +132,7 @@ def test_a_forbidden_import_is_found(tree: Path, path: str, text: str, imported:
             '[project]\nname = "shelter-tapo"\n'
             '\n[dependency-groups]\ndev = ["shelter-media-plugin"]\n',
         ),
-        ("interfaces/media/src/shelter_media/clock.py", "from shelter_clock import Time\n"),
+        ("packages/media/src/shelter_media/clock.py", "from shelter_clock import Time\n"),
         ("packages/media/src/index.ts", 'import { call } from "@shelter/sdk";\n'),
         ("plugins/tapo/ui/src/card.tsx", 'import { Player } from "@shelter/media";\n'),
         ("plugins/tapo/ui/src/index.ts", 'import { Card } from "./card";\nimport "react";\n'),

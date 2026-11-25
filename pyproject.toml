@@ -7,7 +7,9 @@ requires-python = ">=3.12"
 package = false
 
 [tool.uv.workspace]
-members = ["packages/sdk", "apps/hub", "interfaces/*", "plugins/*"]
+members = ["apps/hub", "packages/*", "plugins/*"]
+# The TypeScript SDK; the other packages hold Python.
+exclude = ["packages/ui"]
 
 [dependency-groups]
 dev = [
@@ -31,7 +33,7 @@ pythonpath = [
     "plugins/automation/tests",
     "plugins/media/tests",
 ]
-testpaths = ["scripts", "packages/sdk/tests", "apps/hub/tests", "interfaces/*/tests", "plugins/*/tests"]
+testpaths = ["scripts", "apps/hub/tests", "packages/*/tests", "plugins/*/tests"]
 norecursedirs = [".*", "node_modules", "dist", "build"]
 
 [tool.ruff]

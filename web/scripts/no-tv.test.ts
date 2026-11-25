@@ -12,9 +12,10 @@ const ROOT = join(import.meta.dirname, "..", "..");
 const SELF = relative(ROOT, import.meta.filename);
 const UI_CODE = ["web/*", "packages/*", "plugins/*/ui/*"];
 const TV = /norigin|useFocusable|\bSurface\b|chrome87|html\.tv/;
-// Every shared module in packages/ but the SDK is an interface UI.
+// Every npm package in packages/ but the SDK is an interface UI.
 const INTERFACE_UIS = readdirSync(join(ROOT, "packages")).filter(
-  (name) => name !== "ui",
+  (name) =>
+    name !== "ui" && existsSync(join(ROOT, "packages", name, "package.json")),
 );
 const LAYOUT_CODE = [
   "packages/ui/src/components/ui/*",

@@ -31,10 +31,11 @@ ALLOWED: dict[Layer, frozenset[Layer]] = {
     Layer.CLIENT: frozenset({Layer.CORE, Layer.INTERFACE}),
 }
 
+# The first pattern that matches a folder gives its layer: the SDK, then the interfaces.
 PYTHON_PACKAGES = {
     "packages/sdk": Layer.CORE,
     "apps/hub": Layer.KERNEL,
-    "interfaces/*": Layer.INTERFACE,
+    "packages/*": Layer.INTERFACE,
     "plugins/*": Layer.PLUGIN,
 }
 
@@ -75,8 +76,13 @@ def python_packages(root: Path) -> list[Package]:
     for pattern, layer in PYTHON_PACKAGES.items():
         for directory in sorted(root.glob(pattern)):
             source = directory / "src"
-            if source.is_dir():
-                names = frozenset(module.stem for module in source.iterdir())
+            if not source.is_dir() or any(package.directory == directory for package in packages):
+                continue
+            # An interface's src/ holds its UI's TypeScript beside its Python package.
+            names = frozenset(
+                module.name for module in source.iterdir() if (module / "__init__.py").is_file()
+            )
+            if names:
                 packages.append(Package(directory, layer, names))
     return packages
 

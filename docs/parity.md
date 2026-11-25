@@ -45,7 +45,7 @@ The §11 rows are named in §5 by these short names:
 | §2 D3 Many connections per plugin | §2, kept | `apps/hub/src/shelter/supervisor/` | `apps/hub/tests/test_connections.py`, `apps/hub/tests/test_catalog.py` |
 | §2 D4 Plugins ship their UI | V15, §8 | `web/src/host/`, `packages/ui/vite.ts` | `web/src/host/*.test.tsx`, `packages/ui/vite.test.ts` |
 | §2 D5 uv workspace, core only | V4, §3; plugins import core and interfaces | `pyproject.toml` | `scripts/check_layers.py` |
-| §2 D6 One package with the contract types | V4: interface packages | `interfaces/media/` | `interfaces/media/tests/` |
+| §2 D6 One package with the contract types | V4: interface packages | `packages/media/` | `packages/media/tests/` |
 | §2 D7 No fakes | §2, kept; §9 | doubles in tests only | `scripts/check_layers.py` |
 | §2 D8 Storage by who writes it | V10, §5.7 | `apps/hub/src/shelter/config.py`, `apps/hub/src/shelter/db/` | `apps/hub/tests/test_config.py`, `apps/hub/tests/test_database.py` |
 | §2 D9 Operation ids per plugin | V6, §4.3: ids per type; §11 connection argument | `packages/sdk/src/shelter_core/specs.py` | `packages/sdk/tests/test_plugin.py`, `apps/hub/tests/test_operations.py` |
@@ -64,7 +64,7 @@ The §11 rows are named in §5 by these short names:
 | §4.1 Plugin and Connection | §4.1 | `packages/sdk/src/shelter_core/plugin.py`, `connection.py` | `packages/sdk/tests/test_plugin.py`, `packages/sdk/tests/test_connection.py` |
 | §4.2 Entity types are state models | §4.2; §11 EntityType | `packages/sdk/src/shelter_core/entities.py`, `state.py` | `packages/sdk/tests/test_entities.py`, `packages/sdk/tests/test_values.py` |
 | §4.3 Operations | §4.3 | `packages/sdk/src/shelter_core/operations.py`, `specs.py` | `packages/sdk/tests/test_operations.py` |
-| §4.4 Contracts | §4.3, §4.4, §6; §11 Contract | `interfaces/media/`, `apps/hub/src/shelter/operations/` | `packages/sdk/tests/test_interface_typing.py`, `apps/hub/tests/test_proxies.py`, `interfaces/media/tests/` |
+| §4.4 Contracts | §4.3, §4.4, §6; §11 Contract | `packages/media/`, `apps/hub/src/shelter/operations/` | `packages/sdk/tests/test_interface_typing.py`, `apps/hub/tests/test_proxies.py`, `packages/media/tests/` |
 | §4.5 Pages | §8 Pages; §11 `pages()` | `packages/ui/vite.ts`, `apps/hub/src/shelter/uis.py` | `apps/hub/tests/test_plugin_uis.py`, `packages/ui/vite.test.ts` |
 | §4.6 OAuth | §4.7; §11 OAuth | `packages/sdk/src/shelter_core/oauth.py` | `packages/sdk/tests/test_oauth.py`, `plugins/spotify/tests/test_spotify.py` |
 | §4.7 The advanced tier | §4.4 the hub door; §11 `single` | `apps/hub/src/shelter/supervisor/door.py` | `apps/hub/tests/test_door.py`, `apps/hub/tests/test_catalog.py` |
@@ -105,7 +105,7 @@ section there.
 | §8.5 Settings and forms | `web/src/mobile/settings/`, `packages/ui/src/forms/` | `web/src/mobile/settings/*.test.tsx`, `packages/ui/src/forms/*.test.tsx`, `web/e2e/settings.spec.ts` |
 | §8.6 The player | `web/src/player/` | `web/src/player/*.test.ts*`, `web/e2e/player.spec.ts` |
 | §9 Chat | `web/src/chat/` | `web/src/chat/Chat.test.tsx`, `web/e2e/chat.spec.ts` |
-| §10.1 What the UI needs from the hub | `interfaces/media/` (`Library`, `Player`) | `interfaces/media/tests/test_media.py` |
+| §10.1 What the UI needs from the hub | `packages/media/` (`Library`, `Player`) | `packages/media/tests/test_media.py` |
 | §10.2 Pages | `plugins/jellyfin/ui/`, `plugins/spotify/ui/` | their `ui/src/*.test.tsx`, `web/e2e/jellyfin.spec.ts`, `web/e2e/spotify.spec.ts` |
 | §10.3 Cards | `packages/media/src/` | `packages/media/src/ui.test.tsx`, `packages/media/src/components/PlayerCard.test.tsx` |
 | §11 LG TV | `plugins/lgtv/ui/` | `plugins/lgtv/ui/src/*.test.tsx` |
@@ -124,21 +124,21 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 
 | v2 file | v3 tests | Cases | By hand | §11 |
 |---|---|---|---|---|
-| `core/tests/test_audio.py` | `interfaces/media/tests/test_audio.py` | 4 | 1 | 0 |
+| `core/tests/test_audio.py` | `packages/media/tests/test_audio.py` | 4 | 1 | 0 |
 | `core/tests/test_automation.py` | `plugins/automation/tests/test_automation.py` | 2 | 2 | 1 |
 | `core/tests/test_contract_typing.py` | `packages/sdk/tests/test_interface_typing.py` | 1 | 0 | 0 |
 | `core/tests/test_entities.py` | `packages/sdk/tests/test_entities.py`, `packages/sdk/tests/test_values.py`, `packages/sdk/tests/test_operations.py`, `packages/sdk/tests/test_settings.py` | 30 | 26 | 11 |
 | `core/tests/test_errors.py` | `packages/sdk/tests/test_errors.py` | 5 | 1 | 0 |
 | `core/tests/test_forms.py` | `packages/sdk/tests/test_forms.py`, `packages/sdk/tests/test_plugin.py` | 14 | 0 | 0 |
-| `core/tests/test_media.py` | `interfaces/media/tests/test_media.py`, `plugins/media/tests/test_screen.py` | 28 | 8 | 0 |
+| `core/tests/test_media.py` | `packages/media/tests/test_media.py`, `plugins/media/tests/test_screen.py` | 28 | 8 | 0 |
 | `core/tests/test_oauth.py` | `packages/sdk/tests/test_oauth.py` | 3 | 2 | 2 |
 | `core/tests/test_operations.py` | `packages/sdk/tests/test_operations.py`, `apps/hub/tests/test_catalog.py` | 39 | 25 | 4 |
 | `core/tests/test_plugin.py` | `packages/sdk/tests/test_plugin.py`, `packages/sdk/tests/test_connection.py`, `apps/hub/tests/test_supervisor.py` | 26 | 20 | 8 |
 | `core/tests/test_settings.py` | `packages/sdk/tests/test_settings.py` | 12 | 0 | 0 |
 | `core/tests/test_smoke.py` | `packages/sdk/tests/test_smoke.py` | 1 | 1 | 0 |
 | `core/tests/test_topics.py` | `packages/sdk/tests/test_topics.py` | 6 | 0 | 0 |
-| `core/tests/test_tv.py` | `interfaces/media/tests/test_tv.py`, `interfaces/media/tests/test_audio.py` | 5 | 1 | 0 |
-| `core/tests/test_video.py` | `interfaces/media/tests/test_stream_source.py` | 3 | 2 | 2 |
+| `core/tests/test_tv.py` | `packages/media/tests/test_tv.py`, `packages/media/tests/test_audio.py` | 5 | 1 | 0 |
+| `core/tests/test_video.py` | `packages/media/tests/test_stream_source.py` | 3 | 2 | 2 |
 | `hub/src/shelter/automation/ui/src/describe.test.ts` | `plugins/automation/ui/src/describe.test.ts` | 5 | 0 | 0 |
 | `hub/src/shelter/automation/ui/src/editor.test.tsx` | `plugins/automation/ui/src/editor.test.tsx` | 6 | 4 | 0 |
 | `hub/src/shelter/automation/ui/src/index.test.tsx` | `plugins/automation/ui/src/index.test.tsx` | 11 | 0 | 0 |
@@ -188,7 +188,7 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `hub/tests/test_shell.py` | `apps/hub/tests/test_shell.py` | 9 | 0 | 0 |
 | `hub/tests/test_smoke.py` | `apps/hub/tests/test_smoke.py` | 1 | 1 | 0 |
 | `hub/tests/test_state.py` | `apps/hub/tests/test_registry.py`, `packages/sdk/tests/test_entities.py` | 13 | 8 | 0 |
-| `hub/tests/test_streams.py` | `plugins/media/tests/test_go2rtc.py`, `interfaces/media/tests/test_stream_source.py`, `plugins/media/tests/test_live.py` | 16 | 4 | 1 |
+| `hub/tests/test_streams.py` | `plugins/media/tests/test_go2rtc.py`, `packages/media/tests/test_stream_source.py`, `plugins/media/tests/test_live.py` | 16 | 4 | 1 |
 | `hub/tests/test_suggest.py` | `apps/hub/tests/test_suggest.py` | 7 | 0 | 0 |
 | `hub/tests/test_supervisor.py` | `apps/hub/tests/test_supervisor.py`, `apps/hub/tests/test_connections.py`, `packages/sdk/tests/test_entities.py` | 22 | 5 | 0 |
 | `hub/tests/test_typegen.py` | `apps/hub/tests/test_typegen.py` | 11 | 7 | 0 |
@@ -321,7 +321,7 @@ slice 39's entry of `docs/plan.md`.
 
 | v2 case | v3 |
 |---|---|
-| test_type_is_the_contract_type_audio_output | `interfaces/media/tests/test_audio.py`: test_types |
+| test_type_is_the_contract_type_audio_output | `packages/media/tests/test_audio.py`: test_types |
 
 ### `core/tests/test_automation.py`
 
@@ -371,14 +371,14 @@ slice 39's entry of `docs/plan.md`.
 
 | v2 case | v3 |
 |---|---|
-| test_defaults_refuse | `interfaces/media/tests/test_media.py`: test_defaults_refuse_or_do_nothing |
-| test_a_source_without_them_refuses | `interfaces/media/tests/test_media.py`: test_a_library_without_them_refuses |
-| test_a_source_with_them_answers | `interfaces/media/tests/test_media.py`: test_a_library_with_them_answers |
+| test_defaults_refuse | `packages/media/tests/test_media.py`: test_defaults_refuse_or_do_nothing |
+| test_a_source_without_them_refuses | `packages/media/tests/test_media.py`: test_a_library_without_them_refuses |
+| test_a_source_with_them_answers | `packages/media/tests/test_media.py`: test_a_library_with_them_answers |
 | test_a_file_by_default | `plugins/media/tests/test_screen.py`: test_a_file_s_urls_are_the_media_connection_s_stream_routes |
 | test_a_live_picture_names_its_video | `plugins/media/tests/test_screen.py`: test_a_live_picture_names_its_source |
-| test_a_live_picture_keeps_its_title_while_it_shows | `interfaces/media/tests/test_media.py`: test_a_stream_source_keeps_its_title_while_it_shows |
-| test_types_are_contract_types | `interfaces/media/tests/test_media.py`: test_types |
-| test_a_player_may_show_its_sound | `interfaces/media/tests/test_media.py`: test_what_a_player_can_do_is_its_state |
+| test_a_live_picture_keeps_its_title_while_it_shows | `packages/media/tests/test_media.py`: test_a_stream_source_keeps_its_title_while_it_shows |
+| test_types_are_contract_types | `packages/media/tests/test_media.py`: test_types |
+| test_a_player_may_show_its_sound | `packages/media/tests/test_media.py`: test_what_a_player_can_do_is_its_state |
 
 ### `core/tests/test_oauth.py`
 
@@ -452,7 +452,7 @@ slice 39's entry of `docs/plan.md`.
 
 | v2 case | v3 |
 |---|---|
-| test_type_is_the_contract_type_tv | `interfaces/media/tests/test_tv.py`: test_types |
+| test_type_is_the_contract_type_tv | `packages/media/tests/test_tv.py`: test_types |
 
 ### `core/tests/test_video.py`
 
@@ -743,7 +743,7 @@ slice 39's entry of `docs/plan.md`.
 
 | v2 case | v3 |
 |---|---|
-| test_urls_programs_and_frames | `interfaces/media/tests/test_stream_source.py`: test_a_camera_streams_a_feed_and_keeps_its_status |
+| test_urls_programs_and_frames | `packages/media/tests/test_stream_source.py`: test_a_camera_streams_a_feed_and_keeps_its_status |
 | test_go2rtc_runs_with_every_published_stream_in_its_config | `plugins/media/tests/test_go2rtc.py`: test_go2rtc_runs_with_every_feed_in_its_config |
 | test_the_video_state_follows_go2rtc | `plugins/media/tests/test_go2rtc.py`: test_the_status_follows_go2rtc |
 | test_a_frames_source_that_goes_takes_its_list | §11 unused (`Source.frames`); `plugins/media/tests/test_live.py`: test_a_removed_source_takes_its_feed |
@@ -1044,8 +1044,8 @@ slice found and the side it changed.
 | V1 | `apps/hub/` names no plugin and no domain; each plugin's sample settings for the SDK's corpus of forms are its `tests/form_values.json` (§4.8) | `apps/hub/tests/test_form_plugins.py::test_the_kernel_names_no_plugin`, `apps/hub/tests/test_typegen.py::test_a_plugin_s_form_values_put_it_in_the_corpus`, `scripts/check_layers.py` | Fixed (code): `shelter.forms.corpus` named each shipped plugin with its sample settings; they moved into the plugins. One sanctioned exception names v2's built-in plugins as history: v2's migrations (§5.7). The second, `apps/hub/src/shelter/import_v2/`, the one-shot cutover (§10), went with the command after the cutover (`08318ea`) |
 | V2 | plugins import `shelter_core` and `shelter_media` only | `scripts/check_layers.py` | As described |
 | V3 | `packages/sdk/src/shelter_core/entities.py` | `packages/sdk/tests/test_entities.py` | As described |
-| V4 | `interfaces/media/` | `interfaces/media/tests/`, `scripts/check_layers.py` | As described |
-| V5 | the `features` models; `None` fields | `interfaces/media/tests/test_media.py` | As described |
+| V4 | `packages/media/` | `packages/media/tests/`, `scripts/check_layers.py` | As described |
+| V5 | the `features` models; `None` fields | `packages/media/tests/test_media.py` | As described |
 | V6 | `apps/hub/src/shelter/operations/` | `apps/hub/tests/test_operations.py` | Fixed (code): the wire's `call.target` said "an entity id or a connection id"; it names the kernel namespace too |
 | V7 | `apps/hub/src/shelter/operations/proxies.py` | `apps/hub/tests/test_proxies.py` | As described |
 | V8 | `packages/sdk/src/shelter_core/events.py` | `packages/sdk/tests/test_entities.py`, `apps/hub/tests/test_ws.py` | As described |
@@ -1053,7 +1053,7 @@ slice found and the side it changed.
 | V10 | `apps/hub/src/shelter/config.py` | `apps/hub/tests/test_config.py` | As described |
 | V11 | `packages/sdk/src/shelter_core/oauth.py`, `catalog.py` | `packages/sdk/tests/test_oauth.py`, `packages/sdk/tests/test_plugin.py` | As described |
 | V12 | `apps/hub/src/shelter/routes.py` | `apps/hub/tests/test_routes.py` | Fixed (test): routes match in the order they were added; no test pinned it |
-| V13 | `interfaces/media/src/shelter_media/stream_source.py` | `interfaces/media/tests/test_stream_source.py`, `plugins/media/tests/test_live.py` | As described |
+| V13 | `packages/media/src/shelter_media/stream_source.py` | `packages/media/tests/test_stream_source.py`, `plugins/media/tests/test_live.py` | As described |
 | V14 | `apps/hub/src/shelter/supervisor/` | `apps/hub/tests/test_supervisor.py` (the run-once cases), `web/src/mobile/Shell.test.tsx` | As described |
 | V15 | `web/src/host/Slot.tsx` | `web/src/host/Slot.test.tsx` | As described |
 | V16 | `packages/media/` | `scripts/check_layers.py` | As described |
@@ -1079,7 +1079,7 @@ slice found and the side it changed.
 | 5.3 | `apps/hub/src/shelter/operations/` | `apps/hub/tests/test_operations.py`, `apps/hub/tests/test_proxies.py` | As described |
 | 5.4 | `apps/hub/src/shelter/sessions/`, `wire.py` | `apps/hub/tests/test_ws.py`, `apps/hub/tests/test_outbox.py` | Fixed (code), as V6 |
 | 5.5–5.7 | `apps/hub/src/shelter/auth/`, `processes/`, `db/`, `config.py` | `apps/hub/tests/test_pairing.py`, `apps/hub/tests/test_processes.py`, `apps/hub/tests/test_database.py`, `apps/hub/tests/test_config.py` | As described |
-| 6 | `interfaces/media/src/shelter_media/` | `interfaces/media/tests/` | Fixed (doc): an optional `relay` or `image` refuses with `not_found`, since it serves a route's bytes; only the optional operations refuse with `invalid_arguments` |
+| 6 | `packages/media/src/shelter_media/` | `packages/media/tests/` | Fixed (doc): an optional `relay` or `image` refuses with `not_found`, since it serves a route's bytes; only the optional operations refuse with `invalid_arguments` |
 | 7.1 | `plugins/agent/` | `plugins/agent/tests/` | Fixed (code): the agent connection had a `runs` query that §11 lists as not carried over and no client reads; it is gone |
 | 7.2 | `plugins/media/` | `plugins/media/tests/` | Fixed (code): the screen's id, below |
 | 7.3 | `plugins/automation/` | `plugins/automation/tests/` | As described |

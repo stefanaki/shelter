@@ -308,16 +308,14 @@ CLOCK = {
 
 @pytest.fixture
 def clock_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
-    """A repository with the interface package `interfaces/clock`, importable as
-    `shelter_clock`, with its UI `packages/clock`, and `interfaces/bare`, whose UI has no
-    sources."""
-    package = tmp_path / "interfaces" / "clock" / "src" / "shelter_clock"
+    """A repository with the interface package `packages/clock`, importable as
+    `shelter_clock`, with its UI beside it, and `packages/bare`, which has no UI."""
+    package = tmp_path / "packages" / "clock" / "src" / "shelter_clock"
     package.mkdir(parents=True)
     for name, text in CLOCK.items():
         (package / name).write_text(textwrap.dedent(text))
-    (tmp_path / "packages" / "clock" / "src").mkdir(parents=True)
-    (tmp_path / "interfaces" / "bare" / "src").mkdir(parents=True)
-    (tmp_path / "packages" / "bare").mkdir(parents=True)
+    (tmp_path / "packages" / "clock" / "package.json").write_text("{}")
+    (tmp_path / "packages" / "bare" / "src" / "shelter_bare").mkdir(parents=True)
     monkeypatch.setattr(sys, "path", [str(package.parent), *sys.path])
     importlib.invalidate_caches()
     yield tmp_path

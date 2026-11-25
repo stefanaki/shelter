@@ -88,15 +88,15 @@ def _plugin_packages(plugins: Iterable[Plugin], repo: Path, locate: UiLocator) -
 def _interface_packages(
     repo: Path, plugins: Mapping[str, Plugin], interface_types: InterfaceTypes | None
 ) -> list[UiPackage]:
-    """An interface package is `interfaces/<name>/` with the Python package `shelter_<name>`,
-    and its UI is the shared module `packages/<name>/`. The kernel imports it by name only:
-    it depends on no interface (§3). `plugins`: those with no UI of their own, by id."""
+    """An interface package is `packages/<name>/` with the Python package
+    `src/shelter_<name>/`; its UI is the shared module in the same folder, with a
+    `package.json`. The kernel imports it by name only: it depends on no interface (§3).
+    `plugins`: those with no UI of their own, by id."""
     read = interface_types or package_entity_types
     found: list[UiPackage] = []
-    for interface in sorted((repo / "interfaces").glob("*")):
-        name = interface.name
-        ui = repo / "packages" / name
-        if not _has_sources(ui, repo):
+    for ui in sorted((repo / "packages").glob("*")):
+        name = ui.name
+        if not (ui / "src" / f"shelter_{name}").is_dir() or not (ui / "package.json").is_file():
             continue
         types = read(f"shelter_{name}")
         operations: dict[str, OperationSpec] = {}

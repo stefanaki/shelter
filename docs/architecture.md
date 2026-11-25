@@ -89,13 +89,13 @@ tool from the start (D19), the agent's snapshot and `state` tool (D20).
 ```
 packages/sdk/         shelter-core: the SDK (§4). Depends on pydantic and httpx only.
 apps/hub/             shelter: the kernel (§5), the CLI, the DB and its migrations.
-interfaces/media/     shelter-media: StreamSource, Library, Player, Tv, AudioOutput and
-                      their values.
 plugins/<p>/          shelter-<p>: agent, media, automation, notify, tapo, spotify, …
                       Each has its Python, its ui/ and its tests, as v2. <p> is the
                       plugin id.
 packages/ui/          @shelter/sdk: the plugin UI SDK, a shared module of the shell.
-packages/media/       @shelter/media: the media interfaces' UI, a shared module.
+packages/media/       shelter-media and @shelter/media: the media interfaces (StreamSource,
+                      Library, Player, Tv, AudioOutput and their values) and their UI, a
+                      shared module.
 web/                  the shell.
 webos/                the TV app and the launcher, as v2.
 scripts/              repo-wide checks: the direction of dependencies below.
@@ -491,8 +491,9 @@ plugins/<p>/
 - A leaf module imports neither `connection.py` nor `entities.py`, so it tests alone.
 - Operations stay thin and call into leaf modules. A device adapter is a leaf module;
   `entities.py` holds the state model and the entity class.
-- An interface package has `src/shelter_<i>/` with one module per interface. Its UI is the
-  shared module `packages/<i>/`, an npm package like a plugin's `ui/`.
+- An interface package is `packages/<i>/`: a Python package `src/shelter_<i>/` with one
+  module per interface, and beside it in the same folder its UI, a shared module and an npm
+  package (`package.json`, the TypeScript in `src/`) like a plugin's `ui/`.
 
 ## 5. The kernel
 
@@ -839,7 +840,8 @@ export default {
   no entities, so home and the catalog offer every entity; v2's kept a page's entities off
   home.
 - **Shared modules.** The shell serves `@shelter/sdk` and `@shelter/media`, the npm packages
-  `packages/ui/` and `packages/media/` (an interface package's UI is `packages/<i>/`). The
+  `packages/ui/` and `packages/media/` (an interface package's UI is in its folder,
+  `packages/<i>/`). The
   SDK holds the design system, the layout primitives, charts, forms and the generic hooks
   (`useEntity`, `useEntities`, `call`, `useQuery`, `useTopic`, `useEvent`, `routeUrl`,
   `usePageRoute`). A component of one domain goes in that domain's module.
@@ -847,8 +849,8 @@ export default {
   map (an operation id with its arguments and its result), so after
   `const tapo = operations<TapoOperations>()`, `tapo.call(light.id, "tapo.light.set", {on:
   true})` is checked. `call` with a plain string is for an id known only at run time.
-  Typegen finds a plugin's UI as the hub does (§4.8) and an interface package's at
-  `packages/<i>/`, with the entity types the modules of `shelter_<i>` define; it
+  Typegen finds a plugin's UI as the hub does (§4.8) and an interface package's UI in its
+  folder `packages/<i>/`, with the entity types the modules of `shelter_<i>` define; it
   imports that package by name, so the kernel still depends on no interface. The map
   `<Package>Operations` holds every operation of the package's types (and its
   connection's), each `{args: <Op id>Args, result}`, the result as serialized. The SDK's
@@ -887,9 +889,9 @@ routes, on the doubles of `plugins/media/tests/live_doubles.py`. Such a plugin n
 
 ## 10. Migration
 
-v3 was built on a branch while v2 on `main` ran the home: `packages/sdk/` and `apps/hub/` new from
-this document, then `interfaces/media/`, then the plugins one per slice, then the shell and
-the SDK (`docs/plan.md`).
+v3 was built on a branch while v2 on `main` ran the home: `packages/sdk/` and `apps/hub/`
+new from this document, then `packages/media/`, then the plugins one per slice, then the
+shell and the SDK (`docs/plan.md`).
 
 The cutover ran on the home on 2026-11-25; its checklist, `docs/cutover.md`, is at commit
 `c6185c6`. The `connections` and `clients` tables were kept, so connections, their secrets
