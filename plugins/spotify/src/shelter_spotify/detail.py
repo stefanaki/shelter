@@ -9,13 +9,12 @@ import html
 import re
 from collections.abc import Sequence
 
-from shelter_core import InvalidArguments
+from shelter_core import InvalidArguments, task_group
 from shelter_media import MediaDetail, MediaItem, MediaSection
 
 from shelter_spotify.items import URI, in_context, track_uri, uri_id
 from shelter_spotify.library import SEARCH_PAGE, AccountLibrary
 from shelter_spotify.models import Album, Artist, FullAlbum, Named, Playlist, SearchResult, Track
-from shelter_spotify.tasks import side_by_side
 
 TAG = re.compile(r"<[^>]*>")
 # Only what the page shows: an own playlist's answer carries its first 100 tracks too.
@@ -64,7 +63,7 @@ async def _album(library: AccountLibrary, spotify_id: str) -> MediaDetail:
 
 async def _playlist(library: AccountLibrary, native: str, spotify_id: str) -> MediaDetail:
     fields = {"fields": PLAYLIST_FIELDS}
-    async with side_by_side() as group:
+    async with task_group() as group:
         asked_me = group.create_task(library.me())
         asked = group.create_task(library.api.get(Playlist, f"/playlists/{spotify_id}", fields))
     me, playlist = asked_me.result(), asked.result()
@@ -82,7 +81,7 @@ async def _playlist(library: AccountLibrary, native: str, spotify_id: str) -> Me
 
 async def _artist(library: AccountLibrary, spotify_id: str) -> MediaDetail:
     artist = await library.api.get(Artist, f"/artists/{spotify_id}")
-    async with side_by_side() as group:
+    async with task_group() as group:
         listed = group.create_task(library.artist_albums(spotify_id, 0))
         found = group.create_task(_popular(library, artist))
     (albums, _), popular = listed.result(), found.result()

@@ -1,12 +1,12 @@
 """One item as its page shows it: facts, cast and crew, and its seasons, episodes or contents."""
 
+from shelter_core import task_group
 from shelter_media import MediaDetail, MediaItem, MediaPerson, MediaSection
 
 from shelter_jellyfin import items
 from shelter_jellyfin.dto import Item, Person
 from shelter_jellyfin.items import PLAYABLE, SHELVES
 from shelter_jellyfin.server import CHILD_ORDER, Server
-from shelter_jellyfin.together import together
 
 PEOPLE = 30
 CONTENTS = 60  # a collection's first page; its node browses the rest
@@ -15,7 +15,7 @@ PARENTS = {"CollectionFolder", "Series", "Season"}
 
 
 async def detail(server: Server, source: str, jf: str) -> MediaDetail:
-    async with together() as group:
+    async with task_group() as group:
         item = group.create_task(server.item(jf))
         ancestors = group.create_task(server.ancestors(jf))
     dto, above = item.result(), ancestors.result()
@@ -46,7 +46,7 @@ async def _sections(server: Server, source: str, dto: Item) -> tuple[MediaSectio
     if dto.type in PLAYABLE:
         return ()
     if dto.type == "Series":
-        async with together() as group:
+        async with task_group() as group:
             next_up = group.create_task(server.next_up(1, dto.id))
             episodes = group.create_task(server.episodes(dto.id))
         shown = _items(source, next_up.result())

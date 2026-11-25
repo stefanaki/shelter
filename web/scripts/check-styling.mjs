@@ -5,7 +5,7 @@
 // but media, supports, container and keyframes, hand-drawn SVG in TSX, or an icon set other
 // than Phosphor.
 //
-//     node web/scripts/check-styling.mjs       every file git tracks or would add, but v2/'s
+//     node web/scripts/check-styling.mjs       every file git tracks or would add
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -107,8 +107,7 @@ export function stylingProblems(paths, text) {
 function main() {
   const root = join(import.meta.dirname, "..", "..");
   const listed = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { cwd: root, encoding: "utf8" });
-  // v2/ is the quarry of the port: no check reads it.
-  const paths = listed.split("\n").filter((path) => path && !path.startsWith("v2/") && existsSync(join(root, path)));
+  const paths = listed.split("\n").filter((path) => path && existsSync(join(root, path)));
   const problems = stylingProblems(paths, (path) => readFileSync(join(root, path), "utf8"));
   for (const problem of problems) console.error(problem);
   if (problems.length > 0) process.exit(1);

@@ -3,7 +3,7 @@
 import type { CardSizes } from "@shelter/sdk";
 import { z } from "zod";
 
-export const BREAKPOINTS = ["lg", "md", "sm"] as const; // widest first
+const BREAKPOINTS = ["lg", "md", "sm"] as const; // widest first
 export type Breakpoint = (typeof BREAKPOINTS)[number];
 /** Each breakpoint's least main-column width, in px. */
 export const MIN_WIDTH: Record<Breakpoint, number> = { lg: 1200, md: 768, sm: 0 };
@@ -17,7 +17,7 @@ export interface Item {
   h: number;
 }
 
-export type Layouts = Partial<Record<Breakpoint, Item[]>>;
+type Layouts = Partial<Record<Breakpoint, Item[]>>;
 
 export interface Dashboard {
   version: 1;
@@ -73,7 +73,7 @@ const overlaps = (a: Item, b: { x: number; y: number; w: number; h: number }) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 /** The first free spot for a `w`×`h` card, row by row, left to right. */
-export function firstFree(items: Item[], w: number, h: number, columns: number): { x: number; y: number } {
+function firstFree(items: Item[], w: number, h: number, columns: number): { x: number; y: number } {
   const width = Math.min(w, columns);
   for (let y = 0; ; y++) {
     for (let x = 0; x + width <= columns; x++) {

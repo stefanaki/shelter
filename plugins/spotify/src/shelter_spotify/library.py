@@ -11,6 +11,7 @@ from shelter_core import (
     OperationFailed,
     OperationTimeout,
     describe_error,
+    task_group,
 )
 from shelter_media import Image, MediaItem, MediaKind, MediaPage, MediaSection
 
@@ -36,7 +37,6 @@ from shelter_spotify.models import (
     Track,
     User,
 )
-from shelter_spotify.tasks import side_by_side
 from shelter_spotify.webapi import WebApi
 
 PAGE = 50
@@ -76,7 +76,7 @@ class AccountLibrary:
 
     async def home(self) -> tuple[MediaSection, ...]:
         """The folders' first items as shelves; a shelf's node browses its folder."""
-        async with side_by_side() as group:
+        async with task_group() as group:
             asked = [group.create_task(self._folder(name, 0, SHELF)) for name in HOME]
         found = [task.result() for task in asked]
         return tuple(
@@ -107,7 +107,7 @@ class AccountLibrary:
             return self._page(shown, node, None, _next(more, offset))
         if kind == "album":
             paged = {"limit": PAGE, "offset": offset}
-            async with side_by_side() as group:
+            async with task_group() as group:
                 asked = group.create_task(self.api.get(Album, f"/albums/{spotify_id}"))
                 listed = group.create_task(
                     self.api.get(Page[Track], f"/albums/{spotify_id}/tracks", paged)
@@ -205,7 +205,7 @@ class AccountLibrary:
         uris = [self._uri(item) for item in shown]
         asked = list(dict.fromkeys(u for u in uris if u.startswith(SAVABLE)))
         chunks = [asked[i : i + CONTAINS] for i in range(0, len(asked), CONTAINS)]
-        async with side_by_side() as group:
+        async with task_group() as group:
             asked_chunks = [
                 group.create_task(
                     self.api.get(Contains, "/me/library/contains", {"uris": ",".join(chunk)})

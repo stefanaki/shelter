@@ -3,7 +3,7 @@
 // names with the ones it runs; then it reloads, but only while idle.
 import { useEffect, useRef } from "react";
 
-export const CHECK_EVERY_MS = 5 * 60_000;
+const CHECK_EVERY_MS = 5 * 60_000;
 const TIMEOUT_MS = 10_000;
 const PAGE = "/tv/";
 const ASSETS = "/tv/assets/";

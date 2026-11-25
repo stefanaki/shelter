@@ -3,13 +3,13 @@
 import { operations, type CallOptions, type KernelOperations, type OpenUrl } from "@shelter/sdk";
 import { useHub } from "./hub";
 
-export type KernelOp = keyof KernelOperations;
+type KernelOp = keyof KernelOperations;
 type Args<Op extends KernelOp> = KernelOperations[Op]["args"];
 type Result<Op extends KernelOp> = Promise<KernelOperations[Op]["result"]>;
 
 const kernel = operations<KernelOperations>();
 
-export function namespaceOf(op: KernelOp): string {
+function namespaceOf(op: KernelOp): string {
   return op.slice(0, op.indexOf("."));
 }
 

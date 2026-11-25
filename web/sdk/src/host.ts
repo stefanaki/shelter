@@ -48,7 +48,7 @@ export interface HostState {
   watchEvents(listener: (event: EventMessage) => void): () => void;
 }
 
-export type HostStore = Pick<StoreApi<HostState>, "getState" | "getInitialState" | "subscribe">;
+type HostStore = Pick<StoreApi<HostState>, "getState" | "getInitialState" | "subscribe">;
 
 let host: HostStore | null = null;
 

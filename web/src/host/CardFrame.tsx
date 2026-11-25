@@ -14,7 +14,7 @@ import { entityIcon, useEntityEntry } from "./loader";
 import { EntityCard } from "./Slot";
 import { toneInk } from "./toneInk";
 
-export type CardStatus = "running" | "degraded" | "offline";
+type CardStatus = "running" | "degraded" | "offline";
 
 // The dashboard's cell and gap.
 const CELL_REM = 5;
@@ -43,7 +43,7 @@ function toneStyle(tone: Tone): CSSProperties {
 
 /** Running when live on a healthy connection; degraded when restored or its connection has
  * a problem; offline without a state. */
-export function statusOf(entity: Entity, healthy: boolean): CardStatus {
+function statusOf(entity: Entity, healthy: boolean): CardStatus {
   const status = entity.state?.status;
   if (!entity.state || status === "offline") return "offline";
   return status === "live" && healthy ? "running" : "degraded";

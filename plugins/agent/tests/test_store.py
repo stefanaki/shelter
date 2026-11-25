@@ -105,8 +105,6 @@ async def test_runs_come_back_as_saved(store: AgentStore, clock: Clock) -> None:
     assert await store.run("r1") == saved
     assert await store.run("nope") is None
     assert [r.id for r in await store.session_runs(session)] == ["r1", "r2"]
-    assert [r.id for r in await store.runs(limit=10)] == ["r2", "r1"]
-    assert [r.id for r in await store.runs(limit=1)] == ["r2"]
     assert await store.runs_since(1005.0) == 1
 
 
@@ -139,7 +137,8 @@ async def test_deleting_a_conversation_forgets_its_runs(store: AgentStore) -> No
 
     assert await store.delete_conversation(gone) is True
     assert await store.delete_conversation(gone) is False
-    assert [r.id for r in await store.runs(limit=10)] == ["r2"]
+    assert await store.session_runs(gone) == []
+    assert [r.id for r in await store.session_runs(kept)] == ["r2"]
     assert [c.id for c in await store.conversations(limit=10)] == [kept]
 
 
@@ -152,7 +151,8 @@ async def test_prune_drops_old_runs_and_sessions(store: AgentStore, clock: Clock
 
     await store.prune(before=3000.0)
 
-    assert [r.id for r in await store.runs(limit=10)] == ["r2"]
+    assert await store.run("r1") is None
+    assert [r.id for r in await store.session_runs(new)] == ["r2"]
     assert [c.id for c in await store.conversations(limit=10)] == [new]
     assert await store.current_session("phone", idle=10_000) == new
 

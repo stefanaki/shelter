@@ -10,6 +10,7 @@ from typing import cast
 from pydantic import BaseModel, JsonValue, ValidationError
 from pydantic_core import PydanticSerializationError, to_jsonable_python
 from shelter_core import (
+    TARGET_PARAM,
     ConfirmationRequired,
     Hub,
     InvalidArguments,
@@ -26,7 +27,6 @@ from shelter_agent.store import AgentStore
 from shelter_agent.tools import (
     OWN_TOOLS,
     STATE,
-    TARGET,
     ForgetArgs,
     RememberArgs,
     ShowArgs,
@@ -74,9 +74,9 @@ class Steps:
                 if tool.op == STATE:
                     return finish("ok", self._read(run, args))
                 return finish("ok", result_text(await self._own(run, tool.op, args)))
-            target = args.pop(TARGET, None)
+            target = args.pop(TARGET_PARAM, None)
             if not isinstance(target, str):
-                raise InvalidArguments(f"{call.name} needs a {TARGET}")
+                raise InvalidArguments(f"{call.name} needs a {TARGET_PARAM}")
             step = step.model_copy(update={"target": target, "args": args})
             if not tool.confirm:
                 _announce(run, step)

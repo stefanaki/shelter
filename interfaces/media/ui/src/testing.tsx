@@ -5,7 +5,7 @@ import { ListCache, ListCacheContext } from "./cache";
 import { MediaClientContext, type MediaClient } from "./client";
 
 /** The media connection the tests' routes go through. */
-export const TEST_MEDIA = "media";
+const TEST_MEDIA = "media";
 
 /** A `render` wrapper that gives the media parts this client as the shell does: the media
  * connection `TEST_MEDIA`, and no player of its own unless `client` says. */

@@ -198,7 +198,8 @@ async def test_a_client_runs_one_request_at_a_time(home: Rig) -> None:
         with pytest.raises(ConnectionUnavailable):
             await home.agent.run(ask("again"), Person())
         first.cancel()
-    assert (await home.store.runs(5))[0].outcome == "cancelled"
+    saved = await home.store.run(person.events[-1].run)
+    assert saved is not None and saved.outcome == "cancelled"
 
 
 async def test_it_remembers_and_forgets_a_fact(home: Rig) -> None:
@@ -274,7 +275,8 @@ async def test_a_run_cancelled_again_while_it_saves_is_saved_before_it_ends(home
 
     assert run.cancelled()
     assert [(e.event, e.outcome) for e in person.events[-1:]] == [("done", "cancelled")]
-    assert (await home.store.runs(5))[0].outcome == "cancelled"
+    saved = await home.store.run(person.events[-1].run)
+    assert saved is not None and saved.outcome == "cancelled"
 
 
 def is_snapshot(message: Message) -> bool:

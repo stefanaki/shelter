@@ -6,9 +6,9 @@ from collections.abc import AsyncGenerator
 
 
 @contextlib.asynccontextmanager
-async def side_by_side() -> AsyncGenerator[asyncio.TaskGroup]:
-    """A task group that raises its first error as it is, not in an `ExceptionGroup`, so
-    the error keeps its wire code."""
+async def task_group() -> AsyncGenerator[asyncio.TaskGroup]:
+    """A task group that raises its first error as it is, not in an `ExceptionGroup`, so an
+    operation's error keeps its wire code."""
     try:
         async with asyncio.TaskGroup() as group:
             yield group

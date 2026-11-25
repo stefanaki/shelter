@@ -1,4 +1,4 @@
-# Shelter v3 dev commands. v2/ is the quarry: no target builds or checks it.
+# Shelter v3 dev commands.
 .DEFAULT_GOAL := help
 
 .PHONY: help install check lint fmt test ui-e2e ui-baseline typegen typegen-check build dev-web deploy tailscale tv tv-install

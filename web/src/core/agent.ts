@@ -11,7 +11,7 @@ const AGENT_PLUGIN = "agent";
 const CHAT = "chat";
 const READ_ALOUD_KEY = "shelter.readAloud";
 
-export interface AgentInfo {
+interface AgentInfo {
   available: boolean;
   /** Why this client may not ask, while it may not. */
   reason: Reason | null;
@@ -21,7 +21,7 @@ export interface AgentInfo {
 
 const NO_AGENT: AgentInfo = { available: false, reason: null, model: null };
 
-export interface AgentState {
+interface AgentState {
   /** The running agent connection whose channel the store uses; null when none runs. */
   connection: string | null;
   /** null until the hub said whether this client may use the assistant. */
