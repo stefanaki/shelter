@@ -103,7 +103,8 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 32 | Media: the engine and live pictures | L | todo |
 | 33 | Media: the screen | L | todo |
 | 34 | Media: the player in the shell and the TV app | L | todo |
-| 35 | Jellyfin | L | todo |
+| 35a | Jellyfin: the library | M | todo |
+| 35b | Jellyfin: the page and the card | M | todo |
 | 36 | Spotify | L | todo |
 | 37 | Webcam | S | todo |
 | 38 | The audit: nothing dropped, nothing stale | M | todo |
@@ -1205,14 +1206,22 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From 28a:** the shell sets `MediaClientContext.ownPlayer` to this client's player
   (v2's store `ownPlayer`).
 
-### 35. Jellyfin
-- **Build:** the library on `Library`, `set_played`, the relay, the page and cards. Its
-  `UrlStream` URLs are relay paths, not v2's `/api/media/<source>/stream/…`.
-- **From v2:** `plugins/jellyfin/`.
+### 35a. Jellyfin: the library
+- **Build:** the library on `Library`, `set_played`, `stream`, the relay, `image` and
+  `progress`. Its `UrlStream` URLs are relay paths, not v2's `/api/media/<source>/stream/…`.
+- **From v2:** `plugins/jellyfin/` but `ui/`.
 - **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (in git at `531b6b5`)
   join `kernel/tests/test_form_plugins.py`, and its id joins
   `test_every_shipped_plugin_is_installed`.
-- **Done when:** its tests and the e2e spec pass.
+- **Done when:** its tests pass; the rows of its operations are in slice 39's table.
+
+### 35b. Jellyfin: the page and the card
+- **Build:** the page and the library's card on the v3 registration and `@shelter/media`;
+  its `types.gen.ts`.
+- **From v2:** `plugins/jellyfin/ui/`, `web/e2e/jellyfin.ts`, `jellyfin.spec.ts` and
+  `film.webm`.
+- **Done when:** its tests and the e2e spec pass; the hub finds its UI
+  (v2's `test_the_hub_finds_the_plugin_and_its_ui`).
 - **From 16c:** the fake hub's `jellyfin` option returns (v2's `web/e2e/hub.ts`, in git at
   `e7a791c`), with `jellyfin.ts`'s results, page and artwork, and the stream route that
   serves `film.webm`.
