@@ -1,8 +1,8 @@
 // A scripted hub on the v3 wire (architecture §5.4): the WebSocket sends `hello`, then `sync`
 // and a `state` per entity, and answers calls and channels; the fixture's and the gallery's
 // UIs come from `fixture.ts` and `gallery.ts`, the repository's plugins' UIs from their builds
-// (`plugins.ts`), the agent connection's channel and operations from `agent.ts` and the kernel
-// operations' results from `admin.ts`; other /api requests fail as a hub without data would.
+// (`plugins.ts`), the agent connection's channel and operations from `agent.ts`, this client's
+// screen from `player.ts` and the kernel operations' results from `admin.ts`; other /api requests fail as a hub without data would.
 import type { Page, WebSocketRoute } from "@playwright/test";
 import type { CallMessage, ChannelMessage, ClientMessage, ConnectionOut, HubMessage, JsonValue, PairStartOut, PendingOut, Role } from "../sdk/src/wire.gen";
 import { answerAdmin, CLIENT, NOW } from "./admin";
@@ -14,6 +14,7 @@ import { artwork, MEDIA_ART, GALLERY_CONNECTION, GALLERY_FIXTURES, GALLERY_MODUL
 import { answerJellyfin, FILM, JELLYFIN_CONNECTIONS, JELLYFIN_FIXTURES, JELLYFIN_STREAM } from "./jellyfin";
 import { NEWS_IMAGES, newsFixtures, newsImage } from "./news";
 import { AUTOMATION_CONNECTION, CLUSTER_CONNECTION, CLUSTER_FIXTURES, CLUSTER_RESULTS, livePicture, LIVE_ROUTES, NEWS_CONNECTION, PLUGIN_CONNECTIONS, PLUGIN_SIZED, SPOTIFY_CONNECTION, uiFile, WEBCAM_CONNECTION } from "./plugins";
+import { FakeScreen, SCREEN_CHANNEL, webPlayerFixtures } from "./player";
 import { answerSpotify, COVER, SPOTIFY_ART, SPOTIFY_FIXTURES } from "./spotify";
 
 function connection(id: string, name: string): ConnectionOut {
@@ -61,6 +62,9 @@ export interface HubOptions {
   /** Add the automation connection with a scene, an automation with triggers and the
    * Automations page. */
   automations?: boolean;
+  /** This client is a screen of the media connection, with Spotify's desk speakers playing;
+   * `film`: the media connection plays a film on it at once. */
+  webPlayer?: boolean | "film";
 }
 
 /** The fixture's lamp and sensor and each plugin's cards, at each size. */
@@ -86,6 +90,8 @@ class FakeHub {
   private readonly states = new Map<string, Record<string, JsonValue>>();
   private readonly lights = new Set<string>();
   private readonly agentChannel: ((message: ChannelMessage) => void) | null;
+  private readonly screen: FakeScreen | null;
+  private names = new Map<string, string>();
 
   constructor(
     private readonly ws: WebSocketRoute,
@@ -94,10 +100,12 @@ class FakeHub {
     private readonly agent: FakeAgent | null,
   ) {
     this.agentChannel = agent && agent.socket((message) => this.send(message), () => void ws.close());
+    this.screen = options.webPlayer ? new FakeScreen((message) => this.send(message), options.webPlayer === "film", (id) => this.names.get(id) ?? id) : null;
   }
 
   open(connections: ConnectionOut[], fixtures: Fixture[]): void {
     const view = viewFor(this.role, connections, fixtures);
+    this.names = new Map(view.fixtures.map((f) => [f.entity.id, f.entity.name]));
     this.send({ type: "hello", client: CLIENT(this.role), version: "3.0.0", locale: "en" });
     this.send({ type: "sync", connections: view.connections, entities: view.fixtures.map((f) => f.entity) });
     for (const { entity, value } of view.fixtures) {
@@ -120,6 +128,7 @@ class FakeHub {
     if (message.type === "call") return this.call(message);
     if (message.channel === "ping") return this.send({ type: "channel", channel: "ping" });
     if (message.channel === AGENT_CHANNEL && this.agentChannel) return this.agentChannel(message);
+    if (message.channel === SCREEN_CHANNEL && this.screen) return this.screen.channel(message);
     if (message.channel === "pairing" && this.role === "owner") {
       this.send({ type: "channel", channel: "pairing", pending: this.options.pending ?? [] });
     }
@@ -127,23 +136,26 @@ class FakeHub {
 
   /** `fixture.light.set` on a light merges its arguments into the light's state, which
    * arrives before the result; with `automations`, its queries answer from `automations.ts`,
-   * with `cluster` from `plugins.ts`, with `spotify` the library's queries and the players'
-   * queue from `spotify.ts`, and with `jellyfin` the library's queries and the screens' play
-   * from `jellyfin.ts`; `admin.ts` answers the kernel's operations and the setup actions,
-   * `agent.ts` the agent connection's; any other call is not found. */
+   * with `cluster` from `plugins.ts`, with `spotify` (or `webPlayer`, for its desk speakers)
+   * the library's queries and the players' queue from `spotify.ts`, with `jellyfin` the
+   * library's queries and the screens' play from `jellyfin.ts`, and with `webPlayer` this
+   * client's player from `player.ts`; `admin.ts` answers the kernel's operations and the
+   * setup actions, `agent.ts` the agent connection's; any other call is not found. */
   private call({ id, target, op, args = {} }: CallMessage): void {
     const state = this.states.get(target);
     if (op === "fixture.light.set" && state && this.lights.has(target)) {
       this.setState(target, { ...state, ...args });
       return this.send({ type: "result", id, ok: true, result: null, error: null });
     }
+    const screen = this.screen?.call(target, op, args);
+    if (screen !== undefined) return this.send({ type: "result", id, ok: true, result: screen, error: null });
     const automation = this.options.automations ? answerAutomation(target, op) : undefined;
     if (automation !== undefined) return this.send({ type: "result", id, ok: true, result: automation, error: null });
     const cluster = this.options.cluster && target === CLUSTER_CONNECTION.id ? CLUSTER_RESULTS[op] : undefined;
     if (cluster !== undefined) return this.send({ type: "result", id, ok: true, result: cluster, error: null });
     const jellyfin = this.options.jellyfin ? answerJellyfin(target, op, args) : undefined;
     if (jellyfin !== undefined) return this.send({ type: "result", id, ok: true, result: jellyfin, error: null });
-    const spotify = this.options.spotify ? answerSpotify(target, op, args) : undefined;
+    const spotify = this.options.spotify || this.options.webPlayer ? answerSpotify(target, op, args) : undefined;
     if (spotify !== undefined) return this.send({ type: "result", id, ok: true, result: spotify, error: null });
     const answer = target === AGENT.id ? (this.agent?.call(op, this.role) ?? null) : answerAdmin(target, op, args, { ...this.options, role: this.role });
     if (answer && "result" in answer) return this.send({ type: "result", id, ok: true, result: answer.result, error: null });
@@ -159,8 +171,8 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
   if (options.runningClock) await page.clock.setSystemTime(NOW * 1000);
   else await page.clock.setFixedTime(NOW * 1000);
   const agent = options.agent ? new FakeAgent(options.runs ?? []) : null;
-  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, ...(options.cluster ? [CLUSTER_CONNECTION] : []), ...(options.news ? [NEWS_CONNECTION] : []), ...(options.automations || options.cards ? [AUTOMATION_CONNECTION] : []), ...(options.cards ? [WEBCAM_CONNECTION] : []), NOTES, AGENT, NOTIFY, ...(options.gallery ? [GALLERY_CONNECTION] : []), ...(options.spotify ? [SPOTIFY_CONNECTION] : []), ...(options.jellyfin ? JELLYFIN_CONNECTIONS : []), ...(options.gallery || options.spotify || options.jellyfin || options.cards ? [MEDIA_CONNECTION] : [])];
-  const fixtures = [...FIXTURES, ...(options.cards ? CARDS.map((s) => s.fixture) : []), ...(options.cluster ? CLUSTER_FIXTURES : []), ...(options.news ? newsFixtures(NOW) : []), ...(options.automations ? AUTOMATION_FIXTURES : []), SHOPPING, ...(options.gallery ? GALLERY_FIXTURES : []), ...(options.spotify ? SPOTIFY_FIXTURES : []), ...(options.jellyfin ? JELLYFIN_FIXTURES : [])];
+  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, ...(options.cluster ? [CLUSTER_CONNECTION] : []), ...(options.news ? [NEWS_CONNECTION] : []), ...(options.automations || options.cards ? [AUTOMATION_CONNECTION] : []), ...(options.cards ? [WEBCAM_CONNECTION] : []), NOTES, AGENT, NOTIFY, ...(options.gallery ? [GALLERY_CONNECTION] : []), ...(options.spotify || options.webPlayer ? [SPOTIFY_CONNECTION] : []), ...(options.jellyfin ? JELLYFIN_CONNECTIONS : []), ...(options.gallery || options.spotify || options.jellyfin || options.cards || options.webPlayer ? [MEDIA_CONNECTION] : [])];
+  const fixtures = [...FIXTURES, ...(options.cards ? CARDS.map((s) => s.fixture) : []), ...(options.cluster ? CLUSTER_FIXTURES : []), ...(options.news ? newsFixtures(NOW) : []), ...(options.automations ? AUTOMATION_FIXTURES : []), SHOPPING, ...(options.gallery ? GALLERY_FIXTURES : []), ...(options.spotify ? SPOTIFY_FIXTURES : []), ...(options.jellyfin ? JELLYFIN_FIXTURES : []), ...(options.webPlayer ? webPlayerFixtures(options.spotify ?? false) : [])];
   await page.routeWebSocket(/\/api\/ws$/, (ws) => {
     if (options.unpaired) return void ws.close({ code: 4401, reason: "not paired" });
     new FakeHub(ws, options.role ?? "owner", options, agent).open(connections, fixtures);

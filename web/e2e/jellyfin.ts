@@ -172,7 +172,9 @@ export function answerJellyfin(target: string, op: string, args: Json): JsonValu
   return undefined;
 }
 
-export const FILM_ID = String(FILMS[0]!.id);
+/** The film the library resumes first; the hub's `webPlayer: "film"` plays it here. */
+export const FILM_ITEM: Json = FILMS[0]!;
+export const FILM_ID = String(FILM_ITEM.id);
 
 /** The media connection's stream route for the library, and the film it serves. */
 export const JELLYFIN_STREAM = /\/c\/media\/stream\/jellyfin\.library\/.+$/;
