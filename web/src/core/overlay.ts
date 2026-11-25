@@ -3,7 +3,7 @@
 // a state message for the entity has arrived since it was sent. The result and the state
 // change travel separately and may arrive in either order (architecture §5.4).
 
-type Patch = Record<string, unknown>;
+export type Patch = Record<string, unknown>;
 
 export interface Overlay {
   callId: number;

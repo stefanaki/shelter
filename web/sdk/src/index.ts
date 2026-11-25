@@ -12,13 +12,14 @@ export {
   type Entity,
   type EntityState,
   type HostState,
+  type HostStore,
   type OpenPage,
   type PageRoute,
 } from "./host";
-export { call, operations } from "./operations";
+export { call, operations, type Operation, type Operations } from "./operations";
 export { useQuery } from "./query";
 export { routeUrl } from "./routes";
-export type { CardSize, CardSizes, EntityUi, IconType, PluginUi } from "./plugin-ui";
+export type { CardSize, CardSizes, Cells, EntityUi, IconType, PageUi, PluginUi } from "./plugin-ui";
 export { CallFailed } from "./errors";
 export { ApiFailure, http } from "./http";
 export {
@@ -31,6 +32,7 @@ export {
   translator,
   useLocale,
   type Translate,
+  type Vars,
 } from "./i18n";
 export { useNow } from "./time";
 export { hexTone, kelvinTone, type Tone } from "./tone";

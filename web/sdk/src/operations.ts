@@ -8,13 +8,13 @@ import { hostState, type CallOptions } from "./host";
 import { useQuery, type QueryOptions, type QueryState } from "./query";
 
 /** One entry of an operations map: the operation's arguments and its result. */
-interface Operation {
+export interface Operation {
   args: object;
   result: unknown;
 }
 
 /** `call`, `query` and `useQuery` for the operations of one map, keyed by operation id. */
-interface Operations<Ops extends Record<keyof Ops, Operation>> {
+export interface Operations<Ops extends Record<keyof Ops, Operation>> {
   /** Failures are already shown to the person; the promise still rejects, so
    * `.catch(() => undefined)` it. */
   call<Op extends keyof Ops & string>(

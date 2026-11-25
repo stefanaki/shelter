@@ -5,7 +5,7 @@
 // stop.
 import type { ChannelMessage } from "@shelter/sdk";
 
-type TopicListener = (msg: ChannelMessage) => void;
+export type TopicListener = (msg: ChannelMessage) => void;
 
 interface Watch {
   channel: string;

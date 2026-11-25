@@ -26,7 +26,7 @@ import * as overlay from "./overlay";
 import { TopicWatches } from "./topics";
 import { shownPages, type ShownPage } from "./view";
 
-interface Notice {
+export interface Notice {
   id: number;
   text: string;
 }
@@ -49,7 +49,7 @@ export interface HubState extends HostState {
   t: Translate;
 }
 
-interface HubActions {
+export interface HubActions {
   handle(message: HubMessage): void;
   setStatus(status: ConnStatus): void;
   /** Tells the person that something they asked for did not work, and why. */
@@ -62,7 +62,7 @@ interface HubActions {
   setHidden(hidden: boolean): void;
 }
 
-type Store = HubState & HubActions;
+export type Store = HubState & HubActions;
 
 const LOCALE_KEY = "shelter.locale";
 export const PAIRING_CHANNEL = "pairing";

@@ -114,7 +114,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 36b | Spotify: the page and the cards | M | done (0442ae5) |
 | 37 | Webcam | S | done (92652d8) |
 | 38a | The audit: nothing dropped | L | done (1b76f92) |
-| 38b | The audit: nothing stale, and `v2/` goes | M | todo |
+| 38b | The audit: nothing stale, and `v2/` goes | M | done (aab9fc1) |
 | 38c | The audit: as described | M | todo |
 | 39a | Cutover: `shelter import-v2` | M | done (2a98bab) |
 | 39b | Cutover: the checklist, `deploy`, and the run on the home | S | todo |
@@ -1439,6 +1439,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   **Duplicate code:** `plugins/spotify`'s `tasks.side_by_side` and `plugins/jellyfin`'s
   `together.py` both give a `TaskGroup`'s first error. One moves into core if it is clearly
   SDK material (`feat(core)`, tested, in the architecture); else this entry says why not.
+  **Names kept:** `EntityOut`, `PageOut`, `usePageRoute` and the TV's `api.gen.ts` are v3
+  names of the same spelling as v2's, and stay.
 - **Architecture:** §11.
 - **Done when:** `v2/` does not exist; the search finds nothing; `make check` is green.
 

@@ -33,7 +33,7 @@ export function formatNumber(value: number | null | undefined, locale: Locale, u
   return unit ? `${n} ${unit}` : n;
 }
 
-type Vars = Record<string, string | number>;
+export type Vars = Record<string, string | number>;
 export type Translate<K extends string> = (key: K, vars?: Vars) => string;
 
 /** A lookup for one catalog: `{name}` placeholders are filled from `vars`. */

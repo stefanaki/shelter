@@ -6,7 +6,7 @@ import { cloneLayout, moveElement, verticalCompactor, type Layout, type LayoutIt
 /** The layout key of the card being dropped. */
 export const DROP_ID = "__catalog-drop__";
 
-interface GridGeometry {
+export interface GridGeometry {
   /** The grid's left and top edges in viewport px. */
   left: number;
   top: number;
