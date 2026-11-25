@@ -195,8 +195,7 @@ def forbidden_imports(root: Path) -> list[Violation]:
     return violations
 
 
-def main() -> int:
-    root = Path(__file__).resolve().parent.parent
+def main(root: Path) -> int:
     violations = forbidden_imports(root)
     for violation in violations:
         print(f"{violation.file}: imports {violation.imported}", file=sys.stderr)
@@ -207,4 +206,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(Path(__file__).resolve().parent.parent))

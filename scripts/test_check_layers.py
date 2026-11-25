@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from check_layers import Layer, Violation, forbidden_imports, python_packages
+from check_layers import Layer, Violation, forbidden_imports, main, python_packages
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -152,3 +152,17 @@ def test_an_allowed_import_passes(tree: Path, path: str, text: str) -> None:
     write(tree, path, text)
 
     assert forbidden_imports(tree) == []
+
+
+def test_the_check_prints_a_violation_and_fails(
+    tree: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(tree, "kernel/src/shelter/run.py", "import shelter_tapo\n")
+
+    assert main(tree) == 1
+    assert capsys.readouterr().err == "kernel/src/shelter/run.py: imports shelter_tapo\n"
+
+
+def test_the_check_passes_a_clean_tree(tree: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(tree) == 0
+    assert capsys.readouterr().out == "Layer check: OK\n"
