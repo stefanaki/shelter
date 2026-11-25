@@ -1,5 +1,6 @@
 """The media connection's byte proxy (§7.2): `image/<library>/<ref>?w=<width>`, artwork for
-`<img>`, and `stream/<source>/<path>`, a stream's bytes for `<video>`."""
+`<img>`; `stream/<source>/<path>`, a stream's bytes for `<video>`; and `live/<source>/…`, a
+stream source's live picture through the engine."""
 
 from shelter_core import (
     Caller,
@@ -13,9 +14,12 @@ from shelter_core import (
     RouteResponse,
     State,
 )
-from shelter_media import Image, Library, LibraryState, StreamSource
+from shelter_media import Image, Library, LibraryState
 
+from shelter_media_plugin.go2rtc import PROCESS, Go2rtc
 from shelter_media_plugin.images import MAX_WIDTH, MIN_WIDTH, ImageCache, checked, image_width
+from shelter_media_plugin.live import STREAM_SOURCE, LiveFeeds
+from shelter_media_plugin.machine import LocalMachine, Machine
 from shelter_media_plugin.relay import asked, passed_on
 from shelter_media_plugin.settings import MediaSettings
 
@@ -25,20 +29,43 @@ IMAGE_TIMEOUT = 10.0
 STREAM_TIMEOUT = 30.0
 # A ref names one version of an image (Jellyfin's tag), so a browser may keep it.
 IMAGE_CACHE_CONTROL = "private, max-age=86400"
-# The proxies' types: an interface is generic in its state model, and a proxy's is any of it.
+# A cold feed's first picture, after its source's `stream` and the engine's sync.
+LIVE_TIMEOUT = 40.0
+LIVE_HEADERS = {"cache-control": "no-store"}
+# The proxy's type: an interface is generic in its state model, and a proxy's is any of it.
 LIBRARY: type[Library[LibraryState]] = Library
-STREAM_SOURCE: type[StreamSource[State]] = StreamSource
 
 
 class Media(Connection[MediaSettings]):
-    def __init__(self, host: ConnectionHost[MediaSettings]) -> None:
+    def __init__(self, host: ConnectionHost[MediaSettings], machine: Machine | None = None) -> None:
         super().__init__(host)
         self._images = ImageCache()
+        self._engine = Go2rtc(
+            settings=self.settings,
+            machine=machine or LocalMachine(),
+            processes=self.processes,
+            store=self.store,
+            http=self.http,
+            log=self.log,
+        )
+        self._live = LiveFeeds(self.hub, self._engine, self.log)
         self.route("image/{library}/{ref:path}", self._image, guests=True, timeout=IMAGE_TIMEOUT)
         self.route("stream/{source}/{path:path}", self._stream, guests=True, timeout=STREAM_TIMEOUT)
+        self.route("live/{source}/mjpeg", self._mjpeg, guests=True, timeout=LIVE_TIMEOUT)
+        self.route("live/{source}/snapshot.jpg", self._snapshot, guests=True, timeout=LIVE_TIMEOUT)
 
     async def start(self) -> None:
-        pass
+        # It runs on from before this start: a hub restart leaves viewers watching. The
+        # feeds sync it once the stream sources have come.
+        self.processes.keep(PROCESS)
+        self._live.watch()
+        self.spawn(self._live.serve())
+
+    async def stop(self) -> None:
+        await self._live.off()
+
+    async def health(self) -> str | None:
+        return self._engine.problem
 
     async def _image(self, request: RouteRequest) -> RouteResponse:
         library_id, ref = request.values["library"], request.values["ref"]
@@ -61,6 +88,17 @@ class Media(Connection[MediaSettings]):
         source = self._visible(STREAM_SOURCE, source_id, request.caller)
         relayed = await source.relay(request.values["path"], request.query, asked(request.headers))
         return await passed_on(relayed, f"{source_id} stream")
+
+    async def _mjpeg(self, request: RouteRequest) -> RouteResponse:
+        source = self._visible(STREAM_SOURCE, request.values["source"], request.caller)
+        stream = await self._live.mjpeg(source)
+        headers = {"content-type": stream.content_type, **LIVE_HEADERS}
+        return RouteResponse(200, headers, stream.chunks, stream.close)
+
+    async def _snapshot(self, request: RouteRequest) -> RouteResponse:
+        source = self._visible(STREAM_SOURCE, request.values["source"], request.caller)
+        jpeg = await self._live.snapshot(source)
+        return RouteResponse(200, {"content-type": "image/jpeg", **LIVE_HEADERS}, jpeg)
 
     def _visible[E: Entity[State]](self, type: type[E], entity_id: str, caller: Caller) -> E:
         """A proxy of the running source `entity_id`, if `caller` may see it."""
