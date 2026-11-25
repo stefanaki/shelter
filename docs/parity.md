@@ -10,6 +10,7 @@ it. A row is open only while its function has no v3 test and no row in the archi
 On the home (`docs/cutover.md`, "Check each row"), the rows to check by hand are those of
 §1 and §2: each is a function a person, the agent or a plugin uses. `make check` runs the
 tests of §3 and §5.
+The owner checked these rows on the home on 2026-11-25; all passed.
 
 A v2 document or file is read at that commit, for example
 `git show 8a05c5b:docs/architecture.md` or `git show 8a05c5b:hub/tests/test_hub.py`. A v2
