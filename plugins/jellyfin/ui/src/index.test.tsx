@@ -1,8 +1,10 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { OpenPageContext, type MediaDetail, type MediaItem, type MediaSection, type PageOut } from "@shelter/sdk";
-import { Card, entity, fakeHost, MemoryRoute } from "@shelter/sdk/testing";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { OpenPageContext } from "@shelter/sdk";
+import { MediaRoute } from "@shelter/media/testing";
+import { Card, entity, fakeHost } from "@shelter/sdk/testing";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import JellyfinUi from "./index";
+import type { MediaDetail, MediaItem, MediaSection } from "./types.gen";
 
 /** From md, where the toolbar holds the search field and the picker's list is a popover. */
 beforeEach(() => {
@@ -15,7 +17,8 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 const LIB = "jellyfin.library";
-const PAGE: PageOut = { id: LIB, connection: "jellyfin", title: "Jellyfin", icon: "film", entities: [LIB], queries: [] };
+const LIBRARY = entity(LIB, ["jellyfin.library", "media.library", "media.stream_source"], { server: "Den (Jellyfin 10.10.3)", features: { streams: true } }, { name: "Jellyfin", guests: true });
+const LIBRARY_PAGE = JellyfinUi.pages.find((p) => p.id === "library")!;
 const id = (n: string) => `${LIB}:item:${n.repeat(32)}`;
 const item = (n: string, title: string, extra: Partial<MediaItem> = {}): MediaItem => ({
   id: id(n),
@@ -72,8 +75,10 @@ function detailOf(item: string, played: Set<string>): MediaDetail {
   return { item: mark(film), overview: "A boy in Paris.", year: 1959, genres: ["Drama"], rating: 8.1, parents: [FILMS], people: [{ name: "François Truffaut", role: "Director" }] };
 }
 
+type Args = Record<string, unknown>;
+
 /** A page of a library: two films, then Aguirre after the cursor; unwatched, Aguirre only. */
-function browse(args: Record<string, unknown>) {
+function browse(args: Args) {
   if (args.node === undefined) return { source: LIB, items: [{ ...FILMS, id: `${LIB}:latest`, title: "Recently added" }, FILMS, SHOWS] };
   if (args.node === SHOWS.id) return { source: LIB, items: [SERIES], total: 1 };
   if (args.unwatched) return { source: LIB, items: [AGUIRRE], total: 1 };
@@ -81,43 +86,48 @@ function browse(args: Record<string, unknown>) {
 }
 
 /** What a search finds of each kind it asks for. */
-function search(args: Record<string, unknown>) {
+function search(args: Args) {
   const kinds = (args.kinds as string[] | undefined) ?? ["movie", "series", "episode"];
   const found = [FILM, AGUIRRE, SERIES, PILOT].filter((i) => kinds.includes(i.kind));
   return { source: LIB, items: found, total: found.length };
 }
 
-const PLAYERS = [
-  entity("screen.tv", "media_player", { state: "idle" }, { name: "Living room TV", connection: "screen", capabilities: ["stream"] }),
-  entity("screen.bedroom", "media_player", { state: "idle" }, { name: "Bedroom TV", connection: "screen", capabilities: ["stream"] }),
-];
+const screenPlayer = (id: string, name: string) =>
+  entity(id, ["screen.player", "media.player"], { state: "idle", features: { streams: true } }, { name, connection: "screen" });
+const PLAYERS = [screenPlayer("screen.tv", "Living room TV"), screenPlayer("screen.bedroom", "Bedroom TV")];
 
+/** The library and two screens; it answers the library's queries and records every call. */
 function hub(role: "owner" | "guest" = "owner") {
-  const sent: { action: string; args: Record<string, unknown> }[] = [];
+  const sent: { target: string; op: string; args: Args }[] = [];
   const played = new Set<string>();
-  const host = fakeHost([entity(LIB, "media_source", {}, { name: "Jellyfin", connection: "jellyfin", capabilities: ["browse", "search", "stream"] }), ...PLAYERS], {
+  const host = fakeHost([LIBRARY, ...PLAYERS], {
     role,
-    pages: [PAGE],
-    answer(action, args) {
-      sent.push({ action, args });
-      if (action === "media.home") return HOME;
-      if (action === "media.browse") return browse(args);
-      if (action === "media.search") return search(args);
-      if (action === "media.detail") return detailOf(String(args.item), played);
-      if (action === "jellyfin.set_played") {
+    answer(target, op, sentArgs) {
+      const args = sentArgs as Args;
+      sent.push({ target, op, args });
+      if (op === "media.library.home") return HOME;
+      if (op === "media.library.browse") return browse(args);
+      if (op === "media.library.search") return search(args);
+      if (op === "media.library.detail") return detailOf(String(args.item), played);
+      if (op === "jellyfin.library.set_played") {
         if (args.played) played.add(String(args.item));
         else played.delete(String(args.item));
-        return null;
       }
       return null;
     },
   });
-  return { host, sent, ops: (name: string) => sent.filter((s) => s.action === name).map((s) => s.args) };
+  /** The calls of `op`: to the library, their arguments; to anything else, its target too. */
+  const ops = (op: string) => sent.filter((s) => s.op === op).map((s) => (s.target === LIB ? s.args : { target: s.target, ...s.args }));
+  return { host, ops };
 }
 
 /** The page under a route that moves as the page navigates. */
 function Routed({ start = [] }: { start?: string[] }) {
-  return <MemoryRoute start={start}>{JellyfinUi.page({ page: LIB })}</MemoryRoute>;
+  return (
+    <MediaRoute start={start}>
+      <LIBRARY_PAGE.view connection="jellyfin" />
+    </MediaRoute>
+  );
 }
 
 const at = () => document.querySelector("[data-path]")?.getAttribute("data-path");
@@ -145,7 +155,7 @@ test("home, then a series, a season and an episode played on the screen chosen",
   fireEvent.click(screen.getByRole("button", { name: "Twin Peaks" }));
 
   expect(await screen.findByRole("heading", { name: "Twin Peaks" })).toBeTruthy();
-  expect(ops("media.detail")).toEqual([{ source: LIB, item: SERIES.id }]);
+  expect(ops("media.library.detail")).toEqual([{ item: SERIES.id }]);
   // The next episode is marked, in the season that opens first.
   const first = screen.getByRole("list", { name: "Season 1" });
   expect(within(first).getAllByRole("listitem")[1]!.textContent).toContain("Next up");
@@ -156,7 +166,7 @@ test("home, then a series, a season and an episode played on the screen chosen",
   fireEvent.click(screen.getByRole("button", { name: /^Living room TV/ }));
   fireEvent.click(screen.getByRole("radio", { name: "Bedroom TV" }));
   fireEvent.click(within(second).getByRole("button", { name: `Play ${RETURN.title}` }));
-  expect(ops("media.play")).toEqual([{ player: "screen.bedroom", item: RETURN.id, resume: true }]);
+  expect(ops("media.player.play")).toEqual([{ target: "screen.bedroom", item: RETURN.id, resume: true }]);
 
   // Back leaves the series, not the season it showed.
   fireEvent.click(screen.getByRole("button", { name: "Back" }));
@@ -188,14 +198,13 @@ test("an episode names the way to it, and Back goes to its season", async () => 
 
 test("tiles and the hero show how far an item was watched, and a check once it was", async () => {
   const seen = item("7", "Stalker", { played: true });
-  fakeHost([entity(LIB, "media_source", {}, { connection: "jellyfin" })], {
-    pages: [PAGE],
-    answer: (action, args) =>
-      action === "media.home"
+  fakeHost([LIBRARY], {
+    answer: (_target, op, args) =>
+      op === "media.library.home"
         ? [{ id: "resume", title: "Continue watching", items: [FILM, seen] }]
-        : action === "media.detail" && args.item === seen.id
+        : op === "media.library.detail" && (args as Args).item === seen.id
           ? { item: seen }
-          : action === "media.browse"
+          : op === "media.library.browse"
             ? { source: LIB, items: [] }
             : null,
   });
@@ -223,9 +232,9 @@ test("a film resumes where it was left or plays from the start", async () => {
   expect(screen.getByText("1959 · 1 h 39 min · 8.1/10 · Drama")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Resume from 20:00" }));
   fireEvent.click(screen.getByRole("button", { name: "From the start" }));
-  expect(ops("media.play")).toEqual([
-    { player: "screen.tv", item: FILM.id, resume: true },
-    { player: "screen.tv", item: FILM.id, resume: false },
+  expect(ops("media.player.play")).toEqual([
+    { target: "screen.tv", item: FILM.id, resume: true },
+    { target: "screen.tv", item: FILM.id, resume: false },
   ]);
 });
 
@@ -236,11 +245,11 @@ test("marking a film watched asks again, and it can be unmarked", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Mark watched" }));
   fireEvent.click(await screen.findByRole("button", { name: "Mark unwatched" }));
   await screen.findByRole("button", { name: "Mark watched" });
-  expect(ops("jellyfin.set_played")).toEqual([
-    { source: LIB, item: FILM.id, played: true },
-    { source: LIB, item: FILM.id, played: false },
+  expect(ops("jellyfin.library.set_played")).toEqual([
+    { item: FILM.id, played: true },
+    { item: FILM.id, played: false },
   ]);
-  expect(ops("media.detail")).toHaveLength(3);
+  expect(ops("media.library.detail")).toHaveLength(3);
 });
 
 test("a library counts its films, and its sort, order and filter live in the route in place", async () => {
@@ -258,11 +267,11 @@ test("a library counts its films, and its sort, order and filter live in the rou
   fireEvent.click(screen.getByRole("button", { name: "Unwatched" }));
   expect(await screen.findByText("1 film")).toBeTruthy();
   expect(at()).toBe(`library/${FILMS.id}/added/reverse/unwatched`);
-  expect(ops("media.browse").filter((a) => a.node === FILMS.id)).toEqual([
-    { source: LIB, node: FILMS.id, sort: "title" },
-    { source: LIB, node: FILMS.id, sort: "added" },
-    { source: LIB, node: FILMS.id, sort: "added", reverse: true },
-    { source: LIB, node: FILMS.id, sort: "added", reverse: true, unwatched: true },
+  expect(ops("media.library.browse").filter((a) => a.node === FILMS.id)).toEqual([
+    { node: FILMS.id, sort: "title" },
+    { node: FILMS.id, sort: "added" },
+    { node: FILMS.id, sort: "added", reverse: true },
+    { node: FILMS.id, sort: "added", reverse: true, unwatched: true },
   ]);
 
   // Each change took the entry's place: Back leaves the library.
@@ -281,13 +290,13 @@ test("Back from a film shows the library as the person left it, with no new call
   fireEvent.click(await screen.findByRole("button", { name: "Aguirre" }));
   await screen.findByRole("heading", { name: "Aguirre" });
   expect(screen.getByRole("navigation", { name: "Where you are" }).textContent).toBe("FilmsAguirre");
-  const asked = ops("media.browse").length;
+  const asked = ops("media.library.browse").length;
 
   fireEvent.click(screen.getByRole("button", { name: "Back" }));
   expect(await screen.findByRole("button", { name: "Aguirre" })).toBeTruthy();
   expect(screen.getByRole("button", { name: /^The 400 Blows/ })).toBeTruthy();
   expect(screen.getByText("2 of 2")).toBeTruthy();
-  expect(ops("media.browse")).toHaveLength(asked);
+  expect(ops("media.library.browse")).toHaveLength(asked);
 });
 
 test("the search shows hits as the person types, and its results by kind", async () => {
@@ -316,7 +325,7 @@ test("the search shows hits as the person types, and its results by kind", async
   fireEvent.click(screen.getByRole("radio", { name: "Episodes 1" }));
   await waitFor(() => expect(at()).toBe("search/tw/episode"));
   expect(await screen.findByRole("button", { name: /Pilot/ })).toBeTruthy();
-  expect(ops("media.search").map((a) => a.kinds ?? "every kind")).toEqual(["every kind", ["movie"], ["series"], ["episode"], ["collection"]]);
+  expect(ops("media.library.search").map((a) => a.kinds ?? "every kind")).toEqual(["every kind", ["movie"], ["series"], ["episode"], ["collection"]]);
 });
 
 test("the card shows the first shelf; a tile opens its item in the page, More the shelf", async () => {
@@ -332,27 +341,25 @@ test("the card shows the first shelf; a tile opens its item in the page, More th
   fireEvent.click(screen.getByRole("button", { name: /The 400 Blows/ }));
   fireEvent.click(screen.getByRole("button", { name: "See all" }));
   expect(openPage.mock.calls).toEqual([
-    [LIB, ["item", FILM.id]],
-    [LIB, ["browse", `${LIB}:resume`]],
+    ["library", ["item", FILM.id]],
+    ["library", ["browse", `${LIB}:resume`]],
   ]);
 });
 
-test("a page whose library this device does not see says so", async () => {
-  const { host } = hub("guest");
-  act(() => host.setPages([{ ...PAGE, entities: [] }]));
+test("a page whose library this device does not see says so", () => {
+  fakeHost(PLAYERS, { role: "guest" });
   render(<Routed />);
-  await waitFor(() => expect(screen.getByText("This library is not shared with this device.")).toBeTruthy());
+  expect(screen.getByText("This library is not shared with this device.")).toBeTruthy();
 });
 
 test("a collection's contents: See all browses the whole of it", async () => {
   const box = item("c", "Truffaut", { kind: "collection", playable: false, browsable: true });
   const node = `${LIB}:item:${"c".repeat(32)}`;
-  fakeHost([entity(LIB, "media_source", {}, { connection: "jellyfin" })], {
-    pages: [PAGE],
-    answer: (action) =>
-      action === "media.detail"
+  fakeHost([LIBRARY], {
+    answer: (_target, op) =>
+      op === "media.library.detail"
         ? { item: box, sections: [{ id: "contents", title: "Contents", items: [FILM], node }] }
-        : action === "media.browse"
+        : op === "media.library.browse"
           ? { source: LIB, items: [] }
           : null,
   });

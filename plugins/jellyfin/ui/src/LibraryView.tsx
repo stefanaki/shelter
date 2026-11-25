@@ -1,5 +1,6 @@
 // A library: its count, sort, order and unwatched filter on one bar, over a grid that pages as
 // the person scrolls. The bar changes the place in place, so Back leaves the library.
+import { MediaGrid, useMediaBrowse, type ArtShape, type MediaList } from "@shelter/media";
 import {
   Button,
   DropdownMenu,
@@ -11,21 +12,16 @@ import {
   ErrorState,
   formatNumber,
   IconButton,
-  MediaGrid,
   PageHeader,
   Skeleton,
   Stack,
   Toggle,
   useLocale,
-  useMediaBrowse,
   usePageRoute,
-  type ArtShape,
-  type BrowseOrder,
-  type MediaList,
 } from "@shelter/sdk";
 import { ArrowsDownUpIcon, CaretDownIcon, EyeSlashIcon, FilmStripIcon, SortAscendingIcon } from "@phosphor-icons/react";
 import { useT, type Translate } from "./i18n";
-import { libraryPlace, orderOf, SORTS, useOpen } from "./nav";
+import { libraryPlace, orderOf, SORTS, useOpen, type LibraryOrder } from "./nav";
 import { marks } from "./WatchedMarks";
 
 export function LibraryView({ source, library, order: parts }: { source: string; library: string; order: readonly string[] }) {
@@ -40,7 +36,7 @@ export function LibraryView({ source, library, order: parts }: { source: string;
   );
 }
 
-function LibraryBar({ list, order, onOrder }: { list: MediaList; order: Required<BrowseOrder>; onOrder(next: BrowseOrder): void }) {
+function LibraryBar({ list, order, onOrder }: { list: MediaList; order: LibraryOrder; onOrder(next: Partial<LibraryOrder>): void }) {
   const t = useT();
   const sortName = t(`jf.sort.${order.sort}`);
   return (

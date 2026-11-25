@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 import uvicorn
 from fastapi import FastAPI
@@ -126,9 +127,11 @@ async def serve(
     *,
     locate_ui: UiLocator | None = None,
     locale: Locale = "en",
+    transport: httpx.AsyncBaseTransport | None = None,
 ) -> AsyncGenerator[Running]:
-    """Sessions with a running `notes` connection, served until the block exits."""
-    async with supervising(tmp_path, plugins, locate_ui=locate_ui) as kernel:
+    """Sessions with a running `notes` connection, served until the block exits. The
+    connections' HTTP goes to `transport`."""
+    async with supervising(tmp_path, plugins, locate_ui=locate_ui, transport=transport) as kernel:
         sessions = assemble(kernel, plugins, locale=locale)
         pairing = Pairing(time.time)
         add_kernel_channels(kernel.supervisor.channels, pairing)
