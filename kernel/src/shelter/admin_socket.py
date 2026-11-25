@@ -51,7 +51,7 @@ def claim(paths: Paths) -> Generator[socket.socket]:
 
 @contextlib.contextmanager
 def _hold_directory(directory: Path) -> Generator[None]:
-    """Hold `directory` for this process alone, as a running hub does."""
+    """Hold `directory` for this process alone."""
     private_dir(directory)
     lock = os.open(directory / "hub.lock", os.O_CREAT | os.O_RDWR, 0o600)
     try:

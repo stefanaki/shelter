@@ -4,9 +4,9 @@ Revision ID: 0007
 Revises: 0006
 Create Date: 2026-11-25
 
-`shelter import-v2` copied them into the store and emptied them first (§10); it is removed
-since, and is at commit 08318ea. A table that still holds rows stops the migration, so the
-hub never drops v2's data unread.
+`shelter import-v2` copied them into the store and emptied them first (§10); it was removed
+after the cutover, and commit 08318ea has it. A table that still holds rows stops the
+migration, so the hub never drops v2's data unread.
 """
 
 from collections.abc import Sequence

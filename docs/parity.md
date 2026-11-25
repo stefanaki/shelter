@@ -1041,7 +1041,7 @@ slice found and the side it changed.
 
 | # | Code | Test | Result |
 |---|---|---|---|
-| V1 | `kernel/` names no plugin and no domain; each plugin's sample settings for the SDK's corpus of forms are its `tests/form_values.json` (§4.8) | `kernel/tests/test_form_plugins.py::test_the_kernel_names_no_plugin`, `kernel/tests/test_typegen.py::test_a_plugin_s_form_values_put_it_in_the_corpus`, `tests/test_dependencies.py` | Fixed (code): `shelter.forms.corpus` named each shipped plugin with its sample settings; they moved into the plugins. Two sanctioned exceptions name v2's built-in plugins as history: v2's migrations (§5.7) and `kernel/src/shelter/import_v2/`, the one-shot cutover (§10) |
+| V1 | `kernel/` names no plugin and no domain; each plugin's sample settings for the SDK's corpus of forms are its `tests/form_values.json` (§4.8) | `kernel/tests/test_form_plugins.py::test_the_kernel_names_no_plugin`, `kernel/tests/test_typegen.py::test_a_plugin_s_form_values_put_it_in_the_corpus`, `tests/test_dependencies.py` | Fixed (code): `shelter.forms.corpus` named each shipped plugin with its sample settings; they moved into the plugins. One sanctioned exception names v2's built-in plugins as history: v2's migrations (§5.7). The second, `kernel/src/shelter/import_v2/`, the one-shot cutover (§10), went with the command after the cutover (`08318ea`) |
 | V2 | plugins import `shelter_core` and `shelter_media` only | `tests/test_dependencies.py` | As described |
 | V3 | `core/src/shelter_core/entities.py` | `core/tests/test_entities.py` | As described |
 | V4 | `interfaces/media/` | `interfaces/media/tests/`, `tests/test_dependencies.py` | As described |

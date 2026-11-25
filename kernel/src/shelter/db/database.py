@@ -26,7 +26,7 @@ MIGRATIONS = Path(__file__).parent / "migrations"
 TIMEOUT = 10.0
 
 
-def migrate(path: Path) -> None:
+def _migrate(path: Path) -> None:
     """Blocking."""
     config = AlembicConfig()
     config.set_main_option("script_location", str(MIGRATIONS))
@@ -39,7 +39,7 @@ def _prepare(path: Path) -> None:
     # Created before SQLite opens it, so no other user can ever read it.
     os.close(os.open(path, os.O_CREAT | os.O_WRONLY, 0o600))
     path.chmod(0o600)
-    migrate(path)
+    _migrate(path)
 
 
 def _pragmas(connection: DBAPIConnection, _: ConnectionPoolEntry) -> None:

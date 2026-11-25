@@ -7,7 +7,7 @@ from shelter.db.tables import Base
 
 url = context.config.get_main_option("sqlalchemy.url")
 if not url:
-    raise RuntimeError("set sqlalchemy.url (shelter.db.database.migrate does)")
+    raise RuntimeError("set sqlalchemy.url (shelter.db.database._migrate does)")
 
 engine = create_engine(url, poolclass=pool.NullPool)
 with engine.connect() as connection:

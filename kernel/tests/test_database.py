@@ -58,6 +58,15 @@ def v2_database(path: Path, sql: str) -> None:
         connection.executescript(sql)
 
 
+V2_TABLES = {
+    "automations",
+    "automation_runs",
+    "agent_sessions",
+    "agent_runs",
+    "agent_facts",
+    "push_subscriptions",
+}
+
 # A v2 home's own rows, which v3 keeps.
 V2_HOME = """
     INSERT INTO connections VALUES
@@ -113,6 +122,9 @@ async def test_a_v2_database_keeps_its_connections_clients_and_store(tmp_path: P
     assert device == "kitchen"
     # v2's values are of v2's types; each plugin sets its state again when it starts.
     assert states == []
+    with closing(sqlite3.connect(path)) as connection:
+        tables = {row[0] for row in connection.execute("SELECT name FROM sqlite_master")}
+    assert tables.isdisjoint(V2_TABLES)
 
 
 @pytest.mark.parametrize(
