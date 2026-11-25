@@ -4,7 +4,6 @@ import asyncio
 import ipaddress
 import re
 import socket
-from collections.abc import Collection
 
 from shelter_core import EntityInfo
 
@@ -13,11 +12,11 @@ RESOLVE_TIMEOUT = 3.0
 type IP = ipaddress.IPv4Address | ipaddress.IPv6Address
 
 
-def screen_id(tv: EntityInfo, plugins: Collection[str]) -> str:
-    """The player's local id for a TV: `tv` for `lgtv.tv`, whose connection is named after
-    its plugin, and `lgtv_bedroom_tv` for `lgtv_bedroom.tv`."""
+def screen_id(tv: EntityInfo, plugin: str | None) -> str:
+    """The player's local id for a TV of the plugin `plugin`: `tv` for `lgtv.tv`, whose
+    connection is named after its plugin, and `lgtv_bedroom_tv` for `lgtv_bedroom.tv`."""
     local_id = tv.id.removeprefix(f"{tv.connection}.")
-    raw = local_id if tv.connection in plugins else f"{tv.connection}_{local_id}"
+    raw = local_id if tv.connection == plugin else f"{tv.connection}_{local_id}"
     cleaned = re.sub(r"[^a-z0-9_]+", "_", raw.lower()).strip("_") or "tv"
     return cleaned if cleaned[0].isalpha() else f"tv_{cleaned}"
 

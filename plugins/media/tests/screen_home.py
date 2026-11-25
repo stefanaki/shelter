@@ -69,13 +69,14 @@ QUICK = ScreenTimeouts(stream=1.0, connect=1.0, play=1.0, command=1.0, deadline=
 
 
 class TellySettings(Settings):
+    name: str = "Living room"
     address: str = HERE
     on: bool = True
 
 
 class TellyTv(Tv[TvState], package="telly", type_name="tv"):
-    def __init__(self) -> None:
-        super().__init__("tv", name="Living room")
+    def __init__(self, name: str) -> None:
+        super().__init__("tv", name=name)
         self.calls: list[tuple[str, object]] = []
 
     async def power(self, on: bool) -> None:
@@ -109,7 +110,7 @@ class Telly(Connection[TellySettings]):
         state = TvState(
             on=self.settings.on, volume=12, muted=False, address=self.settings.address, apps=apps
         )
-        self.add(TellyTv()).state = state
+        self.add(TellyTv(self.settings.name)).state = state
 
 
 TELLY = Plugin("telly", "Telly", Telly, types=[TellyTv])

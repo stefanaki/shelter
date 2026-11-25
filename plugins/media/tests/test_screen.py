@@ -16,6 +16,7 @@ from screen_home import (
     ELSEWHERE,
     FILM,
     HERE,
+    OWNER,
     QUICK,
     TV,
     App,
@@ -31,7 +32,7 @@ from screen_home import (
     value,
 )
 from shelter.discovery import installed
-from shelter_core import InvalidArguments, OperationFailed, OperationTimeout
+from shelter_core import InvalidArguments, OperationFailed, OperationTimeout, PermissionDenied
 from shelter_media import PlayerState, SubtitleTrack, UrlStream
 from shelter_media_plugin import PLUGIN
 from shelter_media_plugin.screen.entity import FEATURES
@@ -156,6 +157,16 @@ async def test_a_tv_that_goes_away_takes_its_screen(home: Running, app: App) -> 
     assert home.kernel.registry.state(TV) is None
 
 
+async def test_a_tv_renamed_while_playing_keeps_its_screen(home: Running, playing: App) -> None:
+    await home.kernel.supervisor.change("telly", {"name": "Lounge"})
+
+    await until(lambda: getattr(home.kernel.registry.info(TV), "name", None) == "Lounge")
+    assert playing.player == TV
+    assert value(home).state == "playing" and value(home).session == "s1"
+    await run(home, "control", command="pause")
+    assert playing.last() == {"command": "pause"}
+
+
 async def test_allow_any_names_screens_after_clients(tmp_path: Path) -> None:
     async with home_with(tmp_path, {"allow_any_screen": True}, tv=False) as home:
         a = await app_on(home)
@@ -247,6 +258,27 @@ async def test_the_screen_bounds_the_source_s_whole_stream_call(home: Running, a
     films(home).delay = QUICK.stream - 0.5
     await play(home, item=FILM)
     assert app.last()["command"] == "play"
+
+
+async def test_a_guest_may_not_play_from_a_library_guests_do_not_see(
+    home: Running, app: App
+) -> None:
+    await home.kernel.supervisor.set_guests("library.films", False)
+    await app.hello()
+    await until(lambda: app.player == TV)
+
+    with pytest.raises(PermissionDenied, match=r"library\.films"):
+        await play(home, item=FILM)
+    assert app.commands == []
+
+    await app.close()
+    guest_tv = await app_on(home, "guest")
+    await guest_tv.hello()
+    await until(lambda: guest_tv.player == TV)
+    with pytest.raises(PermissionDenied, match="paired as a guest"):
+        await play(home, OWNER, item=FILM)
+    assert guest_tv.commands == []
+    await guest_tv.close()
 
 
 # -- while playing ---------------------------------------------------------------------

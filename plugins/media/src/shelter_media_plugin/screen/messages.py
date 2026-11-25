@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 from shelter_core import Value
-from shelter_media import MediaItem, MediaTrack, Position, SubtitleTrack, Track, UrlStream
+from shelter_media import Position, Track, UrlStream
 
 from shelter_media_plugin.screen.profiles import ProfileName
 
@@ -37,21 +37,10 @@ class Reply(_Message):
     error: str | None = None
 
 
-class FileStream(Value):
+class FileStream(UrlStream):
     """A `UrlStream` whose URLs are the media connection's `stream/` routes."""
 
     kind: Literal["url"] = "url"
-    url: str
-    mime: str | None = None
-    item: MediaItem | None = None
-    start: float = 0.0
-    duration: float | None = None
-    audio_tracks: tuple[MediaTrack, ...] = ()
-    audio_track: str | None = None
-    subtitles: tuple[SubtitleTrack, ...] = ()
-    subtitle: str | None = None
-    transcoded: bool = False
-    session: str | None = None
 
 
 class LiveStream(Value):
@@ -64,20 +53,10 @@ class LiveStream(Value):
 
 def file_stream(stream: UrlStream, routes: str) -> FileStream:
     """`stream` with each of its relay paths under `routes`, its source's `stream/` route."""
-    subtitles = tuple(
+    subtitles = [
         track.model_copy(update={"url": None if track.url is None else f"{routes}/{track.url}"})
         for track in stream.subtitles
-    )
-    return FileStream(
-        url=f"{routes}/{stream.url}",
-        mime=stream.mime,
-        item=stream.item,
-        start=stream.start,
-        duration=stream.duration,
-        audio_tracks=stream.audio_tracks,
-        audio_track=stream.audio_track,
-        subtitles=subtitles,
-        subtitle=stream.subtitle,
-        transcoded=stream.transcoded,
-        session=stream.session,
+    ]
+    return FileStream.model_validate(
+        {**dict(stream), "url": f"{routes}/{stream.url}", "subtitles": subtitles}
     )
