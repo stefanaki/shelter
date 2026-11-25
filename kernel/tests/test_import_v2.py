@@ -1,8 +1,10 @@
 """`shelter import-v2` on a v2 home the test writes, with stand-ins for the four plugins it
 adds connections of. The plugins' own tests read what it copied in their shapes."""
 
+import asyncio
 import sqlite3
 import stat
+import subprocess
 import time
 from contextlib import closing
 from pathlib import Path
@@ -14,7 +16,7 @@ from shelter.admin_socket import hold_directory
 from shelter.cli import main
 from shelter.config import Paths
 from shelter.db import ConnectionRows, Database, StoredConnection, Stores
-from shelter.import_v2 import import_v2
+from shelter.import_v2 import import_v2, run
 from shelter_core import (
     ConfigError,
     Connection,
@@ -272,8 +274,12 @@ async def test_then_v2s_tables_are_gone_and_a_second_import_is_refused(paths: Pa
     await import_v2(paths, PLUGINS, time.time)
 
     assert not tables(paths) & V2_TABLES
-    with pytest.raises(ConfigError, match="imported already"):
+    with pytest.raises(ConfigError, match="imported already") as refused:
         await import_v2(paths, PLUGINS, time.time)
+
+    assert str(refused.value).endswith(
+        "If an earlier import failed, restore its shelter.db.before-import-* copy"
+    )
 
 
 async def test_a_setup_action_step_is_left_out_and_reported(tmp_path: Path) -> None:
@@ -392,24 +398,45 @@ async def test_it_keeps_a_private_copy_of_the_database_as_it_was(paths: Paths) -
         assert copy.execute("SELECT count(*) FROM agent_runs").fetchall() == [(2,)]
 
 
-async def test_a_failure_after_the_copy_names_the_copy_to_restore(paths: Paths) -> None:
+async def test_a_failure_after_the_copy_prints_a_command_that_restores_it(
+    tmp_path: Path,
+) -> None:
+    paths = hub_paths(tmp_path / "the home's data")
+    v2_database(paths.database, HOME)
     # A table v3's migration 0005 means to create: the migration fails after the copy.
     with closing(sqlite3.connect(paths.database)) as db:
         db.execute("CREATE TABLE records (x INTEGER)")
         db.commit()
     before = schema_and_rows(paths)
+    said: list[str] = []
 
     with pytest.raises(ConfigError) as failed:
-        await import_v2(paths, PLUGINS, time.time)
+        await import_v2(paths, PLUGINS, time.time, say=said.append)
 
     message = str(failed.value)
     (copy,) = paths.data_dir.glob("shelter.db.before-import-*")
+    assert said == [f"copied {paths.database} as it was to {copy}"]
     assert f"the import failed after it changed {paths.database}" in message
-    assert message.endswith(
-        f"rm -f {paths.database} {paths.database}-wal {paths.database}-shm "
-        f"&& mv {copy} {paths.database}"
-    )
-    copy.replace(paths.database)
+    command = message.rpartition("Restore the database as it was: ")[2]
+    await asyncio.to_thread(subprocess.run, ["sh", "-c", command], check=True)
+    assert schema_and_rows(paths) == before
+    assert list(paths.data_dir.glob("shelter.db*")) == [paths.database]
+
+
+async def test_a_copy_that_fails_is_removed_and_nothing_else_changes(
+    paths: Paths, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def full_disk(source: Path, target: Path) -> None:
+        target.write_bytes(b"partial")
+        raise sqlite3.OperationalError("database or disk is full")
+
+    monkeypatch.setattr(run, "backup_database", full_disk)
+    before = schema_and_rows(paths)
+
+    with pytest.raises(ConfigError, match=r"cannot copy .* database or disk is full"):
+        await import_v2(paths, PLUGINS, time.time)
+
+    assert list(paths.data_dir.glob("shelter.db.before-import-*")) == []
     assert schema_and_rows(paths) == before
 
 
@@ -472,3 +499,20 @@ async def test_it_reports_a_stored_connection_whose_settings_v3_refuses(tmp_path
         "connection old: v3 refuses its settings (key)",
         "connection hue: plugin hue is not installed",
     ]
+
+
+async def test_an_interrupted_import_still_says_how_to_restore(
+    paths: Paths, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def interrupted(path: Path, revision: str = "head") -> None:
+        raise asyncio.CancelledError
+
+    monkeypatch.setattr(run, "migrate", interrupted)
+    said: list[str] = []
+
+    with pytest.raises(asyncio.CancelledError):
+        await import_v2(paths, PLUGINS, time.time, say=said.append)
+
+    (copy,) = paths.data_dir.glob("shelter.db.before-import-*")
+    assert said[-1].startswith(f"the import stopped after it changed {paths.database}. Restore")
+    assert said[-1].endswith(f"&& mv {copy} {paths.database}")

@@ -5,6 +5,7 @@ writes the import in one transaction; a failure from there names the copy to res
 
 import asyncio
 import os
+import shlex
 import sqlite3
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -49,15 +50,19 @@ class Imported:
 
 
 async def import_v2(
-    paths: Paths, plugins: Sequence[Plugin], clock: Callable[[], float]
+    paths: Paths,
+    plugins: Sequence[Plugin],
+    clock: Callable[[], float],
+    say: Callable[[str], None] = lambda _: None,
 ) -> Imported:
+    """`say` tells the person, as it happens, where the copy is and how to restore it."""
     if not paths.database.exists():
         raise ConfigError(f"no database at {paths.database}")
     sections = read_sections(paths.config_file)
     with hold_directory(paths.data_dir):
         db = Database(paths.database, timeout=TIMEOUT)
         try:
-            return await _import(db, paths, plugins, sections, clock)
+            return await _import(db, paths, plugins, sections, clock, say)
         finally:
             await db.close()
 
@@ -68,12 +73,14 @@ async def _import(
     plugins: Sequence[Plugin],
     sections: Mapping[str, Table],
     clock: Callable[[], float],
+    say: Callable[[str], None],
 ) -> Imported:
     stored = await ConnectionRows(db, clock).load()
     if stored.keys() >= IMPORTED:
         raise ConfigError(
             f"{paths.database} was imported already: it has the connections "
             + ", ".join(sorted(IMPORTED))
+            + ". If an earlier import failed, restore its shelter.db.before-import-* copy"
         )
     added = _new_connections(plugins, connections(sections), stored)
     steps = Steps({row.id: row.plugin for row in [*stored.values(), *added]})
@@ -87,6 +94,13 @@ async def _import(
             + "\n  ".join(copied.problems)
         )
     backup = await asyncio.to_thread(_copy, paths.database, datetime.fromtimestamp(clock()))
+    database = paths.database
+    restore = (
+        f"rm -f {shlex.quote(str(database))} {shlex.quote(f'{database}-wal')} "
+        f"{shlex.quote(f'{database}-shm')} && mv {shlex.quote(str(backup))} "
+        f"{shlex.quote(str(database))}"
+    )
+    say(f"copied {database} as it was to {backup}")
     try:
         if revision is None or revision < WITH_V2_TABLES:
             await asyncio.to_thread(migrate, paths.database, WITH_V2_TABLES)
@@ -104,12 +118,15 @@ async def _import(
                 await session.execute(text(f"DELETE FROM {table}"))
         await asyncio.to_thread(migrate, paths.database)
     except Exception as err:
-        database = paths.database
         raise ConfigError(
             f"the import failed after it changed {database}: {err}\n"
-            f"Restore the database as it was: rm -f {database} {database}-wal {database}-shm "
-            f"&& mv {backup} {database}"
+            f"Restore the database as it was: {restore}"
         ) from err
+    except BaseException:
+        # Interrupted (Ctrl-C, a cancelled task): the error stays, the person still learns how
+        # to restore.
+        say(f"the import stopped after it changed {database}. Restore it: {restore}")
+        raise
     counts = Counter((record.connection, record.collection) for record in copied.records)
     warnings = [*copied.warnings, *_unfit_connections(plugins, stored.values())]
     return Imported(added, dict(counts), copied.dropped, warnings, backup, sorted(sections))
@@ -125,21 +142,33 @@ async def _tables(session: AsyncSession) -> set[str]:
 
 
 def _copy(database: Path, now: datetime) -> Path:
-    """A standalone copy of `database` beside it, through SQLite's online backup. Blocking."""
+    """A standalone copy of `database` beside it. Blocking."""
     copy = database.with_name(f"{database.name}.before-import-{now:%Y%m%d-%H%M%S}")
-    # Created private before SQLite writes it: it holds the connections' secrets.
-    os.close(os.open(copy, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
-    source = sqlite3.connect(database)
     try:
-        target = sqlite3.connect(copy)
-        try:
-            source.backup(target)
-            target.execute("PRAGMA journal_mode=DELETE")
-        finally:
-            target.close()
-    finally:
-        source.close()
+        # Created private before SQLite writes it: it holds the connections' secrets.
+        os.close(os.open(copy, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+    except OSError as err:
+        raise ConfigError(f"cannot make the copy {copy}: {err.strerror or err}") from None
+    try:
+        backup_database(database, copy)
+    except (OSError, sqlite3.Error) as err:
+        copy.unlink(missing_ok=True)
+        raise ConfigError(f"cannot copy {database} to {copy}: {err}") from None
     return copy
+
+
+def backup_database(source: Path, target: Path) -> None:
+    """Through SQLite's online backup, into a file with no -wal or -shm beside it."""
+    from_db = sqlite3.connect(source)
+    try:
+        to_db = sqlite3.connect(target)
+        try:
+            from_db.backup(to_db)
+            to_db.execute("PRAGMA journal_mode=DELETE")
+        finally:
+            to_db.close()
+    finally:
+        from_db.close()
 
 
 def _unfit_connections(plugins: Sequence[Plugin], stored: Iterable[StoredConnection]) -> list[str]:

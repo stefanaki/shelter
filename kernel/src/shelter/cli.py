@@ -215,7 +215,7 @@ def _service(paths: Paths, args: argparse.Namespace, run: CommandRunner) -> None
 
 def _import_v2(paths: Paths, plugins: Sequence[Plugin]) -> None:
     try:
-        imported = asyncio.run(import_v2(paths, plugins, time.time))
+        imported = asyncio.run(import_v2(paths, plugins, time.time, say=print))
     except ShelterError as err:
         _fail(str(err))
     for row in imported.connections:
