@@ -17,7 +17,7 @@ import {
   type ToolbarSection,
 } from "@shelter/media";
 import { Button, EmptyState, ErrorState, Stack, useEntities, useEntity, usePageRoute, type Entity } from "@shelter/sdk";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { BrowseView } from "./BrowseView";
 import { sectionTitle, useT } from "./i18n";
 import { ItemView } from "./ItemView";
@@ -29,7 +29,7 @@ import type { ItemHandlers } from "./Sections";
 
 /** The page of the connection `connection`: its library, played on its players. */
 export function SpotifyPage({ connection }: { connection: string }) {
-  const [library] = useEntities(useMemo(() => ({ connection, type: "spotify.library" }), [connection]));
+  const [library] = useEntities({ connection, type: "spotify.library" });
   return library ? (
     <LibraryContext.Provider value={library.id}>
       <Views library={library.id} />
