@@ -10,7 +10,7 @@ const ENTRY = /\/plugins\/([^/]+)\/ui\/src\/index\.tsx$/;
 
 export function loadSourceUis(): void {
   const entries = import.meta.glob<{ default: PluginUi }>(
-    "../../../plugins/*/ui/src/index.tsx",
+    "../../../../plugins/*/ui/src/index.tsx",
   );
   const local: Record<string, Importer> = {};
   for (const [path, entry] of Object.entries(entries)) {
