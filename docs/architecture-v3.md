@@ -711,7 +711,7 @@ connection's (V10); v2's `[agent] enabled` is the connection's own enabled state
   stops (`streaming: false` with the error that live pictures are off). v2's `[streams]`
   settings (the program, the ports, WebRTC's interfaces and addresses, the encoder) are the
   media connection's. A second media connection would run a second go2rtc on the same
-  ports, so it refuses to start while an earlier one is enabled (§5.1).
+  ports, so it refuses to start while another runs (§5.1).
 - **Feeds.** A source's feed is what `stream` gives for its own picture (`item` `None`). The
   plugin asks every stream source that is no library when it comes (`hub.watch`,
   `EntityAdded`), and again when a viewer asks for it: a source that cannot be watched now
