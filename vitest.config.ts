@@ -4,7 +4,7 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
-const setup = "web/sdk/src/test-setup.ts";
+const setup = "packages/ui/src/test-setup.ts";
 
 export default defineConfig({
   test: {
@@ -14,7 +14,7 @@ export default defineConfig({
         plugins: [react()],
         test: {
           name: "sdk",
-          root: "web/sdk",
+          root: "packages/ui",
           environment: "jsdom",
           setupFiles: ["src/test-setup.ts"],
         },
@@ -23,7 +23,7 @@ export default defineConfig({
         plugins: [react()],
         test: {
           name: "ui",
-          include: ["{interfaces,plugins}/*/ui/src/**/*.test.{ts,tsx}"],
+          include: ["packages/!(ui)/src/**/*.test.{ts,tsx}", "plugins/*/ui/src/**/*.test.{ts,tsx}"],
           environment: "jsdom",
           setupFiles: [setup],
         },

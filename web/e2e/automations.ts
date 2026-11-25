@@ -1,6 +1,6 @@
 // The automation plugin's fixtures (the hub's `automations` option): a scene and an automation
 // with triggers, their definitions, a run, and the one action a step may use.
-import type { JsonValue } from "../sdk/src/wire.gen";
+import type { JsonValue } from "../../packages/ui/src/wire.gen";
 import type { FormNode, Run, SavedAutomation, Slot, StepOperation } from "../src/core/automation.gen";
 import { NOW } from "./admin";
 import { fixture, type Fixture } from "./fixture";

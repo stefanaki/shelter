@@ -1,5 +1,6 @@
 // Writes the shims (scripts/shims.mjs) under SDK_BASE in dist/, one per module in
-// SHARED_MODULES (sdk/shared-modules.ts), with each module's export names as the shell loads it.
+// SHARED_MODULES (packages/ui/shared-modules.ts), with each module's export names as the
+// shell loads it.
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { createServer } from "vite";
@@ -16,9 +17,9 @@ const server = await createServer({
   appType: "custom",
 });
 try {
-  const sdk = await server.ssrLoadModule("/sdk/src/index.ts");
+  const sdk = await server.ssrLoadModule(require.resolve("@shelter/sdk"));
   const media = await server.ssrLoadModule(require.resolve("@shelter/media"));
-  const { SDK_BASE, SHARED_MODULES } = await server.ssrLoadModule("/sdk/shared-modules.ts");
+  const { SDK_BASE, SHARED_MODULES } = await server.ssrLoadModule(join(web, "..", "packages", "ui", "shared-modules.ts"));
   const names = {
     react: Object.keys(require("react")),
     "react/jsx-runtime": Object.keys(require("react/jsx-runtime")),

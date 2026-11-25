@@ -1,7 +1,7 @@
 """The UI packages in the repository that get a `src/types.gen.ts`: each plugin's `ui/` and
-each interface package's `ui/` (§4.8), with the entity types and operations of its Python
-package. A plugin with no UI of its own whose id is an interface package's name (the media
-plugin) has its types in that package's file."""
+each interface package's UI, `packages/<name>/` (§4.8), with the entity types and operations
+of its Python package. A plugin with no UI of its own whose id is an interface package's
+name (the media plugin) has its types in that package's file."""
 
 import importlib
 import inspect
@@ -88,15 +88,16 @@ def _plugin_packages(plugins: Iterable[Plugin], repo: Path, locate: UiLocator) -
 def _interface_packages(
     repo: Path, plugins: Mapping[str, Plugin], interface_types: InterfaceTypes | None
 ) -> list[UiPackage]:
-    """An interface package is `interfaces/<name>/` with the Python package `shelter_<name>`.
-    The kernel imports it by name only: it depends on no interface (§3). `plugins`: those
-    with no UI of their own, by id."""
+    """An interface package is `interfaces/<name>/` with the Python package `shelter_<name>`,
+    and its UI is the shared module `packages/<name>/`. The kernel imports it by name only:
+    it depends on no interface (§3). `plugins`: those with no UI of their own, by id."""
     read = interface_types or package_entity_types
     found: list[UiPackage] = []
-    for ui in sorted((repo / "interfaces").glob("*/ui")):
+    for interface in sorted((repo / "interfaces").glob("*")):
+        name = interface.name
+        ui = repo / "packages" / name
         if not _has_sources(ui, repo):
             continue
-        name = ui.parent.name
         types = read(f"shelter_{name}")
         operations: dict[str, OperationSpec] = {}
         for entity in types:

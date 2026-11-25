@@ -1,4 +1,4 @@
-"""The socket's messages (§5.4). `make typegen` writes them into `web/sdk/src/wire.gen.ts`."""
+"""The socket's messages (§5.4). `make typegen` writes them into `packages/ui/src/wire.gen.ts`."""
 
 from typing import Annotated, ClassVar, Literal
 

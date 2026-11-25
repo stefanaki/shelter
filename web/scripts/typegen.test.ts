@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { render, shellFiles, SHELL_PLUGINS, stalePaths } from "./typegen.mjs";
 
-const CORPUS = "web/sdk/src/forms/corpus.gen.json";
+const CORPUS = "packages/ui/src/forms/corpus.gen.json";
 const corpus = { plugins: {}, cases: { Folder: { form: { root: { kind: "object", fields: [] }, defs: {} }, values: [{}] } } };
 
 describe("typegen", () => {

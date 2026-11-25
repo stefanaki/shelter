@@ -1,7 +1,7 @@
 // The fixture plugin, which the shell's own screens draw: its connection, its entities with
 // their states, its pages, and its UI module, written against the shell's shared modules as
 // a built plugin UI is.
-import type { ConnectionOut, EntityOut, JsonValue, PageOut, UiOut } from "../sdk/src/wire.gen";
+import type { ConnectionOut, EntityOut, JsonValue, PageOut, UiOut } from "../../packages/ui/src/wire.gen";
 
 type Size = "min" | "default" | "max";
 const SIZE_NAMES: Size[] = ["min", "default", "max"];

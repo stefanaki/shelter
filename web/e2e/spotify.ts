@@ -1,6 +1,6 @@
 // The Spotify connection's entities and its answers on the Spotify page's screens: the
 // library, the players it plays on, its queries' results, and one picture for every cover.
-import type { JsonValue } from "../sdk/src/wire.gen";
+import type { JsonValue } from "../../packages/ui/src/wire.gen";
 import { fixture, type Fixture } from "./fixture";
 
 type Json = Record<string, JsonValue>;

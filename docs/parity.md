@@ -43,7 +43,7 @@ The §11 rows are named in §5 by these short names:
 | §2 D1 Rewrite allowed; Python, pydantic, FastAPI | V18 | `core/`, `kernel/` | the whole gate |
 | §2 D2 In-process trusted plugins | §2, kept | `kernel/src/shelter/discovery.py` | `kernel/tests/test_discovery.py` |
 | §2 D3 Many connections per plugin | §2, kept | `kernel/src/shelter/supervisor/` | `kernel/tests/test_connections.py`, `kernel/tests/test_catalog.py` |
-| §2 D4 Plugins ship their UI | V15, §8 | `web/src/host/`, `web/sdk/vite.ts` | `web/src/host/*.test.tsx`, `web/sdk/vite.test.ts` |
+| §2 D4 Plugins ship their UI | V15, §8 | `web/src/host/`, `packages/ui/vite.ts` | `web/src/host/*.test.tsx`, `packages/ui/vite.test.ts` |
 | §2 D5 uv workspace, core only | V4, §3; plugins import core and interfaces | `pyproject.toml` | `tests/test_dependencies.py` |
 | §2 D6 One package with the contract types | V4: interface packages | `interfaces/media/` | `interfaces/media/tests/` |
 | §2 D7 No fakes | §2, kept; §9 | doubles in tests only | `tests/test_dependencies.py` |
@@ -65,7 +65,7 @@ The §11 rows are named in §5 by these short names:
 | §4.2 Entity types are state models | §4.2; §11 EntityType | `core/src/shelter_core/entities.py`, `state.py` | `core/tests/test_entities.py`, `core/tests/test_values.py` |
 | §4.3 Operations | §4.3 | `core/src/shelter_core/operations.py`, `specs.py` | `core/tests/test_operations.py` |
 | §4.4 Contracts | §4.3, §4.4, §6; §11 Contract | `interfaces/media/`, `kernel/src/shelter/operations/` | `core/tests/test_interface_typing.py`, `kernel/tests/test_proxies.py`, `interfaces/media/tests/` |
-| §4.5 Pages | §8 Pages; §11 `pages()` | `web/sdk/vite.ts`, `kernel/src/shelter/uis.py` | `kernel/tests/test_plugin_uis.py`, `web/sdk/vite.test.ts` |
+| §4.5 Pages | §8 Pages; §11 `pages()` | `packages/ui/vite.ts`, `kernel/src/shelter/uis.py` | `kernel/tests/test_plugin_uis.py`, `packages/ui/vite.test.ts` |
 | §4.6 OAuth | §4.7; §11 OAuth | `core/src/shelter_core/oauth.py` | `core/tests/test_oauth.py`, `plugins/spotify/tests/test_spotify.py` |
 | §4.7 The advanced tier | §4.4 the hub door; §11 `single` | `kernel/src/shelter/supervisor/door.py` | `kernel/tests/test_door.py`, `kernel/tests/test_catalog.py` |
 | §5.1 Connections | §5.1 | `kernel/src/shelter/supervisor/` | `kernel/tests/test_supervisor.py`, `kernel/tests/test_connections.py` |
@@ -93,21 +93,21 @@ section there.
 
 | v2 section | v3 code | v3 tests |
 |---|---|---|
-| §1 Why, §2 Decisions U1–U20 | `web/`, `web/sdk/`, `interfaces/media/ui/` | `web/scripts/check-styling.test.ts`, `web/scripts/theme.test.ts` |
-| §4 Tokens | `web/sdk/src/theme.css` | `web/scripts/theme.test.ts` |
-| §5 Layout rules | `web/sdk/src/components/` | `web/scripts/check-styling.test.ts`, `web/e2e/*.spec.ts` (screenshots) |
-| §6 Components | `web/sdk/src/components/`; media ones in `interfaces/media/ui/src/components/` (V16) | `web/sdk/src/components/**/*.test.tsx`, `interfaces/media/ui/src/components/*.test.tsx` |
-| §7 Plugin UIs | `web/sdk/src/plugin-ui.ts`, `web/src/host/` (V15) | `web/src/host/Slot.test.tsx`, `web/sdk/vite.test.ts` |
+| §1 Why, §2 Decisions U1–U20 | `web/`, `packages/ui/`, `packages/media/` | `web/scripts/check-styling.test.ts`, `web/scripts/theme.test.ts` |
+| §4 Tokens | `packages/ui/src/theme.css` | `web/scripts/theme.test.ts` |
+| §5 Layout rules | `packages/ui/src/components/` | `web/scripts/check-styling.test.ts`, `web/e2e/*.spec.ts` (screenshots) |
+| §6 Components | `packages/ui/src/components/`; media ones in `packages/media/src/components/` (V16) | `packages/ui/src/components/**/*.test.tsx`, `packages/media/src/components/*.test.tsx` |
+| §7 Plugin UIs | `packages/ui/src/plugin-ui.ts`, `web/src/host/` (V15) | `web/src/host/Slot.test.tsx`, `packages/ui/vite.test.ts` |
 | §8.1 Frame and navigation | `web/src/mobile/`, `web/src/core/router.ts` | `web/src/mobile/Shell.test.tsx`, `web/e2e/shell.spec.ts` |
 | §8.2 The dashboard | `web/src/dashboard/` | `web/src/dashboard/*.test.ts`, `web/e2e/dashboard.spec.ts` |
 | §8.3 Cards | `web/src/host/CardFrame.tsx`, `Slot.tsx` | `web/src/host/CardFrame.test.tsx`, `web/e2e/cards.spec.ts` |
 | §8.4 The TV | `webos/app/`, `webos/launcher/` | `webos/app/src/*.test.ts*`, `webos/launcher/launcher.test.js` |
-| §8.5 Settings and forms | `web/src/mobile/settings/`, `web/sdk/src/forms/` | `web/src/mobile/settings/*.test.tsx`, `web/sdk/src/forms/*.test.tsx`, `web/e2e/settings.spec.ts` |
+| §8.5 Settings and forms | `web/src/mobile/settings/`, `packages/ui/src/forms/` | `web/src/mobile/settings/*.test.tsx`, `packages/ui/src/forms/*.test.tsx`, `web/e2e/settings.spec.ts` |
 | §8.6 The player | `web/src/player/` | `web/src/player/*.test.ts*`, `web/e2e/player.spec.ts` |
 | §9 Chat | `web/src/chat/` | `web/src/chat/Chat.test.tsx`, `web/e2e/chat.spec.ts` |
 | §10.1 What the UI needs from the hub | `interfaces/media/` (`Library`, `Player`) | `interfaces/media/tests/test_media.py` |
 | §10.2 Pages | `plugins/jellyfin/ui/`, `plugins/spotify/ui/` | their `ui/src/*.test.tsx`, `web/e2e/jellyfin.spec.ts`, `web/e2e/spotify.spec.ts` |
-| §10.3 Cards | `interfaces/media/ui/src/` | `interfaces/media/ui/src/ui.test.tsx`, `interfaces/media/ui/src/components/PlayerCard.test.tsx` |
+| §10.3 Cards | `packages/media/src/` | `packages/media/src/ui.test.tsx`, `packages/media/src/components/PlayerCard.test.tsx` |
 | §11 LG TV | `plugins/lgtv/ui/` | `plugins/lgtv/ui/src/*.test.tsx` |
 | §12 Testing | `web/e2e/` | `web/e2e/*.spec.ts` |
 
@@ -143,7 +143,7 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `hub/src/shelter/automation/ui/src/editor.test.tsx` | `plugins/automation/ui/src/editor.test.tsx` | 6 | 4 | 0 |
 | `hub/src/shelter/automation/ui/src/index.test.tsx` | `plugins/automation/ui/src/index.test.tsx` | 11 | 0 | 0 |
 | `hub/src/shelter/automation/ui/src/when.test.tsx` | `plugins/automation/ui/src/when.test.tsx` | 8 | 0 | 0 |
-| `hub/src/shelter/screen/ui/src/index.test.tsx` | `interfaces/media/ui/src/screen.test.tsx` | 4 | 2 | 0 |
+| `hub/src/shelter/screen/ui/src/index.test.tsx` | `packages/media/src/screen.test.tsx` | 4 | 2 | 0 |
 | `hub/tests/test_admin_ops.py` | `kernel/tests/test_admin_ops.py` | 10 | 3 | 0 |
 | `hub/tests/test_admin.py` | `kernel/tests/test_admin_socket.py` | 10 | 0 | 0 |
 | `hub/tests/test_advanced.py` | `kernel/tests/test_catalog.py`, `kernel/tests/test_door.py`, `kernel/tests/test_connection_channels.py`, `plugins/media/tests/test_screen.py` | 10 | 9 | 0 |
@@ -197,7 +197,7 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `plugins/jellyfin/tests/test_jellyfin.py` | `plugins/jellyfin/tests/test_jellyfin.py`, `plugins/media/tests/test_media.py` | 53 | 2 | 0 |
 | `plugins/jellyfin/ui/src/index.test.tsx` | `plugins/jellyfin/ui/src/index.test.tsx` | 12 | 0 | 0 |
 | `plugins/k8s/tests/test_k8s.py` | `plugins/k8s/tests/test_k8s.py`, `web/e2e/cluster.spec.ts`, `kernel/tests/test_ws.py` | 14 | 2 | 0 |
-| `plugins/k8s/ui/src/index.test.tsx` | `plugins/k8s/ui/src/index.test.tsx`, `web/sdk/src/query.test.tsx` | 9 | 3 | 0 |
+| `plugins/k8s/ui/src/index.test.tsx` | `plugins/k8s/ui/src/index.test.tsx`, `packages/ui/src/query.test.tsx` | 9 | 3 | 0 |
 | `plugins/lgtv/tests/test_lgtv.py` | `plugins/lgtv/tests/test_lgtv.py` | 29 | 1 | 0 |
 | `plugins/lgtv/ui/src/Remote.test.tsx` | `plugins/lgtv/ui/src/TvDetail.test.tsx` | 8 | 1 | 0 |
 | `plugins/lgtv/ui/src/TvCard.test.tsx` | `plugins/lgtv/ui/src/TvCard.test.tsx` | 7 | 1 | 0 |
@@ -219,7 +219,7 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `plugins/weather/tests/test_weather.py` | `plugins/weather/tests/test_weather.py` | 11 | 0 | 0 |
 | `plugins/weather/ui/src/i18n.test.ts` | `plugins/weather/ui/src/i18n.test.ts` | 1 | 0 | 0 |
 | `plugins/weather/ui/src/index.test.tsx` | `plugins/weather/ui/src/index.test.tsx` | 5 | 1 | 0 |
-| `plugins/webcam/tests/test_webcam.py` | `plugins/webcam/tests/test_webcam.py`, `web/sdk/vite.test.ts` | 11 | 4 | 0 |
+| `plugins/webcam/tests/test_webcam.py` | `plugins/webcam/tests/test_webcam.py`, `packages/ui/vite.test.ts` | 11 | 4 | 0 |
 | `plugins/webcam/ui/src/WebcamUi.test.tsx` | `plugins/webcam/ui/src/CameraDetail.test.tsx` | 6 | 2 | 0 |
 | `web/e2e/automations.spec.ts` | `web/e2e/automations.spec.ts` | 4 | 0 | 0 |
 | `web/e2e/cards.spec.ts` | `web/e2e/cards.spec.ts` | 7 | 0 | 0 |
@@ -248,35 +248,35 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `web/scripts/pwa.test.ts` | `web/scripts/pwa.test.ts` | 5 | 0 | 0 |
 | `web/scripts/theme.test.ts` | `web/scripts/theme.test.ts` | 5 | 0 | 0 |
 | `web/scripts/typegen.test.ts` | `web/scripts/typegen.test.ts` | 3 | 0 | 0 |
-| `web/sdk/src/components/shelter/data.test.tsx` | `web/sdk/src/components/shelter/data.test.tsx` | 7 | 0 | 0 |
-| `web/sdk/src/components/shelter/lists.test.tsx` | `interfaces/media/ui/src/components/lists.test.tsx` | 7 | 0 | 0 |
-| `web/sdk/src/components/shelter/List.test.tsx` | `web/sdk/src/components/shelter/List.test.tsx` | 1 | 0 | 0 |
-| `web/sdk/src/components/shelter/media-pages.test.tsx` | `interfaces/media/ui/src/components/media-pages.test.tsx` | 9 | 2 | 2 |
-| `web/sdk/src/components/shelter/media.test.tsx` | `interfaces/media/ui/src/components/media.test.tsx` | 20 | 2 | 0 |
-| `web/sdk/src/components/shelter/parts.test.tsx` | `web/sdk/src/components/shelter/parts.test.tsx`, `interfaces/media/ui/src/components/PlayerCard.test.tsx` | 26 | 2 | 0 |
-| `web/sdk/src/components/shelter/Photo.test.tsx` | `web/sdk/src/components/shelter/Photo.test.tsx` | 1 | 0 | 0 |
-| `web/sdk/src/components/shelter/places.test.tsx` | `interfaces/media/ui/src/components/MediaToolbar.test.tsx`, `web/sdk/src/components/shelter/places.test.tsx` | 7 | 0 | 0 |
-| `web/sdk/src/components/shelter/PlayerPicker.test.tsx` | `interfaces/media/ui/src/components/PlayerPicker.test.tsx` | 2 | 0 | 0 |
-| `web/sdk/src/components/shelter/remote.test.tsx` | `web/sdk/src/components/shelter/repeat.test.tsx`, `interfaces/media/ui/src/components/remote.test.tsx` | 10 | 0 | 0 |
-| `web/sdk/src/components/shelter/search.test.tsx` | `interfaces/media/ui/src/components/search.test.tsx` | 7 | 0 | 0 |
-| `web/sdk/src/components/shelter/shelter.test.tsx` | `web/sdk/src/components/shelter/shelter.test.tsx` | 9 | 0 | 0 |
-| `web/sdk/src/components/shelter/Spectrum.test.tsx` | `interfaces/media/ui/src/components/Spectrum.test.tsx` | 7 | 0 | 0 |
-| `web/sdk/src/components/shelter/StreamPlayer.test.tsx` | `interfaces/media/ui/src/components/StreamPlayer.test.tsx` | 12 | 2 | 0 |
-| `web/sdk/src/components/shelter/VideoView.test.tsx` | `interfaces/media/ui/src/components/VideoView.test.tsx` | 12 | 1 | 0 |
-| `web/sdk/src/forms/compound.test.tsx` | `web/sdk/src/forms/compound.test.tsx` | 27 | 0 | 0 |
-| `web/sdk/src/forms/issues.test.tsx` | `web/sdk/src/forms/issues.test.tsx` | 14 | 0 | 0 |
-| `web/sdk/src/forms/items.test.tsx` | `web/sdk/src/forms/items.test.tsx` | 26 | 0 | 0 |
-| `web/sdk/src/forms/kinds.test.tsx` | `web/sdk/src/forms/kinds.test.tsx` | 19 | 0 | 0 |
-| `web/sdk/src/forms/SchemaForm.test.tsx` | `web/sdk/src/forms/SchemaForm.test.tsx` | 21 | 0 | 0 |
-| `web/sdk/src/forms/screens.test.tsx` | `web/sdk/src/forms/screens.test.tsx` | 14 | 0 | 0 |
-| `web/sdk/src/forms/sofar.test.tsx` | `web/sdk/src/forms/sofar.test.tsx` | 10 | 0 | 0 |
-| `web/sdk/src/forms/suggest.test.tsx` | `web/sdk/src/forms/suggest.test.tsx` | 8 | 0 | 0 |
-| `web/sdk/src/media/cache.test.tsx` | `interfaces/media/ui/src/cache.test.tsx` | 2 | 0 | 0 |
-| `web/sdk/src/source.test.tsx` | `web/sdk/src/query.test.tsx`, `web/sdk/src/components/shelter/data.test.tsx` | 8 | 4 | 0 |
-| `web/sdk/src/tone.test.ts` | `web/sdk/src/tone.test.ts`, `interfaces/media/ui/src/tone.test.ts` | 5 | 0 | 0 |
-| `web/sdk/src/ui/markdown.test.ts` | `web/sdk/src/ui/markdown.test.ts` | 7 | 0 | 0 |
-| `web/sdk/vite.test.ts` | `web/sdk/vite.test.ts` | 2 | 0 | 0 |
-| `web/src/chat/Chat.test.tsx` | `web/src/chat/Chat.test.tsx`, `web/sdk/src/steps.test.ts` | 10 | 1 | 0 |
+| `packages/ui/src/components/shelter/data.test.tsx` | `packages/ui/src/components/shelter/data.test.tsx` | 7 | 0 | 0 |
+| `packages/ui/src/components/shelter/lists.test.tsx` | `packages/media/src/components/lists.test.tsx` | 7 | 0 | 0 |
+| `packages/ui/src/components/shelter/List.test.tsx` | `packages/ui/src/components/shelter/List.test.tsx` | 1 | 0 | 0 |
+| `packages/ui/src/components/shelter/media-pages.test.tsx` | `packages/media/src/components/media-pages.test.tsx` | 9 | 2 | 2 |
+| `packages/ui/src/components/shelter/media.test.tsx` | `packages/media/src/components/media.test.tsx` | 20 | 2 | 0 |
+| `packages/ui/src/components/shelter/parts.test.tsx` | `packages/ui/src/components/shelter/parts.test.tsx`, `packages/media/src/components/PlayerCard.test.tsx` | 26 | 2 | 0 |
+| `packages/ui/src/components/shelter/Photo.test.tsx` | `packages/ui/src/components/shelter/Photo.test.tsx` | 1 | 0 | 0 |
+| `packages/ui/src/components/shelter/places.test.tsx` | `packages/media/src/components/MediaToolbar.test.tsx`, `packages/ui/src/components/shelter/places.test.tsx` | 7 | 0 | 0 |
+| `packages/ui/src/components/shelter/PlayerPicker.test.tsx` | `packages/media/src/components/PlayerPicker.test.tsx` | 2 | 0 | 0 |
+| `packages/ui/src/components/shelter/remote.test.tsx` | `packages/ui/src/components/shelter/repeat.test.tsx`, `packages/media/src/components/remote.test.tsx` | 10 | 0 | 0 |
+| `packages/ui/src/components/shelter/search.test.tsx` | `packages/media/src/components/search.test.tsx` | 7 | 0 | 0 |
+| `packages/ui/src/components/shelter/shelter.test.tsx` | `packages/ui/src/components/shelter/shelter.test.tsx` | 9 | 0 | 0 |
+| `packages/ui/src/components/shelter/Spectrum.test.tsx` | `packages/media/src/components/Spectrum.test.tsx` | 7 | 0 | 0 |
+| `packages/ui/src/components/shelter/StreamPlayer.test.tsx` | `packages/media/src/components/StreamPlayer.test.tsx` | 12 | 2 | 0 |
+| `packages/ui/src/components/shelter/VideoView.test.tsx` | `packages/media/src/components/VideoView.test.tsx` | 12 | 1 | 0 |
+| `packages/ui/src/forms/compound.test.tsx` | `packages/ui/src/forms/compound.test.tsx` | 27 | 0 | 0 |
+| `packages/ui/src/forms/issues.test.tsx` | `packages/ui/src/forms/issues.test.tsx` | 14 | 0 | 0 |
+| `packages/ui/src/forms/items.test.tsx` | `packages/ui/src/forms/items.test.tsx` | 26 | 0 | 0 |
+| `packages/ui/src/forms/kinds.test.tsx` | `packages/ui/src/forms/kinds.test.tsx` | 19 | 0 | 0 |
+| `packages/ui/src/forms/SchemaForm.test.tsx` | `packages/ui/src/forms/SchemaForm.test.tsx` | 21 | 0 | 0 |
+| `packages/ui/src/forms/screens.test.tsx` | `packages/ui/src/forms/screens.test.tsx` | 14 | 0 | 0 |
+| `packages/ui/src/forms/sofar.test.tsx` | `packages/ui/src/forms/sofar.test.tsx` | 10 | 0 | 0 |
+| `packages/ui/src/forms/suggest.test.tsx` | `packages/ui/src/forms/suggest.test.tsx` | 8 | 0 | 0 |
+| `packages/ui/src/media/cache.test.tsx` | `packages/media/src/cache.test.tsx` | 2 | 0 | 0 |
+| `packages/ui/src/source.test.tsx` | `packages/ui/src/query.test.tsx`, `packages/ui/src/components/shelter/data.test.tsx` | 8 | 4 | 0 |
+| `packages/ui/src/tone.test.ts` | `packages/ui/src/tone.test.ts`, `packages/media/src/tone.test.ts` | 5 | 0 | 0 |
+| `packages/ui/src/ui/markdown.test.ts` | `packages/ui/src/ui/markdown.test.ts` | 7 | 0 | 0 |
+| `packages/ui/vite.test.ts` | `packages/ui/vite.test.ts` | 2 | 0 | 0 |
+| `web/src/chat/Chat.test.tsx` | `web/src/chat/Chat.test.tsx`, `packages/ui/src/steps.test.ts` | 10 | 1 | 0 |
 | `web/src/core/agent.test.ts` | `web/src/core/agent.test.ts` | 9 | 0 | 0 |
 | `web/src/core/connection.test.ts` | `web/src/core/connection.test.ts` | 12 | 0 | 0 |
 | `web/src/core/i18n/i18n.test.ts` | `web/src/core/i18n/i18n.test.ts` | 3 | 0 | 0 |
@@ -474,8 +474,8 @@ slice 39's entry of `docs/plan.md`.
 
 | v2 case | v3 |
 |---|---|
-| a screen player's card shows what plays and pauses it | `interfaces/media/ui/src/screen.test.tsx`: a screen's card shows what plays and pauses it |
-| pages, the detail and other entities are not drawn | `interfaces/media/ui/src/screen.test.tsx`: a screen's detail is the player's full controls |
+| a screen player's card shows what plays and pauses it | `packages/media/src/screen.test.tsx`: a screen's card shows what plays and pauses it |
+| pages, the detail and other entities are not drawn | `packages/media/src/screen.test.tsx`: a screen's detail is the player's full controls |
 
 ### `hub/tests/test_admin_ops.py`
 
@@ -809,7 +809,7 @@ slice 39's entry of `docs/plan.md`.
 | v2 case | v3 |
 |---|---|
 | a second cluster's page draws its own entities and calls with its connection | `plugins/k8s/ui/src/index.test.tsx`: a second cluster's page draws its own entities and calls its own connection |
-| no query is called before the page arrives | `web/sdk/src/query.test.tsx`: no call until the target is set |
+| no query is called before the page arrives | `packages/ui/src/query.test.tsx`: no call until the target is set |
 | a sensor's card is its number; other slots are left to the shell | `plugins/k8s/ui/src/index.test.tsx`: a sensor's card is its number, and no type has a detail |
 
 ### `plugins/lgtv/tests/test_lgtv.py`
@@ -881,7 +881,7 @@ slice 39's entry of `docs/plan.md`.
 
 | v2 case | v3 |
 |---|---|
-| test_the_camera_is_published_with_its_format_and_microphone | `plugins/webcam/tests/test_webcam.py`: test_the_camera_s_feed_reaches_the_engine_with_its_format_and_microphone; `web/sdk/vite.test.ts`: lists no pages when it is given none |
+| test_the_camera_is_published_with_its_format_and_microphone | `plugins/webcam/tests/test_webcam.py`: test_the_camera_s_feed_reaches_the_engine_with_its_format_and_microphone; `packages/ui/vite.test.ts`: lists no pages when it is given none |
 | test_without_sound_the_stream_has_none | `plugins/webcam/tests/test_webcam.py`: test_without_sound_the_feed_has_none |
 | test_an_unplugged_camera_is_the_stream_s_error_until_it_is_back | `plugins/webcam/tests/test_webcam.py`: test_an_unplugged_camera_refuses_viewers_with_its_error_until_it_is_back |
 | test_the_hub_finds_the_plugin | `plugins/webcam/tests/test_webcam.py`: test_the_hub_finds_the_plugin_and_its_ui |
@@ -905,54 +905,54 @@ slice 39's entry of `docs/plan.md`.
 |---|---|
 | scans every plugin UI's sources but its tests, so their classes join the shell's sheet | `web/scripts/entry.test.ts`: scans every plugin and interface UI's sources but their tests, so their classes join the shell's sheet |
 
-### `web/sdk/src/components/shelter/StreamPlayer.test.tsx`
+### `packages/ui/src/components/shelter/StreamPlayer.test.tsx`
 
 | v2 case | v3 |
 |---|---|
-| without WebRTC a camera comes over the hub's MSE socket | `interfaces/media/ui/src/components/StreamPlayer.test.tsx`: without WebRTC a camera comes as MSE in the body of the hub's mse route |
-| an MSE socket the hub refuses falls back to MJPEG | `interfaces/media/ui/src/components/StreamPlayer.test.tsx`: an MSE route the hub refuses falls back to MJPEG |
+| without WebRTC a camera comes over the hub's MSE socket | `packages/media/src/components/StreamPlayer.test.tsx`: without WebRTC a camera comes as MSE in the body of the hub's mse route |
+| an MSE socket the hub refuses falls back to MJPEG | `packages/media/src/components/StreamPlayer.test.tsx`: an MSE route the hub refuses falls back to MJPEG |
 
-### `web/sdk/src/components/shelter/VideoView.test.tsx`
+### `packages/ui/src/components/shelter/VideoView.test.tsx`
 
 | v2 case | v3 |
 |---|---|
-| WebRTC first: one offer through the hub, then live and muted | `interfaces/media/ui/src/components/VideoView.test.tsx`: WebRTC first: one offer through the media connection's operation, then live and muted |
+| WebRTC first: one offer through the hub, then live and muted | `packages/media/src/components/VideoView.test.tsx`: WebRTC first: one offer through the media connection's operation, then live and muted |
 
-### `web/sdk/src/components/shelter/media-pages.test.tsx`
+### `packages/ui/src/components/shelter/media-pages.test.tsx`
 
 | v2 case | v3 |
 |---|---|
 | reports the trimmed text when sent, and nothing for blanks | §11 unused (the SDK's `SearchField`) |
 | takes a placeholder of its own and a length limit | §11 unused (the SDK's `SearchField`) |
 
-### `web/sdk/src/components/shelter/media.test.tsx`
+### `packages/ui/src/components/shelter/media.test.tsx`
 
 | v2 case | v3 |
 |---|---|
-| offers the players that can play the source's items, the first chosen | `interfaces/media/ui/src/components/media.test.tsx`: offers the players that can play the library's items, the first chosen |
-| asks for a source's home once, and again on reload, keeping the shelves meanwhile | `interfaces/media/ui/src/components/media.test.tsx`: asks for a library's home once, and again on reload, keeping the shelves meanwhile |
+| offers the players that can play the source's items, the first chosen | `packages/media/src/components/media.test.tsx`: offers the players that can play the library's items, the first chosen |
+| asks for a source's home once, and again on reload, keeping the shelves meanwhile | `packages/media/src/components/media.test.tsx`: asks for a library's home once, and again on reload, keeping the shelves meanwhile |
 
-### `web/sdk/src/components/shelter/parts.test.tsx`
-
-| v2 case | v3 |
-|---|---|
-| takes its bounds from the entity's range | `web/sdk/src/components/shelter/parts.test.tsx`: takes its bounds from the Range in the entity's state |
-| is a percent for an entity without the range | `web/sdk/src/components/shelter/parts.test.tsx`: is a percent for an entity without the range: %j |
-
-### `web/sdk/src/source.test.tsx`
+### `packages/ui/src/components/shelter/parts.test.tsx`
 
 | v2 case | v3 |
 |---|---|
-| a page's query is a call with its connection and args, made again on refresh | `web/sdk/src/query.test.tsx`: a query is a call to its target with its args, made again on refresh |
-| data of another kind is an error | `web/sdk/src/components/shelter/data.test.tsx`: of another kind is an error |
-| no call until the page arrives | `web/sdk/src/query.test.tsx`: no call until the target is set |
-| a reply that is not data is an error | `web/sdk/src/components/shelter/data.test.tsx`: is an error when the reply is not data |
+| takes its bounds from the entity's range | `packages/ui/src/components/shelter/parts.test.tsx`: takes its bounds from the Range in the entity's state |
+| is a percent for an entity without the range | `packages/ui/src/components/shelter/parts.test.tsx`: is a percent for an entity without the range: %j |
+
+### `packages/ui/src/source.test.tsx`
+
+| v2 case | v3 |
+|---|---|
+| a page's query is a call with its connection and args, made again on refresh | `packages/ui/src/query.test.tsx`: a query is a call to its target with its args, made again on refresh |
+| data of another kind is an error | `packages/ui/src/components/shelter/data.test.tsx`: of another kind is an error |
+| no call until the page arrives | `packages/ui/src/query.test.tsx`: no call until the target is set |
+| a reply that is not data is an error | `packages/ui/src/components/shelter/data.test.tsx`: is an error when the reply is not data |
 
 ### `web/src/chat/Chat.test.tsx`
 
 | v2 case | v3 |
 |---|---|
-| step labels name the target and skip ids | `web/sdk/src/steps.test.ts`: step labels name the target and the entities in the arguments, and skip ids |
+| step labels name the target and skip ids | `packages/ui/src/steps.test.ts`: step labels name the target and the entities in the arguments, and skip ids |
 
 ### `web/src/core/push.test.ts`
 
@@ -1056,7 +1056,7 @@ slice found and the side it changed.
 | V13 | `interfaces/media/src/shelter_media/stream_source.py` | `interfaces/media/tests/test_stream_source.py`, `plugins/media/tests/test_live.py` | As described |
 | V14 | `kernel/src/shelter/supervisor/` | `kernel/tests/test_supervisor.py` (the run-once cases), `web/src/mobile/Shell.test.tsx` | As described |
 | V15 | `web/src/host/Slot.tsx` | `web/src/host/Slot.test.tsx` | As described |
-| V16 | `interfaces/media/ui/` | `tests/test_dependencies.py` | As described |
+| V16 | `packages/media/` | `tests/test_dependencies.py` | As described |
 | V17 | `kernel/src/shelter/typegen/` | `kernel/tests/test_typegen.py`, `make check` (`typegen.mjs --check`) | As described |
 | V18 | `kernel/src/shelter/db/migrations/` | `kernel/tests/test_database.py` | As described |
 
@@ -1084,7 +1084,7 @@ slice found and the side it changed.
 | 7.2 | `plugins/media/` | `plugins/media/tests/` | Fixed (code): the screen's id, below |
 | 7.3 | `plugins/automation/` | `plugins/automation/tests/` | As described |
 | 7.4 | `plugins/notify/` | `plugins/notify/tests/` | As described |
-| 8 | `web/`, `web/sdk/`, `interfaces/media/ui/`, `web/scripts/typegen.mjs` | `web/src/host/*.test.tsx`, `web/scripts/typegen.test.ts` | As described. `docs/ui.md`'s title and status line name v2's documents; slice 39b renames the documents and fixes them (its entry) |
+| 8 | `web/`, `packages/ui/`, `packages/media/`, `web/scripts/typegen.mjs` | `web/src/host/*.test.tsx`, `web/scripts/typegen.test.ts` | As described. `docs/ui.md`'s title and status line name v2's documents; slice 39b renames the documents and fixes them (its entry) |
 | 9 | `plugins/media/tests/live_doubles.py`, `tests/dependency_rules.py` | `tests/test_dependencies.py` | As described |
 | 10 | `kernel/src/shelter/import_v2/` (removed after the cutover) | `kernel/tests/test_import_v2.py`, `tests/test_cutover.py` (removed with it) | As described |
 | 11, 12 | — | §1 to §5 of this file | Fixed (code), as 7.1 |

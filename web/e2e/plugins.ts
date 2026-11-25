@@ -3,7 +3,7 @@
 // them. Each plugin slice adds its UI to UI_DIRS and its entities here.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ConnectionOut, JsonValue, PageOut, SeriesData, TableData, UiOut } from "../sdk/src/wire.gen";
+import type { ConnectionOut, JsonValue, PageOut, SeriesData, TableData, UiOut } from "../../packages/ui/src/wire.gen";
 import { NOW } from "./admin";
 import { fixture, sized, type Fixture, type SizedFixture } from "./fixture";
 

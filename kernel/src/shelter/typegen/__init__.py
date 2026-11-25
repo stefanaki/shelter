@@ -43,7 +43,7 @@ __all__ = [
 ]
 
 REPO = Path(__file__).resolve().parents[4]
-WIRE_TYPES = "web/sdk/src/wire.gen.ts"
+WIRE_TYPES = "packages/ui/src/wire.gen.ts"
 TV_TYPES = "webos/app/src/api.gen.ts"
 
 

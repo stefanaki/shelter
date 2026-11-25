@@ -2,7 +2,7 @@
 
 Status: agreed with the owner on 2026-11-20 for v2, and edited in place for v3 (the
 architecture §8). This document is the contract for the shell (`web/`), `@shelter/sdk`
-(`web/sdk/`) and every plugin UI, as `docs/architecture.md` is for the hub. The build order
+(`packages/ui/`) and every plugin UI, as `docs/architecture.md` is for the hub. The build order
 is `docs/plan.md`. When code and document disagree, fix one of them on purpose.
 
 The UI is a redesign, not a refactor. Each slice re-implements its area from this document.
@@ -31,7 +31,7 @@ router, the screen channel, the media and stream hooks, i18n).
 | U1 | **shadcn/ui is the design system.** Its token names, its components (on Radix) and its registry. A component comes from the registry before anyone writes one. |
 | U2 | **One look, in the system's scheme.** shadcn tuned: a surface ramp, one "on" colour, tinted borders. Dark, and light where the system is light. No theme switch, setting, build flag or per-look branch. |
 | U3 | **Tailwind CSS 4**, configured in CSS (§4). Tokens are whole colours in the registry's form; opacity modifiers mix them. |
-| U4 | **Styling lives in the SDK, the shell and plugin UIs.** No CSS files apart from the theme (`web/sdk/src/theme.css`, custom properties only, with the light scheme's media query), the preset (`web/sdk/src/tailwind.css`), the Tailwind entry, the dashboard grid's sheet (§4), the plugin and interface UIs' own sheets (`plugins/*/ui/src/`, `interfaces/*/ui/src/`, U5) and the TV app's own sheet (§8.4). No hex, px or arbitrary values (`[13px]`) outside registry components; the TV app's sheet is plain CSS for the TV alone, outside these rules. The SDK, the shell and plugin UIs set `style` only for values that come from data (a size, a position, an opacity, a colour), including custom properties that carry data for the theme to read (a card's `--tone`, U19). `web/scripts/check-styling.mjs` (in `make check`) refuses any other stylesheet in the repository, a declaration in the theme that is not a custom property, and in a plugin sheet a selector that does not start with its own class (`<plugin>-…` in a plain sheet), a hex or px value, or an at-rule but media, supports, container and keyframes. |
+| U4 | **Styling lives in the SDK, the shell and plugin UIs.** No CSS files apart from the theme (`packages/ui/src/theme.css`, custom properties only, with the light scheme's media query), the preset (`packages/ui/src/tailwind.css`), the Tailwind entry, the dashboard grid's sheet (§4), the plugin and interface UIs' own sheets (`plugins/*/ui/src/`, `packages/media/src/`, U5) and the TV app's own sheet (§8.4). No hex, px or arbitrary values (`[13px]`) outside registry components; the TV app's sheet is plain CSS for the TV alone, outside these rules. The SDK, the shell and plugin UIs set `style` only for values that come from data (a size, a position, an opacity, a colour), including custom properties that carry data for the theme to read (a card's `--tone`, U19). `web/scripts/check-styling.mjs` (in `make check`) refuses any other stylesheet in the repository, a declaration in the theme that is not a custom property, and in a plugin sheet a selector that does not start with its own class (`<plugin>-…` in a plain sheet), a hex or px value, or an at-rule but media, supports, container and keyframes. |
 | U5 | **A plugin styles its own components with the shell's tokens.** A plugin UI composes SDK components and layout primitives through their props, and gives a one-off look of its own (a headline row) Tailwind classes on the theme's tokens, or a CSS file of its own (`*.module.css` for scoped classes). It never restyles an SDK component's insides. Each selector of a plugin sheet starts with a class of its own: a plain sheet is global and outside Tailwind's layers, so it beats every utility. A look several plugins share goes into the SDK. |
 | U6 | **The shell owns the card frame.** Name, icon, status, the expand button and the edit handles are the shell's. A plugin draws the card's body and its detail view. |
 | U7 | **Composable dashboard on pointer devices.** A grid of entity cards that a person places and resizes, one layout per breakpoint, stored in the device's `localStorage`. |
@@ -51,7 +51,7 @@ router, the screen channel, the media and stream hooks, i18n).
 
 ## 4. Tokens
 
-The theme, `web/sdk/src/theme.css` (`@shelter/sdk/theme.css`), sets the tokens. It sets
+The theme, `packages/ui/src/theme.css` (`@shelter/sdk/theme.css`), sets the tokens. It sets
 custom properties only: the dark set on `:root`, and the light set in
 `@media (prefers-color-scheme: light)` on `:root`; a toned card's properties sit on
 `[data-tone]` in each (U19). The light set names only tokens the dark set
@@ -84,8 +84,8 @@ registry's form (`--background: rgb(9 9 11)`); an opacity modifier mixes one wit
   type sizes and shadows are Tailwind's scales; the radii derive from `radius`; nothing else
   is added but the utilities below. It names the SDK's sources, so any build that imports
   it sees their classes, whatever its root.
-- The entry also names the plugin and interface UIs' sources (`plugins/*/ui/src`,
-  `interfaces/*/ui/src`, their tests left out), so a plugin's Tailwind classes are in
+- The entry also names the plugin UIs' and the shared modules' sources (`plugins/*/ui/src`,
+  `packages/*/src`, their tests left out), so a plugin's Tailwind classes are in
   the shell's one sheet, in Tailwind's order. A plugin's own copy of a utility would load
   after the shell's and beat its variants: a plugin's `.hidden` over the sidebar's
   `md:flex`.
@@ -144,9 +144,9 @@ These stop the drift and the stray scrollbars.
 
 ## 6. Components
 
-Shared components live in `@shelter/sdk`, under `web/sdk/src/components/`. `ui/` holds
+Shared components live in `@shelter/sdk`, under `packages/ui/src/components/`. `ui/` holds
 registry components as the shadcn CLI writes them (its `components.json` lives in
-`web/sdk/`); `shelter/` holds compositions of them. Plugins get them through the SDK, so
+`packages/ui/`); `shelter/` holds compositions of them. Plugins get them through the SDK, so
 there is one copy at runtime (the `/sdk/v3/` shims). The SDK's root module exports the
 components that the shell or a plugin UI uses (architecture §11); the shell imports any of
 them by path (`@shelter/sdk/ui/*`, `@shelter/sdk/shelter/*`). The media compositions in
@@ -512,7 +512,7 @@ desktop / tablet (md and up)                 phone
   calls one on its connection with no arguments; an `OpenUrl` result opens in the same tab,
   any other result gives a "Done" notice, and a failure a toast. The kernel's own
   operations go to their namespace as target (`connections`, `clients`, `pairing`).
-- `SchemaForm({form, stored, secretsSet, onSubmit, …})` (`web/sdk/src/forms/`) draws a
+- `SchemaForm({form, stored, secretsSet, onSubmit, …})` (`packages/ui/src/forms/`) draws a
   `FormSpec`. Its registry has one module per node kind, a mapped type over `kind`: a kind
   without a module does not compile. A module is a draft, a zod schema from the draft to JSON,
   and a widget. Text is an input of its format's type (a URL, a date, a time), or a textarea

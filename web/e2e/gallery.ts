@@ -1,7 +1,7 @@
 // A plugin whose UI draws `@shelter/media`'s parts on a page: its connection, its players, the
 // media connection whose route serves their art, and its UI module, written against the
 // shell's shared modules as a built plugin UI is.
-import type { ConnectionOut, PageOut, UiOut } from "../sdk/src/wire.gen";
+import type { ConnectionOut, PageOut, UiOut } from "../../packages/ui/src/wire.gen";
 import { fixture, type Fixture } from "./fixture";
 
 const GALLERY = "gallery";

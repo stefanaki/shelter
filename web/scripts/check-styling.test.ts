@@ -8,7 +8,7 @@ describe("the styling check", () => {
   it("allows the Tailwind entry, the preset, the dashboard grid's sheet and the TV app's sheet", () => {
     expect(ALLOWED_CSS).toEqual([
       "web/src/styles/app.css",
-      "web/sdk/src/tailwind.css",
+      "packages/ui/src/tailwind.css",
       "web/src/dashboard/grid.css",
       "webos/app/src/app.css",
     ]);
@@ -40,11 +40,11 @@ describe("the styling check", () => {
     expect(stylingProblems([THEME], text)).toEqual([`${THEME}:1: @import; the theme sets custom properties only`]);
   });
 
-  it.each(["web/sdk/src/flavors/dusk/flavor.css", "web/sdk/src/theme-light.css"])("refuses the stylesheet %s beside the theme", (path) => {
+  it.each(["packages/ui/src/flavors/dusk/flavor.css", "packages/ui/src/theme-light.css"])("refuses the stylesheet %s beside the theme", (path) => {
     expect(stylingProblems([path], none)).toEqual([`${path}: a stylesheet; styling lives in the SDK, the Tailwind entry and plugin UIs`]);
   });
 
-  it.each(["plugins/news/ui/src/Row.module.css", "plugins/news/ui/src/parts/look.css", "interfaces/media/ui/src/Screen.module.css"])(
+  it.each(["plugins/news/ui/src/Row.module.css", "plugins/news/ui/src/parts/look.css", "packages/media/src/Screen.module.css"])(
     "allows the plugin UI's stylesheet %s",
     (path) => {
       expect(stylingProblems([path], none)).toEqual([]);
@@ -63,6 +63,12 @@ describe("the styling check", () => {
       ".news-row { margin: 0.5rem; & .news-meta { opacity: 0.5; } &:hover { opacity: 1; } }\n" +
       "@keyframes news-pulse { from { opacity: 1; } }\n";
     expect(stylingProblems(["plugins/news/ui/src/look.css"], text)).toEqual([]);
+  });
+
+  it("names an interface UI's plain sheet after its package", () => {
+    const path = "packages/media/src/look.css";
+    const text = () => ".media-row { margin: 0.5rem; }\n.row { opacity: 1; }\n";
+    expect(stylingProblems([path], text)).toEqual([`${path}:2: selects .row; a plugin sheet selects its own classes only (.media-…)`]);
   });
 
   it("refuses a plain plugin sheet's class or keyframes without the plugin's name", () => {
@@ -99,13 +105,13 @@ describe("the styling check", () => {
     expect(stylingProblems([path], none)).toEqual([`${path}: a stylesheet; a plugin UI's sheets are .css files under ui/src/`]);
   });
 
-  it.each(["web/src/styles/mobile.css", "web/sdk/src/look.scss"])("refuses the stylesheet %s", (path) => {
+  it.each(["web/src/styles/mobile.css", "packages/ui/src/look.scss"])("refuses the stylesheet %s", (path) => {
     expect(stylingProblems([path], none)).toEqual([`${path}: a stylesheet; styling lives in the SDK, the Tailwind entry and plugin UIs`]);
   });
 
   it("refuses an <svg> in TSX, by line", () => {
     const text = () => 'import { X } from "@phosphor-icons/react";\nexport const Dot = () => <svg viewBox="0 0 2 2" />;\n';
-    expect(stylingProblems(["web/sdk/src/ui/Dot.tsx"], text)).toEqual(["web/sdk/src/ui/Dot.tsx:2: an <svg>; icons come from Phosphor"]);
+    expect(stylingProblems(["packages/ui/src/ui/Dot.tsx"], text)).toEqual(["packages/ui/src/ui/Dot.tsx:2: an <svg>; icons come from Phosphor"]);
   });
 
   // LIB stands for the package, so this file does not hold the imports it tests.
@@ -130,6 +136,6 @@ describe("the styling check", () => {
 
   it("leaves SVG in a fixture or a module that is not TSX", () => {
     const text = () => "const art = `<svg/>`;";
-    expect(stylingProblems(["web/e2e/spotify.ts", "web/sdk/src/ui/qr.ts"], text)).toEqual([]);
+    expect(stylingProblems(["web/e2e/spotify.ts", "packages/ui/src/ui/qr.ts"], text)).toEqual([]);
   });
 });

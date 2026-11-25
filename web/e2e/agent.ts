@@ -2,7 +2,7 @@
 // a scripted run for each request, and the history operations, which are for owners. The saved runs outlive a socket, as
 // the hub's store does.
 import type { AgentEvent, AgentRunOut, AgentStatus, ConversationOut, Fact } from "../src/core/agent.gen";
-import type { ChannelMessage, HubMessage, JsonValue, Role } from "../sdk/src/wire.gen";
+import type { ChannelMessage, HubMessage, JsonValue, Role } from "../../packages/ui/src/wire.gen";
 import { NOW, type Answer } from "./admin";
 
 export const AGENT_CHANNEL = "agent.chat";

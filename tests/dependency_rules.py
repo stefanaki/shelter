@@ -31,9 +31,10 @@ PYTHON_PACKAGES = {
     "plugins/*": Layer.PLUGIN,
 }
 
+# The first pattern that matches a folder gives its layer: the SDK, then the interface UIs.
 TYPESCRIPT_PACKAGES = {
-    "web/sdk": Layer.CORE,
-    "interfaces/*/ui": Layer.INTERFACE,
+    "packages/ui": Layer.CORE,
+    "packages/*": Layer.INTERFACE,
     "plugins/*/ui": Layer.PLUGIN,
     "web": Layer.CLIENT,
     "webos/app": Layer.CLIENT,
@@ -78,21 +79,19 @@ def typescript_packages(root: Path) -> list[Package]:
     for pattern, layer in TYPESCRIPT_PACKAGES.items():
         for directory in sorted(root.glob(pattern)):
             manifest = directory / "package.json"
-            if manifest.is_file():
+            if manifest.is_file() and all(package.directory != directory for package in packages):
                 name = str(json.loads(manifest.read_text())["name"])
                 packages.append(Package(directory, layer, frozenset({name})))
     return packages
 
 
-def files(directory: Path, suffixes: set[str], others: list[Path]) -> list[Path]:
-    """The files of one package, without those of a package nested in it (web/sdk in web)."""
+def files(directory: Path, suffixes: set[str]) -> list[Path]:
     return sorted(
         path
         for path in directory.rglob("*")
         if path.suffix in suffixes
         and path.is_file()  # Playwright's baselines sit in a folder named after their spec
         and not SKIPPED_DIRECTORIES.intersection(path.relative_to(directory).parts)
-        and not any(path.is_relative_to(other) for other in others)
     )
 
 
@@ -173,9 +172,9 @@ def forbidden_imports(root: Path) -> list[Violation]:
             runtime, development = python_requirements(manifest)
             violations += check(root, package, manifest, runtime, owners)
             violations += check(root, package, manifest, development, owners, tests=True)
-        for path in files(package.directory / "src", {".py"}, []):
+        for path in files(package.directory / "src", {".py"}):
             violations += check(root, package, path, python_imports(path), owners)
-        for path in files(package.directory / "tests", {".py"}, []):
+        for path in files(package.directory / "tests", {".py"}):
             violations += check(root, package, path, python_imports(path), owners, tests=True)
 
     packages = typescript_packages(root)
@@ -183,12 +182,7 @@ def forbidden_imports(root: Path) -> list[Violation]:
     for package in packages:
         manifest = package.directory / "package.json"
         violations += check(root, package, manifest, typescript_requirements(manifest), owners)
-        nested = [
-            other.directory
-            for other in packages
-            if other != package and other.directory.is_relative_to(package.directory)
-        ]
-        for path in files(package.directory, TYPESCRIPT_SUFFIXES, nested):
+        for path in files(package.directory, TYPESCRIPT_SUFFIXES):
             violations += check(root, package, path, typescript_imports(path), owners)
 
     return violations

@@ -2,11 +2,10 @@
   "name": "shelter",
   "private": true,
   "type": "module",
-  "description": "npm workspaces: the web shell, the plugin UI SDK, the interface and plugin UIs, and the TV app. One lockfile.",
+  "description": "npm workspaces: the shared modules (the plugin UI SDK and the interface UIs), the web shell, the plugin UIs and the TV app. One lockfile.",
   "workspaces": [
-    "web/sdk",
+    "packages/*",
     "web",
-    "interfaces/*/ui",
     "plugins/*/ui",
     "webos/app"
   ],

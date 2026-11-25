@@ -15,20 +15,21 @@ import postcss from "postcss";
 /** The stylesheets the repository may hold, from its root, besides the theme. */
 export const ALLOWED_CSS = [
   "web/src/styles/app.css", // the Tailwind entry
-  "web/sdk/src/tailwind.css", // the preset: the tokens as Tailwind colours, radii and utilities
+  "packages/ui/src/tailwind.css", // the preset: the tokens as Tailwind colours, radii and utilities
   "web/src/dashboard/grid.css", // react-grid-layout's classes, for the browser-only dashboard
   "webos/app/src/app.css", // the TV app's own sheet: it shares nothing with the shell
 ];
 
 const STYLESHEET = /\.(css|scss|sass|less|styl)$/;
-// A plugin or interface UI's own sheets, which its build lists in its manifest (U5).
-const PLUGIN_UI = /^(?:plugins|interfaces)\/([^/]+)\/ui\//;
-const PLUGIN_CSS = /^(?:plugins|interfaces)\/([^/]+)\/ui\/src\/.+\.css$/;
+// A plugin or interface UI's own sheets, which its build lists in its manifest (U5). An
+// interface UI is a shared module in packages/ other than the SDK.
+const PLUGIN_UI = /^(?:plugins\/[^/]+\/ui|packages\/(?!ui\/)[^/]+)\//;
+const PLUGIN_CSS = /^(?:plugins\/([^/]+)\/ui|packages\/(?!ui\/)([^/]+))\/src\/.+\.css$/;
 // The at-rules a plugin sheet may hold. No Tailwind ones: its build runs no Tailwind.
 const PLUGIN_AT_RULES = new Set(["media", "supports", "container", "keyframes"]);
 const HEX = /#[0-9a-f]{3,8}\b/i;
 const PX = /\b\d*\.?\d+px\b/;
-export const THEME = "web/sdk/src/theme.css";
+export const THEME = "packages/ui/src/theme.css";
 const LIGHT = "(prefers-color-scheme: light)";
 const SVG = /<svg\b/;
 const SCRIPT = /\.(ts|tsx|js|jsx|mjs)$/;
@@ -88,7 +89,10 @@ export function stylingProblems(paths, text) {
   const problems = [];
   for (const path of paths) {
     if (path === THEME) problems.push(...themeProblems(path, text(path)));
-    else if (PLUGIN_CSS.test(path)) problems.push(...pluginSheetProblems(path, text(path), PLUGIN_CSS.exec(path)[1]));
+    else if (PLUGIN_CSS.test(path)) {
+      const [, plugin, interfaceUi] = PLUGIN_CSS.exec(path);
+      problems.push(...pluginSheetProblems(path, text(path), plugin ?? interfaceUi));
+    }
     else if (STYLESHEET.test(path) && PLUGIN_UI.test(path))
       problems.push(`${path}: a stylesheet; a plugin UI's sheets are .css files under ui/src/`);
     else if (STYLESHEET.test(path) && !ALLOWED_CSS.includes(path))

@@ -3,7 +3,7 @@
 // plugins and forms, suggestions, pending pairings, and a setup action.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ClientOut, ConnectionAdminOut, ErrorOut, FormSpec, JsonValue, OpenUrl, PendingOut, PluginOut, Role, SuggestionOut } from "../sdk/src/wire.gen";
+import type { ClientOut, ConnectionAdminOut, ErrorOut, FormSpec, JsonValue, OpenUrl, PendingOut, PluginOut, Role, SuggestionOut } from "../../packages/ui/src/wire.gen";
 
 export const NOW = Date.UTC(2026, 10, 20, 10, 30) / 1000;
 
@@ -15,7 +15,7 @@ type Forms = Record<string, { form: FormSpec; values: Settings[] }>;
 const readJson = (path: string): unknown => JSON.parse(readFileSync(join(import.meta.dirname, "..", path), "utf8"));
 
 /** Each plugin's settings form and stored values, as typegen writes them for the SDK's tests. */
-const CORPUS = readJson("sdk/src/forms/corpus.gen.json") as Record<"plugins" | "cases", Forms>;
+const CORPUS = readJson("../packages/ui/src/forms/corpus.gen.json") as Record<"plugins" | "cases", Forms>;
 const FORMS = CORPUS.plugins;
 
 const plugin = (id: string, name: string): PluginOut => ({ id, name, form: FORMS[id]!.form });

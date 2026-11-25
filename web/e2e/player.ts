@@ -1,7 +1,7 @@
 // This client as a screen (the hub's `webPlayer` option): its player entity on the media
 // connection, the `media.screen` channel that names it and, with `film`, plays a film here at
 // once, and `media.player.play` of a camera on it, which the channel plays live.
-import type { ChannelMessage, HubMessage, JsonValue } from "../sdk/src/wire.gen";
+import type { ChannelMessage, HubMessage, JsonValue } from "../../packages/ui/src/wire.gen";
 import { fixture, type Fixture } from "./fixture";
 import { FILM_ITEM, LIB } from "./jellyfin";
 import { SPOTIFY_FIXTURES } from "./spotify";

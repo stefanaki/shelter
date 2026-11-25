@@ -12,7 +12,7 @@ from shelter.forms.cases import CASES
 from shelter.forms.compile import form_of
 from shelter.uis import plugin_project
 
-CORPUS = "web/sdk/src/forms/corpus.gen.json"
+CORPUS = "packages/ui/src/forms/corpus.gen.json"
 
 # A plugin's stored settings for the corpus, secrets included: the least a form takes, then
 # every field set. Test data of the plugin, so the kernel names no plugin (V1).

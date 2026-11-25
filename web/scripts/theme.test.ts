@@ -5,7 +5,7 @@ import postcss from "postcss";
 import { describe, expect, it } from "vitest";
 import { CARDS } from "../src/host/toneInk";
 
-const theme = postcss.parse(readFileSync(join(import.meta.dirname, "..", "sdk", "src", "theme.css"), "utf8"));
+const theme = postcss.parse(readFileSync(join(import.meta.dirname, "..", "..", "packages", "ui", "src", "theme.css"), "utf8"));
 
 /** The custom properties a rule of the theme sets, by the rule's media query and selector. */
 function tokens(media: string | null, selector: string): string[] {
@@ -48,7 +48,7 @@ describe("the theme", () => {
 });
 
 describe("the preset", () => {
-  const preset = postcss.parse(readFileSync(join(import.meta.dirname, "..", "sdk", "src", "tailwind.css"), "utf8"));
+  const preset = postcss.parse(readFileSync(join(import.meta.dirname, "..", "..", "packages", "ui", "src", "tailwind.css"), "utf8"));
   const colours: [string, string][] = [];
   preset.walkAtRules("theme", (rule) => rule.walkDecls(/^--color-/, (decl) => void colours.push([decl.prop, decl.value])));
 

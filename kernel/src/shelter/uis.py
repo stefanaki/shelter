@@ -24,7 +24,7 @@ from shelter.wire import PageOut, UiOut
 
 log = logging.getLogger(__name__)
 
-# The plugin UI SDK the shell serves at /sdk/v3/; `SDK_MAJOR` in web/sdk/vite.ts.
+# The plugin UI SDK the shell serves at /sdk/v3/; `SDK_MAJOR` in packages/ui/shared-modules.ts.
 SDK_MAJOR = 3
 MANIFEST = "manifest.json"
 

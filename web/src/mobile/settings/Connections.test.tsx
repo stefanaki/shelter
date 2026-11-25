@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { CallFailed, type ConnectionAdminOut, type Entity, type FormSpec, type PluginOut } from "@shelter/sdk";
 import { useConnectionForTests, useHub } from "../../core/hub";
 import { leave } from "../../core/router";
-import { pluginForm } from "../../../sdk/src/forms/fixtures";
+import { pluginForm } from "../../../../packages/ui/src/forms/fixtures";
 import { Connections } from "./Connections";
 
 vi.mock("../../core/router", async (original) => ({ ...(await original<object>()), leave: vi.fn() }));

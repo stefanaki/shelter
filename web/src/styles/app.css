@@ -5,9 +5,9 @@
 /* Plugin UIs' classes join the shell's sheet: a plugin's own copy of a utility would come
    after the shell's and beat its variants (`.hidden` over `md:flex`). */
 @source "../../../plugins/*/ui/src/**/*.{ts,tsx}";
-@source "../../../interfaces/*/ui/src/**/*.{ts,tsx}";
+@source "../../../packages/*/src/**/*.{ts,tsx}";
 @source not "../../../plugins/*/ui/src/**/*.test.{ts,tsx}";
-@source not "../../../interfaces/*/ui/src/**/*.test.{ts,tsx}";
+@source not "../../../packages/*/src/**/*.test.{ts,tsx}";
 
 @layer base {
   * {

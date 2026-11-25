@@ -309,13 +309,15 @@ CLOCK = {
 @pytest.fixture
 def clock_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     """A repository with the interface package `interfaces/clock`, importable as
-    `shelter_clock`, and `interfaces/bare`, whose UI has no sources."""
+    `shelter_clock`, with its UI `packages/clock`, and `interfaces/bare`, whose UI has no
+    sources."""
     package = tmp_path / "interfaces" / "clock" / "src" / "shelter_clock"
     package.mkdir(parents=True)
     for name, text in CLOCK.items():
         (package / name).write_text(textwrap.dedent(text))
-    (tmp_path / "interfaces" / "clock" / "ui" / "src").mkdir(parents=True)
-    (tmp_path / "interfaces" / "bare" / "ui").mkdir(parents=True)
+    (tmp_path / "packages" / "clock" / "src").mkdir(parents=True)
+    (tmp_path / "interfaces" / "bare" / "src").mkdir(parents=True)
+    (tmp_path / "packages" / "bare").mkdir(parents=True)
     monkeypatch.setattr(sys, "path", [str(package.parent), *sys.path])
     importlib.invalidate_caches()
     yield tmp_path
@@ -326,8 +328,8 @@ def clock_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path
 def test_an_interface_package_s_ui_gets_the_types_its_modules_define(clock_repo: Path) -> None:
     files = as_json(generated_files([], repo=clock_repo))
 
-    assert set(files) == {WIRE_TYPES, CORPUS, "interfaces/clock/ui/src/types.gen.ts"}
-    schema = files["interfaces/clock/ui/src/types.gen.ts"]
+    assert set(files) == {WIRE_TYPES, CORPUS, "packages/clock/src/types.gen.ts"}
+    schema = files["packages/clock/src/types.gen.ts"]
     assert schema["title"] == "ClockTypes"
     assert schema["required"] == ["AlarmState", "ClockState", "ClockOperations"]
     entries = schema["$defs"]["ClockOperations"]["properties"]
@@ -353,7 +355,7 @@ def test_the_plugin_named_as_an_interface_has_its_types_in_that_interface_s_ui(
 
     files = as_json(generated_files([clocks, BELL], repo=clock_repo, locate=lambda _: None))
 
-    schema = files["interfaces/clock/ui/src/types.gen.ts"]
+    schema = files["packages/clock/src/types.gen.ts"]
     assert schema["required"] == ["AlarmState", "ClockState", "Ping", "ClockOperations"]
     entries = schema["$defs"]["ClockOperations"]["properties"]
     assert set(entries) == {"clock.clock.set_time", "clock.alarm.next", "clock.zone"}
@@ -366,7 +368,7 @@ def test_a_plugin_with_a_ui_of_its_own_keeps_its_types_there(clock_repo: Path) -
 
     files = as_json(generated_files([clocks], repo=clock_repo, locate=lambda _: ui))
 
-    assert "Ping" not in files["interfaces/clock/ui/src/types.gen.ts"]["required"]
+    assert "Ping" not in files["packages/clock/src/types.gen.ts"]["required"]
     assert "Ping" in files["plugins/clock/ui/src/types.gen.ts"]["required"]
 
 
@@ -379,8 +381,8 @@ def test_a_plugin_whose_ui_ships_outside_the_repository_keeps_its_types_apart(
 
     files = as_json(generated_files([clocks], repo=clock_repo, locate=lambda _: ui))
 
-    assert "Ping" not in files["interfaces/clock/ui/src/types.gen.ts"]["required"]
-    assert set(files) == {WIRE_TYPES, CORPUS, "interfaces/clock/ui/src/types.gen.ts"}
+    assert "Ping" not in files["packages/clock/src/types.gen.ts"]["required"]
+    assert set(files) == {WIRE_TYPES, CORPUS, "packages/clock/src/types.gen.ts"}
 
 
 def test_the_tv_app_gets_the_socket_s_messages_and_the_pairing_bodies(tmp_path: Path) -> None:

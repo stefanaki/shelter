@@ -2,7 +2,7 @@
 // answers to its home, details, browsing and search, and the film its streams serve. Its art
 // comes from the media route, drawn by `gallery.ts`'s `artwork`.
 import { join } from "node:path";
-import type { ConnectionOut, JsonValue } from "../sdk/src/wire.gen";
+import type { ConnectionOut, JsonValue } from "../../packages/ui/src/wire.gen";
 import { fixture, type Fixture } from "./fixture";
 import { JELLYFIN_CONNECTION } from "./plugins";
 

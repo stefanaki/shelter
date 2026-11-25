@@ -4,8 +4,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 
-const SDK = join(import.meta.dirname, "..", "sdk");
-const INTERFACE_UI = /from\s+["']@shelter\/(?!sdk\b)|interfaces\//;
+const SDK = join(import.meta.dirname, "..", "..", "packages", "ui");
+const INTERFACE_UI = /from\s+["']@shelter\/(?!sdk\b)|\.\.\/media\//;
 
 it("the SDK imports no interface UI", () => {
   const sources = readdirSync(SDK, { recursive: true, encoding: "utf8" }).filter(

@@ -1,5 +1,5 @@
 // The news plugin's fixtures: two groups of headlines and their images.
-import type { JsonValue } from "../sdk/src/wire.gen";
+import type { JsonValue } from "../../packages/ui/src/wire.gen";
 import { artwork } from "./gallery";
 import { fixture, type Fixture } from "./fixture";
 

@@ -7,25 +7,25 @@ import { describe, expect, it } from "vitest";
 
 const REPO = join(import.meta.dirname, "..", "..");
 const STYLES = join(REPO, "web", "src", "styles");
-const UI_PARENTS = ["plugins", "interfaces"];
+const UI_SOURCES = ["plugins/*/ui/src", "packages/*/src"];
 
-/** Every plugin and interface UI's entry. */
+/** The entries of every plugin UI and every shared module. */
 function uiEntries(): string[] {
-  return UI_PARENTS.filter((parent) => existsSync(join(REPO, parent))).flatMap((parent) =>
+  const entries = (parent: string, entry: (name: string) => string) =>
     readdirSync(join(REPO, parent))
-      .map((name) => `${parent}/${name}/ui/src/index.tsx`)
-      .filter((entry) => existsSync(join(REPO, entry))),
-  );
+      .map(entry)
+      .filter((path) => existsSync(join(REPO, path)));
+  return [...entries("plugins", (name) => `plugins/${name}/ui/src/index.tsx`), ...entries("packages", (name) => `packages/${name}/src/index.ts`)];
 }
 
 describe("the Tailwind entry", () => {
-  it("scans every plugin and interface UI's sources but their tests, so their classes join the shell's sheet", async () => {
+  it("scans every plugin UI's and shared module's sources but their tests, so their classes join the shell's sheet", async () => {
     // The shell's own build reads the entry the same way (@tailwindcss/vite).
     const compiler = await compile(readFileSync(join(STYLES, "app.css"), "utf8"), { base: STYLES, onDependency: () => {} });
     const sources = compiler.sources.map((s) => `${s.negated ? "not " : ""}${relative(REPO, join(s.base, s.pattern))}`);
     expect(sources).toEqual(
       expect.arrayContaining(
-        UI_PARENTS.flatMap((parent) => [`${parent}/*/ui/src/**/*.{ts,tsx}`, `not ${parent}/*/ui/src/**/*.test.{ts,tsx}`]),
+        UI_SOURCES.flatMap((sources) => [`${sources}/**/*.{ts,tsx}`, `not ${sources}/**/*.test.{ts,tsx}`]),
       ),
     );
 
@@ -33,6 +33,6 @@ describe("the Tailwind entry", () => {
     scanner.scan();
     const files = scanner.files.map((f) => relative(REPO, f));
     expect(files).toEqual(expect.arrayContaining(uiEntries()));
-    expect(files.filter((f) => /^(plugins|interfaces)\//.test(f) && (/\.test\.tsx?$/.test(f) || f.includes("/dist/")))).toEqual([]);
+    expect(files.filter((f) => /^(plugins|packages)\//.test(f) && (/\.test\.tsx?$/.test(f) || f.includes("/dist/")))).toEqual([]);
   });
 });

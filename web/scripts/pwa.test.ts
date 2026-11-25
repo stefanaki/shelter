@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { appColors, serviceWorker, webManifest } from "./pwa.mjs";
 
-const theme = readFileSync(join(import.meta.dirname, "..", "sdk", "src", "theme.css"), "utf8");
+const theme = readFileSync(join(import.meta.dirname, "..", "..", "packages", "ui", "src", "theme.css"), "utf8");
 
 describe("the installable app", () => {
   it("takes the bars from the dark sidebar token and the splash from the dark background", () => {

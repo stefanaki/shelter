@@ -1,4 +1,4 @@
-/* The TV app's one stylesheet: the shell's dark tokens (web/sdk/src/theme.css) at 1920×1080,
+/* The TV app's one stylesheet: the shell's dark tokens (packages/ui/src/theme.css) at 1920×1080,
    for Chromium 87: no @layer, :is(), :where(), color-mix() or aspect-ratio. */
 :root {
   --background: rgb(9 9 11);

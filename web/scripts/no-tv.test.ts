@@ -10,12 +10,12 @@ import { expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..", "..");
 const SELF = relative(ROOT, import.meta.filename);
-const UI_CODE = ["web/*", "plugins/*/ui/*", "interfaces/*/ui/*"];
+const UI_CODE = ["web/*", "packages/*", "plugins/*/ui/*"];
 const TV = /norigin|useFocusable|\bSurface\b|chrome87|html\.tv/;
 const LAYOUT_CODE = [
-  "web/sdk/src/components/ui/*",
-  "web/sdk/src/components/shelter/*",
-  "interfaces/*/ui/src/components/*",
+  "packages/ui/src/components/ui/*",
+  "packages/ui/src/components/shelter/*",
+  "packages/media/src/components/*",
   "web/src/*",
 ];
 const OLD_TARGET = /chromium ?87|tailwind ?3\b/i;

@@ -8,7 +8,7 @@ import { join } from "node:path";
 import postcss from "postcss";
 
 const WORKER = join(import.meta.dirname, "..", "src", "sw.js");
-const THEME = join(import.meta.dirname, "..", "sdk", "src", "theme.css");
+const THEME = join(import.meta.dirname, "..", "..", "packages", "ui", "src", "theme.css");
 
 /** `--name` on the theme's `:root` (the dark set) as `#rrggbb`; it holds `rgb(r g b)`. */
 function rootColor(css, name) {
