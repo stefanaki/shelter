@@ -1,3 +1,5 @@
+from typing import assert_type
+
 import pytest
 from pydantic import ValidationError
 from shelter_core import (
@@ -9,6 +11,7 @@ from shelter_core import (
     Plugin,
     PluginContractError,
     Settings,
+    State,
 )
 from shelter_media import (
     Command,
@@ -35,6 +38,7 @@ from shelter_media import (
     SearchText,
     Stream,
     StreamRequest,
+    StreamSource,
     Track,
     TrackKind,
     UrlStream,
@@ -43,6 +47,8 @@ from shelter_media import (
     playable_source,
     split_item_id,
 )
+from shelter_media.audio import AudioOutput, AudioOutputState
+from shelter_media.tv import Tv, TvState
 
 
 class SpotifyPlayer(Player[PlayerState], package="spotify", type_name="player"):
@@ -483,3 +489,16 @@ class TestUnfinishedPlayer:
     def test_is_refused_by_its_plugin(self) -> None:
         with pytest.raises(PluginContractError, match="NoPlay does not implement play"):
             Plugin("box", "Box", Box, types=[NoPlay])
+
+
+def _named[E](cls: type[E]) -> type[E]:
+    return cls
+
+
+def test_an_interface_named_alone_has_its_own_state_model() -> None:
+    # So `hub.get(Library, …)` is a `Library[LibraryState]`, not a `Library[Unknown]`.
+    assert_type(_named(StreamSource), type[StreamSource[State]])
+    assert_type(_named(Library), type[Library[LibraryState]])
+    assert_type(_named(Player), type[Player[PlayerState]])
+    assert_type(_named(Tv), type[Tv[TvState]])
+    assert_type(_named(AudioOutput), type[AudioOutput[AudioOutputState]])

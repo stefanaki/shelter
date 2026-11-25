@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 from shelter_core import InvalidArguments, NotFound, State, Value, query
+from typing_extensions import TypeVar
 
 from shelter_media.detail import MediaDetail, MediaSection
 from shelter_media.items import Cursor, ItemId, MediaKind, MediaPage
@@ -39,7 +40,11 @@ class Image:
     content_type: str
 
 
-class Library[S: LibraryState](StreamSource[S]):
+# A default, so the interface named alone (`hub.get(Library, …)`) has its own state model.
+LibraryS = TypeVar("LibraryS", bound=LibraryState, default=LibraryState)
+
+
+class Library(StreamSource[LibraryS]):
     @query(
         "List what is in a media library. Without a node: the top level (e.g. 'Continue "
         "watching', 'Movies', 'Your playlists'). With a node (the id of a browsable item from "

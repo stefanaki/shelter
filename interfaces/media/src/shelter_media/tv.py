@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 from shelter_core import Entity, OneOf, Percent, State, Value, action
+from typing_extensions import TypeVar
 
 
 class TvApp(Value):
@@ -53,7 +54,11 @@ COMMANDS: tuple[str, ...] = typing.get_args(Command)
 Message = Annotated[str, Field(min_length=1, max_length=200)]
 
 
-class Tv[S: TvState](Entity[S]):
+# A default, so the interface named alone (`hub.get(Tv, …)`) has its own state model.
+TvS = TypeVar("TvS", bound=TvState, default=TvState)
+
+
+class Tv(Entity[TvS]):
     @action("Turn the TV on (wakes it from standby) or off.", timeout=60)
     @abstractmethod
     async def power(self, on: bool) -> None: ...

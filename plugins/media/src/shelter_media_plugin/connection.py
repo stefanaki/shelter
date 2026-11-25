@@ -14,12 +14,12 @@ from shelter_core import (
     RouteResponse,
     State,
 )
-from shelter_media import Image, Library, LibraryState
+from shelter_media import Image, Library, StreamSource
 
 from shelter_media_plugin.engine import Engine
 from shelter_media_plugin.go2rtc import PROCESS, Go2rtc
 from shelter_media_plugin.images import MAX_WIDTH, MIN_WIDTH, ImageCache, checked, image_width
-from shelter_media_plugin.live import STREAM_SOURCE, LiveFeeds
+from shelter_media_plugin.live import LiveFeeds
 from shelter_media_plugin.machine import LocalMachine, Machine
 from shelter_media_plugin.relay import asked, passed_on
 from shelter_media_plugin.settings import MediaSettings
@@ -35,8 +35,6 @@ IMAGE_CACHE_CONTROL = "private, max-age=86400"
 # picture.
 LIVE_TIMEOUT = 40.0
 LIVE_HEADERS = {"cache-control": "no-store"}
-# The proxy's type: an interface is generic in its state model, and a proxy's is any of it.
-LIBRARY: type[Library[LibraryState]] = Library
 
 
 class Media(Connection[MediaSettings]):
@@ -84,12 +82,12 @@ class Media(Connection[MediaSettings]):
     async def _image(self, request: RouteRequest) -> RouteResponse:
         library_id, ref = request.values["library"], request.values["ref"]
         width = image_width(_width(request.params.get("w")))
-        library = self._visible(LIBRARY, library_id, request.caller)
+        library = self._visible(Library, library_id, request.caller)
         image = await self._image_of(library, ref, width)
         headers = {"content-type": image.content_type, "cache-control": IMAGE_CACHE_CONTROL}
         return RouteResponse(200, headers, image.data)
 
-    async def _image_of(self, library: Library[LibraryState], ref: str, width: int | None) -> Image:
+    async def _image_of(self, library: Library, ref: str, width: int | None) -> Image:
         key = (library.id, ref, width)
         image = self._images.get(key)
         if image is None:
@@ -99,18 +97,18 @@ class Media(Connection[MediaSettings]):
 
     async def _stream(self, request: RouteRequest) -> RouteResponse:
         source_id = request.values["source"]
-        source = self._visible(STREAM_SOURCE, source_id, request.caller)
+        source = self._visible(StreamSource, source_id, request.caller)
         relayed = await source.relay(request.values["path"], request.query, asked(request.headers))
         return await passed_on(relayed, f"{source_id} stream")
 
     async def _mjpeg(self, request: RouteRequest) -> RouteResponse:
-        source = self._visible(STREAM_SOURCE, request.values["source"], request.caller)
+        source = self._visible(StreamSource, request.values["source"], request.caller)
         stream = await self._live.mjpeg(source)
         headers = {"content-type": stream.content_type, **LIVE_HEADERS}
         return RouteResponse(200, headers, stream.chunks, stream.close)
 
     async def _snapshot(self, request: RouteRequest) -> RouteResponse:
-        source = self._visible(STREAM_SOURCE, request.values["source"], request.caller)
+        source = self._visible(StreamSource, request.values["source"], request.caller)
         jpeg = await self._live.snapshot(source)
         return RouteResponse(200, {"content-type": "image/jpeg", **LIVE_HEADERS}, jpeg)
 

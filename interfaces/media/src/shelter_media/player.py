@@ -5,6 +5,7 @@ from typing import Annotated, Literal, cast
 
 from pydantic import Field, model_validator
 from shelter_core import Entity, InvalidArguments, Percent, State, Timestamp, Value, action
+from typing_extensions import TypeVar
 
 from shelter_media.items import MediaItem, MediaTrack, Playable
 
@@ -89,7 +90,11 @@ class PlayerState(State):
         return min(position, self.duration) if self.duration else position
 
 
-class Player[S: PlayerState](Entity[S]):
+# A default, so the interface named alone (`hub.get(Player, …)`) has its own state model.
+PlayerS = TypeVar("PlayerS", bound=PlayerState, default=PlayerState)
+
+
+class Player(Entity[PlayerS]):
     """A player that plays its own connection's items (a Spotify device), or, with
     `features.streams`, anything a stream source gives (the screen of a TV)."""
 

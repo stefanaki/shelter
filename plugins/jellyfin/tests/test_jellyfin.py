@@ -47,8 +47,6 @@ SEASON2, EPISODE2, BOXSET, ACTOR = "8" * 32, "9" * 32, "a" * 32, "b" * 32
 PROFILE = PlayerProfile(
     name="webOS", containers=("mp4", "mkv"), video_codecs=("h264",), audio_codecs=("aac",)
 )
-# A proxy's type: the interface is generic in its state model, and a proxy's is any of it.
-LIBRARY: type[Library[LibraryState]] = Library
 SECTIONS = TypeAdapter(tuple[MediaSection, ...])
 
 type Json = dict[str, Any]
@@ -363,7 +361,7 @@ async def detail(hub: Hub, item: str, caller: Caller = OWNER) -> MediaDetail:
 
 def library(hub: Hub) -> Library[LibraryState]:
     """The library as the media plugin reaches it."""
-    return Proxies(hub.registry).get(LIBRARY, LIB)
+    return Proxies(hub.registry).get(Library, LIB)
 
 
 async def stream_of(hub: Hub, request: StreamRequest) -> UrlStream:

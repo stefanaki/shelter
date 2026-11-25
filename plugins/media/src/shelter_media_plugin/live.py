@@ -45,8 +45,6 @@ ENGINE_PROFILE = PlayerProfile(
     name="go2rtc", containers=("rtsp",), video_codecs=("h264",), audio_codecs=("opus",)
 )
 OWN_PICTURE = StreamRequest(profile=ENGINE_PROFILE)
-# The proxies' type: an interface is generic in its state model, and a proxy's is any of it.
-STREAM_SOURCE: type[StreamSource[State]] = StreamSource
 
 
 class LiveFeeds:
@@ -69,7 +67,7 @@ class LiveFeeds:
         self._kicked_until = 0.0
 
     def watch(self) -> None:
-        self._hub.watch(self._on_change, type=STREAM_SOURCE)
+        self._hub.watch(self._on_change, type=StreamSource)
 
     async def serve(self) -> None:
         """Keep the engine's streams in line with the feeds, and the sources' status in line
@@ -93,7 +91,7 @@ class LiveFeeds:
         """Stream sources with a picture of their own: a library has none."""
         return [
             info.id
-            for info in self._hub.entities(STREAM_SOURCE)
+            for info in self._hub.entities(StreamSource)
             if Library.type_id not in info.types
         ]
 
@@ -131,7 +129,7 @@ class LiveFeeds:
             watched.feed = feed
 
     def _source(self, source_id: str) -> StreamSource[State]:
-        return self._hub.get(STREAM_SOURCE, source_id)
+        return self._hub.get(StreamSource, source_id)
 
     # -- the engine --
 

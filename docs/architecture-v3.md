@@ -646,7 +646,9 @@ class Player[S: PlayerState](Entity[S]):           # media.player
 - An abstract method must be implemented. An optional one has a body that refuses with
   `invalid_arguments`, or does nothing.
 - Each interface is generic in its state model, so an implementation may add fields:
-  `class SpotifyPlayer(Player[SpotifyPlayerState])`. Operation ids follow §4.3:
+  `class SpotifyPlayer(Player[SpotifyPlayerState])`. Its type parameter defaults to that
+  model (`typing_extensions.TypeVar(default=)`), so `hub.get(Library, …)` is a
+  `Library[LibraryState]`. Operation ids follow §4.3:
   `media.player.play`, `media.library.browse`, `media.tv.power`,
   `media.audio_output.set_output`.
 - **`Stream`** is a `UrlStream`, playable as it is (with tracks and subtitles), or a `Feed`,

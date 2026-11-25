@@ -5,6 +5,7 @@ from typing import Annotated
 
 from pydantic import Field
 from shelter_core import Entity, OneOf, Percent, State, Value, action
+from typing_extensions import TypeVar
 
 
 class AudioOutputFeatures(Value):
@@ -30,7 +31,11 @@ class AudioOutputState(State):
     )
 
 
-class AudioOutput[S: AudioOutputState](Entity[S]):
+# A default, so the interface named alone (`hub.get(AudioOutput, …)`) has its own state model.
+AudioOutputS = TypeVar("AudioOutputS", bound=AudioOutputState, default=AudioOutputState)
+
+
+class AudioOutput(Entity[AudioOutputS]):
     @action(
         "Send the sound (e.g. Spotify on the PC) to an output: speakers or a headset. "
         "Everything playing moves there. A Bluetooth output is connected first. For an output "

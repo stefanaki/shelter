@@ -7,6 +7,7 @@ from typing import Literal
 
 from pydantic import Field
 from shelter_core import Entity, NotFound, State, Value
+from typing_extensions import TypeVar
 
 from shelter_media.items import MediaItem, MediaTrack
 
@@ -139,7 +140,11 @@ class StreamStatus(Value):
     error: str | None = Field(default=None, description="Why it does not work, in plain words")
 
 
-class StreamSource[S: State](Entity[S]):
+# A default, so the interface named alone (`hub.get(StreamSource, …)`) has its own state model.
+SourceState = TypeVar("SourceState", bound=State, default=State)
+
+
+class StreamSource(Entity[SourceState]):
     """Anything a player can play from. A library streams its items; a camera its
     picture."""
 

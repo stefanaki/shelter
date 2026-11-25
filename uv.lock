@@ -1603,12 +1603,14 @@ source = { editable = "interfaces/media" }
 dependencies = [
     { name = "pydantic" },
     { name = "shelter-core" },
+    { name = "typing-extensions" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "pydantic", specifier = ">=2.9" },
     { name = "shelter-core", editable = "core" },
+    { name = "typing-extensions", specifier = ">=4.16" },
 ]
 
 [[package]]
