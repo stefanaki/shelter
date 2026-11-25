@@ -1,11 +1,12 @@
 [project]
 name = "shelter-webcam"
 version = "0.1.0"
-description = "Shelter plugin: a webcam on the hub's machine, as a live video stream"
+description = "Shelter plugin: a webcam on the hub's machine, as a live picture"
 requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2.9",
     "shelter-core",
+    "shelter-media",
 ]
 
 [project.entry-points."shelter.plugins"]
@@ -17,6 +18,7 @@ dev = ["shelter"]
 
 [tool.uv.sources]
 shelter-core = { workspace = true }
+shelter-media = { workspace = true }
 shelter = { workspace = true }
 
 [build-system]

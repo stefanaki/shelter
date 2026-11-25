@@ -1584,6 +1584,176 @@
           "alert_hours": 12
         }
       ]
+    },
+    "webcam": {
+      "form": {
+        "root": {
+          "label": null,
+          "help": null,
+          "nullable": false,
+          "kind": "object",
+          "fields": [
+            {
+              "name": "name",
+              "node": {
+                "label": "Name",
+                "help": "Its name",
+                "nullable": false,
+                "kind": "text",
+                "format": "plain",
+                "min_length": 1,
+                "max_length": 64,
+                "pattern": null,
+                "suggest": null
+              },
+              "required": false,
+              "default": {
+                "value": "Camera"
+              },
+              "group": null,
+              "placeholder": null
+            },
+            {
+              "name": "device",
+              "node": {
+                "label": "Camera",
+                "help": "Its USB port, or a V4L2 device path",
+                "nullable": false,
+                "kind": "text",
+                "format": "plain",
+                "min_length": null,
+                "max_length": null,
+                "pattern": null,
+                "suggest": "cameras"
+              },
+              "required": false,
+              "default": {
+                "value": "/dev/video0"
+              },
+              "group": null,
+              "placeholder": null
+            },
+            {
+              "name": "width",
+              "node": {
+                "label": "Width",
+                "help": null,
+                "nullable": false,
+                "kind": "number",
+                "integer": true,
+                "minimum": 160,
+                "maximum": 3840,
+                "exclusive_minimum": null,
+                "exclusive_maximum": null,
+                "multiple_of": null,
+                "unit": "px"
+              },
+              "required": false,
+              "default": {
+                "value": 1280
+              },
+              "group": {
+                "title": "Picture",
+                "collapsed": true
+              },
+              "placeholder": null
+            },
+            {
+              "name": "height",
+              "node": {
+                "label": "Height",
+                "help": null,
+                "nullable": false,
+                "kind": "number",
+                "integer": true,
+                "minimum": 120,
+                "maximum": 2160,
+                "exclusive_minimum": null,
+                "exclusive_maximum": null,
+                "multiple_of": null,
+                "unit": "px"
+              },
+              "required": false,
+              "default": {
+                "value": 960
+              },
+              "group": {
+                "title": "Picture",
+                "collapsed": true
+              },
+              "placeholder": null
+            },
+            {
+              "name": "fps",
+              "node": {
+                "label": "Frame rate",
+                "help": null,
+                "nullable": false,
+                "kind": "number",
+                "integer": true,
+                "minimum": 1,
+                "maximum": 60,
+                "exclusive_minimum": null,
+                "exclusive_maximum": null,
+                "multiple_of": null,
+                "unit": "fps"
+              },
+              "required": false,
+              "default": {
+                "value": 30
+              },
+              "group": {
+                "title": "Picture",
+                "collapsed": true
+              },
+              "placeholder": null
+            },
+            {
+              "name": "audio",
+              "node": {
+                "label": "Audio",
+                "help": "Send the camera's microphone with the picture",
+                "nullable": false,
+                "kind": "boolean"
+              },
+              "required": false,
+              "default": {
+                "value": true
+              },
+              "group": null,
+              "placeholder": null
+            },
+            {
+              "name": "guests",
+              "node": {
+                "label": "Guests",
+                "help": "Guests (and the TV) may watch too. Off: owners only",
+                "nullable": false,
+                "kind": "boolean"
+              },
+              "required": false,
+              "default": {
+                "value": false
+              },
+              "group": null,
+              "placeholder": null
+            }
+          ]
+        },
+        "defs": {}
+      },
+      "values": [
+        {},
+        {
+          "name": "Door",
+          "device": "/dev/v4l/by-path/usb-0:1:1.0-video-index0",
+          "width": 640,
+          "height": 480,
+          "fps": 15,
+          "audio": false,
+          "guests": true
+        }
+      ]
     }
   },
   "cases": {
