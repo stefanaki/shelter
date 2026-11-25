@@ -497,7 +497,7 @@ desktop / tablet (md and up)                 phone
 ### 8.5 Settings and forms
 
 - Settings is a page with Tabs: Connections, Devices (paired clients), Pairing, Agent
-  (memory facts, conversations), Language. The Agent tab shows from slice 23, push on this
+  (memory facts, conversations), Language. The Agent tab shows from slice 23d, push on this
   device under Devices from slice 21.
 - A connection's row lists its setup actions (architecture §4.7) as buttons under its
   name, each labelled by the operation's description, while the connection runs. The shell

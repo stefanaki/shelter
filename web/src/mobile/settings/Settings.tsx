@@ -1,5 +1,5 @@
 // Owner settings: a page of tabs, the open one in the route (docs/ui.md §8.5).
-import { DevicesIcon, PlugIcon, QrCodeIcon, TranslateIcon } from "@phosphor-icons/react";
+import { DevicesIcon, PlugIcon, QrCodeIcon, RobotIcon, TranslateIcon } from "@phosphor-icons/react";
 import { Badge } from "@shelter/sdk/ui/badge";
 import { Label } from "@shelter/sdk/ui/label";
 import { RadioGroup, RadioGroupItem } from "@shelter/sdk/ui/radio-group";
@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@shelter/sdk/ui/tabs";
 import { isLocale, LOCALES, Section, type IconType, type Locale } from "@shelter/sdk";
 import { useHub } from "../../core/hub";
 import { navigate, SETTINGS_TABS, type SettingsTab } from "../../core/router";
+import { Agent } from "./Agent";
 import { Connections } from "./Connections";
 import { Devices } from "./Devices";
 import { Pairing } from "./Pairing";
@@ -15,6 +16,7 @@ const ICONS: Record<SettingsTab, IconType> = {
   connections: PlugIcon,
   devices: DevicesIcon,
   pairing: QrCodeIcon,
+  agent: RobotIcon,
   language: TranslateIcon,
 };
 
@@ -32,7 +34,7 @@ export function Settings({ tab = "connections" }: { tab?: SettingsTab }) {
         if (isTab(v)) navigate({ name: "settings", tab: v });
       }} className="flex min-w-0 flex-col gap-4">
       {/* The tabs fit a phone only as icons over short labels. */}
-      <TabsList className="grid w-full grid-cols-4 group-data-[orientation=horizontal]/tabs:h-auto md:flex md:w-fit">
+      <TabsList className="grid w-full grid-cols-5 group-data-[orientation=horizontal]/tabs:h-auto md:flex md:w-fit">
         {SETTINGS_TABS.map((id) => {
           const Icon = ICONS[id];
           const waits = id === "pairing" && waiting > 0;
@@ -61,6 +63,9 @@ export function Settings({ tab = "connections" }: { tab?: SettingsTab }) {
       </TabsContent>
       <TabsContent value="pairing" className="mt-0">
         <Pairing />
+      </TabsContent>
+      <TabsContent value="agent" className="mt-0">
+        <Agent />
       </TabsContent>
       <TabsContent value="language" className="mt-0">
         <Language />

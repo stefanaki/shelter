@@ -1,22 +1,25 @@
 // The assistant: its model, what it was told to remember, and past conversations.
 import { TrashIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
-import type { ConversationOut, Fact } from "@shelter/sdk";
-import { ConfirmDialog, IconButton, List, ListRow, LoadingState, Section } from "@shelter/sdk";
-import { offText } from "../../core/agent";
+import { ConfirmDialog, IconButton, intlTag, List, ListRow, LoadingState, Section } from "@shelter/sdk";
+import { agentConnection, offText } from "../../core/agent";
+import type { ConversationOut, Fact } from "../../core/agent.gen";
+import { agentOperations, conversationMeta } from "../../core/conversations";
 import { useAgent, useHub } from "../../core/hub";
-import { intlTag } from "../../core/i18n";
 import { href } from "../../core/router";
-import { conversationMeta } from "../../chat/Conversations";
 import { Nothing } from "./List";
 
 export function Agent() {
   const t = useHub((s) => s.t);
   const locale = useHub((s) => s.locale);
   const online = useHub((s) => s.status === "online");
+  const connection = useHub((s) => agentConnection(s.connections));
   const info = useAgent((s) => s.info);
-  const [facts, setFacts] = useState<Fact[]>([]);
-  const [conversations, setConversations] = useState<ConversationOut[]>([]);
+  const [loadedFacts, setFacts] = useState<Fact[]>([]);
+  const [loadedConversations, setConversations] = useState<ConversationOut[]>([]);
+  // What a stopped agent connection left loaded is no longer there to change.
+  const facts = connection === null ? [] : loadedFacts;
+  const conversations = connection === null ? [] : loadedConversations;
   // The target stays set while the dialog closes, so its title does not empty mid-fade.
   const [deleting, setDeleting] = useState<ConversationOut | null>(null);
   const [asking, setAsking] = useState(false);
@@ -27,19 +30,20 @@ export function Agent() {
 
   useEffect(() => {
     if (!online) return;
-    const hub = useHub.getState();
     useAgent.getState().open();
-    hub.query("agent.facts", {}).then((f) => setFacts(f as Fact[]), () => undefined);
-    hub.query("agent.conversations", {}).then((c) => setConversations(c as ConversationOut[]), () => undefined);
-  }, [online]);
+    if (connection === null) return;
+    agentOperations.query(connection, "agent.facts", {}).then(setFacts, () => undefined);
+    agentOperations.query(connection, "agent.conversations", {}).then(setConversations, () => undefined);
+  }, [online, connection]);
   if (!info) return <LoadingState />;
 
   const forget = async (fact: Fact) => {
+    if (connection === null) return;
     try {
-      await useHub.getState().call("agent.forget", { id: fact.id });
+      await agentOperations.call(connection, "agent.forget", { id: fact.id });
       setFacts((all) => all.filter((f) => f.id !== fact.id));
     } catch {
-      /* the store has told the person */
+      // The store has told the person.
     }
   };
 
@@ -83,20 +87,23 @@ export function Agent() {
           </List>
         )}
       </Section>
-      <ConfirmDialog
-        open={asking}
-        onOpenChange={setAsking}
-        title={deleting?.title ?? ""}
-        description={t("conversation.confirmDelete")}
-        action="agent.delete_conversation"
-        args={{ id: deleting?.id ?? "" }}
-        confirmText={t("conversation.deleteYes")}
-        destructive
-        onDone={() => {
-          const gone = deleting?.id;
-          setConversations((all) => all.filter((c) => c.id !== gone));
-        }}
-      />
+      {connection === null ? null : (
+        <ConfirmDialog
+          open={asking}
+          onOpenChange={setAsking}
+          title={deleting?.title ?? ""}
+          description={t("conversation.confirmDelete")}
+          target={connection}
+          op="agent.delete_conversation"
+          args={{ id: deleting?.id ?? "" }}
+          confirmText={t("conversation.deleteYes")}
+          destructive
+          onDone={() => {
+            const gone = deleting?.id;
+            setConversations((all) => all.filter((c) => c.id !== gone));
+          }}
+        />
+      )}
     </div>
   );
 }
