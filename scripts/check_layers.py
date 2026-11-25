@@ -44,7 +44,7 @@ TYPESCRIPT_PACKAGES = {
     "packages/ui": Layer.CORE,
     "packages/*": Layer.INTERFACE,
     "plugins/*/ui": Layer.PLUGIN,
-    "web": Layer.CLIENT,
+    "apps/web": Layer.CLIENT,
     "webos/app": Layer.CLIENT,
 }
 

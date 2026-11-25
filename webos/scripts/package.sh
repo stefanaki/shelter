@@ -12,7 +12,7 @@ cp "$here"/launcher/{appinfo.json,index.html,launcher.js} "$build"/
 list=""
 for hub in "$@"; do list="$list${list:+, }\"${hub%/}\""; done
 printf 'window.SHELTER_HUBS = [%s];\n' "$list" > "$build/config.js"
-node "$here/../web/scripts/brand-icons.mjs" launcher "$build"
+node "$here/../apps/web/scripts/brand-icons.mjs" launcher "$build"
 rm -f "$here"/build/*.ipk
 ares-package -o "$here/build" "$build" >/dev/null
 ls "$here"/build/*.ipk

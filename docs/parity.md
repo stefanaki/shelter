@@ -43,7 +43,7 @@ The §11 rows are named in §5 by these short names:
 | §2 D1 Rewrite allowed; Python, pydantic, FastAPI | V18 | `packages/sdk/`, `apps/hub/` | the whole gate |
 | §2 D2 In-process trusted plugins | §2, kept | `apps/hub/src/shelter/discovery.py` | `apps/hub/tests/test_discovery.py` |
 | §2 D3 Many connections per plugin | §2, kept | `apps/hub/src/shelter/supervisor/` | `apps/hub/tests/test_connections.py`, `apps/hub/tests/test_catalog.py` |
-| §2 D4 Plugins ship their UI | V15, §8 | `web/src/host/`, `packages/ui/vite.ts` | `web/src/host/*.test.tsx`, `packages/ui/vite.test.ts` |
+| §2 D4 Plugins ship their UI | V15, §8 | `apps/web/src/host/`, `packages/ui/vite.ts` | `apps/web/src/host/*.test.tsx`, `packages/ui/vite.test.ts` |
 | §2 D5 uv workspace, core only | V4, §3; plugins import core and interfaces | `pyproject.toml` | `scripts/check_layers.py` |
 | §2 D6 One package with the contract types | V4: interface packages | `packages/media/` | `packages/media/tests/` |
 | §2 D7 No fakes | §2, kept; §9 | doubles in tests only | `scripts/check_layers.py` |
@@ -93,23 +93,23 @@ section there.
 
 | v2 section | v3 code | v3 tests |
 |---|---|---|
-| §1 Why, §2 Decisions U1–U20 | `web/`, `packages/ui/`, `packages/media/` | `web/scripts/check-styling.test.ts`, `web/scripts/theme.test.ts` |
-| §4 Tokens | `packages/ui/src/theme.css` | `web/scripts/theme.test.ts` |
-| §5 Layout rules | `packages/ui/src/components/` | `web/scripts/check-styling.test.ts`, `web/e2e/*.spec.ts` (screenshots) |
+| §1 Why, §2 Decisions U1–U20 | `apps/web/`, `packages/ui/`, `packages/media/` | `apps/web/scripts/check-styling.test.ts`, `apps/web/scripts/theme.test.ts` |
+| §4 Tokens | `packages/ui/src/theme.css` | `apps/web/scripts/theme.test.ts` |
+| §5 Layout rules | `packages/ui/src/components/` | `apps/web/scripts/check-styling.test.ts`, `apps/web/e2e/*.spec.ts` (screenshots) |
 | §6 Components | `packages/ui/src/components/`; media ones in `packages/media/src/components/` (V16) | `packages/ui/src/components/**/*.test.tsx`, `packages/media/src/components/*.test.tsx` |
-| §7 Plugin UIs | `packages/ui/src/plugin-ui.ts`, `web/src/host/` (V15) | `web/src/host/Slot.test.tsx`, `packages/ui/vite.test.ts` |
-| §8.1 Frame and navigation | `web/src/mobile/`, `web/src/core/router.ts` | `web/src/mobile/Shell.test.tsx`, `web/e2e/shell.spec.ts` |
-| §8.2 The dashboard | `web/src/dashboard/` | `web/src/dashboard/*.test.ts`, `web/e2e/dashboard.spec.ts` |
-| §8.3 Cards | `web/src/host/CardFrame.tsx`, `Slot.tsx` | `web/src/host/CardFrame.test.tsx`, `web/e2e/cards.spec.ts` |
+| §7 Plugin UIs | `packages/ui/src/plugin-ui.ts`, `apps/web/src/host/` (V15) | `apps/web/src/host/Slot.test.tsx`, `packages/ui/vite.test.ts` |
+| §8.1 Frame and navigation | `apps/web/src/mobile/`, `apps/web/src/core/router.ts` | `apps/web/src/mobile/Shell.test.tsx`, `apps/web/e2e/shell.spec.ts` |
+| §8.2 The dashboard | `apps/web/src/dashboard/` | `apps/web/src/dashboard/*.test.ts`, `apps/web/e2e/dashboard.spec.ts` |
+| §8.3 Cards | `apps/web/src/host/CardFrame.tsx`, `Slot.tsx` | `apps/web/src/host/CardFrame.test.tsx`, `apps/web/e2e/cards.spec.ts` |
 | §8.4 The TV | `webos/app/`, `webos/launcher/` | `webos/app/src/*.test.ts*`, `webos/launcher/launcher.test.js` |
-| §8.5 Settings and forms | `web/src/mobile/settings/`, `packages/ui/src/forms/` | `web/src/mobile/settings/*.test.tsx`, `packages/ui/src/forms/*.test.tsx`, `web/e2e/settings.spec.ts` |
-| §8.6 The player | `web/src/player/` | `web/src/player/*.test.ts*`, `web/e2e/player.spec.ts` |
-| §9 Chat | `web/src/chat/` | `web/src/chat/Chat.test.tsx`, `web/e2e/chat.spec.ts` |
+| §8.5 Settings and forms | `apps/web/src/mobile/settings/`, `packages/ui/src/forms/` | `apps/web/src/mobile/settings/*.test.tsx`, `packages/ui/src/forms/*.test.tsx`, `apps/web/e2e/settings.spec.ts` |
+| §8.6 The player | `apps/web/src/player/` | `apps/web/src/player/*.test.ts*`, `apps/web/e2e/player.spec.ts` |
+| §9 Chat | `apps/web/src/chat/` | `apps/web/src/chat/Chat.test.tsx`, `apps/web/e2e/chat.spec.ts` |
 | §10.1 What the UI needs from the hub | `packages/media/` (`Library`, `Player`) | `packages/media/tests/test_media.py` |
-| §10.2 Pages | `plugins/jellyfin/ui/`, `plugins/spotify/ui/` | their `ui/src/*.test.tsx`, `web/e2e/jellyfin.spec.ts`, `web/e2e/spotify.spec.ts` |
+| §10.2 Pages | `plugins/jellyfin/ui/`, `plugins/spotify/ui/` | their `ui/src/*.test.tsx`, `apps/web/e2e/jellyfin.spec.ts`, `apps/web/e2e/spotify.spec.ts` |
 | §10.3 Cards | `packages/media/src/` | `packages/media/src/ui.test.tsx`, `packages/media/src/components/PlayerCard.test.tsx` |
 | §11 LG TV | `plugins/lgtv/ui/` | `plugins/lgtv/ui/src/*.test.tsx` |
-| §12 Testing | `web/e2e/` | `web/e2e/*.spec.ts` |
+| §12 Testing | `apps/web/e2e/` | `apps/web/e2e/*.spec.ts` |
 
 ## 3. v2's tests and e2e specs
 
@@ -196,12 +196,12 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `hub/tests/test_ws.py` | `apps/hub/tests/test_ws.py`, `apps/hub/tests/test_channels.py`, `apps/hub/tests/test_admin_socket.py` | 21 | 1 | 1 |
 | `plugins/jellyfin/tests/test_jellyfin.py` | `plugins/jellyfin/tests/test_jellyfin.py`, `plugins/media/tests/test_media.py` | 53 | 2 | 0 |
 | `plugins/jellyfin/ui/src/index.test.tsx` | `plugins/jellyfin/ui/src/index.test.tsx` | 12 | 0 | 0 |
-| `plugins/k8s/tests/test_k8s.py` | `plugins/k8s/tests/test_k8s.py`, `web/e2e/cluster.spec.ts`, `apps/hub/tests/test_ws.py` | 14 | 2 | 0 |
+| `plugins/k8s/tests/test_k8s.py` | `plugins/k8s/tests/test_k8s.py`, `apps/web/e2e/cluster.spec.ts`, `apps/hub/tests/test_ws.py` | 14 | 2 | 0 |
 | `plugins/k8s/ui/src/index.test.tsx` | `plugins/k8s/ui/src/index.test.tsx`, `packages/ui/src/query.test.tsx` | 9 | 3 | 0 |
 | `plugins/lgtv/tests/test_lgtv.py` | `plugins/lgtv/tests/test_lgtv.py` | 29 | 1 | 0 |
 | `plugins/lgtv/ui/src/Remote.test.tsx` | `plugins/lgtv/ui/src/TvDetail.test.tsx` | 8 | 1 | 0 |
 | `plugins/lgtv/ui/src/TvCard.test.tsx` | `plugins/lgtv/ui/src/TvCard.test.tsx` | 7 | 1 | 0 |
-| `plugins/news/tests/test_news.py` | `plugins/news/tests/test_news.py`, `web/e2e/news.spec.ts`, `apps/hub/tests/test_ws.py` | 19 | 1 | 0 |
+| `plugins/news/tests/test_news.py` | `plugins/news/tests/test_news.py`, `apps/web/e2e/news.spec.ts`, `apps/hub/tests/test_ws.py` | 19 | 1 | 0 |
 | `plugins/news/tests/test_parse.py` | `plugins/news/tests/test_parse.py` | 14 | 0 | 0 |
 | `plugins/news/ui/src/index.test.tsx` | `plugins/news/ui/src/index.test.tsx` | 20 | 0 | 0 |
 | `plugins/pipewire/tests/test_commands.py` | `plugins/pipewire/tests/test_commands.py` | 5 | 0 | 0 |
@@ -214,25 +214,25 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `plugins/spotify/tests/test_web_players.py` | `plugins/spotify/tests/test_web_players.py`, `plugins/spotify/ui/src/index.test.tsx` | 19 | 1 | 0 |
 | `plugins/spotify/ui/src/index.test.tsx` | `plugins/spotify/ui/src/index.test.tsx` | 19 | 0 | 0 |
 | `plugins/tapo/tests/test_tapo.py` | `plugins/tapo/tests/test_tapo.py` | 34 | 3 | 0 |
-| `plugins/tapo/ui/src/Light.test.tsx` | `plugins/tapo/ui/src/index.test.tsx`, `web/src/host/Slot.test.tsx` | 22 | 4 | 0 |
+| `plugins/tapo/ui/src/Light.test.tsx` | `plugins/tapo/ui/src/index.test.tsx`, `apps/web/src/host/Slot.test.tsx` | 22 | 4 | 0 |
 | `plugins/weather/tests/test_weather_alert.py` | `plugins/automation/tests/test_automation_weather.py` | 1 | 1 | 0 |
 | `plugins/weather/tests/test_weather.py` | `plugins/weather/tests/test_weather.py` | 11 | 0 | 0 |
 | `plugins/weather/ui/src/i18n.test.ts` | `plugins/weather/ui/src/i18n.test.ts` | 1 | 0 | 0 |
 | `plugins/weather/ui/src/index.test.tsx` | `plugins/weather/ui/src/index.test.tsx` | 5 | 1 | 0 |
 | `plugins/webcam/tests/test_webcam.py` | `plugins/webcam/tests/test_webcam.py`, `packages/ui/vite.test.ts` | 11 | 4 | 0 |
 | `plugins/webcam/ui/src/WebcamUi.test.tsx` | `plugins/webcam/ui/src/CameraDetail.test.tsx` | 6 | 2 | 0 |
-| `web/e2e/automations.spec.ts` | `web/e2e/automations.spec.ts` | 4 | 0 | 0 |
-| `web/e2e/cards.spec.ts` | `web/e2e/cards.spec.ts` | 7 | 0 | 0 |
-| `web/e2e/chat.spec.ts` | `web/e2e/chat.spec.ts` | 2 | 0 | 0 |
-| `web/e2e/cluster.spec.ts` | `web/e2e/cluster.spec.ts` | 2 | 0 | 0 |
-| `web/e2e/dashboard.spec.ts` | `web/e2e/dashboard.spec.ts` | 5 | 0 | 0 |
-| `web/e2e/jellyfin.spec.ts` | `web/e2e/jellyfin.spec.ts` | 7 | 0 | 0 |
-| `web/e2e/media.spec.ts` | `web/e2e/media.spec.ts` | 6 | 0 | 0 |
-| `web/e2e/news.spec.ts` | `web/e2e/news.spec.ts` | 4 | 0 | 0 |
-| `web/e2e/player.spec.ts` | `web/e2e/player.spec.ts`, `web/e2e/shell.spec.ts` | 4 | 0 | 0 |
-| `web/e2e/settings.spec.ts` | `web/e2e/settings.spec.ts` | 16 | 0 | 0 |
-| `web/e2e/shell.spec.ts` | `web/e2e/shell.spec.ts`, `web/e2e/settings.spec.ts` | 5 | 1 | 0 |
-| `web/e2e/spotify.spec.ts` | `web/e2e/spotify.spec.ts` | 10 | 0 | 0 |
+| `web/e2e/automations.spec.ts` | `apps/web/e2e/automations.spec.ts` | 4 | 0 | 0 |
+| `web/e2e/cards.spec.ts` | `apps/web/e2e/cards.spec.ts` | 7 | 0 | 0 |
+| `web/e2e/chat.spec.ts` | `apps/web/e2e/chat.spec.ts` | 2 | 0 | 0 |
+| `web/e2e/cluster.spec.ts` | `apps/web/e2e/cluster.spec.ts` | 2 | 0 | 0 |
+| `web/e2e/dashboard.spec.ts` | `apps/web/e2e/dashboard.spec.ts` | 5 | 0 | 0 |
+| `web/e2e/jellyfin.spec.ts` | `apps/web/e2e/jellyfin.spec.ts` | 7 | 0 | 0 |
+| `web/e2e/media.spec.ts` | `apps/web/e2e/media.spec.ts` | 6 | 0 | 0 |
+| `web/e2e/news.spec.ts` | `apps/web/e2e/news.spec.ts` | 4 | 0 | 0 |
+| `web/e2e/player.spec.ts` | `apps/web/e2e/player.spec.ts`, `apps/web/e2e/shell.spec.ts` | 4 | 0 | 0 |
+| `web/e2e/settings.spec.ts` | `apps/web/e2e/settings.spec.ts` | 16 | 0 | 0 |
+| `web/e2e/shell.spec.ts` | `apps/web/e2e/shell.spec.ts`, `apps/web/e2e/settings.spec.ts` | 5 | 1 | 0 |
+| `web/e2e/spotify.spec.ts` | `apps/web/e2e/spotify.spec.ts` | 10 | 0 | 0 |
 | `webos/app/src/App.test.tsx` | `webos/app/src/App.test.tsx` | 12 | 0 | 0 |
 | `webos/app/src/connection.test.ts` | `webos/app/src/connection.test.ts` | 9 | 0 | 0 |
 | `webos/app/src/Idle.test.tsx` | `webos/app/src/Idle.test.tsx` | 5 | 0 | 0 |
@@ -242,12 +242,12 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `webos/app/src/screen.test.ts` | `webos/app/src/screen.test.ts` | 14 | 0 | 0 |
 | `webos/app/src/update.test.tsx` | `webos/app/src/update.test.tsx` | 3 | 0 | 0 |
 | `webos/launcher/launcher.test.js` | `webos/launcher/launcher.test.js` | 2 | 0 | 0 |
-| `web/scripts/check-styling.test.ts` | `web/scripts/check-styling.test.ts` | 19 | 0 | 0 |
-| `web/scripts/entry.test.ts` | `web/scripts/entry.test.ts` | 1 | 1 | 0 |
-| `web/scripts/no-tv.test.ts` | `web/scripts/no-tv.test.ts` | 2 | 0 | 0 |
-| `web/scripts/pwa.test.ts` | `web/scripts/pwa.test.ts` | 5 | 0 | 0 |
-| `web/scripts/theme.test.ts` | `web/scripts/theme.test.ts` | 5 | 0 | 0 |
-| `web/scripts/typegen.test.ts` | `web/scripts/typegen.test.ts` | 3 | 0 | 0 |
+| `web/scripts/check-styling.test.ts` | `apps/web/scripts/check-styling.test.ts` | 19 | 0 | 0 |
+| `web/scripts/entry.test.ts` | `apps/web/scripts/entry.test.ts` | 1 | 1 | 0 |
+| `web/scripts/no-tv.test.ts` | `apps/web/scripts/no-tv.test.ts` | 2 | 0 | 0 |
+| `web/scripts/pwa.test.ts` | `apps/web/scripts/pwa.test.ts` | 5 | 0 | 0 |
+| `web/scripts/theme.test.ts` | `apps/web/scripts/theme.test.ts` | 5 | 0 | 0 |
+| `web/scripts/typegen.test.ts` | `apps/web/scripts/typegen.test.ts` | 3 | 0 | 0 |
 | `web/sdk/src/components/shelter/data.test.tsx` | `packages/ui/src/components/shelter/data.test.tsx` | 7 | 0 | 0 |
 | `web/sdk/src/components/shelter/lists.test.tsx` | `packages/media/src/components/lists.test.tsx` | 7 | 0 | 0 |
 | `web/sdk/src/components/shelter/List.test.tsx` | `packages/ui/src/components/shelter/List.test.tsx` | 1 | 0 | 0 |
@@ -276,34 +276,34 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `web/sdk/src/tone.test.ts` | `packages/ui/src/tone.test.ts`, `packages/media/src/tone.test.ts` | 5 | 0 | 0 |
 | `web/sdk/src/ui/markdown.test.ts` | `packages/ui/src/ui/markdown.test.ts` | 7 | 0 | 0 |
 | `web/sdk/vite.test.ts` | `packages/ui/vite.test.ts` | 2 | 0 | 0 |
-| `web/src/chat/Chat.test.tsx` | `web/src/chat/Chat.test.tsx`, `packages/ui/src/steps.test.ts` | 10 | 1 | 0 |
-| `web/src/core/agent.test.ts` | `web/src/core/agent.test.ts` | 9 | 0 | 0 |
-| `web/src/core/connection.test.ts` | `web/src/core/connection.test.ts` | 12 | 0 | 0 |
-| `web/src/core/i18n/i18n.test.ts` | `web/src/core/i18n/i18n.test.ts` | 3 | 0 | 0 |
-| `web/src/core/overlay.test.ts` | `web/src/core/overlay.test.ts` | 5 | 0 | 0 |
-| `web/src/core/push.test.ts` | `web/src/core/push.test.ts` | 3 | 1 | 0 |
-| `web/src/core/router.test.ts` | `web/src/core/router.test.ts` | 4 | 0 | 0 |
-| `web/src/core/store.test.ts` | `web/src/core/store.test.ts` | 14 | 4 | 0 |
-| `web/src/core/themeColor.test.ts` | `web/src/core/themeColor.test.ts` | 3 | 0 | 0 |
-| `web/src/core/topics.test.ts` | `web/src/core/topics.test.ts` | 6 | 0 | 0 |
-| `web/src/core/view.test.ts` | `web/src/core/view.test.ts` | 3 | 1 | 1 |
-| `web/src/dashboard/dashboard.test.ts` | `web/src/dashboard/dashboard.test.ts` | 9 | 1 | 0 |
-| `web/src/dashboard/drop.test.ts` | `web/src/dashboard/drop.test.ts` | 5 | 0 | 0 |
-| `web/src/dashboard/keys.test.ts` | `web/src/dashboard/keys.test.ts` | 4 | 0 | 0 |
-| `web/src/host/CardFrame.test.tsx` | `web/src/host/CardFrame.test.tsx` | 3 | 1 | 0 |
-| `web/src/host/PageIcon.test.tsx` | `web/src/host/PageIcon.test.tsx` | 4 | 0 | 0 |
-| `web/src/host/PairingScreen.test.tsx` | `web/src/host/PairingScreen.test.tsx` | 3 | 0 | 0 |
-| `web/src/host/Slot.test.tsx` | `web/src/host/Slot.test.tsx` | 6 | 1 | 0 |
-| `web/src/host/toneInk.test.ts` | `web/src/host/toneInk.test.ts` | 1 | 0 | 0 |
-| `web/src/mobile/Approve.test.tsx` | `web/src/mobile/Approve.test.tsx` | 3 | 0 | 0 |
-| `web/src/mobile/App.test.tsx` | `web/src/mobile/App.test.tsx` | 1 | 0 | 0 |
-| `web/src/mobile/Frame.test.tsx` | `web/src/mobile/Frame.test.tsx` | 3 | 0 | 0 |
-| `web/src/mobile/places.test.tsx` | `web/src/mobile/places.test.tsx` | 7 | 0 | 0 |
-| `web/src/mobile/settings/Connections.test.tsx` | `web/src/mobile/settings/Connections.test.tsx` | 18 | 5 | 0 |
-| `web/src/mobile/settings/Settings.test.tsx` | `web/src/mobile/settings/Settings.test.tsx` | 7 | 0 | 0 |
-| `web/src/mobile/Shell.test.tsx` | `web/src/mobile/Shell.test.tsx` | 11 | 5 | 0 |
-| `web/src/player/Player.test.tsx` | `web/src/player/Player.test.tsx` | 12 | 0 | 0 |
-| `web/src/player/screen.test.ts` | `web/src/player/screen.test.ts` | 11 | 0 | 0 |
+| `web/src/chat/Chat.test.tsx` | `apps/web/src/chat/Chat.test.tsx`, `packages/ui/src/steps.test.ts` | 10 | 1 | 0 |
+| `web/src/core/agent.test.ts` | `apps/web/src/core/agent.test.ts` | 9 | 0 | 0 |
+| `web/src/core/connection.test.ts` | `apps/web/src/core/connection.test.ts` | 12 | 0 | 0 |
+| `web/src/core/i18n/i18n.test.ts` | `apps/web/src/core/i18n/i18n.test.ts` | 3 | 0 | 0 |
+| `web/src/core/overlay.test.ts` | `apps/web/src/core/overlay.test.ts` | 5 | 0 | 0 |
+| `web/src/core/push.test.ts` | `apps/web/src/core/push.test.ts` | 3 | 1 | 0 |
+| `web/src/core/router.test.ts` | `apps/web/src/core/router.test.ts` | 4 | 0 | 0 |
+| `web/src/core/store.test.ts` | `apps/web/src/core/store.test.ts` | 14 | 4 | 0 |
+| `web/src/core/themeColor.test.ts` | `apps/web/src/core/themeColor.test.ts` | 3 | 0 | 0 |
+| `web/src/core/topics.test.ts` | `apps/web/src/core/topics.test.ts` | 6 | 0 | 0 |
+| `web/src/core/view.test.ts` | `apps/web/src/core/view.test.ts` | 3 | 1 | 1 |
+| `web/src/dashboard/dashboard.test.ts` | `apps/web/src/dashboard/dashboard.test.ts` | 9 | 1 | 0 |
+| `web/src/dashboard/drop.test.ts` | `apps/web/src/dashboard/drop.test.ts` | 5 | 0 | 0 |
+| `web/src/dashboard/keys.test.ts` | `apps/web/src/dashboard/keys.test.ts` | 4 | 0 | 0 |
+| `web/src/host/CardFrame.test.tsx` | `apps/web/src/host/CardFrame.test.tsx` | 3 | 1 | 0 |
+| `web/src/host/PageIcon.test.tsx` | `apps/web/src/host/PageIcon.test.tsx` | 4 | 0 | 0 |
+| `web/src/host/PairingScreen.test.tsx` | `apps/web/src/host/PairingScreen.test.tsx` | 3 | 0 | 0 |
+| `web/src/host/Slot.test.tsx` | `apps/web/src/host/Slot.test.tsx` | 6 | 1 | 0 |
+| `web/src/host/toneInk.test.ts` | `apps/web/src/host/toneInk.test.ts` | 1 | 0 | 0 |
+| `web/src/mobile/Approve.test.tsx` | `apps/web/src/mobile/Approve.test.tsx` | 3 | 0 | 0 |
+| `web/src/mobile/App.test.tsx` | `apps/web/src/mobile/App.test.tsx` | 1 | 0 | 0 |
+| `web/src/mobile/Frame.test.tsx` | `apps/web/src/mobile/Frame.test.tsx` | 3 | 0 | 0 |
+| `web/src/mobile/places.test.tsx` | `apps/web/src/mobile/places.test.tsx` | 7 | 0 | 0 |
+| `web/src/mobile/settings/Connections.test.tsx` | `apps/web/src/mobile/settings/Connections.test.tsx` | 18 | 5 | 0 |
+| `web/src/mobile/settings/Settings.test.tsx` | `apps/web/src/mobile/settings/Settings.test.tsx` | 7 | 0 | 0 |
+| `web/src/mobile/Shell.test.tsx` | `apps/web/src/mobile/Shell.test.tsx` | 11 | 5 | 0 |
+| `web/src/player/Player.test.tsx` | `apps/web/src/player/Player.test.tsx` | 12 | 0 | 0 |
+| `web/src/player/screen.test.ts` | `apps/web/src/player/screen.test.ts` | 11 | 0 | 0 |
 
 ## 4. Rows that wait for a later slice
 
@@ -801,7 +801,7 @@ slice 39's entry of `docs/plan.md`.
 
 | v2 case | v3 |
 |---|---|
-| test_the_cluster_page_reaches_a_guest_in_sync | `web/e2e/cluster.spec.ts`: a guest sees the cluster page; `apps/hub/tests/test_ws.py`: test_a_guest_gets_only_the_pages_for_guests |
+| test_the_cluster_page_reaches_a_guest_in_sync | `apps/web/e2e/cluster.spec.ts`: a guest sees the cluster page; `apps/hub/tests/test_ws.py`: test_a_guest_gets_only_the_pages_for_guests |
 | test_the_hub_finds_the_plugin | `plugins/k8s/tests/test_k8s.py`: test_the_hub_finds_the_plugin_and_its_ui |
 
 ### `plugins/k8s/ui/src/index.test.tsx`
@@ -834,7 +834,7 @@ slice 39's entry of `docs/plan.md`.
 
 | v2 case | v3 |
 |---|---|
-| test_the_news_page_reaches_a_guest_in_sync | `web/e2e/news.spec.ts`: a guest reads the news page; `apps/hub/tests/test_ws.py`: test_a_guest_gets_only_the_pages_for_guests |
+| test_the_news_page_reaches_a_guest_in_sync | `apps/web/e2e/news.spec.ts`: a guest reads the news page; `apps/hub/tests/test_ws.py`: test_a_guest_gets_only_the_pages_for_guests |
 
 ### `plugins/spotify/tests/test_spotify.py`
 
@@ -862,7 +862,7 @@ slice 39's entry of `docs/plan.md`.
 |---|---|
 | the sliders' bounds come from the light's ranges, without brightness 0 | `plugins/tapo/ui/src/index.test.tsx`: the sliders' bounds come from the light's state, without brightness 0 |
 | another light's range moves the bounds | `plugins/tapo/ui/src/index.test.tsx`: another light's ranges move the bounds |
-| the card draws only Tapo lights | `web/src/host/Slot.test.tsx`: a card that draws nothing, or no UI's entry for its types, is the shell's placeholder |
+| the card draws only Tapo lights | `apps/web/src/host/Slot.test.tsx`: a card that draws nothing, or no UI's entry for its types, is the shell's placeholder |
 | picking a color sends set_light and shows color mode | `plugins/tapo/ui/src/index.test.tsx`: picking a color sends set and shows color mode |
 
 ### `plugins/weather/tests/test_weather_alert.py`
@@ -897,13 +897,13 @@ slice 39's entry of `docs/plan.md`.
 
 | v2 case | v3 |
 |---|---|
-| a guest sees no chat or settings | `web/e2e/shell.spec.ts`: a guest sees no chat or settings, and only the pages for guests |
+| a guest sees no chat or settings | `apps/web/e2e/shell.spec.ts`: a guest sees no chat or settings, and only the pages for guests |
 
 ### `web/scripts/entry.test.ts`
 
 | v2 case | v3 |
 |---|---|
-| scans every plugin UI's sources but its tests, so their classes join the shell's sheet | `web/scripts/entry.test.ts`: scans every plugin and interface UI's sources but their tests, so their classes join the shell's sheet |
+| scans every plugin UI's sources but its tests, so their classes join the shell's sheet | `apps/web/scripts/entry.test.ts`: scans every plugin and interface UI's sources but their tests, so their classes join the shell's sheet |
 
 ### `web/sdk/src/components/shelter/StreamPlayer.test.tsx`
 
@@ -958,60 +958,60 @@ slice 39's entry of `docs/plan.md`.
 
 | v2 case | v3 |
 |---|---|
-| a device subscribes with the hub's key through the notify plugin's routes | `web/src/core/push.test.ts`: a device subscribes with the hub's key through the notify connection's operations |
+| a device subscribes with the hub's key through the notify plugin's routes | `apps/web/src/core/push.test.ts`: a device subscribes with the hub's key through the notify connection's operations |
 
 ### `web/src/core/store.test.ts`
 
 | v2 case | v3 |
 |---|---|
-| sync, then live state | `web/src/core/store.test.ts`: entities come with sync and their states with state messages |
-| the raw hub value is kept apart from overlays | `web/src/core/store.test.ts`: the hub's value is kept apart from the optimistic patches |
-| pages come with sync; a connection slice replaces its own in place | `web/src/core/store.test.ts`: a connection slice replaces that connection's entities in place |
-| a call says the person agreed only when the caller says so | `web/src/core/store.test.ts`: a call names its target and says the person agreed only when the caller says so |
+| sync, then live state | `apps/web/src/core/store.test.ts`: entities come with sync and their states with state messages |
+| the raw hub value is kept apart from overlays | `apps/web/src/core/store.test.ts`: the hub's value is kept apart from the optimistic patches |
+| pages come with sync; a connection slice replaces its own in place | `apps/web/src/core/store.test.ts`: a connection slice replaces that connection's entities in place |
+| a call says the person agreed only when the caller says so | `apps/web/src/core/store.test.ts`: a call names its target and says the person agreed only when the caller says so |
 
 ### `web/src/core/view.test.ts`
 
 | v2 case | v3 |
 |---|---|
-| entities shown on a page are left off home, and empty rows go | §11 `pages()` (a page names no entities, so the catalog offers every entity that has a size); `web/src/core/view.test.ts`: a connection without entities makes no row |
+| entities shown on a page are left off home, and empty rows go | §11 `pages()` (a page names no entities, so the catalog offers every entity that has a size); `apps/web/src/core/view.test.ts`: a connection without entities makes no row |
 
 ### `web/src/dashboard/dashboard.test.ts`
 
 | v2 case | v3 |
 |---|---|
-| offers sized types, and every entity of a plugin with no UI or a failed one at the fallback's sizes | `web/src/dashboard/dashboard.test.ts`: offers the sized types, and every entity no loaded UI draws at the placeholder's sizes |
+| offers sized types, and every entity of a plugin with no UI or a failed one at the fallback's sizes | `apps/web/src/dashboard/dashboard.test.ts`: offers the sized types, and every entity no loaded UI draws at the placeholder's sizes |
 
 ### `web/src/host/CardFrame.test.tsx`
 
 | v2 case | v3 |
 |---|---|
-| a light that is off, or offline, or a plugin without tone draws no tone | `web/src/host/CardFrame.test.tsx`: a light that is off, or offline, or an entry without tone, or no entry draws no tone |
+| a light that is off, or offline, or a plugin without tone draws no tone | `apps/web/src/host/CardFrame.test.tsx`: a light that is off, or offline, or an entry without tone, or no entry draws no tone |
 
 ### `web/src/host/Slot.test.tsx`
 
 | v2 case | v3 |
 |---|---|
-| a card that draws nothing, or a module without the slot, is the shell's placeholder | `web/src/host/Slot.test.tsx`: a card that draws nothing, or no UI's entry for its types, is the shell's placeholder |
+| a card that draws nothing, or a module without the slot, is the shell's placeholder | `apps/web/src/host/Slot.test.tsx`: a card that draws nothing, or no UI's entry for its types, is the shell's placeholder |
 
 ### `web/src/mobile/Shell.test.tsx`
 
 | v2 case | v3 |
 |---|---|
-| is hidden in the chat, and when nothing plays | `web/src/mobile/Shell.test.tsx`: is hidden in the chat, when nothing plays, and while no media connection runs |
-| sits in the header and opens Now Playing in a popover | `web/src/mobile/Shell.test.tsx`: sits in the header and opens Now Playing in a popover, which Stop closes |
-| finds a page, an entity and a scene | `web/src/mobile/Shell.test.tsx`: finds a page, an entity, whose detail it opens, and a scene |
-| a card opens its plugin's page at a place in it, closing the detail it is in | `web/src/mobile/Shell.test.tsx`: a card opens its connection's page at a place in it, closing the detail it is in |
-| the detail opens once the plugin's UI is in, at the plugin's size | `web/src/mobile/Shell.test.tsx`: the detail opens once the plugin's UI is in, at the entry's size |
+| is hidden in the chat, and when nothing plays | `apps/web/src/mobile/Shell.test.tsx`: is hidden in the chat, when nothing plays, and while no media connection runs |
+| sits in the header and opens Now Playing in a popover | `apps/web/src/mobile/Shell.test.tsx`: sits in the header and opens Now Playing in a popover, which Stop closes |
+| finds a page, an entity and a scene | `apps/web/src/mobile/Shell.test.tsx`: finds a page, an entity, whose detail it opens, and a scene |
+| a card opens its plugin's page at a place in it, closing the detail it is in | `apps/web/src/mobile/Shell.test.tsx`: a card opens its connection's page at a place in it, closing the detail it is in |
+| the detail opens once the plugin's UI is in, at the plugin's size | `apps/web/src/mobile/Shell.test.tsx`: the detail opens once the plugin's UI is in, at the entry's size |
 
 ### `web/src/mobile/settings/Connections.test.tsx`
 
 | v2 case | v3 |
 |---|---|
-| lists the connections a person can change, with their health problems | `web/src/mobile/settings/Connections.test.tsx`: lists the connections with their health problems, each call to the connections namespace |
-| adding offers only plugins that take connections, and an empty id lets the hub choose | `web/src/mobile/settings/Connections.test.tsx`: adding swaps the form for the chosen plugin, and an empty id lets the hub choose |
-| connect starts the login and sends the browser to the provider | `web/src/mobile/settings/Connections.test.tsx`: a setup action is a button named by its description; an OpenUrl result opens in the browser |
-| a healthy account offers to reconnect; other plugins and stopped connections offer nothing | `web/src/mobile/settings/Connections.test.tsx`: a connection that does not run offers no setup action (the button's label is now the action's description, §4.7, so there is no Connect or Reconnect of its own) |
-| a refused login stays on the screen and tells the person why | `web/src/mobile/settings/Connections.test.tsx`: a refused setup action stays on the screen and tells the person why |
+| lists the connections a person can change, with their health problems | `apps/web/src/mobile/settings/Connections.test.tsx`: lists the connections with their health problems, each call to the connections namespace |
+| adding offers only plugins that take connections, and an empty id lets the hub choose | `apps/web/src/mobile/settings/Connections.test.tsx`: adding swaps the form for the chosen plugin, and an empty id lets the hub choose |
+| connect starts the login and sends the browser to the provider | `apps/web/src/mobile/settings/Connections.test.tsx`: a setup action is a button named by its description; an OpenUrl result opens in the browser |
+| a healthy account offers to reconnect; other plugins and stopped connections offer nothing | `apps/web/src/mobile/settings/Connections.test.tsx`: a connection that does not run offers no setup action (the button's label is now the action's description, §4.7, so there is no Connect or Reconnect of its own) |
+| a refused login stays on the screen and tells the person why | `apps/web/src/mobile/settings/Connections.test.tsx`: a refused setup action stays on the screen and tells the person why |
 
 ### `webos/app/src/LivePlayer.test.tsx`
 
@@ -1054,8 +1054,8 @@ slice found and the side it changed.
 | V11 | `packages/sdk/src/shelter_core/oauth.py`, `catalog.py` | `packages/sdk/tests/test_oauth.py`, `packages/sdk/tests/test_plugin.py` | As described |
 | V12 | `apps/hub/src/shelter/routes.py` | `apps/hub/tests/test_routes.py` | Fixed (test): routes match in the order they were added; no test pinned it |
 | V13 | `packages/media/src/shelter_media/stream_source.py` | `packages/media/tests/test_stream_source.py`, `plugins/media/tests/test_live.py` | As described |
-| V14 | `apps/hub/src/shelter/supervisor/` | `apps/hub/tests/test_supervisor.py` (the run-once cases), `web/src/mobile/Shell.test.tsx` | As described |
-| V15 | `web/src/host/Slot.tsx` | `web/src/host/Slot.test.tsx` | As described |
+| V14 | `apps/hub/src/shelter/supervisor/` | `apps/hub/tests/test_supervisor.py` (the run-once cases), `apps/web/src/mobile/Shell.test.tsx` | As described |
+| V15 | `apps/web/src/host/Slot.tsx` | `apps/web/src/host/Slot.test.tsx` | As described |
 | V16 | `packages/media/` | `scripts/check_layers.py` | As described |
 | V17 | `apps/hub/src/shelter/typegen/` | `apps/hub/tests/test_typegen.py`, `make check` (`typegen.mjs --check`) | As described |
 | V18 | `apps/hub/src/shelter/db/migrations/` | `apps/hub/tests/test_database.py` | As described |
@@ -1084,7 +1084,7 @@ slice found and the side it changed.
 | 7.2 | `plugins/media/` | `plugins/media/tests/` | Fixed (code): the screen's id, below |
 | 7.3 | `plugins/automation/` | `plugins/automation/tests/` | As described |
 | 7.4 | `plugins/notify/` | `plugins/notify/tests/` | As described |
-| 8 | `web/`, `packages/ui/`, `packages/media/`, `web/scripts/typegen.mjs` | `web/src/host/*.test.tsx`, `web/scripts/typegen.test.ts` | As described. `docs/ui.md`'s title and status line name v2's documents; slice 39b renames the documents and fixes them (its entry) |
+| 8 | `apps/web/`, `packages/ui/`, `packages/media/`, `apps/web/scripts/typegen.mjs` | `apps/web/src/host/*.test.tsx`, `apps/web/scripts/typegen.test.ts` | As described. `docs/ui.md`'s title and status line name v2's documents; slice 39b renames the documents and fixes them (its entry) |
 | 9 | `plugins/media/tests/live_doubles.py`, `scripts/check_layers.py` | `scripts/test_check_layers.py` | As described |
 | 10 | `apps/hub/src/shelter/import_v2/` (removed after the cutover) | `apps/hub/tests/test_import_v2.py`, `tests/test_cutover.py` (removed with it) | As described |
 | 11, 12 | — | §1 to §5 of this file | Fixed (code), as 7.1 |

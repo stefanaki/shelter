@@ -63,7 +63,7 @@ class PushSent(BaseModel):
 
 
 class PushMessage(BaseModel):
-    """The payload a phone's service worker (`web/src/sw.js`) shows."""
+    """The payload a phone's service worker (`apps/web/src/sw.js`) shows."""
 
     title: str
     body: str

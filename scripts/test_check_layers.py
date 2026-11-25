@@ -25,7 +25,7 @@ def tree(tmp_path: Path) -> Path:
         "packages/media/package.json": '{"name": "@shelter/media"}',
         "plugins/tapo/ui/package.json": '{"name": "@shelter-plugin/tapo-ui"}',
         "plugins/lgtv/ui/package.json": '{"name": "@shelter-plugin/lgtv-ui"}',
-        "web/package.json": '{"name": "shelter-web"}',
+        "apps/web/package.json": '{"name": "shelter-web"}',
         "webos/app/package.json": '{"name": "shelter-tv"}',
     }.items():
         write(tmp_path, path, text)
@@ -82,7 +82,7 @@ def write(root: Path, path: str, text: str) -> None:
         ),
         ("packages/sdk/tests/test_entity.py", "from shelter.app import Hub\n", "shelter"),
         (
-            "web/src/dashboard.tsx",
+            "apps/web/src/dashboard.tsx",
             'import { TapoCard } from "@shelter-plugin/tapo-ui";\n',
             "@shelter-plugin/tapo-ui",
         ),
@@ -137,7 +137,7 @@ def test_a_forbidden_import_is_found(tree: Path, path: str, text: str, imported:
         ("plugins/tapo/ui/src/card.tsx", 'import { Player } from "@shelter/media";\n'),
         ("plugins/tapo/ui/src/index.ts", 'import { Card } from "./card";\nimport "react";\n'),
         (
-            "web/src/player.tsx",
+            "apps/web/src/player.tsx",
             'import { call } from "@shelter/sdk";\nimport { Player } from "@shelter/media";\n',
         ),
         (

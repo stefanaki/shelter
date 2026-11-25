@@ -1,7 +1,7 @@
 # Shelter v3 — UI
 
 Status: agreed with the owner on 2026-11-20 for v2, and edited in place for v3 (the
-architecture §8). This document is the contract for the shell (`web/`), `@shelter/sdk`
+architecture §8). This document is the contract for the shell (`apps/web/`), `@shelter/sdk`
 (`packages/ui/`) and every plugin UI, as `docs/architecture.md` is for the hub. The build order
 is `docs/plan.md`. When code and document disagree, fix one of them on purpose.
 
@@ -31,11 +31,11 @@ router, the screen channel, the media and stream hooks, i18n).
 | U1 | **shadcn/ui is the design system.** Its token names, its components (on Radix) and its registry. A component comes from the registry before anyone writes one. |
 | U2 | **One look, in the system's scheme.** shadcn tuned: a surface ramp, one "on" colour, tinted borders. Dark, and light where the system is light. No theme switch, setting, build flag or per-look branch. |
 | U3 | **Tailwind CSS 4**, configured in CSS (§4). Tokens are whole colours in the registry's form; opacity modifiers mix them. |
-| U4 | **Styling lives in the SDK, the shell and plugin UIs.** No CSS files apart from the theme (`packages/ui/src/theme.css`, custom properties only, with the light scheme's media query), the preset (`packages/ui/src/tailwind.css`), the Tailwind entry, the dashboard grid's sheet (§4), the plugin and interface UIs' own sheets (`plugins/*/ui/src/`, `packages/<i>/src/`, U5) and the TV app's own sheet (§8.4). No hex, px or arbitrary values (`[13px]`) outside registry components; the TV app's sheet is plain CSS for the TV alone, outside these rules. The SDK, the shell and plugin UIs set `style` only for values that come from data (a size, a position, an opacity, a colour), including custom properties that carry data for the theme to read (a card's `--tone`, U19). `web/scripts/check-styling.mjs` (in `make check`) refuses any other stylesheet in the repository, a declaration in the theme that is not a custom property, and in a plugin sheet a selector that does not start with its own class (`<plugin>-…` in a plain sheet), a hex or px value, or an at-rule but media, supports, container and keyframes. |
+| U4 | **Styling lives in the SDK, the shell and plugin UIs.** No CSS files apart from the theme (`packages/ui/src/theme.css`, custom properties only, with the light scheme's media query), the preset (`packages/ui/src/tailwind.css`), the Tailwind entry, the dashboard grid's sheet (§4), the plugin and interface UIs' own sheets (`plugins/*/ui/src/`, `packages/<i>/src/`, U5) and the TV app's own sheet (§8.4). No hex, px or arbitrary values (`[13px]`) outside registry components; the TV app's sheet is plain CSS for the TV alone, outside these rules. The SDK, the shell and plugin UIs set `style` only for values that come from data (a size, a position, an opacity, a colour), including custom properties that carry data for the theme to read (a card's `--tone`, U19). `apps/web/scripts/check-styling.mjs` (in `make check`) refuses any other stylesheet in the repository, a declaration in the theme that is not a custom property, and in a plugin sheet a selector that does not start with its own class (`<plugin>-…` in a plain sheet), a hex or px value, or an at-rule but media, supports, container and keyframes. |
 | U5 | **A plugin styles its own components with the shell's tokens.** A plugin UI composes SDK components and layout primitives through their props, and gives a one-off look of its own (a headline row) Tailwind classes on the theme's tokens, or a CSS file of its own (`*.module.css` for scoped classes). It never restyles an SDK component's insides. Each selector of a plugin sheet starts with a class of its own: a plain sheet is global and outside Tailwind's layers, so it beats every utility. A look several plugins share goes into the SDK. |
 | U6 | **The shell owns the card frame.** Name, icon, status, the expand button and the edit handles are the shell's. A plugin draws the card's body and its detail view. |
 | U7 | **Composable dashboard on pointer devices.** A grid of entity cards that a person places and resizes, one layout per breakpoint, stored in the device's `localStorage`. |
-| U8 | **No TV surface; the TV is a screen.** The shell and plugin UIs serve phones and desktops: no remote, no spatial navigation, no Chromium 87 build. The TV runs its own app (`webos/app/`), which plays what a phone sends it; the phone is its remote. It has no home, pages or plugin UIs, and shares nothing with `web/` at run time (§8.4). |
+| U8 | **No TV surface; the TV is a screen.** The shell and plugin UIs serve phones and desktops: no remote, no spatial navigation, no Chromium 87 build. The TV runs its own app (`webos/app/`), which plays what a phone sends it; the phone is its remote. It has no home, pages or plugin UIs, and shares nothing with `apps/web/` at run time (§8.4). |
 | U9 | **Tile plus detail.** A card shows the main state and one primary action. Its full controls open in a detail view: a Drawer on a phone, a Dialog on wider screens. A plugin writes a `detail` only for what its largest card cannot hold, or to give its smaller cards the expand button; without one, the detail view draws that card. |
 | U10 | **Phosphor is the only icon set.** `@phosphor-icons/react` in the shell, the SDK and plugins, at the `regular` weight; `fill` marks the active nav item (phone tabs, sidebar). No `IconContext`: a plugin's copy of the library would not see it. No hand-drawn SVG: the styling check refuses `<svg` in TSX and a `lucide-react` import. A picture drawn from data (the pairing QR code) is an `<img>` of SVG generated in a `.ts` module. |
 | U11 | **Icon buttons carry a tooltip**, not a label. Text buttons are for the main action of a dialog or form. |
@@ -76,8 +76,8 @@ registry's form (`--background: rgb(9 9 11)`); an opacity modifier mixes one wit
 
 - **Build.** The shell builds with Tailwind 4 through `@tailwindcss/vite` (U3), with no
   JavaScript config; its build makes the SDK's classes too. One entry,
-  `web/src/styles/app.css`, serves the shell: it imports Tailwind, then the preset.
-  `web/src/dashboard/grid.css` is the one sheet besides the theme, the preset and the
+  `apps/web/src/styles/app.css`, serves the shell: it imports Tailwind, then the preset.
+  `apps/web/src/dashboard/grid.css` is the one sheet besides the theme, the preset and the
   entry: it restyles react-grid-layout's own class names, which no Tailwind class reaches, and loads after the library's sheet so that its rules win.
 - `@shelter/sdk/tailwind.css` is the preset. Its `@theme inline` maps every colour to its
   token and **drops** Tailwind's colour palette, so `bg-red-500` does not exist. Spacing,
@@ -269,7 +269,7 @@ export default {
   connection's id. The shell routes it as `<connection>.<page>`; when more than one
   connection shows it, its title names the connection ("Library: Den"). A guest sees only
   the pages marked `guests`.
-- **Dev server.** `npm run -w web dev` imports each plugin's `ui/src/index.tsx` from source,
+- **Dev server.** `npm run -w apps/web dev` imports each plugin's `ui/src/index.tsx` from source,
   found by its folder (`plugins/<plugin id>/ui`), so editing it hot-reloads.
 - The shell calls each slot as a function. A slot left out, or one that returns null, gets
   the shell's placeholder: a plain message, "{name}: no view". The detail tries `detail`,
@@ -356,7 +356,7 @@ desktop / tablet (md and up)                 phone
 - **Phone:** a bottom tab bar: Home, Chat (as on the rail), Pages (opens a Sheet listing the
   pages), Settings (owner).
 - A page's `icon` is a Phosphor icon name in kebab-case (`flow-arrow`). The shell draws it
-  through a map in `web/src/host/PageIcon.tsx` of the names the plugins use, so it bundles
+  through a map in `apps/web/src/host/PageIcon.tsx` of the names the plugins use, so it bundles
   only those; an unknown name draws `SquaresFour`.
 - **Header:** the view's title and its actions as `IconButton`s (the dashboard's edit
   button, a page's own actions). The header is the view's only title; views draw none of
@@ -364,15 +364,15 @@ desktop / tablet (md and up)                 phone
   exception: the header names the page, and a `PageHeader` names the item it shows, with
   a way back to the page. A hash no route matches shows a not-found state with a link home.
 - **System bars.** The status bar takes the header's colour: the build writes the dark
-  `sidebar` token as `theme-color`, and `web/src/core/themeColor.ts` keeps the tag on the
+  `sidebar` token as `theme-color`, and `apps/web/src/core/themeColor.ts` keeps the tag on the
   live token as the system's scheme changes. Chrome on Android paints an installed app's
   navigation bar and splash from the manifest, fixed at install; the page cannot reach
   them. They are dark (`sidebar` and `background`) in both schemes. Chrome does not draw an
   installed app edge to edge, and ignores a `theme-color` tag's `media` and the manifest's
   `user_preferences.color_scheme_dark` (Chrome 157, Android 15).
-- **Installable app.** `web/scripts/pwa.mjs` builds the web app manifest (standalone, the
+- **Installable app.** `apps/web/scripts/pwa.mjs` builds the web app manifest (standalone, the
   theme's `sidebar` and `background` colours, the brand icons with a maskable one) and the
-  service worker `sw.js` from `web/src/sw.js`. The worker keeps the build's assets and the
+  service worker `sw.js` from `apps/web/src/sw.js`. The worker keeps the build's assets and the
   phone's page in a cache named by the build, loads the page from the network first and
   falls back to the kept one, and never touches `/api` or a connection's routes (`/c/`). It
   also shows push notifications.
@@ -395,7 +395,7 @@ desktop / tablet (md and up)                 phone
   messages in the foreground. The connection banner stays a fixed line under the header.
 - **History marks.** The shell marks each history entry in `history.state` with the plugin
   page it shows, how many entries of that page come right before it, and a key
-  (`web/src/core/history.ts`). A new entry takes its depth from the one the shell was on; a
+  (`apps/web/src/core/history.ts`). A new entry takes its depth from the one the shell was on; a
   reload keeps the marks. `PageRoute.back` reads them (§7).
 - **Scroll restore.** The shell keeps the main column's scroll position per history entry
   as the person scrolls, and puts it back once the view has drawn tall enough for it, for
@@ -674,9 +674,9 @@ AI Elements components, from the registry and adapted to the events of the agent
 `chat` channel (architecture §7.1). The `ai` package and Streamdown are not used: messages
 render with the SDK's `Markdown`.
 
-- **Where it runs.** The chat is `web/src/chat`, at `#/chat`, while an agent connection
+- **Where it runs.** The chat is `apps/web/src/chat`, at `#/chat`, while an agent connection
   runs; with none, the route says the assistant is off. The shell's agent store
-  (`web/src/core/agent.ts`) talks to the first running agent connection's channel
+  (`apps/web/src/core/agent.ts`) talks to the first running agent connection's channel
   `<connection>.chat`; the views read the store and call `agent.*` on that connection. The
   route is open to every client: the channel's status says whether this client may ask, and
   why not (a guest, while the agent's `guests` setting is off). The navigation lists Chat
@@ -693,7 +693,7 @@ render with the SDK's `Markdown`.
 | PromptInput | the input: text, the microphone (`speech.ts`), "read aloud", send/stop |
 | Suggestion | starters on an empty conversation |
 
-- The elements live in `web/src/chat/elements/`. Each is the registry's file, copied in as
+- The elements live in `apps/web/src/chat/elements/`. Each is the registry's file, copied in as
   the shadcn rules say (§6: relative imports, `cn` from the SDK, Phosphor icons) and cut to
   the parts the chat draws. Their dependencies are the SDK's Collapsible and InputGroup and
   `use-stick-to-bottom`. The adaptations, each named at the top of its file:
@@ -844,7 +844,7 @@ Both plugins add a page: a `pages` entry with its `view` in the UI, and its titl
 
 - **Vitest and Testing Library** stay for behaviour: slots, forms, the dashboard store, the
   chat's event handling.
-- **Playwright** (`web/e2e/`) drives the built shell with a scripted hub on the wire of the
+- **Playwright** (`apps/web/e2e/`) drives the built shell with a scripted hub on the wire of the
   architecture §5.4: `page.routeWebSocket` sends `hello`, `sync` and a `state` per entity,
   answers `call` and the `ping` and `pairing` channels, and shows a guest only what the hub
   shows one. The shell's own screens draw the fixture plugin, whose module
@@ -862,5 +862,5 @@ Both plugins add a page: a `pages` entry with its `view` in the UI, and its titl
 - `make check` runs the Playwright suite after `npm test`. Baselines are git-ignored: a run
   writes the ones that are missing, so a fresh checkout starts with its own. `make
   ui-baseline` rewrites them after an intended change of look.
-- `web/scripts/no-tv.test.ts` keeps the TV out: it fails on `norigin`, `useFocusable`,
-  `Surface`, `chrome87` or `html.tv` in `web/` or a plugin UI.
+- `apps/web/scripts/no-tv.test.ts` keeps the TV out: it fails on `norigin`, `useFocusable`,
+  `Surface`, `chrome87` or `html.tv` in `apps/web/` or a plugin UI.

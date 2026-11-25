@@ -13,7 +13,7 @@ help: ## Show this help
 install: ## Sync the Python and npm workspaces, install Chromium, point git at the repo hooks
 	uv sync --locked --all-packages
 	npm ci
-	cd web && npx playwright install chromium
+	cd apps/web && npx playwright install chromium
 	git config core.hooksPath .githooks
 
 check: ## The gate: lint, format, types, generated files, styling, layers, tests, then the screens
@@ -22,13 +22,13 @@ check: ## The gate: lint, format, types, generated files, styling, layers, tests
 	npx prettier --check .
 	uv run --locked pyright
 	npm run -s typecheck
-	uv run --locked -q shelter typegen | node web/scripts/typegen.mjs --check
-	node web/scripts/check-styling.mjs
+	uv run --locked -q shelter typegen | node apps/web/scripts/typegen.mjs --check
+	node apps/web/scripts/check-styling.mjs
 	uv run --locked python scripts/check_layers.py
 	uv run --locked pytest -q
 	npm test
 	npm run -s build
-	cd web && npx playwright test
+	cd apps/web && npx playwright test
 
 fmt: ## Format, and fix lint where ruff can
 	uv run --locked ruff check --fix
@@ -36,14 +36,14 @@ fmt: ## Format, and fix lint where ruff can
 	npx prettier --write .
 
 typegen: ## Write the TypeScript types and the forms corpus from the kernel's models
-	uv run --locked -q shelter typegen | node web/scripts/typegen.mjs
+	uv run --locked -q shelter typegen | node apps/web/scripts/typegen.mjs
 
 build: ## Build the shell, the plugin UIs and the TV app for the hub to serve
 	npm run build
 
 ui-baseline: ## Build, then rewrite the local Playwright screenshots
 	npm run -s build
-	cd web && npx playwright test --update-snapshots=all
+	cd apps/web && npx playwright test --update-snapshots=all
 
 deploy: build ## (Re)start the hub as a systemd user service
 	uv sync --locked --all-packages

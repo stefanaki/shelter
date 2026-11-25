@@ -96,7 +96,7 @@ packages/ui/          @shelter/sdk: the plugin UI SDK, a shared module of the sh
 packages/media/       shelter-media and @shelter/media: the media interfaces (StreamSource,
                       Library, Player, Tv, AudioOutput and their values) and their UI, a
                       shared module.
-web/                  the shell.
+apps/web/             the shell.
 webos/                the TV app and the launcher, as v2.
 scripts/              repo-wide checks: the direction of dependencies below.
 ```
@@ -859,8 +859,8 @@ export default {
   The named types include the plugin's `models` (§4.1). A plugin with a UI gets them in its
   `ui/src/types.gen.ts`. `shelter typegen` also gives every installed plugin's types, and
   the shell decides which plugins it calls itself (`SHELL_PLUGINS` in
-  `web/scripts/typegen.mjs`, now notify, agent and automation): each gets its named types and its
-  `<Name>Operations` map in `web/src/core/<plugin>.gen.ts`. The kernel names no plugin (V1).
+  `apps/web/scripts/typegen.mjs`, now notify, agent and automation): each gets its named types and its
+  `<Name>Operations` map in `apps/web/src/core/<plugin>.gen.ts`. The kernel names no plugin (V1).
   A plugin with no UI of its own whose id is an interface package's name has its types,
   models and operations in that package's file: `@shelter/media` holds the media
   connection's `media.webrtc` and the `screen` channel's messages (`ScreenHello`,

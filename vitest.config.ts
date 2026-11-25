@@ -9,7 +9,7 @@ const setup = "packages/ui/src/test-setup.ts";
 export default defineConfig({
   test: {
     projects: [
-      "{web,webos/app}/vite.config.ts",
+      "{apps/web,webos/app}/vite.config.ts",
       {
         plugins: [react()],
         test: {

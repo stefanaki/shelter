@@ -29,6 +29,6 @@ webos/build/
 .DS_Store
 *.log
 dev-migrations.db
-web/test-results/
-web/e2e/baselines/
-web/playwright-report/
+apps/web/test-results/
+apps/web/e2e/baselines/
+apps/web/playwright-report/

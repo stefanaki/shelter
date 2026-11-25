@@ -1,0 +1,36 @@
+/* The Tailwind entry (docs/ui.md §4). */
+@import "tailwindcss";
+@import "@shelter/sdk/tailwind.css";
+
+/* Plugin UIs' classes join the shell's sheet: a plugin's own copy of a utility would come
+   after the shell's and beat its variants (`.hidden` over `md:flex`). */
+@source "../../../../plugins/*/ui/src/**/*.{ts,tsx}";
+@source "../../../../packages/*/src/**/*.{ts,tsx}";
+@source not "../../../../plugins/*/ui/src/**/*.test.{ts,tsx}";
+@source not "../../../../packages/*/src/**/*.test.{ts,tsx}";
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html,
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  html {
+    color-scheme: light dark;
+  }
+  /* Tailwind 4's preflight leaves buttons with the default cursor; the UI keeps the pointer. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
