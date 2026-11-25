@@ -1,7 +1,8 @@
-"""The supervised attempts of the enabled connections (§5.1): their start and stop, their
-order, and the restart of one from its row."""
+"""The supervised attempts of the enabled connections (§5.1): their start and stop, the order
+in which they began to start, and the restart of one from its row."""
 
 import asyncio
+import itertools
 from collections.abc import Callable, Iterable, Mapping
 
 from pydantic import JsonValue
@@ -32,6 +33,7 @@ class Attempts:
         self._backoff = backoff
         self._changed = changed
         self._supervised: dict[str, Supervised] = {}
+        self._starts = itertools.count()
         self.group: asyncio.TaskGroup | None = None
 
     def get(self, connection: str) -> Supervised | None:
@@ -41,11 +43,12 @@ class Attempts:
         return set(self._supervised)
 
     def active(self, added: Iterable[str]) -> list[str]:
-        """The connections that run or are starting: the running ones first, each part in
-        the order of `added`."""
+        """The connections that run, in the order of `added`, then those that are starting,
+        in the order they began to start."""
         supervised = [self._supervised[c] for c in added if c in self._supervised]
         running = [s.id for s in supervised if s.status == "running"]
-        return running + [s.id for s in supervised if s.status == "starting"]
+        starting = sorted((s for s in supervised if s.status == "starting"), key=lambda s: s.began)
+        return running + [s.id for s in starting]
 
     def start(self, connection: str, plugin: Plugin, stored: Mapping[str, JsonValue]) -> None:
         assert connection not in self._supervised, f"{connection} runs already"
@@ -58,6 +61,7 @@ class Attempts:
             backoff=self._backoff,
             store_settings=self._rows.save_settings,
             changed=self._changed,
+            next_start=lambda: next(self._starts),
         )
         self._supervised[connection] = supervised
         supervised.task = self.group.create_task(supervised.run(), name=f"supervise:{connection}")

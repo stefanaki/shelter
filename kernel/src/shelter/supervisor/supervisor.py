@@ -143,8 +143,8 @@ class Supervisor:
         return dict(self._known)
 
     def active(self) -> list[str]:
-        """The connections that run or are starting: the running ones first, each part in
-        the order they were added."""
+        """The connections that run, in the order they were added, then those that are
+        starting, in the order they began to start."""
         return self._attempts.active(self._known)
 
     def running(self, connection: str) -> Connection[Settings] | None:

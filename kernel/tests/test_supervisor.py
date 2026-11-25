@@ -593,6 +593,23 @@ async def test_a_plugin_that_runs_once_refuses_while_another_of_its_connections_
         await kernel.until_status("one", "running")
 
 
+async def test_a_run_once_connection_refuses_while_one_that_began_earlier_starts(
+    tmp_path: Path,
+) -> None:
+    async with supervising(tmp_path, PLUGINS, backoff=Backoff(base=60, max=60)) as kernel:
+        supervisor = kernel.supervisor
+        await supervisor.add("solo", {}, connection="one", enabled=False)
+        await supervisor.add("solo", {"hold": True}, connection="two")
+        await checked("two")
+
+        # Added first, but it began to start later.
+        await supervisor.set_enabled("one", True)
+        await kernel.until_status("one", "error")
+        assert (await supervisor.get("one")).problem == "two runs"
+        Solo.gate.set()
+        await kernel.until_status("two", "running")
+
+
 async def test_a_run_once_connection_added_while_another_starts_refuses(tmp_path: Path) -> None:
     async with supervising(tmp_path, PLUGINS, backoff=Backoff(base=60, max=60)) as kernel:
         supervisor = kernel.supervisor
