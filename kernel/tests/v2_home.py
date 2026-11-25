@@ -76,6 +76,9 @@ def _insert(table: str, values: tuple[object, ...]) -> str:
     return f"INSERT INTO {table} VALUES ({', '.join(literal(v) for v in values)});\n"
 
 
+# v2's push key, which every browser's subscription is bound to; made for the tests.
+VAPID_KEY = "ABGrGXbZ0ymKgTA7gUb82yjr2Rjx9zYxewuV7VaPxGE"
+
 # One of each of v2's plugin rows: a scene that turns a light on and waits, its run, a
 # conversation of two requests with a step, a fact and a push subscription.
 HOME = (
@@ -100,6 +103,7 @@ HOME = (
     INSERT INTO push_subscriptions VALUES
         ('hash-of-endpoint', 'phone', 'https://push.example/1', 'key', 'auth', 50.0);
     """
+    + f"INSERT INTO connection_kv VALUES ('notify', 'vapid_key', '\"{VAPID_KEY}\"');\n"
     + automation_row(
         "evening",
         [{"op": "tapo.set_light", "args": {"light": "tapo.lamp", "on": True}}, {"delay": 5}],

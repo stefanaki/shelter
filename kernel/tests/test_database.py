@@ -323,3 +323,12 @@ async def test_client_rows_add_touch_revoke_and_load_the_paired_ones(db: Databas
 
     assert (revoked, again, unknown) == (True, False, False)
     assert await rows.load() == [StoredClient("tv", "TV", "guest", "h1", 2.0, 7.0)]
+
+
+async def test_v2s_tables_cannot_come_back_by_a_downgrade(db: Database, tmp_path: Path) -> None:
+    config = AlembicConfig()
+    config.set_main_option("script_location", str(MIGRATIONS))
+    config.set_main_option("sqlalchemy.url", f"sqlite:///{tmp_path / 'data' / 'shelter.db'}")
+
+    with pytest.raises(NotImplementedError, match="only from a backup"):
+        command.downgrade(config, "0006")

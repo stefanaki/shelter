@@ -6,9 +6,11 @@ import time
 from pathlib import Path
 
 from assembled import hub_paths, make_hub
+from shelter import discovery
 from shelter.config import Paths
 from shelter.db import Database, Stores
 from shelter.import_v2 import import_v2
+from shelter.import_v2.steps import ON_CONNECTION, ON_ENTITY
 from shelter_agent import PLUGIN as AGENT
 from shelter_agent.store import AgentStore
 from shelter_automation import PLUGIN as AUTOMATION
@@ -16,9 +18,11 @@ from shelter_automation.store import AutomationStore
 from shelter_core import Call
 from shelter_media_plugin import PLUGIN as MEDIA
 from shelter_notify import PLUGIN as NOTIFY
+from shelter_notify.models import PushInfo
 from shelter_notify.subscriptions import SubscriptionStore
+from shelter_notify.webpush import b64d, b64e, private_key_from, raw_public
 from supervision import until
-from v2_home import HOME, v2_config, v2_database
+from v2_home import HOME, VAPID_KEY, v2_config, v2_database
 
 PLUGINS = [AGENT, AUTOMATION, MEDIA, NOTIFY]
 
@@ -88,10 +92,22 @@ async def test_a_v3_hub_runs_every_imported_connection_with_v2s_settings(tmp_pat
         connections = {info.id: info for info in await hub.supervisor.list()}
 
         assert hub.registry.info("automation.evening") is not None
+        phone, _ = await hub.clients.create("Phone", "owner")
+        push = await hub.supervisor.operations.call("notify", "notify.key", {}, phone.caller())
 
+    # v2's key, so the browsers' subscriptions keep working.
+    v2_key = private_key_from(b64d(VAPID_KEY)).public_key()
+    assert push == PushInfo(public_key=b64e(raw_public(v2_key)), subscribed=0)
     # v2's [agent] enabled = false is the connection's enabled state.
     assert not connections["agent"].enabled
     assert connections["agent"].settings["model"] == "some/model"
     assert connections["media"].settings["allow_any_screen"] is True
     assert connections["automation"].settings["latitude"] == 37.98
     assert connections["notify"].settings["subject"] == "mailto:me@example.com"
+
+
+def test_every_operation_a_step_becomes_is_one_of_the_installed_plugins() -> None:
+    installed = {op for plugin in discovery.installed() for op in plugin.operations}
+    targets = {*(row.op for row in ON_ENTITY.values()), *ON_CONNECTION, "media.player.play"}
+
+    assert targets - installed == set()
