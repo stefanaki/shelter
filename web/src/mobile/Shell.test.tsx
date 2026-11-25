@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { useAgent, useConnectionForTests, useHub } from "../core/hub";
 import { parseRoute } from "../core/router";
-import { bundle, connection, synced, thing, type Thing } from "../core/testing";
+import { bundle, connection, state, synced, thing, type Thing } from "../core/testing";
 import { resetDashboard } from "../dashboard/store";
 import { useDetail } from "../host/Detail";
 import { setLocalUis } from "../host/loader";
@@ -13,6 +13,7 @@ import { usePalette } from "./Palette";
 
 const DESK = thing("tapo.desk", { on: true }, { name: "Desk lamp", types: ["tapo.light"], guests: true });
 const MOVIE = thing("automation.movie_night", { triggers: 0, steps: 2 }, { name: "Movie night", types: ["automation.automation"], guests: true });
+const MORNING = thing("automation.morning", { triggers: 2, steps: 1 }, { name: "Morning", types: ["automation.automation"] });
 const CLUSTER = connection("k8s", { ui: { ...bundle("k8s"), pages: [{ id: "cluster", title: "Cluster", icon: "hard-drives", guests: true }] } });
 
 function hub(role: "owner" | "guest", things: Thing[] = [DESK, MOVIE], connections = [connection("tapo"), connection("automation"), CLUSTER]) {
@@ -54,6 +55,19 @@ describe("the command palette", () => {
     openPalette();
     search("movie");
     expect(options()).toContain("Movie night");
+  });
+
+  test("tells a scene apart by its state, which arrives after the entities", () => {
+    hub("owner", [DESK]);
+    render(<Shell route={parseRoute("#/")} />);
+    const [sync] = synced([DESK, MOVIE, MORNING], [connection("tapo"), connection("automation"), CLUSTER]);
+    act(() => useHub.getState().handle(sync!));
+    act(() => useHub.getState().handle(state(MOVIE.entity.id, MOVIE.value)));
+    act(() => useHub.getState().handle(state(MORNING.entity.id, MORNING.value)));
+    openPalette();
+    const group = (name: string) => within(screen.getByRole("group", { name })).queryAllByRole("option").map((o) => o.textContent);
+    expect(group("Scenes")).toEqual(["Movie night"]);
+    expect(group("Devices")).toEqual(["Desk lamp", "Morning"]);
   });
 
   test("runs a scene and says so", async () => {

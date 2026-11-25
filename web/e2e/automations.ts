@@ -1,6 +1,7 @@
 // The automation plugin's fixtures (the hub's `automations` option): a scene and an automation
 // with triggers, their definitions, a run, and the one action a step may use.
 import type { JsonValue } from "../sdk/src/wire.gen";
+import type { FormNode, Run, SavedAutomation, Slot, StepOperation } from "../src/core/automation.gen";
 import { NOW } from "./admin";
 import { fixture, type Fixture } from "./fixture";
 
@@ -29,7 +30,7 @@ export const AUTOMATION_FIXTURES: Fixture[] = [
   }),
 ];
 
-const DEFINITIONS: Record<string, JsonValue> = {
+const DEFINITIONS: Record<string, SavedAutomation> = {
   "automation.movie_night": {
     id: "movie_night",
     name: "Movie night",
@@ -51,7 +52,7 @@ const DEFINITIONS: Record<string, JsonValue> = {
   },
 };
 
-const RUNS: JsonValue = [
+const RUNS: Run[] = [
   {
     id: "r1",
     automation: "automation.morning",
@@ -67,12 +68,12 @@ const RUNS: JsonValue = [
   },
 ];
 
-function slot(name: string, node: JsonValue): JsonValue {
+function slot(name: string, node: FormNode): Slot {
   return { name, node, required: false, default: { value: null }, group: null, placeholder: null };
 }
 
 /** A step's action, with its targets and the form the hub compiles from its arguments. */
-const SET_LIGHT: JsonValue = {
+const SET_LIGHT: StepOperation = {
   id: "fixture.light.set",
   description: "Change a light: on or off, and its brightness.",
   targets: ["fixture.desk"],
