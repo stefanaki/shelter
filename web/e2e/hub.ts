@@ -10,7 +10,7 @@ import { AGENT_CHANNEL, FakeAgent } from "./agent";
 import type { AgentRunOut } from "../src/core/agent.gen";
 import { FIXTURE_CONNECTION, FIXTURE_MODULE, FIXTURE_UI, FIXTURES, SIZED, type Fixture, type SizedFixture } from "./fixture";
 import { answerAutomation, AUTOMATION_FIXTURES } from "./automations";
-import { artwork, GALLERY_ART, GALLERY_CONNECTIONS, GALLERY_FIXTURES, GALLERY_MODULE, GALLERY_UI, MEDIA_CONNECTION } from "./gallery";
+import { artwork, GALLERY_ART, GALLERY_CONNECTION, GALLERY_FIXTURES, GALLERY_MODULE, GALLERY_UI, MEDIA_CONNECTION } from "./gallery";
 import { NEWS_IMAGES, newsFixtures, newsImage } from "./news";
 import { AUTOMATION_CONNECTION, CLUSTER_CONNECTION, CLUSTER_FIXTURES, CLUSTER_RESULTS, NEWS_CONNECTION, PLUGIN_CONNECTIONS, PLUGIN_SIZED, SPOTIFY_CONNECTION, uiFile } from "./plugins";
 import { answerSpotify, COVER, SPOTIFY_ART, SPOTIFY_FIXTURES } from "./spotify";
@@ -152,7 +152,7 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
   if (options.runningClock) await page.clock.setSystemTime(NOW * 1000);
   else await page.clock.setFixedTime(NOW * 1000);
   const agent = options.agent ? new FakeAgent(options.runs ?? []) : null;
-  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, ...(options.cluster ? [CLUSTER_CONNECTION] : []), ...(options.news ? [NEWS_CONNECTION] : []), ...(options.automations || options.cards ? [AUTOMATION_CONNECTION] : []), NOTES, AGENT, NOTIFY, ...(options.gallery ? GALLERY_CONNECTIONS : []), ...(options.spotify ? [SPOTIFY_CONNECTION, MEDIA_CONNECTION] : [])];
+  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, ...(options.cluster ? [CLUSTER_CONNECTION] : []), ...(options.news ? [NEWS_CONNECTION] : []), ...(options.automations || options.cards ? [AUTOMATION_CONNECTION] : []), NOTES, AGENT, NOTIFY, ...(options.gallery ? [GALLERY_CONNECTION] : []), ...(options.spotify ? [SPOTIFY_CONNECTION] : []), ...(options.gallery || options.spotify ? [MEDIA_CONNECTION] : [])];
   const fixtures = [...FIXTURES, ...(options.cards ? CARDS.map((s) => s.fixture) : []), ...(options.cluster ? CLUSTER_FIXTURES : []), ...(options.news ? newsFixtures(NOW) : []), ...(options.automations ? AUTOMATION_FIXTURES : []), SHOPPING, ...(options.gallery ? GALLERY_FIXTURES : []), ...(options.spotify ? SPOTIFY_FIXTURES : [])];
   await page.routeWebSocket(/\/api\/ws$/, (ws) => {
     if (options.unpaired) return void ws.close({ code: 4401, reason: "not paired" });

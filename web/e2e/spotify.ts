@@ -28,7 +28,7 @@ const RECENT = KIND_OF_BLUE.slice(0, 3).map((t, i) => ({ ...t, id: `${LIB}:spoti
 
 /** The library, the desk speakers playing So What and an idle phone, all for guests. */
 export const SPOTIFY_FIXTURES: Fixture[] = [
-  fixture(LIB, "Spotify", ["spotify.library", "media.library"], { features: { streams: false } }),
+  fixture(LIB, "Spotify", ["spotify.library", "media.library"], { server: "Giorgos", features: { streams: false } }),
   fixture("spotify.pc", "Desk speakers", PLAYER, {
     state: "playing",
     item: RECENT[0]!,
@@ -78,14 +78,14 @@ function detail(args: Json): Json {
  * comes into view), the saved albums and the liked songs. */
 function browse(args: Json): Json {
   const node = String(args.node);
-  if (node.endsWith(":folder:albums")) return { source: LIB, title: "Saved albums", items: ALBUMS, total: ALBUMS.length };
+  if (node.endsWith(":folder:albums")) return { source: LIB, node, title: "Saved albums", items: ALBUMS, total: ALBUMS.length };
   if (node.endsWith(":folder:liked")) {
     // A last page of new tracks: the list asks for it as its end comes into view.
-    if (args.cursor) return { source: LIB, items: KIND_OF_BLUE.map((t) => ({ ...t, id: `${String(t.id)}x` })), total: 10 };
-    return { source: LIB, title: "Liked songs", items: KIND_OF_BLUE, total: 10, next: "50" };
+    if (args.cursor) return { source: LIB, node, items: KIND_OF_BLUE.map((t) => ({ ...t, id: `${String(t.id)}x` })), total: 10 };
+    return { source: LIB, node, title: "Liked songs", items: KIND_OF_BLUE, total: 10, next: "50" };
   }
-  if (args.cursor) return { source: LIB, items: PLAYLISTS.map((p) => ({ ...p, id: `${String(p.id)}y`, title: `${String(p.title)} 2` })), total: 18 };
-  return { source: LIB, title: "Your playlists", items: [...PLAYLISTS, ...PLAYLISTS.map((p) => ({ ...p, id: `${String(p.id)}x` }))], next: "50", total: 18 };
+  if (args.cursor) return { source: LIB, node, items: PLAYLISTS.map((p) => ({ ...p, id: `${String(p.id)}y`, title: `${String(p.title)} 2` })), total: 18 };
+  return { source: LIB, node, title: "Your playlists", items: [...PLAYLISTS, ...PLAYLISTS.map((p) => ({ ...p, id: `${String(p.id)}x` }))], next: "50", total: 18 };
 }
 
 /** Every kind at once, or one kind with its total. */

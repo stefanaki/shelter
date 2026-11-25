@@ -17,7 +17,7 @@ function connection(id: string, name: string, ui: UiOut | null): ConnectionOut {
 /** The media connection, whose routes serve the art of every library. */
 export const MEDIA_CONNECTION = connection(MEDIA, "Media", null);
 
-export const GALLERY_CONNECTIONS: ConnectionOut[] = [connection(GALLERY, "Media parts", GALLERY_UI), MEDIA_CONNECTION];
+export const GALLERY_CONNECTION = connection(GALLERY, "Media parts", GALLERY_UI);
 
 const PLAYER = ["gallery.player", "media.player"];
 const SO_WHAT = { id: "gallery.library:t0", source: "gallery.library", kind: "track", title: "So What", subtitle: "Miles Davis", image: "t0/Primary/0" };
