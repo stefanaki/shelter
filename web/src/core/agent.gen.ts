@@ -249,10 +249,6 @@ export interface AgentOperations {
     args: AgentForgetArgs;
     result: null;
   };
-  "agent.runs": {
-    args: AgentRunsArgs;
-    result: AgentRunOut[];
-  };
 }
 /**
  * This interface was referenced by `AgentTypes`'s JSON-Schema
@@ -322,11 +318,4 @@ export interface Fact {
  */
 export interface AgentForgetArgs {
   id: string;
-}
-/**
- * This interface was referenced by `AgentTypes`'s JSON-Schema
- * via the `definition` "AgentRunsArgs".
- */
-export interface AgentRunsArgs {
-  limit?: number;
 }

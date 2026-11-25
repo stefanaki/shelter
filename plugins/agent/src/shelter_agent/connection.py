@@ -14,7 +14,6 @@ from shelter_agent.records import Fact
 from shelter_agent.settings import AgentSettings
 from shelter_agent.store import AgentStore
 from shelter_agent.wire import (
-    AgentRunOut,
     ConversationDetailOut,
     ConversationOut,
     conversation_out,
@@ -62,10 +61,6 @@ class Assistant(Connection[AgentSettings]):
         return NO_MODEL if self.agent.model is None else None
 
     # -- history, for owners ----------------------------------------------------------------
-
-    @query("The latest requests to the assistant from every client, newest first.", ui=False)
-    async def runs(self, limit: Limit = 50) -> list[AgentRunOut]:
-        return [run_out(r) for r in await self.agent_store.runs(limit)]
 
     @query("Conversations with the assistant on every client, the latest first.", ui=False)
     async def conversations(self, limit: Limit = 50) -> list[ConversationOut]:

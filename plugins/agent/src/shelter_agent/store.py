@@ -84,10 +84,6 @@ class AgentStore:
         """The session's runs, the oldest first."""
         return list(await self._runs.list(group=session))
 
-    async def runs(self, limit: int) -> list[AgentRun]:
-        """The latest runs, newest first."""
-        return list(await self._runs.list(newest_first=True, limit=limit))
-
     async def runs_since(self, at: float) -> int:
         return await self._runs.count(since=at)
 
