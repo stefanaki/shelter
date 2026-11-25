@@ -479,9 +479,9 @@ desktop / tablet (md and up)                 phone
   build at `/tv/`, the page the launcher opens. It holds the hub socket with the `ping`
   channel, pairing, the media connection's `media.screen` channel client, the player, the
   idle screen, the reload on a new build (only while nothing plays) and the screensaver
-  block. It is the screen of the first
-  media connection that runs, which `sync` and `connection` name. `make tv` builds it, not
-  the shell, and packages the webOS launcher; `make tv-install` puts it on the TV.
+  block. It is the screen of the first media connection that runs, which `sync` and
+  `connection` name. `make tv` builds it, not the shell, and packages the webOS launcher;
+  `make tv-install` puts it on the TV.
 - **Pairing.** Until an owner approves it: the code and its QR code, and "Get a new code"
   when the request is denied or expires.
 - **Idle screen.** While nothing plays: the clock and the date in the hub's locale, dimmed
@@ -494,7 +494,7 @@ desktop / tablet (md and up)                 phone
   `content-type`), marked live, with no progress; left and right do nothing, and paused, its
   request is aborted until it resumes at the live edge. A refusal fails the play with the
   hub's reason; a body that breaks off gives none, so the play fails with the stream
-  source's `error` from its state. Paused for
+  source's `error` from its state, which it waits a second for. Paused for
   a minute, the idle screen covers the picture and names what is paused, so a still frame
   does not burn in; the next key uncovers the picture and does nothing else.
 - **Brand.** The launcher's `icon.png` (80px) and `largeIcon.png` (130px) are Phosphor's

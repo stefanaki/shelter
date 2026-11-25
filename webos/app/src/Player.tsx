@@ -7,7 +7,7 @@
 // A `live` stream (a camera) plays over MSE (live.ts): it has no position, so left and right
 // do nothing. Paused, its request is aborted; resumed, it starts again at the live edge. A
 // body that breaks off gives no reason, so the stream source's `error` from its state is the
-// reason the play fails with.
+// reason the play fails with; that state may come a moment after the break.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Locale } from "./api.gen";
 import type { Translate } from "./i18n";
@@ -23,11 +23,36 @@ const REPORT_MS = 10_000;
 const OSD_MS = 4000;
 export const PAUSED_IDLE_MS = 60_000;
 export const LOST = "the live picture broke off";
+/** How long a broken-off picture waits for its source's state to say why. */
+export const LOST_WAIT_MS = 1000;
 
-/** Why the live picture of `source` broke off: its source's `error`, when its state has one. */
-export function lostReason(hub: Hub, source: string): string {
-  const error = hub.stateOf(source)?.error;
-  return typeof error === "string" && error ? error : LOST;
+function errorOf(state: { [k: string]: unknown } | null): string | null {
+  const error = state?.error;
+  return typeof error === "string" && error ? error : null;
+}
+
+/** Calls `failed` with why the live picture of `source` broke off: its source's `error`, from
+ * its state now or within LOST_WAIT_MS, else LOST. The returned function cancels the wait. */
+function whenLost(hub: Hub, source: string, failed: (error: string) => void): () => void {
+  const now = errorOf(hub.stateOf(source));
+  if (now !== null) {
+    failed(now);
+    return () => undefined;
+  }
+  const stop = () => {
+    clearTimeout(timer);
+    unwatch();
+  };
+  const finish = (error: string) => {
+    stop();
+    failed(error);
+  };
+  const timer = setTimeout(() => finish(LOST), LOST_WAIT_MS);
+  const unwatch = hub.watchState(source, (state) => {
+    const error = errorOf(state);
+    if (error !== null) finish(error);
+  });
+  return stop;
 }
 
 export function Player({
@@ -72,10 +97,14 @@ export function Player({
     client.attach(v);
     let first = true;
     let live: Live | null = null;
+    let cancelLost: () => void = () => undefined;
     const connect = () => {
       if (stream.kind !== "live") return;
       const source = stream.stream_source;
-      live = playLive(playing.connection, source, v, (error) => client.failed(error ?? lostReason(hub, source)));
+      live = playLive(playing.connection, source, v, (error) => {
+        if (error !== null) client.failed(error);
+        else cancelLost = whenLost(hub, source, (reason) => client.failed(reason));
+      });
     };
     connect();
     const onMeta = () => {
@@ -125,6 +154,7 @@ export function Player({
     }, REPORT_MS);
     void v.play().catch(() => undefined); // autoplay; errors arrive as "error" events
     return () => {
+      cancelLost();
       clearInterval(reporter);
       v.removeEventListener("loadedmetadata", onMeta);
       v.removeEventListener("playing", onPlaying);

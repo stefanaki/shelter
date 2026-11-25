@@ -10,6 +10,7 @@ import { ScreenClient } from "./screen";
 const MEDIA_PLUGIN = "media";
 
 type StateValue = NonNullable<StateMessage["value"]>;
+type StateListener = (value: StateValue | null) => void;
 
 export interface HubState {
   status: ConnStatus;
@@ -32,6 +33,7 @@ export class Hub {
   private connections = new Map<string, ConnectionOut>();
   private entities = new Map<string, EntityOut>();
   private states = new Map<string, StateValue>();
+  private stateListeners = new Map<string, Set<StateListener>>();
 
   constructor({ profile, url, makeSocket }: HubOptions) {
     this.screen = new ScreenClient(profile, (msg) => this.connection.send(msg));
@@ -69,6 +71,18 @@ export class Hub {
     return this.states.get(id) ?? null;
   }
 
+  /** Calls `listener` with each state of entity `id` the hub sends, until the returned
+   * function is called. */
+  watchState(id: string, listener: StateListener): () => void {
+    const listeners = this.stateListeners.get(id) ?? new Set<StateListener>();
+    listeners.add(listener);
+    this.stateListeners.set(id, listeners);
+    return () => {
+      listeners.delete(listener);
+      if (listeners.size === 0) this.stateListeners.delete(id);
+    };
+  }
+
   private message(msg: HubMessage): void {
     switch (msg.type) {
       case "hello":
@@ -85,6 +99,7 @@ export class Hub {
       case "state":
         if (msg.value === null) this.states.delete(msg.id);
         else this.states.set(msg.id, msg.value);
+        for (const listener of this.stateListeners.get(msg.id) ?? []) listener(msg.value);
         break;
     }
     this.screen.hubMessage(msg);

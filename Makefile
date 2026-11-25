@@ -60,7 +60,7 @@ typegen: ## Generate the TypeScript types and the forms corpus from the kernel's
 typegen-check: ## Fail if a generated type or the forms corpus is out of date
 	uv run --locked -q shelter typegen | node web/scripts/typegen.mjs --check
 
-build: ## Build the shell and the plugin UIs for the hub to serve
+build: ## Build the shell, the plugin UIs and the TV app for the hub to serve
 	npm run build
 
 dev-web: ## Run the Vite dev server (proxies /api and connection routes to the hub on :8080)

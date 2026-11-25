@@ -3,7 +3,7 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
-import { LOST, PAUSED_IDLE_MS } from "./Player";
+import { LOST, LOST_WAIT_MS, PAUSED_IDLE_MS } from "./Player";
 import { CHANNEL, fakeHub, fakeMse, HELLO, LIVE, request, settle, SYNC, type FakeSocket } from "./testing";
 
 let hub: ReturnType<typeof fakeHub>["hub"];
@@ -131,17 +131,53 @@ test("a picture that breaks off ends with the stream source's error from its sta
   ]);
 });
 
+test("a picture that breaks off waits a moment for its source's state to say why", async () => {
+  const { container } = render(<App hub={hub} />);
+  watching(container);
+  await act(settle);
+  vi.useFakeTimers();
+
+  mse.breakOff();
+  await act(() => vi.advanceTimersByTimeAsync(LOST_WAIT_MS / 2));
+  expect(container.querySelector("[data-player]")).toBeTruthy();
+  act(() => socket().receive({ type: "state", id: "webcam.desk", value: { error: "the camera is unplugged" }, status: "live", at: 1 }));
+
+  expect(container.querySelector("[data-player]")).toBeNull();
+  expect(screenMessages().slice(-1)).toEqual([
+    { type: "channel", channel: CHANNEL, state: "idle", position: null, duration: null, error: "the camera is unplugged" },
+  ]);
+});
+
 test("a picture that breaks off while its source has no error says it broke off", async () => {
   const { container } = render(<App hub={hub} />);
   watching(container);
   await act(settle);
+  vi.useFakeTimers();
 
   mse.breakOff();
-  await act(settle);
+  await act(() => vi.advanceTimersByTimeAsync(LOST_WAIT_MS - 1));
+  expect(container.querySelector("[data-player]")).toBeTruthy();
+  await act(() => vi.advanceTimersByTimeAsync(1));
 
+  expect(container.querySelector("[data-player]")).toBeNull();
   expect(screenMessages().slice(-1)).toEqual([
     { type: "channel", channel: CHANNEL, state: "idle", position: null, duration: null, error: LOST },
   ]);
+});
+
+test("a picture stopped while it waits for its source's state reports nothing more", async () => {
+  const { container } = render(<App hub={hub} />);
+  watching(container);
+  await act(settle);
+  vi.useFakeTimers();
+  mse.breakOff();
+  await act(() => vi.advanceTimersByTimeAsync(0));
+
+  key(461);
+  const sent = screenMessages().length;
+  await act(() => vi.advanceTimersByTimeAsync(LOST_WAIT_MS));
+
+  expect(screenMessages()).toHaveLength(sent);
 });
 
 test("buffering reports no position either", () => {
