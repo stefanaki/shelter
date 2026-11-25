@@ -1265,9 +1265,11 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `web/package.json` (in git at `067d9da`) had and slice 16a left out.
 - **Done when:** the player tests and the e2e spec pass.
 - **From 16b:** the frame's `center` (the header's pill from `md`) and `footer` (the dock
-  above the tab bar) return with `MiniPlayer`, both hidden in the chat, and `WebPlayer` in
-  `MobileApp` (v2's `web/src/mobile/App.tsx` and `Frame.tsx`, in git at `c676429`), with
-  the mini-player cases of v2's `Shell.test.tsx`.
+  above the tab bar) return with `MiniPlayer`, both hidden in the chat, and `WebPlayer`
+  (v2's `web/src/mobile/App.tsx` and `Frame.tsx`, in git at `c676429`), with the
+  mini-player cases of v2's `Shell.test.tsx`. v2 drew `WebPlayer` in `MobileApp`; it sits in
+  `Shell` inside `ForMedia` now, as a live picture needs the media connection and the player
+  needs `ownPlayer`.
 - **From 16c:** the fake hub's `webPlayer` option returns (v2's `web/e2e/hub.ts`, in git at
   `e7a791c`): this client's player entity, the `media.screen` channel's player and film, and
   `screen.watch`, with the `spotify.pc` player the mini-player shows: the one of

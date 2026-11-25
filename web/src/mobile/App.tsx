@@ -99,7 +99,7 @@ function ShellFrame({ route, memory }: { route: Route; memory: Memory }) {
   const chat = route.name === "chat";
   const editing = useDashboard((s) => s.editing && home);
   const wide = useMediaQuery(MD_UP);
-  // The player shows while a media connection runs (architecture §8), and never in the chat.
+  // Architecture §8.
   const mini = useMediaConnection() !== null && !chat;
   useDoneOffHome(home);
   useCloseDetailOnRoute(route);

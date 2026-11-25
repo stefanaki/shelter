@@ -332,7 +332,7 @@ async def test_when_the_media_connection_stops_its_sources_hear_it(home: Home) -
 
 def test_media_webrtc_takes_and_gives_what_the_web_client_sends() -> None:
     # `@shelter/media`'s webrtc.ts writes this operation's type by hand, until typegen gives
-    # it the media connection's operations (slice 34).
+    # it the media connection's operations (slice 34c).
     spec = PLUGIN.operations["media.webrtc"]
     assert spec.meta.kind == "query"
     assert spec.params == ("source", "offer")

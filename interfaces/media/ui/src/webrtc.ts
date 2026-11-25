@@ -7,7 +7,7 @@ import { operations } from "@shelter/sdk";
 const GATHER_MS = 2000; // on a LAN or tailnet, host candidates are there at once
 
 // The media plugin's operation. The plugin has no UI package, so typegen writes no map of it;
-// plugins/media/tests/test_live.py pins its shape to this one until slice 34.
+// plugins/media/tests/test_live.py pins its shape to this one until slice 34c.
 interface LiveOperations {
   "media.webrtc": { args: { source: string; offer: string }; result: { sdp: string } };
 }
