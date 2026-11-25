@@ -100,7 +100,8 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 29 | LG TV | M | done (d424d5e) |
 | 30 | PipeWire | M | done (84fd164) |
 | 31 | Media: the byte proxy | M | done (1276e39) |
-| 32 | Media: the engine and live pictures | L | todo |
+| 32a | Media: the engine, MJPEG and the snapshot | L | todo |
+| 32b | Media: WebRTC and MSE over GET | M | todo |
 | 33 | Media: the screen | L | todo |
 | 34 | Media: the player in the shell and the TV app | L | todo |
 | 35 | Jellyfin | L | todo |
@@ -1098,25 +1099,22 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   artwork at `image/<library>/<ref>?w=<width>` of the media connection. The route keeps that
   shape, or both change together.
 
-### 32. Media: the engine and live pictures
-- **Build:** go2rtc through `self.processes`, started with the first feed. The `live`
-  routes: WebRTC, MSE, MJPEG, snapshot. `streaming(status)` to the source.
+### 32a. Media: the engine, MJPEG and the snapshot
+- **Build:** go2rtc through `self.processes`, started with the first feed: its config, the
+  machine (programs, the encoder, the network), the engine and the feeds it serves. The
+  `live` routes `mjpeg` and `snapshot.jpg`. `streaming(status)` to the source. v2's
+  `[streams]` settings become the media connection's.
 - **Architecture:** §7.2.
-- **From v2:** `hub/…/streams/`, `video/registry.py`, `http/video.py`, and what is left
-  of `core/…/video.py` (`Engine`, `Duplex`, `MjpegStream`; `Video` and `Source` became
-  `StreamStatus` and `Feed` in slice 27). A source refuses viewers by raising from
-  `stream` (v2's `Streams.report`); v2's registry tests of it are ported here.
+- **From v2:** `hub/…/streams/`, `video/registry.py`, and what is left of `core/…/video.py`
+  (`Engine`, `Duplex`, `MjpegStream`; `Video` and `Source` became `StreamStatus` and `Feed`
+  in slice 27). A source refuses viewers by raising from `stream` (v2's `Streams.report`);
+  v2's registry tests of it are ported here.
 - **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (in git at `531b6b5`)
   join `kernel/tests/test_form_plugins.py`, and its id joins
   `test_every_shipped_plugin_is_installed`.
-- **Routes are GET only** (§4.5): v2's WebRTC offer (a POST) becomes an operation, and MSE
-  (a WebSocket) a streamed GET body. Test what that costs: the codec list moves to the
-  query string; go2rtc's MIME type moves into `content-type`, so the handler waits for
-  go2rtc's first message within the route's timeout; a failure mid-stream loses the close
-  reason that `webos/app/src/live.ts` shows; on a plain-http LAN (HTTP/1.1) each MSE or
-  MJPEG body holds one of Chromium's 6 connections per host.
 - **Done when:** v2's `test_streams.py` and `test_video.py` pass with a test
-  `StreamSource` that gives a feed.
+  `StreamSource` that gives a feed, all but their WebRTC and MSE cases, which slice 32b
+  ports.
 - **First start** (from slice 14a): v2's hub told `VideoRegistry.settle()` once every
   connection had had its first start (`Supervisor.settled()` on each change, v2
   `hub.py:96,154`), so the engine's first sync, bounded to 20 s, did not hand go2rtc half
@@ -1124,6 +1122,20 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   watches the hub door (`hub.watch` of `media.stream_source` entities coming) and waits
   until the list is quiet; a member of the hub door or the connection host that says all
   connections have had their first start; or the 20 s bound alone.
+
+### 32b. Media: WebRTC and MSE over GET
+- **Build:** the `live` transports that v2 carried with a body: WebRTC and MSE, on the
+  engine of slice 32a.
+- **Architecture:** §7.2.
+- **From v2:** `http/video.py`, `hub/scripts/bench_streams.py`.
+- **Done when:** the WebRTC and MSE cases of v2's `test_streams.py` and `test_video.py`
+  pass; the tests of `StreamPlayer` and `VideoView` pass on the new transports.
+- **Routes are GET only** (§4.5): v2's WebRTC offer (a POST) becomes an operation, and MSE
+  (a WebSocket) a streamed GET body. Test what that costs: the codec list moves to the
+  query string; go2rtc's MIME type moves into `content-type`, so the handler waits for
+  go2rtc's first message within the route's timeout; a failure mid-stream loses the close
+  reason that `webos/app/src/live.ts` shows; on a plain-http LAN (HTTP/1.1) each MSE or
+  MJPEG body holds one of Chromium's 6 connections per host.
 - **From 28a:** `@shelter/media`'s live engine (`stream.ts`, `webrtc.ts`, `mse.ts`) calls
   `live/<source>/webrtc` (a POST), `live/<source>/mse` (a WebSocket), `live/<source>/mjpeg`
   and `live/<source>/snapshot.jpg` of the media connection (`routes.ts`). The first two
