@@ -5,6 +5,9 @@ import { pwa } from "./scripts/pwa.mjs";
 
 export default defineConfig({
   plugins: [react(), tailwind(), pwa()],
+  // The shell exposes React, the SDK and the media parts to plugin UIs at startup, so its
+  // main chunk holds them all and cannot be split.
+  build: { chunkSizeWarningLimit: 2048 },
   server: {
     proxy: {
       "/api": { target: "http://127.0.0.1:8080", ws: true },
