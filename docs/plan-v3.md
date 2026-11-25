@@ -1439,6 +1439,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   **Duplicate code:** `plugins/spotify`'s `tasks.side_by_side` and `plugins/jellyfin`'s
   `together.py` both give a `TaskGroup`'s first error. One moves into core if it is clearly
   SDK material (`feat(core)`, tested, in the architecture); else this entry says why not.
+  **Names kept:** `EntityOut`, `PageOut`, `usePageRoute` and the TV's `api.gen.ts` are v3
+  names of the same spelling as v2's, and stay.
 - **Architecture:** §11.
 - **Done when:** `v2/` does not exist; the search finds nothing; `make check` is green.
 
