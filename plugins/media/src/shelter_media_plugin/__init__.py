@@ -2,12 +2,14 @@ from shelter_core import Plugin
 
 from shelter_media_plugin.connection import Media
 from shelter_media_plugin.screen.entity import ScreenPlayer
+from shelter_media_plugin.screen.messages import MODELS
 
 PLUGIN = Plugin(
     "media",
     "Media",
     Media,
     types=[ScreenPlayer],
+    models=MODELS,
     guidance=(
         "A stream source that is no library is a live picture: a camera or a screen. To let "
         "the person see it, show it; you cannot see the picture yourself. A screen player "
