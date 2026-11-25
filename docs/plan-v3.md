@@ -1242,6 +1242,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   library's card and the players' cards (§10.3), with the queue and "Play here".
 - **From v2:** `plugins/spotify/ui/`.
 - **Done when:** its tests and the e2e spec pass.
+- **From 36a:** the page is v2's `music` page (icon `music-notes`, for guests), now in the
+  UI's manifest; v2's `TestPage` in `tests/test_web_players.py` checked it. The UI calls
+  `spotify.player.queue`, `spotify.player.add_to_queue`, `spotify.player.activate` and
+  `spotify.library.save`, typed by its `types.gen.ts`.
 - **From 16c:** the fake hub's `spotify` option returns (v2's `web/e2e/hub.ts`, in git at
   `e7a791c`), with `spotify.ts`'s results, page and cover, and the Spotify library and Pixel
   8 entities.
@@ -1324,3 +1328,6 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   | `{op: "audio.connect", args: {output: <id>, connected}}` | `Call(target=<id>, op="media.audio_output.connect", args={connected})`; the `output` argument goes |
   | `{op: "pipewire.scan_bluetooth", args: {bluetooth: <id>, …}}` | `Call(target=<id>, op="pipewire.bluetooth.scan", args={…})`; the `bluetooth` argument goes, `seconds` stays |
   | `{op: "pipewire.add_bluetooth", args: {bluetooth: <id>, …}}` | `Call(target=<id>, op="pipewire.bluetooth.add", args={…})`; the `bluetooth` argument goes, `address` and `name` stay |
+  | `{op: "spotify.save", args: {source: <id>, item, saved}}` | `Call(target=<id>, op="spotify.library.save", args={item, saved})`; the `source` argument goes |
+  | `{op: "spotify.add_to_queue", args: {player: <id>, item}}` | `Call(target=<id>, op="spotify.player.add_to_queue", args={item})`; the `player` argument goes |
+  | `{op: "spotify.activate", args: {player: <id>}}` | `Call(target=<id>, op="spotify.player.activate", args={})`; the `player` argument goes |
