@@ -1,7 +1,10 @@
 // The form for one trigger or one condition, and the pickers they share.
 import {
+  Button,
   Choices,
   Grid,
+  IconButton,
+  Inline,
   Input,
   Label,
   Select,
@@ -13,22 +16,27 @@ import {
   Text,
   useHost,
   useLocale,
+  type Entity,
 } from "@shelter/sdk";
+import { PlusIcon, XIcon } from "@phosphor-icons/react";
 import { useId, useMemo } from "react";
-import { DAYS, type Condition, type Trigger } from "./automations";
+import { DAYS, isAutomation, type Condition, type Trigger } from "./automations";
 import { dayName } from "./describe";
 import { useT } from "./i18n";
 import { Labelled, NumberInput, ScalarInput } from "./inputs";
-import { crossing, crossingOf, lineOf, statePaths, type Crossing } from "./triggers";
-import type { Day } from "./types.gen";
+import { crossing, crossingOf, eventPaths, lineOf, statePaths, type Crossing } from "./triggers";
+import type { Day, EventTrigger, EventType, TypeEvents } from "./types.gen";
 
 const OPS = ["is", "is_not", "above", "below"] as const;
 const CROSSINGS: Crossing[] = ["changes", "above", "below"];
 const MAX_OFFSET = 240;
 
-export function TriggerForm({ trigger: tr, onChange }: { trigger: Trigger; onChange(t: Trigger): void }) {
+/** `events`: what each entity type emits, for an event trigger. */
+export function TriggerForm({ trigger: tr, events, onChange }: { trigger: Trigger; events: readonly TypeEvents[]; onChange(t: Trigger): void }) {
   const t = useT();
   switch (tr.kind) {
+    case "event":
+      return <EventForm trigger={tr} events={events} onChange={onChange} />;
     case "time":
       return (
         <Stack gap={4}>
@@ -218,15 +226,17 @@ function DaysPicker(props: { days: Day[] | undefined; onChange(days: [Day, ...Da
 /** Anything with a state but scenes and automations, by name. A stored entity of a stopped
  * connection keeps its state, so it stays in the list. */
 function EntityField(props: { value: string; onChange(id: string): void }) {
-  const t = useT();
   const entities = useHost((s) => s.entities);
-  const options = useMemo(
-    () =>
-      Object.values(entities)
-        .filter((e) => e.type !== "automation" && e.state)
-        .sort((x, y) => x.name.localeCompare(y.name)),
-    [entities],
-  );
+  const options = useMemo(() => byName(Object.values(entities).filter((e) => !isAutomation(e) && e.state)), [entities]);
+  return <EntitySelect value={props.value} options={options} onChange={props.onChange} />;
+}
+
+const byName = (entities: Entity[]) => [...entities].sort((x, y) => x.name.localeCompare(y.name));
+
+/** One of `options` by name; a stored one they lack (its connection stopped) stays. */
+function EntitySelect(props: { value: string; options: Entity[]; onChange(id: string): void }) {
+  const t = useT();
+  const { options } = props;
   const missing = props.value !== "" && !options.some((e) => e.id === props.value);
   return (
     <Labelled label={t("auto.entity")}>
@@ -280,5 +290,99 @@ function FieldOf(props: { entity: string; value: string; any?: boolean; onChange
         </>
       )}
     </Labelled>
+  );
+}
+
+/** An entity that emits events, one of its events, and the values its fields must have. A
+ * stored entity or event that is gone for now stays. */
+function EventForm({ trigger: tr, events, onChange }: { trigger: EventTrigger; events: readonly TypeEvents[]; onChange(t: Trigger): void }) {
+  const t = useT();
+  const entities = useHost((s) => s.entities);
+  const emitting = useMemo(() => {
+    const types = new Set(events.map((e) => e.type));
+    return byName(Object.values(entities).filter((e) => e.types.some((type) => types.has(type))));
+  }, [entities, events]);
+  const entity = entities[tr.entity];
+  const offered: EventType[] = entity ? events.filter((e) => entity.types.includes(e.type)).flatMap((e) => e.events) : [];
+  const event = offered.find((e) => e.id === tr.event);
+  const ids = offered.map((e) => e.id);
+  if (tr.event && !ids.includes(tr.event)) ids.unshift(tr.event);
+  return (
+    <Stack gap={4}>
+      <EntitySelect value={tr.entity} options={emitting} onChange={(id) => onChange({ kind: "event", entity: id, event: "", match: {} })} />
+      <Labelled label={t("auto.event")}>
+        {(id) => (
+          <Select value={tr.event} disabled={!tr.entity} onValueChange={(next) => onChange({ ...tr, event: next, match: {} })}>
+            <SelectTrigger id={id}>
+              <SelectValue placeholder={t("auto.pickEvent")} />
+            </SelectTrigger>
+            <SelectContent>
+              {ids.map((e) => (
+                <SelectItem key={e} value={e}>
+                  {e}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </Labelled>
+      {tr.event && <Matches trigger={tr} paths={event ? eventPaths(event.schema) : []} onChange={onChange} />}
+    </Stack>
+  );
+}
+
+/** Each field of the event that must have a value, picked from its schema's paths. */
+function Matches({ trigger: tr, paths, onChange }: { trigger: EventTrigger; paths: string[]; onChange(t: Trigger): void }) {
+  const t = useT();
+  const match = tr.match ?? {};
+  const rows = Object.entries(match);
+  const unused = paths.filter((p) => !(p in match));
+  // Rebuilt in order, so a row keeps its place when its field changes.
+  const set = (at: number, path: string, value: string | number | boolean) =>
+    onChange({ ...tr, match: Object.fromEntries(rows.map((row, i) => (i === at ? [path, value] : row))) });
+  return (
+    <Stack gap={2}>
+      <Label>{t("auto.match")}</Label>
+      {rows.length === 0 && <Text role="muted">{t("auto.anyEvent")}</Text>}
+      {rows.map(([path, value], i) => (
+        <Inline key={i} gap={2} align="end">
+          <Grid columns={2} gap={3} className="grow">
+            <Labelled label={t("auto.field")}>
+              {(id) => (
+                <Select value={path} onValueChange={(next) => set(i, next, value ?? "")}>
+                  <SelectTrigger id={id}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[path, ...unused].map((p) => (
+                      <SelectItem key={p} value={p}>
+                        {p}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </Labelled>
+            <Labelled label={t("auto.value")}>
+              {(id) => <ScalarInput id={id} value={value ?? null} placeholder={t("auto.valueHint")} onChange={(v) => set(i, path, v ?? "")} />}
+            </Labelled>
+          </Grid>
+          <IconButton
+            icon={XIcon}
+            size="sm"
+            label={t("auto.remove")}
+            onClick={() => onChange({ ...tr, match: Object.fromEntries(rows.filter((_, j) => j !== i)) })}
+          />
+        </Inline>
+      ))}
+      {unused.length > 0 && (
+        <Inline>
+          <Button variant="outline" size="sm" onClick={() => onChange({ ...tr, match: { ...match, [unused[0]!]: "" } })}>
+            <PlusIcon aria-hidden />
+            {t("auto.addMatch")}
+          </Button>
+        </Inline>
+      )}
+    </Stack>
   );
 }

@@ -21,12 +21,11 @@ import {
   useLocale,
   useNow,
   usePageRoute,
-  useAction,
 } from "@shelter/sdk";
-import { ArrowLeftIcon, PlayIcon, QuestionIcon, TrashIcon } from "@phosphor-icons/react";
+import { PlayIcon, QuestionIcon, TrashIcon } from "@phosphor-icons/react";
 import { useState, type ReactNode } from "react";
-import { isScene, localId, status, stepCount, stepRefusal, valueOf, type StepRefusal } from "./automations";
-import { EnableSwitch } from "./Cards";
+import { EnableSwitch } from "./AutomationCard";
+import { automation, isScene, localId, status, stepCount, stepRefusal, valueOf, type StepRefusal } from "./automations";
 import { useDescription } from "./describe";
 import { useDraft, type DraftState, type NewKind } from "./draft";
 import { useT } from "./i18n";
@@ -35,14 +34,13 @@ import { Runs } from "./Runs";
 import { StepsEditor } from "./StepsEditor";
 import { WhenEditor } from "./WhenEditor";
 
-export function AutomationView({ id }: { id: string }) {
+export function AutomationView({ connection, id }: { connection: string; id: string }) {
   const t = useT();
   const locale = useLocale();
   const route = usePageRoute();
-  const call = useAction();
   const entity = useEntity(id);
   const v = valueOf(entity);
-  const editing = useDraft({ existing: id, version: `${entity?.name ?? ""} ${v?.summary ?? ""}` });
+  const editing = useDraft({ connection, existing: id, version: `${entity?.name ?? ""} ${v?.summary ?? ""}` });
   const described = useDescription(editing.saved);
   const [deleting, setDeleting] = useState(false);
   useNow(60_000);
@@ -51,6 +49,7 @@ export function AutomationView({ id }: { id: string }) {
 
   return (
     <Frame
+      connection={connection}
       title={entity.name}
       description={scene ? undefined : (described ?? v.summary)}
       meta={`${stepCount(v.steps ?? 0, t)} · ${status(v, locale, t)}`}
@@ -60,7 +59,7 @@ export function AutomationView({ id }: { id: string }) {
             icon={PlayIcon}
             label={t("auto.runNow")}
             disabled={!!v.running || !isLive(entity) || editing.dirty}
-            onClick={() => void call("automation.run", { automation: id }).catch(() => undefined)}
+            onClick={() => void automation.call(id, "automation.automation.run", {}).catch(() => undefined)}
           />
           <IconButton icon={TrashIcon} label={t("auto.delete")} onClick={() => setDeleting(true)} />
           {!scene && <EnableSwitch id={id} on={v.enabled !== false} />}
@@ -70,14 +69,15 @@ export function AutomationView({ id }: { id: string }) {
       onSaved={() => undefined}
       beside={editing.dirty && <Text role="muted">{t("auto.saveFirst")}</Text>}
     >
-      <Runs automation={id} lastRun={v.last_run ?? null} />
+      <Runs id={id} lastRun={v.last_run ?? null} />
       <ConfirmDialog
         open={deleting}
         onOpenChange={setDeleting}
         title={t("auto.deleteConfirm", { name: entity.name })}
         description={t("auto.deleteText")}
-        action="automation.delete"
-        args={{ automation: id }}
+        target={id}
+        op="automation.automation.delete"
+        args={{}}
         confirmText={t("auto.delete")}
         destructive
         onDone={() => route.navigate([])}
@@ -86,21 +86,22 @@ export function AutomationView({ id }: { id: string }) {
   );
 }
 
-export function NewScene() {
-  return <New kind="scene" />;
+export function NewScene({ connection }: { connection: string }) {
+  return <New connection={connection} kind="scene" />;
 }
 
-export function NewAutomation() {
-  return <New kind="automation" />;
+export function NewAutomation({ connection }: { connection: string }) {
+  return <New connection={connection} kind="automation" />;
 }
 
-function New({ kind }: { kind: NewKind }) {
+function New({ connection, kind }: { connection: string; kind: NewKind }) {
   const t = useT();
   const route = usePageRoute();
-  const editing = useDraft({ kind });
+  const editing = useDraft({ connection, kind });
   const on = editing.draft?.enabled !== false;
   return (
     <Frame
+      connection={connection}
       title={t(kind === "scene" ? "auto.newScene" : "auto.newAutomation")}
       head={
         kind === "automation" && (
@@ -114,9 +115,10 @@ function New({ kind }: { kind: NewKind }) {
   );
 }
 
-/** A way back, the title with its actions, then the name, when it runs and its steps to change
- * and save; `children` below. */
+/** The title with a way back and its actions, then the name, when it runs and its steps to
+ * change and save; `children` below. */
 function Frame(props: {
+  connection: string;
   title: string;
   description?: string;
   meta?: string;
@@ -152,8 +154,7 @@ function Frame(props: {
   return (
     <Stack gap={6} width="form">
       <Stack gap={2}>
-        <Back />
-        <PageHeader title={props.title} description={props.description} actions={props.head} />
+        <PageHeader title={props.title} description={props.description} actions={props.head} back={[]} />
         {props.meta && <Text role="meta">{props.meta}</Text>}
       </Stack>
       {error !== null && <ErrorState message={error} />}
@@ -172,8 +173,10 @@ function Frame(props: {
               />
             )}
           </Labelled>
-          {props.when !== false && <WhenEditor triggers={draft.triggers} conditions={draft.conditions} onChange={change} />}
-          <StepsEditor steps={draft.steps} refused={refused} onChange={(steps) => change({ steps })} />
+          {props.when !== false && (
+            <WhenEditor connection={props.connection} triggers={draft.triggers} conditions={draft.conditions} onChange={change} />
+          )}
+          <StepsEditor connection={props.connection} steps={draft.steps} refused={refused} onChange={(steps) => change({ steps })} />
           <Section>
             <Inline justify="end" gap={3} wrap>
               {props.beside}
@@ -189,27 +192,18 @@ function Frame(props: {
   );
 }
 
-function Back() {
+function NotFound() {
   const t = useT();
   const route = usePageRoute();
   return (
-    <Inline>
-      <Button asChild variant="ghost" size="sm">
-        <a href={route.href([])}>
-          <ArrowLeftIcon aria-hidden />
+    <EmptyState
+      icon={QuestionIcon}
+      title={t("auto.notFound")}
+      action={
+        <Button variant="outline" onClick={() => route.back([])}>
           {t("auto.back")}
-        </a>
-      </Button>
-    </Inline>
-  );
-}
-
-function NotFound() {
-  const t = useT();
-  return (
-    <Stack gap={2}>
-      <Back />
-      <EmptyState icon={QuestionIcon} title={t("auto.notFound")} />
-    </Stack>
+        </Button>
+      }
+    />
   );
 }

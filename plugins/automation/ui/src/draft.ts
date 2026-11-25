@@ -1,7 +1,6 @@
 // An automation or a scene as the editor changes it, from its definition to `automation.save`.
-import { useAction, useHost } from "@shelter/sdk";
 import { useEffect, useState } from "react";
-import type { Condition, Step, Trigger } from "./automations";
+import { automation, type Condition, type Step, type Trigger } from "./automations";
 import { conditionReady, newTrigger, triggerReady } from "./triggers";
 import type { SavedAutomation } from "./types.gen";
 
@@ -37,32 +36,33 @@ export interface DraftState {
  * (with the name, which it leaves out) serves as that signal: it misses an edit made
  * elsewhere past its 400 characters. */
 export function useDefinition(id: string | null, version?: unknown) {
-  const query = useHost((s) => s.query);
   const [definition, setDefinition] = useState<SavedAutomation | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     if (id === null) return;
     let alive = true;
-    query("automation.definition", { automation: id })
+    automation
+      .query(id, "automation.automation.definition", {})
       .then((got) => {
         if (!alive) return;
-        setDefinition(got as SavedAutomation);
+        setDefinition(got);
         setError(null);
       })
       .catch((err: unknown) => alive && setError(err instanceof Error ? err.message : String(err)));
     return () => {
       alive = false;
     };
-  }, [query, id, version]);
+  }, [id, version]);
   return { definition, error };
 }
 
 /** The saved one to change, with `version` to load it again when it changes elsewhere (its
- * summary); or a new one of `kind`. */
-export type DraftOf = { existing: string; version?: string } | { kind: NewKind };
+ * summary); or a new one of `kind`. Either is saved through `connection`. */
+export type DraftOf = { connection: string } & ({ existing: string; version?: string } | { kind: NewKind });
+
+const nonEmpty = <T>(items: T[]): items is [T, ...T[]] => items.length > 0;
 
 export function useDraft(of: DraftOf): DraftState {
-  const call = useAction();
   const existing = "existing" in of ? of.existing : null;
   const [saves, setSaves] = useState(0);
   const version = "existing" in of ? `${saves} ${of.version ?? ""}` : undefined;
@@ -90,18 +90,20 @@ export function useDraft(of: DraftOf): DraftState {
     },
     async save() {
       if (!draft) throw new Error("not loaded");
-      const { enabled, ...rest } = draft;
+      const { enabled, steps, ...rest } = draft;
+      if (!nonEmpty(steps)) throw new Error("no steps");
       const args = {
         ...rest,
         name: draft.name.trim(),
         conditions: draft.triggers.length > 0 ? draft.conditions : [], // the hub wants a trigger for them
+        steps,
         ...(enabled === undefined ? {} : { enabled }),
         ...(existing === null ? {} : { automation: existing }),
       };
-      const result = (await call("automation.save", args, undefined, true)) as { saved: string };
+      const saved = await automation.call(of.connection, "automation.save", args, { confirmed: true });
       setDirty(false);
       setSaves((n) => n + 1);
-      return result.saved;
+      return saved;
     },
   };
 }

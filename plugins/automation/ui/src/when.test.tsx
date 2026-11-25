@@ -2,8 +2,11 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { PageRouteContext, type PageRoute } from "@shelter/sdk";
 import { entity, fakeHost } from "@shelter/sdk/testing";
 import { expect, test, vi } from "vitest";
+import { AUTOMATION } from "./automations";
 import AutomationUi from "./index";
-import type { SavedAutomation } from "./types.gen";
+import type { SavedAutomation, TypeEvents } from "./types.gen";
+
+const { view } = AutomationUi.pages[0]!;
 
 const WEEK = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
@@ -20,31 +23,38 @@ const EVENING: SavedAutomation = {
   steps: [{ delay: 5 }],
 };
 
-const tv = entity("lgtv.tv", "tv", { on: true, volume: 10 }, { name: "TV" });
-const forecast = entity("weather.home", "weather", { rain_peak_mm: 2, daily: [{ precip_prob: 30 }, { precip_prob: 60 }] }, { name: "Home" });
-const evening = entity("automation.evening", "automation", { triggers: 2, steps: 1, enabled: true }, {
-  name: "Evening",
-  plugin: "automation",
-});
+const tv = entity("lgtv.tv", ["lgtv.tv", "media.player"], { on: true, volume: 10 }, { name: "TV" });
+const forecast = entity("weather.home", "weather.forecast", { rain_peak_mm: 2, daily: [{ precip_prob: 30 }, { precip_prob: 60 }] }, { name: "Home" });
+const button = entity("hue.hall", "hue.button", {}, { name: "Hall button" });
+const evening = entity("automation.evening", AUTOMATION, { triggers: 2, steps: 1, enabled: true }, { name: "Evening" });
+
+// A button's press and release, and what an interface type's entity emits.
+const EVENTS: TypeEvents[] = [
+  {
+    type: "hue.button",
+    events: [
+      { id: "hue.pressed", schema: { type: "object", properties: { times: { type: "integer" }, at: { type: "object", properties: { room: { type: "string" } } } } } },
+      { id: "hue.released", schema: { type: "object", properties: {} } },
+    ],
+  },
+  { type: "media.player", events: [{ id: "media.ended", schema: { type: "object", properties: { item: { type: "string" } } } }] },
+];
 
 function shell(path: string[], definition = EVENING) {
-  const saved: [Record<string, unknown>, boolean][] = [];
-  const host = fakeHost([tv, forecast, evening], {
-    answer(op, args, confirmed) {
+  const saved: [string, Record<string, unknown>, boolean][] = [];
+  const host = fakeHost([tv, forecast, button, evening], {
+    answer(target, op, args, confirmed) {
       if (op === "automation.save") {
-        saved.push([args, confirmed]);
-        return { saved: "automation.morning" };
+        saved.push([target, args as Record<string, unknown>, confirmed]);
+        return "automation.morning";
       }
-      if (op === "automation.definition") return definition;
-      return op === "automation.runs" || op === "automation.operations" ? [] : null;
+      if (op === "automation.automation.definition") return definition;
+      if (op === "automation.events") return EVENTS;
+      return op === "automation.automation.runs" || op === "automation.operations" ? [] : null;
     },
   });
   const route: PageRoute = { path, href: (to) => `#/page/automation.automations/${to.join("/")}`, navigate: vi.fn(), replace: vi.fn(), back: vi.fn() };
-  render(
-    <PageRouteContext.Provider value={route}>
-      {AutomationUi.page!({ page: "automation.automations" })}
-    </PageRouteContext.Provider>,
-  );
+  render(<PageRouteContext.Provider value={route}>{view({ connection: "automation" })}</PageRouteContext.Provider>);
   return { ...host, route, saved };
 }
 
@@ -95,6 +105,7 @@ test("an owner makes an automation with two triggers and a condition, switched o
   await act(async () => fireEvent.click(saveButton()));
   expect(host.saved).toEqual([
     [
+      "automation",
       {
         name: "Morning",
         triggers: [
@@ -127,10 +138,10 @@ test("an owner saves a trigger that rises above a number at a path into the valu
   await addWait();
 
   await act(async () => fireEvent.click(saveButton()));
-  expect(host.saved[0]![0]).toMatchObject({
+  expect(host.saved[0]![1]).toMatchObject({
     triggers: [{ kind: "state", entity: "weather.home", field: "daily.1.precip_prob", above: 50.5 }],
   });
-  expect((host.saved[0]![0].triggers as object[])[0]).not.toHaveProperty("to");
+  expect((host.saved[0]![1].triggers as object[])[0]).not.toHaveProperty("to");
 });
 
 test("a state trigger needs a device before it saves", async () => {
@@ -163,6 +174,7 @@ test("an owner edits an automation's triggers and conditions from its view", asy
   await act(async () => fireEvent.click(saveButton()));
   expect(host.saved).toEqual([
     [
+      "automation",
       {
         name: "Evening",
         triggers: [{ kind: "sun", event: "sunrise", offset: -20, days: [...WEEK] }],
@@ -187,7 +199,7 @@ test("without triggers it is a scene: its conditions go, and it saves without th
   expect(screen.queryByRole("heading", { name: "Only if" })).toBeNull();
 
   await act(async () => fireEvent.click(saveButton()));
-  expect(host.saved[0]![0]).toMatchObject({ triggers: [], conditions: [] });
+  expect(host.saved[0]![1]).toMatchObject({ triggers: [], conditions: [] });
 });
 
 test("a cleared value cannot be saved, and removing a condition leaves the next one's value shown", async () => {
@@ -224,4 +236,48 @@ test("a stored value that reads differently as typed (007) shows as stored", asy
   };
   shell(["automation", "evening"], odd);
   expect(await screen.findByDisplayValue("007")).toBeTruthy();
+});
+
+test("an owner saves an event trigger: an entity that emits events, one of its events and the fields it must have", async () => {
+  const host = shell(["new", "automation"]);
+  fireEvent.change(screen.getByPlaceholderText("Movie night"), { target: { value: "Hall" } });
+  fireEvent.click(items("When").getByLabelText("Remove"));
+  await addWait();
+  add("When something happens");
+  expect(saveButton().disabled).toBe(true); // no entity yet
+
+  fireEvent.keyDown(screen.getByLabelText("Device"), { key: "Enter" });
+  expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["Hall button (hue.hall)", "TV (lgtv.tv)"]);
+  fireEvent.click(screen.getByRole("option", { name: "Hall button (hue.hall)" }));
+  await choose(screen.getByLabelText("Event"), "hue.pressed");
+  expect(saveButton().disabled).toBe(false);
+  expect(screen.getByText("Any of these events.")).toBeTruthy();
+
+  add("Add a field");
+  expect(screen.getByLabelText("What").textContent).toBe("times");
+  expect(saveButton().disabled).toBe(true); // the value is empty
+  fireEvent.change(screen.getByLabelText("Value"), { target: { value: "2" } });
+  add("Add a field");
+  expect(screen.queryByRole("button", { name: "Add a field" })).toBeNull(); // no field is left
+  await choose(screen.getAllByLabelText("What")[1]!, "at.room");
+  expect(screen.getAllByLabelText("What")[1]!.textContent).toBe("at.room");
+  fireEvent.change(screen.getAllByLabelText("Value")[1]!, { target: { value: "hall" } });
+
+  await act(async () => fireEvent.click(saveButton()));
+  expect(host.saved[0]![1]).toMatchObject({
+    triggers: [{ kind: "event", entity: "hue.hall", event: "hue.pressed", match: { times: 2, "at.room": "hall" } }],
+  });
+});
+
+test("an event trigger's stored entity and event stay while its connection is stopped", async () => {
+  const pressed: SavedAutomation = {
+    ...EVENING,
+    triggers: [{ kind: "event", entity: "hue.gone", event: "hue.pressed", match: { times: 2 } }],
+    conditions: [],
+  };
+  shell(["automation", "evening"], pressed);
+  expect(await screen.findByText("When hue.gone sends hue.pressed with times 2")).toBeTruthy();
+  expect(screen.getByLabelText("Device").textContent).toBe("hue.gone");
+  expect(screen.getByLabelText("Event").textContent).toBe("hue.pressed");
+  expect(screen.getByDisplayValue("2")).toBeTruthy();
 });

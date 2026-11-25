@@ -3,18 +3,23 @@
 import { Button, IconButton, Inline, List, ListRow, Section, Text } from "@shelter/sdk";
 import { PlusIcon, XIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import type { Condition, Trigger } from "./automations";
+import { automation, type Condition, type Trigger } from "./automations";
 import { useT } from "./i18n";
 import { ConditionForm, TriggerForm } from "./TriggerForm";
 import { CONDITION_KINDS, MAX_CONDITIONS, MAX_TRIGGERS, newCondition, newTrigger, TRIGGER_KINDS } from "./triggers";
+import type { TypeEvents } from "./types.gen";
+
+const NO_EVENTS: TypeEvents[] = [];
 
 export function WhenEditor(props: {
+  connection: string;
   triggers: Trigger[];
   conditions: Condition[];
   onChange(patch: { triggers?: Trigger[]; conditions?: Condition[] }): void;
 }) {
   const t = useT();
   const { triggers, conditions, onChange } = props;
+  const events = automation.useQuery(props.connection, "automation.events", {}).data ?? NO_EVENTS;
   return (
     <>
       <Section title={t("auto.when")}>
@@ -23,7 +28,7 @@ export function WhenEditor(props: {
           name={t("auto.when")}
           items={triggers}
           label={(tr) => t(`auto.kind.${tr.kind}`)}
-          form={(tr, change) => <TriggerForm trigger={tr} onChange={change} />}
+          form={(tr, change) => <TriggerForm trigger={tr} events={events} onChange={change} />}
           onChange={(next) => onChange({ triggers: next })}
         />
         {triggers.length < MAX_TRIGGERS && (

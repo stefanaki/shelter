@@ -1,11 +1,10 @@
 // The steps of a scene or an automation: operation calls and waits, in order.
 import { Button, ErrorState, IconButton, Inline, List, ListRow, Section, stepLabel, Text, useHost, type IssueOut } from "@shelter/sdk";
 import { ArrowDownIcon, ArrowUpIcon, PencilSimpleIcon, PlusIcon, TimerIcon, XIcon } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
-import { isDelay, type Step, type StepRefusal } from "./automations";
+import { useState } from "react";
+import { automation, isDelay, type Step, type StepRefusal } from "./automations";
 import { useT } from "./i18n";
 import { StepDialog } from "./StepForm";
-import type { StepOperation } from "./types.gen";
 
 const NEW_WAIT_S = 5;
 
@@ -14,12 +13,11 @@ const NEW_WAIT_S = 5;
 type Editing = { at: number; step: Step; issues?: IssueOut[] } | { at: "new"; step: Step | null } | null;
 
 /** `refused`: a step the hub refused on save, whose dialog opens with its issues. */
-export function StepsEditor({ steps, refused, onChange }: { steps: Step[]; refused: StepRefusal | null; onChange(steps: Step[]): void }) {
+export function StepsEditor(props: { connection: string; steps: Step[]; refused: StepRefusal | null; onChange(steps: Step[]): void }) {
+  const { steps, refused, onChange } = props;
   const t = useT();
   const entities = useHost((s) => s.entities);
-  const query = useHost((s) => s.query);
-  const [operations, setOperations] = useState<StepOperation[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const offered = automation.useQuery(props.connection, "automation.operations", {});
   const [editing, setEditing] = useState<Editing>(null);
   const [opened, setOpened] = useState<StepRefusal | null>(null);
   if (refused !== opened) {
@@ -27,16 +25,6 @@ export function StepsEditor({ steps, refused, onChange }: { steps: Step[]; refus
     const step = refused ? steps[refused.at] : undefined;
     if (refused && step) setEditing({ at: refused.at, step, issues: refused.issues });
   }
-
-  useEffect(() => {
-    let alive = true;
-    query("automation.operations", {})
-      .then((got) => alive && setOperations(got as StepOperation[]))
-      .catch((err: unknown) => alive && setError(err instanceof Error ? err.message : String(err)));
-    return () => {
-      alive = false;
-    };
-  }, [query]);
 
   const move = (i: number, by: number) => {
     const next = [...steps];
@@ -51,7 +39,7 @@ export function StepsEditor({ steps, refused, onChange }: { steps: Step[]; refus
 
   return (
     <Section title={t("auto.steps")}>
-      {error !== null && <ErrorState message={error} />}
+      {offered.error !== null && <ErrorState message={offered.error} />}
       {steps.length === 0 && <Text role="muted">{t("auto.noSteps")}</Text>}
       {steps.length > 0 && (
         <List label={t("auto.steps")}>
@@ -59,7 +47,7 @@ export function StepsEditor({ steps, refused, onChange }: { steps: Step[]; refus
             <ListRow
               key={i}
               wrap
-              title={`${i + 1}. ${isDelay(s) ? t("auto.wait", { seconds: s.delay }) : stepLabel({ action: s.op, args: s.args ?? {} }, entities)}`}
+              title={`${i + 1}. ${isDelay(s) ? t("auto.wait", { seconds: s.delay }) : stepLabel(s, entities)}`}
               actions={
                 <>
                   <IconButton icon={PencilSimpleIcon} size="sm" label={t("auto.edit")} onClick={() => setEditing({ at: i, step: s })} />
@@ -83,7 +71,7 @@ export function StepsEditor({ steps, refused, onChange }: { steps: Step[]; refus
         </Button>
       </Inline>
       {editing && (
-        <StepDialog operations={operations} step={editing.step} issues={"issues" in editing ? editing.issues : undefined} onDone={done} onCancel={() => setEditing(null)} />
+        <StepDialog operations={offered.data ?? []} step={editing.step} issues={"issues" in editing ? editing.issues : undefined} onDone={done} onCancel={() => setEditing(null)} />
       )}
     </Section>
   );

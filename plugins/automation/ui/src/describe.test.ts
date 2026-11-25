@@ -3,7 +3,7 @@ import { daysLabel, describeAutomation, describeTrigger } from "./describe";
 import type { SavedAutomation } from "./types.gen";
 import type { Trigger } from "./automations";
 import { translate } from "./i18n";
-import { parseNumber, parseScalar } from "./triggers";
+import { eventPaths, parseNumber, parseScalar } from "./triggers";
 
 const en = translate("en");
 const el = translate("el");
@@ -51,6 +51,26 @@ test("triggers in a line, in both languages", () => {
     "Όταν πέσει weather.home · daily.0.rain_mm κάτω από 2",
   );
   expect(describeTrigger(wet, el, "el", entities)).toBe("Όταν ανέβει weather.home · daily.0.rain_mm πάνω από 4,5");
+  const pressed: Trigger = { kind: "event", entity: "lgtv.tv", event: "lgtv.key", match: { key: "red", times: 2.5 } };
+  expect(describeTrigger(pressed, en, "en", entities)).toBe("When TV sends lgtv.key with key red, times 2.5");
+  expect(describeTrigger(pressed, el, "el", entities)).toBe("Όταν TV στείλει lgtv.key με key red, times 2,5");
+  expect(describeTrigger({ kind: "event", entity: "hue.button", event: "hue.pressed" }, en, "en", entities)).toBe(
+    "When hue.button sends hue.pressed",
+  );
+});
+
+test("an event's fields from its schema: nested, in lists, through refs and unions", () => {
+  const schema = {
+    type: "object",
+    properties: {
+      key: { type: "string" },
+      times: { anyOf: [{ type: "integer" }, { type: "null" }] },
+      at: { $ref: "#/$defs/Spot" },
+      spots: { type: "array", items: { $ref: "#/$defs/Spot" } },
+    },
+    $defs: { Spot: { type: "object", properties: { room: { type: "string" } } } },
+  };
+  expect(eventPaths(schema)).toEqual(["key", "times", "at.room", "spots.0.room"]);
 });
 
 test("an automation in a line: any trigger, only if every condition; a scene has none", () => {

@@ -1,5 +1,5 @@
-// The dialog for one step: an operation and its arguments, as the form the hub compiled from
-// the operation (the same form as a connection's settings), or a wait.
+// The dialog for one step: an operation, what it acts on and its arguments, as the form the hub
+// compiled from the operation (the same form as a connection's settings), or a wait.
 import {
   FormDialog,
   SchemaForm,
@@ -12,10 +12,9 @@ import {
   Text,
   useHost,
   useNestedScreen,
-  type EntityOut,
+  type Entity,
   type FormSpec,
   type IssueOut,
-  type JsonValue,
   type Slot,
   type Stored,
 } from "@shelter/sdk";
@@ -23,7 +22,7 @@ import { useMemo, useState } from "react";
 import { isDelay, type Step } from "./automations";
 import { useT } from "./i18n";
 import { Labelled } from "./inputs";
-import type { Step as Call, StepOperation } from "./types.gen";
+import type { Call, StepOperation } from "./types.gen";
 
 const MAX_DELAY = 600;
 const NOTHING: Stored = {};
@@ -85,58 +84,99 @@ function WaitForm(props: { seconds: number; onDone(seconds: number): void; onCan
   );
 }
 
-/** Pick an operation, then fill in its arguments. Unset optional fields are left out. */
+/** Pick an operation and what it acts on, then fill in its arguments. Unset optional fields
+ * are left out. */
 function CallForm(props: { operations: StepOperation[]; initial: Call | null; issues?: IssueOut[]; onDone(step: Call): void; onCancel(): void }) {
   const t = useT();
   const entities = useHost((s) => s.entities);
   const nested = useNestedScreen();
-  const [opId, setOpId] = useState(props.initial?.op ?? "");
+  const { initial } = props;
+  const [opId, setOpId] = useState(initial?.op ?? "");
+  const [target, setTarget] = useState(initial?.target ?? "");
+  const [missing, setMissing] = useState(false);
   const operation = props.operations.find((o) => o.id === opId);
-  const initial = props.initial;
-  const stored: Stored = initial?.op === opId ? (initial.args ?? NOTHING) : NOTHING;
+  const stored: Stored = initial?.op === opId ? initial.args : NOTHING;
   const form = useMemo(() => (operation ? named(operation.form, stored, entities) : opId ? NO_ARGS : null), [operation, opId, stored, entities]);
-  const names = useMemo(() => new Set(form?.root.kind === "object" ? form.root.fields.map((f) => f.name) : []), [form]);
-  // A stored argument the form lacks now stays (`connection` while one of two is stopped).
-  const shown = useMemo(() => Object.fromEntries(Object.entries(stored).filter(([name]) => names.has(name))), [stored, names]);
-  const kept = Object.entries(stored).filter((e): e is [string, JsonValue] => !names.has(e[0]) && e[1] !== undefined);
-  // A stored step's operation may be gone for now (its connection stopped): keep it.
-  const choices =
-    initial && !props.operations.some((o) => o.id === initial.op)
-      ? [initial.op, ...props.operations.map((o) => o.id)]
-      : props.operations.map((o) => o.id);
+  // A stored step's operation, or its target, may be gone for now (its connection stopped):
+  // keep it, so an untouched step saves as it was.
+  const actions = props.operations.map((o) => o.id);
+  if (initial && !actions.includes(initial.op)) actions.unshift(initial.op);
+  const targets = operation ? [...operation.targets] : [];
+  if (initial && initial.op === opId && !targets.includes(initial.target)) targets.unshift(initial.target);
 
-  const action = (
-    <Labelled label={t("auto.action")} hint={operation?.description}>
-      {(id) => (
-        <Select value={opId} onValueChange={setOpId}>
-          <SelectTrigger id={id} className="w-full">
-            <SelectValue placeholder={t("auto.pickAction")} />
-          </SelectTrigger>
-          <SelectContent>
-            {choices.map((c) => (
-              <SelectItem key={c} value={c}>
-                {c}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      )}
-    </Labelled>
-  );
-  // Outside the form, which is drawn anew for each action, so the Select keeps the focus; it
-  // belongs to the form's first screen.
+  const pickAction = (id: string) => {
+    const next = props.operations.find((o) => o.id === id);
+    setOpId(id);
+    setMissing(false);
+    if (initial?.op === id) setTarget(initial.target);
+    else if (next?.targets.length === 1) setTarget(next.targets[0]!);
+    else if (!next?.targets.includes(target)) setTarget("");
+  };
+  const submit = (args: Record<string, unknown>) => {
+    if (!target) {
+      setMissing(true);
+      return;
+    }
+    props.onDone({ target, op: opId, args: operation ? args : stored });
+  };
+
+  // Outside the form, which is drawn anew for each action, so the Select keeps the focus; they
+  // belong to the form's first screen.
   return (
     <Stack gap={4}>
-      <div hidden={nested}>{action}</div>
+      <div hidden={nested}>
+        <Stack gap={4}>
+        <Labelled label={t("auto.action")} hint={operation?.description}>
+          {(id) => (
+            <Select value={opId} onValueChange={pickAction}>
+              <SelectTrigger id={id} className="w-full">
+                <SelectValue placeholder={t("auto.pickAction")} />
+              </SelectTrigger>
+              <SelectContent>
+                {actions.map((a) => (
+                  <SelectItem key={a} value={a}>
+                    {a}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </Labelled>
+        {opId && (
+          <Labelled label={t("auto.target")} error={missing ? t(targets.length ? "auto.pickTargetFirst" : "auto.noTarget") : undefined}>
+            {(id) => (
+              <Select
+                value={target}
+                onValueChange={(next) => {
+                  setTarget(next);
+                  setMissing(false);
+                }}
+              >
+                <SelectTrigger id={id} className="w-full">
+                  <SelectValue placeholder={t("auto.pickTarget")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {targets.map((id) => (
+                    <SelectItem key={id} value={id}>
+                      {optionLabel(id, entities)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </Labelled>
+        )}
+        </Stack>
+      </div>
       {form ? (
         <SchemaForm
           key={opId}
           form={form}
-          stored={shown}
+          stored={operation ? stored : NOTHING}
           issues={opId === initial?.op ? props.issues : undefined}
           submitLabel={t("auto.done")}
           onCancel={props.onCancel}
-          onSubmit={(args) => props.onDone({ op: opId, args: { ...Object.fromEntries(kept), ...args } })}
+          onSubmit={submit}
         />
       ) : (
         <Text role="muted">{t("auto.pickActionHint")}</Text>
@@ -145,9 +185,15 @@ function CallForm(props: { operations: StepOperation[]; initial: Call | null; is
   );
 }
 
+/** "Desk lamp (tapo.desk)" for an entity; a connection's id as it is. */
+const optionLabel = (id: string, entities: Readonly<Record<string, Entity>>) => {
+  const entity = entities[id];
+  return entity ? `${entity.name} (${id})` : id;
+};
+
 /** The arguments' form with each entity choice named, and a stored choice that is gone for
  * now (an entity of a stopped connection) kept, so an untouched step saves as it was. */
-function named(form: FormSpec, stored: Stored, entities: Record<string, EntityOut>): FormSpec {
+function named(form: FormSpec, stored: Stored, entities: Readonly<Record<string, Entity>>): FormSpec {
   if (form.root.kind !== "object") return form;
   const fields = form.root.fields.map((slot): Slot => {
     const node = slot.node;
@@ -155,10 +201,7 @@ function named(form: FormSpec, stored: Stored, entities: Record<string, EntityOu
     const keep = stored[slot.name];
     const values = node.options.map((o) => o.value);
     const gone = (typeof keep === "string" || typeof keep === "number" || typeof keep === "boolean") && !values.includes(keep) ? [{ value: keep, label: String(keep) }] : [];
-    const options = [...gone, ...node.options].map((o) => {
-      const entity = typeof o.value === "string" ? entities[o.value] : undefined;
-      return entity ? { ...o, label: `${entity.name} (${o.value})` } : o;
-    });
+    const options = [...gone, ...node.options].map((o) => (typeof o.value === "string" && entities[o.value] ? { ...o, label: optionLabel(o.value, entities) } : o));
     return { ...slot, node: { ...node, options } };
   });
   return { ...form, root: { ...form.root, fields } };

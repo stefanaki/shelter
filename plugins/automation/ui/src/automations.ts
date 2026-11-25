@@ -1,7 +1,13 @@
-// What the page, its views and the scene card share: the entity's value and times in words.
-import { intlTag, stateOf, type Automation, type EntityOut, type IssueOut, type Locale } from "@shelter/sdk";
+// What the page, its views and the cards share: the typed calls, the entity's value and its
+// times in words.
+import { intlTag, operations, stateOf, type Entity, type IssueOut, type Locale } from "@shelter/sdk";
 import type { Translate } from "./i18n";
-import type { Day, Delay, SavedAutomation, Step as Call } from "./types.gen";
+import type { AutomationOperations, AutomationState, Call, Day, Delay, SavedAutomation } from "./types.gen";
+
+export const automation = operations<AutomationOperations>();
+
+/** The entity type of every automation and scene. */
+export const AUTOMATION = "automation.automation";
 
 /** A step as saved: an operation call or a wait. */
 export type Step = Call | Delay;
@@ -26,12 +32,14 @@ export function stepRefusal(issues: readonly IssueOut[]): StepRefusal | null {
 
 export const DAYS: readonly Day[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
-export const valueOf = (e: EntityOut | undefined) => stateOf<Automation>(e);
+export const valueOf = (e: Entity | undefined) => stateOf<AutomationState>(e);
+
+export const isAutomation = (e: Entity) => e.types.includes(AUTOMATION);
 
 /** No triggers: it runs only when asked, guests included (D14). */
-export function isScene(e: EntityOut): boolean {
+export function isScene(e: Entity): boolean {
   const v = valueOf(e);
-  return e.type === "automation" && !!v && (v.triggers ?? 0) === 0;
+  return isAutomation(e) && !!v && (v.triggers ?? 0) === 0;
 }
 
 /** `automation.movie_night` -> `movie_night`, the page's route to it. */
@@ -60,7 +68,7 @@ export function when(ts: number, locale: Locale, now = Date.now()): string {
 }
 
 /** "next Mon 07:30 · ran 5 minutes ago", or "Running…". */
-export function status(v: Automation, locale: Locale, t: Translate): string {
+export function status(v: AutomationState, locale: Locale, t: Translate): string {
   if (v.running) return t("scene.running");
   const next = v.enabled !== false && v.next_run ? t("auto.next", { when: when(v.next_run, locale) }) : null;
   const ran = v.last_run ? t("auto.last", { when: ago(v.last_run, locale, t) }) : t("auto.never");

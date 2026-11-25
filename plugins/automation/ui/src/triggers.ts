@@ -1,10 +1,10 @@
 // Triggers and conditions as the editor makes them: new ones, the values typed into them, and
 // whether one is filled in enough to save.
-import type { EntityOut } from "@shelter/sdk";
+import type { Entity, JsonValue } from "@shelter/sdk";
 import { DAYS, type Condition, type Trigger } from "./automations";
 import type { Day, Scalar, StateTrigger } from "./types.gen";
 
-export const TRIGGER_KINDS: Trigger["kind"][] = ["time", "sun", "state"];
+export const TRIGGER_KINDS: Trigger["kind"][] = ["time", "sun", "state", "event"];
 export const CONDITION_KINDS: Condition["kind"][] = ["state", "time", "sun"];
 export const MAX_TRIGGERS = 10;
 export const MAX_CONDITIONS = 10;
@@ -19,6 +19,8 @@ export function newTrigger(kind: Trigger["kind"]): Trigger {
       return { kind, event: "sunset", offset: 0, days: everyDay() };
     case "state":
       return { kind, entity: "", field: null };
+    case "event":
+      return { kind, entity: "", event: "", match: {} };
   }
 }
 
@@ -69,7 +71,7 @@ const MAX_PATHS = 100;
 /** The paths in an entity's value to a scalar, or to nothing now (a TV's volume while it is
  * off), with what is there, for "when … changes" and "only if … is". Of a list, only the
  * first item's paths are offered: a path may name any index. */
-export function statePaths(entity: EntityOut | undefined): [string, unknown][] {
+export function statePaths(entity: Entity | undefined): [string, unknown][] {
   const found: [string, unknown][] = [];
   const walk = (value: unknown, path: string) => {
     if (found.length >= MAX_PATHS) return;
@@ -85,9 +87,42 @@ export function statePaths(entity: EntityOut | undefined): [string, unknown][] {
   return found;
 }
 
+/** The paths in an event's JSON Schema to a field that is not an object, for its `match`.
+ * An array is named by its first index, a `$ref` and each member of a union are followed. */
+export function eventPaths(schema: Readonly<Record<string, JsonValue>>): string[] {
+  const defs = schema.$defs;
+  const found = new Set<string>();
+  const walk = (node: unknown, path: string, depth: number) => {
+    if (found.size >= MAX_PATHS || depth > MAX_DEPTH || !isObject(node)) return;
+    const ref = node.$ref;
+    if (typeof ref === "string" && isObject(defs)) return walk(defs[ref.slice(ref.lastIndexOf("/") + 1)], path, depth + 1);
+    const union = node.anyOf ?? node.oneOf;
+    if (Array.isArray(union)) return union.forEach((member) => walk(member, path, depth + 1));
+    if (isObject(node.properties)) {
+      for (const [key, inner] of Object.entries(node.properties)) walk(inner, path ? `${path}.${key}` : key, depth + 1);
+    } else if (isObject(node.items)) {
+      walk(node.items, `${path}.0`, depth + 1);
+    } else if (path && node.type !== "null") {
+      found.add(path);
+    }
+  };
+  walk(schema, "", 0);
+  return [...found];
+}
+
+const MAX_DEPTH = 12;
+const isObject = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
+
 /** Filled in enough for the hub to take it; the hub checks the rest. */
 export function triggerReady(tr: Trigger): boolean {
-  return tr.kind !== "state" || tr.entity !== "";
+  switch (tr.kind) {
+    case "state":
+      return tr.entity !== "";
+    case "event":
+      return tr.entity !== "" && tr.event !== "" && Object.values(tr.match ?? {}).every((value) => value !== ""); // "" is a cleared value
+    default:
+      return true;
+  }
 }
 
 export function conditionReady(c: Condition): boolean {
