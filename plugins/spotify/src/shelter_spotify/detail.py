@@ -5,7 +5,6 @@ The Web API has no top tracks in Development Mode; an artist's popular tracks ar
 tracks a search for the artist finds, which Spotify orders by popularity.
 """
 
-import asyncio
 import html
 import re
 from collections.abc import Sequence
@@ -16,6 +15,7 @@ from shelter_media import MediaDetail, MediaItem, MediaSection
 from shelter_spotify.items import URI, in_context, track_uri, uri_id
 from shelter_spotify.library import SEARCH_PAGE, AccountLibrary
 from shelter_spotify.models import Album, Artist, FullAlbum, Named, Playlist, SearchResult, Track
+from shelter_spotify.tasks import side_by_side
 
 TAG = re.compile(r"<[^>]*>")
 # Only what the page shows: an own playlist's answer carries its first 100 tracks too.
@@ -63,10 +63,11 @@ async def _album(library: AccountLibrary, spotify_id: str) -> MediaDetail:
 
 
 async def _playlist(library: AccountLibrary, native: str, spotify_id: str) -> MediaDetail:
-    me, playlist = await asyncio.gather(
-        library.me(),
-        library.api.get(Playlist, f"/playlists/{spotify_id}", {"fields": PLAYLIST_FIELDS}),
-    )
+    fields = {"fields": PLAYLIST_FIELDS}
+    async with side_by_side() as group:
+        asked_me = group.create_task(library.me())
+        asked = group.create_task(library.api.get(Playlist, f"/playlists/{spotify_id}", fields))
+    me, playlist = asked_me.result(), asked.result()
     item = library.items.playlist(playlist, me)
     tracks: list[MediaItem] = []
     if item.browsable:  # see Items.playlist: Spotify lists the tracks of only some
@@ -81,10 +82,10 @@ async def _playlist(library: AccountLibrary, native: str, spotify_id: str) -> Me
 
 async def _artist(library: AccountLibrary, spotify_id: str) -> MediaDetail:
     artist = await library.api.get(Artist, f"/artists/{spotify_id}")
-    # gather, not a TaskGroup: the first error is raised as it is, for its wire code.
-    (albums, _), popular = await asyncio.gather(
-        library.artist_albums(spotify_id, 0), _popular(library, artist)
-    )
+    async with side_by_side() as group:
+        listed = group.create_task(library.artist_albums(spotify_id, 0))
+        found = group.create_task(_popular(library, artist))
+    (albums, _), popular = listed.result(), found.result()
     marked = await library.with_saved([*popular, *albums])
     item = library.items.artist(artist)
     return MediaDetail(

@@ -23,7 +23,8 @@ RETRY_SECONDS = 5.0
 
 class SpectrumFeed:
     """The channel `spectrum` of `connection`. `sinks` maps each Soloist player's entity id
-    to the PipeWire sink it plays to (None: the default output). Those ids are the topics."""
+    to the PipeWire sink it plays to (None: the default output). Those ids are the topics;
+    a guest may watch only those of players the owner left visible to guests."""
 
     def __init__(
         self,
@@ -34,12 +35,13 @@ class SpectrumFeed:
         *,
         retry_seconds: float = RETRY_SECONDS,
     ) -> None:
+        self._hub = connection.hub
         self._sinks = dict(sinks)
         self._recorder = recorder
         self._log = log
         self._retry = retry_seconds
         self._changed = asyncio.Event()
-        self.topics = Topics(connection, "spectrum", self._watch_changed, allowed=self._is_player)
+        self.topics = Topics(connection, "spectrum", self._watch_changed, allowed=self._may_watch)
 
     async def run(self) -> None:
         """Record each watched player until cancelled."""
@@ -78,5 +80,9 @@ class SpectrumFeed:
     def _watch_changed(self, topic: str, watched: bool) -> None:
         self._changed.set()
 
-    def _is_player(self, client: ChannelClient, topic: str) -> bool:
-        return topic in self._sinks
+    def _may_watch(self, client: ChannelClient, topic: str) -> bool:
+        if topic not in self._sinks:
+            return False
+        if client.role == "owner":
+            return True
+        return any(info.id == topic and info.guests for info in self._hub.entities())

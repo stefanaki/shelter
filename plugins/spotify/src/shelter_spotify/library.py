@@ -36,6 +36,7 @@ from shelter_spotify.models import (
     Track,
     User,
 )
+from shelter_spotify.tasks import side_by_side
 from shelter_spotify.webapi import WebApi
 
 PAGE = 50
@@ -75,8 +76,9 @@ class AccountLibrary:
 
     async def home(self) -> tuple[MediaSection, ...]:
         """The folders' first items as shelves; a shelf's node browses its folder."""
-        # gather, not a TaskGroup: the first error is raised as it is, for its wire code.
-        found = await asyncio.gather(*(self._folder(name, 0, SHELF) for name in HOME))
+        async with side_by_side() as group:
+            asked = [group.create_task(self._folder(name, 0, SHELF)) for name in HOME]
+        found = [task.result() for task in asked]
         return tuple(
             MediaSection(
                 id=name,
@@ -105,7 +107,7 @@ class AccountLibrary:
             return self._page(shown, node, None, _next(more, offset))
         if kind == "album":
             paged = {"limit": PAGE, "offset": offset}
-            async with asyncio.TaskGroup() as group:
+            async with side_by_side() as group:
                 asked = group.create_task(self.api.get(Album, f"/albums/{spotify_id}"))
                 listed = group.create_task(
                     self.api.get(Page[Track], f"/albums/{spotify_id}/tracks", paged)
@@ -203,12 +205,14 @@ class AccountLibrary:
         uris = [self._uri(item) for item in shown]
         asked = list(dict.fromkeys(u for u in uris if u.startswith(SAVABLE)))
         chunks = [asked[i : i + CONTAINS] for i in range(0, len(asked), CONTAINS)]
-        answers = await asyncio.gather(
-            *(
-                self.api.get(Contains, "/me/library/contains", {"uris": ",".join(chunk)})
+        async with side_by_side() as group:
+            asked_chunks = [
+                group.create_task(
+                    self.api.get(Contains, "/me/library/contains", {"uris": ",".join(chunk)})
+                )
                 for chunk in chunks
-            )
-        )
+            ]
+        answers = [task.result() for task in asked_chunks]
         flags: dict[str, bool] = {}
         for chunk, answer in zip(chunks, answers, strict=True):
             if len(answer.root) != len(chunk):

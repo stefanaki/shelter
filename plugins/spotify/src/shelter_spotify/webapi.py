@@ -182,7 +182,11 @@ class WebApi:
             raise InvalidArguments(f"Spotify refused the login: {error}")
         if not response.is_success:
             raise OperationFailed(f"Spotify's login service answered {response.status_code}")
-        token = _read(Token, response)
+        try:
+            token = Token.model_validate_json(response.content)
+        except ValidationError:
+            # Its detail would quote the answer, tokens and all, into the log and a page.
+            raise OperationFailed("Spotify's login service sent an unexpected answer") from None
         self._access = token.access_token
         self._expires = self._clock() + token.expires_in - EXPIRY_MARGIN
         if token.scope is not None:
