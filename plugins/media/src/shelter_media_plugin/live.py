@@ -9,7 +9,7 @@ source that cannot be watched now refuses the viewer with its own error.
 import asyncio
 import contextlib
 import logging
-from collections.abc import Awaitable, Mapping
+from collections.abc import AsyncIterator, Awaitable, Mapping
 
 from shelter_core import (
     Change,
@@ -26,7 +26,7 @@ from shelter_core import (
 )
 from shelter_media import Feed, Library, PlayerProfile, StreamRequest, StreamSource
 
-from shelter_media_plugin.engine import Engine, EngineStatus, MjpegStream
+from shelter_media_plugin.engine import Engine, EngineStatus, LiveBody
 from shelter_media_plugin.watched import Watched
 
 OFF = "live pictures are off: the media connection is not running"
@@ -280,7 +280,17 @@ class LiveFeeds:
         if not self._first_sync.is_set():
             raise ConnectionUnavailable(OFF)
 
-    async def mjpeg(self, source: StreamSource[State]) -> MjpegStream:
+    async def webrtc(self, source: StreamSource[State], offer: str) -> str:
+        watched = await self._open(source)
+        return await self._guard(source.id, watched, self._engine.webrtc(source.id, offer))
+
+    async def mse(self, source: StreamSource[State], codecs: str) -> LiveBody:
+        watched = await self._open(source)
+        body = await self._guard(source.id, watched, self._engine.mse(source.id, codecs))
+        chunks = self._until_failure(source.id, watched, body.chunks)
+        return LiveBody(chunks, body.content_type, body.close)
+
+    async def mjpeg(self, source: StreamSource[State]) -> LiveBody:
         watched = await self._open(source)
         return await self._guard(source.id, watched, self._engine.mjpeg(source.id))
 
@@ -308,3 +318,17 @@ class LiveFeeds:
             self._log.warning("stream %s: %s", source_id, watched.failed)
             failure = OperationTimeout if isinstance(err, TimeoutError) else OperationFailed
             raise failure(f"{source_id}: {watched.failed}") from err
+
+    async def _until_failure(
+        self, source_id: str, watched: Watched, chunks: AsyncIterator[bytes]
+    ) -> AsyncIterator[bytes]:
+        """`chunks` until they end or fail. A GET body cannot say why it broke off, so a
+        failure ends it and is the stream's error, which the viewer reads in the source's
+        state."""
+        try:
+            async for chunk in chunks:
+                yield chunk
+        except Exception as err:
+            watched.failed = describe_error(err)
+            self._log.warning("stream %s broke off: %s", source_id, watched.failed)
+            await self._tell(source_id, watched)

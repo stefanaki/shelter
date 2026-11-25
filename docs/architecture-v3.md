@@ -718,7 +718,17 @@ connection's (V10); v2's `[agent] enabled` is the connection's own enabled state
   and `live/…`, for guests too. A live picture keeps v2's three transports and their order
   in the browser (WebRTC, then MSE, then MJPEG), and the snapshot; the TV app uses MSE.
   Each route checks that the caller may see the source, then calls `image` or `relay` on
-  it, or the engine. The image cache and the header and type filters are v2's. A guest
+  it, or the engine.
+- **Live transports over GET** (§4.5). WebRTC's offer has a body, so it is the media
+  connection's query `media.webrtc(source, offer)`, for guests, no agent tool and no step;
+  it answers `{sdp}`. MSE is `live/<source>/mse?codecs=<the player's codecs>`: the route
+  hands go2rtc the codecs, waits for its first message within the route's bound, and
+  answers with the fragmented MP4 as the body, go2rtc's chosen MIME type as its
+  `content-type`. What this costs against v2's WebSocket: a body that breaks off mid-stream
+  has no close reason, so the reason is the source's `error` (`streaming`), which the
+  picture shows; and on a plain-http LAN (HTTP/1.1) each MSE or MJPEG body holds one of a
+  browser's six connections per host while it is read, so a picture runs only while it is
+  on screen and stopping it aborts the request. The image cache and the header and type filters are v2's. A guest
   sees a source that `hub.entities` lists for guests, and gets `NotFound` for any other,
   also while its connection is down.
 

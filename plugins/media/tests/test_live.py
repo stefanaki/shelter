@@ -33,7 +33,7 @@ from pydantic import JsonValue
 from shelter_core import Connection, NotFound, OperationFailed, Plugin, Settings
 from shelter_media import Feed, StreamStatus
 from shelter_media_plugin import live
-from shelter_media_plugin.engine import EngineStatus, MjpegStream
+from shelter_media_plugin.engine import EngineStatus, LiveBody
 from shelter_media_plugin.go2rtc_config import MJPEG
 
 STREAMING: dict[str, JsonValue] = {
@@ -342,13 +342,14 @@ async def test_the_mjpeg_body_from_go2rtc_closes_when_the_viewer_goes(
         await until(lambda: go2rtc.mjpeg_closed == 1)
 
 
-class RefusingEngine:
-    """An engine whose pictures fail with `failure`."""
+class EngineDouble:
+    """An engine that answers each viewer, or fails with `failure`."""
 
     problem: str | None = None
 
     def __init__(self) -> None:
-        self.failure: Exception = NotFound("no such stream yet")
+        self.failure: Exception | None = None
+        self.closed = 0
 
     async def sync(self, feeds: Mapping[str, Feed]) -> None:
         pass
@@ -356,27 +357,98 @@ class RefusingEngine:
     async def status(self) -> Mapping[str, EngineStatus]:
         return {}
 
-    async def mjpeg(self, name: str) -> MjpegStream:
-        raise self.failure
+    async def webrtc(self, name: str, offer: str) -> str:
+        self._refuse()
+        return f"answer to {offer} from {name}"
+
+    async def mse(self, name: str, codecs: str) -> LiveBody:
+        self._refuse()
+
+        async def segments() -> AsyncIterator[bytes]:
+            for n in range(3):
+                yield f"{name} {n}".encode()
+
+        return LiveBody(segments(), f'video/mp4; codecs="{codecs}"', self._close)
+
+    async def mjpeg(self, name: str) -> LiveBody:
+        self._refuse()
+        raise NotImplementedError
 
     async def snapshot(self, name: str, warm_up: float) -> bytes:
-        raise self.failure
+        self._refuse()
+        return JPEG
+
+    def _refuse(self) -> None:
+        if self.failure is not None:
+            raise self.failure
+
+    async def _close(self) -> None:
+        self.closed += 1
 
 
-async def test_an_engine_refusal_is_the_streams_error_only_when_it_failed(
-    tmp_path: Path, go2rtc: FakeGo2rtc
-) -> None:
-    engine = RefusingEngine()
+@pytest.fixture
+async def on_double(tmp_path: Path, go2rtc: FakeGo2rtc) -> AsyncIterator[tuple[Home, EngineDouble]]:
+    engine = EngineDouble()
     async with running(tmp_path, go2rtc, FakeSystemd(), FakeMachine(), engine=engine) as home:
         await home.kernel.start("cams", "cams", Cams)
         await until(lambda: home.told() is not None)
+        yield home, engine
 
-        assert (await home.snapshot()).status_code == 404
-        assert home.live().error is None
 
-        engine.failure = OperationFailed("the camera is busy")
-        assert (await home.snapshot()).status_code == 502
-        assert home.live().error == "the camera is busy"
+async def test_an_engine_refusal_is_the_streams_error_only_when_it_failed(
+    on_double: tuple[Home, EngineDouble],
+) -> None:
+    home, engine = on_double
+    engine.failure = NotFound("no such stream yet")
+    with pytest.raises(NotFound):
+        await home.webrtc()
+    assert (await home.snapshot()).status_code == 404
+    assert home.live().error is None
+
+    engine.failure = OperationFailed("the camera is busy")
+    with pytest.raises(OperationFailed, match="the camera is busy"):
+        await home.webrtc()
+    assert home.live().error == "the camera is busy"
+    assert (await home.snapshot()).status_code == 502
+
+
+async def test_webrtc_relays_the_offer_and_the_answer(
+    on_double: tuple[Home, EngineDouble],
+) -> None:
+    home, _ = on_double
+    assert await home.webrtc(offer="v=0 offer") == f"answer to v=0 offer from {DESK}"
+
+
+async def test_a_guest_offers_only_to_what_it_may_see(on_double: tuple[Home, EngineDouble]) -> None:
+    home, _ = on_double
+    assert await home.webrtc(DESK, "guest") == f"answer to v=0 o from {DESK}"
+    with pytest.raises(NotFound):
+        await home.webrtc(DOOR, "guest")
+    assert await home.webrtc(DOOR, "owner") == f"answer to v=0 o from {DOOR}"
+    with pytest.raises(NotFound):
+        await home.webrtc("notes.diary", "owner")
+
+
+async def test_mse_relays_the_codecs_up_and_the_segments_down(
+    on_double: tuple[Home, EngineDouble],
+) -> None:
+    home, engine = on_double
+    response = await home.mse(codecs="avc1.640029,opus")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == 'video/mp4; codecs="avc1.640029,opus"'
+    assert response.content == b"".join(f"{DESK} {n}".encode() for n in range(3))
+    await until(lambda: engine.closed == 1)
+
+
+async def test_mse_refuses_with_the_http_status(on_double: tuple[Home, EngineDouble]) -> None:
+    home, engine = on_double
+    assert (await home.mse(DOOR, "guest")).status_code == 404
+    assert (await home.mse(codecs="")).status_code == 400
+    assert (await home.mse(codecs="avc1;rm -rf")).status_code == 400
+    engine.failure = OperationFailed("the camera is busy")
+    refused = await home.mse()
+    assert refused.status_code == 502
+    assert refused.json() == {"detail": f"{DESK}: the camera is busy"}
 
 
 async def test_mjpeg_relays_the_engine_s_stream(home: Home) -> None:

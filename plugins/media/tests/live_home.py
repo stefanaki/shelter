@@ -1,6 +1,7 @@
 """A hub with the media connection and cameras, for the live picture tests. go2rtc's API is an
-`httpx.MockTransport` double, its process runs under a fake user manager, and the machine's
-commands (`ip`, ffmpeg's encoder test) are a double too."""
+`httpx.MockTransport` double (its MSE socket a WebSocket server on loopback), its process runs
+under a fake user manager, and the machine's commands (`ip`, ffmpeg's encoder test) are a
+double too."""
 
 import asyncio
 import base64
@@ -17,6 +18,7 @@ from hub_http import bearer, http_client, hub_app
 from pydantic import JsonValue
 from shelter.processes import SystemdRunner
 from shelter_core import (
+    Caller,
     Connection,
     ConnectionHost,
     ConnectionUnavailable,
@@ -42,17 +44,21 @@ from shelter_media import (
     StreamStatus,
 )
 from shelter_media_plugin import PLUGIN
-from shelter_media_plugin.connection import Media
+from shelter_media_plugin.connection import Media, WebRtcAnswer
 from shelter_media_plugin.engine import Engine
 from shelter_media_plugin.go2rtc_config import MJPEG
 from shelter_media_plugin.settings import MediaSettings
 from supervision import Kernel, supervising
+from websockets.asyncio.server import ServerConnection, serve
 
 WAIT = 5.0
 DESK = "cams.desk"
 DOOR = "cams.door"
 UNIT = "shelter-media-go2rtc.service"
 JPEG = b"\xff\xd8 a picture"
+MP4 = 'video/mp4; codecs="avc1.640029"'
+SEGMENTS = [b"ftyp moov", b"moof mdat"]
+CODECS = "avc1.640029,mp4a.40.2"
 CAMERA = "/dev/v4l/by-id/usb-Logitech_C270-video-index0"
 DESK_FEED = Feed.device(CAMERA, audio="hw:CARD=WEBCAM")
 DOOR_FEED = Feed.url("rtsp://door.lan/live")
@@ -89,6 +95,9 @@ class FakeGo2rtc:
     config_file: Path
     streams: dict[str, JsonValue] = field(default_factory=dict[str, JsonValue])
     frame: httpx.Response = field(default_factory=lambda: httpx.Response(200, content=JPEG))
+    answer: httpx.Response = field(
+        default_factory=lambda: httpx.Response(200, json={"type": "answer", "sdp": "v=0 a"})
+    )
     calls: list[httpx.Request] = field(default_factory=list[httpx.Request])
     endless: bool = False  # the MJPEG body goes on until it is closed
     mjpeg_closed: int = 0
@@ -111,6 +120,9 @@ class FakeGo2rtc:
         match request.url.path:
             case "/api/streams":
                 return httpx.Response(200, json=self.streams)
+            case "/api/webrtc" if src in (DESK, DOOR):
+                assert json.loads(request.content) == {"type": "offer", "sdp": "v=0 o"}
+                return self.answer
             case "/api/frame.jpeg" if src in (DESK, DOOR):
                 return self.frame
             case "/api/stream.mp4":
@@ -137,6 +149,48 @@ class _Frames(httpx.AsyncByteStream):
 
     async def aclose(self) -> None:
         self._go2rtc.mjpeg_closed += 1
+
+
+@dataclass
+class FakeMseSocket:
+    """go2rtc's MSE socket: it takes the player's codecs, sends `first` (None: nothing), then
+    `then`, and with `hold` waits for the viewer to go before it closes."""
+
+    go2rtc: FakeGo2rtc
+    first: str | None = json.dumps({"type": "mse", "value": MP4})
+    then: list[str | bytes] = field(default_factory=lambda: list[str | bytes](SEGMENTS))
+    hold: bool = False
+    paths: list[str] = field(default_factory=list[str])
+    codecs: list[str] = field(default_factory=list[str])
+    ended: int = 0  # sockets that closed
+
+    async def __call__(self, ws: ServerConnection) -> None:
+        assert ws.request is not None
+        self.paths.append(ws.request.path)
+        if not self.go2rtc.authorized(ws.request.headers.get("Authorization", "")):
+            await ws.close(4401)
+            return
+        try:
+            asked = json.loads(await ws.recv())
+            assert asked["type"] == "mse"
+            self.codecs.append(asked["value"])
+            if self.first is not None:
+                await ws.send(self.first)
+            for message in self.then:
+                await ws.send(message)
+            if self.hold or self.first is None:
+                await ws.wait_closed()
+        finally:
+            self.ended += 1
+
+
+@asynccontextmanager
+async def mse_socket(go2rtc: FakeGo2rtc) -> AsyncGenerator[tuple[FakeMseSocket, int]]:
+    """The socket on a free port of loopback, and the port: the media connection's
+    `api_port`."""
+    socket = FakeMseSocket(go2rtc)
+    async with serve(socket, "127.0.0.1", 0) as server:
+        yield socket, next(iter(server.sockets)).getsockname()[1]
 
 
 class CameraState(State):
@@ -244,6 +298,18 @@ class Home:
 
     async def snapshot(self, source: str = DESK, role: Role = "owner") -> httpx.Response:
         return await self.get(f"live/{source}/snapshot.jpg", role)
+
+    async def webrtc(self, source: str = DESK, role: Role = "owner", offer: str = "v=0 o") -> str:
+        """The answer to `offer`, through the operation `media.webrtc`."""
+        args: dict[str, JsonValue] = {"source": source, "offer": offer}
+        answer = await self.kernel.call("media", "media.webrtc", args, Caller(role, "phone"))
+        assert isinstance(answer, WebRtcAnswer)
+        return answer.sdp
+
+    async def mse(
+        self, source: str = DESK, role: Role = "owner", codecs: str = CODECS
+    ) -> httpx.Response:
+        return await self.get(f"live/{source}/mse?codecs={codecs}", role)
 
     def cams(self) -> Cams:
         return self.kernel.running("cams", Cams)

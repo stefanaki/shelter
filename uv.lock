@@ -1591,6 +1591,7 @@ dependencies = [
     { name = "httpx" },
     { name = "shelter-core" },
     { name = "shelter-media" },
+    { name = "websockets" },
 ]
 
 [package.dev-dependencies]
@@ -1604,6 +1605,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "shelter-core", editable = "core" },
     { name = "shelter-media", editable = "interfaces/media" },
+    { name = "websockets", specifier = ">=15" },
 ]
 
 [package.metadata.requires-dev]
