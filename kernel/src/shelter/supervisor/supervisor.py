@@ -27,6 +27,7 @@ from shelter.processes import NoProcesses, ProcessRunner
 from shelter.registry import Registry
 from shelter.routes import Routes
 from shelter.supervisor.assembly import assemble
+from shelter.supervisor.attempts import Attempts
 from shelter.supervisor.backoff import Backoff
 from shelter.supervisor.health import Health, connection_health, with_ui_problem
 from shelter.supervisor.listeners import ConnectionListeners
@@ -37,7 +38,6 @@ from shelter.supervisor.rows import (
     new_row,
     validated,
 )
-from shelter.supervisor.supervised import Supervised
 from shelter.supervisor.sweeps import stop_processes, sweep_leftovers
 from shelter.uis import PluginUis, UiLocator, find_ui
 
@@ -68,12 +68,8 @@ class Supervisor:
         self._rows = ConnectionRows(database, clock)
         self._registry = registry
         self._runner = runner or NoProcesses()
-        self._backoff = backoff or Backoff()
         # Connection id -> plugin id, of every stored connection.
         self._known: dict[str, str] = {}
-        # Each until its task has ended, also after a stop whose caller was cancelled.
-        self._supervised: dict[str, Supervised] = {}
-        self._group: asyncio.TaskGroup | None = None
         # Changes to one connection must not interleave (stop, store, start).
         self._lock = asyncio.Lock()
         self._listeners = ConnectionListeners()
@@ -89,6 +85,13 @@ class Supervisor:
             processes_dir=processes_dir,
             runner=self._runner,
             locate_ui=locate_ui,
+        )
+        self._attempts = Attempts(
+            self._plugins,
+            self._rows,
+            self._built.host,
+            backoff=backoff or Backoff(),
+            changed=self._changed,
         )
 
     @property
@@ -120,16 +123,16 @@ class Supervisor:
         restored = await self._built.persister.restore()
         log.info("restored the last state of %d entities", restored)
         async with asyncio.TaskGroup() as group:
-            self._group = group
+            self._attempts.group = group
             persisting = group.create_task(self._built.persister.run(), name="persister")
             try:
                 await self._load()
-                await sweep_leftovers(self._runner, set(self._supervised))
+                await sweep_leftovers(self._runner, self._attempts.ids())
                 yield
             finally:
                 async with self._lock:
-                    await self._stop_all()
-                self._group = None
+                    await self._attempts.stop_all()
+                self._attempts.group = None
                 # After the connections: `stop()` may set values.
                 persisting.cancel()
 
@@ -142,15 +145,10 @@ class Supervisor:
     def active(self) -> list[str]:
         """The connections that run or are starting: the running ones first, each part in
         the order they were added."""
-        statuses = {
-            connection: supervised.status for connection, supervised in self._supervised.items()
-        }
-        ordered = [connection for connection in self._known if connection in statuses]
-        running = [c for c in ordered if statuses[c] == "running"]
-        return running + [c for c in ordered if statuses[c] == "starting"]
+        return self._attempts.active(self._known)
 
     def running(self, connection: str) -> Connection[Settings] | None:
-        supervised = self._supervised.get(connection)
+        supervised = self._attempts.get(connection)
         return None if supervised is None else supervised.running()
 
     async def list(self) -> list[ConnectionInfo]:
@@ -161,7 +159,7 @@ class Supervisor:
         return self._info(await self._row(connection))
 
     async def health(self, connection: str) -> Health:
-        supervised = self._supervised.get(connection)
+        supervised = self._attempts.get(connection)
         if supervised is None:
             info = await self.get(connection)
             found = await connection_health(info.status, info.problem, None)
@@ -189,7 +187,7 @@ class Supervisor:
             await self._rows.add(row)
             self._known[row.id] = plugin
             if enabled:
-                self._start(row.id, installed, row.settings)
+                self._attempts.start(row.id, installed, row.settings)
             self._changed(row.id)
             return row.id
 
@@ -204,14 +202,14 @@ class Supervisor:
                 raise InvalidArguments(f"{connection}: plugin {row.plugin} is not installed")
             # Refused before the connection stops.
             validated(plugin, connection, keep_secrets(plugin, row.settings, settings))
-            await self._stop(connection)
+            await self._attempts.stop(connection)
             try:
                 # Read again: the connection may have saved settings until it stopped.
                 current = await self._row(connection)
                 merged = keep_secrets(plugin, current.settings, settings)
                 await self._rows.save_settings(connection, validated(plugin, connection, merged))
             finally:
-                await self._start_row(connection)
+                await self._attempts.restart(connection)
                 self._changed(connection)
 
     async def set_enabled(self, connection: str, enabled: bool) -> None:
@@ -223,12 +221,12 @@ class Supervisor:
             await self._rows.set_enabled(connection, enabled)
             if enabled:
                 self._registry.enabled(connection)
-                await self._start_row(connection)
+                await self._attempts.restart(connection)
             else:
-                await self._stop(connection)
+                await self._attempts.stop(connection)
                 self._registry.disabled(connection)
                 await stop_processes(self._runner, connection)
-                await self._retry_others(row.plugin, connection)
+                await self._attempts.retry_others(self._known, row.plugin, connection)
             self._changed(connection)
 
     async def set_guests(self, entity_id: str, guests: bool | None) -> None:
@@ -257,13 +255,13 @@ class Supervisor:
         async with self._lock:
             self._check_running()
             await self._row(connection)
-            await self._stop(connection)
+            await self._attempts.stop(connection)
             await stop_processes(self._runner, connection)
             # Before the row goes: a flush between would write its last states back.
             self._registry.forget(connection)
             await self._rows.remove(connection)
             plugin = self._known.pop(connection)
-            await self._retry_others(plugin, connection)
+            await self._attempts.retry_others(self._known, plugin, connection)
             self._changed(connection)
 
     async def _load(self) -> None:
@@ -276,15 +274,7 @@ class Supervisor:
             if not row.enabled:
                 self._registry.disabled(row.id)
             elif plugin is not None:
-                self._start(row.id, plugin, row.settings)
-
-    async def _retry_others(self, plugin: str, gone: str) -> None:
-        """Start again at once the connections of `plugin` in `error`: one may have refused
-        because `gone` ran (§5.1), and its backoff may be minutes."""
-        for connection, of in list(self._known.items()):
-            supervised = self._supervised.get(connection)
-            if of == plugin and connection != gone and supervised and supervised.status == "error":
-                await self._start_row(connection)
+                self._attempts.start(row.id, plugin, row.settings)
 
     async def _row(self, connection: str) -> StoredConnection:
         row = await self._rows.get(connection)
@@ -292,54 +282,12 @@ class Supervisor:
             raise NotFound(f"no connection {connection!r}")
         return row
 
-    async def _start_row(self, connection: str) -> None:
-        # A stop whose caller was cancelled may have left the ended attempt behind.
-        await self._stop(connection)
-        row = await self._row(connection)
-        plugin = self._plugins.get(row.plugin)
-        if row.enabled and plugin is not None:
-            self._start(connection, plugin, row.settings)
-
-    def _start(self, connection: str, plugin: Plugin, stored: Mapping[str, JsonValue]) -> None:
-        assert connection not in self._supervised, f"{connection} runs already"
-        assert self._group is not None
-        supervised = Supervised(
-            connection,
-            plugin,
-            stored,
-            self._built.host,
-            backoff=self._backoff,
-            store_settings=self._rows.save_settings,
-            changed=self._changed,
-        )
-        self._supervised[connection] = supervised
-        supervised.task = self._group.create_task(supervised.run(), name=f"supervise:{connection}")
-
-    async def _stop(self, connection: str) -> None:
-        """Returns once it has stopped and no save of its settings is under way."""
-        supervised = self._supervised.get(connection)
-        if supervised is None or supervised.task is None:
-            return
-        supervised.task.cancel()
-        await asyncio.wait([supervised.task])
-        # An operation may still be saving from its caller's task; it finishes first. The
-        # stopped host refuses later saves.
-        await supervised.saved()
-        if self._supervised.get(connection) is supervised:
-            del self._supervised[connection]
-            self._changed(connection)
-
-    async def _stop_all(self) -> None:
-        async with asyncio.TaskGroup() as stopping:
-            for connection in list(self._supervised):
-                stopping.create_task(self._stop(connection), name=f"stop:{connection}")
-
     def _check_running(self) -> None:
-        if self._group is None:
+        if self._attempts.group is None:
             raise ConnectionUnavailable("the supervisor is not running")
 
     def _changed(self, connection: str) -> None:
         self._listeners.changed(connection)
 
     def _info(self, row: StoredConnection) -> ConnectionInfo:
-        return listed(row, row.plugin in self._plugins, self._supervised.get(row.id))
+        return listed(row, row.plugin in self._plugins, self._attempts.get(row.id))
