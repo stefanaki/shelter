@@ -82,7 +82,7 @@ class ScreenService:
             parsed = ScreenHello.model_validate(hello)
         except ValidationError as err:
             self._log.warning("bad screen hello from %s: %s", client.name, err)
-            client.send(self._channel, ScreenAssignment(player=None).model_dump())
+            client.send(self._channel, ScreenAssignment(player=None).model_dump(mode="json"))
             return
         self._jobs.put_nowait(lambda: self._clients.hello(client, parsed))
 

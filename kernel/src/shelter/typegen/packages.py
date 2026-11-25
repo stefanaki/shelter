@@ -65,8 +65,7 @@ def ui_packages(
     """The plugins' and the interfaces' UI packages whose sources are in `repo`, by path."""
     plugins = list(plugins)
     own = _plugin_packages(plugins, repo, locate)
-    with_ui = {package.name for package in own}
-    without_ui = {plugin.id: plugin for plugin in plugins if plugin.id not in with_ui}
+    without_ui = {plugin.id: plugin for plugin in plugins if locate(plugin) is None}
     found = [*own, *_interface_packages(repo, without_ui, interface_types)]
     return sorted(found, key=lambda package: package.ui)
 

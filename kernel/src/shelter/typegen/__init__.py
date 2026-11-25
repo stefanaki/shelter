@@ -3,10 +3,9 @@ corpus of forms (§8, typed calls).
 
 It prints {"files": {path: content}, "plugins": {id: content}}: the wire's types into the
 SDK and, once the TV app is in the repository, into it; each UI package's state types and
-operations, and the corpus; and the types of every
-installed plugin, of which the shell takes those it calls. `web/scripts/typegen.mjs` turns
-each schema into a .ts file, and writes a `.json` path's value as it is. Paths are relative
-to the repository root.
+operations, and the corpus; and the types of every installed plugin, of which the shell
+takes those it calls. `web/scripts/typegen.mjs` turns each schema into a .ts file, and
+writes a `.json` path's value as it is. Paths are relative to the repository root.
 """
 
 from collections.abc import Sequence

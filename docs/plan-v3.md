@@ -107,7 +107,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 33c | Media: the screen in a web client | M | done (788cfa7) |
 | 34a | Media: the player and the mini-player in the shell | L | done (2ff739c) |
 | 34b | Media: the TV app | L | todo |
-| 34c | Media: typegen of the media connection's operations and the screen's messages | M | todo |
+| 34c | Media: typegen of the media connection's operations and the screen's messages | M | done (1cd73db) |
 | 35a | Jellyfin: the library | M | done (50bd701) |
 | 35b | Jellyfin: the page and the card | M | done (1df1969) |
 | 36a | Spotify: the account, the library, the players and the spectrum | L | done (e969644) |
