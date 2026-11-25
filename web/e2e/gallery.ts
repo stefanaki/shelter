@@ -14,7 +14,8 @@ function connection(id: string, name: string, ui: UiOut | null): ConnectionOut {
   return { id, plugin: id, name, status: "running", health: { level: "ok", problem: null }, ui };
 }
 
-export const GALLERY_CONNECTIONS: ConnectionOut[] = [connection(GALLERY, "Media parts", GALLERY_UI), connection(MEDIA, "Media", null)];
+export const MEDIA_CONNECTION = connection(MEDIA, "Media", null);
+export const GALLERY_CONNECTIONS: ConnectionOut[] = [connection(GALLERY, "Media parts", GALLERY_UI), MEDIA_CONNECTION];
 
 const PLAYER = ["gallery.player", "media.player"];
 const SO_WHAT = { id: "gallery.library:t0", source: "gallery.library", kind: "track", title: "So What", subtitle: "Miles Davis", image: "t0/Primary/0" };

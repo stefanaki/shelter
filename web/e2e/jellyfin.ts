@@ -1,6 +1,13 @@
-// The Jellyfin library for the screens of slice 28e: its connection, its page, two screens to
-// play on, and answers to its home, details, browsing and search. Artwork is drawn here.
-type Json = Record<string, unknown>;
+// The Jellyfin library (the hub's `jellyfin` option): its connection beside the media one, two
+// screens to play on, answers to its home, details, browsing and search, and the film its
+// streams serve. Its artwork is `gallery.ts`'s.
+import { join } from "node:path";
+import type { ConnectionOut, JsonValue } from "../sdk/src/wire.gen";
+import { MEDIA_CONNECTION } from "./gallery";
+import { fixture, type Fixture } from "./fixture";
+import { JELLYFIN_CONNECTION } from "./plugins";
+
+type Json = Record<string, JsonValue>;
 
 export const LIB = "jellyfin.library";
 const hex = (c: string) => c.repeat(32);
@@ -138,26 +145,36 @@ function search(args: Json): Json {
   return { source: LIB, title: String(args.query), items: found, total: found.length };
 }
 
-/** The answers to the library's operations, by operation; undefined: not the library's. */
-export const JELLYFIN_RESULTS: Record<string, (args: Json) => unknown> = {
-  "media.home": () => HOME,
-  "media.detail": (args) => detail(String(args.item)),
-  "media.browse": browse,
-  "media.search": search,
-  "media.play": () => ({}),
-  "jellyfin.set_played": () => ({}),
+const SCREENS: ConnectionOut = { id: "screen", plugin: "screen", name: "Screens", status: "running", health: { level: "ok", problem: null }, ui: null };
+
+export const JELLYFIN_CONNECTIONS: ConnectionOut[] = [JELLYFIN_CONNECTION, SCREENS, MEDIA_CONNECTION];
+
+const screen = (id: string, name: string): Fixture =>
+  fixture(id, name, ["screen.player", "media.player"], { state: "idle", volume: 30, features: { seek: true, streams: true } });
+
+export const JELLYFIN_FIXTURES: Fixture[] = [
+  fixture(LIB, "Jellyfin", ["jellyfin.library", "media.library", "media.stream_source"], { server: "Den (Jellyfin 10.10.3)", features: { streams: true } }),
+  screen("screen.living", "Living room TV"),
+  screen("screen.bedroom", "Bedroom TV"),
+];
+
+const ANSWERS: Record<string, (args: Json) => JsonValue> = {
+  "media.library.home": () => HOME,
+  "media.library.detail": (args) => detail(String(args.item)),
+  "media.library.browse": browse,
+  "media.library.search": search,
+  "jellyfin.library.set_played": () => null,
 };
 
-export const JELLYFIN_PAGE: Json = { id: LIB, connection: "jellyfin", title: "Jellyfin", icon: "film-strip", entities: [LIB], queries: [] };
+/** The library's answer to `op`, and a screen's to `media.player.play`; undefined: neither's. */
+export function answerJellyfin(target: string, op: string, args: Json): JsonValue | undefined {
+  if (target === LIB) return ANSWERS[op]?.(args);
+  if (target.startsWith("screen.") && op === "media.player.play") return null;
+  return undefined;
+}
 
 export const FILM_ID = String(FILMS[0]!.id);
 
-/** Each picture its own colour, from its ref, with a band where a title would be. */
-export function artwork(path: string): string {
-  let hash = 0;
-  for (const c of path) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
-  const hue = hash % 360;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
-<rect width="640" height="360" fill="hsl(${hue} 35% 30%)"/><circle cx="480" cy="120" r="90" fill="hsl(${(hue + 40) % 360} 45% 55%)"/>
-<rect y="250" width="640" height="110" fill="hsl(${(hue + 200) % 360} 25% 18%)"/></svg>`;
-}
+/** The media connection's stream route for the library, and the film it serves. */
+export const JELLYFIN_STREAM = /\/c\/media\/stream\/jellyfin\.library\/.+$/;
+export const FILM = join(import.meta.dirname, "film.webm");

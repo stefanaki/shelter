@@ -1204,6 +1204,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `e7a791c`): this client's player entity, the `media.screen` channel's player and film, and
   `screen.watch`, with the `spotify.pc` player the mini-player shows. "The command palette
   finds an entity" is in `web/e2e/shell.spec.ts` already; it drops from `player.spec.ts`.
+- **From 35b:** the fake hub's `jellyfin` option serves `film.webm` on the media connection's
+  stream route for `jellyfin.library` (`JELLYFIN_STREAM` in `web/e2e/jellyfin.ts`); the film
+  that `webPlayer: "film"` plays streams from it.
 - **From 14b:** v2's typegen wrote `webos/app/src/api.gen.ts` (`_TV_MODELS`: `HelloMsg`,
   `ChannelMsg`, the pairing bodies, `Stream` and the `screen` channel's `Hello`, `Report`
   and `Reply`). It returns with the TV app: a second `TypesFile` in

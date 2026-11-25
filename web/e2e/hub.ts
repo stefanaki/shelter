@@ -11,6 +11,7 @@ import type { AgentRunOut } from "../src/core/agent.gen";
 import { FIXTURE_CONNECTION, FIXTURE_MODULE, FIXTURE_UI, FIXTURES, SIZED, type Fixture, type SizedFixture } from "./fixture";
 import { answerAutomation, AUTOMATION_FIXTURES } from "./automations";
 import { artwork, GALLERY_ART, GALLERY_CONNECTIONS, GALLERY_FIXTURES, GALLERY_MODULE, GALLERY_UI } from "./gallery";
+import { answerJellyfin, FILM, JELLYFIN_CONNECTIONS, JELLYFIN_FIXTURES, JELLYFIN_STREAM } from "./jellyfin";
 import { NEWS_IMAGES, newsFixtures, newsImage } from "./news";
 import { AUTOMATION_CONNECTION, CLUSTER_CONNECTION, CLUSTER_FIXTURES, CLUSTER_RESULTS, NEWS_CONNECTION, PLUGIN_CONNECTIONS, PLUGIN_SIZED, uiFile } from "./plugins";
 
@@ -44,6 +45,8 @@ export interface HubOptions {
   gallery?: boolean;
   /** Add the news connection: two groups of headlines and the News page. */
   news?: boolean;
+  /** Add the Jellyfin library with its page, the media connection and two screens to play on. */
+  jellyfin?: boolean;
   /** The agent connection answers its `chat` channel: available, with a scripted run per request. */
   agent?: boolean;
   /** The saved runs of this client's conversation, sent with the agent's status. */
@@ -118,9 +121,10 @@ class FakeHub {
   }
 
   /** `fixture.light.set` on a light merges its arguments into the light's state, which
-   * arrives before the result; with `automations`, its queries answer from `automations.ts`
-   * and with `cluster` from `plugins.ts`; `admin.ts` answers the kernel's operations and the
-   * setup actions, `agent.ts` the agent connection's; any other call is not found. */
+   * arrives before the result; with `automations`, its queries answer from `automations.ts`,
+   * with `cluster` from `plugins.ts` and with `jellyfin` from `jellyfin.ts`; `admin.ts`
+   * answers the kernel's operations and the setup actions, `agent.ts` the agent connection's;
+   * any other call is not found. */
   private call({ id, target, op, args = {} }: CallMessage): void {
     const state = this.states.get(target);
     if (op === "fixture.light.set" && state && this.lights.has(target)) {
@@ -131,6 +135,8 @@ class FakeHub {
     if (automation !== undefined) return this.send({ type: "result", id, ok: true, result: automation, error: null });
     const cluster = this.options.cluster && target === CLUSTER_CONNECTION.id ? CLUSTER_RESULTS[op] : undefined;
     if (cluster !== undefined) return this.send({ type: "result", id, ok: true, result: cluster, error: null });
+    const jellyfin = this.options.jellyfin ? answerJellyfin(target, op, args) : undefined;
+    if (jellyfin !== undefined) return this.send({ type: "result", id, ok: true, result: jellyfin, error: null });
     const answer = target === AGENT.id ? (this.agent?.call(op, this.role) ?? null) : answerAdmin(target, op, args, { ...this.options, role: this.role });
     if (answer && "result" in answer) return this.send({ type: "result", id, ok: true, result: answer.result, error: null });
     if (answer) return this.send({ type: "result", id, ok: false, result: null, error: answer.error });
@@ -145,8 +151,8 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
   if (options.runningClock) await page.clock.setSystemTime(NOW * 1000);
   else await page.clock.setFixedTime(NOW * 1000);
   const agent = options.agent ? new FakeAgent(options.runs ?? []) : null;
-  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, ...(options.cluster ? [CLUSTER_CONNECTION] : []), ...(options.news ? [NEWS_CONNECTION] : []), ...(options.automations || options.cards ? [AUTOMATION_CONNECTION] : []), NOTES, AGENT, NOTIFY, ...(options.gallery ? GALLERY_CONNECTIONS : [])];
-  const fixtures = [...FIXTURES, ...(options.cards ? CARDS.map((s) => s.fixture) : []), ...(options.cluster ? CLUSTER_FIXTURES : []), ...(options.news ? newsFixtures(NOW) : []), ...(options.automations ? AUTOMATION_FIXTURES : []), SHOPPING, ...(options.gallery ? GALLERY_FIXTURES : [])];
+  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, ...(options.cluster ? [CLUSTER_CONNECTION] : []), ...(options.news ? [NEWS_CONNECTION] : []), ...(options.jellyfin ? JELLYFIN_CONNECTIONS : []), ...(options.automations || options.cards ? [AUTOMATION_CONNECTION] : []), NOTES, AGENT, NOTIFY, ...(options.gallery ? GALLERY_CONNECTIONS : [])];
+  const fixtures = [...FIXTURES, ...(options.cards ? CARDS.map((s) => s.fixture) : []), ...(options.cluster ? CLUSTER_FIXTURES : []), ...(options.news ? newsFixtures(NOW) : []), ...(options.jellyfin ? JELLYFIN_FIXTURES : []), ...(options.automations ? AUTOMATION_FIXTURES : []), SHOPPING, ...(options.gallery ? GALLERY_FIXTURES : [])];
   await page.routeWebSocket(/\/api\/ws$/, (ws) => {
     if (options.unpaired) return void ws.close({ code: 4401, reason: "not paired" });
     new FakeHub(ws, options.role ?? "owner", options, agent).open(connections, fixtures);
@@ -161,6 +167,7 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
   });
   await page.route(GALLERY_ART, (route, request) => route.fulfill({ contentType: "image/svg+xml", body: artwork(new URL(request.url()).pathname) }));
   await page.route(NEWS_IMAGES, (route, request) => route.fulfill(newsImage(request.url())));
+  await page.route(JELLYFIN_STREAM, (route) => route.fulfill({ path: FILM, contentType: "video/webm" }));
   await page.route(/\/api\/(?!ws$).*/, (route, request) => {
     const path = new URL(request.url()).pathname;
     if (path === "/api/pair") return route.fulfill({ json: PAIR_START });
