@@ -1245,6 +1245,12 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `@shelter/media`.
 - **From 28a:** the shell sets `MediaClientContext.ownPlayer` to this client's player
   (v2's store `ownPlayer`).
+- **From 32b:** MSE is no WebSocket now (§7.2). `webos/app/src/live.ts` fetches
+  `live/<source>/mse?codecs=<its codecs>` of the media connection and appends the body's
+  chunks to a `SourceBuffer` of the body's `content-type` (Chromium 87 reads a fetch body as
+  a stream), as `@shelter/media`'s `mse.ts` does. A refusal is the HTTP status and the
+  hub's error body. A body that breaks off has no close reason: the TV app shows the
+  stream source's `error` from its state instead, as `VideoView` does.
 
 ### 35. Jellyfin
 - **Build:** the library on `Library`, `set_played`, the relay, the page and cards. Its
