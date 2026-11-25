@@ -729,9 +729,10 @@ connection's (V10); v2's `[agent] enabled` is the connection's own enabled state
   Each route checks that the caller may see the source, then calls `image` or `relay` on
   it, or the engine. A source may have to start a transcode, so the plugin gives the whole
   `stream` or `relay` call 30 s (v2's bound), through `hub.get(…, timeout=)`, however many
-  requests the source makes; `image` and `progress` keep the proxy's 10 s. The image cache and the header and type filters are v2's. A guest
-  sees a source that `hub.entities` lists for guests, and gets `NotFound` for any other,
-  also while its connection is down.
+  requests the source makes; the route's own bound is a little longer, so the client hears
+  that the relay lapsed. `image` and `progress` keep the proxy's 10 s. The image cache and
+  the header and type filters are v2's. A guest sees a source that `hub.entities` lists for
+  guests, and gets `NotFound` for any other, also while its connection is down.
 
 ### 7.3 Automations (v2 §6.1)
 

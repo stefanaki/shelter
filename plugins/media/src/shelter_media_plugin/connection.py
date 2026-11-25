@@ -28,6 +28,8 @@ IMAGE_TIMEOUT = 10.0
 # v2's bound for a source starting a transcode: the whole `stream` or `relay` call, however
 # many requests the source makes.
 STREAM_TIMEOUT = 30.0
+# A little over `STREAM_TIMEOUT`, so a client hears that the source's relay lapsed.
+STREAM_ROUTE_TIMEOUT = STREAM_TIMEOUT + 1.0
 # A ref names one version of an image (Jellyfin's tag), so a browser may keep it.
 IMAGE_CACHE_CONTROL = "private, max-age=86400"
 # After a start, the first sync (at most 20 s for the sources to come, then 1 s of quiet);
@@ -56,7 +58,9 @@ class Media(Connection[MediaSettings]):
         )
         self._live = LiveFeeds(self.hub, self._engine, self.log)
         self.route("image/{library}/{ref:path}", self._image, guests=True, timeout=IMAGE_TIMEOUT)
-        self.route("stream/{source}/{path:path}", self._stream, guests=True, timeout=STREAM_TIMEOUT)
+        self.route(
+            "stream/{source}/{path:path}", self._stream, guests=True, timeout=STREAM_ROUTE_TIMEOUT
+        )
         self.route("live/{source}/mjpeg", self._mjpeg, guests=True, timeout=LIVE_TIMEOUT)
         self.route("live/{source}/snapshot.jpg", self._snapshot, guests=True, timeout=LIVE_TIMEOUT)
 
@@ -116,7 +120,7 @@ class Media(Connection[MediaSettings]):
         self, type: type[E], entity_id: str, caller: Caller, timeout: float | None = None
     ) -> E:
         """A proxy of the running source `entity_id`, if `caller` may see it. `timeout`
-        bounds each call of its methods (default 10 s)."""
+        bounds each call of its methods that are no operation (default 10 s)."""
         if caller.role == "guest":
             listed = self.hub.entities(type)
             if not any(info.id == entity_id and info.guests for info in listed):
