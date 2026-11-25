@@ -39,7 +39,7 @@ from shelter_core import (
     Settings,
 )
 from shelter_media import Feed, StreamStatus
-from shelter_media_plugin import PLUGIN, live, viewers
+from shelter_media_plugin import live, viewers
 from shelter_media_plugin.engine import EngineStatus, LiveBody
 from shelter_media_plugin.go2rtc_config import MJPEG
 
@@ -328,17 +328,6 @@ async def test_when_the_media_connection_stops_its_sources_hear_it(home: Home) -
 
 
 # -- the routes ------------------------------------------------------------------------
-
-
-def test_media_webrtc_takes_and_gives_what_the_web_client_sends() -> None:
-    # `@shelter/media`'s webrtc.ts writes this operation's type by hand, until typegen gives
-    # it the media connection's operations (slice 34).
-    spec = PLUGIN.operations["media.webrtc"]
-    assert spec.meta.kind == "query"
-    assert spec.params == ("source", "offer")
-    result = spec.result.json_schema()
-    assert result["required"] == ["sdp"]
-    assert list(result["properties"]) == ["sdp"]
 
 
 async def test_the_mjpeg_body_from_go2rtc_closes_once_it_is_read(home: Home) -> None:

@@ -5,7 +5,17 @@
 //
 // The request logic lives here, away from React, so it can be tested with a fake video;
 // Player.tsx owns the <video> and calls `attach`, `started`, `failed`, `ended`.
-import { setAudio, setSubtitle, type PlayerStream, type TrackedVideo } from "@shelter/media";
+import {
+  setAudio,
+  setSubtitle,
+  type PlayerStream,
+  type ScreenAssignment,
+  type ScreenHello,
+  type ScreenReply,
+  type ScreenReport,
+  type ScreenRequest,
+  type TrackedVideo,
+} from "@shelter/media";
 import type { ChannelMessage, ConnectionOut, HubMessage } from "@shelter/sdk";
 import { createStore, type StoreApi } from "zustand/vanilla";
 
@@ -23,37 +33,10 @@ export function screenChannel(connection: string): string {
   return `${connection}.${SCREEN}`;
 }
 
-// The `screen` channel's messages, as `shelter_media_plugin.screen.messages` defines them.
-export type ScreenRequest = { id: number } & (
-  | { command: "play"; stream: PlayerStream }
-  | { command: "pause" | "resume" | "stop" }
-  | { command: "seek"; position: number }
-  | { command: "volume"; level?: number | null; muted?: boolean | null }
-  | { command: "select_track"; kind: "audio" | "subtitle"; track: string | null }
-);
+type Request = ScreenRequest & { id: number };
 
-export interface ScreenHello {
-  profile: "browser";
-  kind: "web";
-}
-
-export interface ScreenReport {
-  state: "idle" | "buffering" | "playing" | "paused";
-  position: number | null;
-  duration: number | null;
-  audio_track?: string | null;
-  subtitle?: string | null;
-  error: string | null;
-}
-
-export interface ScreenReply {
-  reply: number;
-  error: string | null;
-}
-
-type Out<T> = { type: "channel"; channel: string } & T;
-
-export type ScreenOut = Out<ScreenHello> | Out<ScreenReport> | Out<ScreenReply>;
+/** What this client sends on the screen channel; a reply names its request as `reply`. */
+export type ScreenOut = ChannelMessage & (ScreenHello | ScreenReport | ScreenReply);
 
 export interface Playing {
   /** Changes for every play request, so the player mounts a fresh <video>. */
@@ -133,21 +116,24 @@ export class ScreenClient {
     this.post({ profile: "browser", kind: "web" });
   }
 
-  private post(body: ScreenHello | ScreenReport | ScreenReply): void {
-    if (this.open && this.connection !== null) this.send({ type: "channel", channel: screenChannel(this.connection), ...body });
+  private post(body: ScreenHello | ScreenReport | ScreenReply, reply?: number): void {
+    if (!this.open || this.connection === null) return;
+    const head = { type: "channel", channel: screenChannel(this.connection) } as const;
+    this.send(reply === undefined ? { ...head, ...body } : { ...head, reply, ...body });
   }
 
   private handle(message: ChannelMessage): void {
     if (typeof message.id === "number" && typeof message.command === "string") {
-      this.request(message as ChannelMessage & ScreenRequest);
+      this.request(message as ChannelMessage & Request);
     } else if ("player" in message) {
-      this.state.setState({ player: typeof message.player === "string" ? message.player : null });
+      const { player } = message as ChannelMessage & ScreenAssignment;
+      this.state.setState({ player: typeof player === "string" ? player : null });
     }
   }
 
   // -- from the hub -----------------------------------------------------------------
 
-  private request(request: ScreenRequest): void {
+  private request(request: Request): void {
     if (request.command === "play") {
       if (!playable(request.stream)) return this.reply(request.id, "no stream");
       this.answerPlay("replaced by another stream");
@@ -203,7 +189,7 @@ export class ScreenClient {
   }
 
   private reply(id: number, error: string | null): void {
-    this.post({ reply: id, error });
+    this.post({ error }, id);
   }
 
   private answerPlay(error: string | null): void {

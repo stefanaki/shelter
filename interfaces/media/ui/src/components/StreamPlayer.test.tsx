@@ -4,7 +4,8 @@ import { createRef, StrictMode } from "react";
 import { afterEach, beforeEach, expect, test, vi, type MockInstance } from "vitest";
 import { HLS_MIME } from "../file";
 import { fakeMse, MSE_TYPE } from "../live-doubles";
-import { forgetStreamMethod, liveStream, type FileStream, type PlayerStream } from "../stream";
+import { forgetStreamMethod, liveStream, type PlayerStream } from "../stream";
+import type { FileStream } from "../types.gen";
 import { mediaClient } from "../testing";
 import { StreamPlayer, type Playback, type StreamPlayerHandle } from "./StreamPlayer";
 
@@ -52,6 +53,9 @@ const film = (over: Partial<FileStream> = {}): FileStream => ({
     { id: "3", label: "Burned", url: null },
   ],
   subtitle: "2",
+  item: null,
+  transcoded: false,
+  session: null,
   ...over,
 });
 

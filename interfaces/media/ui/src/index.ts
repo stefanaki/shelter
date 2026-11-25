@@ -24,14 +24,11 @@ export {
   snapshotUrl,
   useLive,
   useOnScreen,
-  type FileStream,
-  type LiveStream,
   type PictureStatus,
   type PlayerStream,
   type StreamMethod,
   type StreamState,
   type StreamStatus,
-  type SubtitleTrack,
 } from "./stream";
 export { HLS_MIME, setAudio, setSubtitle, type TrackedVideo } from "./file";
 export { isInUse, outputsOf, usePlayerOutputs, whereItPlays } from "./audio";

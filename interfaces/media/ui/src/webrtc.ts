@@ -2,16 +2,9 @@
 // Non-trickle: the offer goes to the hub once ICE gathering is done, so it's one call of the
 // media connection's `media.webrtc`; the hub hands it to go2rtc and returns the answer. The
 // media then flows straight from go2rtc's WebRTC port, encrypted.
-import { operations } from "@shelter/sdk";
+import { media } from "./operations";
 
 const GATHER_MS = 2000; // on a LAN or tailnet, host candidates are there at once
-
-// The media plugin's operation. The plugin has no UI package, so typegen writes no map of it;
-// plugins/media/tests/test_live.py pins its shape to this one until slice 34.
-interface LiveOperations {
-  "media.webrtc": { args: { source: string; offer: string }; result: { sdp: string } };
-}
-const live = operations<LiveOperations>();
 
 /** Plays stream source `source` of the media connection `connection` in `video`. Resolves
  * once the picture plays, with a function that stops it; rejects if it can't. `onLost` is
@@ -42,7 +35,7 @@ export async function playWebRtc(
     await pc.setLocalDescription(await pc.createOffer());
     await gathered(pc, signal);
     const offer = pc.localDescription?.sdp ?? "";
-    const answer = await untilAborted(live.query(connection, "media.webrtc", { source, offer }), signal);
+    const answer = await untilAborted(media.query(connection, "media.webrtc", { source, offer }), signal);
     await pc.setRemoteDescription({ type: "answer", sdp: answer.sdp });
     video.srcObject = stream;
     await playing(video, signal);

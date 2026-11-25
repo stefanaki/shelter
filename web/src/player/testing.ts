@@ -28,6 +28,8 @@ export const STREAM: FileStream = {
   subtitles: [{ id: "3", label: "English", url: "/c/media/stream/jellyfin.library/Videos/f1/3.vtt" }],
   subtitle: "3",
   item: { id: "jellyfin.library:item:f1", source: "jellyfin.library", kind: "movie", title: "The 400 Blows", subtitle: "1959" },
+  transcoded: false,
+  session: null,
 };
 
 export const LIVE: LiveStream = { kind: "live", stream_source: "webcam.desk", title: "Desk" };
