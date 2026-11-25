@@ -1,4 +1,12 @@
-# The repository does not format JavaScript or TypeScript with Prettier: the code keeps the
-# line width it reads best at, and `make check` does not check it. This keeps editors and
-# tools from rewrapping whole files.
-*
+# Prettier formats the TypeScript, JavaScript, CSS, JSON and HTML with its defaults; ruff
+# formats the Python. Generated, built and recorded files stay as their tools write them.
+*.gen.ts
+*.gen.json
+package-lock.json
+dist/
+build/
+web/e2e/baselines/
+web/test-results/
+web/playwright-report/
+# Markdown keeps compact tables, so a change to one cell does not realign the whole table.
+*.md

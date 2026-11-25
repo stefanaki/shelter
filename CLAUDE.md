@@ -37,6 +37,8 @@ the reviewer checks them.
 
 - Python 3.12+, pyright strict, ruff. The public API of `shelter-core` is fully typed, with no
   `Any`.
+- TypeScript, JavaScript, CSS and JSON: Prettier with its defaults. `make fmt` formats them;
+  `make check` checks them.
 - Dependencies point one way (architecture §3): plugins → interfaces → core, the kernel →
   core, nothing → a plugin; `@shelter/sdk` never imports `@shelter/media`.
   `scripts/check_layers.py` enforces it in `make check`.
