@@ -248,34 +248,34 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `web/scripts/pwa.test.ts` | `web/scripts/pwa.test.ts` | 5 | 0 | 0 |
 | `web/scripts/theme.test.ts` | `web/scripts/theme.test.ts` | 5 | 0 | 0 |
 | `web/scripts/typegen.test.ts` | `web/scripts/typegen.test.ts` | 3 | 0 | 0 |
-| `packages/ui/src/components/shelter/data.test.tsx` | `packages/ui/src/components/shelter/data.test.tsx` | 7 | 0 | 0 |
-| `packages/ui/src/components/shelter/lists.test.tsx` | `packages/media/src/components/lists.test.tsx` | 7 | 0 | 0 |
-| `packages/ui/src/components/shelter/List.test.tsx` | `packages/ui/src/components/shelter/List.test.tsx` | 1 | 0 | 0 |
-| `packages/ui/src/components/shelter/media-pages.test.tsx` | `packages/media/src/components/media-pages.test.tsx` | 9 | 2 | 2 |
-| `packages/ui/src/components/shelter/media.test.tsx` | `packages/media/src/components/media.test.tsx` | 20 | 2 | 0 |
-| `packages/ui/src/components/shelter/parts.test.tsx` | `packages/ui/src/components/shelter/parts.test.tsx`, `packages/media/src/components/PlayerCard.test.tsx` | 26 | 2 | 0 |
-| `packages/ui/src/components/shelter/Photo.test.tsx` | `packages/ui/src/components/shelter/Photo.test.tsx` | 1 | 0 | 0 |
-| `packages/ui/src/components/shelter/places.test.tsx` | `packages/media/src/components/MediaToolbar.test.tsx`, `packages/ui/src/components/shelter/places.test.tsx` | 7 | 0 | 0 |
-| `packages/ui/src/components/shelter/PlayerPicker.test.tsx` | `packages/media/src/components/PlayerPicker.test.tsx` | 2 | 0 | 0 |
-| `packages/ui/src/components/shelter/remote.test.tsx` | `packages/ui/src/components/shelter/repeat.test.tsx`, `packages/media/src/components/remote.test.tsx` | 10 | 0 | 0 |
-| `packages/ui/src/components/shelter/search.test.tsx` | `packages/media/src/components/search.test.tsx` | 7 | 0 | 0 |
-| `packages/ui/src/components/shelter/shelter.test.tsx` | `packages/ui/src/components/shelter/shelter.test.tsx` | 9 | 0 | 0 |
-| `packages/ui/src/components/shelter/Spectrum.test.tsx` | `packages/media/src/components/Spectrum.test.tsx` | 7 | 0 | 0 |
-| `packages/ui/src/components/shelter/StreamPlayer.test.tsx` | `packages/media/src/components/StreamPlayer.test.tsx` | 12 | 2 | 0 |
-| `packages/ui/src/components/shelter/VideoView.test.tsx` | `packages/media/src/components/VideoView.test.tsx` | 12 | 1 | 0 |
-| `packages/ui/src/forms/compound.test.tsx` | `packages/ui/src/forms/compound.test.tsx` | 27 | 0 | 0 |
-| `packages/ui/src/forms/issues.test.tsx` | `packages/ui/src/forms/issues.test.tsx` | 14 | 0 | 0 |
-| `packages/ui/src/forms/items.test.tsx` | `packages/ui/src/forms/items.test.tsx` | 26 | 0 | 0 |
-| `packages/ui/src/forms/kinds.test.tsx` | `packages/ui/src/forms/kinds.test.tsx` | 19 | 0 | 0 |
-| `packages/ui/src/forms/SchemaForm.test.tsx` | `packages/ui/src/forms/SchemaForm.test.tsx` | 21 | 0 | 0 |
-| `packages/ui/src/forms/screens.test.tsx` | `packages/ui/src/forms/screens.test.tsx` | 14 | 0 | 0 |
-| `packages/ui/src/forms/sofar.test.tsx` | `packages/ui/src/forms/sofar.test.tsx` | 10 | 0 | 0 |
-| `packages/ui/src/forms/suggest.test.tsx` | `packages/ui/src/forms/suggest.test.tsx` | 8 | 0 | 0 |
-| `packages/ui/src/media/cache.test.tsx` | `packages/media/src/cache.test.tsx` | 2 | 0 | 0 |
-| `packages/ui/src/source.test.tsx` | `packages/ui/src/query.test.tsx`, `packages/ui/src/components/shelter/data.test.tsx` | 8 | 4 | 0 |
-| `packages/ui/src/tone.test.ts` | `packages/ui/src/tone.test.ts`, `packages/media/src/tone.test.ts` | 5 | 0 | 0 |
-| `packages/ui/src/ui/markdown.test.ts` | `packages/ui/src/ui/markdown.test.ts` | 7 | 0 | 0 |
-| `packages/ui/vite.test.ts` | `packages/ui/vite.test.ts` | 2 | 0 | 0 |
+| `web/sdk/src/components/shelter/data.test.tsx` | `packages/ui/src/components/shelter/data.test.tsx` | 7 | 0 | 0 |
+| `web/sdk/src/components/shelter/lists.test.tsx` | `packages/media/src/components/lists.test.tsx` | 7 | 0 | 0 |
+| `web/sdk/src/components/shelter/List.test.tsx` | `packages/ui/src/components/shelter/List.test.tsx` | 1 | 0 | 0 |
+| `web/sdk/src/components/shelter/media-pages.test.tsx` | `packages/media/src/components/media-pages.test.tsx` | 9 | 2 | 2 |
+| `web/sdk/src/components/shelter/media.test.tsx` | `packages/media/src/components/media.test.tsx` | 20 | 2 | 0 |
+| `web/sdk/src/components/shelter/parts.test.tsx` | `packages/ui/src/components/shelter/parts.test.tsx`, `packages/media/src/components/PlayerCard.test.tsx` | 26 | 2 | 0 |
+| `web/sdk/src/components/shelter/Photo.test.tsx` | `packages/ui/src/components/shelter/Photo.test.tsx` | 1 | 0 | 0 |
+| `web/sdk/src/components/shelter/places.test.tsx` | `packages/media/src/components/MediaToolbar.test.tsx`, `packages/ui/src/components/shelter/places.test.tsx` | 7 | 0 | 0 |
+| `web/sdk/src/components/shelter/PlayerPicker.test.tsx` | `packages/media/src/components/PlayerPicker.test.tsx` | 2 | 0 | 0 |
+| `web/sdk/src/components/shelter/remote.test.tsx` | `packages/ui/src/components/shelter/repeat.test.tsx`, `packages/media/src/components/remote.test.tsx` | 10 | 0 | 0 |
+| `web/sdk/src/components/shelter/search.test.tsx` | `packages/media/src/components/search.test.tsx` | 7 | 0 | 0 |
+| `web/sdk/src/components/shelter/shelter.test.tsx` | `packages/ui/src/components/shelter/shelter.test.tsx` | 9 | 0 | 0 |
+| `web/sdk/src/components/shelter/Spectrum.test.tsx` | `packages/media/src/components/Spectrum.test.tsx` | 7 | 0 | 0 |
+| `web/sdk/src/components/shelter/StreamPlayer.test.tsx` | `packages/media/src/components/StreamPlayer.test.tsx` | 12 | 2 | 0 |
+| `web/sdk/src/components/shelter/VideoView.test.tsx` | `packages/media/src/components/VideoView.test.tsx` | 12 | 1 | 0 |
+| `web/sdk/src/forms/compound.test.tsx` | `packages/ui/src/forms/compound.test.tsx` | 27 | 0 | 0 |
+| `web/sdk/src/forms/issues.test.tsx` | `packages/ui/src/forms/issues.test.tsx` | 14 | 0 | 0 |
+| `web/sdk/src/forms/items.test.tsx` | `packages/ui/src/forms/items.test.tsx` | 26 | 0 | 0 |
+| `web/sdk/src/forms/kinds.test.tsx` | `packages/ui/src/forms/kinds.test.tsx` | 19 | 0 | 0 |
+| `web/sdk/src/forms/SchemaForm.test.tsx` | `packages/ui/src/forms/SchemaForm.test.tsx` | 21 | 0 | 0 |
+| `web/sdk/src/forms/screens.test.tsx` | `packages/ui/src/forms/screens.test.tsx` | 14 | 0 | 0 |
+| `web/sdk/src/forms/sofar.test.tsx` | `packages/ui/src/forms/sofar.test.tsx` | 10 | 0 | 0 |
+| `web/sdk/src/forms/suggest.test.tsx` | `packages/ui/src/forms/suggest.test.tsx` | 8 | 0 | 0 |
+| `web/sdk/src/media/cache.test.tsx` | `packages/media/src/cache.test.tsx` | 2 | 0 | 0 |
+| `web/sdk/src/source.test.tsx` | `packages/ui/src/query.test.tsx`, `packages/ui/src/components/shelter/data.test.tsx` | 8 | 4 | 0 |
+| `web/sdk/src/tone.test.ts` | `packages/ui/src/tone.test.ts`, `packages/media/src/tone.test.ts` | 5 | 0 | 0 |
+| `web/sdk/src/ui/markdown.test.ts` | `packages/ui/src/ui/markdown.test.ts` | 7 | 0 | 0 |
+| `web/sdk/vite.test.ts` | `packages/ui/vite.test.ts` | 2 | 0 | 0 |
 | `web/src/chat/Chat.test.tsx` | `web/src/chat/Chat.test.tsx`, `packages/ui/src/steps.test.ts` | 10 | 1 | 0 |
 | `web/src/core/agent.test.ts` | `web/src/core/agent.test.ts` | 9 | 0 | 0 |
 | `web/src/core/connection.test.ts` | `web/src/core/connection.test.ts` | 12 | 0 | 0 |
@@ -905,41 +905,41 @@ slice 39's entry of `docs/plan.md`.
 |---|---|
 | scans every plugin UI's sources but its tests, so their classes join the shell's sheet | `web/scripts/entry.test.ts`: scans every plugin and interface UI's sources but their tests, so their classes join the shell's sheet |
 
-### `packages/ui/src/components/shelter/StreamPlayer.test.tsx`
+### `web/sdk/src/components/shelter/StreamPlayer.test.tsx`
 
 | v2 case | v3 |
 |---|---|
 | without WebRTC a camera comes over the hub's MSE socket | `packages/media/src/components/StreamPlayer.test.tsx`: without WebRTC a camera comes as MSE in the body of the hub's mse route |
 | an MSE socket the hub refuses falls back to MJPEG | `packages/media/src/components/StreamPlayer.test.tsx`: an MSE route the hub refuses falls back to MJPEG |
 
-### `packages/ui/src/components/shelter/VideoView.test.tsx`
+### `web/sdk/src/components/shelter/VideoView.test.tsx`
 
 | v2 case | v3 |
 |---|---|
 | WebRTC first: one offer through the hub, then live and muted | `packages/media/src/components/VideoView.test.tsx`: WebRTC first: one offer through the media connection's operation, then live and muted |
 
-### `packages/ui/src/components/shelter/media-pages.test.tsx`
+### `web/sdk/src/components/shelter/media-pages.test.tsx`
 
 | v2 case | v3 |
 |---|---|
 | reports the trimmed text when sent, and nothing for blanks | §11 unused (the SDK's `SearchField`) |
 | takes a placeholder of its own and a length limit | §11 unused (the SDK's `SearchField`) |
 
-### `packages/ui/src/components/shelter/media.test.tsx`
+### `web/sdk/src/components/shelter/media.test.tsx`
 
 | v2 case | v3 |
 |---|---|
 | offers the players that can play the source's items, the first chosen | `packages/media/src/components/media.test.tsx`: offers the players that can play the library's items, the first chosen |
 | asks for a source's home once, and again on reload, keeping the shelves meanwhile | `packages/media/src/components/media.test.tsx`: asks for a library's home once, and again on reload, keeping the shelves meanwhile |
 
-### `packages/ui/src/components/shelter/parts.test.tsx`
+### `web/sdk/src/components/shelter/parts.test.tsx`
 
 | v2 case | v3 |
 |---|---|
 | takes its bounds from the entity's range | `packages/ui/src/components/shelter/parts.test.tsx`: takes its bounds from the Range in the entity's state |
 | is a percent for an entity without the range | `packages/ui/src/components/shelter/parts.test.tsx`: is a percent for an entity without the range: %j |
 
-### `packages/ui/src/source.test.tsx`
+### `web/sdk/src/source.test.tsx`
 
 | v2 case | v3 |
 |---|---|
