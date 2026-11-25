@@ -123,6 +123,7 @@ class FakeSpotify:
         self.playlists = [playlist(n) for n in range(60)] + [playlist(60, owner="someone")]
         self.answers: dict[str, httpx.Response] = {}
         self.down = False
+        self.token_answer: httpx.Response | None = None
         self.scope = " ".join(SCOPES)
         self.saved = {uri("track", 0), uri("album", 1)}
 
@@ -140,6 +141,8 @@ class FakeSpotify:
         if self.down:
             raise httpx.ConnectError("no route", request=request)
         host, path = request.url.host, request.url.path
+        if host == "accounts.spotify.com" and path == "/api/token" and self.token_answer:
+            return self.token_answer
         if host == "accounts.spotify.com" and path == "/api/token":
             return self._token({k: v[0] for k, v in parse_qs(request.content.decode()).items()})
         if host == "i.scdn.co":
@@ -407,6 +410,21 @@ class TestAccount:
         assert await health(kernel) is None
         assert library(kernel) == LibraryState(server="Giorgos")
         assert (await browse(kernel, node=f"{LIB}:folder:albums")).items
+
+    async def test_an_odd_token_answer_is_refused_without_quoting_it(
+        self, kernel: Kernel, spotify: FakeSpotify
+    ) -> None:
+        await add(kernel)
+        back = spotify.authorize(await login_url(kernel))
+        odd = {"access_token": {"value": "s3cret-access"}, "refresh_token": "s3cret-refresh"}
+        spotify.token_answer = httpx.Response(200, json=odd)
+
+        refused = await redirect(kernel, back)
+
+        assert refused.status_code == 502
+        assert "sent an unexpected answer" in refused.text
+        assert "s3cret" not in refused.text
+        assert await stored_token(kernel) is None
 
     async def test_the_saved_account_is_used_from_the_start(
         self, running: Kernel, spotify: FakeSpotify
@@ -748,6 +766,15 @@ class TestHome:
         assert {i.saved for i in recent.items + playlists.items} == {None}
         asked = {r.url.path: r.url.params.get("limit") for r in spotify.requests}
         assert asked["/v1/me/playlists"] == asked["/v1/me/albums"] == "20"
+
+    async def test_a_shelf_spotify_refuses_fails_the_home_with_its_reason(
+        self, running: Kernel, spotify: FakeSpotify
+    ) -> None:
+        refusal = {"error": {"status": 403, "message": "Forbidden", "reason": "DEVELOPMENT_MODE"}}
+        spotify.answers["/v1/me/albums"] = httpx.Response(403, json=refusal)
+
+        with pytest.raises(InvalidArguments, match=r"Forbidden \(DEVELOPMENT_MODE\)"):
+            await home(running)
 
     async def test_an_empty_folder_has_no_shelf(
         self, running: Kernel, spotify: FakeSpotify

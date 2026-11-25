@@ -21,7 +21,7 @@ from shelter.processes import SystemdRunner
 from shelter.sessions import Outbox
 from shelter.supervisor import Health
 from shelter.wire import ChannelMessage
-from shelter_core import Caller, ConnectionUnavailable, InvalidArguments, ShelterError
+from shelter_core import Caller, ConnectionUnavailable, InvalidArguments, Role, ShelterError
 from shelter_media import MediaItem, MediaPage, PlayerFeatures, PlayerState
 from shelter_spotify import PLUGIN
 from supervision import GUEST, OWNER, Kernel, supervising, until
@@ -716,9 +716,9 @@ def pw_record(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return args
 
 
-def watcher(kernel: Kernel, topic: str) -> tuple[SocketClient, Outbox]:
+def watcher(kernel: Kernel, topic: str, role: Role = "guest") -> tuple[SocketClient, Outbox]:
     outbox = Outbox(limit=100, full=lambda: None)
-    client = SocketClient(Client("c9", "guest phone", "guest", 0.0, None), outbox, None)
+    client = SocketClient(Client("c9", f"{role} phone", role, 0.0, None), outbox, None)
     msg = ChannelMessage.model_validate(
         {"channel": "spotify.spectrum", "do": "watch", "topic": topic}
     )
@@ -758,6 +758,23 @@ class TestSpectrum:
         args = json.loads(await asyncio.to_thread(pw_record.read_text))
         assert args[:2] == ["--raw", "--rate"]
         assert args[-3:] == ["--target", "dac", "-"]
+
+    async def test_a_guest_does_not_watch_a_player_the_owner_hid(
+        self, running: Kernel, pw_record: Path
+    ) -> None:
+        await running.supervisor.set_guests(PC, False)
+
+        guest, nothing = watcher(running, PC)
+        await asyncio.sleep(0.2)
+        running.supervisor.channels.closed(guest)
+        with pytest.raises(TimeoutError):
+            async with asyncio.timeout(0.05):
+                await nothing.take()
+
+        owner, outbox = watcher(running, PC, "owner")
+        sent = await frame(outbox)
+        running.supervisor.channels.closed(owner)
+        assert sent["topic"] == PC
 
     async def test_a_topic_that_is_not_a_soloist_player_gets_nothing(
         self, running: Kernel, pw_record: Path

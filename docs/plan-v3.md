@@ -1153,6 +1153,15 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `test_every_shipped_plugin_is_installed`.
 - **Done when:** v2's `test_screen.py`, `_watch.py` and `_web.py` pass, with `watch` as
   `play`.
+- **From 36a:** slice 39's table gains a row for each of v2's generic player steps,
+  `media.play`, `media.control`, `media.seek`, `media.volume`, `media.select_track`,
+  `media.shuffle` and `media.repeat` (v2's `Player` contract, in git at `edba7b4^`):
+  `{op: "media.<op>", args: {player: <id>, …}}` becomes `Call(target=<id>,
+  op="media.player.<op>", args={…})`, the `player` argument going; and for v2's
+  `screen.watch` (`{player: <id>, video: <camera>}`), `Call(target=<id>,
+  op="media.player.play", args={item: <camera>})`. v2's library operations
+  (`media.browse`, `search`, `detail`, `home`) were queries, and a v2 step was an action
+  only (`automation/steps.py`, in git at `edba7b4^`), so they need no row.
 - **From 16c:** v2's `web/e2e/cards.spec.ts` draws the `screen.tv` "Living room TV" player
   card at each size; it returns here, on the fake hub of slice 16c, with its entity in
   `SIZED`.
@@ -1332,3 +1341,4 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   | `{op: "spotify.save", args: {source: <id>, item, saved}}` | `Call(target=<id>, op="spotify.library.save", args={item, saved})`; the `source` argument goes |
   | `{op: "spotify.add_to_queue", args: {player: <id>, item}}` | `Call(target=<id>, op="spotify.player.add_to_queue", args={item})`; the `player` argument goes |
   | `{op: "spotify.activate", args: {player: <id>}}` | `Call(target=<id>, op="spotify.player.activate", args={})`; the `player` argument goes |
+  | `{op: "spotify.queue", args: {player: <id>}}` | `Call(target=<id>, op="spotify.player.queue", args={})`; the `player` argument goes |
