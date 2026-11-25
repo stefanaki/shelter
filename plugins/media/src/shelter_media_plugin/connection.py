@@ -29,6 +29,7 @@ from shelter_media_plugin.live import STREAM_SOURCE, LiveFeeds
 from shelter_media_plugin.machine import LocalMachine, Machine
 from shelter_media_plugin.relay import asked, passed_on
 from shelter_media_plugin.settings import MediaSettings
+from shelter_media_plugin.viewers import Viewers
 
 IMAGE_TIMEOUT = 10.0
 # v2's bound for a source starting a transcode. The proxy bounds `relay` at 10 s until
@@ -71,6 +72,7 @@ class Media(Connection[MediaSettings]):
             log=self.log,
         )
         self._live = LiveFeeds(self.hub, self._engine, self.log)
+        self._viewers = Viewers(self._live, self._engine, self.log)
         self.route("image/{library}/{ref:path}", self._image, guests=True, timeout=IMAGE_TIMEOUT)
         self.route("stream/{source}/{path:path}", self._stream, guests=True, timeout=STREAM_TIMEOUT)
         self.route("live/{source}/mse", self._mse, guests=True, timeout=LIVE_TIMEOUT)
@@ -104,7 +106,7 @@ class Media(Connection[MediaSettings]):
         caller: Caller,
     ) -> WebRtcAnswer:
         found = self._visible(STREAM_SOURCE, source, caller)
-        return WebRtcAnswer(sdp=await self._live.webrtc(found, offer))
+        return WebRtcAnswer(sdp=await self._viewers.webrtc(found, offer))
 
     async def _image(self, request: RouteRequest) -> RouteResponse:
         library_id, ref = request.values["library"], request.values["ref"]
@@ -135,19 +137,19 @@ class Media(Connection[MediaSettings]):
         if not CODECS.fullmatch(codecs):
             raise InvalidArguments("codecs must list the player's MSE codecs, e.g. avc1.640029")
         source = self._visible(STREAM_SOURCE, request.values["source"], request.caller)
-        stream = await self._live.mse(source, codecs)
+        stream = await self._viewers.mse(source, codecs)
         headers = {"content-type": stream.content_type, **LIVE_HEADERS}
         return RouteResponse(200, headers, stream.chunks, stream.close)
 
     async def _mjpeg(self, request: RouteRequest) -> RouteResponse:
         source = self._visible(STREAM_SOURCE, request.values["source"], request.caller)
-        stream = await self._live.mjpeg(source)
+        stream = await self._viewers.mjpeg(source)
         headers = {"content-type": stream.content_type, **LIVE_HEADERS}
         return RouteResponse(200, headers, stream.chunks, stream.close)
 
     async def _snapshot(self, request: RouteRequest) -> RouteResponse:
         source = self._visible(STREAM_SOURCE, request.values["source"], request.caller)
-        jpeg = await self._live.snapshot(source)
+        jpeg = await self._viewers.snapshot(source)
         return RouteResponse(200, {"content-type": "image/jpeg", **LIVE_HEADERS}, jpeg)
 
     def _visible[E: Entity[State]](self, type: type[E], entity_id: str, caller: Caller) -> E:

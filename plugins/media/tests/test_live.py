@@ -30,9 +30,16 @@ from live_home import (
     until,
 )
 from pydantic import JsonValue
-from shelter_core import Connection, NotFound, OperationFailed, Plugin, Settings
+from shelter_core import (
+    Connection,
+    ConnectionUnavailable,
+    NotFound,
+    OperationFailed,
+    Plugin,
+    Settings,
+)
 from shelter_media import Feed, StreamStatus
-from shelter_media_plugin import live
+from shelter_media_plugin import PLUGIN, live, viewers
 from shelter_media_plugin.engine import EngineStatus, LiveBody
 from shelter_media_plugin.go2rtc_config import MJPEG
 
@@ -46,7 +53,7 @@ def quick(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(live, "DEBOUNCE", 0.05)
     monkeypatch.setattr(live, "POLL_EVERY", 0.02)
     monkeypatch.setattr(live, "RETRY_SYNC", 0.02)
-    monkeypatch.setattr(live, "WARM_UP", 0.05)
+    monkeypatch.setattr(viewers, "WARM_UP", 0.05)
 
 
 @pytest.fixture
@@ -173,8 +180,8 @@ async def test_a_failed_engine_call_is_the_error_until_it_streams(home: Home) ->
 async def test_an_engine_that_does_not_answer_is_the_stream_s_error(
     home: Home, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(live, "OPEN_TIMEOUT", 0.05)
-    monkeypatch.setattr(live, "WARM_UP", 0.0)
+    monkeypatch.setattr(viewers, "OPEN_TIMEOUT", 0.05)
+    monkeypatch.setattr(viewers, "WARM_UP", 0.0)
 
     home.go2rtc.frame = httpx.Response(200, stream=_Slow())
     assert (await home.snapshot()).status_code == 504
@@ -307,6 +314,10 @@ async def test_a_stopped_camera_is_unavailable_to_owners_and_unknown_to_guests(
     await home.kernel.until_status("cams", "error")
     assert (await home.snapshot(DESK, "owner")).status_code == 503
     assert (await home.snapshot(DESK, "guest")).status_code == 404
+    with pytest.raises(ConnectionUnavailable):
+        await home.webrtc(DESK, "owner")
+    with pytest.raises(NotFound):
+        await home.webrtc(DESK, "guest")
 
 
 async def test_when_the_media_connection_stops_its_sources_hear_it(home: Home) -> None:
@@ -317,6 +328,17 @@ async def test_when_the_media_connection_stops_its_sources_hear_it(home: Home) -
 
 
 # -- the routes ------------------------------------------------------------------------
+
+
+def test_media_webrtc_takes_and_gives_what_the_web_client_sends() -> None:
+    # `@shelter/media`'s webrtc.ts writes this operation's type by hand, until typegen gives
+    # it the media connection's operations (slice 34).
+    spec = PLUGIN.operations["media.webrtc"]
+    assert spec.meta.kind == "query"
+    assert spec.params == ("source", "offer")
+    result = spec.result.json_schema()
+    assert result["required"] == ["sdp"]
+    assert list(result["properties"]) == ["sdp"]
 
 
 async def test_the_mjpeg_body_from_go2rtc_closes_once_it_is_read(home: Home) -> None:

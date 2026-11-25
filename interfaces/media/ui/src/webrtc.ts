@@ -6,7 +6,8 @@ import { operations } from "@shelter/sdk";
 
 const GATHER_MS = 2000; // on a LAN or tailnet, host candidates are there at once
 
-// The media plugin's operation. The plugin has no UI package, so typegen writes no map of it.
+// The media plugin's operation. The plugin has no UI package, so typegen writes no map of it;
+// plugins/media/tests/test_live.py pins its shape to this one until slice 34.
 interface LiveOperations {
   "media.webrtc": { args: { source: string; offer: string }; result: { sdp: string } };
 }
@@ -57,7 +58,7 @@ function untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
     const abort = () => reject(new DOMException("aborted", "AbortError"));
     if (signal.aborted) abort();
     signal.addEventListener("abort", abort);
-    work.then(resolve, reject);
+    work.then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
   });
 }
 

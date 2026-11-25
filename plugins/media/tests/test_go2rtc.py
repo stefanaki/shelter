@@ -36,7 +36,7 @@ from live_home import (
 )
 from shelter_core import OperationFailed
 from shelter_media import Feed
-from shelter_media_plugin import live
+from shelter_media_plugin import live, viewers
 from shelter_media_plugin.go2rtc import HASH_ENV, NO_FFMPEG
 from shelter_media_plugin.go2rtc_config import (
     MJPEG,
@@ -139,7 +139,7 @@ def quick(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(live, "DEBOUNCE", 0.02)
     monkeypatch.setattr(live, "POLL_EVERY", 0.02)
     monkeypatch.setattr(live, "RETRY_SYNC", 0.02)
-    monkeypatch.setattr(live, "WARM_UP", 0.05)
+    monkeypatch.setattr(viewers, "WARM_UP", 0.05)
 
 
 @pytest.fixture
@@ -315,7 +315,7 @@ async def test_mse_waits_for_go2rtcs_type_within_a_bound(
     machine: FakeMachine,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(live, "OPEN_TIMEOUT", 0.2)
+    monkeypatch.setattr(viewers, "OPEN_TIMEOUT", 0.2)
     async with with_mse(tmp_path, go2rtc, systemd, machine) as (home, socket):
         socket.first = None
         socket.then = []

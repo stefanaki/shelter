@@ -9,7 +9,7 @@ source that cannot be watched now refuses the viewer with its own error.
 import asyncio
 import contextlib
 import logging
-from collections.abc import AsyncIterator, Awaitable, Mapping
+from collections.abc import Mapping
 
 from shelter_core import (
     Change,
@@ -17,28 +17,23 @@ from shelter_core import (
     EntityAdded,
     EntityRemoved,
     Hub,
-    NotFound,
-    OperationFailed,
-    OperationTimeout,
     ShelterError,
     State,
     describe_error,
 )
 from shelter_media import Feed, Library, PlayerProfile, StreamRequest, StreamSource
 
-from shelter_media_plugin.engine import Engine, EngineStatus, LiveBody
+from shelter_media_plugin.engine import Engine, EngineStatus
 from shelter_media_plugin.watched import Watched
 
 OFF = "live pictures are off: the media connection is not running"
 SYNC_TIMEOUT = 60.0  # the engine may restart its process
 STATUS_TIMEOUT = 5.0
-OPEN_TIMEOUT = 20.0  # an answer, the first bytes or a picture from a cold feed
 RETRY_SYNC = 5.0
 DEBOUNCE = 1.0  # quiet before the engine's list is rewritten
 POLL_EVERY = 2.0  # status reads while something streams
 KICK_FOR = 15.0  # after a request to watch, poll this long anyway
 SETTLE_WAIT = 20.0  # the first sync waits this long at most for the sources to come
-WARM_UP = 1.0  # a cold camera runs this long before a snapshot
 
 # What the engine takes in: a feed is raw, so the profile only names the engine.
 ENGINE_PROFILE = PlayerProfile(
@@ -84,12 +79,39 @@ class LiveFeeds:
         finally:
             self._stopped.set()
 
+    @property
+    def first_sync(self) -> asyncio.Event:
+        """Set once the first sync after the start has run. Only waited on outside."""
+        return self._first_sync
+
+    @property
+    def stopped(self) -> asyncio.Event:
+        """Set once `serve` has ended: no sync is coming. Only waited on outside."""
+        return self._stopped
+
+    def is_live(self, source_id: str) -> bool:
+        """`source_id` is a stream source with a picture of its own."""
+        return source_id in self._live_sources()
+
+    async def take(self, source_id: str, feed: Feed) -> Watched:
+        """`feed` of the source a viewer asks for, in the engine before it returns."""
+        self._learn(source_id, feed)
+        if self._synced is None or self._synced.get(source_id) != feed:
+            with contextlib.suppress(Exception):
+                await self._sync()
+        if self._engine.problem:
+            raise ConnectionUnavailable(self._engine.problem)
+        if self._synced is None or source_id not in self._synced:
+            raise ConnectionUnavailable(f"{source_id}: the engine does not have its feed yet")
+        self._wake()
+        return self._feeds[source_id]
+
     async def off(self) -> None:
         """Tell every source that nothing streams it now."""
         for source_id, watched in list(self._feeds.items()):
             watched.status = EngineStatus(False)
             watched.failed = OFF
-            await self._tell(source_id, watched)
+            await self.tell(source_id, watched)
 
     # -- the feeds --
 
@@ -231,7 +253,7 @@ class LiveFeeds:
 
     # -- the sources' status --
 
-    async def _tell(self, source_id: str, watched: Watched) -> None:
+    async def tell(self, source_id: str, watched: Watched) -> None:
         status = watched.stream_status(self._engine.problem)
         if status == watched.told:
             return
@@ -244,91 +266,4 @@ class LiveFeeds:
 
     async def _tell_all(self) -> None:
         for source_id, watched in list(self._feeds.items()):
-            await self._tell(source_id, watched)
-
-    # -- watching (the live routes) --
-
-    async def _open(self, source: StreamSource[State]) -> Watched:
-        """The source's feed, in the engine, if it may be watched now."""
-        if source.id not in self._live_sources():
-            raise NotFound(f"{source.id} has no live picture")
-        # Before the first sync, a viewer's feed would hand the engine part of the list; and
-        # the feed is read after it, so it is no older than the one the sync asked for.
-        await self._until_first_sync()
-        stream = await source.stream(OWN_PICTURE)
-        if not isinstance(stream, Feed):
-            raise NotFound(f"{source.id} has no live picture")
-        self._learn(source.id, stream)
-        if self._synced is None or self._synced.get(source.id) != stream:
-            with contextlib.suppress(Exception):
-                await self._sync()
-        if self._engine.problem:
-            raise ConnectionUnavailable(self._engine.problem)
-        if self._synced is None or source.id not in self._synced:
-            raise ConnectionUnavailable(f"{source.id}: the engine does not have its feed yet")
-        self._wake()
-        return self._feeds[source.id]
-
-    async def _until_first_sync(self) -> None:
-        """Wait for the first sync, or raise `OFF` if the connection stops first."""
-        async with asyncio.TaskGroup() as tasks:
-            synced = tasks.create_task(self._first_sync.wait())
-            stopped = tasks.create_task(self._stopped.wait())
-            await asyncio.wait([synced, stopped], return_when=asyncio.FIRST_COMPLETED)
-            synced.cancel()
-            stopped.cancel()
-        if not self._first_sync.is_set():
-            raise ConnectionUnavailable(OFF)
-
-    async def webrtc(self, source: StreamSource[State], offer: str) -> str:
-        watched = await self._open(source)
-        return await self._guard(source.id, watched, self._engine.webrtc(source.id, offer))
-
-    async def mse(self, source: StreamSource[State], codecs: str) -> LiveBody:
-        watched = await self._open(source)
-        body = await self._guard(source.id, watched, self._engine.mse(source.id, codecs))
-        chunks = self._until_failure(source.id, watched, body.chunks)
-        return LiveBody(chunks, body.content_type, body.close)
-
-    async def mjpeg(self, source: StreamSource[State]) -> LiveBody:
-        watched = await self._open(source)
-        return await self._guard(source.id, watched, self._engine.mjpeg(source.id))
-
-    async def snapshot(self, source: StreamSource[State]) -> bytes:
-        watched = await self._open(source)
-        warm_up = 0.0 if watched.status.streaming else WARM_UP
-        work = self._engine.snapshot(source.id, warm_up)
-        return await self._guard(source.id, watched, work, warm_up)
-
-    async def _guard[T](
-        self, source_id: str, watched: Watched, work: Awaitable[T], extra: float = 0.0
-    ) -> T:
-        """An engine call, bounded; its failure is the stream's error until it streams."""
-        try:
-            async with asyncio.timeout(OPEN_TIMEOUT + extra):
-                return await work
-        except Exception as err:
-            # An engine that cannot do it says so with `OperationFailed`; other refusals
-            # (e.g. `NotFound`) are not the stream's fault.
-            if isinstance(err, ShelterError) and not isinstance(err, OperationFailed):
-                raise
-            message = "the engine did not answer" if isinstance(err, TimeoutError) else None
-            watched.failed = message or describe_error(err)
-            await self._tell(source_id, watched)
-            self._log.warning("stream %s: %s", source_id, watched.failed)
-            failure = OperationTimeout if isinstance(err, TimeoutError) else OperationFailed
-            raise failure(f"{source_id}: {watched.failed}") from err
-
-    async def _until_failure(
-        self, source_id: str, watched: Watched, chunks: AsyncIterator[bytes]
-    ) -> AsyncIterator[bytes]:
-        """`chunks` until they end or fail. A GET body cannot say why it broke off, so a
-        failure ends it and is the stream's error, which the viewer reads in the source's
-        state."""
-        try:
-            async for chunk in chunks:
-                yield chunk
-        except Exception as err:
-            watched.failed = describe_error(err)
-            self._log.warning("stream %s broke off: %s", source_id, watched.failed)
-            await self._tell(source_id, watched)
+            await self.tell(source_id, watched)

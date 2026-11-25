@@ -1251,6 +1251,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   a stream), as `@shelter/media`'s `mse.ts` does. A refusal is the HTTP status and the
   hub's error body. A body that breaks off has no close reason: the TV app shows the
   stream source's `error` from its state instead, as `VideoView` does.
+- **From 32b:** typegen gives `@shelter/media` the media connection's operations
+  (`media.webrtc`; the plugin has no UI package of its own), and the hand-written
+  `LiveOperations` in `interfaces/media/ui/src/webrtc.ts` goes, with the test that pins it,
+  `test_media_webrtc_takes_and_gives_what_the_web_client_sends`.
 
 ### 35. Jellyfin
 - **Build:** the library on `Library`, `set_played`, the relay, the page and cards. Its
