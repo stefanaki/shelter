@@ -885,9 +885,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Architecture:** §4.5, §7.1.
 - **From v2:** `hub/…/agent/channel.py`, `admin.py`, `wire.py`, with
   `test_agent_channel.py`.
-- **Operations:** v2's kernel operations `agent.runs`, `agent.conversations`,
-  `agent.conversation`, `agent.delete_conversation`, `agent.facts` and `agent.forget`
-  become operations of the agent's connection, owner-only and no agent tools. Their ids
+- **Operations:** v2's kernel operations `agent.runs` (dropped in 38b and 38c, §11),
+  `agent.conversations`, `agent.conversation`, `agent.delete_conversation`, `agent.facts`
+  and `agent.forget` become operations of the agent's connection, owner-only and no agent tools. Their ids
   stay; their target is the agent connection. A fact's id is a string (22a).
 - **From 22b:** the channel implements the run's `Relay` (`shelter_agent.run`): `emit`
   sends each `AgentEvent`, and `confirm` asks the client to approve a call (with
