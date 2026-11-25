@@ -377,12 +377,14 @@ desktop / tablet (md and up)                 phone
   falls back to the kept one, and never touches `/api` or a connection's routes (`/c/`). It
   also shows push notifications.
   The shell registers it on a secure origin.
-- **Mini-player:** shown while any player the client sees is playing or paused: art, title,
+- **Mini-player:** shown while a media connection runs and any player the client sees is
+  playing or paused: art, title,
   where it plays, play/pause, and a switcher when several play. Hidden in the chat. On the
   phone it is a line above the tab bar that opens that player's detail. From `md` it is a
   pill in the middle of the header; the two sides of the header grow alike, so it stays
-  centred while the actions fit. The pill opens the same detail body in a Popover under it,
-  capped to the space below, which scrolls.
+  centred while the actions fit. The pill opens the same detail body (`EntityDetail`, whose
+  `close` closes the popover) in a Popover under it, capped to the space below, which
+  scrolls.
 - **Command palette:** ⌘K (Ctrl K), or the header's search button: an icon on the phone,
   a search field look with the shortcut from `md`. shadcn Command over pages, entities
   (opens the detail, with the icon of the entry that draws it), scenes (runs them) and
@@ -641,11 +643,14 @@ desktop / tablet (md and up)                 phone
 
 ### 8.6 The player
 
-- **This device plays.** The shell opens the `screen` channel as a `web` client while it
-  runs, so the hub makes it a player (architecture §6.3). What the hub sends there plays in
-  a layer over the whole app, on `StreamPlayer`: the title, full screen and close at the
-  top; the player's own `SeekBar`, `PlayerControls` and an audio and subtitle menu at the
-  bottom, which act through the hub as on any player. The bars hide after 3 s of playing
+- **This device plays.** While a media connection runs, the shell opens its `screen` channel
+  (`media.screen`) as a `web` client with the `browser` profile, on each socket and each
+  start of the connection, so the media connection makes this client a player of its own
+  (architecture §7.2); its id is `MediaClientContext.ownPlayer`. What the media connection
+  sends there plays in a layer over the whole app, which closes an open detail first, on
+  `StreamPlayer`: the title, full screen and close at the top; the player's own `SeekBar`,
+  `PlayerControls` and an audio and subtitle menu at the bottom, which act through the hub
+  as on any player. The bars hide after 3 s of playing
   without the pointer moving. A camera starts muted, since no browser holds a muted start
   for a tap, with a sound button at the top.
 - **Play on….** A button at the top sends what plays here to another player that can

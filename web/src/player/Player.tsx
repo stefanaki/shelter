@@ -1,18 +1,10 @@
-// The full-screen player of this client's own media player (architecture §6.3, docs/ui.md
-// §8.6): what the hub sends on the `screen` channel plays here, through the SDK's
-// StreamPlayer. Its bar holds the player's own controls (SeekBar, PlayerControls, tracks),
+// The full-screen player of this client's own media player (architecture §7.2, docs/ui.md
+// §8.6): what the media connection sends on its `screen` channel plays here, through
+// `@shelter/media`'s StreamPlayer. Its bar holds the player's own controls (SeekBar, PlayerControls, tracks),
 // which act through the hub as on any player. The keys, the play button a blocked start
 // needs and the lock screen act on the <video> at once; its reports tell the hub.
-import {
-  IconButton,
-  IDLE_PLAYBACK,
-  PlayerControls,
-  SeekBar,
-  Spinner,
-  StreamPlayer,
-  type Playback,
-  type StreamPlayerHandle,
-} from "@shelter/sdk";
+import { IDLE_PLAYBACK, PlayerControls, SeekBar, StreamPlayer, type Playback, type StreamPlayerHandle } from "@shelter/media";
+import { IconButton, Spinner } from "@shelter/sdk";
 import { ArrowsInIcon, ArrowsOutIcon, PlayIcon, SpeakerHighIcon, SpeakerXIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
@@ -33,7 +25,7 @@ export function WebPlayer() {
 
 function Overlay({ playing }: { playing: Playing }) {
   const t = useHub((s) => s.t);
-  const own = useHub((s) => s.ownPlayer);
+  const own = useStore(screenClient.state, (s) => s.player);
   const entity = useHub((s) => (own ? s.entities[own] : undefined));
   const player = useRef<StreamPlayerHandle | null>(null);
   const [playback, setPlayback] = useState<Playback>(IDLE_PLAYBACK);
@@ -42,7 +34,8 @@ function Overlay({ playing }: { playing: Playing }) {
   const [muted, setMuted] = useState(playing.stream.kind === "live");
   const bar = useBar(playback.state === "playing");
   const stream = playing.stream;
-  const title = stream.item?.title ?? stream.title ?? "";
+  const item = stream.kind === "url" ? stream.item : null;
+  const title = stream.kind === "url" ? (item?.title ?? "") : stream.title;
 
   const reports = useReports();
   const onPlayback = (p: Playback) => {
@@ -126,7 +119,7 @@ function Overlay({ playing }: { playing: Playing }) {
       <div className={`relative flex items-start gap-3 bg-linear-to-b from-background/80 to-transparent p-4 transition-opacity ${bar.shown ? "opacity-100" : "opacity-0"}`}>
         <div className="flex min-w-0 flex-1 flex-col">
           <h2 className="truncate text-lg font-semibold">{title}</h2>
-          {stream.item?.subtitle && <p className="truncate text-sm text-muted-foreground">{stream.item.subtitle}</p>}
+          {item?.subtitle && <p className="truncate text-sm text-muted-foreground">{item.subtitle}</p>}
         </div>
         {stream.kind === "live" && (
           <IconButton

@@ -1,25 +1,35 @@
+import { mediaClient } from "@shelter/media/testing";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi, type MockInstance } from "vitest";
-import type { Connection } from "../core/connection";
 import { screenClient, useConnectionForTests, useHub } from "../core/hub";
+import { connection, synced, thing } from "../core/testing";
 import { useDetail } from "../host/Detail";
 import { WebPlayer } from "./Player";
-import { HELLO, LIVE, request, STREAM } from "./testing";
+import { HELLO, LIVE, MEDIA, request, SCREEN_CHANNEL, STREAM } from "./testing";
+
+const OWN = "media.phone";
 
 let sent: Record<string, unknown>[];
-let calls: [string, Record<string, unknown>][];
+let calls: [string, string, object][];
 let play: MockInstance<() => Promise<void>>;
+
+function renderPlayer() {
+  return render(<WebPlayer />, { wrapper: mediaClient({ ownPlayer: OWN }) });
+}
 
 beforeEach(() => {
   sent = [];
   calls = [];
   useConnectionForTests({
-    send: (msg: Record<string, unknown>) => void sent.push(msg),
-    call: (op: string, args: Record<string, unknown>) => {
-      calls.push([op, args]);
+    send: (message: object) => {
+      sent.push(message as Record<string, unknown>);
+      return true;
+    },
+    call: (target: string, op: string, args: object) => {
+      calls.push([target, op, args]);
       return Promise.resolve(null);
     },
-  } as unknown as Connection);
+  });
   // jsdom has no media playback.
   play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
@@ -27,13 +37,17 @@ beforeEach(() => {
   vi.spyOn(HTMLMediaElement.prototype, "canPlayType").mockReturnValue("");
   act(() => {
     screenClient.hubMessage(HELLO);
-    screenClient.hubMessage({ type: "channel", channel: "screen", player: "screen.phone" });
+    screenClient.setConnection(MEDIA);
+    screenClient.hubMessage({ type: "channel", channel: SCREEN_CHANNEL, player: OWN });
   });
   sent = [];
 });
 
 afterEach(() => {
-  act(() => screenClient.ended());
+  act(() => {
+    screenClient.ended();
+    screenClient.setConnection(null);
+  });
   useConnectionForTests(null);
   vi.restoreAllMocks();
 });
@@ -42,14 +56,14 @@ const replies = () => sent.filter((m) => "reply" in m);
 const states = () => sent.flatMap((m) => ("state" in m ? [m.state] : []));
 
 function playFilm() {
-  render(<WebPlayer />);
+  renderPlayer();
   act(() => screenClient.hubMessage(request(1, "play", { stream: STREAM })));
   const video = document.querySelector<HTMLVideoElement>("[data-web-player] video")!;
   return video;
 }
 
 test("nothing shows until the hub sends something to play", () => {
-  render(<WebPlayer />);
+  renderPlayer();
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
@@ -63,7 +77,7 @@ test("a play from the hub fills the screen and is answered once the video plays"
   Object.defineProperty(video, "paused", { configurable: true, value: false });
   act(() => void video.dispatchEvent(new Event("playing")));
 
-  expect(replies()).toEqual([{ type: "channel", channel: "screen", reply: 1, error: null }]);
+  expect(replies()).toEqual([{ type: "channel", channel: SCREEN_CHANNEL, reply: 1, error: null }]);
   expect(states()).toEqual(["playing"]);
 });
 
@@ -72,7 +86,7 @@ test("a start the browser blocks waits for a tap, and the hub hears it is paused
   playFilm();
 
   const button = await screen.findByRole("button", { name: "Play" });
-  expect(replies()).toEqual([{ type: "channel", channel: "screen", reply: 1, error: null }]);
+  expect(replies()).toEqual([{ type: "channel", channel: SCREEN_CHANNEL, reply: 1, error: null }]);
   expect(states()).toEqual(["paused"]);
 
   fireEvent.click(button);
@@ -114,13 +128,13 @@ test("a video that can't play says why, and the hub hears the failure", async ()
 
   act(() => void video.dispatchEvent(new Event("error")));
 
-  expect(replies()).toEqual([{ type: "channel", channel: "screen", reply: 1, error: "media error ?" }]);
+  expect(replies()).toEqual([{ type: "channel", channel: SCREEN_CHANNEL, reply: 1, error: "media error ?" }]);
   expect(states().at(-1)).toBe("idle");
 });
 
 test("a camera plays live, with no position", async () => {
   vi.stubGlobal("RTCPeerConnection", undefined);
-  render(<WebPlayer />);
+  renderPlayer();
   act(() => screenClient.hubMessage(request(2, "play", { stream: LIVE })));
 
   const img = await waitFor(() => {
@@ -128,7 +142,7 @@ test("a camera plays live, with no position", async () => {
     expect(found).not.toBeNull();
     return found!;
   });
-  expect(img.getAttribute("src")).toMatch(/^\/api\/video\/webcam\.desk\/mjpeg/);
+  expect(img.getAttribute("src")).toMatch(/^\/c\/media\/live\/webcam\.desk\/mjpeg/);
   expect(screen.getByRole("dialog", { name: "Desk" })).toBeTruthy();
   // Muted, so no browser holds it for a tap; the person turns the sound on.
   fireEvent.click(screen.getByRole("button", { name: "Turn the sound on" }));
@@ -148,38 +162,31 @@ test("full screen takes the whole page, so the tracks menu and tooltips show in 
   expect(requestFullscreen.mock.contexts[0]).toBe(document.documentElement);
 });
 
-function entity(id: string, type: string, name: string, capabilities: string[]) {
-  const [connection = id] = id.split(".");
-  return { id, plugin: connection, connection, type, name, capabilities, options: {}, ranges: {}, guests: true, state: { value: { state: "idle" }, status: "live" as const, at: 0 } };
-}
+const SCREEN_TYPES = ["media.screen", "media.player"];
+const SCREEN_STATE = { state: "idle", features: { streams: true, seek: true, stop: true } };
 
 function home() {
-  const screens = ["play", "stream"];
-  act(() =>
-    useHub.getState().handle({
-      type: "sync",
-      connections: [],
-      pages: [],
-      entities: [
-        entity("jellyfin.library", "media_source", "Jellyfin", ["browse", "stream"]),
-        entity("screen.phone", "media_player", "Phone", screens),
-        entity("screen.tv", "media_player", "Living room", screens),
-      ],
-    }),
-  );
+  const things = [
+    thing("jellyfin.library", { features: { streams: true } }, { name: "Jellyfin", types: ["jellyfin.library", "media.library"] }),
+    thing(OWN, SCREEN_STATE, { name: "Phone", types: SCREEN_TYPES }),
+    thing("media.tv", SCREEN_STATE, { name: "Living room", types: SCREEN_TYPES }),
+  ];
+  act(() => {
+    for (const message of synced(things, [connection("jellyfin"), connection(MEDIA)])) useHub.getState().handle(message);
+  });
 }
 
 test("Play on… sends a camera to another screen, and closes here", async () => {
   vi.stubGlobal("RTCPeerConnection", undefined);
   home();
-  render(<WebPlayer />);
+  renderPlayer();
   act(() => screenClient.hubMessage(request(2, "play", { stream: LIVE })));
 
   fireEvent.click(screen.getByRole("button", { name: "Play on…" }));
   expect(screen.getAllByRole("radio").map((r) => r.getAttribute("aria-label"))).toEqual(["Living room"]); // not this device
   fireEvent.click(screen.getByRole("button", { name: "Play" }));
 
-  expect(calls).toEqual([["screen.watch", { player: "screen.tv", video: "webcam.desk" }]]);
+  expect(calls).toEqual([["media.tv", "media.player.play", { item: "webcam.desk", resume: true }]]);
   expect(screen.queryByRole("dialog", { name: "Desk" })).toBeNull();
   vi.unstubAllGlobals();
 });
@@ -193,13 +200,13 @@ test("Play on… stops the film here and plays it there", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Play" }));
 
   expect(states().at(-1)).toBe("idle");
-  expect(calls).toEqual([["media.play", { player: "screen.tv", item: "jellyfin.library:item:f1", resume: true }]]);
+  expect(calls).toEqual([["media.tv", "media.player.play", { item: "jellyfin.library:item:f1", resume: true }]]);
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 test("opening the player closes a detail, which would sit over it", () => {
   act(() => useDetail.getState().open("webcam.desk"));
-  render(<WebPlayer />);
+  renderPlayer();
 
   act(() => screenClient.hubMessage(request(1, "play", { stream: STREAM })));
 

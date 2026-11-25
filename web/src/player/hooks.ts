@@ -1,6 +1,6 @@
 // The player's ties to the hub and to the device: its reports on the `screen` channel, the
 // bars that hide, the keys, and the lock screen's controls (Media Session).
-import { imageUrl, type Playback } from "@shelter/sdk";
+import { imageUrl, useMediaConnection, type Playback } from "@shelter/media";
 import { useEffect, useRef, useState } from "react";
 import { screenClient } from "../core/hub";
 import type { Playing } from "./screen";
@@ -74,13 +74,15 @@ interface SessionActions {
 export function useMediaSession(playing: Playing, actions: SessionActions) {
   const latest = useRef(actions);
   latest.current = actions;
+  const connection = useMediaConnection();
   useEffect(() => {
     const session = typeof navigator !== "undefined" ? navigator.mediaSession : undefined;
     if (!session || typeof MediaMetadata === "undefined") return;
-    const item = playing.stream.item;
-    const art = item ? imageUrl(item.source, item.image, 512) : null;
+    const stream = playing.stream;
+    const item = stream.kind === "url" ? stream.item : null;
+    const art = item && connection ? imageUrl(connection, item.source, item.image, 512) : null;
     session.metadata = new MediaMetadata({
-      title: item?.title ?? playing.stream.title ?? "",
+      title: item?.title ?? (stream.kind === "live" ? stream.title : ""),
       artist: item?.subtitle ?? "",
       artwork: art ? [{ src: art, sizes: "512x512" }] : [],
     });
@@ -108,5 +110,5 @@ export function useMediaSession(playing: Playing, actions: SessionActions) {
         }
       }
     };
-  }, [playing]);
+  }, [playing, connection]);
 }

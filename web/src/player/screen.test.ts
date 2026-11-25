@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PLAY_TIMEOUT_MS, ScreenClient, type ScreenOut } from "./screen";
-import { fakeVideo, HELLO, LIVE, request as req, STREAM } from "./testing";
+import { connection } from "../core/testing";
+import { mediaConnection, PLAY_TIMEOUT_MS, ScreenClient, type ScreenOut } from "./screen";
+import { fakeVideo, HELLO, LIVE, MEDIA, request as req, SCREEN_CHANNEL, STREAM } from "./testing";
 
-const SCREEN = { type: "channel", channel: "screen" } as const;
+const SCREEN = { type: "channel", channel: SCREEN_CHANNEL } as const;
+const OPEN = { ...SCREEN, profile: "browser", kind: "web" };
 
 describe("ScreenClient", () => {
   let sent: ScreenOut[];
@@ -11,6 +13,7 @@ describe("ScreenClient", () => {
     sent = [];
     client = new ScreenClient((m) => sent.push(m));
     client.hubMessage(HELLO);
+    client.setConnection(MEDIA);
     sent = [];
   });
   afterEach(() => {
@@ -23,13 +26,32 @@ describe("ScreenClient", () => {
 
   it("says it is a web client at each hub hello, and learns its player", () => {
     client.hubMessage(HELLO);
-    expect(sent).toEqual([{ ...SCREEN, profile: "browser", kind: "web" }]);
-    client.hubMessage({ ...SCREEN, player: "screen.phone" });
-    expect(state().player).toBe("screen.phone");
-    client.hubMessage({ type: "channel", channel: "pairing", player: "screen.other" });
-    expect(state().player).toBe("screen.phone");
+    expect(sent).toEqual([OPEN]);
+    client.hubMessage({ ...SCREEN, player: "media.phone" });
+    expect(state().player).toBe("media.phone");
+    client.hubMessage({ type: "channel", channel: "pairing", player: "media.other" });
+    expect(state().player).toBe("media.phone");
     client.disconnected();
     expect(state().player).toBeNull();
+  });
+
+  it("opens the channel once a media connection runs, and again on another", () => {
+    const fresh = new ScreenClient((m) => sent.push(m));
+    sent = [];
+    fresh.hubMessage(HELLO);
+    expect(sent).toEqual([]);
+    fresh.setConnection(MEDIA);
+    expect(sent).toEqual([OPEN]);
+    fresh.hubMessage({ ...SCREEN, player: "media.phone" });
+    fresh.setConnection(null);
+    expect(fresh.state.getState().player).toBeNull();
+    fresh.setConnection("media_2");
+    expect(sent.at(-1)).toEqual({ type: "channel", channel: "media_2.screen", profile: "browser", kind: "web" });
+  });
+
+  it("finds the media connection that runs", () => {
+    expect(mediaConnection([connection("media", { status: "starting" }), connection("media_2"), connection("tapo")])).toBe("media_2");
+    expect(mediaConnection([connection("tapo")])).toBeNull();
   });
 
   it("sends nothing on a new socket before its hello", () => {
@@ -73,6 +95,12 @@ describe("ScreenClient", () => {
       { ...SCREEN, reply: 8, error: "MEDIA_ERR_SRC_NOT_SUPPORTED" },
       { ...SCREEN, state: "idle", position: null, duration: null, error: "MEDIA_ERR_SRC_NOT_SUPPORTED" },
     ]);
+  });
+
+  it("refuses a play with no stream it can play", () => {
+    client.hubMessage(req(4, "play", { stream: { kind: "live" } }));
+    expect(replies()).toEqual([{ ...SCREEN, reply: 4, error: "no stream" }]);
+    expect(state().playing).toBeNull();
   });
 
   it("gives up on a video that doesn't start before the hub does", () => {

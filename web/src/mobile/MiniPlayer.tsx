@@ -2,7 +2,8 @@
 // paused: art, title, where it plays, play/pause, and a switcher when several play. On the
 // phone it is a dock above the tab bar that opens the player's detail; from `md` it is a pill
 // in the header that opens the same detail in a popover under it.
-import { IconButton, imageUrl, isActive, playerValue, ScrollRegion, usePlayerOutputs, whereItPlays, type EntityOut } from "@shelter/sdk";
+import { isActive, isPlayer, media, playerValue, useImageUrl, usePlayerOutputs, whereItPlays } from "@shelter/media";
+import { IconButton, ScrollRegion, type Entity } from "@shelter/sdk";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,7 +18,8 @@ import { useEffect, useState, type ComponentPropsWithRef, type ReactNode } from 
 import { useShallow } from "zustand/react/shallow";
 import { useHub } from "../core/hub";
 import { href, useRoute } from "../core/router";
-import { DetailBody, useDetail } from "../host/Detail";
+import { useDetail } from "../host/Detail";
+import { EntityDetail } from "../host/Slot";
 
 type Form = "dock" | "pill";
 
@@ -27,7 +29,12 @@ const PILL_HOVER = "hover:bg-input/50 data-[state=open]:bg-input/50";
 /** The players that are playing or paused, in the hub's order. */
 function usePlaying(): string[] {
   return useHub(
-    useShallow((s) => s.order.filter((id) => s.entities[id]?.type === "media_player" && isActive(playerValue(s.entities[id])))),
+    useShallow((s) =>
+      s.order.filter((id) => {
+        const e = s.entities[id];
+        return e !== undefined && isPlayer(e) && isActive(playerValue(e));
+      }),
+    ),
   );
 }
 
@@ -45,7 +52,7 @@ export function MiniPlayer({ form }: { form: Form }) {
 }
 
 interface LineProps {
-  player: EntityOut;
+  player: Entity;
   playing: string[];
   onChoose(id: string): void;
 }
@@ -85,7 +92,7 @@ function Pill(props: LineProps) {
         {/* Radix sizes the viewport to its content, so the cap goes on the viewport. */}
         <ScrollRegion className="*:data-radix-scroll-area-viewport:max-h-[min(40rem,calc(var(--radix-popover-content-available-height)-1rem))]">
           <div className="p-4">
-            <DetailBody entity={props.player} onStop={() => setOpen(false)} />
+            <EntityDetail entity={props.player} close={() => setOpen(false)} />
           </div>
         </ScrollRegion>
       </PopoverContent>
@@ -134,20 +141,19 @@ function Info({ form, label, title, where, art, ...trigger }: InfoProps & Omit<C
 function Line({ player, playing, onChoose, form, wrap }: LineProps & { form: Form; wrap(info: InfoProps): ReactNode }) {
   const t = useHub((s) => s.t);
   const entities = useHub((s) => s.entities);
-  const call = useHub((s) => s.call);
   const { active: output } = usePlayerOutputs(player.id);
   const v = playerValue(player)!;
   const item = v.item;
   const title = item?.title ?? v.title ?? player.name;
-  const art = item ? imageUrl(item.source, item.image, 96) : null;
+  const art = useImageUrl(item?.source ?? "", item?.image, 96);
   const paused = v.state === "paused";
   const hover = form === "pill" ? cn("h-8 w-8", PILL_HOVER) : undefined;
   const toggle = () =>
-    void call(
-      "media.control",
-      { player: player.id, command: "toggle" },
-      { entityId: player.id, patch: { state: paused ? "playing" : "paused" } },
-    ).catch(() => undefined);
+    void media
+      .call(player.id, "media.player.control", { command: "toggle" }, {
+        optimistic: { entityId: player.id, patch: { state: paused ? "playing" : "paused" } },
+      })
+      .catch(() => undefined);
   return (
     <>
       {wrap({ form, label: t("player.mini", { title }), title, where: whereItPlays(player, output), art })}
