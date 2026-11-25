@@ -5,11 +5,10 @@
 // interface, or in the shell.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { expect, it } from "vitest";
 
-const ROOT = join(import.meta.dirname, "..", "..", "..");
-const SELF = relative(ROOT, import.meta.filename);
+const ROOT = join(import.meta.dirname, "..");
 const UI_CODE = ["apps/web/*", "packages/*", "plugins/*/ui/*"];
 const TV = /norigin|useFocusable|\bSurface\b|chrome87|html\.tv/;
 // Every npm package in packages/ but the SDK is an interface UI.
@@ -37,7 +36,7 @@ function filesUnder(pathspec: string): string[] {
   );
   return listed
     .split("\n")
-    .filter((path) => path && path !== SELF && existsSync(join(ROOT, path)));
+    .filter((path) => path && existsSync(join(ROOT, path)));
 }
 
 /** Each line of `paths` that `pattern` matches, as `path:line: text`. */

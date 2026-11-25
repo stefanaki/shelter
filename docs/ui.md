@@ -862,5 +862,5 @@ Both plugins add a page: a `pages` entry with its `view` in the UI, and its titl
 - `make check` runs the Playwright suite after `npm test`. Baselines are git-ignored: a run
   writes the ones that are missing, so a fresh checkout starts with its own. `make
   ui-baseline` rewrites them after an intended change of look.
-- `apps/web/scripts/no-tv.test.ts` keeps the TV out: it fails on `norigin`, `useFocusable`,
+- `scripts/no-tv.test.ts` keeps the TV out: it fails on `norigin`, `useFocusable`,
   `Surface`, `chrome87` or `html.tv` in `apps/web/` or a plugin UI.

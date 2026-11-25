@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { expect, it } from "vitest";
 
-const SDK = join(import.meta.dirname, "..", "..", "..", "packages", "ui");
+const SDK = join(import.meta.dirname, "..", "packages", "ui");
 const SPECIFIER = /\b(?:from|import)\s*\(?\s*["']([^"']+)["']/g;
 
 /** Whether `specifier`, imported by the SDK's file `path`, leaves the SDK: another

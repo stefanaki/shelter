@@ -93,8 +93,8 @@ section there.
 
 | v2 section | v3 code | v3 tests |
 |---|---|---|
-| §1 Why, §2 Decisions U1–U20 | `apps/web/`, `packages/ui/`, `packages/media/` | `apps/web/scripts/check-styling.test.ts`, `apps/web/scripts/theme.test.ts` |
-| §4 Tokens | `packages/ui/src/theme.css` | `apps/web/scripts/theme.test.ts` |
+| §1 Why, §2 Decisions U1–U20 | `apps/web/`, `packages/ui/`, `packages/media/` | `apps/web/scripts/check-styling.test.ts`, `scripts/theme.test.ts` |
+| §4 Tokens | `packages/ui/src/theme.css` | `scripts/theme.test.ts` |
 | §5 Layout rules | `packages/ui/src/components/` | `apps/web/scripts/check-styling.test.ts`, `apps/web/e2e/*.spec.ts` (screenshots) |
 | §6 Components | `packages/ui/src/components/`; media ones in `packages/media/src/components/` (V16) | `packages/ui/src/components/**/*.test.tsx`, `packages/media/src/components/*.test.tsx` |
 | §7 Plugin UIs | `packages/ui/src/plugin-ui.ts`, `apps/web/src/host/` (V15) | `apps/web/src/host/Slot.test.tsx`, `packages/ui/vite.test.ts` |
@@ -243,10 +243,10 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `webos/app/src/update.test.tsx` | `apps/tv/app/src/update.test.tsx` | 3 | 0 | 0 |
 | `webos/launcher/launcher.test.js` | `apps/tv/launcher/launcher.test.js` | 2 | 0 | 0 |
 | `web/scripts/check-styling.test.ts` | `apps/web/scripts/check-styling.test.ts` | 19 | 0 | 0 |
-| `web/scripts/entry.test.ts` | `apps/web/scripts/entry.test.ts` | 1 | 1 | 0 |
-| `web/scripts/no-tv.test.ts` | `apps/web/scripts/no-tv.test.ts` | 2 | 0 | 0 |
+| `web/scripts/entry.test.ts` | `scripts/entry.test.ts` | 1 | 1 | 0 |
+| `web/scripts/no-tv.test.ts` | `scripts/no-tv.test.ts` | 2 | 0 | 0 |
 | `web/scripts/pwa.test.ts` | `apps/web/scripts/pwa.test.ts` | 5 | 0 | 0 |
-| `web/scripts/theme.test.ts` | `apps/web/scripts/theme.test.ts` | 5 | 0 | 0 |
+| `web/scripts/theme.test.ts` | `scripts/theme.test.ts` | 5 | 0 | 0 |
 | `web/scripts/typegen.test.ts` | `apps/web/scripts/typegen.test.ts` | 3 | 0 | 0 |
 | `web/sdk/src/components/shelter/data.test.tsx` | `packages/ui/src/components/shelter/data.test.tsx` | 7 | 0 | 0 |
 | `web/sdk/src/components/shelter/lists.test.tsx` | `packages/media/src/components/lists.test.tsx` | 7 | 0 | 0 |
@@ -903,7 +903,7 @@ slice 39's entry of `docs/plan.md`.
 
 | v2 case | v3 |
 |---|---|
-| scans every plugin UI's sources but its tests, so their classes join the shell's sheet | `apps/web/scripts/entry.test.ts`: scans every plugin and interface UI's sources but their tests, so their classes join the shell's sheet |
+| scans every plugin UI's sources but its tests, so their classes join the shell's sheet | `scripts/entry.test.ts`: scans every plugin and interface UI's sources but their tests, so their classes join the shell's sheet |
 
 ### `web/sdk/src/components/shelter/StreamPlayer.test.tsx`
 

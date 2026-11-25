@@ -3,20 +3,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import postcss from "postcss";
 import { describe, expect, it } from "vitest";
-import { CARDS } from "../src/host/toneInk";
+import { CARDS } from "../apps/web/src/host/toneInk";
 
 const theme = postcss.parse(
   readFileSync(
-    join(
-      import.meta.dirname,
-      "..",
-      "..",
-      "..",
-      "packages",
-      "ui",
-      "src",
-      "theme.css",
-    ),
+    join(import.meta.dirname, "..", "packages", "ui", "src", "theme.css"),
     "utf8",
   ),
 );
@@ -78,16 +69,7 @@ describe("the theme", () => {
 describe("the preset", () => {
   const preset = postcss.parse(
     readFileSync(
-      join(
-        import.meta.dirname,
-        "..",
-        "..",
-        "..",
-        "packages",
-        "ui",
-        "src",
-        "tailwind.css",
-      ),
+      join(import.meta.dirname, "..", "packages", "ui", "src", "tailwind.css"),
       "utf8",
     ),
   );

@@ -98,7 +98,10 @@ packages/media/       shelter-media and @shelter/media: the media interfaces (St
 plugins/<p>/          shelter-<p>: agent, media, automation, notify, tapo, spotify, …
                       Each has its Python, its ui/ and its tests, as v2. <p> is the
                       plugin id.
-scripts/              repo-wide checks: the direction of dependencies below.
+scripts/              repo-wide checks: the direction of dependencies below, and the
+                      tests that read the whole repository (no TV code in the shell, the
+                      SDK's imports, the Tailwind entry, the theme). Each app's scripts/
+                      holds its own build tools and their tests.
 docs/                 this document, `ui.md`, the plan and its notes.
 ```
 

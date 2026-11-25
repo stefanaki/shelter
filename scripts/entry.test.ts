@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const REPO = join(import.meta.dirname, "..", "..", "..");
+const REPO = join(import.meta.dirname, "..");
 const STYLES = join(REPO, "apps", "web", "src", "styles");
 const UI_SOURCES = ["plugins/*/ui/src", "packages/*/src"];
 
