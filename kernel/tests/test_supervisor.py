@@ -412,6 +412,24 @@ async def test_invalid_stored_settings_are_an_error_without_a_retry(tmp_path: Pa
         assert await stored(kernel, "home", "starts") is None
 
 
+async def test_invalid_stored_settings_leave_the_restored_entities_offline(
+    tmp_path: Path,
+) -> None:
+    async with supervising(tmp_path, PLUGINS) as kernel:
+        await hello(kernel)
+    database = await Database.open(tmp_path / "shelter.db")
+    try:
+        await ConnectionRows(database, lambda: 1.0).save_settings("home", {"fail_starts": "x"})
+    finally:
+        await database.close()
+
+    async with supervising(tmp_path, PLUGINS) as kernel:
+        await kernel.until_status("home", "error")
+
+        desk = kernel.registry.state("home.desk")
+        assert desk is not None and desk.status == "offline"
+
+
 async def test_a_settings_validator_that_raises_does_not_stop_the_others(tmp_path: Path) -> None:
     await store_rows(
         tmp_path,

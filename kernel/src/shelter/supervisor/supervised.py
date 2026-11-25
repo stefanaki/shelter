@@ -82,6 +82,8 @@ class Supervised:
         try:
             self._settings = self.plugin.settings.model_validate(self._stored)
         except Exception as err:
+            # A start that failed: its restored entities go offline (§5.2).
+            self._parts.registry.stopped(self.id)
             self._set("error", f"invalid settings: {explain(err, 'settings')}")
             return
         loop = asyncio.get_running_loop()
