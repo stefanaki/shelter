@@ -59,6 +59,7 @@ from shelter_core.settings import PublicSettings, Secret, Settings
 from shelter_core.specs import TARGET_PARAM, OperationSpec
 from shelter_core.state import EntityStatus, OneOf, ReportedStatus, State, Within
 from shelter_core.store import Collection, Store
+from shelter_core.tasks import task_group
 from shelter_core.topics import TopicAllowed, TopicChanged, Topics
 from shelter_core.values import Color, Percent, Range, Timestamp, Value
 
@@ -152,4 +153,5 @@ __all__ = [
     "http_status",
     "query",
     "summarize",
+    "task_group",
 ]
