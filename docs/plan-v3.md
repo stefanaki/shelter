@@ -1228,7 +1228,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 
 ### 33c. Media: the screen in a web client
 - **Build:** a `Player` per web client on the `media.screen` channel, kept through a
-  reload and forgotten once its tab has gone.
+  reload and forgotten once its tab has gone. The players set `features` `streams`, `seek`
+  and `stop`, and `volume` and `muted` (v2's screen capabilities): a library's items find
+  their players by them.
 - **Architecture:** §7.2.
 - **From v2:** the web clients' part of `hub/…/screen/`, and its `ui/` (the card).
 - **Its UI:** a player entry of its own either sets `detail` or registers no card, so the

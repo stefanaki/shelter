@@ -622,12 +622,14 @@ Migration 0006 adds the entity's `name` and `guests` (the plugin's default) to
 ## 6. The media interfaces (`shelter-media`)
 
 ```python
-class StreamSource[S: State](Entity[S]):           # media.stream_source
+# Each type parameter has a default, the state model it is bound to:
+# StreamSourceS = TypeVar("StreamSourceS", bound=State, default=State)  (typing_extensions)
+class StreamSource(Entity[StreamSourceS]):         # media.stream_source
     async def stream(self, request: StreamRequest) -> Stream: ...  # abstract
     async def relay(self, path, query, headers) -> Relayed: ...    # optional; refuses
     async def streaming(self, status: StreamStatus) -> None: ...   # optional; default: nothing
 
-class Library[S: LibraryState](StreamSource[S]):   # media.library (v2's media.Source)
+class Library(StreamSource[LibraryS]):             # media.library (v2's media.Source)
     @query(...) async def browse(self, node=None, cursor=None, sort=None, ...) -> MediaPage
     @query(...) async def search(self, query, cursor=None, kinds=None) -> MediaPage
     @query(...) async def detail(self, item) -> MediaDetail        # optional
@@ -635,7 +637,7 @@ class Library[S: LibraryState](StreamSource[S]):   # media.library (v2's media.S
     async def image(self, ref: str, width: int | None) -> Image: ... # optional; refuses
     async def progress(self, item, position, state, session) -> None: ...  # optional
 
-class Player[S: PlayerState](Entity[S]):           # media.player
+class Player(Entity[PlayerS]):                     # media.player
     @action(...) async def play(self, item: Playable, resume: bool = True) -> None
     @action(...) async def control(self, command: Command) -> None
     @action(...) async def seek(self, position: Position) -> None
