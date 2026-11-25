@@ -9,9 +9,10 @@ import { answerAdmin, CLIENT, NOW } from "./admin";
 import { AGENT_CHANNEL, FakeAgent } from "./agent";
 import type { AgentRunOut } from "../src/core/agent.gen";
 import { FIXTURE_CONNECTION, FIXTURE_MODULE, FIXTURE_UI, FIXTURES, SIZED, type Fixture, type SizedFixture } from "./fixture";
-import { artwork, GALLERY_ART, GALLERY_CONNECTIONS, GALLERY_FIXTURES, GALLERY_MODULE, GALLERY_UI } from "./gallery";
+import { artwork, GALLERY_ART, GALLERY_CONNECTIONS, GALLERY_FIXTURES, GALLERY_MODULE, GALLERY_UI, MEDIA_CONNECTION } from "./gallery";
 import { NEWS_IMAGES, newsFixtures, newsImage } from "./news";
-import { CLUSTER_CONNECTION, CLUSTER_FIXTURES, CLUSTER_RESULTS, NEWS_CONNECTION, PLUGIN_CONNECTIONS, PLUGIN_SIZED, uiFile } from "./plugins";
+import { CLUSTER_CONNECTION, CLUSTER_FIXTURES, CLUSTER_RESULTS, NEWS_CONNECTION, PLUGIN_CONNECTIONS, PLUGIN_SIZED, SPOTIFY_CONNECTION, uiFile } from "./plugins";
+import { answerSpotify, COVER, SPOTIFY_ART, SPOTIFY_FIXTURES } from "./spotify";
 
 function connection(id: string, name: string): ConnectionOut {
   return { id, plugin: id, name, status: "running", health: { level: "ok", problem: null }, ui: null };
@@ -43,6 +44,9 @@ export interface HubOptions {
   gallery?: boolean;
   /** Add the news connection: two groups of headlines and the News page. */
   news?: boolean;
+  /** Add the Spotify connection, its library and players, the Spotify page and the media
+   * connection for its covers. */
+  spotify?: boolean;
   /** The agent connection answers its `chat` channel: available, with a scripted run per request. */
   agent?: boolean;
   /** The saved runs of this client's conversation, sent with the agent's status. */
@@ -114,7 +118,8 @@ class FakeHub {
   }
 
   /** `fixture.light.set` on a light merges its arguments into the light's state, which
-   * arrives before the result; with `cluster`, its queries answer from `plugins.ts`;
+   * arrives before the result; with `cluster`, its queries answer from `plugins.ts`; with
+   * `spotify`, the library's queries and the players' queue from `spotify.ts`;
    * `admin.ts` answers the kernel's operations and the setup actions; any other call is not
    * found. */
   private call({ id, target, op, args = {} }: CallMessage): void {
@@ -127,6 +132,8 @@ class FakeHub {
     if (agent !== undefined) return this.send({ type: "result", id, ok: true, result: agent, error: null });
     const cluster = this.options.cluster && target === CLUSTER_CONNECTION.id ? CLUSTER_RESULTS[op] : undefined;
     if (cluster !== undefined) return this.send({ type: "result", id, ok: true, result: cluster, error: null });
+    const spotify = this.options.spotify ? answerSpotify(target, op, args) : undefined;
+    if (spotify !== undefined) return this.send({ type: "result", id, ok: true, result: spotify, error: null });
     const answer = answerAdmin(target, op, args, { ...this.options, role: this.role });
     if (answer && "result" in answer) return this.send({ type: "result", id, ok: true, result: answer.result, error: null });
     if (answer) return this.send({ type: "result", id, ok: false, result: null, error: answer.error });
@@ -141,8 +148,8 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
   if (options.runningClock) await page.clock.setSystemTime(NOW * 1000);
   else await page.clock.setFixedTime(NOW * 1000);
   const agent = options.agent ? new FakeAgent(options.runs ?? []) : null;
-  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, ...(options.cluster ? [CLUSTER_CONNECTION] : []), ...(options.news ? [NEWS_CONNECTION] : []), NOTES, AGENT, NOTIFY, ...(options.gallery ? GALLERY_CONNECTIONS : [])];
-  const fixtures = [...FIXTURES, ...(options.cards ? CARDS.map((s) => s.fixture) : []), ...(options.cluster ? CLUSTER_FIXTURES : []), ...(options.news ? newsFixtures(NOW) : []), SHOPPING, ...(options.gallery ? GALLERY_FIXTURES : [])];
+  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, ...(options.cluster ? [CLUSTER_CONNECTION] : []), ...(options.news ? [NEWS_CONNECTION] : []), NOTES, AGENT, NOTIFY, ...(options.gallery ? GALLERY_CONNECTIONS : []), ...(options.spotify ? [SPOTIFY_CONNECTION, MEDIA_CONNECTION] : [])];
+  const fixtures = [...FIXTURES, ...(options.cards ? CARDS.map((s) => s.fixture) : []), ...(options.cluster ? CLUSTER_FIXTURES : []), ...(options.news ? newsFixtures(NOW) : []), SHOPPING, ...(options.gallery ? GALLERY_FIXTURES : []), ...(options.spotify ? SPOTIFY_FIXTURES : [])];
   await page.routeWebSocket(/\/api\/ws$/, (ws) => {
     if (options.unpaired) return void ws.close({ code: 4401, reason: "not paired" });
     new FakeHub(ws, options.role ?? "owner", options, agent).open(connections, fixtures);
@@ -156,6 +163,7 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
     return built ? route.fulfill({ path: built }) : route.fulfill({ status: 404 });
   });
   await page.route(GALLERY_ART, (route, request) => route.fulfill({ contentType: "image/svg+xml", body: artwork(new URL(request.url()).pathname) }));
+  await page.route(SPOTIFY_ART, (route) => route.fulfill({ contentType: "image/svg+xml", body: COVER }));
   await page.route(NEWS_IMAGES, (route, request) => route.fulfill(newsImage(request.url())));
   await page.route(/\/api\/(?!ws$).*/, (route, request) => {
     const path = new URL(request.url()).pathname;

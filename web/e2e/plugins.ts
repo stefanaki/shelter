@@ -14,6 +14,7 @@ const UI_DIRS: Record<string, string> = {
   lgtv: "plugins/lgtv/ui",
   news: "plugins/news/ui",
   pipewire: "plugins/pipewire/ui",
+  spotify: "plugins/spotify/ui",
   tapo: "plugins/tapo/ui",
   weather: "plugins/weather/ui",
   k8s: "plugins/k8s/ui",
@@ -70,6 +71,9 @@ const STRIP: Fixture = fixture("tapo.strip", "Strip", ["tapo.light"], {
 
 /** The news plugin's connection, with its News page (the hub's `news` option). */
 export const NEWS_CONNECTION = connection("news", "News");
+
+/** The Spotify connection, with its Spotify page (the hub's `spotify` option). */
+export const SPOTIFY_CONNECTION = connection("spotify", "Spotify");
 
 const TV: Fixture = fixture("lgtv.tv", "TV", ["lgtv.tv", "media.tv"], {
   on: true,
