@@ -1,4 +1,4 @@
-# Copy to ~/.config/shelter/config.toml and `chmod 600` it. Every value shown is the default.
+# Copy to ~/.config/shelter/config.toml. Every value shown is the default.
 # It holds this machine's settings only: connections and their settings live in the database.
 
 [hub]

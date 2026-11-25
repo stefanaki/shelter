@@ -22,11 +22,10 @@ from shelter.db import (
     Stores,
 )
 from shelter.db.database import MIGRATIONS
-from shelter.db.tables import V2_TABLES, Base, in_kernel_schema
-from shelter_core import NotFound, OperationTimeout
+from shelter.db.tables import Base
+from shelter_core import ConfigError, NotFound, OperationTimeout
 from sqlalchemy import Connection, create_engine, inspect
-
-V2_SCHEMA = Path(__file__).parent / "v2_schema.sql"
+from v2_home import v2_database
 
 
 class StoredNote(BaseModel):
@@ -51,34 +50,19 @@ def rows(path: Path, table: str) -> list[tuple[object, ...]]:
         return connection.execute(f"SELECT * FROM {table}").fetchall()
 
 
-def v2_database(path: Path) -> None:
-    """A database as v2 left it, with a row in every table."""
-    with closing(sqlite3.connect(path)) as connection:
-        connection.executescript(V2_SCHEMA.read_text())
-        connection.executescript(
-            """
-            INSERT INTO connections VALUES
-                ('tapo', 'tapo', 1, '{"email": "a@b.c", "password": "secret"}',
-                 '{"plug": true}', 10.0, 11.0),
-                ('spotify', 'spotify', 0, '{"refresh_token": "rt"}', '{}', 20.0, 20.0);
-            INSERT INTO connection_kv VALUES ('spotify', 'device', '"kitchen"');
-            INSERT INTO clients VALUES
-                ('phone', 'Phone', 'owner', 'hash-1', 1.0, 5.0, NULL),
-                ('tv', 'TV', 'guest', 'hash-2', 2.0, NULL, NULL),
-                ('old', 'Old', 'guest', 'hash-3', 0.5, NULL, 3.0);
-            INSERT INTO last_states VALUES ('tapo.plug', 'tapo.plug', '{"on": true}', 9.0);
-            INSERT INTO automations VALUES
-                ('night', 'Night', 1, '[]', '[]', '[]', 1.0, 1.0);
-            INSERT INTO automation_runs VALUES
-                ('r1', 'night', 'Night', 'manual', 2.0, 0.1, 'ok', '[]');
-            INSERT INTO agent_sessions VALUES ('s1', 'phone', 1.0, 2.0);
-            INSERT INTO agent_runs VALUES
-                ('a1', 's1', 'phone', 'owner', 'm', 1.0, 1.0, 'ok', '', 0, 'hi', 'hello',
-                 '[]', '[]', '[]', 1, 1);
-            INSERT INTO agent_facts VALUES (1, 'The cat is Rex', 1.0, NULL);
-            INSERT INTO push_subscriptions VALUES ('p1', 'phone', 'https://push', 'k', 'a', 1.0);
-            """
-        )
+# A v2 home's own rows; `shelter import-v2` moves its plugin tables' rows.
+V2_HOME = """
+    INSERT INTO connections VALUES
+        ('tapo', 'tapo', 1, '{"email": "a@b.c", "password": "secret"}',
+         '{"plug": true}', 10.0, 11.0),
+        ('spotify', 'spotify', 0, '{"refresh_token": "rt"}', '{}', 20.0, 20.0);
+    INSERT INTO connection_kv VALUES ('spotify', 'device', '"kitchen"');
+    INSERT INTO clients VALUES
+        ('phone', 'Phone', 'owner', 'hash-1', 1.0, 5.0, NULL),
+        ('tv', 'TV', 'guest', 'hash-2', 2.0, NULL, NULL),
+        ('old', 'Old', 'guest', 'hash-3', 0.5, NULL, 3.0);
+    INSERT INTO last_states VALUES ('tapo.plug', 'tapo.plug', '{"on": true}', 9.0);
+"""
 
 
 def migrate_to(path: Path, revision: str) -> None:
@@ -90,14 +74,14 @@ def migrate_to(path: Path, revision: str) -> None:
 
 def test_the_first_four_migrations_build_v2s_schema(tmp_path: Path) -> None:
     migrate_to(tmp_path / "migrated.db", "0004")
-    v2_database(tmp_path / "v2.db")
+    v2_database(tmp_path / "v2.db", V2_HOME)
 
     assert schema(tmp_path / "migrated.db") == schema(tmp_path / "v2.db")
 
 
 async def test_a_v2_database_keeps_its_connections_clients_and_store(tmp_path: Path) -> None:
     path = tmp_path / "shelter.db"
-    v2_database(path)
+    v2_database(path, V2_HOME)
 
     db = await Database.open(path)
     try:
@@ -123,14 +107,27 @@ async def test_a_v2_database_keeps_its_connections_clients_and_store(tmp_path: P
     assert states == []
 
 
-async def test_a_v2_database_keeps_v2s_plugin_tables_for_import_v2(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "row",
+    [
+        "INSERT INTO automations VALUES ('night', 'Night', 1, '[]', '[]', '[]', 1.0, 1.0)",
+        "INSERT INTO automation_runs VALUES ('r1', 'night', 'Night', 'manual', 2.0, 0.1, 'ok', "
+        "'[]')",
+        "INSERT INTO agent_sessions VALUES ('s1', 'phone', 1.0, 2.0)",
+        "INSERT INTO agent_runs VALUES ('a1', 's1', 'phone', 'owner', 'm', 1.0, 1.0, 'ok', '', "
+        "0, 'hi', 'hello', '[]', '[]', '[]', 1, 1)",
+        "INSERT INTO agent_facts VALUES (1, 'The cat is Rex', 1.0, NULL)",
+        "INSERT INTO push_subscriptions VALUES ('p1', 'phone', 'https://push', 'k', 'a', 1.0)",
+    ],
+)
+async def test_the_hub_refuses_a_v2_database_before_import_v2(tmp_path: Path, row: str) -> None:
     path = tmp_path / "shelter.db"
-    v2_database(path)
+    v2_database(path, row)
 
-    db = await Database.open(path)
-    await db.close()
+    with pytest.raises(ConfigError, match="run `shelter import-v2` before the hub"):
+        await Database.open(path)
 
-    assert {table: len(rows(path, table)) for table in V2_TABLES} == dict.fromkeys(V2_TABLES, 1)
+    assert rows(path, "alembic_version") == [("0006",)]
 
 
 async def test_last_states_saved_without_a_name_are_dropped(tmp_path: Path) -> None:
@@ -153,14 +150,21 @@ async def test_migrations_run_from_empty_and_match_the_tables(db: Database, tmp_
     engine = create_engine(f"sqlite:///{tmp_path / 'data' / 'shelter.db'}")
 
     def diff(connection: Connection) -> list[object]:
-        context = MigrationContext.configure(connection, opts={"include_object": in_kernel_schema})
+        context = MigrationContext.configure(connection)
         return list(compare_metadata(context, Base.metadata))
 
     with engine.connect() as connection:
         tables = set(inspect(connection).get_table_names())
         assert diff(connection) == []
     engine.dispose()
-    assert {"connections", "connection_kv", "last_states", "clients", "records"} <= tables
+    assert tables == {
+        "alembic_version",
+        "connections",
+        "connection_kv",
+        "last_states",
+        "clients",
+        "records",
+    }
 
 
 async def test_the_file_is_private(db: Database, tmp_path: Path) -> None:
@@ -319,3 +323,12 @@ async def test_client_rows_add_touch_revoke_and_load_the_paired_ones(db: Databas
 
     assert (revoked, again, unknown) == (True, False, False)
     assert await rows.load() == [StoredClient("tv", "TV", "guest", "h1", 2.0, 7.0)]
+
+
+async def test_v2s_tables_cannot_come_back_by_a_downgrade(db: Database, tmp_path: Path) -> None:
+    config = AlembicConfig()
+    config.set_main_option("script_location", str(MIGRATIONS))
+    config.set_main_option("sqlalchemy.url", f"sqlite:///{tmp_path / 'data' / 'shelter.db'}")
+
+    with pytest.raises(NotImplementedError, match="only from a backup"):
+        command.downgrade(config, "0006")

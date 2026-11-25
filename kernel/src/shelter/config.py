@@ -1,7 +1,6 @@
 """Machine settings from `config.toml`, written only by the person, and where files live
 (§5.7). Connections' settings are in the database (V10)."""
 
-import stat
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -70,27 +69,18 @@ class Config(_Section):
     backup: BackupSettings = BackupSettings()
 
 
-# v2 kept plugin settings here. `shelter import-v2` reads them raw into connection settings
-# (V10), so until the cutover the hub skips them.
-V2_SECTIONS = frozenset({"llm", "agent", "automation", "streams", "screen", "notify"})
-
-
 def load_config(path: Path) -> Config:
-    """The settings in `path`, or the defaults when it does not exist. A v2 file holds the LLM
-    key, so one that other users can read is refused."""
+    """The settings in `path`, or the defaults when it does not exist. The file holds no
+    secret (V10), so its mode is the person's choice."""
     try:
         if not path.exists():
             return Config()
-        mode = stat.S_IMODE(path.stat().st_mode)
-        if mode & 0o077:
-            raise ConfigError(f"{path} is open to other users (mode {mode:o}): chmod 600 {path}")
         data = tomllib.loads(path.read_text())
     except OSError as err:
         raise ConfigError(f"{path}: {err.strerror or err}") from None
     except tomllib.TOMLDecodeError as err:
         raise ConfigError(f"{path}: invalid TOML: {err}") from None
-    machine = {name: value for name, value in data.items() if name not in V2_SECTIONS}
     try:
-        return Config.model_validate(machine)
+        return Config.model_validate(data)
     except ValidationError as err:
         raise ConfigError(f"{path}: {summarize(err, 'the file')}") from None

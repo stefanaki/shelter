@@ -116,7 +116,8 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 38a | The audit: nothing dropped | L | todo |
 | 38b | The audit: nothing stale, and `v2/` goes | M | todo |
 | 38c | The audit: as described | M | todo |
-| 39 | Cutover | M | todo |
+| 39a | Cutover: `shelter import-v2` | M | done (2a98bab) |
+| 39b | Cutover: the checklist, `deploy`, and the run on the home | S | todo |
 
 41 slices. L slices are expected to split when they are sized (`/slice` step 2), so the
 count will grow, as v2's did.
@@ -1454,6 +1455,11 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   between the architecture and the code; `make check` is green.
 
 ### 39. Cutover
+- **Split:** **39a** builds `shelter import-v2`, the migration that drops v2's tables, and
+  the end of both constants, with the tests of every row of the table below. **39b** writes
+  `docs/cutover.md` and returns `deploy`; then the person runs the checklist on the home,
+  `docs/architecture-v3.md` and `docs/plan-v3.md` replace the v2 documents, and `v3` is
+  merged to `main`. A builder writes 39b's files but runs nothing against the live hub.
 - **Build:** `shelter import-v2`: it adds a connection of agent, media, automations and
   notify with the settings of their `config.toml` sections; copies the automations and
   their runs, the agent's conversations and facts, and the push subscriptions from v2's
@@ -1510,4 +1516,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   | `{op: "media.shuffle", args: {player: <id>, …}}` | `Call(target=<id>, op="media.player.shuffle", args={…})`; the `player` argument goes, the others stay. A v2 screen `screen.<local>` is `media.<local>` |
   | `{op: "media.repeat", args: {player: <id>, …}}` | `Call(target=<id>, op="media.player.repeat", args={…})`; the `player` argument goes, the others stay. A v2 screen `screen.<local>` is `media.<local>` |
   | `{op: "screen.watch", args: {player: <id>, video: <camera>}}` | `Call(target=<id>, op="media.player.play", args={item: <camera>})`; a v2 screen `screen.<local>` is `media.<local>` |
+  | `{op: "media.<name>", args: {source: <id>, …}}`, `<name>` one of `browse`, `search`, `detail`, `home` | `Call(target=<id>, op="media.library.<name>", args={…})`; the `source` argument goes, the others stay |
+  | `{op: "notify.push", args: {message, title?}}` | `Call(target="notify", op="notify.push", args={message, title?})`: the import's notify connection |
+  | `{op: "automation.save", …}`, `{op: "automation.delete", …}` | None: v3's `automation.save` and `automation.automation.delete` ask the person to confirm, so no step may call them (v2 refused them too). The import stops and names the step |
 - **From 33b:** v2's `[screen] allow_any` is the media connection's `allow_any_screen`.

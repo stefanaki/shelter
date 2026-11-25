@@ -1,6 +1,5 @@
 """The hub's tables. Times are Unix epoch seconds."""
 
-from alembic.runtime.environment import NameFilterType
 from pydantic import JsonValue
 from sqlalchemy import (
     JSON,
@@ -13,20 +12,6 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-from sqlalchemy.sql.schema import SchemaItem
-
-# v2's plugin tables. `shelter import-v2` copies them into the store (§10); until then they
-# stay in the database, unmapped here.
-V2_TABLES = frozenset(
-    {
-        "automations",
-        "automation_runs",
-        "agent_sessions",
-        "agent_runs",
-        "agent_facts",
-        "push_subscriptions",
-    }
-)
 
 # Stable constraint names, so SQLite batch migrations can refer to them.
 NAMING = {
@@ -102,14 +87,3 @@ class RecordRow(Base):
     group: Mapped[str | None] = mapped_column(String(200))
     at: Mapped[float] = mapped_column(Float)
     value: Mapped[dict[str, JsonValue]] = mapped_column(JSON)
-
-
-def in_kernel_schema(
-    item: SchemaItem,
-    name: str | None,
-    type_: NameFilterType,
-    reflected: bool,
-    compare_to: SchemaItem | None,
-) -> bool:
-    """Alembic's `include_object`: leaves v2's tables out of autogenerate."""
-    return not (type_ == "table" and name in V2_TABLES)

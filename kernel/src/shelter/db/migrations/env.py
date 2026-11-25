@@ -3,7 +3,7 @@
 from alembic import context
 from sqlalchemy import create_engine, pool
 
-from shelter.db.tables import Base, in_kernel_schema
+from shelter.db.tables import Base
 
 url = context.config.get_main_option("sqlalchemy.url")
 if not url:
@@ -16,7 +16,6 @@ with engine.connect() as connection:
         connection=connection,
         target_metadata=Base.metadata,
         render_as_batch=True,
-        include_object=in_kernel_schema,
     )
     with context.begin_transaction():
         context.run_migrations()
