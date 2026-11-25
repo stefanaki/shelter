@@ -68,7 +68,7 @@ describe("typegen of the plugins the shell calls", () => {
 
   it("writes the types of each into the shell's core", () => {
     expect(shellFiles({ bell, tapes: {} }, ["bell"])).toEqual({ "web/src/core/bell.gen.ts": bell });
-    expect(SHELL_PLUGINS).toEqual(["notify"]);
+    expect(SHELL_PLUGINS).toEqual(["notify", "agent"]);
   });
 
   it("fails for a plugin that is not installed", () => {
