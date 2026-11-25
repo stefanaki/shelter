@@ -288,6 +288,14 @@ class TestBounds:
             with pytest.raises(OperationTimeout, match="linger"):
                 await other.hub.get(Lamp, "home.desk", timeout=0.01).linger()
 
+    @pytest.mark.parametrize("bound", [0, -1, float("inf"), float("nan")])
+    async def test_a_bound_that_is_not_a_finite_positive_time_is_refused(
+        self, tmp_path: Path, bound: float
+    ) -> None:
+        async with hub(tmp_path) as (_, _, other):
+            with pytest.raises(PluginContractError, match="timeout"):
+                other.hub.get(Lamp, "home.desk", timeout=bound)
+
     async def test_a_caller_s_bound_leaves_an_operation_s_own(self, tmp_path: Path) -> None:
         async with hub(tmp_path) as (_, _, other):
             with pytest.raises(OperationTimeout, match="slow"):

@@ -193,7 +193,8 @@ class Hub(Protocol):
         """A proxy to another connection's entity. It finds the entity at each call, and
         raises `ConnectionUnavailable` while the entity's connection is down. Its calls run
         as the hub: an owner, with no confirmation. An operation keeps its own bound;
-        `timeout` bounds each call of a method that is no operation (default 10 s)."""
+        `timeout` bounds each call of a method that is no operation (default 10 s); one that
+        is not a finite number of seconds above 0 raises `PluginContractError`."""
         ...
 
     def all[E: Entity[State]](self, type: type[E]) -> list[E]:
