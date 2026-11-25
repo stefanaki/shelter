@@ -4,7 +4,7 @@
 // code written for the TV's browser or Tailwind 3 in the components of the SDK or an
 // interface, or in the shell.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { expect, it } from "vitest";
 
@@ -12,10 +12,14 @@ const ROOT = join(import.meta.dirname, "..", "..");
 const SELF = relative(ROOT, import.meta.filename);
 const UI_CODE = ["web/*", "packages/*", "plugins/*/ui/*"];
 const TV = /norigin|useFocusable|\bSurface\b|chrome87|html\.tv/;
+// Every shared module in packages/ but the SDK is an interface UI.
+const INTERFACE_UIS = readdirSync(join(ROOT, "packages")).filter(
+  (name) => name !== "ui",
+);
 const LAYOUT_CODE = [
   "packages/ui/src/components/ui/*",
   "packages/ui/src/components/shelter/*",
-  "packages/media/src/components/*",
+  ...INTERFACE_UIS.map((name) => `packages/${name}/src/*`),
   "web/src/*",
 ];
 const OLD_TARGET = /chromium ?87|tailwind ?3\b/i;
