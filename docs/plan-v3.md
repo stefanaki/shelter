@@ -1306,6 +1306,17 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   a stream), as `@shelter/media`'s `mse.ts` does. A refusal is the HTTP status and the
   hub's error body. A body that breaks off has no close reason: the TV app shows the
   stream source's `error` from its state instead, as `VideoView` does.
+- **From 34c:** `make typegen` writes `webos/app/src/api.gen.ts` once `webos/app/src` is in
+  the tree (`TV_TYPES`, `tv_file()` in `shelter/typegen/__init__.py`): `HelloMessage`,
+  `ChannelMessage` (v2's `HelloMsg` and `ChannelMsg`), `PairStart`, `PairCheck`,
+  `PairStartOut` and `PairCheckOut`. Run it after the `git mv`; it replaces v2's file.
+  v2's `Role`, `Locale` and `PairingStatus` aliases are inline now (`HelloMessage["locale"]`).
+  The `screen` channel's messages come from `@shelter/media`'s generated file, not
+  `api.gen.ts`: `ScreenHello` (v2's `Hello`, its `profile` v2's `ProfileName`),
+  `ScreenReport`, `ScreenReply`, `ScreenAssignment` (`{player}`), `ScreenRequest` and its
+  `PlayerStream` (`FileStream | LiveStream`, v2's `Stream`). The TV app takes no
+  `@shelter/sdk` (ui.md §8.4), so it imports them type-only from a `./types` export of
+  `@shelter/media` (`src/types.gen.ts`, which imports nothing), added with the TV app.
 
 ### 34c. Media: typegen of the media connection's operations and the screen's messages
 - **Build:** typegen writes the media plugin's connection operations and the `screen`
