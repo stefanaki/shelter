@@ -726,12 +726,14 @@ connection's (V10); v2's `[agent] enabled` is the connection's own enabled state
 - **The screen.** A `Player` per `Tv` entity and per web client, over the channel
   `media.screen` to the TV app and the shell. Play resolves a `Playable` to a `Stream`
   through `hub.get(StreamSource, …).stream(request)`, and reports progress to the library. A
-  screen (`media.screen`, `media.<local id>`) sets `features` `streams`, `seek` and `stop`, and
-  the TV's `volume` and `muted`. A TV's screen is `media.<local id>` when the TV's connection
-  id is its own plugin's (the package of its first type id), else
-  `media.<connection>_<local id>`, also when that id is another plugin's: so two TVs never
-  share a screen, and the id holds while the TV's connection is down, as v2's. The play command carries a `FileStream` (a `UrlStream` whose
-  paths are under the plugin's `stream/<source>/` route) or a `LiveStream` (the source and its
+  screen (`media.screen`, `media.<local id>`) sets `features` `streams`, `seek` and `stop`,
+  and the TV's `volume` and `muted`. A TV's screen is `media.<local id>` when the TV's
+  connection id is its own plugin's, else `media.<connection>_<local id>`, also when that
+  id is another plugin's, as v2's. The plugin is the package of the TV's first type id: a
+  shipped plugin's types are in its own package (§4.2). So the id does not depend on which
+  plugins are installed, and it holds while the TV's connection is down. The play command
+  carries a `FileStream` (a `UrlStream` whose paths are under the plugin's
+  `stream/<source>/` route) or a `LiveStream` (the source and its
   name; the screen plays it through the `live/` routes): `@shelter/media`'s `PlayerStream`.
   A guest, and a TV app paired as a guest, may show only a source that guests see. The
   setting `allow_any_screen` makes any client a screen of its own (the TV app in a browser).
