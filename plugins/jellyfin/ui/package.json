@@ -1,0 +1,15 @@
+{
+  "name": "@shelter-plugin/jellyfin-ui",
+  "private": true,
+  "type": "module",
+  "description": "The jellyfin plugin's UI (built into dist/, served by the hub).",
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
+    "@shelter/media": "*",
+    "@shelter/sdk": "*"
+  }
+}

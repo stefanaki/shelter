@@ -12,9 +12,11 @@ const REPO = join(import.meta.dirname, "..", "..");
 /** Where each plugin's UI is built, by plugin id. */
 const UI_DIRS: Record<string, string> = {
   automation: "plugins/automation/ui",
+  jellyfin: "plugins/jellyfin/ui",
   lgtv: "plugins/lgtv/ui",
   news: "plugins/news/ui",
   pipewire: "plugins/pipewire/ui",
+  spotify: "plugins/spotify/ui",
   tapo: "plugins/tapo/ui",
   weather: "plugins/weather/ui",
   webcam: "plugins/webcam/ui",
@@ -84,8 +86,14 @@ const BEDTIME: Fixture = fixture("automation.bedtime", "Bedtime", ["automation.a
   last_error: "lgtv.tv is not running",
 });
 
+/** The jellyfin plugin's connection, with its library page (the hub's `jellyfin` option). */
+export const JELLYFIN_CONNECTION = connection("jellyfin", "Jellyfin");
+
 /** The news plugin's connection, with its News page (the hub's `news` option). */
 export const NEWS_CONNECTION = connection("news", "News");
+
+/** The Spotify connection, with its Spotify page (the hub's `spotify` option). */
+export const SPOTIFY_CONNECTION = connection("spotify", "Spotify");
 
 const TV: Fixture = fixture("lgtv.tv", "TV", ["lgtv.tv", "media.tv"], {
   on: true,
@@ -108,12 +116,9 @@ const TV: Fixture = fixture("lgtv.tv", "TV", ["lgtv.tv", "media.tv"], {
   features: { wake: true },
 });
 
-/** The webcam's connection, and the media connection whose `live/` routes serve its picture
- * (the hub's `cards` option). */
-export const CAMERA_CONNECTIONS: ConnectionOut[] = [
-  connection("webcam", "Webcam"),
-  { id: "media", plugin: "media", name: "Media", status: "running", health: { level: "ok", problem: null }, ui: null },
-];
+/** The webcam's connection (the hub's `cards` option); the media connection's `live/` routes
+ * serve its picture. */
+export const WEBCAM_CONNECTION = connection("webcam", "Webcam");
 
 const CAMERA: Fixture = fixture("webcam.camera", "Camera", ["webcam.camera", "media.stream_source"], {
   streaming: true,

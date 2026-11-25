@@ -105,9 +105,9 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 33 | Media: the screen | L | todo |
 | 34 | Media: the player in the shell and the TV app | L | todo |
 | 35a | Jellyfin: the library | M | done (50bd701) |
-| 35b | Jellyfin: the page and the card | M | todo |
+| 35b | Jellyfin: the page and the card | M | done (1df1969) |
 | 36a | Spotify: the account, the library, the players and the spectrum | L | done (e969644) |
-| 36b | Spotify: the page and the cards | M | todo |
+| 36b | Spotify: the page and the cards | M | done (0442ae5) |
 | 37 | Webcam | S | todo |
 | 38 | The audit: nothing dropped, nothing stale | M | todo |
 | 39 | Cutover | M | todo |
@@ -1243,8 +1243,13 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   the mini-player cases of v2's `Shell.test.tsx`.
 - **From 16c:** the fake hub's `webPlayer` option returns (v2's `web/e2e/hub.ts`, in git at
   `e7a791c`): this client's player entity, the `media.screen` channel's player and film, and
-  `screen.watch`, with the `spotify.pc` player the mini-player shows. "The command palette
+  `screen.watch`, with the `spotify.pc` player the mini-player shows: the one of
+  `SPOTIFY_FIXTURES` in `web/e2e/spotify.ts`, not a second copy, as both options may be on
+  together and an id is sent once. "The command palette
   finds an entity" is in `web/e2e/shell.spec.ts` already; it drops from `player.spec.ts`.
+- **From 35b:** the fake hub's `jellyfin` option serves `film.webm` on the media connection's
+  stream route for `jellyfin.library` (`JELLYFIN_STREAM` in `web/e2e/jellyfin.ts`); the film
+  that `webPlayer: "film"` plays streams from it.
 - **From 14b:** v2's typegen wrote `webos/app/src/api.gen.ts` (`_TV_MODELS`: `HelloMsg`,
   `ChannelMsg`, the pairing bodies, `Stream` and the `screen` channel's `Hello`, `Report`
   and `Reply`). It returns with the TV app: a second `TypesFile` in
@@ -1282,7 +1287,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `e7a791c`), with `jellyfin.ts`'s results, page and artwork, and the stream route that
   serves `film.webm`.
 - **From 26:** `artwork()` is in `web/e2e/gallery.ts`; `jellyfin.ts` drops its own copy
-  and imports it.
+  and imports it. Done through the shared route: `gallery.ts`'s `MEDIA_ART` draws every
+  library's art with `artwork()`, so `jellyfin.ts` needs no import.
 
 ### 36a. Spotify: the account, the library, the players and the spectrum
 - **Build:** the plugin's Python. The account with login as a setup action
@@ -1309,7 +1315,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From 36a:** the page is v2's `music` page (icon `music-notes`, for guests), now in the
   UI's manifest; v2's `TestPage` in `tests/test_web_players.py` checked it. The UI calls
   `spotify.player.queue`, `spotify.player.add_to_queue`, `spotify.player.activate` and
-  `spotify.library.save`, typed by its `types.gen.ts`.
+  `spotify.library.save`, typed by its `types.gen.ts`. The plugin's test that the hub finds
+  it asserts again that `find_ui` finds its `ui/`, as v2's did.
 - **From 16c:** the fake hub's `spotify` option returns (v2's `web/e2e/hub.ts`, in git at
   `e7a791c`), with `spotify.ts`'s results, page and cover, and the Spotify library and Pixel
   8 entities.

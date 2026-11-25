@@ -14,7 +14,10 @@ function connection(id: string, name: string, ui: UiOut | null): ConnectionOut {
   return { id, plugin: id, name, status: "running", health: { level: "ok", problem: null }, ui };
 }
 
-export const GALLERY_CONNECTIONS: ConnectionOut[] = [connection(GALLERY, "Media parts", GALLERY_UI), connection(MEDIA, "Media", null)];
+/** The media connection, whose routes serve the art of every library. */
+export const MEDIA_CONNECTION = connection(MEDIA, "Media", null);
+
+export const GALLERY_CONNECTION = connection(GALLERY, "Media parts", GALLERY_UI);
 
 const PLAYER = ["gallery.player", "media.player"];
 const SO_WHAT = { id: "gallery.library:t0", source: "gallery.library", kind: "track", title: "So What", subtitle: "Miles Davis", image: "t0/Primary/0" };
@@ -37,8 +40,8 @@ export const GALLERY_FIXTURES: Fixture[] = [
   fixture("gallery.bedroom", "Bedroom TV", PLAYER, { state: "idle", volume: 30, features: { seek: true, streams: true } }),
 ];
 
-/** Requests for art through the media connection's route. */
-export const GALLERY_ART = /\/c\/media\/image\/.+$/;
+/** Requests for every library's art through the media connection's route. */
+export const MEDIA_ART = /\/c\/media\/image\/.+$/;
 
 /** A picture for each art path, its colours from the path. */
 export function artwork(path: string): string {

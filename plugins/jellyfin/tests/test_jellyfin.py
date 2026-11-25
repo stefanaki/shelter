@@ -11,11 +11,14 @@ from typing import Any
 import httpx
 import pytest
 from assembled import hub_paths, make_hub
+from built_uis import at, build_ui
+from live import NOTES, serve, started, synced
 from pydantic import JsonValue, TypeAdapter
 from shelter.discovery import installed
 from shelter.hub import Hub
 from shelter.operations.proxies import Proxies
 from shelter.supervisor import ConnectionInfo
+from shelter.uis import find_ui
 from shelter_core import Caller, InvalidArguments, NotFound, PermissionDenied
 from shelter_jellyfin import PLUGIN
 from shelter_jellyfin import progress as progress_module
@@ -1055,5 +1058,34 @@ class TestProgress:
             await library(running).progress(f"other.lib:item:{FILM}", 1, "playing", None)
 
 
-def test_the_hub_finds_the_plugin() -> None:
+def test_the_hub_finds_the_plugin_and_its_ui() -> None:
     assert PLUGIN in installed()
+    assert find_ui(PLUGIN) == Path(__file__).resolve().parents[1] / "ui"
+
+
+# The library page's entry in `ui/vite.config.ts`.
+LIBRARY_PAGE: dict[str, JsonValue] = {
+    "id": "library",
+    "title": "Jellyfin",
+    "icon": "film-strip",
+    "guests": True,
+}
+
+
+async def test_the_library_page_reaches_a_guest_with_the_library(
+    tmp_path: Path, server: FakeJellyfin
+) -> None:
+    ui = build_ui(tmp_path / "jellyfin-ui", pages=[LIBRARY_PAGE])
+    async with serve(
+        tmp_path,
+        [NOTES, PLUGIN],
+        locate_ui=at(ui, "jellyfin"),
+        transport=httpx.MockTransport(server),
+    ) as live:
+        await live.kernel.supervisor.add("jellyfin", SETTINGS)
+        await started(live.kernel, "jellyfin")
+        ws, sync, _ = await synced(live, "guest")
+        async with ws:
+            (jellyfin,) = [c for c in sync["connections"] if c["id"] == "jellyfin"]
+            assert jellyfin["ui"]["pages"] == [LIBRARY_PAGE]
+            assert LIB in [e["id"] for e in sync["entities"]]
