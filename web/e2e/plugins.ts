@@ -11,6 +11,7 @@ const REPO = join(import.meta.dirname, "..", "..");
 
 /** Where each plugin's UI is built, by plugin id. */
 const UI_DIRS: Record<string, string> = {
+  automation: "plugins/automation/ui",
   lgtv: "plugins/lgtv/ui",
   news: "plugins/news/ui",
   pipewire: "plugins/pipewire/ui",
@@ -66,6 +67,20 @@ const STRIP: Fixture = fixture("tapo.strip", "Strip", ["tapo.light"], {
   colors: ["#ff6b5e", "#ffc94d", "#7fb8ff"],
   effects: ["Aurora", "Bubbling Cauldron", "Candy Cane", "Christmas", "Ocean"],
   features: { color: true },
+});
+
+/** The automation plugin's connection, with its Automations page (the hub's `automations` and
+ * `cards` options). */
+export const AUTOMATION_CONNECTION = connection("automation", "Automations");
+
+const BEDTIME: Fixture = fixture("automation.bedtime", "Bedtime", ["automation.automation"], {
+  enabled: true,
+  triggers: 0,
+  steps: 2,
+  running: false,
+  last_run: NOW - 300,
+  last_outcome: "partial",
+  last_error: "lgtv.tv is not running",
 });
 
 /** The news plugin's connection, with its News page (the hub's `news` option). */
@@ -128,6 +143,7 @@ export const PLUGIN_SIZED: SizedFixture[] = [
   ...sized(SPEAKERS, { min: [2, 2], default: [4, 2], max: [4, 3] }),
   ...sized(STRIP, { min: [2, 2], default: [4, 2], max: [4, 4] }),
   ...sized(FORECAST, { min: [2, 2], default: [4, 2], max: [4, 5] }),
+  ...sized(BEDTIME, { min: [2, 2], default: [3, 2], max: [4, 3] }),
 ];
 
 /** A Kubernetes connection with its Cluster page, its entities and its queries' answers. */

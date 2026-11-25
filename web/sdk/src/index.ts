@@ -35,7 +35,7 @@ export {
 export { useNow } from "./time";
 export { hexTone, kelvinTone, type Tone } from "./tone";
 export { FormDialog, SchemaForm, useNestedScreen, type Stored, type Suggest } from "./forms";
-export { stepLabel } from "./steps";
+export { stepLabel, type LabelledStep } from "./steps";
 export { plainText } from "./ui/markdown";
 export { Qr } from "./ui/Qr";
 export { cn } from "./lib/utils";

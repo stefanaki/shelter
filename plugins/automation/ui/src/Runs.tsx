@@ -33,7 +33,7 @@ export function Runs({ id, lastRun }: { id: string; lastRun: number | null }) {
   }, [id, lastRun]);
 
   const step = (s: StepResult) =>
-    s.op ? stepLabel({ target: s.target ?? "", op: s.op, args: s.args ?? {} }, entities) : t("auto.wait", { seconds: s.delay ?? 0 });
+    s.op ? stepLabel({ target: s.target ?? null, op: s.op, args: s.args ?? {} }, entities) : t("auto.wait", { seconds: s.delay ?? 0 });
 
   return (
     <Section title={t("auto.runs")}>

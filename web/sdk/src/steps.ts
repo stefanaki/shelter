@@ -7,10 +7,13 @@ const ENTITY_ARGS = ["entity", "player", "source", "output", "scene", "automatio
 // Ids that mean nothing to a person.
 const HIDDEN_ARGS = ["item", "node", "cursor"];
 
+/** A call, or an assistant's own tool, which has no target. */
+export type LabelledStep = Omit<Call, "target"> & { target: string | null };
+
 /** "tapo.light.set · Strip · brightness 25": the operation, its target, the rest in short. */
-export function stepLabel(step: Call, entities: Readonly<Record<string, Pick<Entity, "name">>>): string {
+export function stepLabel(step: LabelledStep, entities: Readonly<Record<string, Pick<Entity, "name">>>): string {
   const nameOf = (id: string) => entities[id]?.name ?? id;
-  const parts = [step.op, nameOf(step.target)];
+  const parts = step.target === null ? [step.op] : [step.op, nameOf(step.target)];
   for (const key of ENTITY_ARGS) {
     const id = step.args[key];
     if (typeof id === "string") parts.push(nameOf(id));

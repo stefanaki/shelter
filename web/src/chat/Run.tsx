@@ -1,15 +1,15 @@
 // One request and what the agent did with it (docs/ui.md §9): the request, its tool steps
 // collapsed to a line each, a confirmation while one waits, the cards `show` put in the
 // answer, and the answer with its actions.
-import { Markdown, plainText, stepLabel, type EntityOut } from "@shelter/sdk";
+import { Markdown, plainText, stepLabel } from "@shelter/sdk";
 import { CopyIcon, SpeakerHighIcon } from "@phosphor-icons/react";
 import { memo } from "react";
-import type { ChatStep, ChatTurn } from "../core/agent";
+import type { ChatStep, ChatTurn, Confirm } from "../core/turns";
 import { useAgent, useHub } from "../core/hub";
 import type { Translate } from "../core/i18n";
 import { speak } from "../core/speech";
 import { CardFrame, cardBox } from "../host/CardFrame";
-import { usePluginUi } from "../host/loader";
+import { useEntityEntry } from "../host/loader";
 import { defaultSize } from "../host/Slot";
 import {
   Confirmation,
@@ -43,7 +43,7 @@ export const Run = memo(function Run({ turn }: { turn: ChatTurn }) {
             <Confirmation aria-label={t("chat.confirm")} className="border-warning">
               <ConfirmationTitle className="flex flex-col gap-1">
                 <p className="text-foreground">{turn.confirm.description}</p>
-                <p className="break-all font-mono text-xs">{summary(turn.confirm.operation, turn.confirm.args)}</p>
+                <p className="break-all font-mono text-xs">{summary(turn.confirm)}</p>
               </ConfirmationTitle>
               <ConfirmationActions>
                 <ConfirmationAction variant="outline" onClick={() => useAgent.getState().decide(false)}>
@@ -90,7 +90,7 @@ function problemText(turn: ChatTurn, t: Translate): string | null {
 function Step({ step }: { step: ChatStep }) {
   const t = useHub((s) => s.t);
   // Re-renders only when the label changes.
-  const label = useHub((s) => stepLabel({ action: step.operation, args: step.args }, s.entities));
+  const label = useHub((s) => stepLabel(step, s.entities));
   return (
     <Tool data-step={step.call} data-status={step.status}>
       <ToolHeader state={step.status} title={label} />
@@ -107,14 +107,13 @@ function Step({ step }: { step: ChatStep }) {
 /** An entity `show` put in the answer: its card in the shell's frame, at the type's default
  * size, narrowed to the message on a phone. */
 function ShownCard({ id }: { id: string }) {
-  const entity: EntityOut | undefined = useHub((s) => s.entities[id]);
-  const loaded = usePluginUi(entity?.plugin ?? "");
+  const entity = useHub((s) => s.entities[id]);
+  const found = useEntityEntry(entity);
   if (!entity) return null;
-  const ui = loaded.status === "ready" ? loaded.ui : null;
-  const size = defaultSize(ui, entity);
+  const size = defaultSize(found.status === "ready" ? found.entry : null);
   return (
     <div className="max-w-full" style={cardBox(size)}>
-      <CardFrame entity={entity} ui={ui} size={size} />
+      <CardFrame entity={entity} size={size} />
     </div>
   );
 }
@@ -143,7 +142,10 @@ function Actions({ text }: { text: string }) {
   );
 }
 
-function summary(operation: string, args: Record<string, unknown>): string {
-  const rest = Object.keys(args).length ? ` ${JSON.stringify(args)}` : "";
-  return `${operation}${rest}`;
+/** "tapo.light.set tapo.strip {"on":false}": the call as the hub will make it. */
+function summary({ op, target, args }: Confirm): string {
+  const parts = [op];
+  if (target !== null) parts.push(target);
+  if (Object.keys(args).length) parts.push(JSON.stringify(args));
+  return parts.join(" ");
 }

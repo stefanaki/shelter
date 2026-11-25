@@ -12,8 +12,9 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const REPO = join(import.meta.dirname, "..", "..");
-/** The plugins whose operations the shell itself calls: notify's for the push switch. */
-export const SHELL_PLUGINS = ["notify"];
+/** The plugins whose operations the shell itself calls: notify's for the push switch, agent's
+ * for the chat, automation's for the palette's scenes. */
+export const SHELL_PLUGINS = ["notify", "agent", "automation"];
 
 /** The shell's files of the plugins in `ids`, from every installed plugin's types. */
 export function shellFiles(plugins, ids = SHELL_PLUGINS) {

@@ -1,10 +1,10 @@
 import { LampIcon } from "@phosphor-icons/react";
 import { useOpenPage, type PluginUi } from "@shelter/sdk";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, test } from "vitest";
-import { useHub } from "../core/hub";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { useAgent, useConnectionForTests, useHub } from "../core/hub";
 import { parseRoute } from "../core/router";
-import { bundle, connection, synced, thing, type Thing } from "../core/testing";
+import { bundle, connection, state, synced, thing, type Thing } from "../core/testing";
 import { resetDashboard } from "../dashboard/store";
 import { useDetail } from "../host/Detail";
 import { setLocalUis } from "../host/loader";
@@ -12,12 +12,14 @@ import { Shell } from "./App";
 import { usePalette } from "./Palette";
 
 const DESK = thing("tapo.desk", { on: true }, { name: "Desk lamp", types: ["tapo.light"], guests: true });
+const MOVIE = thing("automation.movie_night", { triggers: 0, steps: 2 }, { name: "Movie night", types: ["automation.automation"], guests: true });
+const MORNING = thing("automation.morning", { triggers: 2, steps: 1 }, { name: "Morning", types: ["automation.automation"] });
 const CLUSTER = connection("k8s", { ui: { ...bundle("k8s"), pages: [{ id: "cluster", title: "Cluster", icon: "hard-drives", guests: true }] } });
 
-function hub(role: "owner" | "guest", things: Thing[] = [DESK]) {
+function hub(role: "owner" | "guest", things: Thing[] = [DESK, MOVIE], connections = [connection("tapo"), connection("automation"), CLUSTER]) {
   act(() => {
     useHub.getState().handle({ type: "hello", client: { id: "c1", name: "phone", role, created_at: 0, last_seen_at: null }, version: "1", locale: "en" });
-    for (const message of synced(things, [connection("tapo"), CLUSTER])) useHub.getState().handle(message);
+    for (const message of synced(things, connections)) useHub.getState().handle(message);
   });
 }
 
@@ -30,12 +32,17 @@ beforeEach(() => {
   useHub.getState().setLocale("en");
 });
 
+afterEach(() => {
+  useConnectionForTests(null);
+  useAgent.setState(useAgent.getInitialState(), true);
+});
+
 describe("the command palette", () => {
   const openPalette = () => fireEvent.keyDown(window, { key: "k", metaKey: true });
   const search = (text: string) => fireEvent.change(screen.getByPlaceholderText(/Search pages/), { target: { value: text } });
   const options = () => screen.queryAllByRole("option").map((o) => o.textContent);
 
-  test("finds a page and an entity, whose detail it opens", () => {
+  test("finds a page, an entity, whose detail it opens, and a scene", () => {
     hub("owner");
     render(<Shell route={parseRoute("#/settings")} />);
     openPalette();
@@ -45,16 +52,63 @@ describe("the command palette", () => {
     expect(options()).toContain("Desk lamp");
     fireEvent.click(screen.getByRole("option", { name: "Desk lamp" }));
     expect(useDetail.getState().entity).toBe("tapo.desk");
+    openPalette();
+    search("movie");
+    expect(options()).toContain("Movie night");
+  });
+
+  test("tells a scene apart by its state, which arrives after the entities", () => {
+    hub("owner", [DESK]);
+    render(<Shell route={parseRoute("#/")} />);
+    const [sync] = synced([DESK, MOVIE, MORNING], [connection("tapo"), connection("automation"), CLUSTER]);
+    act(() => useHub.getState().handle(sync!));
+    act(() => useHub.getState().handle(state(MOVIE.entity.id, MOVIE.value)));
+    act(() => useHub.getState().handle(state(MORNING.entity.id, MORNING.value)));
+    openPalette();
+    const group = (name: string) => within(screen.getByRole("group", { name })).queryAllByRole("option").map((o) => o.textContent);
+    expect(group("Scenes")).toEqual(["Movie night"]);
+    expect(group("Devices")).toEqual(["Desk lamp", "Morning"]);
+  });
+
+  test("runs a scene and says so", async () => {
+    const calls: unknown[] = [];
+    useConnectionForTests({ send: () => true, call: (target, op, args) => Promise.resolve(calls.push({ target, op, args }) && null) });
+    hub("guest");
+    render(<Shell route={parseRoute("#/")} />);
+    openPalette();
+    fireEvent.click(screen.getByRole("option", { name: "Movie night" }));
+    expect(calls).toEqual([{ target: "automation.movie_night", op: "automation.automation.run", args: {} }]);
+    await waitFor(() => expect(useHub.getState().notices.map((n) => n.text)).toContain("Ran Movie night"));
   });
 
   test("hides owner-only entries from a guest", () => {
     hub("guest");
     render(<Shell route={parseRoute("#/")} />);
     openPalette();
-    expect(options()).toEqual(expect.arrayContaining(["Home", "Cluster", "Desk lamp"]));
+    expect(options()).toEqual(expect.arrayContaining(["Home", "Cluster", "Desk lamp", "Movie night"]));
     expect(options()).not.toContain("Settings");
     hub("owner");
     expect(options()).toContain("Settings");
+  });
+
+  test("asks the assistant, for an owner while an agent connection runs", () => {
+    const sent: unknown[] = [];
+    useConnectionForTests({ send: (message) => sent.push(message) > 0, call: () => Promise.resolve(null) });
+    const connections = [connection("tapo"), CLUSTER, connection("agent")];
+    hub("guest", [DESK], connections);
+    render(<Shell route={parseRoute("#/")} />);
+    openPalette();
+    expect(options().some((o) => o?.startsWith("Ask"))).toBe(false);
+    hub("owner");
+    expect(options().some((o) => o?.startsWith("Ask"))).toBe(false);
+    hub("owner", [DESK], connections);
+    expect(options()).toEqual(expect.arrayContaining(["Settings", "Ask the assistant"]));
+
+    search("dim the lights");
+    fireEvent.click(screen.getByRole("option", { name: "Ask “dim the lights”" }));
+    expect(location.hash).toBe("#/chat");
+    expect(sent).toEqual([expect.objectContaining({ channel: "agent.chat", do: "ask", text: "dim the lights" })]);
+    expect(useAgent.getState().turns.map((t) => t.request)).toEqual(["dim the lights"]);
   });
 
   test("draws an entity with the icon of its entry", async () => {
@@ -126,13 +180,30 @@ test("a page shows its title in the header, with its connection's when another s
   expect(within(screen.getByRole("banner")).getByRole("heading").textContent).toBe("Cluster: Lab");
 });
 
-test("a view with no screen yet, and a hash no route matches, show the not-found state", () => {
+test("a hash no route matches shows the not-found state", () => {
   hub("owner");
-  const { rerender } = render(<Shell route={parseRoute("#/nowhere")} />);
-  expect(screen.getByRole("link", { name: "Go home" })).toBeTruthy();
-  rerender(<Shell route={parseRoute("#/chat")} />);
+  render(<Shell route={parseRoute("#/nowhere")} />);
   expect(screen.getByRole("link", { name: "Go home" })).toBeTruthy();
   expect(within(screen.getByRole("banner")).getByRole("heading").textContent).toBe("Page not found");
+});
+
+test("the chat fills the main column under its title, for a guest too", () => {
+  useConnectionForTests({ send: () => true, call: () => Promise.resolve(null) });
+  hub("guest", [DESK], [connection("tapo"), connection("agent")]);
+  const { container } = render(<Shell route={parseRoute("#/chat")} />);
+  expect(within(screen.getByRole("banner")).getByRole("heading").textContent).toBe("Assistant");
+  expect(screen.queryByRole("link", { name: "Go home" })).toBeNull();
+  // The chat scrolls its own parts.
+  expect(container.querySelector('[data-scroll="main"]')).toBeNull();
+  act(() => useAgent.getState().handle({ event: "status", available: true, reason: null, model: null, session: null, runs: [] }));
+  expect(screen.getByLabelText("Ask Shelter…")).toBeTruthy();
+  const banner = screen.getByRole("banner");
+  expect(within(banner).queryByLabelText("New chat")).toBeNull();
+  expect(within(banner).queryByLabelText("Conversations")).toBeNull();
+  // An owner's phone header holds the chat's actions.
+  hub("owner", [DESK], [connection("tapo"), connection("agent")]);
+  expect(within(banner).getByLabelText("New chat")).toBeTruthy();
+  expect(within(banner).getByLabelText("Conversations")).toBeTruthy();
 });
 
 test("settings shows its tabs under its title", () => {

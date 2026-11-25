@@ -1,32 +1,33 @@
 // Past conversations with the assistant (docs/ui.md §9): open one, delete one, or start a
 // new chat. The chat's left panel from `md`, a Sheet on the phone. Owners only, as the
 // `agent.*` queries are.
-import type { ConversationOut } from "@shelter/sdk";
-import { ConfirmDialog, IconButton, ScrollRegion } from "@shelter/sdk";
+import { ConfirmDialog, IconButton, intlTag, ScrollRegion } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { NotePencilIcon, TrashIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
+import type { ConversationOut } from "../core/agent.gen";
+import { agentOperations, conversationMeta } from "../core/conversations";
 import { useAgent, useHub } from "../core/hub";
-import { intlTag, type Translate } from "../core/i18n";
 import { href, navigate } from "../core/router";
 
 /** The conversations, fetched again when this client's conversation moves on. */
 function useConversations(): [ConversationOut[], (gone: string) => void] {
   const online = useHub((s) => s.status === "online");
+  const connection = useAgent((s) => s.connection);
   const session = useAgent((s) => s.session);
   const finished = useAgent((s) => s.turns.filter((t) => t.outcome !== null).length);
   const [list, setList] = useState<ConversationOut[]>([]);
   useEffect(() => {
-    if (!online) return;
+    if (!online || connection === null) return;
     let live = true;
-    useHub
-      .getState()
-      .query("agent.conversations", {})
-      .then((c) => live && setList(c as ConversationOut[]), () => undefined);
+    agentOperations.query(connection, "agent.conversations", {}).then(
+      (c) => live && setList(c),
+      () => undefined,
+    );
     return () => {
       live = false;
     };
-  }, [online, session, finished]);
+  }, [online, connection, session, finished]);
   return [list, (gone) => setList((all) => all.filter((c) => c.id !== gone))];
 }
 
@@ -41,6 +42,7 @@ export function ConversationList({ open, onPick }: { open: string | null; onPick
   const t = useHub((s) => s.t);
   const locale = useHub((s) => s.locale);
   const busy = useAgent((s) => s.busy);
+  const connection = useAgent((s) => s.connection);
   const [conversations, gone] = useConversations();
   // The target stays set while the dialog closes, so its title does not empty mid-fade.
   const [deleting, setDeleting] = useState<ConversationOut | null>(null);
@@ -99,26 +101,20 @@ export function ConversationList({ open, onPick }: { open: string | null; onPick
           </ul>
         </ScrollRegion>
       )}
-      <ConfirmDialog
-        open={asking}
-        onOpenChange={setAsking}
-        title={deleting?.title ?? ""}
-        description={t("conversation.confirmDelete")}
-        action="agent.delete_conversation"
-        args={{ id: deleting?.id ?? "" }}
-        confirmText={t("conversation.deleteYes")}
-        destructive
-        onDone={deleted}
-      />
+      {connection !== null && (
+        <ConfirmDialog
+          open={asking}
+          onOpenChange={setAsking}
+          title={deleting?.title ?? ""}
+          description={t("conversation.confirmDelete")}
+          target={connection}
+          op="agent.delete_conversation"
+          args={{ id: deleting?.id ?? "" }}
+          confirmText={t("conversation.deleteYes")}
+          destructive
+          onDone={deleted}
+        />
+      )}
     </div>
   );
-}
-
-/** "Phone · 17 Nov, 19:20 · 3 requests" */
-export function conversationMeta(c: ConversationOut, t: Translate, tag: string): string {
-  const when = new Intl.DateTimeFormat(tag, { dateStyle: "medium", timeStyle: "short" }).format(
-    new Date(c.last_at * 1000),
-  );
-  const count = c.runs === 1 ? t("settings.request") : t("settings.requests", { count: c.runs });
-  return `${t("conversation.meta", { device: c.client_name ?? t("settings.removedDevice"), when })} · ${count}`;
 }

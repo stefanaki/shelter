@@ -1,15 +1,18 @@
 // A scripted hub on the v3 wire (architecture §5.4): the WebSocket sends `hello`, then `sync`
 // and a `state` per entity, and answers calls and channels; the fixture's and the gallery's
 // UIs come from `fixture.ts` and `gallery.ts`, the repository's plugins' UIs from their builds
-// (`plugins.ts`) and the kernel operations' results from `admin.ts`; other /api requests fail
-// as a hub without data would.
+// (`plugins.ts`), the agent connection's channel and operations from `agent.ts` and the kernel
+// operations' results from `admin.ts`; other /api requests fail as a hub without data would.
 import type { Page, WebSocketRoute } from "@playwright/test";
-import type { CallMessage, ClientMessage, ConnectionOut, HubMessage, JsonValue, PairStartOut, PendingOut, Role } from "../sdk/src/wire.gen";
+import type { CallMessage, ChannelMessage, ClientMessage, ConnectionOut, HubMessage, JsonValue, PairStartOut, PendingOut, Role } from "../sdk/src/wire.gen";
 import { answerAdmin, CLIENT, NOW } from "./admin";
+import { AGENT_CHANNEL, FakeAgent } from "./agent";
+import type { AgentRunOut } from "../src/core/agent.gen";
 import { FIXTURE_CONNECTION, FIXTURE_MODULE, FIXTURE_UI, FIXTURES, SIZED, type Fixture, type SizedFixture } from "./fixture";
+import { answerAutomation, AUTOMATION_FIXTURES } from "./automations";
 import { artwork, GALLERY_ART, GALLERY_CONNECTIONS, GALLERY_FIXTURES, GALLERY_MODULE, GALLERY_UI } from "./gallery";
 import { NEWS_IMAGES, newsFixtures, newsImage } from "./news";
-import { CLUSTER_CONNECTION, CLUSTER_FIXTURES, CLUSTER_RESULTS, NEWS_CONNECTION, PLUGIN_CONNECTIONS, PLUGIN_SIZED, uiFile } from "./plugins";
+import { AUTOMATION_CONNECTION, CLUSTER_CONNECTION, CLUSTER_FIXTURES, CLUSTER_RESULTS, NEWS_CONNECTION, PLUGIN_CONNECTIONS, PLUGIN_SIZED, uiFile } from "./plugins";
 
 function connection(id: string, name: string): ConnectionOut {
   return { id, plugin: id, name, status: "running", health: { level: "ok", problem: null }, ui: null };
@@ -41,6 +44,15 @@ export interface HubOptions {
   gallery?: boolean;
   /** Add the news connection: two groups of headlines and the News page. */
   news?: boolean;
+  /** The agent connection answers its `chat` channel: available, with a scripted run per request. */
+  agent?: boolean;
+  /** The saved runs of this client's conversation, sent with the agent's status. */
+  runs?: AgentRunOut[];
+  /** Let time run on from NOW: the chat's scroll waits on `Date.now`, which a fixed time stops. */
+  runningClock?: boolean;
+  /** Add the automation connection with a scene, an automation with triggers and the
+   * Automations page. */
+  automations?: boolean;
 }
 
 /** The fixture's lamp and sensor and each plugin's cards, at each size. */
@@ -65,12 +77,16 @@ function viewFor(role: Role, connections: ConnectionOut[], fixtures: Fixture[]):
 class FakeHub {
   private readonly states = new Map<string, Record<string, JsonValue>>();
   private readonly lights = new Set<string>();
+  private readonly agentChannel: ((message: ChannelMessage) => void) | null;
 
   constructor(
     private readonly ws: WebSocketRoute,
     private readonly role: Role,
     private readonly options: HubOptions,
-  ) {}
+    private readonly agent: FakeAgent | null,
+  ) {
+    this.agentChannel = agent && agent.socket((message) => this.send(message), () => void ws.close());
+  }
 
   open(connections: ConnectionOut[], fixtures: Fixture[]): void {
     const view = viewFor(this.role, connections, fixtures);
@@ -95,24 +111,27 @@ class FakeHub {
   private receive(message: ClientMessage): void {
     if (message.type === "call") return this.call(message);
     if (message.channel === "ping") return this.send({ type: "channel", channel: "ping" });
+    if (message.channel === AGENT_CHANNEL && this.agentChannel) return this.agentChannel(message);
     if (message.channel === "pairing" && this.role === "owner") {
       this.send({ type: "channel", channel: "pairing", pending: this.options.pending ?? [] });
     }
   }
 
   /** `fixture.light.set` on a light merges its arguments into the light's state, which
-   * arrives before the result; with `cluster`, its queries answer from `plugins.ts`;
-   * `admin.ts` answers the kernel's operations and the setup actions; any other call is not
-   * found. */
+   * arrives before the result; with `automations`, its queries answer from `automations.ts`
+   * and with `cluster` from `plugins.ts`; `admin.ts` answers the kernel's operations and the
+   * setup actions, `agent.ts` the agent connection's; any other call is not found. */
   private call({ id, target, op, args = {} }: CallMessage): void {
     const state = this.states.get(target);
     if (op === "fixture.light.set" && state && this.lights.has(target)) {
       this.setState(target, { ...state, ...args });
       return this.send({ type: "result", id, ok: true, result: null, error: null });
     }
+    const automation = this.options.automations ? answerAutomation(target, op) : undefined;
+    if (automation !== undefined) return this.send({ type: "result", id, ok: true, result: automation, error: null });
     const cluster = this.options.cluster && target === CLUSTER_CONNECTION.id ? CLUSTER_RESULTS[op] : undefined;
     if (cluster !== undefined) return this.send({ type: "result", id, ok: true, result: cluster, error: null });
-    const answer = answerAdmin(target, op, args, { ...this.options, role: this.role });
+    const answer = target === AGENT.id ? (this.agent?.call(op, this.role) ?? null) : answerAdmin(target, op, args, { ...this.options, role: this.role });
     if (answer && "result" in answer) return this.send({ type: "result", id, ok: true, result: answer.result, error: null });
     if (answer) return this.send({ type: "result", id, ok: false, result: null, error: answer.error });
     this.send({ type: "result", id, ok: false, result: null, error: { code: "not_found", message: `${target} ${op}`, issues: [] } });
@@ -123,12 +142,14 @@ const PAIR_START: PairStartOut = { request_id: "r1", secret: "s", code: "482913"
 
 /** Answer the shell as a hub would, then open `path`. */
 export async function openShell(page: Page, path: string, options: HubOptions = {}): Promise<void> {
-  await page.clock.setFixedTime(NOW * 1000);
-  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, ...(options.cluster ? [CLUSTER_CONNECTION] : []), ...(options.news ? [NEWS_CONNECTION] : []), NOTES, AGENT, NOTIFY, ...(options.gallery ? GALLERY_CONNECTIONS : [])];
-  const fixtures = [...FIXTURES, ...(options.cards ? CARDS.map((s) => s.fixture) : []), ...(options.cluster ? CLUSTER_FIXTURES : []), ...(options.news ? newsFixtures(NOW) : []), SHOPPING, ...(options.gallery ? GALLERY_FIXTURES : [])];
+  if (options.runningClock) await page.clock.setSystemTime(NOW * 1000);
+  else await page.clock.setFixedTime(NOW * 1000);
+  const agent = options.agent ? new FakeAgent(options.runs ?? []) : null;
+  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, ...(options.cluster ? [CLUSTER_CONNECTION] : []), ...(options.news ? [NEWS_CONNECTION] : []), ...(options.automations || options.cards ? [AUTOMATION_CONNECTION] : []), NOTES, AGENT, NOTIFY, ...(options.gallery ? GALLERY_CONNECTIONS : [])];
+  const fixtures = [...FIXTURES, ...(options.cards ? CARDS.map((s) => s.fixture) : []), ...(options.cluster ? CLUSTER_FIXTURES : []), ...(options.news ? newsFixtures(NOW) : []), ...(options.automations ? AUTOMATION_FIXTURES : []), SHOPPING, ...(options.gallery ? GALLERY_FIXTURES : [])];
   await page.routeWebSocket(/\/api\/ws$/, (ws) => {
     if (options.unpaired) return void ws.close({ code: 4401, reason: "not paired" });
-    new FakeHub(ws, options.role ?? "owner", options).open(connections, fixtures);
+    new FakeHub(ws, options.role ?? "owner", options, agent).open(connections, fixtures);
   });
   await page.route(/\/plugins\/[a-z0-9_]+\/ui\/.+$/, (route, request) => {
     const path = new URL(request.url()).pathname;

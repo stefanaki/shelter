@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import type { AgentEvent, AgentRunOut, AgentStatus } from "@shelter/sdk";
-import { createAgentStore } from "./agent";
+import { createAgentStore, offText } from "./agent";
+import type { AgentEvent, AgentRunOut, AgentStatus } from "./agent.gen";
+import { translator } from "./i18n";
+import { connection } from "./testing";
 
 const EMPTY: Omit<AgentEvent, "run" | "event"> = {
   answer: null,
@@ -10,14 +12,17 @@ const EMPTY: Omit<AgentEvent, "run" | "event"> = {
   entities: null,
   error: null,
   input_tokens: null,
-  operation: null,
+  op: null,
   outcome: null,
   output_tokens: null,
   request: null,
   session: null,
   status: null,
+  target: null,
   text: null,
 };
+
+const AGENT = connection("agent");
 
 const STATUS: AgentStatus = { event: "status", available: true, reason: null, model: "m", session: "s1", runs: [] };
 
@@ -33,10 +38,11 @@ function setup() {
     locale: () => "el",
     speak: (text) => spoken.push(text),
   });
+  store.getState().setConnections([connection("tapo"), AGENT]);
   store.getState().connected(); // the socket said hello
   let runs = 0; // each request gets its own run id, as on the hub
-  const hub = (event: AgentEvent["event"], extra: Partial<AgentEvent> = {}) =>
-    store.getState().handle({ ...EMPTY, run: `r${runs}`, event, ...extra });
+  const hub = (event: AgentEvent["event"], extra: Partial<AgentEvent> = {}, id: number | null = null) =>
+    store.getState().handle({ ...EMPTY, run: `r${runs}`, event, ...extra }, id);
   const start = (text: string, spokenRequest = false) => {
     expect(store.getState().send(text, spokenRequest)).toBe(true);
     const key = sent[sent.length - 1]!.request as string;
@@ -62,7 +68,7 @@ describe("assistant conversation", () => {
     start("  dim the lights ");
     expect(sent[0]).toMatchObject({
       type: "channel",
-      channel: "agent",
+      channel: "agent.chat",
       do: "ask",
       text: "dim the lights",
       spoken: false,
@@ -75,14 +81,14 @@ describe("assistant conversation", () => {
 
     hub("text", { text: "Let me " });
     hub("text", { text: "do that." });
-    hub("step", { call: "c1", operation: "light.set", args: { entity: "t.a", brightness: 25 }, status: "running" });
-    hub("step", { call: "c1", operation: "light.set", args: { entity: "t.a", brightness: 25 }, status: "ok" });
+    hub("step", { call: "c1", target: "t.a", op: "light.set", args: { brightness: 25 }, status: "running" });
+    hub("step", { call: "c1", target: "t.a", op: "light.set", args: { brightness: 25 }, status: "ok" });
     hub("show", { entities: ["t.a"] });
     hub("text", { text: "Done." });
     let turn = store.getState().turns[0]!;
     expect(turn.text).toBe("Let me do that.\nDone.");
     expect(turn.steps).toEqual([
-      { call: "c1", operation: "light.set", args: { entity: "t.a", brightness: 25 }, status: "ok", error: null },
+      { call: "c1", target: "t.a", op: "light.set", args: { brightness: 25 }, status: "ok", error: null },
     ]);
     expect(turn.shown).toEqual([{ entities: ["t.a"] }]);
     expect(turn.outcome).toBeNull();
@@ -96,10 +102,13 @@ describe("assistant conversation", () => {
   test("a confirmation waits for the person and is answered once", () => {
     const { store, sent, hub, start } = setup();
     start("reset");
-    hub("confirm", { call: "c9", operation: "k8s.restart", args: { name: "x" }, description: "Restart it" });
-    expect(store.getState().turns[0]!.confirm).toMatchObject({ call: "c9", operation: "k8s.restart" });
+    const confirm = { call: "c9", target: "k8s.pod", op: "k8s.restart", args: { name: "x" }, description: "Restart it" };
+    hub("confirm", confirm); // not a request: nothing could answer it
+    expect(store.getState().turns[0]!.confirm).toBeNull();
+    hub("confirm", confirm, 7);
+    expect(store.getState().turns[0]!.confirm).toMatchObject({ request: 7, call: "c9", target: "k8s.pod", op: "k8s.restart" });
     store.getState().decide(true);
-    expect(sent[1]).toEqual({ type: "channel", channel: "agent", do: "decide", run: "r1", call: "c9", approve: true });
+    expect(sent[1]).toEqual({ type: "channel", channel: "agent.chat", reply: 7, approve: true });
     expect(store.getState().turns[0]!.confirm).toBeNull();
     store.getState().decide(true);
     expect(sent).toHaveLength(2);
@@ -141,7 +150,7 @@ describe("assistant conversation", () => {
 
     start("long one");
     store.getState().cancel();
-    expect(sent[sent.length - 1]).toEqual({ type: "channel", channel: "agent", do: "cancel", run: "r1" });
+    expect(sent[sent.length - 1]).toEqual({ type: "channel", channel: "agent.chat", do: "cancel", run: "r1" });
     hub("done", { outcome: "cancelled", answer: "" });
     expect(store.getState().turns[1]!.outcome).toBe("cancelled");
 
@@ -161,7 +170,7 @@ describe("assistant conversation", () => {
       steps: [], shown: [], input_tokens: 1, output_tokens: 1,
     };
     store.getState().open();
-    expect(sent).toEqual([{ type: "channel", channel: "agent" }]);
+    expect(sent).toEqual([{ type: "channel", channel: "agent.chat" }]);
     store.getState().open(); // open already on this socket
     expect(sent).toHaveLength(1);
 
@@ -172,7 +181,7 @@ describe("assistant conversation", () => {
     ]);
 
     expect(store.getState().newChat()).toBe(true);
-    expect(sent[1]).toEqual({ type: "channel", channel: "agent", do: "new" });
+    expect(sent[1]).toEqual({ type: "channel", channel: "agent.chat", do: "new" });
     expect(store.getState().turns).toEqual([]);
     store.getState().handle({ ...STATUS, session: "s2" });
     expect(store.getState().session).toBe("s2");
@@ -199,7 +208,7 @@ describe("assistant conversation", () => {
     expect(sent).toEqual([]);
     store.getState().connected();
     store.getState().open();
-    expect(sent).toEqual([{ type: "channel", channel: "agent" }]);
+    expect(sent).toEqual([{ type: "channel", channel: "agent.chat" }]);
 
     store.getState().disconnected();
     store.getState().connected();
@@ -222,8 +231,31 @@ describe("assistant conversation", () => {
 
   test("a refusal arrives as the status's reason", () => {
     const { store } = setup();
-    const reason = { code: "permission_denied", message: "the assistant is for owners only", issues: [] };
+    const reason = { code: "permission_denied", message: "the assistant is for owners only" };
     store.getState().handle({ ...STATUS, available: false, reason, model: null, session: null });
     expect(store.getState().info).toEqual({ available: false, reason, model: null });
+    expect(offText(store.getState().info!, translator("en"))).toBe("The assistant is only for the home's owners.");
+  });
+
+  test("the store follows the running agent connection; with none, the assistant is off", () => {
+    const { store, sent, start } = setup();
+    store.getState().open();
+    start("long one");
+    expect(sent.map((m) => m.channel)).toEqual(["agent.chat", "agent.chat"]);
+
+    // The connection stops: its run ends here, and nothing more goes out.
+    store.getState().setConnections([connection("agent", { status: "stopped" })]);
+    expect(store.getState().turns[0]).toMatchObject({ outcome: "error", error: "offline" });
+    expect(store.getState().info).toEqual({ available: false, reason: null, model: null });
+    expect(offText(store.getState().info!, translator("en"))).toBe("The assistant is switched off on this hub.");
+    expect(store.getState().send("anyone there?")).toBe(false);
+    expect(sent).toHaveLength(2);
+
+    // Another one runs: its channel opens, and its status tells what this client may do.
+    store.getState().setConnections([connection("agent_lab"), AGENT]);
+    expect(store.getState().info).toBeNull();
+    expect(sent[2]).toEqual({ type: "channel", channel: "agent_lab.chat" });
+    store.getState().setConnections([connection("agent_lab"), AGENT]);
+    expect(sent).toHaveLength(3);
   });
 });

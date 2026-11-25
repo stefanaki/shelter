@@ -16,3 +16,8 @@ test("step labels name the target and the entities in the arguments, and skip id
     "media.player.play_on · PC · Speakers",
   );
 });
+
+test("an assistant's own tool has no target", () => {
+  expect(stepLabel({ target: null, op: "remember", args: { fact: "the cat is Miso" } }, {})).toBe("remember · “the cat is Miso”");
+  expect(stepLabel({ target: null, op: "show", args: { entities: ["x.y"] } }, { "x.y": { name: "Lamp" } })).toBe("show · Lamp");
+});
