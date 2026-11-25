@@ -55,10 +55,11 @@ async def web(home: Running) -> AsyncIterator[App]:
     await client.close()
 
 
-async def join(home: Running) -> App:
-    client = await app_on(home)
+async def join(home: Running, token: str | None = None, player: str = WEB) -> App:
+    """A tab of the shell. `token`: the paired client it belongs to; a new one if None."""
+    client = App(await home.connect(token or await home.token()))
     await client.hello(profile="browser", kind="web")
-    await until(lambda: client.player == WEB)
+    await until(lambda: client.player == player)
     return client
 
 
@@ -104,9 +105,10 @@ async def test_a_web_player_stays_through_a_reload(
 ) -> None:
     grace(monkeypatch, 0.3)
     async with home_with(tmp_path) as home:
-        await (await join(home)).close()
+        token = await home.token()
+        await (await join(home, token)).close()
         await until(lambda: status(home, WEB) == "offline")
-        again = await join(home)
+        again = await join(home, token)
         # Past the first absence's grace: its removal must not take the player back.
         await asyncio.sleep(0.6)
 
@@ -119,14 +121,48 @@ async def test_a_short_return_restarts_the_grace(
 ) -> None:
     grace(monkeypatch, 0.5)
     async with home_with(tmp_path) as home:
-        await (await join(home)).close()
+        token = await home.token()
+        await (await join(home, token)).close()
         await asyncio.sleep(0.3)
-        await (await join(home)).close()
+        await (await join(home, token)).close()
         # The first absence's grace has passed, the second's has not.
         await asyncio.sleep(0.35)
 
         assert status(home, WEB) == "offline"
         await until(lambda: status(home, WEB) is None)
+
+
+async def test_a_web_player_is_kept_for_its_own_client_only(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    grace(monkeypatch, 5.0)
+    async with home_with(tmp_path) as home:
+        owner = await home.token()
+        await (await join(home, owner)).close()
+        await until(lambda: status(home, WEB) == "offline")
+        # Names are no ids: a guest's client may be named "owner phone" too.
+        _, guest = await home.kernel.clients.create("owner phone", "guest")
+
+        other = await join(home, guest, player=f"{WEB}_2")
+        back = await join(home, owner)
+
+        assert status(home, WEB) == status(home, f"{WEB}_2") == "live"
+        await other.close()
+        await back.close()
+
+
+async def test_a_stopped_media_connection_leaves_no_grace_running(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    grace(monkeypatch, 60.0)
+    async with home_with(tmp_path) as home:
+        before = asyncio.all_tasks()
+        await (await join(home)).close()
+        await until(lambda: status(home, WEB) == "offline")
+
+        await home.kernel.supervisor.set_enabled("media", False)
+
+        await until(lambda: not asyncio.all_tasks() - before)
 
 
 async def test_a_web_player_goes_once_its_client_has_been_away(
