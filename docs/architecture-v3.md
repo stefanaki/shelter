@@ -834,6 +834,13 @@ export default {
   the shell decides which plugins it calls itself (`SHELL_PLUGINS` in
   `web/scripts/typegen.mjs`, now notify, agent and automation): each gets its named types and its
   `<Name>Operations` map in `web/src/core/<plugin>.gen.ts`. The kernel names no plugin (V1).
+  A plugin with no UI of its own whose id is an interface package's name has its types,
+  models and operations in that package's file: `@shelter/media` holds the media
+  connection's `media.webrtc` and the `screen` channel's messages (`ScreenHello`,
+  `ScreenReport`, `ScreenReply`, `ScreenAssignment`, `ScreenRequest` with `FileStream` and
+  `LiveStream`). Once `webos/app/src` is in the repository, typegen writes the TV app's
+  `api.gen.ts` too: the socket's hello, a channel message and the pairing bodies. The TV
+  app reads the screen messages from `@shelter/media`'s generated file.
 - **The shell** keeps the frame, navigation, the dashboard, settings, chat and the player.
   Settings draws every connection's form and setup actions the same way. Chat shows while
   an agent connection runs, the player while a media connection does.
