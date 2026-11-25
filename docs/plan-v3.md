@@ -115,7 +115,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 37 | Webcam | S | done (92652d8) |
 | 38a | The audit: nothing dropped | L | done (1b76f92) |
 | 38b | The audit: nothing stale, and `v2/` goes | M | done (aab9fc1) |
-| 38c | The audit: as described | M | todo |
+| 38c | The audit: as described | M | done (29d9565) |
 | 39a | Cutover: `shelter import-v2` | M | done (2a98bab) |
 | 39b | Cutover: the checklist, `deploy`, and the run on the home | S | todo |
 
