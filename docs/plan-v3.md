@@ -1141,6 +1141,18 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   and `live/<source>/snapshot.jpg` of the media connection (`routes.ts`). The first two
   change here with the routes: the offer through the operation, MSE as a GET body, under
   the tests of `StreamPlayer` and `VideoView`.
+- **From 32a:** the engine (`plugins/media/src/shelter_media_plugin/engine.py`, `go2rtc.py`)
+  gains `webrtc` and `mse` back from v2's `hub/src/shelter/streams/go2rtc.py`, with
+  `Duplex` from v2's `core/src/shelter_core/video.py` (both in git at `11a0ec0`), and
+  `LiveFeeds` (`live.py`) their guarded calls. The cases left to port, of v2's
+  `hub/tests/test_streams.py` and `test_video.py` (in git at `11a0ec0`):
+  `test_viewers_reach_go2rtc` (its WebRTC part),
+  `test_go2rtc_refusing_a_viewer_is_the_streams_error` (the WebRTC answer),
+  `test_mse_relays_go2rtcs_socket`, `test_webrtc_relays_the_offer_and_the_answer`,
+  `test_an_engine_refusal_is_the_streams_error_only_when_it_failed`,
+  `test_mse_relays_messages_both_ways` and
+  `test_mse_refuses_with_the_http_status_as_close_code`. They go into
+  `plugins/media/tests/test_go2rtc.py` and `test_live.py`, on the doubles of `live_home.py`.
 
 ### 33. Media: the screen
 - **Build:** a `Player` per `Tv` and per web client, the `media.screen` channel, `play`
@@ -1174,6 +1186,12 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `STREAM_TIMEOUT` in `plugins/media/src/shelter_media_plugin/connection.py` with it.
 - **From 31:** an entity class defined in the media plugin passes `package="media"`, so its
   type id is `media.*`, not `media_plugin.*` (the module is `shelter_media_plugin`).
+- **From 32a:** v2's streams plugin was `single`, and its registry refused a second engine
+  (`test_a_second_engine_is_refused`). In v3 each media connection runs its own go2rtc, so
+  two would take the same ports. §5.1 says such a plugin refuses a second connection in
+  `start()`, but the hub door cannot see another connection of its plugin
+  (`catalog.plugins()` says only whether one runs). Decide how the media plugin refuses a
+  second connection, with the SDK member it needs.
 - **From 31:** give the media interfaces' type parameters a default
   (`typing_extensions.TypeVar(..., default=...)`), so `hub.get(Library, …)` is no
   `Library[Unknown]`; then the media plugin's `LIBRARY` and `STREAM_SOURCE` constants go.
