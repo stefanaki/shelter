@@ -23,6 +23,7 @@ def tree(tmp_path: Path) -> Path:
         "plugins/media/src/shelter_media_plugin/__init__.py": "",
         "packages/ui/package.json": '{"name": "@shelter/sdk"}',
         "packages/media/package.json": '{"name": "@shelter/media"}',
+        "packages/media/src/index.ts": "",
         "plugins/tapo/ui/package.json": '{"name": "@shelter-plugin/tapo-ui"}',
         "plugins/lgtv/ui/package.json": '{"name": "@shelter-plugin/lgtv-ui"}',
         "apps/web/package.json": '{"name": "shelter-web"}',
@@ -30,6 +31,18 @@ def tree(tmp_path: Path) -> Path:
     }.items():
         write(tmp_path, path, text)
     return tmp_path
+
+
+def test_a_package_has_one_layer_and_only_its_python_packages(tree: Path) -> None:
+    packages = {
+        package.directory.relative_to(tree).as_posix(): package for package in python_packages(tree)
+    }
+    found = [package.directory for package in python_packages(tree)]
+
+    assert len(found) == len(set(found))
+    assert packages["packages/sdk"].layer == Layer.CORE
+    assert packages["packages/media"].layer == Layer.INTERFACE
+    assert packages["packages/media"].names == {"shelter_media"}
 
 
 def write(root: Path, path: str, text: str) -> None:
