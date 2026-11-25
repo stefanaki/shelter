@@ -50,6 +50,7 @@ def test_every_shipped_plugin_is_installed() -> None:
         "spotify",
         "tapo",
         "weather",
+        "webcam",
     }
 
 
@@ -160,6 +161,10 @@ def slot_at(plugin_id: str, path: tuple[str, ...]) -> Slot:
         ("weather", ("timezone",), "Time zone", None),
         ("weather", ("alert_hours",), "Alerts ahead", "h"),
         ("weather", ("poll_minutes",), "Poll interval", "min"),
+        ("webcam", ("device",), "Camera", None),
+        ("webcam", ("width",), "Width", "px"),
+        ("webcam", ("height",), "Height", "px"),
+        ("webcam", ("fps",), "Frame rate", "fps"),
     ],
 )
 def test_a_field_s_label_and_unit(
@@ -255,6 +260,18 @@ def test_kubernetes_groups_its_cluster_and_its_monitoring() -> None:
     }
     assert isinstance(ca_cert, TextNode)
     assert (ca_cert.format, ca_cert.label, ca_cert.nullable) == ("code", "CA certificate", True)
+
+
+def test_a_webcam_s_picture_is_a_collapsed_group_with_units() -> None:
+    webcam = fields("webcam")
+
+    picture = {
+        n for n, s in webcam.items() if s.group == SlotGroup(title="Picture", collapsed=True)
+    }
+    units = {n: s.node.unit for n, s in webcam.items() if isinstance(s.node, NumberNode)}
+
+    assert picture == {"width", "height", "fps"}
+    assert units == {"width": "px", "height": "px", "fps": "fps"}
 
 
 def test_the_weather_s_unit_reads_as_degrees() -> None:

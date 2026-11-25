@@ -110,7 +110,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 35b | Jellyfin: the page and the card | M | done (1df1969) |
 | 36a | Spotify: the account, the library, the players and the spectrum | L | done (e969644) |
 | 36b | Spotify: the page and the cards | M | done (0442ae5) |
-| 37 | Webcam | S | todo |
+| 37 | Webcam | S | done (92652d8) |
 | 38 | The audit: nothing dropped, nothing stale | M | todo |
 | 39 | Cutover | M | todo |
 
@@ -1278,6 +1278,12 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `@shelter/media`.
 - **From 28a:** the shell sets `MediaClientContext.ownPlayer` to this client's player
   (v2's store `ownPlayer`).
+- **From 37:** two camera cases of v2's `web/e2e/cards.spec.ts` (in git at `ef900be`) return
+  here, on the fake hub's `cards` option with `webPlayer`: "a click on the camera's card
+  watches it in the player" (`webcam.camera_default`'s Watch button opens `[data-web-player]`
+  on the MJPEG picture with "Turn the sound on"; Esc closes it) and "watching from the
+  camera's detail closes it, so the player takes the clicks" (Watch in the detail of
+  `webcam.camera_min` closes the detail; "Close the player" closes the player).
 
 ### 35a. Jellyfin: the library
 - **Build:** the library on `Library`, `set_played`, `stream`, the relay, `image` and
@@ -1369,6 +1375,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   the architecture and the code.
 - **From 14b:** `web/sdk/src/forms/unported-plugins.json` is gone (every plugin slice
   deleted its entry), and `shippedForms` reads the corpus only.
+- **From 37:** v2's `test_the_camera_is_published_with_its_format_and_microphone` also
+  asserted "the camera has no page of its own" (no page in `sync` for the webcam). v3's
+  webcam UI declares no page, so its manifest's `pages` is empty: the row is trivially true.
 
 ### 39. Cutover
 - **Build:** `shelter import-v2`: it adds a connection of agent, media, automations and

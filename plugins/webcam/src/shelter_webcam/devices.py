@@ -32,7 +32,7 @@ class Microphone:
 @dataclass(frozen=True, slots=True)
 class Machine:
     """Where the kernel lists cameras and sound cards, and the program that asks a camera
-    what it sends. Tests point it at a tree and a program of their own."""
+    what it sends."""
 
     by_path: Path = Path("/dev/v4l/by-path")
     sys_v4l: Path = Path("/sys/class/video4linux")
@@ -95,7 +95,7 @@ class Machine:
         except TimeoutError:
             return set()
         finally:
-            if proc.returncode is None:  # timed out or cancelled
+            if proc.returncode is None:
                 with contextlib.suppress(ProcessLookupError):
                     proc.kill()
                 await proc.wait()
@@ -118,7 +118,6 @@ def capture_channels(card: Path) -> int:
 
 
 def parse_formats(listing: str) -> set[str]:
-    """The formats in `ffmpeg -list_formats all`'s output."""
     out: set[str] = set()
     for line in listing.splitlines():
         m = re.search(r"(?:Compressed|Raw)\s*:\s*(\S+)\s*:", line)

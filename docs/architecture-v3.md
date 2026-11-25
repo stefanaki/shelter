@@ -821,6 +821,12 @@ As v2 §8: kernel tests define tiny plugins inline; each plugin tests itself aga
 at its I/O edge in a real hub; doubles for go2rtc, the model and the user manager live in
 tests.
 
+A plugin's tests may depend on the kernel and on one other plugin, the media plugin: a
+stream source (a camera) is tested with its picture going through the media connection's
+routes, on the doubles of `plugins/media/tests/live_doubles.py`. Such a plugin names
+`shelter-media-plugin` in its dev group. Any other import of a plugin by another is refused
+(`tests/dependency_rules.py`).
+
 ## 10. Migration
 
 v3 is built on a branch while v2 on `main` runs the home. `docs/plan-v3.md` is the build
