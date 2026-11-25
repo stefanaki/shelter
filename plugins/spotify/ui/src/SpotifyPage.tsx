@@ -5,9 +5,6 @@
 //
 // Any other place, an old ["devices"] link too, opens Home: the picker lists the devices.
 import {
-  Button,
-  EmptyState,
-  ErrorState,
   MediaRow,
   MediaRowSkeleton,
   MediaSearch,
@@ -15,43 +12,37 @@ import {
   NowPlaying,
   PlayerPicker,
   playerValue,
-  Stack,
-  useAction,
-  useEntity,
-  useHost,
   useMediaHome,
-  usePage,
-  usePageRoute,
   usePlayerPick,
-  type EntityOut,
   type ToolbarSection,
-} from "@shelter/sdk";
+} from "@shelter/media";
+import { Button, EmptyState, ErrorState, Stack, useEntities, useEntity, usePageRoute, type Entity } from "@shelter/sdk";
 import { useState } from "react";
 import { BrowseView } from "./BrowseView";
 import { sectionTitle, useT } from "./i18n";
 import { ItemView } from "./ItemView";
 import { LibraryView } from "./LibraryView";
-import { morePlace, pathOf, SourceContext, usePlayback } from "./play";
+import { LibraryContext, morePlace, pathOf, spotify, usePlayback } from "./play";
 import { Queue } from "./Queue";
 import { Hits, SearchView } from "./SearchView";
 import type { ItemHandlers } from "./Sections";
 
-export function SpotifyPage({ page }: { page: string }) {
-  const shown = usePage(page);
-  const source = useHost((s) => shown?.entities.find((id) => s.entities[id]?.type === "media_source"));
-  return shown && source ? (
-    <SourceContext.Provider value={source}>
-      <Views source={source} />
-    </SourceContext.Provider>
+/** The page of the connection `connection`: its library, played on its players. */
+export function SpotifyPage({ connection }: { connection: string }) {
+  const [library] = useEntities({ connection, type: "spotify.library" });
+  return library ? (
+    <LibraryContext.Provider value={library.id}>
+      <Views library={library.id} />
+    </LibraryContext.Provider>
   ) : null;
 }
 
-function Views({ source }: { source: string }) {
+function Views({ library }: { library: string }) {
   const t = useT();
   const route = usePageRoute();
-  const pick = usePlayerPick(source);
+  const pick = usePlayerPick(library);
   const player = useEntity(pick.player ?? "");
-  const playback = usePlayback(source, pick.player);
+  const playback = usePlayback(library, pick.player);
   const [saved, setSaved] = useState<Record<string, boolean>>({});
   const [where, arg = ""] = route.path;
 
@@ -73,8 +64,7 @@ function Views({ source }: { source: string }) {
     { id: "library", label: t("nav.library"), path: ["library"] },
     { id: "queue", label: t("nav.queue"), path: ["queue"] },
   ];
-  const view =
-    where === "library" || where === "queue" ? where : (where === "search" || where === "item" || where === "browse") && arg ? where : "home";
+  const view = viewOf(where, arg);
   const current = view === "library" || view === "queue" || view === "home" ? view : null;
   const query = view === "search" ? arg : "";
   return (
@@ -96,13 +86,13 @@ function Views({ source }: { source: string }) {
         end={<PlayerPicker {...pick} rowAction={(p) => <PlayHere player={p} onMoved={pick.onSelect} />} />}
       />
       {view === "library" ? (
-        <LibraryView source={source} folder={arg} {...on} />
+        <LibraryView library={library} folder={arg} {...on} />
       ) : view === "search" ? (
-        <SearchView key={arg} source={source} text={arg} kind={route.path[2] ?? null} {...on} />
+        <SearchView key={arg} library={library} text={arg} kind={route.path[2] ?? null} {...on} />
       ) : view === "item" ? (
-        <ItemView key={arg} source={source} id={arg} {...on} />
+        <ItemView key={arg} library={library} id={arg} {...on} />
       ) : view === "browse" ? (
-        <BrowseView key={arg} source={source} node={arg} {...on} />
+        <BrowseView key={arg} library={library} node={arg} {...on} />
       ) : view === "queue" ? (
         player ? (
           <NowPlaying entity={player}>
@@ -112,19 +102,28 @@ function Views({ source }: { source: string }) {
           <EmptyState title={t("devices.none")} />
         )
       ) : (
-        <Home source={source} {...on} />
+        <Home library={library} {...on} />
       )}
     </Stack>
   );
 }
 
+type View = "home" | "library" | "queue" | "search" | "item" | "browse";
+
+/** The view of a place: the ones with an argument need it, and any other place is Home. */
+function viewOf(where: string | undefined, arg: string): View {
+  if (where === "library" || where === "queue") return where;
+  if ((where === "search" || where === "item" || where === "browse") && arg) return where;
+  return "home";
+}
+
 /** Moves playback to a player that plays nothing, which becomes the chosen one. */
-function PlayHere({ player, onMoved }: { player: EntityOut; onMoved(id: string): void }) {
+function PlayHere({ player, onMoved }: { player: Entity; onMoved(id: string): void }) {
   const t = useT();
-  const call = useAction();
   if (playerValue(player)?.state === "playing") return null;
   const move = () =>
-    void call("spotify.activate", { player: player.id })
+    void spotify
+      .call(player.id, "spotify.player.activate", {})
       .then(() => onMoved(player.id))
       .catch(() => undefined);
   return (
@@ -134,9 +133,9 @@ function PlayHere({ player, onMoved }: { player: EntityOut; onMoved(id: string):
   );
 }
 
-function Home({ source, ...on }: { source: string } & ItemHandlers) {
+function Home({ library, ...on }: { library: string } & ItemHandlers) {
   const t = useT();
-  const home = useMediaHome(source);
+  const home = useMediaHome(library);
   if (home.error !== null && !home.data) return <ErrorState title={t("failed")} message={home.error} onRetry={home.reload} />;
   if (!home.data) {
     return (

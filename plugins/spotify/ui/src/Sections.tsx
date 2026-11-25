@@ -1,20 +1,7 @@
 // Items as the page draws them: tracks as a track list with their row actions, anything else
 // as a shelf of tiles.
-import {
-  Button,
-  EmptyState,
-  ErrorState,
-  IconButton,
-  MediaGrid,
-  MediaRow,
-  Section,
-  Stack,
-  TrackList,
-  type MediaItem,
-  type MediaList,
-  type MediaSection,
-  type Paging,
-} from "@shelter/sdk";
+import { MediaGrid, MediaRow, TrackList, type MediaItem, type MediaList, type MediaSection, type Paging } from "@shelter/media";
+import { Button, EmptyState, ErrorState, IconButton, Section, Stack } from "@shelter/sdk";
 import { HeartIcon, ListPlusIcon } from "@phosphor-icons/react";
 import { sectionTitle, useT } from "./i18n";
 import { currentIn, type Playback } from "./play";
@@ -27,7 +14,7 @@ export interface ItemHandlers {
   onMore(node: string): void;
   /** What the chosen player plays. */
   playing: MediaItem | null;
-  /** Saved as the person last set it, before the source says so. */
+  /** Saved as the person last set it, before the library says so. */
   saved(item: MediaItem): boolean | null;
   onSave(item: MediaItem): void;
 }

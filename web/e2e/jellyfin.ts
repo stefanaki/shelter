@@ -1,9 +1,8 @@
-// The Jellyfin library (the hub's `jellyfin` option): its connection beside the media one, two
-// screens to play on, answers to its home, details, browsing and search, and the film its
-// streams serve. Its artwork is `gallery.ts`'s.
+// The Jellyfin library (the hub's `jellyfin` option): its connection, two screens to play on,
+// answers to its home, details, browsing and search, and the film its streams serve. Its art
+// comes from the media route, drawn by `gallery.ts`'s `artwork`.
 import { join } from "node:path";
 import type { ConnectionOut, JsonValue } from "../sdk/src/wire.gen";
-import { MEDIA_CONNECTION } from "./gallery";
 import { fixture, type Fixture } from "./fixture";
 import { JELLYFIN_CONNECTION } from "./plugins";
 
@@ -147,7 +146,7 @@ function search(args: Json): Json {
 
 const SCREENS: ConnectionOut = { id: "screen", plugin: "screen", name: "Screens", status: "running", health: { level: "ok", problem: null }, ui: null };
 
-export const JELLYFIN_CONNECTIONS: ConnectionOut[] = [JELLYFIN_CONNECTION, SCREENS, MEDIA_CONNECTION];
+export const JELLYFIN_CONNECTIONS: ConnectionOut[] = [JELLYFIN_CONNECTION, SCREENS];
 
 const screen = (id: string, name: string): Fixture =>
   fixture(id, name, ["screen.player", "media.player"], { state: "idle", volume: 30, features: { seek: true, streams: true } });
