@@ -34,8 +34,8 @@ from shelter_media_plugin.settings import MediaSettings
 from shelter_media_plugin.viewers import Viewers
 
 IMAGE_TIMEOUT = 10.0
-# v2's bound for a source starting a transcode: the whole `stream` or `relay` call, however
-# many requests the source makes.
+# Long enough for a source to start a transcode. It bounds the whole `stream` or `relay`
+# call, however many requests the source makes.
 STREAM_TIMEOUT = 30.0
 # A little over `STREAM_TIMEOUT`, so a client hears that the source's relay lapsed.
 STREAM_ROUTE_TIMEOUT = STREAM_TIMEOUT + 1.0

@@ -17,7 +17,7 @@ from shelter_media import (
 
 from shelter_media_plugin.screen.records import Screen
 
-# What a screen does besides play and pause: v2's screen capabilities.
+# What a screen does besides play and pause, for the player's controls.
 FEATURES = PlayerFeatures(streams=True, seek=True, stop=True)
 
 
