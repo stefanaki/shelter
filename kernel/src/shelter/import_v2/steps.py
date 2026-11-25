@@ -44,6 +44,10 @@ ON_ENTITY: Mapping[str, OnEntity] = {
     "media.select_track": OnEntity("media.player.select_track", "player"),
     "media.shuffle": OnEntity("media.player.shuffle", "player"),
     "media.repeat": OnEntity("media.player.repeat", "player"),
+    "media.browse": OnEntity("media.library.browse", "source"),
+    "media.search": OnEntity("media.library.search", "source"),
+    "media.detail": OnEntity("media.library.detail", "source"),
+    "media.home": OnEntity("media.library.home", "source"),
 }
 
 # v2 operations that keep their id and act on their plugin's connection. A `connection`
@@ -63,6 +67,12 @@ ON_CONNECTION = frozenset(
 # Setup actions now, and a setup action is no step (§4.3).
 SETUP_ACTIONS: Mapping[str, str] = {
     "lgtv.renew_devmode": "the connection's daily job renews Developer Mode",
+}
+
+# v2 refused them as steps too; v3's operation asks the person to confirm (§7.3).
+CONFIRMED: Mapping[str, str] = {
+    "automation.save": "automation.save",
+    "automation.delete": "automation.automation.delete",
 }
 
 # v2's screens were its `screen` connection's; v3's are the media connection's.
@@ -106,6 +116,8 @@ class Steps:
         rest = dict(args)
         if op in SETUP_ACTIONS:
             return Dropped(op, f"it is a setup action now: {SETUP_ACTIONS[op]}")
+        if op in CONFIRMED:
+            return Unmapped(op, f"v3's {CONFIRMED[op]} asks the person to confirm: no step may")
         if op == "screen.watch":
             return self._watch(rest)
         on_entity = ON_ENTITY.get(op)

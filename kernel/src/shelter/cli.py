@@ -224,6 +224,9 @@ def _import_v2(paths: Paths, plugins: Sequence[Plugin]) -> None:
         print(f"copied {count} {collection} of {connection}")
     for line in imported.dropped:
         print(f"left out {line}")
+    for line in imported.warnings:
+        print(f"check {line}")
+    print(f"The database as it was is {imported.backup}: keep it until v3 runs well.")
     if imported.sections:
         names = ", ".join(f"[{name}]" for name in imported.sections)
         print(f"Now remove {names} from {paths.config_file}: the hub refuses them.")

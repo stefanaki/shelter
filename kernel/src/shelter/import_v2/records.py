@@ -1,11 +1,11 @@
 """v2's plugin tables as records of the store's collections (§4.6), in the shapes the
 automation, agent and notify plugins keep."""
 
-from collections.abc import Sequence
+from collections.abc import Sequence, Set
 from dataclasses import dataclass, field
 
-from pydantic import BaseModel, ConfigDict, Json, JsonValue
-from shelter_core import Call
+from pydantic import BaseModel, ConfigDict, Json, JsonValue, ValidationError
+from shelter_core import Call, ConfigError
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -38,6 +38,8 @@ class Copied:
     records: list[Record] = field(default_factory=list[Record])
     # What the person reads: a step or an automation left out, and why.
     dropped: list[str] = field(default_factory=list[str])
+    # A kept step that will fail in v3, for the person to check.
+    warnings: list[str] = field(default_factory=list[str])
     # What stops the import until the person changes it in v2.
     problems: list[str] = field(default_factory=list[str])
 
@@ -110,18 +112,38 @@ class _Subscription(_Row):
     created_at: float
 
 
-async def _rows[R: _Row](session: AsyncSession, model: type[R], query: str) -> list[R]:
-    result = await session.execute(text(query))
-    return [model.model_validate(dict(row)) for row in result.mappings()]
+class V2Tables:
+    """Reads v2's tables. A table an older v2 database lacks has no rows."""
+
+    def __init__(self, session: AsyncSession, present: Set[str]) -> None:
+        self._session = session
+        self._present = present
+
+    async def rows[R: _Row](self, model: type[R], table: str, order: str) -> list[R]:
+        if table not in self._present:
+            return []
+        result = await self._session.execute(text(f"SELECT * FROM {table} ORDER BY {order}"))
+        found: list[R] = []
+        for row in result.mappings():
+            try:
+                found.append(model.model_validate(dict(row)))
+            except ValidationError as err:
+                # The values may hold secrets or private text, so only their places are named.
+                places = ", ".join(
+                    ".".join(str(part) for part in error["loc"]) or "the row"
+                    for error in err.errors(include_input=False)
+                )
+                raise ConfigError(
+                    f"v2's table {table}, row {row.get('id')!r}: {places} not as v2 wrote it"
+                ) from None
+        return found
 
 
-async def copy_tables(session: AsyncSession, steps: Steps) -> Copied:
+async def copy_tables(tables: V2Tables, steps: Steps) -> Copied:
     copied = Copied()
-    await _automations(session, steps, copied)
-    await _agent(session, steps, copied)
-    for sub in await _rows(
-        session, _Subscription, "SELECT * FROM push_subscriptions ORDER BY created_at, id"
-    ):
+    await _automations(tables, steps, copied)
+    await _agent(tables, steps, copied)
+    for sub in await tables.rows(_Subscription, "push_subscriptions", "created_at, id"):
         value: Table = {
             "id": sub.id,
             "client": sub.client_id,
@@ -135,18 +157,20 @@ async def copy_tables(session: AsyncSession, steps: Steps) -> Copied:
     return copied
 
 
-async def _automations(session: AsyncSession, steps: Steps, copied: Copied) -> None:
-    kept: set[str] = set()
-    for automation in await _rows(
-        session, _Automation, "SELECT * FROM automations ORDER BY created_at, id"
-    ):
+async def _automations(tables: V2Tables, steps: Steps, copied: Copied) -> None:
+    kept: dict[str, tuple[_Automation, list[JsonValue]]] = {}
+    gone: set[str] = set()
+    for automation in await tables.rows(_Automation, "automations", "created_at, id"):
         calls = _automation_steps(automation, steps, copied)
-        if not calls:
+        if calls:
+            kept[automation.id] = (automation, calls)
+        else:
+            gone.add(automation.id)
             copied.dropped.append(
                 f"automation {automation.id} ({automation.name}): no step is left, so it goes"
             )
-            continue
-        kept.add(automation.id)
+    for automation, calls in kept.values():
+        _warn_of_gone(automation, calls, gone, copied)
         value: Table = {
             "id": automation.id,
             "name": automation.name,
@@ -158,9 +182,7 @@ async def _automations(session: AsyncSession, steps: Steps, copied: Copied) -> N
         copied.records.append(
             Record("automation", "automations", automation.id, None, automation.created_at, value)
         )
-    for run in await _rows(
-        session, _AutomationRun, "SELECT * FROM automation_runs ORDER BY started_at, id"
-    ):
+    for run in await tables.rows(_AutomationRun, "automation_runs", "started_at, id"):
         if run.automation not in kept:
             continue
         value = {
@@ -206,6 +228,20 @@ def _automation_steps(automation: _Automation, steps: Steps, copied: Copied) -> 
     return calls if called else []
 
 
+def _warn_of_gone(
+    automation: _Automation, calls: Sequence[JsonValue], gone: Set[str], copied: Copied
+) -> None:
+    for call in calls:
+        if not isinstance(call, dict):
+            continue
+        target = call.get("target")
+        if isinstance(target, str) and target.removeprefix("automation.") in gone:
+            copied.warnings.append(
+                f"automation {automation.id} ({automation.name}), {call.get('op')}: its "
+                f"target {target} goes, so the step will fail"
+            )
+
+
 def _with_entities(items: Sequence[Table]) -> list[JsonValue]:
     """Triggers or conditions, a v2 screen's entity id as v3's."""
     renamed: list[JsonValue] = []
@@ -226,11 +262,9 @@ def _run_step(step: Table, steps: Steps) -> JsonValue:
     return {**step, **mapped.model_dump(mode="json")}
 
 
-async def _agent(session: AsyncSession, steps: Steps, copied: Copied) -> None:
-    runs = await _rows(session, _AgentRun, "SELECT * FROM agent_runs ORDER BY started_at, id")
-    for v2_session in await _rows(
-        session, _Session, "SELECT * FROM agent_sessions ORDER BY last_at, id"
-    ):
+async def _agent(tables: V2Tables, steps: Steps, copied: Copied) -> None:
+    runs = await tables.rows(_AgentRun, "agent_runs", "started_at, id")
+    for v2_session in await tables.rows(_Session, "agent_sessions", "last_at, id"):
         own = [run for run in runs if run.session_id == v2_session.id]
         value: Table = {
             "id": v2_session.id,
@@ -268,7 +302,7 @@ async def _agent(session: AsyncSession, steps: Steps, copied: Copied) -> None:
         copied.records.append(
             Record("agent", "agent_runs", run.id, run.session_id, run.started_at, value)
         )
-    for fact in await _rows(session, _Fact, "SELECT * FROM agent_facts ORDER BY created_at, id"):
+    for fact in await tables.rows(_Fact, "agent_facts", "created_at, id"):
         value = {
             "id": str(fact.id),
             "text": fact.text,

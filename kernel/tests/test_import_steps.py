@@ -1,9 +1,20 @@
 """Each row of the step table in `docs/plan-v3.md` slice 39: a v2 step `{op, args}` as the
 v3 `Call` it becomes."""
 
+import re
+from pathlib import Path
+
 import pytest
 from pydantic import JsonValue
-from shelter.import_v2.steps import ON_CONNECTION, ON_ENTITY, Dropped, Steps, Unmapped
+from shelter.import_v2.steps import (
+    CONFIRMED,
+    ON_CONNECTION,
+    ON_ENTITY,
+    SETUP_ACTIONS,
+    Dropped,
+    Steps,
+    Unmapped,
+)
 from shelter_core import Call
 
 CONNECTIONS = {"k8s": "k8s", "news": "news", "notify": "notify", "lgtv": "lgtv"}
@@ -180,6 +191,30 @@ ROWS: list[tuple[str, dict[str, JsonValue], Call]] = [
         Call(target="media.living_room", op="media.player.repeat", args={"mode": "all"}),
     ),
     (
+        "media.browse",
+        {"source": "jellyfin.library", "node": "movies", "sort": "title"},
+        Call(
+            target="jellyfin.library",
+            op="media.library.browse",
+            args={"node": "movies", "sort": "title"},
+        ),
+    ),
+    (
+        "media.search",
+        {"source": "spotify.library", "query": "Abba"},
+        Call(target="spotify.library", op="media.library.search", args={"query": "Abba"}),
+    ),
+    (
+        "media.detail",
+        {"source": "jellyfin.library", "item": "film1"},
+        Call(target="jellyfin.library", op="media.library.detail", args={"item": "film1"}),
+    ),
+    (
+        "media.home",
+        {"source": "jellyfin.library"},
+        Call(target="jellyfin.library", op="media.library.home"),
+    ),
+    (
         "screen.watch",
         {"player": "screen.living_room", "video": "tapo.door_camera"},
         Call(target="media.living_room", op="media.player.play", args={"item": "tapo.door_camera"}),
@@ -194,11 +229,46 @@ def test_a_row_of_the_table_becomes_its_call(
     assert Steps(CONNECTIONS).call(op, args) == call
 
 
-def test_every_operation_the_import_knows_has_a_row_here() -> None:
-    # notify.push keeps its id and its arguments, so the table has no row for it.
-    known = {*ON_ENTITY, *ON_CONNECTION, "screen.watch"} - {"notify.push"}
+PLAN = Path(__file__).parents[2] / "docs" / "plan-v3.md"
 
-    assert {op for op, _, _ in ROWS} == known
+
+def plan_table_operations() -> set[str]:
+    """The v2 operations of slice 39's step table, a `<name>` row expanded to its names."""
+    text = PLAN.read_text()
+    entry = text[text.index("### 39. Cutover") :]
+    entry = entry[: entry.index("\n## ", 1)] if "\n## " in entry else entry
+    found: set[str] = set()
+    for row in re.findall(r"^  \| (`\{op: .*?) \| ", entry, flags=re.MULTILINE):
+        for op in re.findall(r'\{op: "([a-z0-9_.<>]+)"', row):
+            if "<name>" in op:
+                names = re.findall(r"`(\w+)`", row.partition("one of")[2])
+                found |= {op.replace("<name>", name) for name in names}
+            else:
+                found.add(op)
+    return found
+
+
+def test_each_operation_of_the_plans_table_is_handled() -> None:
+    handled = {*ON_ENTITY, *ON_CONNECTION, *SETUP_ACTIONS, *CONFIRMED, "screen.watch"}
+    table = plan_table_operations()
+
+    assert len(table) > 40
+    assert table == handled
+
+
+def test_every_mapped_operation_has_a_row_here() -> None:
+    # notify.push keeps its id and its arguments; its own test is below.
+    assert {op for op, _, _ in ROWS} == {*ON_ENTITY, *ON_CONNECTION, "screen.watch"} - {
+        "notify.push"
+    }
+
+
+@pytest.mark.parametrize("op", ["automation.save", "automation.delete"])
+def test_an_operation_that_asks_for_confirmation_is_unmapped_and_named(op: str) -> None:
+    unmapped = Steps(CONNECTIONS).call(op, {"automation": "automation.evening"})
+
+    assert isinstance(unmapped, Unmapped)
+    assert f"v3's {CONFIRMED[op]} asks the person to confirm" in unmapped.reason
 
 
 @pytest.mark.parametrize(

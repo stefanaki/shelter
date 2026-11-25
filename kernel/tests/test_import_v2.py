@@ -2,6 +2,7 @@
 adds connections of. The plugins' own tests read what it copied in their shapes."""
 
 import sqlite3
+import stat
 import time
 from contextlib import closing
 from pathlib import Path
@@ -306,7 +307,7 @@ async def test_an_unknown_step_stops_the_import_and_leaves_the_database_as_it_wa
     v2_database(
         paths.database,
         automation_row("blink", [{"op": "hue.blink", "args": {"light": "hue.lamp"}}])
-        + automation_row("watch", [{"op": "media.browse", "args": {"source": "jellyfin.lib"}}]),
+        + automation_row("tidy", [{"op": "automation.delete", "args": {"automation": "a.b"}}]),
     )
     before = schema_and_rows(paths)
 
@@ -316,7 +317,8 @@ async def test_an_unknown_step_stops_the_import_and_leaves_the_database_as_it_wa
     assert str(refused.value) == (
         "nothing was imported. Change these steps in v2 first:\n"
         "  automation blink (Blink), step 1 hue.blink: no v3 operation takes its place\n"
-        "  automation watch (Watch), step 1 media.browse: no v3 operation takes its place"
+        "  automation tidy (Tidy), step 1 automation.delete: v3's automation.automation.delete "
+        "asks the person to confirm: no step may"
     )
     assert schema_and_rows(paths) == before
 
@@ -374,3 +376,99 @@ def test_the_command_says_what_it_did_and_which_sections_go(
         "Now remove [agent], [automation], [llm], [notify], [screen], [streams] from "
         f"{paths.config_file}: the hub refuses them.\n"
     )
+
+
+async def test_it_keeps_a_private_copy_of_the_database_as_it_was(paths: Paths) -> None:
+    before = schema_and_rows(paths)
+
+    imported = await import_v2(paths, PLUGINS, lambda: 1764000000.0)
+
+    assert imported.backup.parent == paths.data_dir
+    assert imported.backup.name.startswith("shelter.db.before-import-2025")
+    assert stat.S_IMODE(imported.backup.stat().st_mode) == 0o600
+    assert schema_and_rows(paths) != before
+    with closing(sqlite3.connect(imported.backup)) as copy:
+        assert copy.execute("SELECT version_num FROM alembic_version").fetchall() == [("0004",)]
+        assert copy.execute("SELECT count(*) FROM agent_runs").fetchall() == [(2,)]
+
+
+async def test_a_failure_after_the_copy_names_the_copy_to_restore(paths: Paths) -> None:
+    # A table v3's migration 0005 means to create: the migration fails after the copy.
+    with closing(sqlite3.connect(paths.database)) as db:
+        db.execute("CREATE TABLE records (x INTEGER)")
+        db.commit()
+    before = schema_and_rows(paths)
+
+    with pytest.raises(ConfigError) as failed:
+        await import_v2(paths, PLUGINS, time.time)
+
+    message = str(failed.value)
+    (copy,) = paths.data_dir.glob("shelter.db.before-import-*")
+    assert f"the import failed after it changed {paths.database}" in message
+    assert message.endswith(
+        f"rm -f {paths.database} {paths.database}-wal {paths.database}-shm "
+        f"&& mv {copy} {paths.database}"
+    )
+    copy.replace(paths.database)
+    assert schema_and_rows(paths) == before
+
+
+async def test_a_row_v2_did_not_write_names_its_table_and_id_but_no_values(
+    tmp_path: Path,
+) -> None:
+    paths = hub_paths(tmp_path)
+    v2_database(
+        paths.database,
+        "INSERT INTO push_subscriptions VALUES ('p1', 'phone', 'https://push', 'k', 'a', 'x');",
+    )
+
+    with pytest.raises(ConfigError) as refused:
+        await import_v2(paths, PLUGINS, time.time)
+
+    assert str(refused.value) == (
+        "v2's table push_subscriptions, row 'p1': created_at not as v2 wrote it"
+    )
+
+
+async def test_a_step_that_runs_an_automation_that_goes_is_reported(tmp_path: Path) -> None:
+    paths = hub_paths(tmp_path)
+    renew = {"op": "lgtv.renew_devmode", "args": {"tv": "lgtv.tv"}}
+    run = {"op": "automation.run", "args": {"automation": "automation.devmode"}}
+    v2_database(
+        paths.database,
+        automation_row("devmode", [renew]) + automation_row("morning", [run], at=2.0),
+    )
+
+    imported = await import_v2(paths, PLUGINS, time.time)
+
+    assert imported.warnings == [
+        "automation morning (Morning), automation.automation.run: its target "
+        "automation.devmode goes, so the step will fail"
+    ]
+
+
+async def test_a_database_without_v2s_tables_still_gets_the_connections(tmp_path: Path) -> None:
+    paths = hub_paths(tmp_path)
+    await (await Database.open(paths.database)).close()
+
+    imported = await import_v2(paths, PLUGINS, time.time)
+
+    assert [row.id for row in imported.connections] == ["agent", "media", "automation", "notify"]
+    assert imported.records == {}
+
+
+async def test_it_reports_a_stored_connection_whose_settings_v3_refuses(tmp_path: Path) -> None:
+    paths = hub_paths(tmp_path)
+    v2_database(
+        paths.database,
+        "INSERT INTO connections VALUES "
+        "('old', 'notify', 1, '{\"subject\": \"mailto:a@b.c\", \"key\": \"s\"}', '{}', 1, 1),"
+        "('hue', 'hue', 1, '{}', '{}', 2.0, 2.0);",
+    )
+
+    imported = await import_v2(paths, PLUGINS, time.time)
+
+    assert imported.warnings == [
+        "connection old: v3 refuses its settings (key)",
+        "connection hue: plugin hue is not installed",
+    ]
