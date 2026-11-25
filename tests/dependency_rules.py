@@ -39,6 +39,9 @@ TYPESCRIPT_PACKAGES = {
     "webos/app": Layer.CLIENT,
 }
 
+# A plugin's tests may run a stream source beside the media plugin (§9).
+MEDIA_PLUGIN = "shelter_media_plugin"
+
 TYPESCRIPT_SUFFIXES = {".ts", ".tsx", ".js", ".jsx", ".mjs"}
 TYPESCRIPT_DEPENDENCIES = ("dependencies", "devDependencies", "peerDependencies")
 SKIPPED_DIRECTORIES = {"node_modules", "dist", "__pycache__"}
@@ -150,6 +153,8 @@ def check(
     # A plugin's or an interface's tests run it in a real kernel (§9).
     if tests and package.layer in (Layer.PLUGIN, Layer.INTERFACE):
         allowed = allowed | {Layer.KERNEL}
+    if tests and package.layer == Layer.PLUGIN:
+        imported = imported - {MEDIA_PLUGIN}
     return [
         Violation(path.relative_to(root).as_posix(), name)
         for name in sorted(imported)

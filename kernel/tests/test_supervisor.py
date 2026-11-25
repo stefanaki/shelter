@@ -22,7 +22,7 @@ from shelter_core import (
     action,
     query,
 )
-from supervision import GUEST, Kernel, supervising, until
+from supervision import GUEST, QUICK, Kernel, supervising, until
 
 
 class LampState(State):
@@ -30,9 +30,11 @@ class LampState(State):
 
 
 class Lamp(Entity[LampState], package="hello"):
-    def __init__(self, local_id: str, *, guests: bool = False) -> None:
+    def __init__(self, local_id: str, *, guests: bool = False, fresh: bool = True) -> None:
+        """`fresh`: it starts off; else from its last state."""
         super().__init__(local_id, name=local_id.title(), guests=guests)
-        self.state = LampState(on=False)
+        if fresh:
+            self.state = LampState(on=False)
 
     @action("Switch a lamp", guests=True)
     async def switch(self, on: bool) -> None:
@@ -62,6 +64,8 @@ class HelloSettings(Settings):
     problem: str | None = None
     poll_seconds: float = Field(default=0.01, gt=0)
     poll_now: bool = True
+    # It adds the desk alone, from its last state.
+    only_desk: bool = False
 
 
 class Hello(Connection[HelloSettings]):
@@ -71,6 +75,9 @@ class Hello(Connection[HelloSettings]):
             raise RuntimeError(f"start {starts} failed")
         if self.settings.hang:
             await asyncio.sleep(10)
+        if self.settings.only_desk:
+            self.add(Lamp("desk", guests=True, fresh=False)).update()
+            return
         self.add(Lamp("desk", guests=True))
         self.add(Lamp("hall"))
         self.meter = self.add(Meter("meter"))
@@ -248,6 +255,7 @@ async def test_a_failed_first_start_leaves_the_restored_entities_offline(
 ) -> None:
     async with supervising(tmp_path, PLUGINS) as kernel:
         await hello(kernel)
+        await kernel.call("home.desk", "hello.lamp.switch", {"on": True})
         await kernel.supervisor.change("home", {"fail_starts": 100})
 
     slow = Backoff(base=10.0, max=10.0)
@@ -261,6 +269,22 @@ async def test_a_failed_first_start_leaves_the_restored_entities_offline(
         assert desk is not None
         assert (desk.value, desk.status) == (restored.value, "offline")
         assert "home.desk" in [e.id for e in kernel.registry.entities()]
+
+        # A few more starts fail; then one adds the desk alone.
+        starts = await stored(kernel, "home", "starts")
+        assert isinstance(starts, int)
+        failing = starts + 3
+        await kernel.supervisor.change("home", {"fail_starts": failing, "only_desk": True})
+
+    async with supervising(tmp_path, PLUGINS, backoff=QUICK) as kernel:
+        await kernel.until_status("home", "running")
+        assert await stored(kernel, "home", "starts") == failing + 1
+
+        desk = kernel.registry.state("home.desk")
+        assert desk is not None and (desk.value, desk.status) == (LampState(on=True), "live")
+        assert [e.id for e in kernel.registry.entities()] == ["home.desk"]
+        assert kernel.registry.state("home.hall") is None
+        assert kernel.registry.state("home.meter") is None
 
 
 async def test_a_start_that_takes_too_long_fails(tmp_path: Path) -> None:

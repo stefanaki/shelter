@@ -5,7 +5,7 @@ import asyncio
 import dataclasses
 import itertools
 import json
-from collections.abc import AsyncGenerator, Callable, Mapping, Sequence
+from collections.abc import AsyncGenerator, AsyncIterator, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -46,7 +46,7 @@ from shelter_media import (
 from shelter_media.tv import Command, Message, Tv, TvApp, TvState
 from shelter_media_plugin import PLUGIN
 from shelter_media_plugin.connection import Media
-from shelter_media_plugin.engine import EngineStatus, MjpegStream
+from shelter_media_plugin.engine import EngineStatus, LiveBody
 from shelter_media_plugin.screen.playing import SHELTER_APP, ScreenTimeouts
 from shelter_media_plugin.settings import MediaSettings
 from websockets.asyncio.client import ClientConnection
@@ -60,6 +60,7 @@ FILM = "library.films:42"
 BURNED = "library.films:burned"  # a transcode with a picture subtitle burned in
 HERE = "127.0.0.1"  # where the test's sockets come from
 ELSEWHERE = "192.0.2.20"
+SEGMENT = b"an MP4 segment"
 QUICK = ScreenTimeouts(stream=1.0, connect=1.0, play=1.0, command=1.0, deadline=3.0)
 
 
@@ -194,7 +195,7 @@ LIBRARY = Plugin("library", "Library", Cinema, types=[Films])
 
 
 class StillEngine:
-    """An engine whose every picture is one JPEG."""
+    """An engine whose every picture is one JPEG, or one MP4 segment over MSE."""
 
     problem: str | None = None
 
@@ -204,7 +205,19 @@ class StillEngine:
     async def status(self) -> Mapping[str, EngineStatus]:
         return {}
 
-    async def mjpeg(self, name: str) -> MjpegStream:
+    async def webrtc(self, name: str, offer: str) -> str:
+        return f"answer to {offer}"
+
+    async def mse(self, name: str, codecs: str) -> LiveBody:
+        async def chunks() -> AsyncIterator[bytes]:
+            yield SEGMENT
+
+        async def close() -> None:
+            pass
+
+        return LiveBody(chunks(), f'video/mp4; codecs="{codecs}"', close)
+
+    async def mjpeg(self, name: str) -> LiveBody:
         raise NotFound("no motion here")
 
     async def snapshot(self, name: str, warm_up: float) -> bytes:

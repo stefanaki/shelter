@@ -1,8 +1,12 @@
 """The media connection (§7.2): the screens, and the byte proxy. Its routes:
 `image/<library>/<ref>?w=<width>`, artwork for `<img>`; `stream/<source>/<path>`, a stream's
 bytes for `<video>`; and `live/<source>/…`, a stream source's live picture through the
-engine."""
+engine. A WebRTC offer has a body, so it is the operation `media.webrtc`."""
 
+import re
+from typing import Annotated
+
+from pydantic import BaseModel, Field
 from shelter_core import (
     Caller,
     Connection,
@@ -14,6 +18,7 @@ from shelter_core import (
     RouteRequest,
     RouteResponse,
     State,
+    query,
 )
 from shelter_media import Image, Library, StreamSource
 
@@ -26,6 +31,7 @@ from shelter_media_plugin.relay import asked, passed_on
 from shelter_media_plugin.screen.playing import ScreenTimeouts
 from shelter_media_plugin.screen.service import ScreenService
 from shelter_media_plugin.settings import MediaSettings
+from shelter_media_plugin.viewers import Viewers
 
 IMAGE_TIMEOUT = 10.0
 # v2's bound for a source starting a transcode: the whole `stream` or `relay` call, however
@@ -35,11 +41,19 @@ STREAM_TIMEOUT = 30.0
 STREAM_ROUTE_TIMEOUT = STREAM_TIMEOUT + 1.0
 # A ref names one version of an image (Jellyfin's tag), so a browser may keep it.
 IMAGE_CACHE_CONTROL = "private, max-age=86400"
-# After a start, the first sync (at most 20 s for the sources to come, then 1 s of quiet);
-# then the source's `stream`, the engine's sync of a changed feed, and a cold feed's first
-# picture.
+# The bound of a viewer's wait, through the first sync after a start, the source's `stream`,
+# the engine's sync of a changed feed and a cold feed's first picture. A first sync whose
+# engine starts slowly (go2rtc's own bound is 50 s) can take longer: the viewer then gets
+# `OperationTimeout` and tries again, while the sync goes on.
 LIVE_TIMEOUT = 40.0
 LIVE_HEADERS = {"cache-control": "no-store"}
+MAX_SDP = 64 * 1024
+# MSE's codec strings (`avc1.640029,mp4a.40.2`): the player's, passed on to the engine.
+CODECS = re.compile(r"[A-Za-z0-9.]{1,40}(,[A-Za-z0-9.]{1,40}){0,19}")
+
+
+class WebRtcAnswer(BaseModel):
+    sdp: str
 
 
 class Media(Connection[MediaSettings]):
@@ -62,10 +76,12 @@ class Media(Connection[MediaSettings]):
             log=self.log,
         )
         self._live = LiveFeeds(self.hub, self._engine, self.log)
+        self._viewers = Viewers(self._live, self._engine, self.log)
         self.route("image/{library}/{ref:path}", self._image, guests=True, timeout=IMAGE_TIMEOUT)
         self.route(
             "stream/{source}/{path:path}", self._stream, guests=True, timeout=STREAM_ROUTE_TIMEOUT
         )
+        self.route("live/{source}/mse", self._mse, guests=True, timeout=LIVE_TIMEOUT)
         self.route("live/{source}/mjpeg", self._mjpeg, guests=True, timeout=LIVE_TIMEOUT)
         self.route("live/{source}/snapshot.jpg", self._snapshot, guests=True, timeout=LIVE_TIMEOUT)
 
@@ -89,6 +105,22 @@ class Media(Connection[MediaSettings]):
     async def health(self) -> str | None:
         return self._engine.problem
 
+    @query(
+        "Watch a stream source's live picture over WebRTC: the browser's SDP offer in, the "
+        "answer out. The picture then flows from the engine to the browser.",
+        guests=True,
+        ui=False,
+        timeout=LIVE_TIMEOUT,
+    )
+    async def webrtc(
+        self,
+        source: Annotated[str, Field(min_length=1, max_length=200)],
+        offer: Annotated[str, Field(min_length=1, max_length=MAX_SDP)],
+        caller: Caller,
+    ) -> WebRtcAnswer:
+        found = self._visible(StreamSource, source, caller)
+        return WebRtcAnswer(sdp=await self._viewers.webrtc(found, offer))
+
     async def _image(self, request: RouteRequest) -> RouteResponse:
         library_id, ref = request.values["library"], request.values["ref"]
         width = image_width(_width(request.params.get("w")))
@@ -111,15 +143,26 @@ class Media(Connection[MediaSettings]):
         relayed = await source.relay(request.values["path"], request.query, asked(request.headers))
         return await passed_on(relayed, f"{source_id} stream")
 
+    async def _mse(self, request: RouteRequest) -> RouteResponse:
+        """Fragmented MP4 for a `SourceBuffer` of the type in `content-type`. `codecs` are
+        those the player can play; the engine chooses from them."""
+        codecs = request.params.get("codecs", "")
+        if not CODECS.fullmatch(codecs):
+            raise InvalidArguments("codecs must list the player's MSE codecs, e.g. avc1.640029")
+        source = self._visible(StreamSource, request.values["source"], request.caller)
+        stream = await self._viewers.mse(source, codecs)
+        headers = {"content-type": stream.content_type, **LIVE_HEADERS}
+        return RouteResponse(200, headers, stream.chunks, stream.close)
+
     async def _mjpeg(self, request: RouteRequest) -> RouteResponse:
         source = self._visible(StreamSource, request.values["source"], request.caller)
-        stream = await self._live.mjpeg(source)
+        stream = await self._viewers.mjpeg(source)
         headers = {"content-type": stream.content_type, **LIVE_HEADERS}
         return RouteResponse(200, headers, stream.chunks, stream.close)
 
     async def _snapshot(self, request: RouteRequest) -> RouteResponse:
         source = self._visible(StreamSource, request.values["source"], request.caller)
-        jpeg = await self._live.snapshot(source)
+        jpeg = await self._viewers.snapshot(source)
         return RouteResponse(200, {"content-type": "image/jpeg", **LIVE_HEADERS}, jpeg)
 
     def _visible[E: Entity[State]](

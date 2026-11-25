@@ -1,6 +1,7 @@
 import { entity, fakeHost } from "@shelter/sdk/testing";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { fakeMse } from "../live-doubles";
 import { forgetStreamMethod, snapshotUrl } from "../stream";
 import { mediaClient } from "../testing";
 import { STILL_EVERY_MS, VideoView } from "./VideoView";
@@ -54,17 +55,24 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-const answer = (body: unknown, status = 200) =>
-  Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }));
+/** The hub's answers to WebRTC offers: an SDP, or a refusal with `refused`. */
+function offers(refused?: string) {
+  const asked: [string, string, object][] = [];
+  const answer = (target: string, op: string, args: object) => {
+    asked.push([target, op, args]);
+    if (refused !== undefined) throw new Error(refused);
+    return { sdp: "v=0 answer" };
+  };
+  return { asked, answer };
+}
 
-test("WebRTC first: one offer through the hub, then live and muted", async () => {
-  fetchMock.mockImplementation(() => answer({ sdp: "v=0 answer" }));
-  fakeHost([desk()]);
+test("WebRTC first: one offer through the media connection's operation, then live and muted", async () => {
+  const webrtc = offers();
+  fakeHost([desk()], { answer: webrtc.answer });
   const { container } = render(<VideoView entity={desk()} />, { wrapper: mediaClient() });
-  await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-  const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-  expect(url).toBe("/c/media/live/webcam.camera/webrtc");
-  expect(JSON.parse(String(init.body))).toEqual({ sdp: "v=0 offer" });
+  await waitFor(() => expect(webrtc.asked).toHaveLength(1));
+  expect(webrtc.asked[0]).toEqual(["media", "media.webrtc", { source: "webcam.camera", offer: "v=0 offer" }]);
+  expect(fetchMock).not.toHaveBeenCalled();
   const peer = FakePeer.made[0]!;
   expect(peer.transceivers.map(([k]) => k)).toEqual(["video", "audio"]);
   await waitFor(() => expect(peer.remote).toEqual({ type: "answer", sdp: "v=0 answer" }));
@@ -77,8 +85,8 @@ test("WebRTC first: one offer through the hub, then live and muted", async () =>
 });
 
 test("when WebRTC is refused it falls back to MJPEG, and remembers that", async () => {
-  fetchMock.mockImplementation(() => answer({ error: { code: "x", message: "no WebRTC in fake mode" } }, 503));
-  fakeHost([desk()]);
+  const webrtc = offers("no WebRTC in fake mode");
+  fakeHost([desk()], { answer: webrtc.answer });
   const first = render(<VideoView entity={desk()} />, { wrapper: mediaClient() });
   // jsdom has no MediaSource, so MSE is skipped.
   const img = await waitFor(() => {
@@ -92,15 +100,15 @@ test("when WebRTC is refused it falls back to MJPEG, and remembers that", async 
   await screen.findByText("Live");
   first.unmount();
 
-  fetchMock.mockClear();
+  webrtc.asked.length = 0;
   const second = render(<VideoView entity={desk()} />, { wrapper: mediaClient() });
   await waitFor(() => expect(second.container.querySelector("img")).toBeTruthy());
-  expect(fetchMock).not.toHaveBeenCalled(); // straight to what worked
+  expect(webrtc.asked).toEqual([]); // straight to what worked
 });
 
 test("a failure says so, and trying again starts over", async () => {
-  fetchMock.mockImplementation(() => answer({ error: { code: "x", message: "nope" } }, 503));
-  fakeHost([desk()]);
+  const webrtc = offers("nope");
+  fakeHost([desk()], { answer: webrtc.answer });
   const { container } = render(<VideoView entity={desk()} />, { wrapper: mediaClient() });
   const img = await waitFor(() => {
     const i = container.querySelector("img");
@@ -109,14 +117,13 @@ test("a failure says so, and trying again starts over", async () => {
   });
   fireEvent.error(img);
   await screen.findByText("nope");
-  fetchMock.mockClear();
+  webrtc.asked.length = 0;
   fireEvent.click(screen.getByText("Try again"));
-  await waitFor(() => expect(fetchMock).toHaveBeenCalled()); // WebRTC again, the network may have changed
+  await waitFor(() => expect(webrtc.asked).toHaveLength(1)); // WebRTC again, the network may have changed
 });
 
 test("a hidden page stops the stream", async () => {
-  fetchMock.mockImplementation(() => answer({ sdp: "v=0 answer" }));
-  fakeHost([desk()]);
+  fakeHost([desk()], { answer: offers().answer });
   render(<VideoView entity={desk()} />, { wrapper: mediaClient() });
   await waitFor(() => expect(FakePeer.made[0]?.remote).toBeTruthy());
   Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
@@ -125,13 +132,29 @@ test("a hidden page stops the stream", async () => {
   Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
 });
 
+test("an MSE picture that breaks off says why with the source's error", async () => {
+  // The hub's GET body cannot carry a close reason: the media plugin writes it to the source.
+  const mse = fakeMse();
+  const broken = desk({ error: "exec: EOF" });
+  fakeHost([broken]);
+  const { container } = render(<VideoView entity={broken} />, { wrapper: mediaClient() });
+  await waitFor(() => expect(mse.asked).toHaveLength(1));
+  act(() => void mse.mediaSource().dispatchEvent(new Event("sourceopen")));
+  await waitFor(() => expect(mse.mediaSource().addSourceBuffer).toHaveBeenCalled());
+  act(() => void container.querySelector("video")!.dispatchEvent(new Event("playing")));
+  await screen.findByText("Live");
+
+  act(() => mse.breakOff());
+
+  await screen.findByText("exec: EOF");
+});
+
 test("snapshots come from the stream's own route", () => {
   expect(snapshotUrl("media", "webcam.camera")).toMatch(/^\/c\/media\/live\/webcam\.camera\/snapshot\.jpg\?_=\d+$/);
 });
 
 test("the frame takes the picture's shape", async () => {
-  fetchMock.mockImplementation(() => answer({ error: { code: "x", message: "no" } }, 503));
-  fakeHost([desk({ size: "1280x960" })]);
+  fakeHost([desk({ size: "1280x960" })], { answer: offers("no").answer });
   const { container } = render(<VideoView entity={desk({ size: "1280x960" })} />, { wrapper: mediaClient() });
   const frame = container.querySelector<HTMLElement>("[data-video]")!;
   expect(frame.style.aspectRatio).toBe("1 / 0.75"); // 4:3 from the stream's size
@@ -150,12 +173,12 @@ test("the frame takes the picture's shape", async () => {
 test("a still is a photo from the stream, renewed while on screen", () => {
   vi.useFakeTimers();
   try {
-    fakeHost([desk()]);
+    const host = fakeHost([desk()]);
     const { container } = render(<VideoView entity={desk()} still />, { wrapper: mediaClient() });
     const img = () => container.querySelector("img")!;
     const first = img().getAttribute("src")!;
     expect(first).toMatch(/^\/c\/media\/live\/webcam\.camera\/snapshot\.jpg\?_=\d+$/);
-    expect(fetchMock).not.toHaveBeenCalled(); // no stream
+    expect(host.calls).toEqual([]); // no stream
     expect(screen.queryByText("Live")).toBeNull();
     act(() => void vi.advanceTimersByTime(STILL_EVERY_MS));
     expect(img().getAttribute("src")).not.toBe(first);
@@ -185,13 +208,13 @@ const tv = (id: string, name: string) => entity(id, "media.player", { state: "of
 const phone = mediaClient({ ownPlayer: "screen.phone" });
 
 test("a click plays the camera on this device's player", async () => {
-  fetchMock.mockImplementation(() => answer({ error: { code: "x", message: "no" } }, 503));
   const host = fakeHost([desk(), tv("screen.phone", "Phone")]);
   render(<VideoView entity={desk()} />, { wrapper: phone });
 
   fireEvent.click(await screen.findByRole("button", { name: "Watch Desk" }));
 
-  expect(host.calls.map((c) => [c.target, c.op, c.args])).toEqual([["screen.phone", "media.player.play", { item: "webcam.camera" }]]);
+  const played = host.calls.filter((c) => c.op !== "media.webrtc"); // the picture's offer waits
+  expect(played.map((c) => [c.target, c.op, c.args])).toEqual([["screen.phone", "media.player.play", { item: "webcam.camera" }]]);
   for (const gone of ["Full screen", "Play on…", "Turn the sound on"]) expect(screen.queryByLabelText(gone)).toBeNull();
 });
 
@@ -205,10 +228,10 @@ test("a still plays the camera on this device's player too", () => {
 });
 
 test("a client that is no player shows the picture only", async () => {
-  fetchMock.mockImplementation(() => answer({ error: { code: "x", message: "no" } }, 503));
-  fakeHost([desk()]);
+  const webrtc = offers("no");
+  fakeHost([desk()], { answer: webrtc.answer });
   render(<VideoView entity={desk()} />, { wrapper: mediaClient() });
-  await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+  await waitFor(() => expect(webrtc.asked).toHaveLength(1));
 
   expect(screen.queryByRole("button", { name: "Watch Desk" })).toBeNull();
 });

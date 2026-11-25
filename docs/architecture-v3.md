@@ -522,7 +522,9 @@ starts again, an entity it adds starts from its last state; once the start is co
 the entities it did not add again leave (`EntityRemoved`), and so do their saved states.
 While the connection is disabled, its entities are not listed
 (`EntityRemoved`), but `state` still answers for them and their saved states are kept, as
-v2; enabling it brings them back as `restored`. Removing a connection removes all of its
+v2: `restored` for a connection disabled at hub start, `offline` once an attempt of it has
+stopped (it was disabled while it ran or started). Enabling it brings them back as
+`restored`. Removing a connection removes all of its
 entities and their saved states. `EntityAdded` comes each time an entity is listed again:
 a connection adds it, also after a restart, or its connection is enabled. So a watcher
 reads the name and the types again.
@@ -742,7 +744,17 @@ connection's (V10); v2's `[agent] enabled` is the connection's own enabled state
   requests the source makes; the route's own bound is a little longer, so the client hears
   that the relay lapsed. `image` and `progress` keep the proxy's 10 s. The image cache and
   the header and type filters are v2's. A guest sees a source that `hub.entities` lists for
-  guests, and gets `NotFound` for any other, also while its connection is down.
+  guests, and gets `NotFound` for any other, also while its connection is down; this holds for every route and for `media.webrtc`.
+- **Live transports over GET** (§4.5). WebRTC's offer has a body, so it is the media
+  connection's query `media.webrtc(source, offer)`, for guests, no agent tool and no step;
+  it answers `{sdp}`. MSE is `live/<source>/mse?codecs=<the player's codecs>`: the route
+  hands go2rtc the codecs, waits for its first message within the route's bound, and
+  answers with the fragmented MP4 as the body, go2rtc's chosen MIME type as its
+  `content-type`. What this costs against v2's WebSocket: a body that breaks off mid-stream
+  has no close reason, so the reason is the source's `error` (`streaming`), which the
+  picture shows; and on a plain-http LAN (HTTP/1.1) each MSE or MJPEG body holds one of a
+  browser's six connections per host while it is read, so a picture runs only while it is
+  on screen and stopping it aborts the request.
 
 ### 7.3 Automations (v2 §6.1)
 
@@ -826,6 +838,12 @@ export default {
 As v2 §8: kernel tests define tiny plugins inline; each plugin tests itself against doubles
 at its I/O edge in a real hub; doubles for go2rtc, the model and the user manager live in
 tests.
+
+A plugin's tests may depend on the kernel and on one other plugin, the media plugin: a
+stream source (a camera) is tested with its picture going through the media connection's
+routes, on the doubles of `plugins/media/tests/live_doubles.py`. Such a plugin names
+`shelter-media-plugin` in its dev group. Any other import of a plugin by another is refused
+(`tests/dependency_rules.py`).
 
 ## 10. Migration
 

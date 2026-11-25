@@ -13,11 +13,12 @@ from pathlib import Path
 import pytest
 from hub_http import http_client, hub_app
 from live import Running
-from live_home import CAMS, DESK, DOOR, JPEG, Cams
+from live_home import CAMS, DESK, DOOR, Cams
 from screen_home import (
     FILM,
     GUEST,
     OWNER,
+    SEGMENT,
     TV,
     App,
     app_on,
@@ -83,7 +84,7 @@ async def test_play_of_a_camera_turns_the_tv_on_and_sends_it_live(home: Running)
     assert (shown.position, shown.duration) == (None, None)
 
 
-async def test_the_app_watches_through_the_media_connection_s_live_route(
+async def test_the_app_watches_over_mse_through_the_media_connection(
     home: Running, app: App
 ) -> None:
     await play(home, item=DESK)
@@ -92,9 +93,13 @@ async def test_the_app_watches_through_the_media_connection_s_live_route(
     _, token = await home.kernel.clients.create("living room tv", "owner")
     async with http_client(hub_app(home.kernel)) as http:
         picture = await http.get(
-            f"/c/media/live/{source}/snapshot.jpg", headers={"Authorization": f"Bearer {token}"}
+            f"/c/media/live/{source}/mse",
+            params={"codecs": "avc1.640029"},
+            headers={"Authorization": f"Bearer {token}"},
         )
-    assert (picture.status_code, picture.content) == (200, JPEG)
+    assert picture.status_code == 200
+    assert picture.headers["content-type"] == 'video/mp4; codecs="avc1.640029"'
+    assert picture.content == SEGMENT
 
 
 async def test_a_live_picture_has_no_position_and_sends_no_progress(
