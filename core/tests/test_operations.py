@@ -17,10 +17,10 @@ from shelter_core import (
     Value,
     Within,
     action,
-    operation_meta,
     query,
-    read_operation,
 )
+from shelter_core.operations import operation_meta
+from shelter_core.specs import read_operation
 
 
 class LightState(State):

@@ -44,8 +44,8 @@ from shelter_core.hub import (
     StateChanged,
     Watcher,
 )
-from shelter_core.oauth import OAuthCode, OAuthFinish, OAuthLogin, OpenUrl, Pkce
-from shelter_core.operations import OperationFn, OperationMeta, action, operation_meta, query
+from shelter_core.oauth import OAuthCode, OAuthFinish, OAuthLogin, OpenUrl
+from shelter_core.operations import OperationFn, OperationMeta, action, query
 from shelter_core.plugin import Plugin
 from shelter_core.processes import Processes, ProcessState, ProcessStatus
 from shelter_core.routes import (
@@ -54,10 +54,9 @@ from shelter_core.routes import (
     RouteHandler,
     RouteRequest,
     RouteResponse,
-    route_path,
 )
 from shelter_core.settings import PublicSettings, Secret, Settings
-from shelter_core.specs import TARGET_PARAM, OperationSpec, read_operation
+from shelter_core.specs import TARGET_PARAM, OperationSpec
 from shelter_core.state import EntityStatus, OneOf, ReportedStatus, State, Within
 from shelter_core.store import Collection, Store
 from shelter_core.topics import TopicAllowed, TopicChanged, Topics
@@ -113,7 +112,6 @@ __all__ = [
     "PairedClient",
     "Percent",
     "PermissionDenied",
-    "Pkce",
     "Plugin",
     "PluginContractError",
     "PluginInfo",
@@ -152,9 +150,6 @@ __all__ = [
     "entity_operations",
     "forms",
     "http_status",
-    "operation_meta",
     "query",
-    "read_operation",
-    "route_path",
     "summarize",
 ]

@@ -14,12 +14,12 @@ from shelter_core import (
     OAuthLogin,
     OpenUrl,
     OperationFailed,
-    Pkce,
     PublicRequest,
     RouteResponse,
     Secret,
     Settings,
 )
+from shelter_core.oauth import Pkce
 
 PROVIDER = "https://provider.test/authorize"
 CALLBACK = "https://hub.example/c/account/oauth"
