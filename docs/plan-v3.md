@@ -100,12 +100,14 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 29 | LG TV | M | done (d424d5e) |
 | 30 | PipeWire | M | done (84fd164) |
 | 31 | Media: the byte proxy | M | done (1276e39) |
-| 32 | Media: the engine and live pictures | L | todo |
+| 32a | Media: the engine, MJPEG and the snapshot | L | done (b321260) |
+| 32b | Media: WebRTC and MSE over GET | M | todo |
 | 33 | Media: the screen | L | todo |
 | 34 | Media: the player in the shell and the TV app | L | todo |
 | 35a | Jellyfin: the library | M | done (50bd701) |
 | 35b | Jellyfin: the page and the card | M | todo |
-| 36 | Spotify | L | todo |
+| 36a | Spotify: the account, the library, the players and the spectrum | L | done (e969644) |
+| 36b | Spotify: the page and the cards | M | todo |
 | 37 | Webcam | S | todo |
 | 38 | The audit: nothing dropped, nothing stale | M | todo |
 | 39 | Cutover | M | todo |
@@ -408,7 +410,7 @@ count will grow, as v2's did.
   bundles and their manifests, with `pages`.
 - **Architecture:** §4.5, §5.4 (HTTP), §8.
 - **From v2:** `hub/…/http/`, `routes.py`, `uis.py`. `http/media.py` and `http/video.py`
-  stay in the quarry for slices 31 and 32. Slice 3 moved `http/oauth.py` into `OAuthLogin`,
+  stay in the quarry for slices 31 and 32b. Slice 3 moved `http/oauth.py` into `OAuthLogin`,
   and the status map of `http/errors.py` into core's `http_status`, which the kernel uses.
 - **Pairing routes** (`http/pairing.py`, `http/auth.py`; slice 8 ported `auth/`): `git mv`
   `v2/hub/tests/test_pairing.py`, which slice 8 left in the quarry, to
@@ -639,7 +641,7 @@ count will grow, as v2's did.
   an entity" here (the palette is 16b's), opened from Home, and the rest in 34;
   `settings` in 17; `automations` in 20; `chat` in 23; `cluster` in 25; `news` and
   `news.ts` in 26; `media` and `gallery.ts` in 28; `jellyfin`, `jellyfin.ts` and
-  `film.webm` in 35b; `spotify` and `spotify.ts` in 36. v2's `cards.spec.ts` drew the
+  `film.webm` in 35b; `spotify` and `spotify.ts` in 36b. v2's `cards.spec.ts` drew the
   plugins' cards; here it draws the fixture UI's at each size, and each plugin's cases
   return with its slice. `gallery.ts` shows how to write a UI module against the shell's
   shared modules, as the fixture UI is.
@@ -1104,25 +1106,22 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   artwork at `image/<library>/<ref>?w=<width>` of the media connection. The route keeps that
   shape, or both change together.
 
-### 32. Media: the engine and live pictures
-- **Build:** go2rtc through `self.processes`, started with the first feed. The `live`
-  routes: WebRTC, MSE, MJPEG, snapshot. `streaming(status)` to the source.
+### 32a. Media: the engine, MJPEG and the snapshot
+- **Build:** go2rtc through `self.processes`, started with the first feed: its config, the
+  machine (programs, the encoder, the network), the engine and the feeds it serves. The
+  `live` routes `mjpeg` and `snapshot.jpg`. `streaming(status)` to the source. v2's
+  `[streams]` settings become the media connection's.
 - **Architecture:** §7.2.
-- **From v2:** `hub/…/streams/`, `video/registry.py`, `http/video.py`, and what is left
-  of `core/…/video.py` (`Engine`, `Duplex`, `MjpegStream`; `Video` and `Source` became
-  `StreamStatus` and `Feed` in slice 27). A source refuses viewers by raising from
-  `stream` (v2's `Streams.report`); v2's registry tests of it are ported here.
+- **From v2:** `hub/…/streams/`, `video/registry.py`, and what is left of `core/…/video.py`
+  (`Engine`, `Duplex`, `MjpegStream`; `Video` and `Source` became `StreamStatus` and `Feed`
+  in slice 27). A source refuses viewers by raising from `stream` (v2's `Streams.report`);
+  v2's registry tests of it are ported here.
 - **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (in git at `531b6b5`)
   join `kernel/tests/test_form_plugins.py`, and its id joins
   `test_every_shipped_plugin_is_installed`.
-- **Routes are GET only** (§4.5): v2's WebRTC offer (a POST) becomes an operation, and MSE
-  (a WebSocket) a streamed GET body. Test what that costs: the codec list moves to the
-  query string; go2rtc's MIME type moves into `content-type`, so the handler waits for
-  go2rtc's first message within the route's timeout; a failure mid-stream loses the close
-  reason that `webos/app/src/live.ts` shows; on a plain-http LAN (HTTP/1.1) each MSE or
-  MJPEG body holds one of Chromium's 6 connections per host.
 - **Done when:** v2's `test_streams.py` and `test_video.py` pass with a test
-  `StreamSource` that gives a feed.
+  `StreamSource` that gives a feed, all but their WebRTC and MSE cases, which slice 32b
+  ports.
 - **First start** (from slice 14a): v2's hub told `VideoRegistry.settle()` once every
   connection had had its first start (`Supervisor.settled()` on each change, v2
   `hub.py:96,154`), so the engine's first sync, bounded to 20 s, did not hand go2rtc half
@@ -1130,11 +1129,36 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   watches the hub door (`hub.watch` of `media.stream_source` entities coming) and waits
   until the list is quiet; a member of the hub door or the connection host that says all
   connections have had their first start; or the 20 s bound alone.
+
+### 32b. Media: WebRTC and MSE over GET
+- **Build:** the `live` transports that v2 carried with a body: WebRTC and MSE, on the
+  engine of slice 32a.
+- **Architecture:** §7.2.
+- **From v2:** `http/video.py`, `hub/scripts/bench_streams.py`.
+- **Done when:** the WebRTC and MSE cases of v2's `test_streams.py` and `test_video.py`
+  pass; the tests of `StreamPlayer` and `VideoView` pass on the new transports.
+- **Routes are GET only** (§4.5): v2's WebRTC offer (a POST) becomes an operation, and MSE
+  (a WebSocket) a streamed GET body. Test what that costs: the codec list moves to the
+  query string; go2rtc's MIME type moves into `content-type`, so the handler waits for
+  go2rtc's first message within the route's timeout; a failure mid-stream loses the close
+  reason that `webos/app/src/live.ts` shows; on a plain-http LAN (HTTP/1.1) each MSE or
+  MJPEG body holds one of Chromium's 6 connections per host.
 - **From 28a:** `@shelter/media`'s live engine (`stream.ts`, `webrtc.ts`, `mse.ts`) calls
   `live/<source>/webrtc` (a POST), `live/<source>/mse` (a WebSocket), `live/<source>/mjpeg`
   and `live/<source>/snapshot.jpg` of the media connection (`routes.ts`). The first two
   change here with the routes: the offer through the operation, MSE as a GET body, under
   the tests of `StreamPlayer` and `VideoView`.
+- **From 32a:** the engine (`plugins/media/src/shelter_media_plugin/engine.py`, `go2rtc.py`)
+  gains `webrtc` and `mse` back from v2's `hub/src/shelter/streams/go2rtc.py`, with
+  `Duplex` from v2's `core/src/shelter_core/video.py` (both in git at `11a0ec0`), and
+  `LiveFeeds` (`live.py`) their guarded calls. The cases left to port, of v2's
+  `hub/tests/test_streams.py` and `test_video.py` (in git at `11a0ec0`):
+  `test_viewers_reach_go2rtc` (its WebRTC part),
+  `test_go2rtc_refusing_a_viewer_is_the_streams_error` (the WebRTC answer),
+  `test_mse_relays_go2rtcs_socket`, `test_webrtc_relays_the_offer_and_the_answer`,
+  `test_mse_relays_messages_both_ways` and
+  `test_mse_refuses_with_the_http_status_as_close_code`. They go into
+  `plugins/media/tests/test_go2rtc.py` and `test_live.py`, on the doubles of `live_home.py`.
 
 ### 33. Media: the screen
 - **Build:** a `Player` per `Tv` and per web client, the `media.screen` channel, `play`
@@ -1153,6 +1177,15 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `test_every_shipped_plugin_is_installed`.
 - **Done when:** v2's `test_screen.py`, `_watch.py` and `_web.py` pass, with `watch` as
   `play`.
+- **From 36a:** slice 39's table gains a row for each of v2's generic player steps,
+  `media.play`, `media.control`, `media.seek`, `media.volume`, `media.select_track`,
+  `media.shuffle` and `media.repeat` (v2's `Player` contract, in git at `edba7b4^`):
+  `{op: "media.<op>", args: {player: <id>, …}}` becomes `Call(target=<id>,
+  op="media.player.<op>", args={…})`, the `player` argument going; and for v2's
+  `screen.watch` (`{player: <id>, video: <camera>}`), `Call(target=<id>,
+  op="media.player.play", args={item: <camera>})`. v2's library operations
+  (`media.browse`, `search`, `detail`, `home`) were queries, and a v2 step was an action
+  only (`automation/steps.py`, in git at `edba7b4^`), so they need no row.
 - **From 16c:** v2's `web/e2e/cards.spec.ts` draws the `screen.tv` "Living room TV" player
   card at each size; it returns here, on the fake hub of slice 16c, with its entity in
   `SIZED`.
@@ -1174,6 +1207,14 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   33 bounds the whole `stream` call and the whole `relay` call, not each request.
 - **From 31:** an entity class defined in the media plugin passes `package="media"`, so its
   type id is `media.*`, not `media_plugin.*` (the module is `shelter_media_plugin`).
+- **From 32a:** v2's streams plugin was `single`, and its registry refused a second engine
+  (`test_a_second_engine_is_refused`). In v3 each media connection runs its own go2rtc on
+  the same ports: the second go2rtc fails to bind, the second connection's API calls reach
+  the first go2rtc with the wrong credentials (401), and both connections' `LiveFeeds` send
+  each source conflicting `streaming` statuses. §5.1 says such a plugin refuses a second
+  connection in `start()`, but the hub door cannot see another connection of its plugin
+  (`catalog.plugins()` says only whether one runs). Decide how the media plugin refuses a
+  second connection, with the SDK member it needs.
 - **From 31:** give the media interfaces' type parameters a default
   (`typing_extensions.TypeVar(..., default=...)`), so `hub.get(Library, …)` is no
   `Library[Unknown]`; then the media plugin's `LIBRARY` and `STREAM_SOURCE` constants go.
@@ -1237,17 +1278,32 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From 26:** `artwork()` is in `web/e2e/gallery.ts`; `jellyfin.ts` drops its own copy
   and imports it.
 
-### 36. Spotify
-- **Build:** the account with login as a setup action, the library, the Soloist and
-  Connect players, the spectrum channel, the page and cards. The library refuses `stream`
-  and leaves `features.streams` false; the players set `features` `seek`, `skip` and,
-  the Soloist ones, `spectrum`.
-- **From v2:** `plugins/spotify/`.
+### 36a. Spotify: the account, the library, the players and the spectrum
+- **Build:** the plugin's Python. The account with login as a setup action
+  (`spotify.connect`, through core's `OAuthLogin`); the library `spotify.library` on
+  `Library` (browse, search, detail, home, image, `save`); the players `spotify.player` on
+  `Player`, the Soloist ones run as processes and the account's other Connect devices
+  driven through the Web API (`queue`, `add_to_queue`, `activate`); the spectrum channel
+  with `Topics`. The library refuses `stream` and leaves `features.streams` false; the
+  players set `features` `seek`, `skip` and, the Soloist ones, `spectrum`. Its settings
+  come whole, since the SDK's form tests read their stored values.
+- **Architecture:** §4.5, §4.7, §6.
+- **From v2:** `plugins/spotify/`, but `ui/`.
 - **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (in git at `531b6b5`)
   join `kernel/tests/test_form_plugins.py`, and its id joins
   `test_every_shipped_plugin_is_installed`.
-- **Done when:** its tests and the e2e spec pass; a login finishes through
-  `/c/<connection>/oauth`.
+- **Done when:** its tests pass; a login finishes through `/c/<connection>/oauth`; slice
+  39's table maps each spotify operation whose id or target changed.
+
+### 36b. Spotify: the page and the cards
+- **Build:** the plugin UI on `@shelter/media`: the page (`docs/ui.md` §10.2), the
+  library's card and the players' cards (§10.3), with the queue and "Play here".
+- **From v2:** `plugins/spotify/ui/`.
+- **Done when:** its tests and the e2e spec pass.
+- **From 36a:** the page is v2's `music` page (icon `music-notes`, for guests), now in the
+  UI's manifest; v2's `TestPage` in `tests/test_web_players.py` checked it. The UI calls
+  `spotify.player.queue`, `spotify.player.add_to_queue`, `spotify.player.activate` and
+  `spotify.library.save`, typed by its `types.gen.ts`.
 - **From 16c:** the fake hub's `spotify` option returns (v2's `web/e2e/hub.ts`, in git at
   `e7a791c`), with `spotify.ts`'s results, page and cover, and the Spotify library and Pixel
   8 entities.
@@ -1331,3 +1387,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   | `{op: "pipewire.scan_bluetooth", args: {bluetooth: <id>, …}}` | `Call(target=<id>, op="pipewire.bluetooth.scan", args={…})`; the `bluetooth` argument goes, `seconds` stays |
   | `{op: "pipewire.add_bluetooth", args: {bluetooth: <id>, …}}` | `Call(target=<id>, op="pipewire.bluetooth.add", args={…})`; the `bluetooth` argument goes, `address` and `name` stay |
   | `{op: "jellyfin.set_played", args: {source: <id>, item, played}}` | `Call(target=<id>, op="jellyfin.library.set_played", args={item, played})`; the `source` argument goes |
+  | `{op: "spotify.save", args: {source: <id>, item, saved}}` | `Call(target=<id>, op="spotify.library.save", args={item, saved})`; the `source` argument goes |
+  | `{op: "spotify.add_to_queue", args: {player: <id>, item}}` | `Call(target=<id>, op="spotify.player.add_to_queue", args={item})`; the `player` argument goes |
+  | `{op: "spotify.activate", args: {player: <id>}}` | `Call(target=<id>, op="spotify.player.activate", args={})`; the `player` argument goes |
+  | `{op: "spotify.queue", args: {player: <id>}}` | `Call(target=<id>, op="spotify.player.queue", args={})`; the `player` argument goes |

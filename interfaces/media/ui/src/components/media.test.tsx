@@ -364,11 +364,11 @@ describe("useMediaHome and useMediaDetail", () => {
 
   it("asks a plugin's own query once per set of arguments", async () => {
     const host = fakeHost([entity(PLAYER, "media.player")]);
-    const { result, rerender } = renderHook(({ n }: { n: number }) => useHubQuery<MediaPage>(PLAYER, "spotify.queue", { n }), {
+    const { result, rerender } = renderHook(({ n }: { n: number }) => useHubQuery<MediaPage>(PLAYER, "spotify.player.queue", { n }), {
       initialProps: { n: 1 },
     });
     rerender({ n: 1 });
-    expect(host.calls.map((c) => [c.target, c.op, c.args])).toEqual([[PLAYER, "spotify.queue", { n: 1 }]]);
+    expect(host.calls.map((c) => [c.target, c.op, c.args])).toEqual([[PLAYER, "spotify.player.queue", { n: 1 }]]);
     await act(async () => host.calls[0]!.resolve({ items: [] }));
     expect(result.current.data).toEqual({ items: [] });
     expectTypeOf(result.current.data).toEqualTypeOf<MediaPage | null>();

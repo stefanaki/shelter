@@ -727,12 +727,12 @@ The pages read the media interfaces (architecture §6) and the plugins' own oper
 | Home shelves in one call (Continue watching, Next up, Latest; Recently played, Playlists, Saved albums, Liked songs) | `media.library.home() → list[MediaSection]`, each section a title, items and a node to browse for more | `Library` |
 | Wide artwork | `MediaItem.backdrop` | media value |
 | Shuffle and repeat state | `PlayerState.shuffle` and `PlayerState.repeat` (null: not supported); set through `media.player.shuffle(on)` and `media.player.repeat(mode)` | `Player` |
-| Spotify queue | `spotify.queue → MediaPage` | Spotify plugin (slice 36) |
-| Save to library | `spotify.save(item, saved)`; `MediaItem.saved` (null: not supported) | Spotify plugin (slice 36), media value |
+| Spotify queue | `spotify.player.queue → MediaPage` | Spotify plugin (slice 36a) |
+| Save to library | `spotify.library.save(item, saved)`; `MediaItem.saved` (null: not supported) | Spotify plugin (slice 36a), media value |
 | Watched state | `jellyfin.library.set_played(item, played)` | Jellyfin plugin (slice 35) |
 
 Playing somewhere else already exists: Spotify's Connect devices and the TV screens are
-`media.player` entities, and `spotify.activate` moves playback. A web client is a screen
+`media.player` entities, and `spotify.player.activate` moves playback. A web client is a screen
 too (§8.6), so a film plays on the phone or the laptop it was picked on.
 
 ### 10.2 Pages
@@ -754,7 +754,7 @@ through `usePageRoute`.
   route); `["browse", id]` a shelf seen whole. Its `WatchedMarks` (the played check and how
   far an item was watched) go into its shelves', grids' and heroes' slots (U20).
 - **Spotify:** a `MediaToolbar` with Home, Library and Queue, the search and the
-  `PlayerPicker`, whose `rowAction` is "Play here" (`spotify.activate`) on a Connect player
+  `PlayerPicker`, whose `rowAction` is "Play here" (`spotify.player.activate`) on a Connect player
   that is not playing. Its places: `[]` Home (shelves, skeletons while they load; a
   library folder's "See all" opens its chip); `["library", folder?]` the Library (chips for
   Playlists, Albums and Liked songs with their totals, which replace the place; each a

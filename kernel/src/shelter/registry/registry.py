@@ -136,13 +136,9 @@ class Registry:
         self._forget(entity_id)
 
     def stopped(self, connection: str) -> None:
-        """Its entities stay known, offline, until it starts again."""
-        for entity_id in self._of(connection):
-            entity = self._held.pop(entity_id, None)
-            if entity is not None:
-                entity.detach()
-                last = self._states.get(entity_id)
-                self._set(entity_id, None if last is None else last.value, "offline")
+        """Its entities stay known, offline, until it starts again: those it added, and the
+        restored ones it did not add, as when its start failed."""
+        self._take_down(connection, restored=True)
 
     def started(self, connection: str) -> None:
         """Its start is complete: the entities of earlier runs that it did not add again
@@ -152,8 +148,9 @@ class Registry:
                 self._forget(entity_id)
 
     def disabled(self, connection: str) -> None:
-        """Its entities are hidden, with their state, until it is enabled again."""
-        self.stopped(connection)
+        """Its entities are hidden, with their state, until it is enabled again. A restored
+        one keeps its restored state."""
+        self._take_down(connection, restored=False)
         for entity_id in self._of(connection):
             record = self._records.pop(entity_id)
             self._hidden[entity_id] = _Hidden(record, self._states.pop(entity_id, None))
@@ -213,6 +210,17 @@ class Registry:
         new = EncodedState(value, status, at, encoded=message.model_dump_json())
         self._states[entity_id] = new
         self._watchers.notify(StateChanged(entity_id, old, new), self._records[entity_id].types)
+
+    def _take_down(self, connection: str, *, restored: bool) -> None:
+        """Its added entities go offline, and with `restored`, its restored ones too."""
+        for entity_id in self._of(connection):
+            entity = self._held.pop(entity_id, None)
+            if entity is not None:
+                entity.detach()
+            last = self._states.get(entity_id)
+            was_restored = last is not None and last.status == "restored"
+            if entity is not None or (restored and was_restored):
+                self._set(entity_id, None if last is None else last.value, "offline")
 
     def _forget(self, entity_id: str) -> None:
         self._states.pop(entity_id, None)

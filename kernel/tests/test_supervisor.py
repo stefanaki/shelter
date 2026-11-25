@@ -230,6 +230,26 @@ async def test_a_failing_start_is_retried_until_it_succeeds(tmp_path: Path) -> N
         assert await stored(kernel, "home", "stops") == 2
 
 
+async def test_a_failed_first_start_leaves_the_restored_entities_offline(
+    tmp_path: Path,
+) -> None:
+    async with supervising(tmp_path, PLUGINS) as kernel:
+        await hello(kernel)
+        await kernel.supervisor.change("home", {"fail_starts": 100})
+
+    slow = Backoff(base=10.0, max=10.0)
+    async with supervising(tmp_path, PLUGINS, backoff=slow) as kernel:
+        restored = kernel.registry.state("home.desk")
+        assert restored is not None and restored.status == "restored"
+
+        await kernel.until_status("home", "error")
+
+        desk = kernel.registry.state("home.desk")
+        assert desk is not None
+        assert (desk.value, desk.status) == (restored.value, "offline")
+        assert "home.desk" in [e.id for e in kernel.registry.entities()]
+
+
 async def test_a_start_that_takes_too_long_fails(tmp_path: Path) -> None:
     async with supervising(tmp_path, PLUGINS) as kernel:
         await kernel.supervisor.add("slow", {"hang": True})

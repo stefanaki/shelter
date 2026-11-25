@@ -967,6 +967,306 @@
         }
       ]
     },
+    "spotify": {
+      "form": {
+        "root": {
+          "label": null,
+          "help": null,
+          "nullable": false,
+          "kind": "object",
+          "fields": [
+            {
+              "name": "client_id",
+              "node": {
+                "label": "Client ID",
+                "help": "Your Spotify developer app's client ID",
+                "nullable": false,
+                "kind": "text",
+                "format": "plain",
+                "min_length": 1,
+                "max_length": 100,
+                "pattern": null,
+                "suggest": null
+              },
+              "required": true,
+              "default": null,
+              "group": {
+                "title": "Account",
+                "collapsed": false
+              },
+              "placeholder": "4f1c2b…"
+            },
+            {
+              "name": "refresh_token",
+              "node": {
+                "label": "Spotify account",
+                "help": "Set when you connect the account",
+                "nullable": true,
+                "kind": "secret",
+                "multiline": false,
+                "managed": true
+              },
+              "required": false,
+              "default": {
+                "value": null
+              },
+              "group": {
+                "title": "Account",
+                "collapsed": false
+              },
+              "placeholder": null
+            },
+            {
+              "name": "name",
+              "node": {
+                "label": "Name",
+                "help": "Shown in the UI",
+                "nullable": false,
+                "kind": "text",
+                "format": "plain",
+                "min_length": 1,
+                "max_length": 64,
+                "pattern": null,
+                "suggest": null
+              },
+              "required": false,
+              "default": {
+                "value": "Spotify"
+              },
+              "group": null,
+              "placeholder": null
+            },
+            {
+              "name": "players",
+              "node": {
+                "label": "Players",
+                "help": "Soloist players to run on this machine",
+                "nullable": false,
+                "kind": "list",
+                "item": {
+                  "label": null,
+                  "help": null,
+                  "nullable": false,
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "name": "id",
+                      "node": {
+                        "label": "ID",
+                        "help": "Local ID: pc gives the player spotify.pc",
+                        "nullable": false,
+                        "kind": "text",
+                        "format": "plain",
+                        "min_length": null,
+                        "max_length": null,
+                        "pattern": "^[a-z][a-z0-9_]*$",
+                        "suggest": null
+                      },
+                      "required": true,
+                      "default": null,
+                      "group": null,
+                      "placeholder": "pc"
+                    },
+                    {
+                      "name": "name",
+                      "node": {
+                        "label": "Name",
+                        "help": "Its name in Spotify",
+                        "nullable": false,
+                        "kind": "text",
+                        "format": "plain",
+                        "min_length": 1,
+                        "max_length": 64,
+                        "pattern": null,
+                        "suggest": null
+                      },
+                      "required": true,
+                      "default": null,
+                      "group": null,
+                      "placeholder": "PC"
+                    },
+                    {
+                      "name": "data_dir",
+                      "node": {
+                        "label": "Data folder",
+                        "help": "Where it keeps its login. Default: Soloist's own (~/.local/share/soloist) for the first player, ~/.local/share/soloist-<id> after",
+                        "nullable": true,
+                        "kind": "text",
+                        "format": "path",
+                        "min_length": null,
+                        "max_length": null,
+                        "pattern": null,
+                        "suggest": null
+                      },
+                      "required": false,
+                      "default": {
+                        "value": null
+                      },
+                      "group": null,
+                      "placeholder": null
+                    },
+                    {
+                      "name": "pipewire_device",
+                      "node": {
+                        "label": "PipeWire node",
+                        "help": "Where it plays. Default: the default output",
+                        "nullable": true,
+                        "kind": "text",
+                        "format": "plain",
+                        "min_length": null,
+                        "max_length": null,
+                        "pattern": null,
+                        "suggest": null
+                      },
+                      "required": false,
+                      "default": {
+                        "value": null
+                      },
+                      "group": null,
+                      "placeholder": null
+                    }
+                  ]
+                },
+                "min_items": null,
+                "max_items": null,
+                "unique": false
+              },
+              "required": false,
+              "default": {
+                "value": []
+              },
+              "group": {
+                "title": "Soloist players",
+                "collapsed": false
+              },
+              "placeholder": null
+            },
+            {
+              "name": "soloist_api_key",
+              "node": {
+                "label": "Soloist API key",
+                "help": "From developer.spotify.com/dashboard/soloist",
+                "nullable": true,
+                "kind": "secret",
+                "multiline": false,
+                "managed": false
+              },
+              "required": false,
+              "default": {
+                "value": null
+              },
+              "group": {
+                "title": "Soloist players",
+                "collapsed": false
+              },
+              "placeholder": null
+            },
+            {
+              "name": "soloist_binary",
+              "node": {
+                "label": "Soloist program",
+                "help": null,
+                "nullable": false,
+                "kind": "text",
+                "format": "path",
+                "min_length": null,
+                "max_length": null,
+                "pattern": null,
+                "suggest": null
+              },
+              "required": false,
+              "default": {
+                "value": "~/.local/bin/soloist"
+              },
+              "group": {
+                "title": "Soloist players",
+                "collapsed": false
+              },
+              "placeholder": null
+            },
+            {
+              "name": "other_devices",
+              "node": {
+                "label": "Show as players",
+                "help": "Other Spotify Connect devices, such as a phone",
+                "nullable": false,
+                "kind": "boolean"
+              },
+              "required": false,
+              "default": {
+                "value": true
+              },
+              "group": {
+                "title": "Other devices",
+                "collapsed": false
+              },
+              "placeholder": null
+            },
+            {
+              "name": "ignore",
+              "node": {
+                "label": "Ignored devices",
+                "help": "Spotify device names never shown as players",
+                "nullable": false,
+                "kind": "list",
+                "item": {
+                  "label": null,
+                  "help": null,
+                  "nullable": false,
+                  "kind": "text",
+                  "format": "plain",
+                  "min_length": null,
+                  "max_length": null,
+                  "pattern": null,
+                  "suggest": null
+                },
+                "min_items": null,
+                "max_items": null,
+                "unique": false
+              },
+              "required": false,
+              "default": {
+                "value": []
+              },
+              "group": {
+                "title": "Other devices",
+                "collapsed": false
+              },
+              "placeholder": "Kitchen"
+            }
+          ]
+        },
+        "defs": {}
+      },
+      "values": [
+        {
+          "client_id": "4f1c2b"
+        },
+        {
+          "client_id": "4f1c2b",
+          "refresh_token": "AQD",
+          "name": "Music",
+          "players": [
+            {
+              "id": "pc",
+              "name": "PC"
+            },
+            {
+              "id": "den",
+              "name": "Den",
+              "data_dir": "/home/me/.local/share/soloist-den",
+              "pipewire_device": "alsa_output.usb"
+            }
+          ],
+          "soloist_api_key": "k3y",
+          "soloist_binary": "/usr/local/bin/soloist",
+          "other_devices": false,
+          "ignore": [
+            "Kitchen"
+          ]
+        }
+      ]
+    },
     "tapo": {
       "form": {
         "root": {
