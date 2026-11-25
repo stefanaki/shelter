@@ -716,7 +716,10 @@ connection's (V10); v2's `[agent] enabled` is the connection's own enabled state
   `media.screen` to the TV app and the shell. Play resolves a `Playable` to a `Stream`
   through `hub.get(StreamSource, …).stream(request)`, and reports progress to the library. A
   screen (`media.screen`, `media.<local id>`) sets `features` `streams`, `seek` and `stop`, and
-  the TV's `volume` and `muted`. The play command carries a `FileStream` (a `UrlStream` whose
+  the TV's `volume` and `muted`. A TV's screen is `media.<local id>` when the TV's connection
+  id is its own plugin's (the package of its first type id), else
+  `media.<connection>_<local id>`, also when that id is another plugin's: so two TVs never
+  share a screen, and the id holds while the TV's connection is down, as v2's. The play command carries a `FileStream` (a `UrlStream` whose
   paths are under the plugin's `stream/<source>/` route) or a `LiveStream` (the source and its
   name; the screen plays it through the `live/` routes): `@shelter/media`'s `PlayerStream`.
   A guest, and a TV app paired as a guest, may show only a source that guests see. The

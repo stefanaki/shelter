@@ -139,6 +139,20 @@ async def test_a_tv_keeps_its_screen_s_id_while_its_connection_is_down(home: Run
     assert [e.id for e in home.kernel.registry.entities("media.screen")] == [TV]
 
 
+async def test_a_tv_whose_connection_has_another_plugin_s_id_keeps_its_own_screen(
+    home: Running,
+) -> None:
+    await home.kernel.supervisor.remove("notes")
+    await home.kernel.supervisor.add("telly", {"name": "Bedroom"}, connection="notes")
+    await until(lambda: status(home, "media.notes_tv") is not None)
+
+    screens = home.kernel.registry.entities("media.screen")
+    assert sorted((e.id, e.name) for e in screens) == [
+        ("media.notes_tv", "Bedroom"),
+        (TV, "Living room"),
+    ]
+
+
 async def test_a_tv_known_by_name(home: Running) -> None:
     await run_tv(home, "telly.tv.move", address="localhost")
     app = await app_on(home)

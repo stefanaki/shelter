@@ -62,10 +62,8 @@ class Screens:
         client showed, so that client finds another."""
         displaced: list[Screen] = []
         tvs = {tv.id: tv for tv in self._hub.entities(Tv)}
-        # Not `PluginInfo.connections`: it lists only connections that run or start.
-        plugins = {plugin.id for plugin in self._hub.catalog.plugins()}
         for tv in tvs.values():
-            local_id = screen_id(tv, plugins)
+            local_id = screen_id(tv)
             screen = self._screens.get(local_id)
             if screen is not None and screen.tv != tv.id:  # a client's own screen had the id
                 if screen.client is not None:
