@@ -7,7 +7,7 @@ holds. The paths are the defaults: `~/.config/shelter/config.toml` and
 
 ## Before the day
 
-1. Every slice of `docs/plan-v3.md` before 39b is done, slice 34 (the player and the TV app)
+1. Every slice of `docs/plan.md` before 39b is done, slice 34 (the player and the TV app)
    and slice 38 (the audit) by name. `docs/parity.md` lists each function of v2 and where
    v3 has it.
 2. `v3` passes `make check`, and `make help` lists `deploy`, `tv` and `tv-install`.
@@ -20,18 +20,21 @@ holds. The paths are the defaults: `~/.config/shelter/config.toml` and
 v2 keeps running while you rehearse. The rehearsal does not start a hub: a second hub would
 reach the home's devices and run the automations beside v2's.
 
-1. Copy the home into a private folder:
+1. Copy the home into a private folder. The hub machine has no `sqlite3` program, so
+   Python copies the database through SQLite's online backup, read-only, while v2 runs:
 
    ```sh
    umask 077
    rehearsal="$XDG_RUNTIME_DIR/shelter-cutover"
    mkdir -m 700 -p "$rehearsal/config" "$rehearsal/data"
    cp ~/.config/shelter/config.toml "$rehearsal/config/"
-   sqlite3 ~/.local/share/shelter/shelter.db ".backup $rehearsal/data/shelter.db"
+   python3 -c 'import sqlite3,sys; s=sqlite3.connect("file:"+sys.argv[1]+"?mode=ro",uri=True); d=sqlite3.connect(sys.argv[2]); s.backup(d); d.close(); s.close()' \
+     ~/.local/share/shelter/shelter.db "$rehearsal/data/shelter.db"
    ```
 
-2. In a v3 checkout (`git worktree add ../shelter-cutover v3`, then `make install` there),
-   import the copy:
+2. In a v3 checkout, import the copy. `v3` is checked out in a worktree already, so the
+   new one is detached: `git worktree add --detach ../shelter-cutover v3`, then
+   `make install` there:
 
    ```sh
    SHELTER_CONFIG_DIR="$rehearsal/config" SHELTER_DATA_DIR="$rehearsal/data" \
@@ -46,17 +49,18 @@ reach the home's devices and run the automations beside v2's.
    - "check": a kept step whose target goes, or a stored connection whose settings v3's
      plugin refuses, or whose plugin is not installed. Fix the step in v2, or note the
      connection to edit in Settings on the day.
-4. `rm -rf "$rehearsal"`.
+4. `rm -rf "$rehearsal"` and `git worktree remove ../shelter-cutover`.
 
 ## On the day
 
-1. **Back up.** `shelter backup` with v2 (it writes the database and `config.toml` to
-   `[backup] path`). Copy the new archive out of `[backup] path` too, to
-   `~/shelter-before-v3.tar.gz`: the nightly backups prune that folder. Keep it until v3
-   has run for a week.
+1. **Back up.** In the hub's checkout, still on v2: `uv run shelter backup`. It writes the
+   database and `config.toml` to `[backup] path`. Copy the new archive out of that folder
+   too, to `~/shelter-before-v3.tar.gz`: the nightly backups prune it. Keep the copy until
+   v3 has run for a week.
 2. **Stop v2.** `systemctl --user stop shelter shelter-backup.timer`. Check that
    `systemctl --user list-units 'shelter*'` shows none running.
-3. **Switch the checkout to v3.** In the hub's checkout: `git fetch`, `git switch v3`,
+3. **Switch the checkout to v3.** In the hub's checkout: `git switch --detach v3` (`v3` is
+   checked out in another worktree; `main` stays v2 until the day is done), then
    `make install`.
 4. **Migrate and import.** `uv run shelter import-v2`. It adds the connections `agent`,
    `media`, `automation` and `notify` with the settings of v2's sections, copies the
@@ -115,6 +119,8 @@ reach the home's devices and run the automations beside v2's.
 
 ## After the day
 
-1. Merge `v3` into `main`. `docs/architecture-v3.md` and `docs/plan-v3.md` replace
-   `docs/architecture.md` and `docs/plan.md`, and `CLAUDE.md` names them.
+1. Merge `v3` into `main`. `main` is an ancestor of `v3`, so in the hub's checkout
+   `git fetch . v3:main` moves it forward (it refuses any other merge), and
+   `git switch main` changes no file. v3's documents already replace v2's; v2's stay at
+   `8a05c5b`.
 2. Remove the hub's `v3` worktrees and branches that are merged.
