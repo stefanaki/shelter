@@ -27,7 +27,7 @@ from shelter_core import (
     Settings,
     action,
 )
-from supervision import WAIT, Hub, supervising
+from supervision import WAIT, SupervisedHub, supervising
 
 PUBLIC_URL = "https://hub.example.ts.net"
 
@@ -133,7 +133,7 @@ DOWN = Plugin("down", "Down", Down)
 
 @dataclass(frozen=True, slots=True)
 class Site:
-    hub: Hub
+    hub: SupervisedHub
     http: httpx.AsyncClient
 
     @property

@@ -24,7 +24,7 @@ from shelter.wire import ChannelMessage
 from shelter_core import Caller, ConnectionUnavailable, InvalidArguments, Role, ShelterError
 from shelter_media import MediaItem, MediaPage, PlayerFeatures, PlayerState
 from shelter_spotify import PLUGIN
-from supervision import GUEST, OWNER, Hub, supervising, until
+from supervision import GUEST, OWNER, SupervisedHub, supervising, until
 from websockets.asyncio.server import Server, ServerConnection, serve
 from websockets.exceptions import ConnectionClosed
 
@@ -283,7 +283,9 @@ def systemd() -> FakeSystemd:
 
 
 @pytest.fixture
-async def hub(tmp_path: Path, web: FakeWebApi, systemd: FakeSystemd) -> AsyncIterator[Hub]:
+async def hub(
+    tmp_path: Path, web: FakeWebApi, systemd: FakeSystemd
+) -> AsyncIterator[SupervisedHub]:
     async with supervising(
         tmp_path,
         [PLUGIN],
@@ -310,11 +312,11 @@ def settings(soloist: FakeSoloist, binary: Path, **more: JsonValue) -> dict[str,
     return values | more
 
 
-async def health(hub: Hub) -> Health:
+async def health(hub: SupervisedHub) -> Health:
     return await hub.supervisor.health("spotify")
 
 
-async def add(hub: Hub, values: dict[str, JsonValue]) -> Health:
+async def add(hub: SupervisedHub, values: dict[str, JsonValue]) -> Health:
     await hub.supervisor.add("spotify", values)
     await hub.until_status("spotify", "running")
     return await health(hub)
@@ -331,7 +333,7 @@ def idle(volume: int) -> PlayerState:
     return PlayerState(state="idle", volume=volume, features=SOLOIST)
 
 
-def player(hub: Hub) -> PlayerState | None:
+def player(hub: SupervisedHub) -> PlayerState | None:
     """The player's value while it is live."""
     state = hub.registry.state(PC)
     if state is None or state.status != "live":
@@ -340,17 +342,17 @@ def player(hub: Hub) -> PlayerState | None:
     return state.value
 
 
-def status(hub: Hub) -> str | None:
+def status(hub: SupervisedHub) -> str | None:
     state = hub.registry.state(PC)
     return state.status if state else None
 
 
-async def run(hub: Hub, op: str, caller: Caller = OWNER, **args: JsonValue) -> object:
+async def run(hub: SupervisedHub, op: str, caller: Caller = OWNER, **args: JsonValue) -> object:
     return await hub.call(PC, op, args, caller)
 
 
 @pytest.fixture
-async def running(hub: Hub, soloist: FakeSoloist, binary: Path) -> Hub:
+async def running(hub: SupervisedHub, soloist: FakeSoloist, binary: Path) -> SupervisedHub:
     """A logged-in account with one Soloist player, idle."""
     await add(hub, settings(soloist, binary))
     await eventually(lambda: player(hub) == idle(50))
@@ -360,7 +362,7 @@ async def running(hub: Hub, soloist: FakeSoloist, binary: Path) -> Hub:
 class TestProcesses:
     async def test_each_player_runs_as_a_unit_with_the_key_only_in_its_environment(
         self,
-        hub: Hub,
+        hub: SupervisedHub,
         soloist: FakeSoloist,
         binary: Path,
         systemd: FakeSystemd,
@@ -389,7 +391,7 @@ class TestProcesses:
 
     async def test_the_first_player_uses_soloists_own_data_dir(
         self,
-        hub: Hub,
+        hub: SupervisedHub,
         soloist: FakeSoloist,
         binary: Path,
         systemd: FakeSystemd,
@@ -402,7 +404,7 @@ class TestProcesses:
         assert "--cache-dir" not in argv
 
     async def test_without_the_key_or_the_program_no_player_runs_and_health_says_why(
-        self, hub: Hub, soloist: FakeSoloist, binary: Path, systemd: FakeSystemd
+        self, hub: SupervisedHub, soloist: FakeSoloist, binary: Path, systemd: FakeSystemd
     ) -> None:
         found = await add(hub, settings(soloist, binary, soloist_api_key=None))
 
@@ -421,7 +423,7 @@ class TestProcesses:
         assert systemd.units == {}
 
     async def test_an_expired_build_shows_in_health(
-        self, running: Hub, systemd: FakeSystemd
+        self, running: SupervisedHub, systemd: FakeSystemd
     ) -> None:
         systemd.exit(UNIT, 10)
 
@@ -430,7 +432,7 @@ class TestProcesses:
         )
 
     async def test_players_need_distinct_ids_and_names(
-        self, hub: Hub, soloist: FakeSoloist, binary: Path
+        self, hub: SupervisedHub, soloist: FakeSoloist, binary: Path
     ) -> None:
         refused: list[list[JsonValue]] = [
             [{"id": "pc", "name": "PC"}, {"id": "pc", "name": "Den"}],
@@ -445,7 +447,7 @@ class TestProcesses:
 
 class TestState:
     async def test_what_plays_comes_from_soloists_events(
-        self, running: Hub, soloist: FakeSoloist
+        self, running: SupervisedHub, soloist: FakeSoloist
     ) -> None:
         soloist.play(TRACKS[1], PLAYLIST)
 
@@ -465,7 +467,7 @@ class TestState:
         assert value.position_at == pytest.approx(time.time(), abs=5)
 
     async def test_an_unpaired_player_is_offline_and_health_says_how_to_pair_it(
-        self, hub: Hub, soloist: FakeSoloist, binary: Path
+        self, hub: SupervisedHub, soloist: FakeSoloist, binary: Path
     ) -> None:
         soloist.logged_in = False
         await add(hub, settings(soloist, binary))
@@ -479,7 +481,7 @@ class TestState:
             await run(hub, "media.player.control", command="play")
 
     async def test_a_player_whose_socket_closes_is_offline_until_it_is_back(
-        self, running: Hub, soloist: FakeSoloist
+        self, running: SupervisedHub, soloist: FakeSoloist
     ) -> None:
         await soloist.stop()
 
@@ -492,7 +494,9 @@ class TestState:
 
 
 class TestPlay:
-    async def test_a_track_plays_over_the_socket(self, running: Hub, soloist: FakeSoloist) -> None:
+    async def test_a_track_plays_over_the_socket(
+        self, running: SupervisedHub, soloist: FakeSoloist
+    ) -> None:
         await run(running, "media.player.play", GUEST, item=f"{LIB}:{TRACKS[2]}")
 
         assert soloist.commands == [{"type": "command", "command": "play", "uri": TRACKS[2]}]
@@ -501,7 +505,7 @@ class TestPlay:
         assert value.item is not None and value.item.id == f"{LIB}:{TRACKS[2]}"
 
     async def test_an_album_or_playlist_plays_from_its_start_over_the_socket(
-        self, running: Hub, soloist: FakeSoloist, web: FakeWebApi
+        self, running: SupervisedHub, soloist: FakeSoloist, web: FakeWebApi
     ) -> None:
         await run(running, "media.player.play", item=f"{LIB}:{PLAYLIST}")
 
@@ -512,7 +516,7 @@ class TestPlay:
         assert value.item.id == f"{LIB}:{PLAYLIST}|{TRACKS[0]}"
 
     async def test_a_track_inside_a_playlist_plays_the_playlist_from_it_through_the_web_api(
-        self, running: Hub, soloist: FakeSoloist, web: FakeWebApi
+        self, running: SupervisedHub, soloist: FakeSoloist, web: FakeWebApi
     ) -> None:
         await run(running, "media.player.play", item=f"{LIB}:{PLAYLIST}|{TRACKS[1]}")
 
@@ -529,7 +533,9 @@ class TestPlay:
         assert value is not None and value.item is not None
         assert value.item.id == f"{LIB}:{PLAYLIST}|{TRACKS[1]}"
 
-    async def test_an_artist_plays_through_the_web_api(self, running: Hub, web: FakeWebApi) -> None:
+    async def test_an_artist_plays_through_the_web_api(
+        self, running: SupervisedHub, web: FakeWebApi
+    ) -> None:
         await run(running, "media.player.play", item=f"{LIB}:{ARTIST}")
 
         assert web.player_calls()[-1] == (
@@ -539,7 +545,7 @@ class TestPlay:
         )
 
     async def test_a_player_spotify_does_not_list_is_woken_then_plays_what_it_can(
-        self, running: Hub, soloist: FakeSoloist, web: FakeWebApi
+        self, running: SupervisedHub, soloist: FakeSoloist, web: FakeWebApi
     ) -> None:
         web.devices = []
 
@@ -551,19 +557,21 @@ class TestPlay:
             await run(running, "media.player.play", item=f"{LIB}:{ARTIST}")
 
     async def test_a_device_spotify_no_longer_sees_is_unavailable(
-        self, running: Hub, web: FakeWebApi
+        self, running: SupervisedHub, web: FakeWebApi
     ) -> None:
         web.gone = True
 
         with pytest.raises(ConnectionUnavailable, match="Device not found"):
             await run(running, "media.player.play", item=f"{LIB}:{ARTIST}")
 
-    async def test_only_this_librarys_items_play(self, running: Hub) -> None:
+    async def test_only_this_librarys_items_play(self, running: SupervisedHub) -> None:
         for item in ("jellyfin.library:abc", f"{LIB}:folder:liked", f"{LIB}:spotify:show:1"):
             with pytest.raises(InvalidArguments):
                 await run(running, "media.player.play", item=item)
 
-    async def test_soloists_refusal_is_the_error(self, running: Hub, soloist: FakeSoloist) -> None:
+    async def test_soloists_refusal_is_the_error(
+        self, running: SupervisedHub, soloist: FakeSoloist
+    ) -> None:
         soloist.refuse["play"] = "not allowed"
 
         with pytest.raises(InvalidArguments, match="Soloist: not allowed"):
@@ -572,13 +580,15 @@ class TestPlay:
 
 class TestControls:
     @pytest.fixture
-    async def playing(self, running: Hub, soloist: FakeSoloist) -> Hub:
+    async def playing(self, running: SupervisedHub, soloist: FakeSoloist) -> SupervisedHub:
         soloist.play(TRACKS[1], PLAYLIST)
         await eventually(lambda: (p := player(running)) is not None and p.state == "playing")
         soloist.commands.clear()
         return running
 
-    async def test_toggle_pauses_and_resumes(self, playing: Hub, soloist: FakeSoloist) -> None:
+    async def test_toggle_pauses_and_resumes(
+        self, playing: SupervisedHub, soloist: FakeSoloist
+    ) -> None:
         await run(playing, "media.player.control", GUEST, command="toggle")
         assert (value := player(playing)) is not None and value.state == "paused"
 
@@ -586,7 +596,9 @@ class TestControls:
         assert (value := player(playing)) is not None and value.state == "playing"
         assert [c["command"] for c in soloist.commands] == ["pause", "play"]
 
-    async def test_next_and_previous_skip(self, playing: Hub, soloist: FakeSoloist) -> None:
+    async def test_next_and_previous_skip(
+        self, playing: SupervisedHub, soloist: FakeSoloist
+    ) -> None:
         await run(playing, "media.player.control", command="next")
         value = player(playing)
         assert value is not None and value.item is not None
@@ -599,7 +611,7 @@ class TestControls:
         assert [c["command"] for c in soloist.commands] == ["skip_next", "skip_prev"]
 
     async def test_previous_well_into_a_track_restarts_it(
-        self, playing: Hub, soloist: FakeSoloist
+        self, playing: SupervisedHub, soloist: FakeSoloist
     ) -> None:
         await run(playing, "media.player.seek", position=60)
         await run(playing, "media.player.control", command="previous")
@@ -610,7 +622,7 @@ class TestControls:
         ]
         assert (value := player(playing)) is not None and value.position == 0.0
 
-    async def test_volume_and_mute(self, playing: Hub, soloist: FakeSoloist) -> None:
+    async def test_volume_and_mute(self, playing: SupervisedHub, soloist: FakeSoloist) -> None:
         await run(playing, "media.player.volume", level=30)
         assert (value := player(playing)) is not None and value.volume == 30
 
@@ -620,7 +632,7 @@ class TestControls:
         assert (value := player(playing)) is not None and value.volume == 30
 
     async def test_shuffle_repeat_queue_and_activate(
-        self, playing: Hub, soloist: FakeSoloist
+        self, playing: SupervisedHub, soloist: FakeSoloist
     ) -> None:
         await run(playing, "media.player.shuffle", GUEST, on=True)
         await run(playing, "media.player.repeat", mode="track")
@@ -639,7 +651,9 @@ class TestControls:
         ]
         assert soloist.options == {"shuffle": True, "repeat": "context"}
 
-    async def test_shuffle_and_repeat_show_in_the_state_after_a_change(self, playing: Hub) -> None:
+    async def test_shuffle_and_repeat_show_in_the_state_after_a_change(
+        self, playing: SupervisedHub
+    ) -> None:
         assert (v := player(playing)) is not None and (v.shuffle, v.repeat) == (False, "off")
 
         await run(playing, "media.player.shuffle", on=True)
@@ -648,7 +662,7 @@ class TestControls:
         assert (v := player(playing)) is not None and v.repeat == "track"
 
     async def test_the_queue_lists_what_plays_next(
-        self, playing: Hub, soloist: FakeSoloist
+        self, playing: SupervisedHub, soloist: FakeSoloist
     ) -> None:
         soloist.upcoming = [
             {"uid": "q1", "source": "queue", "item": soloist_item(TRACKS[2])},
@@ -664,17 +678,19 @@ class TestControls:
         assert page.items[0].title == "Track 3"
         assert soloist.queries == [{"type": "command", "command": "get_queue", "limit": 50}]
 
-    async def test_an_idle_player_has_no_queue(self, running: Hub, soloist: FakeSoloist) -> None:
+    async def test_an_idle_player_has_no_queue(
+        self, running: SupervisedHub, soloist: FakeSoloist
+    ) -> None:
         page = await run(running, "spotify.player.queue")
 
         assert isinstance(page, MediaPage) and page.items == ()
         assert soloist.queries == []
 
-    async def test_only_tracks_can_be_queued(self, playing: Hub) -> None:
+    async def test_only_tracks_can_be_queued(self, playing: SupervisedHub) -> None:
         with pytest.raises(InvalidArguments, match="only Spotify tracks"):
             await run(playing, "spotify.player.add_to_queue", item=f"{LIB}:{PLAYLIST}")
 
-    async def test_there_are_no_tracks_to_choose(self, playing: Hub) -> None:
+    async def test_there_are_no_tracks_to_choose(self, playing: SupervisedHub) -> None:
         with pytest.raises(InvalidArguments, match="no audio or subtitle tracks"):
             await run(playing, "media.player.select_track", kind="audio", track="1")
 
@@ -708,7 +724,7 @@ def pw_record(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return args
 
 
-def watcher(hub: Hub, topic: str, role: Role = "guest") -> tuple[SocketClient, Outbox]:
+def watcher(hub: SupervisedHub, topic: str, role: Role = "guest") -> tuple[SocketClient, Outbox]:
     outbox = Outbox(limit=100, full=lambda: None)
     client = SocketClient(Client("c9", f"{role} phone", role, 0.0, None), outbox, None)
     msg = ChannelMessage.model_validate(
@@ -725,12 +741,12 @@ async def frame(outbox: Outbox) -> dict[str, Any]:
 
 
 class TestSpectrum:
-    async def test_a_soloist_player_can_show_its_sound(self, running: Hub) -> None:
+    async def test_a_soloist_player_can_show_its_sound(self, running: SupervisedHub) -> None:
         value = player(running)
         assert value is not None and value.features.spectrum
 
     async def test_a_watcher_gets_frames_of_the_sink_the_player_plays_to(
-        self, hub: Hub, soloist: FakeSoloist, binary: Path, pw_record: Path
+        self, hub: SupervisedHub, soloist: FakeSoloist, binary: Path, pw_record: Path
     ) -> None:
         pc: JsonValue = {
             "id": "pc",
@@ -752,7 +768,7 @@ class TestSpectrum:
         assert args[-3:] == ["--target", "dac", "-"]
 
     async def test_a_guest_does_not_watch_a_player_the_owner_hid(
-        self, running: Hub, pw_record: Path
+        self, running: SupervisedHub, pw_record: Path
     ) -> None:
         await running.supervisor.set_guests(PC, False)
 
@@ -769,7 +785,7 @@ class TestSpectrum:
         assert sent["topic"] == PC
 
     async def test_a_topic_that_is_not_a_soloist_player_gets_nothing(
-        self, running: Hub, pw_record: Path
+        self, running: SupervisedHub, pw_record: Path
     ) -> None:
         client, outbox = watcher(running, "spotify.phone")
         await asyncio.sleep(0.2)

@@ -48,7 +48,7 @@ from shelter_media_plugin.connection import Media, WebRtcAnswer
 from shelter_media_plugin.engine import Engine
 from shelter_media_plugin.go2rtc_config import MJPEG
 from shelter_media_plugin.settings import MediaSettings
-from supervision import Hub, supervising
+from supervision import SupervisedHub, supervising
 from websockets.asyncio.server import ServerConnection, serve
 
 WAIT = 5.0
@@ -287,7 +287,7 @@ def media_on(machine: FakeMachine, engine: Engine | None = None) -> Plugin:
 
 @dataclass(frozen=True, slots=True)
 class Home:
-    hub: Hub
+    hub: SupervisedHub
     http: httpx.AsyncClient
     go2rtc: FakeGo2rtc
     systemd: FakeSystemd

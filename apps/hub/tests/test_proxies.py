@@ -31,7 +31,7 @@ from shelter_core import (
     State,
     action,
 )
-from supervision import Hub, supervising
+from supervision import SupervisedHub, supervising
 
 
 class Pressed(Event, package="hello"):
@@ -68,7 +68,7 @@ PLUGINS = [HELLO, OTHER]
 
 
 @asynccontextmanager
-async def started_hub(tmp_path: Path) -> AsyncGenerator[tuple[Hub, Hello, Other]]:
+async def started_hub(tmp_path: Path) -> AsyncGenerator[tuple[SupervisedHub, Hello, Other]]:
     """The hub with the connections `home` and `other` running. `other` reaches the entities
     of `home` through its hub door."""
     async with supervising(tmp_path, PLUGINS) as hub:
@@ -79,7 +79,7 @@ async def started_hub(tmp_path: Path) -> AsyncGenerator[tuple[Hub, Hello, Other]
         yield hub, home, await hub.start("other", "other", Other)
 
 
-def held[E: Entity[State]](hub: Hub, entity_id: str, cls: type[E]) -> E:
+def held[E: Entity[State]](hub: SupervisedHub, entity_id: str, cls: type[E]) -> E:
     entity = hub.registry.entity(entity_id)
     assert isinstance(entity, cls)
     return entity

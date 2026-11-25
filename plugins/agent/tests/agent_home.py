@@ -47,7 +47,7 @@ from shelter_media import (
     Track,
     TrackKind,
 )
-from supervision import Hub, supervising
+from supervision import SupervisedHub, supervising
 
 WAIT = 2.0
 
@@ -210,7 +210,7 @@ def scripted(model: Scripted) -> Plugin:
 
 @dataclass(frozen=True, slots=True)
 class Rig:
-    hub: Hub
+    hub: SupervisedHub
     model: Scripted
 
     @property

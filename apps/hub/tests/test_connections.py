@@ -22,7 +22,7 @@ from shelter_core import (
     action,
     query,
 )
-from supervision import Hub, supervising
+from supervision import SupervisedHub, supervising
 
 
 class LampState(State):
@@ -431,7 +431,7 @@ async def test_the_connection_listener_hears_of_each_change(tmp_path: Path) -> N
         assert heard == ["home"]
 
 
-def guests_of(hub: Hub, entity_id: str) -> bool:
+def guests_of(hub: SupervisedHub, entity_id: str) -> bool:
     info = hub.registry.info(entity_id)
     assert info is not None
     return info.guests

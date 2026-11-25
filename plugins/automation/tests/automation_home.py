@@ -17,7 +17,7 @@ from shelter_automation.connection import Automations
 from shelter_automation.entities import Automation, AutomationState
 from shelter_automation.runs import Run
 from shelter_core import Caller, Plugin
-from supervision import OWNER, Hub, supervising
+from supervision import OWNER, SupervisedHub, supervising
 
 WAIT = 2.0
 # Checks that a result is a list of runs and types it so.
@@ -66,7 +66,7 @@ async def until(check: Callable[[], bool]) -> None:
 
 @dataclass(frozen=True, slots=True)
 class Home:
-    hub: Hub
+    hub: SupervisedHub
     clock: Clock
 
     async def save(self, **args: Any) -> str:

@@ -32,7 +32,7 @@ from shelter_core import (
     State,
     action,
 )
-from supervision import Hub, supervising
+from supervision import SupervisedHub, supervising
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed
 from websockets.typing import Origin
@@ -98,7 +98,7 @@ NOTES = Plugin("notes", "Notes", Notes, types=[Note])
 
 @dataclass(frozen=True, slots=True)
 class Running:
-    hub: Hub
+    hub: SupervisedHub
     sessions: Sessions
     pairing: Pairing
     port: int
@@ -158,7 +158,7 @@ async def serve(
 
 
 def assemble(
-    hub: Hub,
+    hub: SupervisedHub,
     plugins: Sequence[Plugin] = (NOTES,),
     *,
     locale: Locale = "en",
@@ -179,7 +179,7 @@ def assemble(
     )
 
 
-async def started(hub: Hub, connection: str) -> None:
+async def started(hub: SupervisedHub, connection: str) -> None:
     await hub.until_status(connection, "running")
 
 

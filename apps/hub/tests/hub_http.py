@@ -14,13 +14,13 @@ from fastapi import FastAPI
 from shelter.auth import Pairing
 from shelter.http import install_http
 from shelter_core import Role
-from supervision import WAIT, Hub
+from supervision import WAIT, SupervisedHub
 
 HUB = "http://hub.local"
 
 
 def hub_app(
-    hub: Hub,
+    hub: SupervisedHub,
     *,
     pairing: Pairing | None = None,
     public_url: str | None = None,
@@ -66,7 +66,7 @@ async def served(app: FastAPI) -> AsyncGenerator[str]:
                 await serving
 
 
-async def bearer(hub: Hub, role: Role = "owner", name: str = "") -> dict[str, str]:
+async def bearer(hub: SupervisedHub, role: Role = "owner", name: str = "") -> dict[str, str]:
     """The header of a newly paired client."""
     _, token = await hub.clients.create(name or f"{role} phone", role)
     return {"Authorization": f"Bearer {token}"}

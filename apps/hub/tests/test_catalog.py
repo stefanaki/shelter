@@ -33,11 +33,11 @@ from shelter_core import (
     action,
 )
 from shelter_core.form_spec import BooleanNode, ChoiceNode, ChoiceOption, ObjectNode, Slot
-from supervision import GUEST, Hub, supervising
+from supervision import GUEST, SupervisedHub, supervising
 
 
 @asynccontextmanager
-async def started_hub(tmp_path: Path) -> AsyncGenerator[tuple[Hub, Hello]]:
+async def started_hub(tmp_path: Path) -> AsyncGenerator[tuple[SupervisedHub, Hello]]:
     """The hub with the connection `home` running."""
     async with supervising(tmp_path, PLUGINS) as hub:
         home = await hub.start("hello", "home", Hello)
@@ -53,7 +53,7 @@ class Desk:
         return name
 
 
-def validate(hub: Hub, target: str, op: str, args: dict[str, JsonValue]) -> None:
+def validate(hub: SupervisedHub, target: str, op: str, args: dict[str, JsonValue]) -> None:
     hub.operations.catalog.validate(Call(target=target, op=op, args=args))
 
 

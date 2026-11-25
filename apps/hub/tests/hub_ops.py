@@ -5,10 +5,10 @@ import time
 from shelter.admin import add_admin_operations
 from shelter.auth import Pairing
 from shelter.sessions import View
-from supervision import Hub
+from supervision import SupervisedHub
 
 
-def add_hub_operations(hub: Hub, pairing: Pairing | None = None) -> None:
+def add_hub_operations(hub: SupervisedHub, pairing: Pairing | None = None) -> None:
     view = View(
         plugins=hub.supervisor.installed(),
         supervisor=hub.supervisor,

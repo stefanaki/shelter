@@ -33,7 +33,7 @@ from shelter_core import (
     action,
     query,
 )
-from supervision import GUEST, Hub, supervising
+from supervision import GUEST, SupervisedHub, supervising
 
 
 class Home:
@@ -65,7 +65,7 @@ class Home:
 
 
 @asynccontextmanager
-async def started_hub(tmp_path: Path) -> AsyncGenerator[tuple[Hub, Home]]:
+async def started_hub(tmp_path: Path) -> AsyncGenerator[tuple[SupervisedHub, Home]]:
     """The hub with the connection `home` running."""
     async with supervising(tmp_path, PLUGINS) as hub:
         yield hub, Home(await hub.start("hello", "home", Hello))
@@ -444,7 +444,7 @@ class Open:
         pass
 
 
-class TestKernelOperations:
+class TestHubOperations:
     async def test_a_hub_operation_runs_for_an_owner_on_its_namespace(self, tmp_path: Path) -> None:
         async with supervising(tmp_path, PLUGINS) as hub:
             desk = Desk()

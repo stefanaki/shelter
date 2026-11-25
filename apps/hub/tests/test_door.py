@@ -21,7 +21,7 @@ from shelter_core import (
     StateChanged,
     action,
 )
-from supervision import Hub, supervising
+from supervision import SupervisedHub, supervising
 
 
 class NoteState(State):
@@ -86,7 +86,7 @@ NOTES = Plugin("notes", "Notes", Notes, types=[Note, Diary])
 WATCHER = Plugin("watcher", "Watcher", Watcher)
 
 
-async def home(hub: Hub) -> Watcher:
+async def home(hub: SupervisedHub) -> Watcher:
     await hub.supervisor.add("notes", {})
     await hub.supervisor.add("watcher", {})
     await hub.until_status("notes", "running")

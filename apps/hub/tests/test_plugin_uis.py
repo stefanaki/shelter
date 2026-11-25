@@ -14,7 +14,7 @@ from shelter.supervisor import Health
 from shelter.uis import SDK_MAJOR, find_ui
 from shelter.wire import PageOut, UiOut
 from shelter_core import Connection, Plugin, Settings
-from supervision import Hub, supervising
+from supervision import SupervisedHub, supervising
 
 PAGES = [
     {
@@ -34,7 +34,7 @@ class Notes(Connection[Settings]):
 NOTES = Plugin("notes", "Notes", Notes)
 
 
-async def notes_running(hub: Hub) -> None:
+async def notes_running(hub: SupervisedHub) -> None:
     await hub.supervisor.add("notes", {})
     await hub.until_status("notes", "running")
 

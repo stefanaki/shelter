@@ -23,7 +23,7 @@ from shelter_core import (
     action,
     query,
 )
-from supervision import GUEST, QUICK, Hub, supervising, until
+from supervision import GUEST, QUICK, SupervisedHub, supervising, until
 
 
 class LampState(State):
@@ -226,7 +226,7 @@ SOLO = Plugin("solo", "Solo", Solo)
 PLUGINS = [HELLO, PICKY, SLOW, LEAKY, SOLO]
 
 
-async def stored(hub: Hub, connection: str, key: str) -> JsonValue:
+async def stored(hub: SupervisedHub, connection: str, key: str) -> JsonValue:
     return await hub.store(connection).get(key)
 
 
@@ -238,7 +238,7 @@ async def store_rows(tmp_path: Path, *rows: StoredConnection) -> None:
     await database.close()
 
 
-async def hello(hub: Hub, settings: dict[str, JsonValue] | None = None) -> None:
+async def hello(hub: SupervisedHub, settings: dict[str, JsonValue] | None = None) -> None:
     await hub.supervisor.add("hello", settings or {}, connection="home")
     await hub.until_status("home", "running")
 

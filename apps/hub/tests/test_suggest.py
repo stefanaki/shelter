@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, JsonValue
 from shelter.admin.models import SuggestionOut
 from shelter_core import Connection, InvalidArguments, Plugin, Secret, Settings
 from shelter_core.forms import Suggest, Suggestion, SuggestRequest
-from supervision import Hub, supervising
+from supervision import SupervisedHub, supervising
 
 
 class Door(BaseModel):
@@ -97,21 +97,21 @@ FRONT_AND_BACK = [
 
 
 @pytest.fixture
-async def hub(tmp_path: Path) -> AsyncIterator[Hub]:
+async def hub(tmp_path: Path) -> AsyncIterator[SupervisedHub]:
     asked.clear()
     async with supervising(tmp_path, [GATES, BOLTS]) as hub:
         add_hub_operations(hub)
         yield hub
 
 
-async def suggest(hub: Hub, path: list[JsonValue], **args: JsonValue) -> object:
+async def suggest(hub: SupervisedHub, path: list[JsonValue], **args: JsonValue) -> object:
     return await hub.call(
         "connections", "connections.suggest", {"plugin": "gates", "path": path, **args}
     )
 
 
 async def test_a_nested_field_s_source_gets_the_draft_with_the_stored_secrets(
-    hub: Hub,
+    hub: SupervisedHub,
 ) -> None:
     await hub.supervisor.add("gates", {"token": "t0k3n"})
     draft: dict[str, JsonValue] = {"doors": [{"name": "Hall"}, {"name": "Yard"}], "note": "typed"}
@@ -122,7 +122,7 @@ async def test_a_nested_field_s_source_gets_the_draft_with_the_stored_secrets(
     assert asked == [SuggestRequest(("doors", 1, "lock"), {**draft, "token": "t0k3n"})]
 
 
-async def test_a_secret_in_the_draft_wins_and_a_new_connection_has_none(hub: Hub) -> None:
+async def test_a_secret_in_the_draft_wins_and_a_new_connection_has_none(hub: SupervisedHub) -> None:
     await hub.supervisor.add("gates", {"token": "t0k3n"})
 
     await suggest(hub, ["doors", 0, "lock"], settings={"token": "typed"}, id="gates")
@@ -142,7 +142,7 @@ async def test_a_secret_in_the_draft_wins_and_a_new_connection_has_none(hub: Hub
     ],
 )
 async def test_a_source_is_found_through_a_tuple_a_map_a_union_and_a_ref(
-    hub: Hub, path: list[JsonValue]
+    hub: SupervisedHub, path: list[JsonValue]
 ) -> None:
     assert await suggest(hub, path, settings={}) == FRONT_AND_BACK
     assert [request.path for request in asked] == [tuple(path)]
@@ -158,7 +158,7 @@ async def test_a_source_is_found_through_a_tuple_a_map_a_union_and_a_ref(
     ],
 )
 async def test_a_slow_failing_or_odd_source_gives_nothing_and_a_log_line(
-    hub: Hub,
+    hub: SupervisedHub,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
     field: str,
@@ -171,12 +171,16 @@ async def test_a_slow_failing_or_odd_source_gives_nothing_and_a_log_line(
 
 
 @pytest.mark.parametrize("path", [["note"], ["doors", "x", "lock"], ["doors"], ["gone"]])
-async def test_a_field_without_a_source_is_refused(hub: Hub, path: list[JsonValue]) -> None:
+async def test_a_field_without_a_source_is_refused(
+    hub: SupervisedHub, path: list[JsonValue]
+) -> None:
     with pytest.raises(InvalidArguments, match="has no suggestions"):
         await suggest(hub, path, settings={})
 
 
-async def test_another_plugin_s_connection_is_refused_and_its_secrets_stay(hub: Hub) -> None:
+async def test_another_plugin_s_connection_is_refused_and_its_secrets_stay(
+    hub: SupervisedHub,
+) -> None:
     await hub.supervisor.add("bolts", {"token": "b0lt"})
 
     with pytest.raises(InvalidArguments, match="bolts is not a connection of gates"):
@@ -184,7 +188,7 @@ async def test_another_plugin_s_connection_is_refused_and_its_secrets_stay(hub: 
     assert asked == []
 
 
-async def test_a_plugin_not_installed_is_refused(hub: Hub) -> None:
+async def test_a_plugin_not_installed_is_refused(hub: SupervisedHub) -> None:
     with pytest.raises(InvalidArguments, match="not installed"):
         await hub.call(
             "connections", "connections.suggest", {"plugin": "doors", "path": ["x"], "settings": {}}

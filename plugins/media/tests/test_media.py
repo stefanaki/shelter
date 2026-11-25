@@ -42,7 +42,7 @@ from shelter_media import (
 from shelter_media_plugin import PLUGIN
 from shelter_media_plugin.connection import Media
 from shelter_media_plugin.images import ImageCache, image_width
-from supervision import GUEST, Hub, supervising
+from supervision import GUEST, SupervisedHub, supervising
 
 
 class Fetches:
@@ -130,7 +130,7 @@ NOTES = Plugin("notes", "Notes", Notes, types=[Note])
 
 @dataclass(frozen=True, slots=True)
 class Site:
-    hub: Hub
+    hub: SupervisedHub
     http: httpx.AsyncClient
 
     async def get(self, path: str, role: Role = "owner") -> httpx.Response:

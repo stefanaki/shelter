@@ -24,7 +24,7 @@ from shelter_core import (
     action,
     query,
 )
-from supervision import Hub
+from supervision import SupervisedHub
 
 
 class HelloSettings(Settings):
@@ -191,7 +191,7 @@ OTHER = Plugin("other", "Other", Other, types=[Tower])
 PLUGINS = [HELLO, OTHER]
 
 
-async def keep_down(hub: Hub, connection: str) -> None:
+async def keep_down(hub: SupervisedHub, connection: str) -> None:
     """Stop a running connection. It stays enabled, but its next start hangs."""
     await hub.supervisor.change(connection, {"hang": True})
 

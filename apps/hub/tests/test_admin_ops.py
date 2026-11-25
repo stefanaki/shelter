@@ -26,7 +26,7 @@ from shelter_core import (
     State,
     action,
 )
-from supervision import GUEST, Hub, supervising
+from supervision import GUEST, SupervisedHub, supervising
 
 
 class NoteState(State):
@@ -91,7 +91,7 @@ def pairing() -> Pairing:
 
 
 @pytest.fixture
-async def hub(tmp_path: Path, pairing: Pairing) -> AsyncIterator[Hub]:
+async def hub(tmp_path: Path, pairing: Pairing) -> AsyncIterator[SupervisedHub]:
     async with supervising(tmp_path, PLUGINS) as hub:
         add_hub_operations(hub, pairing)
         await hub.supervisor.add("notes", {})
@@ -103,7 +103,7 @@ ROWS = TypeAdapter(list[dict[str, JsonValue]])
 ONE = TypeAdapter(dict[str, JsonValue])
 
 
-async def admin(hub: Hub, op: str, **args: JsonValue) -> JsonValue:
+async def admin(hub: SupervisedHub, op: str, **args: JsonValue) -> JsonValue:
     """Called as a client calls it: the target is the operation's namespace, and the result
     goes on the wire as JSON."""
     namespace = op.partition(".")[0]
@@ -112,11 +112,11 @@ async def admin(hub: Hub, op: str, **args: JsonValue) -> JsonValue:
     return sent
 
 
-async def listed(hub: Hub) -> dict[str, dict[str, JsonValue]]:
+async def listed(hub: SupervisedHub) -> dict[str, dict[str, JsonValue]]:
     return {str(c["id"]): c for c in ROWS.validate_python(await admin(hub, "connections.list"))}
 
 
-async def test_an_owner_sees_the_installed_plugins_and_their_forms(hub: Hub) -> None:
+async def test_an_owner_sees_the_installed_plugins_and_their_forms(hub: SupervisedHub) -> None:
     found = ROWS.validate_python(await admin(hub, "connections.plugins"))
 
     plugins = {p["id"]: p for p in found}
@@ -132,7 +132,7 @@ async def test_an_owner_sees_the_installed_plugins_and_their_forms(hub: Hub) -> 
     assert (password.name, password.node.kind) == ("password", "secret")
 
 
-async def test_an_owner_adds_changes_and_removes_a_connection(hub: Hub) -> None:
+async def test_an_owner_adds_changes_and_removes_a_connection(hub: SupervisedHub) -> None:
     added = ONE.validate_python(
         await admin(
             hub, "connections.add", plugin="locks", settings={"user": "ann", "password": "pw"}
@@ -170,12 +170,12 @@ async def test_an_owner_adds_changes_and_removes_a_connection(hub: Hub) -> None:
         await admin(hub, "connections.set_enabled", id="locks", enabled=True)
 
 
-async def test_a_refused_change_says_what_is_wrong(hub: Hub) -> None:
+async def test_a_refused_change_says_what_is_wrong(hub: SupervisedHub) -> None:
     with pytest.raises(InvalidArguments, match="password"):
         await admin(hub, "connections.add", plugin="locks", settings={"user": "ann"})
 
 
-async def test_an_owner_s_view_names_a_connection_s_setup_actions(hub: Hub) -> None:
+async def test_an_owner_s_view_names_a_connection_s_setup_actions(hub: SupervisedHub) -> None:
     await admin(hub, "connections.add", plugin="locks", settings={"user": "a", "password": "p"})
 
     connections = await listed(hub)
@@ -187,7 +187,7 @@ async def test_an_owner_s_view_names_a_connection_s_setup_actions(hub: Hub) -> N
     assert connections["notes"]["setup"] == []
 
 
-async def test_an_owner_runs_a_setup_action_and_a_guest_may_not(hub: Hub) -> None:
+async def test_an_owner_runs_a_setup_action_and_a_guest_may_not(hub: SupervisedHub) -> None:
     await admin(hub, "connections.add", plugin="locks", settings={"user": "a", "password": "p"})
     await hub.until_status("locks", "running")
 
@@ -198,7 +198,7 @@ async def test_an_owner_runs_a_setup_action_and_a_guest_may_not(hub: Hub) -> Non
         await hub.call("locks", "locks.connect", caller=GUEST)
 
 
-async def test_a_stopped_connection_s_setup_action_is_unavailable(hub: Hub) -> None:
+async def test_a_stopped_connection_s_setup_action_is_unavailable(hub: SupervisedHub) -> None:
     await admin(
         hub,
         "connections.add",
@@ -228,7 +228,7 @@ async def test_a_connection_whose_plugin_is_gone_shows_no_settings_or_actions(
 
 
 async def test_a_connection_removed_while_listed_is_left_out(
-    hub: Hub, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    hub: SupervisedHub, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     await hub.supervisor.add("locks", {"user": "a", "password": "p"}, enabled=False)
 
@@ -242,7 +242,7 @@ async def test_a_connection_removed_while_listed_is_left_out(
     assert list(await listed(hub)) == ["notes"]
 
 
-async def test_an_owner_lists_and_revokes_clients(hub: Hub) -> None:
+async def test_an_owner_lists_and_revokes_clients(hub: SupervisedHub) -> None:
     await hub.clients.create("owner phone", "owner")
     guest, _ = await hub.clients.create("guest phone", "guest")
     revoked: list[str] = []
@@ -261,7 +261,9 @@ async def test_an_owner_lists_and_revokes_clients(hub: Hub) -> None:
         await admin(hub, "clients.revoke", id=guest.id)
 
 
-async def test_an_owner_approves_and_denies_pairing_requests(hub: Hub, pairing: Pairing) -> None:
+async def test_an_owner_approves_and_denies_pairing_requests(
+    hub: SupervisedHub, pairing: Pairing
+) -> None:
     tablet = pairing.create("Tablet")
     tv = pairing.create("TV")
 
@@ -283,7 +285,9 @@ async def test_an_owner_approves_and_denies_pairing_requests(hub: Hub, pairing: 
         await admin(hub, "pairing.deny", code=tv.code)
 
 
-async def test_a_pairing_request_takes_only_a_known_role(hub: Hub, pairing: Pairing) -> None:
+async def test_a_pairing_request_takes_only_a_known_role(
+    hub: SupervisedHub, pairing: Pairing
+) -> None:
     tablet = pairing.create("Tablet")
 
     with pytest.raises(InvalidArguments, match="role"):
@@ -302,21 +306,21 @@ async def test_a_pairing_request_takes_only_a_known_role(hub: Hub, pairing: Pair
     ],
 )
 async def test_a_guest_may_not_call_a_hub_operation(
-    hub: Hub, op: str, args: dict[str, JsonValue]
+    hub: SupervisedHub, op: str, args: dict[str, JsonValue]
 ) -> None:
     with pytest.raises(PermissionDenied):
         await hub.call(op.partition(".")[0], op, args, GUEST)
     assert await hub.status("notes") == "running"
 
 
-async def test_the_hub_s_operations_are_not_in_the_catalog(hub: Hub) -> None:
+async def test_the_hub_s_operations_are_not_in_the_catalog(hub: SupervisedHub) -> None:
     ids = [spec.id for spec in hub.operations.catalog.operations()]
 
     assert ids == ["locks.connect", "locks.forget", "notes.note.write"]
     assert hub.operations.catalog.find("pairing.approve").id == "pairing.approve"
 
 
-async def test_a_guest_override_reaches_a_guest_and_lasts(hub: Hub) -> None:
+async def test_a_guest_override_reaches_a_guest_and_lasts(hub: SupervisedHub) -> None:
     with pytest.raises(PermissionDenied):
         await hub.call("notes.diary", "notes.note.write", {"text": "hi"}, GUEST)
 
@@ -340,7 +344,7 @@ async def test_a_guest_override_reaches_a_guest_and_lasts(hub: Hub) -> None:
     assert (await listed(hub))["notes"]["guests"] == {"shopping": False}
 
 
-async def test_a_guest_override_needs_a_known_entity(hub: Hub) -> None:
+async def test_a_guest_override_needs_a_known_entity(hub: SupervisedHub) -> None:
     with pytest.raises(NotFound):
         await admin(hub, "connections.set_guests", entity="notes.x", guests=True)
     with pytest.raises(NotFound):

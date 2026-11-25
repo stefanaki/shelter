@@ -32,7 +32,7 @@ from shelter_core import (
 from shelter_notify import PLUGIN
 from shelter_notify.subscriptions import Subscription
 from shelter_notify.webpush import b64d, b64e, raw_public
-from supervision import Hub, supervising, until
+from supervision import SupervisedHub, supervising, until
 
 SUBJECT = "mailto:home@example.org"
 
@@ -113,7 +113,7 @@ class PushService:
 
 @dataclass(frozen=True, slots=True)
 class Home:
-    hub: Hub
+    hub: SupervisedHub
 
     async def phone(self, role: Role = "owner") -> Caller:
         """A newly paired client, as it calls."""

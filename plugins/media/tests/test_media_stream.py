@@ -26,7 +26,7 @@ from shelter_media import (
 )
 from shelter_media_plugin import PLUGIN, connection, relay
 from shelter_media_plugin.connection import Media
-from supervision import WAIT, Hub, supervising
+from supervision import WAIT, SupervisedHub, supervising
 
 
 @dataclass
@@ -128,7 +128,7 @@ NOTES = Plugin("notes", "Notes", Notes, types=[Note])
 
 @dataclass(frozen=True, slots=True)
 class Site:
-    hub: Hub
+    hub: SupervisedHub
     http: httpx.AsyncClient
 
     async def get(self, path: str, role: Role = "owner", **headers: str) -> httpx.Response:
@@ -137,7 +137,7 @@ class Site:
 
 
 @asynccontextmanager
-async def running(tmp_path: Path) -> AsyncGenerator[Hub]:
+async def running(tmp_path: Path) -> AsyncGenerator[SupervisedHub]:
     UPSTREAM.reset()
     async with supervising(tmp_path, [PLUGIN, CINEMA, NOTES]) as hub:
         await hub.start("media", "media", Media)
