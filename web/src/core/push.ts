@@ -6,7 +6,7 @@ import type { NotifyOperations, PushSent } from "./notify.gen";
 
 const notify = operations<NotifyOperations>();
 
-type PushSupport = "ok" | "insecure" | "unsupported";
+export type PushSupport = "ok" | "insecure" | "unsupported";
 
 export function pushSupport(): PushSupport {
   if (!window.isSecureContext) return "insecure";

@@ -3,7 +3,7 @@
 import { operations, type CallOptions, type KernelOperations, type OpenUrl } from "@shelter/sdk";
 import { useHub } from "./hub";
 
-type KernelOp = keyof KernelOperations;
+export type KernelOp = keyof KernelOperations;
 type Args<Op extends KernelOp> = KernelOperations[Op]["args"];
 type Result<Op extends KernelOp> = Promise<KernelOperations[Op]["result"]>;
 

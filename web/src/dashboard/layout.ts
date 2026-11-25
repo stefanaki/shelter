@@ -17,7 +17,7 @@ export interface Item {
   h: number;
 }
 
-type Layouts = Partial<Record<Breakpoint, Item[]>>;
+export type Layouts = Partial<Record<Breakpoint, Item[]>>;
 
 export interface Dashboard {
   version: 1;

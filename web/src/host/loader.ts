@@ -14,7 +14,7 @@ import { useEffect, useMemo } from "react";
 import { create } from "zustand";
 import { useHub } from "../core/hub";
 
-type Loaded =
+export type Loaded =
   | { status: "none" } // the plugin has no UI
   | { status: "loading" }
   | { status: "ready"; ui: PluginUi; key: string }

@@ -9,7 +9,7 @@ import { entryFor, usePluginUis, type PluginModule } from "../host/loader";
 import { PLACEHOLDER_SIZES } from "../host/Slot";
 import type { Offer } from "./layout";
 
-interface Offers {
+export interface Offers {
   /** False until the first `sync` and until every plugin's UI has loaded or failed. */
   ready: boolean;
   offers: Offer[];

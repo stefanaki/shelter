@@ -14,7 +14,7 @@ export const PLACEHOLDER_SIZES: CardSizes = { min: [2, 2], default: [4, 2], max:
 
 /** Opens a page of a connection, by the page's id in its plugin's UI, at a place in it. The
  * shell provides it; a slot gives a plugin UI `useOpenPage` for the slot's connection. */
-type OpenConnectionPage = (connection: string, page: string, path?: string[]) => void;
+export type OpenConnectionPage = (connection: string, page: string, path?: string[]) => void;
 export const OpenConnectionPageContext = createContext<OpenConnectionPage>(() => undefined);
 
 /** The size an entity's card is drawn at by default. */
