@@ -1,0 +1,12 @@
+[
+  {
+    "host": "10.0.0.20"
+  },
+  {
+    "host": "10.0.0.20",
+    "mac": "AA:BB:CC:DD:EE:FF",
+    "name": "Living room",
+    "client_key": "0f3c9a",
+    "devmode_token": "d3v"
+  }
+]

@@ -95,6 +95,21 @@ def find_ui(plugin: Plugin) -> Path | None:
     return None
 
 
+def plugin_project(plugin: Plugin) -> Path | None:
+    """The project that holds the plugin's module (the first directory above it with a
+    `pyproject.toml`), never in site-packages."""
+    file = getattr(sys.modules.get(plugin.connection.__module__), "__file__", None)
+    if file is None:
+        return None
+    installed = _install_dirs()
+    for directory in Path(file).resolve().parents:
+        if directory in installed:
+            return None
+        if (directory / "pyproject.toml").is_file():
+            return directory
+    return None
+
+
 def _install_dirs() -> set[Path]:
     # A plugin installed as a wheel has no project; site-packages bounds its search.
     paths = sysconfig.get_paths()

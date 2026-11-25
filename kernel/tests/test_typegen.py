@@ -10,10 +10,10 @@ from typing import Any
 
 import pytest
 from kernel_ops import add_kernel_operations
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 from shelter.cli import main
 from shelter.forms.cases import CASES
-from shelter.forms.corpus import CORPUS, SHIPPED_VALUES, Corpus
+from shelter.forms.corpus import CORPUS, Corpus
 from shelter.operations import KERNEL_NAMESPACES
 from shelter.typegen import TV_TYPES, WIRE_TYPES, generated_files, plugin_types, wire_file
 from shelter.typegen.schema import Named, TypesFile, file_schema, pascal
@@ -68,7 +68,6 @@ class Screen(Connection[ScreenSettings]):
         pass
 
 
-# A shipped plugin's id: the corpus holds its form.
 SCREEN = Plugin("screen", "Screen", Screen)
 
 
@@ -405,10 +404,15 @@ def test_the_tv_app_gets_the_socket_s_messages_and_the_pairing_bodies(tmp_path: 
     assert schema["$defs"]["ChannelMessage"]["additionalProperties"] is True
 
 
-def test_the_corpus_holds_the_shipped_plugins_and_every_edge_case_with_valid_values() -> None:
-    found = Corpus.model_validate(generated_files([TAPES, SCREEN])[CORPUS])
+def test_a_plugin_s_form_values_put_it_in_the_corpus(tmp_path: Path) -> None:
+    values = tmp_path / "form_values.json"
+    values.write_text(json.dumps([{}, {"allow_any": True}]))
 
-    assert "tapes" not in SHIPPED_VALUES
+    files = generated_files(
+        [TAPES, SCREEN], locate_values=lambda p: values if p is SCREEN else None
+    )
+    found = Corpus.model_validate(files[CORPUS])
+
     assert set(found.plugins) == {"screen"}
     assert found.plugins["screen"].values == [{}, {"allow_any": True}]
     models = {case.model.__name__: case.model for case in CASES}
@@ -417,6 +421,14 @@ def test_the_corpus_holds_the_shipped_plugins_and_every_edge_case_with_valid_val
         assert form.values, name
         for value in form.values:
             models[name].model_validate(value)
+
+
+def test_form_values_that_do_not_fit_the_settings_are_refused(tmp_path: Path) -> None:
+    values = tmp_path / "form_values.json"
+    values.write_text(json.dumps([{"allow_any": "sometimes"}]))
+
+    with pytest.raises(ValidationError):
+        generated_files([SCREEN], locate_values=lambda _: values)
 
 
 def test_a_name_is_written_as_the_typescript_compiler_writes_it() -> None:

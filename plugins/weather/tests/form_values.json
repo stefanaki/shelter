@@ -1,0 +1,15 @@
+[
+  {
+    "latitude": 37.98,
+    "longitude": 23.73
+  },
+  {
+    "name": "Athens",
+    "latitude": 37.98,
+    "longitude": 23.73,
+    "timezone": "Europe/Athens",
+    "temperature_unit": "fahrenheit",
+    "poll_minutes": 30,
+    "alert_hours": 12
+  }
+]

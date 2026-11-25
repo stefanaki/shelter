@@ -1,0 +1,28 @@
+[
+  {
+    "client_id": "4f1c2b"
+  },
+  {
+    "client_id": "4f1c2b",
+    "refresh_token": "AQD",
+    "name": "Music",
+    "players": [
+      {
+        "id": "pc",
+        "name": "PC"
+      },
+      {
+        "id": "den",
+        "name": "Den",
+        "data_dir": "/home/me/.local/share/soloist-den",
+        "pipewire_device": "alsa_output.usb"
+      }
+    ],
+    "soloist_api_key": "k3y",
+    "soloist_binary": "/usr/local/bin/soloist",
+    "other_devices": false,
+    "ignore": [
+      "Kitchen"
+    ]
+  }
+]

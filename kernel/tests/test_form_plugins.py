@@ -1,9 +1,13 @@
 """Every shipped plugin's settings form: no JSON, and the markers, titles and examples it uses."""
 
+import ast
+from pathlib import Path
+
 import pytest
 from pydantic import JsonValue
 from shelter.discovery import installed
 from shelter.forms import form_of
+from shelter.forms.corpus import find_form_values
 from shelter_core import FormSpec, Plugin
 from shelter_core.form_spec import (
     ChoiceNode,
@@ -17,6 +21,40 @@ from shelter_core.form_spec import (
 )
 
 PLUGINS = installed()
+
+KERNEL = Path(__file__).resolve().parents[1] / "src" / "shelter"
+# v2's migrations made the tables of its built-in plugins, and the one-shot cutover adds
+# their connections (§5.7, §10): history, not plugins the kernel knows.
+V2_HISTORY = (KERNEL / "db" / "migrations", KERNEL / "import_v2")
+
+
+def test_the_kernel_names_no_plugin() -> None:
+    ids = {plugin.id for plugin in PLUGINS}
+    named: list[str] = []
+    for module in sorted(KERNEL.rglob("*.py")):
+        if any(history in module.parents for history in V2_HISTORY):
+            continue
+        for node in ast.walk(ast.parse(module.read_text())):
+            if isinstance(node, ast.Constant) and node.value in ids:
+                named.append(f"{module.relative_to(KERNEL)}:{node.lineno} {node.value!r}")
+    assert named == []
+
+
+def test_every_shipped_plugin_s_form_values_are_in_its_folder() -> None:
+    found = {plugin.id for plugin in PLUGINS if find_form_values(plugin) is not None}
+    assert found == {
+        "automation",
+        "jellyfin",
+        "k8s",
+        "lgtv",
+        "news",
+        "notify",
+        "pipewire",
+        "spotify",
+        "tapo",
+        "weather",
+        "webcam",
+    }
 
 
 def json_nodes(form: FormSpec) -> list[tuple[str, str]]:

@@ -1520,9 +1520,5 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   | `{op: "notify.push", args: {message, title?}}` | `Call(target="notify", op="notify.push", args={message, title?})`: the import's notify connection |
   | `{op: "automation.save", …}`, `{op: "automation.delete", …}` | None: v3's `automation.save` and `automation.automation.delete` ask the person to confirm, so no step may call them (v2 refused them too). The import stops and names the step |
 - **From 33b:** v2's `[screen] allow_any` is the media connection's `allow_any_screen`.
-- **From 38c (39a):** `shelter.forms.corpus.SHIPPED_VALUES` names the shipped plugins in the
-  kernel, against V1. Once 38b has settled that list, each plugin's sample settings move
-  into the plugin (a file the corpus finds by the plugin's folder, as typegen finds its
-  UI, §8), the kernel names no plugin, and `corpus.gen.json` does not change.
 - **From 38c (39b):** `docs/ui.md`'s title ("Shelter v2 — UI") and its status line, which
   names v2's plan and slices 24–30, become v3's when the documents are renamed.

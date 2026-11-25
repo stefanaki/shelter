@@ -1,0 +1,12 @@
+[
+  {
+    "url": "http://10.0.0.5:8096",
+    "password": "hunter2"
+  },
+  {
+    "url": "https://media.home",
+    "username": "living_room",
+    "password": "hunter2",
+    "name": "Films"
+  }
+]

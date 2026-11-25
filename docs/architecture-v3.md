@@ -464,6 +464,7 @@ plugins/<p>/
   tests/
     test_<p>.py       the connection in a real hub, doubles at the I/O edge
     test_<leaf>.py    a leaf module that earns its own tests
+    form_values.json  stored settings for the SDK's corpus of forms, if it has a form
   ui/
     package.json  vite.config.ts  tsconfig.json
     src/
@@ -479,6 +480,10 @@ plugins/<p>/
 - `entities.py` becomes a package `entities/`, one module per type, at about 300 lines. A
   plugin without entities, such as the agent, has no `entities.py`.
 - A plugin with no settings still has `settings.py`, with an empty model.
+- `tests/form_values.json` lists stored settings that its form must take: the least, then
+  every field set. `shelter typegen` reads it from the plugin's project and writes the
+  plugin's form and these values into the SDK's corpus of forms (`corpus.gen.json`), so the
+  kernel names no plugin (V1).
 - A leaf module imports neither `connection.py` nor `entities.py`, so it tests alone.
 - Operations stay thin and call into leaf modules. A device adapter is a leaf module;
   `entities.py` holds the state model and the entity class.

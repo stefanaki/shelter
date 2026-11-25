@@ -1,0 +1,40 @@
+[
+  {
+    "groups": [
+      {
+        "name": "World",
+        "feeds": [
+          {
+            "url": "https://example.org/world.rss"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "groups": [
+      {
+        "name": "World",
+        "feeds": [
+          {
+            "url": "https://example.org/world.rss",
+            "name": "Example"
+          },
+          {
+            "url": "https://example.net/feed"
+          }
+        ]
+      },
+      {
+        "name": "Tech",
+        "feeds": [
+          {
+            "url": "https://example.com/tech.xml"
+          }
+        ]
+      }
+    ],
+    "poll_seconds": 1800,
+    "max_items": 20
+  }
+]

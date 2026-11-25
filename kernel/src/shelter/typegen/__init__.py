@@ -18,7 +18,7 @@ from shelter_core import Call, OpenUrl, Plugin, Range, Series, SeriesData, Table
 from shelter import wire
 from shelter.admin import admin_operation_specs
 from shelter.admin.models import ConnectionAdminOut, PluginOut, SuggestionOut
-from shelter.forms.corpus import CORPUS, corpus
+from shelter.forms.corpus import CORPUS, FormValuesLocator, corpus, find_form_values
 from shelter.http.pairing import PairCheck, PairCheckOut, PairStart, PairStartOut
 from shelter.typegen.packages import (
     InterfaceTypes,
@@ -106,11 +106,12 @@ def generated_files(
     repo: Path = REPO,
     locate: UiLocator = find_ui,
     interface_types: InterfaceTypes | None = None,
+    locate_values: FormValuesLocator = find_form_values,
 ) -> dict[str, dict[str, JsonValue]]:
     """Each file's content by its path."""
     files: dict[str, dict[str, JsonValue]] = {
         WIRE_TYPES: file_schema(wire_file()),
-        CORPUS: corpus(plugins).model_dump(mode="json"),
+        CORPUS: corpus(plugins, locate_values).model_dump(mode="json"),
     }
     if (repo / TV_TYPES).parent.is_dir():
         files[TV_TYPES] = file_schema(tv_file())
