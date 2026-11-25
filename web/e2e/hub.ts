@@ -6,6 +6,7 @@
 import type { Page, WebSocketRoute } from "@playwright/test";
 import type { CallMessage, ClientMessage, ConnectionOut, HubMessage, JsonValue, PairStartOut, PendingOut, Role } from "../sdk/src/wire.gen";
 import { answerAdmin, CLIENT, NOW } from "./admin";
+import { AGENT_STATUS, answerAgent } from "./agent";
 import { FIXTURE_CONNECTION, FIXTURE_MODULE, FIXTURE_UI, FIXTURES, SIZED, type Fixture, type SizedFixture } from "./fixture";
 import { artwork, GALLERY_ART, GALLERY_CONNECTIONS, GALLERY_FIXTURES, GALLERY_MODULE, GALLERY_UI } from "./gallery";
 import { NEWS_IMAGES, newsFixtures, newsImage } from "./news";
@@ -41,6 +42,8 @@ export interface HubOptions {
   gallery?: boolean;
   /** Add the news connection: two groups of headlines and the News page. */
   news?: boolean;
+  /** The assistant answers its channel as available. */
+  agent?: boolean;
 }
 
 /** The fixture's lamp and sensor and each plugin's cards, at each size. */
@@ -98,12 +101,15 @@ class FakeHub {
     if (message.channel === "pairing" && this.role === "owner") {
       this.send({ type: "channel", channel: "pairing", pending: this.options.pending ?? [] });
     }
+    if (message.channel === `${AGENT.id}.chat` && this.options.agent && !("do" in message)) {
+      this.send({ type: "channel", channel: message.channel, ...AGENT_STATUS });
+    }
   }
 
   /** `fixture.light.set` on a light merges its arguments into the light's state, which
    * arrives before the result; with `cluster`, its queries answer from `plugins.ts`;
-   * `admin.ts` answers the kernel's operations and the setup actions; any other call is not
-   * found. */
+   * `admin.ts` answers the kernel's operations and the setup actions, `agent.ts` the agent
+   * connection's; any other call is not found. */
   private call({ id, target, op, args = {} }: CallMessage): void {
     const state = this.states.get(target);
     if (op === "fixture.light.set" && state && this.lights.has(target)) {
@@ -112,7 +118,7 @@ class FakeHub {
     }
     const cluster = this.options.cluster && target === CLUSTER_CONNECTION.id ? CLUSTER_RESULTS[op] : undefined;
     if (cluster !== undefined) return this.send({ type: "result", id, ok: true, result: cluster, error: null });
-    const answer = answerAdmin(target, op, args, { ...this.options, role: this.role });
+    const answer = target === AGENT.id ? answerAgent(op, this.role) : answerAdmin(target, op, args, { ...this.options, role: this.role });
     if (answer && "result" in answer) return this.send({ type: "result", id, ok: true, result: answer.result, error: null });
     if (answer) return this.send({ type: "result", id, ok: false, result: null, error: answer.error });
     this.send({ type: "result", id, ok: false, result: null, error: { code: "not_found", message: `${target} ${op}`, issues: [] } });
