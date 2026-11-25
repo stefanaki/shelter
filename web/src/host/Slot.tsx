@@ -47,8 +47,8 @@ export function EntityCard({ entityId, size }: { entityId: string; size?: CardSi
 }
 
 /** An entity's full controls: its entry's `detail`, else its card at the largest size,
- * else the shell's placeholder. */
-export function EntityDetail({ entity }: { entity: Entity }) {
+ * else the shell's placeholder. `close` closes what it is drawn in. */
+export function EntityDetail({ entity, close }: { entity: Entity; close(): void }) {
   const found = useEntityEntry(entity);
   const entry = found.status === "ready" ? found.entry : null;
   const detail = entry?.detail;
@@ -56,7 +56,7 @@ export function EntityDetail({ entity }: { entity: Entity }) {
     <Slot
       source={entrySource(found)}
       connection={entity.connection}
-      draw={detail && (() => detail({ entity }))}
+      draw={detail && (() => detail({ entity, close }))}
       fallback={<EntityCard entityId={entity.id} size={largestSize(entry)} />}
     />
   );

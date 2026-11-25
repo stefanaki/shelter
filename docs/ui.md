@@ -245,7 +245,7 @@ export default {
       icon: (entity) => LightbulbIcon,       // Phosphor component for the frame and the catalog
       tone: (entity) => lightTone(entity),   // optional: what it is doing, as a colour (U19)
       card: ({ entity, size }) => …,         // the body only (U6); size is {w, h} in cells
-      detail: ({ entity }) => …,             // optional: full controls in the ResponsiveDialog
+      detail: ({ entity, close }) => …,      // optional: full controls in the ResponsiveDialog; close() closes it
       detailSize: "fixed",                   // optional: the detail's `size`; `fit` by default
     },
   },
