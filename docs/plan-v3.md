@@ -89,7 +89,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 22b | Agent: the loop, tools and the confirmation relay | M | done (2656b95) |
 | 23a | Agent: the channel and the history operations | M | done (8deddaa) |
 | 23b | Chat: the agent store and the hub's wiring | M | done (a12adfd) |
-| 23c | Chat: the view | M | todo |
+| 23c | Chat: the view | M | done (1deb749) |
 | 23d | Settings: the Agent tab | S | todo |
 | 24 | Tapo | M | done (eaf86f6) |
 | 25 | Kubernetes | M | done (452c2c5) |
