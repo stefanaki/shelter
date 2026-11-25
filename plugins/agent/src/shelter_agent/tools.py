@@ -6,25 +6,28 @@ first: one of the entities or connections it may target now. Every run gets ever
 client may call (D19). `state` reads entities' full values as a client does.
 """
 
-import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Annotated, cast
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, StringConstraints
-from shelter_core import TARGETS_KEY, Caller, Catalog, EntityInfo, OperationSpec, PluginInfo
+from shelter_core import (
+    TARGET_PARAM,
+    TARGETS_KEY,
+    Caller,
+    Catalog,
+    EntityInfo,
+    OperationSpec,
+    PluginInfo,
+)
 
 from shelter_agent.messages import ToolDef
-
-log = logging.getLogger(__name__)
 
 SHOW = "show"
 STATE = "state"
 REMEMBER = "remember"
 FORGET = "forget"
 OWN_TOOLS = frozenset({SHOW, STATE, REMEMBER, FORGET})
-# The property of an operation's tool that names what the call acts on.
-TARGET = "target"
 MAX_FACT_CHARS = 300
 # With values of up to 4000 characters, a result that leaves room for the history.
 MAX_STATE_ENTITIES = 3
@@ -115,9 +118,6 @@ def _tool(catalog: Catalog, spec: OperationSpec, caller: Caller) -> Tool | None:
     if not isinstance(targets, list) or not targets:
         return None
     properties = cast(dict[str, JsonValue], schema.get("properties", {}))
-    if TARGET in properties:
-        log.warning("%s has a parameter %r, so it is no agent tool", spec.id, TARGET)
-        return None
     what = "connection" if spec.target is None else "entity"
     target: dict[str, JsonValue] = {
         "type": "string",
@@ -125,8 +125,8 @@ def _tool(catalog: Catalog, spec: OperationSpec, caller: Caller) -> Tool | None:
         "description": f"The {what} to call it on",
     }
     required = cast(list[JsonValue], schema.get("required", []))
-    schema["properties"] = {TARGET: target, **properties}
-    schema["required"] = [TARGET, *required]
+    schema["properties"] = {TARGET_PARAM: target, **properties}
+    schema["required"] = [TARGET_PARAM, *required]
     description = spec.meta.description
     if spec.meta.confirm:
         description += " The person is asked to approve each call."
