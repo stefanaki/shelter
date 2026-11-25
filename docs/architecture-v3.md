@@ -653,8 +653,9 @@ class Player(Entity[PlayerS]):                     # media.player
     @action(...) async def repeat(self, mode: Repeat) -> None      # optional
 ```
 
-- An abstract method must be implemented. An optional one has a body that refuses with
-  `invalid_arguments`, or does nothing.
+- An abstract method must be implemented. An optional one has a body that refuses, or does
+  nothing: an operation with `invalid_arguments`, and `relay` and `image`, which serve a
+  route's bytes, with `not_found`.
 - Each interface is generic in its state model, so an implementation may add fields:
   `class SpotifyPlayer(Player[SpotifyPlayerState])`. Its type parameter defaults to that
   model (`typing_extensions.TypeVar(default=)`), so `hub.get(Library, …)` is a
@@ -961,8 +962,7 @@ None is a function a person, the agent or a plugin uses; no function is dropped.
 
 ## 13. Open
 
-Each is settled in the slice of `docs/plan-v3.md` that first needs it.
-
-- A route handler's signature (§4.5) is set by slice 3; slice 13 serves it and slice 31
-  proves it with the media relay.
-- `docs/ui.md` is edited for §8 by the web slices that change each part.
+Nothing. The two open points were settled in their slices: a route handler's signature
+(§4.5) by slice 3, served by slice 13 and proved by the media relay of slice 31; and
+`docs/ui.md`, edited for §8 by the web slices. Slice 38c checked each section and decision
+against the code (`docs/parity.md` §6).
