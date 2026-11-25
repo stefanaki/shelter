@@ -24,7 +24,7 @@ from shelter_media import (
     Stream,
     StreamRequest,
 )
-from shelter_media_plugin import PLUGIN, relay
+from shelter_media_plugin import PLUGIN, connection, relay
 from shelter_media_plugin.connection import Media
 from supervision import WAIT, Kernel, supervising
 
@@ -44,6 +44,7 @@ class Upstream:
     closed: int = 0
     endless: bool = False
     stall: bool = False
+    step: float = 0.0  # each of the three requests that open a stream takes this long
     kind: str = "video/mp4"
     extra: dict[str, str] = field(default_factory=dict[str, str])
 
@@ -51,6 +52,7 @@ class Upstream:
         self.asked.clear()
         self.closed = 0
         self.endless = self.stall = False
+        self.step = 0.0
         self.kind = "video/mp4"
         self.extra = {}
 
@@ -81,6 +83,8 @@ class Films(Library[LibraryState], package="films", type_name="library"):
         UPSTREAM.asked.append(Asked(path, query, dict(headers)))
         if not path.startswith("videos/"):
             raise NotFound(f"no stream {path!r}")
+        for _ in range(3):
+            await asyncio.sleep(UPSTREAM.step)
 
         async def body() -> AsyncIterator[bytes]:
             yield b"0123"
@@ -240,6 +244,18 @@ async def test_a_stalled_upstream_ends_the_response(
         await socket_hub.get("stream/films.shared/videos/f1/stream")
 
     await eventually_closed()
+
+
+async def test_the_whole_relay_call_is_bounded_not_each_request(
+    hub: Hub, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(connection, "STREAM_TIMEOUT", 0.3)
+    UPSTREAM.step = 0.2
+
+    response = await hub.get("stream/films.shared/videos/f1/stream")
+
+    assert response.status_code == 504
+    assert "relay on films.shared" in response.json()["detail"]
 
 
 async def test_only_the_headers_that_say_which_bytes_come_back(hub: Hub) -> None:

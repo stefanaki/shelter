@@ -1220,6 +1220,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `@shelter/media`'s `PlayerStream` (`interfaces/media/ui/src/stream.ts`): a `FileStream`
   (a `UrlStream` with the plugin's `stream/` URLs) or a `LiveStream` (`stream_source`,
   `title`). The model and that type change together.
+- **From 33a:** play gets a source through `hub.get(StreamSource, …,
+  timeout=STREAM_TIMEOUT)` (`shelter_media_plugin.connection`), so the whole `stream` call
+  has v2's 30 s, as the `stream/` route's `relay` has; `progress` keeps the proxy's 10 s.
 - **From 31:** an entity class defined in the media plugin passes `package="media"`, so its
   type id is `media.*`, not `media_plugin.*` (the module is `shelter_media_plugin`).
 

@@ -25,8 +25,8 @@ from shelter_media_plugin.relay import asked, passed_on
 from shelter_media_plugin.settings import MediaSettings
 
 IMAGE_TIMEOUT = 10.0
-# v2's bound for a source starting a transcode. The proxy bounds `relay` at 10 s until
-# slice 33 decides how a slow start gets its 30 s.
+# v2's bound for a source starting a transcode: the whole `stream` or `relay` call, however
+# many requests the source makes.
 STREAM_TIMEOUT = 30.0
 # A ref names one version of an image (Jellyfin's tag), so a browser may keep it.
 IMAGE_CACHE_CONTROL = "private, max-age=86400"
@@ -97,7 +97,7 @@ class Media(Connection[MediaSettings]):
 
     async def _stream(self, request: RouteRequest) -> RouteResponse:
         source_id = request.values["source"]
-        source = self._visible(StreamSource, source_id, request.caller)
+        source = self._visible(StreamSource, source_id, request.caller, STREAM_TIMEOUT)
         relayed = await source.relay(request.values["path"], request.query, asked(request.headers))
         return await passed_on(relayed, f"{source_id} stream")
 
@@ -112,13 +112,16 @@ class Media(Connection[MediaSettings]):
         jpeg = await self._live.snapshot(source)
         return RouteResponse(200, {"content-type": "image/jpeg", **LIVE_HEADERS}, jpeg)
 
-    def _visible[E: Entity[State]](self, type: type[E], entity_id: str, caller: Caller) -> E:
-        """A proxy of the running source `entity_id`, if `caller` may see it."""
+    def _visible[E: Entity[State]](
+        self, type: type[E], entity_id: str, caller: Caller, timeout: float | None = None
+    ) -> E:
+        """A proxy of the running source `entity_id`, if `caller` may see it. `timeout`
+        bounds each call of its methods (default 10 s)."""
         if caller.role == "guest":
             listed = self.hub.entities(type)
             if not any(info.id == entity_id and info.guests for info in listed):
                 raise NotFound(f"no media source {entity_id!r}")
-        source = self.hub.get(type, entity_id)
+        source = self.hub.get(type, entity_id, timeout=timeout)
         # Reading a member finds the entity now: it raises while its connection is down, or
         # if it is not of `type`, before a cached image is served.
         try:

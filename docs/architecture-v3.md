@@ -708,7 +708,8 @@ connection's (V10); v2's `[agent] enabled` is the connection's own enabled state
   `streaming(status)` on the source as viewers come and go, and when the media connection
   stops (`streaming: false` with the error that live pictures are off). v2's `[streams]`
   settings (the program, the ports, WebRTC's interfaces and addresses, the encoder) are the
-  media connection's.
+  media connection's. A second media connection would run a second go2rtc on the same
+  ports, so it refuses to start while an earlier one is enabled (§5.1).
 - **Feeds.** A source's feed is what `stream` gives for its own picture (`item` `None`). The
   plugin asks every stream source that is no library when it comes (`hub.watch`,
   `EntityAdded`), and again when a viewer asks for it: a source that cannot be watched now
@@ -724,7 +725,9 @@ connection's (V10); v2's `[agent] enabled` is the connection's own enabled state
   and `live/…`, for guests too. A live picture keeps v2's three transports and their order
   in the browser (WebRTC, then MSE, then MJPEG), and the snapshot; the TV app uses MSE.
   Each route checks that the caller may see the source, then calls `image` or `relay` on
-  it, or the engine. The image cache and the header and type filters are v2's. A guest
+  it, or the engine. A source may have to start a transcode, so the plugin gives the whole
+  `stream` or `relay` call 30 s (v2's bound), through `hub.get(…, timeout=)`, however many
+  requests the source makes; `image` and `progress` keep the proxy's 10 s. The image cache and the header and type filters are v2's. A guest
   sees a source that `hub.entities` lists for guests, and gets `NotFound` for any other,
   also while its connection is down.
 
