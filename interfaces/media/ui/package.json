@@ -4,6 +4,7 @@
   "description": "The media interfaces' UI: the cards of media.player and media.stream_source, and the media parts plugin pages draw (art, tiles, search, players, streams, a TV's remote).",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
     "./testing": "./src/testing.tsx"
