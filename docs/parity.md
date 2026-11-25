@@ -115,8 +115,8 @@ section there.
 
 One row per v2 test file and e2e spec. "Cases" counts its test functions; "by hand" those
 that §5 matches; "§11" those of them that a §11 row removes. The others carry their name
-into the v3 files named. A `test.each` or `it.each` counts once. In all: 1,879 cases, 1,565
-by name and 314 by hand.
+into the v3 files named. A `test.each` or `it.each` counts once. In all: 1,879 cases, 1,564
+by name and 315 by hand.
 
 The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`,
 `live.py`, `scripted.py`) hold no test of their own; v3 has its own harness
@@ -162,7 +162,7 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `hub/tests/test_config.py` | `apps/hub/tests/test_config.py`, `plugins/agent/tests/test_settings.py` | 7 | 2 | 0 |
 | `hub/tests/test_connections.py` | `apps/hub/tests/test_connections.py`, `apps/hub/tests/test_supervisor.py` | 26 | 10 | 4 |
 | `hub/tests/test_database.py` | `apps/hub/tests/test_database.py`, `apps/hub/tests/test_store.py` | 10 | 4 | 0 |
-| `hub/tests/test_discovery.py` | `apps/hub/tests/test_discovery.py`, `apps/hub/tests/test_catalog.py` | 6 | 2 | 1 |
+| `hub/tests/test_discovery.py` | `apps/hub/tests/test_discovery.py`, `apps/hub/tests/test_catalog.py` | 6 | 3 | 1 |
 | `hub/tests/test_form_fields.py` | `apps/hub/tests/test_form_fields.py` | 14 | 0 | 0 |
 | `hub/tests/test_form_plugins.py` | `apps/hub/tests/test_form_plugins.py` | 14 | 0 | 0 |
 | `hub/tests/test_forms.py` | `apps/hub/tests/test_forms.py` | 21 | 0 | 0 |
@@ -573,6 +573,7 @@ slice 39's entry of `docs/plan.md`.
 | v2 case | v3 |
 |---|---|
 | test_a_plugin_whose_own_operation_is_a_contract_operation_is_skipped | §11 connection argument (per-plugin operation ids) |
+| test_a_plugin_with_a_kernel_namespace_as_its_id_is_skipped | `apps/hub/tests/test_discovery.py`: test_a_plugin_with_a_hub_namespace_as_its_id_is_skipped |
 | test_entity_types_map_type_ids_to_classes | `apps/hub/tests/test_catalog.py`: test_every_entity_type_is_listed_with_the_schema_of_each_of_its_events |
 
 ### `hub/tests/test_hub.py`
