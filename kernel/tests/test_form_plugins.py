@@ -5,7 +5,16 @@ from pydantic import JsonValue
 from shelter.discovery import installed
 from shelter.forms import form_of
 from shelter_core import FormSpec, Plugin
-from shelter_core.form_spec import ChoiceNode, ListNode, NumberNode, ObjectNode, Slot, SlotGroup
+from shelter_core.form_spec import (
+    ChoiceNode,
+    ListNode,
+    NumberNode,
+    ObjectNode,
+    SecretNode,
+    Slot,
+    SlotGroup,
+    TextNode,
+)
 
 PLUGINS = installed()
 
@@ -29,7 +38,16 @@ def json_nodes(form: FormSpec) -> list[tuple[str, str]]:
 
 
 def test_every_shipped_plugin_is_installed() -> None:
-    assert {p.id for p in PLUGINS} >= {"agent", "automation", "pipewire", "tapo", "weather"}
+    assert {p.id for p in PLUGINS} >= {
+        "agent",
+        "automation",
+        "k8s",
+        "lgtv",
+        "news",
+        "pipewire",
+        "tapo",
+        "weather",
+    }
 
 
 @pytest.mark.parametrize("plugin", PLUGINS, ids=lambda p: p.id)
@@ -83,6 +101,17 @@ def helps(form: FormSpec) -> list[str]:
     return found
 
 
+def test_an_lg_tv_s_pairing_key_is_managed_and_its_dev_mode_token_advanced() -> None:
+    lgtv = fields("lgtv")
+    key, token = lgtv["client_key"].node, lgtv["devmode_token"].node
+
+    assert isinstance(key, SecretNode)
+    assert isinstance(token, SecretNode)
+    assert (key.managed, key.label) == (True, "Pairing")
+    assert not token.managed
+    assert lgtv["devmode_token"].group == SlotGroup(title="Advanced", collapsed=True)
+
+
 def slot_at(plugin_id: str, path: tuple[str, ...]) -> Slot:
     """The slot at `path` in a plugin's settings form: field names, through list items."""
     found = fields(plugin_id)[path[0]]
@@ -98,6 +127,17 @@ def slot_at(plugin_id: str, path: tuple[str, ...]) -> Slot:
 @pytest.mark.parametrize(
     ("plugin_id", "path", "label", "unit"),
     [
+        ("k8s", ("server",), "API server", None),
+        ("k8s", ("ca_cert",), "CA certificate", None),
+        ("k8s", ("ignore_alerts",), "Ignored alerts", None),
+        ("k8s", ("poll_seconds",), "Poll interval", "s"),
+        ("k8s", ("alerts_poll_seconds",), "Alerts poll interval", "s"),
+        ("lgtv", ("host",), "Address", None),
+        ("lgtv", ("mac",), "MAC address", None),
+        ("lgtv", ("client_key",), "Pairing", None),
+        ("lgtv", ("devmode_token",), "Developer Mode token", None),
+        ("news", ("max_items",), "Headlines per group", None),
+        ("news", ("poll_seconds",), "Poll interval", "s"),
         ("pipewire", ("outputs", "sink"), "Wired sink", None),
         ("pipewire", ("outputs", "bluetooth"), "Bluetooth address", None),
         ("pipewire", ("poll_seconds",), "Poll interval", "s"),
@@ -124,6 +164,9 @@ def test_a_field_s_label_and_unit(
 @pytest.mark.parametrize(
     ("plugin_id", "name", "unit"),
     [
+        ("k8s", "poll_seconds", "s"),
+        ("k8s", "alerts_poll_seconds", "s"),
+        ("news", "poll_seconds", "s"),
         ("pipewire", "poll_seconds", "s"),
         ("tapo", "poll_seconds", "s"),
         ("tapo", "rediscover_seconds", "s"),
@@ -151,11 +194,35 @@ def test_no_other_field_is_a_polling_interval() -> None:
     }
 
     assert polls - NOT_POLLING == {
+        ("k8s", "poll_seconds"),
+        ("k8s", "alerts_poll_seconds"),
+        ("news", "poll_seconds"),
         ("pipewire", "poll_seconds"),
         ("tapo", "poll_seconds"),
         ("tapo", "rediscover_seconds"),
         ("weather", "poll_minutes"),
     }
+
+
+def test_kubernetes_groups_its_cluster_and_its_monitoring() -> None:
+    groups = {
+        name: (s.group.title, s.group.collapsed) if s.group else None
+        for name, s in fields("k8s").items()
+    }
+    ca_cert = fields("k8s")["ca_cert"].node
+
+    assert groups == {
+        "server": ("Cluster", False),
+        "token": ("Cluster", False),
+        "ca_cert": ("Cluster", False),
+        "prometheus": ("Monitoring", False),
+        "alertmanager": ("Monitoring", False),
+        "ignore_alerts": ("Monitoring", False),
+        "poll_seconds": ("Advanced", True),
+        "alerts_poll_seconds": ("Advanced", True),
+    }
+    assert isinstance(ca_cert, TextNode)
+    assert (ca_cert.format, ca_cert.label, ca_cert.nullable) == ("code", "CA certificate", True)
 
 
 def test_the_weather_s_unit_reads_as_degrees() -> None:

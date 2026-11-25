@@ -6,7 +6,7 @@ import { useMemo, type ReactNode } from "react";
 import { Area, AreaChart, CartesianGrid, Line, LineChart, XAxis, YAxis, type TooltipContentProps } from "recharts";
 import { formatNumber, intlTag, useLocale, type Locale } from "../../i18n";
 import type { QueryState } from "../../query";
-import type { Series, SeriesData } from "../../query-data";
+import type { Series, SeriesData } from "../../wire.gen";
 import { ChartContainer, ChartTooltip, type ChartConfig } from "../ui/chart";
 import { QueryCard } from "./QueryCard";
 

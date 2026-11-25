@@ -6,6 +6,7 @@ from shelter_core.caller import Caller, Role
 from shelter_core.catalog import connection_operations, entity_operations
 from shelter_core.channels import Body, ChannelClient, ChannelHandler
 from shelter_core.connection import Connection, ConnectionHost, Job, Locale
+from shelter_core.data import LocalText, Series, SeriesData, TableColumn, TableData
 from shelter_core.entities import Entity, EntityHost
 from shelter_core.errors import (
     ConfigError,
@@ -95,6 +96,7 @@ __all__ = [
     "InvalidArguments",
     "Issue",
     "Job",
+    "LocalText",
     "Locale",
     "NotFound",
     "OAuthCode",
@@ -127,11 +129,15 @@ __all__ = [
     "RouteRequest",
     "RouteResponse",
     "Secret",
+    "Series",
+    "SeriesData",
     "Settings",
     "ShelterError",
     "State",
     "StateChanged",
     "Store",
+    "TableColumn",
+    "TableData",
     "Timestamp",
     "TopicAllowed",
     "TopicChanged",
