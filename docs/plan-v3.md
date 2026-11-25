@@ -103,7 +103,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 32a | Media: the engine, MJPEG and the snapshot | L | done (b321260) |
 | 32b | Media: WebRTC and MSE over GET | M | done (c072582) |
 | 33a | Media: the SDK members the screen needs | M | done (466e236) |
-| 33b | Media: the screen on a TV | L | todo |
+| 33b | Media: the screen on a TV | L | done (992eebc) |
 | 33c | Media: the screen in a web client | M | todo |
 | 34 | Media: the player in the shell and the TV app | L | todo |
 | 35a | Jellyfin: the library | M | done (50bd701) |
