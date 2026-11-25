@@ -51,9 +51,9 @@ deploy: build ## (Re)start the hub as a systemd user service
 
 # The TV loads its app from the hub at /tv/, so `tv` builds it beside the launcher.
 tv: ## Build the TV app and package the webOS launcher for HUB_URL
-	npm run -w webos/app build
-	webos/scripts/package.sh $(HUB_URL)
+	npm run -w apps/tv/app build
+	apps/tv/scripts/package.sh $(HUB_URL)
 
 tv-install: tv ## Install the packaged launcher on the TV (TV_DEVICE) and launch it
-	ares-install --device $(TV_DEVICE) webos/build/*.ipk
+	ares-install --device $(TV_DEVICE) apps/tv/build/*.ipk
 	ares-launch --device $(TV_DEVICE) org.shelter.tv

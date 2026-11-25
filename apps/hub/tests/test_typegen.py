@@ -385,7 +385,7 @@ def test_a_plugin_whose_ui_ships_outside_the_repository_keeps_its_types_apart(
 
 def test_the_tv_app_gets_the_socket_s_messages_and_the_pairing_bodies(tmp_path: Path) -> None:
     assert TV_TYPES not in generated_files([], repo=tmp_path)
-    (tmp_path / "webos" / "app" / "src").mkdir(parents=True)
+    (tmp_path / "apps" / "tv" / "app" / "src").mkdir(parents=True)
 
     schema = as_json(generated_files([], repo=tmp_path))[TV_TYPES]
 

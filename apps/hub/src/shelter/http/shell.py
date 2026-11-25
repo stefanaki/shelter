@@ -13,7 +13,7 @@ from shelter.uis import SDK_MAJOR
 # In a checkout, `npm run build` puts the shell and the TV app next to the hub.
 _REPO = Path(__file__).resolve().parents[5]
 DEFAULT_WEB_DIR = _REPO / "apps" / "web" / "dist"
-DEFAULT_TV_DIR = _REPO / "webos" / "app" / "dist"
+DEFAULT_TV_DIR = _REPO / "apps" / "tv" / "app" / "dist"
 _NO_STORE = {"Cache-Control": "no-store"}
 # Plugin UIs import these by a fixed name, so the browser asks again each time.
 _REVALIDATE = {"Cache-Control": "no-cache"}

@@ -26,7 +26,7 @@ def tree(tmp_path: Path) -> Path:
         "plugins/tapo/ui/package.json": '{"name": "@shelter-plugin/tapo-ui"}',
         "plugins/lgtv/ui/package.json": '{"name": "@shelter-plugin/lgtv-ui"}',
         "apps/web/package.json": '{"name": "shelter-web"}',
-        "webos/app/package.json": '{"name": "shelter-tv"}',
+        "apps/tv/app/package.json": '{"name": "shelter-tv"}',
     }.items():
         write(tmp_path, path, text)
     return tmp_path
@@ -87,7 +87,7 @@ def write(root: Path, path: str, text: str) -> None:
             "@shelter-plugin/tapo-ui",
         ),
         (
-            "webos/app/src/screen.ts",
+            "apps/tv/app/src/screen.ts",
             'import { TvCard } from "@shelter-plugin/lgtv-ui";\n',
             "@shelter-plugin/lgtv-ui",
         ),

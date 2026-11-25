@@ -44,7 +44,7 @@ __all__ = [
 
 REPO = Path(__file__).resolve().parents[5]
 WIRE_TYPES = "packages/ui/src/wire.gen.ts"
-TV_TYPES = "webos/app/src/api.gen.ts"
+TV_TYPES = "apps/tv/app/src/api.gen.ts"
 
 
 def wire_file() -> TypesFile:

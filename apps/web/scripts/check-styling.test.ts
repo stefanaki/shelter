@@ -10,7 +10,7 @@ describe("the styling check", () => {
       "apps/web/src/styles/app.css",
       "packages/ui/src/tailwind.css",
       "apps/web/src/dashboard/grid.css",
-      "webos/app/src/app.css",
+      "apps/tv/app/src/app.css",
     ]);
     expect(stylingProblems(ALLOWED_CSS, none)).toEqual([]);
   });

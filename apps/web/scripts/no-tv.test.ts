@@ -1,5 +1,5 @@
 // @vitest-environment node
-// The shell and plugin UIs serve phones and desktops only: the TV is its own app in webos/app/
+// The shell and plugin UIs serve phones and desktops only: the TV is its own app in apps/tv/app/
 // (docs/ui.md §8.4). No TV surface, spatial navigation or `chrome87` build may come back, nor
 // code written for the TV's browser or Tailwind 3 in the components of the SDK or an
 // interface, or in the shell.

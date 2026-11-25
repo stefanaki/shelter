@@ -45,7 +45,7 @@ TYPESCRIPT_PACKAGES = {
     "packages/*": Layer.INTERFACE,
     "plugins/*/ui": Layer.PLUGIN,
     "apps/web": Layer.CLIENT,
-    "webos/app": Layer.CLIENT,
+    "apps/tv/app": Layer.CLIENT,
 }
 
 # A plugin's tests may run a stream source beside the media plugin (§9).

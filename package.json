@@ -7,7 +7,7 @@
     "packages/*",
     "apps/web",
     "plugins/*/ui",
-    "webos/app"
+    "apps/tv/app"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",

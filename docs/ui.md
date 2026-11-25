@@ -35,7 +35,7 @@ router, the screen channel, the media and stream hooks, i18n).
 | U5 | **A plugin styles its own components with the shell's tokens.** A plugin UI composes SDK components and layout primitives through their props, and gives a one-off look of its own (a headline row) Tailwind classes on the theme's tokens, or a CSS file of its own (`*.module.css` for scoped classes). It never restyles an SDK component's insides. Each selector of a plugin sheet starts with a class of its own: a plain sheet is global and outside Tailwind's layers, so it beats every utility. A look several plugins share goes into the SDK. |
 | U6 | **The shell owns the card frame.** Name, icon, status, the expand button and the edit handles are the shell's. A plugin draws the card's body and its detail view. |
 | U7 | **Composable dashboard on pointer devices.** A grid of entity cards that a person places and resizes, one layout per breakpoint, stored in the device's `localStorage`. |
-| U8 | **No TV surface; the TV is a screen.** The shell and plugin UIs serve phones and desktops: no remote, no spatial navigation, no Chromium 87 build. The TV runs its own app (`webos/app/`), which plays what a phone sends it; the phone is its remote. It has no home, pages or plugin UIs, and shares nothing with `apps/web/` at run time (§8.4). |
+| U8 | **No TV surface; the TV is a screen.** The shell and plugin UIs serve phones and desktops: no remote, no spatial navigation, no Chromium 87 build. The TV runs its own app (`apps/tv/app/`), which plays what a phone sends it; the phone is its remote. It has no home, pages or plugin UIs, and shares nothing with `apps/web/` at run time (§8.4). |
 | U9 | **Tile plus detail.** A card shows the main state and one primary action. Its full controls open in a detail view: a Drawer on a phone, a Dialog on wider screens. A plugin writes a `detail` only for what its largest card cannot hold, or to give its smaller cards the expand button; without one, the detail view draws that card. |
 | U10 | **Phosphor is the only icon set.** `@phosphor-icons/react` in the shell, the SDK and plugins, at the `regular` weight; `fill` marks the active nav item (phone tabs, sidebar). No `IconContext`: a plugin's copy of the library would not see it. No hand-drawn SVG: the styling check refuses `<svg` in TSX and a `lucide-react` import. A picture drawn from data (the pairing QR code) is an `<img>` of SVG generated in a `.ts` module. |
 | U11 | **Icon buttons carry a tooltip**, not a label. Text buttons are for the main action of a dialog or form. |
@@ -472,7 +472,7 @@ desktop / tablet (md and up)                 phone
 
 ### 8.4 The TV
 
-- **The app.** `webos/app/` is the TV's own npm workspace: React, its own Vite config for
+- **The app.** `apps/tv/app/` is the TV's own npm workspace: React, its own Vite config for
   `chrome87` with the ES2021 check on the build, and one small stylesheet with the shell's
   dark tokens. No shadcn, Tailwind, norigin or `@shelter/sdk`; of `@shelter/media` it takes
   only the generated screen messages, type-only (`@shelter/media/types`). The hub serves its

@@ -20,7 +20,7 @@ dist/
 
 # webOS packaging
 *.ipk
-webos/build/
+apps/tv/build/
 
 # Editors / OS
 .idea/

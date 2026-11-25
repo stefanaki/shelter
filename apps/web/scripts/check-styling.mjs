@@ -17,7 +17,7 @@ export const ALLOWED_CSS = [
   "apps/web/src/styles/app.css", // the Tailwind entry
   "packages/ui/src/tailwind.css", // the preset: the tokens as Tailwind colours, radii and utilities
   "apps/web/src/dashboard/grid.css", // react-grid-layout's classes, for the browser-only dashboard
-  "webos/app/src/app.css", // the TV app's own sheet: it shares nothing with the shell
+  "apps/tv/app/src/app.css", // the TV app's own sheet: it shares nothing with the shell
 ];
 
 const STYLESHEET = /\.(css|scss|sass|less|styl)$/;

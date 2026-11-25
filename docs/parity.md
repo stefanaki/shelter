@@ -78,7 +78,7 @@ The §11 rows are named in §5 by these short names:
 | §5.8 Agent | §7.1 | `plugins/agent/` | `plugins/agent/tests/` |
 | §6.1 Automations | §7.3 | `plugins/automation/` | `plugins/automation/tests/`, `plugins/automation/ui/src/` |
 | §6.2 Streams | §7.2 | `plugins/media/` | `plugins/media/tests/test_live.py` |
-| §6.3 Screen | §7.2 | `plugins/media/src/shelter_media_plugin/screen/` | `plugins/media/tests/test_screen*.py`, `webos/app/src/` |
+| §6.3 Screen | §7.2 | `plugins/media/src/shelter_media_plugin/screen/` | `plugins/media/tests/test_screen*.py`, `apps/tv/app/src/` |
 | §6.4 Push | §7.4 | `plugins/notify/` | `plugins/notify/tests/` |
 | §7 Storage | §4.6, §5.7 | `apps/hub/src/shelter/db/` | `apps/hub/tests/test_store.py`, `apps/hub/tests/test_database.py` |
 | §7 Deploy | §5.7: backup, the service and Tailscale as v2; every v2 `Makefile` target is back (`deploy`, `tv`, `tv-install` among them) | `apps/hub/src/shelter/backup.py`, `service.py`, `tailscale.py`, `Makefile` | `apps/hub/tests/test_backup.py`, `apps/hub/tests/test_service.py` |
@@ -101,7 +101,7 @@ section there.
 | §8.1 Frame and navigation | `apps/web/src/mobile/`, `apps/web/src/core/router.ts` | `apps/web/src/mobile/Shell.test.tsx`, `apps/web/e2e/shell.spec.ts` |
 | §8.2 The dashboard | `apps/web/src/dashboard/` | `apps/web/src/dashboard/*.test.ts`, `apps/web/e2e/dashboard.spec.ts` |
 | §8.3 Cards | `apps/web/src/host/CardFrame.tsx`, `Slot.tsx` | `apps/web/src/host/CardFrame.test.tsx`, `apps/web/e2e/cards.spec.ts` |
-| §8.4 The TV | `webos/app/`, `webos/launcher/` | `webos/app/src/*.test.ts*`, `webos/launcher/launcher.test.js` |
+| §8.4 The TV | `apps/tv/app/`, `apps/tv/launcher/` | `apps/tv/app/src/*.test.ts*`, `apps/tv/launcher/launcher.test.js` |
 | §8.5 Settings and forms | `apps/web/src/mobile/settings/`, `packages/ui/src/forms/` | `apps/web/src/mobile/settings/*.test.tsx`, `packages/ui/src/forms/*.test.tsx`, `apps/web/e2e/settings.spec.ts` |
 | §8.6 The player | `apps/web/src/player/` | `apps/web/src/player/*.test.ts*`, `apps/web/e2e/player.spec.ts` |
 | §9 Chat | `apps/web/src/chat/` | `apps/web/src/chat/Chat.test.tsx`, `apps/web/e2e/chat.spec.ts` |
@@ -233,15 +233,15 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `web/e2e/settings.spec.ts` | `apps/web/e2e/settings.spec.ts` | 16 | 0 | 0 |
 | `web/e2e/shell.spec.ts` | `apps/web/e2e/shell.spec.ts`, `apps/web/e2e/settings.spec.ts` | 5 | 1 | 0 |
 | `web/e2e/spotify.spec.ts` | `apps/web/e2e/spotify.spec.ts` | 10 | 0 | 0 |
-| `webos/app/src/App.test.tsx` | `webos/app/src/App.test.tsx` | 12 | 0 | 0 |
-| `webos/app/src/connection.test.ts` | `webos/app/src/connection.test.ts` | 9 | 0 | 0 |
-| `webos/app/src/Idle.test.tsx` | `webos/app/src/Idle.test.tsx` | 5 | 0 | 0 |
-| `webos/app/src/LivePlayer.test.tsx` | `webos/app/src/LivePlayer.test.tsx` | 6 | 2 | 0 |
-| `webos/app/src/live.test.ts` | `webos/app/src/live.test.ts`, `webos/app/src/LivePlayer.test.tsx` | 9 | 6 | 0 |
-| `webos/app/src/PairingScreen.test.tsx` | `webos/app/src/PairingScreen.test.tsx` | 7 | 0 | 0 |
-| `webos/app/src/screen.test.ts` | `webos/app/src/screen.test.ts` | 14 | 0 | 0 |
-| `webos/app/src/update.test.tsx` | `webos/app/src/update.test.tsx` | 3 | 0 | 0 |
-| `webos/launcher/launcher.test.js` | `webos/launcher/launcher.test.js` | 2 | 0 | 0 |
+| `webos/app/src/App.test.tsx` | `apps/tv/app/src/App.test.tsx` | 12 | 0 | 0 |
+| `webos/app/src/connection.test.ts` | `apps/tv/app/src/connection.test.ts` | 9 | 0 | 0 |
+| `webos/app/src/Idle.test.tsx` | `apps/tv/app/src/Idle.test.tsx` | 5 | 0 | 0 |
+| `webos/app/src/LivePlayer.test.tsx` | `apps/tv/app/src/LivePlayer.test.tsx` | 6 | 2 | 0 |
+| `webos/app/src/live.test.ts` | `apps/tv/app/src/live.test.ts`, `apps/tv/app/src/LivePlayer.test.tsx` | 9 | 6 | 0 |
+| `webos/app/src/PairingScreen.test.tsx` | `apps/tv/app/src/PairingScreen.test.tsx` | 7 | 0 | 0 |
+| `webos/app/src/screen.test.ts` | `apps/tv/app/src/screen.test.ts` | 14 | 0 | 0 |
+| `webos/app/src/update.test.tsx` | `apps/tv/app/src/update.test.tsx` | 3 | 0 | 0 |
+| `webos/launcher/launcher.test.js` | `apps/tv/launcher/launcher.test.js` | 2 | 0 | 0 |
 | `web/scripts/check-styling.test.ts` | `apps/web/scripts/check-styling.test.ts` | 19 | 0 | 0 |
 | `web/scripts/entry.test.ts` | `apps/web/scripts/entry.test.ts` | 1 | 1 | 0 |
 | `web/scripts/no-tv.test.ts` | `apps/web/scripts/no-tv.test.ts` | 2 | 0 | 0 |
@@ -1017,19 +1017,19 @@ slice 39's entry of `docs/plan.md`.
 
 | v2 case | v3 |
 |---|---|
-| a live picture plays over the hub's mse socket, named and marked live | `webos/app/src/LivePlayer.test.tsx`: a live picture plays through the media connection's mse route, named and marked live |
-| paused, the socket closes; resumed, the picture starts again at the live edge | `webos/app/src/LivePlayer.test.tsx`: paused, the request is aborted; resumed, the picture starts again at the live edge |
+| a live picture plays over the hub's mse socket, named and marked live | `apps/tv/app/src/LivePlayer.test.tsx`: a live picture plays through the media connection's mse route, named and marked live |
+| paused, the socket closes; resumed, the picture starts again at the live edge | `apps/tv/app/src/LivePlayer.test.tsx`: paused, the request is aborted; resumed, the picture starts again at the live edge |
 
 ### `webos/app/src/live.test.ts`
 
 | v2 case | v3 |
 |---|---|
-| it opens the hub's mse socket and offers the codecs it can play | `webos/app/src/live.test.ts`: it asks the media connection's mse route for the codecs it can play |
-| segments are appended one at a time, in order | `webos/app/src/live.test.ts`: the source buffer takes the body's content-type, and its chunks one at a time, in order |
-| a refusal from the hub is lost with its reason, once | `webos/app/src/live.test.ts`: a refusal is lost with the hub's reason, once |
-| an error from the engine is lost with its words; a frame that isn't JSON is ignored | `webos/app/src/LivePlayer.test.tsx`: a picture that breaks off ends with the stream source's error from its state |
-| a codec this TV can't play is lost | `webos/app/src/live.test.ts`: a type this TV can't play is lost |
-| stopping closes the socket, and its close is not a loss | `webos/app/src/live.test.ts`: stopping aborts the request, and its end is not a loss |
+| it opens the hub's mse socket and offers the codecs it can play | `apps/tv/app/src/live.test.ts`: it asks the media connection's mse route for the codecs it can play |
+| segments are appended one at a time, in order | `apps/tv/app/src/live.test.ts`: the source buffer takes the body's content-type, and its chunks one at a time, in order |
+| a refusal from the hub is lost with its reason, once | `apps/tv/app/src/live.test.ts`: a refusal is lost with the hub's reason, once |
+| an error from the engine is lost with its words; a frame that isn't JSON is ignored | `apps/tv/app/src/LivePlayer.test.tsx`: a picture that breaks off ends with the stream source's error from its state |
+| a codec this TV can't play is lost | `apps/tv/app/src/live.test.ts`: a type this TV can't play is lost |
+| stopping closes the socket, and its close is not a loss | `apps/tv/app/src/live.test.ts`: stopping aborts the request, and its end is not a loss |
 
 ## 6. The architecture against the code
 

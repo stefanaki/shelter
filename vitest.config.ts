@@ -9,7 +9,7 @@ const setup = "packages/ui/src/test-setup.ts";
 export default defineConfig({
   test: {
     projects: [
-      "{apps/web,webos/app}/vite.config.ts",
+      "apps/{web,tv/app}/vite.config.ts",
       {
         plugins: [react()],
         test: {
@@ -34,7 +34,7 @@ export default defineConfig({
       {
         test: {
           name: "webos",
-          include: ["webos/launcher/*.test.js"],
+          include: ["apps/tv/launcher/*.test.js"],
           environment: "jsdom",
         },
       },

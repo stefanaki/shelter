@@ -87,18 +87,19 @@ tool from the start (D19), the agent's snapshot and `state` tool (D20).
 ### Repo layout
 
 ```
-packages/sdk/         shelter-core: the SDK (§4). Depends on pydantic and httpx only.
 apps/hub/             shelter: the kernel (§5), the CLI, the DB and its migrations.
-plugins/<p>/          shelter-<p>: agent, media, automation, notify, tapo, spotify, …
-                      Each has its Python, its ui/ and its tests, as v2. <p> is the
-                      plugin id.
+apps/web/             the shell.
+apps/tv/              the TV app (app/) and the webOS launcher (launcher/), as v2.
+packages/sdk/         shelter-core: the SDK (§4). Depends on pydantic and httpx only.
 packages/ui/          @shelter/sdk: the plugin UI SDK, a shared module of the shell.
 packages/media/       shelter-media and @shelter/media: the media interfaces (StreamSource,
                       Library, Player, Tv, AudioOutput and their values) and their UI, a
                       shared module.
-apps/web/             the shell.
-webos/                the TV app and the launcher, as v2.
+plugins/<p>/          shelter-<p>: agent, media, automation, notify, tapo, spotify, …
+                      Each has its Python, its ui/ and its tests, as v2. <p> is the
+                      plugin id.
 scripts/              repo-wide checks: the direction of dependencies below.
+docs/                 this document, `ui.md`, the plan and its notes.
 ```
 
 Dependencies point one way: `plugins` → `interfaces` → `core`. The kernel depends on core.
@@ -865,7 +866,7 @@ export default {
   models and operations in that package's file: `@shelter/media` holds the media
   connection's `media.webrtc` and the `screen` channel's messages (`ScreenHello`,
   `ScreenReport`, `ScreenReply`, `ScreenAssignment`, `ScreenRequest` with `FileStream` and
-  `LiveStream`). Once `webos/app/src` is in the repository, typegen writes the TV app's
+  `LiveStream`). Once `apps/tv/app/src` is in the repository, typegen writes the TV app's
   `api.gen.ts` too: the socket's hello, `sync`, `connection` and `state` (which name its
   media connection and a stream source's `error`), a channel message and the pairing
   bodies. The TV app reads the screen messages from `@shelter/media`'s generated file
