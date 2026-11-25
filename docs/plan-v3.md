@@ -101,7 +101,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 30 | PipeWire | M | done (84fd164) |
 | 31 | Media: the byte proxy | M | done (1276e39) |
 | 32a | Media: the engine, MJPEG and the snapshot | L | done (b321260) |
-| 32b | Media: WebRTC and MSE over GET | M | todo |
+| 32b | Media: WebRTC and MSE over GET | M | done (c072582) |
 | 33 | Media: the screen | L | todo |
 | 34 | Media: the player in the shell and the TV app | L | todo |
 | 35a | Jellyfin: the library | M | done (50bd701) |
