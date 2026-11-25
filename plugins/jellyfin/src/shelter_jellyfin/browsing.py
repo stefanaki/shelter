@@ -32,7 +32,6 @@ async def browse(
     unwatched: bool,
     reverse: bool,
 ) -> MediaPage:
-    """A page of the node `<source>:<native>`."""
     node = f"{source}:{native}"
     ordered = sort is not None or reverse or unwatched
     start = offset_cursor(cursor)

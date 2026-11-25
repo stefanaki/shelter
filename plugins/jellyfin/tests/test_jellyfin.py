@@ -174,6 +174,7 @@ class FakeJellyfin:
         self.password = "secret"
         self.token = ""
         self.logins = 0
+        self.user: Json | None = {"Id": USER}
         self.films = [movie(n) for n in range(61)]
         self.resume: list[Json] = [self.films[0]]
         self.playback = playback()
@@ -193,7 +194,10 @@ class FakeJellyfin:
                 return httpx.Response(401)
             self.logins += 1
             self.token = f"token{self.logins}"
-            return httpx.Response(200, json={"AccessToken": self.token, "User": {"Id": USER}})
+            answer: Json = {"AccessToken": self.token}
+            if self.user is not None:
+                answer["User"] = self.user
+            return httpx.Response(200, json=answer)
         if f'Token="{self.token}"' not in request.headers.get("authorization", ""):
             return httpx.Response(401)
         return self._route(request.method, path, q, request)
@@ -409,6 +413,19 @@ class TestStart:
         assert info.status == "error"
         assert info.problem is not None
         assert "Jellyfin refused the login for 'shelter'" in info.problem
+
+    async def test_an_odd_login_answer_fails_the_start_without_its_token(
+        self, hub: Hub, server: FakeJellyfin
+    ) -> None:
+        # pydantic would quote the whole answer, token and all, for the missing user.
+        server.user = None
+        await hub.supervisor.add("jellyfin", SETTINGS)
+
+        info = await settled(hub)
+        assert info.status == "error"
+        assert info.problem is not None
+        assert "Jellyfin sent an unexpected answer: User" in info.problem
+        assert server.token not in info.problem
 
     async def test_an_unreachable_server_fails_the_start(
         self, hub: Hub, server: FakeJellyfin

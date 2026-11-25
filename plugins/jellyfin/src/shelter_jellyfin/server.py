@@ -295,4 +295,9 @@ def _read[M](validate: Callable[[bytes], M], response: httpx.Response) -> M:
     try:
         return validate(response.content)
     except ValidationError as err:
-        raise OperationFailed(f"Jellyfin sent an unexpected answer: {err}") from err
+        # Only where it failed: pydantic's message quotes the answer, which may hold a token.
+        fields = ", ".join(
+            ".".join(str(part) for part in error["loc"]) or "the answer"
+            for error in err.errors(include_input=False)
+        )
+        raise OperationFailed(f"Jellyfin sent an unexpected answer: {fields}") from None
