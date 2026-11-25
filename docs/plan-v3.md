@@ -112,7 +112,8 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 36b | Spotify: the page and the cards | M | done (0442ae5) |
 | 37 | Webcam | S | done (92652d8) |
 | 38 | The audit: nothing dropped, nothing stale | M | todo |
-| 39 | Cutover | M | todo |
+| 39a | Cutover: `shelter import-v2` | M | todo |
+| 39b | Cutover: the checklist, `deploy`, and the run on the home | S | todo |
 
 41 slices. L slices are expected to split when they are sized (`/slice` step 2), so the
 count will grow, as v2's did.
@@ -1398,6 +1399,11 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   webcam UI declares no page, so its manifest's `pages` is empty: the row is trivially true.
 
 ### 39. Cutover
+- **Split:** **39a** builds `shelter import-v2`, the migration that drops v2's tables, and
+  the end of both constants, with the tests of every row of the table below. **39b** writes
+  `docs/cutover.md` and returns `deploy`; then the person runs the checklist on the home,
+  `docs/architecture-v3.md` and `docs/plan-v3.md` replace the v2 documents, and `v3` is
+  merged to `main`. A builder writes 39b's files but runs nothing against the live hub.
 - **Build:** `shelter import-v2`: it adds a connection of agent, media, automations and
   notify with the settings of their `config.toml` sections; copies the automations and
   their runs, the agent's conversations and facts, and the push subscriptions from v2's
