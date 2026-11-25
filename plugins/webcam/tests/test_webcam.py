@@ -11,16 +11,8 @@ from pathlib import Path
 import pytest
 from assembled import hub_paths, make_hub
 from fake_systemd import FakeSystemd
-from live_home import (
-    JPEG,
-    FakeMachine,
-    Home,
-    RecordingEngine,
-    go2rtc_at,
-    quick_live,
-    running,
-    until,
-)
+from live_doubles import RecordingEngine, quick_live
+from live_home import JPEG, FakeMachine, Home, go2rtc_at, running, until
 from pydantic import JsonValue
 from shelter.admin.models import SuggestionOut
 from shelter.discovery import installed
@@ -32,7 +24,7 @@ from shelter_webcam.connection import Webcam
 from shelter_webcam.devices import Machine, best_input, parse_formats
 from shelter_webcam.entities import Camera, CameraFeatures, CameraState
 from shelter_webcam.settings import WebcamSettings
-from shelter_webcam.sources import suggestions
+from shelter_webcam.suggestions import suggestions
 
 OWNER = Caller("owner", "phone")
 CAMERA = "webcam.camera"
@@ -156,7 +148,11 @@ async def test_the_camera_s_feed_reaches_the_engine_with_its_format_and_micropho
     # The media connection tells the camera how its picture goes: encoded, with sound.
     await until(lambda: camera(home).codec is not None)
     assert camera(home) == CameraState(
-        size="640x480", codec="h264", audio=True, features=CameraFeatures(audio=True)
+        streaming=False,
+        size="640x480",
+        codec="h264",
+        audio=True,
+        features=CameraFeatures(audio=True),
     )
 
 
@@ -213,6 +209,7 @@ async def test_owners_only_unless_guests_may_watch(
 
     assert (await home.snapshot("door.camera", role="guest")).status_code == 200
     assert (await home.snapshot(CAMERA, role="guest")).status_code == 404
+    assert (await home.get(f"live/{CAMERA}/mjpeg", role="guest")).status_code == 404
     assert (await home.snapshot(CAMERA)).status_code == 200
 
 

@@ -1814,6 +1814,7 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "shelter" },
+    { name = "shelter-media-plugin" },
 ]
 
 [package.metadata]
@@ -1824,7 +1825,10 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "shelter", editable = "kernel" }]
+dev = [
+    { name = "shelter", editable = "kernel" },
+    { name = "shelter-media-plugin", editable = "plugins/media" },
+]
 
 [[package]]
 name = "shelter-workspace"

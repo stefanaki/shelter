@@ -16,7 +16,7 @@ export interface CameraState {
   /**
    * Someone is watching
    */
-  streaming?: boolean;
+  streaming: boolean;
   /**
    * How many are watching
    */

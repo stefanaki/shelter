@@ -1347,6 +1347,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   the architecture and the code.
 - **From 14b:** `web/sdk/src/forms/unported-plugins.json` is gone (every plugin slice
   deleted its entry), and `shippedForms` reads the corpus only.
+- **From 37:** v2's `test_the_camera_is_published_with_its_format_and_microphone` also
+  asserted "the camera has no page of its own" (no page in `sync` for the webcam). v3's
+  webcam UI declares no page, so its manifest's `pages` is empty: the row is trivially true.
 
 ### 39. Cutover
 - **Build:** `shelter import-v2`: it adds a connection of agent, media, automations and

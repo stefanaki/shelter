@@ -7,15 +7,9 @@ class CameraFeatures(Value):
     audio: bool = Field(description="It sends its microphone's sound with the picture")
 
 
-class CameraState(State):
+class CameraState(State, StreamStatus):
     """Who watches the camera and how its picture goes, as the media plugin tells it."""
 
-    streaming: bool = Field(default=False, description="Someone is watching")
-    viewers: int = Field(default=0, ge=0, description="How many are watching")
-    size: str | None = Field(default=None, description="Picture size, e.g. 1280x720")
-    codec: str | None = Field(default=None, description="How it is encoded, e.g. h264")
-    audio: bool | None = Field(default=None, description="It has sound; None: not known")
-    error: str | None = Field(default=None, description="Why it does not work, in plain words")
     features: CameraFeatures
 
 
@@ -58,11 +52,8 @@ class Camera(StreamSource[CameraState]):
     def _show(self) -> None:
         told = self._told
         self.state = CameraState(
-            streaming=told.streaming,
-            viewers=told.viewers,
+            **told.model_dump(exclude={"size", "error"}),
             size=told.size or self._feed.size,
-            codec=told.codec,
-            audio=told.audio,
             # A missing camera is why it does not work, whatever the engine last said.
             error=self._missing or told.error,
             features=CameraFeatures(audio=self._feed.has_audio),

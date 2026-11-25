@@ -3,7 +3,7 @@ from shelter_core import Plugin
 from shelter_webcam.connection import Webcam
 from shelter_webcam.devices import Machine
 from shelter_webcam.entities import Camera
-from shelter_webcam.sources import suggestions
+from shelter_webcam.suggestions import suggestions
 
 PLUGIN = Plugin(
     "webcam",

@@ -13,13 +13,14 @@ dependencies = [
 webcam = "shelter_webcam"
 
 [dependency-groups]
-# The tests run the connection in a real hub.
-dev = ["shelter"]
+# The tests run the connection in a real hub, its picture through the media plugin.
+dev = ["shelter", "shelter-media-plugin"]
 
 [tool.uv.sources]
 shelter-core = { workspace = true }
 shelter-media = { workspace = true }
 shelter = { workspace = true }
+shelter-media-plugin = { workspace = true }
 
 [build-system]
 requires = ["uv_build>=0.13.6,<0.14.0"]
