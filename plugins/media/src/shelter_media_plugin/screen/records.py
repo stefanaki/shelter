@@ -24,7 +24,7 @@ class Loaded:
 class Screen:
     local_id: str
     name: str
-    tv: str | None  # the TV's entity; None: a client's own screen (`allow_any`)
+    tv: str | None  # the TV's entity; None: a client's own screen (`allow_any_screen`)
     client: ChannelClient | None = None
     hello: Hello = field(default_factory=Hello)
     connected: asyncio.Event = field(default_factory=asyncio.Event)
