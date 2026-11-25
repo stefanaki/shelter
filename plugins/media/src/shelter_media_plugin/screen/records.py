@@ -1,0 +1,46 @@
+"""A screen's live record: which TV it is, which client shows it, what it plays."""
+
+import asyncio
+from dataclasses import dataclass, field
+
+from shelter_core import ChannelClient
+from shelter_media import PlayerProfile, PlayState, StreamRequest
+
+from shelter_media_plugin.screen.messages import FileStream, Hello, LiveStream
+from shelter_media_plugin.screen.profiles import PROFILES
+
+
+@dataclass(frozen=True, slots=True)
+class Loaded:
+    """What a screen was told to play, from the stream source `source`. `request`: what the
+    source made a file from; None for a live picture."""
+
+    source: str
+    stream: FileStream | LiveStream
+    request: StreamRequest | None
+
+
+@dataclass(slots=True, eq=False)
+class Screen:
+    local_id: str
+    name: str
+    tv: str | None  # the TV's entity; None: a client's own screen (`allow_any`)
+    client: ChannelClient | None = None
+    hello: Hello = field(default_factory=Hello)
+    connected: asyncio.Event = field(default_factory=asyncio.Event)
+    loaded: Loaded | None = None
+
+    @property
+    def profile(self) -> PlayerProfile:
+        return PROFILES[self.hello.profile]
+
+
+@dataclass(frozen=True, slots=True)
+class Progress:
+    """A report for the library `source` of `item`."""
+
+    source: str
+    item: str
+    position: float
+    state: PlayState
+    session: str | None

@@ -1237,6 +1237,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From 16c:** v2's `web/e2e/cards.spec.ts` draws the `screen.tv` "Living room TV" player
   card at each size; it returns here, on the fake hub of slice 16c, with its entity in
   `SIZED`.
+- **From 33b:** the screen is `plugins/media/src/shelter_media_plugin/screen/`. Its `Hello`
+  left out v2's `kind` (`web`), and `Screens` the web player's grace: v2's `web_grace`,
+  `Player.left` and `Screens._forget` (`hub/src/shelter/screen/`, in git at `4e86808`). A
+  web client's player is a `ScreenPlayer` with no TV, as an `allow_any_screen` one is.
 
 ### 34. Media: the player in the shell and the TV app
 - **Build:** `web/src/player` and `MiniPlayer` return, shown while a media connection
@@ -1273,6 +1277,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `@shelter/media`.
 - **From 28a:** the shell sets `MediaClientContext.ownPlayer` to this client's player
   (v2's store `ownPlayer`).
+- **From 33b:** the channel is `media.screen` (`<media connection>.screen`); a screen's
+  player is `media.<local id>` (`media.tv`), of type `media.screen`. A play command carries
+  a `FileStream` or a `LiveStream` (`shelter_media_plugin.screen.messages`), and the TV app
+  plays a `LiveStream` through the `live/` routes, not v2's `/api/video/<id>/mse`.
 
 ### 35a. Jellyfin: the library
 - **Build:** the library on `Library`, `set_played`, `stream`, the relay, `image` and
@@ -1413,3 +1421,12 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   | `{op: "spotify.add_to_queue", args: {player: <id>, item}}` | `Call(target=<id>, op="spotify.player.add_to_queue", args={item})`; the `player` argument goes |
   | `{op: "spotify.activate", args: {player: <id>}}` | `Call(target=<id>, op="spotify.player.activate", args={})`; the `player` argument goes |
   | `{op: "spotify.queue", args: {player: <id>}}` | `Call(target=<id>, op="spotify.player.queue", args={})`; the `player` argument goes |
+  | `{op: "media.play", args: {player: <id>, …}}` | `Call(target=<id>, op="media.player.play", args={…})`; the `player` argument goes, the others stay. A v2 screen `screen.<local>` is `media.<local>` |
+  | `{op: "media.control", args: {player: <id>, …}}` | `Call(target=<id>, op="media.player.control", args={…})`; the `player` argument goes, the others stay. A v2 screen `screen.<local>` is `media.<local>` |
+  | `{op: "media.seek", args: {player: <id>, …}}` | `Call(target=<id>, op="media.player.seek", args={…})`; the `player` argument goes, the others stay. A v2 screen `screen.<local>` is `media.<local>` |
+  | `{op: "media.volume", args: {player: <id>, …}}` | `Call(target=<id>, op="media.player.volume", args={…})`; the `player` argument goes, the others stay. A v2 screen `screen.<local>` is `media.<local>` |
+  | `{op: "media.select_track", args: {player: <id>, …}}` | `Call(target=<id>, op="media.player.select_track", args={…})`; the `player` argument goes, the others stay. A v2 screen `screen.<local>` is `media.<local>` |
+  | `{op: "media.shuffle", args: {player: <id>, …}}` | `Call(target=<id>, op="media.player.shuffle", args={…})`; the `player` argument goes, the others stay. A v2 screen `screen.<local>` is `media.<local>` |
+  | `{op: "media.repeat", args: {player: <id>, …}}` | `Call(target=<id>, op="media.player.repeat", args={…})`; the `player` argument goes, the others stay. A v2 screen `screen.<local>` is `media.<local>` |
+  | `{op: "screen.watch", args: {player: <id>, video: <camera>}}` | `Call(target=<id>, op="media.player.play", args={item: <camera>})`; a v2 screen `screen.<local>` is `media.<local>` |
+- **From 33b:** v2's `[screen] allow_any` is the media connection's `allow_any_screen`.

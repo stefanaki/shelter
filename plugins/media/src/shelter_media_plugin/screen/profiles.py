@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from shelter_core.media import PlayerProfile
+from shelter_media import PlayerProfile
 
 type ProfileName = Literal["webos22", "browser"]
 

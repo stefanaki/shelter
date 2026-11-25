@@ -1,4 +1,5 @@
-"""The media connection's settings: where go2rtc is, its ports, and what WebRTC offers."""
+"""The media connection's settings: where go2rtc is, its ports, what WebRTC offers, and
+which clients may be a screen."""
 
 from typing import Annotated, Literal
 
@@ -48,4 +49,9 @@ class MediaSettings(Settings):
         title="H.264 encoder",
         description="The best that works tries NVENC, then a Raspberry Pi 4's encoder, then "
         "libx264",
+    )
+    allow_any_screen: Annotated[bool, ADVANCED] = Field(
+        default=False,
+        title="Any client is a screen",
+        description="Not only the Shelter app on a TV: the TV app in a browser too",
     )

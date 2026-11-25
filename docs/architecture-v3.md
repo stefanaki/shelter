@@ -704,7 +704,13 @@ connection's (V10); v2's `[agent] enabled` is the connection's own enabled state
 
 - **The screen.** A `Player` per `Tv` entity and per web client, over the channel
   `media.screen` to the TV app and the shell. Play resolves a `Playable` to a `Stream`
-  through `hub.get(StreamSource, …).stream(request)`, and reports progress to the library.
+  through `hub.get(StreamSource, …).stream(request)`, and reports progress to the library. A
+  screen (`media.screen`, `media.<local id>`) sets `features` `streams`, `seek` and `stop`, and
+  the TV's `volume` and `muted`. The play command carries a `FileStream` (a `UrlStream` whose
+  paths are under the plugin's `stream/<source>/` route) or a `LiveStream` (the source and its
+  name; the screen plays it through the `live/` routes): `@shelter/media`'s `PlayerStream`.
+  A guest, and a TV app paired as a guest, may show only a source that guests see. The
+  setting `allow_any_screen` makes any client a screen of its own (the TV app in a browser).
 - **The engine.** A `Feed` goes through go2rtc (`self.processes`), and the player gets a
   live stream under the plugin's routes. The engine starts with the first feed. It calls
   `streaming(status)` on the source as viewers come and go, and when the media connection

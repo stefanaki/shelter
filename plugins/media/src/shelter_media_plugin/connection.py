@@ -1,6 +1,7 @@
-"""The media connection's byte proxy (§7.2): `image/<library>/<ref>?w=<width>`, artwork for
-`<img>`; `stream/<source>/<path>`, a stream's bytes for `<video>`; and `live/<source>/…`, a
-stream source's live picture through the engine."""
+"""The media connection (§7.2): the screens, and the byte proxy. Its routes:
+`image/<library>/<ref>?w=<width>`, artwork for `<img>`; `stream/<source>/<path>`, a stream's
+bytes for `<video>`; and `live/<source>/…`, a stream source's live picture through the
+engine."""
 
 from shelter_core import (
     Caller,
@@ -22,6 +23,8 @@ from shelter_media_plugin.images import MAX_WIDTH, MIN_WIDTH, ImageCache, checke
 from shelter_media_plugin.live import LiveFeeds
 from shelter_media_plugin.machine import LocalMachine, Machine
 from shelter_media_plugin.relay import asked, passed_on
+from shelter_media_plugin.screen.playing import ScreenTimeouts
+from shelter_media_plugin.screen.service import ScreenService
 from shelter_media_plugin.settings import MediaSettings
 
 IMAGE_TIMEOUT = 10.0
@@ -43,8 +46,10 @@ class Media(Connection[MediaSettings]):
         host: ConnectionHost[MediaSettings],
         machine: Machine | None = None,
         engine: Engine | None = None,
+        screen_timeouts: ScreenTimeouts | None = None,
     ) -> None:
         super().__init__(host)
+        self._screen_timeouts = screen_timeouts or ScreenTimeouts(stream=STREAM_TIMEOUT)
         self._images = ImageCache()
         self._engine = engine or Go2rtc(
             settings=self.settings,
@@ -72,6 +77,7 @@ class Media(Connection[MediaSettings]):
         self.processes.keep(PROCESS)
         self._live.watch()
         self.spawn(self._live.serve())
+        ScreenService(self, self._screen_timeouts).start()
 
     async def stop(self) -> None:
         await self._live.off()

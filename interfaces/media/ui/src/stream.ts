@@ -43,7 +43,8 @@ export interface LiveStream {
   title: string;
 }
 
-/** What `StreamPlayer` plays. */
+/** What `StreamPlayer` plays, and what the media connection tells a screen to play: the
+ * models of `shelter_media_plugin.screen.messages`, which change with these types. */
 export type PlayerStream = FileStream | LiveStream;
 
 /** What a stream source's state may say of its picture: a camera writes its `StreamStatus`
