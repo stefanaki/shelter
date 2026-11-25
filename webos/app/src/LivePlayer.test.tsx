@@ -1,10 +1,10 @@
-// A camera's live picture on the TV: the app against a hub whose sockets are doubles, and
-// MSE doubles for the picture.
+// A camera's live picture on the TV: the app against a hub whose socket is a double, and MSE
+// and the media connection's `live/` route as doubles.
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
-import { PAUSED_IDLE_MS } from "./Player";
-import { fakeHub, fakeMse, HELLO, LIVE, request, type FakeSocket } from "./testing";
+import { LOST, PAUSED_IDLE_MS } from "./Player";
+import { CHANNEL, fakeHub, fakeMse, HELLO, LIVE, request, settle, SYNC, type FakeSocket } from "./testing";
 
 let hub: ReturnType<typeof fakeHub>["hub"];
 let socket: () => FakeSocket;
@@ -19,7 +19,8 @@ beforeEach(() => {
   hub.start();
   socket().open();
   socket().receive(HELLO);
-  socket().receive({ type: "channel", channel: "screen", player: "screen.tv" });
+  socket().receive(SYNC);
+  socket().receive({ type: "channel", channel: CHANNEL, player: "media.tv" });
 });
 
 afterEach(() => {
@@ -31,7 +32,7 @@ afterEach(() => {
 });
 
 const key = (keyCode: number) => fireEvent.keyDown(window, { keyCode });
-const screenMessages = () => socket().messages().filter((m) => m.channel === "screen");
+const screenMessages = () => socket().messages().filter((m) => m.channel === CHANNEL);
 
 /** Plays LIVE and returns its <video>, with what jsdom lacks set by hand. */
 function watching(container: HTMLElement) {
@@ -51,21 +52,22 @@ function watching(container: HTMLElement) {
   return { video, media };
 }
 
-test("a live picture plays over the hub's mse socket, named and marked live", () => {
+test("a live picture plays through the media connection's mse route, named and marked live", async () => {
   const { container } = render(<App hub={hub} />);
 
   const { video } = watching(container);
+  await act(settle);
 
-  expect(mse.socket().url).toBe(`ws://${location.host}/api/video/webcam.desk/mse`);
+  expect(mse.request().url).toBe("/c/media/live/webcam.desk/mse?codecs=avc1.640029%2Cmp4a.40.2");
   expect(video.getAttribute("src")).toBe("blob:live/1");
   expect(container.querySelector(".osd-title")?.textContent).toBe("DeskLive");
   expect(container.querySelector(".osd-time")).toBeNull(); // no position, no length
   expect(container.textContent).not.toContain("seek");
-  expect(screenMessages()).toContainEqual({ type: "channel", channel: "screen", reply: 1, error: null });
+  expect(screenMessages()).toContainEqual({ type: "channel", channel: CHANNEL, reply: 1, error: null });
   expect(screenMessages().slice(-1)).toEqual([
     {
       type: "channel",
-      channel: "screen",
+      channel: CHANNEL,
       state: "playing",
       position: null,
       duration: null,
@@ -76,9 +78,10 @@ test("a live picture plays over the hub's mse socket, named and marked live", ()
   ]);
 });
 
-test("left and right do nothing on a live picture; Back stops it", () => {
+test("left and right do nothing on a live picture; Back stops it", async () => {
   const { container } = render(<App hub={hub} />);
   const { media } = watching(container);
+  await act(settle);
 
   key(39);
   key(37);
@@ -86,22 +89,58 @@ test("left and right do nothing on a live picture; Back stops it", () => {
 
   key(461);
   expect(container.querySelector("[data-player]")).toBeNull();
-  expect(mse.socket().closed).toBe(true);
+  expect(mse.request().aborted).toBe(true);
   expect(screenMessages().slice(-1)).toEqual([
-    { type: "channel", channel: "screen", state: "idle", position: null, duration: null, error: null },
+    { type: "channel", channel: CHANNEL, state: "idle", position: null, duration: null, error: null },
   ]);
 });
 
-test("a camera the hub refuses fails the play with the hub's reason", () => {
+test("a camera the hub refuses fails the play with the hub's reason", async () => {
+  mse.answer({ status: 404, detail: "no stream source 'webcam.desk'" });
   const { container } = render(<App hub={hub} />);
   act(() => socket().receive(request(2, "play", { stream: LIVE })));
 
-  act(() => mse.socket().drop(4404, "no video 'webcam.desk'"));
+  await act(settle);
 
   expect(container.querySelector("[data-player]")).toBeNull();
   expect(screenMessages().slice(-2)).toEqual([
-    { type: "channel", channel: "screen", reply: 2, error: "no video 'webcam.desk'" },
-    { type: "channel", channel: "screen", state: "idle", position: null, duration: null, error: "no video 'webcam.desk'" },
+    { type: "channel", channel: CHANNEL, reply: 2, error: "no stream source 'webcam.desk'" },
+    {
+      type: "channel",
+      channel: CHANNEL,
+      state: "idle",
+      position: null,
+      duration: null,
+      error: "no stream source 'webcam.desk'",
+    },
+  ]);
+});
+
+test("a picture that breaks off ends with the stream source's error from its state", async () => {
+  const { container } = render(<App hub={hub} />);
+  watching(container);
+  await act(settle);
+  socket().receive({ type: "state", id: "webcam.desk", value: { error: "the camera is unplugged" }, status: "live", at: 1 });
+
+  mse.breakOff();
+  await act(settle);
+
+  expect(container.querySelector("[data-player]")).toBeNull();
+  expect(screenMessages().slice(-1)).toEqual([
+    { type: "channel", channel: CHANNEL, state: "idle", position: null, duration: null, error: "the camera is unplugged" },
+  ]);
+});
+
+test("a picture that breaks off while its source has no error says it broke off", async () => {
+  const { container } = render(<App hub={hub} />);
+  watching(container);
+  await act(settle);
+
+  mse.breakOff();
+  await act(settle);
+
+  expect(screenMessages().slice(-1)).toEqual([
+    { type: "channel", channel: CHANNEL, state: "idle", position: null, duration: null, error: LOST },
   ]);
 });
 
@@ -114,7 +153,7 @@ test("buffering reports no position either", () => {
   });
 
   expect(screenMessages().slice(-1)).toEqual([
-    { type: "channel", channel: "screen", state: "buffering", position: null, duration: null, error: null },
+    { type: "channel", channel: CHANNEL, state: "buffering", position: null, duration: null, error: null },
   ]);
 });
 
@@ -132,17 +171,18 @@ test("paused for a minute, the idle screen names the camera", () => {
   expect(container.querySelector("[data-idle] [data-paused]")?.textContent).toBe("PausedDesk");
 });
 
-test("paused, the socket closes; resumed, the picture starts again at the live edge", () => {
+test("paused, the request is aborted; resumed, the picture starts again at the live edge", async () => {
   const { container } = render(<App hub={hub} />);
   const { video, media } = watching(container);
-  const first = mse.socket();
+  await act(settle);
+  const first = mse.request();
   const play = vi.mocked(HTMLMediaElement.prototype.play);
 
   media.paused = true;
   act(() => {
     video.dispatchEvent(new Event("pause"));
   });
-  expect(first.closed).toBe(true);
+  expect(first.aborted).toBe(true);
   expect(container.textContent).toContain("Paused");
 
   play.mockClear();
@@ -150,8 +190,9 @@ test("paused, the socket closes; resumed, the picture starts again at the live e
   act(() => {
     video.dispatchEvent(new Event("play"));
   });
-  expect(mse.sockets()).toHaveLength(2);
-  expect(mse.socket().closed).toBe(false);
+  await act(settle);
+  expect(mse.requests).toHaveLength(2);
+  expect(mse.request().aborted).toBe(false);
   expect(video.getAttribute("src")).toBe("blob:live/2");
   expect(play).toHaveBeenCalledTimes(1); // the new source reset the video
 });

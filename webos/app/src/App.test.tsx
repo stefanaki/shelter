@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App, HINT_MS } from "./App";
 import { PAUSED_IDLE_MS } from "./Player";
-import { fakeHub, HELLO, request, STREAM, type FakeSocket } from "./testing";
+import { CHANNEL, fakeHub, HELLO, request, STREAM, SYNC, type FakeSocket } from "./testing";
 
 let hub: ReturnType<typeof fakeHub>["hub"];
 let socket: () => FakeSocket;
@@ -20,7 +20,8 @@ beforeEach(() => {
   hub.start();
   socket().open();
   socket().receive(HELLO);
-  socket().receive({ type: "channel", channel: "screen", player: "screen.tv" });
+  socket().receive(SYNC);
+  socket().receive({ type: "channel", channel: CHANNEL, player: "media.tv" });
 });
 
 afterEach(() => {
@@ -31,7 +32,7 @@ afterEach(() => {
 });
 
 const key = (keyCode: number) => fireEvent.keyDown(window, { keyCode });
-const screenMessages = () => socket().messages().filter((m) => m.channel === "screen");
+const screenMessages = () => socket().messages().filter((m) => m.channel === CHANNEL);
 
 /** Plays STREAM and returns its <video>, with what jsdom lacks set by hand. */
 function playing(container: HTMLElement) {
@@ -52,7 +53,7 @@ function playing(container: HTMLElement) {
 }
 
 test("the screen says hello with its profile on the channel", () => {
-  expect(screenMessages()).toEqual([{ type: "channel", channel: "screen", profile: "webos22" }]);
+  expect(screenMessages()).toEqual([{ type: "channel", channel: CHANNEL, profile: "webos22" }]);
 });
 
 test("a stream plays full screen with its title and subtitles, and is answered once it plays", () => {
@@ -62,11 +63,11 @@ test("a stream plays full screen with its title and subtitles, and is answered o
   const { video } = playing(container);
 
   expect(container.querySelector("[data-idle]")).toBeNull();
-  expect(video.getAttribute("src")).toBe("http://jf/film.mkv");
+  expect(video.getAttribute("src")).toBe("/c/media/stream/jellyfin.library/Videos/1/stream");
   expect(video.getAttribute("crossorigin")).toBe("anonymous"); // or WebVTT never loads
-  expect(container.querySelector("track")?.getAttribute("src")).toBe("http://jf/3.vtt");
+  expect(container.querySelector("track")?.getAttribute("src")).toBe("/c/media/stream/jellyfin.library/Videos/1/3.vtt");
   expect(container.textContent).toContain("The 400 Blows");
-  expect(screenMessages()).toContainEqual({ type: "channel", channel: "screen", reply: 1, error: null });
+  expect(screenMessages()).toContainEqual({ type: "channel", channel: CHANNEL, reply: 1, error: null });
 });
 
 test("OK pauses and resumes; left and right seek 10 s", () => {
@@ -96,7 +97,7 @@ test("Back stops: the hub hears idle, the idle screen returns, and the app stays
   expect(container.querySelector("[data-player]")).toBeNull();
   expect(container.querySelector("[data-idle]")).toBeTruthy();
   expect(screenMessages().slice(-1)).toEqual([
-    { type: "channel", channel: "screen", state: "idle", position: null, duration: null, error: null },
+    { type: "channel", channel: CHANNEL, state: "idle", position: null, duration: null, error: null },
   ]);
 });
 
@@ -108,8 +109,8 @@ test("Back on a play still loading fails it", () => {
   key(461);
 
   expect(screenMessages().slice(-2)).toEqual([
-    { type: "channel", channel: "screen", reply: 4, error: "stopped" },
-    { type: "channel", channel: "screen", state: "idle", position: null, duration: null, error: null },
+    { type: "channel", channel: CHANNEL, reply: 4, error: "stopped" },
+    { type: "channel", channel: CHANNEL, state: "idle", position: null, duration: null, error: null },
   ]);
 });
 

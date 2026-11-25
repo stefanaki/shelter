@@ -841,7 +841,8 @@ export default {
   `LiveStream`). Once `webos/app/src` is in the repository, typegen writes the TV app's
   `api.gen.ts` too: the socket's hello, `sync`, `connection` and `state` (which name its
   media connection and a stream source's `error`), a channel message and the pairing
-  bodies. The TV app reads the screen messages from `@shelter/media`'s generated file.
+  bodies. The TV app reads the screen messages from `@shelter/media`'s generated file
+  (its `./types` export, which imports nothing).
 - **The shell** keeps the frame, navigation, the dashboard, settings, chat and the player.
   Settings draws every connection's form and setup actions the same way. Chat shows while
   an agent connection runs, the player while a media connection does.
