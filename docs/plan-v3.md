@@ -113,7 +113,9 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 36a | Spotify: the account, the library, the players and the spectrum | L | done (e969644) |
 | 36b | Spotify: the page and the cards | M | done (0442ae5) |
 | 37 | Webcam | S | done (92652d8) |
-| 38 | The audit: nothing dropped, nothing stale | M | todo |
+| 38a | The audit: nothing dropped | L | todo |
+| 38b | The audit: nothing stale, and `v2/` goes | M | todo |
+| 38c | The audit: as described | M | todo |
 | 39 | Cutover | M | todo |
 
 41 slices. L slices are expected to split when they are sized (`/slice` step 2), so the
@@ -1409,27 +1411,47 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 
 ## Cutover
 
-### 38. The audit: nothing dropped, nothing stale
-- **Build:** no new function. Three checks, and the fixes they call for.
-  **Nothing dropped:** every section of v2's `docs/architecture.md` and `docs/ui.md`, every
-  v2 test file and every v2 e2e spec is matched to the v3 code and test that covers it, in
-  a table in `docs/parity.md`; a gap is fixed here or the audit fails. **Nothing stale:**
-  `v2/` holds only what the architecture §11 lists, and is deleted; a search finds no v2
-  name, no alias or adapter, no unused export, operation, route or setting (the search of
-  2026-11-24, run again). **As described:** each decision V1 to V18 and each section of
-  the architecture is checked against the code; where they differ, one of them is fixed.
-  **From 22b:** core refuses an operation parameter named `target` with
-  `PluginContractError`, since an agent tool puts its target under that name; the agent's
-  skip of such a tool then goes.
-- **Architecture:** all of it; §11, §12.
-- **Done when:** `docs/parity.md` has no open row; `v2/` does not exist; `make check` is
-  green; the reviewer finds no comment that repeats its code and no difference between
-  the architecture and the code.
-- **From 14b:** `web/sdk/src/forms/unported-plugins.json` is gone (every plugin slice
-  deleted its entry), and `shippedForms` reads the corpus only.
+### 38a. The audit: nothing dropped
+- **Build:** no new function. Every section of v2's `docs/architecture.md` and
+  `docs/ui.md`, every v2 test file and every v2 e2e spec (on `main`) is matched to the v3
+  code and test that covers it, in a table in `docs/parity.md`. A v2 test case whose name
+  no v3 test has is matched by hand: to the v3 test of its behaviour, or to its row of the
+  architecture §11. A gap is fixed here or the audit fails. The rows of the TV app
+  (slice 34b) and of `shelter import-v2` (slice 39a) are matched once they land.
+- **Architecture:** §11, §12.
+- **Done when:** `docs/parity.md` has no open row; `make check` is green.
 - **From 37:** v2's `test_the_camera_is_published_with_its_format_and_microphone` also
   asserted "the camera has no page of its own" (no page in `sync` for the webcam). v3's
   webcam UI declares no page, so its manifest's `pages` is empty: the row is trivially true.
+
+### 38b. The audit: nothing stale, and `v2/` goes
+- **Build:** no new function. `v2/` holds only what the architecture §11 lists, and is
+  deleted once the TV app (34b) has left it. A search finds no v2 name (`Ref`, `Contract`,
+  `hub.run`, `self.streams`, `single`, `capabilities`, `screen.watch`, `EntityOut`,
+  `PageOut`, `usePage`, `useAction`, `api.gen`, …), no alias or adapter, no unused export,
+  operation, route or setting (the search of 2026-11-24, run again).
+  **From 22b:** core refuses an operation parameter named `target` with
+  `PluginContractError`, since an agent tool puts its target under that name; the agent's
+  skip of such a tool then goes.
+  **From 14b:** `web/sdk/src/forms/unported-plugins.json` is gone (every plugin slice
+  deleted its entry), and `shippedForms` reads the corpus only.
+  **Duplicate code:** `plugins/spotify`'s `tasks.side_by_side` and `plugins/jellyfin`'s
+  `together.py` both give a `TaskGroup`'s first error. One moves into core if it is clearly
+  SDK material (`feat(core)`, tested, in the architecture); else this entry says why not.
+- **Architecture:** §11.
+- **Done when:** `v2/` does not exist; the search finds nothing; `make check` is green.
+
+### 38c. The audit: as described
+- **Build:** no new function. Each decision V1 to V18 and each section of the architecture
+  is checked against the code; where they differ, one of them is fixed.
+  **The screen's id:** a TV's screen is `media.<local id>` when the TV's connection id
+  equals an installed plugin's id. A connection id the owner chose that equals another
+  plugin's id is an edge case: decide it and record it in §7.2.
+  **The supervisor:** the changes of 32a and 33a (`Registry.stopped` marking entities
+  offline, the order of `PluginInfo.connections`, `attempts.py`) are read again against §5.
+- **Architecture:** all of it.
+- **Done when:** the reviewer finds no comment that repeats its code and no difference
+  between the architecture and the code; `make check` is green.
 
 ### 39. Cutover
 - **Build:** `shelter import-v2`: it adds a connection of agent, media, automations and
