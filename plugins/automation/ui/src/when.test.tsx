@@ -275,9 +275,15 @@ test("an event trigger's stored entity and event stay while its connection is st
     triggers: [{ kind: "event", entity: "hue.gone", event: "hue.pressed", match: { times: 2 } }],
     conditions: [],
   };
-  shell(["automation", "evening"], pressed);
+  const host = shell(["automation", "evening"], pressed);
   expect(await screen.findByText("When hue.gone sends hue.pressed with times 2")).toBeTruthy();
   expect(screen.getByLabelText("Device").textContent).toBe("hue.gone");
   expect(screen.getByLabelText("Event").textContent).toBe("hue.pressed");
   expect(screen.getByDisplayValue("2")).toBeTruthy();
+  fireEvent.change(screen.getByDisplayValue("Evening"), { target: { value: "Pressed" } });
+
+  await act(async () => fireEvent.click(saveButton()));
+  expect(host.saved[0]![1]).toMatchObject({
+    triggers: [{ kind: "event", entity: "hue.gone", event: "hue.pressed", match: { times: 2 } }],
+  });
 });

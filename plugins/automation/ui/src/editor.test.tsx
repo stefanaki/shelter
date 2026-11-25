@@ -33,6 +33,14 @@ const TOAST: StepOperation = {
   targets: [], // no TV runs yet
   form: form(slot("message", "Message", { kind: "text", format: "plain", label: null, help: null, nullable: false, min_length: null, max_length: null, pattern: null, suggest: null })),
 };
+const choice = (values: string[]): FormNode => ({ kind: "choice", label: null, help: null, nullable: false, options: values.map((v) => ({ value: v, label: v })) });
+// An argument that names an entity, which the hub gives as a choice.
+const REMIND: StepOperation = {
+  id: "notes.note.remind",
+  description: "Remind about a scene.",
+  targets: ["notes.diary"],
+  form: form(slot("scene", "Scene", choice(["automation.movie_night"]))),
+};
 // One connection serves it.
 const PAUSE: StepOperation = { id: "spotify.pause", description: "Pause.", targets: ["spotify"], form: form() };
 
@@ -55,7 +63,7 @@ const lights = [
 ];
 const movieNight = entity("automation.movie_night", AUTOMATION, { triggers: 0, steps: 2, enabled: true }, { name: "Movie night" });
 
-function shell(path: string[], entities = lights, refusal: IssueOut[] = []) {
+function shell(path: string[], entities = lights, refusal: IssueOut[] = [], definition = MOVIE) {
   const saved: [string, object, boolean][] = [];
   const host = fakeHost(entities, {
     answer(target, op, args, confirmed) {
@@ -64,9 +72,9 @@ function shell(path: string[], entities = lights, refusal: IssueOut[] = []) {
         saved.push([target, args, confirmed]);
         return "automation.movie_night";
       }
-      if (op === "automation.operations") return [SET_LIGHT, TOAST, PAUSE];
+      if (op === "automation.operations") return [SET_LIGHT, TOAST, PAUSE, REMIND];
       if (op === "automation.events") return [];
-      if (op === "automation.automation.definition") return MOVIE;
+      if (op === "automation.automation.definition") return definition;
       return op === "automation.automation.runs" ? [] : null;
     },
   });
@@ -246,4 +254,19 @@ test("a step's argument that automation.save refuses opens that step with the is
   expect(dialog().queryByText("At most 50")).toBeNull();
   await ok();
   expect(screen.getByText("1. tapo.light.set · tapo.lamp · brightness 40")).toBeTruthy();
+});
+
+test("an entity choice names its options, and a stored one they lack stays first and checked", async () => {
+  const reminder: SavedAutomation = { ...MOVIE, steps: [{ target: "notes.diary", op: "notes.note.remind", args: { scene: "automation.gone" } }] };
+  const host = shell(["automation", "movie_night"], [...lights, movieNight], [], reminder);
+  await screen.findByText("1. notes.note.remind · notes.diary · automation.gone");
+  fireEvent.click(screen.getByLabelText("Change"));
+  const scene = within(dialog().getByRole("radiogroup", { name: "Scene" }));
+  expect(scene.getAllByRole("radio").map((r) => r.textContent)).toEqual(["automation.gone", "Movie night (automation.movie_night)"]);
+  expect(scene.getByRole("radio", { name: "automation.gone" }).getAttribute("aria-checked")).toBe("true");
+  await ok();
+  fireEvent.change(screen.getByDisplayValue("Movie night"), { target: { value: "Remind" } });
+
+  await act(async () => fireEvent.click(button("Save")));
+  expect(host.saved[0]![1]).toMatchObject({ steps: [{ target: "notes.diary", op: "notes.note.remind", args: { scene: "automation.gone" } }] });
 });

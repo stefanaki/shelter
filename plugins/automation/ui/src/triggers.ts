@@ -88,7 +88,8 @@ export function statePaths(entity: Entity | undefined): [string, unknown][] {
 }
 
 /** The paths in an event's JSON Schema to a field that is not an object, for its `match`.
- * An array is named by its first index, a `$ref` and each member of a union are followed. */
+ * An array is named by its first index, a `$ref` and each member of a union are followed; a
+ * map's keys are not offered. */
 export function eventPaths(schema: Readonly<Record<string, JsonValue>>): string[] {
   const defs = schema.$defs;
   const found = new Set<string>();
@@ -102,7 +103,7 @@ export function eventPaths(schema: Readonly<Record<string, JsonValue>>): string[
       for (const [key, inner] of Object.entries(node.properties)) walk(inner, path ? `${path}.${key}` : key, depth + 1);
     } else if (isObject(node.items)) {
       walk(node.items, `${path}.0`, depth + 1);
-    } else if (path && node.type !== "null") {
+    } else if (path && node.type !== "null" && node.type !== "object") {
       found.add(path);
     }
   };

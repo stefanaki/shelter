@@ -126,46 +126,46 @@ function CallForm(props: { operations: StepOperation[]; initial: Call | null; is
     <Stack gap={4}>
       <div hidden={nested}>
         <Stack gap={4}>
-        <Labelled label={t("auto.action")} hint={operation?.description}>
-          {(id) => (
-            <Select value={opId} onValueChange={pickAction}>
-              <SelectTrigger id={id} className="w-full">
-                <SelectValue placeholder={t("auto.pickAction")} />
-              </SelectTrigger>
-              <SelectContent>
-                {actions.map((a) => (
-                  <SelectItem key={a} value={a}>
-                    {a}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        </Labelled>
-        {opId && (
-          <Labelled label={t("auto.target")} error={missing ? t(targets.length ? "auto.pickTargetFirst" : "auto.noTarget") : undefined}>
+          <Labelled label={t("auto.action")} hint={operation?.description}>
             {(id) => (
-              <Select
-                value={target}
-                onValueChange={(next) => {
-                  setTarget(next);
-                  setMissing(false);
-                }}
-              >
+              <Select value={opId} onValueChange={pickAction}>
                 <SelectTrigger id={id} className="w-full">
-                  <SelectValue placeholder={t("auto.pickTarget")} />
+                  <SelectValue placeholder={t("auto.pickAction")} />
                 </SelectTrigger>
                 <SelectContent>
-                  {targets.map((id) => (
-                    <SelectItem key={id} value={id}>
-                      {optionLabel(id, entities)}
+                  {actions.map((a) => (
+                    <SelectItem key={a} value={a}>
+                      {a}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             )}
           </Labelled>
-        )}
+          {opId && (
+            <Labelled label={t("auto.target")} error={missing ? t(targets.length ? "auto.pickTargetFirst" : "auto.noTarget") : undefined}>
+              {(id) => (
+                <Select
+                  value={target}
+                  onValueChange={(next) => {
+                    setTarget(next);
+                    setMissing(false);
+                  }}
+                >
+                  <SelectTrigger id={id} className="w-full">
+                    <SelectValue placeholder={t("auto.pickTarget")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {targets.map((id) => (
+                      <SelectItem key={id} value={id}>
+                        {optionLabel(id, entities)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </Labelled>
+          )}
         </Stack>
       </div>
       {form ? (

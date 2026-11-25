@@ -3,6 +3,7 @@ import { PageRouteContext, type PageRoute } from "@shelter/sdk";
 import { Card, entity, fakeHost, type FakeHostOptions } from "@shelter/sdk/testing";
 import { expect, test, vi } from "vitest";
 import { AUTOMATION } from "./automations";
+import { PAGES } from "./pages";
 import AutomationUi from "./index";
 import type { Run, SavedAutomation } from "./types.gen";
 
@@ -203,4 +204,9 @@ test.each([
 test("a deleted automation's view says it is gone", () => {
   page(["automation", "gone"]);
   expect(screen.getByText("Not found. It may have been deleted.")).toBeTruthy();
+});
+
+test("the manifest's page is for owners only and is the page the UI draws", () => {
+  expect(PAGES.map(({ id, guests }) => ({ id, guests }))).toEqual([{ id: "automations", guests: false }]);
+  expect(AutomationUi.pages.map((p) => p.id)).toEqual(["automations"]);
 });
