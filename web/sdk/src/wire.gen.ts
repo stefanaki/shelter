@@ -343,7 +343,7 @@ export interface CallMessage {
   type: "call";
   id: number | string;
   /**
-   * An entity id or a connection id.
+   * An entity id, a connection id, or a kernel operation's namespace (V6).
    */
   target: string;
   /**
