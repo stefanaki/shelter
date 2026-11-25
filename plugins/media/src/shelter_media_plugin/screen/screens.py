@@ -62,13 +62,10 @@ class Screens:
     def sync(self) -> None:
         """A screen for every TV, none for a TV that is gone."""
         tvs = {tv.id: tv for tv in self._hub.entities(Tv)}
-        plugin_of = {
-            connection: plugin.id
-            for plugin in self._hub.catalog.plugins()
-            for connection in plugin.connections
-        }
+        # Not `PluginInfo.connections`: it lists only connections that run or start.
+        plugins = {plugin.id for plugin in self._hub.catalog.plugins()}
         for tv in tvs.values():
-            local_id = screen_id(tv, plugin_of.get(tv.connection))
+            local_id = screen_id(tv, plugins)
             screen = self._screens.get(local_id)
             if screen is not None and screen.tv != tv.id:  # a client's own screen had the id
                 self._drop(screen)
