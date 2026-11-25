@@ -114,7 +114,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 36b | Spotify: the page and the cards | M | done (0442ae5) |
 | 37 | Webcam | S | done (92652d8) |
 | 38 | The audit: nothing dropped, nothing stale | M | todo |
-| 39a | Cutover: `shelter import-v2` | M | todo |
+| 39a | Cutover: `shelter import-v2` | M | done (2a98bab) |
 | 39b | Cutover: the checklist, `deploy`, and the run on the home | S | todo |
 
 41 slices. L slices are expected to split when they are sized (`/slice` step 2), so the
