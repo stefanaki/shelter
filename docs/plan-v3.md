@@ -107,7 +107,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 35a | Jellyfin: the library | M | done (50bd701) |
 | 35b | Jellyfin: the page and the card | M | todo |
 | 36a | Spotify: the account, the library, the players and the spectrum | L | done (e969644) |
-| 36b | Spotify: the page and the cards | M | todo |
+| 36b | Spotify: the page and the cards | M | done (0442ae5) |
 | 37 | Webcam | S | todo |
 | 38 | The audit: nothing dropped, nothing stale | M | todo |
 | 39 | Cutover | M | todo |
