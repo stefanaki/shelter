@@ -46,8 +46,9 @@ class Connections(Protocol):
         id."""
         ...
 
-    def enabled(self) -> list[str]:
-        """The enabled connections, in the order they were added."""
+    def active(self) -> list[str]:
+        """The connections that run or are starting: the running ones first, each part in
+        the order they were added."""
         ...
 
     def running(self, connection: str) -> Connection[Settings] | None:
@@ -95,14 +96,14 @@ class OperationCatalog:
             for connection, plugin in of.items()
             if self._connections.running(connection) is not None
         }
-        enabled = self._connections.enabled()
+        active = self._connections.active()
         return [
             PluginInfo(
                 plugin.id,
                 plugin.name,
                 plugin.guidance,
                 plugin.id in running,
-                tuple(connection for connection in enabled if of.get(connection) == plugin.id),
+                tuple(connection for connection in active if of.get(connection) == plugin.id),
             )
             for plugin in sorted(self._plugins.values(), key=lambda plugin: plugin.id)
         ]

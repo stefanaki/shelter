@@ -1,16 +1,7 @@
 // The library's Home: the first item to go on with as a hero, then the shelves, with
 // skeletons in their place while they load.
-import {
-  EmptyState,
-  ErrorState,
-  MediaHero,
-  MediaHeroSkeleton,
-  MediaRow,
-  MediaRowSkeleton,
-  Stack,
-  useMediaHome,
-  usePageRoute,
-} from "@shelter/sdk";
+import { MediaHero, MediaHeroSkeleton, MediaRow, MediaRowSkeleton, useMediaHome } from "@shelter/media";
+import { EmptyState, ErrorState, Stack, usePageRoute } from "@shelter/sdk";
 import { FilmStripIcon } from "@phosphor-icons/react";
 import { useT } from "./i18n";
 import { morePlace, useOpen } from "./nav";

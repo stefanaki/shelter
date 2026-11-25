@@ -306,8 +306,8 @@ An operation is a method of an entity or of a connection (V6).
   running target's state does not allow (`InvalidArguments`). A target that is down passes.
   `catalog.plugins()` lists every installed plugin (`PluginInfo`: id, name, its
   `guidance` for the agent, `running`, whether one of its connections runs now, and
-  `connections`, its enabled connections in the order they were added); the agent's prompt
-  carries the guidance of the running ones.
+  `connections`, those that run or are starting now, the running ones first, each part in
+  the order they were added); the agent's prompt carries the guidance of the running ones.
 - `catalog.form(op, caller=)` is the argument schema compiled into a `FormSpec` (core's
   form tree, which the SDK draws; the kernel compiles it): an entity argument is a choice of
   the entities of its type the caller sees, and a `OneOf` argument a choice of the values
@@ -488,8 +488,10 @@ stop, backoff (2 s doubling to 5 min), and health (`ok`, `degraded`, `error`) co
 place from the start status, failing jobs, processes, `health()` and the UI bundle. Rules
 are v2 §5.1. Every connection has a row and is added, disabled and removed the same way
 (V14). A plugin that makes sense only once refuses a second connection in `start()`: it
-runs as the first of `PluginInfo.connections` (§4.4) and refuses the others, so the first
-added that is enabled runs, and disabling it lets the next one start on its next attempt.
+starts only as the first of `PluginInfo.connections` (§4.4). So it refuses while another
+runs, and of two that start together the one added first wins. A connection that is
+disabled or removed starts the others of its plugin in `error` again at once, so one that
+refused does not wait out its backoff.
 
 The supervisor (`shelter.supervisor`) is the operations' `Connections` (§5.3), so it builds
 the one `Operations` and the `Proxies` they share with every connection's hub door, and the
@@ -620,12 +622,14 @@ Migration 0006 adds the entity's `name` and `guests` (the plugin's default) to
 ## 6. The media interfaces (`shelter-media`)
 
 ```python
-class StreamSource[S: State](Entity[S]):           # media.stream_source
+# Each type parameter has a default, the state model it is bound to:
+# StreamSourceS = TypeVar("StreamSourceS", bound=State, default=State)  (typing_extensions)
+class StreamSource(Entity[StreamSourceS]):         # media.stream_source
     async def stream(self, request: StreamRequest) -> Stream: ...  # abstract
     async def relay(self, path, query, headers) -> Relayed: ...    # optional; refuses
     async def streaming(self, status: StreamStatus) -> None: ...   # optional; default: nothing
 
-class Library[S: LibraryState](StreamSource[S]):   # media.library (v2's media.Source)
+class Library(StreamSource[LibraryS]):             # media.library (v2's media.Source)
     @query(...) async def browse(self, node=None, cursor=None, sort=None, ...) -> MediaPage
     @query(...) async def search(self, query, cursor=None, kinds=None) -> MediaPage
     @query(...) async def detail(self, item) -> MediaDetail        # optional
@@ -633,7 +637,7 @@ class Library[S: LibraryState](StreamSource[S]):   # media.library (v2's media.S
     async def image(self, ref: str, width: int | None) -> Image: ... # optional; refuses
     async def progress(self, item, position, state, session) -> None: ...  # optional
 
-class Player[S: PlayerState](Entity[S]):           # media.player
+class Player(Entity[PlayerS]):                     # media.player
     @action(...) async def play(self, item: Playable, caller: Caller, resume: bool = True) -> None
     @action(...) async def control(self, command: Command) -> None
     @action(...) async def seek(self, position: Position) -> None
@@ -717,7 +721,7 @@ connection's (V10); v2's `[agent] enabled` is the connection's own enabled state
   stops (`streaming: false` with the error that live pictures are off). v2's `[streams]`
   settings (the program, the ports, WebRTC's interfaces and addresses, the encoder) are the
   media connection's. A second media connection would run a second go2rtc on the same
-  ports, so it refuses to start while an earlier one is enabled (§5.1).
+  ports, so it refuses to start while another runs (§5.1).
 - **Feeds.** A source's feed is what `stream` gives for its own picture (`item` `None`). The
   plugin asks every stream source that is no library when it comes (`hub.watch`,
   `EntityAdded`), and again when a viewer asks for it: a source that cannot be watched now
@@ -735,9 +739,10 @@ connection's (V10); v2's `[agent] enabled` is the connection's own enabled state
   Each route checks that the caller may see the source, then calls `image` or `relay` on
   it, or the engine. A source may have to start a transcode, so the plugin gives the whole
   `stream` or `relay` call 30 s (v2's bound), through `hub.get(…, timeout=)`, however many
-  requests the source makes; `image` and `progress` keep the proxy's 10 s. The image cache and the header and type filters are v2's. A guest
-  sees a source that `hub.entities` lists for guests, and gets `NotFound` for any other,
-  also while its connection is down.
+  requests the source makes; the route's own bound is a little longer, so the client hears
+  that the relay lapsed. `image` and `progress` keep the proxy's 10 s. The image cache and
+  the header and type filters are v2's. A guest sees a source that `hub.entities` lists for
+  guests, and gets `NotFound` for any other, also while its connection is down.
 
 ### 7.3 Automations (v2 §6.1)
 

@@ -1,8 +1,9 @@
 // Jellyfin's watched state on an item (docs/ui.md U20): a check once played, and a bar for how
 // far it was watched.
-import { cn, type MediaItem } from "@shelter/sdk";
+import { cn } from "@shelter/sdk";
 import { CheckIcon } from "@phosphor-icons/react";
 import { useT } from "./i18n";
+import type { MediaItem } from "./types.gen";
 
 /** How far into an item: 0..1, or null if not started. */
 function progressOf(item: MediaItem): number | null {

@@ -306,15 +306,18 @@ def test_the_cache_keeps_no_image_over_a_quarter_of_its_limit() -> None:
     assert cache.get(("l", "large", None)) is None
 
 
-async def test_a_second_media_connection_runs_only_once_the_first_is_disabled(hub: Hub) -> None:
+async def test_a_second_media_connection_refuses_while_another_runs(hub: Hub) -> None:
     # Each would run its own go2rtc on the same ports.
     supervisor = hub.kernel.supervisor
     await supervisor.add("media", {}, connection="media_2")
     await hub.kernel.until_status("media_2", "error")
 
     assert (await supervisor.get("media_2")).problem == (
-        "only one media connection can run, and media is enabled"
+        "only one media connection can run, and media is on"
     )
     assert await hub.kernel.status("media") == "running"
     await supervisor.set_enabled("media", False)
     await hub.kernel.until_status("media_2", "running")
+    await supervisor.set_enabled("media", True)
+    await hub.kernel.until_status("media", "error")
+    assert await hub.kernel.status("media_2") == "running"

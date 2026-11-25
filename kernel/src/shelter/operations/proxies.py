@@ -1,6 +1,7 @@
 """Typed proxies (§4.4): another connection's entity, as an object of its interface's type."""
 
 import inspect
+import math
 import types
 from collections.abc import Awaitable, Callable
 from typing import ClassVar
@@ -37,6 +38,10 @@ class Proxies:
     def get[E: Entity[State]](
         self, cls: type[E], entity_id: str, *, timeout: float | None = None
     ) -> E:
+        """`timeout` bounds each call of a method that is no operation; it must be a finite
+        number of seconds above 0, or `PluginContractError`."""
+        if timeout is not None and not (math.isfinite(timeout) and timeout > 0):
+            raise PluginContractError(f"a proxy's timeout must be seconds above 0, not {timeout}")
         return self._proxy(self._class(cls), cls, entity_id, timeout)
 
     def all[E: Entity[State]](self, cls: type[E]) -> list[E]:

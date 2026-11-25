@@ -102,12 +102,12 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 31 | Media: the byte proxy | M | done (1276e39) |
 | 32a | Media: the engine, MJPEG and the snapshot | L | done (b321260) |
 | 32b | Media: WebRTC and MSE over GET | M | todo |
-| 33a | Media: the SDK members the screen needs | M | todo |
+| 33a | Media: the SDK members the screen needs | M | done (466e236) |
 | 33b | Media: the screen on a TV | L | todo |
 | 33c | Media: the screen in a web client | M | todo |
 | 34 | Media: the player in the shell and the TV app | L | todo |
 | 35a | Jellyfin: the library | M | done (50bd701) |
-| 35b | Jellyfin: the page and the card | M | todo |
+| 35b | Jellyfin: the page and the card | M | done (1df1969) |
 | 36a | Spotify: the account, the library, the players and the spectrum | L | done (e969644) |
 | 36b | Spotify: the page and the cards | M | done (0442ae5) |
 | 37 | Webcam | S | todo |
@@ -1228,7 +1228,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 
 ### 33c. Media: the screen in a web client
 - **Build:** a `Player` per web client on the `media.screen` channel, kept through a
-  reload and forgotten once its tab has gone.
+  reload and forgotten once its tab has gone. The players set `features` `streams`, `seek`
+  and `stop`, and `volume` and `muted` (v2's screen capabilities): a library's items find
+  their players by them.
 - **Architecture:** §7.2.
 - **From v2:** the web clients' part of `hub/…/screen/`, and its `ui/` (the card).
 - **Its UI:** a player entry of its own either sets `detail` or registers no card, so the
@@ -1270,6 +1272,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `SPOTIFY_FIXTURES` in `web/e2e/spotify.ts`, not a second copy, as both options may be on
   together and an id is sent once. "The command palette
   finds an entity" is in `web/e2e/shell.spec.ts` already; it drops from `player.spec.ts`.
+- **From 35b:** the fake hub's `jellyfin` option serves `film.webm` on the media connection's
+  stream route for `jellyfin.library` (`JELLYFIN_STREAM` in `web/e2e/jellyfin.ts`); the film
+  that `webPlayer: "film"` plays streams from it.
 - **From 14b:** v2's typegen wrote `webos/app/src/api.gen.ts` (`_TV_MODELS`: `HelloMsg`,
   `ChannelMsg`, the pairing bodies, `Stream` and the `screen` channel's `Hello`, `Report`
   and `Reply`). It returns with the TV app: a second `TypesFile` in
@@ -1305,7 +1310,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `e7a791c`), with `jellyfin.ts`'s results, page and artwork, and the stream route that
   serves `film.webm`.
 - **From 26:** `artwork()` is in `web/e2e/gallery.ts`; `jellyfin.ts` drops its own copy
-  and imports it.
+  and imports it. Done through the shared route: `gallery.ts`'s `MEDIA_ART` draws every
+  library's art with `artwork()`, so `jellyfin.ts` needs no import.
 
 ### 36a. Spotify: the account, the library, the players and the spectrum
 - **Build:** the plugin's Python. The account with login as a setup action

@@ -141,10 +141,10 @@ class StreamStatus(Value):
 
 
 # A default, so the interface named alone (`hub.get(StreamSource, …)`) has its own state model.
-SourceState = TypeVar("SourceState", bound=State, default=State)
+StreamSourceS = TypeVar("StreamSourceS", bound=State, default=State)
 
 
-class StreamSource(Entity[SourceState]):
+class StreamSource(Entity[StreamSourceS]):
     """Anything a player can play from. A library streams its items; a camera its
     picture."""
 

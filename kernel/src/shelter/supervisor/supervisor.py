@@ -71,7 +71,6 @@ class Supervisor:
         self._backoff = backoff or Backoff()
         # Connection id -> plugin id, of every stored connection.
         self._known: dict[str, str] = {}
-        self._disabled: set[str] = set()
         # Each until its task has ended, also after a stop whose caller was cancelled.
         self._supervised: dict[str, Supervised] = {}
         self._group: asyncio.TaskGroup | None = None
@@ -140,9 +139,15 @@ class Supervisor:
     def plugins(self) -> Mapping[str, str]:
         return dict(self._known)
 
-    def enabled(self) -> list[str]:
-        """In the order they were added."""
-        return [connection for connection in self._known if connection not in self._disabled]
+    def active(self) -> list[str]:
+        """The connections that run or are starting: the running ones first, each part in
+        the order they were added."""
+        statuses = {
+            connection: supervised.status for connection, supervised in self._supervised.items()
+        }
+        ordered = [connection for connection in self._known if connection in statuses]
+        running = [c for c in ordered if statuses[c] == "running"]
+        return running + [c for c in ordered if statuses[c] == "starting"]
 
     def running(self, connection: str) -> Connection[Settings] | None:
         supervised = self._supervised.get(connection)
@@ -185,8 +190,6 @@ class Supervisor:
             self._known[row.id] = plugin
             if enabled:
                 self._start(row.id, installed, row.settings)
-            else:
-                self._disabled.add(row.id)
             self._changed(row.id)
             return row.id
 
@@ -219,14 +222,13 @@ class Supervisor:
                 return
             await self._rows.set_enabled(connection, enabled)
             if enabled:
-                self._disabled.discard(connection)
                 self._registry.enabled(connection)
                 await self._start_row(connection)
             else:
-                self._disabled.add(connection)
                 await self._stop(connection)
                 self._registry.disabled(connection)
                 await stop_processes(self._runner, connection)
+                await self._retry_others(row.plugin, connection)
             self._changed(connection)
 
     async def set_guests(self, entity_id: str, guests: bool | None) -> None:
@@ -260,8 +262,8 @@ class Supervisor:
             # Before the row goes: a flush between would write its last states back.
             self._registry.forget(connection)
             await self._rows.remove(connection)
-            del self._known[connection]
-            self._disabled.discard(connection)
+            plugin = self._known.pop(connection)
+            await self._retry_others(plugin, connection)
             self._changed(connection)
 
     async def _load(self) -> None:
@@ -272,10 +274,17 @@ class Supervisor:
             if plugin is None:
                 log.warning("connection %s: plugin %s is not installed", row.id, row.plugin)
             if not row.enabled:
-                self._disabled.add(row.id)
                 self._registry.disabled(row.id)
             elif plugin is not None:
                 self._start(row.id, plugin, row.settings)
+
+    async def _retry_others(self, plugin: str, gone: str) -> None:
+        """Start again at once the connections of `plugin` in `error`: one may have refused
+        because `gone` ran (§5.1), and its backoff may be minutes."""
+        for connection, of in list(self._known.items()):
+            supervised = self._supervised.get(connection)
+            if of == plugin and connection != gone and supervised and supervised.status == "error":
+                await self._start_row(connection)
 
     async def _row(self, connection: str) -> StoredConnection:
         row = await self._rows.get(connection)

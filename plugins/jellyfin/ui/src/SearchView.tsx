@@ -1,25 +1,12 @@
 // Search: the toolbar's hits as the person types, and the results place. Its chips pick a
 // kind; All shows each kind as a shelf, and one kind is a grid that pages.
-import {
-  Choices,
-  EmptyState,
-  formatNumber,
-  MediaRow,
-  MediaRowSkeleton,
-  PageHeader,
-  SearchHits,
-  shapeOf,
-  Stack,
-  useLocale,
-  useMediaSearch,
-  usePageRoute,
-  type MediaItem,
-  type MediaList,
-} from "@shelter/sdk";
+import { MediaRow, MediaRowSkeleton, SearchHits, shapeOf, useMediaSearch, type MediaList } from "@shelter/media";
+import { Choices, EmptyState, formatNumber, PageHeader, Stack, useLocale, usePageRoute } from "@shelter/sdk";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useT } from "./i18n";
 import { Items } from "./LibraryView";
 import { useOpen, useSource } from "./nav";
+import type { MediaItem } from "./types.gen";
 import { marks } from "./WatchedMarks";
 
 const HITS = 6;

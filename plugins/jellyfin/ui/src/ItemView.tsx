@@ -1,32 +1,15 @@
 // One item's detail (docs/ui.md §10.2), under the way to it and a Back to its parent: a film
 // or an episode with Resume and From the start; a series or a season with its next episode
 // and its episodes by season; a collection with its contents. Each can be marked watched.
-import {
-  Button,
-  clock,
-  EmptyState,
-  ErrorState,
-  Inline,
-  MediaArt,
-  MediaDetailSkeleton,
-  MediaGrid,
-  PageHeader,
-  Section,
-  shapeOf,
-  Stack,
-  Text,
-  useAction,
-  useMediaDetail,
-  usePageRoute,
-  type MediaDetail,
-  type MediaItem,
-  type MediaSection,
-} from "@shelter/sdk";
+import { clock, media, MediaArt, MediaDetailSkeleton, MediaGrid, shapeOf, useMediaDetail } from "@shelter/media";
+import { Button, EmptyState, ErrorState, Inline, PageHeader, Section, Stack, Text, usePageRoute } from "@shelter/sdk";
 import { ArrowCounterClockwiseIcon, CheckIcon, FilmStripIcon, PlayIcon } from "@phosphor-icons/react";
 import { useEffect } from "react";
 import { useT, type Translate } from "./i18n";
+import { jellyfin } from "./operations";
 import { crumbsOf, isLibrary, placeOf, useOpen } from "./nav";
 import { episodeCode, Seasons } from "./Seasons";
+import type { MediaDetail, MediaItem, MediaSection } from "./types.gen";
 import { marks } from "./WatchedMarks";
 
 const PEOPLE = 12;
@@ -49,7 +32,6 @@ export function ItemView({
 }) {
   const t = useT();
   const detail = useMediaDetail(source, item);
-  const call = useAction();
   const route = usePageRoute();
   const library = detail.data?.parents?.find((p) => isLibrary(p.id))?.id;
   useEffect(() => {
@@ -67,10 +49,10 @@ export function ItemView({
   const d = detail.data;
   const parents = d.parents ?? [];
   const play = (what: MediaItem, resume: boolean) => {
-    if (player) void call("media.play", { player, item: what.id, resume }).catch(() => undefined);
+    if (player) void media.call(player, "media.player.play", { item: what.id, resume }).catch(() => undefined);
   };
   const setPlayed = (what: MediaItem, played: boolean) =>
-    void call("jellyfin.set_played", { source, item: what.id, played }).then(detail.reload, () => undefined);
+    void jellyfin.call(source, "jellyfin.library.set_played", { item: what.id, played }).then(detail.reload, () => undefined);
   const seasons = (d.sections ?? []).filter(isSeason);
   const nextUp = d.sections?.find((s) => s.id === "nextup")?.items[0];
   const contents = d.sections?.find((s) => s.id === "contents");

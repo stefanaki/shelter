@@ -178,7 +178,20 @@ HELLO = Plugin("hello", "Hello", Hello, types=[Lamp, Meter])
 PICKY = Plugin("picky", "Picky", Picky)
 SLOW = Plugin("slow", "Slow", Hello, types=[Lamp, Meter], start_timeout=0.05)
 LEAKY = Plugin("leaky", "Leaky", Leaky)
-PLUGINS = [HELLO, PICKY, SLOW, LEAKY]
+
+
+class Solo(Connection[Settings]):
+    """A plugin that makes sense only once (§5.1)."""
+
+    async def start(self) -> None:
+        plugins = self.hub.catalog.plugins()
+        active = next(p.connections for p in plugins if p.id == "solo")
+        if active[0] != self.id:
+            raise ConnectionUnavailable(f"{active[0]} runs")
+
+
+SOLO = Plugin("solo", "Solo", Solo)
+PLUGINS = [HELLO, PICKY, SLOW, LEAKY, SOLO]
 
 
 async def stored(kernel: Kernel, connection: str, key: str) -> JsonValue:
@@ -532,3 +545,24 @@ def test_backoff_doubles_up_to_its_limit() -> None:
     backoff = Backoff(base=2, max=10)
 
     assert [backoff.delay(n) for n in (1, 2, 3, 4, 5000)] == [2, 4, 8, 10, 10]
+
+
+async def test_a_plugin_that_runs_once_refuses_while_another_of_its_connections_runs(
+    tmp_path: Path,
+) -> None:
+    async with supervising(tmp_path, PLUGINS, backoff=Backoff(base=60, max=60)) as kernel:
+        supervisor = kernel.supervisor
+        await kernel.start("solo", "one", Solo)
+        await supervisor.add("solo", {}, connection="two")
+        await kernel.until_status("two", "error")
+        assert (await supervisor.get("two")).problem == "one runs"
+
+        # It need not wait out its backoff.
+        await supervisor.set_enabled("one", False)
+        await kernel.until_status("two", "running")
+        await supervisor.set_enabled("one", True)
+        await kernel.until_status("one", "error")
+        assert (await supervisor.get("one")).problem == "two runs"
+
+        await supervisor.remove("two")
+        await kernel.until_status("one", "running")

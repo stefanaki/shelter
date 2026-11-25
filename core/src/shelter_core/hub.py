@@ -68,9 +68,10 @@ class EntityInfo:
 
 @dataclass(frozen=True, slots=True)
 class PluginInfo:
-    """An installed plugin. `running`: one of its connections runs now. `connections`: its
-    enabled connections, running or not, in the order they were added; so a plugin that
-    makes sense only once runs as the first and refuses the others in `start()`."""
+    """An installed plugin. `running`: one of its connections runs now. `connections`: those
+    that run or are starting now, the running ones first, each part in the order they were
+    added. So a plugin that makes sense only once starts only as the first of them, and
+    refuses in `start()` otherwise."""
 
     id: str
     name: str
@@ -193,7 +194,8 @@ class Hub(Protocol):
         """A proxy to another connection's entity. It finds the entity at each call, and
         raises `ConnectionUnavailable` while the entity's connection is down. Its calls run
         as the hub: an owner, with no confirmation. An operation keeps its own bound;
-        `timeout` bounds each call of a method that is no operation (default 10 s)."""
+        `timeout` bounds each call of a method that is no operation (default 10 s); one that
+        is not a finite number of seconds above 0 raises `PluginContractError`."""
         ...
 
     def all[E: Entity[State]](self, type: type[E]) -> list[E]:
