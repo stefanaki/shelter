@@ -5,10 +5,10 @@ import { pwa } from "./scripts/pwa.mjs";
 
 export default defineConfig({
   plugins: [react(), tailwind(), pwa()],
+  build: { chunkSizeWarningLimit: 2048 },
   server: {
     proxy: {
       "/api": { target: "http://127.0.0.1:8080", ws: true },
-      // A connection's routes (architecture §5.4).
       "/c/": { target: "http://127.0.0.1:8080" },
     },
   },

@@ -50,9 +50,6 @@ beforeEach(() => {
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(
     () => undefined,
   );
-  vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(
-    () => undefined,
-  );
   vi.spyOn(HTMLMediaElement.prototype, "canPlayType").mockReturnValue("");
   act(() => {
     screenClient.hubMessage(HELLO);
