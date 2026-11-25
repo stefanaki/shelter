@@ -15,8 +15,11 @@ export function Agent() {
   const online = useHub((s) => s.status === "online");
   const connection = useHub((s) => agentConnection(s.connections));
   const info = useAgent((s) => s.info);
-  const [facts, setFacts] = useState<Fact[]>([]);
-  const [conversations, setConversations] = useState<ConversationOut[]>([]);
+  const [loadedFacts, setFacts] = useState<Fact[]>([]);
+  const [loadedConversations, setConversations] = useState<ConversationOut[]>([]);
+  // What a stopped agent connection left loaded is no longer there to change.
+  const facts = connection === null ? [] : loadedFacts;
+  const conversations = connection === null ? [] : loadedConversations;
   // The target stays set while the dialog closes, so its title does not empty mid-fade.
   const [deleting, setDeleting] = useState<ConversationOut | null>(null);
   const [asking, setAsking] = useState(false);
