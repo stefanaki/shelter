@@ -1,5 +1,5 @@
-"""What the streams plugin asks of the machine: programs on the PATH, the H.264 encoder that
-works here, and the addresses WebRTC offers. `Machine` is the command seam tests replace."""
+"""What the engine asks of the machine: programs on the PATH, the H.264 encoder that works
+here, and the addresses WebRTC offers. `Machine` is the command seam tests replace."""
 
 import asyncio
 import json
@@ -76,7 +76,6 @@ async def encoder_works(machine: Machine, encoder: Encoder) -> bool:
 
 
 async def choose_encoder(machine: Machine, wanted: Encoder | Literal["auto"] = "auto") -> Encoder:
-    """`auto`: the first hardware encoder that works, else libx264. Otherwise `wanted`."""
     if wanted != "auto":
         return wanted
     for encoder in HARDWARE:

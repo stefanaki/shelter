@@ -43,6 +43,7 @@ def test_every_shipped_plugin_is_installed() -> None:
         "automation",
         "k8s",
         "lgtv",
+        "media",
         "news",
         "pipewire",
         "spotify",

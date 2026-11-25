@@ -508,10 +508,11 @@ last state, so `hub.entities` lists it and the catalog can check a saved call wh
 connection is down.
 
 An entity stays known while its connection is down. While the connection is enabled but
-not running, its entities stay listed: `restored` until it adds them, `offline` once it
-has stopped. When it starts again, an entity it adds starts from its last state; once the
-start is complete, the entities it did not add again leave (`EntityRemoved`), and so do
-their saved states. While the connection is disabled, its entities are not listed
+not running, its entities stay listed: `restored` until it adds them, `offline` once an
+attempt has stopped, also those it did not add, as after a start that failed. When it
+starts again, an entity it adds starts from its last state; once the start is complete,
+the entities it did not add again leave (`EntityRemoved`), and so do their saved states.
+While the connection is disabled, its entities are not listed
 (`EntityRemoved`), but `state` still answers for them and their saved states are kept, as
 v2; enabling it brings them back as `restored`. Removing a connection removes all of its
 entities and their saved states. `EntityAdded` comes each time an entity is listed again:
@@ -696,7 +697,21 @@ connection's (V10); v2's `[agent] enabled` is the connection's own enabled state
   through `hub.get(StreamSource, …).stream(request)`, and reports progress to the library.
 - **The engine.** A `Feed` goes through go2rtc (`self.processes`), and the player gets a
   live stream under the plugin's routes. The engine starts with the first feed. It calls
-  `streaming(status)` on the source as viewers come and go.
+  `streaming(status)` on the source as viewers come and go, and when the media connection
+  stops (`streaming: false` with the error that live pictures are off). v2's `[streams]`
+  settings (the program, the ports, WebRTC's interfaces and addresses, the encoder) are the
+  media connection's.
+- **Feeds.** A source's feed is what `stream` gives for its own picture (`item` `None`). The
+  plugin asks every stream source that is no library when it comes (`hub.watch`,
+  `EntityAdded`), and again when a viewer asks for it: a source that cannot be watched now
+  raises, and the viewer gets its error, while its feed stays in go2rtc. A changed feed
+  reaches go2rtc before the viewer's request. Changes reach go2rtc after 1 s of quiet, since
+  each change restarts it.
+- **First start.** The hub sends no signal that every connection has started. The first sync
+  waits until no stream source that `hub.entities` lists is `restored` (its connection has
+  added it again, or an attempt has stopped: §5.2), at most 20 s. A viewer who asks before
+  then waits for that first sync. So after a hub restart go2rtc gets the whole list at
+  once, and keeps running with its viewers when the list is the same.
 - **The byte proxy.** Routes `image/<library>/<ref>?w=<width>`, `stream/<source>/<path>`
   and `live/…`, for guests too. A live picture keeps v2's three transports and their order
   in the browser (WebRTC, then MSE, then MJPEG), and the snapshot; the TV app uses MSE.
