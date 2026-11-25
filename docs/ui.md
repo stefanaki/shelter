@@ -1,9 +1,9 @@
-# Shelter v2 — UI
+# Shelter v3 — UI
 
-Status: agreed with the owner on 2026-11-20. This document is the contract for the shell
-(`web/`), `@shelter/sdk` (`web/sdk/`) and every plugin UI, as `docs/architecture.md` is for
-the hub. The build order is slices 24–30 in `docs/plan.md`. When code and document disagree,
-fix one of them on purpose.
+Status: agreed with the owner on 2026-11-20 for v2, and edited in place for v3 (the
+architecture §8). This document is the contract for the shell (`web/`), `@shelter/sdk`
+(`web/sdk/`) and every plugin UI, as `docs/architecture.md` is for the hub. The build order
+is `docs/plan.md`. When code and document disagree, fix one of them on purpose.
 
 The UI is a redesign, not a refactor. Each slice re-implements its area from this document.
 Code from the current UI survives only where it is logic with no look (the hub store, the

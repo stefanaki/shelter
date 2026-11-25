@@ -1,4 +1,4 @@
-"""Each row of the step table in `docs/plan-v3.md` slice 39: a v2 step `{op, args}` as the
+"""Each row of the step table in `docs/plan.md` slice 39: a v2 step `{op, args}` as the
 v3 `Call` it becomes."""
 
 import re
@@ -229,7 +229,7 @@ def test_a_row_of_the_table_becomes_its_call(
     assert Steps(CONNECTIONS).call(op, args) == call
 
 
-PLAN = Path(__file__).parents[2] / "docs" / "plan-v3.md"
+PLAN = Path(__file__).parents[2] / "docs" / "plan.md"
 
 
 def plan_table_operations() -> set[str]:

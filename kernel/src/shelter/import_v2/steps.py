@@ -1,5 +1,5 @@
 """A v2 step `{op, args}` as a v3 `Call` (§10): its target is the v2 operation's entity
-argument, or its connection, and its op is the v3 id. `docs/plan-v3.md` slice 39 holds the
+argument, or its connection, and its op is the v3 id. `docs/plan.md` slice 39 holds the
 table."""
 
 from collections.abc import Mapping

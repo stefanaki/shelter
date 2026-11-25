@@ -1,18 +1,19 @@
 # Parity: v2 to v3
 
-This is the audit of slice 38a (`docs/plan-v3.md`, rule 2): every section of v2's
+This is the audit of slice 38a (`docs/plan.md`, rule 2): every section of v2's
 `docs/architecture.md` and `docs/ui.md`, every v2 test file and every v2 e2e spec, as they
-are on `main`, matched to the v3 code and test that covers it. A row is open only while
-its function has no v3 test and no row in the architecture §11. No row is open. §6 is the
-audit of slice 38c: each decision and section of `docs/architecture-v3.md` against the v3
-code.
+are at `8a05c5b` (`main` before the cutover), matched to the v3 code and test that covers
+it. A row is open only while its function has no v3 test and no row in the architecture
+§11. No row is open. §6 is the audit of slice 38c: each decision and section of
+`docs/architecture.md` against the v3 code.
 
 On the home (`docs/cutover.md`, "Check each row"), the rows to check by hand are those of
 §1 and §2: each is a function a person, the agent or a plugin uses. `make check` runs the
 tests of §3 and §5.
 
-The v2 documents are read with `git show main:docs/architecture.md` and
-`git show main:docs/ui.md`. A v2 test case is matched in one of two ways:
+A v2 document or file is read at that commit, for example
+`git show 8a05c5b:docs/architecture.md` or `git show 8a05c5b:hub/tests/test_hub.py`. A v2
+test case is matched in one of two ways:
 
 - **By name.** A v3 test has the same name. Most ported tests kept theirs.
 - **By hand.** §5 lists every other case: the v3 test of its behaviour, or the row of the
@@ -82,7 +83,7 @@ The §11 rows are named in §5 by these short names:
 | §7 Deploy | §5.7: backup, the service and Tailscale as v2; every v2 `Makefile` target is back (`deploy`, `tv`, `tv-install` among them); `docs/cutover.md` | `kernel/src/shelter/backup.py`, `service.py`, `tailscale.py`, `Makefile` | `kernel/tests/test_backup.py`, `kernel/tests/test_service.py` |
 | §8 Testing | §9 | `plugins/media/tests/live_doubles.py` | `tests/test_dependencies.py` |
 | §9 What goes away from v1 | — (v1 was replaced by v2) | — | — |
-| §10 Next | — (replaced by `docs/plan-v3.md`) | — | — |
+| §10 Next | — (replaced by `docs/plan.md`) | — | — |
 
 ## 2. v2's `docs/ui.md`
 
@@ -310,7 +311,7 @@ None. `shelter import-v2` (slice 39a) has no v2 test to match: it is new in v3. 
 of v2's migrations 0002 to 0004 (`automations`, `automation_runs`, `agent_sessions`,
 `agent_runs`, `agent_facts`, `push_subscriptions`), every v2 section (`[llm]`, `[agent]`,
 `[automation]`, `[streams]`, `[screen]`, `[notify]`), and each row of the step table in
-slice 39's entry of `docs/plan-v3.md`.
+slice 39's entry of `docs/plan.md`.
 
 ## 5. Cases matched by hand
 
@@ -1030,7 +1031,7 @@ slice 39's entry of `docs/plan-v3.md`.
 
 ## 6. The architecture against the code
 
-Slice 38c checked each decision V1–V18 and each section of `docs/architecture-v3.md` against
+Slice 38c checked each decision V1–V18 and each section of `docs/architecture.md` against
 the code. Each row names the code and a test that pins it. "Fixed" names a difference the
 slice found and the side it changed.
 
