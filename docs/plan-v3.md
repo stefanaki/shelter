@@ -1166,6 +1166,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   so `stream`, and the `stream/` route's `relay`, now give up after 10 s where v2 waited
   30 s. Decide how a source's slow start gets its 30 s back, and update
   `STREAM_TIMEOUT` in `plugins/media/src/shelter_media_plugin/connection.py` with it.
+- **From 35a:** Jellyfin waits up to 15 s (`shelter_jellyfin.server.TIMEOUT`) for
+  `PlaybackInfo` in `stream` and for a relayed URL's first answer, longer than the proxy's
+  10 s. The 30 s decided here covers both.
 - **From 31:** an entity class defined in the media plugin passes `package="media"`, so its
   type id is `media.*`, not `media_plugin.*` (the module is `shelter_media_plugin`).
 - **From 31:** give the media interfaces' type parameters a default
@@ -1222,6 +1225,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `film.webm`.
 - **Done when:** its tests and the e2e spec pass; the hub finds its UI
   (v2's `test_the_hub_finds_the_plugin_and_its_ui`).
+- **From 35a:** v2's `test_the_library_page_reaches_a_guest_with_the_library` returns
+  here: the page's manifest entry lets guests in, and a guest's `sync` lists it.
+  Watched marks call `jellyfin.library.set_played` on the library (v2's `jellyfin.set_played`).
 - **From 16c:** the fake hub's `jellyfin` option returns (v2's `web/e2e/hub.ts`, in git at
   `e7a791c`), with `jellyfin.ts`'s results, page and artwork, and the stream route that
   serves `film.webm`.
@@ -1321,3 +1327,4 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   | `{op: "audio.connect", args: {output: <id>, connected}}` | `Call(target=<id>, op="media.audio_output.connect", args={connected})`; the `output` argument goes |
   | `{op: "pipewire.scan_bluetooth", args: {bluetooth: <id>, …}}` | `Call(target=<id>, op="pipewire.bluetooth.scan", args={…})`; the `bluetooth` argument goes, `seconds` stays |
   | `{op: "pipewire.add_bluetooth", args: {bluetooth: <id>, …}}` | `Call(target=<id>, op="pipewire.bluetooth.add", args={…})`; the `bluetooth` argument goes, `address` and `name` stay |
+  | `{op: "jellyfin.set_played", args: {source: <id>, item, played}}` | `Call(target=<id>, op="jellyfin.library.set_played", args={item, played})`; the `source` argument goes |
