@@ -11,6 +11,7 @@ members = [
     "shelter-k8s",
     "shelter-lgtv",
     "shelter-media",
+    "shelter-media-plugin",
     "shelter-news",
     "shelter-notify",
     "shelter-pipewire",
@@ -1506,6 +1507,33 @@ dependencies = [
 requires-dist = [
     { name = "pydantic", specifier = ">=2.9" },
     { name = "shelter-core", editable = "core" },
+]
+
+[[package]]
+name = "shelter-media-plugin"
+version = "0.1.0"
+source = { editable = "plugins/media" }
+dependencies = [
+    { name = "shelter-core" },
+    { name = "shelter-media" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "httpx" },
+    { name = "shelter" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "shelter-core", editable = "core" },
+    { name = "shelter-media", editable = "interfaces/media" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "httpx", specifier = ">=0.28.1" },
+    { name = "shelter", editable = "kernel" },
 ]
 
 [[package]]

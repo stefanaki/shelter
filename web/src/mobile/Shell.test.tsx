@@ -30,7 +30,10 @@ beforeEach(() => {
   useHub.getState().setLocale("en");
 });
 
-afterEach(() => useConnectionForTests(null));
+afterEach(() => {
+  useConnectionForTests(null);
+  useAgent.setState(useAgent.getInitialState(), true);
+});
 
 describe("the command palette", () => {
   const openPalette = () => fireEvent.keyDown(window, { key: "k", metaKey: true });

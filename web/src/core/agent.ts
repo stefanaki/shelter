@@ -3,49 +3,13 @@
 // run's events and the client's status come back, and a confirmation is the hub's request.
 import { create } from "zustand";
 import { plainText, type ChannelMessage, type ConnectionOut, type Locale } from "@shelter/sdk";
-import type {
-  AgentEvent,
-  AgentMessage,
-  AgentRequest,
-  AgentRunOut,
-  ConfirmAnswer,
-  Reason,
-  RunOutcome,
-  Shown,
-  Step,
-} from "./agent.gen";
+import type { AgentEvent, AgentMessage, AgentRequest, ConfirmAnswer, Reason } from "./agent.gen";
 import type { Translate } from "./i18n";
+import { fromRun, isFor, withEvent, type ChatTurn } from "./turns";
 
 const AGENT_PLUGIN = "agent";
 const CHAT = "chat";
 const READ_ALOUD_KEY = "shelter.readAloud";
-
-/** A tool call. Only a saved run has its `result`: the live event does not carry it. */
-export type ChatStep = Pick<Step, "call" | "target" | "op" | "args" | "status" | "error"> & { result?: string | null };
-
-export interface Confirm {
-  /** The hub's id of its request, which the answer names. */
-  request: number;
-  call: string;
-  target: string | null;
-  op: string;
-  args: Record<string, unknown>;
-  description: string;
-}
-
-export interface ChatTurn {
-  key: string; // ours; sent as the request id and echoed back as `request`
-  run: string | null; // the hub's id, once it started
-  request: string;
-  spoken: boolean;
-  aloud: boolean; // the reply is read out when it arrives
-  text: string;
-  steps: ChatStep[];
-  shown: Shown[];
-  confirm: Confirm | null; // waiting for the person
-  outcome: RunOutcome | null; // null while it runs
-  error: string | null;
-}
 
 export interface AgentInfo {
   available: boolean;
@@ -55,8 +19,7 @@ export interface AgentInfo {
   model: string | null;
 }
 
-/** No agent connection runs. */
-const OFF: AgentInfo = { available: false, reason: null, model: null };
+const NO_AGENT: AgentInfo = { available: false, reason: null, model: null };
 
 export interface AgentState {
   /** The running agent connection whose channel the store uses; null when none runs. */
@@ -101,7 +64,6 @@ export function agentConnection(connections: ConnectionOut[]): string | null {
   return connections.find((c) => c.plugin === AGENT_PLUGIN && c.status === "running")?.id ?? null;
 }
 
-/** The chat channel of the agent connection `connection`. */
 export function agentChannel(connection: string | null): string | null {
   return connection === null ? null : `${connection}.${CHAT}`;
 }
@@ -119,23 +81,6 @@ function savedReadAloud(): boolean {
   } catch {
     return false;
   }
-}
-
-/** A saved request, drawn like one that just ran. */
-export function fromRun(run: AgentRunOut): ChatTurn {
-  return {
-    key: run.id,
-    run: run.id,
-    request: run.request,
-    spoken: run.spoken,
-    aloud: false,
-    text: run.reply,
-    steps: run.steps,
-    shown: run.shown,
-    confirm: null,
-    outcome: run.outcome,
-    error: run.error || null,
-  };
 }
 
 export function createAgentStore(deps: Deps) {
@@ -167,62 +112,14 @@ export function createAgentStore(deps: Deps) {
     };
 
     const event = (message: AgentEvent, id: number | null) => {
-      const mine = (t: ChatTurn) => (message.run ? t.run === message.run : t.key === message.request);
-      switch (message.event) {
-        case "started":
-          update((t) => t.key === message.request, (t) => ({ ...t, run: message.run }));
-          if (message.session) set({ session: message.session });
-          break;
-        case "text":
-          update(mine, (t) => ({ ...t, text: t.text + (message.text ?? "") }));
-          break;
-        case "step": {
-          const step: ChatStep = {
-            call: message.call ?? "",
-            target: message.target,
-            op: message.op ?? "",
-            args: message.args ?? {},
-            status: message.status ?? "running",
-            error: message.error,
-          };
-          update(mine, (t) => ({
-            ...t,
-            // Text written before a tool call is a separate line from what follows.
-            text: t.text && !t.text.endsWith("\n") ? `${t.text}\n` : t.text,
-            confirm: t.confirm?.call === step.call ? null : t.confirm,
-            steps: t.steps.some((s) => s.call === step.call)
-              ? t.steps.map((s) => (s.call === step.call ? step : s))
-              : [...t.steps, step],
-          }));
-          break;
-        }
-        case "confirm": {
-          // Without the request's id there is no answering it; the hub's wait denies the call.
-          if (id === null) break;
-          const confirm: Confirm = {
-            request: id,
-            call: message.call ?? "",
-            target: message.target,
-            op: message.op ?? "",
-            args: message.args ?? {},
-            description: message.description ?? "",
-          };
-          update(mine, (t) => ({ ...t, confirm }));
-          break;
-        }
-        case "show":
-          update(mine, (t) => ({ ...t, shown: [...t.shown, { entities: message.entities ?? [] }] }));
-          break;
-        case "done": {
-          const turn = get().turns.find(mine);
-          if (!turn) break;
-          const text = (message.answer ?? turn.text).trim();
-          update(mine, (t) => ({ ...t, text, confirm: null, outcome: message.outcome ?? "error", error: message.error }));
-          set({ busy: false });
-          if (turn.aloud && message.outcome === "ok" && text) deps.speak?.(plainText(text), deps.locale());
-          break;
-        }
-      }
+      const turns = withEvent(get().turns, message, id);
+      set({ turns });
+      if (message.event === "started" && message.session) set({ session: message.session });
+      if (message.event !== "done") return;
+      const turn = turns.find((t) => isFor(t, message));
+      if (!turn) return;
+      set({ busy: false });
+      if (turn.aloud && message.outcome === "ok" && turn.text) deps.speak?.(plainText(turn.text), deps.locale());
     };
 
     return {
@@ -310,7 +207,7 @@ export function createAgentStore(deps: Deps) {
         if (known && connection === get().connection) return;
         known = true;
         lost();
-        set({ connection, info: connection === null ? OFF : null, session: null });
+        set({ connection, info: connection === null ? NO_AGENT : null, session: null });
         if (wanted && ready) post({});
       },
 

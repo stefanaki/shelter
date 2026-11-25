@@ -386,9 +386,10 @@ desktop / tablet (md and up)                 phone
 - **Command palette:** ⌘K (Ctrl K), or the header's search button: an icon on the phone,
   a search field look with the shortcut from `md`. shadcn Command over pages, entities
   (opens the detail, with the icon of the entry that draws it), scenes (runs them) and
-  "Ask…" (starts a chat; for an owner while an agent connection runs). Guests get pages and the entities and scenes they see. On the
-  phone it is `h-dvh` tall, so the on-screen keyboard does not cover the results where the
-  browser resizes the page for it (§5); from `md` it is a dialog held near the top.
+  "Ask…" (starts a chat; for an owner while an agent connection runs). Guests get pages
+  and the entities and scenes they see. On the phone it is `h-dvh` tall, so the on-screen
+  keyboard does not cover the results where the browser resizes the page for it (§5); from
+  `md` it is a dialog held near the top.
 - **Toasts:** Sonner, for operation results and errors, pairing requests (owner) and push
   messages in the foreground. The connection banner stays a fixed line under the header.
 - **History marks.** The shell marks each history entry in `history.state` with the plugin
@@ -627,12 +628,14 @@ desktop / tablet (md and up)                 phone
   in a toast.
 - The automation editor uses the same Form pieces (U12), at a form's width. A step's arguments
   (`StepOperation.form`) and a wait are a `SchemaForm` in a `FormDialog`, the action's
-  choice on its first screen; the name, triggers and conditions are labelled inputs on the
-  draft, each trigger and condition a `ListRow` holding its fields. The editor names each
-  entity option "Name (id)", adds a stored choice the options lack (an entity of a stopped
-  connection), and keeps a stored argument the form lacks (`connection` while one of two is
-  stopped), so an untouched step saves as it was. When `automation.save` refuses a step's
-  arguments, the editor opens that step's dialog with the issues on their fields.
+  choice and its target's (`StepOperation.targets`) on its first screen; an action with one
+  target takes it. The name, triggers and conditions are labelled inputs on the draft, each
+  trigger and condition a `ListRow` holding its fields. An event trigger picks an entity
+  that emits events, one of its types' events (`automation.events`), and the fields it must
+  match, from the paths of the event's schema. The editor names each entity option "Name
+  (id)", and adds a stored action, target or choice the options lack (of a stopped
+  connection), so an untouched step saves as it was. When `automation.save` refuses a
+  step's arguments, the editor opens that step's dialog with the issues on their fields.
 - Owner-only operations with `confirm` ask through `ConfirmDialog`.
 
 ### 8.6 The player
