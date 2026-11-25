@@ -1,16 +1,23 @@
 // Watching a live picture over WebRTC (architecture §7.2): receive-only video and sound.
-// Non-trickle: the offer goes to the hub once ICE gathering is done, so it's one request;
-// the hub hands it to go2rtc and returns the answer. The media then flows straight from
-// go2rtc's WebRTC port, encrypted.
-import { http } from "@shelter/sdk";
+// Non-trickle: the offer goes to the hub once ICE gathering is done, so it's one call of the
+// media connection's `media.webrtc`; the hub hands it to go2rtc and returns the answer. The
+// media then flows straight from go2rtc's WebRTC port, encrypted.
+import { operations } from "@shelter/sdk";
 
 const GATHER_MS = 2000; // on a LAN or tailnet, host candidates are there at once
 
-/** Plays the live picture whose offer goes to `url` in `video`. Resolves once the picture
- * plays, with a function that stops it; rejects if it can't. `onLost` is called if the
- * connection drops later. */
+// The media plugin's operation. The plugin has no UI package, so typegen writes no map of it.
+interface LiveOperations {
+  "media.webrtc": { args: { source: string; offer: string }; result: { sdp: string } };
+}
+const live = operations<LiveOperations>();
+
+/** Plays stream source `source` of the media connection `connection` in `video`. Resolves
+ * once the picture plays, with a function that stops it; rejects if it can't. `onLost` is
+ * called if the connection drops later. */
 export async function playWebRtc(
-  url: string,
+  connection: string,
+  source: string,
   video: HTMLVideoElement,
   signal: AbortSignal,
   onLost: () => void,
@@ -33,7 +40,8 @@ export async function playWebRtc(
     };
     await pc.setLocalDescription(await pc.createOffer());
     await gathered(pc, signal);
-    const answer = await http.post<{ sdp: string }>(url, { sdp: pc.localDescription?.sdp ?? "" }, signal);
+    const offer = pc.localDescription?.sdp ?? "";
+    const answer = await untilAborted(live.query(connection, "media.webrtc", { source, offer }), signal);
     await pc.setRemoteDescription({ type: "answer", sdp: answer.sdp });
     video.srcObject = stream;
     await playing(video, signal);
@@ -42,6 +50,15 @@ export async function playWebRtc(
     stop();
     throw err;
   }
+}
+
+function untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(new DOMException("aborted", "AbortError"));
+    if (signal.aborted) abort();
+    signal.addEventListener("abort", abort);
+    work.then(resolve, reject);
+  });
 }
 
 function gathered(pc: RTCPeerConnection, signal: AbortSignal): Promise<void> {

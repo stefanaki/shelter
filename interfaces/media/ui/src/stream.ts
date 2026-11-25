@@ -136,7 +136,7 @@ export function useLive(connection: string | null, source: string, active: boole
         const timer = setTimeout(() => tryOne.abort(), TIMEOUT_MS[m]);
         try {
           const play = m === "webrtc" ? playWebRtc : playMse;
-          stop = await play(liveUrl(connection, source, m), video, tryOne.signal, lost);
+          stop = await play(connection, source, video, tryOne.signal, lost);
           if (abort.signal.aborted) {
             stop();
             return;
