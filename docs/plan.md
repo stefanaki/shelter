@@ -119,7 +119,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 38b | The audit: nothing stale, and `v2/` goes | M | done (aab9fc1) |
 | 38c | The audit: as described | M | done (29d9565) |
 | 39a | Cutover: `shelter import-v2` | M | done (2a98bab) |
-| 39b | Cutover: the checklist, `deploy`, and the run on the home | S | todo: the run on the home and the merge to `main` remain |
+| 39b | Cutover: the checklist, `deploy`, and the run on the home | S | todo: the checklist ran on the home on 2026-11-25 (stop, backup, import, deploy all done; v3 runs); left: install the TV launcher (`make tv-install`, the TV was off), the Spotify redirect URI, and the per-plugin and parity checks by the owner |
 
 41 slices. L slices are expected to split when they are sized (`/slice` step 2), so the
 count will grow, as v2's did.

@@ -1,7 +1,7 @@
 # Shelter v3 — Architecture
 
-Status: draft, from the design sessions of 2026-11-23 and 24. Not yet agreed. v3 cleans up
-v2: fewer concepts, one way to do each thing, and a
+Status: agreed with the owner, from the design sessions of 2026-11-23 and 24, and built: v3
+runs on the home since 2026-11-25. v3 cleans up v2: fewer concepts, one way to do each thing, and a
 kernel that no plugin has to change. No function of v2 is dropped; §12 lists where each one
 goes. §13 lists what is still open. The build order is `docs/plan.md`. v2's documents, cited
 here as "v2 §n", are `docs/architecture.md`, `docs/ui.md` and `docs/plan.md` at commit
