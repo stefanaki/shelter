@@ -10,7 +10,7 @@ holds. The paths are the defaults: `~/.config/shelter/config.toml` and
 1. Every slice of `docs/plan-v3.md` before 39b is done, slice 34 (the player and the TV app)
    and slice 38 (the audit) by name. `docs/parity.md` lists each function of v2 and where
    v3 has it.
-2. `v3` passes `make check`, and `make help` lists `tv` and `deploy`.
+2. `v3` passes `make check`, and `make help` lists `deploy`, `tv` and `tv-install`.
 3. Note what the home has now, to compare after: the connections in Settings and their
    status, the automations and scenes, the number of conversations in the chat, the
    phones that get notifications, the TV app's start, a camera on the TV.
@@ -65,8 +65,8 @@ reach the home's devices and run the automations beside v2's.
    - If it says "nothing was imported", it changed nothing. Start v2 again
      (`git switch main`, `make install`, `make deploy`), fix the steps it names, and start
      the day again.
-   - If it fails with "the import failed after it changed", the database is half
-     migrated. Run the restore command it prints, which puts back the copy it made
+   - If it fails with "the import failed after it changed", or is stopped and says "the
+     import stopped after it changed", the database is half migrated. Run the restore command it prints, which puts back the copy it made
      (`shelter.db.before-import-<time>` in the data folder), then start v2 again as above.
    - Any other error before that one changed nothing either: fix what it names and run it
      again.
@@ -81,8 +81,9 @@ reach the home's devices and run the automations beside v2's.
    example `https://hub.example.ts.net/c/spotify/oauth`. Add it to the app in the Spotify
    developer dashboard, then press "Connect your Spotify account" on the connection in
    Settings.
-8. **The TV launcher.** `make tv HUB_URL=http://<the hub's LAN address>:8080` packages the
-   launcher for v3, installs it on the TV and starts it. Check that the TV shows the
+8. **The TV launcher.** `make tv-install HUB_URL=http://<the hub's LAN address>:8080`
+   packages the launcher for v3 (`make tv`), installs it on the TV (`TV_DEVICE`, by default
+   `lgtv`) and starts it. Check that the TV shows the
    Shelter app and that the hub lists it as a screen.
 9. **Check each plugin.** In Settings, every connection is `running` (the agent is stopped
    if v2's `[agent] enabled` was `false`); edit each one the import said to check. For each
@@ -106,10 +107,10 @@ reach the home's devices and run the automations beside v2's.
    ```sh
    mkdir -m 700 ~/.local/share/shelter
    tar -xzf ~/shelter-before-v3.tar.gz -C ~/.local/share/shelter
-   mv ~/.local/share/shelter/config.toml ~/.config/shelter/config.toml
    ```
 
-   The data folder now holds `shelter.db` alone.
+   If the archive has a `config.toml`, move it to `~/.config/shelter/config.toml`. The data
+   folder then holds `shelter.db` alone.
 4. `git switch main`, `make install`, `make deploy`: v2 runs as before.
 
 ## After the day
