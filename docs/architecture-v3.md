@@ -715,6 +715,9 @@ connection's (V10); v2's `[agent] enabled` is the connection's own enabled state
   name; the screen plays it through the `live/` routes): `@shelter/media`'s `PlayerStream`.
   A guest, and a TV app paired as a guest, may show only a source that guests see. The
   setting `allow_any_screen` makes any client a screen of its own (the TV app in a browser).
+  A web client (its hello's `kind` is `web`) is always a screen of its own, named after the
+  client, never a TV's. It stays through a reload and goes once its client has been away
+  30 s. A screen registers no UI entry: `@shelter/media`'s `media.player` entry draws it.
 - **The engine.** A `Feed` goes through go2rtc (`self.processes`), and the player gets a
   live stream under the plugin's routes. The engine starts with the first feed. It calls
   `streaming(status)` on the source as viewers come and go, and when the media connection

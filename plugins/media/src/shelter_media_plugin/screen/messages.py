@@ -18,6 +18,8 @@ class _Message(BaseModel):
 
 class Hello(_Message):
     profile: ProfileName = "webos22"
+    # `web`: the shell on a phone or a laptop, always a player of its own.
+    kind: Literal["tv", "web"] = "tv"
 
 
 class Report(_Message):

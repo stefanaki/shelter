@@ -24,11 +24,16 @@ class Loaded:
 class Screen:
     local_id: str
     name: str
-    tv: str | None  # the TV's entity; None: a client's own screen (`allow_any`)
+    tv: str | None  # the TV's entity; None: a client's own screen (a web client, `allow_any`)
     client: ChannelClient | None = None
     hello: Hello = field(default_factory=Hello)
     connected: asyncio.Event = field(default_factory=asyncio.Event)
     loaded: Loaded | None = None
+    left: int = 0  # how often its client went: a later removal knows it came back since
+
+    @property
+    def web(self) -> bool:
+        return self.tv is None and self.hello.kind == "web"
 
     @property
     def profile(self) -> PlayerProfile:

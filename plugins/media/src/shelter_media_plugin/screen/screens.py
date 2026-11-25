@@ -1,8 +1,9 @@
-"""The screens: one per TV, each shown by the client at the TV's address."""
+"""The screens: one per TV, each shown by the client at the TV's address, and one per web
+client."""
 
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 
 from pydantic import JsonValue
 from shelter_core import ChannelClient, Connection, EntityState, Hub, StateChanged
@@ -19,7 +20,7 @@ from shelter_media_plugin.settings import MediaSettings
 class Screens:
     """The service's job queue orders channel events and TV changes; operations call `load`,
     `finish` and `show` directly. `progress` queues a report for a library; `player` makes
-    the entity of a screen."""
+    the entity of a screen; `later` queues a job after a delay."""
 
     def __init__(
         self,
@@ -28,6 +29,8 @@ class Screens:
         channel: str,
         progress: Callable[[Progress], None],
         player: Callable[[Screen], ScreenPlayer],
+        later: Callable[[float, Callable[[], Awaitable[None]]], None],
+        web_grace: float,
     ) -> None:
         self._connection = connection
         self._hub: Hub = connection.hub
@@ -35,6 +38,8 @@ class Screens:
         self._channel = channel
         self._progress = progress
         self._player = player
+        self._later = later
+        self._web_grace = web_grace
         self._screens: dict[str, Screen] = {}
         self._entities: dict[str, ScreenPlayer] = {}
         # Clients at no TV's address: a TV may still appear, or report its address later.
@@ -84,6 +89,9 @@ class Screens:
 
     async def retry(self) -> None:
         for client, hello in list(self._strangers.items()):
+            if hello.kind == "web":  # a TV took its screen's id: never a TV's itself
+                self._attach(self._own(client.name), client, hello)
+                continue
             screen = await self._tv_at(client.address)
             if screen is None and self._connection.settings.allow_any_screen:
                 screen = self._own(client.name)
@@ -127,6 +135,9 @@ class Screens:
     # -- clients ----------------------------------------------------------------------
 
     async def hello(self, client: ChannelClient, hello: Hello) -> None:
+        if hello.kind == "web":
+            self._attach(self._own(client.name), client, hello)
+            return
         screen = await self._tv_at(client.address)
         if screen is None and self._connection.settings.allow_any_screen:
             screen = self._own(client.name)
@@ -181,7 +192,17 @@ class Screens:
         if (screen := self._by_client(client)) is not None:
             self.finish(screen)
             self._off(screen)
+            if screen.web:
+                # Kept through a reload; a closed tab must not stay in the pickers.
+                screen.left += 1
+                left = screen.left
+                self._later(self._web_grace, lambda: self._forget(screen, left))
             await self.retry()  # a client it displaced takes it back
+
+    async def _forget(self, screen: Screen, left: int) -> None:
+        back = screen.client is not None or screen.left != left
+        if not back and self._screens.get(screen.local_id) is screen:
+            self._drop(screen)
 
     def _attach(self, screen: Screen, client: ChannelClient, hello: Hello) -> None:
         self._strangers.pop(client, None)
@@ -198,8 +219,8 @@ class Screens:
         client.send(self._channel, {"player": entity_id})
 
     def _own(self, name: str) -> Screen:
-        """`allow_any_screen`: a screen named after the client; `_2`, `_3`… while one is
-        taken."""
+        """A web client's or, with `allow_any_screen`, any client's: a screen named after the
+        client; `_2`, `_3`… while one is taken."""
         base = local_id = client_id(name)
         n = 1
         while (taken := self._screens.get(local_id)) is not None and (

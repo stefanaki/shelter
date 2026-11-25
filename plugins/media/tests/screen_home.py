@@ -1,5 +1,6 @@
 """A hub served on a real socket with the media connection, a TV and a library, for the screen
-tests. `App` stands in for the Shelter app on the TV: a client on the `media.screen` channel."""
+tests. `App` stands in for the Shelter app on the TV, or for the shell in a browser: a client on
+the `media.screen` channel."""
 
 import asyncio
 import dataclasses
@@ -121,6 +122,7 @@ class Films(Library[LibraryState], package="library", type_name="films"):
         super().__init__("films", name="Films", guests=True)
         self.requests: list[StreamRequest] = []
         self.reports: list[tuple[str, float, PlayState, str | None]] = []
+        self.calls: list[str] = []  # "stream" and "progress <state>", in the order they came
         self.delay = 0.0  # how long its stream takes to start
         self._sessions = itertools.count(1)
 
@@ -143,6 +145,7 @@ class Films(Library[LibraryState], package="library", type_name="films"):
         if request.item is None:
             raise NotFound("the films have no picture of their own")
         self.requests.append(request)
+        self.calls.append("stream")
         await asyncio.sleep(self.delay)
         session = f"s{next(self._sessions)}"
         item = MediaItem(id=request.item, source=self.id, kind="movie", title="First film")
@@ -180,6 +183,7 @@ class Films(Library[LibraryState], package="library", type_name="films"):
         self, item: ItemId, position: float, state: PlayState, session: str | None
     ) -> None:
         self.reports.append((item, position, state, session))
+        self.calls.append(f"progress {state}")
 
 
 class Cinema(Connection[Settings]):
@@ -212,8 +216,10 @@ class StillEngine:
 
 
 class QuickMedia(Media):
+    timeouts = QUICK
+
     def __init__(self, host: ConnectionHost[MediaSettings]) -> None:
-        super().__init__(host, FakeMachine(), StillEngine(), QUICK)
+        super().__init__(host, FakeMachine(), StillEngine(), self.timeouts)
 
 
 MEDIA = dataclasses.replace(PLUGIN, connection=QuickMedia)
@@ -223,7 +229,8 @@ MEDIA = dataclasses.replace(PLUGIN, connection=QuickMedia)
 
 
 class App:
-    """Plays what it is told, unless `refuse` names an error, and reports it at once."""
+    """Plays what it is told, unless `refuse` names an error, and reports it at once.
+    `blocked`: a browser that may not start sound without a tap, so it loads paused."""
 
     def __init__(self, ws: ClientConnection) -> None:
         self.ws = ws
@@ -231,11 +238,12 @@ class App:
         self.commands: list[dict[str, Any]] = []
         self.refuse: Callable[[dict[str, Any]], str | None] = lambda _: None
         self.answer = True
+        self.blocked = False
         self._task = asyncio.create_task(self._run())
 
-    async def hello(self, profile: str = "webos22") -> None:
+    async def hello(self, profile: str = "webos22", kind: str = "tv") -> None:
         self.player = "?"
-        await send_channel(self.ws, CHANNEL, profile=profile)
+        await send_channel(self.ws, CHANNEL, profile=profile, kind=kind)
 
     async def report(self, state: str, **fields: object) -> None:
         await send_channel(self.ws, CHANNEL, state=state, **fields)
@@ -267,7 +275,8 @@ class App:
             return
         error = self.refuse(command)
         if not error and command["command"] == "play":
-            await self.report("playing", position=command["stream"].get("start"))
+            state = "paused" if self.blocked else "playing"
+            await self.report(state, position=command["stream"].get("start"))
         await send_channel(self.ws, CHANNEL, reply=msg["id"], error=error)
 
 

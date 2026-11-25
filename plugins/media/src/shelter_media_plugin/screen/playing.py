@@ -47,13 +47,15 @@ SHELTER_APP = "org.shelter.tv"  # the launcher's webOS app id
 @dataclass(frozen=True, slots=True)
 class ScreenTimeouts:
     """`stream`: the source's whole `stream` call. `deadline` is under play's own 90 s, so
-    the step that lapsed is the error."""
+    the step that lapsed is the error. `web_grace`: how long a web client's player outlives
+    its client, so a reload keeps it."""
 
     stream: float
     connect: float = 60.0  # TV on, app launched, page loaded, socket open
     play: float = 45.0  # the app answers once the video plays or fails
     command: float = 8.0  # under the operations' own 10 s
     deadline: float = 85.0
+    web_grace: float = 30.0
 
 
 class Playing:

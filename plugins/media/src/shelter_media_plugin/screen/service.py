@@ -43,7 +43,12 @@ class ScreenService:
         self._tv_change = asyncio.Event()
         self._channel = channel = connection.channel(CHANNEL, self)
         self._screens = Screens(
-            connection, channel=channel, progress=self._reports.put_nowait, player=self._player
+            connection,
+            channel=channel,
+            progress=self._reports.put_nowait,
+            player=self._player,
+            later=self._later,
+            web_grace=timeouts.web_grace,
         )
         self._playing = Playing(
             screens=self._screens,
@@ -108,6 +113,13 @@ class ScreenService:
         await self._screens.retry()
 
     # -- the queues -------------------------------------------------------------------
+
+    def _later(self, delay: float, job: Job) -> None:
+        self._connection.spawn(self._after(delay, job))
+
+    async def _after(self, delay: float, job: Job) -> None:
+        await asyncio.sleep(delay)
+        self._jobs.put_nowait(job)
 
     async def _settled(self) -> None:
         await self._jobs.join()
