@@ -21,7 +21,6 @@ import type {
   UnionNode,
 } from "../wire.gen";
 import corpus from "./corpus.gen.json";
-import unported from "./unported-plugins.json";
 import { SchemaForm } from "./SchemaForm";
 import type { Stored, Values } from "./slot";
 
@@ -110,8 +109,8 @@ export const slot = (name: string, node: FormNode, extra: Partial<Omit<Slot, "de
 };
 export const spec = (fields: Slot[], help: string | null = null): FormSpec => ({ root: object(fields, { help }), defs: {} });
 
-/** The shipped plugins' forms with their stored values: the corpus's, and v2's of the plugins not ported yet. */
-export const shippedForms = { ...unported.plugins, ...corpus.plugins };
+/** The shipped plugins' forms with their stored values, from the corpus. */
+export const shippedForms = corpus.plugins;
 /** A shipped plugin's form. */
 export const pluginForm = (id: keyof typeof shippedForms) => shippedForms[id].form as FormSpec;
 

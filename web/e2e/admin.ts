@@ -14,11 +14,8 @@ type Settings = Record<string, JsonValue>;
 type Forms = Record<string, { form: FormSpec; values: Settings[] }>;
 const readJson = (path: string): unknown => JSON.parse(readFileSync(join(import.meta.dirname, "..", path), "utf8"));
 
-/** Each plugin's settings form and stored values, as typegen writes them for the SDK's tests,
- * and v2's of the plugins not ported yet (as the SDK's `shippedForms`). */
-const CORPUS = readJson("sdk/src/forms/corpus.gen.json") as Record<"plugins" | "cases", Forms>;
-const UNPORTED = readJson("sdk/src/forms/unported-plugins.json") as Record<"plugins", Forms>;
-const FORMS: Forms = { ...UNPORTED.plugins, ...CORPUS.plugins };
+/** Each plugin's settings form and stored values, as typegen writes them for the SDK's tests. */
+const FORMS = (readJson("sdk/src/forms/corpus.gen.json") as Record<"plugins" | "cases", Forms>).plugins;
 
 const plugin = (id: string, name: string): PluginOut => ({ id, name, form: FORMS[id]!.form });
 
