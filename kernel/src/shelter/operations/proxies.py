@@ -26,21 +26,25 @@ from shelter.registry import Registry
 class Proxies:
     """The proxies of `hub.get` and `hub.all`, and of a call's entity arguments. A proxy finds
     its entity at each call and runs it as the hub: no role check, no confirmation.
-    `method_timeout` bounds a coroutine method that is no operation."""
+    `method_timeout` bounds a coroutine method that is no operation, unless the caller of
+    `get` gives its own bound."""
 
     def __init__(self, registry: Registry, *, method_timeout: float = 10.0) -> None:
         self._registry = registry
         self._method_timeout = method_timeout
         self._classes: dict[type[Entity[State]], type[EntityProxy]] = {}
 
-    def get[E: Entity[State]](self, cls: type[E], entity_id: str) -> E:
-        return self._proxy(self._class(cls), cls, entity_id)
+    def get[E: Entity[State]](
+        self, cls: type[E], entity_id: str, *, timeout: float | None = None
+    ) -> E:
+        return self._proxy(self._class(cls), cls, entity_id, timeout)
 
     def all[E: Entity[State]](self, cls: type[E]) -> list[E]:
         """A proxy for every entity of `cls` the registry lists; a subclass counts."""
         proxy_class = self._class(cls)
         return [
-            self._proxy(proxy_class, cls, info.id) for info in self._registry.entities(cls.type_id)
+            self._proxy(proxy_class, cls, info.id, None)
+            for info in self._registry.entities(cls.type_id)
         ]
 
     def _class(self, cls: type[Entity[State]]) -> type["EntityProxy"]:
@@ -48,14 +52,19 @@ class Proxies:
             raise PluginContractError(f"{cls.__name__} is a helper, not an entity type")
         proxy_class = self._classes.get(cls)
         if proxy_class is None:
-            proxy_class = EntityProxy.subclass(cls, self._method_timeout)
+            proxy_class = EntityProxy.subclass(cls)
             self._classes[cls] = proxy_class
         return proxy_class
 
     def _proxy[E: Entity[State]](
-        self, proxy_class: type["EntityProxy"], cls: type[E], entity_id: str
+        self,
+        proxy_class: type["EntityProxy"],
+        cls: type[E],
+        entity_id: str,
+        timeout: float | None,
     ) -> E:
-        proxy = proxy_class(entity_id, self._registry)
+        bound = self._method_timeout if timeout is None else timeout
+        proxy = proxy_class(entity_id, self._registry, bound)
         # Always true: the proxy class subclasses `cls`. The check gives pyright the type.
         if not isinstance(proxy, cls):
             raise TypeError(f"{type(proxy).__name__} is not a {cls.__name__}")
@@ -69,9 +78,10 @@ class EntityProxy:
 
     _interface: ClassVar[type[Entity[State]]]
 
-    def __init__(self, entity_id: str, registry: Registry) -> None:
+    def __init__(self, entity_id: str, registry: Registry, method_timeout: float) -> None:
         self._proxied_id = entity_id
         self._proxy_registry = registry
+        self._proxy_method_timeout = method_timeout
 
     def __repr__(self) -> str:
         return f"<{type(self).__name__} {self._proxied_id}>"
@@ -156,7 +166,7 @@ class EntityProxy:
         )
 
     @classmethod
-    def subclass(cls, interface: type[Entity[State]], method_timeout: float) -> type["EntityProxy"]:
+    def subclass(cls, interface: type[Entity[State]]) -> type["EntityProxy"]:
         """A proxy class of `interface`: its public methods and properties forward to the
         entity."""
         timeouts = {
@@ -176,8 +186,7 @@ class EntityProxy:
                 if isinstance(member, property):
                     namespace[name] = cls._forward_property(name)
                 elif inspect.iscoroutinefunction(member):
-                    timeout = timeouts.get(name, method_timeout)
-                    namespace[name] = cls._forward_coroutine(name, timeout)
+                    namespace[name] = cls._forward_coroutine(name, timeouts.get(name))
                 else:
                     namespace[name] = cls._forward_function(name)
 
@@ -196,9 +205,15 @@ class EntityProxy:
         return proxy_class
 
     @staticmethod
-    def _forward_coroutine(name: str, timeout: float) -> Callable[..., Awaitable[object]]:
+    def _forward_coroutine(
+        name: str, operation_timeout: float | None
+    ) -> Callable[..., Awaitable[object]]:
+        """`operation_timeout`: the operation's own bound; None for a method that is no
+        operation, which the proxy's method timeout bounds."""
+
         async def forward(self: EntityProxy, *args: object, **kwargs: object) -> object:
             method = getattr(self._proxied(), name)
+            timeout = self._proxy_method_timeout if operation_timeout is None else operation_timeout
             return await bounded(f"{name} on {self.id}", timeout, method(*args, **kwargs))
 
         forward.__name__ = forward.__qualname__ = name

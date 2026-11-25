@@ -280,7 +280,7 @@ An operation is a method of an entity or of a connection (V6).
 |---|---|
 | `state(entity_id) -> EntityState \| None` | Any entity's state, status and time; the restored one while its connection is down |
 | `entities(type=) -> list[EntityInfo]` | Every entity (of a type; a subclass counts), also while its connection is down: id, connection, name, types, and `guests` after the owner's override |
-| `get(Type, entity_id) -> Type` | A typed proxy to another connection's entity |
+| `get(Type, entity_id, timeout=) -> Type` | A typed proxy to another connection's entity |
 | `all(Type) -> list[Type]` | A proxy for every entity of a type; a subclass counts |
 | `watch(fn, type=, entity=)` | State changes, events, and entities coming and going |
 | `call(target, op, args, caller=, confirmed=)` | A call by name, through the one entry point |
@@ -290,7 +290,10 @@ An operation is a method of an entity or of a connection (V6).
 
 - A proxy has the interface's type, so pyright checks the call. It finds the entity object
   at call time, bounds the call, maps errors to the core hierarchy, and raises
-  `ConnectionUnavailable` while the entity's connection is down.
+  `ConnectionUnavailable` while the entity's connection is down. An operation keeps its own
+  `timeout`; a method that is no operation gets the caller's `timeout`, else 10 s. So the
+  caller, which knows what it waits for, bounds the whole call (a source starting a
+  transcode, §7.2).
 - A proxy call runs as the hub: no role check, no confirmation. A plugin that acts for a
   guest checks visibility itself, with `entities()`.
 - `catalog.schema(op, caller=)` is the argument schema with the values and bounds its

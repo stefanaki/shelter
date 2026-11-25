@@ -184,10 +184,13 @@ class Hub(Protocol):
         connection is down."""
         ...
 
-    def get[E: Entity[State]](self, type: type[E], entity_id: str) -> E:
+    def get[E: Entity[State]](
+        self, type: type[E], entity_id: str, *, timeout: float | None = None
+    ) -> E:
         """A proxy to another connection's entity. It finds the entity at each call, and
         raises `ConnectionUnavailable` while the entity's connection is down. Its calls run
-        as the hub: an owner, with no confirmation."""
+        as the hub: an owner, with no confirmation. An operation keeps its own bound;
+        `timeout` bounds each call of a method that is no operation (default 10 s)."""
         ...
 
     def all[E: Entity[State]](self, type: type[E]) -> list[E]:

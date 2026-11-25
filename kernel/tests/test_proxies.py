@@ -280,6 +280,19 @@ class TestBounds:
             with pytest.raises(OperationTimeout, match="linger"):
                 await proxies.get(Lamp, "home.desk").linger()
 
+    async def test_a_caller_bounds_a_method_that_is_no_operation(self, tmp_path: Path) -> None:
+        async with hub(tmp_path) as (kernel, _, other):
+            proxies = Proxies(kernel.registry, method_timeout=0.01)
+
+            await proxies.get(Lamp, "home.desk", timeout=5).linger()
+            with pytest.raises(OperationTimeout, match="linger"):
+                await other.hub.get(Lamp, "home.desk", timeout=0.01).linger()
+
+    async def test_a_caller_s_bound_leaves_an_operation_s_own(self, tmp_path: Path) -> None:
+        async with hub(tmp_path) as (_, _, other):
+            with pytest.raises(OperationTimeout, match="slow"):
+                await other.hub.get(Lamp, "home.desk", timeout=5).slow()
+
     async def test_a_sync_member_s_error_becomes_operation_failed(self, tmp_path: Path) -> None:
         async with hub(tmp_path) as (_, _, other):
             desk = other.hub.get(Lamp, "home.desk")

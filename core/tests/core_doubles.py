@@ -98,7 +98,9 @@ class Home:
     def entities(self, type: type[Entity[State]] | None = None) -> list[EntityInfo]:
         raise NotImplementedError
 
-    def get[E: Entity[State]](self, type: type[E], entity_id: str) -> E:
+    def get[E: Entity[State]](
+        self, type: type[E], entity_id: str, *, timeout: float | None = None
+    ) -> E:
         raise NotImplementedError
 
     def all[E: Entity[State]](self, type: type[E]) -> list[E]:

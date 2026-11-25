@@ -147,8 +147,10 @@ class HubDoor:
     def entities(self, type: type[Entity[State]] | None = None) -> list[EntityInfo]:
         return self._registry.entities(None if type is None else _type_id(type))
 
-    def get[E: Entity[State]](self, type: type[E], entity_id: str) -> E:
-        return self._proxies.get(type, entity_id)
+    def get[E: Entity[State]](
+        self, type: type[E], entity_id: str, *, timeout: float | None = None
+    ) -> E:
+        return self._proxies.get(type, entity_id, timeout=timeout)
 
     def all[E: Entity[State]](self, type: type[E]) -> list[E]:
         return self._proxies.all(type)
