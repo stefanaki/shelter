@@ -88,7 +88,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 22a | Agent: the model, the store and the snapshot | M | done (46f439b) |
 | 22b | Agent: the loop, tools and the confirmation relay | M | done (2656b95) |
 | 23a | Agent: the channel and the history operations | M | done (8deddaa) |
-| 23b | Chat: the agent store and the hub's wiring | M | todo |
+| 23b | Chat: the agent store and the hub's wiring | M | done (a12adfd) |
 | 23c | Chat: the view | M | todo |
 | 23d | Settings: the Agent tab | S | todo |
 | 24 | Tapo | M | done (eaf86f6) |
