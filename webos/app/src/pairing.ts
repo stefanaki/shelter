@@ -1,6 +1,7 @@
 // Pairing from the TV's side (architecture §5.5): get a code, show it, poll until an owner
 // approves. The request survives a reload (it lives 10 minutes on the hub).
 import type { PairCheck, PairCheckOut, PairStart, PairStartOut } from "./api.gen";
+import { refusal } from "./http";
 
 const KEY = "shelter.pairing";
 
@@ -22,31 +23,25 @@ async function post<T>(path: string, body: PairStart | PairCheck): Promise<T> {
   // AbortSignal.timeout is newer than Chromium 87.
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
-  let res: Response;
-  let data: unknown;
   try {
-    res = await fetch(path, {
-      method: "POST",
-      credentials: "same-origin",
-      cache: "no-store",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-      signal: abort.signal,
-    });
-    data = await res.json().catch(() => null);
-  } catch (err) {
-    throw new PairingFailed(0, err instanceof Error ? err.message : String(err));
+    let res: Response;
+    try {
+      res = await fetch(path, {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+        signal: abort.signal,
+      });
+    } catch (err) {
+      throw new PairingFailed(0, err instanceof Error ? err.message : String(err));
+    }
+    if (!res.ok) throw new PairingFailed(res.status, await refusal(res));
+    return (await res.json()) as T;
   } finally {
     clearTimeout(timer);
   }
-  if (!res.ok) throw new PairingFailed(res.status, messageOf(data) ?? `HTTP ${res.status}`);
-  return data as T;
-}
-
-// Hub errors are {"error": {code, message}}.
-function messageOf(data: unknown): string | null {
-  const error = (data as { error?: { message?: unknown } } | null)?.error;
-  return typeof error?.message === "string" ? error.message : null;
 }
 
 export function storedRequest(now = Date.now() / 1000): PairStartOut | null {

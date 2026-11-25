@@ -1,5 +1,7 @@
-// Test doubles at the TV app's edges: the hub's socket and the <video>.
-import type { HelloMsg, Stream } from "./api.gen";
+// Test doubles at the TV app's edges: the hub's socket, its `live/` route as `fetch`, MSE and
+// the <video>.
+import type { FileStream, LiveStream } from "@shelter/media/types";
+import type { ConnectionOut, HelloMessage, SyncMessage } from "./api.gen";
 import { Hub } from "./hub";
 import type { VideoLike } from "./screen";
 
@@ -55,15 +57,31 @@ export function fakeHub() {
   return { hub, sockets, socket: () => sockets[sockets.length - 1]! };
 }
 
-export const HELLO: HelloMsg = {
+export const HELLO: HelloMessage = {
   type: "hello",
   client: { id: "c1", name: "LG TV", role: "guest", created_at: 0, last_seen_at: null },
-  version: "2",
+  version: "3",
   locale: "en",
 };
 
-export const STREAM: Stream = {
-  url: "http://jf/film.mkv",
+export function connectionOut(id: string, plugin: string, status: ConnectionOut["status"] = "running"): ConnectionOut {
+  return { id, plugin, name: id, status, health: { level: "ok", problem: null }, ui: null };
+}
+
+/** A hub with one media connection, `media`, and a camera of the webcam plugin. */
+export const SYNC: SyncMessage = {
+  type: "sync",
+  connections: [connectionOut("media", "media"), connectionOut("webcam", "webcam")],
+  entities: [{ id: "webcam.desk", connection: "webcam", name: "Desk", types: ["media.stream_source"], guests: true }],
+};
+
+/** The `screen` channel of the media connection `media`. */
+export const CHANNEL = "media.screen";
+
+export const STREAM: FileStream = {
+  kind: "url",
+  url: "/c/media/stream/jellyfin.library/Videos/1/stream",
+  mime: "video/mp4",
   start: 600,
   duration: 5400,
   audio_tracks: [
@@ -71,14 +89,18 @@ export const STREAM: Stream = {
     { id: "2", label: "AC3" },
   ],
   audio_track: "1",
-  subtitles: [{ id: "3", label: "English", url: "http://jf/3.vtt" }],
+  subtitles: [{ id: "3", label: "English", url: "/c/media/stream/jellyfin.library/Videos/1/3.vtt" }],
   subtitle: "3",
-  item: { id: "jellyfin.library:item:x", source: "jellyfin.library", kind: "movie", title: "The 400 Blows", subtitle: "1959" },
+  transcoded: false,
+  session: null,
+  item: { id: "jellyfin.library:x", source: "jellyfin.library", kind: "movie", title: "The 400 Blows", subtitle: "1959" },
 };
 
-/** A request from the hub on the screen channel, as the socket delivers it. */
+export const LIVE: LiveStream = { kind: "live", stream_source: "webcam.desk", title: "Desk" };
+
+/** A request from the media connection on its screen channel, as the socket delivers it. */
 export function request(id: number, command: string, body: Record<string, unknown> = {}) {
-  return { type: "channel", channel: "screen", id, command, ...body } as const;
+  return { type: "channel", channel: CHANNEL, id, command, ...body } as const;
 }
 
 export function fakeVideo() {
@@ -105,20 +127,20 @@ export function fakeVideo() {
   return { v, tracks, audio };
 }
 
-export const LIVE: Stream = { kind: "live", url: "/api/video/webcam.desk/mse", video: "webcam.desk", title: "Desk" };
+export const MSE_TYPE = 'video/mp4; codecs="avc1.640029"';
 
 /** A SourceBuffer that takes one segment at a time; `done` ends the append in progress. */
 export class FakeSourceBuffer extends EventTarget {
   mode = "sequence";
   updating = false;
-  appended: ArrayBuffer[] = [];
+  appended: Uint8Array[] = [];
   removed: [number, number][] = [];
   ranges: [number, number][] = [];
   get buffered() {
     const r = this.ranges;
     return { length: r.length, start: (i: number) => r[i]![0], end: (i: number) => r[i]![1] };
   }
-  appendBuffer(data: ArrayBuffer) {
+  appendBuffer(data: Uint8Array) {
     this.appended.push(data);
     this.updating = true;
   }
@@ -132,7 +154,7 @@ export class FakeSourceBuffer extends EventTarget {
   }
 }
 
-/** The page's MediaSource. It plays the codecs in `supported`. */
+/** The page's MediaSource. It plays the codecs in `supported`, and opens at once. */
 export class FakeMediaSource extends EventTarget {
   static made: FakeMediaSource[] = [];
   static supported = ["avc1.640029", "mp4a.40.2"];
@@ -143,6 +165,7 @@ export class FakeMediaSource extends EventTarget {
   constructor() {
     super();
     FakeMediaSource.made.push(this);
+    setTimeout(() => this.dispatchEvent(new Event("sourceopen")), 0);
   }
   addSourceBuffer(type: string) {
     if (!FakeMediaSource.supported.some((c) => type.includes(c))) throw new Error("NotSupportedError");
@@ -150,56 +173,50 @@ export class FakeMediaSource extends EventTarget {
     this.buffers.push(b);
     return b;
   }
-  open() {
-    this.dispatchEvent(new Event("sourceopen"));
-  }
 }
 
-/** The hub's end of the `mse` socket. */
-export class FakeLiveSocket {
-  static OPEN = 1; // the hub connection reads it from the global, which this replaces
-  static made: FakeLiveSocket[] = [];
-  binaryType = "blob";
-  closed = false;
-  sent: string[] = [];
-  onopen: (() => void) | null = null;
-  onmessage: ((ev: { data: string | ArrayBuffer }) => void) | null = null;
-  onclose: ((ev: { code: number; reason: string }) => void) | null = null;
-  constructor(readonly url: string) {
-    FakeLiveSocket.made.push(this);
-  }
-  send(data: string) {
-    this.sent.push(data);
-  }
-  close() {
-    this.closed = true;
-  }
-  open() {
-    this.onopen?.();
-  }
-  /** The hub picked a type, or sent a segment. */
-  receive(data: string | ArrayBuffer) {
-    this.onmessage?.({ data });
-  }
-  /** The hub closed it, as it does to refuse (4404, 4503) or when the stream ends. */
-  drop(code: number, reason = "") {
-    this.onclose?.({ code, reason });
-  }
+/** One GET of the `mse` route: its URL, whether the TV aborted it, and the body's writer. */
+export interface LiveRequest {
+  url: string;
+  aborted: boolean;
+  body: ReadableStreamDefaultController<Uint8Array> | null;
 }
 
-/** The MSE doubles in place of the page's, through `vi.stubGlobal`. */
+/** The MSE doubles in place of the page's, through `vi.stubGlobal`. The route answers each
+ * GET with `answer`: a status and the hub's reason, or a body of `type` the test writes. */
 export function fakeMse(stub: (name: string, value: unknown) => void) {
   FakeMediaSource.made = [];
   FakeMediaSource.supported = ["avc1.640029", "mp4a.40.2"];
-  FakeLiveSocket.made = [];
+  const requests: LiveRequest[] = [];
+  let answer: { status: number; detail: string } | { type: string } = { type: MSE_TYPE };
   stub("MediaSource", FakeMediaSource);
-  stub("WebSocket", FakeLiveSocket);
+  stub("fetch", (url: string, init: RequestInit) => {
+    const request: LiveRequest = { url, aborted: false, body: null };
+    requests.push(request);
+    init.signal?.addEventListener("abort", () => {
+      request.aborted = true;
+      request.body?.error(new DOMException("aborted", "AbortError"));
+    });
+    if ("status" in answer) return Promise.resolve(Response.json({ detail: answer.detail }, { status: answer.status }));
+    const body = new ReadableStream<Uint8Array>({ start: (controller) => void (request.body = controller) });
+    return Promise.resolve(new Response(body, { headers: { "content-type": answer.type } }));
+  });
   let n = 0;
   URL.createObjectURL = () => `blob:live/${++n}`;
   URL.revokeObjectURL = () => undefined;
+  const latest = () => last(requests)!;
   return {
+    requests,
     source: () => last(FakeMediaSource.made)!,
-    socket: () => last(FakeLiveSocket.made)!,
-    sockets: () => FakeLiveSocket.made,
+    request: latest,
+    answer: (next: typeof answer) => (answer = next),
+    send: (bytes: Uint8Array) => latest().body!.enqueue(bytes),
+    /** The body breaks off, as when go2rtc fails mid-stream. */
+    breakOff: () => latest().body!.error(new TypeError("network error")),
   };
+}
+
+/** Lets the fetch, the media source's opening and the body's reads run. */
+export async function settle(): Promise<void> {
+  for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0));
 }

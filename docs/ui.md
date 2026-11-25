@@ -474,11 +474,14 @@ desktop / tablet (md and up)                 phone
 
 - **The app.** `webos/app/` is the TV's own npm workspace: React, its own Vite config for
   `chrome87` with the ES2021 check on the build, and one small stylesheet with the shell's
-  dark tokens. No shadcn, Tailwind, norigin or `@shelter/sdk`. The hub serves its build at
-  `/tv/`, the page the launcher opens. It holds the hub socket with the `ping` channel,
-  pairing, the media connection's `media.screen` channel client, the player, the idle screen, the reload on a new
-  build (only while nothing plays) and the screensaver block. `make tv` builds it, not
-  the shell.
+  dark tokens. No shadcn, Tailwind, norigin or `@shelter/sdk`; of `@shelter/media` it takes
+  only the generated screen messages, type-only (`@shelter/media/types`). The hub serves its
+  build at `/tv/`, the page the launcher opens. It holds the hub socket with the `ping`
+  channel, pairing, the media connection's `media.screen` channel client, the player, the
+  idle screen, the reload on a new build (only while nothing plays) and the screensaver
+  block. It is the screen of the first media connection that runs, which `sync` and
+  `connection` name. `make tv` builds it, not the shell, and packages the webOS launcher;
+  `make tv-install` puts it on the TV.
 - **Pairing.** Until an owner approves it: the code and its QR code, and "Get a new code"
   when the request is denied or expires.
 - **Idle screen.** While nothing plays: the clock and the date in the hub's locale, dimmed
@@ -487,8 +490,11 @@ desktop / tablet (md and up)                 phone
   remote acts only on the player: OK pauses and resumes, left and right seek 10 s, Back
   stops. Back never closes the app. Audio and subtitles are chosen on the phone. A camera
   (`media.player.play` of a stream source, sent as a `LiveStream`) plays through the media
-  connection's `live/<source>/mse` route, marked live, with no progress; left and right do
-  nothing, and paused, its request is aborted until it resumes at the live edge. Paused for
+  connection's `live/<source>/mse` route (the body's chunks into a `SourceBuffer` of its
+  `content-type`), marked live, with no progress; left and right do nothing, and paused, its
+  request is aborted until it resumes at the live edge. A refusal fails the play with the
+  hub's reason; a body that breaks off gives none, so the play fails with the stream
+  source's `error` from its state, which it waits a second for. Paused for
   a minute, the idle screen covers the picture and names what is paused, so a still frame
   does not burn in; the next key uncovers the picture and does nothing else.
 - **Brand.** The launcher's `icon.png` (80px) and `largeIcon.png` (130px) are Phosphor's
