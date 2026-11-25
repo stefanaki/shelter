@@ -63,6 +63,12 @@ class Media(Connection[MediaSettings]):
         self.route("live/{source}/snapshot.jpg", self._snapshot, guests=True, timeout=LIVE_TIMEOUT)
 
     async def start(self) -> None:
+        # Another would run its own go2rtc on the same ports (§5.1).
+        first = next(
+            p.connections[0] for p in self.hub.catalog.plugins() if self.id in p.connections
+        )
+        if first != self.id:
+            raise InvalidArguments(f"only one media connection can run, and {first} is enabled")
         # It runs on from before this start: a hub restart leaves viewers watching. The
         # feeds sync it once the stream sources have come.
         self.processes.keep(PROCESS)
