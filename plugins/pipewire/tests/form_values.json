@@ -21,9 +21,7 @@
         "bluetooth": "AA:BB:CC:DD:EE:FF"
       }
     ],
-    "players": [
-      "spotify.pc"
-    ],
+    "players": ["spotify.pc"],
     "poll_seconds": 5
   }
 ]

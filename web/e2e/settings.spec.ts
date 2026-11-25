@@ -5,35 +5,63 @@ import { ADDED, CONNECT_SPOTIFY, SPOTIFY_LOGIN } from "./admin";
 import { checkScreen } from "./checks";
 import { openShell } from "./hub";
 
-const KITCHEN = { code: "482913", name: "Kitchen tablet", created_at: 0, expires_at: 9e9 };
+const KITCHEN = {
+  code: "482913",
+  name: "Kitchen tablet",
+  created_at: 0,
+  expires_at: 9e9,
+};
 
 test("connections", async ({ page }) => {
   await openShell(page, "/#/settings/connections");
-  await expect(page.getByText("Open-Meteo did not answer; showing the last forecast")).toBeVisible();
-  await expect(page.getByRole("button", { name: CONNECT_SPOTIFY.description })).toBeVisible();
+  await expect(
+    page.getByText("Open-Meteo did not answer; showing the last forecast"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: CONNECT_SPOTIFY.description }),
+  ).toBeVisible();
   await checkScreen(page, "settings-connections");
 });
 
 test("a setup action that returns a URL opens it", async ({ page }) => {
-  await page.route(`${SPOTIFY_LOGIN.url.split("?")[0]}**`, (route) => route.fulfill({ contentType: "text/html", body: "<h1>Provider login</h1>" }));
+  await page.route(`${SPOTIFY_LOGIN.url.split("?")[0]}**`, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<h1>Provider login</h1>",
+    }),
+  );
   await openShell(page, "/#/settings/connections");
   await page.getByRole("button", { name: CONNECT_SPOTIFY.description }).click();
   await expect(page).toHaveURL(SPOTIFY_LOGIN.url);
-  await expect(page.getByRole("heading", { name: "Provider login" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Provider login" }),
+  ).toBeVisible();
 });
 
 test("a guest is refused the kernel's operations", async ({ page }) => {
   await openShell(page, "/#/settings/connections", { role: "guest" });
-  await expect(page.getByText("connections.list is for owners").first()).toBeVisible();
-  await expect(page.getByRole("button", { name: CONNECT_SPOTIFY.description })).toHaveCount(0);
+  await expect(
+    page.getByText("connections.list is for owners").first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: CONNECT_SPOTIFY.description }),
+  ).toHaveCount(0);
 });
 
 test("a connection's settings form", async ({ page }) => {
   await openShell(page, "/#/settings/connections");
-  await page.getByRole("listitem").filter({ hasText: "tapo_desk" }).getByRole("button", { name: "Change settings" }).click();
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: "tapo_desk" })
+    .getByRole("button", { name: "Change settings" })
+    .click();
   const form = page.getByRole("dialog");
-  await expect(form.getByRole("group", { name: "Password" })).toContainText("Saved");
-  await expect(form.getByRole("button", { name: "Remove 10.0.0.32" })).toBeVisible();
+  await expect(form.getByRole("group", { name: "Password" })).toContainText(
+    "Saved",
+  );
+  await expect(
+    form.getByRole("button", { name: "Remove 10.0.0.32" }),
+  ).toBeVisible();
   await form.getByRole("button", { name: /Advanced/ }).click();
   await form.getByLabel("Poll interval").fill("2");
   await form.getByRole("button", { name: "Save" }).click();
@@ -44,7 +72,9 @@ test("a connection's settings form", async ({ page }) => {
 /** Opens the change form of the plugin `name`'s connection, which holds its fullest settings. */
 async function changeForm(page: Page, name: string): Promise<Locator> {
   await openShell(page, "/#/settings/connections", { forms: true });
-  const row = page.getByRole("listitem").filter({ has: page.getByText(name, { exact: true }) });
+  const row = page
+    .getByRole("listitem")
+    .filter({ has: page.getByText(name, { exact: true }) });
   await row.getByRole("button", { name: "Change settings" }).click();
   const form = page.getByRole("dialog");
   await expect(form.getByRole("button", { name: "Save" })).toBeVisible();
@@ -65,7 +95,9 @@ async function expectPlainForm(form: Locator): Promise<void> {
     });
   await expect(form.getByRole("button", { name: "Format" })).toHaveCount(0);
   expect(await nested()).toEqual([]);
-  const closed = form.locator('form [data-slot="collapsible-trigger"][aria-expanded="false"]');
+  const closed = form.locator(
+    'form [data-slot="collapsible-trigger"][aria-expanded="false"]',
+  );
   while ((await closed.count()) > 0) await closed.first().click();
   await expect(form.getByRole("button", { name: "Format" })).toHaveCount(0);
   expect(await nested()).toEqual([]);
@@ -85,7 +117,9 @@ for (const [id, name] of Object.entries(ADDED)) {
 }
 
 // PipeWire's, News' and Spotify's have tests of their own below.
-for (const [id, name] of Object.entries(ADDED).filter(([id]) => !["pipewire", "news", "spotify"].includes(id))) {
+for (const [id, name] of Object.entries(ADDED).filter(
+  ([id]) => !["pipewire", "news", "spotify"].includes(id),
+)) {
   test(`change form: ${name}`, async ({ page }) => {
     const form = await changeForm(page, name);
     await checkScreen(page, `settings-form-${id}`);
@@ -95,28 +129,48 @@ for (const [id, name] of Object.entries(ADDED).filter(([id]) => !["pipewire", "n
 
 test("PipeWire's settings form: outputs as rows", async ({ page }) => {
   const form = await changeForm(page, "PipeWire");
-  await expect(form.getByRole("list", { name: "Outputs" }).getByRole("button", { name: /^headset/ })).toBeVisible();
+  await expect(
+    form
+      .getByRole("list", { name: "Outputs" })
+      .getByRole("button", { name: /^headset/ }),
+  ).toBeVisible();
   await checkScreen(page, "settings-form-pipewire");
   await expectPlainForm(form);
 });
 
 test("a PipeWire output's screen", async ({ page }) => {
   const form = await changeForm(page, "PipeWire");
-  await form.getByRole("list", { name: "Outputs" }).getByRole("button", { name: /^headset/ }).click();
+  await form
+    .getByRole("list", { name: "Outputs" })
+    .getByRole("button", { name: /^headset/ })
+    .click();
   await expect(form.getByText("Outputs: 2 of 2")).toBeVisible();
-  await expect(form.getByLabel("Bluetooth address")).toHaveValue("AA:BB:CC:DD:EE:FF");
+  await expect(form.getByLabel("Bluetooth address")).toHaveValue(
+    "AA:BB:CC:DD:EE:FF",
+  );
   await checkScreen(page, "settings-form-pipewire-output");
   await expectPlainForm(form);
 });
 
-test("News' settings form, and a group's screen with its feeds as rows of inputs", async ({ page }) => {
+test("News' settings form, and a group's screen with its feeds as rows of inputs", async ({
+  page,
+}) => {
   const form = await changeForm(page, "News");
-  await expect(form.getByRole("list", { name: "Groups" }).getByRole("button", { name: /^World/ })).toBeVisible();
+  await expect(
+    form
+      .getByRole("list", { name: "Groups" })
+      .getByRole("button", { name: /^World/ }),
+  ).toBeVisible();
   await checkScreen(page, "settings-form-news");
   await expectPlainForm(form);
-  await form.getByRole("list", { name: "Groups" }).getByRole("button", { name: /^World/ }).click();
+  await form
+    .getByRole("list", { name: "Groups" })
+    .getByRole("button", { name: /^World/ })
+    .click();
   const feeds = form.getByRole("group", { name: "Feeds" });
-  await expect(feeds.getByLabel("URL").first()).toHaveValue("https://example.org/world.rss");
+  await expect(feeds.getByLabel("URL").first()).toHaveValue(
+    "https://example.org/world.rss",
+  );
   await expectPlainForm(form);
   await feeds.getByRole("button", { name: "Add" }).scrollIntoViewIfNeeded();
   await checkScreen(page, "settings-form-news-group");
@@ -124,7 +178,9 @@ test("News' settings form, and a group's screen with its feeds as rows of inputs
 
 test("Spotify's settings form", async ({ page }) => {
   const form = await changeForm(page, "Spotify");
-  await expect(form.getByRole("group", { name: "Spotify account" })).toContainText("Connected");
+  await expect(
+    form.getByRole("group", { name: "Spotify account" }),
+  ).toContainText("Connected");
   await checkScreen(page, "settings-form-spotify-account");
   await expectPlainForm(form);
   const players = form.getByRole("list", { name: "Players" });
@@ -136,22 +192,38 @@ test("Spotify's settings form", async ({ page }) => {
 /** Opens the change form of the edge-case connection `id`. */
 async function caseForm(page: Page, id: string): Promise<Locator> {
   await openShell(page, "/#/settings/connections", { cases: true });
-  await page.getByRole("listitem").filter({ hasText: id }).getByRole("button", { name: "Change settings" }).click();
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: id })
+    .getByRole("button", { name: "Change settings" })
+    .click();
   return page.getByRole("dialog");
 }
 
-test("the Unions form: each union's variants above its fields", async ({ page }) => {
+test("the Unions form: each union's variants above its fields", async ({
+  page,
+}) => {
   const form = await caseForm(page, "unions");
-  await expect(form.getByRole("radiogroup", { name: "Link" }).getByRole("radio", { name: "Wireless" })).toBeChecked();
+  await expect(
+    form
+      .getByRole("radiogroup", { name: "Link" })
+      .getByRole("radio", { name: "Wireless" }),
+  ).toBeChecked();
   await expect(form.getByLabel("Ssid").first()).toHaveValue("home");
   await checkScreen(page, "settings-form-unions");
-  await form.getByRole("radiogroup", { name: "Backup" }).scrollIntoViewIfNeeded();
+  await form
+    .getByRole("radiogroup", { name: "Backup" })
+    .scrollIntoViewIfNeeded();
   await checkScreen(page, "settings-form-unions-backup");
 });
 
-test("the Collections form: a map's rows and a tuple's inputs", async ({ page }) => {
+test("the Collections form: a map's rows and a tuple's inputs", async ({
+  page,
+}) => {
   const form = await caseForm(page, "collections");
-  await expect(form.getByRole("group", { name: "Limits" }).getByLabel("Key").first()).toHaveValue("cpu");
+  await expect(
+    form.getByRole("group", { name: "Limits" }).getByLabel("Key").first(),
+  ).toHaveValue("cpu");
   const origin = form.getByRole("group", { name: "Origin" });
   await expect(origin.getByLabel("Item 1")).toHaveValue("37.98");
   await checkScreen(page, "settings-form-collections");
@@ -166,14 +238,18 @@ test("a field's suggestions", async ({ page }) => {
   await form.getByRole("combobox", { name: "Plugin" }).click();
   await page.getByRole("option", { name: "Webcam" }).click();
   await form.getByRole("button", { name: "Suggestions" }).click();
-  await expect(page.getByRole("option", { name: /Logitech BRIO/ })).toBeVisible();
+  await expect(
+    page.getByRole("option", { name: /Logitech BRIO/ }),
+  ).toBeVisible();
   await checkScreen(page, "settings-suggestions");
 });
 
 test("devices", async ({ page }) => {
   await openShell(page, "/#/settings/devices");
   await expect(page.getByText("Living room TV")).toBeVisible();
-  await expect(page.getByRole("switch", { name: "On this phone" })).toBeVisible();
+  await expect(
+    page.getByRole("switch", { name: "On this phone" }),
+  ).toBeVisible();
   await checkScreen(page, "settings-devices");
 });
 
@@ -186,7 +262,9 @@ test("pairing", async ({ page }) => {
 test("approving a pairing", async ({ page }) => {
   await openShell(page, "/#/settings/pairing", { pending: [KITCHEN] });
   await page.getByRole("button", { name: "Approve" }).click();
-  await expect(page.getByRole("dialog").getByLabel("Name")).toHaveValue("Kitchen tablet");
+  await expect(page.getByRole("dialog").getByLabel("Name")).toHaveValue(
+    "Kitchen tablet",
+  );
   await checkScreen(page, "settings-approve");
 });
 

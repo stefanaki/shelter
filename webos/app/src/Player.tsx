@@ -33,7 +33,11 @@ function errorOf(state: { [k: string]: unknown } | null): string | null {
 
 /** Calls `failed` with why the live picture of `source` broke off: its source's `error`, from
  * its state now or within LOST_WAIT_MS, else LOST. The returned function cancels the wait. */
-function whenLost(hub: Hub, source: string, failed: (error: string) => void): () => void {
+function whenLost(
+  hub: Hub,
+  source: string,
+  failed: (error: string) => void,
+): () => void {
   const now = errorOf(hub.stateOf(source));
   if (now !== null) {
     failed(now);
@@ -71,7 +75,10 @@ export function Player({
   const [started, setStarted] = useState(false);
   const { stream } = playing;
   const file = stream.kind === "url" ? stream : null;
-  const [time, setTime] = useState({ at: file?.start ?? 0, of: file?.duration ?? 0 });
+  const [time, setTime] = useState({
+    at: file?.start ?? 0,
+    of: file?.duration ?? 0,
+  });
   const [osd, setOsd] = useState(true);
   const [asleep, setAsleep] = useState(false);
   // Counts the keys that woke the player, so the paused timer starts again.
@@ -81,7 +88,8 @@ export function Player({
   asleepRef.current = asleep;
   const client = hub.screen;
   const item = file?.item ?? null;
-  const title = stream.kind === "url" ? (stream.item?.title ?? "") : stream.title;
+  const title =
+    stream.kind === "url" ? (stream.item?.title ?? "") : stream.title;
   const isLive = file === null;
 
   const showOsd = useCallback(() => {
@@ -103,13 +111,15 @@ export function Player({
       const source = stream.stream_source;
       live = playLive(playing.connection, source, v, (error) => {
         if (error !== null) client.failed(error);
-        else cancelLost = whenLost(hub, source, (reason) => client.failed(reason));
+        else
+          cancelLost = whenLost(hub, source, (reason) => client.failed(reason));
       });
     };
     connect();
     const onMeta = () => {
       if (!file) return;
-      if (file.start > 0 && Math.abs(v.currentTime - file.start) > 1) v.currentTime = file.start;
+      if (file.start > 0 && Math.abs(v.currentTime - file.start) > 1)
+        v.currentTime = file.start;
       setSubtitle(v, playing.subtitle);
       setAudio(v, file, playing.audio);
     };
@@ -134,9 +144,14 @@ export function Player({
       void v.play().catch(() => undefined);
     };
     const onTime = () => {
-      if (!isLive) setTime({ at: v.currentTime, of: Number.isFinite(v.duration) ? v.duration : (file?.duration ?? 0) });
+      if (!isLive)
+        setTime({
+          at: v.currentTime,
+          of: Number.isFinite(v.duration) ? v.duration : (file?.duration ?? 0),
+        });
     };
-    const onError = () => client.failed(v.error?.message || `media error ${v.error?.code ?? "?"}`);
+    const onError = () =>
+      client.failed(v.error?.message || `media error ${v.error?.code ?? "?"}`);
     const onEnded = () => client.ended();
     const onSeeked = () => client.report();
     const onWaiting = () => client.buffering();
@@ -218,7 +233,11 @@ export function Player({
           break;
         case KEY.RIGHT:
         case KEY.FAST_FORWARD:
-          if (!isLive) v.currentTime = Math.min(v.duration || Infinity, v.currentTime + SEEK_STEP);
+          if (!isLive)
+            v.currentTime = Math.min(
+              v.duration || Infinity,
+              v.currentTime + SEEK_STEP,
+            );
           break;
         case KEY.BACK:
         case KEY.ESCAPE:
@@ -236,9 +255,23 @@ export function Player({
   const shown = osd || paused;
   return (
     <div className="player" data-player>
-      <video ref={video} className="video" src={file?.url} crossOrigin="anonymous" autoPlay playsInline>
+      <video
+        ref={video}
+        className="video"
+        src={file?.url}
+        crossOrigin="anonymous"
+        autoPlay
+        playsInline
+      >
         {subtitles.map((s) => (
-          <track key={s.id} data-id={s.id} kind="subtitles" src={s.url ?? undefined} label={s.label} srcLang={s.language ?? undefined} />
+          <track
+            key={s.id}
+            data-id={s.id}
+            kind="subtitles"
+            src={s.url ?? undefined}
+            label={s.label}
+            srcLang={s.language ?? undefined}
+          />
         ))}
       </video>
       {!started && (
@@ -250,14 +283,19 @@ export function Player({
         <div className="osd-title">
           <span className="title">{title}</span>
           {item?.subtitle && <span className="muted">{item.subtitle}</span>}
-          {isLive && !paused && <span className="badge live">{t("player.live")}</span>}
+          {isLive && !paused && (
+            <span className="badge live">{t("player.live")}</span>
+          )}
           {paused && <span className="badge">{t("player.paused")}</span>}
         </div>
         {!isLive && (
           <div className="osd-time">
             <span>{clock(time.at)}</span>
             <div className="bar">
-              <div className="bar-fill" style={{ width: `${progress * 100}%` }} />
+              <div
+                className="bar-fill"
+                style={{ width: `${progress * 100}%` }}
+              />
             </div>
             <span>{clock(time.of)}</span>
           </div>
@@ -268,7 +306,13 @@ export function Player({
           <Hint keys={[t("key.back")]} label={t("player.hintStop")} />
         </div>
       </div>
-      {asleep && <Idle t={t} locale={locale} paused={item ?? (title ? { title } : null)} />}
+      {asleep && (
+        <Idle
+          t={t}
+          locale={locale}
+          paused={item ?? (title ? { title } : null)}
+        />
+      )}
     </div>
   );
 }

@@ -14,17 +14,24 @@ function setAt(tree: Tree, path: readonly PropertyKey[], value: unknown): void {
       return;
     }
     const next = node[name];
-    node = (typeof next === "object" && next !== null ? next : (node[name] = {})) as Tree;
+    node = (
+      typeof next === "object" && next !== null ? next : (node[name] = {})
+    ) as Tree;
   });
 }
 
-export function zodResolver<In extends FieldValues, Out>(schema: z.ZodType<Out, In>): Resolver<In, unknown, Out> {
+export function zodResolver<In extends FieldValues, Out>(
+  schema: z.ZodType<Out, In>,
+): Resolver<In, unknown, Out> {
   return async (values) => {
     const result = await schema.safeParseAsync(values);
     if (result.success) return { values: result.data, errors: {} };
     const errors: Tree = {};
     for (const issue of result.error.issues) {
-      setAt(errors, issue.path.length ? issue.path : ["root"], { type: issue.code, message: issue.message });
+      setAt(errors, issue.path.length ? issue.path : ["root"], {
+        type: issue.code,
+        message: issue.message,
+      });
     }
     return { values: {}, errors: errors as FieldErrors<In> };
   };

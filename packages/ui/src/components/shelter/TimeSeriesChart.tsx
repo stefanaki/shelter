@@ -3,7 +3,16 @@
 // and "other" the muted colour; a legend names each one with its latest value, so identity
 // never rests on colour alone.
 import { useMemo, type ReactNode } from "react";
-import { Area, AreaChart, CartesianGrid, Line, LineChart, XAxis, YAxis, type TooltipContentProps } from "recharts";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  Line,
+  LineChart,
+  XAxis,
+  YAxis,
+  type TooltipContentProps,
+} from "recharts";
 import { formatNumber, intlTag, useLocale, type Locale } from "../../i18n";
 import type { QueryState } from "../../query";
 import type { Series, SeriesData } from "../../wire.gen";
@@ -23,16 +32,27 @@ const OTHER = "other";
 const TOKENS = 5;
 const TWO_DAYS_S = 2 * 86400;
 
-export function TimeSeriesChart({ title, query, stacked = false }: TimeSeriesChartProps) {
+export function TimeSeriesChart({
+  title,
+  query,
+  stacked = false,
+}: TimeSeriesChartProps) {
   return (
-    <QueryCard title={title} query={query} kind="series" isEmpty={(d) => d.series.length === 0 || d.times.length === 0}>
+    <QueryCard
+      title={title}
+      query={query}
+      kind="series"
+      isEmpty={(d) => d.series.length === 0 || d.times.length === 0}
+    >
       {(data) => <Chart data={data} stacked={stacked} />}
     </QueryCard>
   );
 }
 
 const colourOf = (s: Series, i: number) =>
-  s.name === OTHER ? "var(--muted-foreground)" : `var(--chart-${(i % TOKENS) + 1})`;
+  s.name === OTHER
+    ? "var(--muted-foreground)"
+    : `var(--chart-${(i % TOKENS) + 1})`;
 
 /** Series are keyed `s0`, `s1`…: a name may hold characters a CSS variable cannot. */
 const keyOf = (i: number) => `s${i}`;
@@ -41,17 +61,36 @@ type Row = Record<string, number | null>;
 
 function Chart({ data, stacked }: { data: SeriesData; stacked: boolean }) {
   const locale = useLocale();
-  const config: ChartConfig = Object.fromEntries(data.series.map((s, i) => [keyOf(i), { label: s.name, color: colourOf(s, i) }]));
+  const config: ChartConfig = Object.fromEntries(
+    data.series.map((s, i) => [
+      keyOf(i),
+      { label: s.name, color: colourOf(s, i) },
+    ]),
+  );
   const rows: Row[] = data.times.map((t, j) => ({
     t,
-    ...Object.fromEntries(data.series.map((s, i) => [keyOf(i), s.values[j] ?? null])),
+    ...Object.fromEntries(
+      data.series.map((s, i) => [keyOf(i), s.values[j] ?? null]),
+    ),
   }));
   const first = data.times[0] ?? 0;
   const span = (data.times[data.times.length - 1] ?? first) - first;
-  const tick = timeFormat(locale, span > TWO_DAYS_S ? { weekday: "short", hour: "2-digit" } : { hour: "2-digit", minute: "2-digit" });
-  const when = timeFormat(locale, { weekday: "short", hour: "2-digit", minute: "2-digit" });
+  const tick = timeFormat(
+    locale,
+    span > TWO_DAYS_S
+      ? { weekday: "short", hour: "2-digit" }
+      : { hour: "2-digit", minute: "2-digit" },
+  );
+  const when = timeFormat(locale, {
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
   // Recharts sizes the axis in pixels; the labels follow the root size.
-  const rem = useMemo(() => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, []);
+  const rem = useMemo(
+    () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16,
+    [],
+  );
   const axes = [
     <CartesianGrid key="grid" vertical={false} />,
     <XAxis
@@ -65,8 +104,19 @@ function Chart({ data, stacked }: { data: SeriesData; stacked: boolean }) {
       axisLine={false}
       minTickGap={rem * 2}
     />,
-    <YAxis key="y" domain={[0, "auto"]} tickFormatter={(v: number) => formatNumber(v, locale)} tickLine={false} axisLine={false} width={rem * 2.5} />,
-    <ChartTooltip key="tooltip" isAnimationActive={false} content={<Tip data={data} locale={locale} when={when} />} />,
+    <YAxis
+      key="y"
+      domain={[0, "auto"]}
+      tickFormatter={(v: number) => formatNumber(v, locale)}
+      tickLine={false}
+      axisLine={false}
+      width={rem * 2.5}
+    />,
+    <ChartTooltip
+      key="tooltip"
+      isAnimationActive={false}
+      content={<Tip data={data} locale={locale} when={when} />}
+    />,
   ];
   const last = data.times.length - 1;
   return (
@@ -109,10 +159,16 @@ function Chart({ data, stacked }: { data: SeriesData; stacked: boolean }) {
       </ChartContainer>
       <ul className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-xs">
         {data.series.map((s, i) => (
-          <li key={keyOf(i)} className="flex min-w-0 items-center gap-1.5" data-colour={colourOf(s, i)}>
+          <li
+            key={keyOf(i)}
+            className="flex min-w-0 items-center gap-1.5"
+            data-colour={colourOf(s, i)}
+          >
             <Swatch colour={colourOf(s, i)} />
             <span className="truncate text-muted-foreground">{s.name}</span>
-            <span className="font-mono tabular-nums">{formatNumber(s.values[last], locale, data.unit)}</span>
+            <span className="font-mono tabular-nums">
+              {formatNumber(s.values[last], locale, data.unit)}
+            </span>
           </li>
         ))}
       </ul>
@@ -122,16 +178,35 @@ function Chart({ data, stacked }: { data: SeriesData; stacked: boolean }) {
 
 function Swatch({ colour }: { colour: string }) {
   // The series' colour is data, not a style choice.
-  return <span className="h-2 w-2 shrink-0 rounded-sm" style={{ backgroundColor: colour }} aria-hidden />;
+  return (
+    <span
+      className="h-2 w-2 shrink-0 rounded-sm"
+      style={{ backgroundColor: colour }}
+      aria-hidden
+    />
+  );
 }
 
-function timeFormat(locale: Locale, options: Intl.DateTimeFormatOptions): (seconds: number) => string {
+function timeFormat(
+  locale: Locale,
+  options: Intl.DateTimeFormatOptions,
+): (seconds: number) => string {
   const format = new Intl.DateTimeFormat(intlTag(locale), options);
   return (seconds) => format.format(new Date(seconds * 1000));
 }
 
 /** The values at the pointer, in the legend's order. */
-function Tip({ active, label, data, locale, when }: Partial<Pick<TooltipContentProps<number, string>, "active" | "label">> & { data: SeriesData; locale: Locale; when(s: number): string }): ReactNode {
+function Tip({
+  active,
+  label,
+  data,
+  locale,
+  when,
+}: Partial<Pick<TooltipContentProps<number, string>, "active" | "label">> & {
+  data: SeriesData;
+  locale: Locale;
+  when(s: number): string;
+}): ReactNode {
   if (!active || typeof label !== "number") return null;
   const at = data.times.indexOf(label);
   return (
@@ -141,7 +216,9 @@ function Tip({ active, label, data, locale, when }: Partial<Pick<TooltipContentP
         <div key={keyOf(i)} className="flex items-center gap-2">
           <Swatch colour={colourOf(s, i)} />
           <span className="flex-1 text-muted-foreground">{s.name}</span>
-          <span className="font-mono tabular-nums">{formatNumber(s.values[at], locale, data.unit)}</span>
+          <span className="font-mono tabular-nums">
+            {formatNumber(s.values[at], locale, data.unit)}
+          </span>
         </div>
       ))}
     </div>

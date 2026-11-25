@@ -15,17 +15,29 @@ function uiEntries(): string[] {
     readdirSync(join(REPO, parent))
       .map(entry)
       .filter((path) => existsSync(join(REPO, path)));
-  return [...entries("plugins", (name) => `plugins/${name}/ui/src/index.tsx`), ...entries("packages", (name) => `packages/${name}/src/index.ts`)];
+  return [
+    ...entries("plugins", (name) => `plugins/${name}/ui/src/index.tsx`),
+    ...entries("packages", (name) => `packages/${name}/src/index.ts`),
+  ];
 }
 
 describe("the Tailwind entry", () => {
   it("scans every plugin UI's and shared module's sources but their tests, so their classes join the shell's sheet", async () => {
     // The shell's own build reads the entry the same way (@tailwindcss/vite).
-    const compiler = await compile(readFileSync(join(STYLES, "app.css"), "utf8"), { base: STYLES, onDependency: () => {} });
-    const sources = compiler.sources.map((s) => `${s.negated ? "not " : ""}${relative(REPO, join(s.base, s.pattern))}`);
+    const compiler = await compile(
+      readFileSync(join(STYLES, "app.css"), "utf8"),
+      { base: STYLES, onDependency: () => {} },
+    );
+    const sources = compiler.sources.map(
+      (s) =>
+        `${s.negated ? "not " : ""}${relative(REPO, join(s.base, s.pattern))}`,
+    );
     expect(sources).toEqual(
       expect.arrayContaining(
-        UI_SOURCES.flatMap((sources) => [`${sources}/**/*.{ts,tsx}`, `not ${sources}/**/*.test.{ts,tsx}`]),
+        UI_SOURCES.flatMap((sources) => [
+          `${sources}/**/*.{ts,tsx}`,
+          `not ${sources}/**/*.test.{ts,tsx}`,
+        ]),
       ),
     );
 
@@ -33,6 +45,12 @@ describe("the Tailwind entry", () => {
     scanner.scan();
     const files = scanner.files.map((f) => relative(REPO, f));
     expect(files).toEqual(expect.arrayContaining(uiEntries()));
-    expect(files.filter((f) => /^(plugins|packages)\//.test(f) && (/\.test\.tsx?$/.test(f) || f.includes("/dist/")))).toEqual([]);
+    expect(
+      files.filter(
+        (f) =>
+          /^(plugins|packages)\//.test(f) &&
+          (/\.test\.tsx?$/.test(f) || f.includes("/dist/")),
+      ),
+    ).toEqual([]);
   });
 });

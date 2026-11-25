@@ -16,12 +16,35 @@ export interface RockerProps {
 
 export function Rocker({ label, keys, onPress, disabled }: RockerProps) {
   return (
-    <div role="group" aria-label={label} className="flex shrink-0 flex-col items-center rounded-full bg-secondary p-1">
-      <IconButton icon={PlusIcon} label={keys.up} size="lg" repeat disabled={disabled} onClick={() => onPress("up")} className="rounded-full" />
-      <span aria-hidden className="select-none text-xs font-medium text-muted-foreground">
+    <div
+      role="group"
+      aria-label={label}
+      className="flex shrink-0 flex-col items-center rounded-full bg-secondary p-1"
+    >
+      <IconButton
+        icon={PlusIcon}
+        label={keys.up}
+        size="lg"
+        repeat
+        disabled={disabled}
+        onClick={() => onPress("up")}
+        className="rounded-full"
+      />
+      <span
+        aria-hidden
+        className="select-none text-xs font-medium text-muted-foreground"
+      >
         {label}
       </span>
-      <IconButton icon={MinusIcon} label={keys.down} size="lg" repeat disabled={disabled} onClick={() => onPress("down")} className="rounded-full" />
+      <IconButton
+        icon={MinusIcon}
+        label={keys.down}
+        size="lg"
+        repeat
+        disabled={disabled}
+        onClick={() => onPress("down")}
+        className="rounded-full"
+      />
     </div>
   );
 }

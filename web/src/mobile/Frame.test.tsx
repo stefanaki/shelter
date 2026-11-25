@@ -9,7 +9,13 @@ import { Frame } from "./Frame";
 import { useNav } from "./nav";
 
 const K8S = connection("k8s", {
-  ui: { entry: "/plugins/k8s/ui/index.js", css: [], pages: [{ id: "cluster", title: "Cluster", icon: "hard-drives", guests: true }] },
+  ui: {
+    entry: "/plugins/k8s/ui/index.js",
+    css: [],
+    pages: [
+      { id: "cluster", title: "Cluster", icon: "hard-drives", guests: true },
+    ],
+  },
 });
 const AGENT = connection("agent");
 const PENDING: PendingOut[] = [
@@ -17,9 +23,18 @@ const PENDING: PendingOut[] = [
   { code: "654321", name: "Tablet", created_at: 0, expires_at: 9e9 },
 ];
 
-function signIn(role: "owner" | "guest", connections: ConnectionOut[] = [K8S, AGENT]) {
+function signIn(
+  role: "owner" | "guest",
+  connections: ConnectionOut[] = [K8S, AGENT],
+) {
   useHub.setState({
-    client: { id: "c1", name: "phone", role, created_at: 0, last_seen_at: null },
+    client: {
+      id: "c1",
+      name: "phone",
+      role,
+      created_at: 0,
+      last_seen_at: null,
+    },
     connections,
     pages: shownPages(connections, role),
     pending: role === "owner" ? PENDING : null,
@@ -76,5 +91,9 @@ test("a guest gets Home and the pages", () => {
 test("the main column holds the view", () => {
   signIn("guest");
   const { container } = render(<Shell />);
-  expect(within(container.querySelector('[data-scroll="main"]')!).getByText("content")).toBeTruthy();
+  expect(
+    within(container.querySelector('[data-scroll="main"]')!).getByText(
+      "content",
+    ),
+  ).toBeTruthy();
 });

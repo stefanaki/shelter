@@ -5,16 +5,17 @@ import { afterEach } from "vitest";
 const dom = typeof window !== "undefined";
 
 // jsdom lacks matchMedia and ResizeObserver; media queries and Recharts use them.
-if (dom) window.matchMedia ??= ((query: string) => ({
-  matches: false,
-  media: query,
-  onchange: null,
-  addListener: () => undefined,
-  removeListener: () => undefined,
-  addEventListener: () => undefined,
-  removeEventListener: () => undefined,
-  dispatchEvent: () => false,
-})) as typeof window.matchMedia;
+if (dom)
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
 globalThis.ResizeObserver ??= class {
   observe() {}
   unobserve() {}

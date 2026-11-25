@@ -1,8 +1,35 @@
 // The TV's detail: the physical remote's layout, centred (docs/ui.md §11), then the apps and
 // inputs to open and, on Live TV, the number keys.
 import { DPad, Rocker } from "@shelter/media";
-import { Button, Choices, IconButton, Inline, Section, Stack, type Entity, type IconType } from "@shelter/sdk";
-import { ArrowUUpLeftIcon, ClosedCaptioningIcon, FastForwardIcon, GearSixIcon, HouseIcon, InfoIcon, ListBulletsIcon, PauseIcon, PlayIcon, PowerIcon, RewindIcon, SignInIcon, SpeakerHighIcon, SpeakerXIcon, StopIcon, WaveformIcon, XIcon } from "@phosphor-icons/react";
+import {
+  Button,
+  Choices,
+  IconButton,
+  Inline,
+  Section,
+  Stack,
+  type Entity,
+  type IconType,
+} from "@shelter/sdk";
+import {
+  ArrowUUpLeftIcon,
+  ClosedCaptioningIcon,
+  FastForwardIcon,
+  GearSixIcon,
+  HouseIcon,
+  InfoIcon,
+  ListBulletsIcon,
+  PauseIcon,
+  PlayIcon,
+  PowerIcon,
+  RewindIcon,
+  SignInIcon,
+  SpeakerHighIcon,
+  SpeakerXIcon,
+  StopIcon,
+  WaveformIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import { useState } from "react";
 import { useT, type MessageKey } from "./i18n";
 import { appList, LIVE_TV, useArrowKeys, useTv, type Command } from "./tv";
@@ -43,14 +70,28 @@ export function TvDetail({ entity }: { entity: Entity }) {
   const disabled = offline || !v.on;
   const keys = (row: readonly Key[]) =>
     row.map(([command, icon, label]) => (
-      <IconButton key={command} icon={icon} label={t(label)} size="lg" disabled={disabled} onClick={() => tv.press(command)} />
+      <IconButton
+        key={command}
+        icon={icon}
+        label={t(label)}
+        size="lg"
+        disabled={disabled}
+        onClick={() => tv.press(command)}
+      />
     ));
 
   return (
     <Stack gap={6}>
       <Stack gap={4} align="center">
         <Inline gap={6} justify="center">
-          <IconButton icon={PowerIcon} label={t("tv.power")} size="lg" pressed={v.on} disabled={offline} onClick={tv.power} />
+          <IconButton
+            icon={PowerIcon}
+            label={t("tv.power")}
+            size="lg"
+            pressed={v.on}
+            disabled={offline}
+            onClick={tv.power}
+          />
           {v.muted != null && (
             <IconButton
               icon={v.muted ? SpeakerXIcon : SpeakerHighIcon}
@@ -61,7 +102,13 @@ export function TvDetail({ entity }: { entity: Entity }) {
               onClick={tv.mute}
             />
           )}
-          <IconButton icon={SignInIcon} label={t("tv.input")} size="lg" disabled={disabled} onClick={() => tv.press("source")} />
+          <IconButton
+            icon={SignInIcon}
+            label={t("tv.input")}
+            size="lg"
+            disabled={disabled}
+            onClick={() => tv.press("source")}
+          />
         </Inline>
         <Inline gap={4} justify="center">
           {v.volume != null && (
@@ -72,12 +119,19 @@ export function TvDetail({ entity }: { entity: Entity }) {
               onPress={(key) => tv.step(key === "up")}
             />
           )}
-          <DPad label={t("tv.arrows")} keys={arrows} disabled={disabled} onPress={tv.press} />
+          <DPad
+            label={t("tv.arrows")}
+            keys={arrows}
+            disabled={disabled}
+            onPress={tv.press}
+          />
           <Rocker
             label={t("tv.ch")}
             keys={{ up: t("tv.channelUp"), down: t("tv.channelDown") }}
             disabled={disabled}
-            onPress={(key) => tv.press(key === "up" ? "channel_up" : "channel_down")}
+            onPress={(key) =>
+              tv.press(key === "up" ? "channel_up" : "channel_down")
+            }
           />
         </Inline>
         <Inline justify="center">{keys(NAVIGATION)}</Inline>
@@ -89,13 +143,23 @@ export function TvDetail({ entity }: { entity: Entity }) {
   );
 }
 
-function Launchers({ entity, v, disabled }: { entity: Entity; v: LgTvState; disabled: boolean }) {
+function Launchers({
+  entity,
+  v,
+  disabled,
+}: {
+  entity: Entity;
+  v: LgTvState;
+  disabled: boolean;
+}) {
   const t = useT();
   const tv = useTv(entity);
   const [allApps, setAllApps] = useState(false);
   const apps = appList(v, allApps ? Infinity : MAX_APPS);
   const hidden = (v.apps?.length ?? 0) - apps.length;
-  const inputs = (v.inputs ?? []).filter((i) => i.connected || i.id === v.input);
+  const inputs = (v.inputs ?? []).filter(
+    (i) => i.connected || i.id === v.input,
+  );
   return (
     <>
       {apps.length > 0 && (
@@ -104,12 +168,18 @@ function Launchers({ entity, v, disabled }: { entity: Entity; v: LgTvState; disa
             label={t("tv.apps")}
             choices={[
               ...apps.map((a) => ({ id: a.id, label: a.name })),
-              ...(hidden > 0 ? [{ id: MORE, label: t("tv.moreApps", { count: hidden }) }] : []),
+              ...(hidden > 0
+                ? [{ id: MORE, label: t("tv.moreApps", { count: hidden }) }]
+                : []),
               ...(allApps ? [{ id: MORE, label: t("tv.fewerApps") }] : []),
             ]}
             selected={v.app ?? null}
             disabled={disabled}
-            onSelect={(id) => (id === MORE ? setAllApps(!allApps) : tv.openApp(id, apps.find((a) => a.id === id)?.name ?? id))}
+            onSelect={(id) =>
+              id === MORE
+                ? setAllApps(!allApps)
+                : tv.openApp(id, apps.find((a) => a.id === id)?.name ?? id)
+            }
           />
         </Section>
       )}
@@ -129,7 +199,13 @@ function Launchers({ entity, v, disabled }: { entity: Entity; v: LgTvState; disa
         <Section title={t("tv.digits")}>
           <Inline gap={2} wrap>
             {DIGITS.map((d) => (
-              <Button key={d} variant="outline" size="sm" disabled={disabled} onClick={() => tv.press(d)}>
+              <Button
+                key={d}
+                variant="outline"
+                size="sm"
+                disabled={disabled}
+                onClick={() => tv.press(d)}
+              >
                 {d}
               </Button>
             ))}

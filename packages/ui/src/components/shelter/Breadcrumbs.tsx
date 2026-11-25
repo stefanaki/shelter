@@ -13,7 +13,12 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "../ui/breadcrumb";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../ui/dropdown-menu";
 import { FOCUS_RING } from "./focus";
 
 /** A place in the page: its name and its `PageRoute` path. */
@@ -39,7 +44,10 @@ export function Breadcrumbs({ crumbs }: { crumbs: readonly Crumb[] }) {
         {shown.map((c) => (
           <Fragment key={c.path.join("/")}>
             <BreadcrumbItem className="min-w-0">
-              <BreadcrumbLink href={route.href(c.path)} className={cn("truncate rounded-sm", FOCUS_RING)}>
+              <BreadcrumbLink
+                href={route.href(c.path)}
+                className={cn("truncate rounded-sm", FOCUS_RING)}
+              >
                 {c.label}
               </BreadcrumbLink>
             </BreadcrumbItem>
@@ -50,7 +58,10 @@ export function Breadcrumbs({ crumbs }: { crumbs: readonly Crumb[] }) {
           <>
             <BreadcrumbItem>
               <DropdownMenu>
-                <DropdownMenuTrigger className={cn("rounded-sm", FOCUS_RING)} aria-label={t("nav.folded")}>
+                <DropdownMenuTrigger
+                  className={cn("rounded-sm", FOCUS_RING)}
+                  aria-label={t("nav.folded")}
+                >
                   <BreadcrumbEllipsis className="size-6" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">

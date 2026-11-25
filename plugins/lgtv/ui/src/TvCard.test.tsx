@@ -17,18 +17,30 @@ const tvValue: LgTvState = {
 };
 
 // As the plugin sends a TV that is off: nothing on screen, the last levels kept.
-const OFF: Partial<LgTvState> = { on: false, app: null, app_name: null, input: null };
+const OFF: Partial<LgTvState> = {
+  on: false,
+  app: null,
+  app_name: null,
+  input: null,
+};
 
 let sent: { target: string; op: string; args: object }[] = [];
 
 const show = (value: Partial<LgTvState>, size: keyof CardSizes = "default") => {
-  const host = recordingHost([entity("lgtv.tv", ["lgtv.tv", "media.tv"], { ...tvValue, ...value })]);
+  const host = recordingHost([
+    entity("lgtv.tv", ["lgtv.tv", "media.tv"], { ...tvValue, ...value }),
+  ]);
   sent = host.sent;
   return render(<Card ui={LgtvUi} id="lgtv.tv" size={size} />);
 };
 
 const button = (name: string) => screen.getByRole("button", { name });
-const commands = () => sent.map((c) => (c.op === "media.tv.remote" ? (c.args as { command?: string }).command : c.op));
+const commands = () =>
+  sent.map((c) =>
+    c.op === "media.tv.remote"
+      ? (c.args as { command?: string }).command
+      : c.op,
+  );
 
 afterEach(() => vi.useRealTimers());
 
@@ -50,7 +62,11 @@ test("every size shows power, what is on and the volume keys; the tallest adds t
     [true, true, true, true, false],
     [true, true, true, true, true],
   ]);
-  expect(LgtvUi.entities["lgtv.tv"].sizes).toEqual({ min: [2, 2], default: [4, 2], max: [4, 4] });
+  expect(LgtvUi.entities["lgtv.tv"].sizes).toEqual({
+    min: [2, 2],
+    default: [4, 2],
+    max: [4, 4],
+  });
 });
 
 test("the input on screen is shown in place of the app, with the volume", () => {
@@ -64,7 +80,9 @@ test("the switch turns the TV on, and an off TV shows no volume", () => {
   expect(screen.getByText("Off")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Volume up" })).toBeNull();
   fireEvent.click(screen.getByRole("switch", { name: "Power" }));
-  expect(sent).toEqual([{ target: "lgtv.tv", op: "media.tv.power", args: { on: true } }]);
+  expect(sent).toEqual([
+    { target: "lgtv.tv", op: "media.tv.power", args: { on: true } },
+  ]);
 });
 
 test("volume and mute call the TV, and the card follows at once", () => {
@@ -84,7 +102,8 @@ test("a held volume key keeps stepping, from the level it has reached", async ()
   const up = button("Volume up");
   fireEvent.pointerDown(up, { button: 0, pointerId: 1 });
   // Step by step, so the card draws each level as the TV would show it.
-  for (const ms of [REPEAT_DELAY_MS, REPEAT_EVERY_MS, REPEAT_EVERY_MS]) await act(async () => vi.advanceTimersByTime(ms));
+  for (const ms of [REPEAT_DELAY_MS, REPEAT_EVERY_MS, REPEAT_EVERY_MS])
+    await act(async () => vi.advanceTimersByTime(ms));
   fireEvent.pointerUp(up, { pointerId: 1 });
   fireEvent.click(up);
   expect(commands()).toEqual(["volume_up", "volume_up", "volume_up"]);
@@ -93,7 +112,8 @@ test("a held volume key keeps stepping, from the level it has reached", async ()
 
 test("the arrows on the tallest card press the TV's keys", () => {
   show({}, "max");
-  for (const name of ["Up", "Left", "OK", "Right", "Down"]) fireEvent.click(button(name));
+  for (const name of ["Up", "Left", "OK", "Right", "Down"])
+    fireEvent.click(button(name));
   expect(commands()).toEqual(["up", "left", "ok", "right", "down"]);
 });
 
@@ -104,5 +124,7 @@ test("a TV without volume or mute shows no keys for them", () => {
   view.unmount();
   show({ volume: null, muted: null }, "max");
   expect(screen.getByRole("switch", { name: "Power" })).toBeTruthy();
-  expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Up", "Left", "OK", "Right", "Down"]);
+  expect(
+    screen.getAllByRole("button").map((b) => b.getAttribute("aria-label")),
+  ).toEqual(["Up", "Left", "OK", "Right", "Down"]);
 });

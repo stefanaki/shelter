@@ -2,14 +2,28 @@
 // that reads, checks and draws its drafts (docs/ui.md §8.5).
 import type { ReactNode } from "react";
 import { z } from "zod";
-import type { Default, FormNode, FormSpec, JsonValue, ObjectNode } from "../wire.gen";
+import type {
+  Default,
+  FormNode,
+  FormSpec,
+  JsonValue,
+  ObjectNode,
+} from "../wire.gen";
 import type { useSdkT } from "../i18n";
 
 export type SdkT = ReturnType<typeof useSdkT>;
 
 /** A kind's draft: the text an input holds, a switch, a list's plain items or its items as
  * slots (a map's rows, a tuple's items), a secret, a union's variants, or an object's slots. */
-export type Draft = string | boolean | null | readonly string[] | readonly SlotDraft[] | SecretDraft | UnionDraft | Drafts;
+export type Draft =
+  | string
+  | boolean
+  | null
+  | readonly string[]
+  | readonly SlotDraft[]
+  | SecretDraft
+  | UnionDraft
+  | Drafts;
 export interface Drafts {
   [name: string]: SlotDraft;
 }
@@ -111,9 +125,14 @@ export interface Kind<N extends FormNode, D extends Draft> {
 type NodeOf<K extends FormNode["kind"]> = Extract<FormNode, { kind: K }>;
 
 /** One module per node kind: a kind without one does not compile. */
-export type Registry = { readonly [K in FormNode["kind"]]: Kind<NodeOf<K>, Draft> };
+export type Registry = {
+  readonly [K in FormNode["kind"]]: Kind<NodeOf<K>, Draft>;
+};
 
-export function kindOf<N extends FormNode>(kinds: Registry, node: N): Kind<N, Draft> {
+export function kindOf<N extends FormNode>(
+  kinds: Registry,
+  node: N,
+): Kind<N, Draft> {
   // Indexing by a union of kinds gives a union of modules; the node's own kind picks one.
   return kinds[node.kind] as unknown as Kind<N, Draft>;
 }
@@ -124,11 +143,26 @@ export function resolve(node: FormNode, defs: FormSpec["defs"]): FormNode {
   if (node.kind !== "ref") return node;
   const { label, help, nullable } = node;
   const target = defs[node.name];
-  if (!target) return { kind: "json", label, help, nullable, schema: {}, reason: "unknown" };
-  return { ...target, label: label ?? target.label, help: help ?? target.help, nullable };
+  if (!target)
+    return {
+      kind: "json",
+      label,
+      help,
+      nullable,
+      schema: {},
+      reason: "unknown",
+    };
+  return {
+    ...target,
+    label: label ?? target.label,
+    help: help ?? target.help,
+    nullable,
+  };
 }
 
-export const isRecord = (value: unknown): value is { [key: string]: JsonValue } =>
+export const isRecord = (
+  value: unknown,
+): value is { [key: string]: JsonValue } =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** Refuses the draft with a message, inside a zod transform. */

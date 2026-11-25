@@ -1,7 +1,11 @@
 // This client as a screen (the hub's `webPlayer` option): its player entity on the media
 // connection, the `media.screen` channel that names it and, with `film`, plays a film here at
 // once, and `media.player.play` of a camera on it, which the channel plays live.
-import type { ChannelMessage, HubMessage, JsonValue } from "../../packages/ui/src/wire.gen";
+import type {
+  ChannelMessage,
+  HubMessage,
+  JsonValue,
+} from "../../packages/ui/src/wire.gen";
 import { fixture, type Fixture } from "./fixture";
 import { FILM_ITEM, LIB } from "./jellyfin";
 import { SPOTIFY_FIXTURES } from "./spotify";
@@ -30,19 +34,24 @@ const FILM_STREAM: Json = {
   subtitle: null,
 };
 
-const OWN: Fixture = fixture(OWN_PLAYER, "Owner phone", ["media.screen", "media.player"], {
-  state: "paused",
-  item: FILM_ITEM,
-  position: 1520,
-  duration: 5940,
-  audio_tracks: AUDIO,
-  audio_track: "1",
-  subtitles: [{ id: "3", label: "English" }],
-  subtitle: null,
-  volume: 100,
-  muted: false,
-  features: { streams: true, seek: true, stop: true },
-});
+const OWN: Fixture = fixture(
+  OWN_PLAYER,
+  "Owner phone",
+  ["media.screen", "media.player"],
+  {
+    state: "paused",
+    item: FILM_ITEM,
+    position: 1520,
+    duration: 5940,
+    audio_tracks: AUDIO,
+    audio_track: "1",
+    subtitles: [{ id: "3", label: "English" }],
+    subtitle: null,
+    volume: 100,
+    muted: false,
+    features: { streams: true, seek: true, stop: true },
+  },
+);
 
 /** Spotify's desk speakers, which the mini-player shows, and this client's player. */
 export function webPlayerFixtures(spotify: boolean): Fixture[] {
@@ -62,7 +71,14 @@ export class FakeScreen {
   channel(message: ChannelMessage): void {
     if (message.kind !== "web") return;
     this.send({ type: "channel", channel: SCREEN_CHANNEL, player: OWN_PLAYER });
-    if (this.film) this.send({ type: "channel", channel: SCREEN_CHANNEL, id: 1, command: "play", stream: FILM_STREAM });
+    if (this.film)
+      this.send({
+        type: "channel",
+        channel: SCREEN_CHANNEL,
+        id: 1,
+        command: "play",
+        stream: FILM_STREAM,
+      });
   }
 
   /** As the media connection does: the camera plays on this client's player, then the call
@@ -70,8 +86,18 @@ export class FakeScreen {
   call(target: string, op: string, args: Json): JsonValue | undefined {
     if (target !== OWN_PLAYER || op !== "media.player.play") return undefined;
     const source = String(args.item);
-    const stream = { kind: "live", stream_source: source, title: this.names(source) };
-    this.send({ type: "channel", channel: SCREEN_CHANNEL, id: 2, command: "play", stream });
+    const stream = {
+      kind: "live",
+      stream_source: source,
+      title: this.names(source),
+    };
+    this.send({
+      type: "channel",
+      channel: SCREEN_CHANNEL,
+      id: 2,
+      command: "play",
+      stream,
+    });
     return null;
   }
 }

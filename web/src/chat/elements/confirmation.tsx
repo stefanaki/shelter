@@ -10,19 +10,32 @@ import type { ComponentProps } from "react";
 export type ConfirmationProps = ComponentProps<typeof Alert>;
 
 export const Confirmation = ({ className, ...props }: ConfirmationProps) => (
-  <Alert role="alertdialog" className={cn("flex flex-col gap-2", className)} {...props} />
+  <Alert
+    role="alertdialog"
+    className={cn("flex flex-col gap-2", className)}
+    {...props}
+  />
 );
 
 export type ConfirmationTitleProps = ComponentProps<typeof AlertDescription>;
 
-export const ConfirmationTitle = ({ className, ...props }: ConfirmationTitleProps) => (
+export const ConfirmationTitle = ({
+  className,
+  ...props
+}: ConfirmationTitleProps) => (
   <AlertDescription className={cn("inline", className)} {...props} />
 );
 
 export type ConfirmationActionsProps = ComponentProps<"div">;
 
-export const ConfirmationActions = ({ className, ...props }: ConfirmationActionsProps) => (
-  <div className={cn("flex items-center justify-end gap-2 self-end", className)} {...props} />
+export const ConfirmationActions = ({
+  className,
+  ...props
+}: ConfirmationActionsProps) => (
+  <div
+    className={cn("flex items-center justify-end gap-2 self-end", className)}
+    {...props}
+  />
 );
 
 export type ConfirmationActionProps = ComponentProps<typeof Button>;

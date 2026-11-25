@@ -1,10 +1,18 @@
 import { fakeHost } from "@shelter/sdk/testing";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { disablePush, enablePush, keyBytes, notifyConnection, pushEnabled, testPush } from "./push";
+import {
+  disablePush,
+  enablePush,
+  keyBytes,
+  notifyConnection,
+  pushEnabled,
+  testPush,
+} from "./push";
 import { connection } from "./testing";
 
 // RFC 8291's example application server key.
-const KEY = "BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8";
+const KEY =
+  "BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8";
 const SUBSCRIPTION = {
   endpoint: "https://push.example/phone",
   expirationTime: null,
@@ -13,7 +21,12 @@ const SUBSCRIPTION = {
 
 let calls: { target: string; op: string; args: object }[] = [];
 let subscribed = 0;
-let current: { endpoint: string; options: { applicationServerKey: ArrayBuffer }; toJSON: () => object; unsubscribe: () => Promise<boolean> } | null;
+let current: {
+  endpoint: string;
+  options: { applicationServerKey: ArrayBuffer };
+  toJSON: () => object;
+  unsubscribe: () => Promise<boolean>;
+} | null;
 
 function browserSubscription() {
   return {
@@ -48,7 +61,10 @@ beforeEach(() => {
   const registration = { pushManager };
   vi.stubGlobal("isSecureContext", true);
   vi.stubGlobal("PushManager", class {});
-  vi.stubGlobal("Notification", { permission: "granted", requestPermission: () => Promise.resolve("granted") });
+  vi.stubGlobal("Notification", {
+    permission: "granted",
+    requestPermission: () => Promise.resolve("granted"),
+  });
   Object.defineProperty(navigator, "serviceWorker", {
     configurable: true,
     value: {
@@ -72,7 +88,10 @@ test("the hub's base64url key becomes the 65 bytes of a P-256 point", () => {
 });
 
 test("push goes through the first running notify connection", () => {
-  const notify = [connection("notify_old", { plugin: "notify", status: "stopped" }), connection("notify", { plugin: "notify" })];
+  const notify = [
+    connection("notify_old", { plugin: "notify", status: "stopped" }),
+    connection("notify", { plugin: "notify" }),
+  ];
 
   expect(notifyConnection([connection("tapo"), ...notify])).toBe("notify");
   expect(notifyConnection([connection("tapo"), notify[0]!])).toBeNull();
@@ -90,7 +109,11 @@ test("a device subscribes with the hub's key through the notify connection's ope
   });
   expect(await pushEnabled("notify")).toBe(true);
   expect(await testPush("notify", "Hello")).toEqual({ delivered: 1 });
-  expect(calls).toContainEqual({ target: "notify", op: "notify.test", args: { message: "Hello" } });
+  expect(calls).toContainEqual({
+    target: "notify",
+    op: "notify.test",
+    args: { message: "Hello" },
+  });
 });
 
 test("switching push off unsubscribes at the hub, then in the browser", async () => {
@@ -98,7 +121,11 @@ test("switching push off unsubscribes at the hub, then in the browser", async ()
 
   await disablePush("notify");
 
-  expect(calls).toContainEqual({ target: "notify", op: "notify.unsubscribe", args: { endpoint: SUBSCRIPTION.endpoint } });
+  expect(calls).toContainEqual({
+    target: "notify",
+    op: "notify.unsubscribe",
+    args: { endpoint: SUBSCRIPTION.endpoint },
+  });
   expect(current).toBeNull();
   expect(await pushEnabled("notify")).toBe(false);
 });

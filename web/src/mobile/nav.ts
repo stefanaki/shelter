@@ -34,10 +34,22 @@ export function useNav(route: Route): Nav {
   const locale = useHub((s) => s.locale);
   return useMemo(() => {
     const main: NavItem[] = [
-      { id: "home", label: t("nav.home"), href: href({ name: "home" }), icon: HouseIcon, active: route.name === "home" },
+      {
+        id: "home",
+        label: t("nav.home"),
+        href: href({ name: "home" }),
+        icon: HouseIcon,
+        active: route.name === "home",
+      },
     ];
     if (owner && agent)
-      main.push({ id: "chat", label: t("nav.chat"), href: href({ name: "chat" }), icon: ChatCircleIcon, active: route.name === "chat" });
+      main.push({
+        id: "chat",
+        label: t("nav.chat"),
+        href: href({ name: "chat" }),
+        icon: ChatCircleIcon,
+        active: route.name === "chat",
+      });
     const pageItems = pages.map((p) => ({
       id: p.id,
       label: pageTitle(p, locale, t),

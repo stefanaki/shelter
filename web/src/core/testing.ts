@@ -1,6 +1,13 @@
 // Test helpers: entities, connections and their messages, and a store wired to a fake
 // connection.
-import { CallFailed, type ConnectionOut, type EntityOut, type HubMessage, type StateMessage, type UiOut } from "@shelter/sdk";
+import {
+  CallFailed,
+  type ConnectionOut,
+  type EntityOut,
+  type HubMessage,
+  type StateMessage,
+  type UiOut,
+} from "@shelter/sdk";
 import { createHubStore, type HubSocket } from "./store";
 
 /** An entity as the hub sends it, with the value of its first `state` (none when null). */
@@ -11,17 +18,35 @@ export interface Thing {
 
 /** An entity of some plugin's type, of the connection its id names; the shell never looks
  * inside its value. */
-export function thing(id: string, value: Record<string, unknown> | null = {}, extra: Partial<EntityOut> = {}): Thing {
-  const entity = { id, connection: id.split(".")[0] ?? "test", name: id, types: ["test.thing"], guests: false, ...extra };
+export function thing(
+  id: string,
+  value: Record<string, unknown> | null = {},
+  extra: Partial<EntityOut> = {},
+): Thing {
+  const entity = {
+    id,
+    connection: id.split(".")[0] ?? "test",
+    name: id,
+    types: ["test.thing"],
+    guests: false,
+    ...extra,
+  };
   return { entity, value };
 }
 
-export function state(id: string, value: Record<string, unknown> | null, status: StateMessage["status"] = "live"): StateMessage {
+export function state(
+  id: string,
+  value: Record<string, unknown> | null,
+  status: StateMessage["status"] = "live",
+): StateMessage {
   return { type: "state", id, value, status, at: 1 };
 }
 
 /** A running, healthy connection of a plugin named by the id's first part. */
-export function connection(id: string, extra: Partial<ConnectionOut> = {}): ConnectionOut {
+export function connection(
+  id: string,
+  extra: Partial<ConnectionOut> = {},
+): ConnectionOut {
   return {
     id,
     plugin: id.split("_")[0] ?? id,
@@ -38,15 +63,25 @@ export function bundle(plugin: string, pages: string[] = []): UiOut {
   return {
     entry: `/plugins/${plugin}/ui/index.js`,
     css: [],
-    pages: pages.map((id) => ({ id, title: id, icon: null, guests: id.startsWith("guest") })),
+    pages: pages.map((id) => ({
+      id,
+      title: id,
+      icon: null,
+      guests: id.startsWith("guest"),
+    })),
   };
 }
 
 /** What the hub sends after `hello`: `sync`, then a `state` for each entity with a value. */
-export function synced(things: Thing[], connections: ConnectionOut[]): HubMessage[] {
+export function synced(
+  things: Thing[],
+  connections: ConnectionOut[],
+): HubMessage[] {
   return [
     { type: "sync", connections, entities: things.map((t) => t.entity) },
-    ...things.flatMap((t) => (t.value === null ? [] : [state(t.entity.id, t.value)])),
+    ...things.flatMap((t) =>
+      t.value === null ? [] : [state(t.entity.id, t.value)],
+    ),
   ];
 }
 
@@ -77,7 +112,8 @@ export function fakeHub() {
           args,
           confirmed,
           resolve: (value) => resolve(value),
-          reject: (code = "failed") => reject(new CallFailed({ code, message: "nope" })),
+          reject: (code = "failed") =>
+            reject(new CallFailed({ code, message: "nope" })),
         });
       });
     },

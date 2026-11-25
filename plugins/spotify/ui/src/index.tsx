@@ -14,7 +14,11 @@ function PlayerDetail({ entity }: { entity: Entity }) {
     <NowPlaying entity={entity}>
       <Queue
         player={entity}
-        onPlay={(item) => void spotify.call(entity.id, "media.player.play", { item: item.id }).catch(() => undefined)}
+        onPlay={(item) =>
+          void spotify
+            .call(entity.id, "media.player.play", { item: item.id })
+            .catch(() => undefined)
+        }
       />
     </NowPlaying>
   );

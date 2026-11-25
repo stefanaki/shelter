@@ -1,10 +1,31 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { FormSpec, IssueOut, JsonValue } from "../wire.gen";
 import { CallFailed } from "../errors";
 import { fakeHost } from "../testing";
 import corpus from "./corpus.gen.json";
-import { draw, fieldOf, input, list, menu, number, object, save, sent, shippedForms, slot, spec, text, type } from "./fixtures";
+import {
+  draw,
+  fieldOf,
+  input,
+  list,
+  menu,
+  number,
+  object,
+  save,
+  sent,
+  shippedForms,
+  slot,
+  spec,
+  text,
+  type,
+} from "./fixtures";
 import { SchemaForm } from "./index";
 import { locate } from "./issues";
 
@@ -20,20 +41,36 @@ const spotify = shippedForms.spotify as Entry;
 const folder = corpus.cases.Folder as Entry;
 const collections = corpus.cases.Collections as Entry;
 
-const back = () => fireEvent.click(screen.getByRole("button", { name: "Back" }));
-const title = () => screen.queryByRole("heading", { level: 2 })?.textContent ?? null;
+const back = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+const title = () =>
+  screen.queryByRole("heading", { level: 2 })?.textContent ?? null;
 /** The rows of the list labelled `label`, by their text. */
-const rows = (label: string) => within(screen.getByRole("list", { name: label })).getAllByRole("button").map((b) => b.textContent);
+const rows = (label: string) =>
+  within(screen.getByRole("list", { name: label }))
+    .getAllByRole("button")
+    .map((b) => b.textContent);
 /** The row of the list labelled `label` whose title starts with `name`. */
-const row = (label: string, name: string) => within(screen.getByRole("list", { name: label })).getByRole("button", { name: new RegExp(`^${name}`) });
+const row = (label: string, name: string) =>
+  within(screen.getByRole("list", { name: label })).getByRole("button", {
+    name: new RegExp(`^${name}`),
+  });
 const position = () => screen.getByText(/: \d+ of \d+$/).textContent;
-const issue = (loc: IssueOut["loc"], kind: string, ctx: IssueOut["ctx"] = {}): IssueOut => ({ loc, type: kind, message: kind, ctx });
+const issue = (
+  loc: IssueOut["loc"],
+  kind: string,
+  ctx: IssueOut["ctx"] = {},
+): IssueOut => ({ loc, type: kind, message: kind, ctx });
 
 describe("SchemaForm lists of models", () => {
   it("draws a larger model as a row that opens its screen, and going back keeps the draft", async () => {
     const stored = pipewire.values[1]!;
     draw(pipewire.form, stored);
-    expect(rows("Outputs")).toEqual(["speakersSpeakers · alsa_output.pci-0000_00_1f.3", "headsetHeadset · AA:BB:CC:DD:EE:FF", "Add"]);
+    expect(rows("Outputs")).toEqual([
+      "speakersSpeakers · alsa_output.pci-0000_00_1f.3",
+      "headsetHeadset · AA:BB:CC:DD:EE:FF",
+      "Add",
+    ]);
     fireEvent.click(row("Outputs", "headset"));
     expect(title()).toBe("headset");
     expect(position()).toBe("Outputs: 2 of 2");
@@ -43,12 +80,20 @@ describe("SchemaForm lists of models", () => {
     expect(row("Outputs", "headset")).toBe(document.activeElement);
     expect(row("Outputs", "headset").textContent).toContain("Earphones");
     const outputs = stored.outputs as Record<string, JsonValue>[];
-    expect(await save()).toEqual({ ...stored, outputs: [outputs[0], { ...outputs[1], name: "Earphones" }] });
+    expect(await save()).toEqual({
+      ...stored,
+      outputs: [outputs[0], { ...outputs[1], name: "Earphones" }],
+    });
   });
 
   it("adds an item on its own screen", async () => {
     draw(pipewire.form, pipewire.values[0]);
-    fireEvent.click(within(screen.getByRole("list", { name: "Outputs" })).getByRole("button", { name: "Add" }));
+    fireEvent.click(
+      within(screen.getByRole("list", { name: "Outputs" })).getByRole(
+        "button",
+        { name: "Add" },
+      ),
+    );
     expect(title()).toBe("Item 2");
     expect(position()).toBe("Outputs: 2 of 2");
     type("ID", "desk");
@@ -56,7 +101,12 @@ describe("SchemaForm lists of models", () => {
     type("Wired sink", "alsa_output.desk");
     back();
     expect(rows("Outputs")[1]).toBe("deskDesk · alsa_output.desk");
-    expect(await save()).toEqual({ outputs: [...(pipewire.values[0]!.outputs as JsonValue[]), { id: "desk", name: "Desk", sink: "alsa_output.desk" }] });
+    expect(await save()).toEqual({
+      outputs: [
+        ...(pipewire.values[0]!.outputs as JsonValue[]),
+        { id: "desk", name: "Desk", sink: "alsa_output.desk" },
+      ],
+    });
   });
 
   it("moves, duplicates and removes an item from its screen's menu", async () => {
@@ -74,20 +124,36 @@ describe("SchemaForm lists of models", () => {
     type("ID", "attic");
     menu("attic", "Move down");
     expect(position()).toBe("Players: 3 of 3");
-    expect(await save()).toMatchObject({ players: [den, pc, { ...den, id: "attic" }] });
+    expect(await save()).toMatchObject({
+      players: [den, pc, { ...den, id: "attic" }],
+    });
 
     menu("attic", "Remove");
     expect(title()).toBeNull();
-    expect(rows("Players")).toEqual(["denDen · /home/me/.local/share/soloist-den", "pcPC", "Add"]);
+    expect(rows("Players")).toEqual([
+      "denDen · /home/me/.local/share/soloist-den",
+      "pcPC",
+      "Add",
+    ]);
     expect(await save()).toMatchObject({ players: [den, pc] });
   });
 
   it("disables moving past either end", () => {
     draw(spotify.form, spotify.values[1]);
     fireEvent.click(row("Players", "pc"));
-    fireEvent.keyDown(screen.getByRole("button", { name: "More for pc" }), { key: "Enter" });
-    expect(screen.getByRole("menuitem", { name: "Move up" }).getAttribute("aria-disabled")).toBe("true");
-    expect(screen.getByRole("menuitem", { name: "Move down" }).getAttribute("aria-disabled")).toBeNull();
+    fireEvent.keyDown(screen.getByRole("button", { name: "More for pc" }), {
+      key: "Enter",
+    });
+    expect(
+      screen
+        .getByRole("menuitem", { name: "Move up" })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
+    expect(
+      screen
+        .getByRole("menuitem", { name: "Move down" })
+        .getAttribute("aria-disabled"),
+    ).toBeNull();
   });
 
   it("adds and removes a small model's rows of inputs", async () => {
@@ -95,14 +161,30 @@ describe("SchemaForm lists of models", () => {
     draw(news.form, stored);
     fireEvent.click(row("Groups", "World"));
     const feeds = within(screen.getByRole("group", { name: "Feeds" }));
-    expect(feeds.getAllByLabelText("URL").map((e) => (e as HTMLInputElement).value)).toEqual(["https://example.org/world.rss", "https://example.net/feed"]);
+    expect(
+      feeds.getAllByLabelText("URL").map((e) => (e as HTMLInputElement).value),
+    ).toEqual(["https://example.org/world.rss", "https://example.net/feed"]);
     fireEvent.click(feeds.getByRole("button", { name: "Add" }));
     const added = within(screen.getByRole("group", { name: "Item 3" }));
     expect(added.getByLabelText("URL")).toBe(document.activeElement);
-    fireEvent.change(added.getByLabelText("URL"), { target: { value: "https://example.com/world" } });
+    fireEvent.change(added.getByLabelText("URL"), {
+      target: { value: "https://example.com/world" },
+    });
     fireEvent.click(feeds.getByRole("button", { name: "Remove item 1" }));
     const groups = stored.groups as Record<string, JsonValue>[];
-    expect(await save()).toEqual({ ...stored, groups: [{ name: "World", feeds: [{ url: "https://example.net/feed" }, { url: "https://example.com/world" }] }, groups[1]] });
+    expect(await save()).toEqual({
+      ...stored,
+      groups: [
+        {
+          name: "World",
+          feeds: [
+            { url: "https://example.net/feed" },
+            { url: "https://example.com/world" },
+          ],
+        },
+        groups[1],
+      ],
+    });
   });
 
   it("gives the focus to the row before, or to Add, when the last row goes", () => {
@@ -110,31 +192,66 @@ describe("SchemaForm lists of models", () => {
     fireEvent.click(row("Groups", "World"));
     const feeds = within(screen.getByRole("group", { name: "Feeds" }));
     fireEvent.click(feeds.getByRole("button", { name: "Remove item 2" }));
-    expect(document.activeElement).toBe(feeds.getByRole("button", { name: "Remove item 1" }));
+    expect(document.activeElement).toBe(
+      feeds.getByRole("button", { name: "Remove item 1" }),
+    );
     fireEvent.click(feeds.getByRole("button", { name: "Remove item 1" }));
-    expect(document.activeElement).toBe(feeds.getByRole("button", { name: "Add" }));
+    expect(document.activeElement).toBe(
+      feeds.getByRole("button", { name: "Add" }),
+    );
   });
 
   it("moves the focus within the list's own rows, not those of a list inside an item", () => {
-    draw(spec([slot("sets", list(list(object([slot("a", text())]))))]), { sets: [[{ a: "x" }], [{ a: "y" }]] });
+    draw(spec([slot("sets", list(list(object([slot("a", text())]))))]), {
+      sets: [[{ a: "x" }], [{ a: "y" }]],
+    });
     fireEvent.click(screen.getByRole("button", { name: "Remove item 2" }));
     // The inner list's button comes first; the outer row's own last.
-    expect(document.activeElement).toBe(screen.getAllByRole("button", { name: "Remove item 1" }).at(-1));
+    expect(document.activeElement).toBe(
+      screen.getAllByRole("button", { name: "Remove item 1" }).at(-1),
+    );
     fireEvent.click(screen.getAllByRole("button", { name: "Add" }).at(-1)!);
-    expect(document.activeElement).toBe(within(screen.getByRole("group", { name: "Item 2" })).getByRole("button", { name: "Add" }));
+    expect(document.activeElement).toBe(
+      within(screen.getByRole("group", { name: "Item 2" })).getByRole(
+        "button",
+        { name: "Add" },
+      ),
+    );
   });
 
   it("disables Add and Duplicate at the most items", () => {
-    const three = object([slot("a", text()), slot("b", text()), slot("c", text())]);
-    draw(spec([slot("rules", list(three, { max_items: 2 }))]), { rules: [{ a: "x", b: "1", c: "1" }, { a: "y", b: "2", c: "2" }] });
-    expect(within(screen.getByRole("list", { name: "rules" })).getByRole("button", { name: "Add" }).hasAttribute("disabled")).toBe(true);
+    const three = object([
+      slot("a", text()),
+      slot("b", text()),
+      slot("c", text()),
+    ]);
+    draw(spec([slot("rules", list(three, { max_items: 2 }))]), {
+      rules: [
+        { a: "x", b: "1", c: "1" },
+        { a: "y", b: "2", c: "2" },
+      ],
+    });
+    expect(
+      within(screen.getByRole("list", { name: "rules" }))
+        .getByRole("button", { name: "Add" })
+        .hasAttribute("disabled"),
+    ).toBe(true);
     fireEvent.click(row("rules", "x"));
-    fireEvent.keyDown(screen.getByRole("button", { name: "More for x" }), { key: "Enter" });
-    expect(screen.getByRole("menuitem", { name: "Duplicate" }).getAttribute("aria-disabled")).toBe("true");
+    fireEvent.keyDown(screen.getByRole("button", { name: "More for x" }), {
+      key: "Enter",
+    });
+    expect(
+      screen
+        .getByRole("menuitem", { name: "Duplicate" })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
   });
 
   it("sets a nullable item to None and back from its screen's menu", async () => {
-    const three = object([slot("a", text()), slot("b", text()), slot("c", text())], { nullable: true });
+    const three = object(
+      [slot("a", text()), slot("b", text()), slot("c", text())],
+      { nullable: true },
+    );
     const value = { a: "x", b: "1", c: "1" };
     draw(spec([slot("rules", list(three))]), { rules: [value] });
     fireEvent.click(row("rules", "x"));
@@ -147,10 +264,16 @@ describe("SchemaForm lists of models", () => {
   });
 
   it("shows a nullable item's null and a list's lists as JSON when the list does not check out", () => {
-    draw(spec([slot("ports", list(number({ nullable: true }), { min_items: 3 })), slot("sets", list(list(text()), { min_items: 3 }))]), {
-      ports: [null, 1],
-      sets: [["a"], ["b"]],
-    });
+    draw(
+      spec([
+        slot("ports", list(number({ nullable: true }), { min_items: 3 })),
+        slot("sets", list(list(text()), { min_items: 3 })),
+      ]),
+      {
+        ports: [null, 1],
+        sets: [["a"], ["b"]],
+      },
+    );
     menu("ports", "Edit as JSON");
     expect(JSON.parse(input("ports").value)).toEqual([null, 1]);
     menu("sets", "Edit as JSON");
@@ -166,12 +289,23 @@ describe("SchemaForm lists of models", () => {
     fireEvent.click(row("Folders", "b"));
     expect(title()).toBe("b");
     expect(position()).toBe("Folders: 1 of 1");
-    fireEvent.click(within(screen.getByRole("list", { name: "Folders" })).getByRole("button", { name: "Add" }));
+    fireEvent.click(
+      within(screen.getByRole("list", { name: "Folders" })).getByRole(
+        "button",
+        { name: "Add" },
+      ),
+    );
     type("Name", "d");
     back();
     back();
     back();
-    expect(await save()).toEqual({ name: "root", folders: [{ name: "a", folders: [{ name: "b", folders: [{ name: "d" }] }] }, { name: "c" }] });
+    expect(await save()).toEqual({
+      name: "root",
+      folders: [
+        { name: "a", folders: [{ name: "b", folders: [{ name: "d" }] }] },
+        { name: "c" },
+      ],
+    });
   });
 
   it("edits a list as JSON and back", async () => {
@@ -186,14 +320,28 @@ describe("SchemaForm lists of models", () => {
 
     menu("Players", "Edit as JSON");
     type("Players", '[{"id": "pc", "name": "PC", "extra": 1}]');
-    expect(fieldOf("Players").getByText("This JSON does not fit the fields, so it stays JSON.")).toBeTruthy();
+    expect(
+      fieldOf("Players").getByText(
+        "This JSON does not fit the fields, so it stays JSON.",
+      ),
+    ).toBeTruthy();
   });
 
   it("sets a nullable list to None and back", async () => {
     draw(collections.form, {});
-    expect(within(screen.getByText("Rules", { selector: "label" }).closest<HTMLElement>("[data-state]")!).getByText("None")).toBeTruthy();
+    expect(
+      within(
+        screen
+          .getByText("Rules", { selector: "label" })
+          .closest<HTMLElement>("[data-state]")!,
+      ).getByText("None"),
+    ).toBeTruthy();
     menu("Rules", "Fill in");
-    fireEvent.click(within(screen.getByRole("list", { name: "Rules" })).getByRole("button", { name: "Add" }));
+    fireEvent.click(
+      within(screen.getByRole("list", { name: "Rules" })).getByRole("button", {
+        name: "Add",
+      }),
+    );
     type("Resource", "cpu");
     type("Limit", "2");
     back();
@@ -203,23 +351,53 @@ describe("SchemaForm lists of models", () => {
   });
 
   it("keeps an item stored in a shape its model cannot hold, without a screen", async () => {
-    const stored = { outputs: ["speakers", { id: "desk", name: "Desk", sink: "alsa_output.desk" }] };
+    const stored = {
+      outputs: [
+        "speakers",
+        { id: "desk", name: "Desk", sink: "alsa_output.desk" },
+      ],
+    };
     draw(pipewire.form, stored);
-    const items = within(screen.getByRole("list", { name: "Outputs" })).getAllByRole("listitem");
-    expect(items.map((li) => li.textContent)).toEqual(["Item 1Stored in a shape this item no longer has. Edit the list as JSON.", "deskDesk · alsa_output.desk", "Add"]);
+    const items = within(
+      screen.getByRole("list", { name: "Outputs" }),
+    ).getAllByRole("listitem");
+    expect(items.map((li) => li.textContent)).toEqual([
+      "Item 1Stored in a shape this item no longer has. Edit the list as JSON.",
+      "deskDesk · alsa_output.desk",
+      "Add",
+    ]);
     expect(await save()).toEqual(stored);
     fireEvent.click(screen.getByRole("button", { name: "Remove item 1" }));
     expect(await save()).toEqual({ outputs: [stored.outputs[1]] });
   });
 
   it("says which keys of a list's items it drops, and drops them", async () => {
-    draw(pipewire.form, { outputs: [{ id: "desk", name: "Desk", sink: "alsa_output.desk", volume: 3 }] });
-    expect(screen.getByRole("note").textContent).toBe("Removed on save: outputs.0.volume");
-    expect(await save()).toEqual({ outputs: [{ id: "desk", name: "Desk", sink: "alsa_output.desk" }] });
+    draw(pipewire.form, {
+      outputs: [
+        { id: "desk", name: "Desk", sink: "alsa_output.desk", volume: 3 },
+      ],
+    });
+    expect(screen.getByRole("note").textContent).toBe(
+      "Removed on save: outputs.0.volume",
+    );
+    expect(await save()).toEqual({
+      outputs: [{ id: "desk", name: "Desk", sink: "alsa_output.desk" }],
+    });
   });
 
   it("checks the number of items", async () => {
-    draw(spec([slot("rules", list(object([slot("a", text()), slot("b", text()), slot("c", text())]), { min_items: 1 }))]), { rules: [{ a: "x", b: "y", c: "z" }] });
+    draw(
+      spec([
+        slot(
+          "rules",
+          list(
+            object([slot("a", text()), slot("b", text()), slot("c", text())]),
+            { min_items: 1 },
+          ),
+        ),
+      ]),
+      { rules: [{ a: "x", b: "y", c: "z" }] },
+    );
     fireEvent.click(row("rules", "x"));
     menu("x", "Remove");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -228,11 +406,23 @@ describe("SchemaForm lists of models", () => {
   });
 
   it("draws an item that is a plain value or a list as a row with a remove button", async () => {
-    draw(spec([slot("ports", list(number({ nullable: true }))), slot("sets", list(list(text())))]), { ports: [80, null], sets: [["a"], []] });
+    draw(
+      spec([
+        slot("ports", list(number({ nullable: true }))),
+        slot("sets", list(list(text()))),
+      ]),
+      { ports: [80, null], sets: [["a"], []] },
+    );
     const ports = within(screen.getByRole("group", { name: "ports" }));
-    expect((ports.getByLabelText("Item 1") as HTMLInputElement).value).toBe("80");
+    expect((ports.getByLabelText("Item 1") as HTMLInputElement).value).toBe(
+      "80",
+    );
     fireEvent.change(ports.getByLabelText("Item 1"), { target: { value: "" } });
-    fireEvent.click(within(screen.getByRole("group", { name: "sets" })).getByRole("button", { name: "Remove item 1" }));
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "sets" })).getByRole("button", {
+        name: "Remove item 1",
+      }),
+    );
     expect(await save()).toEqual({ ports: [null, null], sets: [[]] });
   });
 
@@ -243,7 +433,11 @@ describe("SchemaForm lists of models", () => {
         const visit = (depth: number) => {
           expect(screen.queryByRole("button", { name: "Format" })).toBeNull();
           if (!depth) return;
-          const opens = () => [...document.querySelectorAll<HTMLElement>("form ul > li > div > button")];
+          const opens = () => [
+            ...document.querySelectorAll<HTMLElement>(
+              "form ul > li > div > button",
+            ),
+          ];
           for (let i = 0; i < opens().length; i++) {
             fireEvent.click(opens()[i]!);
             visit(depth - 1);
@@ -259,22 +453,54 @@ describe("SchemaForm lists of models", () => {
 
 describe("SchemaForm list errors", () => {
   /** Draws `form`; each save is refused with `issues`. */
-  function refusing(form: FormSpec, stored: Record<string, JsonValue>, issues: IssueOut[]) {
-    render(<SchemaForm form={form} stored={stored} onSubmit={() => Promise.reject(new CallFailed({ code: "invalid_arguments", message: "refused", issues }))} />);
+  function refusing(
+    form: FormSpec,
+    stored: Record<string, JsonValue>,
+    issues: IssueOut[],
+  ) {
+    render(
+      <SchemaForm
+        form={form}
+        stored={stored}
+        onSubmit={() =>
+          Promise.reject(
+            new CallFailed({
+              code: "invalid_arguments",
+              message: "refused",
+              issues,
+            }),
+          )
+        }
+      />,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
   }
 
   it("locates a field inside a list's item, and stops at a list of plain values", () => {
-    expect(locate(pipewire.form, ["outputs", 1, "bluetooth"]).map((p) => p.path)).toEqual(["$outputs", "$outputs.draft.1", "$outputs.draft.1.draft.$bluetooth"]);
-    expect(locate(pipewire.form, ["players", 0])).toEqual([{ path: "$players", rest: [0] }]);
-    expect(locate(folder.form, ["folders", 0, "folders", 1, "name"]).at(-1)?.path).toBe("$folders.draft.0.draft.$folders.draft.1.draft.$name");
+    expect(
+      locate(pipewire.form, ["outputs", 1, "bluetooth"]).map((p) => p.path),
+    ).toEqual([
+      "$outputs",
+      "$outputs.draft.1",
+      "$outputs.draft.1.draft.$bluetooth",
+    ]);
+    expect(locate(pipewire.form, ["players", 0])).toEqual([
+      { path: "$players", rest: [0] },
+    ]);
+    expect(
+      locate(folder.form, ["folders", 0, "folders", 1, "name"]).at(-1)?.path,
+    ).toBe("$folders.draft.0.draft.$folders.draft.1.draft.$name");
   });
 
   it("opens the screen of an issue inside a list item, focuses its field, and counts it on the row", async () => {
-    refusing(pipewire.form, pipewire.values[1]!, [issue(["outputs", 1, "bluetooth"], "string_pattern_mismatch")]);
+    refusing(pipewire.form, pipewire.values[1]!, [
+      issue(["outputs", 1, "bluetooth"], "string_pattern_mismatch"),
+    ]);
     await waitFor(() => expect(title()).toBe("headset"));
     expect(document.activeElement).toBe(input("Bluetooth address"));
-    expect(fieldOf("Bluetooth address").getByText("Not in the expected form")).toBeTruthy();
+    expect(
+      fieldOf("Bluetooth address").getByText("Not in the expected form"),
+    ).toBeTruthy();
     back();
     expect(row("Outputs", "headset").textContent).toContain("Errors: 1");
   });
@@ -292,29 +518,48 @@ describe("SchemaForm list errors", () => {
   });
 
   it("counts an error inside an item of a nested list on the outer row", async () => {
-    refusing(news.form, news.values[1]!, [issue(["groups", 0, "feeds", 1, "url"], "url_parsing")]);
+    refusing(news.form, news.values[1]!, [
+      issue(["groups", 0, "feeds", 1, "url"], "url_parsing"),
+    ]);
     await waitFor(() => expect(title()).toBe("World"));
     back();
     expect(row("Groups", "World").textContent).toContain("Errors: 1");
   });
 
   it("shows a hub error on an item it keeps as it was stored", async () => {
-    const stored = { outputs: ["speakers", { id: "desk", name: "Desk", sink: "alsa_output.desk" }] };
+    const stored = {
+      outputs: [
+        "speakers",
+        { id: "desk", name: "Desk", sink: "alsa_output.desk" },
+      ],
+    };
     refusing(pipewire.form, stored, [issue(["outputs", 0], "model_type")]);
-    const first = within(screen.getByRole("list", { name: "Outputs" })).getAllByRole("listitem")[0]!;
+    const first = within(
+      screen.getByRole("list", { name: "Outputs" }),
+    ).getAllByRole("listitem")[0]!;
     await waitFor(() => expect(first.textContent).toContain("model_type"));
   });
 
   it("shows an item's own error on its row and on its screen, and focuses its row", async () => {
-    refusing(pipewire.form, pipewire.values[1]!, [issue(["outputs", 0], "value_error", { error: "a sink or a Bluetooth address" })]);
-    await waitFor(() => expect(row("Outputs", "speakers")).toBe(document.activeElement));
-    expect(row("Outputs", "speakers").textContent).toContain("a sink or a Bluetooth address");
+    refusing(pipewire.form, pipewire.values[1]!, [
+      issue(["outputs", 0], "value_error", {
+        error: "a sink or a Bluetooth address",
+      }),
+    ]);
+    await waitFor(() =>
+      expect(row("Outputs", "speakers")).toBe(document.activeElement),
+    );
+    expect(row("Outputs", "speakers").textContent).toContain(
+      "a sink or a Bluetooth address",
+    );
     fireEvent.click(row("Outputs", "speakers"));
     expect(screen.getByText("a sink or a Bluetooth address")).toBeTruthy();
   });
 
   it("puts an issue at an item past the list's end on the list", async () => {
-    refusing(pipewire.form, pipewire.values[0]!, [issue(["outputs", 4, "id"], "missing")]);
+    refusing(pipewire.form, pipewire.values[0]!, [
+      issue(["outputs", 4, "id"], "missing"),
+    ]);
     expect(await screen.findByText("4.id: Required")).toBeTruthy();
   });
 });
@@ -328,13 +573,17 @@ describe("SchemaForm list suggestions", () => {
         stored={pipewire.values[1]}
         suggest={(path) => {
           asked.push(path);
-          return Promise.resolve([{ value: "alsa_output.hdmi", label: "HDMI", detail: null }]);
+          return Promise.resolve([
+            { value: "alsa_output.hdmi", label: "HDMI", detail: null },
+          ]);
         }}
         onSubmit={(v) => void sent.push(v)}
       />,
     );
     fireEvent.click(row("Outputs", "headset"));
-    const [sink, bluetooth] = screen.getAllByRole("button", { name: "Suggestions" });
+    const [sink, bluetooth] = screen.getAllByRole("button", {
+      name: "Suggestions",
+    });
     fireEvent.click(sink!);
     fireEvent.click(await screen.findByRole("option", { name: "HDMI" }));
     fireEvent.click(bluetooth!);

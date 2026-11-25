@@ -7,8 +7,13 @@ export const HLS_MIME = "application/vnd.apple.mpegurl";
 
 /** The parts of a <video> the track helpers use (tests pass a fake). */
 export interface TrackedVideo {
-  audioTracks?: { length: number; [index: number]: { enabled: boolean } | undefined };
-  querySelectorAll(selector: "track"): ArrayLike<{ dataset: DOMStringMap; track: { mode: TextTrackMode } }>;
+  audioTracks?: {
+    length: number;
+    [index: number]: { enabled: boolean } | undefined;
+  };
+  querySelectorAll(
+    selector: "track",
+  ): ArrayLike<{ dataset: DOMStringMap; track: { mode: TextTrackMode } }>;
 }
 
 /** Loads `stream` into `video`. What it sets up is undone the moment `signal` aborts, so a
@@ -24,7 +29,8 @@ export async function playFile(
   const start = stream.start ?? 0;
   if (stream.mime !== HLS_MIME || video.canPlayType(HLS_MIME) !== "") {
     const seekToStart = () => {
-      if (start > 0 && Math.abs(video.currentTime - start) > 1) video.currentTime = start;
+      if (start > 0 && Math.abs(video.currentTime - start) > 1)
+        video.currentTime = start;
     };
     video.addEventListener("loadedmetadata", seekToStart, { once: true });
     video.src = stream.url;
@@ -36,7 +42,8 @@ export async function playFile(
   }
   const { default: Hls } = await import("hls.js");
   if (signal.aborted) return;
-  if (!Hls.isSupported()) throw new Error("This browser can't play this video.");
+  if (!Hls.isSupported())
+    throw new Error("This browser can't play this video.");
   const hls = new Hls({ startPosition: start });
   hls.on(Hls.Events.ERROR, (_event, data) => {
     if (data.fatal) onError(data.error?.message || data.details);
@@ -61,12 +68,17 @@ export function setSubtitle(video: TrackedVideo, id: string | null): void {
   const tracks = video.querySelectorAll("track");
   for (let i = 0; i < tracks.length; i++) {
     const t = tracks[i];
-    if (t) t.track.mode = id != null && t.dataset.id === id ? "showing" : "disabled";
+    if (t)
+      t.track.mode = id != null && t.dataset.id === id ? "showing" : "disabled";
   }
 }
 
 /** Enables one audio track. The video lists its tracks in the stream's order. */
-export function setAudio(video: TrackedVideo, stream: FileStream, id: string | null): void {
+export function setAudio(
+  video: TrackedVideo,
+  stream: FileStream,
+  id: string | null,
+): void {
   const list = video.audioTracks;
   const index = (stream.audio_tracks ?? []).findIndex((t) => t.id === id);
   if (!list || index < 0 || index >= list.length) return;

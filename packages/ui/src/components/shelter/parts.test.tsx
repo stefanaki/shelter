@@ -14,14 +14,18 @@ import { Stat } from "./values";
 describe("Icon", () => {
   it("is hidden from screen readers unless it has a label", () => {
     const { container } = render(<Icon icon={SunIcon} />);
-    expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe(
+      "true",
+    );
     render(<Icon icon={SunIcon} label="Clear" />);
     expect(screen.getByRole("img", { name: "Clear" })).toBeTruthy();
   });
 
   it("takes a status tone", () => {
     render(<Icon icon={SunIcon} tone="destructive" label="Critical" />);
-    expect(screen.getByRole("img", { name: "Critical" }).getAttribute("class")).toContain("text-destructive");
+    expect(
+      screen.getByRole("img", { name: "Critical" }).getAttribute("class"),
+    ).toContain("text-destructive");
   });
 });
 
@@ -32,7 +36,9 @@ describe("Grid", () => {
         <span />
       </Grid>,
     );
-    expect((container.firstChild as HTMLElement).className.split(" ")).toEqual(expect.arrayContaining(["grid-cols-2", "md:grid-cols-5"]));
+    expect((container.firstChild as HTMLElement).className.split(" ")).toEqual(
+      expect.arrayContaining(["grid-cols-2", "md:grid-cols-5"]),
+    );
   });
 });
 
@@ -60,14 +66,22 @@ describe("className on the layout", () => {
         <Text role="muted" className="line-clamp-2 text-xs" />
       </>,
     );
-    const [stack, inline, grid, text] = [...container.children].map((e) => e.className.split(" "));
+    const [stack, inline, grid, text] = [...container.children].map((e) =>
+      e.className.split(" "),
+    );
     expect(stack).toEqual(expect.arrayContaining(["gap-4", "py-1"]));
     expect(stack).not.toContain("gap-2");
     expect(inline).toContain("items-start");
     expect(inline).not.toContain("items-center");
     expect(grid).toContain("grid-cols-3");
     expect(grid).not.toContain("grid-cols-2");
-    expect(text).toEqual(expect.arrayContaining(["text-muted-foreground", "line-clamp-2", "text-xs"]));
+    expect(text).toEqual(
+      expect.arrayContaining([
+        "text-muted-foreground",
+        "line-clamp-2",
+        "text-xs",
+      ]),
+    );
     expect(text).not.toContain("text-sm");
   });
 });
@@ -88,14 +102,25 @@ describe("Choices", () => {
 
   it("marks the selected choice and reports every press, the selected one's too", () => {
     const onSelect = vi.fn();
-    render(<Choices label="Connection" choices={choices} selected="wired" onSelect={onSelect} />);
+    render(
+      <Choices
+        label="Connection"
+        choices={choices}
+        selected="wired"
+        onSelect={onSelect}
+      />,
+    );
     expect(screen.getByRole("radiogroup", { name: "Connection" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Cable" }).getAttribute("aria-checked")).toBe("true");
+    expect(
+      screen.getByRole("radio", { name: "Cable" }).getAttribute("aria-checked"),
+    ).toBe("true");
     fireEvent.click(screen.getByRole("radio", { name: "Bluetooth" }));
     fireEvent.click(screen.getByRole("radio", { name: "Cable" }));
     expect(onSelect.mock.calls).toEqual([["bluetooth"], ["wired"]]);
     // Controlled: the selection follows the caller, not the press.
-    expect(screen.getByRole("radio", { name: "Cable" }).getAttribute("aria-checked")).toBe("true");
+    expect(
+      screen.getByRole("radio", { name: "Cable" }).getAttribute("aria-checked"),
+    ).toBe("true");
   });
 
   it("with `multiple`, marks each selected choice, read out by its name", () => {
@@ -104,28 +129,57 @@ describe("Choices", () => {
       { id: "sat", label: "Sat", name: "Saturday" },
       { id: "sun", label: "Sun", name: "Sunday" },
     ];
-    render(<Choices label="Days" choices={days} multiple selected={["sun"]} onSelect={onSelect} />);
+    render(
+      <Choices
+        label="Days"
+        choices={days}
+        multiple
+        selected={["sun"]}
+        onSelect={onSelect}
+      />,
+    );
     expect(screen.getByRole("group", { name: "Days" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Sunday" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: "Saturday" }).getAttribute("aria-pressed")).toBe("false");
+    expect(
+      screen
+        .getByRole("button", { name: "Sunday" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(
+      screen
+        .getByRole("button", { name: "Saturday" })
+        .getAttribute("aria-pressed"),
+    ).toBe("false");
     fireEvent.click(screen.getByRole("button", { name: "Sunday" }));
     expect(onSelect.mock.calls).toEqual([["sun"]]);
   });
 
   it("disables every choice", () => {
-    render(<Choices label="Connection" choices={choices} selected={null} onSelect={() => undefined} disabled />);
-    for (const radio of screen.getAllByRole("radio")) expect((radio as HTMLButtonElement).disabled).toBe(true);
+    render(
+      <Choices
+        label="Connection"
+        choices={choices}
+        selected={null}
+        onSelect={() => undefined}
+        disabled
+      />,
+    );
+    for (const radio of screen.getAllByRole("radio"))
+      expect((radio as HTMLButtonElement).disabled).toBe(true);
   });
 });
 
 describe("ColourInput", () => {
   it("reports the colour once picked, and follows a new value", () => {
     const onPick = vi.fn();
-    const view = render(<ColourInput label="Color" value="#ffffff" onPick={onPick} />);
+    const view = render(
+      <ColourInput label="Color" value="#ffffff" onPick={onPick} />,
+    );
     const input = screen.getByLabelText("Color") as HTMLInputElement;
     fireEvent.change(input, { target: { value: "#00ff00" } });
     expect(onPick).toHaveBeenCalledWith("#00ff00");
-    view.rerender(<ColourInput label="Color" value="#ff0000" onPick={onPick} />);
+    view.rerender(
+      <ColourInput label="Color" value="#ff0000" onPick={onPick} />,
+    );
     expect(input.value).toBe("#ff0000");
     fireEvent.change(input, { target: { value: "#0000ff" } });
     expect(onPick.mock.calls).toEqual([["#00ff00"], ["#0000ff"]]);
@@ -144,7 +198,10 @@ describe("RangeBars", () => {
       />,
     );
     const rows = screen.getAllByRole("row");
-    expect(rows.map((r) => r.textContent)).toEqual(["Today10°20°", "Sat15°30°"]);
+    expect(rows.map((r) => r.textContent)).toEqual([
+      "Today10°20°",
+      "Sat15°30°",
+    ]);
     const bars = [...container.querySelectorAll<HTMLElement>("[style]")];
     expect(bars.map((b) => [b.style.left, b.style.width])).toEqual([
       ["0%", "50%"],
@@ -159,23 +216,46 @@ describe("RangeBars", () => {
 });
 
 describe("RangeSlider", () => {
-  const slider = (state: Record<string, unknown>, narrow: { min?: number; max?: number } = {}) => {
+  const slider = (
+    state: Record<string, unknown>,
+    narrow: { min?: number; max?: number } = {},
+  ) => {
     const e = entity("tapo.lamp", "tapo.light", state);
-    render(<RangeSlider entity={e} range="color_temp_range" label="White" value={null} onCommit={() => undefined} {...narrow} />);
+    render(
+      <RangeSlider
+        entity={e}
+        range="color_temp_range"
+        label="White"
+        value={null}
+        onCommit={() => undefined}
+        {...narrow}
+      />,
+    );
     const thumb = screen.getByRole("slider", { name: "White" });
-    return [thumb.getAttribute("aria-valuemin"), thumb.getAttribute("aria-valuemax")];
+    return [
+      thumb.getAttribute("aria-valuemin"),
+      thumb.getAttribute("aria-valuemax"),
+    ];
   };
 
   it("takes its bounds from the Range in the entity's state", () => {
-    expect(slider({ color_temp_range: { min: 2500, max: 6500 } })).toEqual(["2500", "6500"]);
+    expect(slider({ color_temp_range: { min: 2500, max: 6500 } })).toEqual([
+      "2500",
+      "6500",
+    ]);
   });
 
-  it.each([{}, { color_temp_range: null }])("is a percent for an entity without the range: %j", (state) => {
-    expect(slider(state)).toEqual(["0", "100"]);
-  });
+  it.each([{}, { color_temp_range: null }])(
+    "is a percent for an entity without the range: %j",
+    (state) => {
+      expect(slider(state)).toEqual(["0", "100"]);
+    },
+  );
 
   it("narrows the range, never widens it", () => {
-    expect(slider({ color_temp_range: { min: 0, max: 100 } }, { min: 1, max: 200 })).toEqual(["1", "100"]);
+    expect(
+      slider({ color_temp_range: { min: 0, max: 100 } }, { min: 1, max: 200 }),
+    ).toEqual(["1", "100"]);
   });
 
   it("shows a dash without a value", () => {
@@ -187,10 +267,25 @@ describe("RangeSlider", () => {
 describe("ColourSwatches", () => {
   it("offers the colours listed in the entity's state, the selected one checked", () => {
     const onSelect = vi.fn();
-    const e = entity("tapo.strip", "tapo.light", { colors: ["#FF0000", "#00ff00"] });
-    render(<ColourSwatches entity={e} list="colors" label="Colour" selected="#ff0000" onSelect={onSelect} />);
+    const e = entity("tapo.strip", "tapo.light", {
+      colors: ["#FF0000", "#00ff00"],
+    });
+    render(
+      <ColourSwatches
+        entity={e}
+        list="colors"
+        label="Colour"
+        selected="#ff0000"
+        onSelect={onSelect}
+      />,
+    );
     const swatches = screen.getAllByRole("radio");
-    expect(swatches.map((s) => [s.getAttribute("aria-label"), s.getAttribute("aria-checked")])).toEqual([
+    expect(
+      swatches.map((s) => [
+        s.getAttribute("aria-label"),
+        s.getAttribute("aria-checked"),
+      ]),
+    ).toEqual([
       ["#FF0000", "true"],
       ["#00ff00", "false"],
     ]);
@@ -199,7 +294,17 @@ describe("ColourSwatches", () => {
   });
 
   it("offers none for an entity without the list", () => {
-    render(<ColourSwatches entity={entity("tapo.bulb", "tapo.light", {})} list="colors" label="Colour" selected={null} onSelect={() => undefined} />);
-    expect(screen.getByRole("radiogroup", { name: "Colour" }).children).toHaveLength(0);
+    render(
+      <ColourSwatches
+        entity={entity("tapo.bulb", "tapo.light", {})}
+        list="colors"
+        label="Colour"
+        selected={null}
+        onSelect={() => undefined}
+      />,
+    );
+    expect(
+      screen.getByRole("radiogroup", { name: "Colour" }).children,
+    ).toHaveLength(0);
   });
 });

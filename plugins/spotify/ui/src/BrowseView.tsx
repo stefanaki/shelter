@@ -7,13 +7,19 @@ import { sectionTitle, useT } from "./i18n";
 import { folderOf } from "./play";
 import { isTracks, Listed, type ItemHandlers } from "./Sections";
 
-export function BrowseView({ library, node, ...on }: { library: string; node: string } & ItemHandlers) {
+export function BrowseView({
+  library,
+  node,
+  ...on
+}: { library: string; node: string } & ItemHandlers) {
   const t = useT();
   const list = useMediaBrowse(library, node);
   const folder = folderOf(node);
-  const owner = useMediaDetail(library, folder ? null : node).data?.item ?? null;
+  const owner =
+    useMediaDetail(library, folder ? null : node).data?.item ?? null;
   // An album or a playlist lists tracks, so its skeletons are rows from the start.
-  const tracks = /:spotify:(album|playlist):/.test(node) || isTracks(list.items);
+  const tracks =
+    /:spotify:(album|playlist):/.test(node) || isTracks(list.items);
   const title = folder
     ? sectionTitle({ id: folder, title: list.title ?? "" }, "home", t)
     : tracks
@@ -22,10 +28,18 @@ export function BrowseView({ library, node, ...on }: { library: string; node: st
   const top: Crumb = { label: t("nav.home"), path: [] };
   const crumbs: Crumb[] = folder
     ? [top, { label: title, path: ["browse", node] }]
-    : [top, ...(owner ? [{ label: owner.title, path: ["item", node] }] : []), { label: title, path: ["browse", node] }];
+    : [
+        top,
+        ...(owner ? [{ label: owner.title, path: ["item", node] }] : []),
+        { label: title, path: ["browse", node] },
+      ];
   return (
     <Stack gap={4}>
-      <PageHeader title={title} crumbs={crumbs} back={folder ? [] : ["item", node]} />
+      <PageHeader
+        title={title}
+        crumbs={crumbs}
+        back={folder ? [] : ["item", node]}
+      />
       <Listed list={list} tracks={tracks} {...on} />
     </Stack>
   );

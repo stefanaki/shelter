@@ -10,7 +10,11 @@ const TEST_MEDIA = "media";
 /** A `render` wrapper that gives the media parts this client as the shell does: the media
  * connection `TEST_MEDIA`, and no player of its own unless `client` says. */
 export function mediaClient(client: Partial<MediaClient> = {}) {
-  const value: MediaClient = { connection: TEST_MEDIA, ownPlayer: null, ...client };
+  const value: MediaClient = {
+    connection: TEST_MEDIA,
+    ownPlayer: null,
+    ...client,
+  };
   return function MediaClientWrapper({ children }: { children: ReactNode }) {
     return <MediaClientContext value={value}>{children}</MediaClientContext>;
   };
@@ -18,7 +22,13 @@ export function mediaClient(client: Partial<MediaClient> = {}) {
 
 /** A plugin page's route and list cache as the shell gives them, in memory (the SDK's
  * `MemoryRoute` with a `ListCache`). */
-export function MediaRoute({ start, children }: { start?: string[]; children: ReactNode }) {
+export function MediaRoute({
+  start,
+  children,
+}: {
+  start?: string[];
+  children: ReactNode;
+}) {
   const [lists] = useState(() => new ListCache());
   return (
     <MemoryRoute start={start}>

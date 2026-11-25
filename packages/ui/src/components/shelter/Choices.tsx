@@ -23,9 +23,21 @@ interface Common {
   disabled?: boolean;
 }
 
-type ChoicesProps = Common & ({ multiple?: false; selected: string | null } | { multiple: true; selected: readonly string[] });
+type ChoicesProps = Common &
+  (
+    | { multiple?: false; selected: string | null }
+    | { multiple: true; selected: readonly string[] }
+  );
 
-export function Choices({ label, labelledBy, describedBy, choices, onSelect, disabled, ...pick }: ChoicesProps) {
+export function Choices({
+  label,
+  labelledBy,
+  describedBy,
+  choices,
+  onSelect,
+  disabled,
+  ...pick
+}: ChoicesProps) {
   const shared = {
     "aria-label": labelledBy ? undefined : label,
     "aria-labelledby": labelledBy,
@@ -38,10 +50,20 @@ export function Choices({ label, labelledBy, describedBy, choices, onSelect, dis
     className: "flex-wrap justify-start",
   } as const;
   const items = choices.map((choice) => (
-    <Item key={choice.id} choice={choice} disabled={disabled} onSelect={() => onSelect(choice.id)} />
+    <Item
+      key={choice.id}
+      choice={choice}
+      disabled={disabled}
+      onSelect={() => onSelect(choice.id)}
+    />
   ));
   return pick.multiple ? (
-    <ToggleGroup type="multiple" role="group" value={[...pick.selected]} {...shared}>
+    <ToggleGroup
+      type="multiple"
+      role="group"
+      value={[...pick.selected]}
+      {...shared}
+    >
       {items}
     </ToggleGroup>
   ) : (
@@ -51,7 +73,15 @@ export function Choices({ label, labelledBy, describedBy, choices, onSelect, dis
   );
 }
 
-function Item({ choice, disabled, onSelect }: { choice: Choice; disabled?: boolean; onSelect(): void }) {
+function Item({
+  choice,
+  disabled,
+  onSelect,
+}: {
+  choice: Choice;
+  disabled?: boolean;
+  onSelect(): void;
+}) {
   return (
     <ToggleGroupItem
       value={choice.id}

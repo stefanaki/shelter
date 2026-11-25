@@ -22,11 +22,17 @@ const OLD_TARGET = /chromium ?87|tailwind ?3\b/i;
 
 /** The files git tracks or would add under `pathspec`. */
 function filesUnder(pathspec: string): string[] {
-  const listed = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "--", pathspec], {
-    cwd: ROOT,
-    encoding: "utf8",
-  });
-  return listed.split("\n").filter((path) => path && path !== SELF && existsSync(join(ROOT, path)));
+  const listed = execFileSync(
+    "git",
+    ["ls-files", "--cached", "--others", "--exclude-standard", "--", pathspec],
+    {
+      cwd: ROOT,
+      encoding: "utf8",
+    },
+  );
+  return listed
+    .split("\n")
+    .filter((path) => path && path !== SELF && existsSync(join(ROOT, path)));
 }
 
 /** Each line of `paths` that `pattern` matches, as `path:line: text`. */
@@ -34,7 +40,9 @@ function linesMatching(paths: string[], pattern: RegExp): string[] {
   return paths.flatMap((path) =>
     readFileSync(join(ROOT, path), "utf8")
       .split("\n")
-      .flatMap((line, i) => (pattern.test(line) ? [`${path}:${i + 1}: ${line.trim()}`] : [])),
+      .flatMap((line, i) =>
+        pattern.test(line) ? [`${path}:${i + 1}: ${line.trim()}`] : [],
+      ),
   );
 }
 
@@ -44,8 +52,11 @@ it.each(UI_CODE)("finds no TV surface in %s", (pathspec) => {
   expect(linesMatching(paths, TV)).toEqual([]);
 });
 
-it.each(LAYOUT_CODE)("finds no Chromium 87 or Tailwind 3 code in %s", (pathspec) => {
-  const paths = filesUnder(pathspec);
-  expect(paths.length).toBeGreaterThan(0);
-  expect(linesMatching(paths, OLD_TARGET)).toEqual([]);
-});
+it.each(LAYOUT_CODE)(
+  "finds no Chromium 87 or Tailwind 3 code in %s",
+  (pathspec) => {
+    const paths = filesUnder(pathspec);
+    expect(paths.length).toBeGreaterThan(0);
+    expect(linesMatching(paths, OLD_TARGET)).toEqual([]);
+  },
+);

@@ -99,14 +99,20 @@ export class Hub {
       case "state":
         if (msg.value === null) this.states.delete(msg.id);
         else this.states.set(msg.id, msg.value);
-        for (const listener of this.stateListeners.get(msg.id) ?? []) listener(msg.value);
+        for (const listener of this.stateListeners.get(msg.id) ?? [])
+          listener(msg.value);
         break;
     }
     this.screen.hubMessage(msg);
-    if (msg.type === "sync" || msg.type === "connection") this.screen.setConnection(this.mediaConnection());
+    if (msg.type === "sync" || msg.type === "connection")
+      this.screen.setConnection(this.mediaConnection());
   }
 
-  private replaceConnection(id: string, connection: ConnectionOut | null, entities: EntityOut[]): void {
+  private replaceConnection(
+    id: string,
+    connection: ConnectionOut | null,
+    entities: EntityOut[],
+  ): void {
     if (connection === null) this.connections.delete(id);
     else this.connections.set(id, connection);
     for (const entity of this.entities.values()) {
@@ -119,7 +125,8 @@ export class Hub {
 
   /** The media connection whose routes and screen this TV uses: the first one running. */
   private mediaConnection(): string | null {
-    for (const c of this.connections.values()) if (c.plugin === MEDIA_PLUGIN && c.status === "running") return c.id;
+    for (const c of this.connections.values())
+      if (c.plugin === MEDIA_PLUGIN && c.status === "running") return c.id;
     return null;
   }
 }

@@ -6,8 +6,21 @@ import { fakeHost } from "./testing";
 const cpu = (value: number) => ({ cores: value });
 
 /** A page that draws its cluster's CPU as text. */
-function Cpu({ connection, hours = 6, refresh }: { connection: string | null; hours?: number; refresh?: number }) {
-  const { data, error, loading } = useQuery(connection, "k8s.cpu", { hours }, { refresh });
+function Cpu({
+  connection,
+  hours = 6,
+  refresh,
+}: {
+  connection: string | null;
+  hours?: number;
+  refresh?: number;
+}) {
+  const { data, error, loading } = useQuery(
+    connection,
+    "k8s.cpu",
+    { hours },
+    { refresh },
+  );
   if (loading) return <p>loading</p>;
   return (
     <p>
@@ -32,7 +45,9 @@ afterEach(() => {
 test("a query is a call to its target with its args, made again on refresh", async () => {
   render(<Cpu connection="k8s" refresh={60} />);
   expect(screen.getByText("loading")).toBeTruthy();
-  expect(host.calls.map((c) => [c.target, c.op, c.args])).toEqual([["k8s", "k8s.cpu", { hours: 6 }]]);
+  expect(host.calls.map((c) => [c.target, c.op, c.args])).toEqual([
+    ["k8s", "k8s.cpu", { hours: 6 }],
+  ]);
 
   host.calls[0]!.resolve(cpu(2));
   await flush();
@@ -73,7 +88,9 @@ test("a failed call keeps the last data, shows why, and tells nobody else", asyn
   await act(() => vi.advanceTimersByTimeAsync(60_000));
   host.calls[1]!.reject("connection 'k8s' is not running");
   await flush();
-  expect(screen.getByText("cpu 2 (connection 'k8s' is not running)")).toBeTruthy();
+  expect(
+    screen.getByText("cpu 2 (connection 'k8s' is not running)"),
+  ).toBeTruthy();
   expect(host.notices).toEqual([]);
 });
 
@@ -91,7 +108,9 @@ test("new args start over; equal ones do not", async () => {
 });
 
 test("no calls while the page is hidden; one when it shows again", () => {
-  const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+  const visibility = vi
+    .spyOn(document, "visibilityState", "get")
+    .mockReturnValue("hidden");
   render(<Cpu connection="k8s" />);
   expect(host.calls).toHaveLength(0);
 

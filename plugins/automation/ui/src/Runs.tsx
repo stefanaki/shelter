@@ -1,5 +1,15 @@
 // An automation's last runs: when, why, how it went, and which steps failed.
-import { Badge, ErrorState, List, ListRow, Section, stepLabel, Text, useHost, useLocale } from "@shelter/sdk";
+import {
+  Badge,
+  ErrorState,
+  List,
+  ListRow,
+  Section,
+  stepLabel,
+  Text,
+  useHost,
+  useLocale,
+} from "@shelter/sdk";
 import { useEffect, useState } from "react";
 import { automation, when } from "./automations";
 import { useT, type MessageKey } from "./i18n";
@@ -7,7 +17,11 @@ import type { Run, StepResult } from "./types.gen";
 
 const LIMIT = 10;
 
-const BADGE = { ok: "secondary", partial: "outline", failed: "destructive" } as const;
+const BADGE = {
+  ok: "secondary",
+  partial: "outline",
+  failed: "destructive",
+} as const;
 
 /** `lastRun` changes when it ran again: the list loads anew. */
 export function Runs({ id, lastRun }: { id: string; lastRun: number | null }) {
@@ -26,14 +40,22 @@ export function Runs({ id, lastRun }: { id: string; lastRun: number | null }) {
         setRuns(got);
         setError(null);
       })
-      .catch((err: unknown) => alive && setError(err instanceof Error ? err.message : String(err)));
+      .catch(
+        (err: unknown) =>
+          alive && setError(err instanceof Error ? err.message : String(err)),
+      );
     return () => {
       alive = false;
     };
   }, [id, lastRun]);
 
   const step = (s: StepResult) =>
-    s.op ? stepLabel({ target: s.target ?? null, op: s.op, args: s.args ?? {} }, entities) : t("auto.wait", { seconds: s.delay ?? 0 });
+    s.op
+      ? stepLabel(
+          { target: s.target ?? null, op: s.op, args: s.args ?? {} },
+          entities,
+        )
+      : t("auto.wait", { seconds: s.delay ?? 0 });
 
   return (
     <Section title={t("auto.runs")}>
@@ -47,7 +69,9 @@ export function Runs({ id, lastRun }: { id: string; lastRun: number | null }) {
               title={when(r.started_at, locale)}
               meta={
                 <>
-                  <span>{r.cause === "by hand" ? t("auto.byHand") : r.cause}</span>
+                  <span>
+                    {r.cause === "by hand" ? t("auto.byHand") : r.cause}
+                  </span>
                   {r.steps
                     .filter((s) => !s.ok)
                     .map((s, i) => (
@@ -57,7 +81,11 @@ export function Runs({ id, lastRun }: { id: string; lastRun: number | null }) {
                     ))}
                 </>
               }
-              actions={<Badge variant={BADGE[r.outcome]}>{t(`auto.outcome.${r.outcome}` as MessageKey)}</Badge>}
+              actions={
+                <Badge variant={BADGE[r.outcome]}>
+                  {t(`auto.outcome.${r.outcome}` as MessageKey)}
+                </Badge>
+              }
             />
           ))}
         </List>

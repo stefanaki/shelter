@@ -1,6 +1,12 @@
 // Builders of form specs and a harness that draws one and records what it sends, for the
 // forms' tests.
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { expect } from "vitest";
 import type {
   BooleanNode,
@@ -50,8 +56,24 @@ export const number = (extra: Partial<NumberNode> = {}): NumberNode => ({
   unit: null,
   ...extra,
 });
-export const boolean = (extra: Partial<BooleanNode> = {}): BooleanNode => ({ kind: "boolean", label: null, help: null, nullable: false, ...extra });
-export const object = (fields: Slot[], extra: Partial<ObjectNode> = {}): ObjectNode => ({ kind: "object", fields, label: null, help: null, nullable: false, ...extra });
+export const boolean = (extra: Partial<BooleanNode> = {}): BooleanNode => ({
+  kind: "boolean",
+  label: null,
+  help: null,
+  nullable: false,
+  ...extra,
+});
+export const object = (
+  fields: Slot[],
+  extra: Partial<ObjectNode> = {},
+): ObjectNode => ({
+  kind: "object",
+  fields,
+  label: null,
+  help: null,
+  nullable: false,
+  ...extra,
+});
 export const secret = (extra: Partial<SecretNode> = {}): SecretNode => ({
   kind: "secret",
   label: null,
@@ -62,15 +84,24 @@ export const secret = (extra: Partial<SecretNode> = {}): SecretNode => ({
   ...extra,
 });
 /** A choice of these values, each labelled by its value in upper case. */
-export const choice = (values: (string | number | boolean)[], extra: Partial<ChoiceNode> = {}): ChoiceNode => ({
+export const choice = (
+  values: (string | number | boolean)[],
+  extra: Partial<ChoiceNode> = {},
+): ChoiceNode => ({
   kind: "choice",
   label: null,
   help: null,
   nullable: false,
-  options: values.map((value) => ({ value, label: String(value).toUpperCase() })),
+  options: values.map((value) => ({
+    value,
+    label: String(value).toUpperCase(),
+  })),
   ...extra,
 });
-export const list = (item: FormNode, extra: Partial<ListNode> = {}): ListNode => ({
+export const list = (
+  item: FormNode,
+  extra: Partial<ListNode> = {},
+): ListNode => ({
   kind: "list",
   item,
   label: null,
@@ -81,21 +112,60 @@ export const list = (item: FormNode, extra: Partial<ListNode> = {}): ListNode =>
   unique: false,
   ...extra,
 });
-export const map = (value: FormNode, extra: Partial<MapNode> = {}): MapNode => ({ kind: "map", key: text(), value, label: null, help: null, nullable: false, ...extra });
-export const tuple = (items: FormNode[], extra: Partial<TupleNode> = {}): TupleNode => ({ kind: "tuple", items, label: null, help: null, nullable: false, ...extra });
-/** A union of these variants, by label; a tag value each when `tag` is given. */
-export const union = (variants: [string, FormNode, Choice?][], extra: Partial<UnionNode> = {}): UnionNode => ({
-  kind: "union",
-  tag: null,
-  variants: variants.map(([label, node, tag]) => ({ label, node, tag: tag ?? null })),
+export const map = (
+  value: FormNode,
+  extra: Partial<MapNode> = {},
+): MapNode => ({
+  kind: "map",
+  key: text(),
+  value,
   label: null,
   help: null,
   nullable: false,
   ...extra,
 });
-export const ref = (name: string, extra: Partial<RefNode> = {}): RefNode => ({ kind: "ref", name, label: null, help: null, nullable: false, ...extra });
+export const tuple = (
+  items: FormNode[],
+  extra: Partial<TupleNode> = {},
+): TupleNode => ({
+  kind: "tuple",
+  items,
+  label: null,
+  help: null,
+  nullable: false,
+  ...extra,
+});
+/** A union of these variants, by label; a tag value each when `tag` is given. */
+export const union = (
+  variants: [string, FormNode, Choice?][],
+  extra: Partial<UnionNode> = {},
+): UnionNode => ({
+  kind: "union",
+  tag: null,
+  variants: variants.map(([label, node, tag]) => ({
+    label,
+    node,
+    tag: tag ?? null,
+  })),
+  label: null,
+  help: null,
+  nullable: false,
+  ...extra,
+});
+export const ref = (name: string, extra: Partial<RefNode> = {}): RefNode => ({
+  kind: "ref",
+  name,
+  label: null,
+  help: null,
+  nullable: false,
+  ...extra,
+});
 /** A slot labelled by its name; `default` is its default value, absent when required. */
-export const slot = (name: string, node: FormNode, extra: Partial<Omit<Slot, "default">> & { default?: JsonValue } = {}): Slot => {
+export const slot = (
+  name: string,
+  node: FormNode,
+  extra: Partial<Omit<Slot, "default">> & { default?: JsonValue } = {},
+): Slot => {
   const { default: value, ...rest } = extra;
   return {
     name,
@@ -107,17 +177,32 @@ export const slot = (name: string, node: FormNode, extra: Partial<Omit<Slot, "de
     ...rest,
   };
 };
-export const spec = (fields: Slot[], help: string | null = null): FormSpec => ({ root: object(fields, { help }), defs: {} });
+export const spec = (fields: Slot[], help: string | null = null): FormSpec => ({
+  root: object(fields, { help }),
+  defs: {},
+});
 
 /** The shipped plugins' forms with their stored values, from the corpus. */
 export const shippedForms = corpus.plugins;
 /** A shipped plugin's form. */
-export const pluginForm = (id: keyof typeof shippedForms) => shippedForms[id].form as FormSpec;
+export const pluginForm = (id: keyof typeof shippedForms) =>
+  shippedForms[id].form as FormSpec;
 
 /** What the drawn forms sent, in order; a test empties it first. */
 export const sent: Values[] = [];
-export const draw = (form: FormSpec, stored?: Stored, secretsSet?: readonly string[]) =>
-  render(<SchemaForm form={form} stored={stored} secretsSet={secretsSet} onSubmit={(v) => void sent.push(v)} />);
+export const draw = (
+  form: FormSpec,
+  stored?: Stored,
+  secretsSet?: readonly string[],
+) =>
+  render(
+    <SchemaForm
+      form={form}
+      stored={stored}
+      secretsSet={secretsSet}
+      onSubmit={(v) => void sent.push(v)}
+    />,
+  );
 export const save = async () => {
   const before = sent.length;
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -129,12 +214,17 @@ export const refused = async (message: string) => {
   expect((await screen.findAllByText(message)).length).toBeGreaterThan(0);
   expect(sent).toEqual([]);
 };
-export const input = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
-export const type = (label: string, value: string) => fireEvent.change(input(label), { target: { value } });
+export const input = (label: string) =>
+  screen.getByLabelText(label) as HTMLInputElement;
+export const type = (label: string, value: string) =>
+  fireEvent.change(input(label), { target: { value } });
 /** The field around a control: its label row, the control and its muted line. */
-export const fieldOf = (label: string) => within(input(label).closest<HTMLElement>("[data-state]")!);
+export const fieldOf = (label: string) =>
+  within(input(label).closest<HTMLElement>("[data-state]")!);
 /** Picks `item` in the menu of the compound field labelled `label`. */
 export function menu(label: string, item: string) {
-  fireEvent.keyDown(screen.getByRole("button", { name: `More for ${label}` }), { key: "Enter" });
+  fireEvent.keyDown(screen.getByRole("button", { name: `More for ${label}` }), {
+    key: "Enter",
+  });
   fireEvent.click(screen.getByRole("menuitem", { name: item }));
 }

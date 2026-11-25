@@ -6,7 +6,14 @@ import { hostState } from "@shelter/sdk";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { ListCacheContext, type CachedList, type ListCache } from "./cache";
 import { media } from "./operations";
-import type { MediaDetail, MediaItem, MediaLibraryBrowseArgs, MediaLibrarySearchArgs, MediaOperations, MediaSection } from "./types.gen";
+import type {
+  MediaDetail,
+  MediaItem,
+  MediaLibraryBrowseArgs,
+  MediaLibrarySearchArgs,
+  MediaOperations,
+  MediaSection,
+} from "./types.gen";
 
 export interface MediaQuery<T> {
   data: T | null;
@@ -31,10 +38,19 @@ export function useHubQuery<T, Op extends string = string>(
   op: Op extends MediaOp ? never : Op,
   args: object | null,
 ): MediaQuery<T>;
-export function useHubQuery<T>(target: string, op: string, args: object | null): MediaQuery<T> {
+export function useHubQuery<T>(
+  target: string,
+  op: string,
+  args: object | null,
+): MediaQuery<T> {
   // One string, so a new but equal `args` object does not ask again.
   const key = args ? JSON.stringify([target, args]) : null;
-  const [state, setState] = useState<{ key: string | null; data: T | null; error: string | null; loading: boolean }>({
+  const [state, setState] = useState<{
+    key: string | null;
+    data: T | null;
+    error: string | null;
+    loading: boolean;
+  }>({
     key,
     data: null,
     error: null,
@@ -48,23 +64,38 @@ export function useHubQuery<T>(target: string, op: string, args: object | null):
     let alive = true;
     const [to, sent] = JSON.parse(key) as [string, object];
     // The socket carries JSON; the operation declares what it returns.
-    void hostState().query(to, op, sent).then(
-      (data) => {
-        if (alive) setState({ key, data: data as T, error: null, loading: false });
-      },
-      (err: unknown) => {
-        const error = err instanceof Error ? err.message : String(err);
-        if (alive) setState((s) => ({ key, data: s.key === key ? s.data : null, error, loading: false }));
-      },
-    );
+    void hostState()
+      .query(to, op, sent)
+      .then(
+        (data) => {
+          if (alive)
+            setState({ key, data: data as T, error: null, loading: false });
+        },
+        (err: unknown) => {
+          const error = err instanceof Error ? err.message : String(err);
+          if (alive)
+            setState((s) => ({
+              key,
+              data: s.key === key ? s.data : null,
+              error,
+              loading: false,
+            }));
+        },
+      );
     return () => {
       alive = false;
     };
   }, [op, key, round]);
 
   // An answer for another library or item is not shown, not even for one render.
-  if (state.key !== key) return { data: null, error: null, loading: key !== null, reload };
-  return { data: state.data, error: state.error, loading: state.loading, reload };
+  if (state.key !== key)
+    return { data: null, error: null, loading: key !== null, reload };
+  return {
+    data: state.data,
+    error: state.error,
+    loading: state.loading,
+    reload,
+  };
 }
 
 /** `media.library.home`: the library's shelves (Continue watching, Recently played, …). */
@@ -74,8 +105,13 @@ export function useMediaHome(library: string): MediaQuery<MediaSection[]> {
 }
 
 /** `media.library.detail` of one item; no item, no call. */
-export function useMediaDetail(library: string, item: string | null): MediaQuery<MediaDetail> {
-  const args: MediaOperations["media.library.detail"]["args"] | null = item ? { item } : null;
+export function useMediaDetail(
+  library: string,
+  item: string | null,
+): MediaQuery<MediaDetail> {
+  const args: MediaOperations["media.library.detail"]["args"] | null = item
+    ? { item }
+    : null;
   return useHubQuery(library, "media.library.detail", args);
 }
 
@@ -106,16 +142,31 @@ interface Pages extends CachedList {
 type PagedOp = "media.library.browse" | "media.library.search";
 type PagedArgs = MediaLibraryBrowseArgs | MediaLibrarySearchArgs;
 
-function cached(cache: ListCache | null, op: PagedOp, key: string | null, read: "get" | "peek" = "get"): Pages | null {
+function cached(
+  cache: ListCache | null,
+  op: PagedOp,
+  key: string | null,
+  read: "get" | "peek" = "get",
+): Pages | null {
   const hit = key === null ? null : cache?.[read](`${op} ${key}`);
-  return hit && key !== null ? { key, ...hit, error: null, loading: false, fresh: false } : null;
+  return hit && key !== null
+    ? { key, ...hit, error: null, loading: false, fresh: false }
+    : null;
 }
 
-function useMediaPages(library: string, op: PagedOp, args: PagedArgs | null): MediaList {
+function useMediaPages(
+  library: string,
+  op: PagedOp,
+  args: PagedArgs | null,
+): MediaList {
   const key = args ? JSON.stringify([library, args]) : null;
   const cache = useContext(ListCacheContext);
-  const [pages, setPages] = useState<Pages | null>(() => cached(cache, op, key));
-  const [cursor, setCursor] = useState<{ key: string; at: string } | null>(null);
+  const [pages, setPages] = useState<Pages | null>(() =>
+    cached(cache, op, key),
+  );
+  const [cursor, setCursor] = useState<{ key: string; at: string } | null>(
+    null,
+  );
   const [round, setRound] = useState(0);
 
   useEffect(() => {
@@ -135,12 +186,25 @@ function useMediaPages(library: string, op: PagedOp, args: PagedArgs | null): Me
     setPages((p) =>
       p?.key === key
         ? { ...p, loading: true, error: null, fresh: false }
-        : { key, items: [], title: null, total: null, next: null, error: null, loading: true, fresh: false },
+        : {
+            key,
+            items: [],
+            title: null,
+            total: null,
+            next: null,
+            error: null,
+            loading: true,
+            fresh: false,
+          },
     );
     const ask = async () => {
       try {
         const [target, sent] = JSON.parse(key) as [string, PagedArgs];
-        const page = await media.query(target, op, at ? { ...sent, cursor: at } : sent);
+        const page = await media.query(
+          target,
+          op,
+          at ? { ...sent, cursor: at } : sent,
+        );
         if (!alive) return;
         setPages((p) => {
           const later = at !== null && p?.key === key;
@@ -157,7 +221,17 @@ function useMediaPages(library: string, op: PagedOp, args: PagedArgs | null): Me
           };
         });
       } catch (err) {
-        if (alive) setPages((p) => (p?.key === key ? { ...p, error: err instanceof Error ? err.message : String(err), loading: false, fresh: false } : p));
+        if (alive)
+          setPages((p) =>
+            p?.key === key
+              ? {
+                  ...p,
+                  error: err instanceof Error ? err.message : String(err),
+                  loading: false,
+                  fresh: false,
+                }
+              : p,
+          );
       }
     };
     void ask();
@@ -167,13 +241,20 @@ function useMediaPages(library: string, op: PagedOp, args: PagedArgs | null): Me
   }, [cache, op, key, cursor, round]);
 
   useEffect(() => {
-    if (cache && pages?.fresh) cache.set(`${op} ${pages.key}`, { items: pages.items, title: pages.title, total: pages.total, next: pages.next });
+    if (cache && pages?.fresh)
+      cache.set(`${op} ${pages.key}`, {
+        items: pages.items,
+        title: pages.title,
+        total: pages.total,
+        next: pages.next,
+      });
   }, [cache, op, pages]);
 
   // Another list that the page loaded before shows at once.
   const shown = pages?.key === key ? pages : cached(cache, op, key, "peek");
   // After a failed page, `reload` asks for it again: a list paged as it scrolls would ask in a loop.
-  const next = shown && !shown.loading && shown.error === null ? shown.next : null;
+  const next =
+    shown && !shown.loading && shown.error === null ? shown.next : null;
   const more = useCallback(() => {
     if (key !== null && next) setCursor({ key, at: next });
   }, [key, next]);
@@ -207,7 +288,11 @@ export interface BrowseOrder {
 
 /** `media.library.browse` of a node (a library's view, a shelf, a series); no node, the
  * library's top. */
-export function useMediaBrowse(library: string, node: string | null, order: BrowseOrder = {}): MediaList {
+export function useMediaBrowse(
+  library: string,
+  node: string | null,
+  order: BrowseOrder = {},
+): MediaList {
   const args: MediaLibraryBrowseArgs = node ? { node } : {};
   if (order.sort) args.sort = order.sort;
   if (order.reverse) args.reverse = true;
@@ -216,7 +301,11 @@ export function useMediaBrowse(library: string, node: string | null, order: Brow
 }
 
 /** `media.library.search`, of `kinds` only if given; no query, no call. */
-export function useMediaSearch(library: string, query: string | null, kinds?: readonly MediaItem["kind"][]): MediaList {
+export function useMediaSearch(
+  library: string,
+  query: string | null,
+  kinds?: readonly MediaItem["kind"][],
+): MediaList {
   const args: MediaLibrarySearchArgs | null = query ? { query } : null;
   if (args && kinds) args.kinds = [...kinds];
   return useMediaPages(library, "media.library.search", args);

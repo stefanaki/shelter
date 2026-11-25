@@ -25,7 +25,16 @@ import {
 import { PlayIcon, QuestionIcon, TrashIcon } from "@phosphor-icons/react";
 import { useState, type ReactNode } from "react";
 import { EnableSwitch } from "./AutomationCard";
-import { automation, isScene, localId, status, stepCount, stepRefusal, valueOf, type StepRefusal } from "./automations";
+import {
+  automation,
+  isScene,
+  localId,
+  status,
+  stepCount,
+  stepRefusal,
+  valueOf,
+  type StepRefusal,
+} from "./automations";
 import { useDescription } from "./describe";
 import { useDraft, type DraftState, type NewKind } from "./draft";
 import { useT } from "./i18n";
@@ -34,13 +43,23 @@ import { Runs } from "./Runs";
 import { StepsEditor } from "./StepsEditor";
 import { WhenEditor } from "./WhenEditor";
 
-export function AutomationView({ connection, id }: { connection: string; id: string }) {
+export function AutomationView({
+  connection,
+  id,
+}: {
+  connection: string;
+  id: string;
+}) {
   const t = useT();
   const locale = useLocale();
   const route = usePageRoute();
   const entity = useEntity(id);
   const v = valueOf(entity);
-  const editing = useDraft({ connection, existing: id, version: `${entity?.name ?? ""} ${v?.summary ?? ""}` });
+  const editing = useDraft({
+    connection,
+    existing: id,
+    version: `${entity?.name ?? ""} ${v?.summary ?? ""}`,
+  });
   const described = useDescription(editing.saved);
   const [deleting, setDeleting] = useState(false);
   useNow(60_000);
@@ -59,9 +78,17 @@ export function AutomationView({ connection, id }: { connection: string; id: str
             icon={PlayIcon}
             label={t("auto.runNow")}
             disabled={!!v.running || !isLive(entity) || editing.dirty}
-            onClick={() => void automation.call(id, "automation.automation.run", {}).catch(() => undefined)}
+            onClick={() =>
+              void automation
+                .call(id, "automation.automation.run", {})
+                .catch(() => undefined)
+            }
           />
-          <IconButton icon={TrashIcon} label={t("auto.delete")} onClick={() => setDeleting(true)} />
+          <IconButton
+            icon={TrashIcon}
+            label={t("auto.delete")}
+            onClick={() => setDeleting(true)}
+          />
           {!scene && <EnableSwitch id={id} on={v.enabled !== false} />}
         </>
       }
@@ -105,7 +132,11 @@ function New({ connection, kind }: { connection: string; kind: NewKind }) {
       title={t(kind === "scene" ? "auto.newScene" : "auto.newAutomation")}
       head={
         kind === "automation" && (
-          <Switch checked={on} aria-label={t("auto.enabled")} onCheckedChange={() => editing.change({ enabled: !on })} />
+          <Switch
+            checked={on}
+            aria-label={t("auto.enabled")}
+            onCheckedChange={() => editing.change({ enabled: !on })}
+          />
         )
       }
       editing={editing}
@@ -154,7 +185,12 @@ function Frame(props: {
   return (
     <Stack gap={6} width="form">
       <Stack gap={2}>
-        <PageHeader title={props.title} description={props.description} actions={props.head} back={[]} />
+        <PageHeader
+          title={props.title}
+          description={props.description}
+          actions={props.head}
+          back={[]}
+        />
         {props.meta && <Text role="meta">{props.meta}</Text>}
       </Stack>
       {error !== null && <ErrorState message={error} />}
@@ -174,13 +210,26 @@ function Frame(props: {
             )}
           </Labelled>
           {props.when !== false && (
-            <WhenEditor connection={props.connection} triggers={draft.triggers} conditions={draft.conditions} onChange={change} />
+            <WhenEditor
+              connection={props.connection}
+              triggers={draft.triggers}
+              conditions={draft.conditions}
+              onChange={change}
+            />
           )}
-          <StepsEditor connection={props.connection} steps={draft.steps} refused={refused} onChange={(steps) => change({ steps })} />
+          <StepsEditor
+            connection={props.connection}
+            steps={draft.steps}
+            refused={refused}
+            onChange={(steps) => change({ steps })}
+          />
           <Section>
             <Inline justify="end" gap={3} wrap>
               {props.beside}
-              <Button disabled={busy || !canSave || !dirty} onClick={() => void save()}>
+              <Button
+                disabled={busy || !canSave || !dirty}
+                onClick={() => void save()}
+              >
                 {t("auto.save")}
               </Button>
             </Inline>

@@ -16,13 +16,26 @@ interface ColourSwatchesProps {
 
 function coloursOf(entity: Entity, field: string): string[] {
   const value = stateOf<Record<string, unknown>>(entity)?.[field];
-  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+  return Array.isArray(value)
+    ? value.filter((v): v is string => typeof v === "string")
+    : [];
 }
 
-export function ColourSwatches({ entity, list, label, selected, onSelect, disabled }: ColourSwatchesProps) {
+export function ColourSwatches({
+  entity,
+  list,
+  label,
+  selected,
+  onSelect,
+  disabled,
+}: ColourSwatchesProps) {
   const colours = coloursOf(entity, list);
   return (
-    <div role="radiogroup" aria-label={label} className="flex min-w-0 flex-wrap gap-2">
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="flex min-w-0 flex-wrap gap-2"
+    >
       {colours.map((colour) => (
         <Swatch
           key={colour}
@@ -36,7 +49,17 @@ export function ColourSwatches({ entity, list, label, selected, onSelect, disabl
   );
 }
 
-function Swatch({ colour, selected, disabled, onSelect }: { colour: string; selected: boolean; disabled?: boolean; onSelect(): void }) {
+function Swatch({
+  colour,
+  selected,
+  disabled,
+  onSelect,
+}: {
+  colour: string;
+  selected: boolean;
+  disabled?: boolean;
+  onSelect(): void;
+}) {
   return (
     <button
       type="button"

@@ -1,5 +1,11 @@
 // A press that repeats while held, as a remote's key does (volume, arrows).
-import { useEffect, useRef, type ButtonHTMLAttributes, type MouseEvent, type PointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  type ButtonHTMLAttributes,
+  type MouseEvent,
+  type PointerEvent,
+} from "react";
 
 export const REPEAT_DELAY_MS = 400;
 export const REPEAT_EVERY_MS = 150;
@@ -8,7 +14,12 @@ type Press = (event: MouseEvent<HTMLButtonElement>) => void;
 type Handlers = Partial<
   Pick<
     ButtonHTMLAttributes<HTMLButtonElement>,
-    "onPointerDown" | "onPointerUp" | "onPointerCancel" | "onLostPointerCapture" | "onContextMenu" | "onClick"
+    | "onPointerDown"
+    | "onPointerUp"
+    | "onPointerCancel"
+    | "onLostPointerCapture"
+    | "onContextMenu"
+    | "onClick"
   >
 >;
 
@@ -17,7 +28,10 @@ type Handlers = Partial<
  * swallowed. A touch that turns into a scroll presses nothing. A repeated press gets the
  * pointerdown event, whose `currentTarget` is null by then. Disabled, it returns no
  * handlers. */
-export function useRepeat(onPress: Press | undefined, enabled: boolean): Handlers {
+export function useRepeat(
+  onPress: Press | undefined,
+  enabled: boolean,
+): Handlers {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const repeated = useRef(false);
   const latest = useRef(onPress);

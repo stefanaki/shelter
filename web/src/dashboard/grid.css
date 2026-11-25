@@ -20,7 +20,9 @@
   transform: scale(1.02);
 }
 .react-grid-item > [data-card] {
-  transition: transform 150ms ease, box-shadow 150ms ease;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
 }
 
 /* The resize corner: an arc that follows the card's rounded corner (rounded-xl). With a
@@ -40,7 +42,9 @@
   border-right: 3px solid var(--ring);
   border-bottom: 3px solid var(--ring);
   border-bottom-right-radius: 9px;
-  transition: opacity 150ms ease, border-color 150ms ease;
+  transition:
+    opacity 150ms ease,
+    border-color 150ms ease;
 }
 @media (hover: hover) {
   .react-grid-item > .react-resizable-handle::after {

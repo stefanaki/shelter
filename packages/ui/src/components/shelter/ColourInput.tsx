@@ -12,7 +12,12 @@ interface ColourInputProps {
   disabled?: boolean;
 }
 
-export function ColourInput({ label, value, onPick, disabled }: ColourInputProps) {
+export function ColourInput({
+  label,
+  value,
+  onPick,
+  disabled,
+}: ColourInputProps) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const pick = useRef(onPick);
@@ -39,7 +44,10 @@ export function ColourInput({ label, value, onPick, disabled }: ColourInputProps
         type="color"
         defaultValue={value}
         disabled={disabled}
-        className={cn("h-8 w-12 cursor-pointer rounded-md border bg-transparent p-0.5 disabled:opacity-50", FOCUS_RING)}
+        className={cn(
+          "h-8 w-12 cursor-pointer rounded-md border bg-transparent p-0.5 disabled:opacity-50",
+          FOCUS_RING,
+        )}
       />
     </div>
   );

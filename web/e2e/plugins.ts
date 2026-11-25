@@ -3,7 +3,14 @@
 // them. Each plugin slice adds its UI to UI_DIRS and its entities here.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ConnectionOut, JsonValue, PageOut, SeriesData, TableData, UiOut } from "../../packages/ui/src/wire.gen";
+import type {
+  ConnectionOut,
+  JsonValue,
+  PageOut,
+  SeriesData,
+  TableData,
+  UiOut,
+} from "../../packages/ui/src/wire.gen";
 import { NOW } from "./admin";
 import { fixture, sized, type Fixture, type SizedFixture } from "./fixture";
 
@@ -26,9 +33,15 @@ const UI_DIRS: Record<string, string> = {
 /** A plugin's UI as the hub names it, from its build's manifest. */
 function builtUi(plugin: string): UiOut {
   const dist = join(REPO, UI_DIRS[plugin]!, "dist");
-  const manifest = JSON.parse(readFileSync(join(dist, "manifest.json"), "utf8")) as { entry: string; css: string[]; pages: PageOut[] };
+  const manifest = JSON.parse(
+    readFileSync(join(dist, "manifest.json"), "utf8"),
+  ) as { entry: string; css: string[]; pages: PageOut[] };
   const base = `/plugins/${plugin}/ui/`;
-  return { entry: base + manifest.entry, css: manifest.css.map((css) => base + css), pages: manifest.pages };
+  return {
+    entry: base + manifest.entry,
+    css: manifest.css.map((css) => base + css),
+    pages: manifest.pages,
+  };
 }
 
 /** A file of a plugin's build, or null for a plugin without one here. */
@@ -38,7 +51,14 @@ export function uiFile(plugin: string, file: string): string | null {
 }
 
 function connection(id: string, name: string): ConnectionOut {
-  return { id, plugin: id, name, status: "running", health: { level: "ok", problem: null }, ui: builtUi(id) };
+  return {
+    id,
+    plugin: id,
+    name,
+    status: "running",
+    health: { level: "ok", problem: null },
+    ui: builtUi(id),
+  };
 }
 
 export const PLUGIN_CONNECTIONS: ConnectionOut[] = [
@@ -48,16 +68,21 @@ export const PLUGIN_CONNECTIONS: ConnectionOut[] = [
   connection("weather", "Weather"),
 ];
 
-const SPEAKERS: Fixture = fixture("pipewire.speakers", "Speakers", ["pipewire.output", "media.audio_output"], {
-  active: true,
-  connected: true,
-  connection: "wired",
-  connections: ["wired", "bluetooth"],
-  volume: 64,
-  muted: false,
-  features: { bluetooth: true },
-  players: ["spotify.pc"],
-});
+const SPEAKERS: Fixture = fixture(
+  "pipewire.speakers",
+  "Speakers",
+  ["pipewire.output", "media.audio_output"],
+  {
+    active: true,
+    connected: true,
+    connection: "wired",
+    connections: ["wired", "bluetooth"],
+    volume: 64,
+    muted: false,
+    features: { bluetooth: true },
+    players: ["spotify.pc"],
+  },
+);
 
 const STRIP: Fixture = fixture("tapo.strip", "Strip", ["tapo.light"], {
   on: true,
@@ -76,15 +101,20 @@ const STRIP: Fixture = fixture("tapo.strip", "Strip", ["tapo.light"], {
  * `cards` options). */
 export const AUTOMATION_CONNECTION = connection("automation", "Automations");
 
-const BEDTIME: Fixture = fixture("automation.bedtime", "Bedtime", ["automation.automation"], {
-  enabled: true,
-  triggers: 0,
-  steps: 2,
-  running: false,
-  last_run: NOW - 300,
-  last_outcome: "partial",
-  last_error: "lgtv.tv is not running",
-});
+const BEDTIME: Fixture = fixture(
+  "automation.bedtime",
+  "Bedtime",
+  ["automation.automation"],
+  {
+    enabled: true,
+    triggers: 0,
+    steps: 2,
+    running: false,
+    last_run: NOW - 300,
+    last_outcome: "partial",
+    last_error: "lgtv.tv is not running",
+  },
+);
 
 /** The jellyfin plugin's connection, with its library page (the hub's `jellyfin` option). */
 export const JELLYFIN_CONNECTION = connection("jellyfin", "Jellyfin");
@@ -117,29 +147,45 @@ const TV: Fixture = fixture("lgtv.tv", "TV", ["lgtv.tv", "media.tv"], {
 });
 
 /** The media connection's screen of a TV (it registers no entry: `@shelter/media` draws it). */
-const SCREEN: Fixture = fixture("media.tv", "Living room TV", ["media.screen", "media.player"], {
-  state: "playing",
-  position: 1200,
-  duration: 5940,
-  item: { id: "jellyfin.library:item:x", source: "jellyfin.library", kind: "movie", title: "The 400 Blows", subtitle: "1959" },
-  volume: 18,
-  muted: false,
-  features: { streams: true, seek: true, stop: true },
-});
+const SCREEN: Fixture = fixture(
+  "media.tv",
+  "Living room TV",
+  ["media.screen", "media.player"],
+  {
+    state: "playing",
+    position: 1200,
+    duration: 5940,
+    item: {
+      id: "jellyfin.library:item:x",
+      source: "jellyfin.library",
+      kind: "movie",
+      title: "The 400 Blows",
+      subtitle: "1959",
+    },
+    volume: 18,
+    muted: false,
+    features: { streams: true, seek: true, stop: true },
+  },
+);
 
 /** The webcam's connection (the hub's `cards` option); the media connection's `live/` routes
  * serve its picture. */
 export const WEBCAM_CONNECTION = connection("webcam", "Webcam");
 
-const CAMERA: Fixture = fixture("webcam.camera", "Camera", ["webcam.camera", "media.stream_source"], {
-  streaming: true,
-  viewers: 1,
-  size: "1280x720",
-  codec: "h264",
-  audio: true,
-  error: null,
-  features: { audio: true },
-});
+const CAMERA: Fixture = fixture(
+  "webcam.camera",
+  "Camera",
+  ["webcam.camera", "media.stream_source"],
+  {
+    streaming: true,
+    viewers: 1,
+    size: "1280x720",
+    codec: "h264",
+    audio: true,
+    error: null,
+    features: { audio: true },
+  },
+);
 
 /** The camera's picture: a still and its "MJPEG" stream. */
 const PICTURE = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
@@ -150,10 +196,22 @@ const PICTURE = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="72
 export const LIVE_ROUTES = /\/c\/media\/live\/[^/?]+\/[^/?]+(\?.*)?$/;
 
 /** A live route's answer: the picture for a snapshot and MJPEG; WebRTC and MSE are refused. */
-export function livePicture(url: string): { status: number; contentType: string; body: string } {
+export function livePicture(url: string): {
+  status: number;
+  contentType: string;
+  body: string;
+} {
   const part = new URL(url).pathname.split("/").at(-1);
-  if (part === "snapshot.jpg" || part === "mjpeg") return { status: 200, contentType: "image/svg+xml", body: PICTURE };
-  return { status: 503, contentType: "application/json", body: JSON.stringify({ code: "connection_unavailable", message: `no ${part} in the fake hub` }) };
+  if (part === "snapshot.jpg" || part === "mjpeg")
+    return { status: 200, contentType: "image/svg+xml", body: PICTURE };
+  return {
+    status: 503,
+    contentType: "application/json",
+    body: JSON.stringify({
+      code: "connection_unavailable",
+      message: `no ${part} in the fake hub`,
+    }),
+  };
 }
 
 const HOURS = Array.from({ length: 24 }, (_, i) => ({
@@ -167,24 +225,53 @@ const HOURS = Array.from({ length: 24 }, (_, i) => ({
   is_day: i < 5,
 }));
 
-const FORECAST: Fixture = fixture("weather.home", "Athens", ["weather.forecast"], {
-  location: "Athens",
-  temperature: 18.4,
-  code: 2,
-  rain_peak_mm: 0,
-  rain_prob: 10,
-  snow_cm: 0,
-  gust_max: 20,
-  thunder: false,
-  alert: "",
-  units: { temperature: "°C", wind_speed: "km/h" },
-  current: { time: "2026-11-20T12:15", temperature: 18.4, apparent: 17, humidity: 61, code: 2, wind_speed: 11.2, is_day: true },
-  hourly: HOURS,
-  daily: [
-    { date: "2026-11-20", code: 2, max: 21, min: 11, precip_prob: 10, sunrise: "2026-11-20T07:05", sunset: "2026-11-20T17:10" },
-    { date: "2026-11-21", code: 61, max: 19.5, min: 12.5, precip_prob: 80, sunrise: "2026-11-21T07:06", sunset: "2026-11-21T17:09" },
-  ],
-});
+const FORECAST: Fixture = fixture(
+  "weather.home",
+  "Athens",
+  ["weather.forecast"],
+  {
+    location: "Athens",
+    temperature: 18.4,
+    code: 2,
+    rain_peak_mm: 0,
+    rain_prob: 10,
+    snow_cm: 0,
+    gust_max: 20,
+    thunder: false,
+    alert: "",
+    units: { temperature: "°C", wind_speed: "km/h" },
+    current: {
+      time: "2026-11-20T12:15",
+      temperature: 18.4,
+      apparent: 17,
+      humidity: 61,
+      code: 2,
+      wind_speed: 11.2,
+      is_day: true,
+    },
+    hourly: HOURS,
+    daily: [
+      {
+        date: "2026-11-20",
+        code: 2,
+        max: 21,
+        min: 11,
+        precip_prob: 10,
+        sunrise: "2026-11-20T07:05",
+        sunset: "2026-11-20T17:10",
+      },
+      {
+        date: "2026-11-21",
+        code: 61,
+        max: 19.5,
+        min: 12.5,
+        precip_prob: 80,
+        sunrise: "2026-11-21T07:06",
+        sunset: "2026-11-21T17:09",
+      },
+    ],
+  },
+);
 
 /** Each plugin's cards at each of the sizes its UI declares. */
 export const PLUGIN_SIZED: SizedFixture[] = [
@@ -198,10 +285,17 @@ export const PLUGIN_SIZED: SizedFixture[] = [
 ];
 
 /** A Kubernetes connection with its Cluster page, its entities and its queries' answers. */
-export const CLUSTER_CONNECTION: ConnectionOut = connection("k8s", "Kubernetes");
+export const CLUSTER_CONNECTION: ConnectionOut = connection(
+  "k8s",
+  "Kubernetes",
+);
 
-const sensor = (local: string, name: string, value: number, unit: string | null = null): Fixture =>
-  fixture(`k8s.${local}`, name, ["k8s.sensor"], { value, unit });
+const sensor = (
+  local: string,
+  name: string,
+  value: number,
+  unit: string | null = null,
+): Fixture => fixture(`k8s.${local}`, name, ["k8s.sensor"], { value, unit });
 
 export const CLUSTER_FIXTURES: Fixture[] = [
   sensor("cpu", "CPU", 23.4, "%"),
@@ -211,9 +305,31 @@ export const CLUSTER_FIXTURES: Fixture[] = [
   sensor("nodes", "Nodes ready", 3),
   fixture("k8s.alerts", "Cluster alerts", ["k8s.alerts"], {
     alerts: [
-      { id: "a", name: "KubePodCrashLooping", namespace: "media", severity: "warning", since: NOW - 3 * 3600, summary: "Pod media/jellyfin-transcoder-6c9f is restarting 4 times every 10 minutes." },
-      { id: "b", name: "KubeProxyDown", namespace: null, severity: "critical", since: NOW - 25 * 60, summary: "KubeProxy has disappeared from Prometheus target discovery." },
-      { id: "c", name: "CPUThrottlingHigh", namespace: "monitoring", severity: "info", since: NOW - 2 * 86400, summary: "38% throttling of CPU in namespace monitoring." },
+      {
+        id: "a",
+        name: "KubePodCrashLooping",
+        namespace: "media",
+        severity: "warning",
+        since: NOW - 3 * 3600,
+        summary:
+          "Pod media/jellyfin-transcoder-6c9f is restarting 4 times every 10 minutes.",
+      },
+      {
+        id: "b",
+        name: "KubeProxyDown",
+        namespace: null,
+        severity: "critical",
+        since: NOW - 25 * 60,
+        summary: "KubeProxy has disappeared from Prometheus target discovery.",
+      },
+      {
+        id: "c",
+        name: "CPUThrottlingHigh",
+        namespace: "monitoring",
+        severity: "info",
+        since: NOW - 2 * 86400,
+        summary: "38% throttling of CPU in namespace monitoring.",
+      },
     ],
     latest: null,
     firing: 3,
@@ -221,14 +337,27 @@ export const CLUSTER_FIXTURES: Fixture[] = [
   }),
 ];
 
-const NAMESPACES = ["media", "monitoring", "kube-system", "home", "databases", "other"];
+const NAMESPACES = [
+  "media",
+  "monitoring",
+  "kube-system",
+  "home",
+  "databases",
+  "other",
+];
 const STEPS = 72; // 6 h every 5 min
 
 function byNamespace(base: number[], unit: string): SeriesData {
-  const times = Array.from({ length: STEPS + 1 }, (_, i) => NOW - (STEPS - i) * 300);
+  const times = Array.from(
+    { length: STEPS + 1 },
+    (_, i) => NOW - (STEPS - i) * 300,
+  );
   const series = NAMESPACES.map((name, n) => ({
     name,
-    values: times.map((_, i) => Math.round(base[n]! * (1 + 0.25 * Math.sin(i / 6 + n)) * 100) / 100),
+    values: times.map(
+      (_, i) =>
+        Math.round(base[n]! * (1 + 0.25 * Math.sin(i / 6 + n)) * 100) / 100,
+    ),
   }));
   return { kind: "series", unit, times, series };
 }

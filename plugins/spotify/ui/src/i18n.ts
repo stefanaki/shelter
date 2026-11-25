@@ -6,9 +6,9 @@ const messages = {
     "nav.home": "Home",
     "nav.library": "Library",
     "nav.queue": "Queue",
-    "failed": "Couldn't load this.",
-    "details": "Details",
-    "empty": "Nothing here yet.",
+    failed: "Couldn't load this.",
+    details: "Details",
+    empty: "Nothing here yet.",
     "section.recent": "Recently played",
     "section.playlists": "Your playlists",
     "section.albums": "Saved albums",
@@ -33,12 +33,12 @@ const messages = {
     "search.crumb": "Search: {text}",
     "search.top": "Top result",
     "search.none": "Nothing found for “{text}”.",
-    "seeAll": "See all",
+    seeAll: "See all",
     "library.folders": "Library",
     "library.playlists": "Playlists",
     "library.albums": "Albums",
     "library.liked": "Liked songs",
-    "chip": "{label} {count}",
+    chip: "{label} {count}",
     "kind.track": "Songs",
     "kind.album": "Albums",
     "kind.artist": "Artists",
@@ -56,9 +56,9 @@ const messages = {
     "nav.home": "Αρχική",
     "nav.library": "Βιβλιοθήκη",
     "nav.queue": "Ουρά",
-    "failed": "Δεν φορτώθηκε.",
-    "details": "Λεπτομέρειες",
-    "empty": "Δεν υπάρχει τίποτα ακόμη.",
+    failed: "Δεν φορτώθηκε.",
+    details: "Λεπτομέρειες",
+    empty: "Δεν υπάρχει τίποτα ακόμη.",
     "section.recent": "Πρόσφατα",
     "section.playlists": "Οι λίστες σου",
     "section.albums": "Αποθηκευμένα άλμπουμ",
@@ -83,12 +83,12 @@ const messages = {
     "search.crumb": "Αναζήτηση: {text}",
     "search.top": "Κορυφαίο αποτέλεσμα",
     "search.none": "Δεν βρέθηκε τίποτα για «{text}».",
-    "seeAll": "Όλα",
+    seeAll: "Όλα",
     "library.folders": "Βιβλιοθήκη",
     "library.playlists": "Λίστες",
     "library.albums": "Άλμπουμ",
     "library.liked": "Αγαπημένα τραγούδια",
-    "chip": "{label} {count}",
+    chip: "{label} {count}",
     "kind.track": "Τραγούδια",
     "kind.album": "Άλμπουμ",
     "kind.artist": "Καλλιτέχνες",
@@ -128,7 +128,11 @@ const SECTIONS: Record<"home" | "detail", Record<string, MessageKey>> = {
 
 /** A section's or a folder's title in the person's language; the plugin's English one for an
  * id it adds later. */
-export function sectionTitle(section: { id: string; title: string }, where: "home" | "detail", t: Translate): string {
+export function sectionTitle(
+  section: { id: string; title: string },
+  where: "home" | "detail",
+  t: Translate,
+): string {
   const key = SECTIONS[where][section.id];
   return key ? t(key) : section.title;
 }

@@ -14,7 +14,8 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-const watch = () => playLive("media", "webcam.desk", video, (e) => lost.push(e));
+const watch = () =>
+  playLive("media", "webcam.desk", video, (e) => lost.push(e));
 
 /** The route answered and the media source opened: the source buffer that takes segments. */
 async function started() {
@@ -27,7 +28,9 @@ test("it asks the media connection's mse route for the codecs it can play", asyn
   watch();
   expect(video.src).toBe("blob:live/1");
   await settle();
-  expect(mse.request().url).toBe("/c/media/live/webcam.desk/mse?codecs=avc1.640029%2Cmp4a.40.2");
+  expect(mse.request().url).toBe(
+    "/c/media/live/webcam.desk/mse?codecs=avc1.640029%2Cmp4a.40.2",
+  );
 });
 
 test("the source buffer takes the body's content-type, and its chunks one at a time, in order", async () => {
@@ -38,7 +41,10 @@ test("the source buffer takes the body's content-type, and its chunks one at a t
   await settle();
   expect(buffer.appended).toEqual([new Uint8Array([1])]);
   buffer.done([[0, 1]]);
-  expect(buffer.appended).toEqual([new Uint8Array([1]), new Uint8Array([2, 3])]);
+  expect(buffer.appended).toEqual([
+    new Uint8Array([1]),
+    new Uint8Array([2, 3]),
+  ]);
 });
 
 test("it keeps to the live edge and drops what lies far behind", async () => {
@@ -86,7 +92,9 @@ test("a type this TV can't play is lost", async () => {
   mse.answer({ type: 'video/mp4; codecs="hvc1.1.6.L153.B0"' });
   watch();
   await settle();
-  expect(lost).toEqual(['this TV can\'t play video/mp4; codecs="hvc1.1.6.L153.B0"']);
+  expect(lost).toEqual([
+    'this TV can\'t play video/mp4; codecs="hvc1.1.6.L153.B0"',
+  ]);
   expect(mse.request().aborted).toBe(true);
 });
 

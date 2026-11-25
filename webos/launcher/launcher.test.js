@@ -6,10 +6,13 @@ import { afterEach, expect, test, vi } from "vitest";
 const source = readFileSync(join(import.meta.dirname, "launcher.js"), "utf8");
 
 function launch(hubs, answers) {
-  document.body.innerHTML = '<p id="status"></p><p id="detail"></p><p id="hint"></p>';
+  document.body.innerHTML =
+    '<p id="status"></p><p id="detail"></p><p id="hint"></p>';
   document.body.className = "";
   const fetch = vi.fn((url) =>
-    answers(url) ? Promise.resolve(new Response(null, { status: 200 })) : Promise.reject(new TypeError("down")),
+    answers(url)
+      ? Promise.resolve(new Response(null, { status: 200 }))
+      : Promise.reject(new TypeError("down")),
   );
   vi.stubGlobal("fetch", fetch);
   const open = vi.fn();
@@ -23,10 +26,17 @@ afterEach(() => {
 });
 
 test("it opens the TV page of the first hub that answers", async () => {
-  const { fetch, open } = launch(["http://a:8080", "http://b:8080"], (url) => url.startsWith("http://b"));
+  const { fetch, open } = launch(["http://a:8080", "http://b:8080"], (url) =>
+    url.startsWith("http://b"),
+  );
 
-  await vi.waitFor(() => expect(open).toHaveBeenCalledWith("http://b:8080/tv/"));
-  expect(fetch).toHaveBeenCalledWith("http://a:8080/tv/", expect.objectContaining({ mode: "no-cors" }));
+  await vi.waitFor(() =>
+    expect(open).toHaveBeenCalledWith("http://b:8080/tv/"),
+  );
+  expect(fetch).toHaveBeenCalledWith(
+    "http://a:8080/tv/",
+    expect.objectContaining({ mode: "no-cors" }),
+  );
 });
 
 test("with no hub up it shows the offline screen, and OK tries again at once", async () => {
@@ -39,5 +49,7 @@ test("with no hub up it shows the offline screen, and OK tries again at once", a
   up = true;
   document.dispatchEvent(new KeyboardEvent("keydown", { keyCode: 13 }));
 
-  await vi.waitFor(() => expect(open).toHaveBeenCalledWith("http://a:8080/tv/"));
+  await vi.waitFor(() =>
+    expect(open).toHaveBeenCalledWith("http://a:8080/tv/"),
+  );
 });

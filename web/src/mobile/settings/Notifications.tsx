@@ -4,7 +4,13 @@ import { Button } from "@shelter/sdk/ui/button";
 import { Switch } from "@shelter/sdk/ui/switch";
 import { useEffect, useState } from "react";
 import { useHub } from "../../core/hub";
-import { disablePush, enablePush, pushEnabled, pushSupport, testPush } from "../../core/push";
+import {
+  disablePush,
+  enablePush,
+  pushEnabled,
+  pushSupport,
+  testPush,
+} from "../../core/push";
 import { Nothing } from "./List";
 
 export function Notifications({ connection }: { connection: string }) {
@@ -16,7 +22,8 @@ export function Notifications({ connection }: { connection: string }) {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (support === "ok") pushEnabled(connection).then(setOn, () => setOn(false));
+    if (support === "ok")
+      pushEnabled(connection).then(setOn, () => setOn(false));
   }, [support, connection]);
 
   const toggle = async () => {
@@ -48,7 +55,9 @@ export function Notifications({ connection }: { connection: string }) {
   return (
     <Section title={t("push.title")}>
       {support !== "ok" ? (
-        <Nothing>{t(support === "insecure" ? "push.insecure" : "push.unsupported")}</Nothing>
+        <Nothing>
+          {t(support === "insecure" ? "push.insecure" : "push.unsupported")}
+        </Nothing>
       ) : (
         <List>
           <ListRow
@@ -57,11 +66,20 @@ export function Notifications({ connection }: { connection: string }) {
             actions={
               <>
                 {on ? (
-                  <Button variant="outline" size="sm" onClick={() => void test()}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void test()}
+                  >
                     {t("push.test")}
                   </Button>
                 ) : null}
-                <Switch checked={!!on} disabled={busy || on === null} aria-label={t("push.here")} onCheckedChange={() => void toggle()} />
+                <Switch
+                  checked={!!on}
+                  disabled={busy || on === null}
+                  aria-label={t("push.here")}
+                  onCheckedChange={() => void toggle()}
+                />
               </>
             }
           />

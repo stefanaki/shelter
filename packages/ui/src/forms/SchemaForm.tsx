@@ -1,7 +1,16 @@
 // A form drawn from the hub's form spec (docs/ui.md §8.5, U12): a connection's settings, an
 // operation's arguments. react-hook-form holds the drafts; zod turns them into JSON.
 import { WarningIcon } from "@phosphor-icons/react";
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -12,8 +21,21 @@ import { Button } from "../components/ui/button";
 import { Form } from "../components/ui/form";
 import { CallFailed } from "../errors";
 import { useSdkT } from "../i18n";
-import { FormsProvider, RevealProvider, ScreensProvider, type Reveal, type Screen, type Screens } from "./context";
-import { isRecord, type Drafts, type KindContext, type Scope, type SlotDraft } from "./draft";
+import {
+  FormsProvider,
+  RevealProvider,
+  ScreensProvider,
+  type Reveal,
+  type Screen,
+  type Screens,
+} from "./context";
+import {
+  isRecord,
+  type Drafts,
+  type KindContext,
+  type Scope,
+  type SlotDraft,
+} from "./draft";
 import { useFormHost, type FormView } from "./FormDialog";
 import { place } from "./issues";
 import { useScreenTitle } from "./kinds/items";
@@ -24,7 +46,17 @@ import { Fields, firstError, type Wrong } from "./layout";
 import { KINDS } from "./registry";
 import { zodResolver } from "./resolver";
 import { ScreenBody, ScreenHead, screensTo } from "./screens";
-import { fill, keyOf, objectDrafts, objectSchema, rootSlots, staleKeys, WHOLE, type Stored, type Values } from "./slot";
+import {
+  fill,
+  keyOf,
+  objectDrafts,
+  objectSchema,
+  rootSlots,
+  staleKeys,
+  WHOLE,
+  type Stored,
+  type Values,
+} from "./slot";
 import { draftValues, locOf, SuggestProvider, type Suggest } from "./suggest";
 
 const NOTHING: Stored = {};
@@ -56,44 +88,95 @@ interface SchemaFormProps {
   children?: ReactNode;
 }
 
-function rootSchema(form: FormSpec, slots: readonly Slot[], ctx: KindContext): z.ZodType<Values, Drafts> {
+function rootSchema(
+  form: FormSpec,
+  slots: readonly Slot[],
+  ctx: KindContext,
+): z.ZodType<Values, Drafts> {
   const fields = objectSchema(slots, ctx);
   if (form.root.kind === "object") return fields;
   return fields.transform((values, zctx) => {
     const whole = values[WHOLE];
     if (isRecord(whole)) return whole;
-    zctx.addIssue({ code: "custom", message: ctx.t("form.jsonObject"), path: [keyOf(WHOLE), "draft"] });
+    zctx.addIssue({
+      code: "custom",
+      message: ctx.t("form.jsonObject"),
+      path: [keyOf(WHOLE), "draft"],
+    });
     return z.NEVER;
   });
 }
 
 const present = (stored: Stored): Values =>
-  Object.fromEntries(Object.entries(stored).filter((e): e is [string, JsonValue] => e[1] !== undefined));
+  Object.fromEntries(
+    Object.entries(stored).filter(
+      (e): e is [string, JsonValue] => e[1] !== undefined,
+    ),
+  );
 
 /** The drafts of the root's slots; a secret the hub holds is kept. */
-function rootDrafts(form: FormSpec, slots: readonly Slot[], stored: Stored, secretsSet: readonly string[], ctx: KindContext): Drafts {
-  if (form.root.kind !== "object") return objectDrafts(slots, { [WHOLE]: present(stored) }, ctx);
+function rootDrafts(
+  form: FormSpec,
+  slots: readonly Slot[],
+  stored: Stored,
+  secretsSet: readonly string[],
+  ctx: KindContext,
+): Drafts {
+  if (form.root.kind !== "object")
+    return objectDrafts(slots, { [WHOLE]: present(stored) }, ctx);
   const drafts = objectDrafts(slots, stored, ctx);
   for (const slot of slots) {
-    if (slot.node.kind === "secret" && secretsSet.includes(slot.name) && stored[slot.name] === undefined) {
+    if (
+      slot.node.kind === "secret" &&
+      secretsSet.includes(slot.name) &&
+      stored[slot.name] === undefined
+    ) {
       drafts[keyOf(slot.name)] = { state: "value", draft: HELD, json: null };
     }
   }
   return drafts;
 }
 
-export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues = CLEAN, submitLabel, onSubmit, onCancel, suggest, children }: SchemaFormProps) {
+export function SchemaForm({
+  form,
+  stored = NOTHING,
+  secretsSet = NONE,
+  issues = CLEAN,
+  submitLabel,
+  onSubmit,
+  onCancel,
+  suggest,
+  children,
+}: SchemaFormProps) {
   const t = useSdkT();
-  const ctx = useMemo<KindContext>(() => ({ kinds: KINDS, t, defs: form.defs }), [t, form.defs]);
+  const ctx = useMemo<KindContext>(
+    () => ({ kinds: KINDS, t, defs: form.defs }),
+    [t, form.defs],
+  );
   const slots = useMemo(() => rootSlots(form), [form]);
-  const initial = useMemo(() => rootDrafts(form, slots, stored, secretsSet, ctx), [form, slots, stored, secretsSet, ctx]);
-  const resolver = useMemo(() => zodResolver(rootSchema(form, slots, ctx)), [form, slots, ctx]);
-  const methods = useForm<Drafts, unknown, Values>({ defaultValues: initial, resolver });
-  const stale = form.root.kind === "object" ? staleKeys(form.root, stored, form.defs) : [];
+  const initial = useMemo(
+    () => rootDrafts(form, slots, stored, secretsSet, ctx),
+    [form, slots, stored, secretsSet, ctx],
+  );
+  const resolver = useMemo(
+    () => zodResolver(rootSchema(form, slots, ctx)),
+    [form, slots, ctx],
+  );
+  const methods = useForm<Drafts, unknown, Values>({
+    defaultValues: initial,
+    resolver,
+  });
+  const stale =
+    form.root.kind === "object" ? staleKeys(form.root, stored, form.defs) : [];
   const [alert, setAlert] = useState<readonly string[]>([]);
   const focused = useRef(0);
   const [hub] = useState(() => new Map<string, string>());
-  const [reveal, setReveal] = useState<Reveal>({ count: 0, target: null, focused, hub });
+  const [reveal, setReveal] = useState<Reveal>({
+    count: 0,
+    target: null,
+    focused,
+    hub,
+  });
   const { getFieldState, getValues, setError, setValue } = methods;
   const host = useFormHost();
   const formId = useId();
@@ -102,9 +185,19 @@ export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues =
   const headFocused = useRef(0);
   const closed = useRef<string | null>(null);
   const keys = useRef(0);
-  const look = useCallback((path: string) => getValues(path) as SlotDraft | undefined, [getValues]);
+  const look = useCallback(
+    (path: string) => getValues(path) as SlotDraft | undefined,
+    [getValues],
+  );
   const ask = useMemo(
-    () => (suggest ? (path: string) => suggest(locOf(form, path, look), draftValues(slots, getValues(), ctx)) : null),
+    () =>
+      suggest
+        ? (path: string) =>
+            suggest(
+              locOf(form, path, look),
+              draftValues(slots, getValues(), ctx),
+            )
+        : null,
     [suggest, form, look, slots, getValues, ctx],
   );
 
@@ -115,9 +208,23 @@ export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues =
         // A slot's draft is typed as any slot's; this one is an object's.
         const at = `${screen.path}.draft` as `${string}.draft`;
         const drafts = getValues(at) as unknown as Drafts;
-        if (screen.node.fields.some((slot) => !drafts[keyOf(slot.name)])) setValue(at, fill(screen.node.fields, drafts, ctx) as unknown as SlotDraft["draft"]);
+        if (screen.node.fields.some((slot) => !drafts[keyOf(slot.name)]))
+          setValue(
+            at,
+            fill(
+              screen.node.fields,
+              drafts,
+              ctx,
+            ) as unknown as SlotDraft["draft"],
+          );
       }
-      setStack(next.map((screen) => (screen.key === undefined ? { ...screen, key: ++keys.current } : screen)));
+      setStack(
+        next.map((screen) =>
+          screen.key === undefined
+            ? { ...screen, key: ++keys.current }
+            : screen,
+        ),
+      );
     },
     [getValues, setValue, ctx],
   );
@@ -134,7 +241,8 @@ export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues =
       swap: (screen) => {
         if (!screen) return back();
         enter([...stack.slice(0, -1), screen]);
-        if (screen.key === undefined || screen.key !== stack.at(-1)?.key) setOpened((n) => n + 1);
+        if (screen.key === undefined || screen.key !== stack.at(-1)?.key)
+          setOpened((n) => n + 1);
       },
       closed,
     }),
@@ -142,7 +250,10 @@ export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues =
   );
   const screen = stack.at(-1) ?? null;
   const title = useScreenTitle(screen, methods.control, t);
-  const view = useMemo<FormView>(() => ({ title, back: screen ? back : null, opened }), [title, screen, back, opened]);
+  const view = useMemo<FormView>(
+    () => ({ title, back: screen ? back : null, opened }),
+    [title, screen, back, opened],
+  );
   useLayoutEffect(() => {
     if (!host) return;
     host.show(view);
@@ -152,7 +263,8 @@ export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues =
   /** Opens what hides the first error, which then takes the focus. */
   const revealFirst = useCallback(() => {
     const wrong: Wrong = (path) => {
-      if (typeof getFieldState(`${path}.draft`).error?.message === "string") return "own";
+      if (typeof getFieldState(`${path}.draft`).error?.message === "string")
+        return "own";
       return getFieldState(path).invalid ? "inside" : null;
     };
     const target = firstError(slots, "", wrong, form.defs, look);
@@ -160,7 +272,8 @@ export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues =
       // A hub issue may sit in a variant other than the one picked.
       for (const { path, index } of variantsTo(target)) {
         const draft = look(path);
-        if (draft && isUnion(draft.draft) && draft.draft.pick !== index) setValue(path, { ...draft, draft: { ...draft.draft, pick: index } });
+        if (draft && isUnion(draft.draft) && draft.draft.pick !== index)
+          setValue(path, { ...draft, draft: { ...draft.draft, pick: index } });
       }
       enter(screensTo(slots, target, ctx, look));
     }
@@ -213,7 +326,12 @@ export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues =
   const buttons = (
     <>
       {onCancel ? (
-        <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={busy}
+          onClick={onCancel}
+        >
           {t("action.cancel")}
         </Button>
       ) : null}
@@ -230,20 +348,41 @@ export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues =
           {/* Around every screen: a text field on a nested one asks with its own loc. */}
           <SuggestProvider value={ask}>
             <Form {...methods}>
-              <form id={formId} noValidate className="flex min-w-0 flex-col gap-6" onSubmit={(e) => void submit(e).catch(() => undefined)}>
+              <form
+                id={formId}
+                noValidate
+                className="flex min-w-0 flex-col gap-6"
+                onSubmit={(e) => void submit(e).catch(() => undefined)}
+              >
                 {screen ? (
                   <>
-                    {host ? null : <ScreenHead title={title ?? screen.title} back={back} opened={opened} focused={headFocused} />}
+                    {host ? null : (
+                      <ScreenHead
+                        title={title ?? screen.title}
+                        back={back}
+                        opened={opened}
+                        focused={headFocused}
+                      />
+                    )}
                     <ScreenBody key={screen.key} screen={screen} />
                   </>
                 ) : (
                   <>
                     {children}
-                    {form.root.kind === "object" && form.root.help ? <p className="text-sm text-muted-foreground">{form.root.help}</p> : null}
+                    {form.root.kind === "object" && form.root.help ? (
+                      <p className="text-sm text-muted-foreground">
+                        {form.root.help}
+                      </p>
+                    ) : null}
                     {stale.length ? (
-                      <p role="note" className="flex items-start gap-2 text-sm text-muted-foreground">
+                      <p
+                        role="note"
+                        className="flex items-start gap-2 text-sm text-muted-foreground"
+                      >
                         <Icon icon={WarningIcon} size="sm" tone="warning" />
-                        <span className="min-w-0">{t("form.removed", { keys: stale.join(", ") })}</span>
+                        <span className="min-w-0">
+                          {t("form.removed", { keys: stale.join(", ") })}
+                        </span>
                       </p>
                     ) : null}
                     <Fields slots={slots} scope={TOP} />
@@ -252,10 +391,24 @@ export function SchemaForm({ form, stored = NOTHING, secretsSet = NONE, issues =
                 {alert.length ? (
                   <ErrorState
                     title={t("form.refused")}
-                    message={alert.length === 1 ? alert[0] : <ul className="list-disc ps-4">{alert.map((line) => <li key={line}>{line}</li>)}</ul>}
+                    message={
+                      alert.length === 1 ? (
+                        alert[0]
+                      ) : (
+                        <ul className="list-disc ps-4">
+                          {alert.map((line) => (
+                            <li key={line}>{line}</li>
+                          ))}
+                        </ul>
+                      )
+                    }
                   />
                 ) : null}
-                {host ? null : <div className="flex flex-wrap justify-end gap-2">{buttons}</div>}
+                {host ? null : (
+                  <div className="flex flex-wrap justify-end gap-2">
+                    {buttons}
+                  </div>
+                )}
               </form>
             </Form>
           </SuggestProvider>

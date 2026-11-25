@@ -4,5 +4,7 @@ import { exposeSharedModules } from "./expose";
 
 test("the shell exposes exactly the shared modules the shims read", () => {
   exposeSharedModules();
-  expect(Object.keys(window.__shelter ?? {}).sort()).toEqual(Object.keys(SHARED_MODULES).sort());
+  expect(Object.keys(window.__shelter ?? {}).sort()).toEqual(
+    Object.keys(SHARED_MODULES).sort(),
+  );
 });

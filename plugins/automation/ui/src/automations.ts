@@ -1,8 +1,22 @@
 // What the page, its views and the cards share: the typed calls, the entity's value and its
 // times in words.
-import { intlTag, operations, stateOf, type Entity, type IssueOut, type Locale } from "@shelter/sdk";
+import {
+  intlTag,
+  operations,
+  stateOf,
+  type Entity,
+  type IssueOut,
+  type Locale,
+} from "@shelter/sdk";
 import type { Translate } from "./i18n";
-import type { AutomationOperations, AutomationState, Call, Day, Delay, SavedAutomation } from "./types.gen";
+import type {
+  AutomationOperations,
+  AutomationState,
+  Call,
+  Day,
+  Delay,
+  SavedAutomation,
+} from "./types.gen";
 
 export const automation = operations<AutomationOperations>();
 
@@ -24,13 +38,27 @@ export interface StepRefusal {
 
 /** The first step whose arguments `automation.save` refused (`steps.<n>.args.<param>`). */
 export function stepRefusal(issues: readonly IssueOut[]): StepRefusal | null {
-  const inArgs = (i: IssueOut) => i.loc[0] === "steps" && typeof i.loc[1] === "number" && i.loc[2] === "args";
+  const inArgs = (i: IssueOut) =>
+    i.loc[0] === "steps" && typeof i.loc[1] === "number" && i.loc[2] === "args";
   const at = issues.find(inArgs)?.loc[1];
   if (typeof at !== "number") return null;
-  return { at, issues: issues.filter((i) => inArgs(i) && i.loc[1] === at).map((i) => ({ ...i, loc: i.loc.slice(3) })) };
+  return {
+    at,
+    issues: issues
+      .filter((i) => inArgs(i) && i.loc[1] === at)
+      .map((i) => ({ ...i, loc: i.loc.slice(3) })),
+  };
 }
 
-export const DAYS: readonly Day[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+export const DAYS: readonly Day[] = [
+  "mon",
+  "tue",
+  "wed",
+  "thu",
+  "fri",
+  "sat",
+  "sun",
+];
 
 export const valueOf = (e: Entity | undefined) => stateOf<AutomationState>(e);
 
@@ -43,12 +71,19 @@ export function isScene(e: Entity): boolean {
 }
 
 /** `automation.movie_night` -> `movie_night`, the page's route to it. */
-export const localId = (entityId: string) => entityId.slice(entityId.indexOf(".") + 1);
+export const localId = (entityId: string) =>
+  entityId.slice(entityId.indexOf(".") + 1);
 
-export const stepCount = (n: number, t: Translate) => (n === 1 ? t("scene.step") : t("scene.steps", { count: n }));
+export const stepCount = (n: number, t: Translate) =>
+  n === 1 ? t("scene.step") : t("scene.steps", { count: n });
 
 /** "just now", "5 minutes ago", "yesterday", in the UI language. */
-export function ago(ts: number, locale: Locale, t: Translate, now = Date.now()): string {
+export function ago(
+  ts: number,
+  locale: Locale,
+  t: Translate,
+  now = Date.now(),
+): string {
   const seconds = Math.round(ts - now / 1000);
   const fmt = new Intl.RelativeTimeFormat(intlTag(locale), { numeric: "auto" });
   const abs = Math.abs(seconds);
@@ -64,13 +99,24 @@ export function when(ts: number, locale: Locale, now = Date.now()): string {
   const opts: Intl.DateTimeFormatOptions = soon
     ? { weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }
     : { dateStyle: "medium", timeStyle: "short", hour12: false };
-  return new Intl.DateTimeFormat(intlTag(locale), opts).format(new Date(ts * 1000));
+  return new Intl.DateTimeFormat(intlTag(locale), opts).format(
+    new Date(ts * 1000),
+  );
 }
 
 /** "next Mon 07:30 · ran 5 minutes ago", or "Running…". */
-export function status(v: AutomationState, locale: Locale, t: Translate): string {
+export function status(
+  v: AutomationState,
+  locale: Locale,
+  t: Translate,
+): string {
   if (v.running) return t("scene.running");
-  const next = v.enabled !== false && v.next_run ? t("auto.next", { when: when(v.next_run, locale) }) : null;
-  const ran = v.last_run ? t("auto.last", { when: ago(v.last_run, locale, t) }) : t("auto.never");
+  const next =
+    v.enabled !== false && v.next_run
+      ? t("auto.next", { when: when(v.next_run, locale) })
+      : null;
+  const ran = v.last_run
+    ? t("auto.last", { when: ago(v.last_run, locale, t) })
+    : t("auto.never");
   return [next, ran].filter(Boolean).join(" · ");
 }

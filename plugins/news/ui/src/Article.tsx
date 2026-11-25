@@ -27,7 +27,8 @@ function ArticleLink({
 }) {
   const click = (e: MouseEvent) => {
     markRead(article.link);
-    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)
+      return;
     e.preventDefault();
     onOpen();
   };
@@ -47,15 +48,37 @@ function ArticleLink({
   );
 }
 
-function Title({ article, read, className }: { article: Article; read: boolean; className?: string }) {
+function Title({
+  article,
+  read,
+  className,
+}: {
+  article: Article;
+  read: boolean;
+  className?: string;
+}) {
   return (
-    <span className={cn("line-clamp-2 text-sm font-medium leading-snug group-hover:underline", read && "font-normal text-muted-foreground", className)}>
+    <span
+      className={cn(
+        "line-clamp-2 text-sm font-medium leading-snug group-hover:underline",
+        read && "font-normal text-muted-foreground",
+        className,
+      )}
+    >
       {article.title}
     </span>
   );
 }
 
-function Meta({ article, fresh, now }: { article: Article; fresh: boolean; now: number }) {
+function Meta({
+  article,
+  fresh,
+  now,
+}: {
+  article: Article;
+  fresh: boolean;
+  now: number;
+}) {
   const t = useT();
   const when = age(article.published, now, t);
   return (
@@ -75,7 +98,17 @@ function Meta({ article, fresh, now }: { article: Article; fresh: boolean; now: 
 
 /** A card's first `rows` rows: the title on two lines at most, the source and age; the
  * picture slot when `images`. Its sheet steps through all `items`. */
-export function Headlines({ items, rows, images, marks }: { items: Article[]; rows: number; images: boolean; marks: Marks }) {
+export function Headlines({
+  items,
+  rows,
+  images,
+  marks,
+}: {
+  items: Article[];
+  rows: number;
+  images: boolean;
+  marks: Marks;
+}) {
   const now = useNow(60_000).getTime();
   const [open, setOpen] = useState<string | null>(null);
   return (
@@ -86,7 +119,12 @@ export function Headlines({ items, rows, images, marks }: { items: Article[]; ro
           const read = marks.read.has(a.link);
           return (
             <li key={a.link}>
-              <ArticleLink article={a} read={read} onOpen={() => setOpen(a.link)} className="items-start gap-3">
+              <ArticleLink
+                article={a}
+                read={read}
+                onOpen={() => setOpen(a.link)}
+                className="items-start gap-3"
+              >
                 {images && <Thumb article={a} className="size-12 text-base" />}
                 <span className="min-w-0 flex-1">
                   <Title article={a} read={read} />
@@ -103,7 +141,13 @@ export function Headlines({ items, rows, images, marks }: { items: Article[]; ro
 
 /** The page's and the detail's rows: the picture slot, title, source, age and two lines of
  * summary. */
-export function ArticleList({ items, marks }: { items: Article[]; marks: Marks }) {
+export function ArticleList({
+  items,
+  marks,
+}: {
+  items: Article[];
+  marks: Marks;
+}) {
   const now = useNow(60_000).getTime();
   const [open, setOpen] = useState<string | null>(null);
   return (
@@ -114,12 +158,24 @@ export function ArticleList({ items, marks }: { items: Article[]; marks: Marks }
           const read = marks.read.has(a.link);
           return (
             <li key={a.link} className="py-3 first:pt-0 last:pb-0">
-              <ArticleLink article={a} read={read} onOpen={() => setOpen(a.link)} className="items-start gap-3 md:gap-4">
-                <Thumb article={a} className="aspect-video w-24 text-xl md:w-40" />
+              <ArticleLink
+                article={a}
+                read={read}
+                onOpen={() => setOpen(a.link)}
+                className="items-start gap-3 md:gap-4"
+              >
+                <Thumb
+                  article={a}
+                  className="aspect-video w-24 text-xl md:w-40"
+                />
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <Title article={a} read={read} className="md:text-base" />
                   <Meta article={a} fresh={marks.fresh.has(a.link)} now={now} />
-                  {a.summary && <span className="line-clamp-2 text-sm text-muted-foreground">{a.summary}</span>}
+                  {a.summary && (
+                    <span className="line-clamp-2 text-sm text-muted-foreground">
+                      {a.summary}
+                    </span>
+                  )}
                 </span>
               </ArticleLink>
             </li>

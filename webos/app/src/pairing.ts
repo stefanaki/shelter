@@ -1,6 +1,11 @@
 // Pairing from the TV's side (architecture §5.5): get a code, show it, poll until an owner
 // approves. The request survives a reload (it lives 10 minutes on the hub).
-import type { PairCheck, PairCheckOut, PairStart, PairStartOut } from "./api.gen";
+import type {
+  PairCheck,
+  PairCheckOut,
+  PairStart,
+  PairStartOut,
+} from "./api.gen";
 import { refusal } from "./http";
 
 const KEY = "shelter.pairing";
@@ -35,7 +40,10 @@ async function post<T>(path: string, body: PairStart | PairCheck): Promise<T> {
         signal: abort.signal,
       });
     } catch (err) {
-      throw new PairingFailed(0, err instanceof Error ? err.message : String(err));
+      throw new PairingFailed(
+        0,
+        err instanceof Error ? err.message : String(err),
+      );
     }
     if (!res.ok) throw new PairingFailed(res.status, await refusal(res));
     return (await res.json()) as T;
@@ -71,7 +79,10 @@ export async function startPairing(name: string): Promise<PairStartOut> {
 }
 
 export async function checkPairing(req: PairStartOut): Promise<PairCheckOut> {
-  const res = await post<PairCheckOut>("/api/pair/check", { request_id: req.request_id, secret: req.secret });
+  const res = await post<PairCheckOut>("/api/pair/check", {
+    request_id: req.request_id,
+    secret: req.secret,
+  });
   if (res.status !== "pending") store(null);
   return res;
 }
@@ -81,7 +92,10 @@ export function forgetPairing(): void {
 }
 
 /** Where an owner approves this request: the hub's public URL, or this page's origin. */
-export function approveUrl(req: PairStartOut, origin = location.origin): string {
+export function approveUrl(
+  req: PairStartOut,
+  origin = location.origin,
+): string {
   return req.approve_url ?? `${origin}/#/approve/${req.code}`;
 }
 

@@ -15,7 +15,9 @@ function useConversations(): [ConversationOut[], (gone: string) => void] {
   const online = useHub((s) => s.status === "online");
   const connection = useAgent((s) => s.connection);
   const session = useAgent((s) => s.session);
-  const finished = useAgent((s) => s.turns.filter((t) => t.outcome !== null).length);
+  const finished = useAgent(
+    (s) => s.turns.filter((t) => t.outcome !== null).length,
+  );
   const [list, setList] = useState<ConversationOut[]>([]);
   useEffect(() => {
     if (!online || connection === null) return;
@@ -38,7 +40,13 @@ export function newChat(): void {
   else navigate({ name: "chat" });
 }
 
-export function ConversationList({ open, onPick }: { open: string | null; onPick?(): void }) {
+export function ConversationList({
+  open,
+  onPick,
+}: {
+  open: string | null;
+  onPick?(): void;
+}) {
   const t = useHub((s) => s.t);
   const locale = useHub((s) => s.locale);
   const busy = useAgent((s) => s.busy);
@@ -71,12 +79,21 @@ export function ConversationList({ open, onPick }: { open: string | null; onPick
         <NotePencilIcon aria-hidden /> {t("chat.new")}
       </Button>
       {conversations.length === 0 ? (
-        <p className="px-2 py-3 text-sm text-muted-foreground">{t("settings.noConversations")}</p>
+        <p className="px-2 py-3 text-sm text-muted-foreground">
+          {t("settings.noConversations")}
+        </p>
       ) : (
         <ScrollRegion className="flex-1" data-scroll="conversations">
-          <ul className="flex flex-col gap-0.5" aria-label={t("chat.conversations")}>
+          <ul
+            className="flex flex-col gap-0.5"
+            aria-label={t("chat.conversations")}
+          >
             {conversations.map((c) => (
-              <li key={c.id} className="group flex min-w-0 items-center gap-1 rounded-md hover:bg-accent data-[open=true]:bg-accent" data-open={open === c.id}>
+              <li
+                key={c.id}
+                className="group flex min-w-0 items-center gap-1 rounded-md hover:bg-accent data-[open=true]:bg-accent"
+                data-open={open === c.id}
+              >
                 <a
                   href={href({ name: "chat", conversation: c.id })}
                   onClick={onPick}
@@ -84,7 +101,9 @@ export function ConversationList({ open, onPick }: { open: string | null; onPick
                   className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-md px-2 py-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className="truncate text-sm">{c.title}</span>
-                  <span className="truncate text-xs text-muted-foreground">{conversationMeta(c, t, intlTag(locale))}</span>
+                  <span className="truncate text-xs text-muted-foreground">
+                    {conversationMeta(c, t, intlTag(locale))}
+                  </span>
                 </a>
                 <IconButton
                   icon={TrashIcon}

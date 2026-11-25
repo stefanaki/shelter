@@ -2,8 +2,19 @@
 // the `chat` channel of the running agent connection (architecture §7.1): requests go out, the
 // run's events and the client's status come back, and a confirmation is the hub's request.
 import { create } from "zustand";
-import { plainText, type ChannelMessage, type ConnectionOut, type Locale } from "@shelter/sdk";
-import type { AgentEvent, AgentMessage, AgentRequest, ConfirmAnswer, Reason } from "./agent.gen";
+import {
+  plainText,
+  type ChannelMessage,
+  type ConnectionOut,
+  type Locale,
+} from "@shelter/sdk";
+import type {
+  AgentEvent,
+  AgentMessage,
+  AgentRequest,
+  ConfirmAnswer,
+  Reason,
+} from "./agent.gen";
 import type { Translate } from "./i18n";
 import { fromRun, isFor, withEvent, type ChatTurn } from "./turns";
 
@@ -61,7 +72,10 @@ interface Deps {
 
 /** The agent connection the chat talks to: the first one running. */
 export function agentConnection(connections: ConnectionOut[]): string | null {
-  return connections.find((c) => c.plugin === AGENT_PLUGIN && c.status === "running")?.id ?? null;
+  return (
+    connections.find((c) => c.plugin === AGENT_PLUGIN && c.status === "running")
+      ?.id ?? null
+  );
 }
 
 export function agentChannel(connection: string | null): string | null {
@@ -85,8 +99,10 @@ function savedReadAloud(): boolean {
 
 export function createAgentStore(deps: Deps) {
   return create<AgentState>()((set, get) => {
-    const update = (match: (t: ChatTurn) => boolean, change: (t: ChatTurn) => ChatTurn) =>
-      set({ turns: get().turns.map((t) => (match(t) ? change(t) : t)) });
+    const update = (
+      match: (t: ChatTurn) => boolean,
+      change: (t: ChatTurn) => ChatTurn,
+    ) => set({ turns: get().turns.map((t) => (match(t) ? change(t) : t)) });
 
     let seq = 0;
     let known = false; // the hub listed its connections once
@@ -107,19 +123,24 @@ export function createAgentStore(deps: Deps) {
     const lost = () => {
       opened = false;
       if (!get().busy) return;
-      update((t) => t.outcome === null, (t) => ({ ...t, confirm: null, outcome: "error", error: "offline" }));
+      update(
+        (t) => t.outcome === null,
+        (t) => ({ ...t, confirm: null, outcome: "error", error: "offline" }),
+      );
       set({ busy: false });
     };
 
     const event = (message: AgentEvent, id: number | null) => {
       const turns = withEvent(get().turns, message, id);
       set({ turns });
-      if (message.event === "started" && message.session) set({ session: message.session });
+      if (message.event === "started" && message.session)
+        set({ session: message.session });
       if (message.event !== "done") return;
       const turn = turns.find((t) => isFor(t, message));
       if (!turn) return;
       set({ busy: false });
-      if (turn.aloud && message.outcome === "ok" && turn.text) deps.speak?.(plainText(turn.text), deps.locale());
+      if (turn.aloud && message.outcome === "ok" && turn.text)
+        deps.speak?.(plainText(turn.text), deps.locale());
     };
 
     return {
@@ -152,7 +173,8 @@ export function createAgentStore(deps: Deps) {
         wanted = true;
         const key = `${Date.now().toString(36)}-${++seq}`;
         const aloud = spoken || get().readAloud;
-        if (!post({ do: "ask", text: request, request: key, spoken, aloud })) return false;
+        if (!post({ do: "ask", text: request, request: key, spoken, aloud }))
+          return false;
         const turn: ChatTurn = {
           key,
           run: null,
@@ -175,8 +197,16 @@ export function createAgentStore(deps: Deps) {
         const turn = get().turns.find((t) => t.confirm);
         if (!turn?.confirm || name === null) return;
         const answer: ConfirmAnswer = { approve };
-        deps.send({ type: "channel", channel: name, reply: turn.confirm.request, ...answer });
-        update((t) => t === turn, (t) => ({ ...t, confirm: null }));
+        deps.send({
+          type: "channel",
+          channel: name,
+          reply: turn.confirm.request,
+          ...answer,
+        });
+        update(
+          (t) => t === turn,
+          (t) => ({ ...t, confirm: null }),
+        );
       },
 
       cancel() {
@@ -199,7 +229,12 @@ export function createAgentStore(deps: Deps) {
         const { available, reason, model, session, runs } = message;
         // A run in progress here is newer than what the hub has saved.
         if (get().busy) set({ info: { available, reason, model }, session });
-        else set({ info: { available, reason, model }, session, turns: runs.map(fromRun) });
+        else
+          set({
+            info: { available, reason, model },
+            session,
+            turns: runs.map(fromRun),
+          });
       },
 
       setConnections(connections) {
@@ -207,7 +242,11 @@ export function createAgentStore(deps: Deps) {
         if (known && connection === get().connection) return;
         known = true;
         lost();
-        set({ connection, info: connection === null ? NO_AGENT : null, session: null });
+        set({
+          connection,
+          info: connection === null ? NO_AGENT : null,
+          session: null,
+        });
         if (wanted && ready) post({});
       },
 

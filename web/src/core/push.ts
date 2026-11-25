@@ -10,7 +10,11 @@ export type PushSupport = "ok" | "insecure" | "unsupported";
 
 export function pushSupport(): PushSupport {
   if (!window.isSecureContext) return "insecure";
-  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+  if (
+    !("serviceWorker" in navigator) ||
+    !("PushManager" in window) ||
+    !("Notification" in window)
+  ) {
     return "unsupported";
   }
   return "ok";
@@ -18,12 +22,17 @@ export function pushSupport(): PushSupport {
 
 /** The notify connection that sends this device's notifications: the first one running. */
 export function notifyConnection(connections: ConnectionOut[]): string | null {
-  return connections.find((c) => c.plugin === "notify" && c.status === "running")?.id ?? null;
+  return (
+    connections.find((c) => c.plugin === "notify" && c.status === "running")
+      ?.id ?? null
+  );
 }
 
 /** The hub's public key (base64url) as the bytes `subscribe` wants. */
 export function keyBytes(base64url: string): Uint8Array<ArrayBuffer> {
-  const b64 = base64url.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (base64url.length % 4)) % 4);
+  const b64 =
+    base64url.replace(/-/g, "+").replace(/_/g, "/") +
+    "=".repeat((4 - (base64url.length % 4)) % 4);
   const raw = atob(b64);
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
@@ -35,7 +44,8 @@ async function registration(): Promise<ServiceWorkerRegistration> {
 
 /** This device's subscription, if it has one the connection also knows about. */
 export async function pushEnabled(connection: string): Promise<boolean> {
-  if (pushSupport() !== "ok" || Notification.permission !== "granted") return false;
+  if (pushSupport() !== "ok" || Notification.permission !== "granted")
+    return false;
   const reg = await navigator.serviceWorker.getRegistration("/");
   const sub = await reg?.pushManager.getSubscription();
   if (!sub) return false;
@@ -57,10 +67,17 @@ export async function enablePush(connection: string): Promise<"ok" | "denied"> {
     await sub.unsubscribe(); // made for another key (the hub's was replaced)
     sub = null;
   }
-  sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  sub ??= await reg.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: key,
+  });
   const { endpoint, keys } = sub.toJSON();
-  if (!endpoint || !keys?.p256dh || !keys.auth) throw new Error("the browser gave no push keys");
-  await notify.call(connection, "notify.subscribe", { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } });
+  if (!endpoint || !keys?.p256dh || !keys.auth)
+    throw new Error("the browser gave no push keys");
+  await notify.call(connection, "notify.subscribe", {
+    endpoint,
+    keys: { p256dh: keys.p256dh, auth: keys.auth },
+  });
   return "ok";
 }
 
@@ -68,11 +85,16 @@ export async function disablePush(connection: string): Promise<void> {
   const reg = await navigator.serviceWorker.getRegistration("/");
   const sub = await reg?.pushManager.getSubscription();
   if (!sub) return;
-  await notify.call(connection, "notify.unsubscribe", { endpoint: sub.endpoint });
+  await notify.call(connection, "notify.unsubscribe", {
+    endpoint: sub.endpoint,
+  });
   await sub.unsubscribe();
 }
 
 /** A test notification to this client's devices, with the text it shows. */
-export function testPush(connection: string, message: string): Promise<PushSent> {
+export function testPush(
+  connection: string,
+  message: string,
+): Promise<PushSent> {
   return notify.call(connection, "notify.test", { message });
 }

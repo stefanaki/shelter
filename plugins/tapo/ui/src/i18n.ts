@@ -24,4 +24,3 @@ const messages = {
 };
 
 export const useT = defineMessages(messages);
-

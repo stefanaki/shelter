@@ -8,9 +8,25 @@ import { MediaToolbar } from "./MediaToolbar";
 import { SearchHits } from "./SearchHit";
 
 const LIB = "jellyfin.library";
-const film = (n: string, title: string): MediaItem => ({ id: `${LIB}:item:${n}`, source: LIB, kind: "movie", title, subtitle: "1972" });
-const FILMS = [film("1", "Aguirre, the Wrath of God"), film("2", "Fitzcarraldo"), film("3", "Stalker")];
-const route: PageRoute = { path: [], href: (to) => `#/page/jellyfin.library/${to.join("/")}`, navigate: vi.fn(), replace: vi.fn(), back: vi.fn() };
+const film = (n: string, title: string): MediaItem => ({
+  id: `${LIB}:item:${n}`,
+  source: LIB,
+  kind: "movie",
+  title,
+  subtitle: "1972",
+});
+const FILMS = [
+  film("1", "Aguirre, the Wrath of God"),
+  film("2", "Fitzcarraldo"),
+  film("3", "Stalker"),
+];
+const route: PageRoute = {
+  path: [],
+  href: (to) => `#/page/jellyfin.library/${to.join("/")}`,
+  navigate: vi.fn(),
+  replace: vi.fn(),
+  back: vi.fn(),
+};
 const KEY = "shelter.search:#/page/jellyfin.library/";
 
 function setup() {
@@ -20,11 +36,22 @@ function setup() {
   const onSubmit = vi.fn();
   function Hits({ text }: { text: string }) {
     asked.push(text);
-    return <SearchHits items={FILMS.filter((f) => f.title.toLowerCase().includes(text))} loading={false} onSelect={onSelect} />;
+    return (
+      <SearchHits
+        items={FILMS.filter((f) => f.title.toLowerCase().includes(text))}
+        loading={false}
+        onSelect={onSelect}
+      />
+    );
   }
   render(
     <PageRouteContext.Provider value={route}>
-      <MediaToolbar sections={[]} search={<MediaSearch label="Search films" hits={Hits} onSubmit={onSubmit} />} />
+      <MediaToolbar
+        sections={[]}
+        search={
+          <MediaSearch label="Search films" hits={Hits} onSubmit={onSubmit} />
+        }
+      />
       <input aria-label="Other" />
       <p>Elsewhere</p>
     </PageRouteContext.Provider>,
@@ -33,15 +60,25 @@ function setup() {
   return { asked, onSelect, onSubmit, field };
 }
 
-const type = (field: HTMLElement, text: string) => fireEvent.change(field, { target: { value: text } });
+const type = (field: HTMLElement, text: string) =>
+  fireEvent.change(field, { target: { value: text } });
 const settle = () => act(() => vi.advanceTimersByTime(250));
-const hits = () => screen.queryAllByRole("option").map((o) => within(o).queryAllByText(/./)[0]?.textContent);
+const hits = () =>
+  screen
+    .queryAllByRole("option")
+    .map((o) => within(o).queryAllByText(/./)[0]?.textContent);
 
 beforeEach(() => {
   vi.useFakeTimers();
   localStorage.clear();
   vi.spyOn(window, "matchMedia").mockImplementation(
-    (query) => ({ matches: query === "(min-width: 768px)", media: query, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList,
+    (query) =>
+      ({
+        matches: query === "(min-width: 768px)",
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }) as unknown as MediaQueryList,
   );
 });
 afterEach(() => {
@@ -72,7 +109,11 @@ describe("MediaSearch", () => {
     type(field(), "rr");
     settle();
     expect(hits()).toEqual(["Aguirre, the Wrath of God", "Fitzcarraldo"]);
-    expect(screen.getAllByRole("option").some((o) => o.getAttribute("aria-selected") === "true")).toBe(false);
+    expect(
+      screen
+        .getAllByRole("option")
+        .some((o) => o.getAttribute("aria-selected") === "true"),
+    ).toBe(false);
     fireEvent.keyDown(field(), { key: "Enter" });
     expect(onSubmit).toHaveBeenCalledWith("rr");
 
@@ -83,7 +124,9 @@ describe("MediaSearch", () => {
     fireEvent.keyDown(field(), { key: "ArrowDown" });
     fireEvent.keyDown(field(), { key: "ArrowDown" });
     fireEvent.keyDown(field(), { key: "ArrowUp" });
-    expect(field().getAttribute("aria-activedescendant")).toBe(screen.getAllByRole("option")[0]!.id);
+    expect(field().getAttribute("aria-activedescendant")).toBe(
+      screen.getAllByRole("option")[0]!.id,
+    );
     fireEvent.keyDown(field(), { key: "Enter" });
     expect(onSelect).toHaveBeenCalledWith(FILMS[0]);
     expect(onSubmit).toHaveBeenCalledTimes(1);
@@ -96,7 +139,11 @@ describe("MediaSearch", () => {
     type(field(), "rr");
     settle();
     expect(fireEvent.keyDown(field(), { key: "End" })).toBe(true); // not prevented: the caret moves
-    expect(screen.getAllByRole("option").some((o) => o.getAttribute("aria-selected") === "true")).toBe(false);
+    expect(
+      screen
+        .getAllByRole("option")
+        .some((o) => o.getAttribute("aria-selected") === "true"),
+    ).toBe(false);
   });
 
   it("sends the text from See all results", () => {
@@ -104,7 +151,9 @@ describe("MediaSearch", () => {
     fireEvent.focus(field());
     type(field(), " stalker ");
     settle();
-    fireEvent.click(screen.getByRole("button", { name: "See all results for “stalker”" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "See all results for “stalker”" }),
+    );
     expect(onSubmit).toHaveBeenCalledWith("stalker");
   });
 
@@ -124,7 +173,10 @@ describe("MediaSearch", () => {
       type(field(), text);
       fireEvent.keyDown(field(), { key: "Enter" });
     }
-    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual(["Stalker", "mirror"]);
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual([
+      "Stalker",
+      "mirror",
+    ]);
     type(field(), "");
     fireEvent.focus(field());
     expect(hits()).toEqual(["Stalker", "mirror"]);

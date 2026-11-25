@@ -45,7 +45,8 @@
   --offline: rgb(113 113 122);
 
   --radius: 0.75rem;
-  --font-sans: "Geist Variable", "Commissioner", ui-sans-serif, system-ui, sans-serif;
+  --font-sans:
+    "Geist Variable", "Commissioner", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
 
   /* Borders, not shadows: only popovers, dialogs and a dragged card cast one. */
@@ -57,7 +58,11 @@
    slider in its tone as it reads on the dark card, with a black thumb. These read properties
    the card frame sets on the same element, so they are declared there. */
 [data-tone] {
-  --tone-wash: linear-gradient(180deg, rgb(var(--tone) / 0.14) 0%, rgb(var(--tone) / 0) 70%);
+  --tone-wash: linear-gradient(
+    180deg,
+    rgb(var(--tone) / 0.14) 0%,
+    rgb(var(--tone) / 0) 70%
+  );
   --tone-ink: rgb(var(--tone-on-dark));
   --on: rgb(var(--tone-on-dark));
   --on-foreground: rgb(0 0 0);
@@ -109,7 +114,11 @@
 
   /* On the white card the tone is darkened to read, so the switch's thumb turns white. */
   [data-tone] {
-    --tone-wash: linear-gradient(180deg, rgb(var(--tone) / 0.2) 0%, rgb(var(--tone) / 0) 70%);
+    --tone-wash: linear-gradient(
+      180deg,
+      rgb(var(--tone) / 0.2) 0%,
+      rgb(var(--tone) / 0) 70%
+    );
     --tone-ink: rgb(var(--tone-on-light));
     --on: rgb(var(--tone-on-light));
     --on-foreground: rgb(255 255 255);

@@ -24,9 +24,15 @@ const STYLESHEET = /\.(css|scss|sass|less|styl)$/;
 // A plugin or interface UI's own sheets, which its build lists in its manifest (U5). An
 // interface UI is a shared module in packages/ other than the SDK.
 const PLUGIN_UI = /^(?:plugins\/[^/]+\/ui|packages\/(?!ui\/)[^/]+)\//;
-const PLUGIN_CSS = /^(?:plugins\/([^/]+)\/ui|packages\/(?!ui\/)([^/]+))\/src\/.+\.css$/;
+const PLUGIN_CSS =
+  /^(?:plugins\/([^/]+)\/ui|packages\/(?!ui\/)([^/]+))\/src\/.+\.css$/;
 // The at-rules a plugin sheet may hold. No Tailwind ones: its build runs no Tailwind.
-const PLUGIN_AT_RULES = new Set(["media", "supports", "container", "keyframes"]);
+const PLUGIN_AT_RULES = new Set([
+  "media",
+  "supports",
+  "container",
+  "keyframes",
+]);
 const HEX = /#[0-9a-f]{3,8}\b/i;
 const PX = /\b\d*\.?\d+px\b/;
 export const THEME = "packages/ui/src/theme.css";
@@ -34,7 +40,8 @@ const LIGHT = "(prefers-color-scheme: light)";
 const SVG = /<svg\b/;
 const SCRIPT = /\.(ts|tsx|js|jsx|mjs)$/;
 // An import or export line, the last line of a multi-line one, or a dynamic import.
-const LUCIDE = /(?:^\s*(?:import|export)\b.*|^\s*\}?\s*from\s*|\bimport\s*\(\s*)["']lucide-react(?:\/[^"']*)?["']/;
+const LUCIDE =
+  /(?:^\s*(?:import|export)\b.*|^\s*\}?\s*from\s*|\bimport\s*\(\s*)["']lucide-react(?:\/[^"']*)?["']/;
 
 /** The theme's declarations that are not custom properties, and its at-rules but the light scheme's. */
 function themeProblems(path, css) {
@@ -42,11 +49,15 @@ function themeProblems(path, css) {
   const root = postcss.parse(css, { from: path });
   root.walkDecls((decl) => {
     if (!decl.prop.startsWith("--"))
-      problems.push(`${path}:${decl.source?.start?.line ?? 0}: sets ${decl.prop}; the theme sets custom properties only`);
+      problems.push(
+        `${path}:${decl.source?.start?.line ?? 0}: sets ${decl.prop}; the theme sets custom properties only`,
+      );
   });
   root.walkAtRules((rule) => {
     if (rule.name === "media" && rule.params === LIGHT) return;
-    problems.push(`${path}:${rule.source?.start?.line ?? 0}: @${rule.name}; the theme sets custom properties only`);
+    problems.push(
+      `${path}:${rule.source?.start?.line ?? 0}: @${rule.name}; the theme sets custom properties only`,
+    );
   });
   return problems;
 }
@@ -61,24 +72,41 @@ function pluginSheetProblems(path, css, plugin) {
   const own = path.endsWith(".module.css") ? "." : `.${plugin}-`;
   const root = postcss.parse(css, { from: path });
   root.walkRules((rule) => {
-    if (rule.parent?.type === "atrule" && rule.parent.name.endsWith("keyframes")) return;
+    if (
+      rule.parent?.type === "atrule" &&
+      rule.parent.name.endsWith("keyframes")
+    )
+      return;
     const nested = rule.parent?.type === "rule";
     for (const selector of rule.selectors) {
-      const scoped = selector.startsWith(own) || (nested && selector.startsWith("&"));
+      const scoped =
+        selector.startsWith(own) || (nested && selector.startsWith("&"));
       if (!scoped || selector.includes(":global"))
-        problems.push(`${at(rule)}: selects ${selector}; a plugin sheet selects its own classes only (${own}…)`);
+        problems.push(
+          `${at(rule)}: selects ${selector}; a plugin sheet selects its own classes only (${own}…)`,
+        );
     }
   });
   root.walkAtRules((rule) => {
     const name = rule.name.replace(/^-\w+-/, "");
     if (!PLUGIN_AT_RULES.has(name))
-      problems.push(`${at(rule)}: @${rule.name}; a plugin sheet holds plain rules (Tailwind classes go in its TSX)`);
-    else if (name === "keyframes" && own !== "." && !rule.params.startsWith(own.slice(1)))
-      problems.push(`${at(rule)}: @keyframes ${rule.params}; a plain plugin sheet's names start with ${own.slice(1)}`);
+      problems.push(
+        `${at(rule)}: @${rule.name}; a plugin sheet holds plain rules (Tailwind classes go in its TSX)`,
+      );
+    else if (
+      name === "keyframes" &&
+      own !== "." &&
+      !rule.params.startsWith(own.slice(1))
+    )
+      problems.push(
+        `${at(rule)}: @keyframes ${rule.params}; a plain plugin sheet's names start with ${own.slice(1)}`,
+      );
   });
   root.walkDecls((decl) => {
     if (HEX.test(decl.value) || PX.test(decl.value))
-      problems.push(`${at(decl)}: ${decl.prop}: ${decl.value}; colours come from the theme, sizes in rem`);
+      problems.push(
+        `${at(decl)}: ${decl.prop}: ${decl.value}; colours come from the theme, sizes in rem`,
+      );
   });
   return problems;
 }
@@ -91,17 +119,26 @@ export function stylingProblems(paths, text) {
     if (path === THEME) problems.push(...themeProblems(path, text(path)));
     else if (PLUGIN_CSS.test(path)) {
       const [, plugin, interfaceUi] = PLUGIN_CSS.exec(path);
-      problems.push(...pluginSheetProblems(path, text(path), plugin ?? interfaceUi));
-    }
-    else if (STYLESHEET.test(path) && PLUGIN_UI.test(path))
-      problems.push(`${path}: a stylesheet; a plugin UI's sheets are .css files under ui/src/`);
+      problems.push(
+        ...pluginSheetProblems(path, text(path), plugin ?? interfaceUi),
+      );
+    } else if (STYLESHEET.test(path) && PLUGIN_UI.test(path))
+      problems.push(
+        `${path}: a stylesheet; a plugin UI's sheets are .css files under ui/src/`,
+      );
     else if (STYLESHEET.test(path) && !ALLOWED_CSS.includes(path))
-      problems.push(`${path}: a stylesheet; styling lives in the SDK, the Tailwind entry and plugin UIs`);
+      problems.push(
+        `${path}: a stylesheet; styling lives in the SDK, the Tailwind entry and plugin UIs`,
+      );
     if (SCRIPT.test(path)) {
       const lines = text(path).split("\n");
       lines.forEach((line, i) => {
-        if (path.endsWith(".tsx") && SVG.test(line)) problems.push(`${path}:${i + 1}: an <svg>; icons come from Phosphor`);
-        if (LUCIDE.test(line)) problems.push(`${path}:${i + 1}: lucide-react; icons come from Phosphor`);
+        if (path.endsWith(".tsx") && SVG.test(line))
+          problems.push(`${path}:${i + 1}: an <svg>; icons come from Phosphor`);
+        if (LUCIDE.test(line))
+          problems.push(
+            `${path}:${i + 1}: lucide-react; icons come from Phosphor`,
+          );
       });
     }
   }
@@ -110,12 +147,21 @@ export function stylingProblems(paths, text) {
 
 function main() {
   const root = join(import.meta.dirname, "..", "..");
-  const listed = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { cwd: root, encoding: "utf8" });
-  const paths = listed.split("\n").filter((path) => path && existsSync(join(root, path)));
-  const problems = stylingProblems(paths, (path) => readFileSync(join(root, path), "utf8"));
+  const listed = execFileSync(
+    "git",
+    ["ls-files", "--cached", "--others", "--exclude-standard"],
+    { cwd: root, encoding: "utf8" },
+  );
+  const paths = listed
+    .split("\n")
+    .filter((path) => path && existsSync(join(root, path)));
+  const problems = stylingProblems(paths, (path) =>
+    readFileSync(join(root, path), "utf8"),
+  );
   for (const problem of problems) console.error(problem);
   if (problems.length > 0) process.exit(1);
   console.log(`Styling check: OK (${paths.length} files)`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  main();

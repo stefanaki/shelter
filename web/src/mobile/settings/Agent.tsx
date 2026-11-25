@@ -1,7 +1,15 @@
 // The assistant: its model, what it was told to remember, and past conversations.
 import { TrashIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
-import { ConfirmDialog, IconButton, intlTag, List, ListRow, LoadingState, Section } from "@shelter/sdk";
+import {
+  ConfirmDialog,
+  IconButton,
+  intlTag,
+  List,
+  ListRow,
+  LoadingState,
+  Section,
+} from "@shelter/sdk";
 import { agentConnection, offText } from "../../core/agent";
 import type { ConversationOut, Fact } from "../../core/agent.gen";
 import { agentOperations, conversationMeta } from "../../core/conversations";
@@ -16,7 +24,9 @@ export function Agent() {
   const connection = useHub((s) => agentConnection(s.connections));
   const info = useAgent((s) => s.info);
   const [loadedFacts, setFacts] = useState<Fact[]>([]);
-  const [loadedConversations, setConversations] = useState<ConversationOut[]>([]);
+  const [loadedConversations, setConversations] = useState<ConversationOut[]>(
+    [],
+  );
   // What a stopped agent connection left loaded is no longer there to change.
   const facts = connection === null ? [] : loadedFacts;
   const conversations = connection === null ? [] : loadedConversations;
@@ -32,8 +42,12 @@ export function Agent() {
     if (!online) return;
     useAgent.getState().open();
     if (connection === null) return;
-    agentOperations.query(connection, "agent.facts", {}).then(setFacts, () => undefined);
-    agentOperations.query(connection, "agent.conversations", {}).then(setConversations, () => undefined);
+    agentOperations
+      .query(connection, "agent.facts", {})
+      .then(setFacts, () => undefined);
+    agentOperations
+      .query(connection, "agent.conversations", {})
+      .then(setConversations, () => undefined);
   }, [online, connection]);
   if (!info) return <LoadingState />;
 
@@ -50,7 +64,11 @@ export function Agent() {
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <Section title={t("settings.agent")}>
-        <Nothing>{info.available ? t("settings.model", { model: info.model ?? "—" }) : offText(info, t)}</Nothing>
+        <Nothing>
+          {info.available
+            ? t("settings.model", { model: info.model ?? "—" })
+            : offText(info, t)}
+        </Nothing>
       </Section>
       <Section title={t("settings.facts")}>
         {facts.length === 0 ? (
@@ -61,7 +79,13 @@ export function Agent() {
               <ListRow
                 key={f.id}
                 title={<span className="whitespace-normal">{f.text}</span>}
-                actions={<IconButton icon={XIcon} label={t("settings.forget")} onClick={() => void forget(f)} />}
+                actions={
+                  <IconButton
+                    icon={XIcon}
+                    label={t("settings.forget")}
+                    onClick={() => void forget(f)}
+                  />
+                }
               />
             ))}
           </List>
@@ -76,12 +100,21 @@ export function Agent() {
               <ListRow
                 key={c.id}
                 title={
-                  <a className="hover:underline" href={href({ name: "chat", conversation: c.id })}>
+                  <a
+                    className="hover:underline"
+                    href={href({ name: "chat", conversation: c.id })}
+                  >
                     {c.title}
                   </a>
                 }
                 meta={conversationMeta(c, t, intlTag(locale))}
-                actions={<IconButton icon={TrashIcon} label={t("conversation.delete")} onClick={() => ask(c)} />}
+                actions={
+                  <IconButton
+                    icon={TrashIcon}
+                    label={t("conversation.delete")}
+                    onClick={() => ask(c)}
+                  />
+                }
               />
             ))}
           </List>

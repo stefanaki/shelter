@@ -32,7 +32,12 @@ const TEMP_STEP = 100;
 const PLAIN_WHITE = 2700;
 
 type Part = "brightness" | "white" | "colour" | "effects";
-const ALL: ReadonlySet<Part> = new Set(["brightness", "white", "colour", "effects"]);
+const ALL: ReadonlySet<Part> = new Set([
+  "brightness",
+  "white",
+  "colour",
+  "effects",
+]);
 
 /** What a card of `size` has room for, below the switch. */
 export function partsFor(size: CardSize): ReadonlySet<Part> {
@@ -41,7 +46,13 @@ export function partsFor(size: CardSize): ReadonlySet<Part> {
   return new Set(["brightness"]);
 }
 
-export function LightCard({ entity, size }: { entity: Entity; size: CardSize }) {
+export function LightCard({
+  entity,
+  size,
+}: {
+  entity: Entity;
+  size: CardSize;
+}) {
   return <LightControls entity={entity} parts={partsFor(size)} />;
 }
 
@@ -49,7 +60,13 @@ export function LightDetail({ entity }: { entity: Entity }) {
   return <LightControls entity={entity} parts={ALL} />;
 }
 
-function LightControls({ entity, parts }: { entity: Entity; parts: ReadonlySet<Part> }) {
+function LightControls({
+  entity,
+  parts,
+}: {
+  entity: Entity;
+  parts: ReadonlySet<Part>;
+}) {
   const t = useT();
   const v = stateOf<LightState>(entity);
   if (!v) return null;
@@ -61,14 +78,30 @@ function LightControls({ entity, parts }: { entity: Entity; parts: ReadonlySet<P
   const effects = v.effects ?? [];
 
   // The switch turns it on or off; every other change turns it on.
-  const set = (args: Omit<TapoLightSetArgs, "on">, patch: Partial<LightState> = args) =>
-    void tapo.call(entity.id, "tapo.light.set", args, { optimistic: { entityId: entity.id, patch: { on: true, ...patch } } }).catch(() => undefined);
-  const setColor = (color: string) => set({ color }, { color, color_temp: null, effect: null });
+  const set = (
+    args: Omit<TapoLightSetArgs, "on">,
+    patch: Partial<LightState> = args,
+  ) =>
+    void tapo
+      .call(entity.id, "tapo.light.set", args, {
+        optimistic: { entityId: entity.id, patch: { on: true, ...patch } },
+      })
+      .catch(() => undefined);
+  const setColor = (color: string) =>
+    set({ color }, { color, color_temp: null, effect: null });
   const toggle = () =>
-    void tapo.call(entity.id, "tapo.light.toggle", {}, { optimistic: { entityId: entity.id, patch: { on: !v.on } } }).catch(() => undefined);
+    void tapo
+      .call(
+        entity.id,
+        "tapo.light.toggle",
+        {},
+        { optimistic: { entityId: entity.id, patch: { on: !v.on } } },
+      )
+      .catch(() => undefined);
   const stopEffect = () => {
     if (v.color) setColor(v.color);
-    else if (white != null) set({ color_temp: v.color_temp ?? white }, { effect: null });
+    else if (white != null)
+      set({ color_temp: v.color_temp ?? white }, { effect: null });
   };
   const color = v.color && !v.effect ? v.color : null;
 
@@ -83,7 +116,12 @@ function LightControls({ entity, parts }: { entity: Entity; parts: ReadonlySet<P
             </Text>
           )}
         </Stack>
-        <Switch checked={v.on} disabled={disabled} aria-label={t("light.power")} onCheckedChange={toggle} />
+        <Switch
+          checked={v.on}
+          disabled={disabled}
+          aria-label={t("light.power")}
+          onCheckedChange={toggle}
+        />
       </Inline>
       {parts.has("brightness") && v.brightness_range && (
         <RangeSlider
@@ -108,7 +146,9 @@ function LightControls({ entity, parts }: { entity: Entity; parts: ReadonlySet<P
           step={TEMP_STEP}
           format={(k) => `${k} K`}
           disabled={disabled}
-          onCommit={(color_temp) => set({ color_temp }, { color_temp, color: null, effect: null })}
+          onCommit={(color_temp) =>
+            set({ color_temp }, { color_temp, color: null, effect: null })
+          }
         />
       )}
       {parts.has("colour") && v.features.color && colors.length > 0 && (
@@ -122,17 +162,27 @@ function LightControls({ entity, parts }: { entity: Entity; parts: ReadonlySet<P
         />
       )}
       {parts.has("colour") && v.features.color && colors.length === 0 && (
-        <ColourInput label={t("light.color")} value={color ?? "#ffffff"} disabled={disabled} onPick={setColor} />
+        <ColourInput
+          label={t("light.color")}
+          value={color ?? "#ffffff"}
+          disabled={disabled}
+          onPick={setColor}
+        />
       )}
       {parts.has("effects") && effects.length > 0 && (
         <Stack gap={1.5}>
           <Text role="body">{t("light.effect")}</Text>
           <Choices
             label={t("light.effect")}
-            choices={[{ id: NO_EFFECT, label: t("light.noEffect") }, ...effects.map((e) => ({ id: e, label: e }))]}
+            choices={[
+              { id: NO_EFFECT, label: t("light.noEffect") },
+              ...effects.map((e) => ({ id: e, label: e })),
+            ]}
             selected={v.effect ?? NO_EFFECT}
             disabled={disabled || !isLive(entity)}
-            onSelect={(effect) => (effect === NO_EFFECT ? stopEffect() : set({ effect }))}
+            onSelect={(effect) =>
+              effect === NO_EFFECT ? stopEffect() : set({ effect })
+            }
           />
         </Stack>
       )}
@@ -144,8 +194,14 @@ function LightControls({ entity, parts }: { entity: Entity; parts: ReadonlySet<P
 export function lightTone(entity: Entity): Tone | null {
   const v = stateOf<LightState>(entity);
   if (!v?.on) return null;
-  const level = v.brightness == null ? undefined : v.brightness / (v.brightness_range?.max ?? 100);
-  return (v.color ? hexTone(v.color, level) : null) ?? kelvinTone(v.color_temp ?? PLAIN_WHITE, level);
+  const level =
+    v.brightness == null
+      ? undefined
+      : v.brightness / (v.brightness_range?.max ?? 100);
+  return (
+    (v.color ? hexTone(v.color, level) : null) ??
+    kelvinTone(v.color_temp ?? PLAIN_WHITE, level)
+  );
 }
 
 /** The white in the middle of the light's range, on the slider's step (counted from its min). */
@@ -156,7 +212,9 @@ export function middleWhite(range: Range): number {
 
 /** #rrggbb -> [hue 0-360, saturation 0-100], like the plugin's Python side. */
 function hexToHs(hex: string): [number, number] {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
+  const [r, g, b] = [1, 3, 5].map(
+    (i) => parseInt(hex.slice(i, i + 2), 16) / 255,
+  ) as [number, number, number];
   const max = Math.max(r, g, b);
   const d = max - Math.min(r, g, b);
   const s = max === 0 ? 0 : d / max;

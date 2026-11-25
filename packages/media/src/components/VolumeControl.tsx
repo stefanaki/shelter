@@ -15,7 +15,10 @@ export function VolumeControl({ entity }: { entity: Entity }) {
   const send = (args: { level?: number; muted?: boolean }) =>
     void media
       .call(entity.id, "media.player.volume", args, {
-        optimistic: { entityId: entity.id, patch: { volume: args.level ?? volume, muted: args.muted ?? v.muted } },
+        optimistic: {
+          entityId: entity.id,
+          patch: { volume: args.level ?? volume, muted: args.muted ?? v.muted },
+        },
       })
       .catch(() => undefined);
   return (

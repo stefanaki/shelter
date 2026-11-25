@@ -1,10 +1,22 @@
 // Owner settings: a page of tabs, the open one in the route (docs/ui.md §8.5).
-import { DevicesIcon, PlugIcon, QrCodeIcon, RobotIcon, TranslateIcon } from "@phosphor-icons/react";
+import {
+  DevicesIcon,
+  PlugIcon,
+  QrCodeIcon,
+  RobotIcon,
+  TranslateIcon,
+} from "@phosphor-icons/react";
 import { Badge } from "@shelter/sdk/ui/badge";
 import { Label } from "@shelter/sdk/ui/label";
 import { RadioGroup, RadioGroupItem } from "@shelter/sdk/ui/radio-group";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@shelter/sdk/ui/tabs";
-import { isLocale, LOCALES, Section, type IconType, type Locale } from "@shelter/sdk";
+import {
+  isLocale,
+  LOCALES,
+  Section,
+  type IconType,
+  type Locale,
+} from "@shelter/sdk";
 import { useHub } from "../../core/hub";
 import { navigate, SETTINGS_TABS, type SettingsTab } from "../../core/router";
 import { Agent } from "./Agent";
@@ -24,28 +36,50 @@ function isTab(value: string): value is SettingsTab {
   return (SETTINGS_TABS as readonly string[]).includes(value);
 }
 
-const LANGUAGE_NAMES: Record<Locale, string> = { en: "English", el: "Ελληνικά" };
+const LANGUAGE_NAMES: Record<Locale, string> = {
+  en: "English",
+  el: "Ελληνικά",
+};
 
 export function Settings({ tab = "connections" }: { tab?: SettingsTab }) {
   const t = useHub((s) => s.t);
   const waiting = useHub((s) => s.pending?.length ?? 0);
   return (
-    <Tabs value={tab} onValueChange={(v) => {
+    <Tabs
+      value={tab}
+      onValueChange={(v) => {
         if (isTab(v)) navigate({ name: "settings", tab: v });
-      }} className="flex min-w-0 flex-col gap-4">
+      }}
+      className="flex min-w-0 flex-col gap-4"
+    >
       {/* The tabs fit a phone only as icons over short labels. */}
       <TabsList className="grid w-full grid-cols-5 group-data-[orientation=horizontal]/tabs:h-auto md:flex md:w-fit">
         {SETTINGS_TABS.map((id) => {
           const Icon = ICONS[id];
           const waits = id === "pairing" && waiting > 0;
           return (
-            <TabsTrigger key={id} value={id} className="min-w-0 flex-col gap-1 px-1 text-xs md:flex-none md:flex-row md:gap-2 md:px-3 md:text-sm">
+            <TabsTrigger
+              key={id}
+              value={id}
+              className="min-w-0 flex-col gap-1 px-1 text-xs md:flex-none md:flex-row md:gap-2 md:px-3 md:text-sm"
+            >
               <span className="relative">
                 <Icon aria-hidden className="h-4 w-4 shrink-0" />
-                {waits ? <span aria-hidden className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-primary md:hidden" /> : null}
+                {waits ? (
+                  <span
+                    aria-hidden
+                    className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-primary md:hidden"
+                  />
+                ) : null}
               </span>
-              <span className="max-w-full truncate">{t(`settings.tab.${id}`)}</span>
-              {waits ? <span className="sr-only">{t("settings.waiting", { count: waiting })}</span> : null}
+              <span className="max-w-full truncate">
+                {t(`settings.tab.${id}`)}
+              </span>
+              {waits ? (
+                <span className="sr-only">
+                  {t("settings.waiting", { count: waiting })}
+                </span>
+              ) : null}
               {waits ? (
                 <Badge aria-hidden className="hidden px-1.5 md:inline-flex">
                   {waiting}
@@ -79,9 +113,13 @@ function Language() {
   const locale = useHub((s) => s.locale);
   return (
     <Section title={t("settings.language")}>
-      <RadioGroup aria-label={t("settings.language")} value={locale} onValueChange={(l) => {
+      <RadioGroup
+        aria-label={t("settings.language")}
+        value={locale}
+        onValueChange={(l) => {
           if (isLocale(l)) useHub.getState().setLocale(l, true);
-        }}>
+        }}
+      >
         {LOCALES.map((l) => (
           <div key={l} className="flex items-center gap-2">
             <RadioGroupItem value={l} id={`locale-${l}`} />

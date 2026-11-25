@@ -16,7 +16,12 @@ const COUNT_REM = 1.375; // the "3 new" line and the gap under it
 
 /** The headlines a card `h` cells tall holds, beside `aboveRem` of other content. */
 function rowsFor(h: number, aboveRem = 0): number {
-  return Math.max(1, Math.floor((CELL_REM * h - FRAME_REM - aboveRem + GAP_REM) / (ROW_REM + GAP_REM)));
+  return Math.max(
+    1,
+    Math.floor(
+      (CELL_REM * h - FRAME_REM - aboveRem + GAP_REM) / (ROW_REM + GAP_REM),
+    ),
+  );
 }
 
 export function Empty() {
@@ -34,8 +39,17 @@ export function FeedCard({ entity, size }: { entity: Entity; size: CardSize }) {
   const fresh = marks.fresh.size;
   return (
     <Stack gap={1.5}>
-      {fresh > 0 && <Text role="meta" className="font-medium text-on">{t("news.newCount", { n: fresh })}</Text>}
-      <Headlines items={items} rows={rowsFor(size.h, fresh ? COUNT_REM : 0)} images={size.w >= IMAGES_FROM_W} marks={marks} />
+      {fresh > 0 && (
+        <Text role="meta" className="font-medium text-on">
+          {t("news.newCount", { n: fresh })}
+        </Text>
+      )}
+      <Headlines
+        items={items}
+        rows={rowsFor(size.h, fresh ? COUNT_REM : 0)}
+        images={size.w >= IMAGES_FROM_W}
+        marks={marks}
+      />
     </Stack>
   );
 }

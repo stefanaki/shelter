@@ -2,7 +2,8 @@ import { expect, test } from "vitest";
 import { browserLocale, CATALOGS, translator } from ".";
 import { en } from "./en";
 
-const vars = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+const vars = (s: string) =>
+  [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 test("every language has every message, with the same placeholders", () => {
   for (const [locale, catalog] of Object.entries(CATALOGS)) {
@@ -14,7 +15,9 @@ test("every language has every message, with the same placeholders", () => {
 });
 
 test("placeholders are filled", () => {
-  expect(translator("en")("pair.error", { message: "timeout" })).toBe("Can't reach the hub: timeout");
+  expect(translator("en")("pair.error", { message: "timeout" })).toBe(
+    "Can't reach the hub: timeout",
+  );
 });
 
 test("the browser's first language we have is used before the hub's", () => {

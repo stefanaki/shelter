@@ -2,13 +2,20 @@
 import { useState } from "react";
 import type { Role } from "@shelter/sdk";
 import { Button, buttonVariants } from "@shelter/sdk/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@shelter/sdk/ui/card";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@shelter/sdk/ui/card";
 import { adminCall } from "../core/admin";
 import { useHub } from "../core/hub";
 import { href } from "../core/router";
 import { RoleChoice } from "./RoleChoice";
 
-type Outcome = { kind: "approved"; name: string; role: Role } | { kind: "denied" } | null;
+type Outcome =
+  { kind: "approved"; name: string; role: Role } | { kind: "denied" } | null;
 
 export function Approve({ code }: { code: string }) {
   const t = useHub((s) => s.t);
@@ -18,10 +25,18 @@ export function Approve({ code }: { code: string }) {
   const [outcome, setOutcome] = useState<Outcome>(null);
   const [busy, setBusy] = useState(false);
 
-  if (!owner) return <p className="p-6 text-center text-muted-foreground">{t("approve.ownersOnly")}</p>;
+  if (!owner)
+    return (
+      <p className="p-6 text-center text-muted-foreground">
+        {t("approve.ownersOnly")}
+      </p>
+    );
 
   const back = (
-    <a className={buttonVariants({ variant: "outline" })} href={href({ name: "home" })}>
+    <a
+      className={buttonVariants({ variant: "outline" })}
+      href={href({ name: "home" })}
+    >
       {t("approve.back")}
     </a>
   );
@@ -81,7 +96,11 @@ export function Approve({ code }: { code: string }) {
         <Button disabled={busy} onClick={() => void answer(true)}>
           {t("approve.approve")}
         </Button>
-        <Button variant="outline" disabled={busy} onClick={() => void answer(false)}>
+        <Button
+          variant="outline"
+          disabled={busy}
+          onClick={() => void answer(false)}
+        >
           {t("approve.deny")}
         </Button>
       </CardFooter>

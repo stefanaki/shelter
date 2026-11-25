@@ -54,7 +54,8 @@ const messages = {
     "auto.noAutomations":
       "No automations yet. An automation runs steps by itself: at a time, at sunset, or when something changes.",
     "auto.noRuns": "It hasn't run yet.",
-    "auto.noScenes": "No scenes yet. A scene is a list of steps run with one tap, like Movie night.",
+    "auto.noScenes":
+      "No scenes yet. A scene is a list of steps run with one tap, like Movie night.",
     "auto.noSteps": "No steps yet.",
     "auto.noTarget": "Nothing runs that it can act on now.",
     "auto.noTriggers": "No triggers: it runs only when asked, like a scene.",
@@ -157,7 +158,8 @@ const messages = {
     "auto.event": "Συμβάν",
     "auto.everyDay": "κάθε μέρα",
     "auto.field": "Τι",
-    "auto.fieldHint": "Ένα πεδίο, ή μια διαδρομή μέσα του, όπως current.temperature",
+    "auto.fieldHint":
+      "Ένα πεδίο, ή μια διαδρομή μέσα του, όπως current.temperature",
     "auto.from": "Από (προαιρετικό)",
     "auto.justNow": "μόλις τώρα",
     "auto.kind.event": "Όταν κάτι συμβεί",
@@ -180,7 +182,8 @@ const messages = {
       "Καμία σκηνή ακόμα. Μια σκηνή είναι μια σειρά βημάτων που τρέχει με ένα πάτημα, όπως «Βραδιά ταινίας».",
     "auto.noSteps": "Κανένα βήμα ακόμα.",
     "auto.noTarget": "Δεν τρέχει τώρα κάτι που να μπορεί να χειριστεί.",
-    "auto.noTriggers": "Χωρίς έναυσμα: τρέχει μόνο όταν το ζητήσετε, σαν σκηνή.",
+    "auto.noTriggers":
+      "Χωρίς έναυσμα: τρέχει μόνο όταν το ζητήσετε, σαν σκηνή.",
     "auto.notFound": "Δεν βρέθηκε. Ίσως διαγράφηκε.",
     "auto.off": "Ανενεργός",
     "auto.offset": "Λεπτά πριν (−) ή μετά (+)",
@@ -193,7 +196,8 @@ const messages = {
     "auto.outcome.ok": "Έγινε",
     "auto.outcome.partial": "Κάποια βήματα απέτυχαν",
     "auto.pickAction": "Επιλέξτε ενέργεια",
-    "auto.pickActionHint": "Επιλέξτε τι κάνει αυτό το βήμα· ακολουθούν οι ρυθμίσεις του.",
+    "auto.pickActionHint":
+      "Επιλέξτε τι κάνει αυτό το βήμα· ακολουθούν οι ρυθμίσεις του.",
     "auto.pickEntity": "Επιλέξτε συσκευή",
     "auto.pickEvent": "Επιλέξτε συμβάν",
     "auto.pickTarget": "Επιλέξτε σε τι ενεργεί",

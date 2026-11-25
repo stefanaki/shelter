@@ -22,9 +22,11 @@ export function useReports() {
     }
     if (p.state === was) return;
     if (p.state === "buffering") screenClient.buffering();
-    else if (p.state === "playing" || p.state === "paused") screenClient.report();
+    else if (p.state === "playing" || p.state === "paused")
+      screenClient.report();
     else if (p.state === "ended") screenClient.ended();
-    else if (p.state === "failed") screenClient.failed(p.error ?? "the video can't play");
+    else if (p.state === "failed")
+      screenClient.failed(p.error ?? "the video can't play");
   };
 }
 
@@ -41,13 +43,22 @@ export function useBar(playing: boolean) {
   return { shown: !hidden, show: () => setMoved((n) => n + 1) };
 }
 
-export function useKeys({ toggle, skip, close }: { toggle(): void; skip(by: number): void; close(): void }) {
+export function useKeys({
+  toggle,
+  skip,
+  close,
+}: {
+  toggle(): void;
+  skip(by: number): void;
+  close(): void;
+}) {
   const latest = useRef({ toggle, skip, close });
   latest.current = { toggle, skip, close };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // A field, an open menu or popover ("Play on…") and the seek slider keep their own keys.
-      const own = "input, textarea, select, [role=menu], [role=slider], [role=dialog]:not([data-web-player])";
+      const own =
+        "input, textarea, select, [role=menu], [role=slider], [role=dialog]:not([data-web-player])";
       if (e.target instanceof Element && e.target.closest(own)) return;
       const keys = latest.current;
       if (e.key === " ") keys.toggle();
@@ -76,11 +87,15 @@ export function useMediaSession(playing: Playing, actions: SessionActions) {
   latest.current = actions;
   const connection = useMediaConnection();
   useEffect(() => {
-    const session = typeof navigator !== "undefined" ? navigator.mediaSession : undefined;
+    const session =
+      typeof navigator !== "undefined" ? navigator.mediaSession : undefined;
     if (!session || typeof MediaMetadata === "undefined") return;
     const stream = playing.stream;
     const item = stream.kind === "url" ? stream.item : null;
-    const art = item && connection ? imageUrl(connection, item.source, item.image, 512) : null;
+    const art =
+      item && connection
+        ? imageUrl(connection, item.source, item.image, 512)
+        : null;
     session.metadata = new MediaMetadata({
       title: item?.title ?? (stream.kind === "live" ? stream.title : ""),
       artist: item?.subtitle ?? "",

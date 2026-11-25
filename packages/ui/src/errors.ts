@@ -6,7 +6,10 @@ export class CallFailed extends Error {
   /** Each problem at its place in the arguments or settings; empty unless `code` is
    * `invalid_arguments`. */
   readonly issues: readonly IssueOut[];
-  constructor(error: Pick<ErrorOut, "code" | "message"> & Partial<Pick<ErrorOut, "issues">>) {
+  constructor(
+    error: Pick<ErrorOut, "code" | "message"> &
+      Partial<Pick<ErrorOut, "issues">>,
+  ) {
     super(error.message);
     this.name = "CallFailed";
     this.code = error.code;

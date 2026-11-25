@@ -13,7 +13,8 @@
   --border: rgb(39 39 44);
   --ring: rgb(212 212 216);
   --radius: 0.75rem;
-  --font-sans: "Geist Variable", "Commissioner", ui-sans-serif, system-ui, sans-serif;
+  --font-sans:
+    "Geist Variable", "Commissioner", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
   color-scheme: dark;
 }
@@ -227,7 +228,12 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  background: linear-gradient(to top, var(--background), rgba(9, 9, 11, 0.8) 50%, rgba(9, 9, 11, 0));
+  background: linear-gradient(
+    to top,
+    var(--background),
+    rgba(9, 9, 11, 0.8) 50%,
+    rgba(9, 9, 11, 0)
+  );
   padding: 96px 48px 40px;
   opacity: 0;
   transition: opacity 0.3s;

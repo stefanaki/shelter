@@ -12,23 +12,51 @@ beforeEach(() => {
 });
 
 const CAMERAS: SuggestionOut[] = [
-  { value: "/dev/v4l/by-path/usb-0:5.2", label: "C270 HD WEBCAM", detail: "USB 5.2" },
+  {
+    value: "/dev/v4l/by-path/usb-0:5.2",
+    label: "C270 HD WEBCAM",
+    detail: "USB 5.2",
+  },
   { value: "/dev/v4l/by-path/usb-0:6.1", label: "Brio", detail: null },
 ];
 
-const desk = spec([slot("name", text(), { default: "Camera" }), slot("device", text({ suggest: "cameras" }), { default: "/dev/video0" })]);
+const desk = spec([
+  slot("name", text(), { default: "Camera" }),
+  slot("device", text({ suggest: "cameras" }), { default: "/dev/video0" }),
+]);
 
 /** A hub that answers each ask when the test says so. */
 function hub() {
   const answers: ((found: readonly SuggestionOut[]) => void)[] = [];
-  const suggest = vi.fn<Suggest>(() => new Promise((resolve) => answers.push(resolve)));
-  return { suggest, answers, answer: (found: readonly SuggestionOut[]) => answers.shift()?.(found) };
+  const suggest = vi.fn<Suggest>(
+    () => new Promise((resolve) => answers.push(resolve)),
+  );
+  return {
+    suggest,
+    answers,
+    answer: (found: readonly SuggestionOut[]) => answers.shift()?.(found),
+  };
 }
 
-const drawWith = (form: FormSpec, suggest: Suggest | undefined, stored?: Stored) =>
-  render(<SchemaForm form={form} stored={stored} suggest={suggest} onSubmit={(v) => void sent.push(v)} />);
-const open = () => fireEvent.click(screen.getByRole("button", { name: "Suggestions" }));
-const close = () => fireEvent.keyDown(screen.getByRole("listbox", { name: "Suggestions" }), { key: "Escape" });
+const drawWith = (
+  form: FormSpec,
+  suggest: Suggest | undefined,
+  stored?: Stored,
+) =>
+  render(
+    <SchemaForm
+      form={form}
+      stored={stored}
+      suggest={suggest}
+      onSubmit={(v) => void sent.push(v)}
+    />,
+  );
+const open = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Suggestions" }));
+const close = () =>
+  fireEvent.keyDown(screen.getByRole("listbox", { name: "Suggestions" }), {
+    key: "Escape",
+  });
 
 describe("SchemaForm suggestions", () => {
   it("asks once per opening, with the field's path and the draft, and shows a spinner meanwhile", async () => {
@@ -38,10 +66,17 @@ describe("SchemaForm suggestions", () => {
     type("device", "/dev/vid");
 
     open();
-    expect(screen.getByRole("progressbar", { name: "Looking for suggestions…" })).toBeTruthy();
-    expect(suggest).toHaveBeenCalledExactlyOnceWith(["device"], { name: "Desk", device: "/dev/vid" });
+    expect(
+      screen.getByRole("progressbar", { name: "Looking for suggestions…" }),
+    ).toBeTruthy();
+    expect(suggest).toHaveBeenCalledExactlyOnceWith(["device"], {
+      name: "Desk",
+      device: "/dev/vid",
+    });
     answer(CAMERAS);
-    expect(await screen.findByRole("option", { name: /C270 HD WEBCAM/ })).toBeTruthy();
+    expect(
+      await screen.findByRole("option", { name: /C270 HD WEBCAM/ }),
+    ).toBeTruthy();
     expect(screen.getByText("USB 5.2")).toBeTruthy();
     expect(screen.queryByRole("progressbar")).toBeNull();
 
@@ -64,7 +99,9 @@ describe("SchemaForm suggestions", () => {
     answers[0]!(CAMERAS);
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Brio"]);
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "Brio",
+    ]);
   });
 
   it("puts a picked suggestion in the field, which saves it", async () => {
@@ -122,14 +159,23 @@ describe("SchemaForm suggestions", () => {
   });
 
   it("names a field inside an object by its path, and leaves out what does not read yet", async () => {
-    const output = object([slot("name", text({ min_length: 1 })), slot("sink", text({ suggest: "sinks", nullable: true }), { default: null })]);
+    const output = object([
+      slot("name", text({ min_length: 1 })),
+      slot("sink", text({ suggest: "sinks", nullable: true }), {
+        default: null,
+      }),
+    ]);
     const { suggest } = hub();
-    drawWith(spec([slot("output", output), slot("note", text())]), suggest, { output: { name: "" } });
+    drawWith(spec([slot("output", output), slot("note", text())]), suggest, {
+      output: { name: "" },
+    });
     type("note", "kitchen");
 
     open();
 
-    expect(suggest).toHaveBeenCalledExactlyOnceWith(["output", "sink"], { note: "kitchen" });
+    expect(suggest).toHaveBeenCalledExactlyOnceWith(["output", "sink"], {
+      note: "kitchen",
+    });
   });
 
   it("is a plain input when the form has no hub to ask", () => {

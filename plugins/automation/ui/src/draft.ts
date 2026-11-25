@@ -1,6 +1,11 @@
 // An automation or a scene as the editor changes it, from its definition to `automation.save`.
 import { useEffect, useState } from "react";
-import { automation, type Condition, type Step, type Trigger } from "./automations";
+import {
+  automation,
+  type Condition,
+  type Step,
+  type Trigger,
+} from "./automations";
 import { conditionReady, newTrigger, triggerReady } from "./triggers";
 import type { SavedAutomation } from "./types.gen";
 
@@ -19,7 +24,13 @@ export type NewKind = "scene" | "automation";
 const blank = (kind: NewKind): Draft =>
   kind === "scene"
     ? { name: "", triggers: [], conditions: [], steps: [] }
-    : { name: "", triggers: [newTrigger("time")], conditions: [], steps: [], enabled: true };
+    : {
+        name: "",
+        triggers: [newTrigger("time")],
+        conditions: [],
+        steps: [],
+        enabled: true,
+      };
 
 export interface DraftState {
   draft: Draft | null; // null while it loads
@@ -48,7 +59,10 @@ export function useDefinition(id: string | null, version?: unknown) {
         setDefinition(got);
         setError(null);
       })
-      .catch((err: unknown) => alive && setError(err instanceof Error ? err.message : String(err)));
+      .catch(
+        (err: unknown) =>
+          alive && setError(err instanceof Error ? err.message : String(err)),
+      );
     return () => {
       alive = false;
     };
@@ -58,7 +72,9 @@ export function useDefinition(id: string | null, version?: unknown) {
 
 /** The saved one to change, with `version` to load it again when it changes elsewhere (its
  * summary); or a new one of `kind`. Either is saved through `connection`. */
-export type DraftOf = { connection: string } & ({ existing: string; version?: string } | { kind: NewKind });
+export type DraftOf = { connection: string } & (
+  { existing: string; version?: string } | { kind: NewKind }
+);
 
 const nonEmpty = <T>(items: T[]): items is [T, ...T[]] => items.length > 0;
 
@@ -67,7 +83,9 @@ export function useDraft(of: DraftOf): DraftState {
   const [saves, setSaves] = useState(0);
   const version = "existing" in of ? `${saves} ${of.version ?? ""}` : undefined;
   const { definition, error } = useDefinition(existing, version);
-  const [edited, setEdited] = useState<Draft | null>("kind" in of ? blank(of.kind) : null);
+  const [edited, setEdited] = useState<Draft | null>(
+    "kind" in of ? blank(of.kind) : null,
+  );
   const [dirty, setDirty] = useState(false);
   const draft = edited ?? (definition && fromDefinition(definition));
 
@@ -100,7 +118,12 @@ export function useDraft(of: DraftOf): DraftState {
         ...(enabled === undefined ? {} : { enabled }),
         ...(existing === null ? {} : { automation: existing }),
       };
-      const saved = await automation.call(of.connection, "automation.save", args, { confirmed: true });
+      const saved = await automation.call(
+        of.connection,
+        "automation.save",
+        args,
+        { confirmed: true },
+      );
       setDirty(false);
       setSaves((n) => n + 1);
       return saved;
@@ -108,7 +131,12 @@ export function useDraft(of: DraftOf): DraftState {
   };
 }
 
-const fromDefinition = ({ name, steps, triggers, conditions }: SavedAutomation): Draft => ({
+const fromDefinition = ({
+  name,
+  steps,
+  triggers,
+  conditions,
+}: SavedAutomation): Draft => ({
   name,
   steps,
   triggers: triggers ?? [],

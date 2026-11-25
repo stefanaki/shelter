@@ -7,10 +7,16 @@ const WAIT_MS = 3000;
 const INPUT = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
 /** `region` is the main column's `ScrollRegion`; `key` names the history entry. */
-export function useScrollMemory(region: RefObject<HTMLElement | null>, key: string, positions: Map<string, number>): void {
+export function useScrollMemory(
+  region: RefObject<HTMLElement | null>,
+  key: string,
+  positions: Map<string, number>,
+): void {
   useLayoutEffect(() => {
     const root = region.current;
-    const view = root?.querySelector<HTMLElement>("[data-radix-scroll-area-viewport]");
+    const view = root?.querySelector<HTMLElement>(
+      "[data-radix-scroll-area-viewport]",
+    );
     if (!root || !view) return;
     const target = positions.get(key) ?? 0;
     let waiting = true;
@@ -34,7 +40,8 @@ export function useScrollMemory(region: RefObject<HTMLElement | null>, key: stri
     };
     view.addEventListener("scroll", keep, { passive: true });
     // On the region, not the viewport: dragging its scrollbar counts too.
-    for (const name of INPUT) root.addEventListener(name, stop, { passive: true });
+    for (const name of INPUT)
+      root.addEventListener(name, stop, { passive: true });
     restore();
     if (waiting && view.firstElementChild) grow.observe(view.firstElementChild);
     return () => {

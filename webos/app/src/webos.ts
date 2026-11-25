@@ -1,6 +1,9 @@
 // What the TV app gets from webOS when the page runs inside the launcher app.
 
-type Bridge = { onservicecallback: (msg: string) => void; call: (uri: string, params: string) => void };
+type Bridge = {
+  onservicecallback: (msg: string) => void;
+  call: (uri: string, params: string) => void;
+};
 
 declare global {
   interface Window {
@@ -61,11 +64,14 @@ export function blockScreensaver(clientName = "shelter"): void {
     { subscribe: true, clientName },
     (msg) => {
       if (msg.timestamp === undefined) return;
-      const reply = luna("luna://com.webos.service.tvpower/power/responseScreenSaverRequest", {
-        clientName,
-        ack: false,
-        timestamp: msg.timestamp,
-      });
+      const reply = luna(
+        "luna://com.webos.service.tvpower/power/responseScreenSaverRequest",
+        {
+          clientName,
+          ack: false,
+          timestamp: msg.timestamp,
+        },
+      );
       if (reply) recent.push(reply);
       recent.splice(0, Math.max(0, recent.length - 8));
     },

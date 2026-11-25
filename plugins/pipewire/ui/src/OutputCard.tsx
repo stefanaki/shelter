@@ -28,7 +28,13 @@ const AUDIO_OUTPUT = "media.audio_output";
 /** From this height a card has room for the connection choice. */
 const TALL = 3;
 
-export function OutputCard({ entity, size }: { entity: Entity; size: CardSize }) {
+export function OutputCard({
+  entity,
+  size,
+}: {
+  entity: Entity;
+  size: CardSize;
+}) {
   return <OutputControls entity={entity} full={size.h >= TALL} />;
 }
 
@@ -54,22 +60,46 @@ function OutputControls({ entity, full }: { entity: Entity; full: boolean }) {
   const connections = v.connections ?? [];
   const via = (c: string) => t(`audio.via.${c}` as MessageKey);
 
-  const optimistic = (patch: Partial<AudioOutputState>) => ({ optimistic: { entityId: entity.id, patch } });
-  const setVolume = (args: { level?: number; muted?: boolean }, patch: Partial<AudioOutputState>) =>
-    void pipewire.call(entity.id, "media.audio_output.set_volume", args, optimistic(patch)).catch(() => undefined);
+  const optimistic = (patch: Partial<AudioOutputState>) => ({
+    optimistic: { entityId: entity.id, patch },
+  });
+  const setVolume = (
+    args: { level?: number; muted?: boolean },
+    patch: Partial<AudioOutputState>,
+  ) =>
+    void pipewire
+      .call(entity.id, "media.audio_output.set_volume", args, optimistic(patch))
+      .catch(() => undefined);
   const disconnect = () =>
-    void pipewire.call(entity.id, "media.audio_output.connect", { connected: false }, optimistic({ connected: false })).catch(() => undefined);
+    void pipewire
+      .call(
+        entity.id,
+        "media.audio_output.connect",
+        { connected: false },
+        optimistic({ connected: false }),
+      )
+      .catch(() => undefined);
   // Without a connection, the hub uses the one used last.
   const use = (connection?: string) => {
     setPending(connection ?? "");
     void pipewire
-      .call(entity.id, "media.audio_output.set_output", connection ? { connection } : {})
+      .call(
+        entity.id,
+        "media.audio_output.set_output",
+        connection ? { connection } : {},
+      )
       .catch(() => undefined)
       .finally(() => setPending(null));
   };
 
   const status =
-    pending !== null ? t("audio.connecting") : v.active ? t("audio.active") : v.connected ? t("audio.connected") : t("audio.notConnected");
+    pending !== null
+      ? t("audio.connecting")
+      : v.active
+        ? t("audio.active")
+        : v.connected
+          ? t("audio.connected")
+          : t("audio.notConnected");
 
   return (
     <Stack gap={3}>
@@ -91,7 +121,9 @@ function OutputControls({ entity, full }: { entity: Entity; full: boolean }) {
               label={t("audio.mute")}
               pressed={v.muted}
               disabled={disabled}
-              onClick={() => setVolume({ muted: !v.muted }, { muted: !v.muted })}
+              onClick={() =>
+                setVolume({ muted: !v.muted }, { muted: !v.muted })
+              }
             />
           )}
           {!v.active && (
@@ -126,13 +158,22 @@ function OutputControls({ entity, full }: { entity: Entity; full: boolean }) {
           />
         </Stack>
       )}
-      {full && v.connection === "bluetooth" && v.connected && !v.active && v.features?.bluetooth && (
-        <Inline>
-          <Button variant="outline" size="sm" disabled={disabled} onClick={disconnect}>
-            {t("audio.disconnect")}
-          </Button>
-        </Inline>
-      )}
+      {full &&
+        v.connection === "bluetooth" &&
+        v.connected &&
+        !v.active &&
+        v.features?.bluetooth && (
+          <Inline>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={disabled}
+              onClick={disconnect}
+            >
+              {t("audio.disconnect")}
+            </Button>
+          </Inline>
+        )}
     </Stack>
   );
 }
@@ -148,7 +189,10 @@ function Outputs() {
       choices={outputs.map((o) => ({ id: o.id, label: o.name }))}
       selected={inUse}
       onSelect={(id) => {
-        if (id !== inUse) void pipewire.call(id, "media.audio_output.set_output", {}).catch(() => undefined);
+        if (id !== inUse)
+          void pipewire
+            .call(id, "media.audio_output.set_output", {})
+            .catch(() => undefined);
       }}
     />
   );

@@ -11,12 +11,22 @@ function isRole(value: string): value is Role {
 }
 
 /** Owner or guest, guest first: the safer choice. */
-export function RoleChoice({ value, onChange }: { value: Role; onChange(role: Role): void }) {
+export function RoleChoice({
+  value,
+  onChange,
+}: {
+  value: Role;
+  onChange(role: Role): void;
+}) {
   const t = useHub((s) => s.t);
   return (
     <div className="flex flex-col gap-1.5">
       <Label id="pair-role">{t("approve.role")}</Label>
-      <RadioGroup aria-labelledby="pair-role" value={value} onValueChange={(r) => isRole(r) && onChange(r)}>
+      <RadioGroup
+        aria-labelledby="pair-role"
+        value={value}
+        onValueChange={(r) => isRole(r) && onChange(r)}
+      >
         {ROLES.map((r) => (
           <div key={r} className="flex items-center gap-2">
             <RadioGroupItem value={r} id={`role-${r}`} />

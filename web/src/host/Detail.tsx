@@ -25,9 +25,17 @@ export function DetailDialog() {
   const found = useEntityEntry(entity);
   // Opened once the UI that draws it is in, so the dialog takes its size once.
   if (!entity || found.status === "loading") return null;
-  const size = found.status === "ready" && found.entry.detail ? found.entry.detailSize : undefined;
+  const size =
+    found.status === "ready" && found.entry.detail
+      ? found.entry.detailSize
+      : undefined;
   return (
-    <ResponsiveDialog open onOpenChange={(open) => !open && close()} title={entity.name} size={size}>
+    <ResponsiveDialog
+      open
+      onOpenChange={(open) => !open && close()}
+      title={entity.name}
+      size={size}
+    >
       <EntityDetail entity={entity} close={close} />
     </ResponsiveDialog>
   );

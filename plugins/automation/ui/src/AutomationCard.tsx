@@ -1,7 +1,19 @@
 // The cards on home. A scene's: how its last run went, and Run. Guests run scenes too; owners
 // make and change them on the Automations page. An automation's: whether it is on, when it
 // runs, and its switch.
-import { Button, isLive, Spinner, Stack, Inline, Switch, Text, useLocale, useNow, useRole, type Entity } from "@shelter/sdk";
+import {
+  Button,
+  isLive,
+  Spinner,
+  Stack,
+  Inline,
+  Switch,
+  Text,
+  useLocale,
+  useNow,
+  useRole,
+  type Entity,
+} from "@shelter/sdk";
 import { PlayIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { ago, automation, status, stepCount, valueOf } from "./automations";
@@ -31,8 +43,14 @@ export function SceneCard({ entity }: { entity: Entity }) {
     ? t("scene.running")
     : failed
       ? error
-        ? t(v.last_outcome === "partial" ? "scene.partial" : "scene.failed", { error })
-        : t(v.last_outcome === "partial" ? "auto.outcome.partial" : "auto.outcome.failed")
+        ? t(v.last_outcome === "partial" ? "scene.partial" : "scene.failed", {
+            error,
+          })
+        : t(
+            v.last_outcome === "partial"
+              ? "auto.outcome.partial"
+              : "auto.outcome.failed",
+          )
       : v.last_run
         ? t("scene.ran", { when: ago(v.last_run, locale, t) })
         : stepCount(v.steps ?? 0, t);
@@ -64,7 +82,11 @@ export function AutomationCard({ entity }: { entity: Entity }) {
         <Text role="value">{on ? t("auto.enabled") : t("auto.off")}</Text>
         {owner && <EnableSwitch id={entity.id} on={on} />}
       </Inline>
-      {owner ? <Summary id={entity.id} summary={v.summary ?? null} /> : v.summary && <Text role="muted">{v.summary}</Text>}
+      {owner ? (
+        <Summary id={entity.id} summary={v.summary ?? null} />
+      ) : (
+        v.summary && <Text role="muted">{v.summary}</Text>
+      )}
       <Text role="meta">{status(v, locale, t)}</Text>
     </Stack>
   );
@@ -84,7 +106,12 @@ export function EnableSwitch({ id, on }: { id: string; on: boolean }) {
       aria-label={t("auto.enabled")}
       onCheckedChange={() =>
         void automation
-          .call(id, "automation.automation.enable", { enabled: !on }, { optimistic: { entityId: id, patch: { enabled: !on } } })
+          .call(
+            id,
+            "automation.automation.enable",
+            { enabled: !on },
+            { optimistic: { entityId: id, patch: { enabled: !on } } },
+          )
           .catch(() => undefined)
       }
     />

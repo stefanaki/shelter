@@ -9,7 +9,15 @@ import { MediaArt } from "./MediaArt";
 import { SearchDone } from "./MediaSearch";
 
 /** One hit: small art, title, subtitle and kind. Choosing it reports its item. */
-export function SearchHit({ item, onSelect, kind }: { item: MediaItem; onSelect(item: MediaItem): void; kind?: string }) {
+export function SearchHit({
+  item,
+  onSelect,
+  kind,
+}: {
+  item: MediaItem;
+  onSelect(item: MediaItem): void;
+  kind?: string;
+}) {
   const t = useMediaT();
   const done = useContext(SearchDone);
   const id = useId();
@@ -26,9 +34,17 @@ export function SearchHit({ item, onSelect, kind }: { item: MediaItem; onSelect(
       <MediaArt item={item} size="xs" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate">{item.title}</span>
-        {item.subtitle ? <span className="truncate text-xs text-muted-foreground">{item.subtitle}</span> : null}
+        {item.subtitle ? (
+          <span className="truncate text-xs text-muted-foreground">
+            {item.subtitle}
+          </span>
+        ) : null}
       </span>
-      <Badge id={id} variant="outline" className="shrink-0 font-normal text-muted-foreground">
+      <Badge
+        id={id}
+        variant="outline"
+        className="shrink-0 font-normal text-muted-foreground"
+      >
         {kind ?? t(`media.kind.${item.kind}`)}
       </Badge>
     </CommandItem>
@@ -52,7 +68,11 @@ export function SearchHits({
   const sdk = useSdkT();
   if (loading && items.length === 0) {
     return (
-      <div role="status" aria-label={sdk("state.loading")} className="flex flex-col gap-1">
+      <div
+        role="status"
+        aria-label={sdk("state.loading")}
+        className="flex flex-col gap-1"
+      >
         {Array.from({ length: 3 }, (_, i) => (
           <div key={i} className="flex items-center gap-2.5 px-2 py-1.5">
             <Skeleton className="size-9 rounded-md" />
@@ -65,6 +85,13 @@ export function SearchHits({
       </div>
     );
   }
-  if (items.length === 0) return <p className="px-2 py-3 text-sm text-muted-foreground">{t("media.noHits")}</p>;
-  return items.slice(0, limit).map((item) => <SearchHit key={item.id} item={item} onSelect={onSelect} />);
+  if (items.length === 0)
+    return (
+      <p className="px-2 py-3 text-sm text-muted-foreground">
+        {t("media.noHits")}
+      </p>
+    );
+  return items
+    .slice(0, limit)
+    .map((item) => <SearchHit key={item.id} item={item} onSelect={onSelect} />);
 }

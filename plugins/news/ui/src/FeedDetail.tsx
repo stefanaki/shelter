@@ -9,5 +9,9 @@ export function FeedDetail({ entity }: { entity: Entity }) {
   const seen = useSeen();
   const before = useShowing([entity]);
   const items = stateOf<FeedState>(entity)?.items ?? [];
-  return items.length ? <ArticleList items={items} marks={marksOf([entity], before, seen)} /> : <Empty />;
+  return items.length ? (
+    <ArticleList items={items} marks={marksOf([entity], before, seen)} />
+  ) : (
+    <Empty />
+  );
 }

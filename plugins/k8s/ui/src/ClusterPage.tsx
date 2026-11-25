@@ -1,6 +1,14 @@
 // The Cluster page: headline numbers, CPU and memory by namespace, alerts and unhealthy pods.
 // The shell's header holds its title.
-import { DataTable, Grid, operations, Section, Stack, TimeSeriesChart, useEntity } from "@shelter/sdk";
+import {
+  DataTable,
+  Grid,
+  operations,
+  Section,
+  Stack,
+  TimeSeriesChart,
+  useEntity,
+} from "@shelter/sdk";
 import { useAlertsTable } from "./AlertsCard";
 import { useT, type MessageKey } from "./i18n";
 import { SensorStat } from "./SensorCard";
@@ -23,9 +31,18 @@ const TABLE_REFRESH_S = 30;
  * run on it. */
 export function ClusterPage({ connection }: { connection: string }) {
   const t = useT();
-  const cpu = k8s.useQuery(connection, "k8s.cpu_by_namespace", RANGE, { refresh: CHART_REFRESH_S });
-  const memory = k8s.useQuery(connection, "k8s.memory_by_namespace", RANGE, { refresh: CHART_REFRESH_S });
-  const pods = k8s.useQuery(connection, "k8s.unhealthy_pods", {}, { refresh: TABLE_REFRESH_S });
+  const cpu = k8s.useQuery(connection, "k8s.cpu_by_namespace", RANGE, {
+    refresh: CHART_REFRESH_S,
+  });
+  const memory = k8s.useQuery(connection, "k8s.memory_by_namespace", RANGE, {
+    refresh: CHART_REFRESH_S,
+  });
+  const pods = k8s.useQuery(
+    connection,
+    "k8s.unhealthy_pods",
+    {},
+    { refresh: TABLE_REFRESH_S },
+  );
   const alerts = useAlertsTable(useEntity(`${connection}.alerts`));
   return (
     <Stack gap={4}>
@@ -36,15 +53,33 @@ export function ClusterPage({ connection }: { connection: string }) {
       </Grid>
       <Section title={t("k8s.usage")}>
         <Grid columns={2} narrow={1} gap={4}>
-          <TimeSeriesChart title={t("k8s.cpuByNamespace")} query={cpu} stacked />
-          <TimeSeriesChart title={t("k8s.memoryByNamespace")} query={memory} stacked />
+          <TimeSeriesChart
+            title={t("k8s.cpuByNamespace")}
+            query={cpu}
+            stacked
+          />
+          <TimeSeriesChart
+            title={t("k8s.memoryByNamespace")}
+            query={memory}
+            stacked
+          />
         </Grid>
       </Section>
       {/* Full width: the alerts' summaries need it. */}
       <Section title={t("k8s.health")}>
         <Stack gap={4}>
-          {alerts && <DataTable title={t("k8s.alerts")} query={{ data: alerts, error: null, loading: false }} empty={t("alerts.none")} />}
-          <DataTable title={t("k8s.unhealthyPods")} query={pods} empty={t("k8s.allHealthy")} />
+          {alerts && (
+            <DataTable
+              title={t("k8s.alerts")}
+              query={{ data: alerts, error: null, loading: false }}
+              empty={t("alerts.none")}
+            />
+          )}
+          <DataTable
+            title={t("k8s.unhealthyPods")}
+            query={pods}
+            empty={t("k8s.allHealthy")}
+          />
         </Stack>
       </Section>
     </Stack>

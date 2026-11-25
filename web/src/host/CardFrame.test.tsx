@@ -18,8 +18,12 @@ function lampUi(light: EntityUi): void {
 
 beforeEach(() => {
   useHub.getState().setLocale("en");
-  const lamp = (id: string, on: boolean) => thing(id, { on }, { types: ["lamp.light"] });
-  for (const message of synced([lamp("lamp.on", true), lamp("lamp.off", false), lamp("lamp.gone", true)], [connection("lamp")])) {
+  const lamp = (id: string, on: boolean) =>
+    thing(id, { on }, { types: ["lamp.light"] });
+  for (const message of synced(
+    [lamp("lamp.on", true), lamp("lamp.off", false), lamp("lamp.gone", true)],
+    [connection("lamp")],
+  )) {
     useHub.getState().handle(message);
   }
   useHub.getState().handle(state("lamp.gone", { on: true }, "offline"));
@@ -28,9 +32,16 @@ beforeEach(() => {
 
 /** The card element of a framed entity, once its UI is in. */
 async function frame(id: string): Promise<HTMLElement> {
-  const { container } = render(<CardFrame entity={useHub.getState().entities[id]!} size={{ w: 3, h: 2 }} />);
+  const { container } = render(
+    <CardFrame
+      entity={useHub.getState().entities[id]!}
+      size={{ w: 3, h: 2 }}
+    />,
+  );
   const card = container.querySelector<HTMLElement>(`[data-card="${id}"]`)!;
-  await waitFor(() => expect(container.querySelector("[data-placeholder]")).not.toBeNull());
+  await waitFor(() =>
+    expect(container.querySelector("[data-placeholder]")).not.toBeNull(),
+  );
   return card;
 }
 
@@ -42,7 +53,9 @@ test("a light that is on tones its card with its colour and level", async () => 
   expect(card.style.getPropertyValue("--tone-on-dark")).toBe("255 128 0");
   expect(card.style.getPropertyValue("--tone-on-light")).toBe("232 116 0");
   expect(card.classList.contains("border-tone/30")).toBe(true);
-  expect(card.querySelectorAll('[aria-hidden="true"].bg-tone-wash')).toHaveLength(1);
+  expect(
+    card.querySelectorAll('[aria-hidden="true"].bg-tone-wash'),
+  ).toHaveLength(1);
   expect(card.querySelector("svg.text-tone")).not.toBeNull();
 });
 

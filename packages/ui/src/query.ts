@@ -29,10 +29,18 @@ export function useQuery(
   const { refresh } = options;
   // One string, so a new but equal `args` object does not start over.
   const key = JSON.stringify([target ?? null, op, args]);
-  const [state, setState] = useState<QueryState<unknown>>({ data: null, error: null, loading: true });
+  const [state, setState] = useState<QueryState<unknown>>({
+    data: null,
+    error: null,
+    loading: true,
+  });
 
   useEffect(() => {
-    const [target, op, args] = JSON.parse(key) as [string | null, string, object];
+    const [target, op, args] = JSON.parse(key) as [
+      string | null,
+      string,
+      object,
+    ];
     setState({ data: null, error: null, loading: true });
     if (!target) return;
     let alive = true;
@@ -57,11 +65,18 @@ export function useQuery(
         setState((s) => ({ data: s.data, error: message, loading: false }));
       }
       if (current() && refresh !== undefined) {
-        timer = setTimeout(() => void load(), Math.max(refresh, MIN_REFRESH_S) * 1000);
+        timer = setTimeout(
+          () => void load(),
+          Math.max(refresh, MIN_REFRESH_S) * 1000,
+        );
       }
     };
     const onVisible = () => {
-      if (document.visibilityState === "visible" && (refresh !== undefined || !started)) void load();
+      if (
+        document.visibilityState === "visible" &&
+        (refresh !== undefined || !started)
+      )
+        void load();
     };
 
     void load();

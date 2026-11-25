@@ -1,7 +1,18 @@
 // A media item's artwork through the media connection's image route, at a fixed width by
 // shape: posters for films and series, squares for music, wide frames for episodes and
 // backdrops. Without a running media connection it draws the item kind's icon.
-import { DiscIcon, FilmSlateIcon, FilmStripIcon, FolderIcon, MicrophoneIcon, MusicNotesIcon, PlaylistIcon, TelevisionIcon, UserIcon, type Icon as IconType } from "@phosphor-icons/react";
+import {
+  DiscIcon,
+  FilmSlateIcon,
+  FilmStripIcon,
+  FolderIcon,
+  MicrophoneIcon,
+  MusicNotesIcon,
+  PlaylistIcon,
+  TelevisionIcon,
+  UserIcon,
+  type Icon as IconType,
+} from "@phosphor-icons/react";
 import { cn } from "@shelter/sdk";
 import type { ReactNode } from "react";
 import { useImageUrl } from "../routes";
@@ -11,7 +22,11 @@ export type ArtShape = "poster" | "square" | "wide";
 /** `xs` is a search hit's. */
 export type ArtSize = "xs" | "sm" | "md" | "lg";
 
-export const ASPECT: Record<ArtShape, string> = { poster: "aspect-2/3", square: "aspect-square", wide: "aspect-video" };
+export const ASPECT: Record<ArtShape, string> = {
+  poster: "aspect-2/3",
+  square: "aspect-square",
+  wide: "aspect-video",
+};
 /** The art's width, for a tile's text to keep to. */
 export const ART_WIDTH: Record<ArtShape, Record<ArtSize, string>> = {
   poster: { xs: "w-7", sm: "w-16", md: "w-24", lg: "w-32" },
@@ -41,7 +56,8 @@ const KIND_ICON: Partial<Record<MediaItem["kind"], IconType>> = {
 
 /** The shape that suits an item's kind. */
 export function shapeOf(kind: MediaItem["kind"]): ArtShape {
-  if (kind === "movie" || kind === "series" || kind === "season") return "poster";
+  if (kind === "movie" || kind === "series" || kind === "season")
+    return "poster";
   if (kind === "episode" || kind === "video") return "wide";
   return "square";
 }
@@ -59,10 +75,21 @@ export interface MediaArtProps {
   fill?: boolean;
 }
 
-export function MediaArt({ item, shape = shapeOf(item.kind), size = "md", backdrop, overlay, fill }: MediaArtProps) {
+export function MediaArt({
+  item,
+  shape = shapeOf(item.kind),
+  size = "md",
+  backdrop,
+  overlay,
+  fill,
+}: MediaArtProps) {
   const ref = backdrop ? (item.backdrop ?? item.image) : item.image;
   // A grid's cell grows up to twice the size's width before another column fits.
-  const src = useImageUrl(item.source, ref, PIXELS[shape][size] * (fill ? 2 : 1));
+  const src = useImageUrl(
+    item.source,
+    ref,
+    PIXELS[shape][size] * (fill ? 2 : 1),
+  );
   const Fallback = KIND_ICON[item.kind] ?? MusicNotesIcon;
   return (
     <div
@@ -74,9 +101,19 @@ export function MediaArt({ item, shape = shapeOf(item.kind), size = "md", backdr
       )}
     >
       {src ? (
-        <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
+        <img
+          src={src}
+          alt=""
+          loading="lazy"
+          className="h-full w-full object-cover"
+        />
       ) : (
-        <Fallback className={size === "xs" ? "h-4 w-4" : size === "sm" ? "h-5 w-5" : "h-8 w-8"} aria-hidden />
+        <Fallback
+          className={
+            size === "xs" ? "h-4 w-4" : size === "sm" ? "h-5 w-5" : "h-8 w-8"
+          }
+          aria-hidden
+        />
       )}
       {overlay ? <div className="absolute inset-0">{overlay}</div> : null}
     </div>

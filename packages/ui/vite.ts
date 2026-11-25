@@ -41,7 +41,10 @@ interface UiManifest {
 }
 
 /** The whole Vite config for a plugin UI rooted at `root` (the plugin's `ui/` folder). */
-export function pluginUi(root: string, options: PluginUiOptions = {}): UserConfig {
+export function pluginUi(
+  root: string,
+  options: PluginUiOptions = {},
+): UserConfig {
   return {
     root,
     base: "./", // files are served under /plugins/<plugin>/ui/; imports between them stay relative
@@ -86,11 +89,22 @@ function manifest(pages: readonly UiPage[]): Plugin {
     name: "shelter:ui-manifest",
     apply: "build",
     generateBundle(_, bundle) {
-      const entry = Object.values(bundle).find((f) => f.type === "chunk" && f.isEntry);
+      const entry = Object.values(bundle).find(
+        (f) => f.type === "chunk" && f.isEntry,
+      );
       if (!entry || entry.type !== "chunk") this.error("no entry chunk");
       const css = [...(entry.viteMetadata?.importedCss ?? [])];
-      const out: UiManifest = { entry: entry.fileName, css, sdk: SDK_MAJOR, pages };
-      this.emitFile({ type: "asset", fileName: "manifest.json", source: JSON.stringify(out, null, 2) + "\n" });
+      const out: UiManifest = {
+        entry: entry.fileName,
+        css,
+        sdk: SDK_MAJOR,
+        pages,
+      };
+      this.emitFile({
+        type: "asset",
+        fileName: "manifest.json",
+        source: JSON.stringify(out, null, 2) + "\n",
+      });
     },
   };
 }

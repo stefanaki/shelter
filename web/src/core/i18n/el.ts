@@ -9,7 +9,8 @@ export const el: Record<MessageKey, string> = {
   "pair.title": "Σύζευξη συσκευής",
   "pair.approveNeedsOwner":
     "Για να εγκρίνετε άλλη συσκευή, αυτό το κινητό πρέπει πρώτα να συζευχθεί ως ιδιοκτήτης. Κάντε τη σύζευξη παρακάτω· η σελίδα έγκρισης ανοίγει μετά.",
-  "pair.scan": "Ζητήστε από τον ιδιοκτήτη να σαρώσει αυτόν τον κωδικό με το κινητό του",
+  "pair.scan":
+    "Ζητήστε από τον ιδιοκτήτη να σαρώσει αυτόν τον κωδικό με το κινητό του",
   "pair.orEnter": "ή να εισαγάγει τον κωδικό στις Ρυθμίσεις → Σύζευξη",
   "pair.waiting": "Αναμονή για έγκριση…",
   "pair.denied": "Το αίτημα απορρίφθηκε.",
@@ -27,7 +28,8 @@ export const el: Record<MessageKey, string> = {
   "approve.deny": "Απόρριψη",
   "approve.done": "Η συσκευή {name} συνδέθηκε ως {role}.",
   "approve.denied": "Το αίτημα απορρίφθηκε.",
-  "approve.notFound": "Δεν υπάρχει εκκρεμές αίτημα με αυτόν τον κωδικό. Ίσως έληξε.",
+  "approve.notFound":
+    "Δεν υπάρχει εκκρεμές αίτημα με αυτόν τον κωδικό. Ίσως έληξε.",
   "approve.ownersOnly": "Μόνο ένας ιδιοκτήτης μπορεί να εγκρίνει συσκευές.",
   "approve.back": "Επιστροφή στην αρχική",
 
@@ -43,7 +45,8 @@ export const el: Record<MessageKey, string> = {
   "settings.add": "Προσθήκη",
   "settings.plugin": "Πρόσθετο",
   "settings.connectionId": "Αναγνωριστικό",
-  "settings.connectionIdHint": "Πεζά, όπως tapo_office. Αφήστε το κενό για το επόμενο ελεύθερο.",
+  "settings.connectionIdHint":
+    "Πεζά, όπως tapo_office. Αφήστε το κενό για το επόμενο ελεύθερο.",
   "settings.pending": "Αναμένουν σύζευξη",
   "settings.noPending": "Καμία συσκευή δεν περιμένει.",
   "settings.clients": "Συζευγμένες συσκευές",
@@ -71,7 +74,8 @@ export const el: Record<MessageKey, string> = {
   "settings.pluginGone": "Το πρόσθετό της δεν είναι εγκατεστημένο.",
   "settings.guests": "Τι βλέπουν οι επισκέπτες",
   "settings.guestsTitle": "Τι βλέπουν οι επισκέπτες από {name}",
-  "settings.guestsText": "Δείξτε μια οντότητα στους επισκέπτες, κρύψτε τη, ή αφήστε την όπως την όρισε το πρόσθετο.",
+  "settings.guestsText":
+    "Δείξτε μια οντότητα στους επισκέπτες, κρύψτε τη, ή αφήστε την όπως την όρισε το πρόσθετο.",
   "settings.guestsFor": "Επισκέπτες και {name}",
   "settings.guestsPlugin": "Επιλογή πρόσθετου",
   "settings.guestsShown": "Φαίνεται",
@@ -82,11 +86,13 @@ export const el: Record<MessageKey, string> = {
   "settings.noClients": "Καμία συζευγμένη συσκευή.",
   "settings.revokeNamed": "Αφαίρεση {name}",
   "settings.revokeTitle": "Αφαίρεση {name};",
-  "settings.revokeText": "Θα πρέπει να γίνει ξανά σύζευξη για να χρησιμοποιήσει τον κόμβο.",
+  "settings.revokeText":
+    "Θα πρέπει να γίνει ξανά σύζευξη για να χρησιμοποιήσει τον κόμβο.",
   "settings.approveCode": "Κωδικός {code}",
   "settings.deviceName": "Όνομα",
   "settings.setupDone": "Έγινε: {action}",
-  "settings.setupBadUrl": "{action}: το πρόσθετο έδωσε διεύθυνση που δεν είναι ιστοσελίδα.",
+  "settings.setupBadUrl":
+    "{action}: το πρόσθετο έδωσε διεύθυνση που δεν είναι ιστοσελίδα.",
 
   "nav.home": "Αρχική",
   "nav.settings": "Ρυθμίσεις",
@@ -97,11 +103,13 @@ export const el: Record<MessageKey, string> = {
   "dashboard.edit": "Επεξεργασία του πίνακα",
   "dashboard.done": "Τέλος",
   "dashboard.add": "Προσθήκη καρτών",
-  "dashboard.empty": "Δεν υπάρχουν κάρτες. Επεξεργαστείτε τον πίνακα για να προσθέσετε.",
+  "dashboard.empty":
+    "Δεν υπάρχουν κάρτες. Επεξεργαστείτε τον πίνακα για να προσθέσετε.",
   "dashboard.reset": "Επαναφορά διάταξης",
   "dashboard.resetDone": "Η διάταξη επανήλθε",
   "dashboard.undo": "Αναίρεση",
-  "dashboard.keys": "Τα βέλη μετακινούν την κάρτα. Shift και ένα βέλος αλλάζουν το μέγεθός της.",
+  "dashboard.keys":
+    "Τα βέλη μετακινούν την κάρτα. Shift και ένα βέλος αλλάζουν το μέγεθός της.",
   "catalog.title": "Κάρτες",
   "catalog.search": "Αναζήτηση",
   "catalog.new": "Νέο",
@@ -212,11 +220,14 @@ export const el: Record<MessageKey, string> = {
 
   "push.title": "Ειδοποιήσεις",
   "push.here": "Σε αυτό το τηλέφωνο",
-  "push.hint": "Οι αυτοματισμοί μπορούν να στείλουν ειδοποίηση εδώ (το βήμα «notify.push»).",
+  "push.hint":
+    "Οι αυτοματισμοί μπορούν να στείλουν ειδοποίηση εδώ (το βήμα «notify.push»).",
   "push.test": "Δοκιμαστική",
   "push.testText": "Δοκιμή: οι ειδοποιήσεις λειτουργούν.",
   "push.sent": "Στάλθηκε. Θα εμφανιστεί σε λίγο.",
-  "push.denied": "Οι ειδοποιήσεις είναι μπλοκαρισμένες για αυτόν τον ιστότοπο. Επιτρέψτε τες στις ρυθμίσεις του browser.",
-  "push.insecure": "Οι ειδοποιήσεις θέλουν τη διεύθυνση https του κόμβου (του tailnet)· αυτή η σελίδα είναι σε απλό http.",
+  "push.denied":
+    "Οι ειδοποιήσεις είναι μπλοκαρισμένες για αυτόν τον ιστότοπο. Επιτρέψτε τες στις ρυθμίσεις του browser.",
+  "push.insecure":
+    "Οι ειδοποιήσεις θέλουν τη διεύθυνση https του κόμβου (του tailnet)· αυτή η σελίδα είναι σε απλό http.",
   "push.unsupported": "Αυτός ο browser δεν δέχεται ειδοποιήσεις.",
 };

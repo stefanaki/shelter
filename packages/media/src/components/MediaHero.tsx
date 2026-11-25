@@ -22,18 +22,33 @@ export function MediaHero({ item, onSelect, children }: MediaHeroProps) {
   const Title = onSelect ? "span" : "h1";
   const body = (
     <>
-      {src ? <img src={src} alt="" className="absolute left-0 top-0 h-full w-full object-cover" /> : null}
+      {src ? (
+        <img
+          src={src}
+          alt=""
+          className="absolute left-0 top-0 h-full w-full object-cover"
+        />
+      ) : null}
       <span className="absolute inset-x-0 bottom-0 h-full bg-linear-to-t from-background via-background/60 to-transparent" />
       <span className="relative flex w-full min-w-0 flex-col gap-1 p-4 md:p-6">
         <Title className="truncate text-2xl font-semibold">{item.title}</Title>
-        {item.subtitle ? <span className="truncate text-sm text-muted-foreground">{item.subtitle}</span> : null}
+        {item.subtitle ? (
+          <span className="truncate text-sm text-muted-foreground">
+            {item.subtitle}
+          </span>
+        ) : null}
         {children}
       </span>
     </>
   );
-  const box = "relative flex aspect-video w-full min-w-0 shrink-0 items-end overflow-hidden rounded-xl bg-muted text-left md:aspect-4/1";
+  const box =
+    "relative flex aspect-video w-full min-w-0 shrink-0 items-end overflow-hidden rounded-xl bg-muted text-left md:aspect-4/1";
   return onSelect ? (
-    <button type="button" onClick={() => onSelect(item)} className={cn(box, FOCUS_RING)}>
+    <button
+      type="button"
+      onClick={() => onSelect(item)}
+      className={cn(box, FOCUS_RING)}
+    >
       {body}
     </button>
   ) : (

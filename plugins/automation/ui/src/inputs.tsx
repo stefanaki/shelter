@@ -8,7 +8,12 @@ import type { Scalar } from "./types.gen";
 
 /** A label over its control (given the id to take), with a hint under it, which an error
  * replaces. */
-export function Labelled(props: { label: string; hint?: string; error?: string; children(id: string): ReactNode }) {
+export function Labelled(props: {
+  label: string;
+  hint?: string;
+  error?: string;
+  children(id: string): ReactNode;
+}) {
   const id = useId();
   return (
     <Stack gap={1.5}>
@@ -54,12 +59,20 @@ export function NumberInput(props: {
       inputMode={props.integer ? "numeric" : "decimal"}
       value={text}
       // Kept as typed ("4,5") when it reads as the stored value.
-      onBlur={() => parseNumber(text) !== props.value && setText(String(props.value))}
+      onBlur={() =>
+        parseNumber(text) !== props.value && setText(String(props.value))
+      }
       onChange={(e) => {
         setText(e.target.value);
         const typed = parseNumber(e.target.value);
         if (typed === null) return;
-        const n = Math.min(props.max ?? Infinity, Math.max(props.min ?? -Infinity, props.integer ? Math.round(typed) : typed));
+        const n = Math.min(
+          props.max ?? Infinity,
+          Math.max(
+            props.min ?? -Infinity,
+            props.integer ? Math.round(typed) : typed,
+          ),
+        );
         setSent(String(n));
         props.onChange(n);
       }}

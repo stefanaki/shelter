@@ -12,7 +12,8 @@ import { MobileApp } from "./App";
 
 exposeSharedModules();
 // Dev server: plugin UIs from source, hot-reloading. Not in production builds.
-if (import.meta.env.DEV) void import("../host/sources").then((m) => m.loadSourceUis());
+if (import.meta.env.DEV)
+  void import("../host/sources").then((m) => m.loadSourceUis());
 followThemeColor();
 if (import.meta.env.PROD) registerWorker();
 startHub();

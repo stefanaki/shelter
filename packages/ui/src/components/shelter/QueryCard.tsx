@@ -27,33 +27,61 @@ function kindOf(data: unknown): string {
   return typeof data;
 }
 
-function isKind<K extends QueryData["kind"]>(data: unknown, kind: K): data is DataOf<K> {
+function isKind<K extends QueryData["kind"]>(
+  data: unknown,
+  kind: K,
+): data is DataOf<K> {
   return kindOf(data) === kind;
 }
 
 /** The query's state with its data checked against `kind`: `useQuery` passes on the result
  * as the hub sent it. */
-function ofKind<K extends QueryData["kind"]>(query: QueryState<unknown>, kind: K): QueryState<DataOf<K>> {
+function ofKind<K extends QueryData["kind"]>(
+  query: QueryState<unknown>,
+  kind: K,
+): QueryState<DataOf<K>> {
   const { data, error, loading } = query;
-  if (loading || (data === null && error !== null)) return { data: null, error, loading };
+  if (loading || (data === null && error !== null))
+    return { data: null, error, loading };
   if (isKind(data, kind)) return { data, error, loading };
-  return { data: null, error: `expected ${kind} data, got ${kindOf(data)}`, loading };
+  return {
+    data: null,
+    error: `expected ${kind} data, got ${kindOf(data)}`,
+    loading,
+  };
 }
 
-export function QueryCard<K extends QueryData["kind"]>({ title, query, kind, empty, isEmpty, children }: QueryCardProps<K>) {
+export function QueryCard<K extends QueryData["kind"]>({
+  title,
+  query,
+  kind,
+  empty,
+  isEmpty,
+  children,
+}: QueryCardProps<K>) {
   const t = useSdkT();
   const { data, error, loading } = ofKind(query, kind);
   let body: ReactNode;
   if (loading) body = <LoadingState />;
-  else if (data === null) body = <ErrorState title={t("query.failed")} message={error} />;
-  else if (isEmpty(data)) body = <p className="text-sm text-muted-foreground">{empty ?? t("query.empty")}</p>;
+  else if (data === null)
+    body = <ErrorState title={t("query.failed")} message={error} />;
+  else if (isEmpty(data))
+    body = (
+      <p className="text-sm text-muted-foreground">
+        {empty ?? t("query.empty")}
+      </p>
+    );
   else body = children(data);
   return (
     <Card className="flex min-w-0 flex-col gap-3 p-4">
       <div className="flex min-w-0 items-baseline justify-between gap-2">
         <h3 className="truncate text-sm font-medium">{title}</h3>
         {/* The last good data stays on screen while a later call fails. */}
-        {data !== null && error ? <span className="shrink-0 text-xs text-muted-foreground">{t("query.failed")}</span> : null}
+        {data !== null && error ? (
+          <span className="shrink-0 text-xs text-muted-foreground">
+            {t("query.failed")}
+          </span>
+        ) : null}
       </div>
       {body}
     </Card>

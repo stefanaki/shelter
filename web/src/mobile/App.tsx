@@ -1,10 +1,30 @@
 // The shell on phones and desktops: pairing, the splash, then the frame around the view the
 // route names.
-import { ListCache, ListCacheContext, MediaClientContext, useMediaConnection, type MediaClient } from "@shelter/media";
-import { EmptyState, MD_UP, Page, PageRouteContext, useMediaQuery, type PageRoute } from "@shelter/sdk";
+import {
+  ListCache,
+  ListCacheContext,
+  MediaClientContext,
+  useMediaConnection,
+  type MediaClient,
+} from "@shelter/media";
+import {
+  EmptyState,
+  MD_UP,
+  Page,
+  PageRouteContext,
+  useMediaQuery,
+  type PageRoute,
+} from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { SignpostIcon } from "@phosphor-icons/react";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { useStore } from "zustand";
 import { Chat, ChatActions } from "../chat/Chat";
 import { historyMarks, type HistoryMarks } from "../core/history";
@@ -40,7 +60,8 @@ export function MobileApp() {
   if (status === "unpaired") {
     // Someone scanned another device's QR with a phone that isn't paired: say why they
     // see a pairing screen instead of the approve page.
-    const note = route.name === "approve" ? t("pair.approveNeedsOwner") : undefined;
+    const note =
+      route.name === "approve" ? t("pair.approveNeedsOwner") : undefined;
     return <PairingScreen onPaired={reconnect} note={note} />;
   }
   if (!everOnline) return <Splash />;
@@ -61,7 +82,11 @@ interface Memory {
 }
 
 export function Shell({ route }: { route: Route }) {
-  const [memory] = useState<Memory>(() => ({ marks: historyMarks(), scroll: new Map(), lists: new Map() }));
+  const [memory] = useState<Memory>(() => ({
+    marks: historyMarks(),
+    scroll: new Map(),
+    lists: new Map(),
+  }));
   useEffect(() => memory.marks.start(), [memory]);
   return (
     <OpenConnectionPageContext.Provider value={openPage}>
@@ -80,8 +105,15 @@ export function Shell({ route }: { route: Route }) {
 function ForMedia({ children }: { children: ReactNode }) {
   const connection = useHub((s) => mediaConnection(s.connections));
   const ownPlayer = useStore(screenClient.state, (s) => s.player);
-  const client = useMemo<MediaClient>(() => ({ connection, ownPlayer }), [connection, ownPlayer]);
-  return <MediaClientContext.Provider value={client}>{children}</MediaClientContext.Provider>;
+  const client = useMemo<MediaClient>(
+    () => ({ connection, ownPlayer }),
+    [connection, ownPlayer],
+  );
+  return (
+    <MediaClientContext.Provider value={client}>
+      {children}
+    </MediaClientContext.Provider>
+  );
 }
 
 function openPage(connection: string, page: string, path: string[] = []): void {
@@ -91,7 +123,10 @@ function openPage(connection: string, page: string, path: string[] = []): void {
 
 function ShellFrame({ route, memory }: { route: Route; memory: Memory }) {
   const nav = useNav(route);
-  const mark = useSyncExternalStore(memory.marks.subscribe, memory.marks.current);
+  const mark = useSyncExternalStore(
+    memory.marks.subscribe,
+    memory.marks.current,
+  );
   const main = useRef<HTMLDivElement | null>(null);
   useScrollMemory(main, mark.key, memory.scroll);
   const title = useTitle(route);
@@ -148,7 +183,9 @@ function useCloseDetailOnRoute(route: Route): void {
 function useTitle(route: Route): string {
   const t = useHub((s) => s.t);
   const locale = useHub((s) => s.locale);
-  const page = useHub((s) => (route.name === "page" ? s.pages.find((p) => p.id === route.id) : undefined));
+  const page = useHub((s) =>
+    route.name === "page" ? s.pages.find((p) => p.id === route.id) : undefined,
+  );
   switch (route.name) {
     case "approve":
       return t("approve.title");
@@ -213,7 +250,15 @@ function NotFound() {
   );
 }
 
-function PluginPage({ id, path, memory }: { id: string; path: string[]; memory: Memory }) {
+function PluginPage({
+  id,
+  path,
+  memory,
+}: {
+  id: string;
+  path: string[];
+  memory: Memory;
+}) {
   const t = useHub((s) => s.t);
   const page = useHub((s) => s.pages.find((p) => p.id === id));
   // One string, so an equal path keeps the route; JSON, as a part may hold a "/".
@@ -223,13 +268,18 @@ function PluginPage({ id, path, memory }: { id: string; path: string[]; memory: 
       path: JSON.parse(key) as string[],
       href: (to) => href({ name: "page", id, path: to }),
       navigate: (to) => navigate({ name: "page", id, path: to }),
-      replace: (to) => memory.marks.replace(href({ name: "page", id, path: to })),
-      back: (fallback) => memory.marks.back(href({ name: "page", id, path: fallback })),
+      replace: (to) =>
+        memory.marks.replace(href({ name: "page", id, path: to })),
+      back: (fallback) =>
+        memory.marks.back(href({ name: "page", id, path: fallback })),
     }),
     [id, key, memory],
   );
   const lists = listCache(memory, id);
-  if (!page) return <p className="p-6 text-center text-muted-foreground">{t("home.empty")}</p>;
+  if (!page)
+    return (
+      <p className="p-6 text-center text-muted-foreground">{t("home.empty")}</p>
+    );
   return (
     <Page>
       <PageRouteContext.Provider value={route}>

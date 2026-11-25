@@ -9,11 +9,22 @@ interface Bounds {
   below?: number | null;
 }
 
-export function rangeText(t: SdkT, { min, max, above = null, below = null }: Bounds): string | null {
+export function rangeText(
+  t: SdkT,
+  { min, max, above = null, below = null }: Bounds,
+): string | null {
   if (min !== null && max !== null) return t("form.between", { min, max });
   const parts = [
-    min !== null ? t("form.atLeast", { min }) : above !== null ? t("form.moreThan", { min: above }) : null,
-    max !== null ? t("form.atMost", { max }) : below !== null ? t("form.lessThan", { max: below }) : null,
+    min !== null
+      ? t("form.atLeast", { min })
+      : above !== null
+        ? t("form.moreThan", { min: above })
+        : null,
+    max !== null
+      ? t("form.atMost", { max })
+      : below !== null
+        ? t("form.lessThan", { max: below })
+        : null,
   ].filter((part) => part !== null);
   return parts.length ? parts.join(", ") : null;
 }

@@ -42,7 +42,11 @@ const ItemSchema = z.object({
 
 const DashboardSchema = z.object({
   version: z.literal(1),
-  layouts: z.object({ lg: z.array(ItemSchema).optional(), md: z.array(ItemSchema).optional(), sm: z.array(ItemSchema).optional() }),
+  layouts: z.object({
+    lg: z.array(ItemSchema).optional(),
+    md: z.array(ItemSchema).optional(),
+    sm: z.array(ItemSchema).optional(),
+  }),
   known: z.array(z.string()),
 });
 
@@ -63,27 +67,48 @@ export function breakpointFor(width: number): Breakpoint {
 }
 
 /** A size within the type's bounds and the breakpoint's columns. */
-export function clampSize(w: number, h: number, sizes: CardSizes, columns: number): { w: number; h: number } {
-  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+export function clampSize(
+  w: number,
+  h: number,
+  sizes: CardSizes,
+  columns: number,
+): { w: number; h: number } {
+  const clamp = (v: number, lo: number, hi: number) =>
+    Math.max(lo, Math.min(hi, v));
   const maxW = Math.min(sizes.max[0], columns);
-  return { w: clamp(w, Math.min(sizes.min[0], maxW), maxW), h: clamp(h, sizes.min[1], sizes.max[1]) };
+  return {
+    w: clamp(w, Math.min(sizes.min[0], maxW), maxW),
+    h: clamp(h, sizes.min[1], sizes.max[1]),
+  };
 }
 
 const overlaps = (a: Item, b: { x: number; y: number; w: number; h: number }) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 /** The first free spot for a `w`×`h` card, row by row, left to right. */
-function firstFree(items: Item[], w: number, h: number, columns: number): { x: number; y: number } {
+function firstFree(
+  items: Item[],
+  w: number,
+  h: number,
+  columns: number,
+): { x: number; y: number } {
   const width = Math.min(w, columns);
   for (let y = 0; ; y++) {
     for (let x = 0; x + width <= columns; x++) {
-      if (!items.some((it) => overlaps(it, { x, y, w: width, h }))) return { x, y };
+      if (!items.some((it) => overlaps(it, { x, y, w: width, h })))
+        return { x, y };
     }
   }
 }
 
 /** Places `entity` at the first free spot. */
-export function addItem(items: Item[], entity: string, w: number, h: number, columns: number): Item[] {
+export function addItem(
+  items: Item[],
+  entity: string,
+  w: number,
+  h: number,
+  columns: number,
+): Item[] {
   const at = firstFree(items, w, h, columns);
   return [...items, { entity, ...at, w: Math.min(w, columns), h }];
 }
@@ -92,7 +117,12 @@ export function addItem(items: Item[], entity: string, w: number, h: number, col
 export function firstRun(offers: Offer[]): Dashboard {
   let lg: Item[] = [];
   for (const { entity, sizes } of offers) {
-    const { w, h } = clampSize(sizes.default[0], sizes.default[1], sizes, COLUMNS.lg);
+    const { w, h } = clampSize(
+      sizes.default[0],
+      sizes.default[1],
+      sizes,
+      COLUMNS.lg,
+    );
     lg = addItem(lg, entity, w, h, COLUMNS.lg);
   }
   return { version: 1, layouts: { lg }, known: offers.map((o) => o.entity) };
@@ -101,10 +131,16 @@ export function firstRun(offers: Offer[]): Dashboard {
 /** The layout of `bp`: its own, or one made from the next wider breakpoint that has one. The
  * cards keep their reading order and flow left to right, row after row, with their widths
  * clamped to the columns. */
-export function layoutFor(dashboard: Dashboard, bp: Breakpoint, offers: Offer[]): Item[] {
+export function layoutFor(
+  dashboard: Dashboard,
+  bp: Breakpoint,
+  offers: Offer[],
+): Item[] {
   const own = dashboard.layouts[bp];
   if (own) return own;
-  const wider = BREAKPOINTS.slice(0, BREAKPOINTS.indexOf(bp)).reverse().find((b) => dashboard.layouts[b]);
+  const wider = BREAKPOINTS.slice(0, BREAKPOINTS.indexOf(bp))
+    .reverse()
+    .find((b) => dashboard.layouts[b]);
   const source = wider ? (dashboard.layouts[wider] ?? []) : [];
   const sizes = new Map(offers.map((o) => [o.entity, o.sizes]));
   const reading = [...source].sort((a, b) => a.y - b.y || a.x - b.x);
@@ -115,7 +151,9 @@ export function layoutFor(dashboard: Dashboard, bp: Breakpoint, offers: Offer[])
   let rowHeight = 0;
   for (const it of reading) {
     const bounds = sizes.get(it.entity);
-    const { w, h } = bounds ? clampSize(it.w, it.h, bounds, columns) : { w: Math.min(it.w, columns), h: it.h };
+    const { w, h } = bounds
+      ? clampSize(it.w, it.h, bounds, columns)
+      : { w: Math.min(it.w, columns), h: it.h };
     if (x + w > columns) {
       x = 0;
       y += rowHeight;
@@ -129,13 +167,19 @@ export function layoutFor(dashboard: Dashboard, bp: Breakpoint, offers: Offer[])
 }
 
 /** Offered entities the person has not seen yet. */
-export function newEntities(dashboard: Dashboard, offers: Offer[]): Set<string> {
+export function newEntities(
+  dashboard: Dashboard,
+  offers: Offer[],
+): Set<string> {
   const known = new Set(dashboard.known);
   return new Set(offers.map((o) => o.entity).filter((e) => !known.has(e)));
 }
 
 /** Items whose entity is offered now (drawn), and the rest (kept, drawn only while editing). */
-export function splitMissing(items: Item[], offers: Offer[]): { present: Item[]; missing: Item[] } {
+export function splitMissing(
+  items: Item[],
+  offers: Offer[],
+): { present: Item[]; missing: Item[] } {
   const offered = new Set(offers.map((o) => o.entity));
   return {
     present: items.filter((it) => offered.has(it.entity)),

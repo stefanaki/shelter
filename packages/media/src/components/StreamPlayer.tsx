@@ -2,13 +2,25 @@
 // picture alike. The file engine (file.ts) loads the file or its HLS transcode; the live
 // engine (stream.ts) tries WebRTC, then MSE, then MJPEG while `active`. Callers see one
 // `Playback` and one handle, whichever engine plays.
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import {
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type Ref,
+} from "react";
 import { useMediaConnection } from "../client";
 import { playFile, setAudio, setSubtitle } from "../file";
-import { useLive, type PlayerStream, type StreamMethod, type StreamStatus } from "../stream";
+import {
+  useLive,
+  type PlayerStream,
+  type StreamMethod,
+  type StreamStatus,
+} from "../stream";
 import type { FileStream, LiveStream } from "../types.gen";
 
-export type PlaybackState = "idle" | "starting" | "buffering" | "playing" | "paused" | "ended" | "failed";
+export type PlaybackState =
+  "idle" | "starting" | "buffering" | "playing" | "paused" | "ended" | "failed";
 
 export interface Playback {
   state: PlaybackState;
@@ -22,7 +34,14 @@ export interface Playback {
   method: StreamMethod | null;
 }
 
-export const IDLE: Playback = { state: "idle", position: null, duration: null, error: null, blocked: false, method: null };
+export const IDLE: Playback = {
+  state: "idle",
+  position: null,
+  duration: null,
+  error: null,
+  blocked: false,
+  method: null,
+};
 
 export interface StreamPlayerHandle {
   /** Null while a live picture comes as MJPEG (an <img>). */
@@ -50,7 +69,11 @@ export interface StreamPlayerProps {
 }
 
 export function StreamPlayer({ stream, ...props }: StreamPlayerProps) {
-  return stream.kind === "live" ? <LivePicture stream={stream} {...props} /> : <FilePicture stream={stream} {...props} />;
+  return stream.kind === "live" ? (
+    <LivePicture stream={stream} {...props} />
+  ) : (
+    <FilePicture stream={stream} {...props} />
+  );
 }
 
 /** The latest value of a prop, for effects that must not restart when it changes. */
@@ -68,9 +91,19 @@ function finite(n: number): number | null {
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
-type PictureProps<S extends PlayerStream> = Omit<StreamPlayerProps, "stream"> & { stream: S };
+type PictureProps<S extends PlayerStream> = Omit<
+  StreamPlayerProps,
+  "stream"
+> & { stream: S };
 
-function FilePicture({ stream, muted = false, className, onPlayback, onShape, ref }: PictureProps<FileStream>) {
+function FilePicture({
+  stream,
+  muted = false,
+  className,
+  onPlayback,
+  onShape,
+  ref,
+}: PictureProps<FileStream>) {
   const video = useRef<HTMLVideoElement | null>(null);
   const [attempt, setAttempt] = useState(0);
   const report = useLatest(onPlayback);
@@ -80,13 +113,22 @@ function FilePicture({ stream, muted = false, className, onPlayback, onShape, re
     const v = video.current;
     if (!v) return;
     const abort = new AbortController();
-    let now: Playback = { ...IDLE, state: "starting", position: stream.start ?? 0, duration: stream.duration ?? null };
+    let now: Playback = {
+      ...IDLE,
+      state: "starting",
+      position: stream.start ?? 0,
+      duration: stream.duration ?? null,
+    };
     const emit = (change: Partial<Playback>) => {
       now = { ...now, ...change };
       report.current?.(now);
     };
     const fail = (error: string) => emit({ state: "failed", error });
-    const where = () => emit({ position: finite(v.currentTime), duration: finite(v.duration) ?? stream.duration ?? null });
+    const where = () =>
+      emit({
+        position: finite(v.currentTime),
+        duration: finite(v.duration) ?? stream.duration ?? null,
+      });
     const shape = () => {
       const ratio = shapeOf(v.videoWidth, v.videoHeight);
       if (ratio) shaped.current?.(ratio);
@@ -108,7 +150,10 @@ function FilePicture({ stream, muted = false, className, onPlayback, onShape, re
       ["timeupdate", where],
       ["seeked", where],
       ["ended", () => emit({ state: "ended" })],
-      ["error", () => fail(v.error?.message || `media error ${v.error?.code ?? "?"}`)],
+      [
+        "error",
+        () => fail(v.error?.message || `media error ${v.error?.code ?? "?"}`),
+      ],
     ];
     for (const [name, on] of listeners) v.addEventListener(name, on);
     emit({});
@@ -116,13 +161,18 @@ function FilePicture({ stream, muted = false, className, onPlayback, onShape, re
       () => {
         if (abort.signal.aborted) return;
         v.play().catch((err: unknown) => {
-          if (!abort.signal.aborted && err instanceof DOMException && err.name === "NotAllowedError") {
+          if (
+            !abort.signal.aborted &&
+            err instanceof DOMException &&
+            err.name === "NotAllowedError"
+          ) {
             emit({ state: "paused", blocked: true });
           }
         });
       },
       (err: unknown) => {
-        if (!abort.signal.aborted) fail(err instanceof Error ? err.message : String(err));
+        if (!abort.signal.aborted)
+          fail(err instanceof Error ? err.message : String(err));
       },
     );
     return () => {
@@ -156,15 +206,35 @@ function FilePicture({ stream, muted = false, className, onPlayback, onShape, re
   return (
     <video ref={video} className={className} playsInline>
       {subtitles.map((s) => (
-        <track key={s.id} data-id={s.id} kind="subtitles" src={s.url ?? undefined} label={s.label} srcLang={s.language ?? undefined} />
+        <track
+          key={s.id}
+          data-id={s.id}
+          kind="subtitles"
+          src={s.url ?? undefined}
+          label={s.label}
+          srcLang={s.language ?? undefined}
+        />
       ))}
     </video>
   );
 }
 
-const LIVE_STATE: Record<StreamStatus, PlaybackState> = { idle: "idle", starting: "starting", live: "playing", failed: "failed" };
+const LIVE_STATE: Record<StreamStatus, PlaybackState> = {
+  idle: "idle",
+  starting: "starting",
+  live: "playing",
+  failed: "failed",
+};
 
-function LivePicture({ stream, active = true, muted = true, className, onPlayback, onShape, ref }: PictureProps<LiveStream>) {
+function LivePicture({
+  stream,
+  active = true,
+  muted = true,
+  className,
+  onPlayback,
+  onShape,
+  ref,
+}: PictureProps<LiveStream>) {
   const s = useLive(useMediaConnection(), stream.stream_source, active);
   const report = useLatest(onPlayback);
   const measure = (width: number, height: number) => {
@@ -173,7 +243,12 @@ function LivePicture({ stream, active = true, muted = true, className, onPlaybac
   };
 
   useEffect(() => {
-    report.current?.({ ...IDLE, state: LIVE_STATE[s.status], error: s.error, method: s.method });
+    report.current?.({
+      ...IDLE,
+      state: LIVE_STATE[s.status],
+      error: s.error,
+      method: s.method,
+    });
   }, [s.status, s.error, s.method, report]);
 
   useEffect(() => {
@@ -205,8 +280,12 @@ function LivePicture({ stream, active = true, muted = true, className, onPlaybac
           autoPlay
           playsInline
           disablePictureInPicture
-          onLoadedMetadata={(e) => measure(e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
-          onResize={(e) => measure(e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
+          onLoadedMetadata={(e) =>
+            measure(e.currentTarget.videoWidth, e.currentTarget.videoHeight)
+          }
+          onResize={(e) =>
+            measure(e.currentTarget.videoWidth, e.currentTarget.videoHeight)
+          }
         />
       )}
       {s.mjpeg && (
@@ -216,7 +295,10 @@ function LivePicture({ stream, active = true, muted = true, className, onPlaybac
           alt=""
           className={className}
           onLoad={(e) => {
-            measure(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight);
+            measure(
+              e.currentTarget.naturalWidth,
+              e.currentTarget.naturalHeight,
+            );
             s.mjpeg?.onLoad();
           }}
           onError={s.mjpeg.onError}

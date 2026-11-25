@@ -1,8 +1,19 @@
 // The agent connection's side of the fake hub: the `chat` channel's status with the saved runs,
 // a scripted run for each request, and the history operations, which are for owners. The saved runs outlive a socket, as
 // the hub's store does.
-import type { AgentEvent, AgentRunOut, AgentStatus, ConversationOut, Fact } from "../src/core/agent.gen";
-import type { ChannelMessage, HubMessage, JsonValue, Role } from "../../packages/ui/src/wire.gen";
+import type {
+  AgentEvent,
+  AgentRunOut,
+  AgentStatus,
+  ConversationOut,
+  Fact,
+} from "../src/core/agent.gen";
+import type {
+  ChannelMessage,
+  HubMessage,
+  JsonValue,
+  Role,
+} from "../../packages/ui/src/wire.gen";
 import { NOW, type Answer } from "./admin";
 
 export const AGENT_CHANNEL = "agent.chat";
@@ -16,10 +27,25 @@ const CONFIRM_ID = 41;
 export const DROP = "Drop the line";
 
 const CONVERSATIONS: ConversationOut[] = [
-  { id: SESSION, client: "c1", client_name: "Test device", created_at: NOW - 7200, last_at: NOW - 7000, title: "Dim the lights for a film", runs: 2 },
+  {
+    id: SESSION,
+    client: "c1",
+    client_name: "Test device",
+    created_at: NOW - 7200,
+    last_at: NOW - 7000,
+    title: "Dim the lights for a film",
+    runs: 2,
+  },
 ];
 
-const FACTS: Fact[] = [{ id: "1", text: "The cat is called Miso and must not be let onto the balcony at night", created_at: NOW - 86400, run: null }];
+const FACTS: Fact[] = [
+  {
+    id: "1",
+    text: "The cat is called Miso and must not be let onto the balcony at night",
+    created_at: NOW - 86400,
+    run: null,
+  },
+];
 
 const OPERATIONS: Record<string, JsonValue> = {
   "agent.facts": FACTS,
@@ -46,9 +72,18 @@ const EMPTY: Omit<AgentEvent, "run" | "event"> = {
   text: null,
 };
 
-const TURN_OFF = { call: "c1", target: "fixture.desk", op: "fixture.light.set", args: { on: false } };
+const TURN_OFF = {
+  call: "c1",
+  target: "fixture.desk",
+  op: "fixture.light.set",
+  args: { on: false },
+};
 
-export function savedRun(id: string, request: string, extra: Partial<AgentRunOut> = {}): AgentRunOut {
+export function savedRun(
+  id: string,
+  request: string,
+  extra: Partial<AgentRunOut> = {},
+): AgentRunOut {
   return {
     id,
     session: SESSION,
@@ -84,13 +119,36 @@ export class FakeAgent {
   }
 
   /** A socket's side of the channel: `send` to the client, `drop` to close its socket. */
-  socket(send: (message: HubMessage) => void, drop: () => void): (message: ChannelMessage) => void {
+  socket(
+    send: (message: HubMessage) => void,
+    drop: () => void,
+  ): (message: ChannelMessage) => void {
     let opened = false;
     let waiting: { run: string; request: string } | null = null;
-    const event = (run: string, kind: AgentEvent["event"], extra: Partial<AgentEvent> = {}, id: number | null = null) =>
-      send({ type: "channel", channel: AGENT_CHANNEL, id, ...EMPTY, run, event: kind, ...extra });
+    const event = (
+      run: string,
+      kind: AgentEvent["event"],
+      extra: Partial<AgentEvent> = {},
+      id: number | null = null,
+    ) =>
+      send({
+        type: "channel",
+        channel: AGENT_CHANNEL,
+        id,
+        ...EMPTY,
+        run,
+        event: kind,
+        ...extra,
+      });
     const status = () => {
-      const body: AgentStatus = { event: "status", available: true, reason: null, model: "qwen3:14b", session: this.session, runs: this.runs };
+      const body: AgentStatus = {
+        event: "status",
+        available: true,
+        reason: null,
+        model: "qwen3:14b",
+        session: this.session,
+        runs: this.runs,
+      };
       send({ type: "channel", channel: AGENT_CHANNEL, ...body });
     };
     const finish = (outcome: "ok" | "cancelled", answer: string) => {
@@ -109,8 +167,14 @@ export class FakeAgent {
       }
       if (message.reply === CONFIRM_ID && waiting) {
         const approved = message.approve === true;
-        event(waiting.run, "step", { ...TURN_OFF, status: approved ? "ok" : "denied" });
-        finish("ok", approved ? "The desk lamp is off." : "I left the desk lamp on.");
+        event(waiting.run, "step", {
+          ...TURN_OFF,
+          status: approved ? "ok" : "denied",
+        });
+        finish(
+          "ok",
+          approved ? "The desk lamp is off." : "I left the desk lamp on.",
+        );
         return;
       }
       if (message.do === "cancel") return finish("cancelled", "");
@@ -123,8 +187,18 @@ export class FakeAgent {
       const run = `live${++this.seq}`;
       const request = String(message.text);
       this.session ??= SESSION;
-      event(run, "started", { request: String(message.request), session: this.session });
-      send({ type: "channel", channel: OTHER_CHANNEL, ...EMPTY, run, event: "text", text: "Not for the chat." });
+      event(run, "started", {
+        request: String(message.request),
+        session: this.session,
+      });
+      send({
+        type: "channel",
+        channel: OTHER_CHANNEL,
+        ...EMPTY,
+        run,
+        event: "text",
+        text: "Not for the chat.",
+      });
       if (request === DROP) {
         // A closed socket cancels its run, which the agent saves.
         this.runs.push(savedRun(run, request, { outcome: "cancelled" }));
@@ -132,14 +206,26 @@ export class FakeAgent {
         return;
       }
       waiting = { run, request };
-      event(run, "confirm", { ...TURN_OFF, description: "Turn off the desk lamp" }, CONFIRM_ID);
+      event(
+        run,
+        "confirm",
+        { ...TURN_OFF, description: "Turn off the desk lamp" },
+        CONFIRM_ID,
+      );
     };
   }
 
   /** The answer to one of the agent connection's operations; null for one it lacks. */
   call(op: string, role: Role): Answer | null {
     if (!(op in OPERATIONS)) return null;
-    if (role !== "owner") return { error: { code: "permission_denied", message: `${op} is for owners`, issues: [] } };
+    if (role !== "owner")
+      return {
+        error: {
+          code: "permission_denied",
+          message: `${op} is for owners`,
+          issues: [],
+        },
+      };
     return { result: OPERATIONS[op] ?? null };
   }
 }

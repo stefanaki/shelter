@@ -2,7 +2,14 @@
 import { TrashIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useState } from "react";
 import type { ClientOut } from "@shelter/sdk";
-import { ConfirmDialog, IconButton, intlTag, List, ListRow, Section } from "@shelter/sdk";
+import {
+  ConfirmDialog,
+  IconButton,
+  intlTag,
+  List,
+  ListRow,
+  Section,
+} from "@shelter/sdk";
 import { adminQuery } from "../../core/admin";
 import { useHub } from "../../core/hub";
 import { notifyConnection } from "../../core/push";
@@ -37,13 +44,18 @@ export function Devices() {
 
   const when = (ts: number | null) =>
     ts
-      ? new Intl.DateTimeFormat(intlTag(locale), { dateStyle: "medium", timeStyle: "short" }).format(new Date(ts * 1000))
+      ? new Intl.DateTimeFormat(intlTag(locale), {
+          dateStyle: "medium",
+          timeStyle: "short",
+        }).format(new Date(ts * 1000))
       : t("settings.never");
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <Section title={t("settings.clients")}>
-        {clients?.length === 0 ? <Nothing>{t("settings.noClients")}</Nothing> : null}
+        {clients?.length === 0 ? (
+          <Nothing>{t("settings.noClients")}</Nothing>
+        ) : null}
         {clients?.length ? (
           <List label={t("settings.clients")}>
             {clients.map((c) => (
@@ -53,7 +65,11 @@ export function Devices() {
                 meta={`${t(`role.${c.role}`)} · ${c.id === me?.id ? t("settings.thisDevice") : t("settings.lastSeen", { when: when(c.last_seen_at) })}`}
                 actions={
                   c.id === me?.id ? null : (
-                    <IconButton icon={TrashIcon} label={t("settings.revokeNamed", { name: c.name })} onClick={() => ask(c)} />
+                    <IconButton
+                      icon={TrashIcon}
+                      label={t("settings.revokeNamed", { name: c.name })}
+                      onClick={() => ask(c)}
+                    />
                   )
                 }
               />

@@ -9,7 +9,13 @@ export const SCREEN_CHANNEL = "media.screen";
 
 export const HELLO: HelloMessage = {
   type: "hello",
-  client: { id: "c1", name: "Phone", role: "owner", created_at: 0, last_seen_at: null },
+  client: {
+    id: "c1",
+    name: "Phone",
+    role: "owner",
+    created_at: 0,
+    last_seen_at: null,
+  },
   version: "3",
   locale: "en",
 };
@@ -25,22 +31,53 @@ export const STREAM: FileStream = {
     { id: "2", label: "AC3" },
   ],
   audio_track: "1",
-  subtitles: [{ id: "3", label: "English", url: "/c/media/stream/jellyfin.library/Videos/f1/3.vtt" }],
+  subtitles: [
+    {
+      id: "3",
+      label: "English",
+      url: "/c/media/stream/jellyfin.library/Videos/f1/3.vtt",
+    },
+  ],
   subtitle: "3",
-  item: { id: "jellyfin.library:item:f1", source: "jellyfin.library", kind: "movie", title: "The 400 Blows", subtitle: "1959" },
+  item: {
+    id: "jellyfin.library:item:f1",
+    source: "jellyfin.library",
+    kind: "movie",
+    title: "The 400 Blows",
+    subtitle: "1959",
+  },
   transcoded: false,
   session: null,
 };
 
-export const LIVE: LiveStream = { kind: "live", stream_source: "webcam.desk", title: "Desk" };
+export const LIVE: LiveStream = {
+  kind: "live",
+  stream_source: "webcam.desk",
+  title: "Desk",
+};
 
 /** A request from the media connection on its screen channel, as the socket delivers it. */
-export function request(id: number, command: string, body: Record<string, unknown> = {}) {
-  return { type: "channel", channel: SCREEN_CHANNEL, id, command, ...body } as const;
+export function request(
+  id: number,
+  command: string,
+  body: Record<string, unknown> = {},
+) {
+  return {
+    type: "channel",
+    channel: SCREEN_CHANNEL,
+    id,
+    command,
+    ...body,
+  } as const;
 }
 
 export function fakeVideo() {
-  const tracks = [{ dataset: { id: "3" } as DOMStringMap, track: { mode: "disabled" as TextTrackMode } }];
+  const tracks = [
+    {
+      dataset: { id: "3" } as DOMStringMap,
+      track: { mode: "disabled" as TextTrackMode },
+    },
+  ];
   const audio = [{ enabled: true }, { enabled: false }];
   const v: VideoLike = {
     currentTime: 0,

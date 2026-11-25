@@ -17,7 +17,13 @@ beforeEach(() => {
   });
   useHub.getState().setLocale("en");
   useHub.setState({
-    client: { id: "c1", name: "phone", role: "owner", created_at: 1, last_seen_at: null },
+    client: {
+      id: "c1",
+      name: "phone",
+      role: "owner",
+      created_at: 1,
+      last_seen_at: null,
+    },
     pending: null,
   });
 });
@@ -31,19 +37,35 @@ test("waits for the pending requests, then approves one with the chosen role", a
   fireEvent.click(await screen.findByText("Owner"));
   fireEvent.click(screen.getByText("Approve"));
 
-  await waitFor(() => expect(calls).toEqual([{ target: "pairing", op: "pairing.approve", args: { code: "123456", role: "owner" } }]));
+  await waitFor(() =>
+    expect(calls).toEqual([
+      {
+        target: "pairing",
+        op: "pairing.approve",
+        args: { code: "123456", role: "owner" },
+      },
+    ]),
+  );
   expect(await screen.findByText(/LG TV/)).toBeTruthy();
 });
 
 test("a code no longer pending says so", async () => {
   useHub.setState({ pending: [] });
   render(<Approve code="654321" />);
-  expect(await screen.findByText("No pending request with this code. It may have expired.")).toBeTruthy();
+  expect(
+    await screen.findByText(
+      "No pending request with this code. It may have expired.",
+    ),
+  ).toBeTruthy();
 });
 
 test("denying sends the code", async () => {
   useHub.setState({ pending: [REQUEST] });
   render(<Approve code="123456" />);
   fireEvent.click(screen.getByText("Deny"));
-  await waitFor(() => expect(calls).toEqual([{ target: "pairing", op: "pairing.deny", args: { code: "123456" } }]));
+  await waitFor(() =>
+    expect(calls).toEqual([
+      { target: "pairing", op: "pairing.deny", args: { code: "123456" } },
+    ]),
+  );
 });

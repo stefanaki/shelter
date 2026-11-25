@@ -3,9 +3,23 @@
 // `@shelter/media`'s StreamPlayer. Its bar holds the player's own controls (SeekBar,
 // PlayerControls, tracks), which act through the hub as on any player. The keys, the play button a blocked start
 // needs and the lock screen act on the <video> at once; its reports tell the hub.
-import { IDLE_PLAYBACK, PlayerControls, SeekBar, StreamPlayer, type Playback, type StreamPlayerHandle } from "@shelter/media";
+import {
+  IDLE_PLAYBACK,
+  PlayerControls,
+  SeekBar,
+  StreamPlayer,
+  type Playback,
+  type StreamPlayerHandle,
+} from "@shelter/media";
 import { IconButton, Spinner } from "@shelter/sdk";
-import { ArrowsInIcon, ArrowsOutIcon, PlayIcon, SpeakerHighIcon, SpeakerXIcon, XIcon } from "@phosphor-icons/react";
+import {
+  ArrowsInIcon,
+  ArrowsOutIcon,
+  PlayIcon,
+  SpeakerHighIcon,
+  SpeakerXIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { screenClient, useHub } from "../core/hub";
@@ -50,7 +64,8 @@ function Overlay({ playing }: { playing: Playing }) {
   // Progress for the source between the events, as the TV does.
   useEffect(() => {
     const timer = setInterval(() => {
-      if (player.current?.video && !player.current.video.paused) screenClient.report();
+      if (player.current?.video && !player.current.video.paused)
+        screenClient.report();
     }, REPORT_MS);
     return () => clearInterval(timer);
   }, []);
@@ -66,13 +81,21 @@ function Overlay({ playing }: { playing: Playing }) {
   };
   const skip = (by: number) => {
     const video = player.current?.video;
-    if (video && stream.kind !== "live") player.current?.seek(Math.max(0, video.currentTime + by));
+    if (video && stream.kind !== "live")
+      player.current?.seek(Math.max(0, video.currentTime + by));
   };
   useKeys({ toggle, skip, close });
-  useMediaSession(playing, { toggle, skip, close, play: () => player.current?.play(), pause: () => player.current?.pause() });
+  useMediaSession(playing, {
+    toggle,
+    skip,
+    close,
+    play: () => player.current?.play(),
+    pause: () => player.current?.pause(),
+  });
 
   useEffect(() => {
-    const sync = () => setFull(document.fullscreenElement === document.documentElement);
+    const sync = () =>
+      setFull(document.fullscreenElement === document.documentElement);
     document.addEventListener("fullscreenchange", sync);
     return () => document.removeEventListener("fullscreenchange", sync);
   }, []);
@@ -80,15 +103,20 @@ function Overlay({ playing }: { playing: Playing }) {
     // The whole page, which the player covers: menus and tooltips portal to the body, and
     // the browser shows nothing outside the full-screen element.
     const el = document.documentElement;
-    if (typeof el.requestFullscreen === "function" && document.fullscreenEnabled !== false) {
+    if (
+      typeof el.requestFullscreen === "function" &&
+      document.fullscreenEnabled !== false
+    ) {
       void el.requestFullscreen().catch(() => undefined);
       return;
     }
-    const video = player.current?.video as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+    const video = player.current?.video as
+      (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
     video?.webkitEnterFullscreen?.(); // an iPhone: its own player
   };
 
-  const waiting = playback.state === "starting" || playback.state === "buffering";
+  const waiting =
+    playback.state === "starting" || playback.state === "buffering";
   return (
     <div
       role="dialog"
@@ -99,8 +127,16 @@ function Overlay({ playing }: { playing: Playing }) {
       onPointerMove={bar.show}
       onPointerDown={bar.show}
     >
-      <StreamPlayer ref={player} stream={stream} muted={muted} className="absolute inset-0 size-full object-contain" onPlayback={onPlayback} />
-      {waiting && !playback.blocked && <Spinner className="absolute inset-0 m-auto size-12" />}
+      <StreamPlayer
+        ref={player}
+        stream={stream}
+        muted={muted}
+        className="absolute inset-0 size-full object-contain"
+        onPlayback={onPlayback}
+      />
+      {waiting && !playback.blocked && (
+        <Spinner className="absolute inset-0 m-auto size-12" />
+      )}
       {playback.blocked && (
         <button
           type="button"
@@ -112,14 +148,23 @@ function Overlay({ playing }: { playing: Playing }) {
         </button>
       )}
       {playback.state === "failed" && (
-        <p role="alert" className="absolute inset-x-4 top-1/2 text-center text-sm">
+        <p
+          role="alert"
+          className="absolute inset-x-4 top-1/2 text-center text-sm"
+        >
           {t("player.failed", { error: playback.error ?? "" })}
         </p>
       )}
-      <div className={`relative flex items-start gap-3 bg-linear-to-b from-background/80 to-transparent p-4 transition-opacity ${bar.shown ? "opacity-100" : "opacity-0"}`}>
+      <div
+        className={`relative flex items-start gap-3 bg-linear-to-b from-background/80 to-transparent p-4 transition-opacity ${bar.shown ? "opacity-100" : "opacity-0"}`}
+      >
         <div className="flex min-w-0 flex-1 flex-col">
           <h2 className="truncate text-lg font-semibold">{title}</h2>
-          {item?.subtitle && <p className="truncate text-sm text-muted-foreground">{item.subtitle}</p>}
+          {item?.subtitle && (
+            <p className="truncate text-sm text-muted-foreground">
+              {item.subtitle}
+            </p>
+          )}
         </div>
         {stream.kind === "live" && (
           <IconButton
@@ -136,7 +181,12 @@ function Overlay({ playing }: { playing: Playing }) {
           variant="ghost"
           onClick={full ? () => void document.exitFullscreen?.() : enterFull}
         />
-        <IconButton icon={XIcon} label={t("player.close")} variant="ghost" onClick={close} />
+        <IconButton
+          icon={XIcon}
+          label={t("player.close")}
+          variant="ghost"
+          onClick={close}
+        />
       </div>
       <div className="flex-1" />
       {entity && (

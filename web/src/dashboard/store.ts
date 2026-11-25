@@ -72,7 +72,13 @@ export const useDashboard = create<DashboardState>()((set, get) => {
   };
   const put = (items: Item[]) => {
     const { dashboard, breakpoint } = get();
-    if (dashboard) set({ dashboard: { ...dashboard, layouts: { ...dashboard.layouts, [breakpoint]: items } } });
+    if (dashboard)
+      set({
+        dashboard: {
+          ...dashboard,
+          layouts: { ...dashboard.layouts, [breakpoint]: items },
+        },
+      });
   };
   return {
     dashboard: null,
@@ -87,7 +93,9 @@ export const useDashboard = create<DashboardState>()((set, get) => {
     done: (offers) => {
       const { dashboard } = get();
       if (!dashboard) return set({ editing: false, catalogOpen: false });
-      const known = [...new Set([...dashboard.known, ...offers.map((o) => o.entity)])];
+      const known = [
+        ...new Set([...dashboard.known, ...offers.map((o) => o.entity)]),
+      ];
       const next = { ...dashboard, known };
       write(next);
       set({ dashboard: next, editing: false, catalogOpen: false });
@@ -97,10 +105,20 @@ export const useDashboard = create<DashboardState>()((set, get) => {
     add: (offer, offers, at) => {
       const items = current(offers).filter((it) => it.entity !== offer.entity);
       const columns = COLUMNS[get().breakpoint];
-      const { w, h } = clampSize(offer.sizes.default[0], offer.sizes.default[1], offer.sizes, columns);
-      put(at ? [...items, { entity: offer.entity, x: at.x, y: at.y, w, h }] : addItem(items, offer.entity, w, h, columns));
+      const { w, h } = clampSize(
+        offer.sizes.default[0],
+        offer.sizes.default[1],
+        offer.sizes,
+        columns,
+      );
+      put(
+        at
+          ? [...items, { entity: offer.entity, x: at.x, y: at.y, w, h }]
+          : addItem(items, offer.entity, w, h, columns),
+      );
     },
-    remove: (entity, offers) => put(current(offers).filter((it) => it.entity !== entity)),
+    remove: (entity, offers) =>
+      put(current(offers).filter((it) => it.entity !== entity)),
     reset: (offers) => {
       const before = current(offers);
       put(layoutFor(firstRun(offers), get().breakpoint, offers));
@@ -111,5 +129,10 @@ export const useDashboard = create<DashboardState>()((set, get) => {
 
 /** Tests: forget the dashboard read from storage. */
 export function resetDashboard(): void {
-  useDashboard.setState({ dashboard: null, breakpoint: "lg", editing: false, catalogOpen: false });
+  useDashboard.setState({
+    dashboard: null,
+    breakpoint: "lg",
+    editing: false,
+    catalogOpen: false,
+  });
 }

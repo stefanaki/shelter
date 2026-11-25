@@ -5,7 +5,12 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useHub } from "../core/hub";
 import { bundle, connection, synced, thing } from "../core/testing";
 import { LOAD_TIMEOUT_MS, setLocalUis } from "./loader";
-import { EntityCard, EntityDetail, OpenConnectionPageContext, PageSlot } from "./Slot";
+import {
+  EntityCard,
+  EntityDetail,
+  OpenConnectionPageContext,
+  PageSlot,
+} from "./Slot";
 
 function Rooms({ connection }: { connection: string }) {
   return <p>rooms of {connection}</p>;
@@ -37,7 +42,12 @@ const LAMP: PluginUi = {
   entities: {
     "lamp.light": {
       sizes: { min: [2, 2], default: [3, 2], max: [4, 4] },
-      card: ({ entity, size }) => (entity.state?.value?.on === null ? null : <p>card {entity.name} {size.w}×{size.h}</p>),
+      card: ({ entity, size }) =>
+        entity.state?.value?.on === null ? null : (
+          <p>
+            card {entity.name} {size.w}×{size.h}
+          </p>
+        ),
       detail: ({ entity }) => <p>detail {entity.name}</p>,
     },
     "lamp.switch": { card: () => <OpensRooms /> },
@@ -51,21 +61,45 @@ const LAMP: PluginUi = {
 
 const modules = (extra: Record<string, PluginUi> = {}) =>
   Object.fromEntries(
-    Object.entries({ lamp: LAMP, bare: {}, spot: {}, ...extra }).map(([plugin, ui]) => [plugin, () => Promise.resolve({ default: ui })]),
+    Object.entries({ lamp: LAMP, bare: {}, spot: {}, ...extra }).map(
+      ([plugin, ui]) => [plugin, () => Promise.resolve({ default: ui })],
+    ),
   );
 
 beforeEach(() => {
   useHub.getState().setLocale("en");
-  useHub.getState().handle({ type: "hello", client: { id: "c", name: "phone", role: "owner", created_at: 0, last_seen_at: null }, version: "3", locale: "en" });
+  useHub.getState().handle({
+    type: "hello",
+    client: {
+      id: "c",
+      name: "phone",
+      role: "owner",
+      created_at: 0,
+      last_seen_at: null,
+    },
+    version: "3",
+    locale: "en",
+  });
   const things = [
     thing("lamp.desk", { on: true }, { types: ["lamp.light"] }),
     thing("lamp.dark", { on: null }, { types: ["lamp.light"] }),
     thing("lamp.wall", {}, { types: ["lamp.switch"] }),
     thing("bare.box", { value: 7 }, { types: ["bare.box"] }),
-    thing("spot.pc", { state: "idle" }, { types: ["spot.player", "media.player"] }),
+    thing(
+      "spot.pc",
+      { state: "idle" },
+      { types: ["spot.player", "media.player"] },
+    ),
   ];
-  const connections = [connection("lamp", { ui: bundle("lamp", ["rooms", "garden", "cellar", "attic"]) }), connection("bare"), connection("spot")];
-  for (const message of synced(things, connections)) useHub.getState().handle(message);
+  const connections = [
+    connection("lamp", {
+      ui: bundle("lamp", ["rooms", "garden", "cellar", "attic"]),
+    }),
+    connection("bare"),
+    connection("spot"),
+  ];
+  for (const message of synced(things, connections))
+    useHub.getState().handle(message);
   setLocalUis(modules());
 });
 
@@ -93,14 +127,21 @@ test("an entity with no card of its own type draws its interface's, from @shelte
 });
 
 test("a card of the entity's own type wins over its interface's", async () => {
-  setLocalUis(modules({ spot: { entities: { "spot.player": { card: () => <p>spot's own</p> } } } }));
+  setLocalUis(
+    modules({
+      spot: { entities: { "spot.player": { card: () => <p>spot's own</p> } } },
+    }),
+  );
   render(<EntityCard entityId="spot.pc" />);
   expect(await screen.findByText("spot's own")).toBeTruthy();
 });
 
 test("a UI that fails to load leaves the type to the next UI that registers one", async () => {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
-  setLocalUis({ ...modules(), spot: () => Promise.reject(new Error("offline")) });
+  setLocalUis({
+    ...modules(),
+    spot: () => Promise.reject(new Error("offline")),
+  });
   render(<EntityCard entityId="spot.pc" />);
   expect(await screen.findByText("Nothing playing")).toBeTruthy();
 });
@@ -130,7 +171,11 @@ test("a detail is the plugin's detail", async () => {
 
 test("a detail without the plugin's detail is its card at the largest size", async () => {
   const light = LAMP.entities?.["lamp.light"];
-  setLocalUis(modules({ lamp: { entities: { "lamp.light": { ...light, detail: undefined } } } }));
+  setLocalUis(
+    modules({
+      lamp: { entities: { "lamp.light": { ...light, detail: undefined } } },
+    }),
+  );
   render(<EntityDetail entity={entity("lamp.desk")} close={() => undefined} />);
   expect(await screen.findByText("card lamp.desk 4×4")).toBeTruthy();
 });
@@ -158,7 +203,9 @@ test("a page is its plugin's view, for its connection", async () => {
 
 test("a page its plugin's UI does not draw is the shell's fallback", async () => {
   render(<PageSlot page={page("lamp.attic")} />);
-  expect(await screen.findByText("This page can't be shown right now.")).toBeTruthy();
+  expect(
+    await screen.findByText("This page can't be shown right now."),
+  ).toBeTruthy();
   expect(screen.getByRole("heading", { name: "attic" })).toBeTruthy();
 });
 

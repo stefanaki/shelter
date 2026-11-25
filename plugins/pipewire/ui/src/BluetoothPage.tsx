@@ -17,7 +17,11 @@ import {
 import { BluetoothIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useT, type MessageKey } from "./i18n";
-import type { BluetoothDevice, BluetoothState, PipewireOperations } from "./types.gen";
+import type {
+  BluetoothDevice,
+  BluetoothState,
+  PipewireOperations,
+} from "./types.gen";
 
 const pipewire = operations<PipewireOperations>();
 
@@ -34,7 +38,10 @@ function Devices({ entity }: { entity: Entity }) {
   const scanning = !!v?.scanning;
   const devices = v?.devices ?? [];
 
-  const scan = () => void pipewire.call(entity.id, "pipewire.bluetooth.scan", {}).catch(() => undefined);
+  const scan = () =>
+    void pipewire
+      .call(entity.id, "pipewire.bluetooth.scan", {})
+      .catch(() => undefined);
   const add = (device: BluetoothDevice) => {
     setAdding(device.address);
     void pipewire
@@ -54,14 +61,18 @@ function Devices({ entity }: { entity: Entity }) {
       }
     >
       <FieldDescription>{t("bt.hint")}</FieldDescription>
-      {devices.length === 0 && !scanning && <EmptyState icon={BluetoothIcon} title={t("bt.none")} />}
+      {devices.length === 0 && !scanning && (
+        <EmptyState icon={BluetoothIcon} title={t("bt.none")} />
+      )}
       <FieldGroup>
         {devices.map((d) => (
           <Field key={d.address} orientation="horizontal">
             <FieldContent>
               <FieldTitle>{d.name}</FieldTitle>
               <FieldDescription>
-                {[d.paired ? t("bt.paired") : null, t(signal(d.rssi))].filter(Boolean).join(" · ")}
+                {[d.paired ? t("bt.paired") : null, t(signal(d.rssi))]
+                  .filter(Boolean)
+                  .join(" · ")}
               </FieldDescription>
             </FieldContent>
             <Button size="sm" disabled={adding !== null} onClick={() => add(d)}>

@@ -5,15 +5,24 @@ import postcss from "postcss";
 import { describe, expect, it } from "vitest";
 import { CARDS } from "../src/host/toneInk";
 
-const theme = postcss.parse(readFileSync(join(import.meta.dirname, "..", "..", "packages", "ui", "src", "theme.css"), "utf8"));
+const theme = postcss.parse(
+  readFileSync(
+    join(import.meta.dirname, "..", "..", "packages", "ui", "src", "theme.css"),
+    "utf8",
+  ),
+);
 
 /** The custom properties a rule of the theme sets, by the rule's media query and selector. */
 function tokens(media: string | null, selector: string): string[] {
   const names: string[] = [];
   theme.walkRules(selector, (rule) => {
     const parent = rule.parent;
-    const query = parent?.type === "atrule" && "params" in parent ? String(parent.params) : null;
-    if (query === media) rule.walkDecls(/^--/, (decl) => void names.push(decl.prop));
+    const query =
+      parent?.type === "atrule" && "params" in parent
+        ? String(parent.params)
+        : null;
+    if (query === media)
+      rule.walkDecls(/^--/, (decl) => void names.push(decl.prop));
   });
   return names;
 }
@@ -32,32 +41,64 @@ describe("the theme", () => {
     const toned = ["--tone-wash", "--tone-ink", "--on", "--on-foreground"];
     expect(dark).toEqual(expect.arrayContaining(toned));
     expect(light).toEqual(expect.arrayContaining(toned));
-    expect(light.filter((name) => !dark.includes(name) && !tokens(null, ":root").includes(name))).toEqual([]);
+    expect(
+      light.filter(
+        (name) => !dark.includes(name) && !tokens(null, ":root").includes(name),
+      ),
+    ).toEqual([]);
   });
 
   it("has the cards a tone's ink is measured against", () => {
     const cards: Record<string, string> = {};
     theme.walkDecls("--card", (decl) => {
       const rule = decl.parent;
-      const query = rule?.parent?.type === "atrule" && "params" in rule.parent ? String(rule.parent.params) : "dark";
+      const query =
+        rule?.parent?.type === "atrule" && "params" in rule.parent
+          ? String(rule.parent.params)
+          : "dark";
       if (rule?.type === "rule") cards[query] = decl.value;
     });
     const rgb = (c: readonly number[]) => `rgb(${c.join(" ")})`;
-    expect(cards).toEqual({ dark: rgb(CARDS.dark), "(prefers-color-scheme: light)": rgb(CARDS.light) });
+    expect(cards).toEqual({
+      dark: rgb(CARDS.dark),
+      "(prefers-color-scheme: light)": rgb(CARDS.light),
+    });
   });
 });
 
 describe("the preset", () => {
-  const preset = postcss.parse(readFileSync(join(import.meta.dirname, "..", "..", "packages", "ui", "src", "tailwind.css"), "utf8"));
+  const preset = postcss.parse(
+    readFileSync(
+      join(
+        import.meta.dirname,
+        "..",
+        "..",
+        "packages",
+        "ui",
+        "src",
+        "tailwind.css",
+      ),
+      "utf8",
+    ),
+  );
   const colours: [string, string][] = [];
-  preset.walkAtRules("theme", (rule) => rule.walkDecls(/^--color-/, (decl) => void colours.push([decl.prop, decl.value])));
+  preset.walkAtRules("theme", (rule) =>
+    rule.walkDecls(
+      /^--color-/,
+      (decl) => void colours.push([decl.prop, decl.value]),
+    ),
+  );
 
   it("drops Tailwind's palette", () => {
     expect(colours[0]).toEqual(["--color-*", "initial"]);
   });
 
   it("maps the theme's colour tokens, each a whole colour in both schemes", () => {
-    const mapped = new Map(colours.slice(1).map(([prop, value]) => [prop, /^var\((--[\w-]+)\)$/.exec(value)?.[1]]));
+    const mapped = new Map(
+      colours
+        .slice(1)
+        .map(([prop, value]) => [prop, /^var\((--[\w-]+)\)$/.exec(value)?.[1]]),
+    );
     expect(mapped.get("--color-tone")).toBe("--tone-ink");
     mapped.delete("--color-tone");
     const tokens = [...mapped.values()];
@@ -67,13 +108,26 @@ describe("the preset", () => {
       const values: Record<string, string> = {};
       theme.walkRules(":root", (rule) => {
         const parent = rule.parent;
-        const query = parent?.type === "atrule" && "params" in parent ? String(parent.params) : null;
-        if (query === media) rule.walkDecls(/^--/, (decl) => void (values[decl.prop] = decl.value));
+        const query =
+          parent?.type === "atrule" && "params" in parent
+            ? String(parent.params)
+            : null;
+        if (query === media)
+          rule.walkDecls(
+            /^--/,
+            (decl) => void (values[decl.prop] = decl.value),
+          );
       });
-      return Object.entries(values).filter(([, value]) => /^(rgb\(|\d+ \d+ \d+$)/.test(value));
+      return Object.entries(values).filter(([, value]) =>
+        /^(rgb\(|\d+ \d+ \d+$)/.test(value),
+      );
     };
     const dark = colourTokens(null);
     expect(dark.map(([name]) => name).sort()).toEqual([...tokens].sort());
-    for (const [name, value] of [...dark, ...colourTokens("(prefers-color-scheme: light)")]) expect(value, name).toMatch(WHOLE);
+    for (const [name, value] of [
+      ...dark,
+      ...colourTokens("(prefers-color-scheme: light)"),
+    ])
+      expect(value, name).toMatch(WHOLE);
   });
 });

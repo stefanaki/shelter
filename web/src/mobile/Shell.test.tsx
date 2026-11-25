@@ -1,25 +1,74 @@
 import { LampIcon } from "@phosphor-icons/react";
 import { useOpenPage, type PluginUi } from "@shelter/sdk";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { useAgent, useConnectionForTests, useHub } from "../core/hub";
 import { parseRoute } from "../core/router";
-import { bundle, connection, state, synced, thing, type Thing } from "../core/testing";
+import {
+  bundle,
+  connection,
+  state,
+  synced,
+  thing,
+  type Thing,
+} from "../core/testing";
 import { resetDashboard } from "../dashboard/store";
 import { useDetail } from "../host/Detail";
 import { setLocalUis } from "../host/loader";
 import { Shell } from "./App";
 import { usePalette } from "./Palette";
 
-const DESK = thing("tapo.desk", { on: true }, { name: "Desk lamp", types: ["tapo.light"], guests: true });
-const MOVIE = thing("automation.movie_night", { triggers: 0, steps: 2 }, { name: "Movie night", types: ["automation.automation"], guests: true });
-const MORNING = thing("automation.morning", { triggers: 2, steps: 1 }, { name: "Morning", types: ["automation.automation"] });
-const CLUSTER = connection("k8s", { ui: { ...bundle("k8s"), pages: [{ id: "cluster", title: "Cluster", icon: "hard-drives", guests: true }] } });
+const DESK = thing(
+  "tapo.desk",
+  { on: true },
+  { name: "Desk lamp", types: ["tapo.light"], guests: true },
+);
+const MOVIE = thing(
+  "automation.movie_night",
+  { triggers: 0, steps: 2 },
+  { name: "Movie night", types: ["automation.automation"], guests: true },
+);
+const MORNING = thing(
+  "automation.morning",
+  { triggers: 2, steps: 1 },
+  { name: "Morning", types: ["automation.automation"] },
+);
+const CLUSTER = connection("k8s", {
+  ui: {
+    ...bundle("k8s"),
+    pages: [
+      { id: "cluster", title: "Cluster", icon: "hard-drives", guests: true },
+    ],
+  },
+});
 
-function hub(role: "owner" | "guest", things: Thing[] = [DESK, MOVIE], connections = [connection("tapo"), connection("automation"), CLUSTER]) {
+function hub(
+  role: "owner" | "guest",
+  things: Thing[] = [DESK, MOVIE],
+  connections = [connection("tapo"), connection("automation"), CLUSTER],
+) {
   act(() => {
-    useHub.getState().handle({ type: "hello", client: { id: "c1", name: "phone", role, created_at: 0, last_seen_at: null }, version: "1", locale: "en" });
-    for (const message of synced(things, connections)) useHub.getState().handle(message);
+    useHub.getState().handle({
+      type: "hello",
+      client: {
+        id: "c1",
+        name: "phone",
+        role,
+        created_at: 0,
+        last_seen_at: null,
+      },
+      version: "1",
+      locale: "en",
+    });
+    for (const message of synced(things, connections))
+      useHub.getState().handle(message);
   });
 }
 
@@ -41,8 +90,23 @@ const MEDIA = connection("media");
 const SPOTIFY = connection("spotify");
 
 function player(id: string, name: string, title: string | null): Thing {
-  const value = title === null ? { state: "idle" } : { state: "playing", item: { id: `${id}:t`, source: "spotify.library", kind: "track", title } };
-  return thing(id, value, { name, types: ["spotify.player", "media.player"], guests: true });
+  const value =
+    title === null
+      ? { state: "idle" }
+      : {
+          state: "playing",
+          item: {
+            id: `${id}:t`,
+            source: "spotify.library",
+            kind: "track",
+            title,
+          },
+        };
+  return thing(id, value, {
+    name,
+    types: ["spotify.player", "media.player"],
+    guests: true,
+  });
 }
 
 function media(things: Thing[], connections = [MEDIA, SPOTIFY]) {
@@ -51,32 +115,54 @@ function media(things: Thing[], connections = [MEDIA, SPOTIFY]) {
 
 describe("the mini-player", () => {
   test("shows the one playing player in a dock that opens its detail on the phone", () => {
-    media([player("spotify.pc", "Desk speakers", "So What"), player("spotify.tv", "TV", null)]);
+    media([
+      player("spotify.pc", "Desk speakers", "So What"),
+      player("spotify.tv", "TV", null),
+    ]);
     const { container } = render(<Shell route={parseRoute("#/settings")} />);
     const mini = container.querySelector<HTMLElement>("[data-mini-player]")!;
     expect(mini.textContent).toContain("So What");
-    expect(within(mini).queryByRole("button", { name: "Switch player" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Now playing: So What" }));
+    expect(
+      within(mini).queryByRole("button", { name: "Switch player" }),
+    ).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Now playing: So What" }),
+    );
     expect(useDetail.getState().entity).toBe("spotify.pc");
   });
 
   test("offers a switcher when two play", () => {
-    media([player("spotify.pc", "Desk speakers", "So What"), player("media.tv", "TV", "The 400 Blows")]);
+    media([
+      player("spotify.pc", "Desk speakers", "So What"),
+      player("media.tv", "TV", "The 400 Blows"),
+    ]);
     const { container } = render(<Shell route={parseRoute("#/settings")} />);
-    expect(container.querySelector("[data-mini-player]")?.getAttribute("data-mini-player")).toBe("spotify.pc");
+    expect(
+      container
+        .querySelector("[data-mini-player]")
+        ?.getAttribute("data-mini-player"),
+    ).toBe("spotify.pc");
     expect(screen.getByRole("button", { name: "Switch player" })).toBeTruthy();
   });
 
   test("names a camera a screen shows live", () => {
-    const camera = thing("media.tv", { state: "playing", stream_source: "webcam.desk", title: "Desk" }, { name: "TV", types: ["media.screen", "media.player"] });
+    const camera = thing(
+      "media.tv",
+      { state: "playing", stream_source: "webcam.desk", title: "Desk" },
+      { name: "TV", types: ["media.screen", "media.player"] },
+    );
     media([camera]);
     render(<Shell route={parseRoute("#/settings")} />);
-    expect(screen.getByRole("button", { name: "Now playing: Desk" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Now playing: Desk" }),
+    ).toBeTruthy();
   });
 
   test("is hidden in the chat, when nothing plays, and while no media connection runs", () => {
     media([player("spotify.pc", "Desk speakers", "So What")]);
-    const { container, rerender } = render(<Shell route={parseRoute("#/chat")} />);
+    const { container, rerender } = render(
+      <Shell route={parseRoute("#/chat")} />,
+    );
     expect(container.querySelector("[data-mini-player]")).toBeNull();
     media([player("spotify.pc", "Desk speakers", null)]);
     rerender(<Shell route={parseRoute("#/settings")} />);
@@ -90,18 +176,43 @@ describe("the mini-player", () => {
 describe("the mini-player from md", () => {
   beforeEach(() => {
     const wide = window.matchMedia("(min-width: 768px)");
-    vi.spyOn(window, "matchMedia").mockImplementation((query) => ({ ...wide, media: query, matches: query === "(min-width: 768px)" }));
+    vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      ...wide,
+      media: query,
+      matches: query === "(min-width: 768px)",
+    }));
   });
   afterEach(() => vi.restoreAllMocks());
 
   test("sits in the header and opens Now Playing in a popover, which Stop closes", () => {
-    media([thing("spotify.pc", { state: "playing", item: { id: "spotify.pc:t", source: "spotify.library", kind: "track", title: "So What" }, features: { stop: true } }, { name: "Desk speakers", types: ["spotify.player", "media.player"] })]);
+    media([
+      thing(
+        "spotify.pc",
+        {
+          state: "playing",
+          item: {
+            id: "spotify.pc:t",
+            source: "spotify.library",
+            kind: "track",
+            title: "So What",
+          },
+          features: { stop: true },
+        },
+        { name: "Desk speakers", types: ["spotify.player", "media.player"] },
+      ),
+    ]);
     render(<Shell route={parseRoute("#/settings")} />);
-    const mini = screen.getByRole("banner").querySelector<HTMLElement>("[data-mini-player]")!;
+    const mini = screen
+      .getByRole("banner")
+      .querySelector<HTMLElement>("[data-mini-player]")!;
     expect(mini.textContent).toContain("So What");
-    fireEvent.click(within(mini).getByRole("button", { name: "Now playing: So What" }));
+    fireEvent.click(
+      within(mini).getByRole("button", { name: "Now playing: So What" }),
+    );
     const popover = screen.getByRole("dialog", { name: "Desk speakers" });
-    expect(popover.querySelector("[data-now-playing='spotify.pc']")).toBeTruthy();
+    expect(
+      popover.querySelector("[data-now-playing='spotify.pc']"),
+    ).toBeTruthy();
     expect(useDetail.getState().entity).toBeNull();
     fireEvent.click(within(popover).getByRole("button", { name: "Stop" }));
     expect(screen.queryByRole("dialog", { name: "Desk speakers" })).toBeNull();
@@ -116,9 +227,14 @@ describe("the mini-player from md", () => {
 });
 
 describe("the command palette", () => {
-  const openPalette = () => fireEvent.keyDown(window, { key: "k", metaKey: true });
-  const search = (text: string) => fireEvent.change(screen.getByPlaceholderText(/Search pages/), { target: { value: text } });
-  const options = () => screen.queryAllByRole("option").map((o) => o.textContent);
+  const openPalette = () =>
+    fireEvent.keyDown(window, { key: "k", metaKey: true });
+  const search = (text: string) =>
+    fireEvent.change(screen.getByPlaceholderText(/Search pages/), {
+      target: { value: text },
+    });
+  const options = () =>
+    screen.queryAllByRole("option").map((o) => o.textContent);
 
   test("finds a page, an entity, whose detail it opens, and a scene", () => {
     hub("owner");
@@ -138,32 +254,56 @@ describe("the command palette", () => {
   test("tells a scene apart by its state, which arrives after the entities", () => {
     hub("owner", [DESK]);
     render(<Shell route={parseRoute("#/")} />);
-    const [sync] = synced([DESK, MOVIE, MORNING], [connection("tapo"), connection("automation"), CLUSTER]);
+    const [sync] = synced(
+      [DESK, MOVIE, MORNING],
+      [connection("tapo"), connection("automation"), CLUSTER],
+    );
     act(() => useHub.getState().handle(sync!));
     act(() => useHub.getState().handle(state(MOVIE.entity.id, MOVIE.value)));
-    act(() => useHub.getState().handle(state(MORNING.entity.id, MORNING.value)));
+    act(() =>
+      useHub.getState().handle(state(MORNING.entity.id, MORNING.value)),
+    );
     openPalette();
-    const group = (name: string) => within(screen.getByRole("group", { name })).queryAllByRole("option").map((o) => o.textContent);
+    const group = (name: string) =>
+      within(screen.getByRole("group", { name }))
+        .queryAllByRole("option")
+        .map((o) => o.textContent);
     expect(group("Scenes")).toEqual(["Movie night"]);
     expect(group("Devices")).toEqual(["Desk lamp", "Morning"]);
   });
 
   test("runs a scene and says so", async () => {
     const calls: unknown[] = [];
-    useConnectionForTests({ send: () => true, call: (target, op, args) => Promise.resolve(calls.push({ target, op, args }) && null) });
+    useConnectionForTests({
+      send: () => true,
+      call: (target, op, args) =>
+        Promise.resolve(calls.push({ target, op, args }) && null),
+    });
     hub("guest");
     render(<Shell route={parseRoute("#/")} />);
     openPalette();
     fireEvent.click(screen.getByRole("option", { name: "Movie night" }));
-    expect(calls).toEqual([{ target: "automation.movie_night", op: "automation.automation.run", args: {} }]);
-    await waitFor(() => expect(useHub.getState().notices.map((n) => n.text)).toContain("Ran Movie night"));
+    expect(calls).toEqual([
+      {
+        target: "automation.movie_night",
+        op: "automation.automation.run",
+        args: {},
+      },
+    ]);
+    await waitFor(() =>
+      expect(useHub.getState().notices.map((n) => n.text)).toContain(
+        "Ran Movie night",
+      ),
+    );
   });
 
   test("hides owner-only entries from a guest", () => {
     hub("guest");
     render(<Shell route={parseRoute("#/")} />);
     openPalette();
-    expect(options()).toEqual(expect.arrayContaining(["Home", "Cluster", "Desk lamp", "Movie night"]));
+    expect(options()).toEqual(
+      expect.arrayContaining(["Home", "Cluster", "Desk lamp", "Movie night"]),
+    );
     expect(options()).not.toContain("Settings");
     hub("owner");
     expect(options()).toContain("Settings");
@@ -171,7 +311,10 @@ describe("the command palette", () => {
 
   test("asks the assistant, for an owner while an agent connection runs", () => {
     const sent: unknown[] = [];
-    useConnectionForTests({ send: (message) => sent.push(message) > 0, call: () => Promise.resolve(null) });
+    useConnectionForTests({
+      send: (message) => sent.push(message) > 0,
+      call: () => Promise.resolve(null),
+    });
     const connections = [connection("tapo"), CLUSTER, connection("agent")];
     hub("guest", [DESK], connections);
     render(<Shell route={parseRoute("#/")} />);
@@ -180,24 +323,40 @@ describe("the command palette", () => {
     hub("owner");
     expect(options().some((o) => o?.startsWith("Ask"))).toBe(false);
     hub("owner", [DESK], connections);
-    expect(options()).toEqual(expect.arrayContaining(["Settings", "Ask the assistant"]));
+    expect(options()).toEqual(
+      expect.arrayContaining(["Settings", "Ask the assistant"]),
+    );
 
     search("dim the lights");
-    fireEvent.click(screen.getByRole("option", { name: "Ask “dim the lights”" }));
+    fireEvent.click(
+      screen.getByRole("option", { name: "Ask “dim the lights”" }),
+    );
     expect(location.hash).toBe("#/chat");
-    expect(sent).toEqual([expect.objectContaining({ channel: "agent.chat", do: "ask", text: "dim the lights" })]);
-    expect(useAgent.getState().turns.map((t) => t.request)).toEqual(["dim the lights"]);
+    expect(sent).toEqual([
+      expect.objectContaining({
+        channel: "agent.chat",
+        do: "ask",
+        text: "dim the lights",
+      }),
+    ]);
+    expect(useAgent.getState().turns.map((t) => t.request)).toEqual([
+      "dim the lights",
+    ]);
   });
 
   test("draws an entity with the icon of its entry", async () => {
-    const Tapo: PluginUi = { entities: { "tapo.light": { icon: () => LampIcon } } };
+    const Tapo: PluginUi = {
+      entities: { "tapo.light": { icon: () => LampIcon } },
+    };
     setLocalUis({ tapo: () => Promise.resolve({ default: Tapo }) });
     hub("owner");
     render(<Shell route={parseRoute("#/settings")} />);
     openPalette();
     search("desk");
     const option = screen.getByRole("option", { name: "Desk lamp" });
-    await waitFor(() => expect(option.querySelector("svg")?.innerHTML).toBe(lampSvg()));
+    await waitFor(() =>
+      expect(option.querySelector("svg")?.innerHTML).toBe(lampSvg()),
+    );
   });
 });
 
@@ -210,18 +369,32 @@ function lampSvg(): string {
 }
 
 test("a card opens its connection's page at a place in it, closing the detail it is in", async () => {
-  const Tapo: PluginUi = { entities: { "tapo.light": { card: () => <OpenButton /> } } };
+  const Tapo: PluginUi = {
+    entities: { "tapo.light": { card: () => <OpenButton /> } },
+  };
   setLocalUis({ tapo: () => Promise.resolve({ default: Tapo }) });
   hub("owner");
   render(<Shell route={parseRoute("#/settings")} />);
   act(() => useDetail.getState().open("tapo.desk"));
-  fireEvent.click(await within(await screen.findByRole("dialog")).findByRole("button", { name: "open" }));
+  fireEvent.click(
+    await within(await screen.findByRole("dialog")).findByRole("button", {
+      name: "open",
+    }),
+  );
   expect(location.hash).toBe("#/page/tapo.cluster/pods");
   expect(useDetail.getState().entity).toBeNull();
 });
 
 test("the detail opens once the plugin's UI is in, at the entry's size", async () => {
-  const Tapo: PluginUi = { entities: { "tapo.light": { card: () => null, detail: () => <p>full controls</p>, detailSize: "fixed" } } };
+  const Tapo: PluginUi = {
+    entities: {
+      "tapo.light": {
+        card: () => null,
+        detail: () => <p>full controls</p>,
+        detailSize: "fixed",
+      },
+    },
+  };
   setLocalUis({ tapo: () => Promise.resolve({ default: Tapo }) });
   hub("owner");
   render(<Shell route={parseRoute("#/settings")} />);
@@ -240,7 +413,9 @@ function OpenButton() {
 
 test("a detail closes when the view under it changes (Back)", () => {
   hub("owner");
-  const { rerender } = render(<Shell route={parseRoute("#/page/k8s.cluster/pod/web%201")} />);
+  const { rerender } = render(
+    <Shell route={parseRoute("#/page/k8s.cluster/pod/web%201")} />,
+  );
   act(() => useDetail.getState().open("tapo.desk"));
   rerender(<Shell route={parseRoute("#/")} />);
   expect(useDetail.getState().entity).toBeNull();
@@ -248,32 +423,59 @@ test("a detail closes when the view under it changes (Back)", () => {
 
 test("a page shows its title in the header, with its connection's when another shows it too", () => {
   hub("owner");
-  const { rerender } = render(<Shell route={parseRoute("#/page/k8s.cluster")} />);
-  expect(within(screen.getByRole("banner")).getByRole("heading").textContent).toBe("Cluster");
-  const second = connection("k8s_lab", { name: "Lab", plugin: "k8s", ui: CLUSTER.ui });
+  const { rerender } = render(
+    <Shell route={parseRoute("#/page/k8s.cluster")} />,
+  );
+  expect(
+    within(screen.getByRole("banner")).getByRole("heading").textContent,
+  ).toBe("Cluster");
+  const second = connection("k8s_lab", {
+    name: "Lab",
+    plugin: "k8s",
+    ui: CLUSTER.ui,
+  });
   act(() => {
-    for (const message of synced([DESK], [connection("tapo"), CLUSTER, second])) useHub.getState().handle(message);
+    for (const message of synced([DESK], [connection("tapo"), CLUSTER, second]))
+      useHub.getState().handle(message);
   });
   rerender(<Shell route={parseRoute("#/page/k8s_lab.cluster")} />);
-  expect(within(screen.getByRole("banner")).getByRole("heading").textContent).toBe("Cluster: Lab");
+  expect(
+    within(screen.getByRole("banner")).getByRole("heading").textContent,
+  ).toBe("Cluster: Lab");
 });
 
 test("a hash no route matches shows the not-found state", () => {
   hub("owner");
   render(<Shell route={parseRoute("#/nowhere")} />);
   expect(screen.getByRole("link", { name: "Go home" })).toBeTruthy();
-  expect(within(screen.getByRole("banner")).getByRole("heading").textContent).toBe("Page not found");
+  expect(
+    within(screen.getByRole("banner")).getByRole("heading").textContent,
+  ).toBe("Page not found");
 });
 
 test("the chat fills the main column under its title, for a guest too", () => {
-  useConnectionForTests({ send: () => true, call: () => Promise.resolve(null) });
+  useConnectionForTests({
+    send: () => true,
+    call: () => Promise.resolve(null),
+  });
   hub("guest", [DESK], [connection("tapo"), connection("agent")]);
   const { container } = render(<Shell route={parseRoute("#/chat")} />);
-  expect(within(screen.getByRole("banner")).getByRole("heading").textContent).toBe("Assistant");
+  expect(
+    within(screen.getByRole("banner")).getByRole("heading").textContent,
+  ).toBe("Assistant");
   expect(screen.queryByRole("link", { name: "Go home" })).toBeNull();
   // The chat scrolls its own parts.
   expect(container.querySelector('[data-scroll="main"]')).toBeNull();
-  act(() => useAgent.getState().handle({ event: "status", available: true, reason: null, model: null, session: null, runs: [] }));
+  act(() =>
+    useAgent.getState().handle({
+      event: "status",
+      available: true,
+      reason: null,
+      model: null,
+      session: null,
+      runs: [],
+    }),
+  );
   expect(screen.getByLabelText("Ask Shelter…")).toBeTruthy();
   const banner = screen.getByRole("banner");
   expect(within(banner).queryByLabelText("New chat")).toBeNull();
@@ -287,6 +489,10 @@ test("the chat fills the main column under its title, for a guest too", () => {
 test("settings shows its tabs under its title", () => {
   hub("owner");
   render(<Shell route={parseRoute("#/settings/pairing")} />);
-  expect(within(screen.getByRole("banner")).getByRole("heading").textContent).toBe("Settings");
-  expect(screen.getByRole("tab", { name: /Pairing/, selected: true })).toBeTruthy();
+  expect(
+    within(screen.getByRole("banner")).getByRole("heading").textContent,
+  ).toBe("Settings");
+  expect(
+    screen.getByRole("tab", { name: /Pairing/, selected: true }),
+  ).toBeTruthy();
 });

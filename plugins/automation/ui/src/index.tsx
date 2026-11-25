@@ -9,8 +9,18 @@ export default {
     "automation.automation": {
       sizes: { min: [2, 2], default: [3, 2], max: [4, 3] },
       icon: (entity) => (isScene(entity) ? SparkleIcon : FlowArrowIcon),
-      card: ({ entity }) => (isScene(entity) ? <SceneCard entity={entity} /> : <AutomationCard entity={entity} />),
+      card: ({ entity }) =>
+        isScene(entity) ? (
+          <SceneCard entity={entity} />
+        ) : (
+          <AutomationCard entity={entity} />
+        ),
     },
   },
-  pages: [{ id: "automations", view: ({ connection }) => <AutomationsPage connection={connection} /> }],
+  pages: [
+    {
+      id: "automations",
+      view: ({ connection }) => <AutomationsPage connection={connection} />,
+    },
+  ],
 } satisfies PluginUi;

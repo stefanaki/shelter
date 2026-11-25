@@ -28,7 +28,8 @@ function normalised(link: string): string {
     const url = new URL(link);
     url.hash = "";
     for (const key of [...url.searchParams.keys()])
-      if (/^utm_/i.test(key) || ["fbclid", "gclid"].includes(key.toLowerCase())) url.searchParams.delete(key);
+      if (/^utm_/i.test(key) || ["fbclid", "gclid"].includes(key.toLowerCase()))
+        url.searchParams.delete(key);
     return url.href; // the host comes back in lower case
   } catch {
     return link;
@@ -43,25 +44,39 @@ function merged(groups: Entity[]): Article[] {
       const key = normalised(a.link);
       if (!byLink.has(key)) byLink.set(key, a);
     }
-  return [...byLink.values()].sort((a, b) => (b.published ?? 0) - (a.published ?? 0));
+  return [...byLink.values()].sort(
+    (a, b) => (b.published ?? 0) - (a.published ?? 0),
+  );
 }
 
 /** The groups of `connection`, in the hub's order. */
 export function NewsPage({ connection }: { connection: string }) {
   const t = useT();
   const route = usePageRoute();
-  const groups = useEntities(useMemo(() => ({ connection, type: "news.feed" }), [connection]));
+  const groups = useEntities(
+    useMemo(() => ({ connection, type: "news.feed" }), [connection]),
+  );
   const tab = route.path[0];
-  const chosen = tab === undefined ? undefined : groups.find((g) => g.id === `${connection}.${tab}`);
+  const chosen =
+    tab === undefined
+      ? undefined
+      : groups.find((g) => g.id === `${connection}.${tab}`);
   const shown = chosen ? [chosen] : groups;
-  const items = chosen ? (stateOf<FeedState>(chosen)?.items ?? []) : merged(groups);
+  const items = chosen
+    ? (stateOf<FeedState>(chosen)?.items ?? [])
+    : merged(groups);
   const seen = useSeen();
   const before = useShowing(shown);
   return (
     <Stack gap={2}>
       {/* Groups are the owner's: many of them scroll sideways on a phone. */}
       <ScrollArea className="min-w-0">
-        <Tabs value={chosen?.id ?? ALL} onValueChange={(to) => route.navigate(to === ALL ? [] : [to.slice(connection.length + 1)])}>
+        <Tabs
+          value={chosen?.id ?? ALL}
+          onValueChange={(to) =>
+            route.navigate(to === ALL ? [] : [to.slice(connection.length + 1)])
+          }
+        >
           <TabsList aria-label={t("news.groups")} className="mb-2.5">
             <TabsTrigger value={ALL}>{t("news.all")}</TabsTrigger>
             {groups.map((g) => (
@@ -73,7 +88,11 @@ export function NewsPage({ connection }: { connection: string }) {
         </Tabs>
         <ScrollBar orientation="horizontal" />
       </ScrollArea>
-      {items.length ? <ArticleList items={items} marks={marksOf(shown, before, seen)} /> : <EmptyState icon={NewspaperIcon} title={t("news.empty")} />}
+      {items.length ? (
+        <ArticleList items={items} marks={marksOf(shown, before, seen)} />
+      ) : (
+        <EmptyState icon={NewspaperIcon} title={t("news.empty")} />
+      )}
     </Stack>
   );
 }

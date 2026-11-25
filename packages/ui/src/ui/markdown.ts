@@ -30,7 +30,8 @@ const HR = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 const HEADING = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/;
 const QUOTE = /^ {0,3}> ?(.*)$/;
 const ITEM = /^([ \t]*)([-*+]|\d{1,9}[.)])([ \t]+|$)(.*)$/;
-const TABLE_SEP = /^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
+const TABLE_SEP =
+  /^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
 
 export function parseMarkdown(src: string): Block[] {
   return blocks(src.replace(/\r\n?/g, "\n").split("\n"));
@@ -38,16 +39,19 @@ export function parseMarkdown(src: string): Block[] {
 
 /** The text without its formatting, e.g. for reading a reply aloud. */
 export function plainText(src: string): string {
-  return parseMarkdown(src)
-    .map(blockText)
-    .filter(Boolean)
-    .join("\n\n");
+  return parseMarkdown(src).map(blockText).filter(Boolean).join("\n\n");
 }
 
 // -- blocks -------------------------------------------------------------------------
 
 function startsBlock(line: string): boolean {
-  return FENCE.test(line) || HR.test(line) || HEADING.test(line) || QUOTE.test(line) || ITEM.test(line);
+  return (
+    FENCE.test(line) ||
+    HR.test(line) ||
+    HEADING.test(line) ||
+    QUOTE.test(line) ||
+    ITEM.test(line)
+  );
 }
 
 function blocks(lines: string[]): Block[] {
@@ -62,7 +66,9 @@ function blocks(lines: string[]): Block[] {
     let m: RegExpExecArray | null;
     if ((m = FENCE.exec(line))) {
       const fence = m[1]!;
-      const close = new RegExp(`^ {0,3}\\${fence[0]}{${fence.length},}[ \\t]*$`);
+      const close = new RegExp(
+        `^ {0,3}\\${fence[0]}{${fence.length},}[ \\t]*$`,
+      );
       const body: string[] = [];
       i++;
       while (i < lines.length && !close.test(lines[i]!)) body.push(lines[i++]!);
@@ -76,7 +82,11 @@ function blocks(lines: string[]): Block[] {
       i++;
     } else if (QUOTE.test(line)) {
       const body: string[] = [];
-      while (i < lines.length && lines[i]!.trim() && (QUOTE.test(lines[i]!) || !startsBlock(lines[i]!))) {
+      while (
+        i < lines.length &&
+        lines[i]!.trim() &&
+        (QUOTE.test(lines[i]!) || !startsBlock(lines[i]!))
+      ) {
         body.push(lines[i]!.replace(QUOTE, "$1"));
         i++;
       }
@@ -92,7 +102,8 @@ function blocks(lines: string[]): Block[] {
       }
       const para = [line.trim()];
       i++;
-      while (i < lines.length && lines[i]!.trim() && !startsBlock(lines[i]!)) para.push(lines[i++]!.trim());
+      while (i < lines.length && lines[i]!.trim() && !startsBlock(lines[i]!))
+        para.push(lines[i++]!.trim());
       out.push({ t: "p", inline: inline(para.join("\n")) });
     }
   }
@@ -145,7 +156,11 @@ function list(lines: string[], start: number, out: Block[]): number {
     if (!line.trim()) {
       let j = i + 1;
       while (j < lines.length && !lines[j]!.trim()) j++;
-      if (j < lines.length && indent(lines[j]!) > base && !sameList(ITEM.exec(lines[j]!))) {
+      if (
+        j < lines.length &&
+        indent(lines[j]!) > base &&
+        !sameList(ITEM.exec(lines[j]!))
+      ) {
         item.push("");
         i++;
       } else if (j < lines.length && sameList(ITEM.exec(lines[j]!))) {
@@ -165,7 +180,12 @@ function list(lines: string[], start: number, out: Block[]): number {
       break;
     }
   }
-  out.push({ t: "list", ordered, start: ordered ? parseInt(first[2]!, 10) : 1, items: items.map(blocks) });
+  out.push({
+    t: "list",
+    ordered,
+    start: ordered ? parseInt(first[2]!, 10) : 1,
+    items: items.map(blocks),
+  });
   return i;
 }
 
@@ -176,17 +196,31 @@ function cells(line: string): string[] {
   return s.split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, "|"));
 }
 
-function tableAt(lines: string[], i: number): { block: Block; end: number } | null {
+function tableAt(
+  lines: string[],
+  i: number,
+): { block: Block; end: number } | null {
   const sep = lines[i + 1];
   if (sep === undefined || !TABLE_SEP.test(sep)) return null;
   const head = cells(lines[i]!);
   const align: Align[] = cells(sep).map((c) =>
-    c.startsWith(":") && c.endsWith(":") ? "center" : c.endsWith(":") ? "right" : c.startsWith(":") ? "left" : null,
+    c.startsWith(":") && c.endsWith(":")
+      ? "center"
+      : c.endsWith(":")
+        ? "right"
+        : c.startsWith(":")
+          ? "left"
+          : null,
   );
   if (align.length !== head.length) return null;
   const rows: Inline[][][] = [];
   let j = i + 2;
-  while (j < lines.length && lines[j]!.trim() && lines[j]!.includes("|") && !startsBlock(lines[j]!)) {
+  while (
+    j < lines.length &&
+    lines[j]!.trim() &&
+    lines[j]!.includes("|") &&
+    !startsBlock(lines[j]!)
+  ) {
     const row = cells(lines[j]!);
     rows.push(head.map((_, k) => inline(row[k] ?? "")));
     j++;
@@ -216,7 +250,9 @@ const INLINE = new RegExp(
 const SAFE_HREF = /^(https?:|mailto:)/i;
 
 function trimCode(s: string): string {
-  return s.length > 2 && s.startsWith(" ") && s.endsWith(" ") && s.trim() ? s.slice(1, -1) : s;
+  return s.length > 2 && s.startsWith(" ") && s.endsWith(" ") && s.trim()
+    ? s.slice(1, -1)
+    : s;
 }
 
 export function inline(src: string): Inline[] {
@@ -235,13 +271,24 @@ export function inline(src: string): Inline[] {
     const [, esc, , code, both, b1, b2, e1, e2, del, label, href, url] = m;
     if (esc !== undefined) text(esc);
     else if (code !== undefined) out.push({ t: "code", text: trimCode(code) });
-    else if (both !== undefined) out.push({ t: "strong", children: [{ t: "em", children: inline(both) }] });
-    else if (b1 !== undefined || b2 !== undefined) out.push({ t: "strong", children: inline((b1 ?? b2)!) });
-    else if (e1 !== undefined || e2 !== undefined) out.push({ t: "em", children: inline((e1 ?? e2)!) });
+    else if (both !== undefined)
+      out.push({
+        t: "strong",
+        children: [{ t: "em", children: inline(both) }],
+      });
+    else if (b1 !== undefined || b2 !== undefined)
+      out.push({ t: "strong", children: inline((b1 ?? b2)!) });
+    else if (e1 !== undefined || e2 !== undefined)
+      out.push({ t: "em", children: inline((e1 ?? e2)!) });
     else if (del !== undefined) out.push({ t: "del", children: inline(del) });
     else if (label !== undefined)
-      out.push({ t: "link", href: SAFE_HREF.test(href!) ? href! : null, children: inline(label) });
-    else if (url !== undefined) out.push({ t: "link", href: url, children: [url] });
+      out.push({
+        t: "link",
+        href: SAFE_HREF.test(href!) ? href! : null,
+        children: inline(label),
+      });
+    else if (url !== undefined)
+      out.push({ t: "link", href: url, children: [url] });
     else out.push({ t: "br" });
   }
   text(src.slice(last));
@@ -253,7 +300,13 @@ export function inline(src: string): Inline[] {
 function inlineText(nodes: Inline[]): string {
   return nodes
     .map((n) =>
-      typeof n === "string" ? n : n.t === "br" ? "\n" : n.t === "code" ? n.text : inlineText(n.children),
+      typeof n === "string"
+        ? n
+        : n.t === "br"
+          ? "\n"
+          : n.t === "code"
+            ? n.text
+            : inlineText(n.children),
     )
     .join("");
 }
@@ -271,9 +324,14 @@ function blockText(b: Block): string {
       return b.blocks.map(blockText).join("\n");
     case "list":
       return b.items
-        .map((item, k) => `${b.ordered ? `${b.start + k}.` : "•"} ${item.map(blockText).join("\n")}`)
+        .map(
+          (item, k) =>
+            `${b.ordered ? `${b.start + k}.` : "•"} ${item.map(blockText).join("\n")}`,
+        )
         .join("\n");
     case "table":
-      return [b.head, ...b.rows].map((row) => row.map(inlineText).join(", ")).join("\n");
+      return [b.head, ...b.rows]
+        .map((row) => row.map(inlineText).join(", "))
+        .join("\n");
   }
 }

@@ -3,7 +3,9 @@ import { expect, test } from "vitest";
 import type { PluginUi } from "./plugin-ui";
 import { Card, Detail, entity, fakeHost } from "./testing";
 
-const PLAYER = entity("spotify.pc", ["spotify.player", "media.player"], { state: "playing" });
+const PLAYER = entity("spotify.pc", ["spotify.player", "media.player"], {
+  state: "playing",
+});
 const TV = entity("lgtv.tv", ["lgtv.tv", "media.player"], { state: "idle" });
 
 const UI: PluginUi = {
@@ -11,7 +13,11 @@ const UI: PluginUi = {
     "media.player": { card: () => <p>a player</p> },
     "spotify.player": {
       sizes: { min: [2, 1], default: [3, 2], max: [4, 4] },
-      card: ({ size }) => <p>spotify {size.w}x{size.h}</p>,
+      card: ({ size }) => (
+        <p>
+          spotify {size.w}x{size.h}
+        </p>
+      ),
       detail: () => <p>spotify detail</p>,
     },
   },

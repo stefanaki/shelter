@@ -8,6 +8,9 @@ import type { ComponentProps } from "react";
 // the region's width (docs/ui.md §5).
 const BLOCK = "[&>[data-radix-scroll-area-viewport]>div]:block!";
 
-export function ScrollRegion({ className, ...props }: ComponentProps<typeof ScrollArea>) {
+export function ScrollRegion({
+  className,
+  ...props
+}: ComponentProps<typeof ScrollArea>) {
   return <ScrollArea className={cn("min-h-0", BLOCK, className)} {...props} />;
 }

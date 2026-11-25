@@ -22,8 +22,13 @@ type RowOf = (path: string, key: string) => number | null;
  * union without a tag) takes the rest of the loc, but a union of plain values drops the member
  * pydantic names. Empty when no field shows it: the value as a whole, a name the form lacks, a
  * hidden const. */
-export function locate(form: FormSpec, loc: Loc, rowOf: RowOf = () => null): Place[] {
-  if (form.root.kind !== "object") return loc.length ? [{ path: keyOf(WHOLE), rest: loc }] : [];
+export function locate(
+  form: FormSpec,
+  loc: Loc,
+  rowOf: RowOf = () => null,
+): Place[] {
+  if (form.root.kind !== "object")
+    return loc.length ? [{ path: keyOf(WHOLE), rest: loc }] : [];
   const places: Place[] = [];
   let node: FormNode = form.root;
   let path = "";
@@ -34,8 +39,13 @@ export function locate(form: FormSpec, loc: Loc, rowOf: RowOf = () => null): Pla
       if (!slot || slot.node.kind === "const") return [];
       path = join(path, keyOf(slot.name));
       node = slot.node;
-    } else if (((node.kind === "list" && listShape(node) === "items") || node.kind === "tuple") && typeof step === "number") {
-      const item: FormNode | undefined = node.kind === "list" ? node.item : node.items[step];
+    } else if (
+      ((node.kind === "list" && listShape(node) === "items") ||
+        node.kind === "tuple") &&
+      typeof step === "number"
+    ) {
+      const item: FormNode | undefined =
+        node.kind === "list" ? node.item : node.items[step];
       if (!item) break;
       path = itemPath(path, step);
       node = item;
@@ -46,9 +56,14 @@ export function locate(form: FormSpec, loc: Loc, rowOf: RowOf = () => null): Pla
       node = node.variants[index]!.node;
     } else if (node.kind === "union" && oneInput(node, form.defs)) {
       // The member pydantic tried ("int"): the one input shows the issue.
-      if (places.at(-1)) places[places.length - 1] = { path, rest: loc.slice(i + 1) };
+      if (places.at(-1))
+        places[places.length - 1] = { path, rest: loc.slice(i + 1) };
       continue;
-    } else if (node.kind === "map" && typeof step === "string" && rowOf(path, step) !== null) {
+    } else if (
+      node.kind === "map" &&
+      typeof step === "string" &&
+      rowOf(path, step) !== null
+    ) {
       const row = itemPath(path, rowOf(path, step)!);
       places.push({ path: row, rest: loc.slice(i + 1) });
       const own = loc[i + 1] === "[key]";
@@ -64,7 +79,8 @@ export function locate(form: FormSpec, loc: Loc, rowOf: RowOf = () => null): Pla
 }
 
 type Ctx = IssueOut["ctx"];
-const shown = (value: JsonValue | undefined) => (typeof value === "number" ? value : String(value ?? ""));
+const shown = (value: JsonValue | undefined) =>
+  typeof value === "number" ? value : String(value ?? "");
 
 const MESSAGES: Readonly<Record<string, (ctx: Ctx, t: SdkT) => string>> = {
   missing: (_, t) => t("form.required"),
@@ -104,15 +120,22 @@ const MESSAGES: Readonly<Record<string, (ctx: Ctx, t: SdkT) => string>> = {
  * pydantic's message. */
 function issueText(issue: IssueOut, t: SdkT): string {
   const error = issue.ctx.error;
-  if ((issue.type === "value_error" || issue.type === "assertion_error") && typeof error === "string") return error;
+  if (
+    (issue.type === "value_error" || issue.type === "assertion_error") &&
+    typeof error === "string"
+  )
+    return error;
   return MESSAGES[issue.type]?.(issue.ctx, t) ?? issue.message;
 }
 
 /** The message on a field for an issue `rest` below it: an item's number, or the path. */
 function placedText(rest: Loc, message: string, t: SdkT): string {
   const [first] = rest;
-  if (rest.length === 1 && typeof first === "number") return t("form.item", { n: first + 1, message });
-  return rest.length ? t("form.at", { path: rest.join("."), message }) : message;
+  if (rest.length === 1 && typeof first === "number")
+    return t("form.item", { n: first + 1, message });
+  return rest.length
+    ? t("form.at", { path: rest.join("."), message })
+    : message;
 }
 
 interface Target {
@@ -127,12 +150,19 @@ interface Target {
 
 /** Puts each issue on its field, the first one per field; returns what no field shows, for
  * the form's alert. A field edited as JSON takes the issues inside it. */
-export function place(form: FormSpec, issues: readonly IssueOut[], t: SdkT, target: Target): string[] {
+export function place(
+  form: FormSpec,
+  issues: readonly IssueOut[],
+  t: SdkT,
+  target: Target,
+): string[] {
   const unplaced: string[] = [];
   const taken = new Set<string>();
   for (const issue of issues) {
     const message = issueText(issue, t);
-    const places = locate(form, issue.loc, target.rowOf).filter((p) => target.has(p.path));
+    const places = locate(form, issue.loc, target.rowOf).filter((p) =>
+      target.has(p.path),
+    );
     const at = places.find((p) => target.misfit(p.path)) ?? places.at(-1);
     if (!at) {
       unplaced.push(placedText(issue.loc, message, t));

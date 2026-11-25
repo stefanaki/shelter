@@ -20,7 +20,10 @@ export const SHELL_PLUGINS = ["notify", "agent", "automation"];
 export function shellFiles(plugins, ids = SHELL_PLUGINS) {
   const files = {};
   for (const id of ids) {
-    if (!(id in plugins)) throw new Error(`the shell calls the plugin ${id}, which is not installed`);
+    if (!(id in plugins))
+      throw new Error(
+        `the shell calls the plugin ${id}, which is not installed`,
+      );
     files[`web/src/core/${id}.gen.ts`] = plugins[id];
   }
   return files;
@@ -65,7 +68,10 @@ async function main() {
   const files = { ...output.files, ...shellFiles(output.plugins) };
   if (process.argv.includes("--check")) {
     const stale = await stalePaths(files, current);
-    for (const path of stale) console.error(`${path} is out of date with the hub. Run \`make typegen\`.`);
+    for (const path of stale)
+      console.error(
+        `${path} is out of date with the hub. Run \`make typegen\`.`,
+      );
     if (stale.length > 0) process.exit(1);
     console.log(`typegen: ${Object.keys(files).length} files up to date`);
     return;
@@ -76,4 +82,5 @@ async function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  await main();

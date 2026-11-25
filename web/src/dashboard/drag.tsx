@@ -41,7 +41,9 @@ function pointerOf(e: DragMoveEvent | DragEndEvent): Point | null {
 
 export function CatalogDnd({ children }: { children: ReactNode }) {
   // A short travel starts a drag, so the entry's add button still takes a click.
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+  );
   const [active, setActive] = useState<CatalogDrag | null>(null);
   return (
     <DndContext
@@ -52,7 +54,9 @@ export function CatalogDnd({ children }: { children: ReactNode }) {
       onDragCancel={() => setActive(null)}
     >
       {children}
-      <DragOverlay dropAnimation={null}>{active && <DragChip drag={active} />}</DragOverlay>
+      <DragOverlay dropAnimation={null}>
+        {active && <DragChip drag={active} />}
+      </DragOverlay>
     </DndContext>
   );
 }
@@ -72,13 +76,28 @@ function DragChip({ drag: { offer, name, Icon } }: { drag: CatalogDrag }) {
 
 /** Makes a catalog entry draggable. The keyboard's way in is the entry's add button. */
 export function useCatalogDrag(drag: CatalogDrag, disabled: boolean) {
-  const { setNodeRef, listeners, isDragging } = useDraggable({ id: `catalog:${drag.offer.entity}`, data: drag, disabled });
-  return { ref: setNodeRef, listeners: disabled ? undefined : listeners, isDragging };
+  const { setNodeRef, listeners, isDragging } = useDraggable({
+    id: `catalog:${drag.offer.entity}`,
+    data: drag,
+    disabled,
+  });
+  return {
+    ref: setNodeRef,
+    listeners: disabled ? undefined : listeners,
+    isDragging,
+  };
 }
 
 /** The grid's side of a drag: the offer and the pointer as it moves and where it ends. */
-export function useCatalogDrop(handlers: { move(offer: Offer, pointer: Point): void; drop(offer: Offer, pointer: Point): void; cancel(): void }) {
-  const on = (e: DragMoveEvent | DragEndEvent, f: (offer: Offer, pointer: Point) => void) => {
+export function useCatalogDrop(handlers: {
+  move(offer: Offer, pointer: Point): void;
+  drop(offer: Offer, pointer: Point): void;
+  cancel(): void;
+}) {
+  const on = (
+    e: DragMoveEvent | DragEndEvent,
+    f: (offer: Offer, pointer: Point) => void,
+  ) => {
     const drag = dragOf(e.active);
     const pointer = pointerOf(e);
     if (drag && pointer) f(drag.offer, pointer);

@@ -2,12 +2,22 @@
 // its total; each a list that pages as the person scrolls. A chip replaces the place; it adds
 // no history entry.
 import { useMediaBrowse, type MediaList } from "@shelter/media";
-import { Choices, formatNumber, Stack, useLocale, usePageRoute } from "@shelter/sdk";
+import {
+  Choices,
+  formatNumber,
+  Stack,
+  useLocale,
+  usePageRoute,
+} from "@shelter/sdk";
 import { useT } from "./i18n";
 import { FOLDERS, type Folder } from "./play";
 import { Listed, type ItemHandlers } from "./Sections";
 
-export function LibraryView({ library, folder, ...on }: { library: string; folder: string } & ItemHandlers) {
+export function LibraryView({
+  library,
+  folder,
+  ...on
+}: { library: string; folder: string } & ItemHandlers) {
   const t = useT();
   const route = usePageRoute();
   const locale = useLocale();
@@ -20,7 +30,9 @@ export function LibraryView({ library, folder, ...on }: { library: string; folde
   const label = (f: Folder) => {
     const name = t(`library.${f}`);
     const total = lists[f].total;
-    return total === null ? name : t("chip", { label: name, count: formatNumber(total, locale) });
+    return total === null
+      ? name
+      : t("chip", { label: name, count: formatNumber(total, locale) });
   };
   return (
     <Stack gap={4}>

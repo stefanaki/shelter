@@ -1,24 +1,52 @@
 // Connections (configured copies of plugins): add one, change its settings, switch it off,
 // choose what guests see, remove it, run its setup actions (architecture §4.7).
-import { PlusIcon, SlidersHorizontalIcon, TrashIcon, UsersIcon } from "@phosphor-icons/react";
+import {
+  PlusIcon,
+  SlidersHorizontalIcon,
+  TrashIcon,
+  UsersIcon,
+} from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ConnectionAdminOut, JsonValue, OpenUrl, PluginOut, SetupOut } from "@shelter/sdk";
-import { CallFailed, ConfirmDialog, IconButton, List, ListRow, Section } from "@shelter/sdk";
+import type {
+  ConnectionAdminOut,
+  JsonValue,
+  OpenUrl,
+  PluginOut,
+  SetupOut,
+} from "@shelter/sdk";
+import {
+  CallFailed,
+  ConfirmDialog,
+  IconButton,
+  List,
+  ListRow,
+  Section,
+} from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { Switch } from "@shelter/sdk/ui/switch";
 import { adminCall, adminQuery, opensInBrowser } from "../../core/admin";
 import { useHub } from "../../core/hub";
 import type { Translate } from "../../core/i18n";
 import { leave } from "../../core/router";
-import { AddDialog, ChangeDialog, GuestsDialog, type AddArgs } from "./ConnectionDialogs";
+import {
+  AddDialog,
+  ChangeDialog,
+  GuestsDialog,
+  type AddArgs,
+} from "./ConnectionDialogs";
 import { Nothing } from "./List";
 
-type Open = { kind: "add" } | { kind: "change" | "guests"; connection: ConnectionAdminOut } | null;
+type Open =
+  | { kind: "add" }
+  | { kind: "change" | "guests"; connection: ConnectionAdminOut }
+  | null;
 
 export function Connections() {
   const t = useHub((s) => s.t);
   const statuses = useHub((s) => s.connections); // a new list when one changes
-  const [connections, setConnections] = useState<ConnectionAdminOut[] | null>(null);
+  const [connections, setConnections] = useState<ConnectionAdminOut[] | null>(
+    null,
+  );
   const [plugins, setPlugins] = useState<PluginOut[]>([]);
   const [open, setOpen] = useState<Open>(null);
   // The target stays set while the dialog closes, so its title does not empty mid-fade.
@@ -33,7 +61,10 @@ export function Connections() {
   const load = useCallback(async () => {
     const seq = ++loads.current;
     try {
-      const [listed, installed] = await Promise.all([adminQuery("connections.list", {}), adminQuery("connections.plugins", {})]);
+      const [listed, installed] = await Promise.all([
+        adminQuery("connections.list", {}),
+        adminQuery("connections.plugins", {}),
+      ]);
       if (seq !== loads.current) return; // a later load has newer data
       setConnections(listed);
       setPlugins(installed);
@@ -63,7 +94,9 @@ export function Connections() {
     try {
       await change();
     } catch (err) {
-      throw err instanceof CallFailed && err.code === "offline" ? new Error(t("error.offline")) : err;
+      throw err instanceof CallFailed && err.code === "offline"
+        ? new Error(t("error.offline"))
+        : err;
     }
     await load();
     setOpen(null);
@@ -77,10 +110,18 @@ export function Connections() {
     <Section
       title={t("settings.connections")}
       actions={
-        plugins.length ? <IconButton icon={PlusIcon} label={t("settings.addConnection")} onClick={() => setOpen({ kind: "add" })} /> : null
+        plugins.length ? (
+          <IconButton
+            icon={PlusIcon}
+            label={t("settings.addConnection")}
+            onClick={() => setOpen({ kind: "add" })}
+          />
+        ) : null
       }
     >
-      {connections?.length === 0 ? <Nothing>{t("settings.noConnections")}</Nothing> : null}
+      {connections?.length === 0 ? (
+        <Nothing>{t("settings.noConnections")}</Nothing>
+      ) : null}
       {connections?.length ? (
         <List label={t("settings.connections")}>
           {connections.map((c) => {
@@ -97,15 +138,38 @@ export function Connections() {
                   <>
                     {plugin ? (
                       <>
-                        <IconButton icon={SlidersHorizontalIcon} label={t("settings.change")} onClick={() => setOpen({ kind: "change", connection: c })} />
-                        <IconButton icon={UsersIcon} label={t("settings.guests")} onClick={() => setOpen({ kind: "guests", connection: c })} />
+                        <IconButton
+                          icon={SlidersHorizontalIcon}
+                          label={t("settings.change")}
+                          onClick={() =>
+                            setOpen({ kind: "change", connection: c })
+                          }
+                        />
+                        <IconButton
+                          icon={UsersIcon}
+                          label={t("settings.guests")}
+                          onClick={() =>
+                            setOpen({ kind: "guests", connection: c })
+                          }
+                        />
                       </>
                     ) : null}
-                    <IconButton icon={TrashIcon} label={t("settings.remove")} onClick={() => ask(c)} />
+                    <IconButton
+                      icon={TrashIcon}
+                      label={t("settings.remove")}
+                      onClick={() => ask(c)}
+                    />
                     <Switch
                       checked={c.enabled}
                       aria-label={t("settings.enabled")}
-                      onCheckedChange={(on) => void run(adminCall("connections.set_enabled", { id: c.id, enabled: on }))}
+                      onCheckedChange={(on) =>
+                        void run(
+                          adminCall("connections.set_enabled", {
+                            id: c.id,
+                            enabled: on,
+                          }),
+                        )
+                      }
                     />
                   </>
                 }
@@ -113,7 +177,14 @@ export function Connections() {
                 {actions.length ? (
                   <div className="flex flex-wrap gap-2">
                     {actions.map((action) => (
-                      <Button key={action.op} size="sm" variant={c.health.level === "ok" ? "outline" : "default"} onClick={() => void runSetup(c.id, action, t)}>
+                      <Button
+                        key={action.op}
+                        size="sm"
+                        variant={
+                          c.health.level === "ok" ? "outline" : "default"
+                        }
+                        onClick={() => void runSetup(c.id, action, t)}
+                      >
                         {action.description}
                       </Button>
                     ))}
@@ -126,7 +197,14 @@ export function Connections() {
       ) : null}
 
       {open?.kind === "add" ? (
-        <AddDialog plugins={plugins} taken={taken} onClose={close} onAdd={(args: AddArgs) => save(() => adminQuery("connections.add", args))} />
+        <AddDialog
+          plugins={plugins}
+          taken={taken}
+          onClose={close}
+          onAdd={(args: AddArgs) =>
+            save(() => adminQuery("connections.add", args))
+          }
+        />
       ) : null}
       {open?.kind === "change" && byId.get(open.connection.plugin) ? (
         <ChangeDialog
@@ -134,7 +212,14 @@ export function Connections() {
           connection={open.connection}
           plugin={byId.get(open.connection.plugin)!}
           onClose={close}
-          onSave={(settings: Record<string, JsonValue>) => save(() => adminQuery("connections.change", { id: open.connection.id, settings }))}
+          onSave={(settings: Record<string, JsonValue>) =>
+            save(() =>
+              adminQuery("connections.change", {
+                id: open.connection.id,
+                settings,
+              }),
+            )
+          }
         />
       ) : null}
       {open?.kind === "guests" ? (
@@ -142,7 +227,9 @@ export function Connections() {
           key={open.connection.id}
           connection={open.connection}
           onClose={close}
-          onSet={(entity, guests) => run(adminCall("connections.set_guests", { entity, guests }))}
+          onSet={(entity, guests) =>
+            run(adminCall("connections.set_guests", { entity, guests }))
+          }
         />
       ) : null}
       <ConfirmDialog
@@ -163,7 +250,11 @@ export function Connections() {
 
 /** Runs a setup action on its connection; core holds it to `OpenUrl | None`, and a URL
  * opens in the browser. */
-async function runSetup(connection: string, action: SetupOut, t: Translate): Promise<void> {
+async function runSetup(
+  connection: string,
+  action: SetupOut,
+  t: Translate,
+): Promise<void> {
   const hub = useHub.getState();
   let result: OpenUrl | null;
   try {
@@ -171,15 +262,23 @@ async function runSetup(connection: string, action: SetupOut, t: Translate): Pro
   } catch {
     return; // the store told the person
   }
-  if (result === null) hub.notify(t("settings.setupDone", { action: action.description }));
+  if (result === null)
+    hub.notify(t("settings.setupDone", { action: action.description }));
   else if (opensInBrowser(result)) leave(result.url);
   else hub.notify(t("settings.setupBadUrl", { action: action.description }));
 }
 
-function describe(c: ConnectionAdminOut, plugin: PluginOut | undefined, t: Translate): string {
+function describe(
+  c: ConnectionAdminOut,
+  plugin: PluginOut | undefined,
+  t: Translate,
+): string {
   if (!plugin) return t("settings.pluginGone");
   if (!c.enabled) return t("settings.off");
   if (c.status === "running") return c.health.problem ?? t("settings.running");
   if (c.status === "starting") return t("settings.starting");
-  return c.health.problem ?? t(c.status === "error" ? "settings.failed" : "settings.stopped");
+  return (
+    c.health.problem ??
+    t(c.status === "error" ? "settings.failed" : "settings.stopped")
+  );
 }

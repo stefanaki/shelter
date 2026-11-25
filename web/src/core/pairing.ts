@@ -45,14 +45,18 @@ export function forgetPairing(): void {
 }
 
 /** Where an owner approves this request: the hub's public URL, or this page's origin. */
-export function approveUrl(req: PairStartOut, origin = location.origin): string {
+export function approveUrl(
+  req: PairStartOut,
+  origin = location.origin,
+): string {
   return req.approve_url ?? `${origin}/#/approve/${req.code}`;
 }
 
 /** A readable default name for the request, e.g. "Android phone" or "LG TV". */
 export function deviceName(ua = navigator.userAgent): string {
   if (/Web0S|webOS/i.test(ua)) return "LG TV";
-  if (/Android/i.test(ua)) return /Mobile/i.test(ua) ? "Android phone" : "Android tablet";
+  if (/Android/i.test(ua))
+    return /Mobile/i.test(ua) ? "Android phone" : "Android tablet";
   if (/iPhone/i.test(ua)) return "iPhone";
   if (/iPad/i.test(ua)) return "iPad";
   if (/Macintosh/i.test(ua)) return "Mac";

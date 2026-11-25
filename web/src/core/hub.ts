@@ -7,7 +7,12 @@ import type { AgentMessage } from "./agent.gen";
 import { Connection } from "./connection";
 import { browserLocale } from "./i18n";
 import { speak, stopSpeaking } from "./speech";
-import { createHubStore, PAIRING_CHANNEL, savedLocale, type HubSocket } from "./store";
+import {
+  createHubStore,
+  PAIRING_CHANNEL,
+  savedLocale,
+  type HubSocket,
+} from "./store";
 
 let connection: Connection | null = null;
 let fakeSocket: HubSocket | null = null;
@@ -23,7 +28,9 @@ export const useAgent = createAgentStore({
   stopSpeaking,
 });
 /** The media connection plays here what it sends on its screen channel (architecture §7.2). */
-export const screenClient = new ScreenClient((message) => void (fakeSocket ?? connection)?.send(message));
+export const screenClient = new ScreenClient(
+  (message) => void (fakeSocket ?? connection)?.send(message),
+);
 
 useHub.subscribe((state) => {
   if (!state.synced) return;
@@ -32,7 +39,10 @@ useHub.subscribe((state) => {
 });
 
 let started = false;
-const openPairing: ChannelMessage = { type: "channel", channel: PAIRING_CHANNEL };
+const openPairing: ChannelMessage = {
+  type: "channel",
+  channel: PAIRING_CHANNEL,
+};
 
 export function startHub(): void {
   if (started) return;
@@ -48,8 +58,13 @@ export function startHub(): void {
         if (!savedLocale()) useHub.getState().setLocale(message.locale);
         if (message.client.role === "owner") connection?.send(openPairing);
         useAgent.getState().connected();
-      } else if (message.type === "channel" && message.channel === agentChannel(useAgent.getState().connection)) {
-        useAgent.getState().handle(message as ChannelMessage & AgentMessage, message.id);
+      } else if (
+        message.type === "channel" &&
+        message.channel === agentChannel(useAgent.getState().connection)
+      ) {
+        useAgent
+          .getState()
+          .handle(message as ChannelMessage & AgentMessage, message.id);
       }
     },
     status: (status) => {

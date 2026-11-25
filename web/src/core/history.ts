@@ -28,11 +28,17 @@ export interface HistoryMarks {
 const FIELD = "shelter";
 
 function markOf(state: unknown): Mark | null {
-  if (typeof state !== "object" || state === null || !(FIELD in state)) return null;
+  if (typeof state !== "object" || state === null || !(FIELD in state))
+    return null;
   const mark = (state as Record<string, unknown>)[FIELD];
   if (typeof mark !== "object" || mark === null) return null;
   const { key, page, depth } = mark as Record<string, unknown>;
-  if (typeof key !== "string" || typeof depth !== "number" || !(typeof page === "string" || page === null)) return null;
+  if (
+    typeof key !== "string" ||
+    typeof depth !== "number" ||
+    !(typeof page === "string" || page === null)
+  )
+    return null;
   return { key, page, depth };
 }
 
@@ -42,11 +48,16 @@ function pageOf(hash: string): string | null {
 }
 
 // Not `crypto.randomUUID`: a hub on the LAN is not a secure origin.
-const newKey = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+const newKey = () =>
+  `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 export function historyMarks(win: Window = window): HistoryMarks {
   const listeners = new Set<() => void>();
-  let mark: Mark = markOf(win.history.state) ?? { key: newKey(), page: pageOf(win.location.hash), depth: 0 };
+  let mark: Mark = markOf(win.history.state) ?? {
+    key: newKey(),
+    page: pageOf(win.location.hash),
+    depth: 0,
+  };
   // A Back that left for the entry before: a second one waits for it to arrive.
   let leaving = false;
 
@@ -68,7 +79,11 @@ export function historyMarks(win: Window = window): HistoryMarks {
     const found = markOf(win.history.state);
     if (found) return become(found);
     const page = pageOf(win.location.hash);
-    const next = { key: newKey(), page, depth: page !== null && mark.page === page ? mark.depth + 1 : 0 };
+    const next = {
+      key: newKey(),
+      page,
+      depth: page !== null && mark.page === page ? mark.depth + 1 : 0,
+    };
     write(next);
     become(next);
   };
@@ -79,7 +94,9 @@ export function historyMarks(win: Window = window): HistoryMarks {
     write(next, hash);
     become(markOf(win.history.state)!);
     // `replaceState` fires no event, and the router follows the hash through this one.
-    win.dispatchEvent(new HashChangeEvent("hashchange", { oldURL, newURL: win.location.href }));
+    win.dispatchEvent(
+      new HashChangeEvent("hashchange", { oldURL, newURL: win.location.href }),
+    );
   };
 
   return {

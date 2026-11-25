@@ -15,7 +15,13 @@ function pack(columns: number) {
       y += row;
       row = 0;
     }
-    const item = { entity: fixture.entity.id, x, y, w: Math.min(w, columns), h };
+    const item = {
+      entity: fixture.entity.id,
+      x,
+      y,
+      w: Math.min(w, columns),
+      h,
+    };
     x += item.w;
     row = Math.max(row, h);
     return item;
@@ -23,10 +29,20 @@ function pack(columns: number) {
 }
 
 async function openCards(page: Page, options: HubOptions = {}) {
-  const stored = { version: 1, layouts: { lg: pack(12), md: pack(8), sm: pack(4) }, known: CARDS.map((c) => c.fixture.entity.id) };
-  await page.addInitScript((value) => localStorage.setItem("shelter.dashboard", value), JSON.stringify(stored));
+  const stored = {
+    version: 1,
+    layouts: { lg: pack(12), md: pack(8), sm: pack(4) },
+    known: CARDS.map((c) => c.fixture.entity.id),
+  };
+  await page.addInitScript(
+    (value) => localStorage.setItem("shelter.dashboard", value),
+    JSON.stringify(stored),
+  );
   await openShell(page, "/#/", { cards: true, ...options });
-  for (const { fixture } of CARDS) await expect(page.locator(`[data-card="${fixture.entity.id}"]`)).toBeVisible();
+  for (const { fixture } of CARDS)
+    await expect(
+      page.locator(`[data-card="${fixture.entity.id}"]`),
+    ).toBeVisible();
 }
 
 test("each card at its least, default and largest size", async ({ page }) => {
@@ -61,39 +77,66 @@ test("the TV's remote, centred in its detail", async ({ page }) => {
   await checkScreen(page, "detail-tv");
 });
 
-test("the camera: a still when small, live from the default size, live in its detail", async ({ page }) => {
+test("the camera: a still when small, live from the default size, live in its detail", async ({
+  page,
+}) => {
   await openCards(page);
-  await expect(page.locator('[data-card="webcam.camera_min"] [data-video="still"] img')).toBeVisible();
+  await expect(
+    page.locator('[data-card="webcam.camera_min"] [data-video="still"] img'),
+  ).toBeVisible();
   for (const size of ["default", "max"]) {
-    await page.locator(`[data-card="webcam.camera_${size}"]`).scrollIntoViewIfNeeded(); // it plays only while on screen
-    await expect(page.locator(`[data-card="webcam.camera_${size}"] [data-video="live"][data-method="mjpeg"] img`)).toBeVisible();
+    await page
+      .locator(`[data-card="webcam.camera_${size}"]`)
+      .scrollIntoViewIfNeeded(); // it plays only while on screen
+    await expect(
+      page.locator(
+        `[data-card="webcam.camera_${size}"] [data-video="live"][data-method="mjpeg"] img`,
+      ),
+    ).toBeVisible();
   }
   await page.getByRole("button", { name: "Open Camera (min)" }).click();
   const dialog = page.getByRole("dialog", { name: "Camera (min)" });
-  await expect(dialog.locator('[data-video="live"][data-method="mjpeg"] img')).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Take a photo" })).toBeVisible();
+  await expect(
+    dialog.locator('[data-video="live"][data-method="mjpeg"] img'),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Take a photo" }),
+  ).toBeVisible();
   await page.mouse.move(0, 0);
   await checkScreen(page, "detail-camera");
 });
 
-test("a click on the camera's card watches it in the player", async ({ page }) => {
+test("a click on the camera's card watches it in the player", async ({
+  page,
+}) => {
   await openCards(page, { webPlayer: true });
-  await page.locator('[data-card="webcam.camera_default"]').scrollIntoViewIfNeeded();
+  await page
+    .locator('[data-card="webcam.camera_default"]')
+    .scrollIntoViewIfNeeded();
 
-  await page.locator('[data-card="webcam.camera_default"]').getByRole("button", { name: /^Watch / }).click();
+  await page
+    .locator('[data-card="webcam.camera_default"]')
+    .getByRole("button", { name: /^Watch / })
+    .click();
 
   const player = page.locator("[data-web-player]");
   await expect(player.locator('img[src*="/mjpeg"]')).toBeVisible();
-  await expect(player.getByRole("button", { name: "Turn the sound on" })).toBeVisible();
+  await expect(
+    player.getByRole("button", { name: "Turn the sound on" }),
+  ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(player).toHaveCount(0);
 });
 
-test("watching from the camera's detail closes it, so the player takes the clicks", async ({ page }) => {
+test("watching from the camera's detail closes it, so the player takes the clicks", async ({
+  page,
+}) => {
   await openCards(page, { webPlayer: true });
   await page.getByRole("button", { name: "Open Camera (min)" }).click();
   // The player is a dialog named after the camera too: the detail is the one with the photo.
-  const detail = page.getByRole("dialog").filter({ has: page.getByRole("button", { name: "Take a photo" }) });
+  const detail = page
+    .getByRole("dialog")
+    .filter({ has: page.getByRole("button", { name: "Take a photo" }) });
   await expect(detail).toBeVisible();
 
   await detail.getByRole("button", { name: /^Watch / }).click();
@@ -104,10 +147,14 @@ test("watching from the camera's detail closes it, so the player takes the click
   await expect(player).toHaveCount(0);
 });
 
-test("a detail opened by a click shows no tooltip; the keyboard's focus does", async ({ page }) => {
+test("a detail opened by a click shows no tooltip; the keyboard's focus does", async ({
+  page,
+}) => {
   await openCards(page);
   await page.getByRole("button", { name: "Open Desk lamp (min)" }).click();
-  await expect(page.getByRole("dialog", { name: "Desk lamp (min)" })).toBeVisible();
+  await expect(
+    page.getByRole("dialog", { name: "Desk lamp (min)" }),
+  ).toBeVisible();
   await expect(page.getByRole("tooltip")).toHaveCount(0);
 
   // On a phone the first Tab brings the focus into the drawer; the second moves it on.
@@ -116,7 +163,9 @@ test("a detail opened by a click shows no tooltip; the keyboard's focus does", a
   await expect(page.getByRole("tooltip").first()).toHaveText(/./);
 });
 
-test("a card's control calls the hub, and the card draws the state that comes back", async ({ page }) => {
+test("a card's control calls the hub, and the card draws the state that comes back", async ({
+  page,
+}) => {
   await openShell(page, "/#/");
   const lamp = page.locator('[data-card="fixture.desk"]');
   await expect(lamp).toHaveAttribute("data-tone", "");

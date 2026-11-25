@@ -23,7 +23,11 @@ export function Idle({
   const now = useNow();
   const tag = intlTag(locale);
   const weekday = new Intl.DateTimeFormat(tag, { weekday: "long" }).format(now);
-  const date = new Intl.DateTimeFormat(tag, { day: "numeric", month: "long", year: "numeric" }).format(now);
+  const date = new Intl.DateTimeFormat(tag, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(now);
 
   return (
     <div className="idle" data-idle>

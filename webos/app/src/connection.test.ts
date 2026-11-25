@@ -13,7 +13,11 @@ beforeEach(() => {
   messages = [];
   const fake = fakeSockets();
   sockets = fake.sockets;
-  conn = new Connection({ message: (m) => messages.push(m), status: (s) => statuses.push(s) }, "ws://hub/api/ws", fake.makeSocket);
+  conn = new Connection(
+    { message: (m) => messages.push(m), status: (s) => statuses.push(s) },
+    "ws://hub/api/ws",
+    fake.makeSocket,
+  );
 });
 afterEach(() => {
   conn.stop();
@@ -33,7 +37,9 @@ test("sends while open, and says so", () => {
   expect(conn.send({ type: "channel", channel: "screen" })).toBe(false);
   sockets[0]!.open();
   expect(conn.send({ type: "channel", channel: "screen" })).toBe(true);
-  expect(sockets[0]!.messages()).toEqual([{ type: "channel", channel: "screen" }]);
+  expect(sockets[0]!.messages()).toEqual([
+    { type: "channel", channel: "screen" },
+  ]);
 });
 
 test("reconnects with backoff", () => {
@@ -80,7 +86,10 @@ test("waking up pings a socket that looks open and replaces it if it doesn't ans
   sockets[0]!.open();
   zombify(sockets[0]!);
   conn.nudge();
-  expect(last(sockets[0]!.messages())).toEqual({ type: "channel", channel: "ping" });
+  expect(last(sockets[0]!.messages())).toEqual({
+    type: "channel",
+    channel: "ping",
+  });
   vi.advanceTimersByTime(4_001);
   expect(last(statuses)).toBe("offline");
   vi.advanceTimersByTime(1000);
@@ -113,6 +122,12 @@ test("the ping's answer is not passed on; other messages are", () => {
   conn.start();
   sockets[0]!.open();
   sockets[0]!.receive({ type: "channel", channel: "ping" });
-  sockets[0]!.receive({ type: "channel", channel: "screen", player: "screen.tv" });
-  expect(messages).toEqual([{ type: "channel", channel: "screen", player: "screen.tv" }]);
+  sockets[0]!.receive({
+    type: "channel",
+    channel: "screen",
+    player: "screen.tv",
+  });
+  expect(messages).toEqual([
+    { type: "channel", channel: "screen", player: "screen.tv" },
+  ]);
 });

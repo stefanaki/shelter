@@ -1,6 +1,12 @@
 // The WebSocket to the hub. Reconnects with backoff; stops when the hub says this client isn't
 // paired (close code 4401). The TV calls no operations: it says hello and plays on channels.
-import type { ChannelMessage, ConnectionMessage, HelloMessage, StateMessage, SyncMessage } from "./api.gen";
+import type {
+  ChannelMessage,
+  ConnectionMessage,
+  HelloMessage,
+  StateMessage,
+  SyncMessage,
+} from "./api.gen";
 
 export type ConnStatus = "connecting" | "online" | "offline" | "unpaired";
 
@@ -45,7 +51,8 @@ export class Connection {
   constructor(
     private readonly handlers: Handlers,
     private readonly url = defaultUrl(),
-    private readonly makeSocket: (url: string) => WebSocket = (u) => new WebSocket(u),
+    private readonly makeSocket: (url: string) => WebSocket = (u) =>
+      new WebSocket(u),
   ) {}
 
   start(): void {
@@ -91,7 +98,10 @@ export class Connection {
     this.handlers.status("connecting");
     const ws = this.makeSocket(this.url);
     this.ws = ws;
-    const timeout = CONNECT_TIMEOUTS_MS[Math.min(this.attempt, CONNECT_TIMEOUTS_MS.length - 1)];
+    const timeout =
+      CONNECT_TIMEOUTS_MS[
+        Math.min(this.attempt, CONNECT_TIMEOUTS_MS.length - 1)
+      ];
     this.connectTimer = setTimeout(() => this.abandon(ws), timeout);
     ws.onopen = () => {
       clearTimeout(this.connectTimer);

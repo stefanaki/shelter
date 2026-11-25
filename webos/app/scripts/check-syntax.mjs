@@ -14,7 +14,9 @@ for (const name of readdirSync(assets).filter((f) => f.endsWith(".js"))) {
   } catch (err) {
     failed = true;
     const pos = err.pos ?? 0;
-    console.error(`${name}: ${err.message}\n  ...${src.slice(Math.max(0, pos - 60), pos + 20)}...`);
+    console.error(
+      `${name}: ${err.message}\n  ...${src.slice(Math.max(0, pos - 60), pos + 20)}...`,
+    );
   }
 }
 if (failed) process.exit(1);

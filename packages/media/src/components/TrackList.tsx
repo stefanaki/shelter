@@ -3,7 +3,14 @@
 // loads a page at a time, with skeleton rows while one is on its way.
 import { WaveformIcon } from "@phosphor-icons/react";
 import { cn, FOCUS_RING, Skeleton } from "@shelter/sdk";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@shelter/sdk/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@shelter/sdk/ui/table";
 import type { ReactNode } from "react";
 import { clock } from "../media";
 import { useMediaT } from "../messages";
@@ -28,7 +35,15 @@ export interface TrackListProps extends Paging {
   actions?(item: MediaItem): ReactNode;
 }
 
-export function TrackList({ items, onPlay, current, actions, more, loading = false, total }: TrackListProps) {
+export function TrackList({
+  items,
+  onPlay,
+  current,
+  actions,
+  more,
+  loading = false,
+  total,
+}: TrackListProps) {
   const t = useMediaT();
   const skeletons = !loading ? 0 : items.length === 0 ? FIRST_ROWS : MORE_ROWS;
   return (
@@ -38,7 +53,9 @@ export function TrackList({ items, onPlay, current, actions, more, loading = fal
           <TableRow>
             <TableHead className={cn(FIT, "text-right")}>#</TableHead>
             <TableHead className={TITLE}>{t("media.title")}</TableHead>
-            <TableHead className={cn(FIT, "text-right")}>{t("media.length")}</TableHead>
+            <TableHead className={cn(FIT, "text-right")}>
+              {t("media.length")}
+            </TableHead>
             {actions ? (
               <TableHead className={FIT}>
                 <span className="sr-only">{t("media.actions")}</span>
@@ -48,14 +65,26 @@ export function TrackList({ items, onPlay, current, actions, more, loading = fal
         </TableHeader>
         <TableBody>
           {items.map((item, i) => (
-            <Row key={item.id} item={item} n={i + 1} playing={item.id === current} onPlay={onPlay} actions={actions} />
+            <Row
+              key={item.id}
+              item={item}
+              n={i + 1}
+              playing={item.id === current}
+              onPlay={onPlay}
+              actions={actions}
+            />
           ))}
           {Array.from({ length: skeletons }, (_, i) => (
             <SkeletonRow key={i} actions={!!actions} />
           ))}
         </TableBody>
       </Table>
-      <ListFoot shown={items.length} total={total} more={more} loading={loading} />
+      <ListFoot
+        shown={items.length}
+        total={total}
+        more={more}
+        loading={loading}
+      />
     </div>
   );
 }
@@ -96,9 +125,18 @@ function Row({
   const t = useMediaT();
   return (
     <TableRow aria-current={playing || undefined}>
-      <TableCell className={cn(FIT, "text-right font-mono tabular-nums text-muted-foreground")}>
+      <TableCell
+        className={cn(
+          FIT,
+          "text-right font-mono tabular-nums text-muted-foreground",
+        )}
+      >
         {playing ? (
-          <span role="img" aria-label={t("media.playing")} className="flex justify-end text-primary">
+          <span
+            role="img"
+            aria-label={t("media.playing")}
+            className="flex justify-end text-primary"
+          >
             <WaveformIcon className="h-4 w-4" aria-hidden />
           </span>
         ) : (
@@ -110,13 +148,27 @@ function Row({
           type="button"
           disabled={item.playable === false}
           onClick={() => onPlay(item)}
-          className={cn("flex w-full min-w-0 flex-col rounded-md text-left disabled:opacity-50", FOCUS_RING)}
+          className={cn(
+            "flex w-full min-w-0 flex-col rounded-md text-left disabled:opacity-50",
+            FOCUS_RING,
+          )}
         >
-          <span className={cn("w-full truncate", playing && "text-primary")}>{item.title}</span>
-          {item.subtitle ? <span className="w-full truncate text-xs text-muted-foreground">{item.subtitle}</span> : null}
+          <span className={cn("w-full truncate", playing && "text-primary")}>
+            {item.title}
+          </span>
+          {item.subtitle ? (
+            <span className="w-full truncate text-xs text-muted-foreground">
+              {item.subtitle}
+            </span>
+          ) : null}
         </button>
       </TableCell>
-      <TableCell className={cn(FIT, "text-right font-mono tabular-nums text-muted-foreground")}>
+      <TableCell
+        className={cn(
+          FIT,
+          "text-right font-mono tabular-nums text-muted-foreground",
+        )}
+      >
         {item.duration ? clock(item.duration) : ""}
       </TableCell>
       {actions ? (

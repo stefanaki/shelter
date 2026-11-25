@@ -16,7 +16,8 @@ export async function playWebRtc(
   signal: AbortSignal,
   onLost: () => void,
 ): Promise<() => void> {
-  if (typeof RTCPeerConnection === "undefined") throw new Error("no WebRTC here");
+  if (typeof RTCPeerConnection === "undefined")
+    throw new Error("no WebRTC here");
   const pc = new RTCPeerConnection();
   const stream = new MediaStream();
   let stopped = false;
@@ -30,12 +31,19 @@ export async function playWebRtc(
     pc.addTransceiver("audio", { direction: "recvonly" });
     pc.ontrack = (e) => stream.addTrack(e.track);
     pc.onconnectionstatechange = () => {
-      if (!stopped && (pc.connectionState === "failed" || pc.connectionState === "closed")) onLost();
+      if (
+        !stopped &&
+        (pc.connectionState === "failed" || pc.connectionState === "closed")
+      )
+        onLost();
     };
     await pc.setLocalDescription(await pc.createOffer());
     await gathered(pc, signal);
     const offer = pc.localDescription?.sdp ?? "";
-    const answer = await untilAborted(media.query(connection, "media.webrtc", { source, offer }), signal);
+    const answer = await untilAborted(
+      media.query(connection, "media.webrtc", { source, offer }),
+      signal,
+    );
     await pc.setRemoteDescription({ type: "answer", sdp: answer.sdp });
     video.srcObject = stream;
     await playing(video, signal);
@@ -51,7 +59,9 @@ function untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
     const abort = () => reject(new DOMException("aborted", "AbortError"));
     if (signal.aborted) abort();
     signal.addEventListener("abort", abort);
-    work.then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
+    work
+      .then(resolve, reject)
+      .finally(() => signal.removeEventListener("abort", abort));
   });
 }
 
@@ -66,12 +76,17 @@ function gathered(pc: RTCPeerConnection, signal: AbortSignal): Promise<void> {
     pc.addEventListener("icegatheringstatechange", () => {
       if (pc.iceGatheringState === "complete") done();
     });
-    signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+    signal.addEventListener("abort", () =>
+      reject(new DOMException("aborted", "AbortError")),
+    );
   });
 }
 
 /** Resolves when `video` shows moving pictures. */
-export function playing(video: HTMLVideoElement, signal: AbortSignal): Promise<void> {
+export function playing(
+  video: HTMLVideoElement,
+  signal: AbortSignal,
+): Promise<void> {
   return new Promise((resolve, reject) => {
     const ok = () => {
       video.removeEventListener("playing", ok);

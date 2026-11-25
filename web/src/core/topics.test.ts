@@ -11,16 +11,39 @@ function setup() {
   return { sent, topics };
 }
 
-const watch = (topic: string) => ({ type: "channel", channel: "spotify.spectrum", do: "watch", topic });
-const unwatch = (topic: string) => ({ type: "channel", channel: "spotify.spectrum", do: "unwatch", topic });
+const watch = (topic: string) => ({
+  type: "channel",
+  channel: "spotify.spectrum",
+  do: "watch",
+  topic,
+});
+const unwatch = (topic: string) => ({
+  type: "channel",
+  channel: "spotify.spectrum",
+  do: "unwatch",
+  topic,
+});
 const frame = (topic: string, n: number) =>
-  ({ type: "channel", channel: "spotify.spectrum", topic, bands: [n] }) as ChannelMessage;
+  ({
+    type: "channel",
+    channel: "spotify.spectrum",
+    topic,
+    bands: [n],
+  }) as ChannelMessage;
 
 describe("topic watches", () => {
   it("sends one watch for many views and one unwatch after the last", () => {
     const { sent, topics } = setup();
-    const stopCard = topics.watch("spotify.spectrum", "spotify.pc", () => undefined);
-    const stopDetail = topics.watch("spotify.spectrum", "spotify.pc", () => undefined);
+    const stopCard = topics.watch(
+      "spotify.spectrum",
+      "spotify.pc",
+      () => undefined,
+    );
+    const stopDetail = topics.watch(
+      "spotify.spectrum",
+      "spotify.pc",
+      () => undefined,
+    );
     stopCard();
     expect(sent).toEqual([watch("spotify.pc")]);
 
@@ -33,7 +56,9 @@ describe("topic watches", () => {
     const { topics } = setup();
     const pc: unknown[] = [];
     const desk: unknown[] = [];
-    topics.watch("spotify.spectrum", "spotify.pc", (m) => pc.push((m as { bands?: unknown }).bands));
+    topics.watch("spotify.spectrum", "spotify.pc", (m) =>
+      pc.push((m as { bands?: unknown }).bands),
+    );
     topics.watch("spotify.spectrum", "spotify.desk", (m) => desk.push(m));
 
     topics.deliver(frame("spotify.pc", 7));
@@ -46,7 +71,9 @@ describe("topic watches", () => {
   it("stops listening when a view stops watching", () => {
     const { topics } = setup();
     const got: unknown[] = [];
-    const stop = topics.watch("spotify.spectrum", "spotify.pc", (m) => got.push(m));
+    const stop = topics.watch("spotify.spectrum", "spotify.pc", (m) =>
+      got.push(m),
+    );
     stop();
 
     topics.deliver(frame("spotify.pc", 1));
@@ -80,10 +107,18 @@ describe("topic watches", () => {
 
     topics.setHidden(true);
     topics.connected();
-    const stop = topics.watch("spotify.spectrum", "spotify.desk", () => undefined);
+    const stop = topics.watch(
+      "spotify.spectrum",
+      "spotify.desk",
+      () => undefined,
+    );
     stop();
     topics.setHidden(false);
 
-    expect(sent).toEqual([watch("spotify.pc"), unwatch("spotify.pc"), watch("spotify.pc")]);
+    expect(sent).toEqual([
+      watch("spotify.pc"),
+      unwatch("spotify.pc"),
+      watch("spotify.pc"),
+    ]);
   });
 });

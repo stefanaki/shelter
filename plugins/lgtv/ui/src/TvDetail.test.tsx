@@ -25,19 +25,31 @@ const tvValue: LgTvState = {
 };
 
 // As the plugin sends a TV that is off: nothing on screen, the last levels kept.
-const OFF: Partial<LgTvState> = { on: false, app: null, app_name: null, input: null };
+const OFF: Partial<LgTvState> = {
+  on: false,
+  app: null,
+  app_name: null,
+  input: null,
+};
 
 let sent: { target: string; op: string; args: object }[] = [];
 
 const show = (value: Partial<LgTvState>) => {
-  const host = recordingHost([entity("lgtv.tv", ["lgtv.tv", "media.tv"], { ...tvValue, ...value })]);
+  const host = recordingHost([
+    entity("lgtv.tv", ["lgtv.tv", "media.tv"], { ...tvValue, ...value }),
+  ]);
   sent = host.sent;
   return render(<Detail ui={LgtvUi} id="lgtv.tv" />);
 };
 
 const button = (name: string) => screen.getByRole("button", { name });
 const press = (name: string) => fireEvent.click(button(name));
-const commands = () => sent.map((c) => (c.op === "media.tv.remote" ? (c.args as { command?: string }).command : c.op));
+const commands = () =>
+  sent.map((c) =>
+    c.op === "media.tv.remote"
+      ? (c.args as { command?: string }).command
+      : c.op,
+  );
 
 afterEach(() => vi.useRealTimers());
 
@@ -70,7 +82,11 @@ test("each key of the remote sends its command", () => {
     ["Mute", "mute"],
   ];
   for (const [name] of keys) press(name);
-  expect(sent[0]).toEqual({ target: "lgtv.tv", op: "media.tv.remote", args: { command: "source" } });
+  expect(sent[0]).toEqual({
+    target: "lgtv.tv",
+    op: "media.tv.remote",
+    args: { command: "source" },
+  });
   expect(commands()).toEqual(keys.map(([, command]) => command));
 });
 
@@ -90,7 +106,9 @@ test("a held arrow and a held channel key repeat", () => {
 test("power turns the TV off; an off TV takes only the power key", () => {
   const { unmount } = show({});
   press("Power");
-  expect(sent).toEqual([{ target: "lgtv.tv", op: "media.tv.power", args: { on: false } }]);
+  expect(sent).toEqual([
+    { target: "lgtv.tv", op: "media.tv.power", args: { on: false } },
+  ]);
   unmount();
   show(OFF);
   expect((button("Power") as HTMLButtonElement).disabled).toBe(false);
@@ -102,9 +120,15 @@ test("power turns the TV off; an off TV takes only the power key", () => {
 
 test("only connected inputs are offered; numbers only on Live TV", () => {
   const { unmount } = show({});
-  expect(screen.getByRole("radiogroup", { name: "Inputs" }).textContent).toBe("HDMI 1");
+  expect(screen.getByRole("radiogroup", { name: "Inputs" }).textContent).toBe(
+    "HDMI 1",
+  );
   fireEvent.click(screen.getByRole("radio", { name: "HDMI 1" }));
-  expect(sent.at(-1)).toEqual({ target: "lgtv.tv", op: "media.tv.open", args: { input: "HDMI_1" } });
+  expect(sent.at(-1)).toEqual({
+    target: "lgtv.tv",
+    op: "media.tv.open",
+    args: { input: "HDMI_1" },
+  });
   press("7");
   expect(commands().at(-1)).toBe("7");
   unmount();
@@ -117,11 +141,18 @@ test("an app opens, Shelter listed first", () => {
   const apps = screen.getAllByRole("radio").map((r) => r.textContent);
   expect(apps.slice(0, 2)).toEqual(["Shelter", "Netflix"]);
   fireEvent.click(screen.getByRole("radio", { name: "Netflix" }));
-  expect(sent.at(-1)).toEqual({ target: "lgtv.tv", op: "media.tv.open", args: { app: "netflix" } });
+  expect(sent.at(-1)).toEqual({
+    target: "lgtv.tv",
+    op: "media.tv.open",
+    args: { app: "netflix" },
+  });
 });
 
 test("apps past the limit open with a More choice", () => {
-  const apps = Array.from({ length: 14 }, (_, i) => ({ id: `app${i}`, name: `App ${i}` }));
+  const apps = Array.from({ length: 14 }, (_, i) => ({
+    id: `app${i}`,
+    name: `App ${i}`,
+  }));
   show({ apps });
   expect(screen.queryByRole("radio", { name: "App 13" })).toBeNull();
   fireEvent.click(screen.getByRole("radio", { name: "2 more…" }));
@@ -132,8 +163,14 @@ test("apps past the limit open with a More choice", () => {
 });
 
 test("Shelter survives the limit", () => {
-  const apps = Array.from({ length: 15 }, (_, i) => ({ id: `app${i}`, name: `App ${i}` }));
-  const list = appList({ apps: [...apps, { id: "org.shelter.tv", name: "Shelter" }] }, 12);
+  const apps = Array.from({ length: 15 }, (_, i) => ({
+    id: `app${i}`,
+    name: `App ${i}`,
+  }));
+  const list = appList(
+    { apps: [...apps, { id: "org.shelter.tv", name: "Shelter" }] },
+    12,
+  );
   expect(list).toHaveLength(12);
   expect(list[0]?.id).toBe("org.shelter.tv");
 });

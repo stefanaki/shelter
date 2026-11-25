@@ -1,7 +1,18 @@
 // A headline's sheet: the gist from the feed, and the way to the article. Previous and Next,
 // and the arrow keys, step through the list it was opened from.
-import { Button, IconButton, ResponsiveDialog, Stack, Text, useNow } from "@shelter/sdk";
-import { ArrowSquareOutIcon, CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
+import {
+  Button,
+  IconButton,
+  ResponsiveDialog,
+  Stack,
+  Text,
+  useNow,
+} from "@shelter/sdk";
+import {
+  ArrowSquareOutIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+} from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "./i18n";
 import { age, Thumb } from "./parts";
@@ -11,7 +22,15 @@ import type { Article } from "./types.gen";
 /** The sheet of the article whose link is `open`, closed while it is null. It follows the
  * article, not its place, as a poll changes `items`; one that left them stays shown.
  * `onOpen` moves it, or closes it with null. */
-export function ArticleSheet({ items, open, onOpen }: { items: Article[]; open: string | null; onOpen(link: string | null): void }) {
+export function ArticleSheet({
+  items,
+  open,
+  onOpen,
+}: {
+  items: Article[];
+  open: string | null;
+  onOpen(link: string | null): void;
+}) {
   const t = useT();
   const index = open === null ? -1 : items.findIndex((a) => a.link === open);
   // The last article shown: it stays in the sheet while the sheet closes, and after it left the list.
@@ -35,7 +54,8 @@ export function ArticleSheet({ items, open, onOpen }: { items: Article[]; open: 
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       // Only while the sheet has the focus: a layer above it (the palette) keeps its keys.
       const sheet = read.current?.closest('[role="dialog"]');
-      if (!sheet || !(e.target instanceof Node) || !sheet.contains(e.target)) return;
+      if (!sheet || !(e.target instanceof Node) || !sheet.contains(e.target))
+        return;
       if (e.key === "ArrowLeft") step(-1);
       if (e.key === "ArrowRight") step(1);
     };
@@ -56,10 +76,27 @@ export function ArticleSheet({ items, open, onOpen }: { items: Article[]; open: 
       scrollKey={content.link} // the next article opens at its top
       footer={
         <div className="flex w-full items-center gap-2">
-          <IconButton icon={CaretLeftIcon} label={t("news.previous")} variant="outline" disabled={index <= 0} onClick={() => step(-1)} />
-          <IconButton icon={CaretRightIcon} label={t("news.next")} variant="outline" disabled={index < 0 || index === items.length - 1} onClick={() => step(1)} />
+          <IconButton
+            icon={CaretLeftIcon}
+            label={t("news.previous")}
+            variant="outline"
+            disabled={index <= 0}
+            onClick={() => step(-1)}
+          />
+          <IconButton
+            icon={CaretRightIcon}
+            label={t("news.next")}
+            variant="outline"
+            disabled={index < 0 || index === items.length - 1}
+            onClick={() => step(1)}
+          />
           <Button asChild className="flex-1 md:ml-auto md:flex-none">
-            <a ref={read} href={content.link} target="_blank" rel="noopener noreferrer">
+            <a
+              ref={read}
+              href={content.link}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               {t("news.read")}
               <ArrowSquareOutIcon aria-hidden />
             </a>
@@ -68,7 +105,11 @@ export function ArticleSheet({ items, open, onOpen }: { items: Article[]; open: 
       }
     >
       <Stack gap={3}>
-        <Thumb key={content.link} article={content} className="aspect-video w-full text-xl" />
+        <Thumb
+          key={content.link}
+          article={content}
+          className="aspect-video w-full text-xl"
+        />
         {content.summary ? (
           <Stack gap={2}>
             {content.summary.split("\n").map((paragraph, i) => (

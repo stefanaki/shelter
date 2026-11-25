@@ -15,7 +15,17 @@ export function useSeek(player: string) {
   return (position: number) => {
     const to = Math.max(0, Math.round(position));
     void media
-      .call(player, "media.player.seek", { position: to }, { optimistic: { entityId: player, patch: { position: to, position_at: Date.now() / 1000 } } })
+      .call(
+        player,
+        "media.player.seek",
+        { position: to },
+        {
+          optimistic: {
+            entityId: player,
+            patch: { position: to, position_at: Date.now() / 1000 },
+          },
+        },
+      )
       .catch(() => undefined);
   };
 }
@@ -49,7 +59,11 @@ export function SeekBar({ entity }: { entity: Entity }) {
           onLostPointerCapture={() => setDraft(null)}
         />
       ) : (
-        <Progress value={Math.min(100, (pos / duration) * 100)} aria-label={t("media.position")} className="h-1.5" />
+        <Progress
+          value={Math.min(100, (pos / duration) * 100)}
+          aria-label={t("media.position")}
+          className="h-1.5"
+        />
       )}
       <div className="flex justify-between gap-2 font-mono text-xs tabular-nums text-muted-foreground">
         <span>{clock(pos)}</span>

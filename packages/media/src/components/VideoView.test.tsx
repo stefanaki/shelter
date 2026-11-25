@@ -1,5 +1,11 @@
 import { entity, fakeHost } from "@shelter/sdk/testing";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { fakeMse } from "../live-doubles";
 import { forgetStreamMethod, snapshotUrl } from "../stream";
@@ -7,7 +13,12 @@ import { mediaClient } from "../testing";
 import { STILL_EVERY_MS, VideoView } from "./VideoView";
 
 const desk = (value: Record<string, unknown> = {}) =>
-  entity("webcam.camera", ["webcam.camera", "media.stream_source"], { streaming: false, viewers: 0, audio: true, ...value }, { name: "Desk" });
+  entity(
+    "webcam.camera",
+    ["webcam.camera", "media.stream_source"],
+    { streaming: false, viewers: 0, audio: true, ...value },
+    { name: "Desk" },
+  );
 
 /** A peer connection that negotiates at once; its media "arrives" when the test fires
  * `playing` on the <video>. */
@@ -50,7 +61,12 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
   vi.stubGlobal("RTCPeerConnection", FakePeer);
-  vi.stubGlobal("MediaStream", class { addTrack() {} });
+  vi.stubGlobal(
+    "MediaStream",
+    class {
+      addTrack() {}
+    },
+  );
 });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -69,13 +85,21 @@ function offers(refused?: string) {
 test("WebRTC first: one offer through the media connection's operation, then live and muted", async () => {
   const webrtc = offers();
   fakeHost([desk()], { answer: webrtc.answer });
-  const { container } = render(<VideoView entity={desk()} />, { wrapper: mediaClient() });
+  const { container } = render(<VideoView entity={desk()} />, {
+    wrapper: mediaClient(),
+  });
   await waitFor(() => expect(webrtc.asked).toHaveLength(1));
-  expect(webrtc.asked[0]).toEqual(["media", "media.webrtc", { source: "webcam.camera", offer: "v=0 offer" }]);
+  expect(webrtc.asked[0]).toEqual([
+    "media",
+    "media.webrtc",
+    { source: "webcam.camera", offer: "v=0 offer" },
+  ]);
   expect(fetchMock).not.toHaveBeenCalled();
   const peer = FakePeer.made[0]!;
   expect(peer.transceivers.map(([k]) => k)).toEqual(["video", "audio"]);
-  await waitFor(() => expect(peer.remote).toEqual({ type: "answer", sdp: "v=0 answer" }));
+  await waitFor(() =>
+    expect(peer.remote).toEqual({ type: "answer", sdp: "v=0 answer" }),
+  );
   const video = container.querySelector("video")!;
   expect(video.muted).toBe(true); // browsers block sound that starts by itself
   act(() => void video.dispatchEvent(new Event("playing")));
@@ -87,7 +111,9 @@ test("WebRTC first: one offer through the media connection's operation, then liv
 test("when WebRTC is refused it falls back to MJPEG, and remembers that", async () => {
   const webrtc = offers("no WebRTC in fake mode");
   fakeHost([desk()], { answer: webrtc.answer });
-  const first = render(<VideoView entity={desk()} />, { wrapper: mediaClient() });
+  const first = render(<VideoView entity={desk()} />, {
+    wrapper: mediaClient(),
+  });
   // jsdom has no MediaSource, so MSE is skipped.
   const img = await waitFor(() => {
     const i = first.container.querySelector("img");
@@ -101,15 +127,21 @@ test("when WebRTC is refused it falls back to MJPEG, and remembers that", async 
   first.unmount();
 
   webrtc.asked.length = 0;
-  const second = render(<VideoView entity={desk()} />, { wrapper: mediaClient() });
-  await waitFor(() => expect(second.container.querySelector("img")).toBeTruthy());
+  const second = render(<VideoView entity={desk()} />, {
+    wrapper: mediaClient(),
+  });
+  await waitFor(() =>
+    expect(second.container.querySelector("img")).toBeTruthy(),
+  );
   expect(webrtc.asked).toEqual([]); // straight to what worked
 });
 
 test("a failure says so, and trying again starts over", async () => {
   const webrtc = offers("nope");
   fakeHost([desk()], { answer: webrtc.answer });
-  const { container } = render(<VideoView entity={desk()} />, { wrapper: mediaClient() });
+  const { container } = render(<VideoView entity={desk()} />, {
+    wrapper: mediaClient(),
+  });
   const img = await waitFor(() => {
     const i = container.querySelector("img");
     expect(i).toBeTruthy();
@@ -126,10 +158,16 @@ test("a hidden page stops the stream", async () => {
   fakeHost([desk()], { answer: offers().answer });
   render(<VideoView entity={desk()} />, { wrapper: mediaClient() });
   await waitFor(() => expect(FakePeer.made[0]?.remote).toBeTruthy());
-  Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+  Object.defineProperty(document, "visibilityState", {
+    value: "hidden",
+    configurable: true,
+  });
   act(() => void document.dispatchEvent(new Event("visibilitychange")));
   await waitFor(() => expect(FakePeer.made[0]!.closed).toBe(true));
-  Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+  Object.defineProperty(document, "visibilityState", {
+    value: "visible",
+    configurable: true,
+  });
 });
 
 test("an MSE picture that breaks off says why with the source's error", async () => {
@@ -137,11 +175,20 @@ test("an MSE picture that breaks off says why with the source's error", async ()
   const mse = fakeMse();
   const broken = desk({ error: "exec: EOF" });
   fakeHost([broken]);
-  const { container } = render(<VideoView entity={broken} />, { wrapper: mediaClient() });
+  const { container } = render(<VideoView entity={broken} />, {
+    wrapper: mediaClient(),
+  });
   await waitFor(() => expect(mse.asked).toHaveLength(1));
   act(() => void mse.mediaSource().dispatchEvent(new Event("sourceopen")));
-  await waitFor(() => expect(mse.mediaSource().addSourceBuffer).toHaveBeenCalled());
-  act(() => void container.querySelector("video")!.dispatchEvent(new Event("playing")));
+  await waitFor(() =>
+    expect(mse.mediaSource().addSourceBuffer).toHaveBeenCalled(),
+  );
+  act(
+    () =>
+      void container
+        .querySelector("video")!
+        .dispatchEvent(new Event("playing")),
+  );
   await screen.findByText("Live");
 
   act(() => mse.breakOff());
@@ -150,12 +197,17 @@ test("an MSE picture that breaks off says why with the source's error", async ()
 });
 
 test("snapshots come from the stream's own route", () => {
-  expect(snapshotUrl("media", "webcam.camera")).toMatch(/^\/c\/media\/live\/webcam\.camera\/snapshot\.jpg\?_=\d+$/);
+  expect(snapshotUrl("media", "webcam.camera")).toMatch(
+    /^\/c\/media\/live\/webcam\.camera\/snapshot\.jpg\?_=\d+$/,
+  );
 });
 
 test("the frame takes the picture's shape", async () => {
   fakeHost([desk({ size: "1280x960" })], { answer: offers("no").answer });
-  const { container } = render(<VideoView entity={desk({ size: "1280x960" })} />, { wrapper: mediaClient() });
+  const { container } = render(
+    <VideoView entity={desk({ size: "1280x960" })} />,
+    { wrapper: mediaClient() },
+  );
   const frame = container.querySelector<HTMLElement>("[data-video]")!;
   expect(frame.style.aspectRatio).toBe("1 / 0.75"); // 4:3 from the stream's size
   expect(frame.parentElement!.style.maxWidth).toBe("100vh"); // no taller than three quarters of the screen
@@ -174,10 +226,14 @@ test("a still is a photo from the stream, renewed while on screen", () => {
   vi.useFakeTimers();
   try {
     const host = fakeHost([desk()]);
-    const { container } = render(<VideoView entity={desk()} still />, { wrapper: mediaClient() });
+    const { container } = render(<VideoView entity={desk()} still />, {
+      wrapper: mediaClient(),
+    });
     const img = () => container.querySelector("img")!;
     const first = img().getAttribute("src")!;
-    expect(first).toMatch(/^\/c\/media\/live\/webcam\.camera\/snapshot\.jpg\?_=\d+$/);
+    expect(first).toMatch(
+      /^\/c\/media\/live\/webcam\.camera\/snapshot\.jpg\?_=\d+$/,
+    );
     expect(host.calls).toEqual([]); // no stream
     expect(screen.queryByText("Live")).toBeNull();
     act(() => void vi.advanceTimersByTime(STILL_EVERY_MS));
@@ -189,7 +245,10 @@ test("a still is a photo from the stream, renewed while on screen", () => {
 
 test("a still that fails says why, until the next one arrives", () => {
   fakeHost([desk({ error: "no camera at /dev/video0" })]);
-  const { container } = render(<VideoView entity={desk({ error: "no camera at /dev/video0" })} still />, { wrapper: mediaClient() });
+  const { container } = render(
+    <VideoView entity={desk({ error: "no camera at /dev/video0" })} still />,
+    { wrapper: mediaClient() },
+  );
   const img = container.querySelector("img")!;
   fireEvent.error(img);
   expect(screen.getByText("no camera at /dev/video0")).toBeTruthy();
@@ -200,11 +259,21 @@ test("a still that fails says why, until the next one arrives", () => {
 
 test("filling a card, the frame takes the parent's height rather than the picture's shape", () => {
   fakeHost([desk()]);
-  const { container } = render(<VideoView entity={desk()} still fill />, { wrapper: mediaClient() });
-  expect(container.querySelector<HTMLElement>("[data-video]")!.style.aspectRatio).toBe("");
+  const { container } = render(<VideoView entity={desk()} still fill />, {
+    wrapper: mediaClient(),
+  });
+  expect(
+    container.querySelector<HTMLElement>("[data-video]")!.style.aspectRatio,
+  ).toBe("");
 });
 
-const tv = (id: string, name: string) => entity(id, "media.player", { state: "off", features: { streams: true } }, { name });
+const tv = (id: string, name: string) =>
+  entity(
+    id,
+    "media.player",
+    { state: "off", features: { streams: true } },
+    { name },
+  );
 const phone = mediaClient({ ownPlayer: "screen.phone" });
 
 test("a click plays the camera on this device's player", async () => {
@@ -214,8 +283,11 @@ test("a click plays the camera on this device's player", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Watch Desk" }));
 
   const played = host.calls.filter((c) => c.op !== "media.webrtc"); // the picture's offer waits
-  expect(played.map((c) => [c.target, c.op, c.args])).toEqual([["screen.phone", "media.player.play", { item: "webcam.camera" }]]);
-  for (const gone of ["Full screen", "Play on…", "Turn the sound on"]) expect(screen.queryByLabelText(gone)).toBeNull();
+  expect(played.map((c) => [c.target, c.op, c.args])).toEqual([
+    ["screen.phone", "media.player.play", { item: "webcam.camera" }],
+  ]);
+  for (const gone of ["Full screen", "Play on…", "Turn the sound on"])
+    expect(screen.queryByLabelText(gone)).toBeNull();
 });
 
 test("a still plays the camera on this device's player too", () => {

@@ -29,7 +29,9 @@ interface Bars {
 function levels(msg: ChannelMessage): number[] | null {
   const bands = (msg as { bands?: unknown }).bands;
   if (!Array.isArray(bands)) return null;
-  return bands.map((v) => (typeof v === "number" ? Math.min(Math.max(v / 255, 0), 1) : 0));
+  return bands.map((v) =>
+    typeof v === "number" ? Math.min(Math.max(v / 255, 0), 1) : 0,
+  );
 }
 
 /** `levels` in `count` bars or fewer: each bar the loudest of the bands it covers. */
@@ -37,7 +39,8 @@ function grouped(levels: number[], count: number): number[] {
   const per = Math.ceil(levels.length / Math.max(1, count));
   if (per <= 1) return levels;
   const out: number[] = [];
-  for (let i = 0; i < levels.length; i += per) out.push(Math.max(...levels.slice(i, i + per)));
+  for (let i = 0; i < levels.length; i += per)
+    out.push(Math.max(...levels.slice(i, i + per)));
   return out;
 }
 
@@ -56,7 +59,13 @@ export interface SpectrumProps {
   paused?: boolean;
 }
 
-export function Spectrum({ channel, topic, label, fill = false, paused = false }: SpectrumProps) {
+export function Spectrum({
+  channel,
+  topic,
+  label,
+  fill = false,
+  paused = false,
+}: SpectrumProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const bars = useRef<Bars>({ target: [], shown: [], peaks: [] });
   const wake = useRef<() => void>(() => undefined);
@@ -128,7 +137,11 @@ export function Spectrum({ channel, topic, label, fill = false, paused = false }
       g.clearRect(0, 0, w, h);
       const most = Math.floor(el.clientWidth / MIN_BAR);
       // Before the first frame (a card that opens paused): a row at rest.
-      const rest = shown.length ? null : Array<number>(Math.max(1, Math.floor(el.clientWidth / (WIDE_BAR + 2)))).fill(0);
+      const rest = shown.length
+        ? null
+        : Array<number>(
+            Math.max(1, Math.floor(el.clientWidth / (WIDE_BAR + 2))),
+          ).fill(0);
       const levels = rest ?? grouped(shown, most);
       const tops = rest ?? grouped(peaks, most);
       const n = levels.length;
@@ -144,7 +157,14 @@ export function Spectrum({ channel, topic, label, fill = false, paused = false }
         });
         g.globalAlpha = 0.5;
         g.fillStyle = peak;
-        tops.forEach((v, i) => g.fillRect(i * (width + space), h - v * h * TOP - 2 * ratio, width, 1.5 * ratio));
+        tops.forEach((v, i) =>
+          g.fillRect(
+            i * (width + space),
+            h - v * h * TOP - 2 * ratio,
+            width,
+            1.5 * ratio,
+          ),
+        );
       }
 
       if (moving) frame = window.requestAnimationFrame(draw);
@@ -172,7 +192,12 @@ export function Spectrum({ channel, topic, label, fill = false, paused = false }
   // In a box, so the canvas's own pixel size never feeds back into the layout.
   return (
     <div className={cn("relative w-full", fill ? "min-h-8 flex-1" : "h-8")}>
-      <canvas ref={canvas} role="img" aria-label={label} className="absolute inset-0 block h-full w-full" />
+      <canvas
+        ref={canvas}
+        role="img"
+        aria-label={label}
+        className="absolute inset-0 block h-full w-full"
+      />
     </div>
   );
 }

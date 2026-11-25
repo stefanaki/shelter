@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PLAY_TIMEOUT_MS, ScreenClient, type ScreenOut } from "./screen";
-import { CHANNEL, fakeVideo, HELLO, last, LIVE, request as req, STREAM } from "./testing";
+import {
+  CHANNEL,
+  fakeVideo,
+  HELLO,
+  last,
+  LIVE,
+  request as req,
+  STREAM,
+} from "./testing";
 
 const SCREEN = { type: "channel", channel: CHANNEL } as const;
 
@@ -30,8 +38,16 @@ describe("ScreenClient", () => {
     client.hubMessage({ ...SCREEN, player: null });
     expect(state().player).toBeNull();
     client.hubMessage({ ...SCREEN, player: "media.tv" });
-    client.hubMessage({ type: "channel", channel: "pairing", player: "media.other" });
-    client.hubMessage({ type: "channel", channel: "screen", player: "media.other" });
+    client.hubMessage({
+      type: "channel",
+      channel: "pairing",
+      player: "media.other",
+    });
+    client.hubMessage({
+      type: "channel",
+      channel: "screen",
+      player: "media.other",
+    });
     expect(state().player).toBe("media.tv");
     client.disconnected();
     expect(state().player).toBeNull();
@@ -49,7 +65,9 @@ describe("ScreenClient", () => {
     expect(sent).toEqual([]); // the hub would take it for the channel's hello
     client.hubMessage(HELLO);
     client.report();
-    expect(sent.map((m) => ("profile" in m ? "hello" : "state" in m ? m.state : m))).toEqual(["hello", "paused"]);
+    expect(
+      sent.map((m) => ("profile" in m ? "hello" : "state" in m ? m.state : m)),
+    ).toEqual(["hello", "paused"]);
   });
 
   it("answers a play request once the video plays, and reports where it is", () => {
@@ -76,7 +94,13 @@ describe("ScreenClient", () => {
     expect(replies()).toHaveLength(1);
     v.currentTime = 610;
     client.buffering();
-    expect(last(sent)).toEqual({ ...SCREEN, state: "buffering", position: 610, duration: null, error: null });
+    expect(last(sent)).toEqual({
+      ...SCREEN,
+      state: "buffering",
+      position: 610,
+      duration: null,
+      error: null,
+    });
   });
 
   it("answers a refused play before it reports idle", () => {
@@ -84,7 +108,13 @@ describe("ScreenClient", () => {
     client.failed("MEDIA_ERR_SRC_NOT_SUPPORTED");
     expect(sent).toEqual([
       { ...SCREEN, reply: 8, error: "MEDIA_ERR_SRC_NOT_SUPPORTED" },
-      { ...SCREEN, state: "idle", position: null, duration: null, error: "MEDIA_ERR_SRC_NOT_SUPPORTED" },
+      {
+        ...SCREEN,
+        state: "idle",
+        position: null,
+        duration: null,
+        error: "MEDIA_ERR_SRC_NOT_SUPPORTED",
+      },
     ]);
     expect(state().playing).toBeNull();
   });
@@ -95,7 +125,9 @@ describe("ScreenClient", () => {
     vi.advanceTimersByTime(PLAY_TIMEOUT_MS - 1);
     expect(replies()).toEqual([]);
     vi.advanceTimersByTime(1);
-    expect(replies()).toEqual([{ ...SCREEN, reply: 9, error: "the video didn't start in time" }]);
+    expect(replies()).toEqual([
+      { ...SCREEN, reply: 9, error: "the video didn't start in time" },
+    ]);
     expect(states()).toEqual(["idle"]);
   });
 
@@ -124,13 +156,25 @@ describe("ScreenClient", () => {
     expect(v.muted).toBe(true);
     client.hubMessage(req(6, "select_track", { kind: "subtitle", track: "3" }));
     expect(tracks[0]?.track.mode).toBe("showing");
-    client.hubMessage(req(9, "select_track", { kind: "subtitle", track: null }));
+    client.hubMessage(
+      req(9, "select_track", { kind: "subtitle", track: null }),
+    );
     expect(tracks[0]?.track.mode).toBe("disabled");
     expect(state().playing?.subtitle).toBeNull();
     client.hubMessage(req(10, "select_track", { kind: "audio", track: "2" }));
     expect(audio.map((a) => a.enabled)).toEqual([false, true]);
-    expect(sent[sent.length - 2]).toMatchObject({ state: "paused", audio_track: "2", subtitle: null });
-    expect(replies()).toEqual([2, 3, 4, 5, 6, 9, 10].map((id) => ({ ...SCREEN, reply: id, error: null })));
+    expect(sent[sent.length - 2]).toMatchObject({
+      state: "paused",
+      audio_track: "2",
+      subtitle: null,
+    });
+    expect(replies()).toEqual(
+      [2, 3, 4, 5, 6, 9, 10].map((id) => ({
+        ...SCREEN,
+        reply: id,
+        error: null,
+      })),
+    );
   });
 
   it("refuses controls with nothing playing, and unknown commands", () => {
@@ -164,7 +208,9 @@ describe("ScreenClient", () => {
     expect(second?.key).not.toBe(first);
     expect(second?.stream).toEqual(LIVE);
     expect(second?.playId).toBe(2);
-    expect(replies()).toEqual([{ ...SCREEN, reply: 1, error: "replaced by another stream" }]);
+    expect(replies()).toEqual([
+      { ...SCREEN, reply: 1, error: "replaced by another stream" },
+    ]);
   });
 
   it("never answers a request of a socket that dropped", () => {
@@ -187,7 +233,13 @@ describe("ScreenClient", () => {
     vi.advanceTimersByTime(PLAY_TIMEOUT_MS);
     expect(state().playing).toBeNull();
     expect(sent).toEqual([
-      { ...SCREEN, state: "idle", position: null, duration: null, error: "the video didn't start in time" },
+      {
+        ...SCREEN,
+        state: "idle",
+        position: null,
+        duration: null,
+        error: "the video didn't start in time",
+      },
     ]);
   });
 
@@ -219,7 +271,11 @@ describe("ScreenClient", () => {
     fresh.setConnection("media");
     expect(sent).toHaveLength(1);
     fresh.setConnection("media2");
-    expect(last(sent)).toEqual({ type: "channel", channel: "media2.screen", profile: "webos22" });
+    expect(last(sent)).toEqual({
+      type: "channel",
+      channel: "media2.screen",
+      profile: "webos22",
+    });
   });
 
   it("drops what plays, unreported, when its media connection stops", () => {
@@ -236,7 +292,12 @@ describe("ScreenClient", () => {
 
   it("plays a live picture with its media connection, with no position and no tracks", () => {
     client.hubMessage(req(1, "play", { stream: LIVE }));
-    expect(state().playing).toMatchObject({ connection: "media", stream: LIVE, audio: null, subtitle: null });
+    expect(state().playing).toMatchObject({
+      connection: "media",
+      stream: LIVE,
+      audio: null,
+      subtitle: null,
+    });
     const { v } = fakeVideo();
     client.attach(v);
     v.paused = false;
@@ -251,6 +312,10 @@ describe("ScreenClient", () => {
       error: null,
     });
     client.hubMessage(req(2, "select_track", { kind: "audio", track: "1" }));
-    expect(last(sent)).toEqual({ ...SCREEN, reply: 2, error: "a live picture has no tracks" });
+    expect(last(sent)).toEqual({
+      ...SCREEN,
+      reply: 2,
+      error: "a live picture has no tracks",
+    });
   });
 });

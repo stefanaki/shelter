@@ -1,6 +1,11 @@
 // The WebSocket to the hub: live state in, operation calls out. Reconnects with backoff;
 // stops when the hub says this client isn't paired (close code 4401).
-import { CallFailed, type CallMessage, type ChannelMessage, type HubMessage } from "@shelter/sdk";
+import {
+  CallFailed,
+  type CallMessage,
+  type ChannelMessage,
+  type HubMessage,
+} from "@shelter/sdk";
 
 export type ConnStatus = "connecting" | "online" | "offline" | "unpaired";
 
@@ -40,7 +45,8 @@ export class Connection {
   constructor(
     private readonly handlers: Handlers,
     private readonly url = defaultUrl(),
-    private readonly makeSocket: (url: string) => WebSocket = (u) => new WebSocket(u),
+    private readonly makeSocket: (url: string) => WebSocket = (u) =>
+      new WebSocket(u),
   ) {}
 
   start(): void {
@@ -83,13 +89,27 @@ export class Connection {
   }
 
   /** Calls `op` on `target`, an entity id or a connection id. */
-  call(target: string, op: string, args: object, confirmed = false): Promise<unknown> {
+  call(
+    target: string,
+    op: string,
+    args: object,
+    confirmed = false,
+  ): Promise<unknown> {
     const ws = this.ws;
     if (!ws || ws.readyState !== WebSocket.OPEN) {
-      return Promise.reject(new CallFailed({ code: "offline", message: "not connected" }));
+      return Promise.reject(
+        new CallFailed({ code: "offline", message: "not connected" }),
+      );
     }
     const id = this.nextId++;
-    const msg: CallMessage = { type: "call", id, target, op, args: { ...args }, confirmed };
+    const msg: CallMessage = {
+      type: "call",
+      id,
+      target,
+      op,
+      args: { ...args },
+      confirmed,
+    };
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
       ws.send(JSON.stringify(msg));
@@ -100,7 +120,10 @@ export class Connection {
     this.handlers.status("connecting");
     const ws = this.makeSocket(this.url);
     this.ws = ws;
-    const timeout = CONNECT_TIMEOUTS_MS[Math.min(this.attempt, CONNECT_TIMEOUTS_MS.length - 1)];
+    const timeout =
+      CONNECT_TIMEOUTS_MS[
+        Math.min(this.attempt, CONNECT_TIMEOUTS_MS.length - 1)
+      ];
     this.connectTimer = setTimeout(() => this.abandon(ws), timeout);
     ws.onopen = () => {
       clearTimeout(this.connectTimer);
@@ -123,7 +146,10 @@ export class Connection {
         const p = this.pending.get(msg.id);
         this.pending.delete(msg.id);
         if (p && msg.ok) p.resolve(msg.result);
-        else if (p) p.reject(new CallFailed(msg.error ?? { code: "error", message: "failed" }));
+        else if (p)
+          p.reject(
+            new CallFailed(msg.error ?? { code: "error", message: "failed" }),
+          );
       }
       this.handlers.message(msg);
     };

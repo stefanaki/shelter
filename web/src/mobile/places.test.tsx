@@ -1,6 +1,12 @@
 import { ListCacheContext, useMediaConnection } from "@shelter/media";
 import { usePageRoute, type PluginUi } from "@shelter/sdk";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { useContext, useEffect, useState } from "react";
 import { beforeEach, expect, test } from "vitest";
 import { useHub } from "../core/hub";
@@ -17,7 +23,9 @@ function Places() {
     <div>
       <p data-testid="at">{route.path.join("/") || "top"}</p>
       <button onClick={() => route.navigate(["pod", "web"])}>Open</button>
-      <button onClick={() => route.replace([...route.path, "sorted"])}>Sort</button>
+      <button onClick={() => route.replace([...route.path, "sorted"])}>
+        Sort
+      </button>
       <button onClick={() => route.back(["pods"])}>Back</button>
     </div>
   );
@@ -28,10 +36,16 @@ function Places() {
 function Lists() {
   const lists = useContext(ListCacheContext);
   const [cached] = useState(() => lists?.peek("pods") !== null);
-  useEffect(() => lists?.set("pods", { items: [], title: "Pods", total: 0, next: null }), [lists]);
+  useEffect(
+    () =>
+      lists?.set("pods", { items: [], title: "Pods", total: 0, next: null }),
+    [lists],
+  );
   return (
     <div>
-      <p data-testid="lists">{lists ? (cached ? "cached" : "new") : "no cache"}</p>
+      <p data-testid="lists">
+        {lists ? (cached ? "cached" : "new") : "no cache"}
+      </p>
       <p data-testid="media">{useMediaConnection() ?? "no media"}</p>
     </div>
   );
@@ -62,8 +76,27 @@ beforeEach(() => {
   resetDashboard();
   setLocalUis({ k8s: () => Promise.resolve({ default: K8s }) });
   act(() => {
-    useHub.getState().handle({ type: "hello", client: { id: "c1", name: "phone", role: "owner", created_at: 0, last_seen_at: null }, version: "1", locale: "en" });
-    useHub.getState().handle({ type: "sync", entities: [], connections: [connection("k8s", { ui: bundle("k8s", ["cluster", "nodes", "pods"]) })] });
+    useHub.getState().handle({
+      type: "hello",
+      client: {
+        id: "c1",
+        name: "phone",
+        role: "owner",
+        created_at: 0,
+        last_seen_at: null,
+      },
+      version: "1",
+      locale: "en",
+    });
+    useHub.getState().handle({
+      type: "sync",
+      entities: [],
+      connections: [
+        connection("k8s", {
+          ui: bundle("k8s", ["cluster", "nodes", "pods"]),
+        }),
+      ],
+    });
   });
 });
 
@@ -139,9 +172,17 @@ test("Back from another view's entry does not leave the page", async () => {
 test("the main column's scroll is kept per entry and put back after Back", async () => {
   const { container } = arrive("#/page/k8s.cluster");
   await waitFor(() => expect(at()).toBe("top"));
-  const main = container.querySelector<HTMLElement>("[data-scroll='main'] [data-radix-scroll-area-viewport]")!;
-  Object.defineProperty(main, "scrollHeight", { configurable: true, value: 3000 });
-  Object.defineProperty(main, "clientHeight", { configurable: true, value: 800 });
+  const main = container.querySelector<HTMLElement>(
+    "[data-scroll='main'] [data-radix-scroll-area-viewport]",
+  )!;
+  Object.defineProperty(main, "scrollHeight", {
+    configurable: true,
+    value: 3000,
+  });
+  Object.defineProperty(main, "clientHeight", {
+    configurable: true,
+    value: 800,
+  });
   main.scrollTop = 1200;
   fireEvent.scroll(main);
 
@@ -157,9 +198,17 @@ test("the main column's scroll is kept per entry and put back after Back", async
 test("a replaced place keeps the main column's scroll position", async () => {
   const { container } = arrive("#/page/k8s.cluster");
   await waitFor(() => expect(at()).toBe("top"));
-  const main = container.querySelector<HTMLElement>("[data-scroll='main'] [data-radix-scroll-area-viewport]")!;
-  Object.defineProperty(main, "scrollHeight", { configurable: true, value: 3000 });
-  Object.defineProperty(main, "clientHeight", { configurable: true, value: 800 });
+  const main = container.querySelector<HTMLElement>(
+    "[data-scroll='main'] [data-radix-scroll-area-viewport]",
+  )!;
+  Object.defineProperty(main, "scrollHeight", {
+    configurable: true,
+    value: 3000,
+  });
+  Object.defineProperty(main, "clientHeight", {
+    configurable: true,
+    value: 800,
+  });
   main.scrollTop = 900;
   fireEvent.scroll(main);
 
@@ -170,22 +219,40 @@ test("a replaced place keeps the main column's scroll position", async () => {
 
 test("a page keeps its list cache while the shell runs, one cache per page", async () => {
   arrive("#/page/k8s.nodes");
-  await waitFor(() => expect(screen.getByTestId("lists").textContent).toBe("new"));
+  await waitFor(() =>
+    expect(screen.getByTestId("lists").textContent).toBe("new"),
+  );
   location.hash = "#/settings";
   await waitFor(() => expect(screen.queryByTestId("lists")).toBeNull());
   location.hash = "#/page/k8s.pods";
-  await waitFor(() => expect(screen.getByTestId("lists").textContent).toBe("new"));
+  await waitFor(() =>
+    expect(screen.getByTestId("lists").textContent).toBe("new"),
+  );
   location.hash = "#/page/k8s.nodes";
-  await waitFor(() => expect(screen.getByTestId("lists").textContent).toBe("cached"));
+  await waitFor(() =>
+    expect(screen.getByTestId("lists").textContent).toBe("cached"),
+  );
 });
 
 test("the media parts find the running media connection, and none while it is stopped", async () => {
-  const k8s = connection("k8s", { ui: bundle("k8s", ["cluster", "nodes", "pods"]) });
+  const k8s = connection("k8s", {
+    ui: bundle("k8s", ["cluster", "nodes", "pods"]),
+  });
   const sync = (status: "running" | "stopped") =>
-    act(() => useHub.getState().handle({ type: "sync", entities: [], connections: [k8s, connection("media_den", { status })] }));
+    act(() =>
+      useHub.getState().handle({
+        type: "sync",
+        entities: [],
+        connections: [k8s, connection("media_den", { status })],
+      }),
+    );
   sync("running");
   arrive("#/page/k8s.nodes");
-  await waitFor(() => expect(screen.getByTestId("media").textContent).toBe("media_den"));
+  await waitFor(() =>
+    expect(screen.getByTestId("media").textContent).toBe("media_den"),
+  );
   sync("stopped");
-  await waitFor(() => expect(screen.getByTestId("media").textContent).toBe("no media"));
+  await waitFor(() =>
+    expect(screen.getByTestId("media").textContent).toBe("no media"),
+  );
 });

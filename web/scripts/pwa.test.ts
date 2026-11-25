@@ -4,11 +4,17 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { appColors, serviceWorker, webManifest } from "./pwa.mjs";
 
-const theme = readFileSync(join(import.meta.dirname, "..", "..", "packages", "ui", "src", "theme.css"), "utf8");
+const theme = readFileSync(
+  join(import.meta.dirname, "..", "..", "packages", "ui", "src", "theme.css"),
+  "utf8",
+);
 
 describe("the installable app", () => {
   it("takes the bars from the dark sidebar token and the splash from the dark background", () => {
-    expect(appColors(theme)).toEqual({ bars: "#0c0c0e", background: "#09090b" });
+    expect(appColors(theme)).toEqual({
+      bars: "#0c0c0e",
+      background: "#09090b",
+    });
   });
 
   it("reads the tokens on the top-level :root only", () => {
@@ -19,18 +25,32 @@ describe("the installable app", () => {
   });
 
   it("refuses a theme whose token is not an rgb() colour", () => {
-    expect(() => appColors(":root { --sidebar: #fff; --background: rgb(0 0 0); }")).toThrow(
-      "--sidebar on :root is not rgb(r g b) (#fff)",
+    expect(() =>
+      appColors(":root { --sidebar: #fff; --background: rgb(0 0 0); }"),
+    ).toThrow("--sidebar on :root is not rgb(r g b) (#fff)");
+    expect(() => appColors(":root { --sidebar: rgb(0 0 0); }")).toThrow(
+      "--background on :root is not rgb(r g b) (unset)",
     );
-    expect(() => appColors(":root { --sidebar: rgb(0 0 0); }")).toThrow("--background on :root is not rgb(r g b) (unset)");
-    expect(() => appColors(":root { --sidebar: rgb(256 0 0); --background: rgb(0 0 0); }")).toThrow("not rgb(r g b)");
+    expect(() =>
+      appColors(":root { --sidebar: rgb(256 0 0); --background: rgb(0 0 0); }"),
+    ).toThrow("not rgb(r g b)");
   });
 
   it("writes a standalone manifest in the dark colours, with a maskable icon", () => {
     const manifest = JSON.parse(webManifest(appColors(theme)));
-    expect(manifest).toMatchObject({ id: "/", start_url: "/", scope: "/", display: "standalone" });
-    expect(manifest).toMatchObject({ theme_color: "#0c0c0e", background_color: "#09090b" });
-    expect(manifest.icons).toContainEqual(expect.objectContaining({ sizes: "512x512", purpose: "maskable" }));
+    expect(manifest).toMatchObject({
+      id: "/",
+      start_url: "/",
+      scope: "/",
+      display: "standalone",
+    });
+    expect(manifest).toMatchObject({
+      theme_color: "#0c0c0e",
+      background_color: "#09090b",
+    });
+    expect(manifest.icons).toContainEqual(
+      expect.objectContaining({ sizes: "512x512", purpose: "maskable" }),
+    );
   });
 
   it("gives the worker the build's files and an id that changes with them", () => {

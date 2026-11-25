@@ -83,7 +83,10 @@ export const translate = (locale: Locale) => translator(messages, locale);
 export type MessageKey = Parameters<ReturnType<typeof useT>>[0];
 export type Translate = ReturnType<typeof useT>;
 
-const WMO_CODES = new Set([0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99]);
+const WMO_CODES = new Set([
+  0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77,
+  80, 81, 82, 85, 86, 95, 96, 99,
+]);
 
 /** Weather condition label for a WMO code. */
 export function wmoKey(code: number): MessageKey {

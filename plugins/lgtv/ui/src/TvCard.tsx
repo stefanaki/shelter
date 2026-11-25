@@ -1,8 +1,21 @@
 // The TV's card: what is on and the power switch; volume and mute while it is on; from the
 // tallest size, the arrows and OK.
 import { DPad } from "@shelter/media";
-import { IconButton, Inline, Stack, Switch, Text, type CardSize, type Entity } from "@shelter/sdk";
-import { MinusIcon, PlusIcon, SpeakerHighIcon, SpeakerXIcon } from "@phosphor-icons/react";
+import {
+  IconButton,
+  Inline,
+  Stack,
+  Switch,
+  Text,
+  type CardSize,
+  type Entity,
+} from "@shelter/sdk";
+import {
+  MinusIcon,
+  PlusIcon,
+  SpeakerHighIcon,
+  SpeakerXIcon,
+} from "@phosphor-icons/react";
 import { useT } from "./i18n";
 import { showing, useArrowKeys, useTv } from "./tv";
 
@@ -15,7 +28,11 @@ export function TvCard({ entity, size }: { entity: Entity; size: CardSize }) {
   const keys = useArrowKeys();
   const { v, offline } = tv;
   if (!v) return null;
-  const sound = v.muted ? t("tv.muted") : v.volume != null ? t("tv.volume", { volume: v.volume }) : null;
+  const sound = v.muted
+    ? t("tv.muted")
+    : v.volume != null
+      ? t("tv.volume", { volume: v.volume })
+      : null;
   const hasVolume = v.volume != null;
   const hasMute = v.muted != null;
 
@@ -32,14 +49,31 @@ export function TvCard({ entity, size }: { entity: Entity; size: CardSize }) {
             </Text>
           )}
         </Stack>
-        <Switch checked={v.on} disabled={offline} aria-label={t("tv.power")} onCheckedChange={tv.power} />
+        <Switch
+          checked={v.on}
+          disabled={offline}
+          aria-label={t("tv.power")}
+          onCheckedChange={tv.power}
+        />
       </Inline>
       {v.on && (hasVolume || hasMute) && (
         <Inline gap={1}>
           {hasVolume && (
             <>
-              <IconButton icon={MinusIcon} label={t("tv.volumeDown")} repeat disabled={offline} onClick={() => tv.step(false)} />
-              <IconButton icon={PlusIcon} label={t("tv.volumeUp")} repeat disabled={offline} onClick={() => tv.step(true)} />
+              <IconButton
+                icon={MinusIcon}
+                label={t("tv.volumeDown")}
+                repeat
+                disabled={offline}
+                onClick={() => tv.step(false)}
+              />
+              <IconButton
+                icon={PlusIcon}
+                label={t("tv.volumeUp")}
+                repeat
+                disabled={offline}
+                onClick={() => tv.step(true)}
+              />
             </>
           )}
           {hasMute && (
@@ -55,7 +89,12 @@ export function TvCard({ entity, size }: { entity: Entity; size: CardSize }) {
       )}
       {v.on && size.h >= PAD_FROM && (
         <Inline justify="center">
-          <DPad label={t("tv.arrows")} keys={keys} disabled={offline} onPress={tv.press} />
+          <DPad
+            label={t("tv.arrows")}
+            keys={keys}
+            disabled={offline}
+            onPress={tv.press}
+          />
         </Inline>
       )}
     </Stack>

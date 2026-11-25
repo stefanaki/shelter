@@ -1,12 +1,33 @@
 // One dialog API: a Drawer below `md`, a Dialog from `md` (U9). The title and the footer stay
 // in place; the body scrolls between them.
 import { ArrowLeftIcon } from "@phosphor-icons/react";
-import { useEffect, useRef, type Key, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  type Key,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { useSdkT } from "../../i18n";
 import { cn } from "../../lib/utils";
 import type { DialogSize } from "../../plugin-ui";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog";
-import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "../ui/drawer";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../ui/dialog";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+} from "../ui/drawer";
 import { IconButton } from "./IconButton";
 import { MD_UP, useMediaQuery } from "./media-query";
 import { ScrollRegion } from "./ScrollRegion";
@@ -37,14 +58,27 @@ const DIALOG =
   "grid max-h-[calc(100dvh-4rem)] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 outline-hidden";
 const DIALOG_FIXED = "h-[min(46rem,calc(100dvh-4rem))] sm:max-w-2xl";
 
-export function ResponsiveDialog({ open, onOpenChange, title, back, description, footer, size = "fit", initialFocus, scrollKey, children }: ResponsiveDialogProps) {
+export function ResponsiveDialog({
+  open,
+  onOpenChange,
+  title,
+  back,
+  description,
+  footer,
+  size = "fit",
+  initialFocus,
+  scrollKey,
+  children,
+}: ResponsiveDialogProps) {
   const t = useSdkT();
   const wide = useMediaQuery(MD_UP);
   const body = useRef<HTMLDivElement>(null);
   const backButton = useRef<HTMLButtonElement>(null);
   const stepped = useRef(false);
   useEffect(() => {
-    const scroller = body.current?.closest('[data-radix-scroll-area-viewport], [data-scroll="dialog"]');
+    const scroller = body.current?.closest(
+      '[data-radix-scroll-area-viewport], [data-scroll="dialog"]',
+    );
     if (scroller) scroller.scrollTop = 0;
     // Not as it opens: then `initialFocus` decides.
     if (stepped.current) backButton.current?.focus();
@@ -56,10 +90,22 @@ export function ResponsiveDialog({ open, onOpenChange, title, back, description,
   const goBack = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     // Escape goes back one step, also when a tooltip in the dialog took it to close. A popup
     // portalled out of the content (a menu, a Select) closes on it alone.
-    if (event.key !== "Escape" || !back || !event.currentTarget.contains(event.target as Node)) return;
+    if (
+      event.key !== "Escape" ||
+      !back ||
+      !event.currentTarget.contains(event.target as Node)
+    )
+      return;
     back();
   };
-  const backTo = back ? <IconButton ref={backButton} icon={ArrowLeftIcon} label={t("action.back")} onClick={back} /> : null;
+  const backTo = back ? (
+    <IconButton
+      ref={backButton}
+      icon={ArrowLeftIcon}
+      label={t("action.back")}
+      onClick={back}
+    />
+  ) : null;
   const focusOnOpen = (event: Event) => {
     if (!initialFocus?.current) return;
     event.preventDefault();
@@ -68,7 +114,10 @@ export function ResponsiveDialog({ open, onOpenChange, title, back, description,
   if (wide) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent data-dialog="dialog" data-size={size} className={cn(DIALOG, size === "fixed" && DIALOG_FIXED)}
+        <DialogContent
+          data-dialog="dialog"
+          data-size={size}
+          className={cn(DIALOG, size === "fixed" && DIALOG_FIXED)}
           onOpenAutoFocus={focusOnOpen}
           onEscapeKeyDown={keepOpen}
           onKeyDown={goBack}
@@ -76,23 +125,32 @@ export function ResponsiveDialog({ open, onOpenChange, title, back, description,
           {/* Clear of the close button. */}
           <DialogHeader className="px-6 pt-6 pb-4 pr-12">
             <Heading back={backTo}>
-              <DialogTitle className="min-w-0 leading-snug">{title}</DialogTitle>
+              <DialogTitle className="min-w-0 leading-snug">
+                {title}
+              </DialogTitle>
             </Heading>
-            {description ? <DialogDescription>{description}</DialogDescription> : null}
+            {description ? (
+              <DialogDescription>{description}</DialogDescription>
+            ) : null}
           </DialogHeader>
           <ScrollRegion data-scroll="dialog">
             <div ref={body} className={cn("px-6", footer ? "pb-4" : "pb-6")}>
               {children}
             </div>
           </ScrollRegion>
-          {footer ? <DialogFooter className="border-t px-6 py-4">{footer}</DialogFooter> : null}
+          {footer ? (
+            <DialogFooter className="border-t px-6 py-4">{footer}</DialogFooter>
+          ) : null}
         </DialogContent>
       </Dialog>
     );
   }
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent data-dialog="drawer" data-size={size} className={cn(size === "fixed" && "h-[80dvh]")}
+      <DrawerContent
+        data-dialog="drawer"
+        data-size={size}
+        className={cn(size === "fixed" && "h-[80dvh]")}
         onOpenAutoFocus={focusOnOpen}
         onEscapeKeyDown={keepOpen}
         onKeyDown={goBack}
@@ -101,12 +159,19 @@ export function ResponsiveDialog({ open, onOpenChange, title, back, description,
           <Heading back={backTo}>
             <DrawerTitle className="min-w-0">{title}</DrawerTitle>
           </Heading>
-          {description ? <DrawerDescription>{description}</DrawerDescription> : null}
+          {description ? (
+            <DrawerDescription>{description}</DrawerDescription>
+          ) : null}
         </DrawerHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4" data-scroll="dialog">
+        <div
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4"
+          data-scroll="dialog"
+        >
           <div ref={body}>{children}</div>
         </div>
-        {footer ? <DrawerFooter className="border-t">{footer}</DrawerFooter> : null}
+        {footer ? (
+          <DrawerFooter className="border-t">{footer}</DrawerFooter>
+        ) : null}
       </DrawerContent>
     </Drawer>
   );

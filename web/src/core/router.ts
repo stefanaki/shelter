@@ -2,7 +2,13 @@
 // owns everything after its id: #/page/automation.automations/scene/morning.
 import { useSyncExternalStore } from "react";
 
-export const SETTINGS_TABS = ["connections", "devices", "pairing", "agent", "language"] as const;
+export const SETTINGS_TABS = [
+  "connections",
+  "devices",
+  "pairing",
+  "agent",
+  "language",
+] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 export type Route =
@@ -16,14 +22,23 @@ export type Route =
   | { name: "missing" };
 
 export function parseRoute(hash: string): Route {
-  const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
-  if (parts[0] === "approve" && parts[1]) return { name: "approve", code: parts[1] };
+  const parts = hash
+    .replace(/^#\/?/, "")
+    .split("/")
+    .filter(Boolean)
+    .map(decodeURIComponent);
+  if (parts[0] === "approve" && parts[1])
+    return { name: "approve", code: parts[1] };
   if (parts[0] === "settings") {
     const tab = SETTINGS_TABS.find((t) => t === parts[1]);
     return tab ? { name: "settings", tab } : { name: "settings" };
   }
-  if (parts[0] === "chat") return parts[1] ? { name: "chat", conversation: parts[1] } : { name: "chat" };
-  if (parts[0] === "page" && parts[1]) return { name: "page", id: parts[1], path: parts.slice(2) };
+  if (parts[0] === "chat")
+    return parts[1]
+      ? { name: "chat", conversation: parts[1] }
+      : { name: "chat" };
+  if (parts[0] === "page" && parts[1])
+    return { name: "page", id: parts[1], path: parts.slice(2) };
   return parts.length === 0 ? { name: "home" } : { name: "missing" };
 }
 
@@ -34,9 +49,13 @@ export function href(route: Route): string {
     case "settings":
       return route.tab ? `#/settings/${route.tab}` : "#/settings";
     case "chat":
-      return route.conversation ? `#/chat/${encodeURIComponent(route.conversation)}` : "#/chat";
+      return route.conversation
+        ? `#/chat/${encodeURIComponent(route.conversation)}`
+        : "#/chat";
     case "page":
-      return ["#/page", route.id, ...route.path].map((p, i) => (i ? encodeURIComponent(p) : p)).join("/");
+      return ["#/page", route.id, ...route.path]
+        .map((p, i) => (i ? encodeURIComponent(p) : p))
+        .join("/");
     default:
       return "#/";
   }

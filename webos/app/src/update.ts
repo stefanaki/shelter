@@ -16,7 +16,9 @@ export function buildScripts(doc: Document): string[] {
     .sort();
 }
 
-export async function newBuildAvailable(fetchFn: typeof fetch = fetch): Promise<boolean> {
+export async function newBuildAvailable(
+  fetchFn: typeof fetch = fetch,
+): Promise<boolean> {
   const running = buildScripts(document);
   if (running.length === 0) return false; // dev server: Vite reloads by itself
   // AbortSignal.timeout is newer than Chromium 87.
@@ -25,7 +27,9 @@ export async function newBuildAvailable(fetchFn: typeof fetch = fetch): Promise<
   try {
     const r = await fetchFn(PAGE, { cache: "no-store", signal: abort.signal });
     if (!r.ok) return false;
-    const served = buildScripts(new DOMParser().parseFromString(await r.text(), "text/html"));
+    const served = buildScripts(
+      new DOMParser().parseFromString(await r.text(), "text/html"),
+    );
     return served.length > 0 && served.join() !== running.join();
   } finally {
     clearTimeout(timer);

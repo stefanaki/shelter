@@ -1,26 +1,59 @@
 // A plugin whose UI draws `@shelter/media`'s parts on a page: its connection, its players, the
 // media connection whose route serves their art, and its UI module, written against the
 // shell's shared modules as a built plugin UI is.
-import type { ConnectionOut, PageOut, UiOut } from "../../packages/ui/src/wire.gen";
+import type {
+  ConnectionOut,
+  PageOut,
+  UiOut,
+} from "../../packages/ui/src/wire.gen";
 import { fixture, type Fixture } from "./fixture";
 
 const GALLERY = "gallery";
 /** The media connection: art goes through its `image/` route. */
 const MEDIA = "media";
-const PAGES: PageOut[] = [{ id: "media", title: { en: "Media parts" }, icon: "film-strip", guests: false }];
-export const GALLERY_UI: UiOut = { entry: `/plugins/${GALLERY}/ui/index.js`, css: [], pages: PAGES };
+const PAGES: PageOut[] = [
+  {
+    id: "media",
+    title: { en: "Media parts" },
+    icon: "film-strip",
+    guests: false,
+  },
+];
+export const GALLERY_UI: UiOut = {
+  entry: `/plugins/${GALLERY}/ui/index.js`,
+  css: [],
+  pages: PAGES,
+};
 
 function connection(id: string, name: string, ui: UiOut | null): ConnectionOut {
-  return { id, plugin: id, name, status: "running", health: { level: "ok", problem: null }, ui };
+  return {
+    id,
+    plugin: id,
+    name,
+    status: "running",
+    health: { level: "ok", problem: null },
+    ui,
+  };
 }
 
 /** The media connection, whose routes serve the art of every library. */
 export const MEDIA_CONNECTION = connection(MEDIA, "Media", null);
 
-export const GALLERY_CONNECTION = connection(GALLERY, "Media parts", GALLERY_UI);
+export const GALLERY_CONNECTION = connection(
+  GALLERY,
+  "Media parts",
+  GALLERY_UI,
+);
 
 const PLAYER = ["gallery.player", "media.player"];
-const SO_WHAT = { id: "gallery.library:t0", source: "gallery.library", kind: "track", title: "So What", subtitle: "Miles Davis", image: "t0/Primary/0" };
+const SO_WHAT = {
+  id: "gallery.library:t0",
+  source: "gallery.library",
+  kind: "track",
+  title: "So What",
+  subtitle: "Miles Davis",
+  image: "t0/Primary/0",
+};
 
 /** Players with no entry of their own type, so `@shelter/media` draws them. One plays; the
  * other two are idle screens. */
@@ -36,8 +69,16 @@ export const GALLERY_FIXTURES: Fixture[] = [
     repeat: "off",
     features: { seek: true, skip: true },
   }),
-  fixture("gallery.living", "Living room TV", PLAYER, { state: "idle", volume: 30, features: { seek: true, streams: true } }),
-  fixture("gallery.bedroom", "Bedroom TV", PLAYER, { state: "idle", volume: 30, features: { seek: true, streams: true } }),
+  fixture("gallery.living", "Living room TV", PLAYER, {
+    state: "idle",
+    volume: 30,
+    features: { seek: true, streams: true },
+  }),
+  fixture("gallery.bedroom", "Bedroom TV", PLAYER, {
+    state: "idle",
+    volume: 30,
+    features: { seek: true, streams: true },
+  }),
 ];
 
 /** Requests for every library's art through the media connection's route. */

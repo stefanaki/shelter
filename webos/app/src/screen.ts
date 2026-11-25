@@ -29,7 +29,10 @@ function screenChannel(connection: string): string {
 
 export type PlayerStream = ScreenPlay["stream"];
 
-type Body = Required<Pick<ScreenHello, "profile">> | ScreenReport | ({ reply: number } & ScreenReply);
+type Body =
+  | Required<Pick<ScreenHello, "profile">>
+  | ScreenReport
+  | ({ reply: number } & ScreenReply);
 
 export type ScreenOut = { type: "channel"; channel: string } & Body;
 
@@ -60,7 +63,10 @@ export interface VideoLike {
   muted: boolean;
   play(): Promise<void>;
   pause(): void;
-  audioTracks?: { length: number; [index: number]: { enabled: boolean } | undefined };
+  audioTracks?: {
+    length: number;
+    [index: number]: { enabled: boolean } | undefined;
+  };
   querySelectorAll(selector: "track"): ArrayLike<{
     dataset: DOMStringMap;
     track: { mode: TextTrackMode };
@@ -68,7 +74,10 @@ export interface VideoLike {
 }
 
 export class ScreenClient {
-  readonly state: StoreApi<ScreenState> = createStore<ScreenState>()(() => ({ player: null, playing: null }));
+  readonly state: StoreApi<ScreenState> = createStore<ScreenState>()(() => ({
+    player: null,
+    playing: null,
+  }));
   private video: VideoLike | null = null;
   private playKey = 0;
   private playTimer: ReturnType<typeof setTimeout> | undefined;
@@ -88,7 +97,11 @@ export class ScreenClient {
       this.online = true;
       this.forget();
       this.hello();
-    } else if (msg.type === "channel" && this.connection !== null && msg.channel === screenChannel(this.connection)) {
+    } else if (
+      msg.type === "channel" &&
+      this.connection !== null &&
+      msg.channel === screenChannel(this.connection)
+    ) {
       this.handle(msg);
     }
   }
@@ -126,7 +139,12 @@ export class ScreenClient {
   }
 
   private post(body: Body): void {
-    if (this.open && this.connection !== null) this.send({ type: "channel", channel: screenChannel(this.connection), ...body });
+    if (this.open && this.connection !== null)
+      this.send({
+        type: "channel",
+        channel: screenChannel(this.connection),
+        ...body,
+      });
   }
 
   private handle(msg: ChannelMessage): void {
@@ -134,7 +152,9 @@ export class ScreenClient {
       this.request(msg.id, msg as ChannelMessage & ScreenRequest);
     } else if ("player" in msg) {
       const { player } = msg as ChannelMessage & ScreenAssignment;
-      this.state.setState({ player: typeof player === "string" ? player : null });
+      this.state.setState({
+        player: typeof player === "string" ? player : null,
+      });
     }
   }
 
@@ -143,13 +163,26 @@ export class ScreenClient {
   private request(id: number, req: ScreenRequest): void {
     if (req.command === "play") {
       const connection = this.connection;
-      if (connection === null || !playable(req.stream)) return this.reply(id, "no stream");
+      if (connection === null || !playable(req.stream))
+        return this.reply(id, "no stream");
       this.answerPlay("replaced by another stream");
       const stream = req.stream;
       const audio = stream.kind === "url" ? (stream.audio_track ?? null) : null;
       const subtitle = stream.kind === "url" ? (stream.subtitle ?? null) : null;
-      this.state.setState({ playing: { key: ++this.playKey, connection, playId: id, stream, audio, subtitle } });
-      this.playTimer = setTimeout(() => this.failed("the video didn't start in time"), PLAY_TIMEOUT_MS);
+      this.state.setState({
+        playing: {
+          key: ++this.playKey,
+          connection,
+          playId: id,
+          stream,
+          audio,
+          subtitle,
+        },
+      });
+      this.playTimer = setTimeout(
+        () => this.failed("the video didn't start in time"),
+        PLAY_TIMEOUT_MS,
+      );
       return; // answered by started() or failed()
     }
     if (req.command === "stop") {
@@ -167,7 +200,8 @@ export class ScreenClient {
         void v.play().catch(() => undefined);
         break;
       case "seek":
-        if (!Number.isFinite(req.position)) return this.reply(id, "no position");
+        if (!Number.isFinite(req.position))
+          return this.reply(id, "no position");
         v.currentTime = req.position;
         break;
       case "volume":
@@ -175,7 +209,8 @@ export class ScreenClient {
         if (req.muted != null) v.muted = req.muted;
         break;
       case "select_track":
-        if (playing.stream.kind !== "url") return this.reply(id, "a live picture has no tracks");
+        if (playing.stream.kind !== "url")
+          return this.reply(id, "a live picture has no tracks");
         if (req.kind === "audio") {
           setAudio(v, playing.stream, req.track);
           this.update({ audio: req.track });
@@ -186,7 +221,10 @@ export class ScreenClient {
         this.report();
         break;
       default:
-        return this.reply(id, `unknown command ${String((req as { command: unknown }).command)}`);
+        return this.reply(
+          id,
+          `unknown command ${String((req as { command: unknown }).command)}`,
+        );
     }
     this.reply(id, null);
   }
@@ -235,7 +273,8 @@ export class ScreenClient {
     const playing = this.state.getState().playing;
     if (!v || !playing) return;
     const live = playing.stream.kind === "live"; // no position: the picture is always now
-    const known = playing.stream.kind === "url" ? (playing.stream.duration ?? null) : null;
+    const known =
+      playing.stream.kind === "url" ? (playing.stream.duration ?? null) : null;
     this.post({
       state: v.paused ? "paused" : "playing",
       position: live ? null : finite(v.currentTime),
@@ -250,7 +289,8 @@ export class ScreenClient {
     const v = this.video;
     const playing = this.state.getState().playing;
     if (!v || !playing) return;
-    const position = playing.stream.kind === "live" ? null : finite(v.currentTime);
+    const position =
+      playing.stream.kind === "live" ? null : finite(v.currentTime);
     this.post({ state: "buffering", position, duration: null, error: null });
   }
 
@@ -259,7 +299,12 @@ export class ScreenClient {
     this.answerPlay(error ?? "stopped");
     this.video?.pause();
     this.state.setState({ playing: null });
-    this.post({ state: "idle", position: null, duration: null, error: error ?? null });
+    this.post({
+      state: "idle",
+      position: null,
+      duration: null,
+      error: error ?? null,
+    });
   }
 }
 
@@ -277,12 +322,17 @@ export function setSubtitle(v: VideoLike, id: string | null): void {
   const tracks = v.querySelectorAll("track");
   for (let i = 0; i < tracks.length; i++) {
     const t = tracks[i];
-    if (t) t.track.mode = id != null && t.dataset.id === id ? "showing" : "disabled";
+    if (t)
+      t.track.mode = id != null && t.dataset.id === id ? "showing" : "disabled";
   }
 }
 
 /** Enable one audio track. The video's tracks are in the order the stream lists them. */
-export function setAudio(v: VideoLike, stream: FileStream, id: string | null): void {
+export function setAudio(
+  v: VideoLike,
+  stream: FileStream,
+  id: string | null,
+): void {
   const list = v.audioTracks;
   const index = (stream.audio_tracks ?? []).findIndex((t) => t.id === id);
   if (!list || index < 0 || index >= list.length) return;

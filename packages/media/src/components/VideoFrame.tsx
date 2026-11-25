@@ -45,7 +45,10 @@ export function Frame({
   if (fill) return frame;
   // At most MAX_HEIGHT_VH tall: a wide page would push it past the screen.
   return (
-    <div className="mx-auto w-full min-w-0" style={{ maxWidth: `${(MAX_HEIGHT_VH / shape).toFixed(3)}vh` }}>
+    <div
+      className="mx-auto w-full min-w-0"
+      style={{ maxWidth: `${(MAX_HEIGHT_VH / shape).toFixed(3)}vh` }}
+    >
       {frame}
     </div>
   );

@@ -8,7 +8,10 @@ import { useCallback } from "react";
 export type SuggestionsProps = ComponentProps<"div">;
 
 export const Suggestions = ({ className, ...props }: SuggestionsProps) => (
-  <div className={cn("flex flex-wrap items-center gap-2", className)} {...props} />
+  <div
+    className={cn("flex flex-wrap items-center gap-2", className)}
+    {...props}
+  />
 );
 
 export type SuggestionProps = Omit<ComponentProps<typeof Button>, "onClick"> & {

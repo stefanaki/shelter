@@ -28,12 +28,20 @@ function StatCard(props: Omit<StatProps, "card">) {
 function StatBody({ label, value, unit, hint }: Omit<StatProps, "card">) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      {label ? <span className="truncate text-xs text-muted-foreground">{label}</span> : null}
+      {label ? (
+        <span className="truncate text-xs text-muted-foreground">{label}</span>
+      ) : null}
       <span className="flex items-baseline gap-1">
-        <span className="truncate text-3xl font-semibold tabular-nums leading-none">{value}</span>
-        {unit ? <span className="text-sm text-muted-foreground">{unit}</span> : null}
+        <span className="truncate text-3xl font-semibold tabular-nums leading-none">
+          {value}
+        </span>
+        {unit ? (
+          <span className="text-sm text-muted-foreground">{unit}</span>
+        ) : null}
       </span>
-      {hint ? <span className="truncate text-xs text-muted-foreground">{hint}</span> : null}
+      {hint ? (
+        <span className="truncate text-xs text-muted-foreground">{hint}</span>
+      ) : null}
     </div>
   );
 }

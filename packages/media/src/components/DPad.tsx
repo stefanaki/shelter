@@ -1,6 +1,13 @@
 // A remote's round direction pad, OK in the centre (docs/ui.md §11). The arrows repeat while
 // held; OK does not.
-import { CaretDownIcon, CaretLeftIcon, CaretRightIcon, CaretUpIcon, RadioButtonIcon, type Icon as IconType } from "@phosphor-icons/react";
+import {
+  CaretDownIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  CaretUpIcon,
+  RadioButtonIcon,
+  type Icon as IconType,
+} from "@phosphor-icons/react";
 import { IconButton } from "@shelter/sdk";
 
 export type DPadKey = "up" | "down" | "left" | "right" | "ok";
@@ -24,7 +31,11 @@ const PLACES: readonly [DPadKey, IconType, string][] = [
 
 export function DPad({ label, keys, onPress, disabled }: DPadProps) {
   return (
-    <div role="group" aria-label={label} className="grid shrink-0 grid-cols-3 grid-rows-3 rounded-full bg-secondary p-2">
+    <div
+      role="group"
+      aria-label={label}
+      className="grid shrink-0 grid-cols-3 grid-rows-3 rounded-full bg-secondary p-2"
+    >
       {PLACES.map(([key, icon, place]) => (
         <IconButton
           key={key}

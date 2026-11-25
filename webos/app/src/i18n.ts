@@ -13,7 +13,8 @@ const en = {
   "pair.expired": "The code expired.",
   "pair.retry": "Get a new code",
   "pair.error": "Can't reach the hub: {message}",
-  "pair.firstOwner": "First device? On the hub's computer run: shelter clients approve {code}",
+  "pair.firstOwner":
+    "First device? On the hub's computer run: shelter clients approve {code}",
 
   "tv.usePhone": "Use the Shelter app on your phone",
 
@@ -28,21 +29,26 @@ const en = {
 };
 
 export type MessageKey = keyof typeof en;
-export type Translate = (key: MessageKey, vars?: Record<string, string | number>) => string;
+export type Translate = (
+  key: MessageKey,
+  vars?: Record<string, string | number>,
+) => string;
 
 const el: Record<MessageKey, string> = {
   "conn.connecting": "Σύνδεση με τον κόμβο…",
   "conn.offline": "Ο κόμβος δεν απαντά, νέα προσπάθεια…",
 
   "pair.title": "Σύζευξη τηλεόρασης",
-  "pair.scan": "Ζητήστε από τον ιδιοκτήτη να σαρώσει αυτόν τον κωδικό με το κινητό του",
+  "pair.scan":
+    "Ζητήστε από τον ιδιοκτήτη να σαρώσει αυτόν τον κωδικό με το κινητό του",
   "pair.orEnter": "ή να εισαγάγει τον κωδικό στις Ρυθμίσεις → Σύζευξη",
   "pair.waiting": "Αναμονή για έγκριση…",
   "pair.denied": "Το αίτημα απορρίφθηκε.",
   "pair.expired": "Ο κωδικός έληξε.",
   "pair.retry": "Νέος κωδικός",
   "pair.error": "Δεν υπάρχει σύνδεση με τον κόμβο: {message}",
-  "pair.firstOwner": "Πρώτη συσκευή; Στον υπολογιστή του κόμβου εκτελέστε: shelter clients approve {code}",
+  "pair.firstOwner":
+    "Πρώτη συσκευή; Στον υπολογιστή του κόμβου εκτελέστε: shelter clients approve {code}",
 
   "tv.usePhone": "Χρησιμοποιήστε την εφαρμογή Shelter στο κινητό σας",
 
@@ -63,12 +69,16 @@ export function translator(locale: Locale): Translate {
   return (key, vars) => {
     const s = catalog[key];
     if (!vars) return s;
-    return s.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m));
+    return s.replace(/\{(\w+)\}/g, (m, name: string) =>
+      name in vars ? String(vars[name]) : m,
+    );
   };
 }
 
 /** The first of the browser's languages the app has. */
-export function browserLocale(languages: readonly string[] = navigator.languages): Locale {
+export function browserLocale(
+  languages: readonly string[] = navigator.languages,
+): Locale {
   for (const tag of languages) {
     const language = tag.split("-")[0]?.toLowerCase();
     if (language === "en" || language === "el") return language;
@@ -77,4 +87,5 @@ export function browserLocale(languages: readonly string[] = navigator.languages
 }
 
 /** The BCP 47 tag `Intl` formats dates in. */
-export const intlTag = (locale: Locale) => (locale === "el" ? "el-GR" : "en-GB");
+export const intlTag = (locale: Locale) =>
+  locale === "el" ? "el-GR" : "en-GB";

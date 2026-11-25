@@ -1,9 +1,18 @@
 // The chat's turns: a request with what the agent did and said, from a saved run or built up
 // from the run's events as they arrive.
-import type { AgentEvent, AgentRunOut, RunOutcome, Shown, Step } from "./agent.gen";
+import type {
+  AgentEvent,
+  AgentRunOut,
+  RunOutcome,
+  Shown,
+  Step,
+} from "./agent.gen";
 
 /** A tool call. Only a saved run has its `result`: the live event does not carry it. */
-export type ChatStep = Pick<Step, "call" | "target" | "op" | "args" | "status" | "error"> & { result?: string | null };
+export type ChatStep = Pick<
+  Step,
+  "call" | "target" | "op" | "args" | "status" | "error"
+> & { result?: string | null };
 
 export interface Confirm {
   /** The hub's id of its request, which the answer names. */
@@ -52,15 +61,27 @@ export function isFor(turn: ChatTurn, message: AgentEvent): boolean {
 }
 
 /** `turns` after the run's event `message`; `id` is the hub's request id of a `confirm`. */
-export function withEvent(turns: ChatTurn[], message: AgentEvent, id: number | null): ChatTurn[] {
-  const change = (match: (t: ChatTurn) => boolean, changed: (t: ChatTurn) => ChatTurn) =>
-    turns.map((t) => (match(t) ? changed(t) : t));
+export function withEvent(
+  turns: ChatTurn[],
+  message: AgentEvent,
+  id: number | null,
+): ChatTurn[] {
+  const change = (
+    match: (t: ChatTurn) => boolean,
+    changed: (t: ChatTurn) => ChatTurn,
+  ) => turns.map((t) => (match(t) ? changed(t) : t));
   const mine = (t: ChatTurn) => isFor(t, message);
   switch (message.event) {
     case "started":
-      return change((t) => t.key === message.request, (t) => ({ ...t, run: message.run }));
+      return change(
+        (t) => t.key === message.request,
+        (t) => ({ ...t, run: message.run }),
+      );
     case "text":
-      return change(mine, (t) => ({ ...t, text: t.text + (message.text ?? "") }));
+      return change(mine, (t) => ({
+        ...t,
+        text: t.text + (message.text ?? ""),
+      }));
     case "step": {
       const step: ChatStep = {
         call: message.call ?? "",
@@ -94,7 +115,10 @@ export function withEvent(turns: ChatTurn[], message: AgentEvent, id: number | n
       return change(mine, (t) => ({ ...t, confirm }));
     }
     case "show":
-      return change(mine, (t) => ({ ...t, shown: [...t.shown, { entities: message.entities ?? [] }] }));
+      return change(mine, (t) => ({
+        ...t,
+        shown: [...t.shown, { entities: message.entities ?? [] }],
+      }));
     case "done":
       return change(mine, (t) => ({
         ...t,

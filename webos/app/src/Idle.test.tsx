@@ -11,30 +11,48 @@ afterEach(() => vi.useRealTimers());
 
 test("the clock and the date, in the hub's language, ticking", () => {
   vi.setSystemTime(at(14, 5, 9));
-  const { container, rerender } = render(<Idle t={translator("en")} locale="en" />);
+  const { container, rerender } = render(
+    <Idle t={translator("en")} locale="en" />,
+  );
 
   expect(container.querySelector(".clock")?.textContent).toBe("14:0509");
-  expect(container.querySelector(".date")?.textContent).toBe("Saturday, 21 November 2026");
+  expect(container.querySelector(".date")?.textContent).toBe(
+    "Saturday, 21 November 2026",
+  );
   act(() => vi.advanceTimersByTime(1000));
   expect(container.querySelector(".clock")?.textContent).toBe("14:0510");
 
   rerender(<Idle t={translator("el")} locale="el" />);
-  expect(container.querySelector(".date")?.textContent).toBe("Σάββατο, 21 Νοεμβρίου 2026");
+  expect(container.querySelector(".date")?.textContent).toBe(
+    "Σάββατο, 21 Νοεμβρίου 2026",
+  );
 });
 
 test("what is paused shows under the clock", () => {
   vi.setSystemTime(at(20));
-  const item = { id: "jf:1", source: "jf", kind: "movie" as const, title: "The 400 Blows", subtitle: "1959" };
-  const { container } = render(<Idle t={translator("en")} locale="en" paused={item} />);
+  const item = {
+    id: "jf:1",
+    source: "jf",
+    kind: "movie" as const,
+    title: "The 400 Blows",
+    subtitle: "1959",
+  };
+  const { container } = render(
+    <Idle t={translator("en")} locale="en" paused={item} />,
+  );
 
-  expect(container.querySelector("[data-paused]")?.textContent).toBe("PausedThe 400 Blows1959");
+  expect(container.querySelector("[data-paused]")?.textContent).toBe(
+    "PausedThe 400 Blows1959",
+  );
 });
 
 test("the screen dims at night", () => {
   vi.setSystemTime(at(2));
   const { container } = render(<Idle t={translator("en")} locale="en" />);
 
-  expect((container.querySelector(".night") as HTMLElement).style.opacity).toBe("0.7");
+  expect((container.querySelector(".night") as HTMLElement).style.opacity).toBe(
+    "0.7",
+  );
 });
 
 test("night dimming ramps in the evening and out in the morning", () => {

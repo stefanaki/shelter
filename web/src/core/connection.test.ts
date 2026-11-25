@@ -57,8 +57,21 @@ test("calls resolve with their result", async () => {
   sockets[0]!.open();
   const p = conn.call("tapo.a", "tapo.light.set", { on: true });
   const sent = JSON.parse(sockets[0]!.sent[0]!) as { id: number };
-  expect(sent).toEqual({ type: "call", id: sent.id, target: "tapo.a", op: "tapo.light.set", args: { on: true }, confirmed: false });
-  sockets[0]!.receive({ type: "result", id: sent.id, ok: true, result: 42, error: null });
+  expect(sent).toEqual({
+    type: "call",
+    id: sent.id,
+    target: "tapo.a",
+    op: "tapo.light.set",
+    args: { on: true },
+    confirmed: false,
+  });
+  sockets[0]!.receive({
+    type: "result",
+    id: sent.id,
+    ok: true,
+    result: 42,
+    error: null,
+  });
   await expect(p).resolves.toBe(42);
 });
 
@@ -66,7 +79,13 @@ test("failed calls reject with the hub's error code", async () => {
   conn.start();
   sockets[0]!.open();
   const p = conn.call("x", "x.y", {});
-  sockets[0]!.receive({ type: "result", id: 1, ok: false, result: null, error: { code: "permission_denied", message: "no" } });
+  sockets[0]!.receive({
+    type: "result",
+    id: 1,
+    ok: false,
+    result: null,
+    error: { code: "permission_denied", message: "no" },
+  });
   await expect(p).rejects.toMatchObject({ code: "permission_denied" });
 });
 
@@ -74,11 +93,28 @@ test("a refusal rejects with the hub's issues", async () => {
   conn.start();
   sockets[0]!.open();
   const p = conn.call("x", "x.y", {});
-  const issues = [{ loc: ["level"], type: "less_than_equal", message: "Input should be less than or equal to 10", ctx: { le: 10 } }];
-  sockets[0]!.receive({ type: "result", id: 1, ok: false, result: null, error: { code: "invalid_arguments", message: "x.y: level", issues } });
+  const issues = [
+    {
+      loc: ["level"],
+      type: "less_than_equal",
+      message: "Input should be less than or equal to 10",
+      ctx: { le: 10 },
+    },
+  ];
+  sockets[0]!.receive({
+    type: "result",
+    id: 1,
+    ok: false,
+    result: null,
+    error: { code: "invalid_arguments", message: "x.y: level", issues },
+  });
   const err = await p.catch((e: unknown) => e);
   expect(err).toBeInstanceOf(CallFailed);
-  expect(err).toMatchObject({ code: "invalid_arguments", message: "x.y: level", issues });
+  expect(err).toMatchObject({
+    code: "invalid_arguments",
+    message: "x.y: level",
+    issues,
+  });
 });
 
 test("reconnects with backoff and fails pending calls", async () => {
@@ -131,7 +167,10 @@ test("waking up pings a socket that looks open and replaces it if it doesn't ans
   sockets[0]!.open();
   zombify(sockets[0]!);
   conn.nudge();
-  expect(JSON.parse(sockets[0]!.sent.at(-1)!)).toEqual({ type: "channel", channel: "ping" });
+  expect(JSON.parse(sockets[0]!.sent.at(-1)!)).toEqual({
+    type: "channel",
+    channel: "ping",
+  });
   vi.advanceTimersByTime(4_001);
   expect(statuses.at(-1)).toBe("offline");
   vi.advanceTimersByTime(1000);
@@ -175,5 +214,7 @@ test("the ping's answer is not passed on; other messages are", () => {
   sockets[0]!.open();
   sockets[0]!.receive({ type: "channel", channel: "ping" });
   sockets[0]!.receive({ type: "channel", channel: "pairing", pending: [] });
-  expect(messages).toEqual([{ type: "channel", channel: "pairing", pending: [] }]);
+  expect(messages).toEqual([
+    { type: "channel", channel: "pairing", pending: [] },
+  ]);
 });

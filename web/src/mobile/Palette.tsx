@@ -4,16 +4,40 @@
 // fills the screen.
 import { IconButton, operations, stateOf, type Entity } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@shelter/sdk/ui/command";
-import { Dialog, DialogClose, DialogContent, DialogTitle } from "@shelter/sdk/ui/dialog";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@shelter/sdk/ui/command";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+} from "@shelter/sdk/ui/dialog";
 import { Kbd } from "@shelter/sdk/ui/kbd";
-import { ChatCircleIcon, MagnifyingGlassIcon, PlayIcon } from "@phosphor-icons/react";
+import {
+  ChatCircleIcon,
+  MagnifyingGlassIcon,
+  PlayIcon,
+} from "@phosphor-icons/react";
 import { useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
-import type { AutomationOperations, AutomationState } from "../core/automation.gen";
+import type {
+  AutomationOperations,
+  AutomationState,
+} from "../core/automation.gen";
 import { useAgent, useHub } from "../core/hub";
 import { useDetail } from "../host/Detail";
-import { entityIcon, entryFor, usePluginUis, type PluginModule } from "../host/loader";
+import {
+  entityIcon,
+  entryFor,
+  usePluginUis,
+  type PluginModule,
+} from "../host/loader";
 import { NavIcon } from "../host/PageIcon";
 import type { Nav } from "./nav";
 
@@ -27,10 +51,17 @@ const automation = operations<AutomationOperations>();
 /** A scene: an automation with no triggers, as the automation plugin tells them apart (D14). */
 function isScene(e: Entity): boolean {
   const value = stateOf<AutomationState>(e);
-  return e.types.includes("automation.automation") && value !== null && (value.triggers ?? 0) === 0;
+  return (
+    e.types.includes("automation.automation") &&
+    value !== null &&
+    (value.triggers ?? 0) === 0
+  );
 }
 
-export const usePalette = create<PaletteState>()((set) => ({ open: false, setOpen: (open) => set({ open }) }));
+export const usePalette = create<PaletteState>()((set) => ({
+  open: false,
+  setOpen: (open) => set({ open }),
+}));
 
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -41,7 +72,11 @@ export function PaletteButton() {
   return (
     <>
       <span className="md:hidden">
-        <IconButton icon={MagnifyingGlassIcon} label={t("palette.open")} onClick={() => setOpen(true)} />
+        <IconButton
+          icon={MagnifyingGlassIcon}
+          label={t("palette.open")}
+          onClick={() => setOpen(true)}
+        />
       </span>
       <Button
         variant="outline"
@@ -81,7 +116,10 @@ export function CommandPalette({ nav }: { nav: Nav }) {
   // apart by its state.
   const { devices, scenes } = useMemo(() => {
     const all = order.flatMap((id) => useHub.getState().entities[id] ?? []);
-    return { devices: all.filter((e) => !isScene(e)), scenes: all.filter(isScene) };
+    return {
+      devices: all.filter((e) => !isScene(e)),
+      scenes: all.filter(isScene),
+    };
   }, [order, open]);
 
   const done = (then: () => void) => {
@@ -89,7 +127,11 @@ export function CommandPalette({ nav }: { nav: Nav }) {
     setQuery("");
     then();
   };
-  const destinations = [...nav.main.filter((n) => n.id !== "chat"), ...nav.pages, ...(nav.settings ? [nav.settings] : [])];
+  const destinations = [
+    ...nav.main.filter((n) => n.id !== "chat"),
+    ...nav.pages,
+    ...(nav.settings ? [nav.settings] : []),
+  ];
   const chat = nav.main.find((n) => n.id === "chat");
   const question = query.trim();
   // The store already says why a call failed.
@@ -112,7 +154,11 @@ export function CommandPalette({ nav }: { nav: Nav }) {
           {/* On the phone, Cancel beside the field stands in for the dialog's small close X. */}
           <div className="flex items-center border-b">
             <div className="min-w-0 flex-1">
-              <CommandInput placeholder={t("palette.placeholder")} value={query} onValueChange={setQuery} />
+              <CommandInput
+                placeholder={t("palette.placeholder")}
+                value={query}
+                onValueChange={setQuery}
+              />
             </div>
             <DialogClose asChild>
               <Button variant="ghost" className="mr-1 md:hidden">
@@ -124,7 +170,11 @@ export function CommandPalette({ nav }: { nav: Nav }) {
             <CommandEmpty>{t("palette.none")}</CommandEmpty>
             <CommandGroup heading={t("palette.pages")}>
               {destinations.map((d) => (
-                <CommandItem key={d.id} value={`page ${d.label}`} onSelect={() => done(() => (location.hash = d.href))}>
+                <CommandItem
+                  key={d.id}
+                  value={`page ${d.label}`}
+                  onSelect={() => done(() => (location.hash = d.href))}
+                >
                   <NavIcon icon={d.icon} />
                   {d.label}
                 </CommandItem>
@@ -133,7 +183,11 @@ export function CommandPalette({ nav }: { nav: Nav }) {
             {devices.length > 0 && (
               <CommandGroup heading={t("palette.entities")}>
                 {devices.map((e) => (
-                  <CommandItem key={e.id} value={`entity ${e.name} ${e.id}`} onSelect={() => done(() => openDetail(e.id))}>
+                  <CommandItem
+                    key={e.id}
+                    value={`entity ${e.name} ${e.id}`}
+                    onSelect={() => done(() => openDetail(e.id))}
+                  >
                     <EntityIcon entity={e} modules={modules} />
                     {e.name}
                   </CommandItem>
@@ -143,7 +197,11 @@ export function CommandPalette({ nav }: { nav: Nav }) {
             {scenes.length > 0 && (
               <CommandGroup heading={t("palette.scenes")}>
                 {scenes.map((e) => (
-                  <CommandItem key={e.id} value={`scene ${e.name}`} onSelect={() => done(() => runScene(e))}>
+                  <CommandItem
+                    key={e.id}
+                    value={`scene ${e.name}`}
+                    onSelect={() => done(() => runScene(e))}
+                  >
                     <PlayIcon aria-hidden />
                     {e.name}
                   </CommandItem>
@@ -162,7 +220,9 @@ export function CommandPalette({ nav }: { nav: Nav }) {
                   }
                 >
                   <ChatCircleIcon aria-hidden />
-                  {question ? t("palette.askAbout", { query: question }) : t("palette.ask")}
+                  {question
+                    ? t("palette.askAbout", { query: question })
+                    : t("palette.ask")}
                 </CommandItem>
               </CommandGroup>
             )}
@@ -173,7 +233,13 @@ export function CommandPalette({ nav }: { nav: Nav }) {
   );
 }
 
-function EntityIcon({ entity, modules }: { entity: Entity; modules: readonly PluginModule[] }) {
+function EntityIcon({
+  entity,
+  modules,
+}: {
+  entity: Entity;
+  modules: readonly PluginModule[];
+}) {
   const Icon = entityIcon(entity, entryFor(entity.types, modules));
   return <Icon aria-hidden />;
 }

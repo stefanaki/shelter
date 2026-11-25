@@ -3,7 +3,15 @@
 // sound (`spectrum`) does so while it plays or is paused, as tall as the card leaves room for,
 // in place of the position on a short card. The full controls are in the detail.
 import { MusicNotesIcon, PauseIcon, PlayIcon } from "@phosphor-icons/react";
-import { IconButton, Inline, isLive, Stack, Text, type CardSize, type Entity } from "@shelter/sdk";
+import {
+  IconButton,
+  Inline,
+  isLive,
+  Stack,
+  Text,
+  type CardSize,
+  type Entity,
+} from "@shelter/sdk";
 import { usePlayerOutputs } from "../audio";
 import { isActive, playerValue } from "../media";
 import { useMediaT } from "../messages";
@@ -18,7 +26,13 @@ const ART = 3;
 const WIDE = 4;
 const TALL = 3;
 
-export function PlayerCard({ entity, size }: { entity: Entity; size: CardSize }) {
+export function PlayerCard({
+  entity,
+  size,
+}: {
+  entity: Entity;
+  size: CardSize;
+}) {
   const t = useMediaT();
   const v = playerValue(entity);
   const { active: output } = usePlayerOutputs(entity.id);
@@ -30,7 +44,17 @@ export function PlayerCard({ entity, size }: { entity: Entity; size: CardSize })
   const paused = v?.state === "paused";
   const toggle = () =>
     void media
-      .call(entity.id, "media.player.control", { command: "toggle" }, { optimistic: { entityId: entity.id, patch: { state: paused ? "playing" : "paused" } } })
+      .call(
+        entity.id,
+        "media.player.control",
+        { command: "toggle" },
+        {
+          optimistic: {
+            entityId: entity.id,
+            patch: { state: paused ? "playing" : "paused" },
+          },
+        },
+      )
       .catch(() => undefined);
   const status = !isLive(entity)
     ? t("entity.unavailable")
@@ -50,22 +74,45 @@ export function PlayerCard({ entity, size }: { entity: Entity; size: CardSize })
   return (
     <Stack gap={3} grow>
       <Inline gap={3}>
-        {size.w >= ART && item ? <MediaArt item={item} shape="square" size="sm" /> : null}
+        {size.w >= ART && item ? (
+          <MediaArt item={item} shape="square" size="sm" />
+        ) : null}
         {size.w >= ART && !item ? <NoArt /> : null}
         <Stack gap={0} grow>
           <Text role="body" truncate>
             {title ?? status}
           </Text>
           <Text role="meta" truncate>
-            {[item?.subtitle, title && status, output && t("media.on", { player: output.name })].filter(Boolean).join(" · ")}
+            {[
+              item?.subtitle,
+              title && status,
+              output && t("media.on", { player: output.name }),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </Text>
         </Stack>
         {active && !tall ? (
-          <IconButton icon={paused ? PlayIcon : PauseIcon} label={paused ? t("media.resumeShort") : t("media.pause")} variant="secondary" onClick={toggle} />
+          <IconButton
+            icon={paused ? PlayIcon : PauseIcon}
+            label={paused ? t("media.resumeShort") : t("media.pause")}
+            variant="secondary"
+            onClick={toggle}
+          />
         ) : null}
       </Inline>
-      {sound ? <Spectrum channel={`${entity.connection}.spectrum`} topic={entity.id} label={t("media.spectrum")} paused={paused} fill /> : null}
-      {active && !live && size.w >= WIDE && (tall || !sound) ? <SeekBar entity={entity} /> : null}
+      {sound ? (
+        <Spectrum
+          channel={`${entity.connection}.spectrum`}
+          topic={entity.id}
+          label={t("media.spectrum")}
+          paused={paused}
+          fill
+        />
+      ) : null}
+      {active && !live && size.w >= WIDE && (tall || !sound) ? (
+        <SeekBar entity={entity} />
+      ) : null}
       {active && tall ? <PlayerControls entity={entity} compact /> : null}
     </Stack>
   );

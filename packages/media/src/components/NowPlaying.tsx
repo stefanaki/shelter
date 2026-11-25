@@ -25,7 +25,11 @@ export function NowPlaying({ entity, onStop, children }: NowPlayingProps) {
   const { outputs, active: output } = usePlayerOutputs(entity.id);
   const v = playerValue(entity);
   if (!v || !isActive(v)) {
-    const idle = !isLive(entity) ? t("entity.unavailable") : !v || v.state === "off" ? t("media.off") : t("media.idle");
+    const idle = !isLive(entity)
+      ? t("entity.unavailable")
+      : !v || v.state === "off"
+        ? t("media.off")
+        : t("media.idle");
     return (
       <div className="flex min-w-0 flex-col gap-4" data-now-playing={entity.id}>
         <p className="text-sm text-muted-foreground">{idle}</p>
@@ -36,9 +40,18 @@ export function NowPlaying({ entity, onStop, children }: NowPlayingProps) {
   const item = v.item ?? null; // null: a stream source shown live, named by `title`
   const select = (kind: "audio" | "subtitle", track: string | null) =>
     void media
-      .call(entity.id, "media.player.select_track", { kind, track }, {
-        optimistic: { entityId: entity.id, patch: kind === "audio" ? { audio_track: track } : { subtitle: track } },
-      })
+      .call(
+        entity.id,
+        "media.player.select_track",
+        { kind, track },
+        {
+          optimistic: {
+            entityId: entity.id,
+            patch:
+              kind === "audio" ? { audio_track: track } : { subtitle: track },
+          },
+        },
+      )
       .catch(() => undefined);
   const audio = v.audio_tracks ?? [];
   const subtitles = v.subtitles ?? [];
@@ -47,9 +60,16 @@ export function NowPlaying({ entity, onStop, children }: NowPlayingProps) {
       <div className="flex min-w-0 flex-col items-center gap-3 text-center">
         {item ? <MediaArt item={item} size="lg" /> : null}
         <div className="flex w-full min-w-0 flex-col gap-1">
-          <h2 className="truncate text-lg font-semibold">{item?.title ?? v.title}</h2>
+          <h2 className="truncate text-lg font-semibold">
+            {item?.title ?? v.title}
+          </h2>
           <p className="truncate text-sm text-muted-foreground">
-            {[item?.subtitle, t("media.on", { player: whereItPlays(entity, output) })].filter(Boolean).join(" · ")}
+            {[
+              item?.subtitle,
+              t("media.on", { player: whereItPlays(entity, output) }),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         </div>
       </div>
@@ -62,7 +82,11 @@ export function NowPlaying({ entity, onStop, children }: NowPlayingProps) {
             label={t("audio.output")}
             choices={outputs.map((o) => ({ id: o.id, label: o.name }))}
             selected={output?.id ?? null}
-            onSelect={(id) => void media.call(id, "media.audio_output.set_output", {}).catch(() => undefined)}
+            onSelect={(id) =>
+              void media
+                .call(id, "media.audio_output.set_output", {})
+                .catch(() => undefined)
+            }
           />
         </Labelled>
       ) : null}
@@ -80,7 +104,10 @@ export function NowPlaying({ entity, onStop, children }: NowPlayingProps) {
         <Labelled label={t("player.subtitles")}>
           <Choices
             label={t("player.subtitles")}
-            choices={[{ id: OFF, label: t("player.off") }, ...subtitles.map((s) => ({ id: s.id, label: s.label }))]}
+            choices={[
+              { id: OFF, label: t("player.off") },
+              ...subtitles.map((s) => ({ id: s.id, label: s.label })),
+            ]}
             selected={v.subtitle ?? OFF}
             onSelect={(id) => select("subtitle", id === OFF ? null : id)}
           />

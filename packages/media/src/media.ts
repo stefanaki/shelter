@@ -9,19 +9,26 @@ export const isPlayer = (e: Entity) => e.types.includes(PLAYER);
 /** Players that can play this library's items: its own connection's (one Spotify account's
  * players play that account's items), or any player that plays streams when the library
  * streams. Unavailable ones are left out; "off" ones (a TV that can be woken) stay. */
-export function playersFor(library: Entity, entities: readonly Entity[]): Entity[] {
+export function playersFor(
+  library: Entity,
+  entities: readonly Entity[],
+): Entity[] {
   const streams = stateOf<LibraryState>(library)?.features?.streams ?? false;
   return entities.filter(
     (e) =>
       isPlayer(e) &&
       isLive(e) &&
-      (e.connection === library.connection || (streams && (playerValue(e)?.features?.streams ?? false))),
+      (e.connection === library.connection ||
+        (streams && (playerValue(e)?.features?.streams ?? false))),
   );
 }
 
 /** The players that play any stream: the screens. "Off" ones (a TV that can be woken) stay. */
 export function screensOf(entities: readonly Entity[]): Entity[] {
-  return entities.filter((e) => isPlayer(e) && isLive(e) && (playerValue(e)?.features?.streams ?? false));
+  return entities.filter(
+    (e) =>
+      isPlayer(e) && isLive(e) && (playerValue(e)?.features?.streams ?? false),
+  );
 }
 
 export const playerValue = (e: Entity | undefined): PlayerState | null =>
@@ -29,7 +36,9 @@ export const playerValue = (e: Entity | undefined): PlayerState | null =>
 
 /** Playing, paused or loading an item, or showing a stream source (`stream_source`). */
 export const isActive = (v: PlayerState | null) =>
-  !!v && (v.state === "playing" || v.state === "paused" || v.state === "buffering") && (!!v.item || !!v.stream_source);
+  !!v &&
+  (v.state === "playing" || v.state === "paused" || v.state === "buffering") &&
+  (!!v.item || !!v.stream_source);
 
 /** Where playback is now: the last report, advanced while playing. */
 export function livePosition(v: PlayerState, now = Date.now()): number {

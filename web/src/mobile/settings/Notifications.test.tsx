@@ -5,10 +5,21 @@ import { keyBytes } from "../../core/push";
 import { connection } from "../../core/testing";
 import { Settings } from "./Settings";
 
-const ME = { id: "c1", name: "phone", role: "owner" as const, created_at: 1, last_seen_at: null };
+const ME = {
+  id: "c1",
+  name: "phone",
+  role: "owner" as const,
+  created_at: 1,
+  last_seen_at: null,
+};
 // RFC 8291's example application server key.
-const KEY = "BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8";
-const SUBSCRIPTION = { endpoint: "https://push.example/phone", expirationTime: null, keys: { p256dh: "BCVx", auth: "BTBZ" } };
+const KEY =
+  "BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8";
+const SUBSCRIPTION = {
+  endpoint: "https://push.example/phone",
+  expirationTime: null,
+  keys: { p256dh: "BCVx", auth: "BTBZ" },
+};
 const NOTIFY = connection("notify_home", { plugin: "notify" });
 
 let calls: { target: string; op: string; args: object }[] = [];
@@ -43,7 +54,10 @@ function securePush() {
   };
   vi.stubGlobal("isSecureContext", true);
   vi.stubGlobal("PushManager", class {});
-  vi.stubGlobal("Notification", { permission: "granted", requestPermission: () => Promise.resolve("granted") });
+  vi.stubGlobal("Notification", {
+    permission: "granted",
+    requestPermission: () => Promise.resolve("granted"),
+  });
   Object.defineProperty(navigator, "serviceWorker", {
     configurable: true,
     value: {
@@ -67,7 +81,12 @@ beforeEach(() => {
   });
   useHub.getState().setLocale("en");
   useHub.getState().setStatus("online");
-  useHub.setState({ client: ME, pending: [], notices: [], connections: [NOTIFY] });
+  useHub.setState({
+    client: ME,
+    pending: [],
+    notices: [],
+    connections: [NOTIFY],
+  });
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -78,7 +97,11 @@ afterEach(() => {
 const pushCalls = () => calls.filter((c) => c.op.startsWith("notify."));
 
 test("the push section shows only while a notify connection runs", async () => {
-  useHub.setState({ connections: [connection("notify_home", { plugin: "notify", status: "stopped" })] });
+  useHub.setState({
+    connections: [
+      connection("notify_home", { plugin: "notify", status: "stopped" }),
+    ],
+  });
   render(<Settings tab="devices" />);
   expect(await screen.findByText("phone")).toBeTruthy();
   expect(screen.queryByText("Notifications")).toBeNull();
@@ -107,15 +130,26 @@ test("the switch subscribes this device on the notify connection, and a test is 
   );
   fireEvent.click(await screen.findByRole("button", { name: "Send a test" }));
   await waitFor(() =>
-    expect(pushCalls()).toContainEqual({ target: "notify_home", op: "notify.test", args: { message: "Test: notifications work." } }),
+    expect(pushCalls()).toContainEqual({
+      target: "notify_home",
+      op: "notify.test",
+      args: { message: "Test: notifications work." },
+    }),
   );
-  await waitFor(() => expect(useHub.getState().notices.map((n) => n.text)).toContain("Sent. It should show in a moment."));
+  await waitFor(() =>
+    expect(useHub.getState().notices.map((n) => n.text)).toContain(
+      "Sent. It should show in a moment.",
+    ),
+  );
 });
 
 test("switching push off unsubscribes this device", async () => {
   securePush();
   subscribed = 1;
-  current = { endpoint: SUBSCRIPTION.endpoint, unsubscribe: () => Promise.resolve(true) };
+  current = {
+    endpoint: SUBSCRIPTION.endpoint,
+    unsubscribe: () => Promise.resolve(true),
+  };
   render(<Settings tab="devices" />);
   const toggle = await screen.findByRole("switch", { name: "On this phone" });
   await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"));
@@ -123,7 +157,13 @@ test("switching push off unsubscribes this device", async () => {
   fireEvent.click(toggle);
 
   await waitFor(() =>
-    expect(pushCalls()).toContainEqual({ target: "notify_home", op: "notify.unsubscribe", args: { endpoint: SUBSCRIPTION.endpoint } }),
+    expect(pushCalls()).toContainEqual({
+      target: "notify_home",
+      op: "notify.unsubscribe",
+      args: { endpoint: SUBSCRIPTION.endpoint },
+    }),
   );
-  await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("false"));
+  await waitFor(() =>
+    expect(toggle.getAttribute("aria-checked")).toBe("false"),
+  );
 });

@@ -43,27 +43,37 @@ export class TopicWatches {
   deliver(msg: ChannelMessage): void {
     const topic = msg.topic;
     if (typeof topic !== "string") return;
-    for (const { listener } of this.watches.get(keyOf(msg.channel, topic))?.listeners ?? []) listener(msg);
+    for (const { listener } of this.watches.get(keyOf(msg.channel, topic))
+      ?.listeners ?? [])
+      listener(msg);
   }
 
   /** The hub said hello on a new socket: it knows no watches. */
   connected(): void {
-    if (!this.hidden) for (const w of this.watches.values()) this.tell(w, "watch");
+    if (!this.hidden)
+      for (const w of this.watches.values()) this.tell(w, "watch");
   }
 
   /** A connection runs, perhaps anew: its channels (`<connection>.<name>`) know no watches. */
   running(connection: string): void {
     if (this.hidden) return;
-    for (const w of this.watches.values()) if (w.channel.startsWith(`${connection}.`)) this.tell(w, "watch");
+    for (const w of this.watches.values())
+      if (w.channel.startsWith(`${connection}.`)) this.tell(w, "watch");
   }
 
   setHidden(hidden: boolean): void {
     if (hidden === this.hidden) return;
     this.hidden = hidden;
-    for (const w of this.watches.values()) this.tell(w, hidden ? "unwatch" : "watch");
+    for (const w of this.watches.values())
+      this.tell(w, hidden ? "unwatch" : "watch");
   }
 
   private tell(w: Watch, what: "watch" | "unwatch"): void {
-    this.send({ type: "channel", channel: w.channel, do: what, topic: w.topic });
+    this.send({
+      type: "channel",
+      channel: w.channel,
+      do: what,
+      topic: w.topic,
+    });
   }
 }

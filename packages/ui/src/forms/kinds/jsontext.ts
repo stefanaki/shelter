@@ -3,7 +3,8 @@
 import type { FormNode, FormSpec, JsonValue } from "../../wire.gen";
 import { isRecord } from "../draft";
 
-type JsonText = { ok: true; value: JsonValue } | { ok: false; line: number; column: number };
+type JsonText =
+  { ok: true; value: JsonValue } | { ok: false; line: number; column: number };
 
 export function parseJson(text: string): JsonText {
   try {
@@ -12,7 +13,11 @@ export function parseJson(text: string): JsonText {
     // Browsers word the error each in their own way, and not all give its place.
     const at = errorOffset(text);
     const before = text.slice(0, at).split("\n");
-    return { ok: false, line: before.length, column: (before.at(-1)?.length ?? 0) + 1 };
+    return {
+      ok: false,
+      line: before.length,
+      column: (before.at(-1)?.length ?? 0) + 1,
+    };
   }
 }
 
@@ -52,12 +57,13 @@ function errorOffset(text: string): number {
   const value = (): void => {
     space();
     const char = text[i];
-    if (char === "{") return members("}", () => {
-      string();
-      space();
-      expect(":");
-      value();
-    });
+    if (char === "{")
+      return members("}", () => {
+        string();
+        space();
+        expect(":");
+        value();
+      });
     if (char === "[") return members("]", value);
     if (char === '"') return string();
     for (const word of ["true", "false", "null"]) {
@@ -100,7 +106,11 @@ function errorOffset(text: string): number {
 type Schema = { readonly [key: string]: JsonValue | undefined };
 
 /** A value with the keys that a node needs, each empty of its type. */
-export function skeleton(node: FormNode, defs: FormSpec["defs"], depth = 0): JsonValue {
+export function skeleton(
+  node: FormNode,
+  defs: FormSpec["defs"],
+  depth = 0,
+): JsonValue {
   if (depth > 4) return null;
   switch (node.kind) {
     case "text":
@@ -115,7 +125,11 @@ export function skeleton(node: FormNode, defs: FormSpec["defs"], depth = 0): Jso
     case "const":
       return node.value;
     case "object":
-      return Object.fromEntries(node.fields.filter((s) => s.required).map((s) => [s.name, skeleton(s.node, defs, depth + 1)]));
+      return Object.fromEntries(
+        node.fields
+          .filter((s) => s.required)
+          .map((s) => [s.name, skeleton(s.node, defs, depth + 1)]),
+      );
     case "list":
       return [];
     case "map":
@@ -139,7 +153,9 @@ function fromSchema(schema: Schema, root: Schema, depth: number): JsonValue {
   if (depth > 4) return null;
   const ref = schema.$ref;
   if (typeof ref === "string" && ref.startsWith("#/$defs/")) {
-    const def = isRecord(root.$defs) ? root.$defs[ref.slice("#/$defs/".length)] : undefined;
+    const def = isRecord(root.$defs)
+      ? root.$defs[ref.slice("#/$defs/".length)]
+      : undefined;
     return isRecord(def) ? fromSchema(def, root, depth + 1) : null;
   }
   const choices = schema.anyOf ?? schema.oneOf;
@@ -161,8 +177,15 @@ function fromSchema(schema: Schema, root: Schema, depth: number): JsonValue {
       return [];
     case "object": {
       const props = isRecord(schema.properties) ? schema.properties : {};
-      const required = Array.isArray(schema.required) ? schema.required.filter((k) => typeof k === "string") : [];
-      return Object.fromEntries(required.map((k) => [k, isRecord(props[k]) ? fromSchema(props[k], root, depth + 1) : null]));
+      const required = Array.isArray(schema.required)
+        ? schema.required.filter((k) => typeof k === "string")
+        : [];
+      return Object.fromEntries(
+        required.map((k) => [
+          k,
+          isRecord(props[k]) ? fromSchema(props[k], root, depth + 1) : null,
+        ]),
+      );
     }
     default:
       return null;

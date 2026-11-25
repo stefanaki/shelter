@@ -20,7 +20,11 @@ function toneOf(source: string): string {
 }
 
 /** How long ago `published` (unix seconds) was, at `now` (ms). */
-export function age(published: number | null | undefined, now: number, t: Translate): string {
+export function age(
+  published: number | null | undefined,
+  now: number,
+  t: Translate,
+): string {
   if (published == null) return "";
   const mins = Math.floor((now / 1000 - published) / 60);
   if (mins < 1) return t("time.now");
@@ -31,11 +35,25 @@ export function age(published: number | null | undefined, now: number, t: Transl
 }
 
 /** The article's picture; without one, or when it fails to load, its source's initial. */
-export function Thumb({ article, className }: { article: Article; className: string }) {
+export function Thumb({
+  article,
+  className,
+}: {
+  article: Article;
+  className: string;
+}) {
   const [failed, setFailed] = useState(false);
   if (!article.image || failed) {
     return (
-      <span aria-hidden data-tile className={cn("flex shrink-0 items-center justify-center rounded-md font-semibold", toneOf(article.source), className)}>
+      <span
+        aria-hidden
+        data-tile
+        className={cn(
+          "flex shrink-0 items-center justify-center rounded-md font-semibold",
+          toneOf(article.source),
+          className,
+        )}
+      >
         {Array.from(article.source)[0]?.toLocaleUpperCase()}
       </span>
     );

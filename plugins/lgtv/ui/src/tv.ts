@@ -15,20 +15,45 @@ export const LIVE_TV = "com.webos.app.livetv";
 
 export function useTv(entity: Entity) {
   const v = stateOf<LgTvState>(entity);
-  const optimistic = (patch?: Partial<LgTvState>) => (patch ? { optimistic: { entityId: entity.id, patch } } : undefined);
+  const optimistic = (patch?: Partial<LgTvState>) =>
+    patch ? { optimistic: { entityId: entity.id, patch } } : undefined;
   const remote = (args: MediaTvRemoteArgs, patch?: Partial<LgTvState>) =>
-    void lgtv.call(entity.id, "media.tv.remote", args, optimistic(patch)).catch(() => undefined);
-  const open = (args: { app: string } | { input: string }, patch: Partial<LgTvState>) =>
-    void lgtv.call(entity.id, "media.tv.open", args, optimistic(patch)).catch(() => undefined);
+    void lgtv
+      .call(entity.id, "media.tv.remote", args, optimistic(patch))
+      .catch(() => undefined);
+  const open = (
+    args: { app: string } | { input: string },
+    patch: Partial<LgTvState>,
+  ) =>
+    void lgtv
+      .call(entity.id, "media.tv.open", args, optimistic(patch))
+      .catch(() => undefined);
   return {
     v,
     offline: entity.state?.status === "offline",
-    power: () => v && void lgtv.call(entity.id, "media.tv.power", { on: !v.on }, optimistic({ on: !v.on })).catch(() => undefined),
+    power: () =>
+      v &&
+      void lgtv
+        .call(
+          entity.id,
+          "media.tv.power",
+          { on: !v.on },
+          optimistic({ on: !v.on }),
+        )
+        .catch(() => undefined),
     press: (command: Command) => remote({ command }),
     step: (up: boolean) =>
-      remote({ command: up ? "volume_up" : "volume_down" }, v?.volume != null ? { volume: clamp(v.volume + (up ? 1 : -1)) } : undefined),
-    mute: () => v && remote({ command: v.muted ? "unmute" : "mute" }, { muted: !v.muted }),
-    openApp: (app: string, name: string) => open({ app }, { app, app_name: name }),
+      remote(
+        { command: up ? "volume_up" : "volume_down" },
+        v?.volume != null
+          ? { volume: clamp(v.volume + (up ? 1 : -1)) }
+          : undefined,
+      ),
+    mute: () =>
+      v &&
+      remote({ command: v.muted ? "unmute" : "mute" }, { muted: !v.muted }),
+    openApp: (app: string, name: string) =>
+      open({ app }, { app, app_name: name }),
     openInput: (input: string) => open({ input }, { input }),
   };
 }
@@ -36,7 +61,13 @@ export function useTv(entity: Entity) {
 /** The D-pad's keys, named for the TV's remote. */
 export function useArrowKeys(): Record<DPadKey, string> {
   const t = useT();
-  return { up: t("tv.up"), down: t("tv.down"), left: t("tv.left"), right: t("tv.right"), ok: t("tv.ok") };
+  return {
+    up: t("tv.up"),
+    down: t("tv.down"),
+    left: t("tv.left"),
+    right: t("tv.right"),
+    ok: t("tv.ok"),
+  };
 }
 
 /** What is on screen: the input, else the app. */

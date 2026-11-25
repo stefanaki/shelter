@@ -59,7 +59,17 @@ function rangeOf(entity: Entity, field: string): Range | null {
   return isRange(value) ? value : null;
 }
 
-export function RangeSlider({ entity, range, label, value, step = 1, onCommit, format, disabled, ...narrow }: RangeSliderProps) {
+export function RangeSlider({
+  entity,
+  range,
+  label,
+  value,
+  step = 1,
+  onCommit,
+  format,
+  disabled,
+  ...narrow
+}: RangeSliderProps) {
   const bounds = rangeOf(entity, range);
   const min = Math.max(bounds?.min ?? 0, narrow.min ?? -Infinity);
   const max = Math.min(bounds?.max ?? 100, narrow.max ?? Infinity);
@@ -80,7 +90,11 @@ export function RangeSlider({ entity, range, label, value, step = 1, onCommit, f
       <div className="flex items-center justify-between gap-2 text-sm">
         <span className="truncate">{label}</span>
         <span className="font-mono tabular-nums text-muted-foreground">
-          {value === null && draft === null ? "—" : format ? format(shown) : shown}
+          {value === null && draft === null
+            ? "—"
+            : format
+              ? format(shown)
+              : shown}
         </span>
       </div>
       <Slider

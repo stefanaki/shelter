@@ -13,7 +13,13 @@ import {
 } from "../core/pairing";
 import { Qr } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@shelter/sdk/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@shelter/sdk/ui/card";
 
 type Phase =
   | { name: "starting" }
@@ -45,7 +51,10 @@ export function PairingScreen({
     }
     startPairing(deviceName())
       .then((req) => !cancelled && setPhase({ name: "waiting", req }))
-      .catch((err: unknown) => !cancelled && setPhase({ name: "error", message: String(err) }));
+      .catch(
+        (err: unknown) =>
+          !cancelled && setPhase({ name: "error", message: String(err) }),
+      );
     return () => {
       cancelled = true;
     };
@@ -99,18 +108,36 @@ export function PairingScreen({
         <CardContent className="flex flex-col items-center gap-3 text-center">
           {phase.name === "waiting" && (
             <>
-              <Qr text={approveUrl(phase.req)} className="h-48 w-48 rounded-md" />
-              <p className="font-mono text-3xl font-semibold tabular-nums tracking-widest" aria-label="pairing code">
+              <Qr
+                text={approveUrl(phase.req)}
+                className="h-48 w-48 rounded-md"
+              />
+              <p
+                className="font-mono text-3xl font-semibold tabular-nums tracking-widest"
+                aria-label="pairing code"
+              >
                 {phase.req.code.slice(0, 3)} {phase.req.code.slice(3)}
               </p>
               <p className="text-sm">{t("pair.scan")}</p>
-              <p className="text-sm text-muted-foreground">{t("pair.orEnter")}</p>
-              <p className="text-xs text-muted-foreground">{t("pair.firstOwner", { code: phase.req.code })}</p>
-              <p className="animate-pulse text-sm text-muted-foreground">{t("pair.waiting")}</p>
+              <p className="text-sm text-muted-foreground">
+                {t("pair.orEnter")}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {t("pair.firstOwner", { code: phase.req.code })}
+              </p>
+              <p className="animate-pulse text-sm text-muted-foreground">
+                {t("pair.waiting")}
+              </p>
             </>
           )}
-          {phase.name === "starting" && <p className="text-sm text-muted-foreground">{t("conn.connecting")}</p>}
-          {(phase.name === "denied" || phase.name === "expired" || phase.name === "error") && (
+          {phase.name === "starting" && (
+            <p className="text-sm text-muted-foreground">
+              {t("conn.connecting")}
+            </p>
+          )}
+          {(phase.name === "denied" ||
+            phase.name === "expired" ||
+            phase.name === "error") && (
             <>
               <p className="text-sm">
                 {phase.name === "denied"
@@ -119,9 +146,7 @@ export function PairingScreen({
                     ? t("pair.expired")
                     : t("pair.error", { message: phase.message })}
               </p>
-              <Button onClick={retry}>
-                {t("pair.retry")}
-              </Button>
+              <Button onClick={retry}>{t("pair.retry")}</Button>
             </>
           )}
         </CardContent>

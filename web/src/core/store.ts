@@ -78,9 +78,17 @@ export function savedLocale(): Locale | null {
 }
 
 /** An entity as the UI shows it: its state with the optimistic patches of its calls. */
-function shown(entity: EntityOut, state: EntityState | null, overlays: overlay.Overlay[]): Entity {
-  if (!state?.value || !overlays.some((o) => o.entityId === entity.id)) return { ...entity, state };
-  return { ...entity, state: { ...state, value: overlay.apply(state.value, overlays, entity.id) } };
+function shown(
+  entity: EntityOut,
+  state: EntityState | null,
+  overlays: overlay.Overlay[],
+): Entity {
+  if (!state?.value || !overlays.some((o) => o.entityId === entity.id))
+    return { ...entity, state };
+  return {
+    ...entity,
+    state: { ...state, value: overlay.apply(state.value, overlays, entity.id) },
+  };
 }
 
 /** `list` with the items `mine` picks replaced by `items`, at the place of the first one
@@ -94,7 +102,11 @@ function replaceIn<T>(list: T[], mine: (item: T) => boolean, items: T[]): T[] {
 
 /** `connections` with `id` replaced by `connection` in its place, removed when null, and
  * added last when new. */
-function replaceConnection(connections: ConnectionOut[], id: string, connection: ConnectionOut | null): ConnectionOut[] {
+function replaceConnection(
+  connections: ConnectionOut[],
+  id: string,
+  connection: ConnectionOut | null,
+): ConnectionOut[] {
   if (connection === null) return connections.filter((c) => c.id !== id);
   const index = connections.findIndex((c) => c.id === id);
   if (index < 0) return [...connections, connection];
@@ -115,7 +127,9 @@ function offline(): CallFailed {
 export type HubSocket = Pick<Connection, "send" | "call">;
 
 export function createHubStore(connection: () => HubSocket | null) {
-  const topics = new TopicWatches((message) => connection()?.send(message) ?? false);
+  const topics = new TopicWatches(
+    (message) => connection()?.send(message) ?? false,
+  );
   const eventListeners = new Set<(event: EventMessage) => void>();
   // What the hub sent, kept apart from the optimistic patches laid over it.
   let raw: Record<string, EntityOut> = {};
@@ -126,7 +140,10 @@ export function createHubStore(connection: () => HubSocket | null) {
 
   return create<Store>()((set, get) => {
     /** The shown entities with `ids` drawn again from `raw`, `states` and `overlays`. */
-    const redrawn = (ids: Iterable<string>, base: Record<string, Entity> = get().entities): Record<string, Entity> => {
+    const redrawn = (
+      ids: Iterable<string>,
+      base: Record<string, Entity> = get().entities,
+    ): Record<string, Entity> => {
       const entities = { ...base };
       for (const id of ids) {
         const entity = raw[id];
@@ -144,7 +161,9 @@ export function createHubStore(connection: () => HubSocket | null) {
 
     /** Keeps the states of the entities in `raw` only. */
     const keepKnownStates = () => {
-      states = Object.fromEntries(Object.entries(states).filter(([id]) => id in raw));
+      states = Object.fromEntries(
+        Object.entries(states).filter(([id]) => id in raw),
+      );
       overlays = overlays.filter((o) => o.entityId in raw);
     };
 
@@ -155,7 +174,11 @@ export function createHubStore(connection: () => HubSocket | null) {
       const known = raw;
       const mine = (entity: string) => known[entity]?.connection === id;
       const gone = get().order.filter(mine);
-      const order = replaceIn(get().order, mine, entities.map((e) => e.id));
+      const order = replaceIn(
+        get().order,
+        mine,
+        entities.map((e) => e.id),
+      );
       raw = { ...known };
       for (const entity of gone) delete raw[entity];
       for (const entity of entities) raw[entity.id] = entity;
@@ -185,7 +208,10 @@ export function createHubStore(connection: () => HubSocket | null) {
       handle(message) {
         switch (message.type) {
           case "hello":
-            set({ client: message.client, pages: shownPages(get().connections, message.client.role) });
+            set({
+              client: message.client,
+              pages: shownPages(get().connections, message.client.role),
+            });
             topics.connected();
             break;
           case "sync":
@@ -202,11 +228,19 @@ export function createHubStore(connection: () => HubSocket | null) {
           case "connection":
             replaceSlice(message);
             // Coalesced on the hub, a restart may arrive as `running` alone.
-            if (message.connection?.status === "running") topics.running(message.id);
+            if (message.connection?.status === "running")
+              topics.running(message.id);
             break;
           case "state":
             if (!raw[message.id]) break;
-            states = { ...states, [message.id]: { value: message.value, status: message.status, at: message.at } };
+            states = {
+              ...states,
+              [message.id]: {
+                value: message.value,
+                status: message.status,
+                at: message.at,
+              },
+            };
             overlays = overlay.onState(overlays, message.id);
             set({ entities: redrawn([message.id]) });
             break;
@@ -214,8 +248,13 @@ export function createHubStore(connection: () => HubSocket | null) {
             for (const listener of eventListeners) listener(message);
             break;
           case "channel":
-            if (message.channel === PAIRING_CHANNEL && Array.isArray(message.pending)) {
-              set({ pending: (message as ChannelMessage & PairingNotice).pending });
+            if (
+              message.channel === PAIRING_CHANNEL &&
+              Array.isArray(message.pending)
+            ) {
+              set({
+                pending: (message as ChannelMessage & PairingNotice).pending,
+              });
             }
             topics.deliver(message);
             break;
@@ -237,7 +276,12 @@ export function createHubStore(connection: () => HubSocket | null) {
           set({ entities: redrawn([optimistic.entityId]) });
         };
         if (optimistic) {
-          overlays = overlay.add(overlays, { callId, entityId: optimistic.entityId, patch: optimistic.patch, sentAt: Date.now() });
+          overlays = overlay.add(overlays, {
+            callId,
+            entityId: optimistic.entityId,
+            patch: optimistic.patch,
+            sentAt: Date.now(),
+          });
           set({ entities: redrawn([optimistic.entityId]) });
         }
         try {
@@ -248,7 +292,8 @@ export function createHubStore(connection: () => HubSocket | null) {
           return result;
         } catch (error) {
           settle(false);
-          if (error instanceof CallFailed && error.code === "offline") get().notify(get().t("error.offline"));
+          if (error instanceof CallFailed && error.code === "offline")
+            get().notify(get().t("error.offline"));
           else get().fail(error);
           throw error;
         }
@@ -256,7 +301,9 @@ export function createHubStore(connection: () => HubSocket | null) {
 
       query(target, op, args) {
         const socket = connection();
-        return socket ? socket.call(target, op, args) : Promise.reject(offline());
+        return socket
+          ? socket.call(target, op, args)
+          : Promise.reject(offline());
       },
 
       notify(text) {
@@ -286,7 +333,8 @@ export function createHubStore(connection: () => HubSocket | null) {
         document.documentElement.lang = locale;
       },
 
-      watch: (channel, topic, listener) => topics.watch(channel, topic, listener),
+      watch: (channel, topic, listener) =>
+        topics.watch(channel, topic, listener),
 
       watchEvents(listener) {
         eventListeners.add(listener);
@@ -299,7 +347,9 @@ export function createHubStore(connection: () => HubSocket | null) {
         const before = overlays;
         overlays = overlay.expire(before, now);
         if (overlays.length === before.length) return;
-        const expired = before.filter((o) => !overlays.includes(o)).map((o) => o.entityId);
+        const expired = before
+          .filter((o) => !overlays.includes(o))
+          .map((o) => o.entityId);
         set({ entities: redrawn(new Set(expired)) });
       },
     };

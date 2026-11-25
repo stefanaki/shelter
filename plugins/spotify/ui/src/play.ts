@@ -24,9 +24,15 @@ export function usePlayback(library: string, player: string | null): Playback {
     if (player) quiet(run(player));
     else hostState().notify(t("item.noPlayer"));
   };
-  const play = (player: string, item: MediaItem) => spotify.call(player, "media.player.play", { item: item.id });
+  const play = (player: string, item: MediaItem) =>
+    spotify.call(player, "media.player.play", { item: item.id });
   const shuffle = (player: string) =>
-    spotify.call(player, "media.player.shuffle", { on: true }, { optimistic: { entityId: player, patch: { shuffle: true } } });
+    spotify.call(
+      player,
+      "media.player.shuffle",
+      { on: true },
+      { optimistic: { entityId: player, patch: { shuffle: true } } },
+    );
   return {
     play: (item) => withPlayer((p) => play(p, item)),
     shufflePlay: (item) =>
@@ -46,20 +52,25 @@ export function usePlayback(library: string, player: string | null): Playback {
         await spotify.call(p, "spotify.player.add_to_queue", { item: item.id });
         hostState().notify(t("item.queued", { title: item.title }));
       }),
-    save: (item, saved) => spotify.call(library, "spotify.library.save", { item: item.id, saved }),
+    save: (item, saved) =>
+      spotify.call(library, "spotify.library.save", { item: item.id, saved }),
   };
 }
 
 /** The track a player plays, as the id it has in `items` (where it sits in an album or a
  * playlist, so its id names the context too). */
-export function currentIn(items: readonly MediaItem[], playing: MediaItem | null | undefined): string | null {
+export function currentIn(
+  items: readonly MediaItem[],
+  playing: MediaItem | null | undefined,
+): string | null {
   if (!playing) return null;
   const track = trackOf(playing.id);
   return items.find((i) => trackOf(i.id) === track)?.id ?? null;
 }
 
 // A track inside a context ends its id ("<library>:<context>|spotify:track:<id>").
-const trackOf = (id: string) => /spotify:track:[0-9A-Za-z]+$/.exec(id)?.[0] ?? id;
+const trackOf = (id: string) =>
+  /spotify:track:[0-9A-Za-z]+$/.exec(id)?.[0] ?? id;
 
 /** Where a tile leads on the page: a folder to its items, anything else to its detail. */
 export function pathOf(item: MediaItem): string[] {
@@ -78,7 +89,8 @@ export const FOLDERS = ["playlists", "albums", "liked"] as const;
 export type Folder = (typeof FOLDERS)[number];
 
 /** A folder's name from its node ("<library>:folder:playlists"). */
-export const folderOf = (node: string) => /:folder:([a-z]+)$/.exec(node)?.[1] ?? null;
+export const folderOf = (node: string) =>
+  /:folder:([a-z]+)$/.exec(node)?.[1] ?? null;
 
 /** Where "See all" goes: a folder of the library to its chip, anything else browsed. */
 export function morePlace(node: string): string[] {

@@ -1,6 +1,12 @@
 // The library's Home: the first item to go on with as a hero, then the shelves, with
 // skeletons in their place while they load.
-import { MediaHero, MediaHeroSkeleton, MediaRow, MediaRowSkeleton, useMediaHome } from "@shelter/media";
+import {
+  MediaHero,
+  MediaHeroSkeleton,
+  MediaRow,
+  MediaRowSkeleton,
+  useMediaHome,
+} from "@shelter/media";
 import { EmptyState, ErrorState, Stack, usePageRoute } from "@shelter/sdk";
 import { FilmStripIcon } from "@phosphor-icons/react";
 import { useT } from "./i18n";
@@ -12,7 +18,8 @@ export function HomeView({ source }: { source: string }) {
   const home = useMediaHome(source);
   const open = useOpen();
   const route = usePageRoute();
-  if (home.error && !home.data) return <ErrorState message={home.error} onRetry={home.reload} />;
+  if (home.error && !home.data)
+    return <ErrorState message={home.error} onRetry={home.reload} />;
   if (!home.data) {
     return (
       <Stack gap={6}>
@@ -22,7 +29,8 @@ export function HomeView({ source }: { source: string }) {
       </Stack>
     );
   }
-  if (home.data.length === 0) return <EmptyState icon={FilmStripIcon} title={t("jf.empty")} />;
+  if (home.data.length === 0)
+    return <EmptyState icon={FilmStripIcon} title={t("jf.empty")} />;
   const hero = home.data.find((s) => s.id === "resume")?.items[0];
   return (
     <Stack gap={6}>

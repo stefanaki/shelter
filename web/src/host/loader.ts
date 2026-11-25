@@ -9,7 +9,14 @@
 // one hot-reloads. Tests register modules directly (`setLocalUis`).
 import { CubeIcon } from "@phosphor-icons/react";
 import { mediaUi } from "@shelter/media";
-import type { Entity, EntityOut, EntityUi, IconType, PluginUi, UiOut } from "@shelter/sdk";
+import type {
+  Entity,
+  EntityOut,
+  EntityUi,
+  IconType,
+  PluginUi,
+  UiOut,
+} from "@shelter/sdk";
 import { useEffect, useMemo } from "react";
 import { create } from "zustand";
 import { useHub } from "../core/hub";
@@ -43,26 +50,37 @@ function load(key: string, importer: Importer): void {
   const { byKey } = useModules.getState();
   if (byKey[key]) return;
   useModules.setState({ byKey: { ...byKey, [key]: { status: "loading" } } });
-  const settle = (loaded: Loaded) => useModules.setState((s) => ({ byKey: { ...s.byKey, [key]: loaded } }));
+  const settle = (loaded: Loaded) =>
+    useModules.setState((s) => ({ byKey: { ...s.byKey, [key]: loaded } }));
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${key}: no answer in ${LOAD_TIMEOUT_MS / 1000} s`)), LOAD_TIMEOUT_MS);
+    timer = setTimeout(
+      () =>
+        reject(new Error(`${key}: no answer in ${LOAD_TIMEOUT_MS / 1000} s`)),
+      LOAD_TIMEOUT_MS,
+    );
   });
-  Promise.race([importer(), timeout]).finally(() => clearTimeout(timer)).then(
-    (module) =>
-      module.default && typeof module.default === "object"
-        ? settle({ status: "ready", ui: module.default, key })
-        : settle({ status: "failed", error: `${key}: its default export is not a PluginUi` }),
-    (error: unknown) => {
-      console.error(`plugin UI ${key} failed to load`, error);
-      settle({ status: "failed", error: String(error) });
-    },
-  );
+  Promise.race([importer(), timeout])
+    .finally(() => clearTimeout(timer))
+    .then(
+      (module) =>
+        module.default && typeof module.default === "object"
+          ? settle({ status: "ready", ui: module.default, key })
+          : settle({
+              status: "failed",
+              error: `${key}: its default export is not a PluginUi`,
+            }),
+      (error: unknown) => {
+        console.error(`plugin UI ${key} failed to load`, error);
+        settle({ status: "failed", error: String(error) });
+      },
+    );
 }
 
 function addStyles(urls: string[]): void {
   for (const href of urls) {
-    if (document.querySelector(`link[data-plugin-css="${CSS.escape(href)}"]`)) continue;
+    if (document.querySelector(`link[data-plugin-css="${CSS.escape(href)}"]`))
+      continue;
     const link = document.createElement("link");
     link.rel = "stylesheet";
     link.href = href;
@@ -74,12 +92,18 @@ function addStyles(urls: string[]): void {
 function importBuilt(built: UiOut): Importer {
   return () => {
     addStyles(built.css);
-    return import(/* @vite-ignore */ built.entry) as Promise<{ default: PluginUi }>;
+    return import(/* @vite-ignore */ built.entry) as Promise<{
+      default: PluginUi;
+    }>;
   };
 }
 
 /** Where a plugin's module comes from: its key and how to import it, or null for none. */
-function sourceOf(plugin: string, local: Importer | undefined, built: UiOut | null | undefined): [string, Importer] | null {
+function sourceOf(
+  plugin: string,
+  local: Importer | undefined,
+  built: UiOut | null | undefined,
+): [string, Importer] | null {
   if (local) return [`local:${plugin}`, local];
   return built ? [built.entry, importBuilt(built)] : null;
 }
@@ -93,7 +117,10 @@ export interface PluginModule {
 /** The interfaces' UIs: always ready, and ahead of the plugins', so `entryFor` finds an
  * interface's entry for an entity whose own type no UI registers. */
 const INTERFACE_UIS: readonly PluginModule[] = [
-  { plugin: "@shelter/media", loaded: { status: "ready", ui: mediaUi, key: "@shelter/media" } },
+  {
+    plugin: "@shelter/media",
+    loaded: { status: "ready", ui: mediaUi, key: "@shelter/media" },
+  },
 ];
 
 /** The interfaces' UIs, then the UI module of every plugin in view, in the hub's order,
@@ -113,7 +140,9 @@ export function usePluginUis(): readonly PluginModule[] {
       ...INTERFACE_UIS,
       ...Object.entries(uis).map(([plugin, built]) => {
         const source = sourceOf(plugin, local[plugin], built);
-        const loaded: Loaded = source ? (byKey[source[0]] ?? { status: "loading" }) : { status: "none" };
+        const loaded: Loaded = source
+          ? (byKey[source[0]] ?? { status: "loading" })
+          : { status: "none" };
         return { plugin, loaded };
       }),
     ],
@@ -123,7 +152,11 @@ export function usePluginUis(): readonly PluginModule[] {
 
 /** One plugin's UI module, loading it the first time it is asked for. */
 export function usePluginUi(plugin: string): Loaded {
-  return usePluginUis().find((m) => m.plugin === plugin)?.loaded ?? { status: "none" };
+  return (
+    usePluginUis().find((m) => m.plugin === plugin)?.loaded ?? {
+      status: "none",
+    }
+  );
 }
 
 /** How the shell draws an entity: the entry of its first type that a loaded UI registers,
@@ -132,16 +165,26 @@ export function usePluginUi(plugin: string): Loaded {
 export type EntityEntry =
   | { status: "none" }
   | { status: "loading" }
-  | { status: "ready"; entry: EntityUi; type: string; plugin: string; key: string };
+  | {
+      status: "ready";
+      entry: EntityUi;
+      type: string;
+      plugin: string;
+      key: string;
+    };
 
 /** Looks for each of `types` (most specific first) in each module (in `usePluginUis`'s order). */
-export function entryFor(types: readonly string[], modules: readonly PluginModule[]): EntityEntry {
+export function entryFor(
+  types: readonly string[],
+  modules: readonly PluginModule[],
+): EntityEntry {
   for (const type of types) {
     for (const { plugin, loaded } of modules) {
       if (loaded.status === "loading") return { status: "loading" };
       if (loaded.status !== "ready") continue;
       const entry = loaded.ui.entities?.[type];
-      if (entry) return { status: "ready", entry, type, plugin, key: loaded.key };
+      if (entry)
+        return { status: "ready", entry, type, plugin, key: loaded.key };
     }
   }
   return { status: "none" };
@@ -150,7 +193,9 @@ export function entryFor(types: readonly string[], modules: readonly PluginModul
 /** The icon of the entry `found` for `entity`, else a box: for the card frame, the catalog
  * and the palette. */
 export function entityIcon(entity: Entity, found: EntityEntry): IconType {
-  return (found.status === "ready" ? found.entry.icon?.(entity) : null) ?? CubeIcon;
+  return (
+    (found.status === "ready" ? found.entry.icon?.(entity) : null) ?? CubeIcon
+  );
 }
 
 /** The entry `entity` is drawn with (`entryFor`), loading every plugin's UI; none for no
@@ -158,5 +203,8 @@ export function entityIcon(entity: Entity, found: EntityEntry): IconType {
 export function useEntityEntry(entity: EntityOut | undefined): EntityEntry {
   const modules = usePluginUis();
   const types = entity?.types;
-  return useMemo(() => (types ? entryFor(types, modules) : { status: "none" }), [types, modules]);
+  return useMemo(
+    () => (types ? entryFor(types, modules) : { status: "none" }),
+    [types, modules],
+  );
 }

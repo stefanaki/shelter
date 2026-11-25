@@ -1,5 +1,12 @@
 import { entity, fakeHost } from "@shelter/sdk/testing";
-import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { useMediaBrowse, useMediaSearch } from "../queries";
 import { mediaClient } from "../testing";
@@ -7,16 +14,31 @@ import type { MediaItem } from "../types.gen";
 import { MediaHero } from "./MediaHero";
 
 const LIB = "jellyfin.library";
-const film = (n: string, extra: Partial<MediaItem> = {}): MediaItem => ({ id: `${LIB}:item:${n}`, source: LIB, kind: "movie", title: `Film ${n}`, ...extra });
+const film = (n: string, extra: Partial<MediaItem> = {}): MediaItem => ({
+  id: `${LIB}:item:${n}`,
+  source: LIB,
+  kind: "movie",
+  title: `Film ${n}`,
+  ...extra,
+});
 
 describe("MediaHero", () => {
   it("draws the backdrop and its children under the subtitle; with onSelect it is a button", () => {
     fakeHost();
-    const item = film("a", { subtitle: "1959", backdrop: "a/Backdrop/0", resume: 30, duration: 120 });
+    const item = film("a", {
+      subtitle: "1959",
+      backdrop: "a/Backdrop/0",
+      resume: 30,
+      duration: 120,
+    });
     const onSelect = vi.fn();
-    const { container, rerender } = render(<MediaHero item={item} />, { wrapper: mediaClient() });
+    const { container, rerender } = render(<MediaHero item={item} />, {
+      wrapper: mediaClient(),
+    });
     expect(screen.getByRole("heading", { name: "Film a" })).toBeTruthy();
-    expect(container.querySelector("img")?.getAttribute("src")).toBe(`/c/media/image/${LIB}/a/Backdrop/0?w=1280`);
+    expect(container.querySelector("img")?.getAttribute("src")).toBe(
+      `/c/media/image/${LIB}/a/Backdrop/0?w=1280`,
+    );
     expect(screen.queryByRole("progressbar")).toBeNull();
 
     rerender(
@@ -24,7 +46,9 @@ describe("MediaHero", () => {
         <span>20 min left</span>
       </MediaHero>,
     );
-    expect(screen.getByText("1959").nextElementSibling?.textContent).toBe("20 min left");
+    expect(screen.getByText("1959").nextElementSibling?.textContent).toBe(
+      "20 min left",
+    );
 
     rerender(<MediaHero item={item} onSelect={onSelect} />);
     expect(screen.queryByRole("heading")).toBeNull();
@@ -38,52 +62,104 @@ describe("useMediaBrowse and useMediaSearch", () => {
     const host = fakeHost([entity(LIB, "media.library")]);
     const { result } = renderHook(() => useMediaBrowse(LIB, `${LIB}:view:1`));
     expect(result.current.loading).toBe(true);
-    expect(host.calls[0]).toMatchObject({ target: LIB, op: "media.library.browse", args: { node: `${LIB}:view:1` } });
-    await act(async () => host.calls[0]!.resolve({ source: LIB, title: "Films", items: [film("a")], next: "60" }));
+    expect(host.calls[0]).toMatchObject({
+      target: LIB,
+      op: "media.library.browse",
+      args: { node: `${LIB}:view:1` },
+    });
+    await act(async () =>
+      host.calls[0]!.resolve({
+        source: LIB,
+        title: "Films",
+        items: [film("a")],
+        next: "60",
+      }),
+    );
     expect(result.current).toMatchObject({ title: "Films", loading: false });
     act(() => result.current.more!());
-    expect(host.calls[1]!.args).toEqual({ node: `${LIB}:view:1`, cursor: "60" });
-    await act(async () => host.calls[1]!.resolve({ source: LIB, items: [film("b")] }));
-    expect(result.current.items.map((i) => i.title)).toEqual(["Film a", "Film b"]);
+    expect(host.calls[1]!.args).toEqual({
+      node: `${LIB}:view:1`,
+      cursor: "60",
+    });
+    await act(async () =>
+      host.calls[1]!.resolve({ source: LIB, items: [film("b")] }),
+    );
+    expect(result.current.items.map((i) => i.title)).toEqual([
+      "Film a",
+      "Film b",
+    ]);
     expect(result.current).toMatchObject({ title: "Films", more: null });
   });
 
   it("asks for a sort and the unwatched filter, and starts over when they change", async () => {
     const host = fakeHost([entity(LIB, "media.library")]);
     const node = `${LIB}:view:1`;
-    const { result, rerender } = renderHook(({ unwatched }: { unwatched: boolean }) => useMediaBrowse(LIB, node, { sort: "added", unwatched }), {
-      initialProps: { unwatched: false },
-    });
+    const { result, rerender } = renderHook(
+      ({ unwatched }: { unwatched: boolean }) =>
+        useMediaBrowse(LIB, node, { sort: "added", unwatched }),
+      {
+        initialProps: { unwatched: false },
+      },
+    );
     expect(host.calls[0]!.args).toEqual({ node, sort: "added" });
-    await act(async () => host.calls[0]!.resolve({ source: LIB, items: [film("a")], next: "60" }));
+    await act(async () =>
+      host.calls[0]!.resolve({ source: LIB, items: [film("a")], next: "60" }),
+    );
     act(() => result.current.more!());
     expect(host.calls[1]!.args).toEqual({ node, sort: "added", cursor: "60" });
     rerender({ unwatched: true });
     await waitFor(() => expect(host.calls).toHaveLength(3));
-    expect(host.calls[2]!.args).toEqual({ node, sort: "added", unwatched: true });
+    expect(host.calls[2]!.args).toEqual({
+      node,
+      sort: "added",
+      unwatched: true,
+    });
     expect(result.current.items).toEqual([]);
   });
 
   it("asks for the sort the other way, and reads the whole list's total from the first page", async () => {
     const host = fakeHost([entity(LIB, "media.library")]);
     const node = `${LIB}:view:1`;
-    const { result } = renderHook(() => useMediaBrowse(LIB, node, { sort: "added", reverse: true }));
+    const { result } = renderHook(() =>
+      useMediaBrowse(LIB, node, { sort: "added", reverse: true }),
+    );
     expect(host.calls[0]!.args).toEqual({ node, sort: "added", reverse: true });
     expect(result.current.total).toBeNull();
-    await act(async () => host.calls[0]!.resolve({ source: LIB, items: [film("a")], next: "60", total: 61 }));
+    await act(async () =>
+      host.calls[0]!.resolve({
+        source: LIB,
+        items: [film("a")],
+        next: "60",
+        total: 61,
+      }),
+    );
     expect(result.current.total).toBe(61);
     act(() => result.current.more!());
-    await act(async () => host.calls[1]!.resolve({ source: LIB, items: [film("b")] }));
+    await act(async () =>
+      host.calls[1]!.resolve({ source: LIB, items: [film("b")] }),
+    );
     expect(result.current).toMatchObject({ total: 61, more: null });
   });
 
   it("searches by kinds, and has no total where the source gives none", async () => {
     const host = fakeHost([entity(LIB, "media.library")]);
-    const { result, rerender } = renderHook(({ kinds }: { kinds?: MediaItem["kind"][] }) => useMediaSearch(LIB, "blows", kinds), {
-      initialProps: { kinds: ["movie", "series"] as MediaItem["kind"][] | undefined },
+    const { result, rerender } = renderHook(
+      ({ kinds }: { kinds?: MediaItem["kind"][] }) =>
+        useMediaSearch(LIB, "blows", kinds),
+      {
+        initialProps: {
+          kinds: ["movie", "series"] as MediaItem["kind"][] | undefined,
+        },
+      },
+    );
+    expect(host.calls[0]).toMatchObject({
+      target: LIB,
+      op: "media.library.search",
+      args: { query: "blows", kinds: ["movie", "series"] },
     });
-    expect(host.calls[0]).toMatchObject({ target: LIB, op: "media.library.search", args: { query: "blows", kinds: ["movie", "series"] } });
-    await act(async () => host.calls[0]!.resolve({ source: LIB, items: [film("a")] }));
+    await act(async () =>
+      host.calls[0]!.resolve({ source: LIB, items: [film("a")] }),
+    );
     expect(result.current.total).toBeNull();
     rerender({ kinds: ["movie", "series"] });
     expect(host.calls).toHaveLength(1);
@@ -94,41 +170,64 @@ describe("useMediaBrowse and useMediaSearch", () => {
 
   it("searches only once there is text, shows a failure, and Retry asks again", async () => {
     const host = fakeHost([entity(LIB, "media.library")]);
-    const { result, rerender } = renderHook(({ q }: { q: string | null }) => useMediaSearch(LIB, q), { initialProps: { q: null as string | null } });
+    const { result, rerender } = renderHook(
+      ({ q }: { q: string | null }) => useMediaSearch(LIB, q),
+      { initialProps: { q: null as string | null } },
+    );
     expect(result.current.loading).toBe(false);
     expect(host.calls).toHaveLength(0);
     rerender({ q: "blows" });
     await waitFor(() => expect(host.calls).toHaveLength(1));
     expect(host.calls[0]!.args).toEqual({ query: "blows" });
     await act(async () => host.calls[0]!.reject("offline"));
-    expect(result.current).toMatchObject({ items: [], error: "offline", loading: false });
+    expect(result.current).toMatchObject({
+      items: [],
+      error: "offline",
+      loading: false,
+    });
 
     act(() => result.current.reload());
     expect(result.current).toMatchObject({ error: null, loading: true });
     expect(host.calls[1]!.args).toEqual({ query: "blows" });
-    await act(async () => host.calls[1]!.resolve({ source: LIB, items: [film("a")] }));
+    await act(async () =>
+      host.calls[1]!.resolve({ source: LIB, items: [film("a")] }),
+    );
     expect(result.current).toMatchObject({ error: null, loading: false });
   });
 
   it("reloads from the first page, keeping the items shown until it comes; after a failed page, that page", async () => {
     const host = fakeHost([entity(LIB, "media.library")]);
     const { result } = renderHook(() => useMediaBrowse(LIB, `${LIB}:view:1`));
-    await act(async () => host.calls[0]!.resolve({ source: LIB, items: [film("a")], next: "60" }));
+    await act(async () =>
+      host.calls[0]!.resolve({ source: LIB, items: [film("a")], next: "60" }),
+    );
     act(() => result.current.more!());
-    await act(async () => host.calls[1]!.resolve({ source: LIB, items: [film("b")] }));
+    await act(async () =>
+      host.calls[1]!.resolve({ source: LIB, items: [film("b")] }),
+    );
 
     act(() => result.current.reload());
     expect(host.calls[2]!.args).toEqual({ node: `${LIB}:view:1` });
     expect(result.current.items).toHaveLength(2);
-    await act(async () => host.calls[2]!.resolve({ source: LIB, items: [film("c")], next: "60" }));
+    await act(async () =>
+      host.calls[2]!.resolve({ source: LIB, items: [film("c")], next: "60" }),
+    );
     expect(result.current.items.map((i) => i.title)).toEqual(["Film c"]);
 
     act(() => result.current.more!());
     await act(async () => host.calls[3]!.reject("offline"));
     expect(result.current.more).toBeNull(); // Retry, not the list's end in view, asks again
     act(() => result.current.reload());
-    expect(host.calls[4]!.args).toEqual({ node: `${LIB}:view:1`, cursor: "60" });
-    await act(async () => host.calls[4]!.resolve({ source: LIB, items: [film("d")] }));
-    expect(result.current.items.map((i) => i.title)).toEqual(["Film c", "Film d"]);
+    expect(host.calls[4]!.args).toEqual({
+      node: `${LIB}:view:1`,
+      cursor: "60",
+    });
+    await act(async () =>
+      host.calls[4]!.resolve({ source: LIB, items: [film("d")] }),
+    );
+    expect(result.current.items.map((i) => i.title)).toEqual([
+      "Film c",
+      "Film d",
+    ]);
   });
 });

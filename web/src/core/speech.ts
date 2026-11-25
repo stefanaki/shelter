@@ -29,7 +29,10 @@ interface Recognition {
 type RecognitionCtor = new () => Recognition;
 
 function recognitionCtor(): RecognitionCtor | null {
-  const w = window as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor };
+  const w = window as unknown as {
+    SpeechRecognition?: RecognitionCtor;
+    webkitSpeechRecognition?: RecognitionCtor;
+  };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
@@ -54,7 +57,10 @@ interface ListenHandlers {
 }
 
 /** Listen for one utterance. Ends by itself when the person stops speaking. */
-export function listen(locale: Locale, handlers: ListenHandlers): Listening | null {
+export function listen(
+  locale: Locale,
+  handlers: ListenHandlers,
+): Listening | null {
   const Ctor = recognitionCtor();
   if (!Ctor) return null;
   const rec = new Ctor();
@@ -66,7 +72,8 @@ export function listen(locale: Locale, handlers: ListenHandlers): Listening | nu
   let over = false;
   rec.onresult = (ev) => {
     let all = "";
-    for (let i = 0; i < ev.results.length; i++) all += ev.results[i]?.[0].transcript ?? "";
+    for (let i = 0; i < ev.results.length; i++)
+      all += ev.results[i]?.[0].transcript ?? "";
     text = all.trim();
     handlers.heard(text);
   };
@@ -74,7 +81,11 @@ export function listen(locale: Locale, handlers: ListenHandlers): Listening | nu
     if (over) return;
     if (ev.error === "no-speech" || ev.error === "aborted") return; // onend reports it
     over = true;
-    handlers.failed(ev.error === "not-allowed" || ev.error === "service-not-allowed" ? "denied" : "error");
+    handlers.failed(
+      ev.error === "not-allowed" || ev.error === "service-not-allowed"
+        ? "denied"
+        : "error",
+    );
   };
   rec.onend = () => {
     if (over) return;
@@ -105,7 +116,9 @@ export function speak(text: string, locale: Locale): void {
   const utterance = new SpeechSynthesisUtterance(text);
   const tag = speechTag(locale);
   utterance.lang = tag;
-  const voice = synth.getVoices().find((v) => v.lang.replace("_", "-").startsWith(tag.slice(0, 2)));
+  const voice = synth
+    .getVoices()
+    .find((v) => v.lang.replace("_", "-").startsWith(tag.slice(0, 2)));
   if (voice) utterance.voice = voice;
   synth.speak(utterance);
 }

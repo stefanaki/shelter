@@ -10,7 +10,8 @@ export const LOCALES: readonly Locale[] = ["en", "el"];
 export type Text = string | { [locale: string]: string | undefined };
 
 /** BCP 47 tag for Intl and speech: el-GR, en-GB. */
-export const intlTag = (locale: Locale) => (locale === "el" ? "el-GR" : "en-GB");
+export const intlTag = (locale: Locale) =>
+  locale === "el" ? "el-GR" : "en-GB";
 
 export function isLocale(value: unknown): value is Locale {
   return value === "en" || value === "el";
@@ -25,11 +26,17 @@ export function text(value: Text | null | undefined, locale: Locale): string {
 
 /** A number as cards, charts and tables show it: fewer decimals as it grows; "—" when
  * missing; `unit` after a space. */
-export function formatNumber(value: number | null | undefined, locale: Locale, unit?: string | null): string {
+export function formatNumber(
+  value: number | null | undefined,
+  locale: Locale,
+  unit?: string | null,
+): string {
   if (value == null) return "—";
   const size = Math.abs(value);
   const digits = size >= 10 ? 0 : size >= 1 ? 1 : 2;
-  const n = new Intl.NumberFormat(intlTag(locale), { maximumFractionDigits: digits }).format(value);
+  const n = new Intl.NumberFormat(intlTag(locale), {
+    maximumFractionDigits: digits,
+  }).format(value);
   return unit ? `${n} ${unit}` : n;
 }
 
@@ -38,14 +45,18 @@ export type Translate<K extends string> = (key: K, vars?: Vars) => string;
 
 /** A lookup for one catalog: `{name}` placeholders are filled from `vars`. */
 export function translator<K extends string>(
-  catalogs: { en: Record<K, string> } & Partial<Record<Locale, Record<K, string>>>,
+  catalogs: { en: Record<K, string> } & Partial<
+    Record<Locale, Record<K, string>>
+  >,
   locale: Locale,
 ): Translate<K> {
   const catalog = catalogs[locale] ?? catalogs.en;
   return (key, vars) => {
     const s = catalog[key] ?? catalogs.en[key] ?? key;
     if (!vars) return s;
-    return s.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m));
+    return s.replace(/\{(\w+)\}/g, (m, name: string) =>
+      name in vars ? String(vars[name]) : m,
+    );
   };
 }
 
@@ -60,7 +71,8 @@ export function defineMessages<K extends string>(catalogs: {
   el: Record<K, string>;
 }): () => Translate<K> {
   const cache: Partial<Record<Locale, Translate<K>>> = {};
-  const get = (locale: Locale) => (cache[locale] ??= translator(catalogs, locale));
+  const get = (locale: Locale) =>
+    (cache[locale] ??= translator(catalogs, locale));
   return function useT() {
     const locale = useHost((s) => s.locale);
     return get(locale);
@@ -112,7 +124,8 @@ export const useSdkT = defineMessages({
     "form.off": "Off",
     "form.none": "None",
     "form.removed": "Removed on save: {keys}",
-    "form.misfit": "The stored value no longer fits this field. Edit it as JSON.",
+    "form.misfit":
+      "The stored value no longer fits this field. Edit it as JSON.",
     "form.jsonAt": "Not valid JSON: line {line}, column {column}",
     "form.jsonObject": "Must be a JSON object",
     "form.format": "Format",
@@ -163,7 +176,8 @@ export const useSdkT = defineMessages({
     "form.duplicate": "Duplicate",
     "form.remove": "Remove",
     "form.position": "{list}: {n} of {count}",
-    "form.misfitItem": "Stored in a shape this item no longer has. Edit the list as JSON.",
+    "form.misfitItem":
+      "Stored in a shape this item no longer has. Edit the list as JSON.",
     "form.key": "Key",
     "form.value": "Value",
     "form.uniqueKeys": "Each key only once",
@@ -207,7 +221,8 @@ export const useSdkT = defineMessages({
     "form.off": "Ανενεργό",
     "form.none": "Κανένα",
     "form.removed": "Αφαιρούνται με την αποθήκευση: {keys}",
-    "form.misfit": "Η αποθηκευμένη τιμή δεν ταιριάζει πια σε αυτό το πεδίο. Επεξεργαστείτε την ως JSON.",
+    "form.misfit":
+      "Η αποθηκευμένη τιμή δεν ταιριάζει πια σε αυτό το πεδίο. Επεξεργαστείτε την ως JSON.",
     "form.jsonAt": "Μη έγκυρο JSON: γραμμή {line}, στήλη {column}",
     "form.jsonObject": "Πρέπει να είναι αντικείμενο JSON",
     "form.format": "Μορφοποίηση",
@@ -258,7 +273,8 @@ export const useSdkT = defineMessages({
     "form.duplicate": "Αντίγραφο",
     "form.remove": "Αφαίρεση",
     "form.position": "{list}: {n} από {count}",
-    "form.misfitItem": "Αποθηκευμένο σε μορφή που αυτό το στοιχείο δεν έχει πια. Επεξεργαστείτε τη λίστα ως JSON.",
+    "form.misfitItem":
+      "Αποθηκευμένο σε μορφή που αυτό το στοιχείο δεν έχει πια. Επεξεργαστείτε τη λίστα ως JSON.",
     "form.key": "Κλειδί",
     "form.value": "Τιμή",
     "form.uniqueKeys": "Κάθε κλειδί μόνο μία φορά",

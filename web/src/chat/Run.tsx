@@ -17,8 +17,19 @@ import {
   ConfirmationActions,
   ConfirmationTitle,
 } from "./elements/confirmation";
-import { Message, MessageAction, MessageActions, MessageContent } from "./elements/message";
-import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "./elements/tool";
+import {
+  Message,
+  MessageAction,
+  MessageActions,
+  MessageContent,
+} from "./elements/message";
+import {
+  Tool,
+  ToolContent,
+  ToolHeader,
+  ToolInput,
+  ToolOutput,
+} from "./elements/tool";
 
 // Memoized: the agent store keeps unchanged turns, so a streamed token re-renders one run.
 export const Run = memo(function Run({ turn }: { turn: ChatTurn }) {
@@ -28,7 +39,9 @@ export const Run = memo(function Run({ turn }: { turn: ChatTurn }) {
   return (
     <article className="flex min-w-0 flex-col gap-4" data-run={turn.key}>
       <Message from="user" className="md:max-w-prose">
-        <MessageContent className="whitespace-pre-wrap wrap-break-word">{turn.request}</MessageContent>
+        <MessageContent className="whitespace-pre-wrap wrap-break-word">
+          {turn.request}
+        </MessageContent>
       </Message>
       <Message from="assistant" aria-busy={running}>
         <MessageContent className="w-full wrap-break-word">
@@ -40,16 +53,28 @@ export const Run = memo(function Run({ turn }: { turn: ChatTurn }) {
             </div>
           )}
           {turn.confirm && (
-            <Confirmation aria-label={t("chat.confirm")} className="border-warning">
+            <Confirmation
+              aria-label={t("chat.confirm")}
+              className="border-warning"
+            >
               <ConfirmationTitle className="flex flex-col gap-1">
                 <p className="text-foreground">{turn.confirm.description}</p>
-                <p className="break-all font-mono text-xs">{summary(turn.confirm)}</p>
+                <p className="break-all font-mono text-xs">
+                  {summary(turn.confirm)}
+                </p>
               </ConfirmationTitle>
               <ConfirmationActions>
-                <ConfirmationAction variant="outline" onClick={() => useAgent.getState().decide(false)}>
+                <ConfirmationAction
+                  variant="outline"
+                  onClick={() => useAgent.getState().decide(false)}
+                >
                   {t("chat.deny")}
                 </ConfirmationAction>
-                <ConfirmationAction onClick={() => useAgent.getState().decide(true)}>{t("chat.allow")}</ConfirmationAction>
+                <ConfirmationAction
+                  onClick={() => useAgent.getState().decide(true)}
+                >
+                  {t("chat.allow")}
+                </ConfirmationAction>
               </ConfirmationActions>
             </Confirmation>
           )}
@@ -81,7 +106,9 @@ function problemText(turn: ChatTurn, t: Translate): string | null {
     case "cancelled":
       return t("chat.stopped");
     case "error":
-      return turn.error === "offline" ? t("error.offline") : t("chat.failed", { message: turn.error ?? "" });
+      return turn.error === "offline"
+        ? t("error.offline")
+        : t("chat.failed", { message: turn.error ?? "" });
     default:
       return null;
   }
@@ -94,11 +121,19 @@ function Step({ step }: { step: ChatStep }) {
   return (
     <Tool data-step={step.call} data-status={step.status}>
       <ToolHeader state={step.status} title={label} />
-      {step.status === "denied" && <p className="pl-6 text-xs text-muted-foreground">{t("chat.denied")}</p>}
-      {step.status === "failed" && step.error && <p className="wrap-break-word pl-6 text-xs text-muted-foreground">{step.error}</p>}
+      {step.status === "denied" && (
+        <p className="pl-6 text-xs text-muted-foreground">{t("chat.denied")}</p>
+      )}
+      {step.status === "failed" && step.error && (
+        <p className="wrap-break-word pl-6 text-xs text-muted-foreground">
+          {step.error}
+        </p>
+      )}
       <ToolContent>
         <ToolInput label={t("chat.args")} input={step.args} />
-        {step.result && <ToolOutput label={t("chat.result")} output={step.result} />}
+        {step.result && (
+          <ToolOutput label={t("chat.result")} output={step.result} />
+        )}
       </ToolContent>
     </Tool>
   );
@@ -135,7 +170,10 @@ function Actions({ text }: { text: string }) {
           <CopyIcon />
         </MessageAction>
       )}
-      <MessageAction tooltip={t("chat.aloud")} onClick={() => speak(plainText(text), useHub.getState().locale)}>
+      <MessageAction
+        tooltip={t("chat.aloud")}
+        onClick={() => speak(plainText(text), useHub.getState().locale)}
+      >
         <SpeakerHighIcon />
       </MessageAction>
     </MessageActions>

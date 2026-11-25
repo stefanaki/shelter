@@ -4,7 +4,12 @@ import type { Entity, JsonValue } from "@shelter/sdk";
 import { DAYS, type Condition, type Trigger } from "./automations";
 import type { Day, Scalar, StateTrigger } from "./types.gen";
 
-export const TRIGGER_KINDS: Trigger["kind"][] = ["time", "sun", "state", "event"];
+export const TRIGGER_KINDS: Trigger["kind"][] = [
+  "time",
+  "sun",
+  "state",
+  "event",
+];
 export const CONDITION_KINDS: Condition["kind"][] = ["state", "time", "sun"];
 export const MAX_TRIGGERS = 10;
 export const MAX_CONDITIONS = 10;
@@ -63,7 +68,9 @@ export function crossing(tr: StateTrigger, how: Crossing): StateTrigger {
   const { kind, entity, field } = tr;
   const line = lineOf(tr);
   if (how === "changes") return { kind, entity, field, was: null, to: null };
-  return how === "above" ? { kind, entity, field, above: line } : { kind, entity, field, below: line };
+  return how === "above"
+    ? { kind, entity, field, above: line }
+    : { kind, entity, field, below: line };
 }
 
 const MAX_PATHS = 100;
@@ -78,7 +85,8 @@ export function statePaths(entity: Entity | undefined): [string, unknown][] {
     if (Array.isArray(value)) {
       if (value.length > 0) walk(value[0], `${path}.0`);
     } else if (value !== null && typeof value === "object") {
-      for (const [k, v] of Object.entries(value)) walk(v, path ? `${path}.${k}` : k);
+      for (const [k, v] of Object.entries(value))
+        walk(v, path ? `${path}.${k}` : k);
     } else if (path) {
       found.push([path, value]);
     }
@@ -90,17 +98,22 @@ export function statePaths(entity: Entity | undefined): [string, unknown][] {
 /** The paths in an event's JSON Schema to a field that is not an object, for its `match`.
  * An array is named by its first index, a `$ref` and each member of a union are followed; a
  * map's keys are not offered. */
-export function eventPaths(schema: Readonly<Record<string, JsonValue>>): string[] {
+export function eventPaths(
+  schema: Readonly<Record<string, JsonValue>>,
+): string[] {
   const defs = schema.$defs;
   const found = new Set<string>();
   const walk = (node: unknown, path: string, depth: number) => {
     if (found.size >= MAX_PATHS || depth > MAX_DEPTH || !isObject(node)) return;
     const ref = node.$ref;
-    if (typeof ref === "string" && isObject(defs)) return walk(defs[ref.slice(ref.lastIndexOf("/") + 1)], path, depth + 1);
+    if (typeof ref === "string" && isObject(defs))
+      return walk(defs[ref.slice(ref.lastIndexOf("/") + 1)], path, depth + 1);
     const union = node.anyOf ?? node.oneOf;
-    if (Array.isArray(union)) return union.forEach((member) => walk(member, path, depth + 1));
+    if (Array.isArray(union))
+      return union.forEach((member) => walk(member, path, depth + 1));
     if (isObject(node.properties)) {
-      for (const [key, inner] of Object.entries(node.properties)) walk(inner, path ? `${path}.${key}` : key, depth + 1);
+      for (const [key, inner] of Object.entries(node.properties))
+        walk(inner, path ? `${path}.${key}` : key, depth + 1);
     } else if (isObject(node.items)) {
       walk(node.items, `${path}.0`, depth + 1);
     } else if (path && node.type !== "null" && node.type !== "object") {
@@ -112,7 +125,8 @@ export function eventPaths(schema: Readonly<Record<string, JsonValue>>): string[
 }
 
 const MAX_DEPTH = 12;
-const isObject = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  v !== null && typeof v === "object" && !Array.isArray(v);
 
 /** Filled in enough for the hub to take it; the hub checks the rest. */
 export function triggerReady(tr: Trigger): boolean {
@@ -120,7 +134,11 @@ export function triggerReady(tr: Trigger): boolean {
     case "state":
       return tr.entity !== "";
     case "event":
-      return tr.entity !== "" && tr.event !== "" && Object.values(tr.match ?? {}).every((value) => value !== ""); // "" is a cleared value
+      return (
+        tr.entity !== "" &&
+        tr.event !== "" &&
+        Object.values(tr.match ?? {}).every((value) => value !== "")
+      ); // "" is a cleared value
     default:
       return true;
   }

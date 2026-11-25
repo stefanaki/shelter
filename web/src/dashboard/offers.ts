@@ -2,7 +2,13 @@
 // entity whose entry gives a size, and every entity whose types no loaded UI registers, at the
 // placeholder's sizes (§8.3).
 import type { Entity } from "@shelter/sdk";
-import { createContext, createElement, useContext, useMemo, type ReactNode } from "react";
+import {
+  createContext,
+  createElement,
+  useContext,
+  useMemo,
+  type ReactNode,
+} from "react";
 import { useHub } from "../core/hub";
 import { homeRows, type HomeRow } from "../core/view";
 import { entryFor, usePluginUis, type PluginModule } from "../host/loader";
@@ -18,7 +24,11 @@ export interface Offers {
 }
 
 /** The offers, given each plugin's UI module as far as it has loaded. */
-export function offersFrom(rows: HomeRow[], entities: Record<string, Entity>, modules: readonly PluginModule[]): Omit<Offers, "ready"> {
+export function offersFrom(
+  rows: HomeRow[],
+  entities: Record<string, Entity>,
+  modules: readonly PluginModule[],
+): Omit<Offers, "ready"> {
   const groups: HomeRow[] = [];
   const offers: Offer[] = [];
   for (const row of rows) {
@@ -26,11 +36,17 @@ export function offersFrom(rows: HomeRow[], entities: Record<string, Entity>, mo
       const entity = entities[id];
       if (!entity) return [];
       const found = entryFor(entity.types, modules);
-      const sizes = found.status === "none" ? PLACEHOLDER_SIZES : found.status === "ready" ? found.entry.sizes : undefined;
+      const sizes =
+        found.status === "none"
+          ? PLACEHOLDER_SIZES
+          : found.status === "ready"
+            ? found.entry.sizes
+            : undefined;
       return sizes ? [{ entity: id, sizes }] : [];
     });
     offers.push(...sized);
-    if (sized.length) groups.push({ ...row, entities: sized.map((o) => o.entity) });
+    if (sized.length)
+      groups.push({ ...row, entities: sized.map((o) => o.entity) });
   }
   return { offers, groups };
 }
@@ -44,7 +60,10 @@ function useOffersOf(): Offers {
   return useMemo(() => {
     const entities = useHub.getState().entities;
     const ready = synced && modules.every((m) => m.loaded.status !== "loading");
-    return { ready, ...offersFrom(homeRows(order, entities, connections), entities, modules) };
+    return {
+      ready,
+      ...offersFrom(homeRows(order, entities, connections), entities, modules),
+    };
   }, [synced, order, connections, modules]);
 }
 
@@ -53,7 +72,11 @@ const OffersContext = createContext<Offers | null>(null);
 /** Computes the offers once for the shell; the grid, the catalog and the header read them
  * with `useOffers`. */
 export function OffersProvider({ children }: { children: ReactNode }) {
-  return createElement(OffersContext.Provider, { value: useOffersOf() }, children);
+  return createElement(
+    OffersContext.Provider,
+    { value: useOffersOf() },
+    children,
+  );
 }
 
 export function useOffers(): Offers {

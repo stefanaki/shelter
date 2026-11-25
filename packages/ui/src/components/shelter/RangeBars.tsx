@@ -15,7 +15,13 @@ interface RangeRow {
 /** A bar this narrow still shows that the range exists. */
 const MIN_WIDTH = 3;
 
-export function RangeBars({ rows, format }: { rows: readonly RangeRow[]; format(value: number): string }) {
+export function RangeBars({
+  rows,
+  format,
+}: {
+  rows: readonly RangeRow[];
+  format(value: number): string;
+}) {
   if (rows.length === 0) return null;
   const lo = Math.min(...rows.map((r) => r.low));
   const span = Math.max(1, Math.max(...rows.map((r) => r.high)) - lo);
@@ -26,21 +32,33 @@ export function RangeBars({ rows, format }: { rows: readonly RangeRow[]; format(
       <tbody>
         {rows.map((r) => (
           <tr key={r.key}>
-            <th scope="row" className="whitespace-nowrap py-1 pr-3 text-left font-normal text-muted-foreground">
+            <th
+              scope="row"
+              className="whitespace-nowrap py-1 pr-3 text-left font-normal text-muted-foreground"
+            >
               {r.label}
             </th>
-            <td className="py-1 pr-3">{r.icon ? <Icon icon={r.icon} size="sm" /> : null}</td>
-            <td className="whitespace-nowrap py-1 pr-3 text-right tabular-nums text-muted-foreground">{format(r.low)}</td>
+            <td className="py-1 pr-3">
+              {r.icon ? <Icon icon={r.icon} size="sm" /> : null}
+            </td>
+            <td className="whitespace-nowrap py-1 pr-3 text-right tabular-nums text-muted-foreground">
+              {format(r.low)}
+            </td>
             <td className="w-full py-1">
               <div className="relative h-1.5 rounded-full bg-muted">
                 <div
                   className="absolute inset-y-0 rounded-full bg-linear-to-r from-info to-warning"
                   // Where the range sits on the shared scale is data, not a style choice.
-                  style={{ left: `${Math.min(percent(r.low - lo), 100 - width(r))}%`, width: `${width(r)}%` }}
+                  style={{
+                    left: `${Math.min(percent(r.low - lo), 100 - width(r))}%`,
+                    width: `${width(r)}%`,
+                  }}
                 />
               </div>
             </td>
-            <td className="whitespace-nowrap py-1 pl-3 text-right tabular-nums">{format(r.high)}</td>
+            <td className="whitespace-nowrap py-1 pl-3 text-right tabular-nums">
+              {format(r.high)}
+            </td>
           </tr>
         ))}
       </tbody>

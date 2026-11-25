@@ -11,14 +11,22 @@ function startWorker() {
   const listeners = new Map<string, Listener>();
   const scope = {
     location: { origin: ORIGIN },
-    addEventListener: (type: string, listener: Listener) => listeners.set(type, listener),
+    addEventListener: (type: string, listener: Listener) =>
+      listeners.set(type, listener),
   };
-  new Function("self", "caches", "fetch", serviceWorker(["/"]))(scope, { match: () => Promise.resolve(undefined) }, () => Promise.resolve(new Response()));
+  new Function("self", "caches", "fetch", serviceWorker(["/"]))(
+    scope,
+    { match: () => Promise.resolve(undefined) },
+    () => Promise.resolve(new Response()),
+  );
   return {
     /** Whether the worker answers a GET of `path` itself. */
     answers(path: string, mode = "no-cors"): boolean {
       let answered = false;
-      listeners.get("fetch")!({ request: { method: "GET", url: ORIGIN + path, mode }, respondWith: () => (answered = true) });
+      listeners.get("fetch")!({
+        request: { method: "GET", url: ORIGIN + path, mode },
+        respondWith: () => (answered = true),
+      });
       return answered;
     },
   };

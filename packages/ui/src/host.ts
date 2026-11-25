@@ -3,7 +3,14 @@
 // internals, only this interface and the hooks built on it.
 import { createContext } from "react";
 import { useStore, type StoreApi } from "zustand";
-import type { ChannelMessage, ClientOut, EntityOut, EventMessage, Locale, StateMessage } from "./wire.gen";
+import type {
+  ChannelMessage,
+  ClientOut,
+  EntityOut,
+  EventMessage,
+  Locale,
+  StateMessage,
+} from "./wire.gen";
 
 /** An entity's state as the last `state` message gave it. */
 export type EntityState = Pick<StateMessage, "value" | "status" | "at">;
@@ -36,19 +43,31 @@ export interface HostState {
   client: ClientOut | null;
   /** Call an operation of an entity or a connection as this client. Failures are shown to
    * the person and rethrown. */
-  call(target: string, op: string, args: object, options?: CallOptions): Promise<unknown>;
+  call(
+    target: string,
+    op: string,
+    args: object,
+    options?: CallOptions,
+  ): Promise<unknown>;
   /** Call an operation that reads. Failures are rethrown only: the caller shows them. */
   query(target: string, op: string, args: object): Promise<unknown>;
   /** A short message at the bottom of the screen. */
   notify(text: string): void;
   /** Watch a topic on a connection's channel (architecture §4.5): `listener` gets each of
    * its messages until the returned function is called. */
-  watch(channel: string, topic: string, listener: (message: ChannelMessage) => void): () => void;
+  watch(
+    channel: string,
+    topic: string,
+    listener: (message: ChannelMessage) => void,
+  ): () => void;
   /** Every event of an entity this client sees, until the returned function is called. */
   watchEvents(listener: (event: EventMessage) => void): () => void;
 }
 
-export type HostStore = Pick<StoreApi<HostState>, "getState" | "getInitialState" | "subscribe">;
+export type HostStore = Pick<
+  StoreApi<HostState>,
+  "getState" | "getInitialState" | "subscribe"
+>;
 
 let host: HostStore | null = null;
 
@@ -57,7 +76,10 @@ export function provideHost(store: HostStore): void {
 }
 
 function currentHost(): HostStore {
-  if (!host) throw new Error("@shelter/sdk: no host (the shell calls provideHost at startup)");
+  if (!host)
+    throw new Error(
+      "@shelter/sdk: no host (the shell calls provideHost at startup)",
+    );
   return host;
 }
 

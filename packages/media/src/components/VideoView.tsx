@@ -1,12 +1,30 @@
 // The picture of a stream source (a camera) where it sits: live while on screen, or a still
 // renewed while on screen. It only shows: a click plays the source on this device's player
 // (`media.player.play`), whose full-screen view has the sound, full screen and "Play on…".
-import { Badge, Button, cn, defineMessages, stateOf, type Entity } from "@shelter/sdk";
+import {
+  Badge,
+  Button,
+  cn,
+  defineMessages,
+  stateOf,
+  type Entity,
+} from "@shelter/sdk";
 import { useEffect, useRef, useState } from "react";
 import { useMediaConnection, useOwnPlayer } from "../client";
 import { media } from "../operations";
-import { liveStream, ratioOf, snapshotUrl, useOnScreen, type PictureStatus } from "../stream";
-import { IDLE, StreamPlayer, type Playback, type StreamPlayerHandle } from "./StreamPlayer";
+import {
+  liveStream,
+  ratioOf,
+  snapshotUrl,
+  useOnScreen,
+  type PictureStatus,
+} from "../stream";
+import {
+  IDLE,
+  StreamPlayer,
+  type Playback,
+  type StreamPlayerHandle,
+} from "./StreamPlayer";
 import { Frame, Note, PICTURE } from "./VideoFrame";
 
 /** How often a still renews while on screen. */
@@ -53,9 +71,19 @@ function Live({ entity, fill, className }: Omit<VideoViewProps, "still">) {
   // The frame takes the picture's shape: the stream's size until the picture says.
   const [shape, setShape] = useState<number | null>(null);
   const { state, method } = playback;
-  const note = state === "failed" ? (playback.error ?? v?.error ?? t("video.failed")) : null;
+  const note =
+    state === "failed"
+      ? (playback.error ?? v?.error ?? t("video.failed"))
+      : null;
   return (
-    <Frame ref={box} kind="live" ratio={shape ?? ratioOf(v?.size)} fill={fill} method={method} className={className}>
+    <Frame
+      ref={box}
+      kind="live"
+      ratio={shape ?? ratioOf(v?.size)}
+      fill={fill}
+      method={method}
+      className={className}
+    >
       <StreamPlayer
         ref={player}
         stream={liveStream(entity)}
@@ -65,7 +93,10 @@ function Live({ entity, fill, className }: Omit<VideoViewProps, "still">) {
         onShape={setShape}
       />
       {state === "playing" && (
-        <Badge variant="destructive" className="absolute left-3 top-3 uppercase tracking-wider">
+        <Badge
+          variant="destructive"
+          className="absolute left-3 top-3 uppercase tracking-wider"
+        >
           {t("video.live")}
         </Badge>
       )}
@@ -74,7 +105,11 @@ function Live({ entity, fill, className }: Omit<VideoViewProps, "still">) {
       {note !== null && (
         <Note>
           <span>{note}</span>
-          <Button variant="outline" size="sm" onClick={() => player.current?.retry()}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => player.current?.retry()}
+          >
             {t("video.retry")}
           </Button>
         </Note>
@@ -89,7 +124,10 @@ function WatchHere({ entity }: { entity: Entity }) {
   const t = useT();
   const own = useOwnPlayer();
   if (!own) return null;
-  const watch = () => void media.call(own, "media.player.play", { item: entity.id }).catch(() => undefined);
+  const watch = () =>
+    void media
+      .call(own, "media.player.play", { item: entity.id })
+      .catch(() => undefined);
   return (
     <button
       type="button"
@@ -121,7 +159,13 @@ function Still({ entity, fill, className }: Omit<VideoViewProps, "still">) {
     return () => clearInterval(timer);
   }, [connection, id, onScreen, round]);
   return (
-    <Frame ref={box} kind="still" ratio={shape ?? ratioOf(v?.size)} fill={fill} className={className}>
+    <Frame
+      ref={box}
+      kind="still"
+      ratio={shape ?? ratioOf(v?.size)}
+      fill={fill}
+      className={className}
+    >
       {src && (
         <img
           src={src}
@@ -139,7 +183,11 @@ function Still({ entity, fill, className }: Omit<VideoViewProps, "still">) {
       {failed && (
         <Note>
           <span>{v?.error ?? t("video.failed")}</span>
-          <Button variant="outline" size="sm" onClick={() => setRound((n) => n + 1)}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setRound((n) => n + 1)}
+          >
             {t("video.retry")}
           </Button>
         </Note>

@@ -19,16 +19,35 @@ const STRIP = {
   effects: ["Aurora", "Sunset"],
   features: { color: true },
 };
-const WHITE: LightState = { on: true, brightness: 40, color: null, color_temp: 2700, effect: null, ...STRIP };
+const WHITE: LightState = {
+  on: true,
+  brightness: 40,
+  color: null,
+  color_temp: 2700,
+  effect: null,
+  ...STRIP,
+};
 let host: ReturnType<typeof fakeHost>;
-const sent = () => host.calls.map(({ target, op, args }) => ({ target, op, args }));
+const sent = () =>
+  host.calls.map(({ target, op, args }) => ({ target, op, args }));
 
-const light = (value: Partial<LightState>, extra: Partial<Entity> = {}) => entity(ID, "tapo.light", { ...WHITE, ...value }, extra);
+const light = (value: Partial<LightState>, extra: Partial<Entity> = {}) =>
+  entity(ID, "tapo.light", { ...WHITE, ...value }, extra);
 
 /** The light's card at one of its sizes, or its detail. */
-const show = (value: Partial<LightState>, extra: Partial<Entity> = {}, size: keyof CardSizes | "detail" = "detail") => {
+const show = (
+  value: Partial<LightState>,
+  extra: Partial<Entity> = {},
+  size: keyof CardSizes | "detail" = "detail",
+) => {
   host = fakeHost([light(value, extra)]);
-  return render(size === "detail" ? <Detail ui={TapoUi} id={ID} /> : <Card ui={TapoUi} id={ID} size={size} />);
+  return render(
+    size === "detail" ? (
+      <Detail ui={TapoUi} id={ID} />
+    ) : (
+      <Card ui={TapoUi} id={ID} size={size} />
+    ),
+  );
 };
 
 const parts = () => ({
@@ -57,7 +76,11 @@ test("the card shows more as it grows; the detail shows everything", () => {
 });
 
 test("a card resized to three rows adds white and colour, not effects", () => {
-  expect([...partsFor({ w: 4, h: 3 })]).toEqual(["brightness", "white", "colour"]);
+  expect([...partsFor({ w: 4, h: 3 })]).toEqual([
+    "brightness",
+    "white",
+    "colour",
+  ]);
 });
 
 test("the card says whether the light is on, and its effect", () => {
@@ -68,24 +91,55 @@ test("the card says whether the light is on, and its effect", () => {
 });
 
 test("a bulb without color gets no color controls", () => {
-  show({ on: false, color_temp: null, color_temp_range: null, colors: [], effects: [], features: { color: false } });
-  expect(parts()).toEqual({ brightness: true, white: false, colour: false, effects: false });
+  show({
+    on: false,
+    color_temp: null,
+    color_temp_range: null,
+    colors: [],
+    effects: [],
+    features: { color: false },
+  });
+  expect(parts()).toEqual({
+    brightness: true,
+    white: false,
+    colour: false,
+    effects: false,
+  });
   expect(screen.queryByLabelText("Color")).toBeNull();
 });
 
 test("the sliders' bounds come from the light's state, without brightness 0", () => {
   show({});
   const white = screen.getByRole("slider", { name: "White" });
-  expect([white.getAttribute("aria-valuemin"), white.getAttribute("aria-valuemax")]).toEqual(["2500", "9000"]);
+  expect([
+    white.getAttribute("aria-valuemin"),
+    white.getAttribute("aria-valuemax"),
+  ]).toEqual(["2500", "9000"]);
   const brightness = screen.getByRole("slider", { name: "Brightness" });
-  expect([brightness.getAttribute("aria-valuemin"), brightness.getAttribute("aria-valuemax")]).toEqual(["1", "100"]);
+  expect([
+    brightness.getAttribute("aria-valuemin"),
+    brightness.getAttribute("aria-valuemax"),
+  ]).toEqual(["1", "100"]);
 });
 
 test("another light's ranges move the bounds", () => {
-  show({ brightness: null, color: RED, color_temp: null, brightness_range: { min: 10, max: 80 }, color_temp_range: { min: 2700, max: 6500 } });
+  show({
+    brightness: null,
+    color: RED,
+    color_temp: null,
+    brightness_range: { min: 10, max: 80 },
+    color_temp_range: { min: 2700, max: 6500 },
+  });
   const white = screen.getByRole("slider", { name: "White" });
-  expect([white.getAttribute("aria-valuemin"), white.getAttribute("aria-valuemax")]).toEqual(["2700", "6500"]);
-  expect(screen.getByRole("slider", { name: "Brightness" }).getAttribute("aria-valuemin")).toBe("10");
+  expect([
+    white.getAttribute("aria-valuemin"),
+    white.getAttribute("aria-valuemax"),
+  ]).toEqual(["2700", "6500"]);
+  expect(
+    screen
+      .getByRole("slider", { name: "Brightness" })
+      .getAttribute("aria-valuemin"),
+  ).toBe("10");
 });
 
 test("the middle white falls on the slider's step", () => {
@@ -102,7 +156,11 @@ test("a light without ranges draws no sliders", () => {
 test("the swatches are the light's colour presets", () => {
   show({});
   const colors = screen.getByRole("radiogroup", { name: "Color" });
-  expect([...colors.querySelectorAll("button")].map((b) => b.getAttribute("aria-label"))).toEqual([RED, BLUE]);
+  expect(
+    [...colors.querySelectorAll("button")].map((b) =>
+      b.getAttribute("aria-label"),
+    ),
+  ).toEqual([RED, BLUE]);
 });
 
 test("a light without presets gets a colour input", () => {
@@ -118,7 +176,14 @@ test("a light without presets gets a colour input", () => {
 });
 
 test("an entity without a state draws nothing", () => {
-  const view = render(<>{LIGHT.card?.({ entity: { ...light({}), state: null }, size: { w: 4, h: 4 } })}</>);
+  const view = render(
+    <>
+      {LIGHT.card?.({
+        entity: { ...light({}), state: null },
+        size: { w: 4, h: 4 },
+      })}
+    </>,
+  );
   expect(view.container.innerHTML).toBe("");
 });
 
@@ -126,30 +191,52 @@ test("the switch is optimistic", () => {
   show({ on: false }, {}, "min");
   fireEvent.click(screen.getByRole("switch", { name: "Power" }));
   expect(sent()).toEqual([{ target: ID, op: "tapo.light.toggle", args: {} }]);
-  expect(screen.getByRole("switch", { name: "Power" }).getAttribute("aria-checked")).toBe("true");
+  expect(
+    screen.getByRole("switch", { name: "Power" }).getAttribute("aria-checked"),
+  ).toBe("true");
 });
 
 test("picking a color sends set and shows color mode", () => {
   show({ effect: "Aurora" });
   fireEvent.click(screen.getByRole("radio", { name: BLUE }));
-  expect(sent()[0]).toEqual({ target: ID, op: "tapo.light.set", args: { color: BLUE } });
-  expect(host.entity(ID).state?.value).toMatchObject({ color: BLUE, color_temp: null, effect: null, on: true });
+  expect(sent()[0]).toEqual({
+    target: ID,
+    op: "tapo.light.set",
+    args: { color: BLUE },
+  });
+  expect(host.entity(ID).state?.value).toMatchObject({
+    color: BLUE,
+    color_temp: null,
+    effect: null,
+    on: true,
+  });
 });
 
 test("an offline light is disabled", () => {
   show({}, { state: { value: { ...WHITE }, status: "offline", at: 0 } });
-  expect((screen.getByRole("switch", { name: "Power" }) as HTMLButtonElement).disabled).toBe(true);
+  expect(
+    (screen.getByRole("switch", { name: "Power" }) as HTMLButtonElement)
+      .disabled,
+  ).toBe(true);
 });
 
 test("a restored light can be switched, but its effects wait for a live value", () => {
   show({}, { state: { value: { ...WHITE }, status: "restored", at: 0 } });
-  expect((screen.getByRole("switch", { name: "Power" }) as HTMLButtonElement).disabled).toBe(false);
-  expect((screen.getByRole("radio", { name: "Aurora" }) as HTMLButtonElement).disabled).toBe(true);
+  expect(
+    (screen.getByRole("switch", { name: "Power" }) as HTMLButtonElement)
+      .disabled,
+  ).toBe(false);
+  expect(
+    (screen.getByRole("radio", { name: "Aurora" }) as HTMLButtonElement)
+      .disabled,
+  ).toBe(true);
 });
 
 test("a light without an effect has None selected", () => {
   show({});
-  expect(screen.getByRole("radio", { name: "None" }).getAttribute("aria-checked")).toBe("true");
+  expect(
+    screen.getByRole("radio", { name: "None" }).getAttribute("aria-checked"),
+  ).toBe("true");
 });
 
 test("picking an effect sends it; None goes back to the last color", () => {
@@ -170,19 +257,27 @@ test("a light's reported color still marks the preset it came from", () => {
 test("the white slider has no value in color mode", () => {
   show({ color: "#ff0500", color_temp: null });
   expect(screen.getByText("—")).toBeTruthy();
-  expect(screen.getByRole("radio", { name: RED }).getAttribute("aria-checked")).toBe("true");
+  expect(
+    screen.getByRole("radio", { name: RED }).getAttribute("aria-checked"),
+  ).toBe("true");
 });
 
 test("a light that is on is toned with its colour at its brightness", () => {
   const tone = LIGHT.tone!;
-  expect(tone(light({ color: BLUE, color_temp: null }))).toEqual(hexTone(BLUE, 0.4));
-  expect(tone(light({ brightness: 20, brightness_range: { min: 0, max: 50 } }))).toEqual(kelvinTone(2700, 0.4));
+  expect(tone(light({ color: BLUE, color_temp: null }))).toEqual(
+    hexTone(BLUE, 0.4),
+  );
+  expect(
+    tone(light({ brightness: 20, brightness_range: { min: 0, max: 50 } })),
+  ).toEqual(kelvinTone(2700, 0.4));
 });
 
 test("a white light is toned with its colour temperature", () => {
   const tone = LIGHT.tone!;
   expect(tone(light({}))).toEqual(kelvinTone(2700, 0.4));
-  expect(tone(light({ brightness: null, color_temp: 6500 }))).toEqual(kelvinTone(6500));
+  expect(tone(light({ brightness: null, color_temp: 6500 }))).toEqual(
+    kelvinTone(6500),
+  );
 });
 
 test("a light that is off has no tone", () => {

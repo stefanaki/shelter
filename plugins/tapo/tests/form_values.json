@@ -6,10 +6,7 @@
   {
     "username": "me@example.org",
     "password": "hunter2",
-    "hosts": [
-      "10.0.0.31",
-      "10.0.0.32"
-    ],
+    "hosts": ["10.0.0.31", "10.0.0.32"],
     "poll_seconds": 30,
     "rediscover_seconds": 600
   }

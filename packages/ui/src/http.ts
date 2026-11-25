@@ -11,7 +11,12 @@ export class ApiFailure extends Error {
   }
 }
 
-async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
   let res: Response;
   try {
     res = await fetch(path, {
@@ -35,19 +40,29 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
 }
 
 // Hub errors are {"error": {code, message}}; framework errors are {"detail": ...}.
-function errorOf(data: unknown, status: number): { code: string; message: string } {
+function errorOf(
+  data: unknown,
+  status: number,
+): { code: string; message: string } {
   if (data && typeof data === "object") {
-    const d = data as { error?: { code?: string; message?: string }; detail?: unknown };
-    if (d.error?.code) return { code: d.error.code, message: d.error.message ?? d.error.code };
-    if (typeof d.detail === "string") return { code: `http_${status}`, message: d.detail };
+    const d = data as {
+      error?: { code?: string; message?: string };
+      detail?: unknown;
+    };
+    if (d.error?.code)
+      return { code: d.error.code, message: d.error.message ?? d.error.code };
+    if (typeof d.detail === "string")
+      return { code: `http_${status}`, message: d.detail };
   }
   return { code: `http_${status}`, message: `HTTP ${status}` };
 }
 
 export const http = {
   get: <T>(path: string) => request<T>("GET", path),
-  post: <T>(path: string, body: unknown = {}, signal?: AbortSignal) => request<T>("POST", path, body, signal),
+  post: <T>(path: string, body: unknown = {}, signal?: AbortSignal) =>
+    request<T>("POST", path, body, signal),
   put: <T>(path: string, body: unknown = {}) => request<T>("PUT", path, body),
-  patch: <T>(path: string, body: unknown = {}) => request<T>("PATCH", path, body),
+  patch: <T>(path: string, body: unknown = {}) =>
+    request<T>("PATCH", path, body),
   delete: <T>(path: string) => request<T>("DELETE", path),
 };

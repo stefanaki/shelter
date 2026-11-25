@@ -5,7 +5,9 @@ import { useEntities, useEvent, useTopic } from "./hooks";
 import { entity, fakeHost } from "./testing";
 import type { EventMessage } from "./wire.gen";
 
-const PLAYER = entity("spotify.pc", ["spotify.player", "media.player"], { state: "playing" });
+const PLAYER = entity("spotify.pc", ["spotify.player", "media.player"], {
+  state: "playing",
+});
 const TV = entity("lgtv.tv", ["lgtv.tv", "media.player"], { state: "idle" });
 const LAMP = entity("tapo.lamp", "tapo.light", { on: true });
 
@@ -35,7 +37,12 @@ test("entities of a connection", () => {
 function Presses({ entity }: { entity: string | null }) {
   const [seen, setSeen] = useStateList<EventMessage>();
   useEvent(entity, (event) => setSeen(event));
-  return <p>{seen.map((e) => `${e.event}:${String(e.data.clicks)}`).join(" ") || "none"}</p>;
+  return (
+    <p>
+      {seen.map((e) => `${e.event}:${String(e.data.clicks)}`).join(" ") ||
+        "none"}
+    </p>
+  );
 }
 
 test("an entity's events reach its watcher, and no other entity's do", () => {
@@ -57,7 +64,9 @@ test("no events arrive while the entity is unset", () => {
 
 function Frames({ topic }: { topic: string | null }) {
   const [seen, setSeen] = useStateList<number>();
-  useTopic("spotify.spectrum", topic, (message) => setSeen(Number(message.level)));
+  useTopic("spotify.spectrum", topic, (message) =>
+    setSeen(Number(message.level)),
+  );
   return <p>{seen.join(" ") || "none"}</p>;
 }
 

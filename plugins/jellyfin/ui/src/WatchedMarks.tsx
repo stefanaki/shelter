@@ -11,7 +11,8 @@ function progressOf(item: MediaItem): number | null {
   return Math.min(1, item.resume / item.duration);
 }
 
-const hasMarks = (item: MediaItem) => !!item.played || progressOf(item) !== null;
+const hasMarks = (item: MediaItem) =>
+  !!item.played || progressOf(item) !== null;
 
 export function WatchedMarks({
   item,
@@ -46,9 +47,17 @@ export function WatchedMarks({
           aria-label={t("jf.progress")}
           aria-valuemin={0}
           aria-valuemax={100}
-          className={cn("block h-1 overflow-hidden bg-background/60", art ? "absolute inset-x-0 bottom-0" : "mt-2 w-full max-w-xs rounded-full")}
+          className={cn(
+            "block h-1 overflow-hidden bg-background/60",
+            art
+              ? "absolute inset-x-0 bottom-0"
+              : "mt-2 w-full max-w-xs rounded-full",
+          )}
         >
-          <span className="block h-full w-full bg-primary transition-all" style={{ transform: `translateX(-${100 - progress * 100}%)` }} />
+          <span
+            className="block h-full w-full bg-primary transition-all"
+            style={{ transform: `translateX(-${100 - progress * 100}%)` }}
+          />
         </span>
       ) : null}
     </>
@@ -56,4 +65,5 @@ export function WatchedMarks({
 }
 
 /** The marks over a tile's artwork, as a shelf's or a grid's `overlay`; none, no layer. */
-export const marks = (item: MediaItem) => (hasMarks(item) ? <WatchedMarks item={item} /> : null);
+export const marks = (item: MediaItem) =>
+  hasMarks(item) ? <WatchedMarks item={item} /> : null;

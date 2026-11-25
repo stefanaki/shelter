@@ -5,8 +5,17 @@ import { IconButton, ScrollRegion, type IconType } from "@shelter/sdk";
 import { cn } from "@shelter/sdk/lib/utils";
 import { Badge } from "@shelter/sdk/ui/badge";
 import { Input } from "@shelter/sdk/ui/input";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@shelter/sdk/ui/sheet";
-import { CheckIcon, DotsSixVerticalIcon, PlusIcon } from "@phosphor-icons/react";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@shelter/sdk/ui/sheet";
+import {
+  CheckIcon,
+  DotsSixVerticalIcon,
+  PlusIcon,
+} from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import { useHub } from "../core/hub";
 import { entityIcon, entryFor, usePluginUis } from "../host/loader";
@@ -22,23 +31,43 @@ function CatalogList({ draggable }: { draggable: boolean }) {
   const modules = usePluginUis();
   const { dashboard, breakpoint, add } = useDashboard();
   const [search, setSearch] = useState("");
-  const byEntity = useMemo(() => new Map(offers.map((o) => [o.entity, o])), [offers]);
+  const byEntity = useMemo(
+    () => new Map(offers.map((o) => [o.entity, o])),
+    [offers],
+  );
   if (!dashboard) return null;
-  const placed = new Set(layoutFor(dashboard, breakpoint, offers).map((it) => it.entity));
+  const placed = new Set(
+    layoutFor(dashboard, breakpoint, offers).map((it) => it.entity),
+  );
   const fresh = newEntities(dashboard, offers);
   const q = search.trim().toLowerCase();
   const shown = groups
-    .map((g) => ({ ...g, entities: g.entities.filter((id) => !q || (entities[id]?.name ?? id).toLowerCase().includes(q)) }))
+    .map((g) => ({
+      ...g,
+      entities: g.entities.filter(
+        (id) => !q || (entities[id]?.name ?? id).toLowerCase().includes(q),
+      ),
+    }))
     .filter((g) => g.entities.length > 0);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <Input type="search" placeholder={t("catalog.search")} aria-label={t("catalog.search")} value={search} onChange={(e) => setSearch(e.target.value)} />
+      <Input
+        type="search"
+        placeholder={t("catalog.search")}
+        aria-label={t("catalog.search")}
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
       <ScrollRegion className="flex-1" data-scroll="catalog">
         <div className="flex flex-col gap-4">
-          {shown.length === 0 && <p className="text-sm text-muted-foreground">{t("catalog.none")}</p>}
+          {shown.length === 0 && (
+            <p className="text-sm text-muted-foreground">{t("catalog.none")}</p>
+          )}
           {shown.map((g) => (
             <section key={g.plugin} className="flex flex-col gap-1">
-              <h3 className="px-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">{g.name}</h3>
+              <h3 className="px-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                {g.name}
+              </h3>
               <ul className="flex flex-col">
                 {g.entities.map((id) => {
                   const entity = entities[id];
@@ -99,19 +128,43 @@ function CatalogEntry({
     >
       {/* The entry's icon turns into a grip under the pointer when it can be dragged. */}
       <span className="relative h-4 w-4 shrink-0 text-muted-foreground">
-        <Icon className={cn("h-4 w-4", canDrag && "group-hover:invisible")} aria-hidden />
-        {canDrag && <DotsSixVerticalIcon className="invisible absolute left-0 top-0 h-4 w-4 group-hover:visible" aria-hidden />}
+        <Icon
+          className={cn("h-4 w-4", canDrag && "group-hover:invisible")}
+          aria-hidden
+        />
+        {canDrag && (
+          <DotsSixVerticalIcon
+            className="invisible absolute left-0 top-0 h-4 w-4 group-hover:visible"
+            aria-hidden
+          />
+        )}
       </span>
-      <span className={cn("min-w-0 flex-1 truncate text-sm", placed && "text-muted-foreground")} title={name}>
+      <span
+        className={cn(
+          "min-w-0 flex-1 truncate text-sm",
+          placed && "text-muted-foreground",
+        )}
+        title={name}
+      >
         {name}
       </span>
       {fresh && <Badge variant="secondary">{t("catalog.new")}</Badge>}
       {placed ? (
-        <span role="img" aria-label={t("catalog.placed")} title={t("catalog.placed")} className="flex h-8 w-8 shrink-0 items-center justify-center">
+        <span
+          role="img"
+          aria-label={t("catalog.placed")}
+          title={t("catalog.placed")}
+          className="flex h-8 w-8 shrink-0 items-center justify-center"
+        >
           <CheckIcon className="h-4 w-4 text-success" aria-hidden />
         </span>
       ) : (
-        <IconButton icon={PlusIcon} size="sm" label={t("catalog.add", { name })} onClick={onAdd} />
+        <IconButton
+          icon={PlusIcon}
+          size="sm"
+          label={t("catalog.add", { name })}
+          onClick={onAdd}
+        />
       )}
     </li>
   );
@@ -121,7 +174,10 @@ function CatalogEntry({
 export function CatalogPanel() {
   const t = useHub((s) => s.t);
   return (
-    <aside className="hidden w-80 shrink-0 flex-col gap-3 border-l bg-sidebar p-4 md:flex" aria-label={t("catalog.title")}>
+    <aside
+      className="hidden w-80 shrink-0 flex-col gap-3 border-l bg-sidebar p-4 md:flex"
+      aria-label={t("catalog.title")}
+    >
       <div className="flex flex-col gap-1">
         <h2 className="text-base font-semibold">{t("catalog.title")}</h2>
         <p className="text-xs text-muted-foreground">{t("catalog.hint")}</p>

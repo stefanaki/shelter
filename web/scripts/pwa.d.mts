@@ -8,5 +8,8 @@ export interface AppColors {
 }
 export function appColors(css: string): AppColors;
 export function webManifest(colors: AppColors): string;
-export function serviceWorker(files: Iterable<string>, template?: string): string;
+export function serviceWorker(
+  files: Iterable<string>,
+  template?: string,
+): string;
 export function pwa(): Plugin;

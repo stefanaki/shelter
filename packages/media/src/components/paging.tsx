@@ -15,7 +15,12 @@ export interface Paging {
   total?: number | null;
 }
 
-export function ListFoot({ shown, total, more, loading = false }: Paging & { shown: number }) {
+export function ListFoot({
+  shown,
+  total,
+  more,
+  loading = false,
+}: Paging & { shown: number }) {
   const t = useMediaT();
   const locale = useLocale();
   const end = useRef<HTMLDivElement | null>(null);
@@ -25,11 +30,18 @@ export function ListFoot({ shown, total, more, loading = false }: Paging & { sho
       ? null
       : total === null
         ? formatNumber(shown, locale)
-        : t("media.count", { shown: formatNumber(shown, locale), total: formatNumber(total, locale) });
+        : t("media.count", {
+            shown: formatNumber(shown, locale),
+            total: formatNumber(total, locale),
+          });
   if (count === null && !more) return null;
   return (
     <div className="flex flex-col items-center gap-2">
-      {count ? <span className="font-mono text-sm tabular-nums text-muted-foreground">{count}</span> : null}
+      {count ? (
+        <span className="font-mono text-sm tabular-nums text-muted-foreground">
+          {count}
+        </span>
+      ) : null}
       {more ? (
         <Button variant="outline" size="sm" disabled={loading} onClick={more}>
           {t("media.loadMore")}
@@ -41,10 +53,16 @@ export function ListFoot({ shown, total, more, loading = false }: Paging & { sho
 }
 
 /** Calls `more` once `end` comes within one screen of its scroll region's view. */
-function useLoadNearEnd(end: RefObject<HTMLElement | null>, more: (() => void) | null | undefined, loading: boolean, count: number): void {
+function useLoadNearEnd(
+  end: RefObject<HTMLElement | null>,
+  more: (() => void) | null | undefined,
+  loading: boolean,
+  count: number,
+): void {
   useEffect(() => {
     const el = end.current;
-    if (!el || !more || loading || typeof IntersectionObserver === "undefined") return;
+    if (!el || !more || loading || typeof IntersectionObserver === "undefined")
+      return;
     // A new watch each time the list grows: its first report says whether the end is still near.
     const watch = new IntersectionObserver(
       (entries) => {

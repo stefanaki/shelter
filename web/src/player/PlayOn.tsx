@@ -1,9 +1,20 @@
 // "Play on…": what plays here goes to another player, and the player here closes. A camera
 // goes as its stream source; an item resumes where the stop here left it.
-import { media, PlayerList, playersFor, screensOf, useOwnPlayer, type PlayerStream } from "@shelter/media";
+import {
+  media,
+  PlayerList,
+  playersFor,
+  screensOf,
+  useOwnPlayer,
+  type PlayerStream,
+} from "@shelter/media";
 import { IconButton, type Entity } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@shelter/sdk/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@shelter/sdk/ui/popover";
 import { PlayIcon, ScreencastIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
@@ -20,12 +31,18 @@ export function PlayOn({ stream }: { stream: PlayerStream }) {
   const send = () => {
     setOpen(false);
     screenClient.ended(); // first, so the source hears where it stopped
-    void media.call(player, "media.player.play", { item, resume: true }).catch(() => undefined);
+    void media
+      .call(player, "media.player.play", { item, resume: true })
+      .catch(() => undefined);
   };
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <IconButton icon={ScreencastIcon} label={t("player.playOn")} variant="ghost" />
+        <IconButton
+          icon={ScreencastIcon}
+          label={t("player.playOn")}
+          variant="ghost"
+        />
       </PopoverTrigger>
       <PopoverContent align="end" className="flex flex-col gap-3">
         <PlayerList players={players} player={player} onSelect={setPicked} />
@@ -47,7 +64,12 @@ function useElsewhere(stream: PlayerStream): Entity[] {
     useShallow((s) => {
       const all = s.order.flatMap((id) => s.entities[id] ?? []);
       const from = source ? s.entities[source] : undefined;
-      const can = stream.kind === "live" ? screensOf(all) : from ? playersFor(from, all) : [];
+      const can =
+        stream.kind === "live"
+          ? screensOf(all)
+          : from
+            ? playersFor(from, all)
+            : [];
       return can.filter((p) => p.id !== own);
     }),
   );

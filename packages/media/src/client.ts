@@ -9,7 +9,10 @@ export interface MediaClient {
   ownPlayer: string | null;
 }
 
-export const MediaClientContext = createContext<MediaClient>({ connection: null, ownPlayer: null });
+export const MediaClientContext = createContext<MediaClient>({
+  connection: null,
+  ownPlayer: null,
+});
 
 export function useMediaConnection(): string | null {
   return useContext(MediaClientContext).connection;

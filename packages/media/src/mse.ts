@@ -6,15 +6,25 @@
 import { liveUrl } from "./routes";
 import { playing } from "./webrtc";
 
-const CODECS = ["avc1.640029", "avc1.64002A", "avc1.640033", "avc1.4D401F", "avc1.42E01E",
-  "mp4a.40.2", "opus"];
+const CODECS = [
+  "avc1.640029",
+  "avc1.64002A",
+  "avc1.640033",
+  "avc1.4D401F",
+  "avc1.42E01E",
+  "mp4a.40.2",
+  "opus",
+];
 const KEEP_SECONDS = 10; // buffered video kept behind the playhead
 const LATE_SECONDS = 1.5; // further behind live than this: jump ahead
 
 type MediaSourceClass = typeof MediaSource;
 
 function mediaSourceClass(): MediaSourceClass | null {
-  const w = window as unknown as { ManagedMediaSource?: MediaSourceClass; MediaSource?: MediaSourceClass };
+  const w = window as unknown as {
+    ManagedMediaSource?: MediaSourceClass;
+    MediaSource?: MediaSourceClass;
+  };
   return w.ManagedMediaSource ?? w.MediaSource ?? null; // ManagedMediaSource: iPhone Safari
 }
 
@@ -33,7 +43,9 @@ export async function playMse(
 ): Promise<() => void> {
   const MS = mediaSourceClass();
   if (!MS) throw new Error("no MSE here");
-  const codecs = CODECS.filter((c) => MS.isTypeSupported(`video/mp4; codecs="${c}"`));
+  const codecs = CODECS.filter((c) =>
+    MS.isTypeSupported(`video/mp4; codecs="${c}"`),
+  );
   // Aborting the request frees its connection: over HTTP/1.1 a browser has six per host.
   const request = new AbortController();
   const ms = new MS();
@@ -49,15 +61,26 @@ export async function playMse(
   const onAbort = () => request.abort();
   signal.addEventListener("abort", onAbort);
   try {
-    (video as HTMLVideoElement & { disableRemotePlayback?: boolean }).disableRemotePlayback = true;
+    (
+      video as HTMLVideoElement & { disableRemotePlayback?: boolean }
+    ).disableRemotePlayback = true;
     video.src = objectUrl;
-    const url = liveUrl(connection, source, "mse", { codecs: codecs.join(",") });
+    const url = liveUrl(connection, source, "mse", {
+      codecs: codecs.join(","),
+    });
     const [response] = await Promise.all([
-      fetch(url, { credentials: "same-origin", cache: "no-store", signal: request.signal }),
+      fetch(url, {
+        credentials: "same-origin",
+        cache: "no-store",
+        signal: request.signal,
+      }),
       event(ms, "sourceopen", signal),
     ]);
-    if (!response.ok || !response.body) throw new Error(await refusal(response));
-    const buffer = ms.addSourceBuffer(response.headers.get("content-type") ?? "");
+    if (!response.ok || !response.body)
+      throw new Error(await refusal(response));
+    const buffer = ms.addSourceBuffer(
+      response.headers.get("content-type") ?? "",
+    );
     buffer.mode = "segments";
     const queue: Uint8Array<ArrayBuffer>[] = [];
     const pump = () => {
@@ -70,9 +93,11 @@ export async function playMse(
       const ranges = buffer.buffered;
       if (ranges.length) {
         const end = ranges.end(ranges.length - 1);
-        if (end - video.currentTime > LATE_SECONDS) video.currentTime = end - 0.3;
+        if (end - video.currentTime > LATE_SECONDS)
+          video.currentTime = end - 0.3;
         const start = ranges.start(0);
-        if (video.currentTime - start > KEEP_SECONDS * 2) buffer.remove(start, video.currentTime - KEEP_SECONDS);
+        if (video.currentTime - start > KEEP_SECONDS * 2)
+          buffer.remove(start, video.currentTime - KEEP_SECONDS);
       }
     };
     buffer.addEventListener("updateend", pump);
@@ -112,10 +137,20 @@ async function refusal(response: Response): Promise<string> {
   return `HTTP ${response.status}`;
 }
 
-function event(target: EventTarget, name: string, signal: AbortSignal): Promise<void> {
+function event(
+  target: EventTarget,
+  name: string,
+  signal: AbortSignal,
+): Promise<void> {
   return new Promise((resolve, reject) => {
     target.addEventListener(name, () => resolve(), { once: true });
-    target.addEventListener("error", () => reject(new Error(`${name} failed`)), { once: true });
-    signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+    target.addEventListener(
+      "error",
+      () => reject(new Error(`${name} failed`)),
+      { once: true },
+    );
+    signal.addEventListener("abort", () =>
+      reject(new DOMException("aborted", "AbortError")),
+    );
   });
 }

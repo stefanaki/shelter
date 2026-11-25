@@ -13,7 +13,11 @@ import {
   type IconType,
   type TableData,
 } from "@shelter/sdk";
-import { InfoIcon, WarningCircleIcon, WarningOctagonIcon } from "@phosphor-icons/react";
+import {
+  InfoIcon,
+  WarningCircleIcon,
+  WarningOctagonIcon,
+} from "@phosphor-icons/react";
 import { useT, type MessageKey, type Translate } from "./i18n";
 import type { Alert, AlertsState } from "./types.gen";
 
@@ -23,11 +27,18 @@ interface Severity {
   tone: IconTone;
 }
 
-const CRITICAL: Severity = { key: "alerts.critical", icon: WarningOctagonIcon, tone: "destructive" };
+const CRITICAL: Severity = {
+  key: "alerts.critical",
+  icon: WarningOctagonIcon,
+  tone: "destructive",
+};
 const SEVERITY = new Map<string, Severity>([
   ["critical", CRITICAL],
   ["error", CRITICAL],
-  ["warning", { key: "alerts.warning", icon: WarningCircleIcon, tone: "warning" }],
+  [
+    "warning",
+    { key: "alerts.warning", icon: WarningCircleIcon, tone: "warning" },
+  ],
 ]);
 const OTHER: Severity = { key: "alerts.info", icon: InfoIcon, tone: "info" };
 
@@ -45,13 +56,23 @@ function since(seconds: number, now: number, t: Translate): string {
   return t("time.days", { n: Math.floor(hours / 24) });
 }
 
-export function AlertsCard({ entity, size }: { entity: Entity; size: CardSize }) {
+export function AlertsCard({
+  entity,
+  size,
+}: {
+  entity: Entity;
+  size: CardSize;
+}) {
   const t = useT();
   const now = useNow(60_000).getTime();
   const alerts = stateOf<AlertsState>(entity)?.alerts ?? [];
   return (
     <Stack gap={3}>
-      <Text role="value">{alerts.length ? t("alerts.count", { n: alerts.length }) : t("alerts.none")}</Text>
+      <Text role="value">
+        {alerts.length
+          ? t("alerts.count", { n: alerts.length })
+          : t("alerts.none")}
+      </Text>
       {alerts.map((a) => {
         const sev = severityOf(a);
         return (
@@ -59,8 +80,14 @@ export function AlertsCard({ entity, size }: { entity: Entity; size: CardSize })
             <Icon icon={sev.icon} size="sm" tone={sev.tone} />
             <Stack gap={0} grow>
               <Text truncate>{a.name}</Text>
-              {a.namespace && <Text role="meta" truncate>{a.namespace}</Text>}
-              {size.w >= SUMMARY_FROM_W && a.summary && <Text role="meta">{a.summary}</Text>}
+              {a.namespace && (
+                <Text role="meta" truncate>
+                  {a.namespace}
+                </Text>
+              )}
+              {size.w >= SUMMARY_FROM_W && a.summary && (
+                <Text role="meta">{a.summary}</Text>
+              )}
             </Stack>
             <Stack gap={0} align="end">
               <Text role="meta">{t(sev.key)}</Text>
@@ -79,7 +106,11 @@ export function useAlertsTable(entity: Entity | undefined): TableData | null {
   const now = useNow(60_000).getTime();
   const value = stateOf<AlertsState>(entity);
   if (!value) return null;
-  const column = (key: string, label: MessageKey, align: "start" | "end" = "start") => ({ key, label: t(label), align });
+  const column = (
+    key: string,
+    label: MessageKey,
+    align: "start" | "end" = "start",
+  ) => ({ key, label: t(label), align });
   return {
     kind: "table",
     columns: [

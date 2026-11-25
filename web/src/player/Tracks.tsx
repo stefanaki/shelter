@@ -24,20 +24,36 @@ export function Tracks({ entity }: { entity: Entity }) {
   if (audio.length < 2 && subtitles.length === 0) return null;
   const select = (kind: "audio" | "subtitle", track: string | null) =>
     void media
-      .call(entity.id, "media.player.select_track", { kind, track }, {
-        optimistic: { entityId: entity.id, patch: kind === "audio" ? { audio_track: track } : { subtitle: track } },
-      })
+      .call(
+        entity.id,
+        "media.player.select_track",
+        { kind, track },
+        {
+          optimistic: {
+            entityId: entity.id,
+            patch:
+              kind === "audio" ? { audio_track: track } : { subtitle: track },
+          },
+        },
+      )
       .catch(() => undefined);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <IconButton icon={SubtitlesIcon} label={t("player.tracks")} variant="ghost" />
+        <IconButton
+          icon={SubtitlesIcon}
+          label={t("player.tracks")}
+          variant="ghost"
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="center" side="top">
         {audio.length > 1 && (
           <>
             <DropdownMenuLabel>{t("player.audio")}</DropdownMenuLabel>
-            <DropdownMenuRadioGroup value={v?.audio_track ?? ""} onValueChange={(id) => select("audio", id)}>
+            <DropdownMenuRadioGroup
+              value={v?.audio_track ?? ""}
+              onValueChange={(id) => select("audio", id)}
+            >
               {audio.map((a) => (
                 <DropdownMenuRadioItem key={a.id} value={a.id}>
                   {a.label}
@@ -50,8 +66,13 @@ export function Tracks({ entity }: { entity: Entity }) {
         {subtitles.length > 0 && (
           <>
             <DropdownMenuLabel>{t("player.subtitles")}</DropdownMenuLabel>
-            <DropdownMenuRadioGroup value={v?.subtitle ?? OFF} onValueChange={(id) => select("subtitle", id === OFF ? null : id)}>
-              <DropdownMenuRadioItem value={OFF}>{t("player.off")}</DropdownMenuRadioItem>
+            <DropdownMenuRadioGroup
+              value={v?.subtitle ?? OFF}
+              onValueChange={(id) => select("subtitle", id === OFF ? null : id)}
+            >
+              <DropdownMenuRadioItem value={OFF}>
+                {t("player.off")}
+              </DropdownMenuRadioItem>
               {subtitles.map((s) => (
                 <DropdownMenuRadioItem key={s.id} value={s.id}>
                   {s.label}

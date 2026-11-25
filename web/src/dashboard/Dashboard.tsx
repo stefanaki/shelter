@@ -1,7 +1,18 @@
 // The dashboard (docs/ui.md §8.2): entity cards on a grid the person arranges. Outside edit
 // mode nothing moves, so touch scrolling and taps are safe.
-import { EmptyState, IconButton, LoadingState, useMediaQuery, type CardSize } from "@shelter/sdk";
-import { ArrowCounterClockwiseIcon, CheckIcon, PencilSimpleIcon, PlusIcon } from "@phosphor-icons/react";
+import {
+  EmptyState,
+  IconButton,
+  LoadingState,
+  useMediaQuery,
+  type CardSize,
+} from "@shelter/sdk";
+import {
+  ArrowCounterClockwiseIcon,
+  CheckIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+} from "@phosphor-icons/react";
 import { useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 import { useShallow } from "zustand/react/shallow";
@@ -14,7 +25,15 @@ import { CardFrame, MissingCard } from "../host/CardFrame";
 import { useCatalogDrop, type Point } from "./drag";
 import { cellAt, DROP_ID, withDrop } from "./drop";
 import { arrangeByKey } from "./keys";
-import { breakpointFor, clampSize, COLUMNS, layoutFor, splitMissing, type Item, type Offer } from "./layout";
+import {
+  breakpointFor,
+  clampSize,
+  COLUMNS,
+  layoutFor,
+  splitMissing,
+  type Item,
+  type Offer,
+} from "./layout";
 import { useOffers } from "./offers";
 import { useDashboard } from "./store";
 
@@ -50,9 +69,17 @@ interface Drop {
 function Grid({ offers }: { offers: Offer[] }) {
   const t = useHub((s) => s.t);
   const { dashboard, editing, setBreakpoint, setItems, remove } = useDashboard(
-    useShallow((s) => ({ dashboard: s.dashboard, editing: s.editing, setBreakpoint: s.setBreakpoint, setItems: s.setItems, remove: s.remove })),
+    useShallow((s) => ({
+      dashboard: s.dashboard,
+      editing: s.editing,
+      setBreakpoint: s.setBreakpoint,
+      setItems: s.setItems,
+      remove: s.remove,
+    })),
   );
-  const { width, containerRef, mounted } = useContainerWidth({ measureBeforeMount: true });
+  const { width, containerRef, mounted } = useContainerWidth({
+    measureBeforeMount: true,
+  });
   // A mouse or pen drags a card from anywhere on it; a finger only by its header, so the
   // page still scrolls under the cards.
   const finePointer = useMediaQuery("(pointer: fine)");
@@ -60,7 +87,10 @@ function Grid({ offers }: { offers: Offer[] }) {
   const breakpoint = breakpointFor(width);
   useEffect(() => setBreakpoint(breakpoint), [breakpoint, setBreakpoint]);
   const columns = COLUMNS[breakpoint];
-  const sizes = useMemo(() => new Map(offers.map((o) => [o.entity, o.sizes])), [offers]);
+  const sizes = useMemo(
+    () => new Map(offers.map((o) => [o.entity, o.sizes])),
+    [offers],
+  );
   const items = dashboard ? layoutFor(dashboard, breakpoint, offers) : [];
   const { present, missing } = splitMissing(items, offers);
   const shown = editing ? items : present;
@@ -72,7 +102,9 @@ function Grid({ offers }: { offers: Offer[] }) {
 
   const placed: Layout = shown.map((it) => {
     const bounds = sizes.get(it.entity);
-    const { w, h } = bounds ? clampSize(it.w, it.h, bounds, columns) : { w: Math.min(it.w, columns), h: it.h };
+    const { w, h } = bounds
+      ? clampSize(it.w, it.h, bounds, columns)
+      : { w: Math.min(it.w, columns), h: it.h };
     return {
       i: it.entity,
       x: Math.min(it.x, columns - w),
@@ -88,7 +120,9 @@ function Grid({ offers }: { offers: Offer[] }) {
     };
   });
   // While a catalog entry is over the grid, the other cards make room as for a move.
-  const layout = drop ? withDrop(placed, drop.x, drop.y, drop.w, drop.h, columns) : placed;
+  const layout = drop
+    ? withDrop(placed, drop.x, drop.y, drop.w, drop.h, columns)
+    : placed;
 
   /** The grid's items, plus the missing ones it does not draw (their places are kept). */
   const commit = (next: Layout) => {
@@ -102,20 +136,47 @@ function Grid({ offers }: { offers: Offer[] }) {
   /** Where `offer` would land with the pointer at `pointer`; null off the grid. */
   const dropAt = (offer: Offer, pointer: Point): Drop | null => {
     const rect = containerRef.current?.getBoundingClientRect();
-    if (!rect || pointer.x < rect.left || pointer.x > rect.right || pointer.y < rect.top) return null;
-    const { w, h } = clampSize(offer.sizes.default[0], offer.sizes.default[1], offer.sizes, columns);
-    const geometry = { left: rect.left, top: rect.top, width, cols: columns, rowHeight, margin };
+    if (
+      !rect ||
+      pointer.x < rect.left ||
+      pointer.x > rect.right ||
+      pointer.y < rect.top
+    )
+      return null;
+    const { w, h } = clampSize(
+      offer.sizes.default[0],
+      offer.sizes.default[1],
+      offer.sizes,
+      columns,
+    );
+    const geometry = {
+      left: rect.left,
+      top: rect.top,
+      width,
+      cols: columns,
+      rowHeight,
+      margin,
+    };
     return { offer, ...cellAt(geometry, pointer.x, pointer.y, w, h), w, h };
   };
   useCatalogDrop({
     move: (offer, pointer) => {
       const next = dropAt(offer, pointer);
-      setDrop((d) => (d && next && d.offer === next.offer && d.x === next.x && d.y === next.y ? d : next));
+      setDrop((d) =>
+        d && next && d.offer === next.offer && d.x === next.x && d.y === next.y
+          ? d
+          : next,
+      );
     },
     // The same layout the preview showed, with the entity in the placeholder's place.
     drop: (offer, pointer) => {
       const d = dropAt(offer, pointer);
-      if (d) commit(withDrop(placed, d.x, d.y, d.w, d.h, columns).map((l) => (l.i === DROP_ID ? { ...l, i: offer.entity } : l)));
+      if (d)
+        commit(
+          withDrop(placed, d.x, d.y, d.w, d.h, columns).map((l) =>
+            l.i === DROP_ID ? { ...l, i: offer.entity } : l,
+          ),
+        );
     },
     cancel: () => setDrop(null),
   });
@@ -132,13 +193,18 @@ function Grid({ offers }: { offers: Offer[] }) {
     setTimeout(() => card.scrollIntoView({ block: "nearest" }), 220);
   };
 
-  if (shown.length === 0 && !editing) return <EmptyState title={t("dashboard.empty")} />;
+  if (shown.length === 0 && !editing)
+    return <EmptyState title={t("dashboard.empty")} />;
   const rows = layout.reduce((b, l) => Math.max(b, l.y + l.h), 0) + SPARE_ROWS;
   return (
     <div
       ref={containerRef}
       className="relative w-full min-w-0"
-      style={editing ? { minHeight: rows * (rowHeight + margin) - margin } : undefined}
+      style={
+        editing
+          ? { minHeight: rows * (rowHeight + margin) - margin }
+          : undefined
+      }
       data-breakpoint={breakpoint}
     >
       {editing && (
@@ -163,9 +229,20 @@ function Grid({ offers }: { offers: Offer[] }) {
           <GridLayout
             width={width}
             layout={layout}
-            gridConfig={{ cols: columns, rowHeight, margin: [margin, margin], containerPadding: [0, 0] }}
+            gridConfig={{
+              cols: columns,
+              rowHeight,
+              margin: [margin, margin],
+              containerPadding: [0, 0],
+            }}
             // A button on the card (remove) does not start a drag.
-            dragConfig={{ enabled: editing, handle: "[data-drag-handle], [data-drag-area]", cancel: "button", bounded: false, threshold: 4 }}
+            dragConfig={{
+              enabled: editing,
+              handle: "[data-drag-handle], [data-drag-area]",
+              cancel: "button",
+              bounded: false,
+              threshold: 4,
+            }}
             resizeConfig={{ enabled: editing, handles: ["se"] }}
             // Only a person's gesture commits (drag, resize, drop, keys): the grid follows the
             // `layout` prop, and committing its own echoes back can loop between two layouts.
@@ -193,7 +270,9 @@ function Grid({ offers }: { offers: Offer[] }) {
                 </div>
               );
             })}
-            {drop && <div key={DROP_ID} className="dashboard-drop" aria-hidden />}
+            {drop && (
+              <div key={DROP_ID} className="dashboard-drop" aria-hidden />
+            )}
           </GridLayout>
         </>
       )}
@@ -219,27 +298,60 @@ function GridCard({
   onRemove(): void;
 }) {
   const entity = useHub((s) => s.entities[id]);
-  if (!entity || !offered) return <MissingCard entity={id} onRemove={onRemove} />;
-  return <CardFrame entity={entity} size={size} editing={editing} dragAnywhere={dragAnywhere} onRemove={onRemove} />;
+  if (!entity || !offered)
+    return <MissingCard entity={id} onRemove={onRemove} />;
+  return (
+    <CardFrame
+      entity={entity}
+      size={size}
+      editing={editing}
+      dragAnywhere={dragAnywhere}
+      onRemove={onRemove}
+    />
+  );
 }
 
 /** The header's buttons on the dashboard: edit, then reset, add (phone) and done. */
 export function DashboardActions() {
   const t = useHub((s) => s.t);
-  const { editing, edit, done, reset, setItems, setCatalogOpen } = useDashboard();
+  const { editing, edit, done, reset, setItems, setCatalogOpen } =
+    useDashboard();
   const { offers } = useOffers();
-  if (!editing) return <IconButton icon={PencilSimpleIcon} label={t("dashboard.edit")} onClick={edit} />;
+  if (!editing)
+    return (
+      <IconButton
+        icon={PencilSimpleIcon}
+        label={t("dashboard.edit")}
+        onClick={edit}
+      />
+    );
   const onReset = () => {
     const before = reset(offers);
-    toast(t("dashboard.resetDone"), { duration: 10_000, action: { label: t("dashboard.undo"), onClick: () => setItems(before) } });
+    toast(t("dashboard.resetDone"), {
+      duration: 10_000,
+      action: { label: t("dashboard.undo"), onClick: () => setItems(before) },
+    });
   };
   return (
     <>
-      <IconButton icon={ArrowCounterClockwiseIcon} label={t("dashboard.reset")} onClick={onReset} />
+      <IconButton
+        icon={ArrowCounterClockwiseIcon}
+        label={t("dashboard.reset")}
+        onClick={onReset}
+      />
       <span className="md:hidden">
-        <IconButton icon={PlusIcon} label={t("dashboard.add")} onClick={() => setCatalogOpen(true)} />
+        <IconButton
+          icon={PlusIcon}
+          label={t("dashboard.add")}
+          onClick={() => setCatalogOpen(true)}
+        />
       </span>
-      <IconButton icon={CheckIcon} variant="secondary" label={t("dashboard.done")} onClick={() => done(offers)} />
+      <IconButton
+        icon={CheckIcon}
+        variant="secondary"
+        label={t("dashboard.done")}
+        onClick={() => done(offers)}
+      />
     </>
   );
 }

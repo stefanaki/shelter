@@ -20,12 +20,20 @@ export const mediaUi = {
       icon: () => MonitorPlayIcon,
       tone: playerTone,
       card: ({ entity, size }) => <PlayerCard entity={entity} size={size} />,
-      detail: ({ entity, close }) => <NowPlaying entity={entity} onStop={close} />,
+      detail: ({ entity, close }) => (
+        <NowPlaying entity={entity} onStop={close} />
+      ),
     },
     [STREAM_SOURCE]: {
       sizes: { min: [3, 2], default: [LIVE_FROM.w, LIVE_FROM.h], max: [8, 6] },
       icon: () => VideoCameraIcon,
-      card: ({ entity, size }) => <VideoView entity={entity} fill still={size.w < LIVE_FROM.w || size.h < LIVE_FROM.h} />,
+      card: ({ entity, size }) => (
+        <VideoView
+          entity={entity}
+          fill
+          still={size.w < LIVE_FROM.w || size.h < LIVE_FROM.h}
+        />
+      ),
     },
   },
 } satisfies PluginUi;

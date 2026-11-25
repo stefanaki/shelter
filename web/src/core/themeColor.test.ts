@@ -7,13 +7,16 @@ function scheme() {
     addEventListener: (_: string, fn: () => void) => listeners.add(fn),
     removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
   };
-  vi.spyOn(window, "matchMedia").mockReturnValue(query as unknown as MediaQueryList);
+  vi.spyOn(window, "matchMedia").mockReturnValue(
+    query as unknown as MediaQueryList,
+  );
   return { change: () => listeners.forEach((fn) => fn()), listeners };
 }
 
 function tag() {
   document.head.innerHTML = '<meta name="theme-color" content="#000000">';
-  return () => document.querySelector('meta[name="theme-color"]')?.getAttribute("content");
+  return () =>
+    document.querySelector('meta[name="theme-color"]')?.getAttribute("content");
 }
 
 afterEach(() => {

@@ -65,7 +65,15 @@ interface StackProps extends FlexProps {
 }
 
 /** Children one under the other. */
-export function Stack({ gap = 2, align = "stretch", justify = "start", grow, width = "full", className, children }: StackProps) {
+export function Stack({
+  gap = 2,
+  align = "stretch",
+  justify = "start",
+  grow,
+  width = "full",
+  className,
+  children,
+}: StackProps) {
   return (
     <div
       className={cn(
@@ -84,7 +92,15 @@ export function Stack({ gap = 2, align = "stretch", justify = "start", grow, wid
 }
 
 /** Children side by side. */
-export function Inline({ gap = 2, align = "center", justify = "start", wrap, grow, className, children }: FlexProps) {
+export function Inline({
+  gap = 2,
+  align = "center",
+  justify = "start",
+  wrap,
+  grow,
+  className,
+  children,
+}: FlexProps) {
   return (
     <div
       className={cn(
@@ -116,8 +132,14 @@ export function Grid({
   className?: string;
   children?: ReactNode;
 }) {
-  const layout = narrow ? [COLUMNS[narrow], MD_COLUMNS[columns]] : [COLUMNS[columns]];
-  return <div className={cn("grid min-w-0", ...layout, GAP[gap], className)}>{children}</div>;
+  const layout = narrow
+    ? [COLUMNS[narrow], MD_COLUMNS[columns]]
+    : [COLUMNS[columns]];
+  return (
+    <div className={cn("grid min-w-0", ...layout, GAP[gap], className)}>
+      {children}
+    </div>
+  );
 }
 
 type TextRole = "title" | "body" | "muted" | "meta" | "value" | "hero" | "mono";
@@ -146,5 +168,11 @@ export function Text({
   className?: string;
   children?: ReactNode;
 }) {
-  return <Tag className={cn("min-w-0", ROLE[role], truncate && "truncate", className)}>{children}</Tag>;
+  return (
+    <Tag
+      className={cn("min-w-0", ROLE[role], truncate && "truncate", className)}
+    >
+      {children}
+    </Tag>
+  );
 }

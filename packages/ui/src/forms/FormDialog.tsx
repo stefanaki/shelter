@@ -3,7 +3,10 @@
 // Save and Cancel in its footer. The dialog stays mounted when its form is swapped (a step's
 // operation changes), so it does not open again or move the focus.
 import { createContext, useContext, useMemo, useState } from "react";
-import { ResponsiveDialog, type ResponsiveDialogProps } from "../components/shelter/ResponsiveDialog";
+import {
+  ResponsiveDialog,
+  type ResponsiveDialogProps,
+} from "../components/shelter/ResponsiveDialog";
 
 /** What the form inside shows: a nested screen's title and its way back, or the first screen. */
 export interface FormView {
@@ -30,9 +33,17 @@ export const useFormHost = () => useContext(Host);
  * the form (a step's action) belong to its first screen. */
 export const useNestedScreen = () => useContext(Nested);
 
-type FormDialogProps = Omit<ResponsiveDialogProps, "size" | "footer" | "scrollKey" | "back">;
+type FormDialogProps = Omit<
+  ResponsiveDialogProps,
+  "size" | "footer" | "scrollKey" | "back"
+>;
 
-export function FormDialog({ title, description, children, ...rest }: FormDialogProps) {
+export function FormDialog({
+  title,
+  description,
+  children,
+  ...rest
+}: FormDialogProps) {
   const [footer, setFooter] = useState<HTMLDivElement | null>(null);
   const [view, setView] = useState<FormView | undefined>();
   const host = useMemo<FormHost>(() => ({ footer, show: setView }), [footer]);
@@ -45,7 +56,14 @@ export function FormDialog({ title, description, children, ...rest }: FormDialog
       description={back ? undefined : description}
       back={back}
       scrollKey={view?.opened ?? 0}
-      footer={view ? <div ref={setFooter} className="flex w-full flex-col-reverse gap-2 md:flex-row md:justify-end" /> : undefined}
+      footer={
+        view ? (
+          <div
+            ref={setFooter}
+            className="flex w-full flex-col-reverse gap-2 md:flex-row md:justify-end"
+          />
+        ) : undefined
+      }
     >
       <Host.Provider value={host}>
         <Nested.Provider value={!!back}>{children}</Nested.Provider>

@@ -9,13 +9,19 @@ import type { MediaItem } from "./types.gen";
 
 const LIB = "jellyfin.library";
 const NODE = `${LIB}:view:1`;
-const film = (n: string): MediaItem => ({ id: `${LIB}:item:${n}`, source: LIB, kind: "movie", title: `Film ${n}` });
+const film = (n: string): MediaItem => ({
+  id: `${LIB}:item:${n}`,
+  source: LIB,
+  kind: "movie",
+  title: `Film ${n}`,
+});
 
 describe("the list cache", () => {
   /** A library's grid, or an item's detail in its place. */
   function Library() {
     const { path, navigate, back } = usePageRoute();
-    if (path[0] === "item") return <button onClick={() => back([])}>Back</button>;
+    if (path[0] === "item")
+      return <button onClick={() => back([])}>Back</button>;
     return <Grid onOpen={(i) => navigate(["item", i.id])} />;
   }
 
@@ -41,12 +47,23 @@ describe("the list cache", () => {
         <Library />
       </MediaRoute>,
     );
-    await act(async () => host.calls[0]!.resolve({ source: LIB, items: [film("a")], next: "60", total: 2 }));
+    await act(async () =>
+      host.calls[0]!.resolve({
+        source: LIB,
+        items: [film("a")],
+        next: "60",
+        total: 2,
+      }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "More" }));
-    await act(async () => host.calls[1]!.resolve({ source: LIB, items: [film("b")] }));
+    await act(async () =>
+      host.calls[1]!.resolve({ source: LIB, items: [film("b")] }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Film b" }));
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(screen.getAllByRole("button", { name: /Film/ }).map((b) => b.textContent)).toEqual(["Film a", "Film b"]);
+    expect(
+      screen.getAllByRole("button", { name: /Film/ }).map((b) => b.textContent),
+    ).toEqual(["Film a", "Film b"]);
     expect(host.calls).toHaveLength(2);
 
     fireEvent.click(screen.getByRole("button", { name: "Reload" }));

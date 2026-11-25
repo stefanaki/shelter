@@ -11,7 +11,10 @@ export function Toasts() {
     for (const n of notices) {
       if (shown.current.has(n.id)) continue;
       shown.current.add(n.id);
-      toast(n.text, { id: n.id, onDismiss: () => useHub.getState().dismiss(n.id) });
+      toast(n.text, {
+        id: n.id,
+        onDismiss: () => useHub.getState().dismiss(n.id),
+      });
     }
   }, [notices]);
   return <Toaster position="bottom-center" />;

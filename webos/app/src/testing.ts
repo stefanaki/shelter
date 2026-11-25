@@ -18,7 +18,8 @@ export class FakeSocket {
   send(data: string) {
     this.sent.push(data);
     const msg = JSON.parse(data) as { type: string; channel?: string };
-    if (msg.type === "channel" && msg.channel === "ping" && !this.silent) setTimeout(() => this.receive(msg), 0);
+    if (msg.type === "channel" && msg.channel === "ping" && !this.silent)
+      setTimeout(() => this.receive(msg), 0);
   }
   close(code = 1006) {
     this.readyState = 3;
@@ -38,7 +39,8 @@ export class FakeSocket {
 }
 
 /** The last item; `Array.prototype.at` is past the TV's ES2021. */
-export const last = <T>(items: readonly T[]): T | undefined => items[items.length - 1];
+export const last = <T>(items: readonly T[]): T | undefined =>
+  items[items.length - 1];
 
 export function fakeSockets() {
   const sockets: FakeSocket[] = [];
@@ -53,26 +55,58 @@ export function fakeSockets() {
 /** A hub whose socket is a double: the first one, or the newest. */
 export function fakeHub() {
   const { sockets, makeSocket } = fakeSockets();
-  const hub = new Hub({ profile: "webos22", url: "ws://hub/api/ws", makeSocket });
+  const hub = new Hub({
+    profile: "webos22",
+    url: "ws://hub/api/ws",
+    makeSocket,
+  });
   return { hub, sockets, socket: () => sockets[sockets.length - 1]! };
 }
 
 export const HELLO: HelloMessage = {
   type: "hello",
-  client: { id: "c1", name: "LG TV", role: "guest", created_at: 0, last_seen_at: null },
+  client: {
+    id: "c1",
+    name: "LG TV",
+    role: "guest",
+    created_at: 0,
+    last_seen_at: null,
+  },
   version: "3",
   locale: "en",
 };
 
-export function connectionOut(id: string, plugin: string, status: ConnectionOut["status"] = "running"): ConnectionOut {
-  return { id, plugin, name: id, status, health: { level: "ok", problem: null }, ui: null };
+export function connectionOut(
+  id: string,
+  plugin: string,
+  status: ConnectionOut["status"] = "running",
+): ConnectionOut {
+  return {
+    id,
+    plugin,
+    name: id,
+    status,
+    health: { level: "ok", problem: null },
+    ui: null,
+  };
 }
 
 /** A hub with one media connection, `media`, and a camera of the webcam plugin. */
 export const SYNC: SyncMessage = {
   type: "sync",
-  connections: [connectionOut("media", "media"), connectionOut("webcam", "webcam")],
-  entities: [{ id: "webcam.desk", connection: "webcam", name: "Desk", types: ["media.stream_source"], guests: true }],
+  connections: [
+    connectionOut("media", "media"),
+    connectionOut("webcam", "webcam"),
+  ],
+  entities: [
+    {
+      id: "webcam.desk",
+      connection: "webcam",
+      name: "Desk",
+      types: ["media.stream_source"],
+      guests: true,
+    },
+  ],
 };
 
 /** The `screen` channel of the media connection `media`. */
@@ -89,22 +123,44 @@ export const STREAM: FileStream = {
     { id: "2", label: "AC3" },
   ],
   audio_track: "1",
-  subtitles: [{ id: "3", label: "English", url: "/c/media/stream/jellyfin.library/Videos/1/3.vtt" }],
+  subtitles: [
+    {
+      id: "3",
+      label: "English",
+      url: "/c/media/stream/jellyfin.library/Videos/1/3.vtt",
+    },
+  ],
   subtitle: "3",
   transcoded: false,
   session: null,
-  item: { id: "jellyfin.library:x", source: "jellyfin.library", kind: "movie", title: "The 400 Blows", subtitle: "1959" },
+  item: {
+    id: "jellyfin.library:x",
+    source: "jellyfin.library",
+    kind: "movie",
+    title: "The 400 Blows",
+    subtitle: "1959",
+  },
 };
 
-export const LIVE: LiveStream = { kind: "live", stream_source: "webcam.desk", title: "Desk" };
+export const LIVE: LiveStream = {
+  kind: "live",
+  stream_source: "webcam.desk",
+  title: "Desk",
+};
 
 /** A request from the media connection on its screen channel, as the socket delivers it. */
-export function request(id: number, command: string, body: Record<string, unknown> = {}) {
+export function request(
+  id: number,
+  command: string,
+  body: Record<string, unknown> = {},
+) {
   return { type: "channel", channel: CHANNEL, id, command, ...body } as const;
 }
 
 export function fakeVideo() {
-  const tracks = [{ dataset: { id: "3" }, track: { mode: "disabled" as TextTrackMode } }];
+  const tracks = [
+    { dataset: { id: "3" }, track: { mode: "disabled" as TextTrackMode } },
+  ];
   const audio = [{ enabled: true }, { enabled: false }];
   const v: VideoLike & { plays: number } = {
     currentTime: 0,
@@ -138,7 +194,11 @@ export class FakeSourceBuffer extends EventTarget {
   ranges: [number, number][] = [];
   get buffered() {
     const r = this.ranges;
-    return { length: r.length, start: (i: number) => r[i]![0], end: (i: number) => r[i]![1] };
+    return {
+      length: r.length,
+      start: (i: number) => r[i]![0],
+      end: (i: number) => r[i]![1],
+    };
   }
   appendBuffer(data: Uint8Array) {
     this.appended.push(data);
@@ -168,7 +228,8 @@ export class FakeMediaSource extends EventTarget {
     setTimeout(() => this.dispatchEvent(new Event("sourceopen")), 0);
   }
   addSourceBuffer(type: string) {
-    if (!FakeMediaSource.supported.some((c) => type.includes(c))) throw new Error("NotSupportedError");
+    if (!FakeMediaSource.supported.some((c) => type.includes(c)))
+      throw new Error("NotSupportedError");
     const b = new FakeSourceBuffer();
     this.buffers.push(b);
     return b;
@@ -188,7 +249,9 @@ export function fakeMse(stub: (name: string, value: unknown) => void) {
   FakeMediaSource.made = [];
   FakeMediaSource.supported = ["avc1.640029", "mp4a.40.2"];
   const requests: LiveRequest[] = [];
-  let answer: { status: number; detail: string } | { type: string } = { type: MSE_TYPE };
+  let answer: { status: number; detail: string } | { type: string } = {
+    type: MSE_TYPE,
+  };
   stub("MediaSource", FakeMediaSource);
   stub("fetch", (url: string, init: RequestInit) => {
     const request: LiveRequest = { url, aborted: false, body: null };
@@ -197,9 +260,16 @@ export function fakeMse(stub: (name: string, value: unknown) => void) {
       request.aborted = true;
       request.body?.error(new DOMException("aborted", "AbortError"));
     });
-    if ("status" in answer) return Promise.resolve(Response.json({ detail: answer.detail }, { status: answer.status }));
-    const body = new ReadableStream<Uint8Array>({ start: (controller) => void (request.body = controller) });
-    return Promise.resolve(new Response(body, { headers: { "content-type": answer.type } }));
+    if ("status" in answer)
+      return Promise.resolve(
+        Response.json({ detail: answer.detail }, { status: answer.status }),
+      );
+    const body = new ReadableStream<Uint8Array>({
+      start: (controller) => void (request.body = controller),
+    });
+    return Promise.resolve(
+      new Response(body, { headers: { "content-type": answer.type } }),
+    );
   });
   let n = 0;
   URL.createObjectURL = () => `blob:live/${++n}`;
@@ -218,5 +288,6 @@ export function fakeMse(stub: (name: string, value: unknown) => void) {
 
 /** Lets the fetch, the media source's opening and the body's reads run. */
 export async function settle(): Promise<void> {
-  for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+  for (let i = 0; i < 5; i++)
+    await new Promise((resolve) => setTimeout(resolve, 0));
 }

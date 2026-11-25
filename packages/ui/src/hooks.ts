@@ -1,7 +1,16 @@
 // What a plugin UI reads: entities, their events, the client's role, its page's place.
 import { useContext, useEffect, useLayoutEffect, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { hostState, OpenPageContext, PageRouteContext, useHost, type Entity, type HostState, type OpenPage, type PageRoute } from "./host";
+import {
+  hostState,
+  OpenPageContext,
+  PageRouteContext,
+  useHost,
+  type Entity,
+  type HostState,
+  type OpenPage,
+  type PageRoute,
+} from "./host";
 import type { ChannelMessage, EventMessage, Role } from "./wire.gen";
 
 export function useEntity(id: string): Entity | undefined {
@@ -9,7 +18,8 @@ export function useEntity(id: string): Entity | undefined {
 }
 
 /** `type` matches an entity of that type or of a type below it, as the hub's `entities`. */
-type EntityFilter = { type?: string; connection?: string } | ((e: Entity) => boolean);
+type EntityFilter =
+  { type?: string; connection?: string } | ((e: Entity) => boolean);
 
 function matches(e: Entity, filter: EntityFilter): boolean {
   if (typeof filter === "function") return filter(e);
@@ -60,13 +70,18 @@ export function useTopic(
   });
   useEffect(() => {
     if (!channel || !topic) return;
-    return hostState().watch(channel, topic, (message) => latest.current(message));
+    return hostState().watch(channel, topic, (message) =>
+      latest.current(message),
+    );
   }, [channel, topic]);
 }
 
 /** Calls `onEvent` with each event the entity emits (architecture §4.2) while `entity` is
  * set and the component is mounted. */
-export function useEvent(entity: string | null, onEvent: (event: EventMessage) => void): void {
+export function useEvent(
+  entity: string | null,
+  onEvent: (event: EventMessage) => void,
+): void {
   const latest = useRef(onEvent);
   useLayoutEffect(() => {
     latest.current = onEvent;

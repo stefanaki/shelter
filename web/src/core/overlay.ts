@@ -17,7 +17,10 @@ export interface Overlay {
 // If the action changed nothing, the hub sends no state; don't wait forever.
 export const SETTLE_MS = 3000;
 
-export function add(list: Overlay[], o: Omit<Overlay, "ok" | "sawState">): Overlay[] {
+export function add(
+  list: Overlay[],
+  o: Omit<Overlay, "ok" | "sawState">,
+): Overlay[] {
   return [...list, { ...o, ok: false, sawState: false }];
 }
 
@@ -27,7 +30,12 @@ export function onState(list: Overlay[], entityId: string): Overlay[] {
     .map((o) => (o.entityId === entityId ? { ...o, sawState: true } : o));
 }
 
-export function onResult(list: Overlay[], callId: number, ok: boolean, now: number): Overlay[] {
+export function onResult(
+  list: Overlay[],
+  callId: number,
+  ok: boolean,
+  now: number,
+): Overlay[] {
   return list.flatMap((o) => {
     if (o.callId !== callId) return [o];
     if (!ok || o.sawState) return [];
@@ -42,6 +50,7 @@ export function expire(list: Overlay[], now: number): Overlay[] {
 
 export function apply(value: Patch, list: Overlay[], entityId: string): Patch {
   let out = value;
-  for (const o of list) if (o.entityId === entityId) out = { ...out, ...o.patch };
+  for (const o of list)
+    if (o.entityId === entityId) out = { ...out, ...o.patch };
   return out;
 }

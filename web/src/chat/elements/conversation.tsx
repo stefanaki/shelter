@@ -7,7 +7,12 @@
 import { cn } from "@shelter/sdk/lib/utils";
 import { Button } from "@shelter/sdk/ui/button";
 import { ScrollArea } from "@shelter/sdk/ui/scroll-area";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@shelter/sdk/ui/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@shelter/sdk/ui/tooltip";
 import { ArrowDownIcon } from "@phosphor-icons/react";
 import type { ComponentProps, ReactNode } from "react";
 import { useCallback } from "react";
@@ -30,20 +35,34 @@ const BLOCK = "[&>[data-radix-scroll-area-viewport]>div]:block!";
 
 export type ConversationContentProps = ComponentProps<"div">;
 
-export const ConversationContent = ({ className, ...props }: ConversationContentProps) => {
+export const ConversationContent = ({
+  className,
+  ...props
+}: ConversationContentProps) => {
   const { scrollRef, contentRef } = useStickToBottomContext();
   const root = useCallback(
-    (el: HTMLDivElement | null) => scrollRef(el?.querySelector<HTMLElement>("[data-radix-scroll-area-viewport]") ?? null),
+    (el: HTMLDivElement | null) =>
+      scrollRef(
+        el?.querySelector<HTMLElement>("[data-radix-scroll-area-viewport]") ??
+          null,
+      ),
     [scrollRef],
   );
   return (
     <ScrollArea ref={root} className={cn("size-full", BLOCK)}>
-      <div ref={contentRef} className={cn("flex flex-col gap-8 p-4", className)} {...props} />
+      <div
+        ref={contentRef}
+        className={cn("flex flex-col gap-8 p-4", className)}
+        {...props}
+      />
     </ScrollArea>
   );
 };
 
-export type ConversationEmptyStateProps = Omit<ComponentProps<"div">, "title"> & {
+export type ConversationEmptyStateProps = Omit<
+  ComponentProps<"div">,
+  "title"
+> & {
   title: string;
   description?: string;
   icon?: ReactNode;
@@ -57,19 +76,33 @@ export const ConversationEmptyState = ({
   children,
   ...props
 }: ConversationEmptyStateProps) => (
-  <div className={cn("flex size-full flex-col items-center justify-center gap-3 p-8 text-center", className)} {...props}>
+  <div
+    className={cn(
+      "flex size-full flex-col items-center justify-center gap-3 p-8 text-center",
+      className,
+    )}
+    {...props}
+  >
     {icon && <div className="text-muted-foreground">{icon}</div>}
     <div className="space-y-1">
       <h3 className="font-medium text-sm">{title}</h3>
-      {description && <p className="text-muted-foreground text-sm">{description}</p>}
+      {description && (
+        <p className="text-muted-foreground text-sm">{description}</p>
+      )}
     </div>
     {children}
   </div>
 );
 
-export type ConversationScrollButtonProps = ComponentProps<typeof Button> & { label: string };
+export type ConversationScrollButtonProps = ComponentProps<typeof Button> & {
+  label: string;
+};
 
-export const ConversationScrollButton = ({ className, label, ...props }: ConversationScrollButtonProps) => {
+export const ConversationScrollButton = ({
+  className,
+  label,
+  ...props
+}: ConversationScrollButtonProps) => {
   const { isAtBottom, scrollToBottom } = useStickToBottomContext();
 
   const handleScrollToBottom = useCallback(() => {

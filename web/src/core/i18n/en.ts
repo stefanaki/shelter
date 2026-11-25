@@ -15,7 +15,8 @@ export const en = {
   "pair.expired": "The code expired.",
   "pair.retry": "Get a new code",
   "pair.error": "Can't reach the hub: {message}",
-  "pair.firstOwner": "First device? On the hub's computer run: shelter clients approve {code}",
+  "pair.firstOwner":
+    "First device? On the hub's computer run: shelter clients approve {code}",
 
   "approve.title": "Approve a device",
   "approve.device": "Device",
@@ -41,7 +42,8 @@ export const en = {
   "settings.add": "Add",
   "settings.plugin": "Plugin",
   "settings.connectionId": "Id",
-  "settings.connectionIdHint": "Lowercase, like tapo_office. Leave it empty for the next free one.",
+  "settings.connectionIdHint":
+    "Lowercase, like tapo_office. Leave it empty for the next free one.",
   "settings.pending": "Waiting to pair",
   "settings.noPending": "No devices are waiting.",
   "settings.clients": "Paired devices",
@@ -69,7 +71,8 @@ export const en = {
   "settings.pluginGone": "Its plugin is not installed.",
   "settings.guests": "What guests see",
   "settings.guestsTitle": "What guests see of {name}",
-  "settings.guestsText": "Show an entity to guests, hide it, or leave it as the plugin chose.",
+  "settings.guestsText":
+    "Show an entity to guests, hide it, or leave it as the plugin chose.",
   "settings.guestsFor": "Guests and {name}",
   "settings.guestsPlugin": "Plugin's choice",
   "settings.guestsShown": "Shown",
@@ -84,7 +87,8 @@ export const en = {
   "settings.approveCode": "Code {code}",
   "settings.deviceName": "Name",
   "settings.setupDone": "Done: {action}",
-  "settings.setupBadUrl": "{action}: the plugin gave an address that is not a web page.",
+  "settings.setupBadUrl":
+    "{action}: the plugin gave an address that is not a web page.",
 
   "nav.home": "Home",
   "nav.settings": "Settings",
@@ -99,7 +103,8 @@ export const en = {
   "dashboard.reset": "Reset the layout",
   "dashboard.resetDone": "Layout reset",
   "dashboard.undo": "Undo",
-  "dashboard.keys": "Arrow keys move the card. Shift and an arrow key resize it.",
+  "dashboard.keys":
+    "Arrow keys move the card. Shift and an arrow key resize it.",
   "catalog.title": "Cards",
   "catalog.search": "Search",
   "catalog.new": "New",
@@ -203,19 +208,23 @@ export const en = {
   "settings.removedDevice": "a removed device",
   "conversation.meta": "{device} · {when}",
   "conversation.delete": "Delete conversation",
-  "conversation.confirmDelete": "Delete this conversation? This can't be undone.",
+  "conversation.confirmDelete":
+    "Delete this conversation? This can't be undone.",
   "conversation.deleteYes": "Delete",
   "conversation.notFound": "This conversation no longer exists.",
   "conversation.failed": "Couldn't load this conversation.",
 
   "push.title": "Notifications",
   "push.here": "On this phone",
-  "push.hint": "Automations can send a notification here (the “notify.push” step).",
+  "push.hint":
+    "Automations can send a notification here (the “notify.push” step).",
   "push.test": "Send a test",
   "push.testText": "Test: notifications work.",
   "push.sent": "Sent. It should show in a moment.",
-  "push.denied": "Notifications are blocked for this site. Allow them in the browser's site settings.",
-  "push.insecure": "Notifications need the hub's https address (the tailnet one); this page is on plain http.",
+  "push.denied":
+    "Notifications are blocked for this site. Allow them in the browser's site settings.",
+  "push.insecure":
+    "Notifications need the hub's https address (the tailnet one); this page is on plain http.",
   "push.unsupported": "This browser can't receive notifications.",
 } as const;
 

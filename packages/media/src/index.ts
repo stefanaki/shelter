@@ -3,12 +3,23 @@
 // holds the media parts plugin pages draw.
 export type * from "./types.gen";
 export { mediaUi, STREAM_SOURCE } from "./ui";
-export { MediaClientContext, useMediaConnection, useOwnPlayer, type MediaClient } from "./client";
+export {
+  MediaClientContext,
+  useMediaConnection,
+  useOwnPlayer,
+  type MediaClient,
+} from "./client";
 export { media } from "./operations";
 export { imageUrl, liveUrl, useImageUrl, type LivePart } from "./routes";
 export { playerTone } from "./tone";
 export { useMediaT } from "./messages";
-export { LIST_CACHE_MS, LIST_CACHE_SIZE, ListCache, ListCacheContext, type CachedList } from "./cache";
+export {
+  LIST_CACHE_MS,
+  LIST_CACHE_SIZE,
+  ListCache,
+  ListCacheContext,
+  type CachedList,
+} from "./cache";
 export {
   useHubQuery,
   useMediaBrowse,
@@ -32,15 +43,45 @@ export {
 } from "./stream";
 export { HLS_MIME, setAudio, setSubtitle, type TrackedVideo } from "./file";
 export { isInUse, outputsOf, usePlayerOutputs, whereItPlays } from "./audio";
-export { clock, isActive, isPlayer, livePosition, PLAYER, playersFor, playerValue, screensOf } from "./media";
+export {
+  clock,
+  isActive,
+  isPlayer,
+  livePosition,
+  PLAYER,
+  playersFor,
+  playerValue,
+  screensOf,
+} from "./media";
 
 export { DPad, type DPadKey, type DPadProps } from "./components/DPad";
-export { MediaArt, shapeOf, type ArtShape, type ArtSize, type MediaArtProps } from "./components/MediaArt";
+export {
+  MediaArt,
+  shapeOf,
+  type ArtShape,
+  type ArtSize,
+  type MediaArtProps,
+} from "./components/MediaArt";
 export { MediaHero, type MediaHeroProps } from "./components/MediaHero";
-export { MediaGrid, MediaRow, MediaTile, type MediaGridProps } from "./components/MediaTiles";
-export { HITS_AFTER_MS, HITS_FROM, MediaSearch, RECENT_SEARCHES, type MediaSearchProps } from "./components/MediaSearch";
+export {
+  MediaGrid,
+  MediaRow,
+  MediaTile,
+  type MediaGridProps,
+} from "./components/MediaTiles";
+export {
+  HITS_AFTER_MS,
+  HITS_FROM,
+  MediaSearch,
+  RECENT_SEARCHES,
+  type MediaSearchProps,
+} from "./components/MediaSearch";
 export { SearchHit, SearchHits } from "./components/SearchHit";
-export { MediaDetailSkeleton, MediaHeroSkeleton, MediaRowSkeleton } from "./components/skeletons";
+export {
+  MediaDetailSkeleton,
+  MediaHeroSkeleton,
+  MediaRowSkeleton,
+} from "./components/skeletons";
 export type { Paging } from "./components/paging";
 export {
   MediaToolbar,
@@ -51,8 +92,16 @@ export {
 } from "./components/MediaToolbar";
 export { NowPlaying, type NowPlayingProps } from "./components/NowPlaying";
 export { PlayerCard } from "./components/PlayerCard";
-export { PlayerControls, type PlayerControlsProps } from "./components/PlayerControls";
-export { PlayerList, PlayerPicker, usePlayerPick, type PlayerPickerProps } from "./components/PlayerPicker";
+export {
+  PlayerControls,
+  type PlayerControlsProps,
+} from "./components/PlayerControls";
+export {
+  PlayerList,
+  PlayerPicker,
+  usePlayerPick,
+  type PlayerPickerProps,
+} from "./components/PlayerPicker";
 export { Rocker, type RockerKey, type RockerProps } from "./components/Rocker";
 export { SeekBar } from "./components/SeekBar";
 export { Spectrum, type SpectrumProps } from "./components/Spectrum";
@@ -65,5 +114,9 @@ export {
   type StreamPlayerProps,
 } from "./components/StreamPlayer";
 export { TrackList, type TrackListProps } from "./components/TrackList";
-export { STILL_EVERY_MS, VideoView, type VideoViewProps } from "./components/VideoView";
+export {
+  STILL_EVERY_MS,
+  VideoView,
+  type VideoViewProps,
+} from "./components/VideoView";
 export { VolumeControl } from "./components/VolumeControl";

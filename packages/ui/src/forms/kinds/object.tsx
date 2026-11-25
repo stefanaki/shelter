@@ -10,8 +10,10 @@ import { plain } from "./shape";
 export const objectKind: Kind<ObjectNode, Drafts> = {
   layout: () => "section",
   compound: true,
-  opens: (node) => (node.fields.every((slot) => plain(slot.node)) ? null : node),
-  draft: (node, value, ctx) => (isRecord(value) ? objectDrafts(node.fields, value, ctx) : undefined),
+  opens: (node) =>
+    node.fields.every((slot) => plain(slot.node)) ? null : node,
+  draft: (node, value, ctx) =>
+    isRecord(value) ? objectDrafts(node.fields, value, ctx) : undefined,
   blank: (node, ctx) => objectDrafts(node.fields, {}, ctx),
   schema: (node, ctx) => objectSchema(node.fields, ctx),
   Widget: ObjectWidget,
@@ -23,12 +25,22 @@ function ObjectWidget({ node, inner }: WidgetProps<ObjectNode, Drafts>) {
 
 /** An object's row line: its first two plain values ("cpu · 2 GB"), but the one named `skip`
  * (a list item's title). */
-export function summary(node: ObjectNode, drafts: Drafts, skip: string | null = null): string {
+export function summary(
+  node: ObjectNode,
+  drafts: Drafts,
+  skip: string | null = null,
+): string {
   const parts: string[] = [];
   for (const slot of node.fields) {
     const draft = drafts[keyOf(slot.name)];
     if (slot.name === skip) continue;
-    if (!draft || draft.state === "null" || draft.json !== null || typeof draft.draft !== "string") continue;
+    if (
+      !draft ||
+      draft.state === "null" ||
+      draft.json !== null ||
+      typeof draft.draft !== "string"
+    )
+      continue;
     const text = shown(slot.node, draft.draft.trim());
     if (text) parts.push(text);
     if (parts.length === 2) break;

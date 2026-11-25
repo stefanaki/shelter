@@ -4,7 +4,14 @@
 import { z } from "zod";
 import type { JsonValue, RefNode } from "../../wire.gen";
 import { useForms } from "../context";
-import { kindOf, resolve, type Draft, type Drafts, type Kind, type WidgetProps } from "../draft";
+import {
+  kindOf,
+  resolve,
+  type Draft,
+  type Drafts,
+  type Kind,
+  type WidgetProps,
+} from "../draft";
 import { fill } from "../slot";
 
 export const refKind: Kind<RefNode, Draft> = {
@@ -15,7 +22,9 @@ export const refKind: Kind<RefNode, Draft> = {
   },
   blank: (node, ctx) => {
     const target = resolve(node, ctx.defs);
-    return target.kind === "object" ? {} : kindOf(ctx.kinds, target).blank(target, ctx);
+    return target.kind === "object"
+      ? {}
+      : kindOf(ctx.kinds, target).blank(target, ctx);
   },
   schema: (node, ctx) =>
     z.lazy(() => {

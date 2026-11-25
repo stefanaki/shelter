@@ -3,7 +3,13 @@
 // for the rest of the session which one worked. It runs only while its picture is on screen
 // and the page is visible, so the camera is on only while someone watches.
 import type { Entity } from "@shelter/sdk";
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import { mseSupported, playMse } from "./mse";
 import { liveUrl } from "./routes";
 import type { LiveStream, ScreenPlay } from "./types.gen";
@@ -24,7 +30,10 @@ export interface PictureStatus {
 export type StreamMethod = "webrtc" | "mse" | "mjpeg";
 export type StreamStatus = "idle" | "starting" | "live" | "failed";
 
-const TIMEOUT_MS: Record<Exclude<StreamMethod, "mjpeg">, number> = { webrtc: 5000, mse: 8000 };
+const TIMEOUT_MS: Record<Exclude<StreamMethod, "mjpeg">, number> = {
+  webrtc: 5000,
+  mse: 8000,
+};
 const ORDER: StreamMethod[] = ["webrtc", "mse", "mjpeg"];
 
 // What worked last, for the rest of the session (a network that blocks WebRTC for one
@@ -60,7 +69,11 @@ export function liveStream(source: Entity): LiveStream {
 /** Plays stream source `source` through the media connection `connection` while both are
  * set and `active`: `StreamPlayer`'s live engine. Draw `videoRef` as a <video>, or `mjpeg` as
  * an <img>. */
-export function useLive(connection: string | null, source: string, active: boolean): StreamState {
+export function useLive(
+  connection: string | null,
+  source: string,
+  active: boolean,
+): StreamState {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [method, setMethod] = useState<StreamMethod | null>(null);
@@ -111,7 +124,10 @@ export function useLive(connection: string | null, source: string, active: boole
           setStatus("live");
           return;
         } catch (err) {
-          lastError = err instanceof Error && err.name !== "AbortError" ? err.message : lastError;
+          lastError =
+            err instanceof Error && err.name !== "AbortError"
+              ? err.message
+              : lastError;
         } finally {
           clearTimeout(timer);
           abort.signal.removeEventListener("abort", onAbort);
@@ -148,7 +164,10 @@ export function useLive(connection: string | null, source: string, active: boole
 }
 
 /** Resolves with `get()` once it isn't null (a ref filled by the next render). */
-async function waitFor<T>(get: () => T | null, signal: AbortSignal): Promise<T | null> {
+async function waitFor<T>(
+  get: () => T | null,
+  signal: AbortSignal,
+): Promise<T | null> {
   for (let i = 0; i < 50 && !signal.aborted; i++) {
     const v = get();
     if (v) return v;
@@ -160,7 +179,9 @@ async function waitFor<T>(get: () => T | null, signal: AbortSignal): Promise<T |
 /** True while `ref`'s element is on screen and the page is visible. */
 export function useOnScreen(ref: RefObject<Element | null>): boolean {
   const [inView, setInView] = useState(true);
-  const [pageVisible, setPageVisible] = useState(() => document.visibilityState !== "hidden");
+  const [pageVisible, setPageVisible] = useState(
+    () => document.visibilityState !== "hidden",
+  );
   useEffect(() => {
     const on = () => setPageVisible(document.visibilityState !== "hidden");
     document.addEventListener("visibilitychange", on);

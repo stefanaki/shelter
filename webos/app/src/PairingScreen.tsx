@@ -22,7 +22,13 @@ type Phase =
 
 const POLL_MS = 2000;
 
-export function PairingScreen({ t, onPaired }: { t: Translate; onPaired(): void }) {
+export function PairingScreen({
+  t,
+  onPaired,
+}: {
+  t: Translate;
+  onPaired(): void;
+}) {
   const [phase, setPhase] = useState<Phase>({ name: "starting" });
   const [attempt, setAttempt] = useState(0);
 
@@ -36,7 +42,10 @@ export function PairingScreen({ t, onPaired }: { t: Translate; onPaired(): void 
     }
     startPairing(deviceName())
       .then((req) => !cancelled && setPhase({ name: "waiting", req }))
-      .catch((err: unknown) => !cancelled && setPhase({ name: "error", message: errorText(err, t) }));
+      .catch(
+        (err: unknown) =>
+          !cancelled && setPhase({ name: "error", message: errorText(err, t) }),
+      );
     return () => {
       cancelled = true;
     };
@@ -84,8 +93,12 @@ export function PairingScreen({ t, onPaired }: { t: Translate; onPaired(): void 
       <div className="card">
         <h1>{t("pair.title")}</h1>
         {phase.name === "waiting" && <Waiting t={t} req={phase.req} />}
-        {phase.name === "starting" && <p className="muted">{t("conn.connecting")}</p>}
-        {(phase.name === "denied" || phase.name === "expired" || phase.name === "error") && (
+        {phase.name === "starting" && (
+          <p className="muted">{t("conn.connecting")}</p>
+        )}
+        {(phase.name === "denied" ||
+          phase.name === "expired" ||
+          phase.name === "error") && (
           <>
             <p>
               {phase.name === "denied"
@@ -124,5 +137,7 @@ function Waiting({ t, req }: { t: Translate; req: PairStartOut }) {
 /** "Can't reach the hub" only when it did not answer; else what the hub said. */
 function errorText(err: unknown, t: Translate): string {
   if (err instanceof PairingFailed && err.status !== 0) return err.message;
-  return t("pair.error", { message: err instanceof Error ? err.message : String(err) });
+  return t("pair.error", {
+    message: err instanceof Error ? err.message : String(err),
+  });
 }

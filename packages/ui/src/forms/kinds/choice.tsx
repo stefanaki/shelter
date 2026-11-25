@@ -3,7 +3,13 @@
 import { z } from "zod";
 import type { Choice, ChoiceNode, JsonValue } from "../../wire.gen";
 import { Choices } from "../../components/shelter/Choices";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../../components/ui/select";
 import { useForms } from "../context";
 import { refuse, type Kind, type WidgetProps } from "../draft";
 import { Combobox } from "./combobox";
@@ -16,7 +22,10 @@ const NONE = "null";
 export const keyOf = (value: Choice) => JSON.stringify(value);
 
 /** The key of the option that holds `value`, or undefined. */
-export function optionKey(node: ChoiceNode, value: JsonValue): string | undefined {
+export function optionKey(
+  node: ChoiceNode,
+  value: JsonValue,
+): string | undefined {
   const option = node.options.find((o) => o.value === value);
   return option ? keyOf(option.value) : undefined;
 }
@@ -38,13 +47,30 @@ export const choiceKind: Kind<ChoiceNode, string> = {
   Widget: ChoiceWidget,
 };
 
-function ChoiceWidget({ node, draft, onChange, state, fallback, id, label, labelId, describedBy, invalid }: WidgetProps<ChoiceNode, string>) {
+function ChoiceWidget({
+  node,
+  draft,
+  onChange,
+  state,
+  fallback,
+  id,
+  label,
+  labelId,
+  describedBy,
+  invalid,
+}: WidgetProps<ChoiceNode, string>) {
   const { t } = useForms();
   // None is a choice of its own unless null is the default, which reset gives back.
   const none = node.nullable && fallback?.value !== null;
-  const options = node.options.map((o) => ({ key: keyOf(o.value), label: o.label }));
+  const options = node.options.map((o) => ({
+    key: keyOf(o.value),
+    label: o.label,
+  }));
   if (options.length <= TOGGLES) {
-    const choices = [...options.map((o) => ({ id: o.key, label: o.label })), ...(none ? [{ id: NONE, label: t("form.none") }] : [])];
+    const choices = [
+      ...options.map((o) => ({ id: o.key, label: o.label })),
+      ...(none ? [{ id: NONE, label: t("form.none") }] : []),
+    ];
     return (
       <Choices
         label={label}
@@ -58,8 +84,16 @@ function ChoiceWidget({ node, draft, onChange, state, fallback, id, label, label
   }
   if (options.length <= SELECT) {
     return (
-      <Select value={state === "null" && none ? NONE : draft} onValueChange={(key) => onChange(key === NONE ? "" : key)}>
-        <SelectTrigger id={id} className="w-full" aria-describedby={describedBy} aria-invalid={invalid || undefined}>
+      <Select
+        value={state === "null" && none ? NONE : draft}
+        onValueChange={(key) => onChange(key === NONE ? "" : key)}
+      >
+        <SelectTrigger
+          id={id}
+          className="w-full"
+          aria-describedby={describedBy}
+          aria-invalid={invalid || undefined}
+        >
           <SelectValue placeholder={t("form.choose")} />
         </SelectTrigger>
         <SelectContent>
@@ -76,7 +110,9 @@ function ChoiceWidget({ node, draft, onChange, state, fallback, id, label, label
   return (
     <Combobox
       id={id}
-      options={none ? [...options, { key: NONE, label: t("form.none") }] : options}
+      options={
+        none ? [...options, { key: NONE, label: t("form.none") }] : options
+      }
       selected={state === "null" && none ? [NONE] : [draft]}
       onPick={(key) => onChange(key === NONE ? "" : key)}
       describedBy={describedBy}

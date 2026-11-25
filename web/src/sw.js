@@ -18,7 +18,13 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((names) => Promise.all(names.filter((name) => name !== CACHE).map((name) => caches.delete(name))))
+      .then((names) =>
+        Promise.all(
+          names
+            .filter((name) => name !== CACHE)
+            .map((name) => caches.delete(name)),
+        ),
+      )
       .then(() => self.clients.claim()),
   );
 });
@@ -30,12 +36,17 @@ self.addEventListener("fetch", (event) => {
   if (HUB_PATHS.some((prefix) => url.pathname.startsWith(prefix))) return;
   if (request.mode === "navigate") {
     // The network first, so a new build reaches the phone; the kept shell only when it fails.
-    if (url.pathname === "/") event.respondWith(fetch(request).catch(() => cached("/")));
+    if (url.pathname === "/")
+      event.respondWith(fetch(request).catch(() => cached("/")));
     return;
   }
   // A kept file belongs to this build; the next build brings a new worker and a new cache.
   // ignoreVary: a module script's request carries an Origin header the kept one lacks.
-  event.respondWith(caches.match(request, { ignoreVary: true }).then((hit) => hit || fetch(request)));
+  event.respondWith(
+    caches
+      .match(request, { ignoreVary: true })
+      .then((hit) => hit || fetch(request)),
+  );
 });
 
 async function cached(path) {
@@ -62,9 +73,11 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const url = (event.notification.data && event.notification.data.url) || "/";
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((open) => {
-      const app = open.find((c) => new URL(c.url).pathname === "/");
-      return app ? app.focus() : self.clients.openWindow(url);
-    }),
+    self.clients
+      .matchAll({ type: "window", includeUncontrolled: true })
+      .then((open) => {
+        const app = open.find((c) => new URL(c.url).pathname === "/");
+        return app ? app.focus() : self.clients.openWindow(url);
+      }),
   );
 });

@@ -21,8 +21,6 @@
     "soloist_api_key": "k3y",
     "soloist_binary": "/usr/local/bin/soloist",
     "other_devices": false,
-    "ignore": [
-      "Kitchen"
-    ]
+    "ignore": ["Kitchen"]
   }
 ]

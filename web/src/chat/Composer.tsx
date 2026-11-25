@@ -1,10 +1,19 @@
 // The chat's input (docs/ui.md §9): type or speak a request, read replies aloud, send or
 // stop.
-import { MicrophoneIcon, SpeakerHighIcon, SpeakerXIcon } from "@phosphor-icons/react";
+import {
+  MicrophoneIcon,
+  SpeakerHighIcon,
+  SpeakerXIcon,
+} from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@shelter/sdk/lib/utils";
 import { useAgent, useHub } from "../core/hub";
-import { canListen, listen, stopSpeaking, type Listening } from "../core/speech";
+import {
+  canListen,
+  listen,
+  stopSpeaking,
+  type Listening,
+} from "../core/speech";
 import {
   PromptInput,
   PromptInputButton,
@@ -33,7 +42,8 @@ export function Composer() {
 
   const submit = (text: string, spoken: boolean) => {
     if (useAgent.getState().send(text, spoken)) setDraft("");
-    else if (text.trim() && !useAgent.getState().busy) useHub.getState().notify(t("error.offline"));
+    else if (text.trim() && !useAgent.getState().busy)
+      useHub.getState().notify(t("error.offline"));
   };
 
   const toggleMic = () => {
@@ -50,7 +60,9 @@ export function Composer() {
       },
       failed: (reason) => {
         setListening(null);
-        useHub.getState().notify(t(reason === "denied" ? "chat.micDenied" : "chat.micFailed"));
+        useHub
+          .getState()
+          .notify(t(reason === "denied" ? "chat.micDenied" : "chat.micFailed"));
       },
     });
     if (session) setListening(session);
@@ -58,7 +70,8 @@ export function Composer() {
   };
 
   const stop = () => {
-    if (Date.now() - busySince.current >= STOP_GRACE_MS) useAgent.getState().cancel();
+    if (Date.now() - busySince.current >= STOP_GRACE_MS)
+      useAgent.getState().cancel();
   };
 
   return (

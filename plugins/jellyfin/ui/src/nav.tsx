@@ -13,7 +13,12 @@ export type LibraryOrder = Required<BrowseOrder> & { sort: MediaSort };
 /** The page's id, as `vite.config.ts` lists it. */
 export const LIBRARY_PAGE = "library";
 
-export const SORTS: readonly MediaSort[] = ["title", "added", "released", "rating"];
+export const SORTS: readonly MediaSort[] = [
+  "title",
+  "added",
+  "released",
+  "rating",
+];
 const REVERSE = "reverse";
 const UNWATCHED = "unwatched";
 
@@ -29,7 +34,9 @@ export function placeOf(item: MediaItem): string[] {
 
 /** Where a shelf's "See all" goes: a library newest first, else the shelf browsed. */
 export function morePlace(node: string): string[] {
-  return isLibrary(node) ? libraryPlace(node, { sort: "added" }) : ["browse", node];
+  return isLibrary(node)
+    ? libraryPlace(node, { sort: "added" })
+    : ["browse", node];
 }
 
 function nodePlace(id: string): string[] {
@@ -37,8 +44,17 @@ function nodePlace(id: string): string[] {
   return id.includes(":item:") ? ["item", id] : ["browse", id];
 }
 
-export function libraryPlace(id: string, { sort = "title", reverse, unwatched }: Partial<LibraryOrder>): string[] {
-  return ["library", id, ...(sort === "title" ? [] : [sort]), ...(reverse ? [REVERSE] : []), ...(unwatched ? [UNWATCHED] : [])];
+export function libraryPlace(
+  id: string,
+  { sort = "title", reverse, unwatched }: Partial<LibraryOrder>,
+): string[] {
+  return [
+    "library",
+    id,
+    ...(sort === "title" ? [] : [sort]),
+    ...(reverse ? [REVERSE] : []),
+    ...(unwatched ? [UNWATCHED] : []),
+  ];
 }
 
 /** A library place's order, from the parts after its id. */
@@ -51,8 +67,14 @@ export function orderOf(parts: readonly string[]): LibraryOrder {
 }
 
 /** The way to an item: its parents (library, series, season), then the item. */
-export function crumbsOf(parents: readonly MediaItem[], item: MediaItem): Crumb[] {
-  return [...parents.map((p) => ({ label: p.title, path: placeOf(p) })), { label: item.title, path: ["item", item.id] }];
+export function crumbsOf(
+  parents: readonly MediaItem[],
+  item: MediaItem,
+): Crumb[] {
+  return [
+    ...parents.map((p) => ({ label: p.title, path: placeOf(p) })),
+    { label: item.title, path: ["item", item.id] },
+  ];
 }
 
 export function useOpen(): (item: MediaItem) => void {

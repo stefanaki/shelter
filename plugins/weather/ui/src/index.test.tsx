@@ -31,11 +31,35 @@ const value: ForecastState = {
   thunder: false,
   alert: "Rain from 14:00, up to 0.4 mm/h (40%)",
   units: { temperature: "°C", wind_speed: "km/h" },
-  current: { time: "2026-11-20T14:15", temperature: 18.4, apparent: 17, humidity: 61, code: 2, wind_speed: 11.2, is_day: true },
+  current: {
+    time: "2026-11-20T14:15",
+    temperature: 18.4,
+    apparent: 17,
+    humidity: 61,
+    code: 2,
+    wind_speed: 11.2,
+    is_day: true,
+  },
   hourly: hours,
   daily: [
-    { date: "2026-11-20", code: 2, max: 21, min: 11, precip_prob: 10, sunrise: "2026-11-20T07:05", sunset: "2026-11-20T17:10" },
-    { date: "2026-11-21", code: 61, max: 19.5, min: 12.5, precip_prob: 80, sunrise: "2026-11-21T07:06", sunset: "2026-11-21T17:09" },
+    {
+      date: "2026-11-20",
+      code: 2,
+      max: 21,
+      min: 11,
+      precip_prob: 10,
+      sunrise: "2026-11-20T07:05",
+      sunset: "2026-11-20T17:10",
+    },
+    {
+      date: "2026-11-21",
+      code: 61,
+      max: 19.5,
+      min: 12.5,
+      precip_prob: 80,
+      sunrise: "2026-11-21T07:06",
+      sunset: "2026-11-21T17:09",
+    },
   ],
 };
 
@@ -62,7 +86,9 @@ test("the card's least size shows now, today's range and three hours", () => {
 
 test("the default card shows six hours", () => {
   card("default");
-  expect(screen.getAllByText(/^(Now|\d\d)$/).map((e) => e.textContent)).toEqual(["Now", "15", "16", "17", "18", "19"]);
+  expect(screen.getAllByText(/^(Now|\d\d)$/).map((e) => e.textContent)).toEqual(
+    ["Now", "15", "16", "17", "18", "19"],
+  );
 });
 
 test("the largest card adds the details and the days", () => {
@@ -70,7 +96,10 @@ test("the largest card adds the details and the days", () => {
   expect(container.textContent).toContain("Feels 17°");
   expect(container.textContent).toContain("Wind 11 km/h");
   expect(screen.getByRole("img", { name: "Sunrise" })).toBeTruthy();
-  expect(screen.getAllByRole("row").map((r) => r.textContent)).toEqual(["Today11°21°", "Sat13°20°"]);
+  expect(screen.getAllByRole("row").map((r) => r.textContent)).toEqual([
+    "Today11°21°",
+    "Sat13°20°",
+  ]);
 });
 
 test("a clear night shows the moon", () => {
@@ -81,7 +110,9 @@ test("a clear night shows the moon", () => {
 
 test("an entity without a value draws nothing; the forecast has no detail and the UI no pages", () => {
   const entry = WeatherUi.entities["weather.forecast"];
-  const { container } = render(<entry.card entity={forecast(null)} size={{ w: 4, h: 5 }} />);
+  const { container } = render(
+    <entry.card entity={forecast(null)} size={{ w: 4, h: 5 }} />,
+  );
   expect(container.textContent).toBe("");
   expect((entry as EntityUi).detail).toBeUndefined();
   expect((WeatherUi as PluginUi).pages).toBeUndefined();

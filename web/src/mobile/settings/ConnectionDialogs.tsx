@@ -1,12 +1,32 @@
 // A connection's dialogs: add one, change its settings, choose what guests see.
 import { XIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
-import type { ConnectionAdminOut, EntityOut, JsonValue, PluginOut, Suggest } from "@shelter/sdk";
-import { FormDialog, IconButton, List, ListRow, ResponsiveDialog, SchemaForm, useNestedScreen } from "@shelter/sdk";
+import type {
+  ConnectionAdminOut,
+  EntityOut,
+  JsonValue,
+  PluginOut,
+  Suggest,
+} from "@shelter/sdk";
+import {
+  FormDialog,
+  IconButton,
+  List,
+  ListRow,
+  ResponsiveDialog,
+  SchemaForm,
+  useNestedScreen,
+} from "@shelter/sdk";
 import { cn } from "@shelter/sdk/lib/utils";
 import { Input } from "@shelter/sdk/ui/input";
 import { Field, FieldDescription, FieldLabel } from "@shelter/sdk/ui/field";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@shelter/sdk/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@shelter/sdk/ui/select";
 import { adminQuery } from "../../core/admin";
 import { useHub } from "../../core/hub";
 import { Nothing } from "./List";
@@ -23,7 +43,12 @@ function isGuests(value: string): value is Guests {
 const suggestFor =
   (plugin: string, id?: string): Suggest =>
   (path, settings) =>
-    adminQuery("connections.suggest", { plugin, path: [...path], settings, ...(id ? { id } : {}) });
+    adminQuery("connections.suggest", {
+      plugin,
+      path: [...path],
+      settings,
+      ...(id ? { id } : {}),
+    });
 
 export interface AddArgs {
   plugin: string;
@@ -41,7 +66,11 @@ interface AddProps {
 export function AddDialog(props: AddProps) {
   const t = useHub((s) => s.t);
   return (
-    <FormDialog open onOpenChange={(open) => !open && props.onClose()} title={t("settings.addConnection")}>
+    <FormDialog
+      open
+      onOpenChange={(open) => !open && props.onClose()}
+      title={t("settings.addConnection")}
+    >
       <AddForm {...props} />
     </FormDialog>
   );
@@ -84,7 +113,9 @@ function AddForm(props: AddProps) {
             aria-describedby="add-id-hint"
             onChange={(e) => setId(e.target.value.trim())}
           />
-          <FieldDescription id="add-id-hint">{t("settings.connectionIdHint")}</FieldDescription>
+          <FieldDescription id="add-id-hint">
+            {t("settings.connectionIdHint")}
+          </FieldDescription>
         </Field>
       </div>
       <SchemaForm
@@ -93,18 +124,29 @@ function AddForm(props: AddProps) {
         submitLabel={t("settings.add")}
         onCancel={props.onClose}
         suggest={suggest}
-        onSubmit={(settings) => props.onAdd({ plugin: plugin.id, ...(id ? { id } : {}), settings })}
+        onSubmit={(settings) =>
+          props.onAdd({ plugin: plugin.id, ...(id ? { id } : {}), settings })
+        }
       />
     </div>
   );
 }
 
-export function ChangeDialog(props: { connection: ConnectionAdminOut; plugin: PluginOut; onSave(settings: Settings): Promise<void>; onClose(): void }) {
+export function ChangeDialog(props: {
+  connection: ConnectionAdminOut;
+  plugin: PluginOut;
+  onSave(settings: Settings): Promise<void>;
+  onClose(): void;
+}) {
   const t = useHub((s) => s.t);
   const c = props.connection;
   const suggest = useMemo(() => suggestFor(c.plugin, c.id), [c.plugin, c.id]);
   return (
-    <FormDialog open onOpenChange={(open) => !open && props.onClose()} title={t("settings.changeTitle", { name: c.id })}>
+    <FormDialog
+      open
+      onOpenChange={(open) => !open && props.onClose()}
+      title={t("settings.changeTitle", { name: c.id })}
+    >
       <SchemaForm
         form={props.plugin.form}
         stored={c.settings.values}
@@ -118,19 +160,29 @@ export function ChangeDialog(props: { connection: ConnectionAdminOut; plugin: Pl
 }
 
 /** Per entity: shown to guests, hidden, or as the plugin chose (D10). */
-export function GuestsDialog(props: { connection: ConnectionAdminOut; onSet(entity: string, guests: boolean | null): Promise<boolean>; onClose(): void }) {
+export function GuestsDialog(props: {
+  connection: ConnectionAdminOut;
+  onSet(entity: string, guests: boolean | null): Promise<boolean>;
+  onClose(): void;
+}) {
   const t = useHub((s) => s.t);
   const c = props.connection;
   const all = useHub((s) => s.entities);
   const order = useHub((s) => s.order);
-  const entities = useMemo(() => order.flatMap((id) => {
-    const e = all[id];
-    return e?.connection === c.id ? [e] : [];
-  }), [all, order, c.id]);
+  const entities = useMemo(
+    () =>
+      order.flatMap((id) => {
+        const e = all[id];
+        return e?.connection === c.id ? [e] : [];
+      }),
+    [all, order, c.id],
+  );
   const [overrides, setOverrides] = useState(c.guests);
   const local = (e: EntityOut) => e.id.slice(c.id.length + 1);
   // Overrides of entities the connection no longer has: they can only be cleared.
-  const stale = Object.keys(overrides).filter((key) => !entities.some((e) => local(e) === key));
+  const stale = Object.keys(overrides).filter(
+    (key) => !entities.some((e) => local(e) === key),
+  );
   const choiceOf = (e: EntityOut): Guests => {
     const o = overrides[local(e)];
     return o === undefined ? "plugin" : o ? "shown" : "hidden";
@@ -158,18 +210,32 @@ export function GuestsDialog(props: { connection: ConnectionAdminOut; onSet(enti
             <ListRow
               key={e.id}
               title={e.name}
-              meta={e.guests ? t("settings.guestsNow") : t("settings.ownersNow")}
+              meta={
+                e.guests ? t("settings.guestsNow") : t("settings.ownersNow")
+              }
               actions={
-                <Select value={choiceOf(e)} onValueChange={(v) => {
+                <Select
+                  value={choiceOf(e)}
+                  onValueChange={(v) => {
                     if (isGuests(v)) void choose(local(e), v);
-                  }}>
-                  <SelectTrigger className="w-36" aria-label={t("settings.guestsFor", { name: e.name })}>
+                  }}
+                >
+                  <SelectTrigger
+                    className="w-36"
+                    aria-label={t("settings.guestsFor", { name: e.name })}
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="plugin">{t("settings.guestsPlugin")}</SelectItem>
-                    <SelectItem value="shown">{t("settings.guestsShown")}</SelectItem>
-                    <SelectItem value="hidden">{t("settings.guestsHidden")}</SelectItem>
+                    <SelectItem value="plugin">
+                      {t("settings.guestsPlugin")}
+                    </SelectItem>
+                    <SelectItem value="shown">
+                      {t("settings.guestsShown")}
+                    </SelectItem>
+                    <SelectItem value="hidden">
+                      {t("settings.guestsHidden")}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               }
@@ -180,7 +246,13 @@ export function GuestsDialog(props: { connection: ConnectionAdminOut; onSet(enti
               key={key}
               title={`${c.id}.${key}`}
               meta={t("settings.guestsGone")}
-              actions={<IconButton icon={XIcon} label={t("settings.guestsClear", { name: `${c.id}.${key}` })} onClick={() => void choose(key, "plugin")} />}
+              actions={
+                <IconButton
+                  icon={XIcon}
+                  label={t("settings.guestsClear", { name: `${c.id}.${key}` })}
+                  onClick={() => void choose(key, "plugin")}
+                />
+              }
             />
           ))}
         </List>

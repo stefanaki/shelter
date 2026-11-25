@@ -37,7 +37,8 @@ export function useReveal(): Reveal {
 }
 
 /** Whether the field at `path` is `target` or holds it. */
-export const holds = (path: string, target: string | null) => target !== null && (target === path || target.startsWith(`${path}.`));
+export const holds = (path: string, target: string | null) =>
+  target !== null && (target === path || target.startsWith(`${path}.`));
 
 /** A nested object's own screen. */
 export interface Screen {
