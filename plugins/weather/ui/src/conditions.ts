@@ -3,7 +3,7 @@ import type { IconType } from "@shelter/sdk";
 
 type Kind = "clear" | "partly" | "cloudy" | "fog" | "drizzle" | "rain" | "snow" | "storm";
 
-export function kindOf(code: number): Kind {
+function kindOf(code: number): Kind {
   if (code === 0 || code === 1) return "clear";
   if (code === 2) return "partly";
   if (code === 3) return "cloudy";
