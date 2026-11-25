@@ -1243,7 +1243,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   the mini-player cases of v2's `Shell.test.tsx`.
 - **From 16c:** the fake hub's `webPlayer` option returns (v2's `web/e2e/hub.ts`, in git at
   `e7a791c`): this client's player entity, the `media.screen` channel's player and film, and
-  `screen.watch`, with the `spotify.pc` player the mini-player shows. "The command palette
+  `screen.watch`, with the `spotify.pc` player the mini-player shows: the one of
+  `SPOTIFY_FIXTURES` in `web/e2e/spotify.ts`, not a second copy, as both options may be on
+  together and an id is sent once. "The command palette
   finds an entity" is in `web/e2e/shell.spec.ts` already; it drops from `player.spec.ts`.
 - **From 14b:** v2's typegen wrote `webos/app/src/api.gen.ts` (`_TV_MODELS`: `HelloMsg`,
   `ChannelMsg`, the pairing bodies, `Stream` and the `screen` channel's `Hello`, `Report`
