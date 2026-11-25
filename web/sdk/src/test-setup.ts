@@ -29,4 +29,11 @@ if (dom) {
   Element.prototype.releasePointerCapture ??= () => undefined;
 }
 
+// jsdom does not implement media playback and logs each call.
+if (dom) {
+  HTMLMediaElement.prototype.play = () => Promise.resolve();
+  HTMLMediaElement.prototype.pause = () => undefined;
+  HTMLMediaElement.prototype.load = () => undefined;
+}
+
 afterEach(() => cleanup());

@@ -76,8 +76,6 @@ let canPlay: MockInstance<(type: string) => CanPlayTypeResult>;
 beforeEach(() => {
   // jsdom has no media playback.
   play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
-  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
-  vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => undefined);
   canPlay = vi.spyOn(HTMLMediaElement.prototype, "canPlayType").mockReturnValue("");
   hls.FakeHls.made = [];
   hls.FakeHls.supported = true;
