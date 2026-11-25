@@ -1494,4 +1494,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   | `{op: "media.shuffle", args: {player: <id>, …}}` | `Call(target=<id>, op="media.player.shuffle", args={…})`; the `player` argument goes, the others stay. A v2 screen `screen.<local>` is `media.<local>` |
   | `{op: "media.repeat", args: {player: <id>, …}}` | `Call(target=<id>, op="media.player.repeat", args={…})`; the `player` argument goes, the others stay. A v2 screen `screen.<local>` is `media.<local>` |
   | `{op: "screen.watch", args: {player: <id>, video: <camera>}}` | `Call(target=<id>, op="media.player.play", args={item: <camera>})`; a v2 screen `screen.<local>` is `media.<local>` |
+  | `{op: "media.<name>", args: {source: <id>, …}}`, `<name>` one of `browse`, `search`, `detail`, `home` | `Call(target=<id>, op="media.library.<name>", args={…})`; the `source` argument goes, the others stay |
+  | `{op: "notify.push", args: {message, title?}}` | `Call(target="notify", op="notify.push", args={message, title?})`: the import's notify connection |
+  | `{op: "automation.save", …}`, `{op: "automation.delete", …}` | None: v3's `automation.save` and `automation.automation.delete` ask the person to confirm, so no step may call them (v2 refused them too). The import stops and names the step |
 - **From 33b:** v2's `[screen] allow_any` is the media connection's `allow_any_screen`.
