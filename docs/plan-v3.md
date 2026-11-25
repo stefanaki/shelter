@@ -83,7 +83,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 19 | Automations: model, triggers and runs | L | done (89e1b3d) |
 | 20a | Automations: operations, the entity's operations and the catalog's events | M | done (446fd4f) |
 | 20b | Automations: the plugin UI, its page and the editor | M | done (a5d67be) |
-| 20c | Automations: scenes in the palette and the screen tests | S | todo |
+| 20c | Automations: scenes in the palette and the screen tests | S | done (2f55017) |
 | 21 | Notify | M | done (161bb99) |
 | 22a | Agent: the model, the store and the snapshot | M | done (46f439b) |
 | 22b | Agent: the loop, tools and the confirmation relay | M | done (2656b95) |
