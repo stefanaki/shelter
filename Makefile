@@ -19,6 +19,7 @@ install: ## Sync the Python and npm workspaces, install Chromium, point git at t
 check: ## The gate: lint, format, types, generated files, styling, layers, tests, then the screens
 	uv run --locked ruff check
 	uv run --locked ruff format --check
+	npx prettier --check .
 	uv run --locked pyright
 	npm run -s typecheck
 	uv run --locked -q shelter typegen | node web/scripts/typegen.mjs --check
