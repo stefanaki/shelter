@@ -1,9 +1,9 @@
 // The agent connection's side of the fake hub: the `chat` channel's status with the saved runs,
-// a scripted run for each request, and the conversations. The saved runs outlive a socket, as
+// a scripted run for each request, and the history operations, which are for owners. The saved runs outlive a socket, as
 // the hub's store does.
-import type { AgentEvent, AgentRunOut, AgentStatus, ConversationOut } from "../src/core/agent.gen";
-import type { ChannelMessage, HubMessage, JsonValue } from "../sdk/src/wire.gen";
-import { NOW } from "./admin";
+import type { AgentEvent, AgentRunOut, AgentStatus, ConversationOut, Fact } from "../src/core/agent.gen";
+import type { ChannelMessage, HubMessage, JsonValue, Role } from "../sdk/src/wire.gen";
+import { NOW, type Answer } from "./admin";
 
 export const AGENT_CHANNEL = "agent.chat";
 /** A channel of another connection: the shell must not take its messages for the agent's. */
@@ -18,6 +18,15 @@ export const DROP = "Drop the line";
 const CONVERSATIONS: ConversationOut[] = [
   { id: SESSION, client: "c1", client_name: "Test device", created_at: NOW - 7200, last_at: NOW - 7000, title: "Dim the lights for a film", runs: 2 },
 ];
+
+const FACTS: Fact[] = [{ id: "1", text: "The cat is called Miso and must not be let onto the balcony at night", created_at: NOW - 86400, run: null }];
+
+const OPERATIONS: Record<string, JsonValue> = {
+  "agent.facts": FACTS,
+  "agent.conversations": CONVERSATIONS,
+  "agent.forget": null,
+  "agent.delete_conversation": null,
+};
 
 const EMPTY: Omit<AgentEvent, "run" | "event"> = {
   answer: null,
@@ -127,9 +136,10 @@ export class FakeAgent {
     };
   }
 
-  /** The agent connection's operations, or undefined for one it lacks. */
-  call(op: string): JsonValue | undefined {
-    if (op === "agent.conversations") return CONVERSATIONS;
-    return undefined;
+  /** The answer to one of the agent connection's operations; null for one it lacks. */
+  call(op: string, role: Role): Answer | null {
+    if (!(op in OPERATIONS)) return null;
+    if (role !== "owner") return { error: { code: "permission_denied", message: `${op} is for owners`, issues: [] } };
+    return { result: OPERATIONS[op] ?? null };
   }
 }

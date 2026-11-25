@@ -190,6 +190,13 @@ test("approving a pairing", async ({ page }) => {
   await checkScreen(page, "settings-approve");
 });
 
+test("assistant", async ({ page }) => {
+  await openShell(page, "/#/settings/agent", { agent: true });
+  await expect(page.getByText("Model: qwen3:14b")).toBeVisible();
+  await expect(page.getByText("Dim the lights for a film")).toBeVisible();
+  await checkScreen(page, "settings-agent");
+});
+
 test("language", async ({ page }) => {
   await openShell(page, "/#/settings/language");
   await expect(page.getByRole("radio", { name: "English" })).toBeChecked();
