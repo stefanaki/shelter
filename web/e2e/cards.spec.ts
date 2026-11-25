@@ -61,6 +61,21 @@ test("the TV's remote, centred in its detail", async ({ page }) => {
   await checkScreen(page, "detail-tv");
 });
 
+test("the camera: a still when small, live from the default size, live in its detail", async ({ page }) => {
+  await openCards(page);
+  await expect(page.locator('[data-card="webcam.camera_min"] [data-video="still"] img')).toBeVisible();
+  for (const size of ["default", "max"]) {
+    await page.locator(`[data-card="webcam.camera_${size}"]`).scrollIntoViewIfNeeded(); // it plays only while on screen
+    await expect(page.locator(`[data-card="webcam.camera_${size}"] [data-video="live"][data-method="mjpeg"] img`)).toBeVisible();
+  }
+  await page.getByRole("button", { name: "Open Camera (min)" }).click();
+  const dialog = page.getByRole("dialog", { name: "Camera (min)" });
+  await expect(dialog.locator('[data-video="live"][data-method="mjpeg"] img')).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Take a photo" })).toBeVisible();
+  await page.mouse.move(0, 0);
+  await checkScreen(page, "detail-camera");
+});
+
 test("a detail opened by a click shows no tooltip; the keyboard's focus does", async ({ page }) => {
   await openCards(page);
   await page.getByRole("button", { name: "Open Desk lamp (min)" }).click();

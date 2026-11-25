@@ -19,6 +19,7 @@ members = [
     "shelter-spotify",
     "shelter-tapo",
     "shelter-weather",
+    "shelter-webcam",
     "shelter-workspace",
 ]
 
@@ -1801,6 +1802,35 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [{ name = "shelter", editable = "kernel" }]
+
+[[package]]
+name = "shelter-webcam"
+version = "0.1.0"
+source = { editable = "plugins/webcam" }
+dependencies = [
+    { name = "pydantic" },
+    { name = "shelter-core" },
+    { name = "shelter-media" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "shelter" },
+    { name = "shelter-media-plugin" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "pydantic", specifier = ">=2.9" },
+    { name = "shelter-core", editable = "core" },
+    { name = "shelter-media", editable = "interfaces/media" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "shelter", editable = "kernel" },
+    { name = "shelter-media-plugin", editable = "plugins/media" },
+]
 
 [[package]]
 name = "shelter-workspace"

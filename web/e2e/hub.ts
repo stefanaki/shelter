@@ -13,7 +13,7 @@ import { answerAutomation, AUTOMATION_FIXTURES } from "./automations";
 import { artwork, MEDIA_ART, GALLERY_CONNECTION, GALLERY_FIXTURES, GALLERY_MODULE, GALLERY_UI, MEDIA_CONNECTION } from "./gallery";
 import { answerJellyfin, FILM, JELLYFIN_CONNECTIONS, JELLYFIN_FIXTURES, JELLYFIN_STREAM } from "./jellyfin";
 import { NEWS_IMAGES, newsFixtures, newsImage } from "./news";
-import { AUTOMATION_CONNECTION, CLUSTER_CONNECTION, CLUSTER_FIXTURES, CLUSTER_RESULTS, NEWS_CONNECTION, PLUGIN_CONNECTIONS, PLUGIN_SIZED, SPOTIFY_CONNECTION, uiFile } from "./plugins";
+import { AUTOMATION_CONNECTION, CLUSTER_CONNECTION, CLUSTER_FIXTURES, CLUSTER_RESULTS, livePicture, LIVE_ROUTES, NEWS_CONNECTION, PLUGIN_CONNECTIONS, PLUGIN_SIZED, SPOTIFY_CONNECTION, uiFile, WEBCAM_CONNECTION } from "./plugins";
 import { answerSpotify, COVER, SPOTIFY_ART, SPOTIFY_FIXTURES } from "./spotify";
 
 function connection(id: string, name: string): ConnectionOut {
@@ -159,7 +159,7 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
   if (options.runningClock) await page.clock.setSystemTime(NOW * 1000);
   else await page.clock.setFixedTime(NOW * 1000);
   const agent = options.agent ? new FakeAgent(options.runs ?? []) : null;
-  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, ...(options.cluster ? [CLUSTER_CONNECTION] : []), ...(options.news ? [NEWS_CONNECTION] : []), ...(options.automations || options.cards ? [AUTOMATION_CONNECTION] : []), NOTES, AGENT, NOTIFY, ...(options.gallery ? [GALLERY_CONNECTION] : []), ...(options.spotify ? [SPOTIFY_CONNECTION] : []), ...(options.jellyfin ? JELLYFIN_CONNECTIONS : []), ...(options.gallery || options.spotify || options.jellyfin ? [MEDIA_CONNECTION] : [])];
+  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, ...(options.cluster ? [CLUSTER_CONNECTION] : []), ...(options.news ? [NEWS_CONNECTION] : []), ...(options.automations || options.cards ? [AUTOMATION_CONNECTION] : []), ...(options.cards ? [WEBCAM_CONNECTION] : []), NOTES, AGENT, NOTIFY, ...(options.gallery ? [GALLERY_CONNECTION] : []), ...(options.spotify ? [SPOTIFY_CONNECTION] : []), ...(options.jellyfin ? JELLYFIN_CONNECTIONS : []), ...(options.gallery || options.spotify || options.jellyfin || options.cards ? [MEDIA_CONNECTION] : [])];
   const fixtures = [...FIXTURES, ...(options.cards ? CARDS.map((s) => s.fixture) : []), ...(options.cluster ? CLUSTER_FIXTURES : []), ...(options.news ? newsFixtures(NOW) : []), ...(options.automations ? AUTOMATION_FIXTURES : []), SHOPPING, ...(options.gallery ? GALLERY_FIXTURES : []), ...(options.spotify ? SPOTIFY_FIXTURES : []), ...(options.jellyfin ? JELLYFIN_FIXTURES : [])];
   await page.routeWebSocket(/\/api\/ws$/, (ws) => {
     if (options.unpaired) return void ws.close({ code: 4401, reason: "not paired" });
@@ -177,6 +177,8 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
   await page.route(SPOTIFY_ART, (route) => route.fulfill({ contentType: "image/svg+xml", body: COVER }));
   await page.route(NEWS_IMAGES, (route, request) => route.fulfill(newsImage(request.url())));
   await page.route(JELLYFIN_STREAM, (route) => route.fulfill({ path: FILM, contentType: "video/webm" }));
+  await page.route(LIVE_ROUTES, (route, request) => route.fulfill(livePicture(request.url())));
+  await page.routeWebSocket(LIVE_ROUTES, (ws) => void ws.close());
   await page.route(/\/api\/(?!ws$).*/, (route, request) => {
     const path = new URL(request.url()).pathname;
     if (path === "/api/pair") return route.fulfill({ json: PAIR_START });

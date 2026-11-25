@@ -24,6 +24,7 @@ def tree(tmp_path: Path) -> Path:
         "interfaces/clock/src/shelter_clock/__init__.py": "",
         "plugins/tapo/src/shelter_tapo/__init__.py": "",
         "plugins/lgtv/src/shelter_lgtv/__init__.py": "",
+        "plugins/media/src/shelter_media_plugin/__init__.py": "",
         "web/sdk/package.json": '{"name": "@shelter/sdk"}',
         "interfaces/media/ui/package.json": '{"name": "@shelter/media"}',
         "plugins/tapo/ui/package.json": '{"name": "@shelter-plugin/tapo-ui"}',
@@ -49,6 +50,21 @@ def write(root: Path, path: str, text: str) -> None:
         ("plugins/tapo/src/shelter_tapo/bulb.py", "from shelter_lgtv import Tv\n", "shelter_lgtv"),
         ("plugins/tapo/src/shelter_tapo/bulb.py", "from shelter.app import Hub\n", "shelter"),
         ("plugins/tapo/tests/test_lights.py", "import shelter_lgtv\n", "shelter_lgtv"),
+        (
+            "plugins/tapo/src/shelter_tapo/bulb.py",
+            "from shelter_media_plugin import live\n",
+            "shelter_media_plugin",
+        ),
+        (
+            "kernel/tests/test_run.py",
+            "from shelter_media_plugin import live\n",
+            "shelter_media_plugin",
+        ),
+        (
+            "plugins/tapo/pyproject.toml",
+            '[project]\nname = "shelter-tapo"\ndependencies = ["shelter-media-plugin"]\n',
+            "shelter_media_plugin",
+        ),
         ("interfaces/media/src/shelter_media/tv.py", "import shelter_lgtv\n", "shelter_lgtv"),
         ("interfaces/media/src/shelter_media/tv.py", "import shelter\n", "shelter"),
         ("core/src/shelter_core/entity.py", "from shelter_media import Player\n", "shelter_media"),
@@ -105,6 +121,13 @@ def test_a_forbidden_import_is_found(tree: Path, path: str, text: str, imported:
             "from . import api\n",
         ),
         ("plugins/tapo/tests/test_lights.py", "from shelter.app import Hub\n"),
+        # A plugin's tests may run its stream sources beside the media plugin.
+        ("plugins/tapo/tests/test_lights.py", "from shelter_media_plugin.engine import Engine\n"),
+        (
+            "plugins/tapo/pyproject.toml",
+            '[project]\nname = "shelter-tapo"\n'
+            '\n[dependency-groups]\ndev = ["shelter-media-plugin"]\n',
+        ),
         ("interfaces/media/src/shelter_media/clock.py", "from shelter_clock import Time\n"),
         ("interfaces/media/ui/src/index.ts", 'import { call } from "@shelter/sdk";\n'),
         ("plugins/tapo/ui/src/card.tsx", 'import { Player } from "@shelter/media";\n'),
