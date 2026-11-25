@@ -128,6 +128,17 @@ async def test_a_client_elsewhere_is_taken_once_the_tv_reports_its_address(
     await app.close()
 
 
+async def test_a_tv_keeps_its_screen_s_id_while_its_connection_is_down(home: Running) -> None:
+    await home.kernel.supervisor.change("telly", {"broken": True})
+    await until(lambda: status(home, "telly.tv") != "live")
+
+    await home.kernel.supervisor.change("media", {})
+    await home.kernel.until_status("media", "running")
+
+    assert value(home) == OFF
+    assert [e.id for e in home.kernel.registry.entities("media.screen")] == [TV]
+
+
 async def test_a_tv_known_by_name(home: Running) -> None:
     await run_tv(home, "telly.tv.move", address="localhost")
     app = await app_on(home)

@@ -71,6 +71,7 @@ class TellySettings(Settings):
     name: str = "Living room"
     address: str = HERE
     on: bool = True
+    broken: bool = False  # its start fails
 
 
 class TellyTv(Tv[TvState], package="telly", type_name="tv"):
@@ -105,6 +106,8 @@ class TellyTv(Tv[TvState], package="telly", type_name="tv"):
 
 class Telly(Connection[TellySettings]):
     async def start(self) -> None:
+        if self.settings.broken:
+            raise OperationFailed("the TV is unreachable")
         apps = (TvApp(id="netflix", name="Netflix"), TvApp(id=SHELTER_APP, name="Shelter"))
         state = TvState(
             on=self.settings.on, volume=12, muted=False, address=self.settings.address, apps=apps
