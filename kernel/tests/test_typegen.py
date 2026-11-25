@@ -393,6 +393,9 @@ def test_the_tv_app_gets_the_socket_s_messages_and_the_pairing_bodies(tmp_path: 
     assert schema["title"] == "ShelterTvApi"
     assert schema["required"] == [
         "HelloMessage",
+        "SyncMessage",
+        "ConnectionMessage",
+        "StateMessage",
         "ChannelMessage",
         "PairStart",
         "PairCheck",

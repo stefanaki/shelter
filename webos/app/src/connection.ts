@@ -1,11 +1,17 @@
 // The WebSocket to the hub. Reconnects with backoff; stops when the hub says this client isn't
 // paired (close code 4401). The TV calls no operations: it says hello and plays on channels.
-import type { ChannelMsg, HelloMsg } from "./api.gen";
+import type { ChannelMessage, ConnectionMessage, HelloMessage, StateMessage, SyncMessage } from "./api.gen";
 
 export type ConnStatus = "connecting" | "online" | "offline" | "unpaired";
 
 /** What the TV reads of the hub's messages; it passes over the others. */
-export type HubMessage = HelloMsg | ChannelMsg | { type: "sync" | "connection" | "state" | "result" };
+export type HubMessage =
+  | HelloMessage
+  | SyncMessage
+  | ConnectionMessage
+  | StateMessage
+  | ChannelMessage
+  | { type: "event" | "result" };
 
 interface Handlers {
   message(msg: HubMessage): void;
@@ -151,7 +157,7 @@ export class Connection {
   private ping(timeoutMs = PONG_TIMEOUT_MS): void {
     const ws = this.ws;
     if (ws?.readyState !== WebSocket.OPEN) return;
-    const ping: ChannelMsg = { type: "channel", channel: PING_CHANNEL };
+    const ping: ChannelMessage = { type: "channel", channel: PING_CHANNEL };
     ws.send(JSON.stringify(ping));
     clearTimeout(this.pongTimer);
     // A socket can stay "open" through sleep or a network change without working.

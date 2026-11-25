@@ -55,7 +55,7 @@ function Screen({ hub, t }: { hub: Hub; t: Translate }) {
   return (
     <div className="screen">
       {playing ? (
-        <Player key={playing.key} client={hub.screen} playing={playing} t={t} locale={locale} />
+        <Player key={playing.key} hub={hub} playing={playing} t={t} locale={locale} />
       ) : (
         <Idle t={t} locale={locale} hint={hint > 0} />
       )}

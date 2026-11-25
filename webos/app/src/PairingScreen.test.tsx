@@ -75,14 +75,14 @@ test("a denied request offers a new code", async () => {
 });
 
 test("a request the hub forgot has expired", async () => {
-  hub(ok(REQUEST), [() => Response.json({ error: { code: "not_found", message: "no request" } }, { status: 404 })]);
+  hub(ok(REQUEST), [() => Response.json({ detail: "no request" }, { status: 404 })]);
   const view = render(<PairingScreen t={t} onPaired={() => undefined} />);
 
   expect(await view.findByText("The code expired.")).toBeTruthy();
 });
 
 test("a hub that refuses the request says why in its own words", async () => {
-  hub(() => Response.json({ error: { code: "rate_limited", message: "Too many pairing requests" } }, { status: 429 }), []);
+  hub(() => Response.json({ detail: "Too many pairing requests" }, { status: 429 }), []);
   const view = render(<PairingScreen t={t} onPaired={() => undefined} />);
 
   expect(await view.findByText("Too many pairing requests")).toBeTruthy();

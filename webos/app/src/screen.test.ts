@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PLAY_TIMEOUT_MS, ScreenClient, type ScreenOut } from "./screen";
-import { fakeVideo, HELLO, last, request as req, STREAM } from "./testing";
+import { CHANNEL, fakeVideo, HELLO, last, LIVE, request as req, STREAM } from "./testing";
 
-const SCREEN = { type: "channel", channel: "screen" } as const;
+const SCREEN = { type: "channel", channel: CHANNEL } as const;
 
 describe("ScreenClient", () => {
   let sent: ScreenOut[];
@@ -11,6 +11,7 @@ describe("ScreenClient", () => {
     sent = [];
     client = new ScreenClient("webos22", (m) => sent.push(m));
     client.hubMessage(HELLO);
+    client.setConnection("media");
     sent = [];
   });
   afterEach(() => {
@@ -24,13 +25,14 @@ describe("ScreenClient", () => {
   it("says hello on the channel at each hub hello and learns its player", () => {
     client.hubMessage(HELLO);
     expect(sent).toEqual([{ ...SCREEN, profile: "webos22" }]);
-    client.hubMessage({ ...SCREEN, player: "screen.tv" });
-    expect(state().player).toBe("screen.tv");
+    client.hubMessage({ ...SCREEN, player: "media.tv" });
+    expect(state().player).toBe("media.tv");
     client.hubMessage({ ...SCREEN, player: null });
     expect(state().player).toBeNull();
-    client.hubMessage({ ...SCREEN, player: "screen.tv" });
-    client.hubMessage({ type: "channel", channel: "pairing", player: "screen.other" });
-    expect(state().player).toBe("screen.tv");
+    client.hubMessage({ ...SCREEN, player: "media.tv" });
+    client.hubMessage({ type: "channel", channel: "pairing", player: "media.other" });
+    client.hubMessage({ type: "channel", channel: "screen", player: "media.other" });
+    expect(state().player).toBe("media.tv");
     client.disconnected();
     expect(state().player).toBeNull();
   });
@@ -157,10 +159,10 @@ describe("ScreenClient", () => {
   it("a new play replaces what plays and fails the play it replaced", () => {
     client.hubMessage(req(1, "play", { stream: STREAM }));
     const first = state().playing?.key;
-    client.hubMessage(req(2, "play", { stream: { ...STREAM, url: "http://jf/other.m3u8" } }));
+    client.hubMessage(req(2, "play", { stream: LIVE }));
     const second = state().playing;
     expect(second?.key).not.toBe(first);
-    expect(second?.stream.url).toBe("http://jf/other.m3u8");
+    expect(second?.stream).toEqual(LIVE);
     expect(second?.playId).toBe(2);
     expect(replies()).toEqual([{ ...SCREEN, reply: 1, error: "replaced by another stream" }]);
   });
@@ -205,5 +207,50 @@ describe("ScreenClient", () => {
     client.hubMessage({ ...SCREEN, id: 4 });
     expect(sent).toEqual([]);
     expect(state()).toEqual({ player: null, playing: null });
+  });
+
+  it("opens no channel before it knows the media connection, and opens it anew for another", () => {
+    const fresh = new ScreenClient("webos22", (m) => sent.push(m));
+    sent = [];
+    fresh.hubMessage(HELLO);
+    expect(sent).toEqual([]);
+    fresh.setConnection("media");
+    expect(sent).toEqual([{ ...SCREEN, profile: "webos22" }]);
+    fresh.setConnection("media");
+    expect(sent).toHaveLength(1);
+    fresh.setConnection("media2");
+    expect(last(sent)).toEqual({ type: "channel", channel: "media2.screen", profile: "webos22" });
+  });
+
+  it("drops what plays, unreported, when its media connection stops", () => {
+    client.hubMessage(req(1, "play", { stream: STREAM }));
+    client.attach(fakeVideo().v);
+    client.started();
+    sent = [];
+    client.setConnection(null);
+    expect(state().playing).toBeNull();
+    expect(sent).toEqual([]);
+    client.hubMessage(req(2, "play", { stream: STREAM }));
+    expect(state().playing).toBeNull();
+  });
+
+  it("plays a live picture with its media connection, with no position and no tracks", () => {
+    client.hubMessage(req(1, "play", { stream: LIVE }));
+    expect(state().playing).toMatchObject({ connection: "media", stream: LIVE, audio: null, subtitle: null });
+    const { v } = fakeVideo();
+    client.attach(v);
+    v.paused = false;
+    client.started();
+    expect(last(sent)).toEqual({
+      ...SCREEN,
+      state: "playing",
+      position: null,
+      duration: null,
+      audio_track: null,
+      subtitle: null,
+      error: null,
+    });
+    client.hubMessage(req(2, "select_track", { kind: "audio", track: "1" }));
+    expect(last(sent)).toEqual({ ...SCREEN, reply: 2, error: "a live picture has no tracks" });
   });
 });

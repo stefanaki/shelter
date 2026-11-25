@@ -5,13 +5,16 @@
 // minute, the idle screen covers the picture; the next key uncovers it.
 //
 // A `live` stream (a camera) plays over MSE (live.ts): it has no position, so left and right
-// do nothing. Paused, its socket closes; resumed, it starts again at the live edge.
+// do nothing. Paused, its request is aborted; resumed, it starts again at the live edge. A
+// body that breaks off gives no reason, so the stream source's `error` from its state is the
+// reason the play fails with; that state may come a moment after the break.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Locale } from "./api.gen";
 import type { Translate } from "./i18n";
 import { Idle } from "./Idle";
 import { playLive, type Live } from "./live";
-import { setAudio, setSubtitle, type Playing, type ScreenClient } from "./screen";
+import type { Hub } from "./hub";
+import { setAudio, setSubtitle, type Playing } from "./screen";
 import { clock } from "./time";
 import { KEY } from "./webos";
 
@@ -19,14 +22,46 @@ const SEEK_STEP = 10;
 const REPORT_MS = 10_000;
 const OSD_MS = 4000;
 export const PAUSED_IDLE_MS = 60_000;
+export const LOST = "the live picture broke off";
+/** How long a broken-off picture waits for its source's state to say why. */
+export const LOST_WAIT_MS = 1000;
+
+function errorOf(state: { [k: string]: unknown } | null): string | null {
+  const error = state?.error;
+  return typeof error === "string" && error ? error : null;
+}
+
+/** Calls `failed` with why the live picture of `source` broke off: its source's `error`, from
+ * its state now or within LOST_WAIT_MS, else LOST. The returned function cancels the wait. */
+function whenLost(hub: Hub, source: string, failed: (error: string) => void): () => void {
+  const now = errorOf(hub.stateOf(source));
+  if (now !== null) {
+    failed(now);
+    return () => undefined;
+  }
+  const stop = () => {
+    clearTimeout(timer);
+    unwatch();
+  };
+  const finish = (error: string) => {
+    stop();
+    failed(error);
+  };
+  const timer = setTimeout(() => finish(LOST), LOST_WAIT_MS);
+  const unwatch = hub.watchState(source, (state) => {
+    const error = errorOf(state);
+    if (error !== null) finish(error);
+  });
+  return stop;
+}
 
 export function Player({
-  client,
+  hub,
   playing,
   t,
   locale,
 }: {
-  client: ScreenClient;
+  hub: Hub;
   playing: Playing;
   t: Translate;
   locale: Locale;
@@ -34,7 +69,9 @@ export function Player({
   const video = useRef<HTMLVideoElement>(null);
   const [paused, setPaused] = useState(false);
   const [started, setStarted] = useState(false);
-  const [time, setTime] = useState({ at: playing.stream.start ?? 0, of: playing.stream.duration ?? 0 });
+  const { stream } = playing;
+  const file = stream.kind === "url" ? stream : null;
+  const [time, setTime] = useState({ at: file?.start ?? 0, of: file?.duration ?? 0 });
   const [osd, setOsd] = useState(true);
   const [asleep, setAsleep] = useState(false);
   // Counts the keys that woke the player, so the paused timer starts again.
@@ -42,9 +79,10 @@ export function Player({
   const osdTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const asleepRef = useRef(asleep);
   asleepRef.current = asleep;
-  const { stream } = playing;
-  const item = stream.item ?? null;
-  const isLive = stream.kind === "live";
+  const client = hub.screen;
+  const item = file?.item ?? null;
+  const title = stream.kind === "url" ? (stream.item?.title ?? "") : stream.title;
+  const isLive = file === null;
 
   const showOsd = useCallback(() => {
     setOsd(true);
@@ -59,15 +97,21 @@ export function Player({
     client.attach(v);
     let first = true;
     let live: Live | null = null;
+    let cancelLost: () => void = () => undefined;
     const connect = () => {
-      live = playLive(stream.url, v, (error) => client.failed(error));
+      if (stream.kind !== "live") return;
+      const source = stream.stream_source;
+      live = playLive(playing.connection, source, v, (error) => {
+        if (error !== null) client.failed(error);
+        else cancelLost = whenLost(hub, source, (reason) => client.failed(reason));
+      });
     };
-    if (isLive) connect();
+    connect();
     const onMeta = () => {
-      const start = stream.start ?? 0;
-      if (start > 0 && Math.abs(v.currentTime - start) > 1) v.currentTime = start;
+      if (!file) return;
+      if (file.start > 0 && Math.abs(v.currentTime - file.start) > 1) v.currentTime = file.start;
       setSubtitle(v, playing.subtitle);
-      setAudio(v, stream, playing.audio);
+      setAudio(v, file, playing.audio);
     };
     const onPlaying = () => {
       setPaused(false);
@@ -90,7 +134,7 @@ export function Player({
       void v.play().catch(() => undefined);
     };
     const onTime = () => {
-      if (!isLive) setTime({ at: v.currentTime, of: Number.isFinite(v.duration) ? v.duration : (stream.duration ?? 0) });
+      if (!isLive) setTime({ at: v.currentTime, of: Number.isFinite(v.duration) ? v.duration : (file?.duration ?? 0) });
     };
     const onError = () => client.failed(v.error?.message || `media error ${v.error?.code ?? "?"}`);
     const onEnded = () => client.ended();
@@ -110,6 +154,7 @@ export function Player({
     }, REPORT_MS);
     void v.play().catch(() => undefined); // autoplay; errors arrive as "error" events
     return () => {
+      cancelLost();
       clearInterval(reporter);
       v.removeEventListener("loadedmetadata", onMeta);
       v.removeEventListener("playing", onPlaying);
@@ -186,12 +231,12 @@ export function Player({
     return () => window.removeEventListener("keydown", onKey, true);
   }, [client, showOsd, isLive]);
 
-  const subtitles = (stream.subtitles ?? []).filter((s) => s.url);
+  const subtitles = (file?.subtitles ?? []).filter((s) => s.url);
   const progress = time.of > 0 ? Math.min(1, time.at / time.of) : 0;
   const shown = osd || paused;
   return (
     <div className="player" data-player>
-      <video ref={video} className="video" src={isLive ? undefined : stream.url} crossOrigin="anonymous" autoPlay playsInline>
+      <video ref={video} className="video" src={file?.url} crossOrigin="anonymous" autoPlay playsInline>
         {subtitles.map((s) => (
           <track key={s.id} data-id={s.id} kind="subtitles" src={s.url ?? undefined} label={s.label} srcLang={s.language ?? undefined} />
         ))}
@@ -203,7 +248,7 @@ export function Player({
       )}
       <div className="osd" data-osd={shown || undefined}>
         <div className="osd-title">
-          <span className="title">{item?.title ?? stream.title ?? ""}</span>
+          <span className="title">{title}</span>
           {item?.subtitle && <span className="muted">{item.subtitle}</span>}
           {isLive && !paused && <span className="badge live">{t("player.live")}</span>}
           {paused && <span className="badge">{t("player.paused")}</span>}
@@ -223,7 +268,7 @@ export function Player({
           <Hint keys={[t("key.back")]} label={t("player.hintStop")} />
         </div>
       </div>
-      {asleep && <Idle t={t} locale={locale} paused={item ?? (stream.title ? { title: stream.title } : null)} />}
+      {asleep && <Idle t={t} locale={locale} paused={item ?? (title ? { title } : null)} />}
     </div>
   );
 }

@@ -7,7 +7,8 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
-    "./testing": "./src/testing.tsx"
+    "./testing": "./src/testing.tsx",
+    "./types": "./src/types.gen.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

@@ -1,7 +1,7 @@
 # Shelter v3 dev commands. v2/ is the quarry: no target builds or checks it.
 .DEFAULT_GOAL := help
 
-.PHONY: help install check lint fmt test ui-e2e ui-baseline typegen typegen-check build dev-web deploy tailscale
+.PHONY: help install check lint fmt test ui-e2e ui-baseline typegen typegen-check build dev-web deploy tailscale tv tv-install
 
 # The npm workspaces that exist, from the globs in package.json. The JavaScript steps run
 # once there is one, so a slice that adds a workspace puts it in the gate.
@@ -60,7 +60,7 @@ typegen: ## Generate the TypeScript types and the forms corpus from the kernel's
 typegen-check: ## Fail if a generated type or the forms corpus is out of date
 	uv run --locked -q shelter typegen | node web/scripts/typegen.mjs --check
 
-build: ## Build the shell and the plugin UIs for the hub to serve
+build: ## Build the shell, the plugin UIs and the TV app for the hub to serve
 	npm run build
 
 dev-web: ## Run the Vite dev server (proxies /api and connection routes to the hub on :8080)
@@ -72,3 +72,17 @@ deploy: build ## Build the shell and (re)start the hub as a systemd user service
 
 tailscale: ## Serve the hub on this machine's tailnet https URL
 	uv run --locked shelter service tailscale
+
+# This PC's LAN address as the TV sees it. Override: make tv HUB_URL=http://10.0.0.5:8080
+LAN_IP = $(shell ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')
+HUB_URL ?= http://$(LAN_IP):8080
+TV_DEVICE ?= lgtv
+
+# The TV loads its app from the hub at /tv/, so `tv` builds it beside the launcher.
+tv: ## Build the TV app and package the webOS launcher for HUB_URL
+	npm run -w webos/app build
+	webos/scripts/package.sh $(HUB_URL)
+
+tv-install: tv ## Install the packaged launcher on the TV (TV_DEVICE) and launch it
+	ares-install --device $(TV_DEVICE) webos/build/*.ipk
+	ares-launch --device $(TV_DEVICE) org.shelter.tv
