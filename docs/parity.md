@@ -1057,7 +1057,7 @@ slice found and the side it changed.
 | V14 | `kernel/src/shelter/supervisor/` | `kernel/tests/test_supervisor.py` (the run-once cases), `web/src/mobile/Shell.test.tsx` | As described |
 | V15 | `web/src/host/Slot.tsx` | `web/src/host/Slot.test.tsx` | As described |
 | V16 | `interfaces/media/ui/` | `tests/test_dependencies.py` | As described |
-| V17 | `kernel/src/shelter/typegen/` | `kernel/tests/test_typegen.py`, `make typegen-check` | As described |
+| V17 | `kernel/src/shelter/typegen/` | `kernel/tests/test_typegen.py`, `make check` (`typegen.mjs --check`) | As described |
 | V18 | `kernel/src/shelter/db/migrations/` | `kernel/tests/test_database.py` | As described |
 
 ### Sections

@@ -850,7 +850,7 @@ export default {
   `<Package>Operations` holds every operation of the package's types (and its
   connection's), each `{args: <Op id>Args, result}`, the result as serialized. The SDK's
   `wire.gen.ts` holds the wire's messages, the pairing bodies, the query data a page draws
-  (`SeriesData`, `TableData` and their parts) and `KernelOperations`, which the shell calls. `make lint` fails on a generated file that is out of date.
+  (`SeriesData`, `TableData` and their parts) and `KernelOperations`, which the shell calls. `make check` fails on a generated file that is out of date.
   The named types include the plugin's `models` (§4.1). A plugin with a UI gets them in its
   `ui/src/types.gen.ts`. `shelter typegen` also gives every installed plugin's types, and
   the shell decides which plugins it calls itself (`SHELL_PLUGINS` in

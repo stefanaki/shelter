@@ -5,7 +5,7 @@
 // path's value is written as it is (the SDK's corpus of forms). Paths are relative to the
 // repository root.
 //   node scripts/typegen.mjs           write the files
-//   node scripts/typegen.mjs --check   fail if a file is out of date (run by `make lint`)
+//   node scripts/typegen.mjs --check   fail if a file is out of date (run by `make check`)
 import { compile } from "json-schema-to-typescript";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

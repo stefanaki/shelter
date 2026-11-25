@@ -1,5 +1,5 @@
 // Screenshot and layout tests of the built shell against a scripted hub (docs/ui.md §12).
-// `make ui-e2e` builds first; `make ui-baseline` rewrites the screenshots.
+// `make check` builds first; `make ui-baseline` rewrites the screenshots.
 import { createHash } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
 
