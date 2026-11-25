@@ -5,7 +5,7 @@ from collections.abc import Callable
 
 from pydantic import JsonValue
 from shelter_core import ConnectionUnavailable, InvalidArguments, ShelterError
-from shelter_core.media import MediaItem, Repeat
+from shelter_media import MediaItem, Repeat
 
 from shelter_spotify.driver import SEEK_SLACK_MS, Command, Now
 from shelter_spotify.items import Items

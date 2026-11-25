@@ -1,7 +1,6 @@
 """Other Spotify Connect devices as players, in a real hub, against a double of the Web
 API's device list and player calls."""
 
-import asyncio
 import json
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
@@ -11,21 +10,19 @@ from urllib.parse import quote
 import httpx
 import pytest
 from pydantic import JsonValue
-from shelter.caller import Caller
-from shelter.config import Config, HubSettings, Paths
-from shelter.hub import Hub
-from shelter_core import ConnectionUnavailable, ShelterError
-from shelter_core.media import MediaItem, MediaPage, MediaPlayer
+from shelter_core import Caller, ConnectionUnavailable
+from shelter_media import MediaItem, MediaPage, PlayerFeatures, PlayerState
 from shelter_spotify import PLUGIN, web_driver, web_players
+from shelter_spotify import connection as connection_module
+from supervision import GUEST, OWNER, Kernel, supervising, until
 
-WAIT = 5.0
-OWNER = Caller("owner", "phone")
-GUEST = Caller("guest", "guest phone")
 CLIENT_ID = "c" * 32
 LIB = "spotify.library"
 PHONE = "spotify.pixel_8"
 PHONE_ID = "dev-phone"
 COVER = "ab67616d0000b273" + "1" * 24
+# What a Connect device does; it shows no spectrum, since it plays elsewhere.
+CONNECT = PlayerFeatures(seek=True, skip=True)
 
 type Json = dict[str, Any]
 
@@ -187,103 +184,108 @@ def connect() -> FakeConnect:
 
 
 @pytest.fixture
-async def hub(tmp_path: Path, connect: FakeConnect) -> AsyncIterator[Hub]:
-    paths = Paths(tmp_path / "config", tmp_path / "data", tmp_path / "run")
-    config = Config(hub=HubSettings(public_url="https://hub.example"))
-    hub = Hub(config=config, paths=paths, plugins=[PLUGIN], transport=httpx.MockTransport(connect))
-    async with hub.running():
-        yield hub
+async def kernel(tmp_path: Path, connect: FakeConnect) -> AsyncIterator[Kernel]:
+    transport = httpx.MockTransport(connect)
+    async with supervising(
+        tmp_path, [PLUGIN], public_url="https://hub.example", transport=transport
+    ) as kernel:
+        yield kernel
 
 
 async def eventually(check: Callable[[], bool]) -> None:
-    async with asyncio.timeout(WAIT):
-        while not check():  # noqa: ASYNC110
-            await asyncio.sleep(0.01)
+    async def checked() -> bool:
+        return check()
+
+    await until(checked)
 
 
-async def add(hub: Hub, **more: JsonValue) -> None:
+async def add(kernel: Kernel, **more: JsonValue) -> None:
     values: dict[str, JsonValue] = {"client_id": CLIENT_ID, "refresh_token": "saved"}
-    await hub.connections.add("spotify", values | more)
-    async with asyncio.timeout(WAIT):
-        while (info := await hub.connections.get("spotify")).status == "starting":  # noqa: ASYNC110
-            await asyncio.sleep(0.01)
-    assert info.status == "running", info.problem
+    await kernel.supervisor.add("spotify", values | more)
+    await kernel.until_status("spotify", "running")
 
 
-async def restart(hub: Hub) -> None:
-    await hub.connections.set_enabled("spotify", False)
-    await hub.connections.set_enabled("spotify", True)
-    async with asyncio.timeout(WAIT):
-        while (await hub.connections.get("spotify")).status == "starting":  # noqa: ASYNC110
-            await asyncio.sleep(0.01)
+async def restart(kernel: Kernel) -> None:
+    await kernel.supervisor.set_enabled("spotify", False)
+    await kernel.supervisor.set_enabled("spotify", True)
+    await kernel.until_status("spotify", "running")
 
 
-def name(hub: Hub, entity_id: str) -> str | None:
+def name(kernel: Kernel, entity_id: str) -> str | None:
     """The entity's name, or None while the running connection has no such entity."""
-    try:
-        entity, _ = hub.operations.target(entity_id)
-    except ShelterError:
+    connection = kernel.supervisor.running("spotify")
+    if connection is None:
         return None
-    return entity.name
+    entity = connection.entities.get(entity_id.removeprefix("spotify."))
+    return entity.name if entity else None
 
 
-def value(hub: Hub, entity: str = PHONE) -> MediaPlayer | None:
+def idle(volume: int) -> PlayerState:
+    return PlayerState(state="idle", volume=volume, features=CONNECT)
+
+
+def value(kernel: Kernel, entity: str = PHONE) -> PlayerState | None:
     """The player's value while it is live."""
-    state = hub.state.get(entity)
+    state = kernel.registry.state(entity)
     if state is None or state.status != "live":
         return None
-    assert isinstance(state.value, MediaPlayer)
+    assert isinstance(state.value, PlayerState)
     return state.value
 
 
-def status(hub: Hub, entity: str = PHONE) -> str | None:
-    state = hub.state.get(entity)
+def status(kernel: Kernel, entity: str = PHONE) -> str | None:
+    state = kernel.registry.state(entity)
     return state.status if state else None
 
 
-async def run(hub: Hub, op: str, caller: Caller = OWNER, **args: JsonValue) -> None:
-    await hub.operations.run(op, {"player": PHONE, **args}, caller)
+async def run(kernel: Kernel, op: str, caller: Caller = OWNER, **args: JsonValue) -> object:
+    return await kernel.call(PHONE, op, args, caller)
 
 
 @pytest.fixture
-async def running(hub: Hub) -> Hub:
+async def running(kernel: Kernel) -> Kernel:
     """A logged-in account; Spotify lists the phone, which plays nothing."""
-    await add(hub)
-    await eventually(lambda: value(hub) == MediaPlayer(state="idle", volume=70))
-    return hub
+    await add(kernel)
+    await eventually(lambda: value(kernel) == idle(70))
+    return kernel
 
 
 class TestDiscovery:
     async def test_a_phone_running_spotify_shows_as_a_player(
-        self, hub: Hub, connect: FakeConnect, tmp_path: Path
+        self, kernel: Kernel, connect: FakeConnect, tmp_path: Path
     ) -> None:
-        await add(hub, ignore=["living room tv"])
-        await eventually(lambda: value(hub) is not None)
+        await add(kernel, ignore=["living room tv"])
+        await eventually(lambda: value(kernel) is not None)
 
-        assert (name(hub, PHONE), name(hub, "spotify.pc")) == ("Pixel 8", "PC")
-        assert name(hub, "spotify.living_room_tv") is None  # ignored
-        assert name(hub, "spotify.restricted") is None  # no id: it cannot be driven
-        entity, _ = hub.operations.target(PHONE)
-        assert entity.guests
-        assert {"play", "pause", "seek", "volume", "next_previous"} <= entity.capabilities
-        assert value(hub) == MediaPlayer(state="idle", volume=70)
+        assert (name(kernel, PHONE), name(kernel, "spotify.pc")) == ("Pixel 8", "PC")
+        assert name(kernel, "spotify.living_room_tv") is None  # ignored
+        assert name(kernel, "spotify.restricted") is None  # no id: it cannot be driven
+        info = kernel.registry.info(PHONE)
+        assert info is not None
+        assert info.guests
+        assert info.types == ("spotify.player", "media.player")
+        assert value(kernel) == idle(70)
 
-    async def test_a_device_named_like_a_soloist_player_is_not_a_web_player(self, hub: Hub) -> None:
+    async def test_a_device_named_like_a_soloist_player_is_not_a_web_player(
+        self, kernel: Kernel
+    ) -> None:
         # Without the Soloist API key the Soloist does not run, but its name is still taken.
-        await add(hub, players=[{"id": "desk", "name": "pc"}])
-        await eventually(lambda: value(hub) is not None)
+        await add(kernel, players=[{"id": "desk", "name": "pc"}])
+        await eventually(lambda: value(kernel) is not None)
 
-        assert name(hub, "spotify.pc") is None
-        assert name(hub, "spotify.desk") == "pc"
-        assert name(hub, "spotify.living_room_tv") == "Living room TV"
+        assert name(kernel, "spotify.pc") is None
+        assert name(kernel, "spotify.desk") == "pc"
+        assert name(kernel, "spotify.living_room_tv") == "Living room TV"
 
-    async def test_what_plays_on_the_phone_shows(self, hub: Hub, connect: FakeConnect) -> None:
+    async def test_what_plays_on_the_phone_shows(
+        self, kernel: Kernel, connect: FakeConnect
+    ) -> None:
         connect.play(TRACKS[1], PLAYLIST)
         connect.progress_ms = 30_000
-        await add(hub)
-        await eventually(lambda: (v := value(hub)) is not None and v.state == "playing")
+        await add(kernel)
+        await eventually(lambda: (v := value(kernel)) is not None and v.state == "playing")
 
-        found = value(hub)
+        found = value(kernel)
         assert found is not None
         assert found.item == MediaItem(
             id=f"{LIB}:{PLAYLIST}|{TRACKS[1]}",
@@ -295,29 +297,29 @@ class TestDiscovery:
             duration=200.0,
         )
         assert (found.position, found.duration, found.volume) == (30.0, 200.0, 70)
-        tv = value(hub, "spotify.living_room_tv")
-        assert tv == MediaPlayer(state="idle", volume=20)
+        tv = value(kernel, "spotify.living_room_tv")
+        assert tv == idle(20)
 
     async def test_polling_follows_playback_and_a_device_that_leaves(
-        self, hub: Hub, connect: FakeConnect, monkeypatch: pytest.MonkeyPatch
+        self, kernel: Kernel, connect: FakeConnect, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr("shelter_spotify.POLL", 0.01)
+        monkeypatch.setattr(connection_module, "POLL", 0.01)
         monkeypatch.setattr(web_players, "DEVICES_POLL", 0.2)
-        await add(hub)
-        await eventually(lambda: value(hub) is not None)
+        await add(kernel)
+        await eventually(lambda: value(kernel) is not None)
 
         connect.play(TRACKS[0], PLAYLIST)
-        await eventually(lambda: (v := value(hub)) is not None and v.state == "playing")
+        await eventually(lambda: (v := value(kernel)) is not None and v.state == "playing")
 
         connect.play(TRACKS[0], PLAYLIST, device="dev-tv")
-        await eventually(lambda: (v := value(hub)) is not None and v.state == "idle")
-        assert (v := value(hub, "spotify.living_room_tv")) is not None and v.state == "playing"
+        await eventually(lambda: (v := value(kernel)) is not None and v.state == "idle")
+        assert (v := value(kernel, "spotify.living_room_tv")) is not None and v.state == "playing"
 
         connect.devices = [d for d in connect.devices if d.get("id") != PHONE_ID]
-        await eventually(lambda: status(hub) == "offline")
+        await eventually(lambda: status(kernel) == "offline")
 
     async def test_a_player_keeps_its_id_and_is_offline_while_spotify_does_not_list_it(
-        self, running: Hub, connect: FakeConnect
+        self, running: Kernel, connect: FakeConnect
     ) -> None:
         connect.devices = []
 
@@ -327,13 +329,13 @@ class TestDiscovery:
         await eventually(lambda: status(running) == "offline")
         connect.devices = [{"id": "dev-phone-2", "name": "pixel 8", "volume_percent": 10}]
         await restart(running)
-        await eventually(lambda: value(running) == MediaPlayer(state="idle", volume=10))
+        await eventually(lambda: value(running) == idle(10))
         assert name(running, "spotify.pixel_8_2") is None
 
     async def test_a_kept_player_named_like_a_soloist_now_is_dropped(
-        self, running: Hub, connect: FakeConnect
+        self, running: Kernel, connect: FakeConnect
     ) -> None:
-        await running.connections.change(
+        await running.supervisor.change(
             "spotify",
             {
                 "client_id": CLIENT_ID,
@@ -347,41 +349,24 @@ class TestDiscovery:
         assert name(running, PHONE) is None
 
     async def test_without_other_devices_none_is_listed_and_the_kept_ones_go(
-        self, running: Hub, connect: FakeConnect
+        self, running: Kernel, connect: FakeConnect
     ) -> None:
         account: dict[str, JsonValue] = {"client_id": CLIENT_ID, "refresh_token": "saved"}
-        await running.connections.change("spotify", account | {"other_devices": False})
+        await running.supervisor.change("spotify", account | {"other_devices": False})
         await eventually(lambda: name(running, PHONE) is None)
         asked = len(connect.requests)
         await restart(running)
         assert not [r for r in connect.requests[asked:] if "/player" in r.url.path]
 
         connect.devices = []
-        await running.connections.change("spotify", account)
+        await running.supervisor.change("spotify", account)
         await eventually(lambda: name(running, "spotify.library") is not None)
         assert name(running, PHONE) is None
 
 
-class TestPage:
-    async def test_the_page_shows_the_library_and_every_player_to_guests(
-        self, running: Hub
-    ) -> None:
-        _, connection = running.operations.target(LIB)
-        (page,) = connection.pages()
-
-        assert (page.id, page.title, page.icon, page.guests) == (
-            "music",
-            "Spotify",
-            "music-notes",
-            True,
-        )
-        assert list(page.entities) == ["library", "pixel_8", "pc", "living_room_tv"]
-        assert list(page.queries) == ["home", "browse", "search", "detail", "queue"]
-
-
 class TestControls:
-    async def test_a_track_plays_on_the_phone(self, running: Hub, connect: FakeConnect) -> None:
-        await run(running, "media.play", GUEST, item=f"{LIB}:{TRACKS[2]}")
+    async def test_a_track_plays_on_the_phone(self, running: Kernel, connect: FakeConnect) -> None:
+        await run(running, "media.player.play", GUEST, item=f"{LIB}:{TRACKS[2]}")
 
         assert connect.commands() == [
             ("PUT", f"/me/player/play?device_id={PHONE_ID}", {"uris": [TRACKS[2]]})
@@ -391,27 +376,27 @@ class TestControls:
         assert found.item is not None and found.item.id == f"{LIB}:{TRACKS[2]}"
 
     async def test_a_track_inside_a_playlist_plays_the_playlist_from_it(
-        self, running: Hub, connect: FakeConnect
+        self, running: Kernel, connect: FakeConnect
     ) -> None:
-        await run(running, "media.play", item=f"{LIB}:{PLAYLIST}|{TRACKS[1]}")
-        await run(running, "media.play", item=f"{LIB}:{PLAYLIST}")
+        await run(running, "media.player.play", item=f"{LIB}:{PLAYLIST}|{TRACKS[1]}")
+        await run(running, "media.player.play", item=f"{LIB}:{PLAYLIST}")
 
         assert [body for _, _, body in connect.commands()] == [
             {"context_uri": PLAYLIST, "offset": {"uri": TRACKS[1]}},
             {"context_uri": PLAYLIST},
         ]
 
-    async def test_toggle_next_and_previous(self, running: Hub, connect: FakeConnect) -> None:
+    async def test_toggle_next_and_previous(self, running: Kernel, connect: FakeConnect) -> None:
         connect.play(TRACKS[1], PLAYLIST)
 
-        await run(running, "media.control", GUEST, command="toggle")
+        await run(running, "media.player.control", GUEST, command="toggle")
         assert (v := value(running)) is not None and v.state == "paused"
-        await run(running, "media.control", command="toggle")
+        await run(running, "media.player.control", command="toggle")
         assert (v := value(running)) is not None and v.state == "playing"
-        await run(running, "media.control", command="next")
+        await run(running, "media.player.control", command="next")
         assert (v := value(running)) is not None and v.item is not None
         assert v.item.id == f"{LIB}:{PLAYLIST}|{TRACKS[2]}"
-        await run(running, "media.control", command="previous")
+        await run(running, "media.player.control", command="previous")
 
         assert [(m, p.split("?")[0]) for m, p, _ in connect.commands()] == [
             ("PUT", "/me/player/pause"),
@@ -422,13 +407,13 @@ class TestControls:
         assert connect.track == TRACKS[1]
 
     async def test_previous_well_into_a_track_or_on_the_first_restarts_it(
-        self, running: Hub, connect: FakeConnect
+        self, running: Kernel, connect: FakeConnect
     ) -> None:
         connect.play(TRACKS[1], PLAYLIST)
         connect.progress_ms = 60_000
-        await run(running, "media.control", command="previous")
+        await run(running, "media.player.control", command="previous")
         connect.play(TRACKS[0], PLAYLIST)
-        await run(running, "media.control", command="previous")
+        await run(running, "media.player.control", command="previous")
 
         assert [p for _, p, _ in connect.commands()] == [
             f"/me/player/seek?position_ms=0&device_id={PHONE_ID}",
@@ -438,21 +423,21 @@ class TestControls:
         assert connect.track == TRACKS[0]
 
     async def test_play_on_an_idle_phone_resumes_the_accounts_playback_there(
-        self, running: Hub, connect: FakeConnect
+        self, running: Kernel, connect: FakeConnect
     ) -> None:
-        await run(running, "media.control", command="play")
+        await run(running, "media.player.control", command="play")
 
         assert connect.commands() == [("PUT", f"/me/player/play?device_id={PHONE_ID}", None)]
 
-    async def test_seek_volume_and_mute(self, running: Hub, connect: FakeConnect) -> None:
+    async def test_seek_volume_and_mute(self, running: Kernel, connect: FakeConnect) -> None:
         connect.play(TRACKS[0])
 
-        await run(running, "media.seek", position=42)
+        await run(running, "media.player.seek", position=42)
         assert connect.progress_ms == 42_000
-        await run(running, "media.volume", level=30)
+        await run(running, "media.player.volume", level=30)
         assert (v := value(running)) is not None and v.volume == 30
-        await run(running, "media.volume", muted=True)
-        await run(running, "media.volume", muted=False)
+        await run(running, "media.player.volume", muted=True)
+        await run(running, "media.player.volume", muted=False)
 
         volumes = [p for _, p, _ in connect.commands() if "volume" in p]
         assert [p.split("&")[0] for p in volumes] == [
@@ -463,12 +448,12 @@ class TestControls:
         assert (v := value(running)) is not None and v.volume == 30
 
     async def test_shuffle_repeat_queue_and_activate(
-        self, running: Hub, connect: FakeConnect
+        self, running: Kernel, connect: FakeConnect
     ) -> None:
-        await run(running, "media.shuffle", GUEST, on=True)
-        await run(running, "media.repeat", mode="context")
-        await run(running, "spotify.add_to_queue", item=f"{LIB}:{PLAYLIST}|{TRACKS[0]}")
-        await run(running, "spotify.activate")
+        await run(running, "media.player.shuffle", GUEST, on=True)
+        await run(running, "media.player.repeat", mode="context")
+        await run(running, "spotify.player.add_to_queue", item=f"{LIB}:{PLAYLIST}|{TRACKS[0]}")
+        await run(running, "spotify.player.activate")
 
         assert connect.commands() == [
             ("PUT", f"/me/player/shuffle?state=true&device_id={PHONE_ID}", None),
@@ -479,42 +464,42 @@ class TestControls:
         assert connect.device == PHONE_ID
 
     async def test_shuffle_and_repeat_show_in_the_state_after_a_change(
-        self, running: Hub, connect: FakeConnect
+        self, running: Kernel, connect: FakeConnect
     ) -> None:
         connect.play(TRACKS[0], PLAYLIST)
 
-        await run(running, "media.shuffle", on=True)
+        await run(running, "media.player.shuffle", on=True)
         assert (v := value(running)) is not None and (v.shuffle, v.repeat) == (True, "off")
-        await run(running, "media.repeat", mode="context")
+        await run(running, "media.player.repeat", mode="context")
         assert (v := value(running)) is not None and (v.shuffle, v.repeat) == (True, "context")
 
     async def test_the_queue_lists_the_tracks_that_play_next_on_the_phone(
-        self, running: Hub, connect: FakeConnect
+        self, running: Kernel, connect: FakeConnect
     ) -> None:
         connect.play(TRACKS[1], PLAYLIST)
 
-        page = await running.operations.run("spotify.queue", {"player": PHONE}, GUEST)
+        page = await run(running, "spotify.player.queue", GUEST)
 
         assert isinstance(page, MediaPage)
         assert [i.id for i in page.items] == [f"{LIB}:{TRACKS[2]}", f"{LIB}:{TRACKS[0]}"]
 
     async def test_the_accounts_queue_is_not_the_phones_while_it_plays_elsewhere(
-        self, running: Hub, connect: FakeConnect
+        self, running: Kernel, connect: FakeConnect
     ) -> None:
         connect.play(TRACKS[1], PLAYLIST, device="dev-tv")
 
-        page = await running.operations.run("spotify.queue", {"player": PHONE}, OWNER)
+        page = await run(running, "spotify.player.queue")
 
         assert isinstance(page, MediaPage) and page.items == ()
         assert not [r for r in connect.requests if r.url.path == "/v1/me/player/queue"]
 
     async def test_a_phone_that_has_left_is_unavailable_and_goes_offline(
-        self, running: Hub, connect: FakeConnect
+        self, running: Kernel, connect: FakeConnect
     ) -> None:
         connect.devices = []
 
         with pytest.raises(ConnectionUnavailable, match="Spotify isn't running on Pixel 8"):
-            await run(running, "media.control", command="pause")
+            await run(running, "media.player.control", command="pause")
         assert status(running) == "offline"
         with pytest.raises(ConnectionUnavailable, match="Spotify isn't running on Pixel 8"):
-            await run(running, "media.play", item=f"{LIB}:{TRACKS[0]}")
+            await run(running, "media.player.play", item=f"{LIB}:{TRACKS[0]}")

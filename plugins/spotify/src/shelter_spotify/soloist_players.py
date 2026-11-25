@@ -9,12 +9,11 @@ import asyncio
 import os
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue
+from pydantic import JsonValue
 from shelter_core import ConnectionUnavailable
-from shelter_core.media import MediaItem, MediaPlayer, PlayerState, Repeat
+from shelter_media import MediaItem, Playback, PlayerState, Repeat
 
 from shelter_spotify.driver import (
-    LOCAL_ID,
     REPEATS,
     RESTART_AFTER,
     SEEK_SLACK_MS,
@@ -23,6 +22,7 @@ from shelter_spotify.driver import (
 )
 from shelter_spotify.items import Items, image_ref, in_context
 from shelter_spotify.models import Devices
+from shelter_spotify.settings import SoloistPlayer
 from shelter_spotify.soloist import SoloistClient
 from shelter_spotify.soloist_state import Item, SoloistState
 from shelter_spotify.webapi import WebApi
@@ -37,36 +37,12 @@ LAUNCH = 'exec "$0" "$@" --api-key "$' + KEY_ENV + '"'
 CONFIRM = 3.0  # seconds to wait for a Soloist's events to show a change
 QUICK_CONFIRM = 1.5
 SETTLE = 0.5  # Spotify takes a moment to list a device it was just told of
-SHOWN_STATES: dict[str, PlayerState] = {
+SHOWN_STATES: dict[str, Playback] = {
     "playing": "playing",
     "paused": "paused",
     "buffering": "buffering",
 }
 QUEUE = 50  # entries asked for; Soloist's own broadcasts carry 10
-
-
-class SoloistPlayer(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    id: str = Field(
-        pattern=LOCAL_ID,
-        description="Local ID: pc gives the player spotify.pc",
-        examples=["pc"],
-    )
-    name: str = Field(
-        min_length=1, max_length=64, description="Its name in Spotify", examples=["PC"]
-    )
-    data_dir: Path | None = Field(
-        default=None,
-        title="Data folder",
-        description="Where it keeps its login. Default: Soloist's own "
-        "(~/.local/share/soloist) for the first player, ~/.local/share/soloist-<id> after",
-    )
-    pipewire_device: str | None = Field(
-        default=None,
-        title="PipeWire node",
-        description="Where it plays. Default: the default output",
-    )
 
 
 def _xdg(variable: str, fallback: str) -> Path:
@@ -97,15 +73,15 @@ def unpaired(name: str) -> str:
     return f"pair it once: pick '{name}' in the Spotify app on your phone"
 
 
-def player_value(state: SoloistState, items: Items) -> MediaPlayer | None:
+def player_value(state: SoloistState, items: Items) -> PlayerState | None:
     """The player's value, or None while it cannot be used (not running, not paired)."""
     if not state.connected or state.logged_in is False:
         return None
     shown = SHOWN_STATES.get(state.status)
     if not state.is_active or shown is None or state.item is None:
-        return MediaPlayer(state="idle", volume=state.volume)
+        return PlayerState(state="idle", volume=state.volume)
     item = state.item
-    return MediaPlayer(
+    return PlayerState(
         state=shown,
         item=media_item(items, item, state.context),
         position=state.position_ms / 1000,

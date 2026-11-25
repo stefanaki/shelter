@@ -14,7 +14,7 @@ the Liked songs and Saved albums folders. Elsewhere it is None.
 
 import re
 
-from shelter_core.media import MediaItem, MediaKind
+from shelter_media import MediaItem, MediaKind
 
 from shelter_spotify.models import Album, Artist, Image, Named, Playlist, Track, User
 

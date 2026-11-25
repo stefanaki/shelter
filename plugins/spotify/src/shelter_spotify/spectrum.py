@@ -1,4 +1,4 @@
-"""A player's sound as a spectrum: frames of band levels for the `spectrum` topic (§5.4).
+"""A player's sound as a spectrum: frames of band levels for the `spectrum` topics (§4.5).
 
 The sound is 48 kHz stereo float32, as `PwRecord` asks PipeWire for it. A frame is 64 bands,
 log-spaced from 40 Hz to 16 kHz, each 0 to 255, made 30 times a second from the last 170 ms.

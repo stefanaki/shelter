@@ -8,7 +8,6 @@ else as `OperationFailed`.
 
 import asyncio
 import time
-import urllib.parse
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Literal
 
@@ -27,10 +26,16 @@ from shelter_spotify.models import ErrorAnswer, ErrorBody, Token
 
 API = "https://api.spotify.com/v1"
 ACCOUNTS = "https://accounts.spotify.com"
+AUTHORIZE_URL = f"{ACCOUNTS}/authorize"
 SCOPES = (
-    "user-read-playback-state user-modify-playback-state user-read-currently-playing "
-    "playlist-read-private playlist-read-collaborative user-library-read user-read-recently-played "
-    "user-library-modify"
+    "user-read-playback-state",
+    "user-modify-playback-state",
+    "user-read-currently-playing",
+    "playlist-read-private",
+    "playlist-read-collaborative",
+    "user-library-read",
+    "user-read-recently-played",
+    "user-library-modify",
 )
 TIMEOUT = 10.0
 # An access token is refreshed this long before Spotify says it expires.
@@ -39,19 +44,6 @@ NO_ACCOUNT = "no Spotify account connected: connect it in Settings"
 
 type Params = Mapping[str, str | int | None]
 type Method = Literal["GET", "PUT", "POST", "DELETE"]
-
-
-def authorize_url(client_id: str, redirect_uri: str, state: str, challenge: str) -> str:
-    query = {
-        "client_id": client_id,
-        "response_type": "code",
-        "redirect_uri": redirect_uri,
-        "code_challenge_method": "S256",
-        "code_challenge": challenge,
-        "state": state,
-        "scope": SCOPES,
-    }
-    return f"{ACCOUNTS}/authorize?{urllib.parse.urlencode(query)}"
 
 
 class WebApi:
@@ -91,7 +83,7 @@ class WebApi:
         """What the login lacks of `SCOPES`: it was granted before the plugin asked for more."""
         if self._granted is None or self._refresh is None:
             return ()
-        return tuple(s for s in SCOPES.split() if s not in self._granted)
+        return tuple(s for s in SCOPES if s not in self._granted)
 
     async def log_in(self, code: str, verifier: str, redirect_uri: str) -> None:
         """Exchange an authorization code for the account's tokens."""

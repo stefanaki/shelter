@@ -8,6 +8,7 @@ dependencies = [
     "numpy>=2.1",
     "pydantic>=2.9",
     "shelter-core",
+    "shelter-media",
     "websockets>=15",
 ]
 
@@ -20,6 +21,7 @@ dev = ["shelter"]
 
 [tool.uv.sources]
 shelter-core = { workspace = true }
+shelter-media = { workspace = true }
 shelter = { workspace = true }
 
 [build-system]

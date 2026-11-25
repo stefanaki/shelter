@@ -45,6 +45,7 @@ def test_every_shipped_plugin_is_installed() -> None:
         "lgtv",
         "news",
         "pipewire",
+        "spotify",
         "tapo",
         "weather",
     }
@@ -141,6 +142,12 @@ def slot_at(plugin_id: str, path: tuple[str, ...]) -> Slot:
         ("pipewire", ("outputs", "sink"), "Wired sink", None),
         ("pipewire", ("outputs", "bluetooth"), "Bluetooth address", None),
         ("pipewire", ("poll_seconds",), "Poll interval", "s"),
+        ("spotify", ("refresh_token",), "Spotify account", None),
+        ("spotify", ("players", "data_dir"), "Data folder", None),
+        ("spotify", ("players", "pipewire_device"), "PipeWire node", None),
+        ("spotify", ("soloist_binary",), "Soloist program", None),
+        ("spotify", ("other_devices",), "Show as players", None),
+        ("spotify", ("ignore",), "Ignored devices", None),
         ("tapo", ("username",), "Email", None),
         ("tapo", ("hosts",), "Addresses", None),
         ("tapo", ("poll_seconds",), "Poll interval", "s"),
@@ -202,6 +209,28 @@ def test_no_other_field_is_a_polling_interval() -> None:
         ("tapo", "rediscover_seconds"),
         ("weather", "poll_minutes"),
     }
+
+
+def test_spotify_groups_its_account_its_soloist_players_and_other_devices() -> None:
+    spotify = fields("spotify")
+    groups = {
+        name: (s.group.title, s.group.collapsed) if s.group else None for name, s in spotify.items()
+    }
+    token = spotify["refresh_token"].node
+
+    assert groups == {
+        "client_id": ("Account", False),
+        "refresh_token": ("Account", False),
+        "name": None,
+        "players": ("Soloist players", False),
+        "soloist_api_key": ("Soloist players", False),
+        "soloist_binary": ("Soloist players", False),
+        "other_devices": ("Other devices", False),
+        "ignore": ("Other devices", False),
+    }
+    assert isinstance(token, SecretNode)
+    assert token.managed
+    assert spotify["ignore"].placeholder == "Kitchen"
 
 
 def test_kubernetes_groups_its_cluster_and_its_monitoring() -> None:

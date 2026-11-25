@@ -1,4 +1,4 @@
-"""What the playback operations drive: a Soloist player over its socket (players.py) or
+"""What the playback operations drive: a Soloist player over its socket (soloist_players.py) or
 another Connect device through the Web API (web_players.py).
 
 Rules the same for both, such as "toggle" and "previous restarts the track", are the
@@ -8,10 +8,8 @@ operations'; a driver only sends a command and waits until the player shows it.
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
-from shelter_core.media import MediaItem, Repeat
+from shelter_media import MediaItem, Repeat
 
-LOCAL_ID = r"^[a-z][a-z0-9_]*$"
-CAPABILITIES = ("play", "pause", "seek", "volume", "next_previous")
 RESTART_AFTER = 3.0  # "previous" more than this far into a track restarts it
 SEEK_SLACK_MS = 3000  # a seek shows when the position is this close
 

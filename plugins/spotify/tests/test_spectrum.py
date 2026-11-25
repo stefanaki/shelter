@@ -7,8 +7,9 @@ import logging
 from collections.abc import AsyncGenerator, AsyncIterator, Callable, Mapping
 
 import numpy as np
+from core_doubles import Host
 from pydantic import JsonValue
-from shelter_core import Body, OperationFailed, Role
+from shelter_core import Body, Connection, OperationFailed, Role, Settings
 from shelter_spotify.spectrum import BANDS, FPS, HIGH_HZ, LOW_HZ, RATE, Spectrum
 from shelter_spotify.spectrum_feed import SpectrumFeed
 
@@ -120,10 +121,15 @@ class FakeRecorder:
 SINKS = {"spotify.pc": "alsa_output.usb-dac", "spotify.desk": None}
 
 
+class Account(Connection[Settings]):
+    async def start(self) -> None: ...
+
+
 @contextlib.asynccontextmanager
 async def feeding(recorder: FakeRecorder) -> AsyncGenerator[SpectrumFeed]:
+    connection = Account(Host(Settings(), id="spotify"))
     feed = SpectrumFeed(
-        "spotify", SINKS, recorder, logging.getLogger("spectrum"), retry_seconds=0.01
+        connection, SINKS, recorder, logging.getLogger("spectrum"), retry_seconds=0.01
     )
     task = asyncio.create_task(feed.run())
     try:

@@ -11,10 +11,10 @@ import re
 from collections.abc import Sequence
 
 from shelter_core import InvalidArguments
-from shelter_core.media import MediaDetail, MediaItem, MediaSection
+from shelter_media import MediaDetail, MediaItem, MediaSection
 
 from shelter_spotify.items import URI, in_context, track_uri, uri_id
-from shelter_spotify.library import SEARCH_PAGE, Library
+from shelter_spotify.library import SEARCH_PAGE, AccountLibrary
 from shelter_spotify.models import Album, Artist, FullAlbum, Named, Playlist, SearchResult, Track
 
 TAG = re.compile(r"<[^>]*>")
@@ -22,7 +22,7 @@ TAG = re.compile(r"<[^>]*>")
 PLAYLIST_FIELDS = "uri,name,description,images,owner(id,display_name),collaborative"
 
 
-async def detail(library: Library, native: str) -> MediaDetail:
+async def detail(library: AccountLibrary, native: str) -> MediaDetail:
     """The detail of an album, a playlist, an artist or a track (also one in a context)."""
     found = URI.match(track_uri(native))
     if found is None:
@@ -39,7 +39,7 @@ async def detail(library: Library, native: str) -> MediaDetail:
             return await _track(library, native, spotify_id)
 
 
-async def _album(library: Library, spotify_id: str) -> MediaDetail:
+async def _album(library: AccountLibrary, spotify_id: str) -> MediaDetail:
     album = await library.api.get(FullAlbum, f"/albums/{spotify_id}")
     tracks = album.tracks.items if album.tracks else []
     # An album's tracks come without the album, so without its cover.
@@ -62,7 +62,7 @@ async def _album(library: Library, spotify_id: str) -> MediaDetail:
     )
 
 
-async def _playlist(library: Library, native: str, spotify_id: str) -> MediaDetail:
+async def _playlist(library: AccountLibrary, native: str, spotify_id: str) -> MediaDetail:
     me, playlist = await asyncio.gather(
         library.me(),
         library.api.get(Playlist, f"/playlists/{spotify_id}", {"fields": PLAYLIST_FIELDS}),
@@ -79,7 +79,7 @@ async def _playlist(library: Library, native: str, spotify_id: str) -> MediaDeta
     )
 
 
-async def _artist(library: Library, spotify_id: str) -> MediaDetail:
+async def _artist(library: AccountLibrary, spotify_id: str) -> MediaDetail:
     artist = await library.api.get(Artist, f"/artists/{spotify_id}")
     # gather, not a TaskGroup: the first error is raised as it is, for its wire code.
     (albums, _), popular = await asyncio.gather(
@@ -97,7 +97,7 @@ async def _artist(library: Library, spotify_id: str) -> MediaDetail:
     )
 
 
-async def _popular(library: Library, artist: Artist) -> list[MediaItem]:
+async def _popular(library: AccountLibrary, artist: Artist) -> list[MediaItem]:
     name = artist.name.replace('"', "")
     if not name:
         return []
@@ -108,7 +108,7 @@ async def _popular(library: Library, artist: Artist) -> list[MediaItem]:
     return [library.items.track(t) for t in by_artist]
 
 
-async def _track(library: Library, native: str, spotify_id: str) -> MediaDetail:
+async def _track(library: AccountLibrary, native: str, spotify_id: str) -> MediaDetail:
     track = await library.api.get(Track, f"/tracks/{spotify_id}")
     album = [library.items.album(track.album)] if track.album else []
     item, *marked = await library.with_saved([library.items.track(track, native), *album])
@@ -124,7 +124,7 @@ async def _track(library: Library, native: str, spotify_id: str) -> MediaDetail:
     )
 
 
-def _artists(library: Library, named: list[Named] | None) -> list[MediaItem]:
+def _artists(library: AccountLibrary, named: list[Named] | None) -> list[MediaItem]:
     return [
         library.items.artist(Artist(uri=n.uri, name=n.name))
         for n in named or ()

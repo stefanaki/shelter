@@ -4,10 +4,26 @@ has saved."""
 import asyncio
 from collections.abc import Sequence
 
-from shelter_core import InvalidArguments, NotFound, OperationFailed
-from shelter_core.media import MediaItem, MediaKind, MediaPage, MediaSection
+import httpx
+from shelter_core import (
+    InvalidArguments,
+    NotFound,
+    OperationFailed,
+    OperationTimeout,
+    describe_error,
+)
+from shelter_media import Image, MediaItem, MediaKind, MediaPage, MediaSection
 
-from shelter_spotify.items import FOLDERS, URI, Items, in_context, liked_context, track_uri, uri_id
+from shelter_spotify.items import (
+    FOLDERS,
+    IMAGE_REF,
+    URI,
+    Items,
+    in_context,
+    liked_context,
+    track_uri,
+    uri_id,
+)
 from shelter_spotify.models import (
     Album,
     Contains,
@@ -31,13 +47,17 @@ SAVABLE = ("spotify:track:", "spotify:album:")
 SAVE_SCOPE = "user-library-modify"
 # What a search finds, by kind, as the Web API's types.
 SEARCH_TYPES: tuple[MediaKind, ...] = ("artist", "album", "playlist", "track")
+IMAGES = "https://i.scdn.co/image"
+IMAGE_TIMEOUT = 10.0
 
 
-class Library:
-    """One account's library as the pages of one `media_source` entity."""
+class AccountLibrary:
+    """One account's library as the pages of one library entity, `source`. `http` fetches
+    its artwork, which needs no login."""
 
-    def __init__(self, api: WebApi, source: str, title: str) -> None:
+    def __init__(self, api: WebApi, http: httpx.AsyncClient, source: str, title: str) -> None:
         self.api = api
+        self._http = http
         self.items = Items(source)
         self._source = source
         self._title = title
@@ -208,6 +228,31 @@ class Library:
                 "the Spotify account was connected before saving was possible: connect it again"
             )
         await self.api.send("PUT" if saved else "DELETE", "/me/library", {"uris": uri})
+
+    # -- artwork --
+
+    async def image(self, ref: str) -> Image:
+        """The artwork `ref`. Spotify has a few fixed sizes; the items name the one near a
+        cover's."""
+        if not IMAGE_REF.match(ref):
+            raise NotFound(f"no image {ref!r}")
+        try:
+            async with asyncio.timeout(IMAGE_TIMEOUT):
+                response = await self._http.get(f"{IMAGES}/{ref}")
+        except TimeoutError:
+            raise OperationTimeout(
+                f"Spotify's images did not answer in {IMAGE_TIMEOUT:g} s"
+            ) from None
+        except httpx.HTTPError as err:
+            raise OperationFailed(
+                f"Spotify's images cannot be reached: {describe_error(err)}"
+            ) from err
+        if response.status_code == 404:
+            raise NotFound(f"no image {ref!r}")
+        if not response.is_success:
+            raise OperationFailed(f"Spotify's images answered {response.status_code}")
+        content_type = response.headers.get("content-type", "image/jpeg").split(";")[0].strip()
+        return Image(response.content, content_type)
 
     def _uri(self, item: MediaItem) -> str:
         return track_uri(item.id.removeprefix(f"{self._source}:"))

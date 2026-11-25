@@ -8,15 +8,16 @@ not list the device, its player is offline.
 import math
 import re
 import time
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 
 from pydantic import JsonValue, TypeAdapter, ValidationError
-from shelter_core import Entities, Store
-from shelter_core.media import MediaPlayer
+from shelter_core import Store
+from shelter_media import PlayerState
 
-from shelter_spotify.driver import CAPABILITIES, LOCAL_ID, REPEATS
+from shelter_spotify.driver import REPEATS
 from shelter_spotify.items import Items, in_context
 from shelter_spotify.models import Device, Devices, Playback
+from shelter_spotify.settings import LOCAL_ID
 from shelter_spotify.webapi import WebApi
 
 POLL = 5.0  # seconds: what plays, while it plays on a web player
@@ -24,6 +25,11 @@ DEVICES_POLL = 15.0  # the device list, while a web player is listed
 IDLE_POLL = 30.0  # the device list, while none is
 STORE_KEY = "web_players"
 _KNOWN = TypeAdapter(dict[str, str])
+
+# A new player, by its local id and its device's name.
+type Added = Callable[[str, str], None]
+# A player's state; None while Spotify does not list its device.
+type Shown = Callable[[str, PlayerState | None], None]
 
 
 def _local_id(name: str, taken: Iterable[str]) -> str:
@@ -38,28 +44,31 @@ def _local_id(name: str, taken: Iterable[str]) -> str:
 
 
 class WebPlayers:
-    """The connection's web players. `reserved` are local ids they may not take (the
-    library, the Soloists); `not_web` are device names that are never web players."""
+    """The connection's web players. `added` hears of each player once, before its first
+    state; `shown` of each state. `reserved` are local ids they may not take (the library,
+    the Soloists); `not_web` are device names that are never web players."""
 
     def __init__(
         self,
         api: WebApi,
-        entities: Entities,
         store: Store,
         items: Items,
         *,
+        added: Added,
+        shown: Shown,
         reserved: Iterable[str],
         not_web: Iterable[str],
     ) -> None:
         self._api = api
-        self._entities = entities
         self._store = store
+        self._added = added
+        self._shown_to = shown
         self._items = items
         self._reserved = set(reserved)
         self._not_web = {n.casefold() for n in not_web}
         self._names: dict[str, str] = {}  # local id: its device's name
         self._listed: dict[str, Device] = {}  # local id: its device as last listed
-        self._shown: dict[str, MediaPlayer] = {}
+        self._shown: dict[str, PlayerState] = {}
         self._playing_on: str | None = None
         self._last_devices = -math.inf
 
@@ -84,13 +93,6 @@ class WebPlayers:
 
     async def forget(self) -> None:
         await self._store.delete(STORE_KEY)
-
-    def local_ids(self) -> list[str]:
-        return list(self._names)
-
-    def name(self, local_id: str) -> str | None:
-        """Its device's name, if it is a web player."""
-        return self._names.get(local_id)
 
     def device_id(self, local_id: str) -> str | None:
         """Its Spotify device id while Spotify lists it."""
@@ -131,7 +133,7 @@ class WebPlayers:
             device = seen.get(local_id)
             if device is None:
                 self._shown.pop(local_id, None)
-                self._entities[local_id].offline()
+                self._shown_to(local_id, None)
             else:
                 self._show_device(local_id, device, playback)
 
@@ -146,7 +148,7 @@ class WebPlayers:
         left = self._playing_on
         self._playing_on = None
         if left is not None and left != on and left in self._listed:
-            self._show(left, MediaPlayer(state="idle", volume=self.volume(left)))
+            self._show(left, PlayerState(state="idle", volume=self.volume(left)))
         if on is not None and current is not None:
             self._show_device(on, current, playback)
         return playback
@@ -158,12 +160,12 @@ class WebPlayers:
             or playback.device is None
             or playback.device.id != device.id
         ):
-            self._show(local_id, MediaPlayer(state="idle", volume=device.volume_percent))
+            self._show(local_id, PlayerState(state="idle", volume=device.volume_percent))
             return
         track = playback.item
         context = playback.context.uri if playback.context else None
         item = self._items.track(track, in_context(context, track.uri))
-        value = MediaPlayer(
+        value = PlayerState(
             state="playing" if playback.is_playing else "paused",
             item=item,
             position=(playback.progress_ms or 0) / 1000,
@@ -182,9 +184,9 @@ class WebPlayers:
         self._show(local_id, value)
         self._playing_on = local_id
 
-    def _show(self, local_id: str, value: MediaPlayer) -> None:
+    def _show(self, local_id: str, value: PlayerState) -> None:
         self._shown[local_id] = value
-        self._entities[local_id].set(value)
+        self._shown_to(local_id, value)
 
     async def _player_for(self, name: str) -> str:
         """The local id of the player for a device of this name; a new one if none."""
@@ -198,9 +200,7 @@ class WebPlayers:
 
     def _add(self, local_id: str, name: str) -> None:
         self._names[local_id] = name
-        self._entities.add(
-            local_id, MediaPlayer, name, capabilities=CAPABILITIES, guests=True
-        ).offline()
+        self._added(local_id, name)
 
     async def _save(self, names: dict[str, str]) -> None:
         value: dict[str, JsonValue] = dict(names)

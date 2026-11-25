@@ -1,12 +1,19 @@
-"""The `<connection>.spectrum` topics (§5.4): each Soloist player's sound as band frames,
-recorded only while someone watches it."""
+"""The `<connection>.spectrum` topics (architecture §4.5): each Soloist player's sound as
+band frames, recorded only while someone watches it."""
 
 import asyncio
 import logging
 from collections.abc import Mapping
 
 from pydantic import JsonValue
-from shelter_core import ChannelClient, ShelterError, Topics, describe_error
+from shelter_core import (
+    ChannelClient,
+    Connection,
+    Settings,
+    ShelterError,
+    Topics,
+    describe_error,
+)
 
 from shelter_spotify.recorder import Recorder
 from shelter_spotify.spectrum import Spectrum
@@ -15,12 +22,12 @@ RETRY_SECONDS = 5.0
 
 
 class SpectrumFeed:
-    """`sinks` maps each Soloist player's entity id to the PipeWire sink it plays to (None:
-    the default output). Those ids are the topics."""
+    """The channel `spectrum` of `connection`. `sinks` maps each Soloist player's entity id
+    to the PipeWire sink it plays to (None: the default output). Those ids are the topics."""
 
     def __init__(
         self,
-        connection: str,
+        connection: Connection[Settings],
         sinks: Mapping[str, str | None],
         recorder: Recorder,
         log: logging.Logger,
@@ -32,7 +39,7 @@ class SpectrumFeed:
         self._log = log
         self._retry = retry_seconds
         self._changed = asyncio.Event()
-        self.topics = Topics(f"{connection}.spectrum", self._watch_changed, allowed=self._is_player)
+        self.topics = Topics(connection, "spectrum", self._watch_changed, allowed=self._is_player)
 
     async def run(self) -> None:
         """Record each watched player until cancelled."""
