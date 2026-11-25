@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from shelter_core import InvalidArguments
-from shelter_core.media import MediaItem, MediaKind
+from shelter_media import MediaItem, MediaKind
 
 from shelter_jellyfin.dto import Item
 

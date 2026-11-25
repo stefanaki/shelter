@@ -1,9 +1,10 @@
 [project]
 name = "shelter-media-plugin"
 version = "0.1.0"
-description = "Shelter plugin: media through the hub, its artwork and stream bytes"
+description = "Shelter plugin: media through the hub, its artwork, stream bytes and live pictures"
 requires-python = ">=3.12"
 dependencies = [
+    "httpx>=0.28.1",
     "shelter-core",
     "shelter-media",
 ]

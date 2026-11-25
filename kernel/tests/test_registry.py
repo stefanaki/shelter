@@ -395,6 +395,20 @@ class TestRestore:
         assert registry.entity("hello.desk") is None
         assert changes == [StateChanged("hello.desk", None, restored)]
 
+    def test_a_restored_entity_its_connection_did_not_add_is_offline_once_it_stopped(
+        self, registry: Registry, changes: list[Change], clock: Clock
+    ) -> None:
+        registry.restore(lamp_record("hello.desk"), LampState(on=True), at=50.0)
+        clock.now = 200.0
+
+        registry.stopped("hello")
+
+        desk = registry.state("hello.desk")
+        assert desk is not None
+        assert (desk.value, desk.status, desk.at) == (LampState(on=True), "offline", 200.0)
+        assert [e.id for e in registry.entities()] == ["hello.desk"]
+        assert isinstance(changes[-1], StateChanged) and changes[-1].new == desk
+
     def test_restore_fills_only_an_unknown_entity(self, registry: Registry) -> None:
         registry.add("hello", Lamp("desk"))
         registry.restore(lamp_record("hello.desk"), LampState(on=True), at=50.0)

@@ -1,7 +1,7 @@
 """A Jellyfin `DeviceProfile` from a player's `PlayerProfile`."""
 
 from pydantic import JsonValue
-from shelter_core.media import PlayerProfile
+from shelter_media import PlayerProfile
 
 # Subtitle formats that are pictures: they cannot become WebVTT and are burned into a transcode.
 IMAGE_SUBTITLES = ("dvdsub", "pgssub", "dvbsub", "xsub", "vobsub")

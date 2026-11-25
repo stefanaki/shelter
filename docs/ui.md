@@ -729,7 +729,7 @@ The pages read the media interfaces (architecture §6) and the plugins' own oper
 | Shuffle and repeat state | `PlayerState.shuffle` and `PlayerState.repeat` (null: not supported); set through `media.player.shuffle(on)` and `media.player.repeat(mode)` | `Player` |
 | Spotify queue | `spotify.player.queue → MediaPage` | Spotify plugin (slice 36a) |
 | Save to library | `spotify.library.save(item, saved)`; `MediaItem.saved` (null: not supported) | Spotify plugin (slice 36a), media value |
-| Watched state | `jellyfin.set_played(item, played)` | Jellyfin plugin (slice 35) |
+| Watched state | `jellyfin.library.set_played(item, played)` | Jellyfin plugin (slice 35) |
 
 Playing somewhere else already exists: Spotify's Connect devices and the TV screens are
 `media.player` entities, and `spotify.player.activate` moves playback. A web client is a screen
