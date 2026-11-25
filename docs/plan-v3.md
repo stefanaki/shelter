@@ -105,7 +105,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 33a | Media: the SDK members the screen needs | M | done (466e236) |
 | 33b | Media: the screen on a TV | L | done (992eebc) |
 | 33c | Media: the screen in a web client | M | done (788cfa7) |
-| 34a | Media: the player and the mini-player in the shell | L | todo |
+| 34a | Media: the player and the mini-player in the shell | L | done (2ff739c) |
 | 34b | Media: the TV app | L | todo |
 | 34c | Media: typegen of the media connection's operations and the screen's messages | M | todo |
 | 35a | Jellyfin: the library | M | done (50bd701) |
@@ -1265,9 +1265,11 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `web/package.json` (in git at `067d9da`) had and slice 16a left out.
 - **Done when:** the player tests and the e2e spec pass.
 - **From 16b:** the frame's `center` (the header's pill from `md`) and `footer` (the dock
-  above the tab bar) return with `MiniPlayer`, both hidden in the chat, and `WebPlayer` in
-  `MobileApp` (v2's `web/src/mobile/App.tsx` and `Frame.tsx`, in git at `c676429`), with
-  the mini-player cases of v2's `Shell.test.tsx`.
+  above the tab bar) return with `MiniPlayer`, both hidden in the chat, and `WebPlayer`
+  (v2's `web/src/mobile/App.tsx` and `Frame.tsx`, in git at `c676429`), with the
+  mini-player cases of v2's `Shell.test.tsx`. v2 drew `WebPlayer` in `MobileApp`; it sits in
+  `Shell` inside `ForMedia` now, as a live picture needs the media connection and the player
+  needs `ownPlayer`.
 - **From 16c:** the fake hub's `webPlayer` option returns (v2's `web/e2e/hub.ts`, in git at
   `e7a791c`): this client's player entity, the `media.screen` channel's player and film, and
   `screen.watch`, with the `spotify.pc` player the mini-player shows: the one of

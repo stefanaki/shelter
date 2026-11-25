@@ -49,6 +49,44 @@ describe("ScreenClient", () => {
     expect(sent.at(-1)).toEqual({ type: "channel", channel: "media_2.screen", profile: "browser", kind: "web" });
   });
 
+  it("opens the channel again when the same media connection starts again", () => {
+    client.setConnection(null);
+    expect(sent).toEqual([]);
+    client.setConnection(MEDIA);
+    expect(sent).toEqual([OPEN]);
+  });
+
+  it("ends what plays, with no report, when the media connection stops or changes", () => {
+    client.hubMessage(req(1, "play", { stream: STREAM }));
+    const { v } = fakeVideo();
+    client.attach(v);
+    v.paused = false;
+    client.started();
+    sent = [];
+    client.setConnection(null);
+    expect(state().playing).toBeNull();
+    expect(v.paused).toBe(true);
+    expect(sent).toEqual([]);
+
+    client.setConnection(MEDIA);
+    client.hubMessage(req(2, "play", { stream: STREAM }));
+    sent = [];
+    client.setConnection("media_2");
+    expect(state().playing).toBeNull();
+    expect(sent).toEqual([{ type: "channel", channel: "media_2.screen", profile: "browser", kind: "web" }]);
+  });
+
+  it("keeps playing through a socket drop", () => {
+    client.hubMessage(req(1, "play", { stream: STREAM }));
+    const { v } = fakeVideo();
+    client.attach(v);
+    v.paused = false;
+    client.started();
+    client.disconnected();
+    expect(state().playing?.stream).toEqual(STREAM);
+    expect(v.paused).toBe(false);
+  });
+
   it("finds the media connection that runs", () => {
     expect(mediaConnection([connection("media", { status: "starting" }), connection("media_2"), connection("tapo")])).toBe("media_2");
     expect(mediaConnection([connection("tapo")])).toBeNull();

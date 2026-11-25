@@ -2,7 +2,8 @@
 // and a `state` per entity, and answers calls and channels; the fixture's and the gallery's
 // UIs come from `fixture.ts` and `gallery.ts`, the repository's plugins' UIs from their builds
 // (`plugins.ts`), the agent connection's channel and operations from `agent.ts`, this client's
-// screen from `player.ts` and the kernel operations' results from `admin.ts`; other /api requests fail as a hub without data would.
+// screen from `player.ts` and the kernel operations' results from `admin.ts`; other /api
+// requests fail as a hub without data would.
 import type { Page, WebSocketRoute } from "@playwright/test";
 import type { CallMessage, ChannelMessage, ClientMessage, ConnectionOut, HubMessage, JsonValue, PairStartOut, PendingOut, Role } from "../sdk/src/wire.gen";
 import { answerAdmin, CLIENT, NOW } from "./admin";

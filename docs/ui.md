@@ -378,13 +378,12 @@ desktop / tablet (md and up)                 phone
   also shows push notifications.
   The shell registers it on a secure origin.
 - **Mini-player:** shown while a media connection runs and any player the client sees is
-  playing or paused: art, title,
-  where it plays, play/pause, and a switcher when several play. Hidden in the chat. On the
-  phone it is a line above the tab bar that opens that player's detail. From `md` it is a
-  pill in the middle of the header; the two sides of the header grow alike, so it stays
-  centred while the actions fit. The pill opens the same detail body (`EntityDetail`, whose
-  `close` closes the popover) in a Popover under it, capped to the space below, which
-  scrolls.
+  playing or paused: art, title, where it plays, play/pause, and a switcher when several
+  play. Hidden in the chat. On the phone it is a line above the tab bar that opens that
+  player's detail. From `md` it is a pill in the middle of the header; the two sides of the
+  header grow alike, so it stays centred while the actions fit. The pill opens the same
+  detail body (`EntityDetail`, whose `close` closes the popover) in a Popover under it,
+  capped to the space below, which scrolls.
 - **Command palette:** ⌘K (Ctrl K), or the header's search button: an icon on the phone,
   a search field look with the shortcut from `md`. shadcn Command over pages, entities
   (opens the detail, with the icon of the entry that draws it), scenes (runs them) and
