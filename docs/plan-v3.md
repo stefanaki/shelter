@@ -639,7 +639,7 @@ count will grow, as v2's did.
   an entity" here (the palette is 16b's), opened from Home, and the rest in 34;
   `settings` in 17; `automations` in 20; `chat` in 23; `cluster` in 25; `news` and
   `news.ts` in 26; `media` and `gallery.ts` in 28; `jellyfin`, `jellyfin.ts` and
-  `film.webm` in 35; `spotify` and `spotify.ts` in 36. v2's `cards.spec.ts` drew the
+  `film.webm` in 35b; `spotify` and `spotify.ts` in 36. v2's `cards.spec.ts` drew the
   plugins' cards; here it draws the fixture UI's at each size, and each plugin's cases
   return with its slice. `gallery.ts` shows how to write a UI module against the shell's
   shared modules, as the fixture UI is.
@@ -1166,9 +1166,12 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   so `stream`, and the `stream/` route's `relay`, now give up after 10 s where v2 waited
   30 s. Decide how a source's slow start gets its 30 s back, and update
   `STREAM_TIMEOUT` in `plugins/media/src/shelter_media_plugin/connection.py` with it.
-- **From 35a:** Jellyfin waits up to 15 s (`shelter_jellyfin.server.TIMEOUT`) for
-  `PlaybackInfo` in `stream` and for a relayed URL's first answer, longer than the proxy's
-  10 s. The 30 s decided here covers both.
+- **From 35a:** Jellyfin bounds each request at 15 s (`shelter_jellyfin.server.TIMEOUT`),
+  and a request that gets 401 logs in again and is sent once more, each step up to 15 s.
+  `stream` makes up to three requests in a row (the item, `PlaybackInfo`, and `PlaybackInfo`
+  again to burn in a picture subtitle): 45 s, or 135 s at worst with a login before each
+  retry. `relay` opens the URL (45 s at worst the same way), then reads a playlist (15 s).
+  33 bounds the whole `stream` call and the whole `relay` call, not each request.
 - **From 31:** an entity class defined in the media plugin passes `package="media"`, so its
   type id is `media.*`, not `media_plugin.*` (the module is `shelter_media_plugin`).
 - **From 31:** give the media interfaces' type parameters a default
