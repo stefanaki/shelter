@@ -12,7 +12,7 @@ from shelter_core import (
     OperationTimeout,
     describe_error,
 )
-from shelter_core.media import MediaSort
+from shelter_media import MediaSort
 
 from shelter_jellyfin.dto import Dto, Item, ItemPage, PlaybackInfo, SystemInfo
 

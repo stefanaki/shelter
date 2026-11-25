@@ -41,6 +41,7 @@ def test_every_shipped_plugin_is_installed() -> None:
     assert {p.id for p in PLUGINS} >= {
         "agent",
         "automation",
+        "jellyfin",
         "k8s",
         "lgtv",
         "news",
@@ -127,6 +128,7 @@ def slot_at(plugin_id: str, path: tuple[str, ...]) -> Slot:
 @pytest.mark.parametrize(
     ("plugin_id", "path", "label", "unit"),
     [
+        ("jellyfin", ("url",), "Server URL", None),
         ("k8s", ("server",), "API server", None),
         ("k8s", ("ca_cert",), "CA certificate", None),
         ("k8s", ("ignore_alerts",), "Ignored alerts", None),

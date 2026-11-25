@@ -1,34 +1,37 @@
-"""The jellyfin plugin in a real hub, against a double of the Jellyfin HTTP API."""
+"""The jellyfin plugin in a real hub, against a double of the Jellyfin HTTP API. The media
+plugin calls `stream`, `relay`, `image` and `progress` through a proxy; the tests do too."""
 
 import asyncio
 import json
 import re
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import httpx
 import pytest
-from live import NOTES, serve, synced
-from pydantic import JsonValue
-from shelter.caller import Caller
-from shelter.config import Config, Paths
-from shelter.connections import ConnectionInfo
+from assembled import hub_paths, make_hub
+from pydantic import JsonValue, TypeAdapter
 from shelter.discovery import installed
 from shelter.hub import Hub
-from shelter.uis import find_ui
-from shelter_core import InvalidArguments, NotFound, PermissionDenied, Ref
-from shelter_core.media import (
+from shelter.operations.proxies import Proxies
+from shelter.supervisor import ConnectionInfo
+from shelter_core import Caller, InvalidArguments, NotFound, PermissionDenied
+from shelter_jellyfin import PLUGIN
+from shelter_jellyfin import progress as progress_module
+from shelter_jellyfin.connection import WARM_TIMEOUT
+from shelter_media import (
+    Library,
+    LibraryFeatures,
+    LibraryState,
     MediaDetail,
     MediaPage,
     MediaSection,
-    MediaSource,
     PlayerProfile,
     PlayState,
     StreamRequest,
+    UrlStream,
 )
-from shelter_jellyfin import PLUGIN, WARM_TIMEOUT, Jellyfin
-from shelter_jellyfin import progress as progress_module
 
 WAIT = 5.0
 OWNER = Caller("owner", "phone")
@@ -36,7 +39,6 @@ GUEST = Caller("guest", "guest phone")
 URL = "http://jellyfin.test:8096"
 SETTINGS: dict[str, JsonValue] = {"url": URL, "password": "secret"}
 LIB = "jellyfin.library"
-HUB = f"/api/media/{LIB}/stream"
 USER = "0" * 32
 MOVIES, SHOWS = "1" * 32, "2" * 32
 SERIES, SEASON, EPISODE = "3" * 32, "4" * 32, "5" * 32
@@ -45,6 +47,9 @@ SEASON2, EPISODE2, BOXSET, ACTOR = "8" * 32, "9" * 32, "a" * 32, "b" * 32
 PROFILE = PlayerProfile(
     name="webOS", containers=("mp4", "mkv"), video_codecs=("h264",), audio_codecs=("aac",)
 )
+# A proxy's type: the interface is generic in its state model, and a proxy's is any of it.
+LIBRARY: type[Library[LibraryState]] = Library
+SECTIONS = TypeAdapter(tuple[MediaSection, ...])
 
 type Json = dict[str, Any]
 
@@ -306,57 +311,61 @@ def server() -> FakeJellyfin:
 
 @pytest.fixture
 async def hub(tmp_path: Path, server: FakeJellyfin) -> AsyncIterator[Hub]:
-    paths = Paths(tmp_path / "config", tmp_path / "data", tmp_path / "run")
-    hub = Hub(config=Config(), paths=paths, plugins=[PLUGIN], transport=httpx.MockTransport(server))
+    hub = make_hub(hub_paths(tmp_path), [PLUGIN], transport=httpx.MockTransport(server))
     async with hub.running():
         yield hub
 
 
 async def settled(hub: Hub) -> ConnectionInfo:
     async with asyncio.timeout(WAIT):
-        while (info := await hub.connections.get("jellyfin")).status == "starting":  # noqa: ASYNC110
+        while (info := await hub.supervisor.get("jellyfin")).status == "starting":  # noqa: ASYNC110
             await asyncio.sleep(0.01)
     return info
 
 
 @pytest.fixture
 async def running(hub: Hub) -> Hub:
-    await hub.connections.add("jellyfin", SETTINGS)
+    await hub.supervisor.add("jellyfin", SETTINGS)
     info = await settled(hub)
     assert info.status == "running", info.problem
     return hub
 
 
+async def call(hub: Hub, op: str, caller: Caller = OWNER, **args: JsonValue) -> object:
+    return await hub.supervisor.operations.call(LIB, op, args, caller)
+
+
 async def browse(hub: Hub, caller: Caller = OWNER, **args: JsonValue) -> MediaPage:
-    page = await hub.operations.run("media.browse", {"source": LIB, **args}, caller)
+    page = await call(hub, "media.library.browse", caller, **args)
     assert isinstance(page, MediaPage)
     return page
 
 
 async def search(hub: Hub, caller: Caller = OWNER, **args: JsonValue) -> MediaPage:
-    page = await hub.operations.run("media.search", {"source": LIB, **args}, caller)
+    page = await call(hub, "media.library.search", caller, **args)
     assert isinstance(page, MediaPage)
     return page
 
 
 async def home(hub: Hub, caller: Caller = OWNER) -> list[MediaSection]:
-    shelves = await hub.operations.run("media.home", {"source": LIB}, caller)
-    assert isinstance(shelves, tuple)
-    found = list(cast(tuple[object, ...], shelves))
-    assert all(isinstance(s, MediaSection) for s in found)
-    return cast(list[MediaSection], found)
+    return list(SECTIONS.validate_python(await call(hub, "media.library.home", caller)))
 
 
 async def detail(hub: Hub, item: str, caller: Caller = OWNER) -> MediaDetail:
-    found = await hub.operations.run("media.detail", {"source": LIB, "item": item}, caller)
+    found = await call(hub, "media.library.detail", caller, item=item)
     assert isinstance(found, MediaDetail)
     return found
 
 
-def connection(hub: Hub) -> tuple[Ref[MediaSource], Jellyfin]:
-    entity, instance = hub.operations.target(LIB)
-    assert isinstance(instance, Jellyfin)
-    return Ref(entity), instance
+def library(hub: Hub) -> Library[LibraryState]:
+    """The library as the media plugin reaches it."""
+    return Proxies(hub.registry).get(LIBRARY, LIB)
+
+
+async def stream_of(hub: Hub, request: StreamRequest) -> UrlStream:
+    found = await library(hub).stream(request)
+    assert isinstance(found, UrlStream)
+    return found
 
 
 async def eventually(check: Callable[[], bool]) -> None:
@@ -366,19 +375,22 @@ async def eventually(check: Callable[[], bool]) -> None:
 
 
 class TestStart:
-    async def test_the_library_is_a_media_source_everyone_at_home_sees(self, running: Hub) -> None:
-        state = running.state.get(LIB)
+    async def test_the_library_is_a_media_library_everyone_at_home_sees(self, running: Hub) -> None:
+        state = running.registry.state(LIB)
         assert state is not None
-        assert state.value == MediaSource(server="Den (Jellyfin 10.10.3)")
-        entity, _ = running.operations.target(LIB)
-        assert (entity.name, entity.guests) == ("Jellyfin", True)
-        assert entity.capabilities == {"browse", "search", "stream"}
+        assert state.value == LibraryState(
+            server="Den (Jellyfin 10.10.3)", features=LibraryFeatures(streams=True)
+        )
+        info = running.registry.info(LIB)
+        assert info is not None
+        assert (info.name, info.guests) == ("Jellyfin", True)
+        assert info.types == ("jellyfin.library", "media.library", "media.stream_source")
 
     async def test_the_hub_keeps_one_device_id_across_restarts(
         self, running: Hub, server: FakeJellyfin
     ) -> None:
-        await running.connections.set_enabled("jellyfin", False)
-        await running.connections.set_enabled("jellyfin", True)
+        await running.supervisor.set_enabled("jellyfin", False)
+        await running.supervisor.set_enabled("jellyfin", True)
         assert (await settled(running)).status == "running"
 
         logins = [r for r in server.requests if r.url.path == "/Users/AuthenticateByName"]
@@ -391,7 +403,7 @@ class TestStart:
         self, hub: Hub, server: FakeJellyfin
     ) -> None:
         server.password = "other"
-        await hub.connections.add("jellyfin", SETTINGS)
+        await hub.supervisor.add("jellyfin", SETTINGS)
 
         info = await settled(hub)
         assert info.status == "error"
@@ -402,31 +414,12 @@ class TestStart:
         self, hub: Hub, server: FakeJellyfin
     ) -> None:
         server.down = True
-        await hub.connections.add("jellyfin", SETTINGS)
+        await hub.supervisor.add("jellyfin", SETTINGS)
 
         info = await settled(hub)
         assert info.status == "error"
         assert info.problem is not None
         assert "Jellyfin cannot be reached" in info.problem
-
-
-async def test_the_library_page_reaches_a_guest_with_the_library(
-    tmp_path: Path, server: FakeJellyfin
-) -> None:
-    async with serve(tmp_path, [NOTES, PLUGIN], transport=httpx.MockTransport(server)) as live:
-        await live.hub.connections.add("jellyfin", SETTINGS)
-        assert (await settled(live.hub)).status == "running"
-        ws, sync = await synced(live, "guest")
-        async with ws:
-            (page,) = [p for p in sync["pages"] if p["connection"] == "jellyfin"]
-            assert page == {
-                "id": LIB,
-                "connection": "jellyfin",
-                "title": "Jellyfin",
-                "icon": "film-strip",
-                "entities": [LIB],
-                "queries": [],
-            }
 
 
 class TestBrowse:
@@ -605,7 +598,9 @@ class TestBrowse:
         before = len(server.requests)
         where: dict[str, JsonValue] = {"node": node} if node else {}
         with pytest.raises(InvalidArguments, match="can't be sorted or filtered"):
-            await running.operations.run("media.browse", {"source": LIB, **where, **asked}, OWNER)
+            await running.supervisor.operations.call(
+                LIB, "media.library.browse", where | asked, OWNER
+            )
         assert len(server.requests) == before
 
     @pytest.mark.parametrize(
@@ -625,14 +620,11 @@ class TestBrowse:
     async def test_a_guest_browses_and_searches(self, running: Hub) -> None:
         assert (await browse(running, GUEST)).items
 
-        page = await running.operations.run(
-            "media.search", {"source": LIB, "query": "Film 5"}, GUEST
-        )
-        assert isinstance(page, MediaPage)
+        page = await search(running, GUEST, query="Film 5")
         assert (page.title, page.items[0].title) == ("Film 5", "Film 5")
 
     async def test_a_guest_does_not_browse_a_library_the_owner_hid(self, running: Hub) -> None:
-        await running.connections.set_guests(LIB, False)
+        await running.supervisor.set_guests(LIB, False)
         with pytest.raises(PermissionDenied):
             await browse(running, GUEST)
 
@@ -725,7 +717,7 @@ class TestDetail:
         assert [(p.id, p.kind, p.title) for p in film.parents] == [
             (f"{LIB}:view:{MOVIES}", "folder", "Movies")
         ]
-        image = await running.media.image(LIB, f"{ACTOR}/Primary/c0", None, "guest")
+        image = await library(running).image(f"{ACTOR}/Primary/c0", None)
         assert image.data.startswith(f"jpeg {ACTOR} c0".encode())
 
     async def test_a_series_has_next_up_then_each_season_with_its_episodes(
@@ -790,8 +782,7 @@ class TestDetail:
 
 class TestPlayed:
     async def set_played(self, hub: Hub, item: str, played: bool, caller: Caller = OWNER) -> None:
-        args: dict[str, JsonValue] = {"source": LIB, "item": item, "played": played}
-        await hub.operations.run("jellyfin.set_played", args, caller)
+        await call(hub, "jellyfin.library.set_played", caller, item=item, played=played)
 
     async def test_a_film_is_marked_played_then_unplayed(
         self, running: Hub, server: FakeJellyfin
@@ -823,23 +814,21 @@ class TestPlayed:
 
 
 class TestImages:
-    async def test_artwork_is_served_and_cached_by_the_hub(
+    # The media plugin rounds the width and caches the image (its own tests).
+    async def test_artwork_is_fetched_at_the_width_asked(
         self, running: Hub, server: FakeJellyfin
     ) -> None:
-        ref = f"{FILM}/Primary/abc123"
-        image = await running.media.image(LIB, ref, 200, "guest")
-        again = await running.media.image(LIB, ref, 200, "guest")
+        image = await library(running).image(f"{FILM}/Primary/abc123", 320)
 
-        assert image == again
         assert (image.data, image.content_type) == (
             f"jpeg {FILM} abc123 320".encode(),
             "image/jpeg",
         )
-        fetched = [r for r in server.requests if "/Images/" in r.url.path]
-        assert len(fetched) == 1
+        (fetched,) = [r for r in server.requests if "/Images/" in r.url.path]
+        assert fetched.url.params["quality"] == "85"
 
     async def test_a_backdrop_is_served(self, running: Hub) -> None:
-        image = await running.media.image(LIB, f"{FILM}/Backdrop/bd1", 1280, "guest")
+        image = await library(running).image(f"{FILM}/Backdrop/bd1", 1280)
         assert image.data.startswith(f"jpeg {FILM} bd1".encode())
 
     @pytest.mark.parametrize("ref", ["../System/Info", f"{FILM}/Logo/abc", f"{FILM}/Primary/x y"])
@@ -847,7 +836,7 @@ class TestImages:
         self, running: Hub, server: FakeJellyfin, ref: str
     ) -> None:
         with pytest.raises(NotFound):
-            await running.media.image(LIB, ref, None, "owner")
+            await library(running).image(ref, None)
         assert not [r for r in server.requests if "/Images/" in r.url.path]
 
 
@@ -855,13 +844,10 @@ class TestStream:
     async def test_a_file_the_player_decodes_plays_directly_through_the_hub(
         self, running: Hub, server: FakeJellyfin
     ) -> None:
-        source, jellyfin = connection(running)
-        request = StreamRequest(item=f"{LIB}:item:{FILM}", profile=PROFILE)
-
-        stream = await jellyfin.stream(source, request)
+        stream = await stream_of(running, StreamRequest(item=f"{LIB}:item:{FILM}", profile=PROFILE))
 
         assert stream.url == (
-            f"{HUB}/Videos/{FILM}/stream?static=true&MediaSourceId=ms1&PlaySessionId=ps1"
+            f"Videos/{FILM}/stream?static=true&MediaSourceId=ms1&PlaySessionId=ps1"
         )
         assert (stream.mime, stream.transcoded, stream.start) == ("video/x-matroska", False, 600)
         assert stream.session == "ps1|ms1|DirectPlay"
@@ -870,7 +856,7 @@ class TestStream:
             ("1", "English AAC", "eng")
         ]
         assert (stream.audio_track, stream.subtitle) == ("1", "2")
-        assert stream.subtitles[0].url == f"{HUB}/Videos/{FILM}/Subtitles/2/0/Stream.vtt"
+        assert stream.subtitles[0].url == f"Videos/{FILM}/Subtitles/2/0/Stream.vtt"
         body = server.playback_bodies[0]
         assert (body["StartTimeTicks"], body["DeviceProfile"]["Name"]) == (6_000_000_000, "webOS")
         # The chosen subtitle is asked for now, so Jellyfin has extracted it when the TV asks.
@@ -881,12 +867,11 @@ class TestStream:
     async def test_a_start_and_tracks_given_by_the_player_are_passed_on(
         self, running: Hub, server: FakeJellyfin
     ) -> None:
-        source, jellyfin = connection(running)
         request = StreamRequest(
             item=f"{LIB}:item:{FILM}", profile=PROFILE, start=0, audio_track="1", subtitle="off"
         )
 
-        stream = await jellyfin.stream(source, request)
+        stream = await stream_of(running, request)
 
         body = server.playback_bodies[0]
         assert (body["StartTimeTicks"], body["AudioStreamIndex"]) == (0, 1)
@@ -897,31 +882,31 @@ class TestStream:
         self, running: Hub, server: FakeJellyfin
     ) -> None:
         server.playback = playback(direct=False, picture=True)
-        source, jellyfin = connection(running)
 
-        stream = await jellyfin.stream(
-            source, StreamRequest(item=f"{LIB}:item:{FILM}", profile=PROFILE)
-        )
+        stream = await stream_of(running, StreamRequest(item=f"{LIB}:item:{FILM}", profile=PROFILE))
 
         assert server.playback_bodies[1]["SubtitleStreamIndex"] == 2
-        assert stream.url == f"{HUB}/videos/{FILM}/master.m3u8?MediaSourceId=ms1"
+        assert stream.url == f"videos/{FILM}/master.m3u8?MediaSourceId=ms1"
         assert (stream.mime, stream.transcoded) == ("application/vnd.apple.mpegurl", True)
         assert stream.session == "ps1|ms1|Transcode"
         assert stream.subtitles[0].url is None
 
     async def test_a_series_is_not_played(self, running: Hub) -> None:
-        source, jellyfin = connection(running)
         request = StreamRequest(item=f"{LIB}:item:{SERIES}", profile=PROFILE)
         with pytest.raises(InvalidArguments, match="only browsed"):
-            await jellyfin.stream(source, request)
+            await stream_of(running, request)
+
+    async def test_the_library_has_no_stream_of_its_own(self, running: Hub) -> None:
+        with pytest.raises(InvalidArguments, match="pick an item"):
+            await stream_of(running, StreamRequest(profile=PROFILE))
 
 
 class TestRelay:
     async def test_a_byte_range_is_fetched_with_the_session_not_a_key(
         self, running: Hub, server: FakeJellyfin
     ) -> None:
-        relayed = await running.media.relay(
-            LIB, f"Videos/{FILM}/stream", "static=true&ApiKey=old", {"range": "bytes=2-5"}, "guest"
+        relayed = await library(running).relay(
+            f"Videos/{FILM}/stream", "static=true&ApiKey=old", {"range": "bytes=2-5"}
         )
         body = b"".join([chunk async for chunk in relayed.body])
         await relayed.close()
@@ -932,7 +917,6 @@ class TestRelay:
             "content-range": "bytes 2-5/100",
             "accept-ranges": "bytes",
             "content-length": "4",
-            "x-content-type-options": "nosniff",
         }
         asked = server.requests[-1]
         assert (asked.url.path, str(asked.url.params)) == (f"/Videos/{FILM}/stream", "static=true")
@@ -941,7 +925,7 @@ class TestRelay:
     async def test_a_playlist_names_its_parts_without_the_key(self, running: Hub) -> None:
         texts: list[str] = []
         for path in (f"videos/{FILM}/master.m3u8", f"videos/{FILM}/main.m3u8"):
-            relayed = await running.media.relay(LIB, path, "MediaSourceId=ms1", {}, "owner")
+            relayed = await library(running).relay(path, "MediaSourceId=ms1", {})
             texts.append(b"".join([c async for c in relayed.body]).decode())
             assert relayed.headers["content-length"] == str(len(texts[-1]))
             await relayed.close()
@@ -970,7 +954,7 @@ class TestRelay:
     ) -> None:
         asked = len(server.requests)
         with pytest.raises(NotFound):
-            await running.media.relay(LIB, path, "", {}, "owner")
+            await library(running).relay(path, "", {})
         assert len(server.requests) == asked
 
     async def test_a_revoked_session_logs_in_again(
@@ -978,16 +962,14 @@ class TestRelay:
     ) -> None:
         server.token = "revoked elsewhere"
 
-        relayed = await running.media.relay(
-            LIB, f"Videos/{FILM}/stream", "", {"range": "bytes=0-1"}, "owner"
-        )
+        relayed = await library(running).relay(f"Videos/{FILM}/stream", "", {"range": "bytes=0-1"})
         await relayed.close()
 
         assert relayed.status == 206
         assert server.logins == 2
 
     async def test_a_stored_stream_url_is_ignored(self, hub: Hub) -> None:
-        await hub.connections.add("jellyfin", SETTINGS | {"stream_url": "http://10.0.0.5:8096"})
+        await hub.supervisor.add("jellyfin", SETTINGS | {"stream_url": "http://10.0.0.5:8096"})
 
         assert (await settled(hub)).status == "running"
 
@@ -1000,8 +982,7 @@ class TestProgress:
         state: PlayState,
         session: str | None = "ps1|ms1|DirectPlay",
     ) -> None:
-        source, jellyfin = connection(hub)
-        await jellyfin.progress(source, f"{LIB}:item:{FILM}", position, state, session)
+        await library(hub).progress(f"{LIB}:item:{FILM}", position, state, session)
 
     async def test_a_playback_is_reported_started_paused_seeked_and_stopped(
         self, running: Hub, server: FakeJellyfin
@@ -1053,11 +1034,9 @@ class TestProgress:
         await self.report(running, 10, "playing")
 
     async def test_an_item_of_another_source_is_refused(self, running: Hub) -> None:
-        source, jellyfin = connection(running)
         with pytest.raises(InvalidArguments):
-            await jellyfin.progress(source, f"other.lib:item:{FILM}", 1, "playing", None)
+            await library(running).progress(f"other.lib:item:{FILM}", 1, "playing", None)
 
 
-def test_the_hub_finds_the_plugin_and_its_ui() -> None:
+def test_the_hub_finds_the_plugin() -> None:
     assert PLUGIN in installed()
-    assert find_ui(PLUGIN) == Path(__file__).resolve().parents[1] / "ui"

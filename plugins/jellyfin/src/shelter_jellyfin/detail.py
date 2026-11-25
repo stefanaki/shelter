@@ -1,13 +1,12 @@
 """One item as its page shows it: facts, cast and crew, and its seasons, episodes or contents."""
 
-import asyncio
-
-from shelter_core.media import MediaDetail, MediaItem, MediaPerson, MediaSection
+from shelter_media import MediaDetail, MediaItem, MediaPerson, MediaSection
 
 from shelter_jellyfin import items
 from shelter_jellyfin.dto import Item, Person
 from shelter_jellyfin.items import PLAYABLE, SHELVES
 from shelter_jellyfin.server import CHILD_ORDER, Server
+from shelter_jellyfin.together import together
 
 PEOPLE = 30
 CONTENTS = 60  # a collection's first page; its node browses the rest
@@ -16,8 +15,10 @@ PARENTS = {"CollectionFolder", "Series", "Season"}
 
 
 async def detail(server: Server, source: str, jf: str) -> MediaDetail:
-    # gather, not a TaskGroup: the first error is raised as it is, for its wire code.
-    dto, above = await asyncio.gather(server.item(jf), server.ancestors(jf))
+    async with together() as group:
+        item = group.create_task(server.item(jf))
+        ancestors = group.create_task(server.ancestors(jf))
+    dto, above = item.result(), ancestors.result()
     rating = dto.community_rating
     return MediaDetail(
         item=items.media_item(source, dto),
@@ -45,11 +46,12 @@ async def _sections(server: Server, source: str, dto: Item) -> tuple[MediaSectio
     if dto.type in PLAYABLE:
         return ()
     if dto.type == "Series":
-        # gather, not a TaskGroup: the first error is raised as it is, for its wire code.
-        next_up, episodes = await asyncio.gather(server.next_up(1, dto.id), server.episodes(dto.id))
-        shown = _items(source, next_up)
+        async with together() as group:
+            next_up = group.create_task(server.next_up(1, dto.id))
+            episodes = group.create_task(server.episodes(dto.id))
+        shown = _items(source, next_up.result())
         first = (MediaSection(id="nextup", title=SHELVES["nextup"], items=shown),) if shown else ()
-        return first + _seasons(source, episodes)
+        return first + _seasons(source, episodes.result())
     params = {"ParentId": dto.id, "SortBy": CHILD_ORDER, "StartIndex": 0, "Limit": CONTENTS}
     page = await server.items(params)
     if dto.type == "Season":

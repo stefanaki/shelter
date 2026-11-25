@@ -1,6 +1,6 @@
 """Reporting what a player watched to Jellyfin, so 'Continue watching' and played marks work.
 
-The screen calls `media.Source.progress()` on each report from the player. Jellyfin wants a
+The screen calls `Library.progress()` on each report from the player. Jellyfin wants a
 start, progress while playing (at most every `REPORT_EVERY` seconds, and at once on pause or
 seek) and a stop.
 """
@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from pydantic import JsonValue
 from shelter_core import ShelterError, describe_error
-from shelter_core.media import PlayState
+from shelter_media import PlayState
 
 from shelter_jellyfin.items import ticks
 from shelter_jellyfin.server import Report, Server
@@ -49,7 +49,7 @@ class Progress:
     async def update(
         self, item: str, position: float, state: PlayState, session: str | None
     ) -> None:
-        """`item` is a Jellyfin item id; `session` the `Stream.session` the player plays."""
+        """`item` is a Jellyfin item id; `session` the `UrlStream.session` the player plays."""
         parts = (session or "").split("|")
         if len(parts) != 3 or not all(parts):
             self._log.debug("no progress report for session %r", session)

@@ -1,12 +1,12 @@
-"""A stream's bytes through the hub (§5.4): players get hub paths without the session's key,
-and the hub fetches them here with the plugin's own session."""
+"""A stream's bytes through the hub (§7.2): players get paths without the session's key, and
+the library fetches them here with its own session."""
 
 import asyncio
 import re
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Mapping
 
 from shelter_core import NotFound
-from shelter_core.media import Relayed
+from shelter_media import Relayed
 
 from shelter_jellyfin.server import TIMEOUT, Server
 
@@ -25,7 +25,7 @@ def drop_key(text: str) -> str:
     return re.sub(r"[?&]+(?=[\s\"]|$)", "", text, flags=re.MULTILINE)
 
 
-async def relay(server: Server, path: str, query: str, headers: dict[str, str]) -> Relayed:
+async def relay(server: Server, path: str, query: str, headers: Mapping[str, str]) -> Relayed:
     """`path` under `videos/`: a file, a playlist, a segment or a subtitle. Jellyfin writes
     transcode URLs lower-case and the others capitalised."""
     # The path arrives decoded once: a `%` left in it (`%2e%2e`) or a dot segment could
@@ -36,7 +36,7 @@ async def relay(server: Server, path: str, query: str, headers: dict[str, str]) 
         raise NotFound(f"no stream {path!r}")
     query = drop_key(f"?{query}")[1:]
     # Unencoded, so the length Jellyfin gives is the length the player gets.
-    response = await server.open_stream(path, query, headers | {"accept-encoding": "identity"})
+    response = await server.open_stream(path, query, {**headers, "accept-encoding": "identity"})
     passed = {k.lower(): v for k, v in response.headers.items() if k.lower() in PASSED_BACK}
     if "mpegurl" not in passed.get("content-type", "").lower():
         return Relayed(response.status_code, passed, response.aiter_bytes(), response.aclose)
