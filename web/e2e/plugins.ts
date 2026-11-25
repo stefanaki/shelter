@@ -115,6 +115,17 @@ const TV: Fixture = fixture("lgtv.tv", "TV", ["lgtv.tv", "media.tv"], {
   features: { wake: true },
 });
 
+/** The media connection's screen of a TV (it registers no entry: `@shelter/media` draws it). */
+const SCREEN: Fixture = fixture("media.tv", "Living room TV", ["media.screen", "media.player"], {
+  state: "playing",
+  position: 1200,
+  duration: 5940,
+  item: { id: "jellyfin.library:item:x", source: "jellyfin.library", kind: "movie", title: "The 400 Blows", subtitle: "1959" },
+  volume: 18,
+  muted: false,
+  features: { streams: true, seek: true, stop: true },
+});
+
 const HOURS = Array.from({ length: 24 }, (_, i) => ({
   time: `2026-11-20T${String((12 + i) % 24).padStart(2, "0")}:00`,
   temperature: 18 - i / 4,
@@ -148,6 +159,7 @@ const FORECAST: Fixture = fixture("weather.home", "Athens", ["weather.forecast"]
 /** Each plugin's cards at each of the sizes its UI declares. */
 export const PLUGIN_SIZED: SizedFixture[] = [
   ...sized(TV, { min: [2, 2], default: [4, 2], max: [4, 4] }),
+  ...sized(SCREEN, { min: [3, 2], default: [4, 2], max: [6, 3] }),
   ...sized(SPEAKERS, { min: [2, 2], default: [4, 2], max: [4, 3] }),
   ...sized(STRIP, { min: [2, 2], default: [4, 2], max: [4, 4] }),
   ...sized(FORECAST, { min: [2, 2], default: [4, 2], max: [4, 5] }),
