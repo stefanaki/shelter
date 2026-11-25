@@ -22,6 +22,8 @@ def refusal(spec: OperationSpec) -> str | None:
         return "it asks a person first, so it cannot run alone"
     if spec.meta.setup:
         return "it is a connection's setup action, which a person runs by hand"
+    if not spec.meta.ui:
+        return "it is not offered in forms, so no step may call it"
     return None
 
 
@@ -35,7 +37,7 @@ def step_operations(catalog: Catalog) -> list[StepOperation]:
             form=catalog.form(spec.id),
         )
         for spec in catalog.operations()
-        if spec.meta.kind == "action" and spec.meta.ui and refusal(spec) is None
+        if spec.meta.kind == "action" and refusal(spec) is None
     ]
 
 

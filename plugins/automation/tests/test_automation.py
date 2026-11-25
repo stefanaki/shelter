@@ -47,6 +47,10 @@ class Safe(Connection[NoSettings]):
     async def pair(self) -> None:
         pass
 
+    @action("Forget the code.", agent=False, ui=False)
+    async def forget(self) -> None:
+        pass
+
 
 SAFE = Plugin("safe", "Safe", Safe)
 
@@ -161,6 +165,7 @@ async def test_names_give_distinct_ids(home: Home) -> None:
         ({"steps": [write("ghost.diary", "x")]}, "ghost.diary"),
         ({"steps": [{"target": "safe", "op": "safe.open"}]}, "asks a person"),
         ({"steps": [{"target": "safe", "op": "safe.pair"}]}, "setup action"),
+        ({"steps": [{"target": "safe", "op": "safe.forget"}]}, "not offered"),
         ({"steps": [{"target": "connections", "op": "connections.remove"}]}, "no such operation"),
         ({"steps": [{"target": "automation", "op": "notes.ping"}]}, "cannot target"),
         (
