@@ -156,11 +156,11 @@ export function Card({ ui, id, size = "default" }: { ui: PluginUi; id: string; s
   return <entry.card entity={e} size={{ w, h }} />;
 }
 
-/** A plugin UI's detail view for one entity. */
-export function Detail({ ui, id }: { ui: PluginUi; id: string }) {
+/** A plugin UI's detail view for one entity; `close` is what its `close` calls. */
+export function Detail({ ui, id, close = () => undefined }: { ui: PluginUi; id: string; close?(): void }) {
   const e = useEntity(id);
   const entry = e && entryFor(ui, e);
-  return e && entry?.detail ? <entry.detail entity={e} /> : null;
+  return e && entry?.detail ? <entry.detail entity={e} close={close} /> : null;
 }
 
 /** Calls as sent, and a host whose calls never answer (optimistic patches stay). */

@@ -1,4 +1,5 @@
-import { IconButton, playerValue, useAction, type EntityOut } from "@shelter/sdk";
+import { media, playerValue } from "@shelter/media";
+import { IconButton, type Entity } from "@shelter/sdk";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,19 +16,18 @@ const OFF = "__off";
 
 /** Audio and subtitles: the player's own tracks, chosen through the hub, which reloads the
  * stream when only the source can make the change. */
-export function Tracks({ entity }: { entity: EntityOut }) {
+export function Tracks({ entity }: { entity: Entity }) {
   const t = useHub((s) => s.t);
-  const call = useAction();
   const v = playerValue(entity);
   const audio = v?.audio_tracks ?? [];
   const subtitles = v?.subtitles ?? [];
   if (audio.length < 2 && subtitles.length === 0) return null;
   const select = (kind: "audio" | "subtitle", track: string | null) =>
-    void call(
-      "media.select_track",
-      { player: entity.id, kind, track },
-      { entityId: entity.id, patch: kind === "audio" ? { audio_track: track } : { subtitle: track } },
-    ).catch(() => undefined);
+    void media
+      .call(entity.id, "media.player.select_track", { kind, track }, {
+        optimistic: { entityId: entity.id, patch: kind === "audio" ? { audio_track: track } : { subtitle: track } },
+      })
+      .catch(() => undefined);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

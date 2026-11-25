@@ -2,7 +2,7 @@
 // the TV's remote, and a card's call to the hub. Each plugin's own cases return with its slice.
 import { expect, test, type Page } from "@playwright/test";
 import { checkScreen, expectCentred } from "./checks";
-import { CARDS, openShell } from "./hub";
+import { CARDS, openShell, type HubOptions } from "./hub";
 
 /** The sized cards in reading order, wrapped at `columns`. */
 function pack(columns: number) {
@@ -22,10 +22,10 @@ function pack(columns: number) {
   });
 }
 
-async function openCards(page: Page) {
+async function openCards(page: Page, options: HubOptions = {}) {
   const stored = { version: 1, layouts: { lg: pack(12), md: pack(8), sm: pack(4) }, known: CARDS.map((c) => c.fixture.entity.id) };
   await page.addInitScript((value) => localStorage.setItem("shelter.dashboard", value), JSON.stringify(stored));
-  await openShell(page, "/#/", { cards: true });
+  await openShell(page, "/#/", { cards: true, ...options });
   for (const { fixture } of CARDS) await expect(page.locator(`[data-card="${fixture.entity.id}"]`)).toBeVisible();
 }
 
@@ -74,6 +74,34 @@ test("the camera: a still when small, live from the default size, live in its de
   await expect(dialog.getByRole("button", { name: "Take a photo" })).toBeVisible();
   await page.mouse.move(0, 0);
   await checkScreen(page, "detail-camera");
+});
+
+test("a click on the camera's card watches it in the player", async ({ page }) => {
+  await openCards(page, { webPlayer: true });
+  await page.locator('[data-card="webcam.camera_default"]').scrollIntoViewIfNeeded();
+
+  await page.locator('[data-card="webcam.camera_default"]').getByRole("button", { name: /^Watch / }).click();
+
+  const player = page.locator("[data-web-player]");
+  await expect(player.locator('img[src*="/mjpeg"]')).toBeVisible();
+  await expect(player.getByRole("button", { name: "Turn the sound on" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(player).toHaveCount(0);
+});
+
+test("watching from the camera's detail closes it, so the player takes the clicks", async ({ page }) => {
+  await openCards(page, { webPlayer: true });
+  await page.getByRole("button", { name: "Open Camera (min)" }).click();
+  // The player is a dialog named after the camera too: the detail is the one with the photo.
+  const detail = page.getByRole("dialog").filter({ has: page.getByRole("button", { name: "Take a photo" }) });
+  await expect(detail).toBeVisible();
+
+  await detail.getByRole("button", { name: /^Watch / }).click();
+
+  await expect(detail).toHaveCount(0);
+  const player = page.locator("[data-web-player]");
+  await player.getByRole("button", { name: "Close the player" }).click();
+  await expect(player).toHaveCount(0);
 });
 
 test("a detail opened by a click shows no tooltip; the keyboard's focus does", async ({ page }) => {

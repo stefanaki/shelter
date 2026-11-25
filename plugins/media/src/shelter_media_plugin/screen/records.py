@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from shelter_core import ChannelClient
 from shelter_media import PlayerProfile, PlayState, StreamRequest
 
-from shelter_media_plugin.screen.messages import FileStream, Hello, LiveStream
+from shelter_media_plugin.screen.messages import FileStream, LiveStream, ScreenHello
 from shelter_media_plugin.screen.profiles import PROFILES
 
 
@@ -26,7 +26,7 @@ class Screen:
     name: str
     tv: str | None  # the TV's entity; None: a client's own screen (web, `allow_any_screen`)
     client: ChannelClient | None = None
-    hello: Hello = field(default_factory=Hello)
+    hello: ScreenHello = field(default_factory=ScreenHello)
     connected: asyncio.Event = field(default_factory=asyncio.Event)
     loaded: Loaded | None = None
     left: int = 0  # how often its client went: a later removal knows it came back since

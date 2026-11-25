@@ -11,7 +11,7 @@ import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
-from pydantic import JsonValue, ValidationError
+from pydantic import ValidationError
 from shelter_core import (
     Caller,
     ConnectionUnavailable,
@@ -37,7 +37,18 @@ from shelter_media import (
 )
 from shelter_media.tv import Tv, TvState
 
-from shelter_media_plugin.screen.messages import FileStream, LiveStream, Reply, file_stream
+from shelter_media_plugin.screen.messages import (
+    FileStream,
+    LiveStream,
+    ScreenCommand,
+    ScreenControl,
+    ScreenPlay,
+    ScreenReply,
+    ScreenSeek,
+    ScreenSelectTrack,
+    ScreenVolume,
+    file_stream,
+)
 from shelter_media_plugin.screen.records import Loaded, Screen
 from shelter_media_plugin.screen.screens import Screens
 
@@ -104,15 +115,17 @@ class Playing:
         if command == "toggle":
             playing = self._screens.value(screen).state in ("playing", "buffering")
             command = "pause" if playing else "play"
-        await self._command(screen, {"command": "resume" if command == "play" else command})
+        await self._command(
+            screen, ScreenControl(command="resume" if command == "play" else command)
+        )
 
     async def seek(self, screen: Screen, position: Position) -> None:
         self._a_file(screen)
-        await self._command(screen, {"command": "seek", "position": position})
+        await self._command(screen, ScreenSeek(command="seek", position=position))
 
     async def volume(self, screen: Screen, level: Percent | None, muted: bool | None) -> None:
         if screen.tv is None:
-            await self._command(screen, {"command": "volume", "level": level, "muted": muted})
+            await self._command(screen, ScreenVolume(command="volume", level=level, muted=muted))
             changes = {"volume": level, "muted": muted}
             self._screens.update(screen, **{k: v for k, v in changes.items() if v is not None})
             return
@@ -145,7 +158,9 @@ class Playing:
             # A picture subtitle is burned into the video: only the source can change it.
             if (current and current.url is None) or (wanted and wanted.url is None):
                 return await self._reload(screen, subtitle=track or SUBTITLES_OFF)
-        await self._command(screen, {"command": "select_track", "kind": kind, "track": track})
+        await self._command(
+            screen, ScreenSelectTrack(command="select_track", kind=kind, track=track)
+        )
         field = "audio_track" if kind == "audio" else "subtitle"
         loaded = screen.loaded
         if loaded is not None and loaded.stream is stream:
@@ -220,11 +235,8 @@ class Playing:
     async def _send(self, screen: Screen, loaded: Loaded) -> None:
         self._screens.load(screen, loaded)
         try:
-            body: dict[str, JsonValue] = {
-                "command": "play",
-                "stream": loaded.stream.model_dump(mode="json"),
-            }
-            await self._command(screen, body, self._timeouts.play)
+            play = ScreenPlay(command="play", stream=loaded.stream)
+            await self._command(screen, play, self._timeouts.play)
         except BaseException:  # a cancelled play, too
             if screen.loaded is loaded:  # never started: no stop for its library
                 screen.loaded = None
@@ -259,16 +271,16 @@ class Playing:
     async def _command(
         self,
         screen: Screen,
-        msg: dict[str, JsonValue],
+        request: ScreenCommand,
         timeout: float | None = None,  # noqa: ASYNC109
     ) -> None:
         client = screen.client
         if client is None:
             raise ConnectionUnavailable(f"{screen.name}: the Shelter app isn't open")
         wait = timeout or self._timeouts.command
-        body = await client.request(self._channel, msg, timeout=wait)
+        body = await client.request(self._channel, request.model_dump(mode="json"), timeout=wait)
         try:
-            reply = Reply.model_validate(body)
+            reply = ScreenReply.model_validate(body)
         except ValidationError:
             raise OperationFailed(f"{screen.name} answered {body!r}") from None
         if reply.error:

@@ -28,7 +28,7 @@ export function DetailDialog() {
   const size = found.status === "ready" && found.entry.detail ? found.entry.detailSize : undefined;
   return (
     <ResponsiveDialog open onOpenChange={(open) => !open && close()} title={entity.name} size={size}>
-      <EntityDetail entity={entity} />
+      <EntityDetail entity={entity} close={close} />
     </ResponsiveDialog>
   );
 }

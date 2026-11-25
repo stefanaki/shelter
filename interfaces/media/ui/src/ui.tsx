@@ -20,7 +20,7 @@ export const mediaUi = {
       icon: () => MonitorPlayIcon,
       tone: playerTone,
       card: ({ entity, size }) => <PlayerCard entity={entity} size={size} />,
-      detail: ({ entity }) => <NowPlaying entity={entity} />,
+      detail: ({ entity, close }) => <NowPlaying entity={entity} onStop={close} />,
     },
     [STREAM_SOURCE]: {
       sizes: { min: [3, 2], default: [LIVE_FROM.w, LIVE_FROM.h], max: [8, 6] },

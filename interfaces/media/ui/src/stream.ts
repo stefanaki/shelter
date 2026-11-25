@@ -6,46 +6,11 @@ import type { Entity } from "@shelter/sdk";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { mseSupported, playMse } from "./mse";
 import { liveUrl } from "./routes";
-import type { MediaItem, MediaTrack } from "./types.gen";
+import type { LiveStream, ScreenPlay } from "./types.gen";
 import { playWebRtc } from "./webrtc";
 
-export interface SubtitleTrack extends MediaTrack {
-  /** WebVTT to load; null when burned in. */
-  url?: string | null;
-}
-
-/** A file a player loads as it is (a `UrlStream`), its URLs ready to load: the media
- * connection's `stream/` routes. */
-export interface FileStream {
-  kind: "url";
-  url: string;
-  /** e.g. video/mp4 */
-  mime?: string | null;
-  /** What is playing, for display. */
-  item?: MediaItem | null;
-  start?: number;
-  duration?: number | null;
-  audio_tracks?: MediaTrack[];
-  audio_track?: string | null;
-  subtitles?: SubtitleTrack[];
-  subtitle?: string | null;
-  /** Encoded for this player: another audio track needs a reload. */
-  transcoded?: boolean;
-  /** The library's playback session, opaque. */
-  session?: string | null;
-}
-
-/** A stream source's live picture. */
-export interface LiveStream {
-  kind: "live";
-  stream_source: string;
-  /** The source's name. */
-  title: string;
-}
-
-/** What `StreamPlayer` plays, and what the media connection tells a screen to play: the
- * models of `shelter_media_plugin.screen.messages`, which change with these types. */
-export type PlayerStream = FileStream | LiveStream;
+/** What `StreamPlayer` plays, and what the media connection tells a screen to play. */
+export type PlayerStream = ScreenPlay["stream"];
 
 /** What a stream source's state may say of its picture: a camera writes its `StreamStatus`
  * there. */

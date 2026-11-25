@@ -1,7 +1,7 @@
 import { LampIcon } from "@phosphor-icons/react";
 import { useOpenPage, type PluginUi } from "@shelter/sdk";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { useAgent, useConnectionForTests, useHub } from "../core/hub";
 import { parseRoute } from "../core/router";
 import { bundle, connection, state, synced, thing, type Thing } from "../core/testing";
@@ -35,6 +35,84 @@ beforeEach(() => {
 afterEach(() => {
   useConnectionForTests(null);
   useAgent.setState(useAgent.getInitialState(), true);
+});
+
+const MEDIA = connection("media");
+const SPOTIFY = connection("spotify");
+
+function player(id: string, name: string, title: string | null): Thing {
+  const value = title === null ? { state: "idle" } : { state: "playing", item: { id: `${id}:t`, source: "spotify.library", kind: "track", title } };
+  return thing(id, value, { name, types: ["spotify.player", "media.player"], guests: true });
+}
+
+function media(things: Thing[], connections = [MEDIA, SPOTIFY]) {
+  hub("owner", things, connections);
+}
+
+describe("the mini-player", () => {
+  test("shows the one playing player in a dock that opens its detail on the phone", () => {
+    media([player("spotify.pc", "Desk speakers", "So What"), player("spotify.tv", "TV", null)]);
+    const { container } = render(<Shell route={parseRoute("#/settings")} />);
+    const mini = container.querySelector<HTMLElement>("[data-mini-player]")!;
+    expect(mini.textContent).toContain("So What");
+    expect(within(mini).queryByRole("button", { name: "Switch player" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Now playing: So What" }));
+    expect(useDetail.getState().entity).toBe("spotify.pc");
+  });
+
+  test("offers a switcher when two play", () => {
+    media([player("spotify.pc", "Desk speakers", "So What"), player("media.tv", "TV", "The 400 Blows")]);
+    const { container } = render(<Shell route={parseRoute("#/settings")} />);
+    expect(container.querySelector("[data-mini-player]")?.getAttribute("data-mini-player")).toBe("spotify.pc");
+    expect(screen.getByRole("button", { name: "Switch player" })).toBeTruthy();
+  });
+
+  test("names a camera a screen shows live", () => {
+    const camera = thing("media.tv", { state: "playing", stream_source: "webcam.desk", title: "Desk" }, { name: "TV", types: ["media.screen", "media.player"] });
+    media([camera]);
+    render(<Shell route={parseRoute("#/settings")} />);
+    expect(screen.getByRole("button", { name: "Now playing: Desk" })).toBeTruthy();
+  });
+
+  test("is hidden in the chat, when nothing plays, and while no media connection runs", () => {
+    media([player("spotify.pc", "Desk speakers", "So What")]);
+    const { container, rerender } = render(<Shell route={parseRoute("#/chat")} />);
+    expect(container.querySelector("[data-mini-player]")).toBeNull();
+    media([player("spotify.pc", "Desk speakers", null)]);
+    rerender(<Shell route={parseRoute("#/settings")} />);
+    expect(container.querySelector("[data-mini-player]")).toBeNull();
+    media([player("spotify.pc", "Desk speakers", "So What")], [SPOTIFY]);
+    rerender(<Shell route={parseRoute("#/settings")} />);
+    expect(container.querySelector("[data-mini-player]")).toBeNull();
+  });
+});
+
+describe("the mini-player from md", () => {
+  beforeEach(() => {
+    const wide = window.matchMedia("(min-width: 768px)");
+    vi.spyOn(window, "matchMedia").mockImplementation((query) => ({ ...wide, media: query, matches: query === "(min-width: 768px)" }));
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  test("sits in the header and opens Now Playing in a popover, which Stop closes", () => {
+    media([thing("spotify.pc", { state: "playing", item: { id: "spotify.pc:t", source: "spotify.library", kind: "track", title: "So What" }, features: { stop: true } }, { name: "Desk speakers", types: ["spotify.player", "media.player"] })]);
+    render(<Shell route={parseRoute("#/settings")} />);
+    const mini = screen.getByRole("banner").querySelector<HTMLElement>("[data-mini-player]")!;
+    expect(mini.textContent).toContain("So What");
+    fireEvent.click(within(mini).getByRole("button", { name: "Now playing: So What" }));
+    const popover = screen.getByRole("dialog", { name: "Desk speakers" });
+    expect(popover.querySelector("[data-now-playing='spotify.pc']")).toBeTruthy();
+    expect(useDetail.getState().entity).toBeNull();
+    fireEvent.click(within(popover).getByRole("button", { name: "Stop" }));
+    expect(screen.queryByRole("dialog", { name: "Desk speakers" })).toBeNull();
+  });
+
+  test("leaves the bottom of the frame empty", () => {
+    media([player("spotify.pc", "Desk speakers", "So What")]);
+    const { container } = render(<Shell route={parseRoute("#/settings")} />);
+    expect(container.querySelectorAll("[data-mini-player]")).toHaveLength(1);
+    expect(container.querySelector("header [data-mini-player]")).toBeTruthy();
+  });
 });
 
 describe("the command palette", () => {

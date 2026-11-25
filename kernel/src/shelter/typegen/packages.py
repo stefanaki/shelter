@@ -1,6 +1,7 @@
 """The UI packages in the repository that get a `src/types.gen.ts`: each plugin's `ui/` and
 each interface package's `ui/` (§4.8), with the entity types and operations of its Python
-package."""
+package. A plugin with no UI of its own whose id is an interface package's name (the media
+plugin) has its types in that package's file."""
 
 import importlib
 import inspect
@@ -62,7 +63,10 @@ def ui_packages(
     interface_types: InterfaceTypes | None = None,
 ) -> list[UiPackage]:
     """The plugins' and the interfaces' UI packages whose sources are in `repo`, by path."""
-    found = [*_plugin_packages(plugins, repo, locate), *_interface_packages(repo, interface_types)]
+    plugins = list(plugins)
+    own = _plugin_packages(plugins, repo, locate)
+    without_ui = {plugin.id: plugin for plugin in plugins if locate(plugin) is None}
+    found = [*own, *_interface_packages(repo, without_ui, interface_types)]
     return sorted(found, key=lambda package: package.ui)
 
 
@@ -81,9 +85,12 @@ def _plugin_packages(plugins: Iterable[Plugin], repo: Path, locate: UiLocator) -
     return found
 
 
-def _interface_packages(repo: Path, interface_types: InterfaceTypes | None) -> list[UiPackage]:
+def _interface_packages(
+    repo: Path, plugins: Mapping[str, Plugin], interface_types: InterfaceTypes | None
+) -> list[UiPackage]:
     """An interface package is `interfaces/<name>/` with the Python package `shelter_<name>`.
-    The kernel imports it by name only: it depends on no interface (§3)."""
+    The kernel imports it by name only: it depends on no interface (§3). `plugins`: those
+    with no UI of their own, by id."""
     read = interface_types or package_entity_types
     found: list[UiPackage] = []
     for ui in sorted((repo / "interfaces").glob("*/ui")):
@@ -94,7 +101,12 @@ def _interface_packages(repo: Path, interface_types: InterfaceTypes | None) -> l
         operations: dict[str, OperationSpec] = {}
         for entity in types:
             operations |= entity_operations(entity)
-        found.append(UiPackage(name, ui.resolve(), types, operations))
+        models: Sequence[type[BaseModel]] = ()
+        if (plugin := plugins.get(name)) is not None:
+            types = [*types, *plugin.types]
+            operations |= plugin.operations
+            models = plugin.models
+        found.append(UiPackage(name, ui.resolve(), types, operations, models))
     return found
 
 

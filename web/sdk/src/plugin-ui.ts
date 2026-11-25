@@ -49,9 +49,9 @@ export interface EntityUi {
   /** The card's body at `size`. Taller content scrolls inside the frame's body (docs/ui.md
    * §5). */
   card?(props: { entity: Entity; size: CardSize }): ReactNode;
-  /** The entity's full controls, in the shell's ResponsiveDialog. Its presence adds the
-   * expand button. */
-  detail?(props: { entity: Entity }): ReactNode;
+  /** The entity's full controls, in the shell's ResponsiveDialog or the mini-player's
+   * popover. Its presence adds the expand button. `close` closes what it is drawn in. */
+  detail?(props: { entity: Entity; close(): void }): ReactNode;
   /** `fit` by default. */
   detailSize?: DialogSize;
 }

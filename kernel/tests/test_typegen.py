@@ -15,7 +15,7 @@ from shelter.cli import main
 from shelter.forms.cases import CASES
 from shelter.forms.corpus import CORPUS, SHIPPED_VALUES, Corpus
 from shelter.operations import KERNEL_NAMESPACES
-from shelter.typegen import WIRE_TYPES, generated_files, plugin_types, wire_file
+from shelter.typegen import TV_TYPES, WIRE_TYPES, generated_files, plugin_types, wire_file
 from shelter.typegen.schema import Named, TypesFile, file_schema, pascal
 from shelter_core import Connection, Entity, Plugin, Settings, State, action, query
 from supervision import supervising
@@ -336,6 +336,70 @@ def test_an_interface_package_s_ui_gets_the_types_its_modules_define(clock_repo:
     assert entries["clock.alarm.next"]["properties"]["result"] == {
         "anyOf": [{"type": "string"}, {"type": "null"}]
     }
+
+
+class Clocks(Connection[TapesSettings]):
+    async def start(self) -> None:
+        pass
+
+    @query("The clocks' time zone.")
+    async def zone(self) -> str:
+        return "UTC"
+
+
+def test_the_plugin_named_as_an_interface_has_its_types_in_that_interface_s_ui(
+    clock_repo: Path,
+) -> None:
+    clocks = Plugin("clock", "Clocks", Clocks, models=[Ping])
+
+    files = as_json(generated_files([clocks, BELL], repo=clock_repo, locate=lambda _: None))
+
+    schema = files["interfaces/clock/ui/src/types.gen.ts"]
+    assert schema["required"] == ["AlarmState", "ClockState", "Ping", "ClockOperations"]
+    entries = schema["$defs"]["ClockOperations"]["properties"]
+    assert set(entries) == {"clock.clock.set_time", "clock.alarm.next", "clock.zone"}
+
+
+def test_a_plugin_with_a_ui_of_its_own_keeps_its_types_there(clock_repo: Path) -> None:
+    ui = clock_repo / "plugins" / "clock" / "ui"
+    (ui / "src").mkdir(parents=True)
+    clocks = Plugin("clock", "Clocks", Clocks, models=[Ping])
+
+    files = as_json(generated_files([clocks], repo=clock_repo, locate=lambda _: ui))
+
+    assert "Ping" not in files["interfaces/clock/ui/src/types.gen.ts"]["required"]
+    assert "Ping" in files["plugins/clock/ui/src/types.gen.ts"]["required"]
+
+
+def test_a_plugin_whose_ui_ships_outside_the_repository_keeps_its_types_apart(
+    clock_repo: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    ui = tmp_path_factory.mktemp("installed") / "ui"
+    (ui / "src").mkdir(parents=True)
+    clocks = Plugin("clock", "Clocks", Clocks, models=[Ping])
+
+    files = as_json(generated_files([clocks], repo=clock_repo, locate=lambda _: ui))
+
+    assert "Ping" not in files["interfaces/clock/ui/src/types.gen.ts"]["required"]
+    assert set(files) == {WIRE_TYPES, CORPUS, "interfaces/clock/ui/src/types.gen.ts"}
+
+
+def test_the_tv_app_gets_the_socket_s_messages_and_the_pairing_bodies(tmp_path: Path) -> None:
+    assert TV_TYPES not in generated_files([], repo=tmp_path)
+    (tmp_path / "webos" / "app" / "src").mkdir(parents=True)
+
+    schema = as_json(generated_files([], repo=tmp_path))[TV_TYPES]
+
+    assert schema["title"] == "ShelterTvApi"
+    assert schema["required"] == [
+        "HelloMessage",
+        "ChannelMessage",
+        "PairStart",
+        "PairCheck",
+        "PairStartOut",
+        "PairCheckOut",
+    ]
+    assert schema["$defs"]["ChannelMessage"]["additionalProperties"] is True
 
 
 def test_the_corpus_holds_the_shipped_plugins_and_every_edge_case_with_valid_values() -> None:

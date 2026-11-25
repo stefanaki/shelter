@@ -124,19 +124,19 @@ test("a card draws nothing while a UI that may register its type loads", async (
 });
 
 test("a detail is the plugin's detail", async () => {
-  render(<EntityDetail entity={entity("lamp.desk")} />);
+  render(<EntityDetail entity={entity("lamp.desk")} close={() => undefined} />);
   expect(await screen.findByText("detail lamp.desk")).toBeTruthy();
 });
 
 test("a detail without the plugin's detail is its card at the largest size", async () => {
   const light = LAMP.entities?.["lamp.light"];
   setLocalUis(modules({ lamp: { entities: { "lamp.light": { ...light, detail: undefined } } } }));
-  render(<EntityDetail entity={entity("lamp.desk")} />);
+  render(<EntityDetail entity={entity("lamp.desk")} close={() => undefined} />);
   expect(await screen.findByText("card lamp.desk 4×4")).toBeTruthy();
 });
 
 test("a detail with neither slot is the shell's placeholder", async () => {
-  render(<EntityDetail entity={entity("bare.box")} />);
+  render(<EntityDetail entity={entity("bare.box")} close={() => undefined} />);
   expect(await screen.findByText("bare.box: no view")).toBeTruthy();
 });
 

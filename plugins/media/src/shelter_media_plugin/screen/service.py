@@ -21,7 +21,12 @@ from shelter_media.tv import Tv
 
 from shelter_media_plugin.screen.clients import Clients
 from shelter_media_plugin.screen.entity import ScreenPlayer
-from shelter_media_plugin.screen.messages import CHANNEL, Hello, Report
+from shelter_media_plugin.screen.messages import (
+    CHANNEL,
+    ScreenAssignment,
+    ScreenHello,
+    ScreenReport,
+)
 from shelter_media_plugin.screen.playing import Playing, ScreenTimeouts
 from shelter_media_plugin.screen.records import Progress, Screen
 from shelter_media_plugin.screen.screens import Screens
@@ -74,16 +79,16 @@ class ScreenService:
 
     def opened(self, client: ChannelClient, hello: Body) -> None:
         try:
-            parsed = Hello.model_validate(hello)
+            parsed = ScreenHello.model_validate(hello)
         except ValidationError as err:
             self._log.warning("bad screen hello from %s: %s", client.name, err)
-            client.send(self._channel, {"player": None})
+            client.send(self._channel, ScreenAssignment(player=None).model_dump(mode="json"))
             return
         self._jobs.put_nowait(lambda: self._clients.hello(client, parsed))
 
     def message(self, client: ChannelClient, msg: Body) -> None:
         try:
-            report = Report.model_validate(msg)
+            report = ScreenReport.model_validate(msg)
         except ValidationError as err:
             self._log.warning("bad screen report from %s: %s", client.name, err)
             return

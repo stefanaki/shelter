@@ -1,13 +1,14 @@
 // The shell on phones and desktops: pairing, the splash, then the frame around the view the
 // route names.
-import { ListCache, ListCacheContext, MediaClientContext, type MediaClient } from "@shelter/media";
-import { EmptyState, Page, PageRouteContext, type PageRoute } from "@shelter/sdk";
+import { ListCache, ListCacheContext, MediaClientContext, useMediaConnection, type MediaClient } from "@shelter/media";
+import { EmptyState, MD_UP, Page, PageRouteContext, useMediaQuery, type PageRoute } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { SignpostIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useStore } from "zustand";
 import { Chat, ChatActions } from "../chat/Chat";
 import { historyMarks, type HistoryMarks } from "../core/history";
-import { reconnect, useHub } from "../core/hub";
+import { reconnect, screenClient, useHub } from "../core/hub";
 import { href, navigate, useRoute, type Route } from "../core/router";
 import { pageId, pageTitle } from "../core/view";
 import { CatalogPanel, CatalogSheet } from "../dashboard/Catalog";
@@ -20,8 +21,11 @@ import { Splash } from "../host/Connection";
 import { PairingScreen } from "../host/PairingScreen";
 import { useScrollMemory } from "../host/scrollMemory";
 import { OpenConnectionPageContext, PageSlot } from "../host/Slot";
+import { WebPlayer } from "../player/Player";
+import { mediaConnection } from "../player/screen";
 import { Approve } from "./Approve";
 import { Frame } from "./Frame";
+import { MiniPlayer } from "./MiniPlayer";
 import { CommandPalette, PaletteButton } from "./Palette";
 import { useNav } from "./nav";
 import { Settings } from "./settings/Settings";
@@ -65,18 +69,18 @@ export function Shell({ route }: { route: Route }) {
         <OffersProvider>
           <ShellFrame route={route} memory={memory} />
         </OffersProvider>
+        <WebPlayer />
       </ForMedia>
     </OpenConnectionPageContext.Provider>
   );
 }
 
-const MEDIA_PLUGIN = "media";
-
 /** Tells the media parts the running media connection, whose routes serve art and live
- * pictures. */
+ * pictures, and the player this client is. */
 function ForMedia({ children }: { children: ReactNode }) {
-  const connection = useHub((s) => s.connections.find((c) => c.plugin === MEDIA_PLUGIN && c.status === "running")?.id ?? null);
-  const client = useMemo<MediaClient>(() => ({ connection, ownPlayer: null }), [connection]);
+  const connection = useHub((s) => mediaConnection(s.connections));
+  const ownPlayer = useStore(screenClient.state, (s) => s.player);
+  const client = useMemo<MediaClient>(() => ({ connection, ownPlayer }), [connection, ownPlayer]);
   return <MediaClientContext.Provider value={client}>{children}</MediaClientContext.Provider>;
 }
 
@@ -94,6 +98,9 @@ function ShellFrame({ route, memory }: { route: Route; memory: Memory }) {
   const home = route.name === "home";
   const chat = route.name === "chat";
   const editing = useDashboard((s) => s.editing && home);
+  const wide = useMediaQuery(MD_UP);
+  // Architecture §8.
+  const mini = useMediaConnection() !== null && !chat;
   useDoneOffHome(home);
   useCloseDetailOnRoute(route);
   return (
@@ -108,7 +115,9 @@ function ShellFrame({ route, memory }: { route: Route; memory: Memory }) {
             <PaletteButton />
           </>
         }
+        center={mini && wide ? <MiniPlayer form="pill" /> : undefined}
         aside={editing ? <CatalogPanel /> : undefined}
+        footer={mini && !wide ? <MiniPlayer form="dock" /> : undefined}
         scroll={!chat}
         mainRef={main}
       >

@@ -1,5 +1,7 @@
-// The app's one hub connection and store, and the conversation with the assistant over it.
+// The app's one hub connection and store, the conversation with the assistant over it, and
+// this client as a media player.
 import { provideHost, type ChannelMessage } from "@shelter/sdk";
+import { mediaConnection, ScreenClient } from "../player/screen";
 import { agentChannel, createAgentStore } from "./agent";
 import type { AgentMessage } from "./agent.gen";
 import { Connection } from "./connection";
@@ -20,8 +22,13 @@ export const useAgent = createAgentStore({
   speak,
   stopSpeaking,
 });
+/** The media connection plays here what it sends on its screen channel (architecture §7.2). */
+export const screenClient = new ScreenClient((message) => void (fakeSocket ?? connection)?.send(message));
+
 useHub.subscribe((state) => {
-  if (state.synced) useAgent.getState().setConnections(state.connections);
+  if (!state.synced) return;
+  useAgent.getState().setConnections(state.connections);
+  screenClient.setConnection(mediaConnection(state.connections));
 });
 
 let started = false;
@@ -36,6 +43,7 @@ export function startHub(): void {
   connection = new Connection({
     message(message) {
       useHub.getState().handle(message);
+      screenClient.hubMessage(message);
       if (message.type === "hello") {
         if (!savedLocale()) useHub.getState().setLocale(message.locale);
         if (message.client.role === "owner") connection?.send(openPairing);
@@ -45,7 +53,10 @@ export function startHub(): void {
       }
     },
     status: (status) => {
-      if (status !== "online") useAgent.getState().disconnected();
+      if (status !== "online") {
+        useAgent.getState().disconnected();
+        screenClient.disconnected();
+      }
       useHub.getState().setStatus(status);
     },
   });

@@ -1,16 +1,22 @@
-// What the player's tests share: the hub's hello, a film's stream and the requests.
-import type { HelloMsg, Stream } from "@shelter/sdk";
+// What the player's tests share: the hub's hello, a film's and a camera's streams and the
+// media connection's requests.
+import type { FileStream, LiveStream } from "@shelter/media";
+import type { HelloMessage } from "@shelter/sdk";
 import type { VideoLike } from "./screen";
 
-export const HELLO: HelloMsg = {
+export const MEDIA = "media";
+export const SCREEN_CHANNEL = "media.screen";
+
+export const HELLO: HelloMessage = {
   type: "hello",
   client: { id: "c1", name: "Phone", role: "owner", created_at: 0, last_seen_at: null },
-  version: "2",
+  version: "3",
   locale: "en",
 };
 
-export const STREAM: Stream = {
-  url: "/api/media/jellyfin.library/stream/Videos/f1/stream?static=true",
+export const STREAM: FileStream = {
+  kind: "url",
+  url: "/c/media/stream/jellyfin.library/Videos/f1/stream?static=true",
   mime: "video/mp4",
   start: 600,
   duration: 5400,
@@ -19,16 +25,18 @@ export const STREAM: Stream = {
     { id: "2", label: "AC3" },
   ],
   audio_track: "1",
-  subtitles: [{ id: "3", label: "English", url: "/api/media/jellyfin.library/stream/Videos/f1/3.vtt" }],
+  subtitles: [{ id: "3", label: "English", url: "/c/media/stream/jellyfin.library/Videos/f1/3.vtt" }],
   subtitle: "3",
   item: { id: "jellyfin.library:item:f1", source: "jellyfin.library", kind: "movie", title: "The 400 Blows", subtitle: "1959" },
+  transcoded: false,
+  session: null,
 };
 
-export const LIVE: Stream = { kind: "live", url: "/api/video/webcam.desk/mse", video: "webcam.desk", title: "Desk" };
+export const LIVE: LiveStream = { kind: "live", stream_source: "webcam.desk", title: "Desk" };
 
-/** A request from the hub on the screen channel, as the socket delivers it. */
+/** A request from the media connection on its screen channel, as the socket delivers it. */
 export function request(id: number, command: string, body: Record<string, unknown> = {}) {
-  return { type: "channel", channel: "screen", id, command, ...body } as const;
+  return { type: "channel", channel: SCREEN_CHANNEL, id, command, ...body } as const;
 }
 
 export function fakeVideo() {

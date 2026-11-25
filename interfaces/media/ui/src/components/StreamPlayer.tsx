@@ -5,7 +5,8 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { useMediaConnection } from "../client";
 import { playFile, setAudio, setSubtitle } from "../file";
-import { useLive, type FileStream, type LiveStream, type PlayerStream, type StreamMethod, type StreamStatus } from "../stream";
+import { useLive, type PlayerStream, type StreamMethod, type StreamStatus } from "../stream";
+import type { FileStream, LiveStream } from "../types.gen";
 
 export type PlaybackState = "idle" | "starting" | "buffering" | "playing" | "paused" | "ended" | "failed";
 

@@ -12,7 +12,7 @@ from shelter_media.tv import Tv, TvState
 
 from shelter_media_plugin.screen.addresses import client_id, ip, resolve, screen_id
 from shelter_media_plugin.screen.entity import FEATURES, ScreenPlayer
-from shelter_media_plugin.screen.messages import FileStream, LiveStream, Report
+from shelter_media_plugin.screen.messages import FileStream, LiveStream, ScreenReport
 from shelter_media_plugin.screen.records import Loaded, Progress, Screen
 from shelter_media_plugin.settings import MediaSettings
 
@@ -132,7 +132,7 @@ class Screens:
 
     # -- clients --------------------------------------------------------------------
 
-    async def report(self, client: ChannelClient, report: Report) -> None:
+    async def report(self, client: ChannelClient, report: ScreenReport) -> None:
         screen = self.by_client(client)
         if screen is None:
             return

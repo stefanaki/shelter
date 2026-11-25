@@ -6,7 +6,7 @@ from collections.abc import Awaitable, Callable
 
 from shelter_core import ChannelClient, Connection
 
-from shelter_media_plugin.screen.messages import Hello
+from shelter_media_plugin.screen.messages import ScreenAssignment, ScreenHello
 from shelter_media_plugin.screen.records import Screen
 from shelter_media_plugin.screen.screens import Screens
 from shelter_media_plugin.settings import MediaSettings
@@ -32,7 +32,7 @@ class Clients:
         self._later = later
         self._web_grace = web_grace
         # Clients at no TV's address: a TV may still appear, or report its address later.
-        self._strangers: dict[ChannelClient, Hello] = {}
+        self._strangers: dict[ChannelClient, ScreenHello] = {}
 
     def sync(self) -> None:
         """The screens follow the TVs; a client whose screen went becomes a stranger."""
@@ -50,7 +50,7 @@ class Clients:
             if screen is not None and screen.client is None:
                 self._attach(screen, client, hello)
 
-    async def hello(self, client: ChannelClient, hello: Hello) -> None:
+    async def hello(self, client: ChannelClient, hello: ScreenHello) -> None:
         if hello.kind == "web":
             self._attach(self._own(client, hello), client, hello)
             return
@@ -65,7 +65,7 @@ class Clients:
                 client.address,
                 self._screens.tv_addresses() or "none",
             )
-            client.send(self._channel, {"player": None})
+            client.send(self._channel, ScreenAssignment(player=None).model_dump(mode="json"))
             return
         self._attach(screen, client, hello)
 
@@ -88,11 +88,11 @@ class Clients:
         if not back and self._screens.holds(screen):
             self._screens.drop(screen)
 
-    def _own(self, client: ChannelClient, hello: Hello) -> Screen:
+    def _own(self, client: ChannelClient, hello: ScreenHello) -> Screen:
         owner = client.id if hello.kind == "web" else None
         return self._screens.own(client.name, owner)
 
-    def _attach(self, screen: Screen, client: ChannelClient, hello: Hello) -> None:
+    def _attach(self, screen: Screen, client: ChannelClient, hello: ScreenHello) -> None:
         self._strangers.pop(client, None)
         entity_id = self._screens.entity_id(screen)
         if screen.client is not client:
@@ -103,11 +103,11 @@ class Clients:
         screen.client, screen.hello = client, hello
         self._screens.show(screen, "idle")
         screen.connected.set()
-        client.send(self._channel, {"player": entity_id})
+        client.send(self._channel, ScreenAssignment(player=entity_id).model_dump(mode="json"))
 
     def _displace(self, screen: Screen) -> None:
         """Its client shows no screen now, and waits for one as a stranger."""
         if screen.client is not None:
-            screen.client.send(self._channel, {"player": None})
+            screen.client.send(self._channel, ScreenAssignment(player=None).model_dump(mode="json"))
             self._strangers[screen.client] = screen.hello
             screen.client = None
