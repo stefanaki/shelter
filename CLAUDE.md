@@ -1,41 +1,37 @@
 # Shelter v3
 
 A self-hosted home hub: plugins bring devices, media and data sources; a web shell and a webOS
-app use them; an agent has the same abilities. `docs/architecture-v3.md` is the contract: the
+app use them; an agent has the same abilities. `docs/architecture.md` is the contract: the
 SDK, the kernel, the interface packages and decisions V1–V18. `docs/ui.md` is the same for
-the shell, the SDK and the plugin UIs; the web slices update it for v3. `docs/plan-v3.md` is
-the build order, one slice at a time. `docs/architecture.md` and `docs/plan.md` describe v2.
+the shell, the SDK and the plugin UIs. `docs/plan.md` is the build order, one slice at a time.
 
 ## Working here
 
 - Build in **slices**: one slice per session, run with `/slice`. Read the architecture
   sections a slice names before writing code for it.
-- `make check` is the gate: lint, format check, pyright strict, tests. It covers the v3 tree
-  only. A slice is done only when it is green.
-- v2 is the quarry in `v2/`, read-only, as v1 was. A slice takes the leaf code it ports out
-  of `v2/` with `git mv`, into its v3 place, and reshapes it there. Nothing in `v2/` is
-  edited, built or checked. Take structure only from `docs/architecture-v3.md`; §11 lists
-  what v2 had that v3 replaces.
-- v1 is the checkout at `~/dev/shelter`, read-only. Rarely needed.
-- A change to an interface or decision goes into `docs/architecture-v3.md` in the same commit
-  as the code.
+- `make check` is the gate: lint, format check, pyright strict, tests. A slice is done only
+  when it is green.
+- A change to an interface or decision goes into `docs/architecture.md` in the same commit
+  as the code. A change to the UI contract goes into `docs/ui.md`.
+- History: v3 replaced v2, and v2 replaced v1. `docs/parity.md` maps each v2 function to
+  v3. v2's code and documents are at commit `8a05c5b` (`git show 8a05c5b:<path>`); v1 is
+  the checkout at `~/dev/shelter`. Both are read-only and rarely needed.
 
 ## Rules
 
-From `docs/plan-v3.md`. They hold for every slice; the reviewer checks them.
+The Rules of `docs/plan.md`, now that the port from v2 is done. They hold for every slice;
+the reviewer checks them.
 
-1. **Done means all of it.** Every line of v2 is ported or deliberately removed, `v2/` is
-   gone, no stale code or compatibility layer is left, and the system works as
-   `docs/architecture-v3.md` says. A slice that leaves something behind writes it into a
-   later slice's entry.
+1. **Done means all of it.** No stale code or compatibility layer is left, and the system
+   works as `docs/architecture.md` says. A slice that leaves something behind writes it into
+   a later slice's entry.
 2. **No function is dropped.** v3 does everything v2 does, for a person, the agent and a
-   plugin. The only removals are what the architecture §11 lists. A v2 test is ported, or
-   its behaviour is shown to be in §11, never silently lost.
+   plugin. A removal is a decision in the architecture, never silent: a test of a function
+   stays, or the architecture says why the function goes.
 3. **Clear over clever.** Plain control flow, full names, the standard patterns of the
    language and its libraries. Longer and obvious beats shorter and dense. No metaclass,
    descriptor or decorator trick where a function or a class does the job.
 4. **The code is the documentation.** No comment or docstring that says what the code says.
-   This applies to ported code too: a slice removes the redundant comments of what it moves.
 
 ## Code
 
