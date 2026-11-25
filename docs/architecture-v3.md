@@ -819,7 +819,9 @@ export default {
   plugin that implements an interface works with no UI of its own.
 - **Pages.** The bundle's manifest lists each page's id, title, icon and `guests`; the hub
   passes it in `ui`. A page shows while a connection of its plugin runs and gets that
-  connection. Operations check their own permissions; a page grants nothing.
+  connection. Operations check their own permissions; a page grants nothing. A page names
+  no entities, so home and the catalog offer every entity; v2's kept a page's entities off
+  home.
 - **Shared modules.** The shell serves `@shelter/sdk` and `@shelter/media`. The SDK holds the
   design system, the layout primitives, charts, forms and the generic hooks (`useEntity`,
   `useEntities`, `call`, `useQuery`, `useTopic`, `useEvent`, `routeUrl`,

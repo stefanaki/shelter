@@ -75,6 +75,10 @@ class Hello(Connection[HelloSettings]):
             await self.hold.wait()
         await self.save_settings(token=token)
 
+    @action("Forget the token", confirm=True)
+    async def forget_token(self) -> None:
+        await self.save_settings(token=None)
+
 
 HELLO = Plugin("hello", "Hello", Hello, types=[Lamp])
 
@@ -377,7 +381,10 @@ async def test_operations_of_a_plugin_with_no_running_connection_are_known(
     async with supervising(tmp_path, [HELLO]) as kernel:
         await kernel.supervisor.add("hello", {}, connection="home", enabled=False)
 
-        assert kernel.operations.catalog.spec("hello.lamp.switch").id == "hello.lamp.switch"
+        catalog = kernel.operations.catalog
+        assert catalog.spec("hello.lamp.switch").meta.kind == "action"
+        assert catalog.spec("hello.greeting").meta.kind == "query"
+        assert catalog.spec("hello.forget_token").meta.confirm
         assert kernel.supervisor.plugins() == {"home": "hello"}
         with pytest.raises(ConnectionUnavailable):
             await kernel.call("home", "hello.greeting")
