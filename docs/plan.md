@@ -6,7 +6,9 @@ findings, and its commits. Slices run in order; each one builds on the ones befo
 
 ## Rules
 
-These hold for every slice. The reviewer checks them.
+These held for every slice of the port; the reviewer checked them. They and "How the port
+works" below are the port's history. For the slices after it, the Rules are those of
+`CLAUDE.md`.
 
 1. **Done means all of it.** The plan is done only when every line of v2 has been ported
    or deliberately removed, `v2/` is gone, no stale code or compatibility layer is left,
@@ -131,8 +133,9 @@ count will grow, as v2's did.
   `v2/`. New empty packages `core/` (`shelter-core`) and `kernel/` (`shelter`), each with a
   smoke test. The root `pyproject.toml`, `package.json` and `Makefile` cover the v3 tree
   only; the JavaScript steps of `make check` are skipped while no workspace exists.
-  `CLAUDE.md`, the `slice` skill and the `reviewer` agent name `docs/architecture.md`,
-  `docs/plan.md` and `v2/` (read-only, as v1 was), and carry the four rules above.
+  `CLAUDE.md`, the `slice` skill and the `reviewer` agent name `docs/architecture-v3.md`,
+  `docs/plan-v3.md` (now `docs/architecture.md`, `docs/plan.md`) and `v2/` (read-only, as
+  v1 was), and carry the four rules above.
   A test in the gate reads every module's imports and fails on a dependency the
   architecture §3 forbids: the kernel on a plugin or an interface package, a plugin on
   another plugin or on the kernel, `@shelter/sdk` on `@shelter/media`.
@@ -1417,8 +1420,9 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `docs/ui.md`, every v2 test file and every v2 e2e spec (on `main`, at `8a05c5b`) is
   matched to the v3 code and test that covers it, in a table in `docs/parity.md`. A v2
   test case whose name no v3 test has is matched by hand: to the v3 test of its behaviour,
-  or to its row of the architecture §11. A gap is fixed here or the audit fails. The rows of the TV app
-  (slice 34b) and of `shelter import-v2` (slice 39a) are matched once they land.
+  or to its row of the architecture §11. A gap is fixed here or the audit fails. The rows
+  of the TV app (slice 34b) and of `shelter import-v2` (slice 39a) are matched once they
+  land.
 - **Architecture:** §11, §12.
 - **Done when:** `docs/parity.md` has no open row; `make check` is green.
 - **From 37:** v2's `test_the_camera_is_published_with_its_format_and_microphone` also
@@ -1461,7 +1465,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   the end of both constants, with the tests of every row of the table below. **39b** writes
   `docs/cutover.md`, returns `deploy`, and renames v3's architecture and plan to
   `docs/architecture.md` and `docs/plan.md` in place of v2's; then the person runs the
-  checklist on the home, and `v3` is merged to `main`. A builder writes 39b's files but runs nothing against the live hub.
+  checklist on the home, and `v3` is merged to `main`. A builder writes 39b's files but
+  runs nothing against the live hub.
 - **Build:** `shelter import-v2`: it adds a connection of agent, media, automations and
   notify with the settings of their `config.toml` sections; copies the automations and
   their runs, the agent's conversations and facts, and the push subscriptions from v2's
