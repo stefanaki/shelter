@@ -69,7 +69,7 @@ The §11 rows are named in §5 by these short names:
 | §5.3 State and how changes travel | §5.2 | `kernel/src/shelter/registry/` | `kernel/tests/test_registry.py`, `kernel/tests/test_persister.py` |
 | §5.4 Clients and the wire protocol | §5.4 | `kernel/src/shelter/sessions/`, `channels/`, `http/` | `kernel/tests/test_ws.py`, `kernel/tests/test_outbox.py`, `kernel/tests/test_channels.py` |
 | §5.5 Auth | §5.5, unchanged | `kernel/src/shelter/auth/` | `kernel/tests/test_pairing.py`, `kernel/tests/test_clients.py` |
-| §5.6 Processes | §5.5, unchanged | `kernel/src/shelter/processes/` | `kernel/tests/test_processes.py`, `kernel/tests/test_supervisor_processes.py` |
+| §5.6 Processes | §5.6, unchanged | `kernel/src/shelter/processes/` | `kernel/tests/test_processes.py`, `kernel/tests/test_supervisor_processes.py` |
 | §5.7 Streams | §6 `StreamSource`, §7.2 the engine; §11 kernel media | `plugins/media/src/shelter_media_plugin/` | `plugins/media/tests/test_live.py`, `plugins/media/tests/test_go2rtc.py` |
 | §5.8 Agent | §7.1 | `plugins/agent/` | `plugins/agent/tests/` |
 | §6.1 Automations | §7.3 | `plugins/automation/` | `plugins/automation/tests/`, `plugins/automation/ui/src/` |
@@ -111,7 +111,8 @@ section there.
 
 One row per v2 test file and e2e spec. "Cases" counts its test functions; "by hand" those
 that §5 matches; "§11" those of them that a §11 row removes. The others carry their name
-into the v3 files named.
+into the v3 files named. A `test.each` or `it.each` counts once. In all: 1,879 cases, 1,565
+by name and 314 by hand.
 
 The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`,
 `live.py`, `scripted.py`) hold no test of their own; v3 has its own harness
@@ -122,7 +123,7 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `core/tests/test_audio.py` | `interfaces/media/tests/test_audio.py` | 4 | 1 | 0 |
 | `core/tests/test_automation.py` | `plugins/automation/tests/test_automation.py` | 2 | 2 | 1 |
 | `core/tests/test_contract_typing.py` | `core/tests/test_interface_typing.py` | 1 | 0 | 0 |
-| `core/tests/test_entities.py` | `core/tests/test_entities.py`, `core/tests/test_values.py`, `core/tests/test_settings.py`, `core/tests/test_operations.py` | 30 | 26 | 11 |
+| `core/tests/test_entities.py` | `core/tests/test_entities.py`, `core/tests/test_values.py`, `core/tests/test_operations.py`, `core/tests/test_settings.py` | 30 | 26 | 11 |
 | `core/tests/test_errors.py` | `core/tests/test_errors.py` | 5 | 1 | 0 |
 | `core/tests/test_forms.py` | `core/tests/test_forms.py`, `core/tests/test_plugin.py` | 14 | 0 | 0 |
 | `core/tests/test_media.py` | `interfaces/media/tests/test_media.py`, `plugins/media/tests/test_screen.py` | 28 | 8 | 0 |
@@ -136,12 +137,12 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `core/tests/test_video.py` | `interfaces/media/tests/test_stream_source.py` | 3 | 2 | 2 |
 | `hub/src/shelter/automation/ui/src/describe.test.ts` | `plugins/automation/ui/src/describe.test.ts` | 5 | 0 | 0 |
 | `hub/src/shelter/automation/ui/src/editor.test.tsx` | `plugins/automation/ui/src/editor.test.tsx` | 6 | 4 | 0 |
-| `hub/src/shelter/automation/ui/src/index.test.tsx` | `plugins/automation/ui/src/index.test.tsx` | 10 | 0 | 0 |
+| `hub/src/shelter/automation/ui/src/index.test.tsx` | `plugins/automation/ui/src/index.test.tsx` | 11 | 0 | 0 |
 | `hub/src/shelter/automation/ui/src/when.test.tsx` | `plugins/automation/ui/src/when.test.tsx` | 8 | 0 | 0 |
 | `hub/src/shelter/screen/ui/src/index.test.tsx` | `interfaces/media/ui/src/screen.test.tsx` | 4 | 2 | 0 |
 | `hub/tests/test_admin_ops.py` | `kernel/tests/test_admin_ops.py` | 10 | 3 | 0 |
 | `hub/tests/test_admin.py` | `kernel/tests/test_admin_socket.py` | 10 | 0 | 0 |
-| `hub/tests/test_advanced.py` | `kernel/tests/test_catalog.py`, `kernel/tests/test_connection_channels.py`, `kernel/tests/test_door.py`, `plugins/media/tests/test_screen.py` | 10 | 9 | 0 |
+| `hub/tests/test_advanced.py` | `kernel/tests/test_catalog.py`, `kernel/tests/test_door.py`, `kernel/tests/test_connection_channels.py`, `plugins/media/tests/test_screen.py` | 10 | 9 | 0 |
 | `hub/tests/test_agent_channel.py` | `plugins/agent/tests/test_channel.py` | 11 | 0 | 0 |
 | `hub/tests/test_agent_llm.py` | `plugins/agent/tests/test_llm.py` | 14 | 0 | 0 |
 | `hub/tests/test_agent.py` | `plugins/agent/tests/test_agent.py`, `plugins/agent/tests/test_channel.py` | 13 | 1 | 0 |
@@ -155,7 +156,7 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `hub/tests/test_backup.py` | `kernel/tests/test_backup.py` | 4 | 0 | 0 |
 | `hub/tests/test_clients.py` | `kernel/tests/test_clients.py` | 6 | 0 | 0 |
 | `hub/tests/test_config.py` | `kernel/tests/test_config.py`, `plugins/agent/tests/test_settings.py` | 7 | 2 | 0 |
-| `hub/tests/test_connections.py` | `kernel/tests/test_connections.py`, `kernel/tests/test_supervisor.py` | 26 | 10 | 3 |
+| `hub/tests/test_connections.py` | `kernel/tests/test_connections.py`, `kernel/tests/test_supervisor.py` | 26 | 10 | 4 |
 | `hub/tests/test_database.py` | `kernel/tests/test_database.py`, `kernel/tests/test_store.py` | 10 | 4 | 0 |
 | `hub/tests/test_discovery.py` | `kernel/tests/test_discovery.py`, `kernel/tests/test_catalog.py` | 6 | 2 | 1 |
 | `hub/tests/test_form_fields.py` | `kernel/tests/test_form_fields.py` | 14 | 0 | 0 |
@@ -167,7 +168,7 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `hub/tests/test_media_stream.py` | `plugins/media/tests/test_media_stream.py` | 9 | 1 | 0 |
 | `hub/tests/test_notify.py` | `plugins/notify/tests/test_notify.py`, `plugins/notify/tests/test_webpush.py` | 13 | 3 | 0 |
 | `hub/tests/test_oauth.py` | `core/tests/test_oauth.py`, `kernel/tests/test_admin_ops.py`, `plugins/spotify/tests/test_spotify.py`, `kernel/tests/test_operations.py` | 11 | 5 | 0 |
-| `hub/tests/test_operations.py` | `kernel/tests/test_operations.py`, `kernel/tests/test_catalog.py`, `kernel/tests/test_connections.py`, `kernel/tests/test_supervisor.py` | 40 | 27 | 2 |
+| `hub/tests/test_operations.py` | `kernel/tests/test_operations.py`, `kernel/tests/test_catalog.py`, `kernel/tests/test_connections.py`, `kernel/tests/test_supervisor.py` | 40 | 27 | 3 |
 | `hub/tests/test_outbox.py` | `kernel/tests/test_channels.py`, `kernel/tests/test_outbox.py` | 3 | 0 | 0 |
 | `hub/tests/test_pages.py` | `kernel/tests/test_ws.py`, `kernel/tests/test_plugin_uis.py` | 6 | 6 | 1 |
 | `hub/tests/test_pairing.py` | `kernel/tests/test_pairing_routes.py`, `kernel/tests/test_pairing.py` | 14 | 1 | 0 |
@@ -237,9 +238,9 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `webos/app/src/screen.test.ts` | `webos/app/src/screen.test.ts` | 14 | 0 | 0 |
 | `webos/app/src/update.test.tsx` | `webos/app/src/update.test.tsx` | 3 | 0 | 0 |
 | `webos/launcher/launcher.test.js` | `webos/launcher/launcher.test.js` | 2 | 0 | 0 |
-| `web/scripts/check-styling.test.ts` | `web/scripts/check-styling.test.ts` | 14 | 0 | 0 |
+| `web/scripts/check-styling.test.ts` | `web/scripts/check-styling.test.ts` | 19 | 0 | 0 |
 | `web/scripts/entry.test.ts` | `web/scripts/entry.test.ts` | 1 | 1 | 0 |
-| `web/scripts/no-tv.test.ts` | `web/scripts/no-tv.test.ts` | 0 | 0 | 0 |
+| `web/scripts/no-tv.test.ts` | `web/scripts/no-tv.test.ts` | 2 | 0 | 0 |
 | `web/scripts/pwa.test.ts` | `web/scripts/pwa.test.ts` | 5 | 0 | 0 |
 | `web/scripts/theme.test.ts` | `web/scripts/theme.test.ts` | 5 | 0 | 0 |
 | `web/scripts/typegen.test.ts` | `web/scripts/typegen.test.ts` | 3 | 0 | 0 |
@@ -254,7 +255,7 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `web/sdk/src/components/shelter/PlayerPicker.test.tsx` | `interfaces/media/ui/src/components/PlayerPicker.test.tsx` | 2 | 0 | 0 |
 | `web/sdk/src/components/shelter/remote.test.tsx` | `web/sdk/src/components/shelter/repeat.test.tsx`, `interfaces/media/ui/src/components/remote.test.tsx` | 10 | 0 | 0 |
 | `web/sdk/src/components/shelter/search.test.tsx` | `interfaces/media/ui/src/components/search.test.tsx` | 7 | 0 | 0 |
-| `web/sdk/src/components/shelter/shelter.test.tsx` | `web/sdk/src/components/shelter/shelter.test.tsx` | 6 | 0 | 0 |
+| `web/sdk/src/components/shelter/shelter.test.tsx` | `web/sdk/src/components/shelter/shelter.test.tsx` | 9 | 0 | 0 |
 | `web/sdk/src/components/shelter/Spectrum.test.tsx` | `interfaces/media/ui/src/components/Spectrum.test.tsx` | 7 | 0 | 0 |
 | `web/sdk/src/components/shelter/StreamPlayer.test.tsx` | `interfaces/media/ui/src/components/StreamPlayer.test.tsx` | 12 | 2 | 0 |
 | `web/sdk/src/components/shelter/VideoView.test.tsx` | `interfaces/media/ui/src/components/VideoView.test.tsx` | 12 | 1 | 0 |
@@ -262,15 +263,15 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `web/sdk/src/forms/issues.test.tsx` | `web/sdk/src/forms/issues.test.tsx` | 14 | 0 | 0 |
 | `web/sdk/src/forms/items.test.tsx` | `web/sdk/src/forms/items.test.tsx` | 26 | 0 | 0 |
 | `web/sdk/src/forms/kinds.test.tsx` | `web/sdk/src/forms/kinds.test.tsx` | 19 | 0 | 0 |
-| `web/sdk/src/forms/SchemaForm.test.tsx` | `web/sdk/src/forms/SchemaForm.test.tsx` | 20 | 0 | 0 |
-| `web/sdk/src/forms/screens.test.tsx` | `web/sdk/src/forms/screens.test.tsx` | 13 | 0 | 0 |
-| `web/sdk/src/forms/sofar.test.tsx` | `web/sdk/src/forms/sofar.test.tsx` | 9 | 0 | 0 |
+| `web/sdk/src/forms/SchemaForm.test.tsx` | `web/sdk/src/forms/SchemaForm.test.tsx` | 21 | 0 | 0 |
+| `web/sdk/src/forms/screens.test.tsx` | `web/sdk/src/forms/screens.test.tsx` | 14 | 0 | 0 |
+| `web/sdk/src/forms/sofar.test.tsx` | `web/sdk/src/forms/sofar.test.tsx` | 10 | 0 | 0 |
 | `web/sdk/src/forms/suggest.test.tsx` | `web/sdk/src/forms/suggest.test.tsx` | 8 | 0 | 0 |
 | `web/sdk/src/media/cache.test.tsx` | `interfaces/media/ui/src/cache.test.tsx` | 2 | 0 | 0 |
 | `web/sdk/src/source.test.tsx` | `web/sdk/src/query.test.tsx`, `web/sdk/src/components/shelter/data.test.tsx` | 8 | 4 | 0 |
 | `web/sdk/src/tone.test.ts` | `web/sdk/src/tone.test.ts`, `interfaces/media/ui/src/tone.test.ts` | 5 | 0 | 0 |
 | `web/sdk/src/ui/markdown.test.ts` | `web/sdk/src/ui/markdown.test.ts` | 7 | 0 | 0 |
-| `web/sdk/vite.test.ts` | `web/sdk/vite.test.ts` | 1 | 0 | 0 |
+| `web/sdk/vite.test.ts` | `web/sdk/vite.test.ts` | 2 | 0 | 0 |
 | `web/src/chat/Chat.test.tsx` | `web/src/chat/Chat.test.tsx`, `web/sdk/src/steps.test.ts` | 10 | 1 | 0 |
 | `web/src/core/agent.test.ts` | `web/src/core/agent.test.ts` | 9 | 0 | 0 |
 | `web/src/core/connection.test.ts` | `web/src/core/connection.test.ts` | 12 | 0 | 0 |
@@ -282,11 +283,11 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `web/src/core/themeColor.test.ts` | `web/src/core/themeColor.test.ts` | 3 | 0 | 0 |
 | `web/src/core/topics.test.ts` | `web/src/core/topics.test.ts` | 6 | 0 | 0 |
 | `web/src/core/view.test.ts` | `web/src/core/view.test.ts` | 3 | 1 | 1 |
-| `web/src/dashboard/dashboard.test.ts` | `web/src/dashboard/dashboard.test.ts` | 8 | 1 | 0 |
+| `web/src/dashboard/dashboard.test.ts` | `web/src/dashboard/dashboard.test.ts` | 9 | 1 | 0 |
 | `web/src/dashboard/drop.test.ts` | `web/src/dashboard/drop.test.ts` | 5 | 0 | 0 |
 | `web/src/dashboard/keys.test.ts` | `web/src/dashboard/keys.test.ts` | 4 | 0 | 0 |
 | `web/src/host/CardFrame.test.tsx` | `web/src/host/CardFrame.test.tsx` | 3 | 1 | 0 |
-| `web/src/host/PageIcon.test.tsx` | `web/src/host/PageIcon.test.tsx` | 3 | 0 | 0 |
+| `web/src/host/PageIcon.test.tsx` | `web/src/host/PageIcon.test.tsx` | 4 | 0 | 0 |
 | `web/src/host/PairingScreen.test.tsx` | `web/src/host/PairingScreen.test.tsx` | 3 | 0 | 0 |
 | `web/src/host/Slot.test.tsx` | `web/src/host/Slot.test.tsx` | 6 | 1 | 0 |
 | `web/src/host/toneInk.test.ts` | `web/src/host/toneInk.test.ts` | 1 | 0 | 0 |
@@ -523,7 +524,7 @@ slice 39's entry of `docs/plan-v3.md`.
 
 | v2 case | v3 |
 |---|---|
-| test_saving_refuses_a_line_with_a_change_and_a_path_the_value_lacks | `plugins/automation/tests/test_automation_thresholds.py`: test_saving_refuses_a_path_the_value_lacks |
+| test_saving_refuses_a_line_with_a_change_and_a_path_the_value_lacks | `plugins/automation/tests/test_automation_thresholds.py`: test_saving_refuses_a_path_the_value_lacks; `plugins/automation/tests/test_automation_thresholds.py`: test_saving_refuses_a_line_with_a_change_and_a_malformed_path |
 
 ### `hub/tests/test_automation_triggers.py`
 
@@ -535,8 +536,8 @@ slice 39's entry of `docs/plan-v3.md`.
 
 | v2 case | v3 |
 |---|---|
-| test_refuses_a_file_others_can_read | `kernel/tests/test_config.py`: test_a_file_others_can_read_is_read (§5.7: `config.toml` holds no secret, V10, so its mode is the person's choice) |
 | test_reads_sections_and_keeps_the_api_key_secret | `plugins/agent/tests/test_settings.py`: test_the_api_key_stays_secret |
+| test_refuses_a_file_others_can_read | `kernel/tests/test_config.py`: test_a_file_others_can_read_is_read (§5.7: `config.toml` holds no secret, V10, so its mode is the person's choice) |
 
 ### `hub/tests/test_connections.py`
 
@@ -549,7 +550,7 @@ slice 39's entry of `docs/plan-v3.md`.
 | test_a_single_plugin_is_not_editable | §11 `single` (V14: every connection is edited the same way) |
 | test_a_single_plugin_cannot_save_its_settings | §11 `single` (V14: every connection is edited the same way) |
 | test_rows_that_clash_with_a_single_plugin_are_ignored | §11 `single` (V14: no reserved connection ids) |
-| test_a_single_plugin_keeps_its_entities_visibility | `kernel/tests/test_connections.py`: test_a_guest_override_is_stored_and_outlives_a_restart |
+| test_a_single_plugin_keeps_its_entities_visibility | §11 `single` (V14: every connection keeps its guest overrides the same way); `kernel/tests/test_connections.py`: test_a_guest_override_is_stored_and_outlives_a_restart |
 | test_a_guest_override_is_stored_with_the_row | `kernel/tests/test_connections.py`: test_a_guest_override_is_stored_and_outlives_a_restart |
 | test_an_override_of_an_entity_no_longer_shown_can_be_cleared | `kernel/tests/test_connections.py`: test_an_override_of_an_entity_no_longer_known_can_be_cleared |
 
@@ -633,7 +634,7 @@ slice 39's entry of `docs/plan-v3.md`.
 | test_an_operation_without_an_entity_takes_its_only_connection | §11 connection argument; `kernel/tests/test_operations.py`: test_a_connection_operation_runs_on_the_connection_it_targets |
 | test_several_connections_need_the_connection_argument | §11 connection argument; `kernel/tests/test_operations.py`: test_a_connection_operation_runs_on_the_connection_it_targets |
 | test_the_connection_argument_must_run_the_plugin | `kernel/tests/test_operations.py`: test_a_connection_of_another_plugin_is_refused |
-| test_the_connection_argument_is_a_string | `kernel/tests/test_operations.py`: test_an_unknown_connection_is_not_found |
+| test_the_connection_argument_is_a_string | §11 connection argument |
 | test_no_running_connection_is_unavailable | `kernel/tests/test_operations.py`: test_a_connection_that_does_not_run_is_unavailable |
 | test_metadata_stays_known_while_a_plugin_is_down | `kernel/tests/test_connections.py`: test_operations_of_a_plugin_with_no_running_connection_are_known |
 | test_a_connection_is_attached_once | `kernel/tests/test_supervisor.py`: test_a_running_connection_is_not_started_again |
@@ -1004,7 +1005,7 @@ slice 39's entry of `docs/plan-v3.md`.
 | lists the connections a person can change, with their health problems | `web/src/mobile/settings/Connections.test.tsx`: lists the connections with their health problems, each call to the connections namespace |
 | adding offers only plugins that take connections, and an empty id lets the hub choose | `web/src/mobile/settings/Connections.test.tsx`: adding swaps the form for the chosen plugin, and an empty id lets the hub choose |
 | connect starts the login and sends the browser to the provider | `web/src/mobile/settings/Connections.test.tsx`: a setup action is a button named by its description; an OpenUrl result opens in the browser |
-| a healthy account offers to reconnect; other plugins and stopped connections offer nothing | `web/src/mobile/settings/Connections.test.tsx`: a connection that does not run offers no setup action |
+| a healthy account offers to reconnect; other plugins and stopped connections offer nothing | `web/src/mobile/settings/Connections.test.tsx`: a connection that does not run offers no setup action (the button's label is now the action's description, §4.7, so there is no Connect or Reconnect of its own) |
 | a refused login stays on the screen and tells the person why | `web/src/mobile/settings/Connections.test.tsx`: a refused setup action stays on the screen and tells the person why |
 
 ### `webos/app/src/LivePlayer.test.tsx`
@@ -1024,4 +1025,3 @@ slice 39's entry of `docs/plan-v3.md`.
 | an error from the engine is lost with its words; a frame that isn't JSON is ignored | `webos/app/src/LivePlayer.test.tsx`: a picture that breaks off ends with the stream source's error from its state |
 | a codec this TV can't play is lost | `webos/app/src/live.test.ts`: a type this TV can't play is lost |
 | stopping closes the socket, and its close is not a loss | `webos/app/src/live.test.ts`: stopping aborts the request, and its end is not a loss |
-
