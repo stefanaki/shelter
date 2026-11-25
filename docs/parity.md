@@ -3,7 +3,9 @@
 This is the audit of slice 38a (`docs/plan-v3.md`, rule 2): every section of v2's
 `docs/architecture.md` and `docs/ui.md`, every v2 test file and every v2 e2e spec, as they
 are on `main`, matched to the v3 code and test that covers it. A row is open only while
-its function has no v3 test and no row in the architecture §11. No row is open.
+its function has no v3 test and no row in the architecture §11. No row is open. §6 is the
+audit of slice 38c: each decision and section of `docs/architecture-v3.md` against the v3
+code.
 
 On the home (`docs/cutover.md`, "Check each row"), the rows to check by hand are those of
 §1 and §2: each is a function a person, the agent or a plugin uses. `make check` runs the
@@ -1025,3 +1027,91 @@ slice 39's entry of `docs/plan-v3.md`.
 | an error from the engine is lost with its words; a frame that isn't JSON is ignored | `webos/app/src/LivePlayer.test.tsx`: a picture that breaks off ends with the stream source's error from its state |
 | a codec this TV can't play is lost | `webos/app/src/live.test.ts`: a type this TV can't play is lost |
 | stopping closes the socket, and its close is not a loss | `webos/app/src/live.test.ts`: stopping aborts the request, and its end is not a loss |
+
+## 6. The architecture against the code
+
+Slice 38c checked each decision V1–V18 and each section of `docs/architecture-v3.md` against
+the code. Each row names the code and a test that pins it. "Fixed" names a difference the
+slice found and the side it changed.
+
+### Decisions
+
+| # | Code | Test | Result |
+|---|---|---|---|
+| V1 | `kernel/` names no plugin and no domain | `tests/test_dependencies.py` | One exception: `shelter.forms.corpus` holds sample settings of the shipped plugins by id, for the SDK's form tests. Slice 38b edits that list, so its move out of the kernel is in slice 39a's entry |
+| V2 | plugins import `shelter_core` and `shelter_media` only | `tests/test_dependencies.py` | As described |
+| V3 | `core/src/shelter_core/entities.py` | `core/tests/test_entities.py` | As described |
+| V4 | `interfaces/media/` | `interfaces/media/tests/`, `tests/test_dependencies.py` | As described |
+| V5 | the `features` models; `None` fields | `interfaces/media/tests/test_media.py` | As described |
+| V6 | `kernel/src/shelter/operations/` | `kernel/tests/test_operations.py` | Fixed (code): the wire's `call.target` said "an entity id or a connection id"; it names the kernel namespace too |
+| V7 | `kernel/src/shelter/operations/proxies.py` | `kernel/tests/test_proxies.py` | As described |
+| V8 | `core/src/shelter_core/events.py` | `core/tests/test_entities.py`, `kernel/tests/test_ws.py` | As described |
+| V9 | `kernel/src/shelter/db/store.py`; no plugin has SQL | `kernel/tests/test_store.py` | As described |
+| V10 | `kernel/src/shelter/config.py` | `kernel/tests/test_config.py` | As described |
+| V11 | `core/src/shelter_core/oauth.py`, `catalog.py` | `core/tests/test_oauth.py`, `core/tests/test_plugin.py` | As described |
+| V12 | `kernel/src/shelter/routes.py` | `kernel/tests/test_routes.py` | Fixed (test): routes match in the order they were added; no test pinned it |
+| V13 | `interfaces/media/src/shelter_media/stream_source.py` | `interfaces/media/tests/test_stream_source.py`, `plugins/media/tests/test_live.py` | As described |
+| V14 | `kernel/src/shelter/supervisor/` | `kernel/tests/test_supervisor.py` (the run-once cases), `web/src/mobile/Shell.test.tsx` | As described |
+| V15 | `web/src/host/Slot.tsx` | `web/src/host/Slot.test.tsx` | As described |
+| V16 | `interfaces/media/ui/` | `tests/test_dependencies.py` | As described |
+| V17 | `kernel/src/shelter/typegen/` | `kernel/tests/test_typegen.py`, `make typegen-check` | As described |
+| V18 | `kernel/src/shelter/db/migrations/` | `kernel/tests/test_database.py` | As described |
+
+### Sections
+
+| § | Code | Test | Result |
+|---|---|---|---|
+| 1, 2 | — | — | The decisions above |
+| 3 | the repository | `tests/test_dependencies.py` | As described |
+| 4.1 | `core/src/shelter_core/plugin.py`, `connection.py` | `core/tests/test_plugin.py`, `core/tests/test_connection.py` | As described |
+| 4.2 | `core/src/shelter_core/entities.py` | `core/tests/test_entities.py` | As described |
+| 4.3 | `core/src/shelter_core/operations.py`, `specs.py`, `catalog.py` | `core/tests/test_operations.py`, `core/tests/test_plugin.py` | As described |
+| 4.4 | `kernel/src/shelter/supervisor/door.py`, `operations/catalog.py` | `kernel/tests/test_door.py`, `kernel/tests/test_catalog.py` | As described |
+| 4.5 | `kernel/src/shelter/routes.py`, `http/`, `channels/` | `kernel/tests/test_routes.py`, `kernel/tests/test_connection_channels.py` | Fixed (test), as V12 |
+| 4.6 | `kernel/src/shelter/db/store.py` | `kernel/tests/test_store.py` | As described |
+| 4.7 | `core/src/shelter_core/oauth.py` | `core/tests/test_oauth.py`, `plugins/spotify/tests/test_spotify.py` | As described |
+| 4.8 | `plugins/*/` | `tests/test_dependencies.py` | As described |
+| 5.1 | `kernel/src/shelter/supervisor/` | `kernel/tests/test_supervisor.py`, `kernel/tests/test_connections.py` | Fixed (code): a connection whose stored settings no longer validate is in `error` without an attempt, and its restored entities stayed `restored`; now they are `offline`, as after any start that failed |
+| 5.2 | `kernel/src/shelter/registry/` | `kernel/tests/test_registry.py`, `kernel/tests/test_persister.py` | As described |
+| 5.3 | `kernel/src/shelter/operations/` | `kernel/tests/test_operations.py`, `kernel/tests/test_proxies.py` | As described |
+| 5.4 | `kernel/src/shelter/sessions/`, `wire.py` | `kernel/tests/test_ws.py`, `kernel/tests/test_outbox.py` | Fixed (code), as V6 |
+| 5.5–5.7 | `kernel/src/shelter/auth/`, `processes/`, `db/`, `config.py` | `kernel/tests/test_pairing.py`, `kernel/tests/test_processes.py`, `kernel/tests/test_database.py`, `kernel/tests/test_config.py` | As described |
+| 6 | `interfaces/media/src/shelter_media/` | `interfaces/media/tests/` | Fixed (doc): an optional `relay` or `image` refuses with `not_found`, since it serves a route's bytes; only the optional operations refuse with `invalid_arguments` |
+| 7.1 | `plugins/agent/` | `plugins/agent/tests/` | Fixed (code): the agent connection had a `runs` query that §11 lists as not carried over and no client reads; it is gone |
+| 7.2 | `plugins/media/` | `plugins/media/tests/` | Fixed (code): the screen's id, below |
+| 7.3 | `plugins/automation/` | `plugins/automation/tests/` | As described |
+| 7.4 | `plugins/notify/` | `plugins/notify/tests/` | As described |
+| 8 | `web/`, `web/sdk/`, `interfaces/media/ui/`, `web/scripts/typegen.mjs` | `web/src/host/*.test.tsx`, `web/scripts/typegen.test.ts` | As described. `docs/ui.md`'s title and status line name v2's documents; slice 39b renames the documents and fixes them (its entry) |
+| 9 | `plugins/media/tests/live_doubles.py`, `tests/dependency_rules.py` | `tests/test_dependencies.py` | As described |
+| 10 | `kernel/src/shelter/import_v2/` | `kernel/tests/test_import_v2.py`, `tests/test_cutover.py` | As described |
+| 11, 12 | — | §1 to §5 of this file | Fixed (code), as 7.1 |
+| 13 | — | — | Fixed (doc): both open points were settled; §13 says so |
+
+### The screen's id
+
+A TV's screen was `media.<local id>` when the TV's connection id was any installed plugin's
+id. An owner who named an LG TV's connection `spotify` gave its TV the screen `media.tv`,
+which the `lgtv` connection's TV had too, so the two screens replaced each other on every
+sync. v2 compared the connection id with the TV's own plugin. v3 does that again: the plugin
+is the package of the TV's first type id, which the registry keeps while the connection is
+down. §7.2 records the rule;
+`plugins/media/tests/test_screen.py::test_a_tv_whose_connection_has_another_plugin_s_id_keeps_its_own_screen`
+pins it.
+
+### The supervisor of 32a and 33a
+
+Read again against §5.1 and §5.2:
+
+- `Registry.stopped` takes a stopped connection's entities offline: those it added and the
+  restored ones it did not add (`test_a_failed_first_start_leaves_the_restored_entities_offline`).
+  `Host.close` calls it once the connection has stopped, before the status changes
+  (`test_a_status_changes_once_the_connection_s_entities_are_offline`). The one gap, invalid
+  stored settings, is fixed above
+  (`test_invalid_stored_settings_leave_the_restored_entities_offline`).
+- `PluginInfo.connections` lists the running connections in the order they were added (the
+  rows' `created_at`), then the starting ones by the count of their last start
+  (`attempts.py`, `Supervised.began`). The run-once cases of `kernel/tests/test_supervisor.py`
+  pin each order.
+- `Attempts.retry_others` restarts the connections of the same plugin in `error` when one is
+  disabled or removed, so one that refused does not wait out its backoff
+  (`test_a_plugin_that_runs_once_refuses_while_another_of_its_connections_runs`).
