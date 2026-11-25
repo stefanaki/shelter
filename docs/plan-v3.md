@@ -927,7 +927,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   plugin page needs one; then it joins the architecture §8's list of hooks.
 - **From 15b:** `Chat.test.tsx`'s "step labels name the target and skip ids" is in the
   SDK's `steps.test.ts` now, on a `Call`; the chat test drops it. A run's step reaches
-  `stepLabel` as a `Call` (`{target, op, args}`).
+  `stepLabel` as a `LabelledStep` (`{target, op, args}`, with a null target for the agent's
+  own tools).
 - **From 16b:** the navigation lists Chat for an owner while an agent connection runs; until
   this slice the `chat` route draws the not-found state. The chat returns in
   `web/src/mobile/App.tsx` with its title, `ChatActions` in the header, and the frame's

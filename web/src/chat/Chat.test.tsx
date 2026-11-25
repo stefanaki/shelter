@@ -266,7 +266,26 @@ test("a past conversation reads like the chat, without the input", async () => {
   expect(screen.queryByLabelText("Ask Shelter…")).toBeNull();
 });
 
+test("without an agent connection the assistant is off, and no conversation is read", () => {
+  owner();
+  act(() => {
+    for (const message of synced([], [connection("tapo")])) useHub.getState().handle(message);
+  });
+  render(<Chat conversation="s1" />);
+  expect(screen.getByText("The assistant is switched off on this hub.")).toBeTruthy();
+  expect(calls.some((c) => c.op === "agent.conversation")).toBe(false);
+});
+
+test("a guest at a past conversation's address gets the live chat", () => {
+  useHub.setState({ client: { id: "c2", name: "Tablet", role: "guest", created_at: 0, last_seen_at: 0 } });
+  render(<Chat conversation="s1" />);
+  status(READY);
+  expect(screen.getByLabelText("Ask Shelter…")).toBeTruthy();
+  expect(calls).toEqual([]);
+});
+
 test("a past conversation that is gone says so", async () => {
+  owner();
   render(<Chat conversation="gone" />);
   status(READY);
   expect(await screen.findByText("This conversation no longer exists.")).toBeTruthy();

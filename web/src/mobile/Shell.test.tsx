@@ -168,6 +168,13 @@ test("the chat fills the main column under its title, for a guest too", () => {
   expect(container.querySelector('[data-scroll="main"]')).toBeNull();
   act(() => useAgent.getState().handle({ event: "status", available: true, reason: null, model: null, session: null, runs: [] }));
   expect(screen.getByLabelText("Ask Shelter…")).toBeTruthy();
+  const banner = screen.getByRole("banner");
+  expect(within(banner).queryByLabelText("New chat")).toBeNull();
+  expect(within(banner).queryByLabelText("Conversations")).toBeNull();
+  // An owner's phone header holds the chat's actions.
+  hub("owner", [DESK], [connection("tapo"), connection("agent")]);
+  expect(within(banner).getByLabelText("New chat")).toBeTruthy();
+  expect(within(banner).getByLabelText("Conversations")).toBeTruthy();
 });
 
 test("settings shows its tabs under its title", () => {

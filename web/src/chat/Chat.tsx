@@ -1,6 +1,6 @@
-// The assistant (docs/ui.md §9): the conversation as AI Elements draw it, driven by the
-// events of the agent connection's `chat` channel, with past conversations beside it. The view fills the main
-// column; the conversation scrolls on its own and the input stays below it.
+// The assistant (docs/ui.md §9): the conversation as AI Elements draw it, driven by the events
+// of the agent connection's `chat` channel, with past conversations beside it. The view fills
+// the main column; the conversation scrolls on its own and the input stays below it.
 import { CallFailed, IconButton, intlTag, LoadingState, MD_UP, operations, useMediaQuery } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@shelter/sdk/ui/sheet";
@@ -34,8 +34,9 @@ export function Chat({ conversation }: { conversation?: string }) {
   const known = useAgent((s) => s.info !== null);
   const running = useAgent((s) => s.connection !== null);
   // Until the status names this client's conversation, an id may be the live one. With no
-  // agent connection, the live view says the assistant is off.
-  const past = running && known && conversation && conversation !== session ? conversation : null;
+  // agent connection, the live view says the assistant is off. Past conversations are an
+  // owner's: a guest gets the live chat.
+  const past = owner && running && known && conversation && conversation !== session ? conversation : null;
 
   useEffect(() => {
     if (online) useAgent.getState().open();

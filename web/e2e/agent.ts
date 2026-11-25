@@ -61,44 +61,64 @@ export function savedRun(id: string, request: string, extra: Partial<AgentRunOut
   };
 }
 
-/** The agent of one hub, across its sockets. */
+/** The agent of one hub, across its sockets, as the agent connection's channel answers:
+ * a status on the opening message and on `new`, a scripted run for each request. */
 export class FakeAgent {
-  private readonly runs: AgentRunOut[];
+  /** The runs of the client's conversation. */
+  private runs: AgentRunOut[];
+  private session: string | null;
   private seq = 0;
 
   constructor(runs: AgentRunOut[]) {
     this.runs = [...runs];
+    this.session = runs.length ? SESSION : null;
   }
 
   /** A socket's side of the channel: `send` to the client, `drop` to close its socket. */
   socket(send: (message: HubMessage) => void, drop: () => void): (message: ChannelMessage) => void {
+    let opened = false;
     let waiting: { run: string; request: string } | null = null;
     const event = (run: string, kind: AgentEvent["event"], extra: Partial<AgentEvent> = {}, id: number | null = null) =>
       send({ type: "channel", channel: AGENT_CHANNEL, id, ...EMPTY, run, event: kind, ...extra });
+    const status = () => {
+      const body: AgentStatus = { event: "status", available: true, reason: null, model: "qwen3:14b", session: this.session, runs: this.runs };
+      send({ type: "channel", channel: AGENT_CHANNEL, ...body });
+    };
+    const finish = (outcome: "ok" | "cancelled", answer: string) => {
+      if (!waiting) return;
+      const { run, request } = waiting;
+      waiting = null;
+      event(run, "done", { outcome, answer });
+      this.runs.push(savedRun(run, request, { outcome, reply: answer }));
+    };
 
     return (message) => {
+      // The first message on a socket opens the channel, whatever else it asks.
+      if (!opened) {
+        opened = true;
+        status();
+      }
       if (message.reply === CONFIRM_ID && waiting) {
-        const { run, request } = waiting;
-        waiting = null;
         const approved = message.approve === true;
-        const answer = approved ? "The desk lamp is off." : "I left the desk lamp on.";
-        event(run, "step", { ...TURN_OFF, status: approved ? "ok" : "denied" });
-        event(run, "done", { outcome: "ok", answer });
-        this.runs.push(savedRun(run, request, { reply: answer }));
+        event(waiting.run, "step", { ...TURN_OFF, status: approved ? "ok" : "denied" });
+        finish("ok", approved ? "The desk lamp is off." : "I left the desk lamp on.");
         return;
       }
-      const ask = message.do === "ask" ? message : null;
-      if (!ask) {
-        const status: AgentStatus = { event: "status", available: true, reason: null, model: "qwen3:14b", session: this.runs.length ? SESSION : null, runs: this.runs };
-        send({ type: "channel", channel: AGENT_CHANNEL, ...status });
-        return;
+      if (message.do === "cancel") return finish("cancelled", "");
+      if (message.do === "new") {
+        this.session = null;
+        this.runs = [];
+        return status();
       }
+      if (message.do !== "ask") return;
       const run = `live${++this.seq}`;
-      const request = String(ask.text);
-      event(run, "started", { request: String(ask.request), session: SESSION });
+      const request = String(message.text);
+      this.session ??= SESSION;
+      event(run, "started", { request: String(message.request), session: this.session });
       send({ type: "channel", channel: OTHER_CHANNEL, ...EMPTY, run, event: "text", text: "Not for the chat." });
       if (request === DROP) {
-        this.runs.push(savedRun(run, request, { outcome: "error", error: "the client went away" }));
+        // A closed socket cancels its run, which the agent saves.
+        this.runs.push(savedRun(run, request, { outcome: "cancelled" }));
         drop();
         return;
       }

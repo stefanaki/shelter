@@ -109,6 +109,6 @@ test("a socket lost mid-run ends the run, and the next one reopens the channel",
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.locator("[data-run]").last().getByText("Not connected to the hub")).toBeVisible();
   // The new socket's hello opens the channel again; its status has the saved run.
-  await expect(page.getByText("The assistant couldn't answer: the client went away")).toBeVisible();
+  await expect(page.locator("[data-run]").last().getByText("Stopped.")).toBeVisible();
   await expect(page.getByLabel("Ask Shelter…")).toBeEnabled();
 });
