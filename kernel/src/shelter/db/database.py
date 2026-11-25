@@ -26,12 +26,12 @@ MIGRATIONS = Path(__file__).parent / "migrations"
 TIMEOUT = 10.0
 
 
-def migrate(path: Path, revision: str = "head") -> None:
+def migrate(path: Path) -> None:
     """Blocking."""
     config = AlembicConfig()
     config.set_main_option("script_location", str(MIGRATIONS))
     config.set_main_option("sqlalchemy.url", f"sqlite:///{path}")
-    command.upgrade(config, revision)
+    command.upgrade(config, "head")
 
 
 def _prepare(path: Path) -> None:

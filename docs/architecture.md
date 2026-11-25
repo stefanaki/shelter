@@ -630,8 +630,8 @@ states (§10). Backup, the systemd service and `shelter service tailscale` are a
 
 Migration 0006 adds the entity's `name` and `guests` (the plugin's default) to
 `last_states`, for the registry (§5.2). Migration 0007 drops v2's plugin tables, which
-`shelter import-v2` empties into the store first (§10); while one still holds a row the
-migration fails, so the hub does not start on a v2 database that was not imported.
+`shelter import-v2` emptied into the store at the cutover (§10); while one still holds a row
+the migration fails, so the hub does not start on a v2 database that was not imported.
 
 `config.toml` holds no secret, so the hub reads it whatever its mode. A v2 section left in
 it (`[llm]`, `[agent]`, `[automation]`, `[streams]`, `[screen]`, `[notify]`) is refused by
@@ -884,36 +884,20 @@ routes, on the doubles of `plugins/media/tests/live_doubles.py`. Such a plugin n
 
 ## 10. Migration
 
-v3 was built on a branch while v2 on `main` ran the home. `docs/plan.md` is the build
-order; this is its outline.
+v3 was built on a branch while v2 on `main` ran the home: `core/` and `kernel/` new from
+this document, then `interfaces/media/`, then the plugins one per slice, then the shell and
+the SDK (`docs/plan.md`).
 
-1. Write `core/` and `kernel/` new, from this document.
-2. Add `interfaces/media/`.
-3. Port agent, media, automations and notify, then the other plugins, one per slice. Leaf
-   modules move unchanged; each connection class becomes a connection and its entity
-   classes.
-4. Adapt the shell and the SDK: the store, `call`, the registration shape, `@shelter/media`.
-5. Cut over.
-
-Data: the `connections` and `clients` tables are kept, so connections, their secrets and
-paired devices carry over. The cutover command, `shelter import-v2`, runs once with the hub
-stopped. It adds the connections `agent`, `media`, `automation` and `notify`, each with the
-settings of its v2 `config.toml` sections (`[llm]` and `[agent]`, whose `enabled` is the
-connection's own; `[streams]` and `[screen]`, whose `allow_any` is `allow_any_screen`), and
-copies the automations and their runs, the agent's conversations, runs and facts, and the
-push subscriptions into their stores. Each v2 step becomes a `Call` by the table in
-`docs/plan.md` slice 39; a step that is a setup action now is left out and reported, and
-an automation left with no call goes. It reports a kept step whose target goes, and a
-stored connection whose settings v3's plugin refuses. A step it cannot map stops the import
-before it changes anything, naming the automation and the step; the person changes it in
-v2 and runs the import again. Otherwise it copies the database beside itself
-(`shelter.db.before-import-<time>`, private), migrates, writes the import in one
-transaction and migrates to the head (§5.7). A failure after the copy names the command
-that restores it. A database that has the four connections was imported already.
-Only the last states start empty; each plugin sets them again when it starts. Entity ids do
-not change, but a v2 screen `screen.<local>` is the media connection's `media.<local>`, so
-dashboards in `localStorage` keep their cards except a screen's. A Spotify app's redirect
-URI changes once (§4.7). `docs/cutover.md` is the checklist.
+The cutover ran on the home on 2026-11-25 (`docs/cutover.md`). The `connections` and
+`clients` tables were kept, so connections, their secrets and paired devices carried over.
+The one-shot command `shelter import-v2` ran once with the hub stopped. It added the
+connections `agent`, `media`, `automation` and `notify` with the settings of v2's
+`config.toml` sections, copied the automations and their runs, the agent's conversations,
+runs and facts, and the push subscriptions into their stores, and mapped each v2 step to a
+`Call` by the table in `docs/plan.md` slice 39. Migration 0007 then dropped v2's tables.
+The last states started empty. Entity ids did not change, except that a v2 screen
+`screen.<local>` is now `media.<local>`. After the cutover the command was removed; it is
+at commit `08318ea`.
 
 ## 11. What goes away from v2
 

@@ -56,7 +56,7 @@ The §11 rows are named in §5 by these short names:
 | §2 D14 Scenes are automations without a trigger | §2, kept; §7.3 | `plugins/automation/` | `plugins/automation/tests/test_automation.py` |
 | §2 D15 Step arguments reference the trigger | §2, kept; §7.3 | `plugins/automation/` | `plugins/automation/tests/test_automation_triggers.py` |
 | §2 D16 systemd user units only | §2, kept; §5.6 | `kernel/src/shelter/processes/` | `kernel/tests/test_processes.py` |
-| §2 D17 v2 starts with an empty DB | V18: the tables stay; §10: `shelter import-v2` moves v2's sections and tables into connections and the store | `kernel/src/shelter/db/`, `kernel/src/shelter/import_v2/` | `kernel/tests/test_database.py`, `kernel/tests/test_import_v2.py`, `kernel/tests/test_import_steps.py` |
+| §2 D17 v2 starts with an empty DB | V18: the tables stay; §10: `shelter import-v2` moved v2's sections and tables into connections and the store once, at the cutover, and is removed since | `kernel/src/shelter/db/` | `kernel/tests/test_database.py` |
 | §2 D18 Several triggers | §2, kept | `plugins/automation/` | `plugins/automation/tests/test_automation_triggers.py` |
 | §2 D19 Every agent tool from the start | §2, kept; §7.1 | `plugins/agent/` | `plugins/agent/tests/test_agent.py` |
 | §2 D20 The agent's snapshot and `state` tool | §2, kept; §4.2 Summary | `plugins/agent/` | `plugins/agent/tests/test_snapshot.py` |
@@ -307,8 +307,9 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 
 ## 4. Rows that wait for a later slice
 
-None. `shelter import-v2` (slice 39a) has no v2 test to match: it is new in v3. Its tests
-(`kernel/tests/test_import_v2.py`, `test_import_steps.py`) cover what v2 kept: every table
+None. `shelter import-v2` (slice 39a) had no v2 test to match: it was new in v3. Its tests
+(`kernel/tests/test_import_v2.py`, `test_import_steps.py`, at commit `08318ea`; removed with
+the command after the cutover) covered what v2 kept: every table
 of v2's migrations 0002 to 0004 (`automations`, `automation_runs`, `agent_sessions`,
 `agent_runs`, `agent_facts`, `push_subscriptions`), every v2 section (`[llm]`, `[agent]`,
 `[automation]`, `[streams]`, `[screen]`, `[notify]`), and each row of the step table in
@@ -1085,7 +1086,7 @@ slice found and the side it changed.
 | 7.4 | `plugins/notify/` | `plugins/notify/tests/` | As described |
 | 8 | `web/`, `web/sdk/`, `interfaces/media/ui/`, `web/scripts/typegen.mjs` | `web/src/host/*.test.tsx`, `web/scripts/typegen.test.ts` | As described. `docs/ui.md`'s title and status line name v2's documents; slice 39b renames the documents and fixes them (its entry) |
 | 9 | `plugins/media/tests/live_doubles.py`, `tests/dependency_rules.py` | `tests/test_dependencies.py` | As described |
-| 10 | `kernel/src/shelter/import_v2/` | `kernel/tests/test_import_v2.py`, `tests/test_cutover.py` | As described |
+| 10 | `kernel/src/shelter/import_v2/` (removed after the cutover) | `kernel/tests/test_import_v2.py`, `tests/test_cutover.py` (removed with it) | As described |
 | 11, 12 | — | §1 to §5 of this file | Fixed (code), as 7.1 |
 | 13 | — | — | Fixed (doc): both open points were settled; §13 says so |
 

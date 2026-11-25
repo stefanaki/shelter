@@ -25,7 +25,8 @@ from shelter.db.database import MIGRATIONS
 from shelter.db.tables import Base
 from shelter_core import ConfigError, NotFound, OperationTimeout
 from sqlalchemy import Connection, create_engine, inspect
-from v2_home import v2_database
+
+V2_SCHEMA = Path(__file__).parent / "v2_schema.sql"
 
 
 class StoredNote(BaseModel):
@@ -50,7 +51,14 @@ def rows(path: Path, table: str) -> list[tuple[object, ...]]:
         return connection.execute(f"SELECT * FROM {table}").fetchall()
 
 
-# A v2 home's own rows; `shelter import-v2` moves its plugin tables' rows.
+def v2_database(path: Path, sql: str) -> None:
+    """A database as v2 left it at its last migration, with the rows `sql` inserts."""
+    with closing(sqlite3.connect(path)) as connection:
+        connection.executescript(V2_SCHEMA.read_text())
+        connection.executescript(sql)
+
+
+# A v2 home's own rows, which v3 keeps.
 V2_HOME = """
     INSERT INTO connections VALUES
         ('tapo', 'tapo', 1, '{"email": "a@b.c", "password": "secret"}',
@@ -120,11 +128,11 @@ async def test_a_v2_database_keeps_its_connections_clients_and_store(tmp_path: P
         "INSERT INTO push_subscriptions VALUES ('p1', 'phone', 'https://push', 'k', 'a', 1.0)",
     ],
 )
-async def test_the_hub_refuses_a_v2_database_before_import_v2(tmp_path: Path, row: str) -> None:
+async def test_the_hub_refuses_a_v2_database_with_plugin_rows(tmp_path: Path, row: str) -> None:
     path = tmp_path / "shelter.db"
     v2_database(path, row)
 
-    with pytest.raises(ConfigError, match="run `shelter import-v2` before the hub"):
+    with pytest.raises(ConfigError, match="holds data"):
         await Database.open(path)
 
     assert rows(path, "alembic_version") == [("0006",)]

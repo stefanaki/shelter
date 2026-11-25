@@ -4,8 +4,9 @@ Revision ID: 0007
 Revises: 0006
 Create Date: 2026-11-25
 
-`shelter import-v2` copies them into the store and empties them first (§10). A table that
-still holds rows stops the migration, so the hub never drops v2's data unread.
+`shelter import-v2` copied them into the store and emptied them first (§10); it is removed
+since, and is at commit 08318ea. A table that still holds rows stops the migration, so the
+hub never drops v2's data unread.
 """
 
 from collections.abc import Sequence
@@ -34,7 +35,8 @@ def upgrade() -> None:
     for table in V2_TABLES:
         if connection.execute(sa.text(f"SELECT EXISTS (SELECT 1 FROM {table})")).scalar():
             raise ConfigError(
-                f"v2's table {table} holds data: run `shelter import-v2` before the hub"
+                f"v2's table {table} holds data: import it first with `shelter import-v2` "
+                "at commit 08318ea"
             )
     for table in V2_TABLES:
         op.drop_table(table)

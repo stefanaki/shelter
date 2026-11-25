@@ -1,5 +1,9 @@
 # Cutover: v2 to v3 on the home
 
+A record: this checklist ran on the home on 2026-11-25, and every check passed.
+`shelter import-v2` is removed since; it is at commit `08318ea`. "If it goes wrong" still
+holds while the backup in `~/shelter-before-v3` is kept.
+
 The checklist for the day v3 replaces v2 on the hub machine. The architecture §10 says what
 moves and how. Run each step in order; do not go to the next one until the step's check
 holds. The paths are the defaults: `~/.config/shelter/config.toml` and

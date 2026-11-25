@@ -5,7 +5,7 @@ Revises: 0004
 Create Date: 2026-11-24
 
 v2's last states are of v2's types, so they go; each plugin sets its state again when it
-starts (§10). v2's plugin tables stay for `shelter import-v2`.
+starts (§10). v2's plugin tables stayed for `shelter import-v2`.
 """
 
 from collections.abc import Sequence

@@ -23,16 +23,16 @@ from shelter_core.form_spec import (
 PLUGINS = installed()
 
 KERNEL = Path(__file__).resolve().parents[1] / "src" / "shelter"
-# v2's migrations made the tables of its built-in plugins, and the one-shot cutover adds
-# their connections (§5.7, §10): history, not plugins the kernel knows.
-V2_HISTORY = (KERNEL / "db" / "migrations", KERNEL / "import_v2")
+# v2's migrations made the tables of its built-in plugins (§5.7): history, not plugins the
+# kernel knows.
+MIGRATIONS = KERNEL / "db" / "migrations"
 
 
 def test_the_kernel_names_no_plugin() -> None:
     ids = {plugin.id for plugin in PLUGINS}
     named: list[str] = []
     for module in sorted(KERNEL.rglob("*.py")):
-        if any(history in module.parents for history in V2_HISTORY):
+        if MIGRATIONS in module.parents:
             continue
         for node in ast.walk(ast.parse(module.read_text())):
             if isinstance(node, ast.Constant) and node.value in ids:
