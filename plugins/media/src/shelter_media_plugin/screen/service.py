@@ -19,6 +19,7 @@ from shelter_core.hub import Change
 from shelter_media import Library
 from shelter_media.tv import Tv
 
+from shelter_media_plugin.screen.clients import Clients
 from shelter_media_plugin.screen.entity import ScreenPlayer
 from shelter_media_plugin.screen.messages import CHANNEL, Hello, Report
 from shelter_media_plugin.screen.playing import Playing, ScreenTimeouts
@@ -42,11 +43,11 @@ class ScreenService:
         # Replaced on each TV change, so every waiter wakes.
         self._tv_change = asyncio.Event()
         self._channel = channel = connection.channel(CHANNEL, self)
-        self._screens = Screens(
+        self._screens = Screens(connection, progress=self._reports.put_nowait, player=self._player)
+        self._clients = Clients(
             connection,
+            self._screens,
             channel=channel,
-            progress=self._reports.put_nowait,
-            player=self._player,
             later=self._later,
             web_grace=timeouts.web_grace,
         )
@@ -62,7 +63,7 @@ class ScreenService:
 
     def start(self) -> None:
         self._connection.hub.watch(self._tv_changed, type=Tv)
-        self._screens.sync()
+        self._clients.sync()
         self._connection.spawn(self._run_jobs())
         self._connection.spawn(self._send_progress())
 
@@ -78,7 +79,7 @@ class ScreenService:
             self._log.warning("bad screen hello from %s: %s", client.name, err)
             client.send(self._channel, {"player": None})
             return
-        self._jobs.put_nowait(lambda: self._screens.hello(client, parsed))
+        self._jobs.put_nowait(lambda: self._clients.hello(client, parsed))
 
     def message(self, client: ChannelClient, msg: Body) -> None:
         try:
@@ -89,7 +90,7 @@ class ScreenService:
         self._jobs.put_nowait(lambda: self._screens.report(client, report))
 
     def closed(self, client: ChannelClient) -> None:
-        self._jobs.put_nowait(lambda: self._screens.closed(client))
+        self._jobs.put_nowait(lambda: self._clients.closed(client))
 
     # -- the TVs ----------------------------------------------------------------------
 
@@ -101,7 +102,7 @@ class ScreenService:
                 self._tv_change.set()
                 self._tv_change = asyncio.Event()
                 if self._screens.tv_changed(change):
-                    self._jobs.put_nowait(self._screens.retry)
+                    self._jobs.put_nowait(self._clients.retry)
             case _:
                 pass
 
@@ -109,8 +110,8 @@ class ScreenService:
         await self._tv_change.wait()
 
     async def _resync(self) -> None:
-        self._screens.sync()
-        await self._screens.retry()
+        self._clients.sync()
+        await self._clients.retry()
 
     # -- the queues -------------------------------------------------------------------
 

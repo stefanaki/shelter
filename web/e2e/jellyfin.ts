@@ -144,17 +144,17 @@ function search(args: Json): Json {
   return { source: LIB, title: String(args.query), items: found, total: found.length };
 }
 
-const SCREENS: ConnectionOut = { id: "screen", plugin: "screen", name: "Screens", status: "running", health: { level: "ok", problem: null }, ui: null };
+export const JELLYFIN_CONNECTIONS: ConnectionOut[] = [JELLYFIN_CONNECTION];
 
-export const JELLYFIN_CONNECTIONS: ConnectionOut[] = [JELLYFIN_CONNECTION, SCREENS];
-
+/** A screen of the media connection, which the hub adds with the `jellyfin` option. */
 const screen = (id: string, name: string): Fixture =>
-  fixture(id, name, ["screen.player", "media.player"], { state: "idle", volume: 30, features: { seek: true, streams: true } });
+  fixture(id, name, ["media.screen", "media.player"], { state: "idle", volume: 30, features: { streams: true, seek: true, stop: true } });
+
+const SCREENS: Fixture[] = [screen("media.living", "Living room TV"), screen("media.bedroom", "Bedroom TV")];
 
 export const JELLYFIN_FIXTURES: Fixture[] = [
   fixture(LIB, "Jellyfin", ["jellyfin.library", "media.library", "media.stream_source"], { server: "Den (Jellyfin 10.10.3)", features: { streams: true } }),
-  screen("screen.living", "Living room TV"),
-  screen("screen.bedroom", "Bedroom TV"),
+  ...SCREENS,
 ];
 
 const ANSWERS: Record<string, (args: Json) => JsonValue> = {
@@ -168,7 +168,7 @@ const ANSWERS: Record<string, (args: Json) => JsonValue> = {
 /** The library's answer to `op`, and a screen's to `media.player.play`; undefined: neither's. */
 export function answerJellyfin(target: string, op: string, args: Json): JsonValue | undefined {
   if (target === LIB) return ANSWERS[op]?.(args);
-  if (target.startsWith("screen.") && op === "media.player.play") return null;
+  if (SCREENS.some((s) => s.entity.id === target) && op === "media.player.play") return null;
   return undefined;
 }
 

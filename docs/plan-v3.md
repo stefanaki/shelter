@@ -104,7 +104,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 32b | Media: WebRTC and MSE over GET | M | done (c072582) |
 | 33a | Media: the SDK members the screen needs | M | done (466e236) |
 | 33b | Media: the screen on a TV | L | done (992eebc) |
-| 33c | Media: the screen in a web client | M | todo |
+| 33c | Media: the screen in a web client | M | done (788cfa7) |
 | 34a | Media: the player and the mini-player in the shell | L | todo |
 | 34b | Media: the TV app | L | todo |
 | 34c | Media: typegen of the media connection's operations and the screen's messages | M | todo |

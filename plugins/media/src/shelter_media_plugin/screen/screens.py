@@ -1,9 +1,9 @@
-"""The screens: one per TV, each shown by the client at the TV's address, and one per web
-client."""
+"""The screens and their entities: one per TV, kept in step with the TVs, and the clients' own;
+what each plays."""
 
 import logging
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 
 from pydantic import JsonValue
 from shelter_core import ChannelClient, Connection, EntityState, Hub, StateChanged
@@ -12,7 +12,7 @@ from shelter_media.tv import Tv, TvState
 
 from shelter_media_plugin.screen.addresses import client_id, ip, resolve, screen_id
 from shelter_media_plugin.screen.entity import FEATURES, ScreenPlayer
-from shelter_media_plugin.screen.messages import FileStream, Hello, LiveStream, Report
+from shelter_media_plugin.screen.messages import FileStream, LiveStream, Report
 from shelter_media_plugin.screen.records import Loaded, Progress, Screen
 from shelter_media_plugin.settings import MediaSettings
 
@@ -20,36 +20,34 @@ from shelter_media_plugin.settings import MediaSettings
 class Screens:
     """The service's job queue orders channel events and TV changes; operations call `load`,
     `finish` and `show` directly. `progress` queues a report for a library; `player` makes
-    the entity of a screen; `later` queues a job after a delay."""
+    the entity of a screen."""
 
     def __init__(
         self,
         connection: Connection[MediaSettings],
         *,
-        channel: str,
         progress: Callable[[Progress], None],
         player: Callable[[Screen], ScreenPlayer],
-        later: Callable[[float, Callable[[], Awaitable[None]]], None],
-        web_grace: float,
     ) -> None:
         self._connection = connection
         self._hub: Hub = connection.hub
         self._log: logging.Logger = connection.log
-        self._channel = channel
         self._progress = progress
         self._player = player
-        self._later = later
-        self._web_grace = web_grace
         self._screens: dict[str, Screen] = {}
         self._entities: dict[str, ScreenPlayer] = {}
-        # Clients at no TV's address: a TV may still appear, or report its address later.
-        self._strangers: dict[ChannelClient, Hello] = {}
 
     def value(self, screen: Screen) -> PlayerState:
         return self._entities[screen.local_id].state
 
     def update(self, screen: Screen, **changes: object) -> None:
         self._entities[screen.local_id].update(**changes)
+
+    def entity_id(self, screen: Screen) -> str:
+        return self._entities[screen.local_id].id
+
+    def holds(self, screen: Screen) -> bool:
+        return self._screens.get(screen.local_id) is screen
 
     def tv_value(self, screen: Screen) -> TvState | None:
         state = self._hub.state(screen.tv) if screen.tv else None
@@ -59,8 +57,10 @@ class Screens:
 
     # -- one screen per TV ------------------------------------------------------------
 
-    def sync(self) -> None:
-        """A screen for every TV, none for a TV that is gone."""
+    def sync(self) -> list[Screen]:
+        """A screen for every TV, none for a TV that is gone. The screens it dropped that a
+        client showed, so that client finds another."""
+        displaced: list[Screen] = []
         tvs = {tv.id: tv for tv in self._hub.entities(Tv)}
         # Not `PluginInfo.connections`: it lists only connections that run or start.
         plugins = {plugin.id for plugin in self._hub.catalog.plugins()}
@@ -68,7 +68,9 @@ class Screens:
             local_id = screen_id(tv, plugins)
             screen = self._screens.get(local_id)
             if screen is not None and screen.tv != tv.id:  # a client's own screen had the id
-                self._drop(screen)
+                if screen.client is not None:
+                    displaced.append(screen)
+                self.drop(screen)
                 screen = None
             if screen is None:
                 self._add(Screen(local_id, tv.name, tv.id))
@@ -77,7 +79,10 @@ class Screens:
                 self._rename(screen)
         for screen in list(self._screens.values()):
             if screen.tv is not None and screen.tv not in tvs:
-                self._drop(screen)
+                if screen.client is not None:
+                    displaced.append(screen)
+                self.drop(screen)
+        return displaced
 
     def tv_changed(self, change: StateChanged) -> bool:
         """Follow a TV's volume. True when its address may have changed."""
@@ -88,21 +93,10 @@ class Screens:
                 self._entities[screen.local_id].update(volume=tv.volume, muted=tv.muted)
         return _address(change.old) != _address(new)
 
-    async def retry(self) -> None:
-        for client, hello in list(self._strangers.items()):
-            if hello.kind == "web":  # a TV took its screen's id: never a TV's itself
-                self._attach(self._own(client.name), client, hello)
-                continue
-            screen = await self._tv_at(client.address)
-            if screen is None and self._connection.settings.allow_any_screen:
-                screen = self._own(client.name)
-            if screen is not None and screen.client is None:
-                self._attach(screen, client, hello)
-
     def _add(self, screen: Screen) -> None:
         self._screens[screen.local_id] = screen
         self._entities[screen.local_id] = self._connection.add(self._player(screen))
-        self._off(screen)
+        self.off(screen)
 
     def _rename(self, screen: Screen) -> None:
         """An entity's name is fixed: a new entity for the screen, as it is now."""
@@ -111,56 +105,35 @@ class Screens:
         self._entities[screen.local_id] = self._connection.add(self._player(screen))
         self._entities[screen.local_id].state = shown
 
-    def _drop(self, screen: Screen) -> None:
-        if screen.client is not None:
-            screen.client.send(self._channel, {"player": None})
-            self._strangers[screen.client] = screen.hello
-            screen.client = None
+    def drop(self, screen: Screen) -> None:
         self.finish(screen)
         del self._screens[screen.local_id]
         del self._entities[screen.local_id]
         self._connection.remove(screen.local_id)
 
-    async def _tv_at(self, address: str | None) -> Screen | None:
+    async def tv_at(self, address: str | None) -> Screen | None:
         peer = ip(address)
         if peer is None:
             return None
         for screen in list(self._screens.values()):
-            if screen.tv is not None and peer in await resolve(self._tv_address(screen)):
+            if screen.tv is None:
+                continue
+            if peer in await resolve(_address(self._hub.state(screen.tv))):
                 return screen
         return None
 
-    def _tv_address(self, screen: Screen) -> str | None:
-        return _address(self._hub.state(screen.tv)) if screen.tv else None
+    def tv_addresses(self) -> str:
+        """Each TV at its address, for a log."""
+        return ", ".join(
+            f"{s.tv} at {_address(self._hub.state(s.tv)) or 'no known address'}"
+            for s in self._screens.values()
+            if s.tv
+        )
 
-    # -- clients ----------------------------------------------------------------------
-
-    async def hello(self, client: ChannelClient, hello: Hello) -> None:
-        if hello.kind == "web":
-            self._attach(self._own(client.name), client, hello)
-            return
-        screen = await self._tv_at(client.address)
-        if screen is None and self._connection.settings.allow_any_screen:
-            screen = self._own(client.name)
-        if screen is None:
-            self._strangers[client] = hello
-            tvs = ", ".join(
-                f"{s.tv} at {self._tv_address(s) or 'no known address'}"
-                for s in self._screens.values()
-                if s.tv
-            )
-            self._log.warning(
-                "client %s at %s wants to be a screen, but no TV is at that address (TVs: %s)",
-                client.name,
-                client.address,
-                tvs or "none",
-            )
-            client.send(self._channel, {"player": None})
-            return
-        self._attach(screen, client, hello)
+    # -- clients --------------------------------------------------------------------
 
     async def report(self, client: ChannelClient, report: Report) -> None:
-        screen = self._by_client(client)
+        screen = self.by_client(client)
         if screen is None:
             return
         if report.error:
@@ -188,52 +161,20 @@ class Screens:
             session = loaded.stream.session
             self._progress(Progress(loaded.source, item, report.position, report.state, session))
 
-    async def closed(self, client: ChannelClient) -> None:
-        self._strangers.pop(client, None)
-        if (screen := self._by_client(client)) is not None:
-            self.finish(screen)
-            self._off(screen)
-            if screen.web:
-                # Kept through a reload; a closed tab must not stay in the pickers.
-                screen.left += 1
-                left = screen.left
-                self._later(self._web_grace, lambda: self._forget(screen, left))
-            await self.retry()  # a client it displaced takes it back
-
-    async def _forget(self, screen: Screen, left: int) -> None:
-        back = screen.client is not None or screen.left != left
-        if not back and self._screens.get(screen.local_id) is screen:
-            self._drop(screen)
-
-    def _attach(self, screen: Screen, client: ChannelClient, hello: Hello) -> None:
-        self._strangers.pop(client, None)
-        if screen.client is not None and screen.client is not client:
-            screen.client.send(self._channel, {"player": None})
-            self._strangers[screen.client] = screen.hello
-        entity_id = self._entities[screen.local_id].id
-        if screen.client is not client:
-            self._log.info("client %s (%s) is %s", client.name, client.id, entity_id)
-        self.finish(screen)  # a fresh page plays nothing
-        screen.client, screen.hello = client, hello
-        self.show(screen, "idle")
-        screen.connected.set()
-        client.send(self._channel, {"player": entity_id})
-
-    def _own(self, name: str) -> Screen:
-        """A web client's or, with `allow_any_screen`, any client's: a screen named after the
-        client; `_2`, `_3`… while one is taken."""
+    def own(self, name: str, owner: str | None) -> Screen:
+        """A client's own screen, named after it; `_2`, `_3`… while one is taken. `owner`: the
+        web client it is kept for while that client is away; None for `allow_any_screen`."""
         base = local_id = client_id(name)
         n = 1
-        while (taken := self._screens.get(local_id)) is not None and (
-            taken.tv is not None or taken.client is not None
-        ):
+        while (taken := self._screens.get(local_id)) is not None and not _free(taken, owner):
             n += 1
             local_id = f"{base}_{n}"
-        if local_id not in self._screens:
-            self._add(Screen(local_id, name, None))
-        return self._screens[local_id]
+        if taken is None:
+            taken = Screen(local_id, name, None, owner=owner)
+            self._add(taken)
+        return taken
 
-    def _off(self, screen: Screen) -> None:
+    def off(self, screen: Screen) -> None:
         screen.client = None
         screen.connected.clear()
         entity = self._entities[screen.local_id]
@@ -242,7 +183,7 @@ class Screens:
         else:
             entity.offline()
 
-    def _by_client(self, client: ChannelClient) -> Screen | None:
+    def by_client(self, client: ChannelClient) -> Screen | None:
         return next((s for s in self._screens.values() if s.client is client), None)
 
     # -- what plays -------------------------------------------------------------------
@@ -290,6 +231,10 @@ class Screens:
                 "session": stream.session,
             }
         self._entities[screen.local_id].state = PlayerState.model_validate(value | fields)
+
+
+def _free(screen: Screen, owner: str | None) -> bool:
+    return screen.tv is None and screen.client is None and screen.owner == owner
 
 
 def _address(state: EntityState | None) -> str | None:
