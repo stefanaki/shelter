@@ -1144,7 +1144,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Build:** the `live` transports that v2 carried with a body: WebRTC and MSE, on the
   engine of slice 32a.
 - **Architecture:** §7.2.
-- **From v2:** `http/video.py`, `hub/scripts/bench_streams.py`.
+- **From v2:** `http/video.py`, `hub/scripts/bench_streams.py`. The benchmark, ported to
+  `plugins/media/scripts/`, was removed later; it is at commit `c6185c6`.
 - **Done when:** the WebRTC and MSE cases of v2's `test_streams.py` and `test_video.py`
   pass; the tests of `StreamPlayer` and `VideoView` pass on the new transports.
 - **Routes are GET only** (§4.5): v2's WebRTC offer (a POST) becomes an operation, and MSE
