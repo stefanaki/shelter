@@ -29,6 +29,7 @@ export function Frame({
   title,
   actions,
   aside,
+  scroll = true,
   mainRef,
   children,
 }: {
@@ -38,6 +39,8 @@ export function Frame({
   actions?: ReactNode;
   /** Beside the main column, from `md`: the dashboard's catalog while editing. */
   aside?: ReactNode;
+  /** False for a view that fills the column and scrolls its own parts (the chat). */
+  scroll?: boolean;
   /** The main column's scroll region, whose position the shell keeps per entry. */
   mainRef?: Ref<HTMLDivElement>;
   children: ReactNode;
@@ -58,9 +61,13 @@ export function Frame({
         <ConnectionBanner />
         <div className="flex min-h-0 flex-1">
           <main className="flex min-w-0 flex-1 flex-col">
-            <ScrollRegion ref={mainRef} className="flex-1" data-scroll="main">
-              {children}
-            </ScrollRegion>
+            {scroll ? (
+              <ScrollRegion ref={mainRef} className="flex-1" data-scroll="main">
+                {children}
+              </ScrollRegion>
+            ) : (
+              <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+            )}
           </main>
           {aside}
         </div>

@@ -2,7 +2,7 @@
 // owns everything after its id: #/page/automation.automations/scene/morning.
 import { useSyncExternalStore } from "react";
 
-export const SETTINGS_TABS = ["connections", "devices", "pairing", "language"] as const;
+export const SETTINGS_TABS = ["connections", "devices", "pairing", "agent", "language"] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 export type Route =

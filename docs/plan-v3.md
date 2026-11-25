@@ -89,8 +89,8 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 22b | Agent: the loop, tools and the confirmation relay | M | done (2656b95) |
 | 23a | Agent: the channel and the history operations | M | done (8deddaa) |
 | 23b | Chat: the agent store and the hub's wiring | M | done (a12adfd) |
-| 23c | Chat: the view | M | todo |
-| 23d | Settings: the Agent tab | S | todo |
+| 23c | Chat: the view | M | done (1deb749) |
+| 23d | Settings: the Agent tab | S | done (87a00a3) |
 | 24 | Tapo | M | done (eaf86f6) |
 | 25 | Kubernetes | M | done (452c2c5) |
 | 26 | News | M | done (7a8bd8e) |
@@ -927,7 +927,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   plugin page needs one; then it joins the architecture §8's list of hooks.
 - **From 15b:** `Chat.test.tsx`'s "step labels name the target and skip ids" is in the
   SDK's `steps.test.ts` now, on a `Call`; the chat test drops it. A run's step reaches
-  `stepLabel` as a `Call` (`{target, op, args}`).
+  `stepLabel` as a `LabelledStep` (`{target, op, args}`, with a null target for the agent's
+  own tools).
 - **From 16b:** the navigation lists Chat for an owner while an agent connection runs; until
   this slice the `chat` route draws the not-found state. The chat returns in
   `web/src/mobile/App.tsx` with its title, `ChatActions` in the header, and the frame's
@@ -936,6 +937,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From 16c:** the fake hub's `agent`, `runs` and `runningClock` options return (v2's
   `web/e2e/hub.ts`, in git at `e7a791c`): the agent connection's `chat` channel's status
   with the saved runs.
+- **From 23b (review):** in v2 a guest could open `#/chat` by URL (v2's `App.tsx` had no
+  owner guard on the route), and ask while the agent's `guests` setting was on. The chat
+  route stays open to guests; the channel's status decides whether they may ask
+  (`offText` covers `permission_denied`). A test shows it.
 - **Done when:** the chat tests and the e2e chat spec pass.
 
 ### 23d. Settings: the Agent tab
