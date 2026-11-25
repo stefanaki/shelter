@@ -1,26 +1,26 @@
 // The assistant (docs/ui.md §9): the conversation as AI Elements draw it, driven by the events
 // of the agent connection's `chat` channel, with past conversations beside it. The view fills
 // the main column; the conversation scrolls on its own and the input stays below it.
-import { CallFailed, IconButton, intlTag, LoadingState, MD_UP, operations, useMediaQuery } from "@shelter/sdk";
+import { CallFailed, IconButton, intlTag, LoadingState, MD_UP, useMediaQuery } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@shelter/sdk/ui/sheet";
 import { ChatCircleIcon, ClockCounterClockwiseIcon, NotePencilIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { offText } from "../core/agent";
-import type { AgentOperations, ConversationDetailOut } from "../core/agent.gen";
+import type { ConversationDetailOut } from "../core/agent.gen";
+import { agentOperations, conversationMeta } from "../core/conversations";
 import { useAgent, useHub } from "../core/hub";
 import type { MessageKey } from "../core/i18n";
 import { href } from "../core/router";
 import { stopSpeaking } from "../core/speech";
 import { fromRun } from "../core/turns";
 import { Composer } from "./Composer";
-import { ConversationList, conversationMeta, newChat } from "./Conversations";
+import { ConversationList, newChat } from "./Conversations";
 import { Conversation, ConversationContent, ConversationEmptyState, ConversationScrollButton } from "./elements/conversation";
 import { Suggestion, Suggestions } from "./elements/suggestion";
 import { Run } from "./Run";
 
 const TRY: MessageKey[] = ["chat.try.lights", "chat.try.play", "chat.try.show"];
-const agent = operations<AgentOperations>();
 // The run list keeps to a reading width, with the page's padding (docs/ui.md §4).
 const CONTENT = "mx-auto w-full min-w-0 max-w-3xl md:p-6";
 
@@ -103,7 +103,7 @@ function Past({ id }: { id: string }) {
     if (!online || connection === null) return;
     let live = true;
     setLoad({ state: "loading" });
-    agent
+    agentOperations
       .query(connection, "agent.conversation", { id })
       .then((data) => live && setLoad({ state: "ok", data }))
       .catch((err: unknown) => live && setLoad({ state: err instanceof CallFailed && err.code === "not_found" ? "missing" : "failed" }));

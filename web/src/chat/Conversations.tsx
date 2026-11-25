@@ -1,16 +1,14 @@
 // Past conversations with the assistant (docs/ui.md §9): open one, delete one, or start a
 // new chat. The chat's left panel from `md`, a Sheet on the phone. Owners only, as the
 // `agent.*` queries are.
-import { ConfirmDialog, IconButton, intlTag, operations, ScrollRegion } from "@shelter/sdk";
+import { ConfirmDialog, IconButton, intlTag, ScrollRegion } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { NotePencilIcon, TrashIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
-import type { AgentOperations, ConversationOut } from "../core/agent.gen";
+import type { ConversationOut } from "../core/agent.gen";
+import { agentOperations, conversationMeta } from "../core/conversations";
 import { useAgent, useHub } from "../core/hub";
-import type { Translate } from "../core/i18n";
 import { href, navigate } from "../core/router";
-
-const agent = operations<AgentOperations>();
 
 /** The conversations, fetched again when this client's conversation moves on. */
 function useConversations(): [ConversationOut[], (gone: string) => void] {
@@ -22,7 +20,7 @@ function useConversations(): [ConversationOut[], (gone: string) => void] {
   useEffect(() => {
     if (!online || connection === null) return;
     let live = true;
-    agent.query(connection, "agent.conversations", {}).then(
+    agentOperations.query(connection, "agent.conversations", {}).then(
       (c) => live && setList(c),
       () => undefined,
     );
@@ -119,13 +117,4 @@ export function ConversationList({ open, onPick }: { open: string | null; onPick
       )}
     </div>
   );
-}
-
-/** "Phone · 17 Nov, 19:20 · 3 requests" */
-export function conversationMeta(c: ConversationOut, t: Translate, tag: string): string {
-  const when = new Intl.DateTimeFormat(tag, { dateStyle: "medium", timeStyle: "short" }).format(
-    new Date(c.last_at * 1000),
-  );
-  const count = c.runs === 1 ? t("settings.request") : t("settings.requests", { count: c.runs });
-  return `${t("conversation.meta", { device: c.client_name ?? t("settings.removedDevice"), when })} · ${count}`;
 }
