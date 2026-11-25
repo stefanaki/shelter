@@ -408,7 +408,7 @@ count will grow, as v2's did.
   bundles and their manifests, with `pages`.
 - **Architecture:** §4.5, §5.4 (HTTP), §8.
 - **From v2:** `hub/…/http/`, `routes.py`, `uis.py`. `http/media.py` and `http/video.py`
-  stay in the quarry for slices 31 and 32. Slice 3 moved `http/oauth.py` into `OAuthLogin`,
+  stay in the quarry for slices 31 and 32b. Slice 3 moved `http/oauth.py` into `OAuthLogin`,
   and the status map of `http/errors.py` into core's `http_status`, which the kernel uses.
 - **Pairing routes** (`http/pairing.py`, `http/auth.py`; slice 8 ported `auth/`): `git mv`
   `v2/hub/tests/test_pairing.py`, which slice 8 left in the quarry, to
@@ -1149,7 +1149,6 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `test_viewers_reach_go2rtc` (its WebRTC part),
   `test_go2rtc_refusing_a_viewer_is_the_streams_error` (the WebRTC answer),
   `test_mse_relays_go2rtcs_socket`, `test_webrtc_relays_the_offer_and_the_answer`,
-  `test_an_engine_refusal_is_the_streams_error_only_when_it_failed`,
   `test_mse_relays_messages_both_ways` and
   `test_mse_refuses_with_the_http_status_as_close_code`. They go into
   `plugins/media/tests/test_go2rtc.py` and `test_live.py`, on the doubles of `live_home.py`.
@@ -1187,9 +1186,11 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From 31:** an entity class defined in the media plugin passes `package="media"`, so its
   type id is `media.*`, not `media_plugin.*` (the module is `shelter_media_plugin`).
 - **From 32a:** v2's streams plugin was `single`, and its registry refused a second engine
-  (`test_a_second_engine_is_refused`). In v3 each media connection runs its own go2rtc, so
-  two would take the same ports. §5.1 says such a plugin refuses a second connection in
-  `start()`, but the hub door cannot see another connection of its plugin
+  (`test_a_second_engine_is_refused`). In v3 each media connection runs its own go2rtc on
+  the same ports: the second go2rtc fails to bind, the second connection's API calls reach
+  the first go2rtc with the wrong credentials (401), and both connections' `LiveFeeds` send
+  each source conflicting `streaming` statuses. §5.1 says such a plugin refuses a second
+  connection in `start()`, but the hub door cannot see another connection of its plugin
   (`catalog.plugins()` says only whether one runs). Decide how the media plugin refuses a
   second connection, with the SDK member it needs.
 - **From 31:** give the media interfaces' type parameters a default
