@@ -926,6 +926,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From 16c:** the fake hub's `agent`, `runs` and `runningClock` options return (v2's
   `web/e2e/hub.ts`, in git at `e7a791c`): the agent connection's `chat` channel's status
   with the saved runs.
+- **From 23b (review):** in v2 a guest could open `#/chat` by URL (v2's `App.tsx` had no
+  owner guard on the route), and ask while the agent's `guests` setting was on. The chat
+  route stays open to guests; the channel's status decides whether they may ask
+  (`offText` covers `permission_denied`). A test shows it.
 - **Done when:** the chat tests and the e2e chat spec pass.
 
 ### 23d. Settings: the Agent tab

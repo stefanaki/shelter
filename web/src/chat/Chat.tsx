@@ -1,15 +1,15 @@
 // The assistant (docs/ui.md §9): the conversation as AI Elements draw it, driven by the
-// `agent` channel's events, with past conversations beside it. The view fills the main
+// events of the agent connection's `chat` channel, with past conversations beside it. The view fills the main
 // column; the conversation scrolls on its own and the input stays below it.
-import type { ConversationDetailOut } from "@shelter/sdk";
-import { CallFailed, IconButton, LoadingState, MD_UP, useMediaQuery } from "@shelter/sdk";
+import { CallFailed, IconButton, intlTag, LoadingState, MD_UP, operations, useMediaQuery } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@shelter/sdk/ui/sheet";
 import { ChatCircleIcon, ClockCounterClockwiseIcon, NotePencilIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { fromRun, offText } from "../core/agent";
+import type { AgentOperations, ConversationDetailOut } from "../core/agent.gen";
 import { useAgent, useHub } from "../core/hub";
-import { intlTag, type MessageKey } from "../core/i18n";
+import type { MessageKey } from "../core/i18n";
 import { href } from "../core/router";
 import { stopSpeaking } from "../core/speech";
 import { Composer } from "./Composer";
@@ -19,6 +19,7 @@ import { Suggestion, Suggestions } from "./elements/suggestion";
 import { Run } from "./Run";
 
 const TRY: MessageKey[] = ["chat.try.lights", "chat.try.play", "chat.try.show"];
+const agent = operations<AgentOperations>();
 // The run list keeps to a reading width, with the page's padding (docs/ui.md §4).
 const CONTENT = "mx-auto w-full min-w-0 max-w-3xl md:p-6";
 
@@ -30,8 +31,10 @@ export function Chat({ conversation }: { conversation?: string }) {
   const wide = useMediaQuery(MD_UP);
   const session = useAgent((s) => s.session);
   const known = useAgent((s) => s.info !== null);
-  // Until the status names this client's conversation, an id may be the live one.
-  const past = known && conversation && conversation !== session ? conversation : null;
+  const running = useAgent((s) => s.connection !== null);
+  // Until the status names this client's conversation, an id may be the live one. With no
+  // agent connection, the live view says the assistant is off.
+  const past = running && known && conversation && conversation !== session ? conversation : null;
 
   useEffect(() => {
     if (online) useAgent.getState().open();
@@ -91,21 +94,21 @@ function Past({ id }: { id: string }) {
   const t = useHub((s) => s.t);
   const locale = useHub((s) => s.locale);
   const online = useHub((s) => s.status === "online");
+  const connection = useAgent((s) => s.connection);
   const [load, setLoad] = useState<Load>({ state: "loading" });
 
   useEffect(() => {
-    if (!online) return;
+    if (!online || connection === null) return;
     let live = true;
     setLoad({ state: "loading" });
-    useHub
-      .getState()
-      .query("agent.conversation", { id })
-      .then((data) => live && setLoad({ state: "ok", data: data as ConversationDetailOut }))
+    agent
+      .query(connection, "agent.conversation", { id })
+      .then((data) => live && setLoad({ state: "ok", data }))
       .catch((err: unknown) => live && setLoad({ state: err instanceof CallFailed && err.code === "not_found" ? "missing" : "failed" }));
     return () => {
       live = false;
     };
-  }, [id, online]);
+  }, [id, online, connection]);
 
   const back = (
     <Button asChild variant="secondary">

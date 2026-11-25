@@ -148,13 +148,23 @@ test("a page shows its title in the header, with its connection's when another s
   expect(within(screen.getByRole("banner")).getByRole("heading").textContent).toBe("Cluster: Lab");
 });
 
-test("a view with no screen yet, and a hash no route matches, show the not-found state", () => {
+test("a hash no route matches shows the not-found state", () => {
   hub("owner");
-  const { rerender } = render(<Shell route={parseRoute("#/nowhere")} />);
-  expect(screen.getByRole("link", { name: "Go home" })).toBeTruthy();
-  rerender(<Shell route={parseRoute("#/chat")} />);
+  render(<Shell route={parseRoute("#/nowhere")} />);
   expect(screen.getByRole("link", { name: "Go home" })).toBeTruthy();
   expect(within(screen.getByRole("banner")).getByRole("heading").textContent).toBe("Page not found");
+});
+
+test("the chat fills the main column under its title, for a guest too", () => {
+  useConnectionForTests({ send: () => true, call: () => Promise.resolve(null) });
+  hub("guest", [DESK], [connection("tapo"), connection("agent")]);
+  const { container } = render(<Shell route={parseRoute("#/chat")} />);
+  expect(within(screen.getByRole("banner")).getByRole("heading").textContent).toBe("Assistant");
+  expect(screen.queryByRole("link", { name: "Go home" })).toBeNull();
+  // The chat scrolls its own parts.
+  expect(container.querySelector('[data-scroll="main"]')).toBeNull();
+  act(() => useAgent.getState().handle({ event: "status", available: true, reason: null, model: null, session: null, runs: [] }));
+  expect(screen.getByLabelText("Ask Shelter…")).toBeTruthy();
 });
 
 test("settings shows its tabs under its title", () => {

@@ -3,11 +3,12 @@
 // arguments and result show as wrapped text in place of a highlighted CodeBlock. The header
 // takes the one focus ring (docs/ui.md §4), and the blocks take their labels from the caller,
 // since the shell translates every string.
-import { FOCUS_RING, type StepStatus } from "@shelter/sdk";
+import { FOCUS_RING } from "@shelter/sdk";
 import { cn } from "@shelter/sdk/lib/utils";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@shelter/sdk/ui/collapsible";
 import { CaretDownIcon, CheckCircleIcon, ClockIcon, XCircleIcon } from "@phosphor-icons/react";
 import type { ComponentProps, ReactNode } from "react";
+import type { StepStatus } from "../../core/agent.gen";
 
 export type ToolProps = ComponentProps<typeof Collapsible>;
 

@@ -5,6 +5,7 @@ import { EmptyState, Page, PageRouteContext, type PageRoute } from "@shelter/sdk
 import { Button } from "@shelter/sdk/ui/button";
 import { SignpostIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Chat, ChatActions } from "../chat/Chat";
 import { historyMarks, type HistoryMarks } from "../core/history";
 import { reconnect, useHub } from "../core/hub";
 import { href, navigate, useRoute, type Route } from "../core/router";
@@ -91,6 +92,7 @@ function ShellFrame({ route, memory }: { route: Route; memory: Memory }) {
   useScrollMemory(main, mark.key, memory.scroll);
   const title = useTitle(route);
   const home = route.name === "home";
+  const chat = route.name === "chat";
   const editing = useDashboard((s) => s.editing && home);
   useDoneOffHome(home);
   useCloseDetailOnRoute(route);
@@ -102,10 +104,12 @@ function ShellFrame({ route, memory }: { route: Route; memory: Memory }) {
         actions={
           <>
             {home && <DashboardActions />}
+            {chat && <ChatActions conversation={route.conversation} />}
             <PaletteButton />
           </>
         }
         aside={editing ? <CatalogPanel /> : undefined}
+        scroll={!chat}
         mainRef={main}
       >
         <View route={route} memory={memory} />
@@ -144,6 +148,7 @@ function useTitle(route: Route): string {
     case "settings":
       return t("nav.settings");
     case "chat":
+      return t("nav.chat");
     case "missing":
       return t("missing.title");
     default:
@@ -168,6 +173,7 @@ function View({ route, memory }: { route: Route; memory: Memory }): ReactNode {
     case "page":
       return <PluginPage id={route.id} path={route.path} memory={memory} />;
     case "chat":
+      return <Chat conversation={route.conversation} />;
     case "missing":
       return <NotFound />;
     default:
