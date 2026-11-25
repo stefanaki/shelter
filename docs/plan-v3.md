@@ -102,7 +102,9 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 31 | Media: the byte proxy | M | done (1276e39) |
 | 32a | Media: the engine, MJPEG and the snapshot | L | done (b321260) |
 | 32b | Media: WebRTC and MSE over GET | M | todo |
-| 33 | Media: the screen | L | todo |
+| 33a | Media: the SDK members the screen needs | M | todo |
+| 33b | Media: the screen on a TV | L | todo |
+| 33c | Media: the screen in a web client | M | todo |
 | 34 | Media: the player in the shell and the TV app | L | todo |
 | 35a | Jellyfin: the library | M | done (50bd701) |
 | 35b | Jellyfin: the page and the card | M | todo |
@@ -1160,39 +1162,12 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `test_mse_refuses_with_the_http_status_as_close_code`. They go into
   `plugins/media/tests/test_go2rtc.py` and `test_live.py`, on the doubles of `live_home.py`.
 
-### 33. Media: the screen
-- **Build:** a `Player` per `Tv` and per web client, the `media.screen` channel, `play`
-  of a `Playable` (an item or a stream source), tracks, progress to the library. The
-  players set `features` `streams`, `seek` and `stop`, and `volume` and `muted` (v2's
-  screen capabilities): a library's items find their players by them. The message to a
-  player (v2's `Stream`, with `kind: live`) is the plugin's own model; it turns a
-  `UrlStream`'s relay paths into its `stream/` route. v2's
-  `test_a_live_picture_names_its_video` is ported here.
-- **Architecture:** §7.2.
-- **From v2:** `hub/…/screen/`.
-- **Its UI:** a player entry of its own either sets `detail` or registers no card, so the
-  detail is `NowPlaying` (slice 34).
-- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (in git at `531b6b5`)
-  join `kernel/tests/test_form_plugins.py`, and its id joins
-  `test_every_shipped_plugin_is_installed`.
-- **Done when:** v2's `test_screen.py`, `_watch.py` and `_web.py` pass, with `watch` as
-  `play`.
-- **From 36a:** slice 39's table gains a row for each of v2's generic player steps,
-  `media.play`, `media.control`, `media.seek`, `media.volume`, `media.select_track`,
-  `media.shuffle` and `media.repeat` (v2's `Player` contract, in git at `edba7b4^`):
-  `{op: "media.<op>", args: {player: <id>, …}}` becomes `Call(target=<id>,
-  op="media.player.<op>", args={…})`, the `player` argument going; and for v2's
-  `screen.watch` (`{player: <id>, video: <camera>}`), `Call(target=<id>,
-  op="media.player.play", args={item: <camera>})`. v2's library operations
-  (`media.browse`, `search`, `detail`, `home`) were queries, and a v2 step was an action
-  only (`automation/steps.py`, in git at `edba7b4^`), so they need no row.
-- **From 16c:** v2's `web/e2e/cards.spec.ts` draws the `screen.tv` "Living room TV" player
-  card at each size; it returns here, on the fake hub of slice 16c, with its entity in
-  `SIZED`.
-- **From 28a:** the message to a player carries what `StreamPlayer` plays,
-  `@shelter/media`'s `PlayerStream` (`interfaces/media/ui/src/stream.ts`): a `FileStream`
-  (a `UrlStream` with the plugin's `stream/` URLs) or a `LiveStream` (`stream_source`,
-  `title`). The model and that type change together.
+### 33a. Media: the SDK members the screen needs
+- **Build:** a default for each media interface's type parameter, a caller's bound for a
+  proxy's plain methods, the 30 s of a source's slow start, and the refusal of a second
+  media connection, with the SDK member each needs.
+- **Architecture:** §4.4, §5.1, §6, §7.2.
+- **Done when:** the notes below hold, each under a test.
 - **From 31:** v2's `media.stream` and `media.progress` bounded a source's `stream` at
   30 s ("a source may have to start a transcode") and `progress` at 10 s. In v3 a proxy
   bounds a method that is no operation at the kernel's 10 s (`Proxies.method_timeout`),
@@ -1205,8 +1180,6 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   again to burn in a picture subtitle): 45 s, or 135 s at worst with a login before each
   retry. `relay` opens the URL (45 s at worst the same way), then reads a playlist (15 s).
   33 bounds the whole `stream` call and the whole `relay` call, not each request.
-- **From 31:** an entity class defined in the media plugin passes `package="media"`, so its
-  type id is `media.*`, not `media_plugin.*` (the module is `shelter_media_plugin`).
 - **From 32a:** v2's streams plugin was `single`, and its registry refused a second engine
   (`test_a_second_engine_is_refused`). In v3 each media connection runs its own go2rtc on
   the same ports: the second go2rtc fails to bind, the second connection's API calls reach
@@ -1218,6 +1191,49 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From 31:** give the media interfaces' type parameters a default
   (`typing_extensions.TypeVar(..., default=...)`), so `hub.get(Library, …)` is no
   `Library[Unknown]`; then the media plugin's `LIBRARY` and `STREAM_SOURCE` constants go.
+
+### 33b. Media: the screen on a TV
+- **Build:** a `Player` per `Tv`, the `media.screen` channel, `play`
+  of a `Playable` (an item or a stream source), tracks, progress to the library. The
+  players set `features` `streams`, `seek` and `stop`, and `volume` and `muted` (v2's
+  screen capabilities): a library's items find their players by them. The message to a
+  player (v2's `Stream`, with `kind: live`) is the plugin's own model; it turns a
+  `UrlStream`'s relay paths into its `stream/` route. v2's
+  `test_a_live_picture_names_its_video` is ported here.
+- **Architecture:** §7.2.
+- **From v2:** `hub/…/screen/` but what 33c takes.
+- **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (in git at `531b6b5`)
+  join `kernel/tests/test_form_plugins.py`, and its id joins
+  `test_every_shipped_plugin_is_installed`.
+- **Done when:** v2's `test_screen.py` and `test_screen_watch.py` pass, with `watch` as
+  `play`.
+- **From 36a:** slice 39's table gains a row for each of v2's generic player steps,
+  `media.play`, `media.control`, `media.seek`, `media.volume`, `media.select_track`,
+  `media.shuffle` and `media.repeat` (v2's `Player` contract, in git at `edba7b4^`):
+  `{op: "media.<op>", args: {player: <id>, …}}` becomes `Call(target=<id>,
+  op="media.player.<op>", args={…})`, the `player` argument going; and for v2's
+  `screen.watch` (`{player: <id>, video: <camera>}`), `Call(target=<id>,
+  op="media.player.play", args={item: <camera>})`. v2's library operations
+  (`media.browse`, `search`, `detail`, `home`) were queries, and a v2 step was an action
+  only (`automation/steps.py`, in git at `edba7b4^`), so they need no row.
+- **From 28a:** the message to a player carries what `StreamPlayer` plays,
+  `@shelter/media`'s `PlayerStream` (`interfaces/media/ui/src/stream.ts`): a `FileStream`
+  (a `UrlStream` with the plugin's `stream/` URLs) or a `LiveStream` (`stream_source`,
+  `title`). The model and that type change together.
+- **From 31:** an entity class defined in the media plugin passes `package="media"`, so its
+  type id is `media.*`, not `media_plugin.*` (the module is `shelter_media_plugin`).
+
+### 33c. Media: the screen in a web client
+- **Build:** a `Player` per web client on the `media.screen` channel, kept through a
+  reload and forgotten once its tab has gone.
+- **Architecture:** §7.2.
+- **From v2:** the web clients' part of `hub/…/screen/`, and its `ui/` (the card).
+- **Its UI:** a player entry of its own either sets `detail` or registers no card, so the
+  detail is `NowPlaying` (slice 34).
+- **Done when:** v2's `test_screen_web.py` and the screen UI's `index.test.tsx` pass.
+- **From 16c:** v2's `web/e2e/cards.spec.ts` draws the `screen.tv` "Living room TV" player
+  card at each size; it returns here, on the fake hub of slice 16c, with its entity in
+  `SIZED`.
 
 ### 34. Media: the player in the shell and the TV app
 - **Build:** `web/src/player` and `MiniPlayer` return, shown while a media connection
@@ -1250,7 +1266,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From 14b:** v2's typegen wrote `webos/app/src/api.gen.ts` (`_TV_MODELS`: `HelloMsg`,
   `ChannelMsg`, the pairing bodies, `Stream` and the `screen` channel's `Hello`, `Report`
   and `Reply`). It returns with the TV app: a second `TypesFile` in
-  `shelter/typegen/__init__.py`, and the shell's `screen` types (slice 33) into the SDK or
+  `shelter/typegen/__init__.py`, and the shell's `screen` types (slice 33b) into the SDK or
   `@shelter/media`.
 - **From 28a:** the shell sets `MediaClientContext.ownPlayer` to this client's player
   (v2's store `ownPlayer`).
