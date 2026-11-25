@@ -103,7 +103,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 32 | Media: the engine and live pictures | L | todo |
 | 33 | Media: the screen | L | todo |
 | 34 | Media: the player in the shell and the TV app | L | todo |
-| 35a | Jellyfin: the library | M | todo |
+| 35a | Jellyfin: the library | M | done (50bd701) |
 | 35b | Jellyfin: the page and the card | M | todo |
 | 36 | Spotify | L | todo |
 | 37 | Webcam | S | todo |
