@@ -7,7 +7,7 @@ it. A row is open only while its function has no v3 test and no row in the archi
 §11. No row is open. §6 is the audit of slice 38c: each decision and section of
 `docs/architecture.md` against the v3 code.
 
-On the home (`docs/cutover.md`, "Check each row"), the rows to check by hand are those of
+On the home (the cutover's checklist, "Check each row"), the rows to check by hand are those of
 §1 and §2: each is a function a person, the agent or a plugin uses. `make check` runs the
 tests of §3 and §5.
 The owner checked these rows on the home on 2026-11-25; all passed.
@@ -81,7 +81,7 @@ The §11 rows are named in §5 by these short names:
 | §6.3 Screen | §7.2 | `plugins/media/src/shelter_media_plugin/screen/` | `plugins/media/tests/test_screen*.py`, `webos/app/src/` |
 | §6.4 Push | §7.4 | `plugins/notify/` | `plugins/notify/tests/` |
 | §7 Storage | §4.6, §5.7 | `kernel/src/shelter/db/` | `kernel/tests/test_store.py`, `kernel/tests/test_database.py` |
-| §7 Deploy | §5.7: backup, the service and Tailscale as v2; every v2 `Makefile` target is back (`deploy`, `tv`, `tv-install` among them); `docs/cutover.md` | `kernel/src/shelter/backup.py`, `service.py`, `tailscale.py`, `Makefile` | `kernel/tests/test_backup.py`, `kernel/tests/test_service.py` |
+| §7 Deploy | §5.7: backup, the service and Tailscale as v2; every v2 `Makefile` target is back (`deploy`, `tv`, `tv-install` among them) | `kernel/src/shelter/backup.py`, `service.py`, `tailscale.py`, `Makefile` | `kernel/tests/test_backup.py`, `kernel/tests/test_service.py` |
 | §8 Testing | §9 | `plugins/media/tests/live_doubles.py` | `tests/test_dependencies.py` |
 | §9 What goes away from v1 | — (v1 was replaced by v2) | — | — |
 | §10 Next | — (replaced by `docs/plan.md`) | — | — |

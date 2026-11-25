@@ -888,8 +888,9 @@ v3 was built on a branch while v2 on `main` ran the home: `core/` and `kernel/` 
 this document, then `interfaces/media/`, then the plugins one per slice, then the shell and
 the SDK (`docs/plan.md`).
 
-The cutover ran on the home on 2026-11-25 (`docs/cutover.md`). The `connections` and
-`clients` tables were kept, so connections, their secrets and paired devices carried over.
+The cutover ran on the home on 2026-11-25; its checklist, `docs/cutover.md`, is at commit
+`c6185c6`. The `connections` and `clients` tables were kept, so connections, their secrets
+and paired devices carried over.
 The one-shot command `shelter import-v2` ran once with the hub stopped. It added the
 connections `agent`, `media`, `automation` and `notify` with the settings of v2's
 `config.toml` sections, copied the automations and their runs, the agent's conversations,
