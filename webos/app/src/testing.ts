@@ -130,7 +130,7 @@ export function fakeVideo() {
 export const MSE_TYPE = 'video/mp4; codecs="avc1.640029"';
 
 /** A SourceBuffer that takes one segment at a time; `done` ends the append in progress. */
-export class FakeSourceBuffer extends EventTarget {
+class FakeSourceBuffer extends EventTarget {
   mode = "sequence";
   updating = false;
   appended: Uint8Array[] = [];
@@ -176,7 +176,7 @@ export class FakeMediaSource extends EventTarget {
 }
 
 /** One GET of the `mse` route: its URL, whether the TV aborted it, and the body's writer. */
-export interface LiveRequest {
+interface LiveRequest {
   url: string;
   aborted: boolean;
   body: ReadableStreamDefaultController<Uint8Array> | null;

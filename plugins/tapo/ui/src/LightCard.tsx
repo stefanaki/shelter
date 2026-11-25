@@ -155,7 +155,7 @@ export function middleWhite(range: Range): number {
 }
 
 /** #rrggbb -> [hue 0-360, saturation 0-100], like the plugin's Python side. */
-export function hexToHs(hex: string): [number, number] {
+function hexToHs(hex: string): [number, number] {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
   const max = Math.max(r, g, b);
   const d = max - Math.min(r, g, b);

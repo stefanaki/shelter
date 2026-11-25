@@ -10,7 +10,7 @@ const lgtv = operations<LgtvOperations>();
 export type Command = NonNullable<MediaTvRemoteArgs["command"]>;
 
 /** Our own TV app, listed first so it's always one tap away. */
-export const SHELTER_APP = "org.shelter.tv";
+const SHELTER_APP = "org.shelter.tv";
 export const LIVE_TV = "com.webos.app.livetv";
 
 export function useTv(entity: Entity) {

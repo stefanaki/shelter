@@ -58,7 +58,7 @@ export function useDefinition(id: string | null, version?: unknown) {
 
 /** The saved one to change, with `version` to load it again when it changes elsewhere (its
  * summary); or a new one of `kind`. Either is saved through `connection`. */
-export type DraftOf = { connection: string } & ({ existing: string; version?: string } | { kind: NewKind });
+type DraftOf = { connection: string } & ({ existing: string; version?: string } | { kind: NewKind });
 
 const nonEmpty = <T>(items: T[]): items is [T, ...T[]] => items.length > 0;
 

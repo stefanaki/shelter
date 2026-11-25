@@ -16,7 +16,7 @@ import type { Tone } from "./tone";
 export type { IconType };
 
 /** Width and height in dashboard grid cells. */
-export type Cells = readonly [w: number, h: number];
+type Cells = readonly [w: number, h: number];
 
 /** A card's sizes for one entity type. */
 export interface CardSizes {
@@ -58,7 +58,7 @@ export interface EntityUi {
 
 /** One of the plugin's pages. The manifest gives its title, icon and `guests`
  * (`pluginUi`'s `pages`); the shell shows it while a connection of the plugin runs. */
-export interface PageUi {
+interface PageUi {
   id: string;
   /** `connection` is the id of the connection the page shows. */
   view(props: { connection: string }): ReactNode;

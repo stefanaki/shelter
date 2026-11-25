@@ -22,7 +22,7 @@ export interface Live {
 }
 
 /** The `live/<source>/mse` route of media connection `connection`, asking for `codecs`. */
-export function mseUrl(connection: string, source: string, codecs: readonly string[]): string {
+function mseUrl(connection: string, source: string, codecs: readonly string[]): string {
   const query = new URLSearchParams({ codecs: codecs.join(",") }).toString();
   return `/c/${encodeURIComponent(connection)}/live/${encodeURIComponent(source)}/mse?${query}`;
 }
