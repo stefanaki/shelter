@@ -811,8 +811,8 @@ through `usePageRoute`.
 - webOS has no previous and next keys, and no play/pause toggle: the playback row sends
   `play`, `pause` and `stop`. The colour keys are left out.
 - The card and the detail act on the TV from the phone: the phone is its remote.
-- `DPad` and `Rocker` are SDK components (§7, growing the SDK). The plugin only arranges
-  them and wires each key to `tv.remote`.
+- `DPad` and `Rocker` are parts of `@shelter/media` (§6). The plugin only arranges them and
+  wires each key to `media.tv.remote`.
 
 ## 12. Testing
 

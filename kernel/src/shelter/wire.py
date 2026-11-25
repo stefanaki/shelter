@@ -3,7 +3,7 @@
 from typing import Annotated, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter
-from shelter_core import EntityStatus, InvalidArguments, Locale, Role, ShelterError
+from shelter_core import EntityStatus, InvalidArguments, Locale, LocalText, Role, ShelterError
 
 from shelter.auth import Client, PairingRequest
 
@@ -103,7 +103,7 @@ class EntityOut(_Wire):
 
 class PageOut(_Wire):
     id: str
-    title: str | dict[str, str] = Field(description="One string, or one per locale.")
+    title: LocalText = Field(description="One string, or one per locale.")
     icon: str | None = Field(description="A Phosphor icon's name in kebab-case.")
     guests: bool
 
