@@ -106,11 +106,15 @@ export class ScreenClient {
   }
 
   /** The running media connection, or null. Another one, or one started again, has its
-   * channel opened anew. */
+   * channel opened anew. What played ends with no report: its routes and its player are
+   * the stopped connection's. */
   setConnection(connection: string | null): void {
     if (connection === this.connection) return;
     this.connection = connection;
     this.forget();
+    clearTimeout(this.playTimer);
+    this.video?.pause();
+    this.state.setState({ playing: null });
     this.hello();
   }
 
