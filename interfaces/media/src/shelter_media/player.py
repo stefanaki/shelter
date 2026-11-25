@@ -4,7 +4,16 @@ from abc import abstractmethod
 from typing import Annotated, Literal, cast
 
 from pydantic import Field, model_validator
-from shelter_core import Entity, InvalidArguments, Percent, State, Timestamp, Value, action
+from shelter_core import (
+    Caller,
+    Entity,
+    InvalidArguments,
+    Percent,
+    State,
+    Timestamp,
+    Value,
+    action,
+)
 from typing_extensions import TypeVar
 
 from shelter_media.items import MediaItem, MediaTrack, Playable
@@ -107,7 +116,9 @@ class Player(Entity[PlayerS]):
         timeout=90,
     )
     @abstractmethod
-    async def play(self, item: Playable, resume: bool = True) -> None: ...
+    async def play(self, item: Playable, caller: Caller, resume: bool = True) -> None:
+        """`caller`: who asks. A player that shows another connection's source checks that
+        `caller` may see it (§4.4)."""
 
     @action("Pause, resume, stop, or skip to the next or previous track on a player.", guests=True)
     @abstractmethod

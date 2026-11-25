@@ -3,6 +3,7 @@ from typing import assert_type
 import pytest
 from pydantic import ValidationError
 from shelter_core import (
+    Caller,
     Connection,
     InvalidArguments,
     NotFound,
@@ -54,7 +55,7 @@ from shelter_media.tv import Tv, TvState
 class SpotifyPlayer(Player[PlayerState], package="spotify", type_name="player"):
     """A typed implementation: pyright checks each method against the interface."""
 
-    async def play(self, item: Playable, resume: bool = True) -> None: ...
+    async def play(self, item: Playable, caller: Caller, resume: bool = True) -> None: ...
 
     async def control(self, command: Command) -> None: ...
 
@@ -270,6 +271,7 @@ class TestOperations:
                 "item": playable,
                 "resume": True,
             }
+        assert ops["media.player.play"].caller == "caller"
 
     def test_a_page_knows_its_total_or_not(self) -> None:
         assert MediaPage(source="s.x", items=()).total is None

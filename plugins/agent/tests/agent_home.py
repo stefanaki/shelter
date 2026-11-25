@@ -16,6 +16,7 @@ from shelter_agent.llm import LLM
 from shelter_agent.run import Ask
 from shelter_agent.store import AgentStore
 from shelter_core import (
+    Caller,
     Connection,
     Entity,
     InvalidArguments,
@@ -85,7 +86,7 @@ ALIEN = MediaItem(id="cinema.library:alien", source="cinema.library", kind="movi
 
 
 class Screen(Player[PlayerState], package="cinema", type_name="player"):
-    async def play(self, item: Playable, resume: bool = True) -> None:
+    async def play(self, item: Playable, caller: Caller, resume: bool = True) -> None:
         assert item == ALIEN.id
         self.state = PlayerState(state="playing", item=ALIEN)
 

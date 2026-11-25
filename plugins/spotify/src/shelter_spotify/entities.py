@@ -1,7 +1,7 @@
 """The account's library, `spotify.library`, and its players, `spotify.player`: the Soloist
 players on this machine and the account's other Connect devices."""
 
-from shelter_core import InvalidArguments, Percent, action, query
+from shelter_core import Caller, InvalidArguments, Percent, action, query
 from shelter_media import (
     Command,
     Cursor,
@@ -112,7 +112,7 @@ class SpotifyPlayer(Player[PlayerState], type_name="player"):
             raise InvalidArguments("Spotify players play Spotify items only")
         return native
 
-    async def play(self, item: Playable, resume: bool = True) -> None:
+    async def play(self, item: Playable, caller: Caller, resume: bool = True) -> None:
         native = self._own(item)
         context, _, track = native.partition("|")
         if track:

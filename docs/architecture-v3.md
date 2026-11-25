@@ -634,7 +634,7 @@ class Library[S: LibraryState](StreamSource[S]):   # media.library (v2's media.S
     async def progress(self, item, position, state, session) -> None: ...  # optional
 
 class Player[S: PlayerState](Entity[S]):           # media.player
-    @action(...) async def play(self, item: Playable, resume: bool = True) -> None
+    @action(...) async def play(self, item: Playable, caller: Caller, resume: bool = True) -> None
     @action(...) async def control(self, command: Command) -> None
     @action(...) async def seek(self, position: Position) -> None
     @action(...) async def volume(self, level=None, muted=None) -> None
@@ -670,7 +670,9 @@ class Player[S: PlayerState](Entity[S]):           # media.player
 - `PlayerState.stream_source` names the source a player shows, as v2's `video` did; its
   `title` is then the source's name.
 - **`Playable`** is an item id (`<library>:<native id>`) or the id of a `StreamSource`
-  entity. So `play` shows a film or a webcam, and v2's `screen.watch` goes away.
+  entity. So `play` shows a film or a webcam, and v2's `screen.watch` goes away. `play`
+  takes the `Caller` (§4.3): a player that shows another connection's source refuses a
+  guest a source that guests do not see.
 - **`streaming(status)`** tells a source who is watching it (`streaming`, `viewers`, `size`,
   `codec`, `audio`, `error`). The webcam writes them into its own state; a library leaves it out.
 - `shelter_media.tv` has `Tv` (`power`, `open`, `remote`, `toast`) and
