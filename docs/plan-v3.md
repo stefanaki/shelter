@@ -104,9 +104,10 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 32b | Media: WebRTC and MSE over GET | M | todo |
 | 33 | Media: the screen | L | todo |
 | 34 | Media: the player in the shell and the TV app | L | todo |
-| 35 | Jellyfin | L | todo |
+| 35a | Jellyfin: the library | M | done (50bd701) |
+| 35b | Jellyfin: the page and the card | M | done (1df1969) |
 | 36a | Spotify: the account, the library, the players and the spectrum | L | done (e969644) |
-| 36b | Spotify: the page and the cards | M | todo |
+| 36b | Spotify: the page and the cards | M | done (0442ae5) |
 | 37 | Webcam | S | todo |
 | 38 | The audit: nothing dropped, nothing stale | M | todo |
 | 39 | Cutover | M | todo |
@@ -640,7 +641,7 @@ count will grow, as v2's did.
   an entity" here (the palette is 16b's), opened from Home, and the rest in 34;
   `settings` in 17; `automations` in 20; `chat` in 23; `cluster` in 25; `news` and
   `news.ts` in 26; `media` and `gallery.ts` in 28; `jellyfin`, `jellyfin.ts` and
-  `film.webm` in 35; `spotify` and `spotify.ts` in 36b. v2's `cards.spec.ts` drew the
+  `film.webm` in 35b; `spotify` and `spotify.ts` in 36b. v2's `cards.spec.ts` drew the
   plugins' cards; here it draws the fixture UI's at each size, and each plugin's cases
   return with its slice. `gallery.ts` shows how to write a UI module against the shell's
   shared modules, as the fixture UI is.
@@ -1198,6 +1199,12 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   so `stream`, and the `stream/` route's `relay`, now give up after 10 s where v2 waited
   30 s. Decide how a source's slow start gets its 30 s back, and update
   `STREAM_TIMEOUT` in `plugins/media/src/shelter_media_plugin/connection.py` with it.
+- **From 35a:** Jellyfin bounds each request at 15 s (`shelter_jellyfin.server.TIMEOUT`),
+  and a request that gets 401 logs in again and is sent once more, each step up to 15 s.
+  `stream` makes up to three requests in a row (the item, `PlaybackInfo`, and `PlaybackInfo`
+  again to burn in a picture subtitle): 45 s, or 135 s at worst with a login before each
+  retry. `relay` opens the URL (45 s at worst the same way), then reads a playlist (15 s).
+  33 bounds the whole `stream` call and the whole `relay` call, not each request.
 - **From 31:** an entity class defined in the media plugin passes `package="media"`, so its
   type id is `media.*`, not `media_plugin.*` (the module is `shelter_media_plugin`).
 - **From 32a:** v2's streams plugin was `single`, and its registry refused a second engine
@@ -1236,8 +1243,13 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   the mini-player cases of v2's `Shell.test.tsx`.
 - **From 16c:** the fake hub's `webPlayer` option returns (v2's `web/e2e/hub.ts`, in git at
   `e7a791c`): this client's player entity, the `media.screen` channel's player and film, and
-  `screen.watch`, with the `spotify.pc` player the mini-player shows. "The command palette
+  `screen.watch`, with the `spotify.pc` player the mini-player shows: the one of
+  `SPOTIFY_FIXTURES` in `web/e2e/spotify.ts`, not a second copy, as both options may be on
+  together and an id is sent once. "The command palette
   finds an entity" is in `web/e2e/shell.spec.ts` already; it drops from `player.spec.ts`.
+- **From 35b:** the fake hub's `jellyfin` option serves `film.webm` on the media connection's
+  stream route for `jellyfin.library` (`JELLYFIN_STREAM` in `web/e2e/jellyfin.ts`); the film
+  that `webPlayer: "film"` plays streams from it.
 - **From 14b:** v2's typegen wrote `webos/app/src/api.gen.ts` (`_TV_MODELS`: `HelloMsg`,
   `ChannelMsg`, the pairing bodies, `Stream` and the `screen` channel's `Hello`, `Report`
   and `Reply`). It returns with the TV app: a second `TypesFile` in
@@ -1256,19 +1268,31 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `LiveOperations` in `interfaces/media/ui/src/webrtc.ts` goes, with the test that pins it,
   `test_media_webrtc_takes_and_gives_what_the_web_client_sends`.
 
-### 35. Jellyfin
-- **Build:** the library on `Library`, `set_played`, the relay, the page and cards. Its
-  `UrlStream` URLs are relay paths, not v2's `/api/media/<source>/stream/…`.
-- **From v2:** `plugins/jellyfin/`.
+### 35a. Jellyfin: the library
+- **Build:** the library on `Library`, `set_played`, `stream`, the relay, `image` and
+  `progress`. Its `UrlStream` URLs are relay paths, not v2's `/api/media/<source>/stream/…`.
+- **From v2:** `plugins/jellyfin/` but `ui/`.
 - **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (in git at `531b6b5`)
   join `kernel/tests/test_form_plugins.py`, and its id joins
   `test_every_shipped_plugin_is_installed`.
-- **Done when:** its tests and the e2e spec pass.
+- **Done when:** its tests pass; the rows of its operations are in slice 39's table.
+
+### 35b. Jellyfin: the page and the card
+- **Build:** the page and the library's card on the v3 registration and `@shelter/media`;
+  its `types.gen.ts`.
+- **From v2:** `plugins/jellyfin/ui/`, `web/e2e/jellyfin.ts`, `jellyfin.spec.ts` and
+  `film.webm`.
+- **Done when:** its tests and the e2e spec pass; the hub finds its UI
+  (v2's `test_the_hub_finds_the_plugin_and_its_ui`).
+- **From 35a:** v2's `test_the_library_page_reaches_a_guest_with_the_library` returns
+  here: the page's manifest entry lets guests in, and a guest's `sync` lists it.
+  Watched marks call `jellyfin.library.set_played` on the library (v2's `jellyfin.set_played`).
 - **From 16c:** the fake hub's `jellyfin` option returns (v2's `web/e2e/hub.ts`, in git at
   `e7a791c`), with `jellyfin.ts`'s results, page and artwork, and the stream route that
   serves `film.webm`.
 - **From 26:** `artwork()` is in `web/e2e/gallery.ts`; `jellyfin.ts` drops its own copy
-  and imports it.
+  and imports it. Done through the shared route: `gallery.ts`'s `MEDIA_ART` draws every
+  library's art with `artwork()`, so `jellyfin.ts` needs no import.
 
 ### 36a. Spotify: the account, the library, the players and the spectrum
 - **Build:** the plugin's Python. The account with login as a setup action
@@ -1295,7 +1319,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From 36a:** the page is v2's `music` page (icon `music-notes`, for guests), now in the
   UI's manifest; v2's `TestPage` in `tests/test_web_players.py` checked it. The UI calls
   `spotify.player.queue`, `spotify.player.add_to_queue`, `spotify.player.activate` and
-  `spotify.library.save`, typed by its `types.gen.ts`.
+  `spotify.library.save`, typed by its `types.gen.ts`. The plugin's test that the hub finds
+  it asserts again that `find_ui` finds its `ui/`, as v2's did.
 - **From 16c:** the fake hub's `spotify` option returns (v2's `web/e2e/hub.ts`, in git at
   `e7a791c`), with `spotify.ts`'s results, page and cover, and the Spotify library and Pixel
   8 entities.
@@ -1378,6 +1403,7 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   | `{op: "audio.connect", args: {output: <id>, connected}}` | `Call(target=<id>, op="media.audio_output.connect", args={connected})`; the `output` argument goes |
   | `{op: "pipewire.scan_bluetooth", args: {bluetooth: <id>, …}}` | `Call(target=<id>, op="pipewire.bluetooth.scan", args={…})`; the `bluetooth` argument goes, `seconds` stays |
   | `{op: "pipewire.add_bluetooth", args: {bluetooth: <id>, …}}` | `Call(target=<id>, op="pipewire.bluetooth.add", args={…})`; the `bluetooth` argument goes, `address` and `name` stay |
+  | `{op: "jellyfin.set_played", args: {source: <id>, item, played}}` | `Call(target=<id>, op="jellyfin.library.set_played", args={item, played})`; the `source` argument goes |
   | `{op: "spotify.save", args: {source: <id>, item, saved}}` | `Call(target=<id>, op="spotify.library.save", args={item, saved})`; the `source` argument goes |
   | `{op: "spotify.add_to_queue", args: {player: <id>, item}}` | `Call(target=<id>, op="spotify.player.add_to_queue", args={item})`; the `player` argument goes |
   | `{op: "spotify.activate", args: {player: <id>}}` | `Call(target=<id>, op="spotify.player.activate", args={})`; the `player` argument goes |

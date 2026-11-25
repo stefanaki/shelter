@@ -729,7 +729,7 @@ The pages read the media interfaces (architecture §6) and the plugins' own oper
 | Shuffle and repeat state | `PlayerState.shuffle` and `PlayerState.repeat` (null: not supported); set through `media.player.shuffle(on)` and `media.player.repeat(mode)` | `Player` |
 | Spotify queue | `spotify.player.queue → MediaPage` | Spotify plugin (slice 36a) |
 | Save to library | `spotify.library.save(item, saved)`; `MediaItem.saved` (null: not supported) | Spotify plugin (slice 36a), media value |
-| Watched state | `jellyfin.set_played(item, played)` | Jellyfin plugin (slice 35) |
+| Watched state | `jellyfin.library.set_played(item, played)` | Jellyfin plugin (slice 35) |
 
 Playing somewhere else already exists: Spotify's Connect devices and the TV screens are
 `media.player` entities, and `spotify.player.activate` moves playback. A web client is a screen
@@ -737,8 +737,8 @@ too (§8.6), so a film plays on the phone or the laptop it was picked on.
 
 ### 10.2 Pages
 
-Both plugins add a `Page` (guests allowed) drawn by their `page` slot, with sub-routes
-through `usePageRoute`.
+Both plugins add a page: a `pages` entry with its `view` in the UI, and its title, icon and
+`guests: true` in the manifest (§7). Its places are sub-routes through `usePageRoute`.
 
 - **Jellyfin:** a `MediaToolbar` with Home and each library (the top of `media.library.browse`, in
   the server's order), the search and the `PlayerPicker`. Its places: `[]` Home (a hero
@@ -796,7 +796,8 @@ through `usePageRoute`.
   two cells tall it takes the position's place. A camera shown live has its name as the title and no
   position.
 - Library card: the first `media.library.home` section as a small `MediaRow`; it opens the page,
-  at the item a tile shows, through `useOpenPage()` (§7). Its detail has every section.
+  at the item a tile shows, through `useOpenPage()` (§7). Spotify's has a detail with every
+  shelf; Jellyfin's has none, as its page is the full view.
 
 ## 11. LG TV
 

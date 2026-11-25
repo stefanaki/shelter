@@ -88,6 +88,104 @@
         }
       ]
     },
+    "jellyfin": {
+      "form": {
+        "root": {
+          "label": null,
+          "help": null,
+          "nullable": false,
+          "kind": "object",
+          "fields": [
+            {
+              "name": "url",
+              "node": {
+                "label": "Server URL",
+                "help": "Where the hub reaches the server",
+                "nullable": false,
+                "kind": "text",
+                "format": "plain",
+                "min_length": null,
+                "max_length": null,
+                "pattern": "^https?://\\S+$",
+                "suggest": null
+              },
+              "required": true,
+              "default": null,
+              "group": null,
+              "placeholder": "http://10.0.0.5:8096"
+            },
+            {
+              "name": "username",
+              "node": {
+                "label": "Username",
+                "help": "A Jellyfin user without admin rights",
+                "nullable": false,
+                "kind": "text",
+                "format": "plain",
+                "min_length": null,
+                "max_length": null,
+                "pattern": null,
+                "suggest": null
+              },
+              "required": false,
+              "default": {
+                "value": "shelter"
+              },
+              "group": null,
+              "placeholder": null
+            },
+            {
+              "name": "password",
+              "node": {
+                "label": "Password",
+                "help": "That user's password",
+                "nullable": false,
+                "kind": "secret",
+                "multiline": false,
+                "managed": false
+              },
+              "required": true,
+              "default": null,
+              "group": null,
+              "placeholder": null
+            },
+            {
+              "name": "name",
+              "node": {
+                "label": "Name",
+                "help": "Shown in the UI",
+                "nullable": false,
+                "kind": "text",
+                "format": "plain",
+                "min_length": null,
+                "max_length": null,
+                "pattern": null,
+                "suggest": null
+              },
+              "required": false,
+              "default": {
+                "value": "Jellyfin"
+              },
+              "group": null,
+              "placeholder": null
+            }
+          ]
+        },
+        "defs": {}
+      },
+      "values": [
+        {
+          "url": "http://10.0.0.5:8096",
+          "password": "hunter2"
+        },
+        {
+          "url": "https://media.home",
+          "username": "living_room",
+          "password": "hunter2",
+          "name": "Films"
+        }
+      ]
+    },
     "k8s": {
       "form": {
         "root": {

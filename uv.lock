@@ -8,6 +8,7 @@ members = [
     "shelter-agent",
     "shelter-automation",
     "shelter-core",
+    "shelter-jellyfin",
     "shelter-k8s",
     "shelter-lgtv",
     "shelter-media",
@@ -1513,6 +1514,33 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "pydantic", specifier = ">=2.9" },
 ]
+
+[[package]]
+name = "shelter-jellyfin"
+version = "0.1.0"
+source = { editable = "plugins/jellyfin" }
+dependencies = [
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "shelter-core" },
+    { name = "shelter-media" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "shelter" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.28.1" },
+    { name = "pydantic", specifier = ">=2.9" },
+    { name = "shelter-core", editable = "core" },
+    { name = "shelter-media", editable = "interfaces/media" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "shelter", editable = "kernel" }]
 
 [[package]]
 name = "shelter-k8s"
