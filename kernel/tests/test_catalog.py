@@ -98,6 +98,7 @@ class TestPlugins:
     ) -> None:
         async with hub(tmp_path) as (kernel, home):
             await kernel.supervisor.add("other", {"hang": True}, connection="tower")
+            await kernel.until_status("tower", "starting")
 
             for catalog in (kernel.operations.catalog, home.hub.catalog):
                 assert catalog.plugins() == [
@@ -105,23 +106,30 @@ class TestPlugins:
                     PluginInfo("other", "Other", "", running=False, connections=("tower",)),
                 ]
 
-    async def test_a_plugin_lists_its_enabled_connections_in_the_order_they_were_added(
+    async def test_a_plugin_lists_the_connections_that_run_or_start_running_ones_first(
         self, tmp_path: Path
     ) -> None:
         async with hub(tmp_path) as (kernel, _):
-            await kernel.supervisor.add("hello", {}, connection="attic", enabled=False)
-            await kernel.supervisor.add("hello", {}, connection="porch")
-            # A restart keeps its place.
-            await kernel.supervisor.change("home", {})
+            supervisor = kernel.supervisor
+            await supervisor.add("hello", {}, connection="attic", enabled=False)
+            await supervisor.add("hello", {}, connection="porch")
+            await kernel.until_status("porch", "running")
+            await supervisor.add("other", {"hang": True}, connection="tower")
+            await kernel.until_status("tower", "starting")
+            await supervisor.add("other", {}, connection="spire")
+            await kernel.until_status("spire", "running")
 
-            def hello() -> tuple[str, ...]:
+            def connections(plugin: str) -> tuple[str, ...]:
                 plugins = kernel.operations.catalog.plugins()
-                return next(p for p in plugins if p.id == "hello").connections
+                return next(p for p in plugins if p.id == plugin).connections
 
-            assert hello() == ("home", "porch")
-            await kernel.supervisor.set_enabled("attic", True)
-            await kernel.supervisor.set_enabled("home", False)
-            assert hello() == ("attic", "porch")
+            assert connections("hello") == ("home", "porch")
+            # `tower` is still starting.
+            assert connections("other") == ("spire", "tower")
+            await supervisor.set_enabled("home", False)
+            await supervisor.set_enabled("attic", True)
+            await kernel.until_status("attic", "running")
+            assert connections("hello") == ("attic", "porch")
 
 
 class TestTypes:
