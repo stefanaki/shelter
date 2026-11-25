@@ -709,8 +709,9 @@ connection's (V10); v2's `[agent] enabled` is the connection's own enabled state
   each change restarts it.
 - **First start.** The hub sends no signal that every connection has started. The first sync
   waits until no stream source that `hub.entities` lists is `restored` (its connection has
-  added it again or has failed), at most 20 s. So after a hub restart go2rtc gets the whole
-  list at once, and keeps running with its viewers when the list is the same.
+  added it again, or an attempt has stopped: §5.2), at most 20 s. A viewer who asks before
+  then waits for that first sync. So after a hub restart go2rtc gets the whole list at
+  once, and keeps running with its viewers when the list is the same.
 - **The byte proxy.** Routes `image/<library>/<ref>?w=<width>`, `stream/<source>/<path>`
   and `live/…`, for guests too. A live picture keeps v2's three transports and their order
   in the browser (WebRTC, then MSE, then MJPEG), and the snapshot; the TV app uses MSE.

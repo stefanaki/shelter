@@ -24,9 +24,10 @@ from shelter_core import (
     State,
     describe_error,
 )
-from shelter_media import Feed, Library, PlayerProfile, StreamRequest, StreamSource, StreamStatus
+from shelter_media import Feed, Library, PlayerProfile, StreamRequest, StreamSource
 
 from shelter_media_plugin.engine import Engine, EngineStatus, MjpegStream
+from shelter_media_plugin.watched import Watched
 
 OFF = "live pictures are off: the media connection is not running"
 SYNC_TIMEOUT = 60.0  # the engine may restart its process
@@ -48,15 +49,6 @@ OWN_PICTURE = StreamRequest(profile=ENGINE_PROFILE)
 STREAM_SOURCE: type[StreamSource[State]] = StreamSource
 
 
-class _Watched:
-    def __init__(self, feed: Feed) -> None:
-        self.feed = feed
-        self.status = EngineStatus(False)
-        self.on_since = 0.0
-        self.failed: str | None = None  # the last viewer request's failure, until it streams
-        self.told: StreamStatus | None = None  # what the source was told last
-
-
 class LiveFeeds:
     """The feeds of every stream source, kept in the engine, and their status in the
     sources."""
@@ -65,12 +57,14 @@ class LiveFeeds:
         self._hub = hub
         self._engine = engine
         self._log = log
-        self._feeds: dict[str, _Watched] = {}
+        self._feeds: dict[str, Watched] = {}
         self._synced: dict[str, Feed] | None = None  # None: the engine never had a list
         self._sync_lock = asyncio.Lock()
         self._asking: set[str] = set()  # sources to ask for their feed
         self._changed = asyncio.Event()  # a feed may have changed: the engine needs a sync
         self._listed = asyncio.Event()  # a stream source came, went or changed its status
+        # The first sync after the start has run: a viewer may change the list from now on.
+        self._first_sync = asyncio.Event()
         self._kick = asyncio.Event()  # someone asked to watch: poll now
         self._kicked_until = 0.0
 
@@ -132,7 +126,7 @@ class LiveFeeds:
     def _learn(self, source_id: str, feed: Feed) -> None:
         watched = self._feeds.get(source_id)
         if watched is None:
-            self._feeds[source_id] = _Watched(feed)
+            self._feeds[source_id] = Watched(feed)
         else:
             watched.feed = feed
 
@@ -167,10 +161,12 @@ class LiveFeeds:
                 await self._sync()
             except Exception as err:
                 self._log.warning("updating the engine's streams failed: %s", describe_error(err))
+                self._first_sync.set()
                 self._changed.set()
                 await self._tell_all()
                 await asyncio.sleep(RETRY_SYNC)
                 continue
+            self._first_sync.set()
             await self._tell_all()
 
     async def _sync(self) -> None:
@@ -231,19 +227,8 @@ class LiveFeeds:
 
     # -- the sources' status --
 
-    def _status(self, watched: _Watched) -> StreamStatus:
-        engine, feed = watched.status, watched.feed
-        return StreamStatus(
-            streaming=engine.streaming,
-            viewers=engine.viewers,
-            size=feed.size,
-            codec=engine.codec or ("h264" if feed.encode == "h264" else None),
-            audio=feed.has_audio if engine.audio is None else engine.audio,
-            error=watched.failed or self._engine.problem,
-        )
-
-    async def _tell(self, source_id: str, watched: _Watched) -> None:
-        status = self._status(watched)
+    async def _tell(self, source_id: str, watched: Watched) -> None:
+        status = watched.stream_status(self._engine.problem)
         if status == watched.told:
             return
         try:
@@ -259,13 +244,15 @@ class LiveFeeds:
 
     # -- watching (the live routes) --
 
-    async def _open(self, source: StreamSource[State]) -> _Watched:
+    async def _open(self, source: StreamSource[State]) -> Watched:
         """The source's feed, in the engine, if it may be watched now."""
         if source.id not in self._live_sources():
             raise NotFound(f"{source.id} has no live picture")
         stream = await source.stream(OWN_PICTURE)
         if not isinstance(stream, Feed):
             raise NotFound(f"{source.id} has no live picture")
+        # Before the first sync, a viewer's feed would hand the engine part of the list.
+        await self._first_sync.wait()
         self._learn(source.id, stream)
         if self._synced is None or self._synced.get(source.id) != stream:
             with contextlib.suppress(Exception):
@@ -288,7 +275,7 @@ class LiveFeeds:
         return await self._guard(source.id, watched, work, warm_up)
 
     async def _guard[T](
-        self, source_id: str, watched: _Watched, work: Awaitable[T], extra: float = 0.0
+        self, source_id: str, watched: Watched, work: Awaitable[T], extra: float = 0.0
     ) -> T:
         """An engine call, bounded; its failure is the stream's error until it streams."""
         try:

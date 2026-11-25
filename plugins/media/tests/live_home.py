@@ -6,7 +6,7 @@ import asyncio
 import base64
 import dataclasses
 import json
-from collections.abc import AsyncGenerator, Callable, Mapping, Sequence
+from collections.abc import AsyncGenerator, AsyncIterator, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -43,6 +43,7 @@ from shelter_media import (
 )
 from shelter_media_plugin import PLUGIN
 from shelter_media_plugin.connection import Media
+from shelter_media_plugin.engine import Engine
 from shelter_media_plugin.go2rtc_config import MJPEG
 from shelter_media_plugin.settings import MediaSettings
 from supervision import Kernel, supervising
@@ -89,6 +90,8 @@ class FakeGo2rtc:
     streams: dict[str, JsonValue] = field(default_factory=dict[str, JsonValue])
     frame: httpx.Response = field(default_factory=lambda: httpx.Response(200, content=JPEG))
     calls: list[httpx.Request] = field(default_factory=list[httpx.Request])
+    endless: bool = False  # the MJPEG body goes on until it is closed
+    mjpeg_closed: int = 0
 
     def config(self) -> dict[str, JsonValue]:
         return json.loads(self.config_file.read_text())
@@ -114,12 +117,26 @@ class FakeGo2rtc:
                 return httpx.Response(200, content=b"mp4")
             case "/api/stream.mjpeg" if src in (DESK + MJPEG, DOOR + MJPEG):
                 headers = {"content-type": "multipart/x-mixed-replace; boundary=frame"}
-                return httpx.Response(200, headers=headers, content=b"--frame\r\n" + JPEG)
+                return httpx.Response(200, headers=headers, stream=_Frames(self))
             case _:
                 return httpx.Response(404)
 
     def asked(self, path: str) -> list[httpx.Request]:
         return [r for r in self.calls if r.url.path == path]
+
+
+class _Frames(httpx.AsyncByteStream):
+    def __init__(self, go2rtc: FakeGo2rtc) -> None:
+        self._go2rtc = go2rtc
+
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        yield b"--frame\r\n" + JPEG
+        while self._go2rtc.endless:
+            await asyncio.sleep(0.01)
+            yield b"--frame\r\n" + JPEG
+
+    async def aclose(self) -> None:
+        self._go2rtc.mjpeg_closed += 1
 
 
 class CameraState(State):
@@ -203,12 +220,13 @@ CINEMA = Plugin("films", "Films", Cinema, types=[Films])
 NOTES = Plugin("notes", "Notes", Notes, types=[Note])
 
 
-def media_on(machine: FakeMachine) -> Plugin:
-    """The media plugin, with `machine`'s commands in place of the real ones."""
+def media_on(machine: FakeMachine, engine: Engine | None = None) -> Plugin:
+    """The media plugin, with `machine`'s commands in place of the real ones, and `engine`
+    in place of go2rtc if given."""
 
     class OnMachine(Media):
         def __init__(self, host: ConnectionHost[MediaSettings]) -> None:
-            super().__init__(host, machine)
+            super().__init__(host, machine, engine)
 
     return dataclasses.replace(PLUGIN, connection=OnMachine)
 
@@ -259,13 +277,14 @@ async def running(
     machine: FakeMachine,
     settings: Mapping[str, JsonValue] | None = None,
     plugins: Sequence[Plugin] = (),
+    engine: Engine | None = None,
 ) -> AsyncGenerator[Home]:
     """A hub with the media connection `media` and the plugins of cameras, films, notes and
     `plugins`; no other connection is added yet."""
     async with (
         supervising(
             tmp_path,
-            [media_on(machine), CAMS, CINEMA, NOTES, *plugins],
+            [media_on(machine, engine), CAMS, CINEMA, NOTES, *plugins],
             runner=SystemdRunner(systemd, hub="0123abcd"),
             transport=httpx.MockTransport(go2rtc),
         ) as kernel,

@@ -16,6 +16,7 @@ from shelter_core import (
 )
 from shelter_media import Image, Library, LibraryState
 
+from shelter_media_plugin.engine import Engine
 from shelter_media_plugin.go2rtc import PROCESS, Go2rtc
 from shelter_media_plugin.images import MAX_WIDTH, MIN_WIDTH, ImageCache, checked, image_width
 from shelter_media_plugin.live import STREAM_SOURCE, LiveFeeds
@@ -29,7 +30,9 @@ IMAGE_TIMEOUT = 10.0
 STREAM_TIMEOUT = 30.0
 # A ref names one version of an image (Jellyfin's tag), so a browser may keep it.
 IMAGE_CACHE_CONTROL = "private, max-age=86400"
-# A cold feed's first picture, after its source's `stream` and the engine's sync.
+# After a start, the first sync (at most 20 s for the sources to come, then 1 s of quiet);
+# then the source's `stream`, the engine's sync of a changed feed, and a cold feed's first
+# picture.
 LIVE_TIMEOUT = 40.0
 LIVE_HEADERS = {"cache-control": "no-store"}
 # The proxy's type: an interface is generic in its state model, and a proxy's is any of it.
@@ -37,10 +40,15 @@ LIBRARY: type[Library[LibraryState]] = Library
 
 
 class Media(Connection[MediaSettings]):
-    def __init__(self, host: ConnectionHost[MediaSettings], machine: Machine | None = None) -> None:
+    def __init__(
+        self,
+        host: ConnectionHost[MediaSettings],
+        machine: Machine | None = None,
+        engine: Engine | None = None,
+    ) -> None:
         super().__init__(host)
         self._images = ImageCache()
-        self._engine = Go2rtc(
+        self._engine = engine or Go2rtc(
             settings=self.settings,
             machine=machine or LocalMachine(),
             processes=self.processes,

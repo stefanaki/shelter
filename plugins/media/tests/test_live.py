@@ -3,12 +3,13 @@ what the source is told of it, who may watch, and the routes `live/<source>/mjpe
 `live/<source>/snapshot.jpg`."""
 
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Mapping
 from pathlib import Path
 
 import httpx
 import pytest
 from fake_systemd import FakeSystemd
+from hub_http import bearer, hub_app, served
 from live_home import (
     DESK,
     DOOR,
@@ -29,9 +30,10 @@ from live_home import (
     until,
 )
 from pydantic import JsonValue
-from shelter_core import Connection, Plugin, Settings
+from shelter_core import Connection, NotFound, OperationFailed, Plugin, Settings
 from shelter_media import Feed, StreamStatus
 from shelter_media_plugin import live
+from shelter_media_plugin.engine import EngineStatus, MjpegStream
 from shelter_media_plugin.go2rtc_config import MJPEG
 
 STREAMING: dict[str, JsonValue] = {
@@ -78,9 +80,7 @@ async def test_a_source_s_feed_goes_to_the_engine_and_the_source_learns_its_pict
     assert home.live(DOOR) == StreamStatus(streaming=False, audio=False)
 
 
-async def test_two_sources_reach_the_engine_together(
-    tmp_path: Path, go2rtc: FakeGo2rtc, monkeypatch: pytest.MonkeyPatch
-) -> None:
+async def test_two_sources_reach_the_engine_together(tmp_path: Path, go2rtc: FakeGo2rtc) -> None:
     systemd = FakeSystemd()
     async with running(tmp_path, go2rtc, systemd, FakeMachine()) as home:
         await home.kernel.start("cams", "cams", Cams)
@@ -194,7 +194,7 @@ class SlowCams(Connection[Settings]):
     """Cameras whose connection takes a while to start."""
 
     async def start(self) -> None:
-        await asyncio.sleep(0.3)
+        await asyncio.sleep(0.5)
         self.add(Camera("hall", name="Hall", feed=DOOR_FEED)).state = CameraState()
 
 
@@ -212,11 +212,30 @@ async def test_after_a_restart_go2rtc_gets_every_feed_at_once(
         unit = systemd.units[UNIT]
 
     async with running(tmp_path, go2rtc, systemd, FakeMachine(), plugins=[SLOW_CAMS]) as home:
+        await home.kernel.until_status("cams", "running")
+        # A viewer before the slow cameras come waits for the first sync.
+        snapshot = asyncio.create_task(home.snapshot())
         await home.kernel.until_status("slowcams", "running")
+        assert (await snapshot).status_code == 200
         await asyncio.sleep(0.3)
         # The cameras came at different times; go2rtc was handed only the whole list.
         assert systemd.units[UNIT] is unit
         assert feeds(go2rtc) == {DESK, DOOR, "slowcams.hall"}
+
+
+async def test_a_camera_connection_that_fails_to_start_does_not_hold_up_the_others(
+    tmp_path: Path, go2rtc: FakeGo2rtc, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    systemd = FakeSystemd()
+    async with running(tmp_path, go2rtc, systemd, FakeMachine(), plugins=[SLOW_CAMS]) as home:
+        await home.kernel.start("cams", "cams", Cams)
+        await home.kernel.start("slowcams", "slowcams", SlowCams)
+        await until(lambda: home.synced() == {DESK, DOOR, "slowcams.hall"})
+
+    monkeypatch.setattr(Cams, "broken", True)
+    async with running(tmp_path, go2rtc, systemd, FakeMachine(), plugins=[SLOW_CAMS]) as home:
+        # Well within the 20 s wait: the failed start leaves its cameras offline.
+        await until(lambda: home.synced() == {"slowcams.hall"})
 
 
 # -- who may watch ---------------------------------------------------------------------
@@ -250,6 +269,66 @@ async def test_when_the_media_connection_stops_its_sources_hear_it(home: Home) -
 
 
 # -- the routes ------------------------------------------------------------------------
+
+
+async def test_the_mjpeg_body_from_go2rtc_closes_once_it_is_read(home: Home) -> None:
+    assert (await home.get(f"live/{DESK}/mjpeg")).status_code == 200
+    await until(lambda: home.go2rtc.mjpeg_closed == 1)
+
+
+async def test_the_mjpeg_body_from_go2rtc_closes_when_the_viewer_goes(
+    tmp_path: Path, go2rtc: FakeGo2rtc
+) -> None:
+    go2rtc.endless = True
+    async with running(tmp_path, go2rtc, FakeSystemd(), FakeMachine()) as home:
+        await home.kernel.start("cams", "cams", Cams)
+        await until(lambda: home.synced() == {DESK, DOOR})
+        owner = await bearer(home.kernel)
+        async with (
+            served(hub_app(home.kernel)) as base,
+            httpx.AsyncClient(base_url=base) as http,
+            http.stream("GET", f"/c/media/live/{DESK}/mjpeg", headers=owner) as response,
+        ):
+            async for _ in response.aiter_raw():
+                break
+        await until(lambda: go2rtc.mjpeg_closed == 1)
+
+
+class RefusingEngine:
+    """An engine whose pictures fail with `failure`."""
+
+    problem: str | None = None
+
+    def __init__(self) -> None:
+        self.failure: Exception = NotFound("no such stream yet")
+
+    async def sync(self, feeds: Mapping[str, Feed]) -> None:
+        pass
+
+    async def status(self) -> Mapping[str, EngineStatus]:
+        return {}
+
+    async def mjpeg(self, name: str) -> MjpegStream:
+        raise self.failure
+
+    async def snapshot(self, name: str, warm_up: float) -> bytes:
+        raise self.failure
+
+
+async def test_an_engine_refusal_is_the_streams_error_only_when_it_failed(
+    tmp_path: Path, go2rtc: FakeGo2rtc
+) -> None:
+    engine = RefusingEngine()
+    async with running(tmp_path, go2rtc, FakeSystemd(), FakeMachine(), engine=engine) as home:
+        await home.kernel.start("cams", "cams", Cams)
+        await until(lambda: home.told() is not None)
+
+        assert (await home.snapshot()).status_code == 404
+        assert home.live().error is None
+
+        engine.failure = OperationFailed("the camera is busy")
+        assert (await home.snapshot()).status_code == 502
+        assert home.live().error == "the camera is busy"
 
 
 async def test_mjpeg_relays_the_engine_s_stream(home: Home) -> None:
