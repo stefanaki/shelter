@@ -39,7 +39,7 @@ the reviewer checks them.
   `Any`.
 - Dependencies point one way (architecture §3): plugins → interfaces → core, the kernel →
   core, nothing → a plugin; `@shelter/sdk` never imports `@shelter/media`.
-  `tests/test_dependencies.py` enforces it.
+  `scripts/check_layers.py` enforces it in `make check`.
 - Dependencies arrive through constructors. Module state is constants only.
 - Async: `asyncio.TaskGroup` owns every task; `asyncio.timeout` bounds every call that leaves
   the process.

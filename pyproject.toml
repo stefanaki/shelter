@@ -22,17 +22,16 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 # Every package has a tests/ directory; importlib mode keeps their modules apart.
 addopts = ["--import-mode=importlib"]
-# The dependency rules of the repo-wide tests, and the test doubles of core, the kernel and
-# the plugins.
+# The layer check of scripts/, and the test doubles of core, the kernel and the plugins.
 pythonpath = [
-    "tests",
+    "scripts",
     "core/tests",
     "kernel/tests",
     "plugins/agent/tests",
     "plugins/automation/tests",
     "plugins/media/tests",
 ]
-testpaths = ["tests", "core/tests", "kernel/tests", "interfaces/*/tests", "plugins/*/tests"]
+testpaths = ["scripts", "core/tests", "kernel/tests", "interfaces/*/tests", "plugins/*/tests"]
 norecursedirs = [".*", "node_modules", "dist", "build"]
 
 [tool.ruff]
@@ -53,7 +52,7 @@ venvPath = "."
 venv = ".venv"
 reportUnnecessaryTypeIgnoreComment = "error"
 extraPaths = [
-    "tests",
+    "scripts",
     "core/tests",
     "kernel/tests",
     "plugins/agent/tests",

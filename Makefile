@@ -16,13 +16,14 @@ install: ## Sync the Python and npm workspaces, install Chromium, point git at t
 	cd web && npx playwright install chromium
 	git config core.hooksPath .githooks
 
-check: ## The gate: lint, format, types, generated files, styling, tests, then the screens
+check: ## The gate: lint, format, types, generated files, styling, layers, tests, then the screens
 	uv run --locked ruff check
 	uv run --locked ruff format --check
 	uv run --locked pyright
 	npm run -s typecheck
 	uv run --locked -q shelter typegen | node web/scripts/typegen.mjs --check
 	node web/scripts/check-styling.mjs
+	uv run --locked python scripts/check_layers.py
 	uv run --locked pytest -q
 	npm test
 	npm run -s build

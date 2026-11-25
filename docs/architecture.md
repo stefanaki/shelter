@@ -98,14 +98,14 @@ packages/ui/          @shelter/sdk: the plugin UI SDK, a shared module of the sh
 packages/media/       @shelter/media: the media interfaces' UI, a shared module.
 web/                  the shell.
 webos/                the TV app and the launcher, as v2.
-tests/                repo-wide tests: the direction of dependencies below.
+scripts/              repo-wide checks: the direction of dependencies below.
 ```
 
 Dependencies point one way: `plugins` → `interfaces` → `core`. The kernel depends on core.
 Nothing depends on a plugin. The UI packages follow the same order: `@shelter/sdk` does
 not depend on `@shelter/media`; the shell and the TV app use the SDK and interface UIs,
-never a plugin's UI (it loads at runtime, V15). `tests/test_dependencies.py` reads every
-module's imports and declared dependencies and enforces this.
+never a plugin's UI (it loads at runtime, V15). `scripts/check_layers.py` (in `make check`)
+reads every module's imports and declared dependencies and enforces this.
 
 ## 4. The SDK (`shelter-core`)
 
@@ -883,7 +883,7 @@ A plugin's tests may depend on the kernel and on one other plugin, the media plu
 stream source (a camera) is tested with its picture going through the media connection's
 routes, on the doubles of `plugins/media/tests/live_doubles.py`. Such a plugin names
 `shelter-media-plugin` in its dev group. Any other import of a plugin by another is refused
-(`tests/dependency_rules.py`).
+(`scripts/check_layers.py`).
 
 ## 10. Migration
 

@@ -1,13 +1,9 @@
 from pathlib import Path
 
 import pytest
-from dependency_rules import Layer, Violation, forbidden_imports, python_packages
+from check_layers import Layer, Violation, forbidden_imports, python_packages
 
 REPO = Path(__file__).resolve().parent.parent
-
-
-def test_the_repository_has_no_forbidden_import() -> None:
-    assert forbidden_imports(REPO) == []
 
 
 def test_the_scan_finds_core_and_the_kernel() -> None:

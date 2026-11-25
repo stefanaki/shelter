@@ -44,9 +44,9 @@ The §11 rows are named in §5 by these short names:
 | §2 D2 In-process trusted plugins | §2, kept | `kernel/src/shelter/discovery.py` | `kernel/tests/test_discovery.py` |
 | §2 D3 Many connections per plugin | §2, kept | `kernel/src/shelter/supervisor/` | `kernel/tests/test_connections.py`, `kernel/tests/test_catalog.py` |
 | §2 D4 Plugins ship their UI | V15, §8 | `web/src/host/`, `packages/ui/vite.ts` | `web/src/host/*.test.tsx`, `packages/ui/vite.test.ts` |
-| §2 D5 uv workspace, core only | V4, §3; plugins import core and interfaces | `pyproject.toml` | `tests/test_dependencies.py` |
+| §2 D5 uv workspace, core only | V4, §3; plugins import core and interfaces | `pyproject.toml` | `scripts/check_layers.py` |
 | §2 D6 One package with the contract types | V4: interface packages | `interfaces/media/` | `interfaces/media/tests/` |
-| §2 D7 No fakes | §2, kept; §9 | doubles in tests only | `tests/test_dependencies.py` |
+| §2 D7 No fakes | §2, kept; §9 | doubles in tests only | `scripts/check_layers.py` |
 | §2 D8 Storage by who writes it | V10, §5.7 | `kernel/src/shelter/config.py`, `kernel/src/shelter/db/` | `kernel/tests/test_config.py`, `kernel/tests/test_database.py` |
 | §2 D9 Operation ids per plugin | V6, §4.3: ids per type; §11 connection argument | `core/src/shelter_core/specs.py` | `core/tests/test_plugin.py`, `kernel/tests/test_operations.py` |
 | §2 D10 Guest visibility per entity | §2, kept | `kernel/src/shelter/registry/`, `kernel/src/shelter/sessions/` | `kernel/tests/test_ws.py`, `kernel/tests/test_admin_ops.py` |
@@ -60,7 +60,7 @@ The §11 rows are named in §5 by these short names:
 | §2 D18 Several triggers | §2, kept | `plugins/automation/` | `plugins/automation/tests/test_automation_triggers.py` |
 | §2 D19 Every agent tool from the start | §2, kept; §7.1 | `plugins/agent/` | `plugins/agent/tests/test_agent.py` |
 | §2 D20 The agent's snapshot and `state` tool | §2, kept; §4.2 Summary | `plugins/agent/` | `plugins/agent/tests/test_snapshot.py` |
-| §3 The shape, repo layout | §3 | the repository | `tests/test_dependencies.py` |
+| §3 The shape, repo layout | §3 | the repository | `scripts/check_layers.py` |
 | §4.1 Plugin and Connection | §4.1 | `core/src/shelter_core/plugin.py`, `connection.py` | `core/tests/test_plugin.py`, `core/tests/test_connection.py` |
 | §4.2 Entity types are state models | §4.2; §11 EntityType | `core/src/shelter_core/entities.py`, `state.py` | `core/tests/test_entities.py`, `core/tests/test_values.py` |
 | §4.3 Operations | §4.3 | `core/src/shelter_core/operations.py`, `specs.py` | `core/tests/test_operations.py` |
@@ -82,7 +82,7 @@ The §11 rows are named in §5 by these short names:
 | §6.4 Push | §7.4 | `plugins/notify/` | `plugins/notify/tests/` |
 | §7 Storage | §4.6, §5.7 | `kernel/src/shelter/db/` | `kernel/tests/test_store.py`, `kernel/tests/test_database.py` |
 | §7 Deploy | §5.7: backup, the service and Tailscale as v2; every v2 `Makefile` target is back (`deploy`, `tv`, `tv-install` among them) | `kernel/src/shelter/backup.py`, `service.py`, `tailscale.py`, `Makefile` | `kernel/tests/test_backup.py`, `kernel/tests/test_service.py` |
-| §8 Testing | §9 | `plugins/media/tests/live_doubles.py` | `tests/test_dependencies.py` |
+| §8 Testing | §9 | `plugins/media/tests/live_doubles.py` | `scripts/check_layers.py` |
 | §9 What goes away from v1 | — (v1 was replaced by v2) | — | — |
 | §10 Next | — (replaced by `docs/plan.md`) | — | — |
 
@@ -1041,10 +1041,10 @@ slice found and the side it changed.
 
 | # | Code | Test | Result |
 |---|---|---|---|
-| V1 | `kernel/` names no plugin and no domain; each plugin's sample settings for the SDK's corpus of forms are its `tests/form_values.json` (§4.8) | `kernel/tests/test_form_plugins.py::test_the_kernel_names_no_plugin`, `kernel/tests/test_typegen.py::test_a_plugin_s_form_values_put_it_in_the_corpus`, `tests/test_dependencies.py` | Fixed (code): `shelter.forms.corpus` named each shipped plugin with its sample settings; they moved into the plugins. One sanctioned exception names v2's built-in plugins as history: v2's migrations (§5.7). The second, `kernel/src/shelter/import_v2/`, the one-shot cutover (§10), went with the command after the cutover (`08318ea`) |
-| V2 | plugins import `shelter_core` and `shelter_media` only | `tests/test_dependencies.py` | As described |
+| V1 | `kernel/` names no plugin and no domain; each plugin's sample settings for the SDK's corpus of forms are its `tests/form_values.json` (§4.8) | `kernel/tests/test_form_plugins.py::test_the_kernel_names_no_plugin`, `kernel/tests/test_typegen.py::test_a_plugin_s_form_values_put_it_in_the_corpus`, `scripts/check_layers.py` | Fixed (code): `shelter.forms.corpus` named each shipped plugin with its sample settings; they moved into the plugins. One sanctioned exception names v2's built-in plugins as history: v2's migrations (§5.7). The second, `kernel/src/shelter/import_v2/`, the one-shot cutover (§10), went with the command after the cutover (`08318ea`) |
+| V2 | plugins import `shelter_core` and `shelter_media` only | `scripts/check_layers.py` | As described |
 | V3 | `core/src/shelter_core/entities.py` | `core/tests/test_entities.py` | As described |
-| V4 | `interfaces/media/` | `interfaces/media/tests/`, `tests/test_dependencies.py` | As described |
+| V4 | `interfaces/media/` | `interfaces/media/tests/`, `scripts/check_layers.py` | As described |
 | V5 | the `features` models; `None` fields | `interfaces/media/tests/test_media.py` | As described |
 | V6 | `kernel/src/shelter/operations/` | `kernel/tests/test_operations.py` | Fixed (code): the wire's `call.target` said "an entity id or a connection id"; it names the kernel namespace too |
 | V7 | `kernel/src/shelter/operations/proxies.py` | `kernel/tests/test_proxies.py` | As described |
@@ -1056,7 +1056,7 @@ slice found and the side it changed.
 | V13 | `interfaces/media/src/shelter_media/stream_source.py` | `interfaces/media/tests/test_stream_source.py`, `plugins/media/tests/test_live.py` | As described |
 | V14 | `kernel/src/shelter/supervisor/` | `kernel/tests/test_supervisor.py` (the run-once cases), `web/src/mobile/Shell.test.tsx` | As described |
 | V15 | `web/src/host/Slot.tsx` | `web/src/host/Slot.test.tsx` | As described |
-| V16 | `packages/media/` | `tests/test_dependencies.py` | As described |
+| V16 | `packages/media/` | `scripts/check_layers.py` | As described |
 | V17 | `kernel/src/shelter/typegen/` | `kernel/tests/test_typegen.py`, `make check` (`typegen.mjs --check`) | As described |
 | V18 | `kernel/src/shelter/db/migrations/` | `kernel/tests/test_database.py` | As described |
 
@@ -1065,7 +1065,7 @@ slice found and the side it changed.
 | § | Code | Test | Result |
 |---|---|---|---|
 | 1, 2 | — | — | The decisions above |
-| 3 | the repository | `tests/test_dependencies.py` | As described |
+| 3 | the repository | `scripts/check_layers.py` | As described |
 | 4.1 | `core/src/shelter_core/plugin.py`, `connection.py` | `core/tests/test_plugin.py`, `core/tests/test_connection.py` | As described |
 | 4.2 | `core/src/shelter_core/entities.py` | `core/tests/test_entities.py` | As described |
 | 4.3 | `core/src/shelter_core/operations.py`, `specs.py`, `catalog.py` | `core/tests/test_operations.py`, `core/tests/test_plugin.py` | As described |
@@ -1073,7 +1073,7 @@ slice found and the side it changed.
 | 4.5 | `kernel/src/shelter/routes.py`, `http/`, `channels/` | `kernel/tests/test_routes.py`, `kernel/tests/test_connection_channels.py` | Fixed (test), as V12 |
 | 4.6 | `kernel/src/shelter/db/store.py` | `kernel/tests/test_store.py` | As described |
 | 4.7 | `core/src/shelter_core/oauth.py` | `core/tests/test_oauth.py`, `plugins/spotify/tests/test_spotify.py` | As described |
-| 4.8 | `plugins/*/` | `tests/test_dependencies.py` | As described |
+| 4.8 | `plugins/*/` | `scripts/check_layers.py` | As described |
 | 5.1 | `kernel/src/shelter/supervisor/` | `kernel/tests/test_supervisor.py`, `kernel/tests/test_connections.py` | Fixed (code): a connection whose stored settings no longer validate is in `error` without an attempt, and its restored entities stayed `restored`; now they are `offline`, as after any start that failed |
 | 5.2 | `kernel/src/shelter/registry/` | `kernel/tests/test_registry.py`, `kernel/tests/test_persister.py` | As described |
 | 5.3 | `kernel/src/shelter/operations/` | `kernel/tests/test_operations.py`, `kernel/tests/test_proxies.py` | As described |
@@ -1085,7 +1085,7 @@ slice found and the side it changed.
 | 7.3 | `plugins/automation/` | `plugins/automation/tests/` | As described |
 | 7.4 | `plugins/notify/` | `plugins/notify/tests/` | As described |
 | 8 | `web/`, `packages/ui/`, `packages/media/`, `web/scripts/typegen.mjs` | `web/src/host/*.test.tsx`, `web/scripts/typegen.test.ts` | As described. `docs/ui.md`'s title and status line name v2's documents; slice 39b renames the documents and fixes them (its entry) |
-| 9 | `plugins/media/tests/live_doubles.py`, `tests/dependency_rules.py` | `tests/test_dependencies.py` | As described |
+| 9 | `plugins/media/tests/live_doubles.py`, `scripts/check_layers.py` | `scripts/test_check_layers.py` | As described |
 | 10 | `kernel/src/shelter/import_v2/` (removed after the cutover) | `kernel/tests/test_import_v2.py`, `tests/test_cutover.py` (removed with it) | As described |
 | 11, 12 | — | §1 to §5 of this file | Fixed (code), as 7.1 |
 | 13 | — | — | Fixed (doc): both open points were settled; §13 says so |

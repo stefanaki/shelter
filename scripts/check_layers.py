@@ -1,6 +1,13 @@
+"""Fails when a package imports or declares a package of a layer it may not depend on
+(architecture §3). `make check` runs it before the tests.
+
+    uv run python scripts/check_layers.py
+"""
+
 import ast
 import json
 import re
+import sys
 import tomllib
 from dataclasses import dataclass
 from enum import Enum
@@ -186,3 +193,18 @@ def forbidden_imports(root: Path) -> list[Violation]:
             violations += check(root, package, path, typescript_imports(path), owners)
 
     return violations
+
+
+def main() -> int:
+    root = Path(__file__).resolve().parent.parent
+    violations = forbidden_imports(root)
+    for violation in violations:
+        print(f"{violation.file}: imports {violation.imported}", file=sys.stderr)
+    if violations:
+        return 1
+    print("Layer check: OK")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
