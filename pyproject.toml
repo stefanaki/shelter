@@ -33,21 +33,20 @@ pythonpath = [
     "plugins/media/tests",
 ]
 testpaths = ["tests", "core/tests", "kernel/tests", "interfaces/*/tests", "plugins/*/tests"]
-# v2/ is the quarry: nothing in it is run.
-norecursedirs = ["v2", ".*", "node_modules", "dist", "build"]
+norecursedirs = [".*", "node_modules", "dist", "build"]
 
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-# The code in docs/ is illustrative sketches, not formatted source. v2/ is the quarry.
-extend-exclude = ["docs", "v2"]
+# The code in docs/ is illustrative sketches, not formatted source.
+extend-exclude = ["docs"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "ASYNC", "RUF"]
 
 [tool.pyright]
 # Everything but the quarry and the docs' sketches; setting exclude drops the defaults.
-exclude = ["v2", "docs", "**/node_modules", "**/__pycache__", "**/.*"]
+exclude = ["docs", "**/node_modules", "**/__pycache__", "**/.*"]
 pythonVersion = "3.12"
 typeCheckingMode = "strict"
 venvPath = "."
