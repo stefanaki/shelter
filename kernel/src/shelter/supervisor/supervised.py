@@ -41,6 +41,7 @@ class Supervised:
         backoff: Backoff,
         store_settings: StoreSettings,
         changed: Callable[[str], None],
+        next_start: Callable[[], int],
     ) -> None:
         self.id = connection
         self.plugin = plugin
@@ -52,6 +53,9 @@ class Supervised:
         self._backoff = backoff
         self._store_settings = store_settings
         self._changed = changed
+        self._next_start = next_start
+        # When its last start began, by the hub's count: a lower one began earlier.
+        self.began = -1
         # Validated from `stored` when `run` begins; a save replaces it.
         self._settings: Settings | None = None
         self._host: Host | None = None
@@ -97,6 +101,7 @@ class Supervised:
     async def _attempt(self) -> bool:
         """Start the connection and run it until a task of it fails. True if it ran."""
         assert self._settings is not None
+        self.began = self._next_start()
         self._set("starting")
         host: Host | None = None
         try:

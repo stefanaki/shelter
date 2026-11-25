@@ -47,8 +47,8 @@ class Connections(Protocol):
         ...
 
     def active(self) -> list[str]:
-        """The connections that run or are starting: the running ones first, each part in
-        the order they were added."""
+        """The connections that run, in the order they were added, then those that are
+        starting, in the order they began to start."""
         ...
 
     def running(self, connection: str) -> Connection[Settings] | None:

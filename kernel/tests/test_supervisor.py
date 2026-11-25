@@ -3,6 +3,7 @@ crashes and backoff, its settings and its health."""
 
 import asyncio
 from pathlib import Path
+from typing import ClassVar
 
 import pytest
 from pydantic import Field, JsonValue, field_validator
@@ -187,14 +188,38 @@ SLOW = Plugin("slow", "Slow", Hello, types=[Lamp, Meter], start_timeout=0.05)
 LEAKY = Plugin("leaky", "Leaky", Leaky)
 
 
-class Solo(Connection[Settings]):
+class SoloSettings(Settings):
+    # Its start waits for `Solo.gate` after its check.
+    hold: bool = False
+
+
+class Solo(Connection[SoloSettings]):
     """A plugin that makes sense only once (§5.1)."""
+
+    gate: ClassVar[asyncio.Event] = asyncio.Event()
+    checked: ClassVar[set[str]] = set()
 
     async def start(self) -> None:
         plugins = self.hub.catalog.plugins()
         active = next(p.connections for p in plugins if p.id == "solo")
         if active[0] != self.id:
             raise ConnectionUnavailable(f"{active[0]} runs")
+        Solo.checked.add(self.id)
+        if self.settings.hold:
+            await Solo.gate.wait()
+
+
+@pytest.fixture(autouse=True)
+def solo_gate() -> None:
+    Solo.gate = asyncio.Event()
+    Solo.checked = set()
+
+
+async def checked(connection: str) -> None:
+    async def passed() -> bool:
+        return connection in Solo.checked
+
+    await until(passed)
 
 
 SOLO = Plugin("solo", "Solo", Solo)
@@ -590,3 +615,51 @@ async def test_a_plugin_that_runs_once_refuses_while_another_of_its_connections_
 
         await supervisor.remove("two")
         await kernel.until_status("one", "running")
+
+
+async def test_a_run_once_connection_refuses_while_one_that_began_earlier_starts(
+    tmp_path: Path,
+) -> None:
+    async with supervising(tmp_path, PLUGINS, backoff=Backoff(base=60, max=60)) as kernel:
+        supervisor = kernel.supervisor
+        await supervisor.add("solo", {}, connection="one", enabled=False)
+        await supervisor.add("solo", {"hold": True}, connection="two")
+        await checked("two")
+
+        # Added first, but it began to start later.
+        await supervisor.set_enabled("one", True)
+        await kernel.until_status("one", "error")
+        assert (await supervisor.get("one")).problem == "two runs"
+        Solo.gate.set()
+        await kernel.until_status("two", "running")
+
+
+async def test_a_run_once_connection_added_while_another_starts_refuses(tmp_path: Path) -> None:
+    async with supervising(tmp_path, PLUGINS, backoff=Backoff(base=60, max=60)) as kernel:
+        supervisor = kernel.supervisor
+        await supervisor.add("solo", {"hold": True}, connection="one")
+        await checked("one")
+        await supervisor.add("solo", {}, connection="two")
+        await kernel.until_status("two", "error")
+        assert (await supervisor.get("two")).problem == "one runs"
+        Solo.gate.set()
+        await kernel.until_status("one", "running")
+
+
+async def test_of_run_once_connections_enabled_at_load_only_the_first_added_starts(
+    tmp_path: Path,
+) -> None:
+    async with supervising(tmp_path, PLUGINS) as kernel:
+        await kernel.supervisor.add("solo", {}, connection="one", enabled=False)
+        await kernel.supervisor.add("solo", {}, connection="two", enabled=False)
+    database = await Database.open(tmp_path / "shelter.db")
+    try:
+        for connection in ("one", "two"):
+            await ConnectionRows(database, lambda: 1.0).set_enabled(connection, True)
+    finally:
+        await database.close()
+
+    async with supervising(tmp_path, PLUGINS, backoff=Backoff(base=60, max=60)) as kernel:
+        await kernel.until_status("one", "running")
+        await kernel.until_status("two", "error")
+        assert (await kernel.supervisor.get("two")).problem == "one runs"

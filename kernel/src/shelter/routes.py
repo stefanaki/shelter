@@ -1,6 +1,7 @@
 """Connection routes (§4.5): what each running connection serves under `/c/<connection>/`,
 and the calls to them."""
 
+import math
 import re
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -155,8 +156,8 @@ class ConnectionRoutes:
             path = RoutePath.parse(template)
         except ValueError as err:
             raise PluginContractError(f"{where}: {err}") from None
-        if timeout <= 0:
-            raise PluginContractError(f"{where}: needs a positive timeout")
+        if not (math.isfinite(timeout) and timeout > 0):
+            raise PluginContractError(f"{where}: needs a positive timeout, not {timeout}")
         if any(route.path.same_requests(path) for route in self._routes):
             raise PluginContractError(f"{where}: registered twice")
         return path

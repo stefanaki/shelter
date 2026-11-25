@@ -69,9 +69,9 @@ class EntityInfo:
 @dataclass(frozen=True, slots=True)
 class PluginInfo:
     """An installed plugin. `running`: one of its connections runs now. `connections`: those
-    that run or are starting now, the running ones first, each part in the order they were
-    added. So a plugin that makes sense only once starts only as the first of them, and
-    refuses in `start()` otherwise."""
+    that run now, in the order they were added, then those that are starting, in the order
+    they began to start. So a plugin that makes sense only once starts only as the first of
+    them, and refuses in `start()` otherwise."""
 
     id: str
     name: str
