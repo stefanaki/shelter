@@ -1,4 +1,4 @@
-// The fake hub's hub operations and setup actions for the settings spec, answered as the
+// The fake hub's own operations and setup actions for the settings spec, answered as the
 // hub does (architecture §5.3): paired clients, the connections an owner manages with their
 // plugins and forms, suggestions, pending pairings, and a setup action.
 import { readFileSync } from "node:fs";
