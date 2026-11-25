@@ -5,6 +5,10 @@ This is the audit of slice 38a (`docs/plan-v3.md`, rule 2): every section of v2'
 are on `main`, matched to the v3 code and test that covers it. A row is open only while
 its function has no v3 test and no row in the architecture §11. No row is open.
 
+On the home (`docs/cutover.md`, "Check each row"), the rows to check by hand are those of
+§1 and §2: each is a function a person, the agent or a plugin uses. `make check` runs the
+tests of §3 and §5.
+
 The v2 documents are read with `git show main:docs/architecture.md` and
 `git show main:docs/ui.md`. A v2 test case is matched in one of two ways:
 
@@ -48,7 +52,7 @@ The §11 rows are named in §5 by these short names:
 | §2 D14 Scenes are automations without a trigger | §2, kept; §7.3 | `plugins/automation/` | `plugins/automation/tests/test_automation.py` |
 | §2 D15 Step arguments reference the trigger | §2, kept; §7.3 | `plugins/automation/` | `plugins/automation/tests/test_automation_triggers.py` |
 | §2 D16 systemd user units only | §2, kept; §5.6 | `kernel/src/shelter/processes/` | `kernel/tests/test_processes.py` |
-| §2 D17 v2 starts with an empty DB | V18: the tables stay; `shelter import-v2` (slice 39) | `kernel/src/shelter/db/` | `kernel/tests/test_database.py` |
+| §2 D17 v2 starts with an empty DB | V18: the tables stay; §10: `shelter import-v2` moves v2's sections and tables into connections and the store | `kernel/src/shelter/db/`, `kernel/src/shelter/import_v2/` | `kernel/tests/test_database.py`, `kernel/tests/test_import_v2.py`, `kernel/tests/test_import_steps.py` |
 | §2 D18 Several triggers | §2, kept | `plugins/automation/` | `plugins/automation/tests/test_automation_triggers.py` |
 | §2 D19 Every agent tool from the start | §2, kept; §7.1 | `plugins/agent/` | `plugins/agent/tests/test_agent.py` |
 | §2 D20 The agent's snapshot and `state` tool | §2, kept; §4.2 Summary | `plugins/agent/` | `plugins/agent/tests/test_snapshot.py` |
@@ -73,7 +77,7 @@ The §11 rows are named in §5 by these short names:
 | §6.3 Screen | §7.2 | `plugins/media/src/shelter_media_plugin/screen/` | `plugins/media/tests/test_screen*.py`, `webos/app/src/` |
 | §6.4 Push | §7.4 | `plugins/notify/` | `plugins/notify/tests/` |
 | §7 Storage | §4.6, §5.7 | `kernel/src/shelter/db/` | `kernel/tests/test_store.py`, `kernel/tests/test_database.py` |
-| §7 Deploy | §5.7: backup, the service and Tailscale as v2; `deploy` returns in slice 39 | `kernel/src/shelter/backup.py`, `service.py`, `tailscale.py` | `kernel/tests/test_backup.py`, `kernel/tests/test_service.py` |
+| §7 Deploy | §5.7: backup, the service and Tailscale as v2; every v2 `Makefile` target is back (`deploy`, `tv`, `tv-install` among them); `docs/cutover.md` | `kernel/src/shelter/backup.py`, `service.py`, `tailscale.py`, `Makefile` | `kernel/tests/test_backup.py`, `kernel/tests/test_service.py` |
 | §8 Testing | §9 | `plugins/media/tests/live_doubles.py` | `tests/test_dependencies.py` |
 | §9 What goes away from v1 | — (v1 was replaced by v2) | — | — |
 | §10 Next | — (replaced by `docs/plan-v3.md`) | — | — |
@@ -150,7 +154,7 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `hub/tests/test_automation_triggers.py` | `plugins/automation/tests/test_automation_triggers.py` | 16 | 1 | 0 |
 | `hub/tests/test_backup.py` | `kernel/tests/test_backup.py` | 4 | 0 | 0 |
 | `hub/tests/test_clients.py` | `kernel/tests/test_clients.py` | 6 | 0 | 0 |
-| `hub/tests/test_config.py` | `kernel/tests/test_config.py`, `plugins/agent/tests/test_settings.py` | 7 | 1 | 0 |
+| `hub/tests/test_config.py` | `kernel/tests/test_config.py`, `plugins/agent/tests/test_settings.py` | 7 | 2 | 0 |
 | `hub/tests/test_connections.py` | `kernel/tests/test_connections.py`, `kernel/tests/test_supervisor.py` | 26 | 10 | 3 |
 | `hub/tests/test_database.py` | `kernel/tests/test_database.py`, `kernel/tests/test_store.py` | 10 | 4 | 0 |
 | `hub/tests/test_discovery.py` | `kernel/tests/test_discovery.py`, `kernel/tests/test_catalog.py` | 6 | 2 | 1 |
@@ -298,8 +302,12 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 
 ## 4. Rows that wait for a later slice
 
-None. `shelter import-v2` (slice 39) has no v2 test to match: it is new in v3, and its
-tests are its own.
+None. `shelter import-v2` (slice 39a) has no v2 test to match: it is new in v3. Its tests
+(`kernel/tests/test_import_v2.py`, `test_import_steps.py`) cover what v2 kept: every table
+of v2's migrations 0002 to 0004 (`automations`, `automation_runs`, `agent_sessions`,
+`agent_runs`, `agent_facts`, `push_subscriptions`), every v2 section (`[llm]`, `[agent]`,
+`[automation]`, `[streams]`, `[screen]`, `[notify]`), and each row of the step table in
+slice 39's entry of `docs/plan-v3.md`.
 
 ## 5. Cases matched by hand
 
@@ -527,6 +535,7 @@ tests are its own.
 
 | v2 case | v3 |
 |---|---|
+| test_refuses_a_file_others_can_read | `kernel/tests/test_config.py`: test_a_file_others_can_read_is_read (§5.7: `config.toml` holds no secret, V10, so its mode is the person's choice) |
 | test_reads_sections_and_keeps_the_api_key_secret | `plugins/agent/tests/test_settings.py`: test_the_api_key_stays_secret |
 
 ### `hub/tests/test_connections.py`
