@@ -1,24 +1,11 @@
 // A series' episodes, a season to a tab, the next one marked. A row opens its episode; its
 // button plays it. The season shown lives in the route, so Back returns to it.
-import {
-  Badge,
-  clock,
-  cn,
-  FOCUS_RING,
-  IconButton,
-  Inline,
-  MediaArt,
-  Section,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-  type MediaItem,
-  type MediaSection,
-} from "@shelter/sdk";
+import { clock, MediaArt } from "@shelter/media";
+import { Badge, cn, FOCUS_RING, IconButton, Inline, Section, Tabs, TabsContent, TabsList, TabsTrigger } from "@shelter/sdk";
 import { PlayIcon } from "@phosphor-icons/react";
 import { useT } from "./i18n";
 import { useOpen } from "./nav";
+import type { MediaItem, MediaSection } from "./types.gen";
 import { marks } from "./WatchedMarks";
 
 /** "S1 E2", from an episode's subtitle; null for anything else. */

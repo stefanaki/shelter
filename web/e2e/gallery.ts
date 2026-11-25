@@ -40,8 +40,8 @@ export const GALLERY_FIXTURES: Fixture[] = [
   fixture("gallery.bedroom", "Bedroom TV", PLAYER, { state: "idle", volume: 30, features: { seek: true, streams: true } }),
 ];
 
-/** Requests for art through the media connection's route. */
-export const GALLERY_ART = /\/c\/media\/image\/.+$/;
+/** Requests for every library's art through the media connection's route. */
+export const MEDIA_ART = /\/c\/media\/image\/.+$/;
 
 /** A picture for each art path, its colours from the path. */
 export function artwork(path: string): string {

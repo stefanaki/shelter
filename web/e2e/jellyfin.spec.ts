@@ -1,4 +1,4 @@
-// The Jellyfin page (slices 28e and 43e) and the library's card.
+// The Jellyfin library's page and its card.
 import { expect, test, type Page } from "@playwright/test";
 import { checkScreen } from "./checks";
 import { openShell } from "./hub";
@@ -34,6 +34,13 @@ test("a film: resume, from the start, and mark watched", async ({ page }) => {
   await expect(lib.getByRole("button", { name: "Resume from 20:00" })).toBeVisible();
   await expect(lib.getByRole("button", { name: "Mark watched" })).toBeVisible();
   await checkScreen(page, "jellyfin-film");
+});
+
+test("a guest opens the library page and can play a film", async ({ page }) => {
+  await openShell(page, at("item", FILM_ID), { jellyfin: true, role: "guest" });
+  const lib = library(page);
+  await expect(lib.getByRole("heading", { name: "The 400 Blows" })).toBeVisible();
+  await expect(lib.getByRole("button", { name: "Resume from 20:00" })).toBeEnabled();
 });
 
 test("a library from the toolbar: its count, sort, order and filter", async ({ page }, info) => {

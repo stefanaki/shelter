@@ -1,19 +1,9 @@
 // The library's page (docs/ui.md §10.2): a toolbar with Home and each library, the search and
 // the player, over the place the route names.
-import {
-  EmptyState,
-  MediaSearch,
-  MediaToolbar,
-  PlayerPicker,
-  Stack,
-  useMediaBrowse,
-  usePage,
-  usePageRoute,
-  usePlayerPick,
-  type ToolbarSection,
-} from "@shelter/sdk";
+import { MediaSearch, MediaToolbar, PlayerPicker, useMediaBrowse, usePlayerPick, type ToolbarSection } from "@shelter/media";
+import { EmptyState, Stack, useEntities, usePageRoute } from "@shelter/sdk";
 import { FilmStripIcon } from "@phosphor-icons/react";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { HomeView } from "./HomeView";
 import { useT } from "./i18n";
 import { ItemView } from "./ItemView";
@@ -23,9 +13,10 @@ import { Hits, SearchView } from "./SearchView";
 
 const HOME = "home";
 
-export function LibraryPage({ page }: { page: string }) {
+/** The library of `connection`; none when this device may not see it. */
+export function LibraryPage({ connection }: { connection: string }) {
   const t = useT();
-  const source = usePage(page)?.entities[0];
+  const source = useEntities(useMemo(() => ({ connection, type: "jellyfin.library" }), [connection]))[0]?.id;
   if (!source) return <EmptyState icon={FilmStripIcon} title={t("jf.noLibrary")} />;
   return (
     <SourceContext.Provider value={source}>
