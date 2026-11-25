@@ -20,7 +20,7 @@ type Phase =
   | { name: "expired" }
   | { name: "error"; message: string };
 
-export const POLL_MS = 2000;
+const POLL_MS = 2000;
 
 export function PairingScreen({ t, onPaired }: { t: Translate; onPaired(): void }) {
   const [phase, setPhase] = useState<Phase>({ name: "starting" });

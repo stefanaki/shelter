@@ -29,7 +29,7 @@ export function mediaConnection(connections: readonly ConnectionOut[]): string |
   return connections.find((c) => c.plugin === MEDIA_PLUGIN && c.status === "running")?.id ?? null;
 }
 
-export function screenChannel(connection: string): string {
+function screenChannel(connection: string): string {
   return `${connection}.${SCREEN}`;
 }
 

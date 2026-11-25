@@ -127,7 +127,7 @@ export function fakeVideo() {
   return { v, tracks, audio };
 }
 
-export const MSE_TYPE = 'video/mp4; codecs="avc1.640029"';
+const MSE_TYPE = 'video/mp4; codecs="avc1.640029"';
 
 /** A SourceBuffer that takes one segment at a time; `done` ends the append in progress. */
 export class FakeSourceBuffer extends EventTarget {

@@ -5,7 +5,7 @@
 import { refusal } from "./http";
 
 // H.264 and AAC, as webOS decodes them.
-export const CODECS = ["avc1.640029", "avc1.64002A", "avc1.640033", "avc1.4D401F", "avc1.42E01E", "mp4a.40.2"];
+const CODECS = ["avc1.640029", "avc1.64002A", "avc1.640033", "avc1.4D401F", "avc1.42E01E", "mp4a.40.2"];
 const KEEP_SECONDS = 10; // buffered video kept behind the playhead
 const LATE_SECONDS = 1.5; // further behind live than this: jump ahead
 

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { screenClient } from "../core/hub";
 import type { Playing } from "./screen";
 
-export const SKIP_S = 10;
+const SKIP_S = 10;
 const BAR_MS = 3000;
 
 /** Turns the video's playback into the screen channel's answers and reports. */

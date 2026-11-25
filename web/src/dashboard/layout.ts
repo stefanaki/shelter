@@ -6,7 +6,7 @@ import { z } from "zod";
 const BREAKPOINTS = ["lg", "md", "sm"] as const; // widest first
 export type Breakpoint = (typeof BREAKPOINTS)[number];
 /** Each breakpoint's least main-column width, in px. */
-export const MIN_WIDTH: Record<Breakpoint, number> = { lg: 1200, md: 768, sm: 0 };
+const MIN_WIDTH: Record<Breakpoint, number> = { lg: 1200, md: 768, sm: 0 };
 export const COLUMNS: Record<Breakpoint, number> = { lg: 12, md: 8, sm: 4 };
 
 export interface Item {

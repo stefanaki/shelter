@@ -23,7 +23,7 @@ const SCREEN = "screen";
 /** Under the media connection's own 45 s, so the viewer sees why and the hub gets our answer. */
 export const PLAY_TIMEOUT_MS = 40_000;
 
-export function screenChannel(connection: string): string {
+function screenChannel(connection: string): string {
   return `${connection}.${SCREEN}`;
 }
 
