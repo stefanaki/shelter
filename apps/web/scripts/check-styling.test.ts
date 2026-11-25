@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { ALLOWED_CSS, stylingProblems, THEME } from "./check-styling.mjs";
+import { ALLOWED_CSS, stylingProblems, THEME } from "./check-styling.ts";
 
 const none = () => "";
 

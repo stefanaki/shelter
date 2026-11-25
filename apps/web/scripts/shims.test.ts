@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { SDK_BASE, SHARED_MODULES } from "@shelter/sdk/shared-modules";
-import { writeShims } from "./shims.mjs";
+import { writeShims } from "./shims.ts";
 
 const dirs: string[] = [];
 

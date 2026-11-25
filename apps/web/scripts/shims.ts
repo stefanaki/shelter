@@ -7,7 +7,7 @@ import { join } from "node:path";
 const IDENT = /^[A-Za-z_$][\w$]*$/;
 
 /** The shim of `module`, re-exporting `names`. */
-export function shim(module, names) {
+export function shim(module: string, names: readonly string[]): string {
   const named = [...new Set(names)]
     .filter((n) => n !== "default" && IDENT.test(n))
     .sort();
@@ -21,7 +21,12 @@ export function shim(module, names) {
 }
 
 /** Writes one shim per entry of `shared` under `dist` + `base`; returns the files written. */
-export function writeShims(dist, base, shared, names) {
+export function writeShims(
+  dist: string,
+  base: string,
+  shared: Readonly<Record<string, string>>,
+  names: Readonly<Record<string, readonly string[]>>,
+): string[] {
   const out = join(dist, ...base.split("/").filter(Boolean));
   const files = Object.entries(shared).map(([module, file]) => {
     const exported = names[module];

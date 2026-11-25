@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import postcss from "postcss";
+import type { Plugin } from "vite";
 
 const WORKER = join(import.meta.dirname, "..", "src", "sw.js");
 const THEME = join(
@@ -19,9 +20,16 @@ const THEME = join(
   "theme.css",
 );
 
+export interface AppColors {
+  /** The system bars: the dark theme's `sidebar`. */
+  bars: string;
+  /** The splash screen: the dark theme's `background`. */
+  background: string;
+}
+
 /** `--name` on the theme's `:root` (the dark set) as `#rrggbb`; it holds `rgb(r g b)`. */
-function rootColor(css, name) {
-  let value;
+function rootColor(css: string, name: string): string {
+  let value: string | undefined;
   postcss.parse(css).walkRules(":root", (rule) => {
     if (rule.parent?.type !== "root") return;
     rule.walkDecls(`--${name}`, (decl) => {
@@ -40,7 +48,7 @@ function rootColor(css, name) {
 }
 
 /** The colours the app takes from the theme's text: the header's for the bars, the background's for the splash. */
-export function appColors(css) {
+export function appColors(css: string): AppColors {
   return {
     bars: rootColor(css, "sidebar"),
     background: rootColor(css, "background"),
@@ -48,7 +56,7 @@ export function appColors(css) {
 }
 
 /** The web app manifest, as JSON text. */
-export function webManifest(colors) {
+export function webManifest(colors: AppColors): string {
   const manifest = {
     id: "/",
     name: "Shelter",
@@ -91,7 +99,10 @@ export function webManifest(colors) {
 }
 
 /** The service worker for a build that keeps `files` (paths from the root). */
-export function serviceWorker(files, template = readFileSync(WORKER, "utf8")) {
+export function serviceWorker(
+  files: Iterable<string>,
+  template: string = readFileSync(WORKER, "utf8"),
+): string {
   const precache = [...files].sort();
   const build = createHash("sha256")
     .update(precache.join("\n"))
@@ -101,10 +112,8 @@ export function serviceWorker(files, template = readFileSync(WORKER, "utf8")) {
 }
 
 /** The files the worker keeps: the phone's page, the bundle's assets, the manifest, the brand. */
-function keptFiles(bundle) {
-  const assets = Object.keys(bundle).filter((name) =>
-    name.startsWith("assets/"),
-  );
+function keptFiles(names: readonly string[]): string[] {
+  const assets = names.filter((name) => name.startsWith("assets/"));
   return [
     "/",
     ...[...assets, "manifest.webmanifest", "brand.svg"].map(
@@ -114,7 +123,7 @@ function keptFiles(bundle) {
 }
 
 /** The Vite plugin: the manifest and the worker in the build and on the dev server. */
-export function pwa() {
+export function pwa(): Plugin {
   const colors = appColors(readFileSync(THEME, "utf8"));
   return {
     name: "shelter-pwa",
@@ -149,7 +158,7 @@ export function pwa() {
       this.emitFile({
         type: "asset",
         fileName: "sw.js",
-        source: serviceWorker(keptFiles(bundle)),
+        source: serviceWorker(keptFiles(Object.keys(bundle))),
       });
     },
   };

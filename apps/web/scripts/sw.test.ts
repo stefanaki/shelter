@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { serviceWorker } from "./pwa.mjs";
+import { serviceWorker } from "./pwa.ts";
 
 const ORIGIN = "https://hub.example";
 

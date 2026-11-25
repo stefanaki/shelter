@@ -5,15 +5,15 @@
 // but media, supports, container and keyframes, hand-drawn SVG in TSX, or an icon set other
 // than Phosphor.
 //
-//     node apps/web/scripts/check-styling.mjs       every file git tracks or would add
+//     node apps/web/scripts/check-styling.ts       every file git tracks or would add
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import postcss from "postcss";
+import postcss, { type Node } from "postcss";
 
 /** The stylesheets the repository may hold, from its root, besides the theme. */
-export const ALLOWED_CSS = [
+export const ALLOWED_CSS: readonly string[] = [
   "apps/web/src/styles/app.css", // the Tailwind entry
   "packages/ui/src/tailwind.css", // the preset: the tokens as Tailwind colours, radii and utilities
   "apps/web/src/dashboard/grid.css", // react-grid-layout's classes, for the browser-only dashboard
@@ -35,7 +35,7 @@ const PLUGIN_AT_RULES = new Set([
 ]);
 const HEX = /#[0-9a-f]{3,8}\b/i;
 const PX = /\b\d*\.?\d+px\b/;
-export const THEME = "packages/ui/src/theme.css";
+export const THEME: string = "packages/ui/src/theme.css";
 const LIGHT = "(prefers-color-scheme: light)";
 const SVG = /<svg\b/;
 const SCRIPT = /\.(ts|tsx|js|jsx|mjs)$/;
@@ -44,8 +44,8 @@ const LUCIDE =
   /(?:^\s*(?:import|export)\b.*|^\s*\}?\s*from\s*|\bimport\s*\(\s*)["']lucide-react(?:\/[^"']*)?["']/;
 
 /** The theme's declarations that are not custom properties, and its at-rules but the light scheme's. */
-function themeProblems(path, css) {
-  const problems = [];
+function themeProblems(path: string, css: string): string[] {
+  const problems: string[] = [];
   const root = postcss.parse(css, { from: path });
   root.walkDecls((decl) => {
     if (!decl.prop.startsWith("--"))
@@ -66,15 +66,21 @@ function themeProblems(path, css) {
  * global and outside Tailwind's layers, so it beats every utility), its hex and px values,
  * and its at-rules but media, supports, container and keyframes. A module's classes and
  * keyframes are scoped by its build; a plain sheet's start with `<plugin>-`. */
-function pluginSheetProblems(path, css, plugin) {
-  const problems = [];
-  const at = (node) => `${path}:${node.source?.start?.line ?? 0}`;
+function pluginSheetProblems(
+  path: string,
+  css: string,
+  plugin: string,
+): string[] {
+  const problems: string[] = [];
+  const at = (node: Node) => `${path}:${node.source?.start?.line ?? 0}`;
   const own = path.endsWith(".module.css") ? "." : `.${plugin}-`;
   const root = postcss.parse(css, { from: path });
   root.walkRules((rule) => {
+    const parent = rule.parent;
     if (
-      rule.parent?.type === "atrule" &&
-      rule.parent.name.endsWith("keyframes")
+      parent?.type === "atrule" &&
+      "name" in parent &&
+      String(parent.name).endsWith("keyframes")
     )
       return;
     const nested = rule.parent?.type === "rule";
@@ -113,12 +119,16 @@ function pluginSheetProblems(path, css, plugin) {
 
 /** Why each file breaks the rule, or [] when none does; `text` reads a script, the theme or a
  * plugin sheet. */
-export function stylingProblems(paths, text) {
-  const problems = [];
+export function stylingProblems(
+  paths: readonly string[],
+  text: (path: string) => string,
+): string[] {
+  const problems: string[] = [];
   for (const path of paths) {
+    const pluginSheet = PLUGIN_CSS.exec(path);
     if (path === THEME) problems.push(...themeProblems(path, text(path)));
-    else if (PLUGIN_CSS.test(path)) {
-      const [, plugin, interfaceUi] = PLUGIN_CSS.exec(path);
+    else if (pluginSheet) {
+      const [, plugin, interfaceUi] = pluginSheet;
       problems.push(
         ...pluginSheetProblems(path, text(path), plugin ?? interfaceUi),
       );
@@ -145,7 +155,7 @@ export function stylingProblems(paths, text) {
   return problems;
 }
 
-function main() {
+function main(): void {
   const root = join(import.meta.dirname, "..", "..", "..");
   const listed = execFileSync(
     "git",

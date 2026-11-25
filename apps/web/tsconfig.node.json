@@ -6,14 +6,13 @@
     "moduleResolution": "bundler",
     "strict": true,
     "verbatimModuleSyntax": true,
+    // Node runs the scripts as they are, stripping their types, and needs the extension of
+    // what they import.
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
     "skipLibCheck": true,
     "noEmit": true,
     "types": ["node"]
   },
-  "include": [
-    "vite.config.ts",
-    "scripts/*.test.ts",
-    "scripts/*.d.mts",
-    "../../vitest.config.ts"
-  ]
+  "include": ["vite.config.ts", "scripts/*.ts", "../../vitest.config.ts"]
 }

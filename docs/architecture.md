@@ -860,7 +860,7 @@ export default {
   The named types include the plugin's `models` (§4.1). A plugin with a UI gets them in its
   `ui/src/types.gen.ts`. `shelter typegen` also gives every installed plugin's types, and
   the shell decides which plugins it calls itself (`SHELL_PLUGINS` in
-  `apps/web/scripts/typegen.mjs`, now notify, agent and automation): each gets its named types and its
+  `apps/web/scripts/typegen.ts`, now notify, agent and automation): each gets its named types and its
   `<Name>Operations` map in `apps/web/src/core/<plugin>.gen.ts`. The kernel names no plugin (V1).
   A plugin with no UI of its own whose id is an interface package's name has its types,
   models and operations in that package's file: `@shelter/media` holds the media

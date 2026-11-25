@@ -4,9 +4,9 @@
 // and the types of each plugin the shell calls into src/core/<id>.gen.ts), and a `.json`
 // path's value is written as it is (the SDK's corpus of forms). Paths are relative to the
 // repository root.
-//   node scripts/typegen.mjs           write the files
-//   node scripts/typegen.mjs --check   fail if a file is out of date (run by `make check`)
-import { compile } from "json-schema-to-typescript";
+//   node scripts/typegen.ts           write the files
+//   node scripts/typegen.ts --check   fail if a file is out of date (run by `make check`)
+import { compile, type JSONSchema } from "json-schema-to-typescript";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -14,11 +14,18 @@ import { pathToFileURL } from "node:url";
 const REPO = join(import.meta.dirname, "..", "..", "..");
 /** The plugins whose operations the shell itself calls: notify's for the push switch, agent's
  * for the chat, automation's for the palette's scenes. */
-export const SHELL_PLUGINS = ["notify", "agent", "automation"];
+export const SHELL_PLUGINS: readonly string[] = [
+  "notify",
+  "agent",
+  "automation",
+];
 
 /** The shell's files of the plugins in `ids`, from every installed plugin's types. */
-export function shellFiles(plugins, ids = SHELL_PLUGINS) {
-  const files = {};
+export function shellFiles(
+  plugins: Readonly<Record<string, JSONSchema>>,
+  ids: readonly string[] = SHELL_PLUGINS,
+): Record<string, JSONSchema> {
+  const files: Record<string, JSONSchema> = {};
   for (const id of ids) {
     if (!(id in plugins))
       throw new Error(
@@ -30,9 +37,12 @@ export function shellFiles(plugins, ids = SHELL_PLUGINS) {
 }
 
 /** The text of the file at `path` for `content`. */
-export async function render(path, content) {
+export async function render(
+  path: string,
+  content: JSONSchema,
+): Promise<string> {
   if (path.endsWith(".json")) return `${JSON.stringify(content, null, 2)}\n`;
-  return compile(content, content.title, {
+  return compile(content, content.title ?? "", {
     bannerComment: `/* ${content.description} */`,
     additionalProperties: false,
     declareExternallyReferenced: true,
@@ -45,15 +55,18 @@ export async function render(path, content) {
 }
 
 /** The paths whose file differs from what `files` makes. `read` gives a file's text, or null. */
-export async function stalePaths(files, read) {
-  const stale = [];
+export async function stalePaths(
+  files: Readonly<Record<string, JSONSchema>>,
+  read: (path: string) => string | null,
+): Promise<string[]> {
+  const stale: string[] = [];
   for (const [path, content] of Object.entries(files)) {
     if (read(path) !== (await render(path, content))) stale.push(path);
   }
   return stale;
 }
 
-function current(path) {
+function current(path: string): string | null {
   try {
     return readFileSync(join(REPO, path), "utf8");
   } catch {
@@ -61,10 +74,15 @@ function current(path) {
   }
 }
 
-async function main() {
+interface TypegenOutput {
+  files: Record<string, JSONSchema>;
+  plugins: Record<string, JSONSchema>;
+}
+
+async function main(): Promise<void> {
   let input = "";
   for await (const chunk of process.stdin) input += chunk;
-  const output = JSON.parse(input);
+  const output: TypegenOutput = JSON.parse(input);
   const files = { ...output.files, ...shellFiles(output.plugins) };
   if (process.argv.includes("--check")) {
     const stale = await stalePaths(files, current);

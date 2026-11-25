@@ -1,5 +1,5 @@
 """One generated TypeScript file as a JSON Schema: its named types and its operations map,
-the shape `apps/web/scripts/typegen.mjs` compiles."""
+the shape `apps/web/scripts/typegen.ts` compiles."""
 
 import json
 import re

@@ -1,4 +1,4 @@
-// The service worker (/sw.js, built by scripts/pwa.mjs): it makes the shell installable,
+// The service worker (/sw.js, built by scripts/pwa.ts): it makes the shell installable,
 // opens it when the hub is out of reach, and shows push notifications.
 
 export function registerWorker(): void {

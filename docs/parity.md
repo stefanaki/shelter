@@ -1057,7 +1057,7 @@ slice found and the side it changed.
 | V14 | `apps/hub/src/shelter/supervisor/` | `apps/hub/tests/test_supervisor.py` (the run-once cases), `apps/web/src/mobile/Shell.test.tsx` | As described |
 | V15 | `apps/web/src/host/Slot.tsx` | `apps/web/src/host/Slot.test.tsx` | As described |
 | V16 | `packages/media/` | `scripts/check_layers.py` | As described |
-| V17 | `apps/hub/src/shelter/typegen/` | `apps/hub/tests/test_typegen.py`, `make check` (`typegen.mjs --check`) | As described |
+| V17 | `apps/hub/src/shelter/typegen/` | `apps/hub/tests/test_typegen.py`, `make check` (`typegen.ts --check`) | As described |
 | V18 | `apps/hub/src/shelter/db/migrations/` | `apps/hub/tests/test_database.py` | As described |
 
 ### Sections
@@ -1084,7 +1084,7 @@ slice found and the side it changed.
 | 7.2 | `plugins/media/` | `plugins/media/tests/` | Fixed (code): the screen's id, below |
 | 7.3 | `plugins/automation/` | `plugins/automation/tests/` | As described |
 | 7.4 | `plugins/notify/` | `plugins/notify/tests/` | As described |
-| 8 | `apps/web/`, `packages/ui/`, `packages/media/`, `apps/web/scripts/typegen.mjs` | `apps/web/src/host/*.test.tsx`, `apps/web/scripts/typegen.test.ts` | As described. `docs/ui.md`'s title and status line name v2's documents; slice 39b renames the documents and fixes them (its entry) |
+| 8 | `apps/web/`, `packages/ui/`, `packages/media/`, `apps/web/scripts/typegen.ts` | `apps/web/src/host/*.test.tsx`, `apps/web/scripts/typegen.test.ts` | As described. `docs/ui.md`'s title and status line name v2's documents; slice 39b renames the documents and fixes them (its entry) |
 | 9 | `plugins/media/tests/live_doubles.py`, `scripts/check_layers.py` | `scripts/test_check_layers.py` | As described |
 | 10 | `apps/hub/src/shelter/import_v2/` (removed after the cutover) | `apps/hub/tests/test_import_v2.py`, `tests/test_cutover.py` (removed with it) | As described |
 | 11, 12 | — | §1 to §5 of this file | Fixed (code), as 7.1 |

@@ -1,10 +1,10 @@
-// Writes the shims (scripts/shims.mjs) under SDK_BASE in dist/, one per module in
+// Writes the shims (scripts/shims.ts) under SDK_BASE in dist/, one per module in
 // SHARED_MODULES (@shelter/sdk/shared-modules), with each module's export names as the
 // shell loads it.
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { createServer } from "vite";
-import { writeShims } from "./shims.mjs";
+import { writeShims } from "./shims.ts";
 
 const web = join(import.meta.dirname, "..");
 const require = createRequire(join(web, "package.json"));

@@ -1,6 +1,6 @@
 // Shelter's service worker. It keeps the phone shell of one build, so the installed app opens
 // when the hub is out of reach, and it shows the hub's push notifications (the `notify`
-// plugin). scripts/pwa.mjs prepends `BUILD` (the build's id) and `PRECACHE` (its files).
+// plugin). scripts/pwa.ts prepends `BUILD` (the build's id) and `PRECACHE` (its files).
 // Nothing under /api or a connection's routes (/c/: pictures, relays, live streams) is touched.
 const CACHE = `shelter-${BUILD}`;
 const HUB_PATHS = ["/api/", "/c/"];
