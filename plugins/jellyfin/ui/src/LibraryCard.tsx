@@ -7,7 +7,7 @@ import { useT } from "./i18n";
 import { LIBRARY_PAGE, placeOf } from "./nav";
 import { marks } from "./WatchedMarks";
 
-export function SourceCard({ entity, size }: { entity: Entity; size: CardSize }) {
+export function LibraryCard({ entity, size }: { entity: Entity; size: CardSize }) {
   const t = useT();
   const home = useMediaHome(entity.id);
   const openPage = useOpenPage();

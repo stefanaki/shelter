@@ -1281,7 +1281,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `e7a791c`), with `jellyfin.ts`'s results, page and artwork, and the stream route that
   serves `film.webm`.
 - **From 26:** `artwork()` is in `web/e2e/gallery.ts`; `jellyfin.ts` drops its own copy
-  and imports it.
+  and imports it. Done through the shared route: `gallery.ts`'s `MEDIA_ART` draws every
+  library's art with `artwork()`, so `jellyfin.ts` needs no import.
 
 ### 36a. Spotify: the account, the library, the players and the spectrum
 - **Build:** the plugin's Python. The account with login as a setup action

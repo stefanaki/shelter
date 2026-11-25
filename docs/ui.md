@@ -737,8 +737,8 @@ too (§8.6), so a film plays on the phone or the laptop it was picked on.
 
 ### 10.2 Pages
 
-Both plugins add a `Page` (guests allowed) drawn by their `page` slot, with sub-routes
-through `usePageRoute`.
+Both plugins add a page: a `pages` entry with its `view` in the UI, and its title, icon and
+`guests: true` in the manifest (§7). Its places are sub-routes through `usePageRoute`.
 
 - **Jellyfin:** a `MediaToolbar` with Home and each library (the top of `media.library.browse`, in
   the server's order), the search and the `PlayerPicker`. Its places: `[]` Home (a hero
@@ -796,7 +796,8 @@ through `usePageRoute`.
   two cells tall it takes the position's place. A camera shown live has its name as the title and no
   position.
 - Library card: the first `media.library.home` section as a small `MediaRow`; it opens the page,
-  at the item a tile shows, through `useOpenPage()` (§7). Its detail has every section.
+  at the item a tile shows, through `useOpenPage()` (§7). Spotify's has a detail with every
+  shelf; Jellyfin's has none, as its page is the full view.
 
 ## 11. LG TV
 

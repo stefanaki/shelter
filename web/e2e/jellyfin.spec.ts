@@ -36,7 +36,7 @@ test("a film: resume, from the start, and mark watched", async ({ page }) => {
   await checkScreen(page, "jellyfin-film");
 });
 
-test("a guest opens the library page and plays a film", async ({ page }) => {
+test("a guest opens the library page and can play a film", async ({ page }) => {
   await openShell(page, at("item", FILM_ID), { jellyfin: true, role: "guest" });
   const lib = library(page);
   await expect(lib.getByRole("heading", { name: "The 400 Blows" })).toBeVisible();

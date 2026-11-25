@@ -1,18 +1,14 @@
 // Places in the library's page (its `PageRoute.path`, docs/ui.md §10.2): [] is Home;
 // ["library", id, sort?, "reverse"?, "unwatched"?] a library; ["search", text, kind?] a
 // search's results; ["item", id, season?] an item's detail; ["browse", id] a folder or a shelf.
+import type { BrowseOrder, MediaItem } from "@shelter/media";
 import { usePageRoute, type Crumb } from "@shelter/sdk";
 import { createContext, useContext } from "react";
-import type { MediaItem, MediaLibraryBrowseArgs } from "./types.gen";
 
-type MediaSort = NonNullable<MediaLibraryBrowseArgs["sort"]>;
+type MediaSort = NonNullable<BrowseOrder["sort"]>;
 
 /** How a library place lists it: `useMediaBrowse`'s order, each part set. */
-export interface LibraryOrder {
-  sort: MediaSort;
-  reverse: boolean;
-  unwatched: boolean;
-}
+export type LibraryOrder = Required<BrowseOrder> & { sort: MediaSort };
 
 /** The page's id, as `vite.config.ts` lists it. */
 export const LIBRARY_PAGE = "library";

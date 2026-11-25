@@ -10,7 +10,7 @@ import { AGENT_CHANNEL, FakeAgent } from "./agent";
 import type { AgentRunOut } from "../src/core/agent.gen";
 import { FIXTURE_CONNECTION, FIXTURE_MODULE, FIXTURE_UI, FIXTURES, SIZED, type Fixture, type SizedFixture } from "./fixture";
 import { answerAutomation, AUTOMATION_FIXTURES } from "./automations";
-import { artwork, GALLERY_ART, GALLERY_CONNECTION, GALLERY_FIXTURES, GALLERY_MODULE, GALLERY_UI, MEDIA_CONNECTION } from "./gallery";
+import { artwork, MEDIA_ART, GALLERY_CONNECTION, GALLERY_FIXTURES, GALLERY_MODULE, GALLERY_UI, MEDIA_CONNECTION } from "./gallery";
 import { answerJellyfin, FILM, JELLYFIN_CONNECTIONS, JELLYFIN_FIXTURES, JELLYFIN_STREAM } from "./jellyfin";
 import { NEWS_IMAGES, newsFixtures, newsImage } from "./news";
 import { AUTOMATION_CONNECTION, CLUSTER_CONNECTION, CLUSTER_FIXTURES, CLUSTER_RESULTS, NEWS_CONNECTION, PLUGIN_CONNECTIONS, PLUGIN_SIZED, SPOTIFY_CONNECTION, uiFile } from "./plugins";
@@ -173,7 +173,7 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
     const built = plugin && file ? uiFile(plugin, file) : null;
     return built ? route.fulfill({ path: built }) : route.fulfill({ status: 404 });
   });
-  await page.route(GALLERY_ART, (route, request) => route.fulfill({ contentType: "image/svg+xml", body: artwork(new URL(request.url()).pathname) }));
+  await page.route(MEDIA_ART, (route, request) => route.fulfill({ contentType: "image/svg+xml", body: artwork(new URL(request.url()).pathname) }));
   await page.route(SPOTIFY_ART, (route) => route.fulfill({ contentType: "image/svg+xml", body: COVER }));
   await page.route(NEWS_IMAGES, (route, request) => route.fulfill(newsImage(request.url())));
   await page.route(JELLYFIN_STREAM, (route) => route.fulfill({ path: FILM, contentType: "video/webm" }));
