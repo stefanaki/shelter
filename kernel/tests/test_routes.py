@@ -408,6 +408,18 @@ def test_a_route_is_registered_once() -> None:
         routes.add("other", _nothing, guests=False, timeout=0)
 
 
+def test_routes_match_in_the_order_they_were_added() -> None:
+    routes = ConnectionRoutes("board")
+    routes.add("image/{ref}", _nothing, guests=False, timeout=1.0)
+    routes.add_public("image/latest", _nothing, timeout=1.0)
+    routes.add_public("{name}/latest", _nothing, timeout=1.0)
+
+    found = routes.find(["image", "latest"])
+    assert found is not None and found[0].path.template == "image/{ref}"
+    found = routes.find(["video", "latest"])
+    assert found is not None and found[0].path.template == "{name}/latest"
+
+
 @pytest.mark.parametrize("bound", [0, -1, float("inf"), float("nan")])
 def test_a_route_s_bound_is_a_finite_time_above_0(bound: float) -> None:
     with pytest.raises(PluginContractError, match="timeout"):
