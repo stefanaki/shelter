@@ -7,14 +7,16 @@ feed never runs it, nor tests the machine's encoders.
 """
 
 import asyncio
+import base64
 import hashlib
 import json
 import logging
-from collections.abc import AsyncIterator, Mapping, Sequence
+from collections.abc import AsyncIterator, Mapping
 from pathlib import Path
+from urllib.parse import quote
 
 import httpx
-from pydantic import BaseModel, JsonValue, TypeAdapter, ValidationError
+from pydantic import ValidationError
 from shelter_core import (
     ConnectionUnavailable,
     OperationFailed,
@@ -23,8 +25,11 @@ from shelter_core import (
     describe_error,
 )
 from shelter_media import Feed
+from websockets.asyncio.client import ClientConnection, connect
+from websockets.exceptions import InvalidStatus
 
-from shelter_media_plugin.engine import EngineStatus, MjpegStream
+from shelter_media_plugin.engine import EngineStatus, LiveBody
+from shelter_media_plugin.go2rtc_api import STREAMS, Answer, mse_message, mse_type, parse_status
 from shelter_media_plugin.go2rtc_config import (
     MJPEG,
     Credentials,
@@ -54,37 +59,14 @@ NO_FFMPEG = (
 )
 
 
-class _Stream(BaseModel):
-    # go2rtc writes null for a stream nobody has watched yet.
-    producers: list[dict[str, JsonValue]] | None = None
-    consumers: list[JsonValue] | None = None
-
-
-_STREAMS = TypeAdapter(dict[str, _Stream])
-
-
-def parse_status(data: Mapping[str, _Stream], names: Sequence[str]) -> dict[str, EngineStatus]:
-    """go2rtc's streams -> each feed's status. A producer that runs has more than its `url`;
-    viewers are consumers, of the stream or its MJPEG companion (whose own transcoder is one
-    of the stream's consumers)."""
-    out: dict[str, EngineStatus] = {}
-    for name in names:
-        main = data.get(name) or _Stream()
-        mjpeg = data.get(name + MJPEG) or _Stream()
-        running = [p for p in main.producers or [] if p.keys() - {"url"}]
-        consumers = len(main.consumers or [])
-        mjpeg_viewers = len(mjpeg.consumers or [])
-        viewers = consumers + mjpeg_viewers - (1 if mjpeg_viewers and consumers else 0)
-        medias = [str(m).lower() for p in running for m in _list(p.get("medias"))]
-        audio = any(m.startswith("audio") for m in medias) if running else None
-        video = next((m for m in medias if m.startswith("video")), "")
-        codec = (video.split(",")[-1].strip().split("/")[0] or None) if video else None
-        out[name] = EngineStatus(bool(running) or viewers > 0, viewers, audio, codec)
-    return out
-
-
-def _list(value: JsonValue) -> list[JsonValue]:
-    return value if isinstance(value, list) else []
+async def _segments(ws: ClientConnection) -> AsyncIterator[bytes]:
+    """The video on go2rtc's MSE socket until it closes. An error message ends it with
+    `OperationFailed`; other text is not for the player."""
+    async for data in ws:
+        if isinstance(data, bytes):
+            yield data
+        elif (message := mse_message(data)) is not None and message.type == "error":
+            raise OperationFailed(message.value or "go2rtc ended the stream")
 
 
 class Go2rtc:
@@ -194,12 +176,47 @@ class Go2rtc:
         r = await self._http.get(f"{self._base}/api/streams", auth=self._auth())
         r.raise_for_status()
         try:
-            data = _STREAMS.validate_json(r.content or b"{}")
+            data = STREAMS.validate_json(r.content or b"{}")
         except ValidationError as err:
             raise OperationFailed(f"go2rtc gave a status it does not read: {err}") from None
         return parse_status(data, self._names)
 
-    async def mjpeg(self, name: str) -> MjpegStream:
+    async def webrtc(self, name: str, offer: str) -> str:
+        r = await self._http.post(
+            f"{self._base}/api/webrtc",
+            params={"src": name},
+            json={"type": "offer", "sdp": offer},
+            auth=self._auth(),
+        )
+        if r.status_code != 200:
+            raise OperationFailed(r.text.strip() or f"go2rtc answered {r.status_code}")
+        try:
+            return Answer.model_validate_json(r.content).sdp
+        except ValidationError:
+            raise OperationFailed("go2rtc gave no SDP answer") from None
+
+    async def mse(self, name: str, codecs: str) -> LiveBody:
+        if self._credentials is None:
+            raise ConnectionUnavailable("go2rtc has not started")
+        user, password = self._credentials.username, self._credentials.password
+        token = base64.b64encode(f"{user}:{password}".encode()).decode()
+        url = f"ws://127.0.0.1:{self._settings.api_port}/api/ws?src={quote(name, safe='')}"
+        try:
+            ws = await connect(
+                url, additional_headers={"Authorization": f"Basic {token}"}, max_size=None
+            )
+        except InvalidStatus as err:
+            status = err.response.status_code
+            raise OperationFailed(f"go2rtc refused the MSE socket ({status})") from None
+        try:
+            await ws.send(json.dumps({"type": "mse", "value": codecs}))
+            content_type = mse_type(await ws.recv())
+        except BaseException:
+            await ws.close()
+            raise
+        return LiveBody(_segments(ws), content_type, ws.close)
+
+    async def mjpeg(self, name: str) -> LiveBody:
         request = self._http.build_request(
             "GET", f"{self._base}/api/stream.mjpeg", params={"src": name + MJPEG}, timeout=STREAMING
         )
@@ -213,7 +230,7 @@ class Go2rtc:
             async for chunk in r.aiter_bytes():
                 yield chunk
 
-        return MjpegStream(chunks(), content_type, r.aclose)
+        return LiveBody(chunks(), content_type, r.aclose)
 
     async def snapshot(self, name: str, warm_up: float) -> bytes:
         auth = self._auth()

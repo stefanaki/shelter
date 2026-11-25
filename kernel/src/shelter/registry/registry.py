@@ -149,7 +149,8 @@ class Registry:
 
     def disabled(self, connection: str) -> None:
         """Its entities are hidden, with their state, until it is enabled again. A restored
-        one keeps its restored state."""
+        one that no attempt has taken offline (its connection was disabled at hub start)
+        keeps its restored state; once an attempt has stopped, it is hidden offline."""
         self._take_down(connection, restored=False)
         for entity_id in self._of(connection):
             record = self._records.pop(entity_id)

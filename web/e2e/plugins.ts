@@ -19,6 +19,7 @@ const UI_DIRS: Record<string, string> = {
   spotify: "plugins/spotify/ui",
   tapo: "plugins/tapo/ui",
   weather: "plugins/weather/ui",
+  webcam: "plugins/webcam/ui",
   k8s: "plugins/k8s/ui",
 };
 
@@ -126,6 +127,35 @@ const SCREEN: Fixture = fixture("media.tv", "Living room TV", ["media.screen", "
   features: { streams: true, seek: true, stop: true },
 });
 
+/** The webcam's connection (the hub's `cards` option); the media connection's `live/` routes
+ * serve its picture. */
+export const WEBCAM_CONNECTION = connection("webcam", "Webcam");
+
+const CAMERA: Fixture = fixture("webcam.camera", "Camera", ["webcam.camera", "media.stream_source"], {
+  streaming: true,
+  viewers: 1,
+  size: "1280x720",
+  codec: "h264",
+  audio: true,
+  error: null,
+  features: { audio: true },
+});
+
+/** The camera's picture: a still and its "MJPEG" stream. */
+const PICTURE = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<rect width="1280" height="720" fill="#2b3a4a"/><rect x="0" y="480" width="1280" height="240" fill="#4a3b2b"/>
+<circle cx="980" cy="200" r="90" fill="#e8c86a"/></svg>`;
+
+/** Requests to the media connection's `live/` routes. */
+export const LIVE_ROUTES = /\/c\/media\/live\/[^/?]+\/[^/?]+(\?.*)?$/;
+
+/** A live route's answer: the picture for a snapshot and MJPEG; WebRTC and MSE are refused. */
+export function livePicture(url: string): { status: number; contentType: string; body: string } {
+  const part = new URL(url).pathname.split("/").at(-1);
+  if (part === "snapshot.jpg" || part === "mjpeg") return { status: 200, contentType: "image/svg+xml", body: PICTURE };
+  return { status: 503, contentType: "application/json", body: JSON.stringify({ code: "connection_unavailable", message: `no ${part} in the fake hub` }) };
+}
+
 const HOURS = Array.from({ length: 24 }, (_, i) => ({
   time: `2026-11-20T${String((12 + i) % 24).padStart(2, "0")}:00`,
   temperature: 18 - i / 4,
@@ -164,6 +194,7 @@ export const PLUGIN_SIZED: SizedFixture[] = [
   ...sized(STRIP, { min: [2, 2], default: [4, 2], max: [4, 4] }),
   ...sized(FORECAST, { min: [2, 2], default: [4, 2], max: [4, 5] }),
   ...sized(BEDTIME, { min: [2, 2], default: [3, 2], max: [4, 3] }),
+  ...sized(CAMERA, { min: [3, 2], default: [4, 3], max: [8, 6] }),
 ];
 
 /** A Kubernetes connection with its Cluster page, its entities and its queries' answers. */

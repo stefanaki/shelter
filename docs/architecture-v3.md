@@ -306,8 +306,9 @@ An operation is a method of an entity or of a connection (V6).
   running target's state does not allow (`InvalidArguments`). A target that is down passes.
   `catalog.plugins()` lists every installed plugin (`PluginInfo`: id, name, its
   `guidance` for the agent, `running`, whether one of its connections runs now, and
-  `connections`, those that run or are starting now, the running ones first, each part in
-  the order they were added); the agent's prompt carries the guidance of the running ones.
+  `connections`, those that run now in the order they were added, then those that are
+  starting in the order they began to start); the agent's prompt carries the guidance of
+  the running ones.
 - `catalog.form(op, caller=)` is the argument schema compiled into a `FormSpec` (core's
   form tree, which the SDK draws; the kernel compiles it): an entity argument is a choice of
   the entities of its type the caller sees, and a `OneOf` argument a choice of the values
@@ -489,7 +490,8 @@ place from the start status, failing jobs, processes, `health()` and the UI bund
 are v2 §5.1. Every connection has a row and is added, disabled and removed the same way
 (V14). A plugin that makes sense only once refuses a second connection in `start()`: it
 starts only as the first of `PluginInfo.connections` (§4.4). So it refuses while another
-runs, and of two that start together the one added first wins. A connection that is
+runs, or while another that began to start before it is still starting; at load the
+connections begin to start in the order they were added. A connection that is
 disabled or removed starts the others of its plugin in `error` again at once, so one that
 refused does not wait out its backoff.
 
@@ -522,7 +524,9 @@ starts again, an entity it adds starts from its last state; once the start is co
 the entities it did not add again leave (`EntityRemoved`), and so do their saved states.
 While the connection is disabled, its entities are not listed
 (`EntityRemoved`), but `state` still answers for them and their saved states are kept, as
-v2; enabling it brings them back as `restored`. Removing a connection removes all of its
+v2: `restored` for a connection disabled at hub start, `offline` once an attempt of it has
+stopped (it was disabled while it ran or started). Enabling it brings them back as
+`restored`. Removing a connection removes all of its
 entities and their saved states. `EntityAdded` comes each time an entity is listed again:
 a connection adds it, also after a restart, or its connection is enabled. So a watcher
 reads the name and the types again.
@@ -724,7 +728,7 @@ connection's (V10); v2's `[agent] enabled` is the connection's own enabled state
   stops (`streaming: false` with the error that live pictures are off). v2's `[streams]`
   settings (the program, the ports, WebRTC's interfaces and addresses, the encoder) are the
   media connection's. A second media connection would run a second go2rtc on the same
-  ports, so it refuses to start while another runs (§5.1).
+  ports, so it refuses to start while another runs or began to start before it (§5.1).
 - **Feeds.** A source's feed is what `stream` gives for its own picture (`item` `None`). The
   plugin asks every stream source that is no library when it comes (`hub.watch`,
   `EntityAdded`), and again when a viewer asks for it: a source that cannot be watched now
@@ -745,7 +749,18 @@ connection's (V10); v2's `[agent] enabled` is the connection's own enabled state
   requests the source makes; the route's own bound is a little longer, so the client hears
   that the relay lapsed. `image` and `progress` keep the proxy's 10 s. The image cache and
   the header and type filters are v2's. A guest sees a source that `hub.entities` lists for
-  guests, and gets `NotFound` for any other, also while its connection is down.
+  guests, and gets `NotFound` for any other, also while its connection is down; this holds
+  for every route and for `media.webrtc`.
+- **Live transports over GET** (§4.5). WebRTC's offer has a body, so it is the media
+  connection's query `media.webrtc(source, offer)`, for guests, no agent tool and no step;
+  it answers `{sdp}`. MSE is `live/<source>/mse?codecs=<the player's codecs>`: the route
+  hands go2rtc the codecs, waits for its first message within the route's bound, and
+  answers with the fragmented MP4 as the body, go2rtc's chosen MIME type as its
+  `content-type`. What this costs against v2's WebSocket: a body that breaks off mid-stream
+  has no close reason, so the reason is the source's `error` (`streaming`), which the
+  picture shows; and on a plain-http LAN (HTTP/1.1) each MSE or MJPEG body holds one of a
+  browser's six connections per host while it is read, so a picture runs only while it is
+  on screen and stopping it aborts the request.
 
 ### 7.3 Automations (v2 §6.1)
 
@@ -829,6 +844,12 @@ export default {
 As v2 §8: kernel tests define tiny plugins inline; each plugin tests itself against doubles
 at its I/O edge in a real hub; doubles for go2rtc, the model and the user manager live in
 tests.
+
+A plugin's tests may depend on the kernel and on one other plugin, the media plugin: a
+stream source (a camera) is tested with its picture going through the media connection's
+routes, on the doubles of `plugins/media/tests/live_doubles.py`. Such a plugin names
+`shelter-media-plugin` in its dev group. Any other import of a plugin by another is refused
+(`tests/dependency_rules.py`).
 
 ## 10. Migration
 

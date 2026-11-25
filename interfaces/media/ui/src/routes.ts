@@ -14,9 +14,11 @@ export function useImageUrl(source: string, ref: string | null | undefined, widt
   return connection === null ? null : imageUrl(connection, source, ref, width);
 }
 
-export type LivePart = "webrtc" | "mse" | "mjpeg" | "snapshot.jpg";
+/** The live picture's routes. WebRTC's offer has a body, so it is an operation
+ * (`webrtc.ts`). */
+export type LivePart = "mse" | "mjpeg" | "snapshot.jpg";
 
-/** One way to watch stream source `source` live. */
-export function liveUrl(connection: string, source: string, part: LivePart): string {
-  return routeUrl(connection, `live/${source}/${part}`);
+/** One way to watch stream source `source` live, with `params` as its query. */
+export function liveUrl(connection: string, source: string, part: LivePart, params: Record<string, string> = {}): string {
+  return routeUrl(connection, `live/${source}/${part}`, params);
 }

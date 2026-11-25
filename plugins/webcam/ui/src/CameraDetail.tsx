@@ -1,44 +1,40 @@
-// The camera's detail: its live picture, its status and photos.
-import {
-  Button,
-  Inline,
-  intlTag,
-  Photo,
-  snapshotUrl,
-  Stack,
-  stateOf,
-  Text,
-  useLocale,
-  VideoView,
-  type EntityOut,
-  type Video,
-} from "@shelter/sdk";
+import { snapshotUrl, useMediaConnection, VideoView } from "@shelter/media";
+import { Button, Inline, intlTag, Photo, Stack, stateOf, Text, useLocale, type Entity } from "@shelter/sdk";
 import { CameraIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useT } from "./i18n";
+import type { CameraState } from "./types.gen";
 
-export function Camera({ entity }: { entity: EntityOut }) {
+interface Taken {
+  url: string;
+  at: Date;
+}
+
+export function CameraDetail({ entity }: { entity: Entity }) {
   const t = useT();
-  const v = stateOf<Video>(entity);
-  const [photo, setPhoto] = useState<{ url: string; at: Date } | null>(null);
-  const status = v?.error ?? (v?.streaming ? t("camera.on", { n: v.viewers ?? 0 }) : t("camera.off"));
+  const camera = stateOf<CameraState>(entity);
+  const connection = useMediaConnection();
+  const [photo, setPhoto] = useState<Taken | null>(null);
+  const status = camera?.error ?? (camera?.streaming ? t("camera.on", { n: camera.viewers ?? 0 }) : t("camera.off"));
   return (
     <Stack gap={3}>
       <VideoView entity={entity} />
       <Inline justify="between" gap={3} wrap>
         <Text role="meta">{status}</Text>
-        <Button variant="outline" size="sm" onClick={() => setPhoto({ url: snapshotUrl(entity.id), at: new Date() })}>
-          <CameraIcon aria-hidden />
-          {t("camera.photo")}
-        </Button>
+        {connection !== null && (
+          <Button variant="outline" size="sm" onClick={() => setPhoto({ url: snapshotUrl(connection, entity.id), at: new Date() })}>
+            <CameraIcon aria-hidden />
+            {t("camera.photo")}
+          </Button>
+        )}
       </Inline>
       <Text role="meta">{t("camera.private")}</Text>
-      {photo && <Taken photo={photo} />}
+      {photo && <TakenPhoto photo={photo} />}
     </Stack>
   );
 }
 
-function Taken({ photo }: { photo: { url: string; at: Date } }) {
+function TakenPhoto({ photo }: { photo: Taken }) {
   const t = useT();
   const tag = intlTag(useLocale());
   const taken = t("camera.photoTaken", { time: photo.at.toLocaleTimeString(tag) });

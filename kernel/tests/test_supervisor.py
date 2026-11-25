@@ -3,6 +3,7 @@ crashes and backoff, its settings and its health."""
 
 import asyncio
 from pathlib import Path
+from typing import ClassVar
 
 import pytest
 from pydantic import Field, JsonValue, field_validator
@@ -22,7 +23,7 @@ from shelter_core import (
     action,
     query,
 )
-from supervision import GUEST, Kernel, supervising, until
+from supervision import GUEST, QUICK, Kernel, supervising, until
 
 
 class LampState(State):
@@ -30,9 +31,11 @@ class LampState(State):
 
 
 class Lamp(Entity[LampState], package="hello"):
-    def __init__(self, local_id: str, *, guests: bool = False) -> None:
+    def __init__(self, local_id: str, *, guests: bool = False, fresh: bool = True) -> None:
+        """`fresh`: it starts off; else from its last state."""
         super().__init__(local_id, name=local_id.title(), guests=guests)
-        self.state = LampState(on=False)
+        if fresh:
+            self.state = LampState(on=False)
 
     @action("Switch a lamp", guests=True)
     async def switch(self, on: bool) -> None:
@@ -62,6 +65,8 @@ class HelloSettings(Settings):
     problem: str | None = None
     poll_seconds: float = Field(default=0.01, gt=0)
     poll_now: bool = True
+    # It adds the desk alone, from its last state.
+    only_desk: bool = False
 
 
 class Hello(Connection[HelloSettings]):
@@ -71,6 +76,9 @@ class Hello(Connection[HelloSettings]):
             raise RuntimeError(f"start {starts} failed")
         if self.settings.hang:
             await asyncio.sleep(10)
+        if self.settings.only_desk:
+            self.add(Lamp("desk", guests=True, fresh=False)).update()
+            return
         self.add(Lamp("desk", guests=True))
         self.add(Lamp("hall"))
         self.meter = self.add(Meter("meter"))
@@ -180,14 +188,38 @@ SLOW = Plugin("slow", "Slow", Hello, types=[Lamp, Meter], start_timeout=0.05)
 LEAKY = Plugin("leaky", "Leaky", Leaky)
 
 
-class Solo(Connection[Settings]):
+class SoloSettings(Settings):
+    # Its start waits for `Solo.gate` after its check.
+    hold: bool = False
+
+
+class Solo(Connection[SoloSettings]):
     """A plugin that makes sense only once (§5.1)."""
+
+    gate: ClassVar[asyncio.Event] = asyncio.Event()
+    checked: ClassVar[set[str]] = set()
 
     async def start(self) -> None:
         plugins = self.hub.catalog.plugins()
         active = next(p.connections for p in plugins if p.id == "solo")
         if active[0] != self.id:
             raise ConnectionUnavailable(f"{active[0]} runs")
+        Solo.checked.add(self.id)
+        if self.settings.hold:
+            await Solo.gate.wait()
+
+
+@pytest.fixture(autouse=True)
+def solo_gate() -> None:
+    Solo.gate = asyncio.Event()
+    Solo.checked = set()
+
+
+async def checked(connection: str) -> None:
+    async def passed() -> bool:
+        return connection in Solo.checked
+
+    await until(passed)
 
 
 SOLO = Plugin("solo", "Solo", Solo)
@@ -248,6 +280,7 @@ async def test_a_failed_first_start_leaves_the_restored_entities_offline(
 ) -> None:
     async with supervising(tmp_path, PLUGINS) as kernel:
         await hello(kernel)
+        await kernel.call("home.desk", "hello.lamp.switch", {"on": True})
         await kernel.supervisor.change("home", {"fail_starts": 100})
 
     slow = Backoff(base=10.0, max=10.0)
@@ -261,6 +294,22 @@ async def test_a_failed_first_start_leaves_the_restored_entities_offline(
         assert desk is not None
         assert (desk.value, desk.status) == (restored.value, "offline")
         assert "home.desk" in [e.id for e in kernel.registry.entities()]
+
+        # A few more starts fail; then one adds the desk alone.
+        starts = await stored(kernel, "home", "starts")
+        assert isinstance(starts, int)
+        failing = starts + 3
+        await kernel.supervisor.change("home", {"fail_starts": failing, "only_desk": True})
+
+    async with supervising(tmp_path, PLUGINS, backoff=QUICK) as kernel:
+        await kernel.until_status("home", "running")
+        assert await stored(kernel, "home", "starts") == failing + 1
+
+        desk = kernel.registry.state("home.desk")
+        assert desk is not None and (desk.value, desk.status) == (LampState(on=True), "live")
+        assert [e.id for e in kernel.registry.entities()] == ["home.desk"]
+        assert kernel.registry.state("home.hall") is None
+        assert kernel.registry.state("home.meter") is None
 
 
 async def test_a_start_that_takes_too_long_fails(tmp_path: Path) -> None:
@@ -566,3 +615,51 @@ async def test_a_plugin_that_runs_once_refuses_while_another_of_its_connections_
 
         await supervisor.remove("two")
         await kernel.until_status("one", "running")
+
+
+async def test_a_run_once_connection_refuses_while_one_that_began_earlier_starts(
+    tmp_path: Path,
+) -> None:
+    async with supervising(tmp_path, PLUGINS, backoff=Backoff(base=60, max=60)) as kernel:
+        supervisor = kernel.supervisor
+        await supervisor.add("solo", {}, connection="one", enabled=False)
+        await supervisor.add("solo", {"hold": True}, connection="two")
+        await checked("two")
+
+        # Added first, but it began to start later.
+        await supervisor.set_enabled("one", True)
+        await kernel.until_status("one", "error")
+        assert (await supervisor.get("one")).problem == "two runs"
+        Solo.gate.set()
+        await kernel.until_status("two", "running")
+
+
+async def test_a_run_once_connection_added_while_another_starts_refuses(tmp_path: Path) -> None:
+    async with supervising(tmp_path, PLUGINS, backoff=Backoff(base=60, max=60)) as kernel:
+        supervisor = kernel.supervisor
+        await supervisor.add("solo", {"hold": True}, connection="one")
+        await checked("one")
+        await supervisor.add("solo", {}, connection="two")
+        await kernel.until_status("two", "error")
+        assert (await supervisor.get("two")).problem == "one runs"
+        Solo.gate.set()
+        await kernel.until_status("one", "running")
+
+
+async def test_of_run_once_connections_enabled_at_load_only_the_first_added_starts(
+    tmp_path: Path,
+) -> None:
+    async with supervising(tmp_path, PLUGINS) as kernel:
+        await kernel.supervisor.add("solo", {}, connection="one", enabled=False)
+        await kernel.supervisor.add("solo", {}, connection="two", enabled=False)
+    database = await Database.open(tmp_path / "shelter.db")
+    try:
+        for connection in ("one", "two"):
+            await ConnectionRows(database, lambda: 1.0).set_enabled(connection, True)
+    finally:
+        await database.close()
+
+    async with supervising(tmp_path, PLUGINS, backoff=Backoff(base=60, max=60)) as kernel:
+        await kernel.until_status("one", "running")
+        await kernel.until_status("two", "error")
+        assert (await kernel.supervisor.get("two")).problem == "one runs"

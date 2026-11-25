@@ -1,10 +1,10 @@
 """What carrying streams costs the hub's machine: run it there against the running hub.
 
-Plays films through the hub's stream route and watches a camera over its `mse` socket,
-while it samples the CPU time of the hub, `tailscaled`, go2rtc and ffmpeg from /proc. It
-prints each scenario's share of one core above idle.
+Plays films through the media connection's `stream/` route and watches a camera through its
+`live/<camera>/mse` route, while it samples the CPU time of the hub, `tailscaled`, go2rtc
+and ffmpeg from /proc. It prints each scenario's share of one core above idle.
 
-    uv run python hub/scripts/bench_streams.py --token <a paired client's token> \\
+    uv run python plugins/media/scripts/bench_streams.py --token <a paired client's token> \\
         --item jellyfin.library:item:<id> --camera webcam.camera \\
         --tls https://<host>.ts.net
 
@@ -14,7 +14,6 @@ A token comes from pairing a client with `want_token` (`POST /api/pair`, then
 
 import argparse
 import asyncio
-import json
 import os
 import time
 from collections.abc import Coroutine
@@ -22,7 +21,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import httpx
-import websockets
 
 TICK = os.sysconf("SC_CLK_TCK")
 GROUPS: tuple[str, ...] = ("hub", "tailscaled", "go2rtc", "ffmpeg")
@@ -104,21 +102,17 @@ async def play_film(http: httpx.AsyncClient, url: str, seconds: float, mbit: flo
                     await asyncio.sleep(ahead)
 
 
-async def watch_camera(base: str, token: str, entity: str, seconds: float) -> int:
-    url = base.replace("http", "ws", 1) + f"/api/video/{entity}/mse"
+async def watch_camera(http: httpx.AsyncClient, url: str, seconds: float) -> int:
+    """Read the camera's MSE body at `url` for `seconds`. Bytes read."""
     got = 0
-    headers = {"Authorization": f"Bearer {token}"}
-    async with websockets.connect(url, additional_headers=headers, max_size=None) as ws:
-        await ws.send(json.dumps({"type": "mse", "value": CODECS}))
-        end = time.monotonic() + seconds
-        while (left := end - time.monotonic()) > 0:
-            try:
-                async with asyncio.timeout(left):
-                    message = await ws.recv()
-            except TimeoutError:
-                break
-            if isinstance(message, bytes):
-                got += len(message)
+    try:
+        async with asyncio.timeout(seconds):
+            async with http.stream("GET", url, params={"codecs": CODECS}) as response:
+                response.raise_for_status()
+                async for chunk in response.aiter_raw():
+                    got += len(chunk)
+    except TimeoutError:
+        pass
     return got
 
 
@@ -157,7 +151,8 @@ async def main() -> None:
     parser.add_argument("--tls", help="the hub's tailnet https URL")
     parser.add_argument("--token", required=True)
     parser.add_argument("--item", required=True, help="<source>:item:<Jellyfin id>")
-    parser.add_argument("--camera", help="a video entity, e.g. webcam.camera")
+    parser.add_argument("--camera", help="a stream source with a live picture, e.g. webcam.camera")
+    parser.add_argument("--media", default="media", help="the media connection")
     parser.add_argument("--seconds", type=float, default=30)
     parser.add_argument("--mbit", type=float, default=40, help="a paced film's bitrate")
     args = parser.parse_args()
@@ -167,9 +162,11 @@ async def main() -> None:
     camera: str | None = args.camera
     s: float = args.seconds
     mbit: float = args.mbit
+    media: str = args.media
 
     source, jellyfin_id = str(args.item).split(":item:")
-    path = f"/api/media/{source}/stream/Videos/{jellyfin_id}/stream?static=true"
+    path = f"/c/{media}/stream/{source}/Videos/{jellyfin_id}/stream?static=true"
+    live = f"/c/{media}/live/{camera}/mse"
     auth = {"Authorization": f"Bearer {token}"}
     rows: list[Row] = []
     async with httpx.AsyncClient(headers=auth, timeout=60) as http:
@@ -189,12 +186,12 @@ async def main() -> None:
             )
         if camera:
             for n in (1, 3):
-                viewers = [watch_camera(hub, token, camera, s) for _ in range(n)]
+                viewers = [watch_camera(http, hub + live, s) for _ in range(n)]
                 rows.append(await scenario(f"camera, {n} viewer(s)", list(viewers)))
             films = [play_film(http, hub + path, s, mbit) for _ in "ab"]
             rows.append(
                 await scenario(
-                    "2 films and the camera", [*films, watch_camera(hub, token, camera, s)]
+                    "2 films and the camera", [*films, watch_camera(http, hub + live, s)]
                 )
             )
 

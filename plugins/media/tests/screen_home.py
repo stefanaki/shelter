@@ -47,7 +47,7 @@ from shelter_media import (
 from shelter_media.tv import Command, Message, Tv, TvApp, TvState
 from shelter_media_plugin import PLUGIN
 from shelter_media_plugin.connection import Media
-from shelter_media_plugin.engine import EngineStatus, MjpegStream
+from shelter_media_plugin.engine import EngineStatus, LiveBody
 from shelter_media_plugin.screen.playing import SHELTER_APP, ScreenTimeouts
 from shelter_media_plugin.settings import MediaSettings
 from websockets.asyncio.client import ClientConnection
@@ -208,7 +208,13 @@ class StillEngine:
     async def status(self) -> Mapping[str, EngineStatus]:
         return {}
 
-    async def mjpeg(self, name: str) -> MjpegStream:
+    async def webrtc(self, name: str, offer: str) -> str:
+        raise NotFound("no WebRTC here")
+
+    async def mse(self, name: str, codecs: str) -> LiveBody:
+        raise NotFound("no motion here")
+
+    async def mjpeg(self, name: str) -> LiveBody:
         raise NotFound("no motion here")
 
     async def snapshot(self, name: str, warm_up: float) -> bytes:
