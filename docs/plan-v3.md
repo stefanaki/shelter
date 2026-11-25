@@ -1245,7 +1245,8 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From 36a:** the page is v2's `music` page (icon `music-notes`, for guests), now in the
   UI's manifest; v2's `TestPage` in `tests/test_web_players.py` checked it. The UI calls
   `spotify.player.queue`, `spotify.player.add_to_queue`, `spotify.player.activate` and
-  `spotify.library.save`, typed by its `types.gen.ts`.
+  `spotify.library.save`, typed by its `types.gen.ts`. The plugin's test that the hub finds
+  it asserts again that `find_ui` finds its `ui/`, as v2's did.
 - **From 16c:** the fake hub's `spotify` option returns (v2's `web/e2e/hub.ts`, in git at
   `e7a791c`), with `spotify.ts`'s results, page and cover, and the Spotify library and Pixel
   8 entities.
