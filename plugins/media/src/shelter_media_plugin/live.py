@@ -65,6 +65,7 @@ class LiveFeeds:
         self._listed = asyncio.Event()  # a stream source came, went or changed its status
         # The first sync after the start has run: a viewer may change the list from now on.
         self._first_sync = asyncio.Event()
+        self._stopped = asyncio.Event()  # `serve` has ended: no sync is coming
         self._kick = asyncio.Event()  # someone asked to watch: poll now
         self._kicked_until = 0.0
 
@@ -76,9 +77,12 @@ class LiveFeeds:
         with what it says, until cancelled."""
         self._asking.update(self._live_sources())
         self._changed.set()
-        async with asyncio.TaskGroup() as tasks:
-            tasks.create_task(self._sync_loop())
-            tasks.create_task(self._poll_loop())
+        try:
+            async with asyncio.TaskGroup() as tasks:
+                tasks.create_task(self._sync_loop())
+                tasks.create_task(self._poll_loop())
+        finally:
+            self._stopped.set()
 
     async def off(self) -> None:
         """Tell every source that nothing streams it now."""
@@ -248,11 +252,12 @@ class LiveFeeds:
         """The source's feed, in the engine, if it may be watched now."""
         if source.id not in self._live_sources():
             raise NotFound(f"{source.id} has no live picture")
+        # Before the first sync, a viewer's feed would hand the engine part of the list; and
+        # the feed is read after it, so it is no older than the one the sync asked for.
+        await self._until_first_sync()
         stream = await source.stream(OWN_PICTURE)
         if not isinstance(stream, Feed):
             raise NotFound(f"{source.id} has no live picture")
-        # Before the first sync, a viewer's feed would hand the engine part of the list.
-        await self._first_sync.wait()
         self._learn(source.id, stream)
         if self._synced is None or self._synced.get(source.id) != stream:
             with contextlib.suppress(Exception):
@@ -263,6 +268,17 @@ class LiveFeeds:
             raise ConnectionUnavailable(f"{source.id}: the engine does not have its feed yet")
         self._wake()
         return self._feeds[source.id]
+
+    async def _until_first_sync(self) -> None:
+        """Wait for the first sync, or raise `OFF` if the connection stops first."""
+        async with asyncio.TaskGroup() as tasks:
+            synced = tasks.create_task(self._first_sync.wait())
+            stopped = tasks.create_task(self._stopped.wait())
+            await asyncio.wait([synced, stopped], return_when=asyncio.FIRST_COMPLETED)
+            synced.cancel()
+            stopped.cancel()
+        if not self._first_sync.is_set():
+            raise ConnectionUnavailable(OFF)
 
     async def mjpeg(self, source: StreamSource[State]) -> MjpegStream:
         watched = await self._open(source)

@@ -193,8 +193,10 @@ class _Slow(httpx.AsyncByteStream):
 class SlowCams(Connection[Settings]):
     """Cameras whose connection takes a while to start."""
 
+    takes = 0.5
+
     async def start(self) -> None:
-        await asyncio.sleep(0.5)
+        await asyncio.sleep(SlowCams.takes)
         self.add(Camera("hall", name="Hall", feed=DOOR_FEED)).state = CameraState()
 
 
@@ -236,6 +238,52 @@ async def test_a_camera_connection_that_fails_to_start_does_not_hold_up_the_othe
     async with running(tmp_path, go2rtc, systemd, FakeMachine(), plugins=[SLOW_CAMS]) as home:
         # Well within the 20 s wait: the failed start leaves its cameras offline.
         await until(lambda: home.synced() == {"slowcams.hall"})
+
+
+async def test_a_viewer_before_the_first_sync_gets_the_feed_the_sync_had(
+    tmp_path: Path, go2rtc: FakeGo2rtc
+) -> None:
+    systemd = FakeSystemd()
+    async with running(tmp_path, go2rtc, systemd, FakeMachine(), plugins=[SLOW_CAMS]) as home:
+        await home.kernel.start("cams", "cams", Cams)
+        await home.kernel.start("slowcams", "slowcams", SlowCams)
+        await until(lambda: home.synced() == {DESK, DOOR, "slowcams.hall"})
+
+    restart = len(systemd.commands)
+    async with running(tmp_path, go2rtc, systemd, FakeMachine(), plugins=[SLOW_CAMS]) as home:
+        await home.kernel.until_status("cams", "running")
+        snapshot = asyncio.create_task(home.snapshot(DOOR))
+        await asyncio.sleep(0.1)
+        # The feed changes while the viewer waits: the first sync takes the new one, and so
+        # does the viewer.
+        home.cams().camera("door").feed = Feed.url("rtsp://door.lan/other")
+        assert (await snapshot).status_code == 200
+        await asyncio.sleep(0.3)
+        streams = go2rtc.config()["streams"]
+        assert isinstance(streams, dict) and streams[DOOR] == "rtsp://door.lan/other"
+        assert len([c for c in systemd.commands[restart:] if c[0] == "systemd-run"]) == 1
+
+
+async def test_a_viewer_waiting_for_the_first_sync_hears_when_the_media_connection_stops(
+    tmp_path: Path, go2rtc: FakeGo2rtc, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    systemd = FakeSystemd()
+    async with running(tmp_path, go2rtc, systemd, FakeMachine(), plugins=[SLOW_CAMS]) as home:
+        await home.kernel.start("cams", "cams", Cams)
+        await home.kernel.start("slowcams", "slowcams", SlowCams)
+        await until(lambda: home.synced() == {DESK, DOOR, "slowcams.hall"})
+
+    monkeypatch.setattr(SlowCams, "takes", 60.0)
+    async with running(tmp_path, go2rtc, systemd, FakeMachine(), plugins=[SLOW_CAMS]) as home:
+        await home.kernel.until_status("cams", "running")
+        snapshot = asyncio.create_task(home.snapshot())
+        await asyncio.sleep(0.1)
+        assert not snapshot.done()
+        await home.kernel.supervisor.set_enabled("media", False)
+        async with asyncio.timeout(1.0):
+            response = await snapshot
+        assert response.status_code == 503
+        assert response.json() == {"detail": live.OFF}
 
 
 # -- who may watch ---------------------------------------------------------------------
