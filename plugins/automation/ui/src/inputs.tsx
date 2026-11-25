@@ -6,14 +6,21 @@ import { showScalar } from "./describe";
 import { parseNumber, parseScalar } from "./triggers";
 import type { Scalar } from "./types.gen";
 
-/** A label over its control (given the id to take), with a hint under it. */
-export function Labelled(props: { label: string; hint?: string; children(id: string): ReactNode }) {
+/** A label over its control (given the id to take), with a hint under it, which an error
+ * replaces. */
+export function Labelled(props: { label: string; hint?: string; error?: string; children(id: string): ReactNode }) {
   const id = useId();
   return (
     <Stack gap={1.5}>
       <Label htmlFor={id}>{props.label}</Label>
       {props.children(id)}
-      {props.hint && <Text role="muted">{props.hint}</Text>}
+      {props.error ? (
+        <p role="alert" className="text-sm text-destructive">
+          {props.error}
+        </p>
+      ) : (
+        props.hint && <Text role="muted">{props.hint}</Text>
+      )}
     </Stack>
   );
 }

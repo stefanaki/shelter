@@ -1,7 +1,7 @@
 // An automation's last runs: when, why, how it went, and which steps failed.
 import { Badge, ErrorState, List, ListRow, Section, stepLabel, Text, useHost, useLocale } from "@shelter/sdk";
 import { useEffect, useState } from "react";
-import { when } from "./automations";
+import { automation, when } from "./automations";
 import { useT, type MessageKey } from "./i18n";
 import type { Run, StepResult } from "./types.gen";
 
@@ -10,30 +10,30 @@ const LIMIT = 10;
 const BADGE = { ok: "secondary", partial: "outline", failed: "destructive" } as const;
 
 /** `lastRun` changes when it ran again: the list loads anew. */
-export function Runs({ automation, lastRun }: { automation: string; lastRun: number | null }) {
+export function Runs({ id, lastRun }: { id: string; lastRun: number | null }) {
   const t = useT();
   const locale = useLocale();
   const entities = useHost((s) => s.entities);
-  const query = useHost((s) => s.query);
   const [runs, setRuns] = useState<Run[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
-    query("automation.runs", { automation, limit: LIMIT })
+    automation
+      .query(id, "automation.automation.runs", { limit: LIMIT })
       .then((got) => {
         if (!alive) return;
-        setRuns(got as Run[]);
+        setRuns(got);
         setError(null);
       })
       .catch((err: unknown) => alive && setError(err instanceof Error ? err.message : String(err)));
     return () => {
       alive = false;
     };
-  }, [query, automation, lastRun]);
+  }, [id, lastRun]);
 
   const step = (s: StepResult) =>
-    s.op ? stepLabel({ action: s.op, args: s.args ?? {} }, entities) : t("auto.wait", { seconds: s.delay ?? 0 });
+    s.op ? stepLabel({ target: s.target ?? "", op: s.op, args: s.args ?? {} }, entities) : t("auto.wait", { seconds: s.delay ?? 0 });
 
   return (
     <Section title={t("auto.runs")}>

@@ -82,7 +82,8 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 18 | Weather (tracer bullet) | M | done (fe5e723) |
 | 19 | Automations: model, triggers and runs | L | done (89e1b3d) |
 | 20a | Automations: operations, the entity's operations and the catalog's events | M | done (446fd4f) |
-| 20b | Automations: the page and the editor | M | todo |
+| 20b | Automations: the plugin UI, its page and the editor | M | done (a5d67be) |
+| 20c | Automations: scenes in the palette and the screen tests | S | todo |
 | 21 | Notify | M | done (161bb99) |
 | 22a | Agent: the model, the store and the snapshot | M | done (46f439b) |
 | 22b | Agent: the loop, tools and the confirmation relay | M | done (2656b95) |
@@ -752,12 +753,11 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Done when:** v2's editor tests pass on operations; a step saves while its connection is
   down.
 
-### 20b. Automations: the page and the editor
+### 20b. Automations: the plugin UI, its page and the editor
 - **Build:** the plugin's UI: the Automations page, an automation's view and runs, the
   editor, the scene and automation cards.
 - **Architecture:** §7.3, §8.
-- **From v2:** `hub/…/automation/ui/`, `hub/tests/test_automation_page.py`,
-  `web/e2e/automations.spec.ts`.
+- **From v2:** `hub/…/automation/ui/`, `hub/tests/test_automation_page.py`.
 - **From 20a:** the editor reads `save`'s result as the entity id (v2's `draft.ts` read
   `{"saved": id}`). A step's target is `StepOperation.targets`, apart from its form (v2's
   form held it as an argument); `docs/ui.md` §8.5 says so, and drops "`connection` while
@@ -768,24 +768,34 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Page:** v2's page held the automations with triggers, for owners only; scenes stay on
   home, where guests run them (v2's `test_automation_page.py`). In v3 the manifest lists
   the page (§8) and its view filters the entities.
-- **Done when:** v2's editor and page tests and the e2e spec pass.
-- **From 16b:** the command palette lists the scenes again and runs one with the
-  automation's `run` operation, then says "Ran {name}" (v2's `web/src/mobile/Palette.tsx`,
-  in git at `c676429`), with the scene case of v2's `Shell.test.tsx` ("finds a page, an
-  entity and a scene", and a guest seeing "Movie night").
-- **From 16c:** v2's `web/e2e/cards.spec.ts` draws the `automation.bedtime` card at each
-  size; it returns here, on the fake hub of slice 16c, with its entity in `SIZED`. The fake
-  hub's `automations` option returns (v2's `web/e2e/hub.ts`, in git at `e7a791c`): the
-  `automation.morning` entity, `DEFINITIONS`, `SET_LIGHT`, and the results of
-  `automation.runs`, `automation.operations` and `automation.definition`, with the
-  Automations page.
 - **From 14b:** v2's typegen listed the automation UI's records (`Run`, `SavedAutomation`,
   `StepOperation`, `SHIPPED_RECORDS`) and the `automation.Automation` contract type. In v3
   they reach `plugins/automation/ui/src/types.gen.ts` as the result types of its queries and
   its state types. A record that no operation returns goes into `Plugin(..., models=[...])`
   (slice 21).
-- **From 23a** (for 20b): `refusal()` refuses an operation with `meta.ui` False, so a
+- **From 23a:** `refusal()` refuses an operation with `meta.ui` False, so a
   hand-written step cannot call `agent.forget`; test it.
+- **Done when:** v2's editor and page tests (vitest, and `test_automation_page.py` or its
+  behaviour shown in the kernel's page tests) pass.
+
+### 20c. Automations: scenes in the palette and the screen tests
+- **Build:** the shell's scenes in the command palette, the fake hub's automations and the
+  Playwright screens of the Automations page and the automation cards.
+- **Architecture:** §8.
+- **From v2:** `web/e2e/automations.spec.ts`.
+- **From 16b:** the command palette lists the scenes again and runs one with the
+  automation's `run` operation, then says "Ran {name}" (v2's `web/src/mobile/Palette.tsx`,
+  in git at `c676429`), with the scene case of v2's `Shell.test.tsx` ("finds a page, an
+  entity and a scene", and a guest seeing "Movie night"). The shell calls the plugin
+  `automation`, so it joins `SHELL_PLUGINS` in `web/scripts/typegen.mjs`.
+- **From 16c:** v2's `web/e2e/cards.spec.ts` draws the `automation.bedtime` card at each
+  size; it returns here, on the fake hub of slice 16c, with its entity in `SIZED`. The fake
+  hub's `automations` option returns (v2's `web/e2e/hub.ts`, in git at `e7a791c`): the
+  `automation.morning` entity, `DEFINITIONS`, `SET_LIGHT`, and the results of
+  `automation.automation.runs`, `automation.operations` and `automation.automation.definition`,
+  with the Automations page.
+- **Done when:** v2's e2e spec and the scene case of `Shell.test.tsx` pass, and the
+  `automation.bedtime` card draws at each size.
 
 ### 21. Notify
 - **Build:** the push sender, subscriptions as a collection, `push`, and `subscribe`,

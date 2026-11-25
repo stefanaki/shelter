@@ -39,7 +39,7 @@ const nameOf = (id: string, names: Names) => names[id] ?? id;
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** "Weekdays at 07:30", "Every day, 10 min before sunset", "When TV · on changes to false",
- * "When Home · rain_peak_mm rises above 4". */
+ * "When Home · rain_peak_mm rises above 4", "When Hall button sends hue.pressed with times 2". */
 export const describeTrigger = (trigger: Trigger, t: Translate, locale: Locale, names: Names) =>
   capital(triggerPhrase(trigger, t, locale, names));
 
@@ -63,6 +63,11 @@ function triggerPhrase(trigger: Trigger, t: Translate, locale: Locale, names: Na
       const was = trigger.was != null ? t("auto.sum.from", { value: showValue(trigger.was, locale) }) : "";
       const to = trigger.to != null ? t("auto.sum.to", { value: showValue(trigger.to, locale) }) : "";
       return t("auto.sum.state", { what, change: was + to });
+    }
+    case "event": {
+      const fields = Object.entries(trigger.match ?? {}).map(([path, value]) => `${path} ${showValue(value, locale)}`);
+      const match = fields.length > 0 ? t("auto.sum.match", { fields: fields.join(", ") }) : "";
+      return t("auto.sum.event", { what: nameOf(trigger.entity, names), event: trigger.event, match });
     }
   }
 }
@@ -124,7 +129,7 @@ export function useDescription(a: SavedAutomation | null): string | null {
 }
 
 const referenced = (a: SavedAutomation): string[] =>
-  [...(a.triggers ?? []), ...(a.conditions ?? [])].flatMap((x) => (x.kind === "state" ? [x.entity] : []));
+  [...(a.triggers ?? []), ...(a.conditions ?? [])].flatMap((x) => (x.kind === "state" || x.kind === "event" ? [x.entity] : []));
 
 /** When it runs, in the UI language from its definition; the hub's English summary until
  * that arrives (or if it cannot). A save changes the summary, so it loads again. */

@@ -1,30 +1,16 @@
 // The cards on home. A scene's: how its last run went, and Run. Guests run scenes too; owners
 // make and change them on the Automations page. An automation's: whether it is on, when it
 // runs, and its switch.
-import {
-  Button,
-  Inline,
-  isLive,
-  Spinner,
-  Stack,
-  Switch,
-  Text,
-  useAction,
-  useLocale,
-  useNow,
-  useRole,
-  type EntityOut,
-} from "@shelter/sdk";
+import { Button, isLive, Spinner, Stack, Inline, Switch, Text, useLocale, useNow, useRole, type Entity } from "@shelter/sdk";
 import { PlayIcon } from "@phosphor-icons/react";
 import { useState } from "react";
-import { ago, status, stepCount, valueOf } from "./automations";
+import { ago, automation, status, stepCount, valueOf } from "./automations";
 import { useSummary } from "./describe";
 import { useT } from "./i18n";
 
-export function SceneCard({ entity }: { entity: EntityOut }) {
+export function SceneCard({ entity }: { entity: Entity }) {
   const t = useT();
   const locale = useLocale();
-  const call = useAction();
   const [sent, setSent] = useState(false); // until the hub says it is running
   useNow(60_000); // "ran 5 minutes ago" moves on
   const v = valueOf(entity);
@@ -34,7 +20,8 @@ export function SceneCard({ entity }: { entity: EntityOut }) {
 
   const run = () => {
     setSent(true);
-    void call("automation.run", { automation: entity.id })
+    void automation
+      .call(entity.id, "automation.automation.run", {})
       .catch(() => undefined)
       .finally(() => setSent(false));
   };
@@ -63,7 +50,7 @@ export function SceneCard({ entity }: { entity: EntityOut }) {
 
 /** Owners only change an automation and read its definition; a guest shown one (D10) sees
  * whether it is on and the hub's summary. */
-export function AutomationCard({ entity }: { entity: EntityOut }) {
+export function AutomationCard({ entity }: { entity: Entity }) {
   const t = useT();
   const locale = useLocale();
   const owner = useRole() === "owner";
@@ -91,13 +78,14 @@ function Summary({ id, summary }: { id: string; summary: string | null }) {
 /** Switches an automation on or off, shown at once. */
 export function EnableSwitch({ id, on }: { id: string; on: boolean }) {
   const t = useT();
-  const call = useAction();
   return (
     <Switch
       checked={on}
       aria-label={t("auto.enabled")}
       onCheckedChange={() =>
-        void call("automation.enable", { automation: id, enabled: !on }, { entityId: id, patch: { enabled: !on } }).catch(() => undefined)
+        void automation
+          .call(id, "automation.automation.enable", { enabled: !on }, { optimistic: { entityId: id, patch: { enabled: !on } } })
+          .catch(() => undefined)
       }
     />
   );
