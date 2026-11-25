@@ -87,7 +87,7 @@ tool from the start (D19), the agent's snapshot and `state` tool (D20).
 ### Repo layout
 
 ```
-core/                 shelter-core: the SDK (§4). Depends on pydantic and httpx only.
+packages/sdk/         shelter-core: the SDK (§4). Depends on pydantic and httpx only.
 apps/hub/             shelter: the kernel (§5), the CLI, the DB and its migrations.
 interfaces/media/     shelter-media: StreamSource, Library, Player, Tv, AudioOutput and
                       their values.
@@ -887,7 +887,7 @@ routes, on the doubles of `plugins/media/tests/live_doubles.py`. Such a plugin n
 
 ## 10. Migration
 
-v3 was built on a branch while v2 on `main` ran the home: `core/` and `apps/hub/` new from
+v3 was built on a branch while v2 on `main` ran the home: `packages/sdk/` and `apps/hub/` new from
 this document, then `interfaces/media/`, then the plugins one per slice, then the shell and
 the SDK (`docs/plan.md`).
 

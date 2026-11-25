@@ -1443,7 +1443,7 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.20.1" },
     { name = "anyio", specifier = ">=4.16.0" },
     { name = "fastapi", specifier = ">=0.165.0" },
-    { name = "shelter-core", editable = "core" },
+    { name = "shelter-core", editable = "packages/sdk" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.36" },
     { name = "uvicorn", specifier = ">=0.38" },
     { name = "websockets", specifier = ">=15" },
@@ -1469,7 +1469,7 @@ dev = [
 requires-dist = [
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "pydantic", specifier = ">=2.9" },
-    { name = "shelter-core", editable = "core" },
+    { name = "shelter-core", editable = "packages/sdk" },
 ]
 
 [package.metadata.requires-dev]
@@ -1495,7 +1495,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "pydantic", specifier = ">=2.9" },
-    { name = "shelter-core", editable = "core" },
+    { name = "shelter-core", editable = "packages/sdk" },
 ]
 
 [package.metadata.requires-dev]
@@ -1504,7 +1504,7 @@ dev = [{ name = "shelter", editable = "apps/hub" }]
 [[package]]
 name = "shelter-core"
 version = "0.1.0"
-source = { editable = "core" }
+source = { editable = "packages/sdk" }
 dependencies = [
     { name = "httpx" },
     { name = "pydantic" },
@@ -1536,7 +1536,7 @@ dev = [
 requires-dist = [
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "pydantic", specifier = ">=2.9" },
-    { name = "shelter-core", editable = "core" },
+    { name = "shelter-core", editable = "packages/sdk" },
     { name = "shelter-media", editable = "interfaces/media" },
 ]
 
@@ -1562,7 +1562,7 @@ dev = [
 requires-dist = [
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "pydantic", specifier = ">=2.9" },
-    { name = "shelter-core", editable = "core" },
+    { name = "shelter-core", editable = "packages/sdk" },
 ]
 
 [package.metadata.requires-dev]
@@ -1590,7 +1590,7 @@ requires-dist = [
     { name = "aiowebostv", specifier = ">=1.1.0" },
     { name = "httpx", specifier = ">=0.27" },
     { name = "pydantic", specifier = ">=2.9" },
-    { name = "shelter-core", editable = "core" },
+    { name = "shelter-core", editable = "packages/sdk" },
     { name = "shelter-media", editable = "interfaces/media" },
 ]
 
@@ -1610,7 +1610,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "pydantic", specifier = ">=2.9" },
-    { name = "shelter-core", editable = "core" },
+    { name = "shelter-core", editable = "packages/sdk" },
     { name = "typing-extensions", specifier = ">=4.16" },
 ]
 
@@ -1634,7 +1634,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "httpx", specifier = ">=0.28.1" },
-    { name = "shelter-core", editable = "core" },
+    { name = "shelter-core", editable = "packages/sdk" },
     { name = "shelter-media", editable = "interfaces/media" },
     { name = "websockets", specifier = ">=15" },
 ]
@@ -1666,7 +1666,7 @@ requires-dist = [
     { name = "feedparser", specifier = ">=6.0.11" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "pydantic", specifier = ">=2.9" },
-    { name = "shelter-core", editable = "core" },
+    { name = "shelter-core", editable = "packages/sdk" },
 ]
 
 [package.metadata.requires-dev]
@@ -1693,7 +1693,7 @@ requires-dist = [
     { name = "cryptography", specifier = ">=50.0.2" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "pydantic", specifier = ">=2.9" },
-    { name = "shelter-core", editable = "core" },
+    { name = "shelter-core", editable = "packages/sdk" },
 ]
 
 [package.metadata.requires-dev]
@@ -1717,7 +1717,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "pydantic", specifier = ">=2.9" },
-    { name = "shelter-core", editable = "core" },
+    { name = "shelter-core", editable = "packages/sdk" },
     { name = "shelter-media", editable = "interfaces/media" },
 ]
 
@@ -1747,7 +1747,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "numpy", specifier = ">=2.1" },
     { name = "pydantic", specifier = ">=2.9" },
-    { name = "shelter-core", editable = "core" },
+    { name = "shelter-core", editable = "packages/sdk" },
     { name = "shelter-media", editable = "interfaces/media" },
     { name = "websockets", specifier = ">=15" },
 ]
@@ -1774,7 +1774,7 @@ dev = [
 requires-dist = [
     { name = "pydantic", specifier = ">=2.9" },
     { name = "python-kasa", specifier = ">=0.12.0" },
-    { name = "shelter-core", editable = "core" },
+    { name = "shelter-core", editable = "packages/sdk" },
 ]
 
 [package.metadata.requires-dev]
@@ -1799,7 +1799,7 @@ dev = [
 requires-dist = [
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "pydantic", specifier = ">=2.9" },
-    { name = "shelter-core", editable = "core" },
+    { name = "shelter-core", editable = "packages/sdk" },
 ]
 
 [package.metadata.requires-dev]
@@ -1824,7 +1824,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "pydantic", specifier = ">=2.9" },
-    { name = "shelter-core", editable = "core" },
+    { name = "shelter-core", editable = "packages/sdk" },
     { name = "shelter-media", editable = "interfaces/media" },
 ]
 

@@ -14,7 +14,7 @@ def test_the_scan_finds_core_and_the_kernel() -> None:
 @pytest.fixture
 def tree(tmp_path: Path) -> Path:
     for path, text in {
-        "core/src/shelter_core/__init__.py": "",
+        "packages/sdk/src/shelter_core/__init__.py": "",
         "apps/hub/src/shelter/__init__.py": "",
         "interfaces/media/src/shelter_media/__init__.py": "",
         "interfaces/clock/src/shelter_clock/__init__.py": "",
@@ -63,7 +63,11 @@ def write(root: Path, path: str, text: str) -> None:
         ),
         ("interfaces/media/src/shelter_media/tv.py", "import shelter_lgtv\n", "shelter_lgtv"),
         ("interfaces/media/src/shelter_media/tv.py", "import shelter\n", "shelter"),
-        ("core/src/shelter_core/entity.py", "from shelter_media import Player\n", "shelter_media"),
+        (
+            "packages/sdk/src/shelter_core/entity.py",
+            "from shelter_media import Player\n",
+            "shelter_media",
+        ),
         (
             "packages/ui/src/player.ts",
             'import { Player } from "@shelter/media";\n',
@@ -76,7 +80,7 @@ def write(root: Path, path: str, text: str) -> None:
             'export { TvCard } from "@shelter-plugin/lgtv-ui";\n',
             "@shelter-plugin/lgtv-ui",
         ),
-        ("core/tests/test_entity.py", "from shelter.app import Hub\n", "shelter"),
+        ("packages/sdk/tests/test_entity.py", "from shelter.app import Hub\n", "shelter"),
         (
             "web/src/dashboard.tsx",
             'import { TapoCard } from "@shelter-plugin/tapo-ui";\n',
