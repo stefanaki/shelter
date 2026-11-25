@@ -659,9 +659,19 @@ desktop / tablet (md and up)                 phone
 
 ## 9. Chat
 
-AI Elements components, from the registry and adapted to the `agent` channel's events
-(architecture §5.8). The `ai` package and Streamdown are not used: messages render with the
-SDK's `Markdown`.
+AI Elements components, from the registry and adapted to the events of the agent connection's
+`chat` channel (architecture §7.1). The `ai` package and Streamdown are not used: messages
+render with the SDK's `Markdown`.
+
+- **Where it runs.** The chat is `web/src/chat`, at `#/chat`, while an agent connection
+  runs; with none, the route says the assistant is off. The shell's agent store
+  (`web/src/core/agent.ts`) talks to the first running agent connection's channel
+  `<connection>.chat`; the views read the store and call `agent.*` on that connection. The
+  route is open to every client: the channel's status says whether this client may ask, and
+  why not (a guest, while the agent's `guests` setting is off). The navigation lists Chat
+  for owners only (§8.1).
+- **No `useChannel`.** The SDK has no hook for a connection's channel: the chat has its
+  own store, and no plugin page needs one. One joins the SDK's hooks when a page does.
 
 | AI Elements | Draws |
 |---|---|
@@ -689,13 +699,16 @@ SDK's `Markdown`.
     `field-sizing`;
   - Suggestions wrap in place of scrolling sideways (§5);
   - an icon button that the registry leaves without a tooltip gets one (U11).
-- The chat fills the main column: the conversation scrolls in its own ScrollArea and the
-  input stays below it.
+- The chat fills the main column: the frame draws it with `scroll` off, the conversation
+  scrolls in its own ScrollArea and the input stays below it. Its header holds
+  `ChatActions` on the phone: New, and the conversations in a Sheet.
 - `show` events draw entity cards in the answer, with the card frame at the type's default
-  size (narrowed to the message on a phone).
+  size (`cardBox`, narrowed to the message on a phone).
+- A step's line is `stepLabel` of its `{target, op, args}`; an agent's own tool has no
+  target. A confirmation shows the call as `op target args`.
 - **Conversation list:** a Sheet (phone) or the chat's own left panel (desktop): past
   conversations from `agent.conversations`, open, delete (`ConfirmDialog`), and New. A past
-  conversation opens read only at `#/chat/<id>`, under the header "Chat", with a line in
+  conversation opens read only at `#/chat/<id>`, under the chat's header, with a line in
   place of the input naming its device, time and requests; the live one opens as the chat.
 - **No sideways scroll:** code blocks wrap; tables in answers sit in a horizontal
   `ScrollArea` inside the message.

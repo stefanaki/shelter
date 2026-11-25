@@ -1,12 +1,14 @@
-// The chat on AI Elements (slices 29, 37d4): a long run with a wide table and a code block.
+// The chat on AI Elements: a long run with a wide table and a code block, a request with a
+// confirmation over the agent connection's channel, and a socket lost mid-run.
 import { expect, test } from "@playwright/test";
+import type { AgentRunOut, Step } from "../src/core/agent.gen";
+import { NOW } from "./admin";
+import { DROP, savedRun } from "./agent";
 import { checkScreen } from "./checks";
 import { openShell } from "./hub";
 
-const NOW = Date.UTC(2026, 10, 20, 10, 30) / 1000;
-
-const step = (call: string, operation: string, args: Record<string, unknown>, result: string) => ({
-  call, operation, args, status: "ok", error: null, duration: 0.4, result,
+const step = (call: string, target: string | null, op: string, args: Step["args"], result: string): Step => ({
+  call, target, op, args, status: "ok", error: null, duration: 0.4, result,
 });
 
 const TABLE = [
@@ -35,33 +37,31 @@ const REPLY = [
   "The desk lamp is on, as you left it.",
 ].join("\n");
 
-const RUNS = [
-  {
-    id: "r0", session: "s1", client: "c1", role: "owner", model: "qwen3:14b", started_at: NOW - 600, duration: 2,
-    outcome: "ok", error: "", spoken: false, request: "Dim the lights for a film", reply: "Done: the desk lamp is at 20%.",
-    steps: [step("c0", "light.set", { entity: "tapo_desk.light", brightness: 20 }, '{"ok": true}')],
-    shown: [], input_tokens: 0, output_tokens: 0,
-  },
-  {
-    id: "r1", session: "s1", client: "c1", role: "owner", model: "qwen3:14b", started_at: NOW - 60, duration: 9,
-    outcome: "ok", error: "", spoken: false, request: "Is anything broken in the cluster? Show me the desk lamp too.",
+const RUNS: AgentRunOut[] = [
+  savedRun("r0", "Dim the lights for a film", {
+    started_at: NOW - 600,
+    duration: 2,
+    reply: "Done: the desk lamp is at 20%.",
+    steps: [step("c0", "fixture.desk", "fixture.light.set", { brightness: 20 }, '{"ok": true}')],
+  }),
+  savedRun("r1", "Is anything broken in the cluster? Show me the desk lamp too.", {
+    duration: 9,
     reply: REPLY,
     steps: [
-      step("c1", "load_tools", { plugin: "k8s" }, "loaded k8s"),
-      step("c2", "k8s.unhealthy_pods", {}, '{"kind": "table", "rows": 3}'),
-      step("c3", "state", { entities: ["k8s.alerts"] }, '{"k8s.alerts": {"status": "live", "value": {"alerts": []}}}'),
-      step("c4", "show", { entities: ["tapo_desk.light"] }, "shown"),
+      step("c1", null, "load_tools", { plugin: "k8s" }, "loaded k8s"),
+      step("c2", "k8s", "k8s.unhealthy_pods", {}, '{"kind": "table", "rows": 3}'),
+      step("c3", null, "state", { entities: ["k8s.alerts"] }, '{"k8s.alerts": {"status": "live", "value": {"alerts": []}}}'),
+      step("c4", null, "show", { entities: ["fixture.desk"] }, "shown"),
     ],
-    shown: [{ entities: ["tapo_desk.light"] }],
-    input_tokens: 0, output_tokens: 0,
-  },
+    shown: [{ entities: ["fixture.desk"] }],
+  }),
 ];
 
 test("a long run with a wide table and a code block stays in its column", async ({ page }, info) => {
   await openShell(page, "/#/chat", { agent: true, runs: RUNS, runningClock: true });
   const chat = page.locator('[data-scroll="chat"] > [data-slot="scroll-area"] > [data-radix-scroll-area-viewport]');
   await expect(page.getByRole("cell", { name: "CrashLoopBackOff" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "k8s.unhealthy_pods" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "k8s.unhealthy_pods · k8s" })).toBeVisible();
   // Stuck to the bottom: the last line of the answer is in view.
   await expect(page.getByText("The desk lamp is on, as you left it.")).toBeInViewport();
   expect(await chat.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
@@ -87,4 +87,28 @@ test("an empty chat offers starters", async ({ page }) => {
   await openShell(page, "/#/chat", { agent: true, runningClock: true });
   await expect(page.getByRole("button", { name: "Dim the lights" })).toBeVisible();
   await checkScreen(page, "chat-empty");
+});
+
+test("a request asks before it acts, over the agent connection's channel", async ({ page }) => {
+  await openShell(page, "/#/chat", { agent: true, runningClock: true });
+  await page.getByLabel("Ask Shelter…").fill("Turn off the desk lamp");
+  await page.getByRole("button", { name: "Send" }).click();
+  // The hub's request carries its id; the answer names it.
+  const card = page.getByRole("alertdialog", { name: "Allow this?" });
+  await expect(card.getByText("fixture.light.set fixture.desk {\"on\":false}")).toBeVisible();
+  await card.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByText("The desk lamp is off.")).toBeVisible();
+  await expect(page.locator('[data-step="c1"]')).toHaveAttribute("data-status", "ok");
+  // A message on another connection's channel is not the agent's.
+  await expect(page.getByText("Not for the chat.")).toHaveCount(0);
+});
+
+test("a socket lost mid-run ends the run, and the next one reopens the channel", async ({ page }) => {
+  await openShell(page, "/#/chat", { agent: true, runningClock: true });
+  await page.getByLabel("Ask Shelter…").fill(DROP);
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.locator("[data-run]").last().getByText("Not connected to the hub")).toBeVisible();
+  // The new socket's hello opens the channel again; its status has the saved run.
+  await expect(page.locator("[data-run]").last().getByText("Stopped.")).toBeVisible();
+  await expect(page.getByLabel("Ask Shelter…")).toBeEnabled();
 });
