@@ -1,0 +1,267 @@
+"""The audio outputs of the machine the hub runs on: PipeWire sinks and Bluetooth devices.
+
+An output is reached over a cable (a sink that is always there), over Bluetooth (a device
+to connect first; its sink appears once it is), or both. Switching to an output makes its
+sink the default and moves everything that plays there. State comes from polling, and
+from `pactl subscribe` soon after the sound system changes.
+
+Owners add a Bluetooth device from the plugin's page: a scan lists the audio devices in
+range on the `bluetooth` entity, and adding one pairs it and saves it as an output.
+"""
+
+import asyncio
+import contextlib
+
+from pydantic import TypeAdapter, ValidationError
+from shelter_core import (
+    Connection,
+    ConnectionHost,
+    InvalidArguments,
+    OperationFailed,
+    Percent,
+)
+
+from shelter_pipewire.bluetooth import BluetoothDevice, Pairing
+from shelter_pipewire.commands import Commands, Subprocess
+from shelter_pipewire.entities import Bluetooth, BluetoothState, Output
+from shelter_pipewire.settings import (
+    BLUETOOTH,
+    BLUETOOTH_ID,
+    OutputSettings,
+    PipewireSettings,
+    free_id,
+)
+from shelter_pipewire.state import in_use, output_state, sink_of
+from shelter_pipewire.system import PactlSystem, Sink, pick
+
+STORE_CONNECTIONS = "connections"  # output local id -> the connection used last
+RECONNECT_SECONDS = 5.0  # before following sound changes again
+SETTLE_SECONDS = 0.3  # changes come in bursts: one refresh per burst
+SINK_WAIT_SECONDS = 15.0  # for a Bluetooth device's sink to appear after it connects
+SINK_POLL_SECONDS = 0.25
+REACH_SECONDS = 30.0  # once the lock is held; within set_output's 40 s
+
+_CONNECTIONS = TypeAdapter(dict[str, str])
+
+
+class PipeWire(Connection[PipewireSettings]):
+    def __init__(
+        self, host: ConnectionHost[PipewireSettings], commands: Commands | None = None
+    ) -> None:
+        super().__init__(host)
+        self._audio = PactlSystem(commands or Subprocess())
+        self._outputs: dict[str, Output] = {}
+        self._bluetooth = Bluetooth(BLUETOOTH_ID, self)
+        self._pairing = Pairing(self._audio, self._show_found)
+        # A switch moves the default sink and every stream.
+        self._lock = asyncio.Lock()
+        # Outputs being switched: refreshes leave them alone.
+        self._busy: set[str] = set()
+        self._last: dict[str, str] = {}
+        self._changed = asyncio.Event()
+
+    async def start(self) -> None:
+        await self._audio.sinks()  # fails the start when the sound system is not reachable
+        self._last = await self._load_last()
+        for out in self.settings.outputs:
+            self._add_output(out)
+        self.add(self._bluetooth).state = BluetoothState()
+        await self.refresh()
+        self.every(self.settings.poll_seconds, self.refresh, now=False)
+        self.spawn(self._follow())
+        self.spawn(self._refresh_on_change())
+
+    def _add_output(self, out: OutputSettings) -> Output:
+        self._outputs[out.id] = self.add(Output(out, self))
+        return self._outputs[out.id]
+
+    async def _load_last(self) -> dict[str, str]:
+        stored = await self.store.get(STORE_CONNECTIONS)
+        if stored is None:
+            return {}
+        try:
+            return _CONNECTIONS.validate_python(stored)
+        except ValidationError as err:
+            self.log.warning("forgetting the connections used last, they do not read: %s", err)
+            return {}
+
+    # -- state --
+
+    async def _follow(self) -> None:
+        """If following stops (PipeWire restarted), start again a little later; polling
+        covers the gap."""
+        while True:
+            try:
+                async for _ in self._audio.changes():
+                    self._changed.set()
+            except OperationFailed as err:
+                self.log.info("stopped following sound changes (%s); again soon", err)
+            await asyncio.sleep(RECONNECT_SECONDS)
+
+    async def _refresh_on_change(self) -> None:
+        while True:
+            await self._changed.wait()
+            await asyncio.sleep(SETTLE_SECONDS)
+            self._changed.clear()
+            try:
+                await self.refresh()
+            except OperationFailed as err:
+                self.log.info("refresh after a change failed: %s", err)
+
+    async def refresh(self) -> None:
+        """Read every output. If the sound system does not answer, they are offline."""
+        outputs = list(self._outputs.values())
+        try:
+            sinks, default = await asyncio.gather(self._audio.sinks(), self._audio.default_sink())
+        except OperationFailed:
+            for output in outputs:
+                output.offline()
+            raise
+        bts = await asyncio.gather(*(self._bt_connected(o.settings) for o in outputs))
+        for output, bt in zip(outputs, bts, strict=True):
+            if output.local_id not in self._busy:
+                output.state = output_state(
+                    output.settings, sinks, default, bt, self.settings.players
+                )
+
+    async def _bt_connected(self, out: OutputSettings) -> bool:
+        if not out.bluetooth:
+            return False
+        try:
+            return await self._audio.bt_connected(out.bluetooth)
+        except OperationFailed:
+            return False
+
+    # -- the outputs' operations --
+
+    async def switch(self, output: Output, connection: str | None) -> None:
+        out = output.settings
+        if connection is None:
+            last = self._last.get(out.id)
+            connection = last if last in out.connections else out.connections[0]
+        try:
+            async with self._lock:
+                self._busy.add(out.id)
+                try:
+                    sink = await self._reach_within(output, connection)
+                    await self._audio.set_default(sink.name)
+                    await self._audio.move_streams(sink.name)
+                except OperationFailed as err:
+                    raise OperationFailed(f"could not switch to {out.name}: {err}") from None
+                finally:
+                    self._busy.discard(out.id)
+                if self._last.get(out.id) != connection:
+                    self._last[out.id] = connection
+                    await self.store.set(STORE_CONNECTIONS, dict(self._last))
+        finally:
+            # Also after a failure: `_reach` may have shown the output as disconnected.
+            with contextlib.suppress(OperationFailed):
+                await self.refresh()
+
+    async def _reach_within(self, output: Output, connection: str) -> Sink:
+        try:
+            async with asyncio.timeout(REACH_SECONDS):
+                return await self._reach(output, connection)
+        except TimeoutError:
+            raise OperationFailed("it took too long to connect") from None
+
+    async def _reach(self, output: Output, connection: str) -> Sink:
+        """Connect or disconnect what this connection needs; its sink."""
+        out = output.settings
+        if connection == BLUETOOTH:
+            assert out.bluetooth
+            if not await self._bt_connected(out):
+                output.update(connected=False, active=False)
+                await self._connect(out.bluetooth)
+            await self._wait_sink(out.bluetooth)
+            try:
+                await self._audio.bt_music_profile(out.bluetooth)
+            except OperationFailed as err:  # music may still play, in lower quality
+                self.log.warning("%s: could not select the music profile: %s", out.name, err)
+            return await self._wait_sink(out.bluetooth)
+        # Wired. The speakers listen to Bluetooth while it is connected, so let go of it.
+        if out.bluetooth and await self._bt_connected(out):
+            await self._audio.bt_disconnect(out.bluetooth)
+        sink = pick(await self._audio.sinks(), name=out.sink)
+        if sink is None:
+            raise OperationFailed(f"its wired output {out.sink} is missing")
+        return sink
+
+    async def _connect(self, address: str) -> None:
+        try:
+            await self._audio.bt_connect(address)
+        except OperationFailed as err:
+            raise OperationFailed(
+                f"it did not connect over Bluetooth; is it on and nearby? ({err})"
+            ) from None
+
+    async def _wait_sink(self, address: str) -> Sink:
+        try:
+            async with asyncio.timeout(SINK_WAIT_SECONDS):
+                while (sink := pick(await self._audio.sinks(), address=address)) is None:  # noqa: ASYNC110
+                    await asyncio.sleep(SINK_POLL_SECONDS)
+                return sink
+        except TimeoutError:
+            raise OperationFailed("it connected, but no sound output appeared for it") from None
+
+    async def set_volume(self, output: Output, level: Percent | None, muted: bool | None) -> None:
+        out = output.settings
+        bt = await self._bt_connected(out)
+        sink = sink_of(out, in_use(out, bt), await self._audio.sinks())
+        if sink is None:
+            raise OperationFailed(f"{out.name} is not connected")
+        try:
+            await self._audio.set_volume(sink.name, level, muted)
+        except OperationFailed as err:
+            raise OperationFailed(f"could not change {out.name}: {err}") from None
+        with contextlib.suppress(OperationFailed):  # the change is made; polling catches up
+            await self.refresh()
+
+    async def set_connected(self, output: Output, connected: bool) -> None:
+        out = output.settings
+        if not out.bluetooth:
+            raise InvalidArguments(f"{out.name} has no Bluetooth")
+        try:
+            async with self._lock:  # not in the middle of a switch
+                if connected:
+                    await self._connect(out.bluetooth)
+                else:
+                    await self._audio.bt_disconnect(out.bluetooth)
+        except OperationFailed as err:
+            raise OperationFailed(f"{out.name}: {err}") from None
+        with contextlib.suppress(OperationFailed):
+            await self.refresh()
+
+    # -- adding Bluetooth devices --
+
+    def _show_found(self, scanning: bool, devices: list[BluetoothDevice]) -> None:
+        self._bluetooth.state = BluetoothState(scanning=scanning, devices=devices)
+
+    async def scan_bluetooth(self, seconds: int) -> None:
+        added = (o.settings.bluetooth for o in self._outputs.values() if o.settings.bluetooth)
+        await self._pairing.scan(seconds, added)
+
+    async def add_bluetooth(self, address: str, name: str | None) -> None:
+        address = address.upper()
+        if same := next(
+            (o for o in self._outputs.values() if o.settings.bluetooth == address), None
+        ):
+            raise InvalidArguments(f"{same.name} is that device already")
+        try:
+            found = await self._pairing.pair(address)
+        except OperationFailed as err:
+            raise OperationFailed(f"could not pair: {err}") from None
+        out = OutputSettings(
+            id=free_id(name or found, {*self._outputs, BLUETOOTH_ID}),
+            name=name or found,
+            bluetooth=address,
+        )
+        outputs = [o.settings for o in self._outputs.values()] + [out]
+        await self.save_settings(outputs=[o.model_dump(exclude_none=True) for o in outputs])
+        output = self._add_output(out)
+        self._pairing.forget(address)
+        # Paired and saved: if it does not connect now, its card offers to.
+        with contextlib.suppress(OperationFailed):
+            await self.set_connected(output, connected=True)
+        with contextlib.suppress(OperationFailed):
+            await self.refresh()

@@ -8,7 +8,8 @@ import type { CallMessage, ClientMessage, ConnectionOut, HubMessage, JsonValue, 
 import { answerAdmin, CLIENT, NOW } from "./admin";
 import { FIXTURE_CONNECTION, FIXTURE_MODULE, FIXTURE_UI, FIXTURES, SIZED, type Fixture, type SizedFixture } from "./fixture";
 import { artwork, GALLERY_ART, GALLERY_CONNECTIONS, GALLERY_FIXTURES, GALLERY_MODULE, GALLERY_UI } from "./gallery";
-import { CLUSTER_CONNECTION, CLUSTER_FIXTURES, CLUSTER_RESULTS, PLUGIN_CONNECTIONS, PLUGIN_SIZED, uiFile } from "./plugins";
+import { NEWS_IMAGES, newsFixtures, newsImage } from "./news";
+import { CLUSTER_CONNECTION, CLUSTER_FIXTURES, CLUSTER_RESULTS, NEWS_CONNECTION, PLUGIN_CONNECTIONS, PLUGIN_SIZED, uiFile } from "./plugins";
 
 function connection(id: string, name: string): ConnectionOut {
   return { id, plugin: id, name, status: "running", health: { level: "ok", problem: null }, ui: null };
@@ -38,6 +39,8 @@ export interface HubOptions {
   cluster?: boolean;
   /** Add the page of `@shelter/media`'s parts, its players and the media connection. */
   gallery?: boolean;
+  /** Add the news connection: two groups of headlines and the News page. */
+  news?: boolean;
 }
 
 /** The fixture's lamp and sensor and each plugin's cards, at each size. */
@@ -121,8 +124,8 @@ const PAIR_START: PairStartOut = { request_id: "r1", secret: "s", code: "482913"
 /** Answer the shell as a hub would, then open `path`. */
 export async function openShell(page: Page, path: string, options: HubOptions = {}): Promise<void> {
   await page.clock.setFixedTime(NOW * 1000);
-  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, ...(options.cluster ? [CLUSTER_CONNECTION] : []), NOTES, AGENT, NOTIFY, ...(options.gallery ? GALLERY_CONNECTIONS : [])];
-  const fixtures = [...FIXTURES, ...(options.cards ? CARDS.map((s) => s.fixture) : []), ...(options.cluster ? CLUSTER_FIXTURES : []), SHOPPING, ...(options.gallery ? GALLERY_FIXTURES : [])];
+  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, ...(options.cluster ? [CLUSTER_CONNECTION] : []), ...(options.news ? [NEWS_CONNECTION] : []), NOTES, AGENT, NOTIFY, ...(options.gallery ? GALLERY_CONNECTIONS : [])];
+  const fixtures = [...FIXTURES, ...(options.cards ? CARDS.map((s) => s.fixture) : []), ...(options.cluster ? CLUSTER_FIXTURES : []), ...(options.news ? newsFixtures(NOW) : []), SHOPPING, ...(options.gallery ? GALLERY_FIXTURES : [])];
   await page.routeWebSocket(/\/api\/ws$/, (ws) => {
     if (options.unpaired) return void ws.close({ code: 4401, reason: "not paired" });
     new FakeHub(ws, options.role ?? "owner", options).open(connections, fixtures);
@@ -136,6 +139,7 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
     return built ? route.fulfill({ path: built }) : route.fulfill({ status: 404 });
   });
   await page.route(GALLERY_ART, (route, request) => route.fulfill({ contentType: "image/svg+xml", body: artwork(new URL(request.url()).pathname) }));
+  await page.route(NEWS_IMAGES, (route, request) => route.fulfill(newsImage(request.url())));
   await page.route(/\/api\/(?!ws$).*/, (route, request) => {
     const path = new URL(request.url()).pathname;
     if (path === "/api/pair") return route.fulfill({ json: PAIR_START });

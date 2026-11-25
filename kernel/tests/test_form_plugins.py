@@ -10,6 +10,7 @@ from shelter_core.form_spec import (
     ListNode,
     NumberNode,
     ObjectNode,
+    SecretNode,
     Slot,
     SlotGroup,
     TextNode,
@@ -37,7 +38,16 @@ def json_nodes(form: FormSpec) -> list[tuple[str, str]]:
 
 
 def test_every_shipped_plugin_is_installed() -> None:
-    assert {p.id for p in PLUGINS} >= {"agent", "automation", "k8s", "tapo", "weather"}
+    assert {p.id for p in PLUGINS} >= {
+        "agent",
+        "automation",
+        "k8s",
+        "lgtv",
+        "news",
+        "pipewire",
+        "tapo",
+        "weather",
+    }
 
 
 @pytest.mark.parametrize("plugin", PLUGINS, ids=lambda p: p.id)
@@ -91,6 +101,17 @@ def helps(form: FormSpec) -> list[str]:
     return found
 
 
+def test_an_lg_tv_s_pairing_key_is_managed_and_its_dev_mode_token_advanced() -> None:
+    lgtv = fields("lgtv")
+    key, token = lgtv["client_key"].node, lgtv["devmode_token"].node
+
+    assert isinstance(key, SecretNode)
+    assert isinstance(token, SecretNode)
+    assert (key.managed, key.label) == (True, "Pairing")
+    assert not token.managed
+    assert lgtv["devmode_token"].group == SlotGroup(title="Advanced", collapsed=True)
+
+
 def slot_at(plugin_id: str, path: tuple[str, ...]) -> Slot:
     """The slot at `path` in a plugin's settings form: field names, through list items."""
     found = fields(plugin_id)[path[0]]
@@ -111,6 +132,15 @@ def slot_at(plugin_id: str, path: tuple[str, ...]) -> Slot:
         ("k8s", ("ignore_alerts",), "Ignored alerts", None),
         ("k8s", ("poll_seconds",), "Poll interval", "s"),
         ("k8s", ("alerts_poll_seconds",), "Alerts poll interval", "s"),
+        ("lgtv", ("host",), "Address", None),
+        ("lgtv", ("mac",), "MAC address", None),
+        ("lgtv", ("client_key",), "Pairing", None),
+        ("lgtv", ("devmode_token",), "Developer Mode token", None),
+        ("news", ("max_items",), "Headlines per group", None),
+        ("news", ("poll_seconds",), "Poll interval", "s"),
+        ("pipewire", ("outputs", "sink"), "Wired sink", None),
+        ("pipewire", ("outputs", "bluetooth"), "Bluetooth address", None),
+        ("pipewire", ("poll_seconds",), "Poll interval", "s"),
         ("tapo", ("username",), "Email", None),
         ("tapo", ("hosts",), "Addresses", None),
         ("tapo", ("poll_seconds",), "Poll interval", "s"),
@@ -136,6 +166,8 @@ def test_a_field_s_label_and_unit(
     [
         ("k8s", "poll_seconds", "s"),
         ("k8s", "alerts_poll_seconds", "s"),
+        ("news", "poll_seconds", "s"),
+        ("pipewire", "poll_seconds", "s"),
         ("tapo", "poll_seconds", "s"),
         ("tapo", "rediscover_seconds", "s"),
         ("weather", "poll_minutes", "min"),
@@ -164,6 +196,8 @@ def test_no_other_field_is_a_polling_interval() -> None:
     assert polls - NOT_POLLING == {
         ("k8s", "poll_seconds"),
         ("k8s", "alerts_poll_seconds"),
+        ("news", "poll_seconds"),
+        ("pipewire", "poll_seconds"),
         ("tapo", "poll_seconds"),
         ("tapo", "rediscover_seconds"),
         ("weather", "poll_minutes"),
@@ -197,6 +231,17 @@ def test_the_weather_s_unit_reads_as_degrees() -> None:
     assert isinstance(unit, ChoiceNode)
     assert [(o.value, o.label) for o in unit.options] == [("celsius", "°C"), ("fahrenheit", "°F")]
     assert fields("weather")["timezone"].placeholder == "Europe/Athens"
+
+
+def test_pipewire_s_outputs_take_titles_and_examples() -> None:
+    outputs = fields("pipewire")["outputs"].node
+    assert isinstance(outputs, ListNode)
+    assert isinstance(outputs.item, ObjectNode)
+    output = {s.name: s for s in outputs.item.fields}
+
+    assert outputs.help is not None and outputs.help.startswith("A speaker or a headset")
+    assert output["bluetooth"].placeholder == "AA:BB:CC:DD:EE:FF"
+    assert fields("pipewire")["players"].placeholder == "spotify.pc"
 
 
 @pytest.mark.parametrize("plugin", PLUGINS, ids=lambda p: p.id)

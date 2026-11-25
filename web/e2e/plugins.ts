@@ -11,6 +11,9 @@ const REPO = join(import.meta.dirname, "..", "..");
 
 /** Where each plugin's UI is built, by plugin id. */
 const UI_DIRS: Record<string, string> = {
+  lgtv: "plugins/lgtv/ui",
+  news: "plugins/news/ui",
+  pipewire: "plugins/pipewire/ui",
   tapo: "plugins/tapo/ui",
   weather: "plugins/weather/ui",
   k8s: "plugins/k8s/ui",
@@ -34,7 +37,23 @@ function connection(id: string, name: string): ConnectionOut {
   return { id, plugin: id, name, status: "running", health: { level: "ok", problem: null }, ui: builtUi(id) };
 }
 
-export const PLUGIN_CONNECTIONS: ConnectionOut[] = [connection("tapo", "TP-Link Tapo"), connection("weather", "Weather")];
+export const PLUGIN_CONNECTIONS: ConnectionOut[] = [
+  connection("lgtv", "LG webOS TV"),
+  connection("pipewire", "PipeWire audio"),
+  connection("tapo", "TP-Link Tapo"),
+  connection("weather", "Weather"),
+];
+
+const SPEAKERS: Fixture = fixture("pipewire.speakers", "Speakers", ["pipewire.output", "media.audio_output"], {
+  active: true,
+  connected: true,
+  connection: "wired",
+  connections: ["wired", "bluetooth"],
+  volume: 64,
+  muted: false,
+  features: { bluetooth: true },
+  players: ["spotify.pc"],
+});
 
 const STRIP: Fixture = fixture("tapo.strip", "Strip", ["tapo.light"], {
   on: true,
@@ -47,6 +66,30 @@ const STRIP: Fixture = fixture("tapo.strip", "Strip", ["tapo.light"], {
   colors: ["#ff6b5e", "#ffc94d", "#7fb8ff"],
   effects: ["Aurora", "Bubbling Cauldron", "Candy Cane", "Christmas", "Ocean"],
   features: { color: true },
+});
+
+/** The news plugin's connection, with its News page (the hub's `news` option). */
+export const NEWS_CONNECTION = connection("news", "News");
+
+const TV: Fixture = fixture("lgtv.tv", "TV", ["lgtv.tv", "media.tv"], {
+  on: true,
+  app: "netflix",
+  app_name: "Netflix",
+  volume: 18,
+  muted: false,
+  apps: [
+    { id: "org.shelter.tv", name: "Shelter" },
+    { id: "netflix", name: "Netflix" },
+    { id: "youtube.leanback.v4", name: "YouTube" },
+    { id: "com.webos.app.livetv", name: "Live TV" },
+  ],
+  inputs: [
+    { id: "HDMI_1", name: "HDMI 1", connected: true },
+    { id: "HDMI_2", name: "HDMI 2", connected: false },
+  ],
+  input: null,
+  address: "10.0.0.20",
+  features: { wake: true },
 });
 
 const HOURS = Array.from({ length: 24 }, (_, i) => ({
@@ -81,6 +124,8 @@ const FORECAST: Fixture = fixture("weather.home", "Athens", ["weather.forecast"]
 
 /** Each plugin's cards at each of the sizes its UI declares. */
 export const PLUGIN_SIZED: SizedFixture[] = [
+  ...sized(TV, { min: [2, 2], default: [4, 2], max: [4, 4] }),
+  ...sized(SPEAKERS, { min: [2, 2], default: [4, 2], max: [4, 3] }),
   ...sized(STRIP, { min: [2, 2], default: [4, 2], max: [4, 4] }),
   ...sized(FORECAST, { min: [2, 2], default: [4, 2], max: [4, 5] }),
 ];

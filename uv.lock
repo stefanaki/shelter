@@ -9,9 +9,12 @@ members = [
     "shelter-automation",
     "shelter-core",
     "shelter-k8s",
+    "shelter-lgtv",
     "shelter-media",
     "shelter-media-plugin",
+    "shelter-news",
     "shelter-notify",
+    "shelter-pipewire",
     "shelter-tapo",
     "shelter-weather",
     "shelter-workspace",
@@ -188,6 +191,18 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/4e/8a/64761f4005f17809769d23e518d915db74e6310474e733e3593cfc854ef1/aiosqlite-0.22.1.tar.gz", hash = "sha256:043e0bd78d32888c0a9ca90fc788b38796843360c855a7262a532813133a0650", size = 14821, upload-time = "2025-12-23T19:25:43.997Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/00/b7/e3bf5133d697a08128598c8d0abc5e16377b51465a33756de24fa7dee953/aiosqlite-0.22.1-py3-none-any.whl", hash = "sha256:21c002eb13823fad740196c5a2e9d8e62f6243bd9e7e4a1f87fb5e44ecb4fceb", size = 17405, upload-time = "2025-12-23T19:25:42.139Z" },
+]
+
+[[package]]
+name = "aiowebostv"
+version = "1.1.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "aiohttp" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/39/4a/1c2cfca0ebcad738404c99c84ec04f54817044ae95a7c000f14eb919f451/aiowebostv-1.1.0.tar.gz", hash = "sha256:1ff4ea1f0a99ab441edd62ef2f491fd326cd0971aeec2518e9031a987b7b909a", size = 29931, upload-time = "2026-11-11T21:33:56.143Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/0e/da/5a90a982153dd920ac4abcded4c2ba4571d75a8e61dc17e6fb9113e0ef42/aiowebostv-1.1.0-py3-none-any.whl", hash = "sha256:a3218edd36986a6178a33b8f2f422f35e29992e598769855bd9fb8101bf6622f", size = 20928, upload-time = "2026-11-11T21:33:54.705Z" },
 ]
 
 [[package]]
@@ -447,6 +462,27 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/27/f9/e7820ef181026fea100bde02d811445bf8e883362d7092b6928767147056/fastapi-0.165.0.tar.gz", hash = "sha256:dd94d4128319c1e1d50535ab023ab698f850a4d2822f0e181747b46f4ff3c0ab", size = 557984, upload-time = "2026-11-18T19:15:37.076Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/c4/c1/3b74c030262a1b38b1fee180f80b4007bbc11c9ac12028cb18c7bcecaec9/fastapi-0.165.0-py3-none-any.whl", hash = "sha256:896f48462042bb4f162147eb8fac7e858753dc1f486765709baf105d70e4fc5b", size = 159475, upload-time = "2026-11-18T19:15:35.345Z" },
+]
+
+[[package]]
+name = "feedparser"
+version = "6.0.14"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "feedparser-sgmllib" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/37/8a/a53da4a77352045d277978a2df322d5379369f9deb1707178899ff7e1121/feedparser-6.0.14.tar.gz", hash = "sha256:088679b0c4b543ee211a820dd544698c76a402122eae7473c04a43425f283d06", size = 286108, upload-time = "2026-07-30T14:07:40.491Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/7f/61/f04912e63702e73fb2a378f9c0a1ad9eb17a334a11a6b3fe1daa593903c2/feedparser-6.0.14-py3-none-any.whl", hash = "sha256:e35e3f760151b0c3b22cac9684155cae186a233e16c49bcbc6c49e91e3131137", size = 80668, upload-time = "2026-07-30T14:07:39.175Z" },
+]
+
+[[package]]
+name = "feedparser-sgmllib"
+version = "2.1.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/da/df/38596299216e5c22d60ed7f97902bb2bc72cfb95f732400f4fa976fd2e62/feedparser_sgmllib-2.1.0.tar.gz", hash = "sha256:61facf2918c4389b5b00714f76c5e03431ffcd94cd1f51d657edd6cd7c396579", size = 26845, upload-time = "2026-08-02T21:27:53.891Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/85/a0/79a31f898092e145bd66e2b338fb0656979acb2bbbcae8220940fbfcd820/feedparser_sgmllib-2.1.0-py3-none-any.whl", hash = "sha256:2cab2d43b95a954f920f18aebce7a4dbbb3f539780b127e2aa114f579821e01d", size = 11652, upload-time = "2026-08-02T21:27:52.894Z" },
 ]
 
 [[package]]
@@ -1430,6 +1466,35 @@ requires-dist = [
 dev = [{ name = "shelter", editable = "kernel" }]
 
 [[package]]
+name = "shelter-lgtv"
+version = "0.1.0"
+source = { editable = "plugins/lgtv" }
+dependencies = [
+    { name = "aiowebostv" },
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "shelter-core" },
+    { name = "shelter-media" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "shelter" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "aiowebostv", specifier = ">=1.1.0" },
+    { name = "httpx", specifier = ">=0.27" },
+    { name = "pydantic", specifier = ">=2.9" },
+    { name = "shelter-core", editable = "core" },
+    { name = "shelter-media", editable = "interfaces/media" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "shelter", editable = "kernel" }]
+
+[[package]]
 name = "shelter-media"
 version = "0.1.0"
 source = { editable = "interfaces/media" }
@@ -1472,6 +1537,33 @@ dev = [
 ]
 
 [[package]]
+name = "shelter-news"
+version = "0.1.0"
+source = { editable = "plugins/news" }
+dependencies = [
+    { name = "feedparser" },
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "shelter-core" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "shelter" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "feedparser", specifier = ">=6.0.11" },
+    { name = "httpx", specifier = ">=0.28.1" },
+    { name = "pydantic", specifier = ">=2.9" },
+    { name = "shelter-core", editable = "core" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "shelter", editable = "kernel" }]
+
+[[package]]
 name = "shelter-notify"
 version = "0.1.0"
 source = { editable = "plugins/notify" }
@@ -1493,6 +1585,31 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "pydantic", specifier = ">=2.9" },
     { name = "shelter-core", editable = "core" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "shelter", editable = "kernel" }]
+
+[[package]]
+name = "shelter-pipewire"
+version = "0.1.0"
+source = { editable = "plugins/pipewire" }
+dependencies = [
+    { name = "pydantic" },
+    { name = "shelter-core" },
+    { name = "shelter-media" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "shelter" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "pydantic", specifier = ">=2.9" },
+    { name = "shelter-core", editable = "core" },
+    { name = "shelter-media", editable = "interfaces/media" },
 ]
 
 [package.metadata.requires-dev]
