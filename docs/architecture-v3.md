@@ -508,10 +508,11 @@ last state, so `hub.entities` lists it and the catalog can check a saved call wh
 connection is down.
 
 An entity stays known while its connection is down. While the connection is enabled but
-not running, its entities stay listed: `restored` until it adds them, `offline` once it
-has stopped. When it starts again, an entity it adds starts from its last state; once the
-start is complete, the entities it did not add again leave (`EntityRemoved`), and so do
-their saved states. While the connection is disabled, its entities are not listed
+not running, its entities stay listed: `restored` until it adds them, `offline` once an
+attempt has stopped, also those it did not add, as after a start that failed. When it
+starts again, an entity it adds starts from its last state; once the start is complete,
+the entities it did not add again leave (`EntityRemoved`), and so do their saved states.
+While the connection is disabled, its entities are not listed
 (`EntityRemoved`), but `state` still answers for them and their saved states are kept, as
 v2; enabling it brings them back as `restored`. Removing a connection removes all of its
 entities and their saved states. `EntityAdded` comes each time an entity is listed again:
