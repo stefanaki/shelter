@@ -1252,6 +1252,12 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `@shelter/media`.
 - **From 28a:** the shell sets `MediaClientContext.ownPlayer` to this client's player
   (v2's store `ownPlayer`).
+- **From 37:** two camera cases of v2's `web/e2e/cards.spec.ts` (in git at `ef900be`) return
+  here, on the fake hub's `cards` option with `webPlayer`: "a click on the camera's card
+  watches it in the player" (`webcam.camera_default`'s Watch button opens `[data-web-player]`
+  on the MJPEG picture with "Turn the sound on"; Esc closes it) and "watching from the
+  camera's detail closes it, so the player takes the clicks" (Watch in the detail of
+  `webcam.camera_min` closes the detail; "Close the player" closes the player).
 
 ### 35a. Jellyfin: the library
 - **Build:** the library on `Library`, `set_played`, `stream`, the relay, `image` and

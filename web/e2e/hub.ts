@@ -12,7 +12,7 @@ import { FIXTURE_CONNECTION, FIXTURE_MODULE, FIXTURE_UI, FIXTURES, SIZED, type F
 import { answerAutomation, AUTOMATION_FIXTURES } from "./automations";
 import { artwork, GALLERY_ART, GALLERY_CONNECTIONS, GALLERY_FIXTURES, GALLERY_MODULE, GALLERY_UI } from "./gallery";
 import { NEWS_IMAGES, newsFixtures, newsImage } from "./news";
-import { AUTOMATION_CONNECTION, CLUSTER_CONNECTION, CLUSTER_FIXTURES, CLUSTER_RESULTS, NEWS_CONNECTION, PLUGIN_CONNECTIONS, PLUGIN_SIZED, uiFile } from "./plugins";
+import { AUTOMATION_CONNECTION, CAMERA_CONNECTIONS, CLUSTER_CONNECTION, CLUSTER_FIXTURES, CLUSTER_RESULTS, livePicture, LIVE_ROUTES, NEWS_CONNECTION, PLUGIN_CONNECTIONS, PLUGIN_SIZED, uiFile } from "./plugins";
 
 function connection(id: string, name: string): ConnectionOut {
   return { id, plugin: id, name, status: "running", health: { level: "ok", problem: null }, ui: null };
@@ -145,7 +145,7 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
   if (options.runningClock) await page.clock.setSystemTime(NOW * 1000);
   else await page.clock.setFixedTime(NOW * 1000);
   const agent = options.agent ? new FakeAgent(options.runs ?? []) : null;
-  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, ...(options.cluster ? [CLUSTER_CONNECTION] : []), ...(options.news ? [NEWS_CONNECTION] : []), ...(options.automations || options.cards ? [AUTOMATION_CONNECTION] : []), NOTES, AGENT, NOTIFY, ...(options.gallery ? GALLERY_CONNECTIONS : [])];
+  const connections = [FIXTURE_CONNECTION, ...PLUGIN_CONNECTIONS, ...(options.cluster ? [CLUSTER_CONNECTION] : []), ...(options.news ? [NEWS_CONNECTION] : []), ...(options.automations || options.cards ? [AUTOMATION_CONNECTION] : []), ...(options.cards ? CAMERA_CONNECTIONS : []), NOTES, AGENT, NOTIFY, ...(options.gallery ? GALLERY_CONNECTIONS : [])];
   const fixtures = [...FIXTURES, ...(options.cards ? CARDS.map((s) => s.fixture) : []), ...(options.cluster ? CLUSTER_FIXTURES : []), ...(options.news ? newsFixtures(NOW) : []), ...(options.automations ? AUTOMATION_FIXTURES : []), SHOPPING, ...(options.gallery ? GALLERY_FIXTURES : [])];
   await page.routeWebSocket(/\/api\/ws$/, (ws) => {
     if (options.unpaired) return void ws.close({ code: 4401, reason: "not paired" });
@@ -161,6 +161,8 @@ export async function openShell(page: Page, path: string, options: HubOptions = 
   });
   await page.route(GALLERY_ART, (route, request) => route.fulfill({ contentType: "image/svg+xml", body: artwork(new URL(request.url()).pathname) }));
   await page.route(NEWS_IMAGES, (route, request) => route.fulfill(newsImage(request.url())));
+  await page.route(LIVE_ROUTES, (route, request) => route.fulfill(livePicture(request.url())));
+  await page.routeWebSocket(LIVE_ROUTES, (ws) => void ws.close());
   await page.route(/\/api\/(?!ws$).*/, (route, request) => {
     const path = new URL(request.url()).pathname;
     if (path === "/api/pair") return route.fulfill({ json: PAIR_START });
