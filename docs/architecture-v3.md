@@ -305,8 +305,9 @@ An operation is a method of an entity or of a connection (V6).
   plugin, an entity argument of another type, and arguments that do not parse or that a
   running target's state does not allow (`InvalidArguments`). A target that is down passes.
   `catalog.plugins()` lists every installed plugin (`PluginInfo`: id, name, its
-  `guidance` for the agent, and `running`, whether one of its connections runs now); the
-  agent's prompt carries the guidance of the running ones.
+  `guidance` for the agent, `running`, whether one of its connections runs now, and
+  `connections`, its enabled connections in the order they were added); the agent's prompt
+  carries the guidance of the running ones.
 - `catalog.form(op, caller=)` is the argument schema compiled into a `FormSpec` (core's
   form tree, which the SDK draws; the kernel compiles it): an entity argument is a choice of
   the entities of its type the caller sees, and a `OneOf` argument a choice of the values
@@ -486,7 +487,9 @@ One module owns a connection's life: the row, the start under a timeout, the tas
 stop, backoff (2 s doubling to 5 min), and health (`ok`, `degraded`, `error`) computed in one
 place from the start status, failing jobs, processes, `health()` and the UI bundle. Rules
 are v2 §5.1. Every connection has a row and is added, disabled and removed the same way
-(V14). A plugin that makes sense only once refuses a second connection in `start()`.
+(V14). A plugin that makes sense only once refuses a second connection in `start()`: it
+runs as the first of `PluginInfo.connections` (§4.4) and refuses the others, so the first
+added that is enabled runs, and disabling it lets the next one start on its next attempt.
 
 The supervisor (`shelter.supervisor`) is the operations' `Connections` (§5.3), so it builds
 the one `Operations` and the `Proxies` they share with every connection's hub door, and the

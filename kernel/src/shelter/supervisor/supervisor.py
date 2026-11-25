@@ -71,6 +71,7 @@ class Supervisor:
         self._backoff = backoff or Backoff()
         # Connection id -> plugin id, of every stored connection.
         self._known: dict[str, str] = {}
+        self._disabled: set[str] = set()
         # Each until its task has ended, also after a stop whose caller was cancelled.
         self._supervised: dict[str, Supervised] = {}
         self._group: asyncio.TaskGroup | None = None
@@ -139,6 +140,10 @@ class Supervisor:
     def plugins(self) -> Mapping[str, str]:
         return dict(self._known)
 
+    def enabled(self) -> list[str]:
+        """In the order they were added."""
+        return [connection for connection in self._known if connection not in self._disabled]
+
     def running(self, connection: str) -> Connection[Settings] | None:
         supervised = self._supervised.get(connection)
         return None if supervised is None else supervised.running()
@@ -180,6 +185,8 @@ class Supervisor:
             self._known[row.id] = plugin
             if enabled:
                 self._start(row.id, installed, row.settings)
+            else:
+                self._disabled.add(row.id)
             self._changed(row.id)
             return row.id
 
@@ -212,9 +219,11 @@ class Supervisor:
                 return
             await self._rows.set_enabled(connection, enabled)
             if enabled:
+                self._disabled.discard(connection)
                 self._registry.enabled(connection)
                 await self._start_row(connection)
             else:
+                self._disabled.add(connection)
                 await self._stop(connection)
                 self._registry.disabled(connection)
                 await stop_processes(self._runner, connection)
@@ -252,6 +261,7 @@ class Supervisor:
             self._registry.forget(connection)
             await self._rows.remove(connection)
             del self._known[connection]
+            self._disabled.discard(connection)
             self._changed(connection)
 
     async def _load(self) -> None:
@@ -262,6 +272,7 @@ class Supervisor:
             if plugin is None:
                 log.warning("connection %s: plugin %s is not installed", row.id, row.plugin)
             if not row.enabled:
+                self._disabled.add(row.id)
                 self._registry.disabled(row.id)
             elif plugin is not None:
                 self._start(row.id, plugin, row.settings)

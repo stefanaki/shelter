@@ -101,9 +101,27 @@ class TestPlugins:
 
             for catalog in (kernel.operations.catalog, home.hub.catalog):
                 assert catalog.plugins() == [
-                    PluginInfo("hello", "Hello", guidance="Lamps dim.", running=True),
-                    PluginInfo("other", "Other", guidance="", running=False),
+                    PluginInfo("hello", "Hello", "Lamps dim.", running=True, connections=("home",)),
+                    PluginInfo("other", "Other", "", running=False, connections=("tower",)),
                 ]
+
+    async def test_a_plugin_lists_its_enabled_connections_in_the_order_they_were_added(
+        self, tmp_path: Path
+    ) -> None:
+        async with hub(tmp_path) as (kernel, _):
+            await kernel.supervisor.add("hello", {}, connection="attic", enabled=False)
+            await kernel.supervisor.add("hello", {}, connection="porch")
+            # A restart keeps its place.
+            await kernel.supervisor.change("home", {})
+
+            def hello() -> tuple[str, ...]:
+                plugins = kernel.operations.catalog.plugins()
+                return next(p for p in plugins if p.id == "hello").connections
+
+            assert hello() == ("home", "porch")
+            await kernel.supervisor.set_enabled("attic", True)
+            await kernel.supervisor.set_enabled("home", False)
+            assert hello() == ("attic", "porch")
 
 
 class TestTypes:

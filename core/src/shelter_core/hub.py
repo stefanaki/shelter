@@ -68,12 +68,15 @@ class EntityInfo:
 
 @dataclass(frozen=True, slots=True)
 class PluginInfo:
-    """An installed plugin. `running`: one of its connections runs now."""
+    """An installed plugin. `running`: one of its connections runs now. `connections`: its
+    enabled connections, running or not, in the order they were added; so a plugin that
+    makes sense only once runs as the first and refuses the others in `start()`."""
 
     id: str
     name: str
     guidance: str
     running: bool
+    connections: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
