@@ -82,7 +82,8 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 18 | Weather (tracer bullet) | M | done (fe5e723) |
 | 19 | Automations: model, triggers and runs | L | done (89e1b3d) |
 | 20a | Automations: operations, the entity's operations and the catalog's events | M | done (446fd4f) |
-| 20b | Automations: the page and the editor | M | todo |
+| 20b | Automations: the plugin UI, its page and the editor | M | done (a5d67be) |
+| 20c | Automations: scenes in the palette and the screen tests | S | todo |
 | 21 | Notify | M | done (161bb99) |
 | 22a | Agent: the model, the store and the snapshot | M | done (46f439b) |
 | 22b | Agent: the loop, tools and the confirmation relay | M | done (2656b95) |
@@ -96,9 +97,9 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 27 | Interfaces: `shelter-media` | M | done (edba7b4) |
 | 28a | Interfaces: `@shelter/media`, the module | L | done (c496a63) |
 | 28b | Interfaces: the shell serves and loads `@shelter/media` | M | done (3fcc5f2) |
-| 29 | LG TV | M | todo |
-| 30 | PipeWire | M | todo |
-| 31 | Media: the byte proxy | M | todo |
+| 29 | LG TV | M | done (d424d5e) |
+| 30 | PipeWire | M | done (84fd164) |
+| 31 | Media: the byte proxy | M | done (1276e39) |
 | 32 | Media: the engine and live pictures | L | todo |
 | 33 | Media: the screen | L | todo |
 | 34 | Media: the player in the shell and the TV app | L | todo |
@@ -752,12 +753,11 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Done when:** v2's editor tests pass on operations; a step saves while its connection is
   down.
 
-### 20b. Automations: the page and the editor
+### 20b. Automations: the plugin UI, its page and the editor
 - **Build:** the plugin's UI: the Automations page, an automation's view and runs, the
   editor, the scene and automation cards.
 - **Architecture:** §7.3, §8.
-- **From v2:** `hub/…/automation/ui/`, `hub/tests/test_automation_page.py`,
-  `web/e2e/automations.spec.ts`.
+- **From v2:** `hub/…/automation/ui/`, `hub/tests/test_automation_page.py`.
 - **From 20a:** the editor reads `save`'s result as the entity id (v2's `draft.ts` read
   `{"saved": id}`). A step's target is `StepOperation.targets`, apart from its form (v2's
   form held it as an argument); `docs/ui.md` §8.5 says so, and drops "`connection` while
@@ -768,24 +768,34 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **Page:** v2's page held the automations with triggers, for owners only; scenes stay on
   home, where guests run them (v2's `test_automation_page.py`). In v3 the manifest lists
   the page (§8) and its view filters the entities.
-- **Done when:** v2's editor and page tests and the e2e spec pass.
-- **From 16b:** the command palette lists the scenes again and runs one with the
-  automation's `run` operation, then says "Ran {name}" (v2's `web/src/mobile/Palette.tsx`,
-  in git at `c676429`), with the scene case of v2's `Shell.test.tsx` ("finds a page, an
-  entity and a scene", and a guest seeing "Movie night").
-- **From 16c:** v2's `web/e2e/cards.spec.ts` draws the `automation.bedtime` card at each
-  size; it returns here, on the fake hub of slice 16c, with its entity in `SIZED`. The fake
-  hub's `automations` option returns (v2's `web/e2e/hub.ts`, in git at `e7a791c`): the
-  `automation.morning` entity, `DEFINITIONS`, `SET_LIGHT`, and the results of
-  `automation.runs`, `automation.operations` and `automation.definition`, with the
-  Automations page.
 - **From 14b:** v2's typegen listed the automation UI's records (`Run`, `SavedAutomation`,
   `StepOperation`, `SHIPPED_RECORDS`) and the `automation.Automation` contract type. In v3
   they reach `plugins/automation/ui/src/types.gen.ts` as the result types of its queries and
   its state types. A record that no operation returns goes into `Plugin(..., models=[...])`
   (slice 21).
-- **From 23a** (for 20b): `refusal()` refuses an operation with `meta.ui` False, so a
+- **From 23a:** `refusal()` refuses an operation with `meta.ui` False, so a
   hand-written step cannot call `agent.forget`; test it.
+- **Done when:** v2's editor and page tests (vitest, and `test_automation_page.py` or its
+  behaviour shown in the kernel's page tests) pass.
+
+### 20c. Automations: scenes in the palette and the screen tests
+- **Build:** the shell's scenes in the command palette, the fake hub's automations and the
+  Playwright screens of the Automations page and the automation cards.
+- **Architecture:** §8.
+- **From v2:** `web/e2e/automations.spec.ts`.
+- **From 16b:** the command palette lists the scenes again and runs one with the
+  automation's `run` operation, then says "Ran {name}" (v2's `web/src/mobile/Palette.tsx`,
+  in git at `c676429`), with the scene case of v2's `Shell.test.tsx` ("finds a page, an
+  entity and a scene", and a guest seeing "Movie night"). The shell calls the plugin
+  `automation`, so it joins `SHELL_PLUGINS` in `web/scripts/typegen.mjs`.
+- **From 16c:** v2's `web/e2e/cards.spec.ts` draws the `automation.bedtime` card at each
+  size; it returns here, on the fake hub of slice 16c, with its entity in `SIZED`. The fake
+  hub's `automations` option returns (v2's `web/e2e/hub.ts`, in git at `e7a791c`): the
+  `automation.morning` entity, `DEFINITIONS`, `SET_LIGHT`, and the results of
+  `automation.automation.runs`, `automation.operations` and `automation.automation.definition`,
+  with the Automations page.
+- **Done when:** v2's e2e spec and the scene case of `Shell.test.tsx` pass, and the
+  `automation.bedtime` card draws at each size.
 
 ### 21. Notify
 - **Build:** the push sender, subscriptions as a collection, `push`, and `subscribe`,
@@ -1144,6 +1154,17 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `@shelter/media`'s `PlayerStream` (`interfaces/media/ui/src/stream.ts`): a `FileStream`
   (a `UrlStream` with the plugin's `stream/` URLs) or a `LiveStream` (`stream_source`,
   `title`). The model and that type change together.
+- **From 31:** v2's `media.stream` and `media.progress` bounded a source's `stream` at
+  30 s ("a source may have to start a transcode") and `progress` at 10 s. In v3 a proxy
+  bounds a method that is no operation at the kernel's 10 s (`Proxies.method_timeout`),
+  so `stream`, and the `stream/` route's `relay`, now give up after 10 s where v2 waited
+  30 s. Decide how a source's slow start gets its 30 s back, and update
+  `STREAM_TIMEOUT` in `plugins/media/src/shelter_media_plugin/connection.py` with it.
+- **From 31:** an entity class defined in the media plugin passes `package="media"`, so its
+  type id is `media.*`, not `media_plugin.*` (the module is `shelter_media_plugin`).
+- **From 31:** give the media interfaces' type parameters a default
+  (`typing_extensions.TypeVar(..., default=...)`), so `hub.get(Library, …)` is no
+  `Library[Unknown]`; then the media plugin's `LIBRARY` and `STREAM_SOURCE` constants go.
 
 ### 34. Media: the player in the shell and the TV app
 - **Build:** `web/src/player` and `MiniPlayer` return, shown while a media connection
@@ -1279,3 +1300,10 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   | `{op: "k8s.unhealthy_pods", args: {connection: <id>}}` | `Call(target=<id>, op="k8s.unhealthy_pods", args={})`; the `connection` argument goes, and without it the target is the only k8s connection |
   | `{op: "k8s.query_prometheus", args: {connection: <id>, promql: <q>}}` | `Call(target=<id>, op="k8s.query_prometheus", args={promql: <q>})`; the `connection` argument goes, and without it the target is the only k8s connection |
   | `{op: "news.refresh", args: {connection?: <id>}}` | `Call(target=<id>, op="news.refresh", args={})`; the `connection` argument goes, and without it the target is the one news connection |
+  | `{op: "tv.<name>", args: {tv: <id>, …}}`, `<name>` one of `power`, `open`, `remote`, `toast` | `Call(target=<id>, op="media.tv.<name>", args={…})`; the `tv` argument goes, the others stay |
+  | `{op: "lgtv.renew_devmode", args: {tv: <id>}}` | `Call(target=<connection of <id>>, op="lgtv.renew_devmode", args={})`; the `tv` argument goes. It is a setup action now, and a setup action is no step (§4.3): the import drops such a step and logs it; the connection's daily job renews Developer Mode |
+  | `{op: "audio.set_output", args: {output: <id>, …}}` | `Call(target=<id>, op="media.audio_output.set_output", args={…})`; the `output` argument goes, `connection` stays |
+  | `{op: "audio.set_volume", args: {output: <id>, …}}` | `Call(target=<id>, op="media.audio_output.set_volume", args={…})`; the `output` argument goes, `level` and `muted` stay |
+  | `{op: "audio.connect", args: {output: <id>, connected}}` | `Call(target=<id>, op="media.audio_output.connect", args={connected})`; the `output` argument goes |
+  | `{op: "pipewire.scan_bluetooth", args: {bluetooth: <id>, …}}` | `Call(target=<id>, op="pipewire.bluetooth.scan", args={…})`; the `bluetooth` argument goes, `seconds` stays |
+  | `{op: "pipewire.add_bluetooth", args: {bluetooth: <id>, …}}` | `Call(target=<id>, op="pipewire.bluetooth.add", args={…})`; the `bluetooth` argument goes, `address` and `name` stay |

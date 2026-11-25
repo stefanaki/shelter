@@ -628,12 +628,14 @@ desktop / tablet (md and up)                 phone
   in a toast.
 - The automation editor uses the same Form pieces (U12), at a form's width. A step's arguments
   (`StepOperation.form`) and a wait are a `SchemaForm` in a `FormDialog`, the action's
-  choice on its first screen; the name, triggers and conditions are labelled inputs on the
-  draft, each trigger and condition a `ListRow` holding its fields. The editor names each
-  entity option "Name (id)", adds a stored choice the options lack (an entity of a stopped
-  connection), and keeps a stored argument the form lacks (`connection` while one of two is
-  stopped), so an untouched step saves as it was. When `automation.save` refuses a step's
-  arguments, the editor opens that step's dialog with the issues on their fields.
+  choice and its target's (`StepOperation.targets`) on its first screen; an action with one
+  target takes it. The name, triggers and conditions are labelled inputs on the draft, each
+  trigger and condition a `ListRow` holding its fields. An event trigger picks an entity
+  that emits events, one of its types' events (`automation.events`), and the fields it must
+  match, from the paths of the event's schema. The editor names each entity option "Name
+  (id)", and adds a stored action, target or choice the options lack (of a stopped
+  connection), so an untouched step saves as it was. When `automation.save` refuses a
+  step's arguments, the editor opens that step's dialog with the issues on their fields.
 - Owner-only operations with `confirm` ask through `ConfirmDialog`.
 
 ### 8.6 The player
@@ -810,8 +812,8 @@ through `usePageRoute`.
 - webOS has no previous and next keys, and no play/pause toggle: the playback row sends
   `play`, `pause` and `stop`. The colour keys are left out.
 - The card and the detail act on the TV from the phone: the phone is its remote.
-- `DPad` and `Rocker` are SDK components (§7, growing the SDK). The plugin only arranges
-  them and wires each key to `tv.remote`.
+- `DPad` and `Rocker` are parts of `@shelter/media` (§6). The plugin only arranges them and
+  wires each key to `media.tv.remote`.
 
 ## 12. Testing
 

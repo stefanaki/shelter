@@ -9,9 +9,12 @@ members = [
     "shelter-automation",
     "shelter-core",
     "shelter-k8s",
+    "shelter-lgtv",
     "shelter-media",
+    "shelter-media-plugin",
     "shelter-news",
     "shelter-notify",
+    "shelter-pipewire",
     "shelter-tapo",
     "shelter-weather",
     "shelter-workspace",
@@ -188,6 +191,18 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/4e/8a/64761f4005f17809769d23e518d915db74e6310474e733e3593cfc854ef1/aiosqlite-0.22.1.tar.gz", hash = "sha256:043e0bd78d32888c0a9ca90fc788b38796843360c855a7262a532813133a0650", size = 14821, upload-time = "2025-12-23T19:25:43.997Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/00/b7/e3bf5133d697a08128598c8d0abc5e16377b51465a33756de24fa7dee953/aiosqlite-0.22.1-py3-none-any.whl", hash = "sha256:21c002eb13823fad740196c5a2e9d8e62f6243bd9e7e4a1f87fb5e44ecb4fceb", size = 17405, upload-time = "2025-12-23T19:25:42.139Z" },
+]
+
+[[package]]
+name = "aiowebostv"
+version = "1.1.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "aiohttp" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/39/4a/1c2cfca0ebcad738404c99c84ec04f54817044ae95a7c000f14eb919f451/aiowebostv-1.1.0.tar.gz", hash = "sha256:1ff4ea1f0a99ab441edd62ef2f491fd326cd0971aeec2518e9031a987b7b909a", size = 29931, upload-time = "2026-11-11T21:33:56.143Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/0e/da/5a90a982153dd920ac4abcded4c2ba4571d75a8e61dc17e6fb9113e0ef42/aiowebostv-1.1.0-py3-none-any.whl", hash = "sha256:a3218edd36986a6178a33b8f2f422f35e29992e598769855bd9fb8101bf6622f", size = 20928, upload-time = "2026-11-11T21:33:54.705Z" },
 ]
 
 [[package]]
@@ -1451,6 +1466,35 @@ requires-dist = [
 dev = [{ name = "shelter", editable = "kernel" }]
 
 [[package]]
+name = "shelter-lgtv"
+version = "0.1.0"
+source = { editable = "plugins/lgtv" }
+dependencies = [
+    { name = "aiowebostv" },
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "shelter-core" },
+    { name = "shelter-media" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "shelter" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "aiowebostv", specifier = ">=1.1.0" },
+    { name = "httpx", specifier = ">=0.27" },
+    { name = "pydantic", specifier = ">=2.9" },
+    { name = "shelter-core", editable = "core" },
+    { name = "shelter-media", editable = "interfaces/media" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "shelter", editable = "kernel" }]
+
+[[package]]
 name = "shelter-media"
 version = "0.1.0"
 source = { editable = "interfaces/media" }
@@ -1463,6 +1507,33 @@ dependencies = [
 requires-dist = [
     { name = "pydantic", specifier = ">=2.9" },
     { name = "shelter-core", editable = "core" },
+]
+
+[[package]]
+name = "shelter-media-plugin"
+version = "0.1.0"
+source = { editable = "plugins/media" }
+dependencies = [
+    { name = "shelter-core" },
+    { name = "shelter-media" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "httpx" },
+    { name = "shelter" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "shelter-core", editable = "core" },
+    { name = "shelter-media", editable = "interfaces/media" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "httpx", specifier = ">=0.28.1" },
+    { name = "shelter", editable = "kernel" },
 ]
 
 [[package]]
@@ -1514,6 +1585,31 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "pydantic", specifier = ">=2.9" },
     { name = "shelter-core", editable = "core" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "shelter", editable = "kernel" }]
+
+[[package]]
+name = "shelter-pipewire"
+version = "0.1.0"
+source = { editable = "plugins/pipewire" }
+dependencies = [
+    { name = "pydantic" },
+    { name = "shelter-core" },
+    { name = "shelter-media" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "shelter" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "pydantic", specifier = ">=2.9" },
+    { name = "shelter-core", editable = "core" },
+    { name = "shelter-media", editable = "interfaces/media" },
 ]
 
 [package.metadata.requires-dev]

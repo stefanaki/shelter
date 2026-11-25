@@ -1,0 +1,17 @@
+import type { PluginUi } from "@shelter/sdk";
+import { BluetoothIcon, SpeakerHifiIcon } from "@phosphor-icons/react";
+import { BluetoothPage } from "./BluetoothPage";
+import { OutputCard, OutputDetail } from "./OutputCard";
+
+export default {
+  entities: {
+    "pipewire.output": {
+      sizes: { min: [2, 2], default: [4, 2], max: [4, 3] },
+      icon: () => SpeakerHifiIcon,
+      card: OutputCard,
+      detail: OutputDetail,
+    },
+    "pipewire.bluetooth": { icon: () => BluetoothIcon },
+  },
+  pages: [{ id: "bluetooth", view: BluetoothPage }],
+} satisfies PluginUi;

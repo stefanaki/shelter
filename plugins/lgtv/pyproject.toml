@@ -1,0 +1,28 @@
+[project]
+name = "shelter-lgtv"
+version = "0.1.0"
+description = "Shelter plugin: LG webOS TVs over the LAN (aiowebostv)"
+requires-python = ">=3.12"
+dependencies = [
+    "aiowebostv>=1.1.0",
+    "httpx>=0.27",
+    "pydantic>=2.9",
+    "shelter-core",
+    "shelter-media",
+]
+
+[project.entry-points."shelter.plugins"]
+lgtv = "shelter_lgtv"
+
+[dependency-groups]
+# The tests run the connection in a real hub.
+dev = ["shelter"]
+
+[tool.uv.sources]
+shelter-core = { workspace = true }
+shelter-media = { workspace = true }
+shelter = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"

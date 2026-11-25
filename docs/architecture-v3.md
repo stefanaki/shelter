@@ -464,7 +464,8 @@ plugins/<p>/
 ```
 
 - `<p>` is the plugin id (`Plugin("tapo", …)`): the hub and the shell's dev server find a
-  plugin's UI by its folder.
+  plugin's UI by its folder. The media plugin's module is `shelter_media_plugin` (package
+  `shelter-media-plugin`), since `shelter_media` is the interface package.
 - `entities.py` becomes a package `entities/`, one module per type, at about 300 lines. A
   plugin without entities, such as the agent, has no `entities.py`.
 - A plugin with no settings still has `settings.py`, with an empty model.
@@ -696,11 +697,13 @@ connection's (V10); v2's `[agent] enabled` is the connection's own enabled state
 - **The engine.** A `Feed` goes through go2rtc (`self.processes`), and the player gets a
   live stream under the plugin's routes. The engine starts with the first feed. It calls
   `streaming(status)` on the source as viewers come and go.
-- **The byte proxy.** Routes `image/…`, `stream/…` and `live/…`. A live picture keeps
-  v2's three transports and their order in the browser (WebRTC, then MSE, then MJPEG), and
-  the snapshot; the TV app uses MSE. Each route checks that the caller may see the source,
-  then calls `image` or `relay` on it, or the engine. The image cache and the header and
-  type filters are v2's.
+- **The byte proxy.** Routes `image/<library>/<ref>?w=<width>`, `stream/<source>/<path>`
+  and `live/…`, for guests too. A live picture keeps v2's three transports and their order
+  in the browser (WebRTC, then MSE, then MJPEG), and the snapshot; the TV app uses MSE.
+  Each route checks that the caller may see the source, then calls `image` or `relay` on
+  it, or the engine. The image cache and the header and type filters are v2's. A guest
+  sees a source that `hub.entities` lists for guests, and gets `NotFound` for any other,
+  also while its connection is down.
 
 ### 7.3 Automations (v2 §6.1)
 
@@ -710,7 +713,8 @@ automations and runs in its store. New: an **event trigger** (entity, event type
 field matches). The location for sun times is its connection's setting.
 
 - A step is a `Call` (`{target, op, args}`) or a wait (`{delay}`). A step may not be a
-  `confirm` operation (it would run with no person to ask) or a `setup` one (§4.3).
+  `confirm` operation (it would run with no person to ask), a `setup` one (§4.3), or one
+  that forms do not offer (`ui=False`, such as `agent.forget`).
 - An event trigger is `{kind: event, entity, event, match}`: `event` is the event's type
   id, and `match` maps a field of the event, or a dotted path into it, to the value it must
   have. A step's string argument may say `{event.<path>}`, as it says `{old.<path>}` and
@@ -858,6 +862,7 @@ None is a function a person, the agent or a plugin uses; no function is dropped.
 | Cameras: live view, snapshot, on a TV, viewer state | `StreamSource` with a `Feed`; the media plugin's engine |
 | A player's spectrum | Spotify's channel with `Topics`; unchanged |
 | TV power, apps, remote, toast; audio outputs | `Tv`, `AudioOutput` in `shelter-media` |
+| Developer Mode renewal | lgtv's daily job and its setup action; no automation step, since the job renews daily |
 | Automations, scenes, triggers, conditions, references, runs, the editor | The automations plugin, plus event triggers |
 | Web Push | The notify plugin |
 | Spotify login | A setup action |
