@@ -20,6 +20,8 @@ holds. The paths are the defaults: `~/.config/shelter/config.toml` and
 v2 keeps running while you rehearse. The rehearsal does not start a hub: a second hub would
 reach the home's devices and run the automations beside v2's.
 
+Run the rehearsal's steps in one shell: they share `umask` and `$rehearsal`.
+
 1. Copy the home into a private folder. The hub machine has no `sqlite3` program, so
    Python copies the database through SQLite's online backup, read-only, while v2 runs:
 
@@ -33,8 +35,9 @@ reach the home's devices and run the automations beside v2's.
    ```
 
 2. In a v3 checkout, import the copy. `v3` is checked out in a worktree already, so the
-   new one is detached: `git worktree add --detach ../shelter-cutover v3`, then
-   `make install` there:
+   new one is detached. From the hub's checkout:
+   `git worktree add --detach ~/dev/shelter-cutover v3`, then
+   `cd ~/dev/shelter-cutover && make install`, then:
 
    ```sh
    SHELTER_CONFIG_DIR="$rehearsal/config" SHELTER_DATA_DIR="$rehearsal/data" \
@@ -49,16 +52,31 @@ reach the home's devices and run the automations beside v2's.
    - "check": a kept step whose target goes, or a stored connection whose settings v3's
      plugin refuses, or whose plugin is not installed. Fix the step in v2, or note the
      connection to edit in Settings on the day.
-4. `rm -rf "$rehearsal"` and `git worktree remove ../shelter-cutover`.
+4. `rm -rf "$rehearsal"`. Then, from the hub's checkout, not from inside the worktree:
+   `git worktree remove ~/dev/shelter-cutover`.
 
 ## On the day
 
-1. **Back up.** In the hub's checkout, still on v2: `uv run shelter backup`. It writes the
-   database and `config.toml` to `[backup] path`. Copy the new archive out of that folder
-   too, to `~/shelter-before-v3.tar.gz`: the nightly backups prune it. Keep the copy until
-   v3 has run for a week.
-2. **Stop v2.** `systemctl --user stop shelter shelter-backup.timer`. Check that
-   `systemctl --user list-units 'shelter*'` shows none running.
+1. **Stop v2.** The process units (`shelter-streams-go2rtc`, `shelter-spotify-pc`) outlive
+   the hub, so stop them too:
+
+   ```sh
+   systemctl --user stop shelter shelter-backup.timer 'shelter-*.service'
+   systemctl --user list-units --state=active 'shelter*'
+   ```
+
+   The list must be empty.
+2. **Back up.** In the hub's checkout, still on v2, with v2 stopped so that nothing it
+   writes is lost. The archive goes to its own folder, which the nightly backups do not
+   prune:
+
+   ```sh
+   mkdir -m 700 ~/shelter-before-v3
+   uv run shelter backup --to ~/shelter-before-v3
+   ```
+
+   It prints the archive, `~/shelter-before-v3/shelter-<time>.tar.gz`, with `shelter.db`
+   and `config.toml`. Keep it until v3 has run for a week.
 3. **Switch the checkout to v3.** In the hub's checkout: `git switch --detach v3` (`v3` is
    checked out in another worktree; `main` stays v2 until the day is done), then
    `make install`.
@@ -67,10 +85,11 @@ reach the home's devices and run the automations beside v2's.
    automations and their runs, the conversations and facts, and the push subscriptions,
    migrates the database and drops v2's tables. Check its output as in the rehearsal.
    - If it says "nothing was imported", it changed nothing. Start v2 again
-     (`git switch main`, `make install`, `make deploy`), fix the steps it names, and start
-     the day again.
+     (`git switch --detach 8a05c5b`, `make install`, `make deploy`), fix the steps it
+     names, and start the day again.
    - If it fails with "the import failed after it changed", or is stopped and says "the
-     import stopped after it changed", the database is half migrated. Run the restore command it prints, which puts back the copy it made
+     import stopped after it changed", the database is half migrated. Run the restore
+     command it prints, which puts back the copy it made
      (`shelter.db.before-import-<time>` in the data folder), then start v2 again as above.
    - Any other error before that one changed nothing either: fix what it names and run it
      again.
@@ -101,21 +120,37 @@ reach the home's devices and run the automations beside v2's.
 
 ## If it goes wrong
 
-1. `systemctl --user stop shelter shelter-backup.timer`, and check with
-   `systemctl --user list-units 'shelter*'` that nothing runs.
-2. Move the whole data folder aside, so no v3 `shelter.db-wal` or `shelter.db-shm` stays
-   beside the restored database:
-   `mv ~/.local/share/shelter ~/.local/share/shelter-v3-failed`.
-3. Extract the backup into a new, empty data folder:
+1. Stop v3 and its process units (`shelter-media-go2rtc` among them):
 
    ```sh
-   mkdir -m 700 ~/.local/share/shelter
-   tar -xzf ~/shelter-before-v3.tar.gz -C ~/.local/share/shelter
+   systemctl --user stop shelter shelter-backup.timer 'shelter-*.service'
+   systemctl --user list-units --state=active 'shelter*'
    ```
 
-   If the archive has a `config.toml`, move it to `~/.config/shelter/config.toml`. The data
-   folder then holds `shelter.db` alone.
-4. `git switch main`, `make install`, `make deploy`: v2 runs as before.
+   The list must be empty.
+2. Move v3's database files aside, so no v3 `shelter.db-wal` or `shelter.db-shm` stays
+   beside the restored database. The rest of the data folder stays: v2's `[streams]`
+   runs `bin/go2rtc` from it and does not download it again.
+
+   ```sh
+   failed=~/.local/share/shelter-v3-failed
+   mkdir -m 700 "$failed"
+   for name in shelter.db shelter.db-wal shelter.db-shm hub.lock; do
+     if [ -e ~/.local/share/shelter/"$name" ]; then mv ~/.local/share/shelter/"$name" "$failed/"; fi
+   done
+   ```
+
+3. Extract the backup: the database into the data folder, `config.toml` (with v2's
+   sections) into the config folder.
+
+   ```sh
+   archive=$(ls ~/shelter-before-v3/shelter-*.tar.gz)
+   tar -xzf "$archive" -C ~/.local/share/shelter shelter.db
+   tar -xzf "$archive" -C ~/.config/shelter config.toml
+   ```
+
+4. In the hub's checkout: `git switch --detach 8a05c5b` (v2: `main` before the cutover;
+   after "After the day", `main` is v3), `make install`, `make deploy`. v2 runs as before.
 
 ## After the day
 
