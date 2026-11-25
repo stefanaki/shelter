@@ -48,7 +48,7 @@ from shelter_media_plugin.connection import Media, WebRtcAnswer
 from shelter_media_plugin.engine import Engine
 from shelter_media_plugin.go2rtc_config import MJPEG
 from shelter_media_plugin.settings import MediaSettings
-from supervision import Kernel, supervising
+from supervision import Hub, supervising
 from websockets.asyncio.server import ServerConnection, serve
 
 WAIT = 5.0
@@ -287,14 +287,14 @@ def media_on(machine: FakeMachine, engine: Engine | None = None) -> Plugin:
 
 @dataclass(frozen=True, slots=True)
 class Home:
-    kernel: Kernel
+    hub: Hub
     http: httpx.AsyncClient
     go2rtc: FakeGo2rtc
     systemd: FakeSystemd
     machine: FakeMachine
 
     async def get(self, path: str, role: Role = "owner") -> httpx.Response:
-        return await self.http.get(f"/c/media/{path}", headers=await bearer(self.kernel, role))
+        return await self.http.get(f"/c/media/{path}", headers=await bearer(self.hub, role))
 
     async def snapshot(self, source: str = DESK, role: Role = "owner") -> httpx.Response:
         return await self.get(f"live/{source}/snapshot.jpg", role)
@@ -302,7 +302,7 @@ class Home:
     async def webrtc(self, source: str = DESK, role: Role = "owner", offer: str = "v=0 o") -> str:
         """The answer to `offer`, through the operation `media.webrtc`."""
         args: dict[str, JsonValue] = {"source": source, "offer": offer}
-        answer = await self.kernel.call("media", "media.webrtc", args, Caller(role, "phone"))
+        answer = await self.hub.call("media", "media.webrtc", args, Caller(role, "phone"))
         assert isinstance(answer, WebRtcAnswer)
         return answer.sdp
 
@@ -312,11 +312,11 @@ class Home:
         return await self.get(f"live/{source}/mse?codecs={codecs}", role)
 
     def cams(self) -> Cams:
-        return self.kernel.running("cams", Cams)
+        return self.hub.running("cams", Cams)
 
     def told(self, source: str = DESK) -> StreamStatus | None:
         """What the media plugin told the camera last."""
-        cams = self.kernel.supervisor.running("cams")
+        cams = self.hub.supervisor.running("cams")
         if not isinstance(cams, Cams):
             return None
         return cams.camera(source.removeprefix("cams.")).state.live
@@ -353,12 +353,12 @@ async def running(
             [media_on(machine, engine), CAMS, CINEMA, NOTES, *plugins],
             runner=SystemdRunner(systemd, hub="0123abcd"),
             transport=httpx.MockTransport(go2rtc),
-        ) as kernel,
-        http_client(hub_app(kernel)) as http,
+        ) as hub,
+        http_client(hub_app(hub)) as http,
     ):
-        if "media" not in kernel.supervisor.plugins():
-            await kernel.supervisor.add("media", dict(settings or {}), connection="media")
-        yield Home(kernel, http, go2rtc, systemd, machine)
+        if "media" not in hub.supervisor.plugins():
+            await hub.supervisor.add("media", dict(settings or {}), connection="media")
+        yield Home(hub, http, go2rtc, systemd, machine)
 
 
 def go2rtc_at(tmp_path: Path) -> FakeGo2rtc:

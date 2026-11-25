@@ -35,7 +35,7 @@ fmt: ## Format, and fix lint where ruff can
 	uv run --locked ruff format
 	npx prettier --write .
 
-typegen: ## Write the TypeScript types and the forms corpus from the kernel's models
+typegen: ## Write the TypeScript types and the forms corpus from the hub's models
 	uv run --locked -q shelter typegen | node apps/web/scripts/typegen.ts
 
 build: ## Build the shell, the plugin UIs and the TV app for the hub to serve

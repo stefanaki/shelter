@@ -83,7 +83,7 @@ class Steps:
             try:
                 result = await self._hub.call(target, tool.op, args, caller=run.ask.caller)
             except ConfirmationRequired:
-                # The kernel checked the call before it refused it: a person approves only
+                # The hub checked the call before it refused it: a person approves only
                 # a valid call.
                 if not await self._ask(run, step):
                     error = "the person declined this"

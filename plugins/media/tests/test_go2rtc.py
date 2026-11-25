@@ -162,13 +162,13 @@ async def home(
     tmp_path: Path, go2rtc: FakeGo2rtc, systemd: FakeSystemd, machine: FakeMachine
 ) -> AsyncIterator[Home]:
     async with running(tmp_path, go2rtc, systemd, machine) as found:
-        await found.kernel.start("cams", "cams", Cams)
+        await found.hub.start("cams", "cams", Cams)
         await until(lambda: found.synced() == {DESK, DOOR})
         yield found
 
 
 async def health(home: Home) -> tuple[str, str | None]:
-    found = await home.kernel.supervisor.health("media")
+    found = await home.hub.supervisor.health("media")
     return found.level, found.problem
 
 
@@ -194,25 +194,25 @@ async def test_go2rtc_starts_with_the_first_feed(
     tmp_path: Path, go2rtc: FakeGo2rtc, systemd: FakeSystemd, machine: FakeMachine
 ) -> None:
     async with running(tmp_path, go2rtc, systemd, machine) as home:
-        await home.kernel.start("films", "films", Cinema)
-        await home.kernel.until_status("media", "running")
+        await home.hub.start("films", "films", Cinema)
+        await home.hub.until_status("media", "running")
         await asyncio.sleep(0.2)
         # No feed: go2rtc does not run, and the machine's encoders are not tried.
         assert UNIT not in systemd.units
         assert machine.commands == []
 
-        await home.kernel.start("cams", "cams", Cams)
+        await home.hub.start("cams", "cams", Cams)
         await until(lambda: home.synced() == {DESK, DOOR})
 
 
 async def test_go2rtc_restarts_only_when_its_list_changes(home: Home) -> None:
     unit = home.systemd.units[UNIT]
-    await home.kernel.supervisor.set_enabled("cams", False)
+    await home.hub.supervisor.set_enabled("cams", False)
     await until(lambda: home.synced() == set())
     assert home.systemd.units[UNIT] is not unit
     restarted = home.systemd.units[UNIT]
 
-    await home.kernel.supervisor.set_enabled("cams", True)
+    await home.hub.supervisor.set_enabled("cams", True)
     await until(lambda: home.synced() == {DESK, DOOR})
     assert home.systemd.units[UNIT].env == unit.env
     assert home.systemd.units[UNIT] is not restarted
@@ -287,7 +287,7 @@ async def with_mse(
         mse_socket(go2rtc) as (socket, port),
         running(tmp_path, go2rtc, systemd, machine, {"api_port": port}) as home,
     ):
-        await home.kernel.start("cams", "cams", Cams)
+        await home.hub.start("cams", "cams", Cams)
         await until(lambda: home.synced() == {DESK, DOOR})
         yield home, socket
 
@@ -353,9 +353,9 @@ async def test_mse_closes_go2rtcs_socket_when_the_viewer_goes(
 ) -> None:
     async with with_mse(tmp_path, go2rtc, systemd, machine) as (home, socket):
         socket.hold = True
-        owner = await bearer(home.kernel)
+        owner = await bearer(home.hub)
         async with (
-            served(hub_app(home.kernel)) as base,
+            served(hub_app(home.hub)) as base,
             httpx.AsyncClient(base_url=base) as http,
             http.stream(
                 "GET", f"/c/media/live/{DESK}/mse?codecs={CODECS}", headers=owner
@@ -374,14 +374,14 @@ async def test_its_credentials_survive_a_hub_restart(
     tmp_path: Path, go2rtc: FakeGo2rtc, systemd: FakeSystemd, machine: FakeMachine
 ) -> None:
     async with running(tmp_path, go2rtc, systemd, machine) as home:
-        await home.kernel.start("cams", "cams", Cams)
+        await home.hub.start("cams", "cams", Cams)
         await until(lambda: home.synced() == {DESK, DOOR})
         first = go2rtc.config()["api"]
         unit = systemd.units[UNIT]
 
     restart = len(systemd.commands)
     async with running(tmp_path, go2rtc, systemd, machine) as home:
-        await home.kernel.until_status("cams", "running")
+        await home.hub.until_status("cams", "running")
         await until(lambda: ensured(systemd, restart))
         assert (await home.snapshot()).content == JPEG
         assert go2rtc.config()["api"] == first
@@ -400,7 +400,7 @@ async def test_a_missing_program_is_every_streams_error(
 ) -> None:
     machine.programs.discard("ffmpeg")
     async with running(tmp_path, go2rtc, systemd, machine) as home:
-        await home.kernel.start("cams", "cams", Cams)
+        await home.hub.start("cams", "cams", Cams)
         await until(lambda: home.told() is not None and home.live().error == NO_FFMPEG)
         assert await health(home) == ("degraded", NO_FFMPEG)
         assert (await home.snapshot()).status_code == 503
@@ -408,7 +408,7 @@ async def test_a_missing_program_is_every_streams_error(
 
     machine.programs = {"ffmpeg"}
     async with running(tmp_path, go2rtc, systemd, machine) as home:
-        await home.kernel.supervisor.change("media", {"go2rtc": "/opt/go2rtc"})
+        await home.hub.supervisor.change("media", {"go2rtc": "/opt/go2rtc"})
         await until(
             lambda: (
                 home.told() is not None
@@ -423,7 +423,7 @@ async def test_a_unit_this_hub_did_not_start_is_left_alone(
 ) -> None:
     systemd.add(UNIT, "go2rtc of another hub")
     async with running(tmp_path, go2rtc, systemd, machine) as home:
-        await home.kernel.start("cams", "cams", Cams)
+        await home.hub.start("cams", "cams", Cams)
         async with asyncio.timeout(5.0):
             while (found := await health(home))[0] != "degraded":  # noqa: ASYNC110
                 await asyncio.sleep(0.01)

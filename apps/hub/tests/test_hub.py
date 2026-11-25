@@ -124,7 +124,7 @@ async def test_a_failed_background_task_stops_the_server(
             tasks.create_task(run())
             yield
 
-    # No I/O edge makes a kernel task fail: its own errors are caught. This stands for a bug.
+    # No I/O edge makes a hub task fail: its own errors are caught. This stands for a bug.
     monkeypatch.setattr(hub.sessions, "running", failing)
     failures: list[str] = []
 

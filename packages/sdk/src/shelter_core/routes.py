@@ -36,7 +36,7 @@ class PublicRequest:
 
 @dataclass(frozen=True, slots=True)
 class RouteRequest(PublicRequest):
-    """A GET of a connection's route by a paired client, whose role the kernel checked."""
+    """A GET of a connection's route by a paired client, whose role the hub checked."""
 
     caller: Caller
 

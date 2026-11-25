@@ -1,4 +1,4 @@
-"""The kernel's own operations (§5.3): `connections.*`, `clients.*` and `pairing.*`. They are
+"""The hub's own operations (§5.3): `connections.*`, `clients.*` and `pairing.*`. They are
 owner-only, no agent tools, and their target is their namespace."""
 
 from collections.abc import Mapping
@@ -24,13 +24,13 @@ def add_admin_operations(
     supervisor: Supervisor, view: View, clients: PairedClients, pairing: Pairing
 ) -> None:
     operations = supervisor.operations
-    operations.add_kernel("connections", ConnectionOps(supervisor, view))
-    operations.add_kernel("clients", ClientOps(clients))
-    operations.add_kernel("pairing", PairingOps(pairing))
+    operations.add_hub("connections", ConnectionOps(supervisor, view))
+    operations.add_hub("clients", ClientOps(clients))
+    operations.add_hub("pairing", PairingOps(pairing))
 
 
 def admin_operation_specs() -> dict[str, OperationSpec]:
-    """The kernel's operations by id, read from their classes: no hub runs them."""
+    """The hub's operations by id, read from their classes: no hub runs them."""
     specs: dict[str, OperationSpec] = {}
     for namespace, handlers in _HANDLERS.items():
         specs |= connection_operations(handlers, namespace)

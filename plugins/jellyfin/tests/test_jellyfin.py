@@ -1080,8 +1080,8 @@ async def test_the_library_page_reaches_a_guest_with_the_library(
         locate_ui=at(ui, "jellyfin"),
         transport=httpx.MockTransport(server),
     ) as live:
-        await live.kernel.supervisor.add("jellyfin", SETTINGS)
-        await started(live.kernel, "jellyfin")
+        await live.hub.supervisor.add("jellyfin", SETTINGS)
+        await started(live.hub, "jellyfin")
         ws, sync, _ = await synced(live, "guest")
         async with ws:
             (jellyfin,) = [c for c in sync["connections"] if c["id"] == "jellyfin"]

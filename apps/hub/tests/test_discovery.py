@@ -80,7 +80,7 @@ def test_a_second_plugin_with_the_same_id_is_skipped(caplog: pytest.LogCaptureFi
     assert "hello_again" in caplog.text
 
 
-def test_a_plugin_with_a_kernel_namespace_as_its_id_is_skipped(
+def test_a_plugin_with_a_hub_namespace_as_its_id_is_skipped(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     clients = Plugin("clients", "Clients", Hello, types=[Lamp])

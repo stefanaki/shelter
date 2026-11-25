@@ -17,7 +17,7 @@ from shelter_automation.connection import Automations
 from shelter_automation.entities import Automation, AutomationState
 from shelter_automation.runs import Run
 from shelter_core import Caller, Plugin
-from supervision import OWNER, Kernel, supervising
+from supervision import OWNER, Hub, supervising
 
 WAIT = 2.0
 # Checks that a result is a list of runs and types it so.
@@ -66,7 +66,7 @@ async def until(check: Callable[[], bool]) -> None:
 
 @dataclass(frozen=True, slots=True)
 class Home:
-    kernel: Kernel
+    hub: Hub
     clock: Clock
 
     async def save(self, **args: Any) -> str:
@@ -75,7 +75,7 @@ class Home:
         return saved
 
     async def run(self, automation: str, caller: Caller = OWNER) -> Run:
-        done = await self.kernel.call(automation, "automation.automation.run", {}, caller)
+        done = await self.hub.call(automation, "automation.automation.run", {}, caller)
         assert isinstance(done, Run)
         return done
 
@@ -90,24 +90,24 @@ class Home:
 
     async def call(self, target: str, op: str, **args: JsonValue) -> object:
         """As an owner who confirmed it."""
-        return await self.kernel.call(target, op, args, confirmed=True)
+        return await self.hub.call(target, op, args, confirmed=True)
 
     def value(self, entity: str) -> AutomationState:
-        state = self.kernel.registry.state(entity)
+        state = self.hub.registry.state(entity)
         assert state is not None
         assert isinstance(state.value, AutomationState)
         return state.value
 
     def note(self, entity: str) -> str:
-        state = self.kernel.registry.state(entity)
+        state = self.hub.registry.state(entity)
         assert state is not None
         assert isinstance(state.value, NoteState)
         return state.value.text
 
     async def set_enabled(self, connection: str, enabled: bool) -> None:
-        await self.kernel.supervisor.set_enabled(connection, enabled)
+        await self.hub.supervisor.set_enabled(connection, enabled)
         status: RunStatus = "running" if enabled else "stopped"
-        await self.kernel.until_status(connection, status)
+        await self.hub.until_status(connection, status)
 
     async def causes(self, automation: str, expected: int) -> list[str]:
         """The causes of its recorded runs, oldest first, once `expected` are recorded and any
@@ -142,10 +142,10 @@ async def serve(
     connections' HTTP goes to `transport`."""
     clock = clock or Clock()
     plugin = automations(clock, tz=tz, run_seconds=run_seconds)
-    async with supervising(tmp_path, [NOTES, plugin, *plugins], transport=transport) as kernel:
-        kept = {connection.id for connection in await kernel.supervisor.list()}
+    async with supervising(tmp_path, [NOTES, plugin, *plugins], transport=transport) as hub:
+        kept = {connection.id for connection in await hub.supervisor.list()}
         for connection, connection_settings in (("notes", {}), ("automation", settings)):
             if connection not in kept:
-                await kernel.supervisor.add(connection, connection_settings)
-            await kernel.until_status(connection, "running")
-        yield Home(kernel, clock)
+                await hub.supervisor.add(connection, connection_settings)
+            await hub.until_status(connection, "running")
+        yield Home(hub, clock)

@@ -28,23 +28,23 @@ class Hub:
     model: Scripted
 
     def value(self, entity: str) -> State | None:
-        state = self.running.kernel.registry.state(entity)
+        state = self.running.hub.registry.state(entity)
         return None if state is None else state.value
 
     @property
     def assistant(self) -> Assistant:
-        return self.running.kernel.running("agent", Assistant)
+        return self.running.hub.running("agent", Assistant)
 
 
 @asynccontextmanager
 async def open_hub(tmp_path: Path, **settings: JsonValue) -> AsyncGenerator[Hub]:
     model = Scripted()
     async with serve(tmp_path, [NOTES, HOME, scripted(model)]) as running:
-        kernel = running.kernel
-        await kernel.supervisor.add("home", {})
-        await kernel.supervisor.add("agent", settings)
+        hub = running.hub
+        await hub.supervisor.add("home", {})
+        await hub.supervisor.add("agent", settings)
         for connection in ("home", "agent"):
-            await kernel.until_status(connection, "running")
+            await hub.until_status(connection, "running")
         yield Hub(running, model)
 
 
@@ -132,13 +132,13 @@ async def test_an_owner_approves_a_step_that_asks_first(hub: Hub) -> None:
             "home.reboot",
             {"light": "home.living"},
         )
-        assert hub.running.kernel.running("home", Home).reboots == 0
+        assert hub.running.hub.running("home", Home).reboots == 0
 
         await answer(ws, confirm, approve=True)
         done = (await notices(ws, "done"))[-1]
 
         assert done["outcome"] == "ok"
-        assert hub.running.kernel.running("home", Home).reboots == 1
+        assert hub.running.hub.running("home", Home).reboots == 1
 
 
 async def test_an_owner_declines_a_step_that_asks_first(hub: Hub) -> None:
@@ -153,7 +153,7 @@ async def test_an_owner_declines_a_step_that_asks_first(hub: Hub) -> None:
         done = (await notices(ws, "done"))[-1]
 
         assert done["outcome"] == "ok"
-        assert hub.running.kernel.running("home", Home).reboots == 0
+        assert hub.running.hub.running("home", Home).reboots == 0
         (saved,) = (await result(ws, 1, "agent.conversation", id=session))["runs"]
         assert [s["status"] for s in saved["steps"]] == ["denied"]
 
@@ -175,7 +175,7 @@ async def test_an_owner_cancels_a_run_and_asks_one_at_a_time(hub: Hub) -> None:
         done = (await notices(ws, "done", run=confirm["run"]))[-1]
 
         assert done["outcome"] == "cancelled"
-        assert hub.running.kernel.running("home", Home).reboots == 0
+        assert hub.running.hub.running("home", Home).reboots == 0
         (saved,) = (await result(ws, 1, "agent.conversation", id=session))["runs"]
         assert (saved["id"], saved["outcome"]) == (confirm["run"], "cancelled")
 
@@ -274,8 +274,8 @@ async def test_a_guest_asks_once_owners_let_guests_in(tmp_path: Path) -> None:
 
 async def test_a_guest_asking_while_the_agent_is_off_gets_no_channel(tmp_path: Path) -> None:
     async with open_hub(tmp_path, guests=True) as hub:
-        await hub.running.kernel.supervisor.set_enabled("agent", False)
-        await hub.running.kernel.until_status("agent", "stopped")
+        await hub.running.hub.supervisor.set_enabled("agent", False)
+        await hub.running.hub.until_status("agent", "stopped")
         ws = await hub.running.connect(await hub.running.token("guest"))
         owner = await hub.running.connect(await hub.running.token())
         async with ws, owner:
@@ -311,7 +311,7 @@ async def test_a_bad_answer_to_a_confirmation_declines_it(hub: Hub) -> None:
         )
         await notices(ws, "done")
 
-        assert hub.running.kernel.running("home", Home).reboots == 0
+        assert hub.running.hub.running("home", Home).reboots == 0
 
 
 async def test_a_conversation_is_not_deleted_while_its_client_has_a_run(hub: Hub) -> None:

@@ -1,5 +1,5 @@
 // Writes the files from `shelter typegen` (on stdin: {"files": {path: content}, "plugins":
-// {id: content}}), one per path: a JSON Schema becomes TypeScript (the kernel's wire models into
+// {id: content}}), one per path: a JSON Schema becomes TypeScript (the hub's wire models into
 // packages/ui/src/wire.gen.ts, each UI package's state types and operations into its src/types.gen.ts,
 // and the types of each plugin the shell calls into src/core/<id>.gen.ts), and a `.json`
 // path's value is written as it is (the SDK's corpus of forms). Paths are relative to the

@@ -36,7 +36,7 @@ class OperationSpec:
 
     `target`: the entity class whose operation it is; `None` for a connection's. `args`: the
     argument model, where a parameter typed as an entity class (`entities`) is the entity's
-    id. `caller`: the parameter typed `Caller`, which the kernel passes and no call sends;
+    id. `caller`: the parameter typed `Caller`, which the hub passes and no call sends;
     it is in neither `params` nor `args`. `one_of` and `within`: the parameters that a
     target's state limits.
     """

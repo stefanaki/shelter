@@ -42,7 +42,7 @@ from shelter_media import (
 from shelter_media_plugin import PLUGIN
 from shelter_media_plugin.connection import Media
 from shelter_media_plugin.images import ImageCache, image_width
-from supervision import GUEST, Kernel, supervising
+from supervision import GUEST, Hub, supervising
 
 
 class Fetches:
@@ -129,28 +129,28 @@ NOTES = Plugin("notes", "Notes", Notes, types=[Note])
 
 
 @dataclass(frozen=True, slots=True)
-class Hub:
-    kernel: Kernel
+class Site:
+    hub: Hub
     http: httpx.AsyncClient
 
     async def get(self, path: str, role: Role = "owner") -> httpx.Response:
-        return await self.http.get(f"/c/media/{path}", headers=await bearer(self.kernel, role))
+        return await self.http.get(f"/c/media/{path}", headers=await bearer(self.hub, role))
 
 
 @pytest.fixture
-async def hub(tmp_path: Path) -> AsyncIterator[Hub]:
+async def site(tmp_path: Path) -> AsyncIterator[Site]:
     Fetches.count = 0
     Gallery.failing = False
-    async with supervising(tmp_path, [PLUGIN, GALLERY, NOTES]) as kernel:
-        await kernel.start("media", "media", Media)
-        await kernel.start("pictures", "pictures", Gallery)
-        await kernel.start("notes", "notes", Notes)
-        async with http_client(hub_app(kernel)) as http:
-            yield Hub(kernel, http)
+    async with supervising(tmp_path, [PLUGIN, GALLERY, NOTES]) as hub:
+        await hub.start("media", "media", Media)
+        await hub.start("pictures", "pictures", Gallery)
+        await hub.start("notes", "notes", Notes)
+        async with http_client(hub_app(hub)) as http:
+            yield Site(hub, http)
 
 
-async def test_a_library_s_artwork_is_served_as_an_image(hub: Hub) -> None:
-    response = await hub.get("image/pictures.shared/a1/Primary/f0?w=300")
+async def test_a_library_s_artwork_is_served_as_an_image(site: Site) -> None:
+    response = await site.get("image/pictures.shared/a1/Primary/f0?w=300")
 
     assert response.status_code == 200
     assert response.headers["content-type"] == "image/jpeg"
@@ -160,43 +160,43 @@ async def test_a_library_s_artwork_is_served_as_an_image(hub: Hub) -> None:
     assert response.content == b"shared:a1/Primary/f0@320#1"
 
 
-async def test_artwork_is_fetched_from_the_library_once(hub: Hub) -> None:
-    first = await hub.get("image/pictures.shared/a1?w=300")
-    again = await hub.get("image/pictures.shared/a1?w=320", "guest")
-    other = await hub.get("image/pictures.shared/a1?w=640")
+async def test_artwork_is_fetched_from_the_library_once(site: Site) -> None:
+    first = await site.get("image/pictures.shared/a1?w=300")
+    again = await site.get("image/pictures.shared/a1?w=320", "guest")
+    other = await site.get("image/pictures.shared/a1?w=640")
 
     assert first.content == again.content == b"shared:a1@320#1"
     assert other.content == b"shared:a1@640#2"
 
 
-async def test_a_type_that_is_not_an_image_is_refused(hub: Hub) -> None:
-    response = await hub.get("image/pictures.shared/svg/1")
+async def test_a_type_that_is_not_an_image_is_refused(site: Site) -> None:
+    response = await site.get("image/pictures.shared/svg/1")
 
     assert response.status_code == 502
     assert "image/svg+xml" in response.json()["detail"]
 
 
-async def test_the_library_s_errors_reach_the_client(hub: Hub) -> None:
-    gone = await hub.get("image/pictures.shared/gone/1")
-    broken = await hub.get("image/pictures.shared/broken/1")
+async def test_the_library_s_errors_reach_the_client(site: Site) -> None:
+    gone = await site.get("image/pictures.shared/gone/1")
+    broken = await site.get("image/pictures.shared/broken/1")
 
     assert gone.status_code == 404
     assert broken.status_code == 502
     assert "the server hung up" in broken.json()["detail"]
 
 
-async def test_a_visible_library_s_own_unavailability_reaches_a_guest(hub: Hub) -> None:
-    response = await hub.get("image/pictures.shared/busy/1", "guest")
+async def test_a_visible_library_s_own_unavailability_reaches_a_guest(site: Site) -> None:
+    response = await site.get("image/pictures.shared/busy/1", "guest")
 
     assert response.status_code == 503
     assert "the server is starting" in response.json()["detail"]
 
 
-async def test_a_guest_gets_only_the_artwork_of_libraries_it_may_see(hub: Hub) -> None:
-    shown = await hub.get("image/pictures.private/a1")
-    hidden = await hub.get("image/pictures.private/a1", "guest")
-    await hub.kernel.supervisor.set_enabled("pictures", False)
-    stopped = await hub.get("image/pictures.shared/a1", "guest")
+async def test_a_guest_gets_only_the_artwork_of_libraries_it_may_see(site: Site) -> None:
+    shown = await site.get("image/pictures.private/a1")
+    hidden = await site.get("image/pictures.private/a1", "guest")
+    await site.hub.supervisor.set_enabled("pictures", False)
+    stopped = await site.get("image/pictures.shared/a1", "guest")
 
     assert shown.status_code == 200
     # Cached by now, and still not for a guest.
@@ -205,22 +205,22 @@ async def test_a_guest_gets_only_the_artwork_of_libraries_it_may_see(hub: Hub) -
     assert stopped.status_code == 404
 
 
-async def test_the_owner_s_override_decides_what_a_guest_sees(hub: Hub) -> None:
-    await hub.kernel.supervisor.set_guests("pictures.private", True)
+async def test_the_owner_s_override_decides_what_a_guest_sees(site: Site) -> None:
+    await site.hub.supervisor.set_guests("pictures.private", True)
 
-    response = await hub.get("image/pictures.private/a1", "guest")
+    response = await site.get("image/pictures.private/a1", "guest")
 
     assert response.status_code == 200
 
 
-async def test_a_guest_does_not_get_the_artwork_of_a_crashed_library(hub: Hub) -> None:
-    await hub.get("image/pictures.shared/a1")
+async def test_a_guest_does_not_get_the_artwork_of_a_crashed_library(site: Site) -> None:
+    await site.get("image/pictures.shared/a1")
     Gallery.failing = True
-    await hub.kernel.call("pictures", "pictures.crash")
-    await hub.kernel.until_status("pictures", "error")
+    await site.hub.call("pictures", "pictures.crash")
+    await site.hub.until_status("pictures", "error")
 
-    guest = await hub.get("image/pictures.shared/a1", "guest")
-    owner = await hub.get("image/pictures.shared/a1")
+    guest = await site.get("image/pictures.shared/a1", "guest")
+    owner = await site.get("image/pictures.shared/a1")
 
     assert guest.status_code == 404
     assert owner.status_code == 503
@@ -230,39 +230,39 @@ async def test_a_guest_does_not_get_the_artwork_of_a_crashed_library(hub: Hub) -
     "path",
     ["image/nowhere.library/a1", "image/pictures.attic/a1", "image/notes.shopping/a1"],
 )
-async def test_only_a_library_has_artwork(hub: Hub, path: str) -> None:
-    assert (await hub.get(path)).status_code == 404
-    assert (await hub.get(path, "guest")).status_code == 404
+async def test_only_a_library_has_artwork(site: Site, path: str) -> None:
+    assert (await site.get(path)).status_code == 404
+    assert (await site.get(path, "guest")).status_code == 404
 
 
-async def test_a_stopped_library_has_no_artwork(hub: Hub) -> None:
-    await hub.get("image/pictures.shared/a1")
-    await hub.kernel.supervisor.set_enabled("pictures", False)
+async def test_a_stopped_library_has_no_artwork(site: Site) -> None:
+    await site.get("image/pictures.shared/a1")
+    await site.hub.supervisor.set_enabled("pictures", False)
 
-    response = await hub.get("image/pictures.shared/a1")
+    response = await site.get("image/pictures.shared/a1")
 
     assert response.status_code == 503
 
 
-async def test_artwork_needs_a_paired_client(hub: Hub) -> None:
-    response = await hub.http.get("/c/media/image/pictures.shared/a1")
+async def test_artwork_needs_a_paired_client(site: Site) -> None:
+    response = await site.http.get("/c/media/image/pictures.shared/a1")
 
     assert response.status_code == 401
     assert Fetches.count == 0
 
 
-async def test_a_width_out_of_range_is_refused(hub: Hub) -> None:
+async def test_a_width_out_of_range_is_refused(site: Site) -> None:
     for width in ("0", "15", "4097", "100000", "wide", "-1"):
-        response = await hub.get(f"image/pictures.shared/a1?w={width}")
+        response = await site.get(f"image/pictures.shared/a1?w={width}")
         assert response.status_code == 400, width
     assert Fetches.count == 0
 
 
-async def test_a_guest_reads_a_library_s_detail_and_home(hub: Hub) -> None:
-    detail = await hub.kernel.call(
+async def test_a_guest_reads_a_library_s_detail_and_home(site: Site) -> None:
+    detail = await site.hub.call(
         "pictures.shared", "media.library.detail", {"item": "pictures.shared:p1"}, GUEST
     )
-    home = await hub.kernel.call("pictures.shared", "media.library.home", caller=GUEST)
+    home = await site.hub.call("pictures.shared", "media.library.home", caller=GUEST)
 
     assert isinstance(detail, MediaDetail)
     assert detail.item.backdrop == "p1"
@@ -270,7 +270,7 @@ async def test_a_guest_reads_a_library_s_detail_and_home(hub: Hub) -> None:
     latest = (picture("pictures.shared", "p1"), picture("pictures.shared", "p2"))
     assert home == (MediaSection(id="latest", title="Latest", items=latest),)
     with pytest.raises(PermissionDenied):
-        await hub.kernel.call("pictures.private", "media.library.home", caller=GUEST)
+        await site.hub.call("pictures.private", "media.library.home", caller=GUEST)
 
 
 def test_widths_round_up_to_a_few_sizes() -> None:
@@ -306,18 +306,18 @@ def test_the_cache_keeps_no_image_over_a_quarter_of_its_limit() -> None:
     assert cache.get(("l", "large", None)) is None
 
 
-async def test_a_second_media_connection_refuses_while_another_runs(hub: Hub) -> None:
+async def test_a_second_media_connection_refuses_while_another_runs(site: Site) -> None:
     # Each would run its own go2rtc on the same ports.
-    supervisor = hub.kernel.supervisor
+    supervisor = site.hub.supervisor
     await supervisor.add("media", {}, connection="media_2")
-    await hub.kernel.until_status("media_2", "error")
+    await site.hub.until_status("media_2", "error")
 
     assert (await supervisor.get("media_2")).problem == (
         "only one media connection can run, and media is on"
     )
-    assert await hub.kernel.status("media") == "running"
+    assert await site.hub.status("media") == "running"
     await supervisor.set_enabled("media", False)
-    await hub.kernel.until_status("media_2", "running")
+    await site.hub.until_status("media_2", "running")
     await supervisor.set_enabled("media", True)
-    await hub.kernel.until_status("media", "error")
-    assert await hub.kernel.status("media_2") == "running"
+    await site.hub.until_status("media", "error")
+    assert await site.hub.status("media_2") == "running"

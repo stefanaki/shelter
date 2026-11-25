@@ -73,7 +73,7 @@ class DoorClients:
 
 
 class DoorCatalog:
-    """`self.hub.catalog`: the operations' catalog, without the kernel's own members."""
+    """`self.hub.catalog`: the operations' catalog, without the hub's own members."""
 
     def __init__(self, catalog: OperationCatalog) -> None:
         self._catalog = catalog

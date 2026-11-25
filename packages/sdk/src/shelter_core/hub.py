@@ -114,7 +114,7 @@ class Catalog(Protocol):
         ...
 
     def operations(self) -> list[OperationSpec]:
-        """Every plugin's operations, sorted by id; the kernel's own are not among them."""
+        """Every plugin's operations, sorted by id; the hub's own are not among them."""
         ...
 
     def spec(self, op: str) -> OperationSpec:

@@ -307,38 +307,38 @@ async def until(check: Callable[[], bool]) -> None:
 
 
 def value(running: Running, entity_id: str = TV) -> PlayerState:
-    state = running.kernel.registry.state(entity_id)
+    state = running.hub.registry.state(entity_id)
     assert state is not None and isinstance(state.value, PlayerState)
     return state.value
 
 
 def status(running: Running, entity_id: str) -> str | None:
-    state = running.kernel.registry.state(entity_id)
+    state = running.hub.registry.state(entity_id)
     return state.status if state else None
 
 
 def telly(running: Running) -> TellyTv:
-    tv = running.kernel.running("telly", Telly).entities["tv"]
+    tv = running.hub.running("telly", Telly).entities["tv"]
     assert isinstance(tv, TellyTv)
     return tv
 
 
 def films(running: Running) -> Films:
-    found = running.kernel.running("library", Cinema).entities["films"]
+    found = running.hub.running("library", Cinema).entities["films"]
     assert isinstance(found, Films)
     return found
 
 
 async def play(running: Running, caller: Caller = GUEST, **args: Any) -> object:
-    return await running.kernel.call(TV, "media.player.play", args, caller)
+    return await running.hub.call(TV, "media.player.play", args, caller)
 
 
 async def run(running: Running, op: str, caller: Caller = GUEST, **args: Any) -> object:
-    return await running.kernel.call(TV, f"media.player.{op}", args, caller)
+    return await running.hub.call(TV, f"media.player.{op}", args, caller)
 
 
 async def run_tv(running: Running, op: str, **args: Any) -> object:
-    return await running.kernel.call("telly.tv", op, args, OWNER)
+    return await running.hub.call("telly.tv", op, args, OWNER)
 
 
 @asynccontextmanager
@@ -350,13 +350,13 @@ async def home_with(
     plugins: Sequence[Plugin] = (),
 ) -> AsyncGenerator[Running]:
     async with serve(tmp_path, [NOTES, MEDIA, TELLY, LIBRARY, *plugins]) as running:
-        kernel = running.kernel
-        await kernel.supervisor.add("media", dict(media or {}), connection="media")
-        await kernel.until_status("media", "running")
-        await kernel.start("library", "library", Cinema)
+        hub = running.hub
+        await hub.supervisor.add("media", dict(media or {}), connection="media")
+        await hub.until_status("media", "running")
+        await hub.start("library", "library", Cinema)
         if tv:
-            await kernel.start("telly", "telly", Telly)
-            await until(lambda: kernel.registry.state(TV) is not None)
+            await hub.start("telly", "telly", Telly)
+            await until(lambda: hub.registry.state(TV) is not None)
         yield running
 
 

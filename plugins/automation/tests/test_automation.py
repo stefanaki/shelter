@@ -88,7 +88,7 @@ async def test_a_scene_is_saved_and_run(home: Home) -> None:
         "notes.note.write notes.diary text=film"
     )
     assert saved.last_run is None
-    info = home.kernel.registry.info(scene)
+    info = home.hub.registry.info(scene)
     assert info is not None and info.guests
 
     done = await home.run(scene)
@@ -106,7 +106,7 @@ async def test_a_scene_is_saved_and_run(home: Home) -> None:
     assert not home.value(scene).enabled
 
     await home.delete(scene)
-    assert home.kernel.registry.state(scene) is None
+    assert home.hub.registry.state(scene) is None
 
 
 async def test_an_automation_is_saved_switched_and_deleted(home: Home) -> None:
@@ -123,7 +123,7 @@ async def test_an_automation_is_saved_switched_and_deleted(home: Home) -> None:
         "weekdays at 07:30 or every day at sunrise -15 min, only if notes.diary text is x: "
         "notes.note.write notes.shopping text=coffee"
     )
-    info = home.kernel.registry.info(morning)
+    info = home.hub.registry.info(morning)
     assert info is not None and not info.guests
 
     await home.enable(morning, False)
@@ -133,12 +133,12 @@ async def test_an_automation_is_saved_switched_and_deleted(home: Home) -> None:
     assert again == morning
     assert home.value(morning).steps == 1
     assert home.value(morning).triggers == 0
-    info = home.kernel.registry.info(morning)
+    info = home.hub.registry.info(morning)
     assert info is not None
     assert (info.name, info.guests) == ("Mornings", True)
 
     await home.delete(morning)
-    assert home.kernel.registry.state(morning) is None
+    assert home.hub.registry.state(morning) is None
     with pytest.raises(NotFound):
         await home.run(morning)
 
@@ -207,21 +207,21 @@ async def test_saving_refuses_what_cannot_run(
     tmp_path: Path, args: dict[str, Any], problem: str
 ) -> None:
     async with serve(tmp_path, plugins=[SAFE], latitude=37.98, longitude=23.73) as home:
-        await home.kernel.supervisor.add("safe", {})
-        await home.kernel.until_status("safe", "running")
+        await home.hub.supervisor.add("safe", {})
+        await home.hub.until_status("safe", "running")
 
         with pytest.raises((InvalidArguments, NotFound), match=problem):
             await home.save(name="Bad", **args)
-        assert home.kernel.registry.state("automation.bad") is None
+        assert home.hub.registry.state("automation.bad") is None
 
 
 async def test_saving_and_deleting_need_a_person(home: Home) -> None:
     with pytest.raises(ConfirmationRequired):
-        await home.kernel.call("automation", "automation.save", {"name": "x", "steps": [DELAY]})
+        await home.hub.call("automation", "automation.save", {"name": "x", "steps": [DELAY]})
     scene = await home.save(name="Kept", steps=[DELAY])
     with pytest.raises(ConfirmationRequired):
-        await home.kernel.call(scene, "automation.automation.delete")
-    assert home.kernel.registry.state(scene) is not None
+        await home.hub.call(scene, "automation.automation.delete")
+    assert home.hub.registry.state(scene) is not None
 
 
 @pytest.mark.parametrize(
@@ -251,7 +251,7 @@ async def test_saving_refuses_a_shape_that_does_not_parse(
 ) -> None:
     with pytest.raises(InvalidArguments, match=problem):
         await home.save(name="Bad", **args)
-    assert home.kernel.registry.state("automation.bad") is None
+    assert home.hub.registry.state("automation.bad") is None
 
 
 async def test_saving_gives_a_step_s_issues_at_its_place(home: Home) -> None:
@@ -337,7 +337,7 @@ async def test_guests_run_scenes_only(home: Home) -> None:
     with pytest.raises(PermissionDenied):
         await home.run(timed, GUEST)
     with pytest.raises(PermissionDenied):
-        await home.kernel.call(timed, "automation.automation.enable", {"enabled": False}, GUEST)
+        await home.hub.call(timed, "automation.automation.enable", {"enabled": False}, GUEST)
 
 
 async def test_runs_older_than_keep_days_are_dropped(home: Home) -> None:
@@ -392,7 +392,7 @@ async def test_runs_left_by_a_deleted_automation_are_not_a_new_one_s(tmp_path: P
             outcome="ok",
             steps=[],
         )
-        runs = home.kernel.store("automation").collection("runs", Run)
+        runs = home.hub.store("automation").collection("runs", Run)
         await runs.put(orphan.id, orphan, group="slow", at=orphan.started_at)
 
         slow = await home.save(name="Slow", steps=[{"delay": 0.01}])

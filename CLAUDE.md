@@ -2,7 +2,7 @@
 
 A self-hosted home hub: plugins bring devices, media and data sources; a web shell and a webOS
 app use them; an agent has the same abilities. `docs/architecture.md` is the contract: the
-SDK, the kernel, the interface packages and decisions V1–V18. `docs/ui.md` is the same for
+SDK, the hub, the interface packages and decisions V1–V18. `docs/ui.md` is the same for
 the shell, the SDK and the plugin UIs. `docs/plan.md` is the build order, one slice at a time.
 
 ## Working here
@@ -39,7 +39,7 @@ the reviewer checks them.
   `Any`.
 - TypeScript, JavaScript, CSS, JSON and HTML: Prettier with its defaults. `make fmt`
   formats them; `make check` checks them.
-- Dependencies point one way (architecture §3): plugins → interfaces → core, the kernel →
+- Dependencies point one way (architecture §3): plugins → interfaces → core, the hub →
   core, nothing → a plugin; `@shelter/sdk` never imports `@shelter/media`.
   `scripts/check_layers.py` enforces it in `make check`.
 - Dependencies arrive through constructors. Module state is constants only.
@@ -48,7 +48,7 @@ the reviewer checks them.
 - Data that crosses a boundary (settings, state, wire, DB JSON) is a pydantic model. Internal
   records are `@dataclass(frozen=True, slots=True)`. Seams (engine, LLM, process runner) are
   `Protocol`s.
-- Errors come from the one hierarchy in `shelter-core`; the kernel maps them to wire codes in
+- Errors come from the one hierarchy in `shelter-core`; the hub maps them to wire codes in
   one place.
 - One module, one job; about 300 lines is the point to split.
 - Tests exercise behaviour through public interfaces. Doubles sit at I/O edges (HTTP, devices,
@@ -68,8 +68,8 @@ commented-out code. Public API docs where the language or repo expects them.
 
 ## Commits
 
-- Conventional Commits. The scope is the package or plugin: `core`, `kernel`, `media`, `web`,
-  `sdk`, `tapo`, `docs`… Example: `feat(kernel): supervise connections with backoff`.
+- Conventional Commits. The scope is the package or plugin: `core`, `hub`, `media`, `web`,
+  `sdk`, `tapo`, `docs`… Example: `feat(hub): supervise connections with backoff`.
 - Split by feature, then by logical change if that helps review. Every commit builds.
 - No attribution (`Co-Authored-By`, "Generated with …") in commits or PRs.
 - `.githooks/commit-msg` checks the format; `make install` points git at it.

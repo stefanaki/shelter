@@ -16,7 +16,7 @@ class StepOperation(BaseModel):
 
 
 def refusal(spec: OperationSpec) -> str | None:
-    """Why `spec` cannot be a step, or None. The kernel's own operations are not in the
+    """Why `spec` cannot be a step, or None. The hub's own operations are not in the
     catalog, so saving finds no such operation for one."""
     if spec.meta.confirm:
         return "it asks a person first, so it cannot run alone"

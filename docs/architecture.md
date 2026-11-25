@@ -2,7 +2,7 @@
 
 Status: agreed with the owner, from the design sessions of 2026-11-23 and 24, and built: v3
 runs on the home since 2026-11-25. v3 cleans up v2: fewer concepts, one way to do each thing, and a
-kernel that no plugin has to change. No function of v2 is dropped; §12 lists where each one
+hub that no plugin has to change. No function of v2 is dropped; §12 lists where each one
 goes. §13 lists what is still open. The build order is `docs/plan.md`. v2's documents, cited
 here as "v2 §n", are `docs/architecture.md`, `docs/ui.md` and `docs/plan.md` at commit
 `8a05c5b` (`git show 8a05c5b:docs/architecture.md`).
@@ -13,7 +13,7 @@ here as "v2 §n", are `docs/architecture.md`, `docs/ui.md` and `docs/plan.md` at
 
 v2 works and runs the home. It is still more complex than it needs to be:
 
-- **The kernel knows domains.** Media, video and OAuth each have a kernel module and an HTTP
+- **The hub knows domains.** Media, video and OAuth each have a hub module and an HTTP
   module. The plugin-facing `Hub` protocol in core has `stream()` and `progress()`.
 - **A shared type must live in core.** A plugin may import only `shelter-core` (D5), so
   `media`, `tv`, `audio`, `video` and `automation` are in it. A new shared concept, or a
@@ -21,7 +21,7 @@ v2 works and runs the home. It is still more complex than it needs to be:
 - **There are eight ways into a plugin**: lifecycle, operations, hub-only contract methods,
   the OAuth methods, channel handlers, route handlers, `suggestions`, `capture`.
 - **Plugins have no single way to call each other**: `hub.run` with a string and a dict,
-  hub-only methods that the kernel routes by hand, state listeners, the video registry.
+  hub-only methods that the hub routes by hand, state listeners, the video registry.
 - **"One model for plugins and built-ins" leaks.** Shipped plugins get the database through
   an `isinstance` check, routes only when `single`, and settings from another file.
 - **Contracts are heavy**: multiple inheritance on the connection, checks when the class is
@@ -35,24 +35,24 @@ v3 adds the primitives and removes the doors.
 
 | # | Decision |
 |---|---|
-| V1 | **Two layers.** The kernel gives primitives and knows no domain. Everything else is a plugin: agent, media, automations and notify as much as Tapo. A new plugin or shared interface changes no line of the kernel. |
-| V2 | **Every plugin uses the public SDK only.** None has private access to the kernel. If the agent or the media plugin cannot be written with the SDK, the SDK is incomplete. |
+| V1 | **Two layers.** The hub gives primitives and knows no domain. Everything else is a plugin: agent, media, automations and notify as much as Tapo. A new plugin or shared interface changes no line of the hub. |
+| V2 | **Every plugin uses the public SDK only.** None has private access to the hub. If the agent or the media plugin cannot be written with the SDK, the SDK is incomplete. |
 | V3 | **An entity is an object**: typed state, operations, events. Operations are its methods. |
 | V4 | **An interface is an abstract entity class in an interface package**, not in core. A plugin imports core and interface packages, never another plugin. |
 | V5 | **Device facts are state.** `capabilities`, `options` and `ranges` go away. A field that is `None` means the device lacks it. |
-| V6 | **A connection may have operations too**, for what belongs to no entity. A call's target is an entity id or a connection id; a kernel operation's target is its namespace (`pairing`, `connections`, `clients`). |
+| V6 | **A connection may have operations too**, for what belongs to no entity. A call's target is an entity id or a connection id; a hub operation's target is its namespace (`pairing`, `connections`, `clients`). |
 | V7 | **Plugins call each other through typed proxies.** `@action` and `@query` only decide what clients and the agent may call. |
 | V8 | **Entities emit typed events.** Replaces v2's D11. |
 | V9 | **One store.** Key-value, and collections of typed records. No plugin tables, SQL or migrations. |
 | V10 | **Every connection's settings are in the DB.** `config.toml` keeps machine settings only. |
-| V11 | **Setup actions replace kernel OAuth.** A connection marks an operation `setup`; the Connections screen shows it as a button. |
-| V12 | **A connection serves bytes through routes** it registers, under one kernel path. Replaces the media, video, OAuth and plugin HTTP modules. |
+| V11 | **Setup actions replace hub OAuth.** A connection marks an operation `setup`; the Connections screen shows it as a button. |
+| V12 | **A connection serves bytes through routes** it registers, under one hub path. Replaces the media, video, OAuth and plugin HTTP modules. |
 | V13 | **No camera type.** Anything a player can play from is a `StreamSource`. A `Stream` is a `UrlStream` (playable as it is) or a `Feed` (raw, the media plugin encodes it). One `play` for both. |
 | V14 | **No always-on plugins.** The owner adds a connection of agent, media, automations or notify as of any plugin, and may disable or remove it. `Plugin` has no `single` flag. The shell shows chat and the player while a connection of that plugin runs. |
 | V15 | **Plugin UIs stay runtime bundles.** They register per entity type and declare their own pages. An entity without a card of its own type gets its interface's card. |
 | V16 | **`@shelter/sdk` holds no domain components.** Media ones move to `@shelter/media`. The shell keeps chat and the player. |
 | V17 | **Calls from the UI are typed.** Typegen writes operations as well as state. |
-| V18 | **Rewrite core and the kernel; port the rest.** Leaf code moves unchanged. The `connections` and `clients` tables are kept, so nothing is set up or paired again. |
+| V18 | **Rewrite core and the hub; port the rest.** Leaf code moves unchanged. The `connections` and `clients` tables are kept, so nothing is set up or paired again. |
 
 Kept from v2 without change: in-process trusted Python plugins (D2), many connections per
 plugin (D3), the uv workspace (D5 for plugins), no fakes (D7), guest visibility per entity
@@ -65,7 +65,7 @@ tool from the start (D19), the agent's snapshot and `state` tool (D20).
 ```
  clients: web shell · TV app · CLI (admin socket)
             │  one WebSocket per client (JSON)  ·  HTTP for bytes, pairing, static files
- ┌──────────▼──────────────── kernel ────────────────────────────────────────────┐
+ ┌──────────▼──────────────── hub ───────────────────────────────────────────────┐
  │  Supervisor stored connections → running ones, backoff, health                │
  │  Registry   entities, state, status, events, watchers                         │
  │  Operations one entry point for every operation; the catalog                  │
@@ -82,12 +82,12 @@ tool from the start (D19), the agent's snapshot and `state` tool (D20).
        every plugin imports core + interface packages, nothing else
 ```
 
-"Hub" names the whole running system. "Kernel" names one layer of it.
+"Hub" names the running system and its layer under the plugins, `apps/hub/`.
 
 ### Repo layout
 
 ```
-apps/hub/             shelter: the kernel (§5), the CLI, the DB and its migrations.
+apps/hub/             shelter: the hub (§5), the CLI, the DB and its migrations.
 apps/web/             the shell.
 apps/tv/              the TV app (app/) and the webOS launcher (launcher/), as v2.
 packages/sdk/         shelter-core: the SDK (§4). Depends on pydantic and httpx only.
@@ -105,7 +105,7 @@ scripts/              repo-wide checks: the direction of dependencies below, and
 docs/                 this document, `ui.md`, the plan and its notes.
 ```
 
-Dependencies point one way: `plugins` → `interfaces` → `core`. The kernel depends on core.
+Dependencies point one way: `plugins` → `interfaces` → `core`. The hub depends on core.
 Nothing depends on a plugin. The UI packages follow the same order: `@shelter/sdk` does
 not depend on `@shelter/media`; the shell and the TV app use the SDK and interface UIs,
 never a plugin's UI (it loads at runtime, V15). `scripts/check_layers.py` (in `make check`)
@@ -146,10 +146,10 @@ A `Connection[S]` is one running use of a plugin. Everything it may use is ready
 | `hub` | The rest of the home (§4.4) |
 | `start()`, `stop()`, `health()` | Overridden; as v2. `start` is abstract |
 
-The kernel builds a connection as `Tapo(host)`: `host` is its `ConnectionHost[S]`, the
-protocol for the kernel's side of one connection, and every member reads from it or
+The hub builds a connection as `Tapo(host)`: `host` is its `ConnectionHost[S]`, the
+protocol for the hub's side of one connection, and every member reads from it or
 passes to it. A plugin that overrides `__init__` takes `host` and calls `super()`. The
-kernel builds the connection again for each start.
+hub builds the connection again for each start.
 
 `Settings` and `Secret[T]` are as v2. Settings are stored in the DB for every connection
 (V10); there is no settings migration.
@@ -202,7 +202,7 @@ class Light(Entity[LightState]):               # type id: tapo.light
   (`ReportedStatus`) is `None` until its first state or `offline()`, then `live` or
   `offline`. The last live state is saved and comes back as `restored`, the registry's
   status (`EntityStatus`) for an entity whose connection has not set its state yet.
-- **Reports.** When its connection adds an entity, the kernel calls `attach(connection,
+- **Reports.** When its connection adds an entity, the hub calls `attach(connection,
   host, restored=)`, and the entity reports each change of state and each event to that
   `EntityHost` (the registry). A state set before is reported then. `detach()` ends it.
   `restored` is the last state the registry knows (restored, or from the run before): an
@@ -323,7 +323,7 @@ An operation is a method of an entity or of a connection (V6).
   starting in the order they began to start); the agent's prompt carries the guidance of
   the running ones.
 - `catalog.form(op, caller=)` is the argument schema compiled into a `FormSpec` (core's
-  form tree, which the SDK draws; the kernel compiles it): an entity argument is a choice of
+  form tree, which the SDK draws; the hub compiles it): an entity argument is a choice of
   the entities of its type the caller sees, and a `OneOf` argument a choice of the values
   its targets offer, even of one or none. The automation editor draws a step with it.
 - `catalog.types()` lists every entity type that an installed plugin's types are or extend
@@ -361,7 +361,7 @@ Four ways carry data between a plugin and a client. The first two cover almost e
   to play), the agent (a reply in pieces) and Spotify's spectrum. There is no broadcast:
   a handler sends to the clients that opened its channel.
 - **Route.** `self.route("image/{ref}", handler, guests=False)` serves GET
-  `/c/<connection>/image/<ref>`. The kernel checks the token, the origin and the role,
+  `/c/<connection>/image/<ref>`. The hub checks the token, the origin and the role,
   bounds the handler (`timeout`, 10 s) until it returns, and maps errors. A segment
   `{name}` takes one segment; a last segment `{name:path}` takes the rest.
   `self.public_route(path, handler)` serves a request that carries no token (an OAuth
@@ -379,7 +379,7 @@ Four ways carry data between a plugin and a client. The first two cover almost e
   `PublicRequest` has the path `values`, the raw `query` (and `params`, decoded), and the
   `headers` by lowercase name without the client's credentials. `RouteRequest` adds the
   `caller`. `RouteResponse` has a `status`, `headers`, a `body` of bytes or an
-  async iterator of chunks, and `close`, which the kernel calls once however the response
+  async iterator of chunks, and `close`, which the hub calls once however the response
   ends. This is what v2's media relay needs: it passes `range` and `accept` on and
   streams the source's answer back. A route answers GET only: anything with a body is an
   operation.
@@ -387,7 +387,7 @@ Four ways carry data between a plugin and a client. The first two cover almost e
   its HTTP `status`: `InvalidArguments` 400, `PermissionDenied` 403, `NotFound` 404,
   `ConfirmationRequired` 409, `OperationFailed` 502, `ConnectionUnavailable` 503,
   `OperationTimeout` 504, any other error 500. `http_status(err)` is the one map; the
-  kernel's HTTP and a handler that writes its own error page (`OAuthLogin`) both use it.
+  hub's HTTP and a handler that writes its own error page (`OAuthLogin`) both use it.
 
 ### 4.6 Store
 
@@ -408,7 +408,7 @@ record with the same id; without `at`, a new record is at now and a replaced one
 time, so an edited automation or a renewed push subscription keeps its place. A stored
 record that no longer validates is skipped and logged. Each call is its own transaction;
 a change to two records is two calls, so a plugin orders them to leave only harmless
-orphans after a crash. `Store` and `Collection` are protocols in core; the kernel
+orphans after a crash. `Store` and `Collection` are protocols in core; the hub
 implements them. A call that waits 10 s raises `OperationTimeout`: SQLite bounds the wait
 for its lock, and `asyncio.timeout` a wait in Python. Neither stops a statement SQLite is
 running, so a statement stuck in I/O holds its caller.
@@ -491,7 +491,7 @@ plugins/<p>/
 - `tests/form_values.json` lists stored settings that its form must take: the least, then
   every field set. `shelter typegen` reads it from the plugin's project and writes the
   plugin's form and these values into the SDK's corpus of forms (`corpus.gen.json`), so the
-  kernel names no plugin (V1).
+  hub names no plugin (V1).
 - A leaf module imports neither `connection.py` nor `entities.py`, so it tests alone.
 - Operations stay thin and call into leaf modules. A device adapter is a leaf module;
   `entities.py` holds the state model and the entity class.
@@ -499,7 +499,7 @@ plugins/<p>/
   module per interface, and beside it in the same folder its UI, a shared module and an npm
   package (`package.json`, the TypeScript in `src/`) like a plugin's `ui/`.
 
-## 5. The kernel
+## 5. The hub
 
 ### 5.1 Supervisor
 
@@ -523,13 +523,13 @@ states, starts every enabled connection, stops the processes of connections that
 or off, and flushes the states every 30 s; when the block exits it stops every connection
 (each `stop()` bounded to 10 s) and flushes once more. A connection's status changes once
 an attempt has stopped, so `error` and `stopped` find its entities offline. A connection id
-may not be a kernel namespace (§5.3), since that is a kernel operation's target.
+may not be a hub namespace (§5.3), since that is a hub operation's target.
 
 ### 5.2 Registry
 
 Entities by id and by type, with their state and status. It also holds the watchers: the
 functions that other parts registered to be called when a state changes, an event is
-emitted, or an entity comes or goes (v2's `on_change` listeners). The kernel's Sessions
+emitted, or an entity comes or goes (v2's `on_change` listeners). The hub's Sessions
 watch to send changes to clients; plugins watch through `hub.watch` (§4.4). It encodes a state
 once per change, restores the last states on start with status `restored`, and flushes
 dirty ones every 30 s. It keeps each entity's name, type ids and guest default with its
@@ -563,12 +563,12 @@ check `OneOf` and `Within` against its state; resolve entity arguments to proxie
 a `confirm` operation that is not confirmed; bound the call; map errors. The UI, the agent
 and automations all use it. An unknown operation or target is `NotFound`; a target of
 another type or plugin is `InvalidArguments`; a known target whose connection is down is
-`ConnectionUnavailable`. The kernel's own operations
+`ConnectionUnavailable`. The hub's own operations
 (`connections.*`, `clients.*`, `pairing.*`) are registered beside the plugins', owner-only
 and no agent tools. Their target is their namespace (`call("pairing", "pairing.approve",
 …)`), and `hub.catalog` does not list them, so no plugin offers them as a tool or a step.
 
-The kernel needs two things of the supervisor here (`Connections`): the plugin of every
+The hub needs two things of the supervisor here (`Connections`): the plugin of every
 connection it knows, running or not, and the object of a running one. Entity objects come
 from the registry. A proxy class is built once per entity class: a subclass of it, after a
 base that stands in for `Entity`'s own members, with a forwarder for each of its public
@@ -719,7 +719,7 @@ and keeps v2's behaviour; the sections named hold the rules.
 ### 7.1 Agent (v2 §5.8)
 
 Tools come from `hub.catalog`, filtered by the asking client's role. A tool call is
-`hub.call(target, op, args, caller=<the client>)`. Confirmation: the kernel refuses a
+`hub.call(target, op, args, caller=<the client>)`. Confirmation: the hub refuses a
 `confirm` operation; the agent shows the call on its channel, waits for the person's
 answer, and calls again with `confirmed=True`. Conversations, runs and facts are
 collections in its store. The transport is its channel, `agent.chat`: a client asks,
@@ -730,7 +730,7 @@ conversations, facts) is read and deleted with owner-only operations on its conn
 which are no agent tools and no automation steps. Its settings (the endpoint, model, API key, limits) are its
 connection's (V10); v2's `[agent] enabled` is the connection's own enabled state (V14).
 
-### 7.2 Media (v2 §5.7, §6.2, §6.3, and the kernel's `media.py`)
+### 7.2 Media (v2 §5.7, §6.2, §6.3, and the hub's `media.py`)
 
 - **The screen.** A `Player` per `Tv` entity and per web client, over the channel
   `media.screen` to the TV app and the shell. Play resolves a `Playable` to a `Stream`
@@ -855,16 +855,16 @@ export default {
   true})` is checked. `call` with a plain string is for an id known only at run time.
   Typegen finds a plugin's UI as the hub does (§4.8) and an interface package's UI in its
   folder `packages/<i>/`, with the entity types the modules of `shelter_<i>` define; it
-  imports that package by name, so the kernel still depends on no interface. The map
+  imports that package by name, so the hub still depends on no interface. The map
   `<Package>Operations` holds every operation of the package's types (and its
   connection's), each `{args: <Op id>Args, result}`, the result as serialized. The SDK's
   `wire.gen.ts` holds the wire's messages, the pairing bodies, the query data a page draws
-  (`SeriesData`, `TableData` and their parts) and `KernelOperations`, which the shell calls. `make check` fails on a generated file that is out of date.
+  (`SeriesData`, `TableData` and their parts) and `HubOperations`, which the shell calls. `make check` fails on a generated file that is out of date.
   The named types include the plugin's `models` (§4.1). A plugin with a UI gets them in its
   `ui/src/types.gen.ts`. `shelter typegen` also gives every installed plugin's types, and
   the shell decides which plugins it calls itself (`SHELL_PLUGINS` in
   `apps/web/scripts/typegen.ts`, now notify, agent and automation): each gets its named types and its
-  `<Name>Operations` map in `apps/web/src/core/<plugin>.gen.ts`. The kernel names no plugin (V1).
+  `<Name>Operations` map in `apps/web/src/core/<plugin>.gen.ts`. The hub names no plugin (V1).
   A plugin with no UI of its own whose id is an interface package's name has its types,
   models and operations in that package's file: `@shelter/media` holds the media
   connection's `media.webrtc` and the `screen` channel's messages (`ScreenHello`,
@@ -881,11 +881,11 @@ export default {
 
 ## 9. Testing
 
-As v2 §8: kernel tests define tiny plugins inline; each plugin tests itself against doubles
+As v2 §8: hub tests define tiny plugins inline; each plugin tests itself against doubles
 at its I/O edge in a real hub; doubles for go2rtc, the model and the user manager live in
 tests.
 
-A plugin's tests may depend on the kernel and on one other plugin, the media plugin: a
+A plugin's tests may depend on the hub and on one other plugin, the media plugin: a
 stream source (a camera) is tested with its picture going through the media connection's
 routes, on the doubles of `plugins/media/tests/live_doubles.py`. Such a plugin names
 `shelter-media-plugin` in its dev group. Any other import of a plugin by another is refused
@@ -920,8 +920,8 @@ at commit `08318ea`.
 | `hub.run`, `hub.stream`, `hub.progress`, `on_change`, `on_entities` | `hub.get`, `all`, `watch`, `call` |
 | `self.clients.register` | `self.channel` |
 | Contract types in core | `shelter-media` |
-| Kernel `media.py`, `http/media.py`, `video/`, `http/video.py`, `self.streams`, the `video` type, `screen.watch` | The media plugin, `StreamSource`, `Feed` (V12, V13) |
-| Kernel `oauth.py`, `http/oauth.py`, the `OAuth` base, `connections.oauth_start` | Setup actions, `OAuthLogin` (V11) |
+| Hub `media.py`, `http/media.py`, `video/`, `http/video.py`, `self.streams`, the `video` type, `screen.watch` | The media plugin, `StreamSource`, `Feed` (V12, V13) |
+| Hub `oauth.py`, `http/oauth.py`, the `OAuth` base, `connections.oauth_start` | Setup actions, `OAuthLogin` (V11) |
 | Plugin JSON routes | Operations |
 | Plugin tables in the hub's migrations | `store.collection` (V9) |
 | `[llm]`, `[agent]`, `[automation]`, `[streams]`, `[screen]`, `[notify]` in `config.toml` | Connection settings (V10) |
@@ -939,8 +939,8 @@ None is a function a person, the agent or a plugin uses; no function is dropped.
 |---|---|
 | `connections.get`, `agent.runs` | No UI calls them; tests only |
 | `Source.program`, `Source.frames` | No plugin uses them; `frames` was for tests. `Feed` keeps the device and URL forms |
-| `processes.stop`, `processes.state` on a connection | No plugin calls them; the kernel reads process state for health itself |
-| `clients.broadcast` on a connection | No plugin calls it; only the kernel's `pairing` channel broadcasts |
+| `processes.stop`, `processes.state` on a connection | No plugin calls them; the hub reads process state for health itself |
+| `clients.broadcast` on a connection | No plugin calls it; only the hub's `pairing` channel broadcasts |
 | The admin socket's own five routes | The socket serves the one operation entry point as an owner: `POST /call` takes a `call` message and answers its `result` (§5.4). Every `shelter clients` command stays and calls an operation: `pairing.pending`, `pairing.approve`, `pairing.deny`, `clients.list`, `clients.revoke` |
 | About 30 exports of `@shelter/sdk` that nothing outside it imports | The SDK exports what the shell or a plugin UI uses |
 | The SDK's `SearchField`, `ValueRow`, and the registry's Avatar and Carousel | Nothing draws them; `SearchField` had only its own tests |
@@ -950,11 +950,11 @@ None is a function a person, the agent or a plugin uses; no function is dropped.
 
 | v2 function | v3 |
 |---|---|
-| Connections: add, change, enable, remove, guest overrides, suggestions, health, backoff | Kernel Supervisor; unchanged |
-| Pairing, clients, roles, the CLI, the hub lock | Kernel Auth; unchanged |
-| State, restore, persistence, coalescing | Kernel Registry and Sessions; unchanged |
-| Operations, guests, confirmation, timeouts | Kernel Operations |
-| Processes | Kernel; unchanged |
+| Connections: add, change, enable, remove, guest overrides, suggestions, health, backoff | Hub Supervisor; unchanged |
+| Pairing, clients, roles, the CLI, the hub lock | Hub Auth; unchanged |
+| State, restore, persistence, coalescing | Hub Registry and Sessions; unchanged |
+| Operations, guests, confirmation, timeouts | Hub Operations |
+| Processes | Hub; unchanged |
 | Agent: loop, tools, snapshot, memory, history, limits, speech | The agent plugin |
 | Media browse, search, detail, home, sort, totals, saved, queue | `Library` and plugin operations |
 | Playback on a TV, in a browser, on Spotify; tracks, subtitles, progress | `Player`; the media plugin's screen |

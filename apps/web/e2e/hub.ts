@@ -2,7 +2,7 @@
 // and a `state` per entity, and answers calls and channels; the fixture's and the gallery's
 // UIs come from `fixture.ts` and `gallery.ts`, the repository's plugins' UIs from their builds
 // (`plugins.ts`), the agent connection's channel and operations from `agent.ts`, this client's
-// screen from `player.ts` and the kernel operations' results from `admin.ts`; other /api
+// screen from `player.ts` and the hub operations' results from `admin.ts`; other /api
 // requests fail as a hub without data would.
 import type { Page, WebSocketRoute } from "@playwright/test";
 import type {
@@ -243,7 +243,7 @@ class FakeHub {
    * with `cluster` from `plugins.ts`, with `spotify` (or `webPlayer`, for its desk speakers)
    * the library's queries and the players' queue from `spotify.ts`, with `jellyfin` the
    * library's queries and the screens' play from `jellyfin.ts`, and with `webPlayer` this
-   * client's player from `player.ts`; `admin.ts` answers the kernel's operations and the
+   * client's player from `player.ts`; `admin.ts` answers the hub's operations and the
    * setup actions, `agent.ts` the agent connection's; any other call is not found. */
   private call({ id, target, op, args = {} }: CallMessage): void {
     const state = this.states.get(target);

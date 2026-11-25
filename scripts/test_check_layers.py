@@ -6,9 +6,9 @@ from check_layers import Layer, Violation, forbidden_imports, main, python_packa
 REPO = Path(__file__).resolve().parent.parent
 
 
-def test_the_scan_finds_core_and_the_kernel() -> None:
+def test_the_scan_finds_core_and_the_hub() -> None:
     layers = {package.layer for package in python_packages(REPO)}
-    assert {Layer.CORE, Layer.KERNEL} <= layers
+    assert {Layer.CORE, Layer.HUB} <= layers
 
 
 @pytest.fixture

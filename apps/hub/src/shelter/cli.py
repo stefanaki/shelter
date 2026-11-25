@@ -257,7 +257,7 @@ def _clients(paths: Paths, args: argparse.Namespace) -> None:
 
 
 def _call(paths: Paths, op: str, args: dict[str, JsonValue] | None = None) -> JsonValue:
-    """Run a kernel operation on the hub as its owner; its target is its namespace."""
+    """Run a hub operation on the hub as its owner; its target is its namespace."""
     call = CallMessage(id=1, target=op.partition(".")[0], op=op, args=args or {})
     socket = paths.admin_socket
     transport = httpx.HTTPTransport(uds=str(socket))

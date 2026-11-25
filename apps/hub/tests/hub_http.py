@@ -1,4 +1,4 @@
-"""The hub's HTTP routes on a running supervisor, for the kernel's tests: in process through
+"""The hub's HTTP routes on a running supervisor, for the hub's tests: in process through
 httpx's ASGI transport, or on a real socket where a test needs one."""
 
 import asyncio
@@ -14,13 +14,13 @@ from fastapi import FastAPI
 from shelter.auth import Pairing
 from shelter.http import install_http
 from shelter_core import Role
-from supervision import WAIT, Kernel
+from supervision import WAIT, Hub
 
 HUB = "http://hub.local"
 
 
 def hub_app(
-    kernel: Kernel,
+    hub: Hub,
     *,
     pairing: Pairing | None = None,
     public_url: str | None = None,
@@ -31,9 +31,9 @@ def hub_app(
     install_http(
         app,
         pairing=pairing or Pairing(time.time),
-        clients=kernel.clients,
-        routes=kernel.supervisor.routes,
-        uis=kernel.supervisor.uis,
+        clients=hub.clients,
+        routes=hub.supervisor.routes,
+        uis=hub.supervisor.uis,
         public_url=public_url,
         web_dir=web_dir or unbuilt,
         tv_dir=unbuilt,
@@ -66,7 +66,7 @@ async def served(app: FastAPI) -> AsyncGenerator[str]:
                 await serving
 
 
-async def bearer(kernel: Kernel, role: Role = "owner", name: str = "") -> dict[str, str]:
+async def bearer(hub: Hub, role: Role = "owner", name: str = "") -> dict[str, str]:
     """The header of a newly paired client."""
-    _, token = await kernel.clients.create(name or f"{role} phone", role)
+    _, token = await hub.clients.create(name or f"{role} phone", role)
     return {"Authorization": f"Bearer {token}"}

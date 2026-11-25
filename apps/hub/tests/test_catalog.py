@@ -33,18 +33,18 @@ from shelter_core import (
     action,
 )
 from shelter_core.form_spec import BooleanNode, ChoiceNode, ChoiceOption, ObjectNode, Slot
-from supervision import GUEST, Kernel, supervising
+from supervision import GUEST, Hub, supervising
 
 
 @asynccontextmanager
-async def hub(tmp_path: Path) -> AsyncGenerator[tuple[Kernel, Hello]]:
+async def started_hub(tmp_path: Path) -> AsyncGenerator[tuple[Hub, Hello]]:
     """The hub with the connection `home` running."""
-    async with supervising(tmp_path, PLUGINS) as kernel:
-        home = await kernel.start("hello", "home", Hello)
+    async with supervising(tmp_path, PLUGINS) as hub:
+        home = await hub.start("hello", "home", Hello)
         home.add(Lamp("desk", effects=["Aurora"], color_temp_range=Range(min=2500, max=6500)))
         home.add(Lamp("hall", effects=["Disco"], color_temp_range=Range(min=2700, max=4000)))
         home.add(Door("front"))
-        yield kernel, home
+        yield hub, home
 
 
 class Desk:
@@ -53,16 +53,16 @@ class Desk:
         return name
 
 
-def validate(kernel: Kernel, target: str, op: str, args: dict[str, JsonValue]) -> None:
-    kernel.operations.catalog.validate(Call(target=target, op=op, args=args))
+def validate(hub: Hub, target: str, op: str, args: dict[str, JsonValue]) -> None:
+    hub.operations.catalog.validate(Call(target=target, op=op, args=args))
 
 
 class TestOperations:
     async def test_every_plugin_s_operations_are_known_while_none_runs(
         self, tmp_path: Path
     ) -> None:
-        async with supervising(tmp_path, PLUGINS) as kernel:
-            catalog = kernel.operations.catalog
+        async with supervising(tmp_path, PLUGINS) as hub:
+            catalog = hub.operations.catalog
 
             ids = [spec.id for spec in catalog.operations()]
 
@@ -70,12 +70,12 @@ class TestOperations:
             assert "audio.speaker.set_volume" in ids
             assert catalog.spec("hello.door.unlock").meta.confirm
 
-    async def test_the_kernel_s_operations_are_not_in_the_catalog(self, tmp_path: Path) -> None:
-        async with hub(tmp_path) as (kernel, home):
-            kernel.operations.add_kernel("connections", Desk())
+    async def test_the_hub_s_operations_are_not_in_the_catalog(self, tmp_path: Path) -> None:
+        async with started_hub(tmp_path) as (hub, home):
+            hub.operations.add_hub("connections", Desk())
             rename = Call(target="connections", op="connections.rename", args={"name": "x"})
 
-            for catalog in (kernel.operations.catalog, home.hub.catalog):
+            for catalog in (hub.operations.catalog, home.hub.catalog):
                 assert "connections.rename" not in [s.id for s in catalog.operations()]
                 with pytest.raises(NotFound, match=r"connections\.rename"):
                     catalog.spec("connections.rename")
@@ -85,22 +85,22 @@ class TestOperations:
                     catalog.schema("connections.rename")
 
     async def test_an_unknown_operation_is_not_found(self, tmp_path: Path) -> None:
-        async with supervising(tmp_path, PLUGINS) as kernel:
+        async with supervising(tmp_path, PLUGINS) as hub:
             with pytest.raises(NotFound, match=r"hello\.nope"):
-                kernel.operations.catalog.spec("hello.nope")
+                hub.operations.catalog.spec("hello.nope")
             with pytest.raises(NotFound, match=r"hello\.nope"):
-                kernel.operations.catalog.schema("hello.nope")
+                hub.operations.catalog.schema("hello.nope")
 
 
 class TestPlugins:
     async def test_every_installed_plugin_is_listed_with_its_guidance_and_whether_it_runs(
         self, tmp_path: Path
     ) -> None:
-        async with hub(tmp_path) as (kernel, home):
-            await kernel.supervisor.add("other", {"hang": True}, connection="tower")
-            await kernel.until_status("tower", "starting")
+        async with started_hub(tmp_path) as (hub, home):
+            await hub.supervisor.add("other", {"hang": True}, connection="tower")
+            await hub.until_status("tower", "starting")
 
-            for catalog in (kernel.operations.catalog, home.hub.catalog):
+            for catalog in (hub.operations.catalog, home.hub.catalog):
                 assert catalog.plugins() == [
                     PluginInfo("hello", "Hello", "Lamps dim.", running=True, connections=("home",)),
                     PluginInfo("other", "Other", "", running=False, connections=("tower",)),
@@ -109,18 +109,18 @@ class TestPlugins:
     async def test_a_plugin_lists_the_connections_that_run_or_start_running_ones_first(
         self, tmp_path: Path
     ) -> None:
-        async with hub(tmp_path) as (kernel, _):
-            supervisor = kernel.supervisor
+        async with started_hub(tmp_path) as (hub, _):
+            supervisor = hub.supervisor
             await supervisor.add("hello", {}, connection="attic", enabled=False)
             await supervisor.add("hello", {}, connection="porch")
-            await kernel.until_status("porch", "running")
+            await hub.until_status("porch", "running")
             await supervisor.add("other", {"hang": True}, connection="tower")
-            await kernel.until_status("tower", "starting")
+            await hub.until_status("tower", "starting")
             await supervisor.add("other", {}, connection="spire")
-            await kernel.until_status("spire", "running")
+            await hub.until_status("spire", "running")
 
             def connections(plugin: str) -> tuple[str, ...]:
-                plugins = kernel.operations.catalog.plugins()
+                plugins = hub.operations.catalog.plugins()
                 return next(p for p in plugins if p.id == plugin).connections
 
             assert connections("hello") == ("home", "porch")
@@ -128,7 +128,7 @@ class TestPlugins:
             assert connections("other") == ("spire", "tower")
             await supervisor.set_enabled("home", False)
             await supervisor.set_enabled("attic", True)
-            await kernel.until_status("attic", "running")
+            await hub.until_status("attic", "running")
             assert connections("hello") == ("attic", "porch")
 
 
@@ -151,8 +151,8 @@ class TestTypes:
             {"additionalProperties": False, "properties": {}, "title": "Muted", "type": "object"},
         )
 
-        async with hub(tmp_path) as (kernel, home):
-            for catalog in (kernel.operations.catalog, home.hub.catalog):
+        async with started_hub(tmp_path) as (hub, home):
+            for catalog in (hub.operations.catalog, home.hub.catalog):
                 assert catalog.types() == [
                     EntityTypeInfo("audio.speaker", (muted,)),
                     EntityTypeInfo("hello.door", (knocked,)),
@@ -166,17 +166,17 @@ class TestSchema:
     async def test_the_schema_lists_the_entities_it_may_target_now(self, tmp_path: Path) -> None:
         await store_attic(tmp_path)
 
-        async with hub(tmp_path) as (kernel, _):
-            cabin = await kernel.start("hello", "cabin", Hello)
+        async with started_hub(tmp_path) as (hub, _):
+            cabin = await hub.start("hello", "cabin", Hello)
             cabin.add(Lamp("porch"))
 
-            schema = kernel.operations.catalog.schema("hello.lamp.set")
+            schema = hub.operations.catalog.schema("hello.lamp.set")
 
             assert schema[TARGETS_KEY] == ["cabin.porch", "home.desk", "home.hall"]
 
     async def test_the_schema_offers_what_its_targets_offer(self, tmp_path: Path) -> None:
-        async with hub(tmp_path) as (kernel, _):
-            catalog = kernel.operations.catalog
+        async with started_hub(tmp_path) as (hub, _):
+            catalog = hub.operations.catalog
 
             effect = catalog.schema("hello.lamp.set")["properties"]
             kelvin = catalog.schema("hello.lamp.set_white")["properties"]
@@ -201,25 +201,25 @@ class TestSchema:
     async def test_an_interface_operation_targets_the_entities_of_every_plugin(
         self, tmp_path: Path
     ) -> None:
-        async with hub(tmp_path) as (kernel, home):
+        async with started_hub(tmp_path) as (hub, home):
             home.add(Radio("radio"))
-            other = await kernel.start("other", "other", Other)
+            other = await hub.start("other", "other", Other)
             other.add(Tower("tower"))
 
-            schema = kernel.operations.catalog.schema("audio.speaker.set_volume")
+            schema = hub.operations.catalog.schema("audio.speaker.set_volume")
 
             assert schema[TARGETS_KEY] == ["home.radio", "other.tower"]
 
     async def test_a_connection_operation_targets_the_running_connections_of_its_plugin(
         self, tmp_path: Path
     ) -> None:
-        async with hub(tmp_path) as (kernel, _):
-            await kernel.start("hello", "cabin", Hello)
-            await kernel.start("other", "other", Other)
-            await kernel.supervisor.add("hello", {"hang": True}, connection="attic")
-            await kernel.supervisor.add("hello", {}, connection="shed", enabled=False)
+        async with started_hub(tmp_path) as (hub, _):
+            await hub.start("hello", "cabin", Hello)
+            await hub.start("other", "other", Other)
+            await hub.supervisor.add("hello", {"hang": True}, connection="attic")
+            await hub.supervisor.add("hello", {}, connection="shed", enabled=False)
 
-            schema = kernel.operations.catalog.schema("hello.scan")
+            schema = hub.operations.catalog.schema("hello.scan")
 
             assert schema[TARGETS_KEY] == ["cabin", "home"]
             assert schema["properties"] == {
@@ -227,9 +227,9 @@ class TestSchema:
             }
 
     async def test_a_guest_s_schema_shows_only_what_guests_see(self, tmp_path: Path) -> None:
-        async with hub(tmp_path) as (kernel, _):
-            catalog = kernel.operations.catalog
-            await kernel.supervisor.set_guests("home.hall", True)
+        async with started_hub(tmp_path) as (hub, _):
+            catalog = hub.operations.catalog
+            await hub.supervisor.set_guests("home.hall", True)
 
             schema = catalog.schema("hello.lamp.set", caller=GUEST)
 
@@ -241,8 +241,8 @@ class TestSchema:
     async def test_an_operation_targets_nothing_while_no_connection_runs(
         self, tmp_path: Path
     ) -> None:
-        async with supervising(tmp_path, PLUGINS) as kernel:
-            catalog = kernel.operations.catalog
+        async with supervising(tmp_path, PLUGINS) as hub:
+            catalog = hub.operations.catalog
 
             assert catalog.schema("hello.lamp.set")[TARGETS_KEY] == []
             assert catalog.schema("hello.scan")[TARGETS_KEY] == []
@@ -255,8 +255,8 @@ def slot(form: FormSpec, name: str) -> Slot:
 
 class TestForm:
     async def test_the_values_its_targets_offer_are_a_choice(self, tmp_path: Path) -> None:
-        async with hub(tmp_path) as (kernel, home):
-            for catalog in (kernel.operations.catalog, home.hub.catalog):
+        async with started_hub(tmp_path) as (hub, home):
+            for catalog in (hub.operations.catalog, home.hub.catalog):
                 form = catalog.form("hello.lamp.set")
 
                 assert slot(form, "on").node == BooleanNode(label="On")
@@ -270,9 +270,9 @@ class TestForm:
                 )
 
     async def test_one_value_or_none_is_still_a_choice(self, tmp_path: Path) -> None:
-        async with supervising(tmp_path, PLUGINS) as kernel:
-            home = await kernel.start("hello", "home", Hello)
-            catalog = kernel.operations.catalog
+        async with supervising(tmp_path, PLUGINS) as hub:
+            home = await hub.start("hello", "home", Hello)
+            catalog = hub.operations.catalog
             assert slot(catalog.form("hello.lamp.set"), "effect").node.kind == "choice"
 
             home.add(Lamp("desk", effects=["Aurora"]))
@@ -284,9 +284,9 @@ class TestForm:
     async def test_an_entity_argument_is_a_choice_of_the_entities_of_its_type(
         self, tmp_path: Path
     ) -> None:
-        async with hub(tmp_path) as (kernel, home):
+        async with started_hub(tmp_path) as (hub, home):
             home.add(Door("back", guests=True))
-            catalog = kernel.operations.catalog
+            catalog = hub.operations.catalog
 
             door = slot(catalog.form("hello.lamp.follow"), "door")
             seen = slot(catalog.form("hello.lamp.follow", caller=GUEST), "door")
@@ -306,18 +306,18 @@ class TestForm:
     async def test_a_guest_gets_no_form_of_an_operation_not_for_guests(
         self, tmp_path: Path
     ) -> None:
-        async with hub(tmp_path) as (kernel, _):
+        async with started_hub(tmp_path) as (hub, _):
             with pytest.raises(PermissionDenied):
-                kernel.operations.catalog.form("hello.lamp.set_white", caller=GUEST)
+                hub.operations.catalog.form("hello.lamp.set_white", caller=GUEST)
             with pytest.raises(NotFound):
-                kernel.operations.catalog.form("hello.nope")
+                hub.operations.catalog.form("hello.nope")
 
 
 class TestValidate:
     async def test_a_call_that_would_run_passes_and_does_not_run(self, tmp_path: Path) -> None:
-        async with hub(tmp_path) as (kernel, home):
-            validate(kernel, "home.desk", "hello.lamp.set", {"on": True, "effect": "Aurora"})
-            validate(kernel, "home", "hello.scan", {"seconds": 3})
+        async with started_hub(tmp_path) as (hub, home):
+            validate(hub, "home.desk", "hello.lamp.set", {"on": True, "effect": "Aurora"})
+            validate(hub, "home", "hello.scan", {"seconds": 3})
 
             desk = home.entities["desk"]
             assert isinstance(desk, Lamp) and desk.calls == []
@@ -338,9 +338,9 @@ class TestValidate:
         args: dict[str, JsonValue],
         error: str,
     ) -> None:
-        async with hub(tmp_path) as (kernel, _):
+        async with started_hub(tmp_path) as (hub, _):
             with pytest.raises(NotFound, match=error):
-                validate(kernel, target, op, args)
+                validate(hub, target, op, args)
 
     @pytest.mark.parametrize(
         ("target", "op", "args", "error"),
@@ -363,14 +363,14 @@ class TestValidate:
         args: dict[str, JsonValue],
         error: str,
     ) -> None:
-        async with hub(tmp_path) as (kernel, _):
+        async with started_hub(tmp_path) as (hub, _):
             with pytest.raises(InvalidArguments, match=error):
-                validate(kernel, target, op, args)
+                validate(hub, target, op, args)
 
     async def test_a_refused_argument_gives_an_issue_at_its_parameter(self, tmp_path: Path) -> None:
-        async with hub(tmp_path) as (kernel, _):
+        async with started_hub(tmp_path) as (hub, _):
             with pytest.raises(InvalidArguments) as refused:
-                validate(kernel, "home.desk", "hello.lamp.set", {})
+                validate(hub, "home.desk", "hello.lamp.set", {})
 
             assert refused.value.issues == (
                 Issue(loc=("on",), type="missing", message="Field required", ctx={}),
@@ -379,33 +379,33 @@ class TestValidate:
     async def test_a_call_on_a_stopped_connection_passes_once_its_arguments_parse(
         self, tmp_path: Path
     ) -> None:
-        async with hub(tmp_path) as (kernel, _):
-            await keep_down(kernel, "home")
+        async with started_hub(tmp_path) as (hub, _):
+            await keep_down(hub, "home")
 
-            validate(kernel, "home.desk", "hello.lamp.set_white", {"kelvin": 99999})
-            validate(kernel, "home.desk", "hello.lamp.follow", {"door": "home.front"})
-            validate(kernel, "home", "hello.scan", {})
+            validate(hub, "home.desk", "hello.lamp.set_white", {"kelvin": 99999})
+            validate(hub, "home.desk", "hello.lamp.follow", {"door": "home.front"})
+            validate(hub, "home", "hello.scan", {})
             with pytest.raises(InvalidArguments, match="kelvin"):
-                validate(kernel, "home.desk", "hello.lamp.set_white", {"kelvin": "warm"})
+                validate(hub, "home.desk", "hello.lamp.set_white", {"kelvin": "warm"})
 
     async def test_a_call_on_a_disabled_connection_passes(self, tmp_path: Path) -> None:
-        async with hub(tmp_path) as (kernel, _):
-            await kernel.supervisor.set_enabled("home", False)
+        async with started_hub(tmp_path) as (hub, _):
+            await hub.supervisor.set_enabled("home", False)
 
-            validate(kernel, "home.desk", "hello.lamp.set", {"on": True})
-            validate(kernel, "home", "hello.scan", {})
+            validate(hub, "home.desk", "hello.lamp.set", {"on": True})
+            validate(hub, "home", "hello.scan", {})
 
     async def test_a_call_on_a_restored_entity_passes(self, tmp_path: Path) -> None:
         await store_attic(tmp_path)
 
-        async with supervising(tmp_path, PLUGINS) as kernel:
-            validate(kernel, "attic.bulb", "hello.lamp.set", {"on": True})
+        async with supervising(tmp_path, PLUGINS) as hub:
+            validate(hub, "attic.bulb", "hello.lamp.set", {"on": True})
 
     async def test_a_connection_of_another_plugin_is_refused(self, tmp_path: Path) -> None:
-        async with hub(tmp_path) as (kernel, _):
-            await kernel.start("other", "other", Other)
-            await kernel.supervisor.add("other", {}, connection="spare", enabled=False)
+        async with started_hub(tmp_path) as (hub, _):
+            await hub.start("other", "other", Other)
+            await hub.supervisor.add("other", {}, connection="spare", enabled=False)
 
             for connection in ("other", "spare"):
                 with pytest.raises(InvalidArguments, match=connection):
-                    validate(kernel, connection, "hello.scan", {})
+                    validate(hub, connection, "hello.scan", {})

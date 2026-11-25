@@ -9,12 +9,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from kernel_ops import add_kernel_operations
+from hub_ops import add_hub_operations
 from pydantic import BaseModel, ValidationError
 from shelter.cli import main
 from shelter.forms.cases import CASES
 from shelter.forms.corpus import CORPUS, Corpus
-from shelter.operations import KERNEL_NAMESPACES
+from shelter.operations import HUB_NAMESPACES
 from shelter.typegen import TV_TYPES, WIRE_TYPES, generated_files, plugin_types, wire_file
 from shelter.typegen.schema import Named, TypesFile, file_schema, pascal
 from shelter_core import Connection, Entity, Plugin, Settings, State, action, query
@@ -157,17 +157,17 @@ def test_the_sdk_gets_the_form_spec_with_its_kinds_as_a_discriminated_union() ->
         assert variant["properties"]["kind"]["const"] in kinds
 
 
-async def test_the_shell_gets_the_kernel_s_operations_with_their_results(
+async def test_the_shell_gets_the_hub_s_operations_with_their_results(
     tmp_path: Path,
 ) -> None:
     defs = wire_defs()
-    entries = defs["KernelOperations"]["properties"]
+    entries = defs["HubOperations"]["properties"]
 
-    async with supervising(tmp_path, []) as kernel:
-        add_kernel_operations(kernel)
-        catalog = kernel.supervisor.operations.catalog
-        assert all(catalog.is_kernel(op) for op in entries)
-    assert {op.partition(".")[0] for op in entries} == KERNEL_NAMESPACES
+    async with supervising(tmp_path, []) as hub:
+        add_hub_operations(hub)
+        catalog = hub.supervisor.operations.catalog
+        assert all(catalog.is_hub(op) for op in entries)
+    assert {op.partition(".")[0] for op in entries} == HUB_NAMESPACES
     assert entries["connections.list"]["properties"]["result"] == {
         "type": "array",
         "items": {"$ref": "#/$defs/ConnectionAdminOut"},

@@ -64,13 +64,13 @@ async def home(tmp_path: Path, open_meteo: OpenMeteo) -> AsyncIterator[Home]:
     transport = httpx.MockTransport(open_meteo)
     async with serve(tmp_path, plugins=[weather, OUTBOX], transport=transport) as running:
         for connection, settings in (("weather", SETTINGS), ("outbox", {})):
-            await running.kernel.supervisor.add(connection, settings)
-            await running.kernel.until_status(connection, "running")
+            await running.hub.supervisor.add(connection, settings)
+            await running.hub.until_status(connection, "running")
         yield running
 
 
 async def test_rain_ahead_sends_the_alert_line(home: Home, open_meteo: OpenMeteo) -> None:
-    outbox = home.kernel.running("outbox", Outbox)
+    outbox = home.hub.running("outbox", Outbox)
     await home.save(
         name="Rain ahead",
         triggers=[{"kind": "state", "entity": "weather.home", "field": "rain_peak_mm", "above": 4}],

@@ -64,7 +64,7 @@ async def join(home: Running, token: str | None = None, player: str = WEB) -> Ap
 
 
 async def play_here(home: Running) -> None:
-    await home.kernel.call(WEB, "media.player.play", {"item": FILM}, OWNER)
+    await home.hub.call(WEB, "media.player.play", {"item": FILM}, OWNER)
 
 
 def grace(monkeypatch: pytest.MonkeyPatch, seconds: float) -> None:
@@ -141,7 +141,7 @@ async def test_a_web_player_is_kept_for_its_own_client_only(
         await (await join(home, owner)).close()
         await until(lambda: status(home, WEB) == "offline")
         # Names are no ids: a guest's client may be named "owner phone" too.
-        _, guest = await home.kernel.clients.create("owner phone", "guest")
+        _, guest = await home.hub.clients.create("owner phone", "guest")
 
         other = await join(home, guest, player=f"{WEB}_2")
         back = await join(home, owner)
@@ -160,7 +160,7 @@ async def test_a_stopped_media_connection_leaves_no_grace_running(
         await (await join(home)).close()
         await until(lambda: status(home, WEB) == "offline")
 
-        await home.kernel.supervisor.set_enabled("media", False)
+        await home.hub.supervisor.set_enabled("media", False)
 
         await until(lambda: not asyncio.all_tasks() - before)
 
@@ -208,7 +208,7 @@ async def test_a_tv_taking_the_id_leaves_a_web_client_a_player_of_its_own(
     async with home_with(tmp_path, tv=False, plugins=[OWNERS]) as home:
         web = await join(home)
 
-        await home.kernel.start("owners", "owners", Owners)
+        await home.hub.start("owners", "owners", Owners)
 
         await until(lambda: web.player == "media.owner_phone_2")
         assert status(home, "media.owner_phone_2") == "live"

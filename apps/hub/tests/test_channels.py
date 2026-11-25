@@ -1,5 +1,5 @@
 """Channels over a real socket (§4.5, §5.4): a handler talks with each client that opens its
-channel; the kernel's `ping` and `pairing` channels."""
+channel; the hub's `ping` and `pairing` channels."""
 
 import asyncio
 import json
@@ -9,11 +9,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from kernel_ops import add_kernel_operations
+from hub_ops import add_hub_operations
 from live import WAIT, Running, call, receive_until, send_channel, serve, synced
 from pydantic import JsonValue
 from shelter.auth import Client, Pairing, PairingRequest
-from shelter.channels import Channels, SocketClient, add_kernel_channels
+from shelter.channels import Channels, SocketClient, add_hub_channels
 from shelter.sessions import Outbox
 from shelter.wire import ChannelMessage
 from shelter_core import ChannelClient, ConnectionUnavailable, OperationTimeout, PluginContractError
@@ -50,7 +50,7 @@ class Recorder:
 
 def recording(running: Running) -> Recorder:
     recorder = Recorder()
-    running.kernel.supervisor.channels.register("tv", recorder)
+    running.hub.supervisor.channels.register("tv", recorder)
     return recorder
 
 
@@ -97,7 +97,7 @@ async def test_a_failing_handler_does_not_end_the_session(
         def opened(self, client: ChannelClient, hello: dict[str, JsonValue]) -> None:
             raise RuntimeError("broken")
 
-    running.kernel.supervisor.channels.register("tv", Failing())
+    running.hub.supervisor.channels.register("tv", Failing())
     ws, _, _ = await synced(running)
     async with ws:
         await send_channel(ws, "tv")
@@ -152,11 +152,11 @@ async def test_a_channel_is_registered_once(running: Running) -> None:
     recording(running)
 
     with pytest.raises(PluginContractError):
-        running.kernel.supervisor.channels.register("tv", Recorder())
+        running.hub.supervisor.channels.register("tv", Recorder())
 
 
 async def test_a_removed_channel_is_free_to_register_again(running: Running) -> None:
-    channels = running.kernel.supervisor.channels
+    channels = running.hub.supervisor.channels
     remove = channels.register("tv", Recorder())
     remove()
     recorder = recording(running)
@@ -207,7 +207,7 @@ async def test_pending_pairings_reach_owners_on_the_pairing_channel(running: Run
 async def test_an_owner_hears_of_an_approval_or_a_denial_before_its_result(
     running: Running,
 ) -> None:
-    add_kernel_operations(running.kernel, running.pairing)
+    add_hub_operations(running.hub, running.pairing)
     owner, _, _ = await synced(running)
     async with owner:
         await send_channel(owner, "pairing")
@@ -233,7 +233,7 @@ def _notices(seen: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
 async def test_an_owner_whose_session_ended_hears_no_more_of_pairing() -> None:
     channels = Channels()
     pairing = Pairing(time.time)
-    add_kernel_channels(channels, pairing)
+    add_hub_channels(channels, pairing)
     gone, staying = _outbox(), _outbox()
     gone_client, staying_client = _socket_client(gone), _socket_client(staying)
     for client in (gone_client, staying_client):
@@ -292,7 +292,7 @@ async def test_one_latest_key_on_two_channels_keeps_both() -> None:
     assert len(await outbox.take()) == 2
 
 
-def test_a_message_may_not_set_the_kernel_s_keys() -> None:
+def test_a_message_may_not_set_the_hub_s_keys() -> None:
     client = _socket_client(_outbox())
 
     with pytest.raises(PluginContractError, match="channel"):

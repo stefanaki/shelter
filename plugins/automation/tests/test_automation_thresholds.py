@@ -54,8 +54,8 @@ WEATHER = Plugin("weather", "Weather", Weather, types=[Forecast])
 @pytest.fixture
 async def home(tmp_path: Path) -> AsyncGenerator[Home]:
     async with serve(tmp_path, plugins=[WEATHER]) as running:
-        await running.kernel.supervisor.add("weather", {})
-        await running.kernel.until_status("weather", "running")
+        await running.hub.supervisor.add("weather", {})
+        await running.hub.until_status("weather", "running")
         yield running
 
 

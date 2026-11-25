@@ -117,11 +117,11 @@ async def home(tmp_path: Path, desk: Desk, engine: RecordingEngine) -> AsyncIter
 
 async def add(home: Home, desk: Desk, connection: str = "webcam", **changes: JsonValue) -> None:
     settings: dict[str, JsonValue] = {"name": "Desk", "device": str(desk.link), **changes}
-    await home.kernel.supervisor.add("webcam", settings, connection=connection)
+    await home.hub.supervisor.add("webcam", settings, connection=connection)
 
 
 def camera(home: Home, entity_id: str = CAMERA) -> CameraState:
-    found = home.kernel.registry.entity(entity_id)
+    found = home.hub.registry.entity(entity_id)
     assert isinstance(found, Camera)
     return found.state
 
@@ -130,7 +130,7 @@ async def test_the_camera_s_feed_reaches_the_engine_with_its_format_and_micropho
     home: Home, desk: Desk, engine: RecordingEngine
 ) -> None:
     await add(home, desk, width=640, height=480, fps=15)
-    await home.kernel.until_status("webcam", "running")
+    await home.hub.until_status("webcam", "running")
 
     await until(lambda: engine.feed(CAMERA) is not None)
     assert engine.feed(CAMERA) == Feed.device(
@@ -142,7 +142,7 @@ async def test_the_camera_s_feed_reaches_the_engine_with_its_format_and_micropho
         audio="hw:CARD=WEBCAM",
         audio_channels=1,
     )
-    info = home.kernel.registry.info(CAMERA)
+    info = home.hub.registry.info(CAMERA)
     assert info is not None
     assert (info.name, info.types) == ("Desk", ("webcam.camera", "media.stream_source"))
     # The media connection tells the camera how its picture goes: encoded, with sound.
@@ -217,8 +217,8 @@ async def test_a_missing_camera_fails_the_start(home: Home, desk: Desk) -> None:
     desk.unplug()
     await add(home, desk)
 
-    await home.kernel.until_status("webcam", "error")
-    info = await home.kernel.supervisor.get("webcam")
+    await home.hub.until_status("webcam", "error")
+    info = await home.hub.supervisor.get("webcam")
     assert info.problem == f"no camera at {desk.link}"
 
 
@@ -233,7 +233,7 @@ async def test_an_unplugged_camera_refuses_viewers_with_its_error_until_it_is_ba
     refused = await home.snapshot(CAMERA)
     assert refused.status_code == 503
     assert f"no camera at {desk.link}" in refused.text
-    health = await home.kernel.until_health("webcam", lambda h: h.level == "degraded")
+    health = await home.hub.until_health("webcam", lambda h: h.level == "degraded")
     assert health.problem == f"no camera at {desk.link}"
 
     desk.plug()

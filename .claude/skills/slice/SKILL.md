@@ -31,7 +31,7 @@ Done when the slice fits or the split is committed.
 
 ## 3. Build
 
-- `core` and `kernel`: **red first**. Write a failing test for each behaviour in the done-when,
+- `core` and `hub`: **red first**. Write a failing test for each behaviour in the done-when,
   then the code that turns it green.
 - Changed code keeps the behaviour its tests pin, unless the slice changes that behaviour
   on purpose. A removed function is a decision in the architecture (rule 2).

@@ -47,7 +47,7 @@ from shelter_media import (
     Track,
     TrackKind,
 )
-from supervision import Kernel, supervising
+from supervision import Hub, supervising
 
 WAIT = 2.0
 
@@ -210,19 +210,19 @@ def scripted(model: Scripted) -> Plugin:
 
 @dataclass(frozen=True, slots=True)
 class Rig:
-    kernel: Kernel
+    hub: Hub
     model: Scripted
 
     @property
     def agent(self) -> Agent:
-        return self.kernel.running("agent", Assistant).agent
+        return self.hub.running("agent", Assistant).agent
 
     @property
     def store(self) -> AgentStore:
-        return self.kernel.running("agent", Assistant).agent_store
+        return self.hub.running("agent", Assistant).agent_store
 
     def value(self, entity: str) -> State | None:
-        state = self.kernel.registry.state(entity)
+        state = self.hub.registry.state(entity)
         return None if state is None else state.value
 
 
@@ -231,10 +231,10 @@ async def serve(tmp_path: Path, **settings: JsonValue) -> AsyncGenerator[Rig]:
     """A hub with the home, the cinema, the weather and an agent connection with
     `settings`, each running."""
     model = Scripted()
-    async with supervising(tmp_path, [HOME, CINEMA, WEATHER, scripted(model)]) as kernel:
+    async with supervising(tmp_path, [HOME, CINEMA, WEATHER, scripted(model)]) as hub:
         for plugin in ("home", "cinema", "weather"):
-            await kernel.supervisor.add(plugin, {})
-        await kernel.supervisor.add("agent", settings)
+            await hub.supervisor.add(plugin, {})
+        await hub.supervisor.add("agent", settings)
         for connection in ("home", "cinema", "weather", "agent"):
-            await kernel.until_status(connection, "running")
-        yield Rig(kernel, model)
+            await hub.until_status(connection, "running")
+        yield Rig(hub, model)

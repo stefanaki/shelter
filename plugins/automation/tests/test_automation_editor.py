@@ -155,8 +155,8 @@ async def test_an_owner_gets_the_actions_a_step_may_use(home: Home) -> None:
 
 
 async def test_a_step_targets_the_connections_that_serve_it(home: Home) -> None:
-    await home.kernel.supervisor.add("notes", {}, connection="notes_2")
-    await home.kernel.until_status("notes_2", "running")
+    await home.hub.supervisor.add("notes", {}, connection="notes_2")
+    await home.hub.until_status("notes_2", "running")
 
     ping = (await operations(home))["notes.ping"]
 
@@ -164,8 +164,8 @@ async def test_a_step_targets_the_connections_that_serve_it(home: Home) -> None:
 
 
 async def test_a_step_s_form_offers_an_entity_s_one_option_as_a_choice(home: Home) -> None:
-    await home.kernel.supervisor.add("rooms", {})
-    await home.kernel.until_status("rooms", "running")
+    await home.hub.supervisor.add("rooms", {})
+    await home.hub.until_status("rooms", "running")
 
     clean = (await operations(home))["rooms.room.clean"]
 
@@ -176,8 +176,8 @@ async def test_a_step_s_form_offers_an_entity_s_one_option_as_a_choice(home: Hom
 
 
 async def test_steps_offer_no_query_and_nothing_that_asks_first(home: Home) -> None:
-    await home.kernel.supervisor.add("chores", {})
-    await home.kernel.until_status("chores", "running")
+    await home.hub.supervisor.add("chores", {})
+    await home.hub.until_status("chores", "running")
 
     offered = set(await operations(home))
 
@@ -201,12 +201,12 @@ async def test_guests_read_none_of_them(home: Home) -> None:
     scene = await home.save(name="Movie", steps=[write("notes.shopping", "film")])
 
     with pytest.raises(PermissionDenied):
-        await home.kernel.call(scene, "automation.automation.definition", {}, GUEST)
+        await home.hub.call(scene, "automation.automation.definition", {}, GUEST)
     with pytest.raises(PermissionDenied):
-        await home.kernel.call(scene, "automation.automation.runs", {}, GUEST)
+        await home.hub.call(scene, "automation.automation.runs", {}, GUEST)
     for op in ("automation.operations", "automation.events"):
         with pytest.raises(PermissionDenied):
-            await home.kernel.call("automation", op, {}, GUEST)
+            await home.hub.call("automation", op, {}, GUEST)
 
 
 async def test_the_editor_reads_what_it_saves(home: Home) -> None:

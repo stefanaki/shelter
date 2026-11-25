@@ -22,21 +22,21 @@ from shelter_core.form_spec import (
 
 PLUGINS = installed()
 
-KERNEL = Path(__file__).resolve().parents[1] / "src" / "shelter"
+HUB = Path(__file__).resolve().parents[1] / "src" / "shelter"
 # v2's migrations made the tables of its built-in plugins (§5.7): history, not plugins the
-# kernel knows.
-MIGRATIONS = KERNEL / "db" / "migrations"
+# hub knows.
+MIGRATIONS = HUB / "db" / "migrations"
 
 
-def test_the_kernel_names_no_plugin() -> None:
+def test_the_hub_names_no_plugin() -> None:
     ids = {plugin.id for plugin in PLUGINS}
     named: list[str] = []
-    for module in sorted(KERNEL.rglob("*.py")):
+    for module in sorted(HUB.rglob("*.py")):
         if MIGRATIONS in module.parents:
             continue
         for node in ast.walk(ast.parse(module.read_text())):
             if isinstance(node, ast.Constant) and node.value in ids:
-                named.append(f"{module.relative_to(KERNEL)}:{node.lineno} {node.value!r}")
+                named.append(f"{module.relative_to(HUB)}:{node.lineno} {node.value!r}")
     assert named == []
 
 

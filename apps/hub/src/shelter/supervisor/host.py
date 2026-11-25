@@ -1,4 +1,4 @@
-"""One attempt at running a connection: the kernel's side of it (`ConnectionHost`), and the
+"""One attempt at running a connection: the hub's side of it (`ConnectionHost`), and the
 undoing of everything it registered when it stops."""
 
 import asyncio

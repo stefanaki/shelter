@@ -15,7 +15,7 @@ from shelter_core.type_ids import type_id
 
 
 class EntityHost(Protocol):
-    """What an entity reports to once its connection adds it: the kernel's registry."""
+    """What an entity reports to once its connection adds it: the hub's registry."""
 
     def state_changed(
         self, entity_id: str, state: State | None, status: ReportedStatus
@@ -24,7 +24,7 @@ class EntityHost(Protocol):
     def event_emitted(self, entity_id: str, event: Event) -> None: ...
 
 
-# Covariant, so the kernel and the hub door hold a `Light` as an `Entity[State]`.
+# Covariant, so the hub and the hub door hold a `Light` as an `Entity[State]`.
 S = TypeVar("S", bound=State, covariant=True)
 
 
@@ -168,7 +168,7 @@ class Entity(ABC, Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare var
         return None
 
     def attach(self, connection: str, host: EntityHost, *, restored: S | None = None) -> None:
-        """The kernel calls it when the entity's connection adds it. `restored` is the last
+        """The hub calls it when the entity's connection adds it. `restored` is the last
         state the hub knew: an entity without a state of its own starts from it, so `update`
         merges into it, and reports nothing until the plugin sets or updates it."""
         if self._connection is not None:
@@ -181,7 +181,7 @@ class Entity(ABC, Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare var
         self._report()
 
     def detach(self) -> None:
-        """The kernel calls it when the entity's connection removes it or stops."""
+        """The hub calls it when the entity's connection removes it or stops."""
         self._host = None
 
     def _check_model(self, state: State) -> None:

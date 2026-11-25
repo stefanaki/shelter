@@ -1,4 +1,4 @@
-"""A running supervisor on a temporary database, for the kernel's tests. The registry, the
+"""A running supervisor on a temporary database, for the hub's tests. The registry, the
 operations, the store and the paired clients are real; doubles stand at the edges only:
 HTTP and the user manager."""
 
@@ -30,7 +30,7 @@ QUICK = Backoff(base=0.01, max=0.01)
 
 
 @dataclass(frozen=True, slots=True)
-class Kernel:
+class Hub:
     supervisor: Supervisor
     registry: Registry
     clients: PairedClients
@@ -106,7 +106,7 @@ async def supervising(
     public_url: str | None = None,
     locate_ui: UiLocator | None = None,
     transport: httpx.AsyncBaseTransport | None = None,
-) -> AsyncGenerator[Kernel]:
+) -> AsyncGenerator[Hub]:
     """A supervisor that runs until the block exits. Entered again with the same `tmp_path`,
     it is the hub restarted on the same database. No plugin has a UI unless `locate_ui`
     finds one. The connections' HTTP goes to `transport`; without one, every request gets
@@ -132,6 +132,6 @@ async def supervising(
                 locate_ui=locate_ui or (lambda _: None),
             )
             async with supervisor.supervising():
-                yield Kernel(supervisor, registry, clients, database)
+                yield Hub(supervisor, registry, clients, database)
     finally:
         await database.close()

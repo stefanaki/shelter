@@ -1,4 +1,4 @@
-"""Connection: one running use of a plugin, and the kernel's side of it."""
+"""Connection: one running use of a plugin, and the hub's side of it."""
 
 import logging
 from abc import ABC, abstractmethod
@@ -22,7 +22,7 @@ type Job = Callable[[], Awaitable[None]]
 
 
 class ConnectionHost[S: Settings](Protocol):
-    """What the kernel gives one connection. `Connection` documents each member."""
+    """What the hub gives one connection. `Connection` documents each member."""
 
     @property
     def id(self) -> str: ...
@@ -60,7 +60,7 @@ S = TypeVar("S", bound=Settings, covariant=True)
 class Connection(ABC, Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare variance)
     """Base class of a plugin's connection: `class Tapo(Connection[TapoSettings])`. Its
     `@action` and `@query` methods are the operations `<plugin id>.<method>`. Everything it
-    may use is ready in `__init__`. The kernel builds it again for each start."""
+    may use is ready in `__init__`. The hub builds it again for each start."""
 
     def __init__(self, host: ConnectionHost[S]) -> None:
         self._host = host

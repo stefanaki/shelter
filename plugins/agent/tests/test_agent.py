@@ -104,7 +104,7 @@ async def test_an_operation_that_asks_first_waits_for_the_person(home: Rig) -> N
         calls(("home_reboot", {"target": "home", "light": "home.living"})),
         say("Rebooted."),
     )
-    connection = home.kernel.running("home", Home)
+    connection = home.hub.running("home", Home)
     declining = Person.answering(False)
 
     denied = await home.agent.run(ask("reboot the light"), declining)
@@ -126,7 +126,7 @@ async def test_an_operation_that_asks_first_waits_for_the_person(home: Rig) -> N
 
 async def test_a_confirmed_operation_runs_only_after_the_person_s_answer(home: Rig) -> None:
     home.model.add(calls(("home_reboot", {"target": "home", "light": "home.living"})), say("Ok."))
-    connection = home.kernel.running("home", Home)
+    connection = home.hub.running("home", Home)
     person = Person()
 
     async with asyncio.TaskGroup() as tasks:
@@ -151,7 +151,7 @@ async def test_a_confirmation_without_an_answer_in_time_is_declined(
     run = await home.agent.run(ask("reboot the light"), Person())
 
     assert [s.status for s in run.steps] == ["denied"]
-    assert home.kernel.running("home", Home).reboots == 0
+    assert home.hub.running("home", Home).reboots == 0
 
 
 async def test_a_guest_sees_and_shows_only_what_guests_may_see(tmp_path: Path) -> None:
@@ -224,17 +224,17 @@ async def test_it_remembers_and_forgets_a_fact(home: Rig) -> None:
 
 async def test_a_disabled_agent_connection_does_not_run(tmp_path: Path) -> None:
     async with serve(tmp_path, guests=True) as home:
-        await home.kernel.supervisor.set_enabled("agent", False)
-        await home.kernel.until_status("agent", "stopped")
+        await home.hub.supervisor.set_enabled("agent", False)
+        await home.hub.until_status("agent", "stopped")
 
-        assert home.kernel.supervisor.running("agent") is None
+        assert home.hub.supervisor.running("agent") is None
 
 
 async def test_without_a_model_it_says_so_and_refuses_requests(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [PLUGIN]) as kernel:
-        assistant = await kernel.start("agent", "agent", Assistant)
+    async with supervising(tmp_path, [PLUGIN]) as hub:
+        assistant = await hub.start("agent", "agent", Assistant)
 
-        health = await kernel.until_health("agent", lambda h: h.problem is not None)
+        health = await hub.until_health("agent", lambda h: h.problem is not None)
 
         assert health.problem == NO_MODEL
         with pytest.raises(ConnectionUnavailable, match="no model"):
@@ -252,7 +252,7 @@ async def test_requests_stop_at_the_daily_limit(tmp_path: Path) -> None:
 async def test_tools_follow_the_entities_a_connection_adds(home: Rig) -> None:
     home.model.add(say("Hi."), say("Hi."))
     await home.agent.run(ask("hello"), Person())
-    connection = home.kernel.running("home", Home)
+    connection = home.hub.running("home", Home)
     connection.remove("living")
     connection.remove("bedroom")
     await home.agent.run(ask("hello again"), Person())
@@ -329,7 +329,7 @@ async def test_state_returns_a_full_value_and_refuses_what_the_role_may_not_see(
 
 
 async def test_state_cuts_a_long_value_and_says_so(home: Rig) -> None:
-    home.kernel.running("weather", Sky).entities["home"].state = forecast(200)
+    home.hub.running("weather", Sky).entities["home"].state = forecast(200)
     home.model.add(calls(("state", {"entities": ["weather.home"]})), say("Wet."))
 
     await home.agent.run(ask("the whole forecast"), Person())

@@ -38,7 +38,7 @@ from shelter_media_plugin.screen.playing import SHELTER_APP
 @pytest.fixture
 async def home(tmp_path: Path) -> AsyncIterator[Running]:
     async with home_with(tmp_path, plugins=[CAMS]) as running:
-        await running.kernel.start("cams", "cams", Cams)
+        await running.hub.start("cams", "cams", Cams)
         yield running
 
 
@@ -90,8 +90,8 @@ async def test_the_app_watches_over_mse_through_the_media_connection(
     await play(home, item=DESK)
 
     source = app.last()["stream"]["stream_source"]
-    _, token = await home.kernel.clients.create("living room tv", "owner")
-    async with http_client(hub_app(home.kernel)) as http:
+    _, token = await home.hub.clients.create("living room tv", "owner")
+    async with http_client(hub_app(home.hub)) as http:
         picture = await http.get(
             f"/c/media/live/{source}/mse",
             params={"codecs": "avc1.640029"},

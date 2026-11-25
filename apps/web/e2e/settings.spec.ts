@@ -38,7 +38,7 @@ test("a setup action that returns a URL opens it", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("a guest is refused the kernel's operations", async ({ page }) => {
+test("a guest is refused the hub's operations", async ({ page }) => {
   await openShell(page, "/#/settings/connections", { role: "guest" });
   await expect(
     page.getByText("connections.list is for owners").first(),

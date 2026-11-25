@@ -16,7 +16,7 @@ import pytest
 import uvicorn
 from fastapi import FastAPI
 from shelter.auth import Pairing
-from shelter.channels import add_kernel_channels
+from shelter.channels import add_hub_channels
 from shelter.http import Auth, ws_router
 from shelter.sessions import Sessions, View
 from shelter.uis import UiLocator
@@ -32,7 +32,7 @@ from shelter_core import (
     State,
     action,
 )
-from supervision import Kernel, supervising
+from supervision import Hub, supervising
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed
 from websockets.typing import Origin
@@ -98,7 +98,7 @@ NOTES = Plugin("notes", "Notes", Notes, types=[Note])
 
 @dataclass(frozen=True, slots=True)
 class Running:
-    kernel: Kernel
+    hub: Hub
     sessions: Sessions
     pairing: Pairing
     port: int
@@ -108,7 +108,7 @@ class Running:
         return f"ws://127.0.0.1:{self.port}/api/ws"
 
     async def token(self, role: Role = "owner") -> str:
-        _, token = await self.kernel.clients.create(f"{role} phone", role)
+        _, token = await self.hub.clients.create(f"{role} phone", role)
         return token
 
     async def connect(self, token: str | None, *, origin: str | None = None) -> ClientConnection:
@@ -131,13 +131,13 @@ async def serve(
 ) -> AsyncGenerator[Running]:
     """Sessions with a running `notes` connection, served until the block exits. The
     connections' HTTP goes to `transport`."""
-    async with supervising(tmp_path, plugins, locate_ui=locate_ui, transport=transport) as kernel:
-        sessions = assemble(kernel, plugins, locale=locale)
+    async with supervising(tmp_path, plugins, locate_ui=locate_ui, transport=transport) as hub:
+        sessions = assemble(hub, plugins, locale=locale)
         pairing = Pairing(time.time)
-        add_kernel_channels(kernel.supervisor.channels, pairing)
-        auth = Auth(kernel.clients, public_url=None)
+        add_hub_channels(hub.supervisor.channels, pairing)
+        auth = Auth(hub.clients, public_url=None)
         app = FastAPI()
-        app.include_router(ws_router(sessions, kernel.clients, auth))
+        app.include_router(ws_router(sessions, hub.clients, auth))
         server = uvicorn.Server(uvicorn.Config(app, log_config=None))
         async with sessions.running():
             with socket.socket() as sock:
@@ -149,38 +149,38 @@ async def serve(
                     async with asyncio.timeout(WAIT):
                         while not server.started:  # noqa: ASYNC110
                             await asyncio.sleep(0.01)
-                    await kernel.supervisor.add("notes", {})
-                    await started(kernel, "notes")
-                    yield Running(kernel, sessions, pairing, sock.getsockname()[1])
+                    await hub.supervisor.add("notes", {})
+                    await started(hub, "notes")
+                    yield Running(hub, sessions, pairing, sock.getsockname()[1])
                 finally:
                     server.should_exit = True
                     await serving
 
 
 def assemble(
-    kernel: Kernel,
+    hub: Hub,
     plugins: Sequence[Plugin] = (NOTES,),
     *,
     locale: Locale = "en",
 ) -> Sessions:
     view = View(
         plugins=plugins,
-        supervisor=kernel.supervisor,
-        registry=kernel.registry,
-        uis=kernel.supervisor.uis,
+        supervisor=hub.supervisor,
+        registry=hub.registry,
+        uis=hub.supervisor.uis,
     )
     return Sessions(
         view=view,
-        supervisor=kernel.supervisor,
-        registry=kernel.registry,
-        clients=kernel.clients,
+        supervisor=hub.supervisor,
+        registry=hub.registry,
+        clients=hub.clients,
         version="0.1.0",
         locale=locale,
     )
 
 
-async def started(kernel: Kernel, connection: str) -> None:
-    await kernel.until_status(connection, "running")
+async def started(hub: Hub, connection: str) -> None:
+    await hub.until_status(connection, "running")
 
 
 async def receive(ws: ClientConnection) -> dict[str, Any]:

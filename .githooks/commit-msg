@@ -9,7 +9,7 @@ esac
 
 types='feat|fix|refactor|perf|test|docs|build|ci|chore|style|revert'
 if ! printf '%s\n' "$subject" | grep -Eq "^($types)(\([a-z0-9][a-z0-9_-]*\))?!?: [^ ].*"; then
-  echo "commit-msg: subject must be a Conventional Commit, e.g. 'feat(kernel): add scopes'" >&2
+  echo "commit-msg: subject must be a Conventional Commit, e.g. 'feat(hub): add scopes'" >&2
   echo "  got: $subject" >&2
   exit 1
 fi

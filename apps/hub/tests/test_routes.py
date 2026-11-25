@@ -27,7 +27,7 @@ from shelter_core import (
     Settings,
     action,
 )
-from supervision import WAIT, Kernel, supervising
+from supervision import WAIT, Hub, supervising
 
 PUBLIC_URL = "https://hub.example.ts.net"
 
@@ -132,52 +132,52 @@ DOWN = Plugin("down", "Down", Down)
 
 
 @dataclass(frozen=True, slots=True)
-class Hub:
-    kernel: Kernel
+class Site:
+    hub: Hub
     http: httpx.AsyncClient
 
     @property
     def board(self) -> Board:
-        return self.kernel.running("board", Board)
+        return self.hub.running("board", Board)
 
 
 @pytest.fixture
-async def hub(tmp_path: Path) -> AsyncIterator[Hub]:
-    async with supervising(tmp_path, [BOARD, DOWN]) as kernel:
-        await kernel.supervisor.add("board", {})
-        await kernel.until_status("board", "running")
-        async with http_client(hub_app(kernel)) as http:
-            yield Hub(kernel, http)
+async def site(tmp_path: Path) -> AsyncIterator[Site]:
+    async with supervising(tmp_path, [BOARD, DOWN]) as hub:
+        await hub.supervisor.add("board", {})
+        await hub.until_status("board", "running")
+        async with http_client(hub_app(hub)) as http:
+            yield Site(hub, http)
 
 
-async def test_an_owner_gets_a_route_s_bytes(hub: Hub) -> None:
-    owner = await bearer(hub.kernel, "owner", "Phone")
+async def test_an_owner_gets_a_route_s_bytes(site: Site) -> None:
+    owner = await bearer(site.hub, "owner", "Phone")
 
-    response = await hub.http.get("/c/board/pins", headers=owner)
+    response = await site.http.get("/c/board/pins", headers=owner)
 
     assert response.status_code == 200
     assert response.content == b"milk"
     assert response.headers["content-type"] == "text/plain"
     assert response.headers["cache-control"] == "no-store"
     assert response.headers["x-content-type-options"] == "nosniff"
-    (request,) = hub.board.requests
-    (client,) = hub.kernel.clients.list()
+    (request,) = site.board.requests
+    (client,) = site.hub.clients.list()
     assert request.caller.role == "owner"
     assert request.caller.name == "Phone"
     assert request.caller.client == client.id
-    assert hub.board.closed == 1
+    assert site.board.closed == 1
 
 
-async def test_a_route_gets_its_path_values_query_and_headers(hub: Hub) -> None:
-    owner = await bearer(hub.kernel)
+async def test_a_route_gets_its_path_values_query_and_headers(site: Site) -> None:
+    owner = await bearer(site.hub)
 
-    response = await hub.http.get(
+    response = await site.http.get(
         "/c/board/echo/a%2Fb%20c/x/y.jpg?size=small&tag=a%26b&tag=c",
         headers=owner | {"Range": "bytes=0-", "Cookie": "shelter_token=nope"},
     )
 
     assert response.status_code == 200
-    (request,) = hub.board.requests
+    (request,) = site.board.requests
     assert request.values == {"name": "a/b c", "rest": "x/y.jpg"}
     assert request.query == "size=small&tag=a%26b&tag=c"
     assert request.params == {"size": "small", "tag": "c"}
@@ -186,14 +186,14 @@ async def test_a_route_gets_its_path_values_query_and_headers(hub: Hub) -> None:
     assert "cookie" not in request.headers
 
 
-async def test_a_route_s_own_nosniff_header_is_kept_once(hub: Hub) -> None:
-    response = await hub.http.get("/c/board/own-nosniff", headers=await bearer(hub.kernel))
+async def test_a_route_s_own_nosniff_header_is_kept_once(site: Site) -> None:
+    response = await site.http.get("/c/board/own-nosniff", headers=await bearer(site.hub))
 
     assert response.headers.get_list("x-content-type-options") == ["nosniff"]
 
 
-async def test_no_path_value_climbs(hub: Hub) -> None:
-    owner = await bearer(hub.kernel)
+async def test_no_path_value_climbs(site: Site) -> None:
+    owner = await bearer(site.hub)
 
     for path in (
         "/c/board/echo/%2E%2E/x",
@@ -202,60 +202,60 @@ async def test_no_path_value_climbs(hub: Hub) -> None:
         "/c/board/echo/name/a/%2E%2E/b",
         "/c/board/echo/name/a%2F..",
     ):
-        assert (await hub.http.get(path, headers=owner)).status_code == 404, path
-    plain = await hub.http.get("/c/board/echo/a..b/...", headers=owner)
+        assert (await site.http.get(path, headers=owner)).status_code == 404, path
+    plain = await site.http.get("/c/board/echo/a..b/...", headers=owner)
 
     assert plain.status_code == 200
-    (request,) = hub.board.requests
+    (request,) = site.board.requests
     assert request.values == {"name": "a..b", "rest": "..."}
 
 
-async def test_an_encoded_slash_stays_in_the_connection_id(hub: Hub) -> None:
-    response = await hub.http.get("/c/board%2Fx/pins", headers=await bearer(hub.kernel))
+async def test_an_encoded_slash_stays_in_the_connection_id(site: Site) -> None:
+    response = await site.http.get("/c/board%2Fx/pins", headers=await bearer(site.hub))
 
     assert response.status_code == 404
-    assert hub.board.requests == []
+    assert site.board.requests == []
 
 
-async def test_a_response_that_cannot_be_built_is_closed(hub: Hub) -> None:
+async def test_a_response_that_cannot_be_built_is_closed(site: Site) -> None:
     with pytest.raises(UnicodeEncodeError):
-        await hub.http.get("/c/board/bad-header", headers=await bearer(hub.kernel))
+        await site.http.get("/c/board/bad-header", headers=await bearer(site.hub))
 
-    assert hub.board.closed == 1
+    assert site.board.closed == 1
 
 
-async def test_a_route_streams_its_body_and_closes_it_once(hub: Hub) -> None:
-    response = await hub.http.get("/c/board/stream", headers=await bearer(hub.kernel))
+async def test_a_route_streams_its_body_and_closes_it_once(site: Site) -> None:
+    response = await site.http.get("/c/board/stream", headers=await bearer(site.hub))
 
     assert response.status_code == 206
     assert response.headers["content-type"] == "video/mp4"
     assert response.content == b"chunk 0;chunk 1;chunk 2;"
-    assert hub.board.closed == 1
+    assert site.board.closed == 1
 
 
 async def test_the_bound_ends_when_the_handler_returns_not_when_the_body_does(
-    hub: Hub,
+    site: Site,
 ) -> None:
-    response = await hub.http.get("/c/board/slow-stream", headers=await bearer(hub.kernel))
+    response = await site.http.get("/c/board/slow-stream", headers=await bearer(site.hub))
 
     assert response.status_code == 200
     assert response.content == b"chunk 0;chunk 1;chunk 2;"
 
 
-async def test_a_stream_that_fails_is_closed(hub: Hub) -> None:
+async def test_a_stream_that_fails_is_closed(site: Site) -> None:
     with pytest.raises(RuntimeError, match="the source went away"):
-        await hub.http.get("/c/board/failing-stream", headers=await bearer(hub.kernel))
+        await site.http.get("/c/board/failing-stream", headers=await bearer(site.hub))
 
-    assert hub.board.closed == 1
+    assert site.board.closed == 1
 
 
 async def test_a_stream_is_closed_when_the_client_goes_away(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [BOARD]) as kernel:
-        await kernel.supervisor.add("board", {})
-        await kernel.until_status("board", "running")
-        board = kernel.running("board", Board)
-        owner = await bearer(kernel)
-        async with served(hub_app(kernel)) as base, httpx.AsyncClient(base_url=base) as http:
+    async with supervising(tmp_path, [BOARD]) as hub:
+        await hub.supervisor.add("board", {})
+        await hub.until_status("board", "running")
+        board = hub.running("board", Board)
+        owner = await bearer(hub)
+        async with served(hub_app(hub)) as base, httpx.AsyncClient(base_url=base) as http:
             async with http.stream("GET", "/c/board/endless", headers=owner) as response:
                 async for chunk in response.aiter_raw():
                     assert chunk.startswith(b"chunk 0;")
@@ -267,65 +267,65 @@ async def test_a_stream_is_closed_when_the_client_goes_away(tmp_path: Path) -> N
         assert board.closed == 1
 
 
-async def test_a_stream_is_closed_when_its_request_is_cancelled(hub: Hub) -> None:
-    owner = await bearer(hub.kernel)
+async def test_a_stream_is_closed_when_its_request_is_cancelled(site: Site) -> None:
+    owner = await bearer(site.hub)
 
     with anyio.move_on_after(0.05):
-        await hub.http.get("/c/board/endless", headers=owner)
+        await site.http.get("/c/board/endless", headers=owner)
 
-    assert hub.board.closed == 1
+    assert site.board.closed == 1
 
 
-async def test_a_guest_may_use_only_a_route_for_guests(hub: Hub) -> None:
-    guest = await bearer(hub.kernel, "guest")
+async def test_a_guest_may_use_only_a_route_for_guests(site: Site) -> None:
+    guest = await bearer(site.hub, "guest")
 
-    listed = await hub.http.get("/c/board/pins", headers=guest)
-    refused = await hub.http.get("/c/board/stream", headers=guest)
+    listed = await site.http.get("/c/board/pins", headers=guest)
+    refused = await site.http.get("/c/board/stream", headers=guest)
 
     assert listed.status_code == 200
     assert refused.status_code == 403
     assert refused.json() == {"detail": "board/stream is for owners"}
 
 
-async def test_a_route_needs_a_paired_client(hub: Hub) -> None:
-    await hub.kernel.supervisor.add("down", {})
-    await hub.kernel.until_status("down", "error")
+async def test_a_route_needs_a_paired_client(site: Site) -> None:
+    await site.hub.supervisor.add("down", {})
+    await site.hub.until_status("down", "error")
 
     for path in ("/c/board/pins", "/c/board/nothing", "/c/nobody/pins", "/c/down/x"):
-        response = await hub.http.get(path, headers={"Authorization": "Bearer nope"})
+        response = await site.http.get(path, headers={"Authorization": "Bearer nope"})
         assert response.status_code == 401, path
         assert response.headers["www-authenticate"] == "Bearer"
-    assert hub.board.requests == []
+    assert site.board.requests == []
 
 
-async def test_a_public_route_answers_without_a_token(hub: Hub) -> None:
-    response = await hub.http.get("/c/board/hello?state=abc", headers={"Cookie": "x=y"})
+async def test_a_public_route_answers_without_a_token(site: Site) -> None:
+    response = await site.http.get("/c/board/hello?state=abc", headers={"Cookie": "x=y"})
 
     assert response.status_code == 200
     assert response.content == b"hello"
-    (request,) = hub.board.public_requests
+    (request,) = site.board.public_requests
     assert request.params == {"state": "abc"}
     assert "cookie" not in request.headers
     assert not isinstance(request, RouteRequest)
 
 
-async def test_a_cross_site_request_is_refused(hub: Hub) -> None:
-    owner = await bearer(hub.kernel)
+async def test_a_cross_site_request_is_refused(site: Site) -> None:
+    owner = await bearer(site.hub)
 
-    evil = await hub.http.get("/c/board/pins", headers=owner | {"Origin": "https://evil.example"})
-    own = await hub.http.get("/c/board/pins", headers=owner | {"Origin": "http://hub.local"})
+    evil = await site.http.get("/c/board/pins", headers=owner | {"Origin": "https://evil.example"})
+    own = await site.http.get("/c/board/pins", headers=owner | {"Origin": "http://hub.local"})
 
     assert evil.status_code == 403
     assert own.status_code == 200
-    assert len(hub.board.requests) == 1
+    assert len(site.board.requests) == 1
 
 
-async def test_errors_take_their_statuses(hub: Hub) -> None:
-    owner = await bearer(hub.kernel)
+async def test_errors_take_their_statuses(site: Site) -> None:
+    owner = await bearer(site.hub)
 
-    missing = await hub.http.get("/c/board/missing", headers=owner)
-    slow = await hub.http.get("/c/board/slow", headers=owner)
-    broken = await hub.http.get("/c/board/broken", headers=owner)
+    missing = await site.http.get("/c/board/missing", headers=owner)
+    slow = await site.http.get("/c/board/slow", headers=owner)
+    broken = await site.http.get("/c/board/broken", headers=owner)
 
     assert missing.status_code == 404
     assert missing.json() == {"detail": "no such pin"}
@@ -334,13 +334,13 @@ async def test_errors_take_their_statuses(hub: Hub) -> None:
     assert "the board fell over" in broken.json()["detail"]
 
 
-async def test_an_unknown_route_method_or_connection_is_refused(hub: Hub) -> None:
-    owner = await bearer(hub.kernel)
+async def test_an_unknown_route_method_or_connection_is_refused(site: Site) -> None:
+    owner = await bearer(site.hub)
 
-    route = await hub.http.get("/c/board/nothing", headers=owner)
-    trailing = await hub.http.get("/c/board/pins/", headers=owner)
-    method = await hub.http.post("/c/board/pins", headers=owner)
-    connection = await hub.http.get("/c/nobody/pins", headers=owner)
+    route = await site.http.get("/c/board/nothing", headers=owner)
+    trailing = await site.http.get("/c/board/pins/", headers=owner)
+    method = await site.http.post("/c/board/pins", headers=owner)
+    connection = await site.http.get("/c/nobody/pins", headers=owner)
 
     assert route.status_code == 404
     assert trailing.status_code == 404
@@ -348,45 +348,45 @@ async def test_an_unknown_route_method_or_connection_is_refused(hub: Hub) -> Non
     assert connection.status_code == 404
 
 
-async def test_a_route_of_a_connection_that_is_not_running_is_503(hub: Hub) -> None:
-    await hub.kernel.supervisor.add("down", {})
-    await hub.kernel.until_status("down", "error")
+async def test_a_route_of_a_connection_that_is_not_running_is_503(site: Site) -> None:
+    await site.hub.supervisor.add("down", {})
+    await site.hub.until_status("down", "error")
 
-    response = await hub.http.get("/c/down/anything", headers=await bearer(hub.kernel))
+    response = await site.http.get("/c/down/anything", headers=await bearer(site.hub))
 
     assert response.status_code == 503
 
 
-async def test_a_route_goes_with_its_connection_and_comes_back_with_it(hub: Hub) -> None:
-    owner = await bearer(hub.kernel)
-    await hub.kernel.supervisor.set_enabled("board", False)
+async def test_a_route_goes_with_its_connection_and_comes_back_with_it(site: Site) -> None:
+    owner = await bearer(site.hub)
+    await site.hub.supervisor.set_enabled("board", False)
 
-    stopped = await hub.http.get("/c/board/pins", headers=owner)
-    await hub.kernel.supervisor.set_enabled("board", True)
-    await hub.kernel.until_status("board", "running")
-    back = await hub.http.get("/c/board/pins", headers=owner)
+    stopped = await site.http.get("/c/board/pins", headers=owner)
+    await site.hub.supervisor.set_enabled("board", True)
+    await site.hub.until_status("board", "running")
+    back = await site.http.get("/c/board/pins", headers=owner)
 
     assert stopped.status_code == 503
     assert back.status_code == 200
 
 
-async def test_a_crashed_connection_serves_the_routes_of_its_next_run(hub: Hub) -> None:
-    owner = await bearer(hub.kernel)
-    first = hub.board
+async def test_a_crashed_connection_serves_the_routes_of_its_next_run(site: Site) -> None:
+    owner = await bearer(site.hub)
+    first = site.board
 
-    await hub.kernel.call("board", "board.crash")
+    await site.hub.call("board", "board.crash")
 
     async def restarted() -> bool:
-        return hub.kernel.supervisor.running("board") not in (None, first)
+        return site.hub.supervisor.running("board") not in (None, first)
 
     async with asyncio.timeout(WAIT):
         while not await restarted():  # noqa: ASYNC110
             await asyncio.sleep(0.005)
-    response = await hub.http.get("/c/board/pins", headers=owner)
+    response = await site.http.get("/c/board/pins", headers=owner)
 
     assert response.status_code == 200
     assert first.requests == []
-    assert len(hub.board.requests) == 1
+    assert len(site.board.requests) == 1
 
 
 @pytest.mark.parametrize(
@@ -453,20 +453,20 @@ ACCOUNT = Plugin("account", "Account", Account)
 
 
 async def test_an_oauth_login_finishes_through_its_route(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [ACCOUNT], public_url=PUBLIC_URL) as kernel:
-        await kernel.supervisor.add("account", {})
-        await kernel.until_status("account", "running")
-        opened = await kernel.call("account", "account.connect")
+    async with supervising(tmp_path, [ACCOUNT], public_url=PUBLIC_URL) as hub:
+        await hub.supervisor.add("account", {})
+        await hub.until_status("account", "running")
+        opened = await hub.call("account", "account.connect")
         assert isinstance(opened, OpenUrl)
         state = parse_qs(urlsplit(opened.url).query)["state"][0]
 
-        async with http_client(hub_app(kernel, public_url=PUBLIC_URL)) as http:
+        async with http_client(hub_app(hub, public_url=PUBLIC_URL)) as http:
             done = await http.get("/c/account/oauth", params={"state": state, "code": "abc"})
             again = await http.get("/c/account/oauth", params={"state": state, "code": "abc"})
 
         assert done.status_code == 303
         assert done.headers["location"] == "/#/settings"
-        settings = kernel.running("account", Account).settings
+        settings = hub.running("account", Account).settings
         assert settings.token == f"abc with {PUBLIC_URL}/c/account/oauth"
         assert again.status_code == 400
         assert "expired or was already used" in again.text

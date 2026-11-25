@@ -90,7 +90,7 @@ def _interface_packages(
 ) -> list[UiPackage]:
     """An interface package is `packages/<name>/` with the Python package
     `src/shelter_<name>/`; its UI is the shared module in the same folder, with a
-    `package.json`. The kernel imports it by name only: it depends on no interface (§3).
+    `package.json`. The hub imports it by name only: it depends on no interface (§3).
     `plugins`: those with no UI of their own, by id."""
     read = interface_types or package_entity_types
     found: list[UiPackage] = []

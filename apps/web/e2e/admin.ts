@@ -1,5 +1,5 @@
-// The fake hub's kernel operations and setup actions for the settings spec, answered as the
-// kernel does (architecture §5.3): paired clients, the connections an owner manages with their
+// The fake hub's hub operations and setup actions for the settings spec, answered as the
+// hub does (architecture §5.3): paired clients, the connections an owner manages with their
 // plugins and forms, suggestions, pending pairings, and a setup action.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -203,14 +203,14 @@ export interface Asking {
 
 export type Answer = { result: JsonValue } | { error: ErrorOut };
 
-const KERNEL_NAMESPACES = ["connections", "clients", "pairing"];
+const HUB_NAMESPACES = ["connections", "clients", "pairing"];
 
 const fail = (code: string, message: string): Answer => ({
   error: { code, message, issues: [] },
 });
 const ok = (result: JsonValue): Answer => ({ result });
 
-/** The answer to a kernel operation or a setup action; null for any other operation. */
+/** The answer to a hub operation or a setup action; null for any other operation. */
 export function answerAdmin(
   target: string,
   op: string,
@@ -219,12 +219,12 @@ export function answerAdmin(
 ): Answer | null {
   const hub = asking.forms ? FORMS_ADMIN : asking.cases ? CASES_ADMIN : HOME;
   const namespace = op.split(".")[0]!;
-  if (KERNEL_NAMESPACES.includes(namespace)) {
+  if (HUB_NAMESPACES.includes(namespace)) {
     if (asking.role !== "owner")
       return fail("permission_denied", `${op} is for owners`);
     if (target !== namespace)
       return fail("not_found", `${target} has no ${op}`);
-    return kernel(op, args, hub, asking.pending ?? []);
+    return answerHubOperation(op, args, hub, asking.pending ?? []);
   }
   const setup = hub.connections.find((c) => c.setup.some((s) => s.op === op));
   if (setup === undefined) return null;
@@ -249,7 +249,7 @@ function settingsOf(value: JsonValue): Settings {
     : {};
 }
 
-function kernel(
+function answerHubOperation(
   op: string,
   args: Record<string, JsonValue>,
   hub: Admin,

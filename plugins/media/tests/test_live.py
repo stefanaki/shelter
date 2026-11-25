@@ -64,8 +64,8 @@ def go2rtc(tmp_path: Path) -> FakeGo2rtc:
 @pytest.fixture
 async def home(tmp_path: Path, go2rtc: FakeGo2rtc) -> AsyncIterator[Home]:
     async with running(tmp_path, go2rtc, FakeSystemd(), FakeMachine()) as found:
-        await found.kernel.start("cams", "cams", Cams)
-        await found.kernel.start("notes", "notes", Notes)
+        await found.hub.start("cams", "cams", Cams)
+        await found.hub.start("notes", "notes", Notes)
         await until(lambda: found.synced() == {DESK, DOOR})
         yield found
 
@@ -90,7 +90,7 @@ async def test_a_source_s_feed_goes_to_the_engine_and_the_source_learns_its_pict
 async def test_two_sources_reach_the_engine_together(tmp_path: Path, go2rtc: FakeGo2rtc) -> None:
     systemd = FakeSystemd()
     async with running(tmp_path, go2rtc, systemd, FakeMachine()) as home:
-        await home.kernel.start("cams", "cams", Cams)
+        await home.hub.start("cams", "cams", Cams)
         await until(lambda: home.synced() == {DESK, DOOR})
     # Debounced: the two feeds came within the quiet time, and go2rtc started once.
     assert len([c for c in systemd.commands if c[0] == "systemd-run"]) == 1
@@ -99,8 +99,8 @@ async def test_two_sources_reach_the_engine_together(tmp_path: Path, go2rtc: Fak
 async def test_a_library_is_never_asked_for_a_picture(tmp_path: Path, go2rtc: FakeGo2rtc) -> None:
     Films.asked = 0
     async with running(tmp_path, go2rtc, FakeSystemd(), FakeMachine()) as home:
-        await home.kernel.start("films", "films", Cinema)
-        await home.kernel.start("cams", "cams", Cams)
+        await home.hub.start("films", "films", Cinema)
+        await home.hub.start("cams", "cams", Cams)
         await until(lambda: home.synced() == {DESK, DOOR})
         assert (await home.snapshot("films.shared")).status_code == 404
     assert Films.asked == 0
@@ -120,7 +120,7 @@ async def test_the_status_follows_the_engine_while_something_streams(home: Home)
 
 
 async def test_a_stopped_connection_takes_its_feeds_from_the_engine(home: Home) -> None:
-    await home.kernel.supervisor.set_enabled("cams", False)
+    await home.hub.supervisor.set_enabled("cams", False)
     await until(lambda: home.synced() == set())
 
 
@@ -154,7 +154,7 @@ async def test_an_engine_problem_is_every_stream_s_error(
 ) -> None:
     machine = FakeMachine(programs={"ffmpeg"})
     async with running(tmp_path, go2rtc, FakeSystemd(), machine, {"go2rtc": "nowhere"}) as home:
-        await home.kernel.start("cams", "cams", Cams)
+        await home.hub.start("cams", "cams", Cams)
         problem = "go2rtc is not installed (looked for nowhere)"
         await until(
             lambda: home.told() is not None and (home.live().error or "").startswith(problem)
@@ -215,16 +215,16 @@ async def test_after_a_restart_go2rtc_gets_every_feed_at_once(
 ) -> None:
     systemd = FakeSystemd()
     async with running(tmp_path, go2rtc, systemd, FakeMachine(), plugins=[SLOW_CAMS]) as home:
-        await home.kernel.start("cams", "cams", Cams)
-        await home.kernel.start("slowcams", "slowcams", SlowCams)
+        await home.hub.start("cams", "cams", Cams)
+        await home.hub.start("slowcams", "slowcams", SlowCams)
         await until(lambda: home.synced() == {DESK, DOOR, "slowcams.hall"})
         unit = systemd.units[UNIT]
 
     async with running(tmp_path, go2rtc, systemd, FakeMachine(), plugins=[SLOW_CAMS]) as home:
-        await home.kernel.until_status("cams", "running")
+        await home.hub.until_status("cams", "running")
         # A viewer before the slow cameras come waits for the first sync.
         snapshot = asyncio.create_task(home.snapshot())
-        await home.kernel.until_status("slowcams", "running")
+        await home.hub.until_status("slowcams", "running")
         assert (await snapshot).status_code == 200
         await asyncio.sleep(0.3)
         # The cameras came at different times; go2rtc was handed only the whole list.
@@ -237,8 +237,8 @@ async def test_a_camera_connection_that_fails_to_start_does_not_hold_up_the_othe
 ) -> None:
     systemd = FakeSystemd()
     async with running(tmp_path, go2rtc, systemd, FakeMachine(), plugins=[SLOW_CAMS]) as home:
-        await home.kernel.start("cams", "cams", Cams)
-        await home.kernel.start("slowcams", "slowcams", SlowCams)
+        await home.hub.start("cams", "cams", Cams)
+        await home.hub.start("slowcams", "slowcams", SlowCams)
         await until(lambda: home.synced() == {DESK, DOOR, "slowcams.hall"})
 
     monkeypatch.setattr(Cams, "broken", True)
@@ -252,13 +252,13 @@ async def test_a_viewer_before_the_first_sync_gets_the_feed_the_sync_had(
 ) -> None:
     systemd = FakeSystemd()
     async with running(tmp_path, go2rtc, systemd, FakeMachine(), plugins=[SLOW_CAMS]) as home:
-        await home.kernel.start("cams", "cams", Cams)
-        await home.kernel.start("slowcams", "slowcams", SlowCams)
+        await home.hub.start("cams", "cams", Cams)
+        await home.hub.start("slowcams", "slowcams", SlowCams)
         await until(lambda: home.synced() == {DESK, DOOR, "slowcams.hall"})
 
     restart = len(systemd.commands)
     async with running(tmp_path, go2rtc, systemd, FakeMachine(), plugins=[SLOW_CAMS]) as home:
-        await home.kernel.until_status("cams", "running")
+        await home.hub.until_status("cams", "running")
         snapshot = asyncio.create_task(home.snapshot(DOOR))
         await asyncio.sleep(0.1)
         # The feed changes while the viewer waits: the first sync takes the new one, and so
@@ -276,17 +276,17 @@ async def test_a_viewer_waiting_for_the_first_sync_hears_when_the_media_connecti
 ) -> None:
     systemd = FakeSystemd()
     async with running(tmp_path, go2rtc, systemd, FakeMachine(), plugins=[SLOW_CAMS]) as home:
-        await home.kernel.start("cams", "cams", Cams)
-        await home.kernel.start("slowcams", "slowcams", SlowCams)
+        await home.hub.start("cams", "cams", Cams)
+        await home.hub.start("slowcams", "slowcams", SlowCams)
         await until(lambda: home.synced() == {DESK, DOOR, "slowcams.hall"})
 
     monkeypatch.setattr(SlowCams, "takes", 60.0)
     async with running(tmp_path, go2rtc, systemd, FakeMachine(), plugins=[SLOW_CAMS]) as home:
-        await home.kernel.until_status("cams", "running")
+        await home.hub.until_status("cams", "running")
         snapshot = asyncio.create_task(home.snapshot())
         await asyncio.sleep(0.1)
         assert not snapshot.done()
-        await home.kernel.supervisor.set_enabled("media", False)
+        await home.hub.supervisor.set_enabled("media", False)
         async with asyncio.timeout(1.0):
             response = await snapshot
         assert response.status_code == 503
@@ -310,8 +310,8 @@ async def test_a_stopped_camera_is_unavailable_to_owners_and_unknown_to_guests(
     home: Home, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(Cams, "broken", True)
-    await home.kernel.supervisor.change("cams", {})
-    await home.kernel.until_status("cams", "error")
+    await home.hub.supervisor.change("cams", {})
+    await home.hub.until_status("cams", "error")
     assert (await home.snapshot(DESK, "owner")).status_code == 503
     assert (await home.snapshot(DESK, "guest")).status_code == 404
     with pytest.raises(ConnectionUnavailable):
@@ -322,7 +322,7 @@ async def test_a_stopped_camera_is_unavailable_to_owners_and_unknown_to_guests(
 
 async def test_when_the_media_connection_stops_its_sources_hear_it(home: Home) -> None:
     await until(lambda: home.told() is not None)
-    await home.kernel.supervisor.set_enabled("media", False)
+    await home.hub.supervisor.set_enabled("media", False)
     await until(lambda: home.live().error == live.OFF)
     assert not home.live().streaming
 
@@ -340,11 +340,11 @@ async def test_the_mjpeg_body_from_go2rtc_closes_when_the_viewer_goes(
 ) -> None:
     go2rtc.endless = True
     async with running(tmp_path, go2rtc, FakeSystemd(), FakeMachine()) as home:
-        await home.kernel.start("cams", "cams", Cams)
+        await home.hub.start("cams", "cams", Cams)
         await until(lambda: home.synced() == {DESK, DOOR})
-        owner = await bearer(home.kernel)
+        owner = await bearer(home.hub)
         async with (
-            served(hub_app(home.kernel)) as base,
+            served(hub_app(home.hub)) as base,
             httpx.AsyncClient(base_url=base) as http,
             http.stream("GET", f"/c/media/live/{DESK}/mjpeg", headers=owner) as response,
         ):
@@ -401,7 +401,7 @@ class EngineDouble:
 async def on_double(tmp_path: Path, go2rtc: FakeGo2rtc) -> AsyncIterator[tuple[Home, EngineDouble]]:
     engine = EngineDouble()
     async with running(tmp_path, go2rtc, FakeSystemd(), FakeMachine(), engine=engine) as home:
-        await home.kernel.start("cams", "cams", Cams)
+        await home.hub.start("cams", "cams", Cams)
         await until(lambda: home.told() is not None)
         yield home, engine
 

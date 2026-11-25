@@ -309,8 +309,8 @@ async def test_an_automation_still_running_skips_its_next_firing(home: Home) -> 
 
 async def test_the_k8s_alert_toast_says_what_fired(home: Home) -> None:
     for plugin in ("k8s", "lgtv"):
-        await home.kernel.supervisor.add(plugin, {})
-        await home.kernel.until_status(plugin, "running")
+        await home.hub.supervisor.add(plugin, {})
+        await home.hub.until_status(plugin, "running")
     toast = await home.save(
         name="Alert toast",
         triggers=[{"kind": "state", "entity": "k8s.alerts", "field": "latest"}],
@@ -510,8 +510,8 @@ async def test_saving_refuses_a_trigger_on_what_does_not_exist(
 async def test_an_event_trigger_s_match_names_a_field_of_the_event(
     home: Home, field: str, known: bool
 ) -> None:
-    await home.kernel.supervisor.add("door", {})
-    await home.kernel.until_status("door", "running")
+    await home.hub.supervisor.add("door", {})
+    await home.hub.until_status("door", "running")
     trigger = {"kind": "event", "entity": "door.bell", "event": "door.rang", "match": {field: 1}}
 
     if known:

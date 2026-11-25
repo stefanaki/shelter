@@ -126,7 +126,7 @@ export function Connections() {
         <List label={t("settings.connections")}>
           {connections.map((c) => {
             const plugin = byId.get(c.plugin);
-            // The kernel refuses a setup action of a connection that does not run. One that
+            // The hub refuses a setup action of a connection that does not run. One that
             // runs but is unwell often lacks what a setup action gives (an account).
             const actions = c.enabled && c.status === "running" ? c.setup : [];
             return (

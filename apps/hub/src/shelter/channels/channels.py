@@ -20,7 +20,7 @@ from shelter_core import (
 from shelter.auth import Client
 from shelter.wire import ChannelMessage
 
-# The kernel's own keys on a channel message; a body may not use them.
+# The hub's own keys on a channel message; a body may not use them.
 _RESERVED = frozenset(ChannelMessage.model_fields)
 
 log = logging.getLogger(__name__)

@@ -1,4 +1,4 @@
-"""A call from outside the kernel, answered: a client's socket and the admin socket both run
+"""A call from outside the hub, answered: a client's socket and the admin socket both run
 their calls here, so an error becomes the same `result` on both."""
 
 import logging

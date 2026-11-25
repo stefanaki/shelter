@@ -16,7 +16,7 @@ from pathlib import Path
 
 class Layer(Enum):
     CORE = "core"
-    KERNEL = "kernel"
+    HUB = "hub"
     INTERFACE = "interface"
     PLUGIN = "plugin"
     CLIENT = "client"
@@ -25,7 +25,7 @@ class Layer(Enum):
 # The architecture §3. A package may always import itself.
 ALLOWED: dict[Layer, frozenset[Layer]] = {
     Layer.CORE: frozenset(),
-    Layer.KERNEL: frozenset({Layer.CORE}),
+    Layer.HUB: frozenset({Layer.CORE}),
     Layer.INTERFACE: frozenset({Layer.CORE, Layer.INTERFACE}),
     Layer.PLUGIN: frozenset({Layer.CORE, Layer.INTERFACE}),
     Layer.CLIENT: frozenset({Layer.CORE, Layer.INTERFACE}),
@@ -34,7 +34,7 @@ ALLOWED: dict[Layer, frozenset[Layer]] = {
 # The first pattern that matches a folder gives its layer: the SDK, then the interfaces.
 PYTHON_PACKAGES = {
     "packages/sdk": Layer.CORE,
-    "apps/hub": Layer.KERNEL,
+    "apps/hub": Layer.HUB,
     "packages/*": Layer.INTERFACE,
     "plugins/*": Layer.PLUGIN,
 }
@@ -162,9 +162,9 @@ def check(
     tests: bool = False,
 ) -> list[Violation]:
     allowed = ALLOWED[package.layer]
-    # A plugin's or an interface's tests run it in a real kernel (§9).
+    # A plugin's or an interface's tests run it in a real hub (§9).
     if tests and package.layer in (Layer.PLUGIN, Layer.INTERFACE):
-        allowed = allowed | {Layer.KERNEL}
+        allowed = allowed | {Layer.HUB}
     if tests and package.layer == Layer.PLUGIN:
         imported = imported - {MEDIA_PLUGIN}
     return [

@@ -32,7 +32,7 @@ from shelter_core import (
 from shelter_notify import PLUGIN
 from shelter_notify.subscriptions import Subscription
 from shelter_notify.webpush import b64d, b64e, raw_public
-from supervision import Kernel, supervising, until
+from supervision import Hub, supervising, until
 
 SUBJECT = "mailto:home@example.org"
 
@@ -113,18 +113,18 @@ class PushService:
 
 @dataclass(frozen=True, slots=True)
 class Home:
-    kernel: Kernel
+    hub: Hub
 
     async def phone(self, role: Role = "owner") -> Caller:
         """A newly paired client, as it calls."""
-        client, _ = await self.kernel.clients.create("Phone", role)
+        client, _ = await self.hub.clients.create("Phone", role)
         return client.caller()
 
     async def call(self, op: str, caller: Caller | None = None, /, **args: JsonValue) -> Any:
         """`op` on the notify connection, as `caller` or the hub."""
         if caller is None:
-            return await self.kernel.call("notify", op, args, confirmed=True)
-        return await self.kernel.call("notify", op, args, caller, confirmed=True)
+            return await self.hub.call("notify", op, args, confirmed=True)
+        return await self.hub.call("notify", op, args, caller, confirmed=True)
 
     async def subscribe(self, caller: Caller, browser: Browser) -> None:
         await self.call("notify.subscribe", caller, **browser.subscription())
@@ -133,22 +133,22 @@ class Home:
         return await self.call("notify.push", **args)
 
     async def kept(self, client: str) -> int:
-        stored = self.kernel.store("notify").collection("subscriptions", Subscription)
+        stored = self.hub.store("notify").collection("subscriptions", Subscription)
         return await stored.count(group=client)
 
 
 @asynccontextmanager
-async def hub(tmp_path: Path, service: PushService) -> AsyncGenerator[Home]:
+async def started_hub(tmp_path: Path, service: PushService) -> AsyncGenerator[Home]:
     """A hub with a notify connection. Entered again with the same `tmp_path`, it is the hub
     restarted."""
     transport = httpx.MockTransport(service.handle)
     plugins = [PLUGIN, STEPS]
-    async with supervising(tmp_path, plugins, transport=transport) as kernel:
-        kept = {connection.id for connection in await kernel.supervisor.list()}
+    async with supervising(tmp_path, plugins, transport=transport) as hub:
+        kept = {connection.id for connection in await hub.supervisor.list()}
         if "notify" not in kept:
-            await kernel.supervisor.add("notify", {"subject": SUBJECT})
-        await kernel.until_status("notify", "running")
-        yield Home(kernel)
+            await hub.supervisor.add("notify", {"subject": SUBJECT})
+        await hub.until_status("notify", "running")
+        yield Home(hub)
 
 
 @pytest.fixture
@@ -158,7 +158,7 @@ def service() -> PushService:
 
 @pytest.fixture
 async def home(tmp_path: Path, service: PushService) -> AsyncIterator[Home]:
-    async with hub(tmp_path, service) as running:
+    async with started_hub(tmp_path, service) as running:
         yield running
 
 
@@ -198,7 +198,7 @@ async def test_a_phone_subscribes_and_gets_a_push(home: Home, service: PushServi
 async def test_the_key_is_made_once_and_kept(tmp_path: Path, service: PushService) -> None:
     keys: list[str] = []
     for _ in range(2):
-        async with hub(tmp_path, service) as running:
+        async with started_hub(tmp_path, service) as running:
             phone = await running.phone()
             keys.append((await running.call("notify.key", phone)).public_key)
 
@@ -294,7 +294,7 @@ async def test_a_revoked_clients_subscription_is_dropped(home: Home, service: Pu
     await home.subscribe(kept, service.browser("kept"))
     await home.subscribe(lost, service.browser("lost"))
 
-    await home.kernel.clients.revoke(lost_client)
+    await home.hub.clients.revoke(lost_client)
     assert (await home.push(message="At once")).delivered == 1
 
     async def dropped() -> bool:
@@ -313,12 +313,12 @@ async def test_an_unpaired_clients_subscriptions_are_forgotten_at_start(
     assert lost.client is not None
     await home.subscribe(kept, service.browser("kept"))
     await home.subscribe(lost, service.browser("lost"))
-    await home.kernel.supervisor.set_enabled("notify", False)
-    await home.kernel.until_status("notify", "stopped")
-    await home.kernel.clients.revoke(lost.client)
+    await home.hub.supervisor.set_enabled("notify", False)
+    await home.hub.until_status("notify", "stopped")
+    await home.hub.clients.revoke(lost.client)
 
-    await home.kernel.supervisor.set_enabled("notify", True)
-    await home.kernel.until_status("notify", "running")
+    await home.hub.supervisor.set_enabled("notify", True)
+    await home.hub.until_status("notify", "running")
 
     assert await home.kept(lost.client) == 0
     assert (await home.push(message="Hi")).delivered == 1
@@ -327,7 +327,7 @@ async def test_an_unpaired_clients_subscriptions_are_forgotten_at_start(
 
 async def test_a_step_by_name_pushes(home: Home, service: PushService) -> None:
     await home.subscribe(await home.phone(), service.browser("phone"))
-    steps = await home.kernel.start("steps", "steps", Steps)
+    steps = await home.hub.start("steps", "steps", Steps)
 
     await steps.hub.call("notify", "notify.push", {"message": "Laundry done"}, confirmed=True)
 

@@ -1,4 +1,4 @@
-"""The assembled hub and its app, for the kernel's tests: real parts on temporary directories,
+"""The assembled hub and its app, for the hub's tests: real parts on temporary directories,
 with no plugin UI, no built shell and no user manager."""
 
 from collections.abc import AsyncGenerator, Callable, Sequence

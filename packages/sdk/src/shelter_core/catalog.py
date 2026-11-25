@@ -35,7 +35,7 @@ def entity_operations(cls: type[Entity[State]]) -> dict[str, OperationSpec]:
 
 def connection_operations(cls: type, namespace: str) -> dict[str, OperationSpec]:
     """Every operation of a connection class, by id: `<namespace>.<method>`, where the
-    namespace is its plugin's id. The kernel reads its own operations the same way."""
+    namespace is its plugin's id. The hub reads its own operations the same way."""
     reserved = Connection if Connection in cls.__mro__ else object
     specs: dict[str, OperationSpec] = {}
     for name, _, fn, meta in _declared(cls, reserved):

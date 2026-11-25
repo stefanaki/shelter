@@ -1,4 +1,4 @@
-"""Doubles of the kernel's side of a connection, for core's tests."""
+"""Doubles of the hub's side of a connection, for core's tests."""
 
 import logging
 from collections.abc import Awaitable, Callable, Coroutine, Mapping, Sequence
@@ -128,7 +128,7 @@ class Home:
 
 
 class Host[S: Settings]:
-    """The kernel's side of one connection: it records what the connection asks of it."""
+    """The hub's side of one connection: it records what the connection asks of it."""
 
     def __init__(
         self, settings: S, *, id: str = "box", public_url: str | None = "https://hub.example"

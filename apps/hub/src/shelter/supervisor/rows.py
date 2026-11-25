@@ -8,7 +8,7 @@ from pydantic import JsonValue, ValidationError
 from shelter_core import InvalidArguments, Plugin
 
 from shelter.db import StoredConnection
-from shelter.operations import KERNEL_NAMESPACES
+from shelter.operations import HUB_NAMESPACES
 from shelter.supervisor.supervised import Supervised
 from shelter.validation import explain, issues
 from shelter.wire import RunStatus
@@ -67,14 +67,14 @@ def check_id(connection: str, taken: Collection[str]) -> None:
         )
     if connection in taken:
         raise InvalidArguments(f"connection id {connection!r} is taken")
-    # A kernel operation's target is its namespace.
-    if connection in KERNEL_NAMESPACES:
+    # A hub operation's target is its namespace.
+    if connection in HUB_NAMESPACES:
         raise InvalidArguments(f"{connection!r} is a name the hub uses; pick another")
 
 
 def suggest_id(plugin: str, taken: Collection[str]) -> str:
     """The plugin's id, then `<plugin>_2`, `<plugin>_3`, …"""
-    unavailable = set(taken) | KERNEL_NAMESPACES
+    unavailable = set(taken) | HUB_NAMESPACES
     if plugin not in unavailable:
         return plugin
     n = 2

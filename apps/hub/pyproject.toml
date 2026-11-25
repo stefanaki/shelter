@@ -1,7 +1,7 @@
 [project]
 name = "shelter"
 version = "0.1.0"
-description = "The Shelter kernel: runs connections and serves their entities to clients"
+description = "The Shelter hub: runs connections and serves their entities to clients"
 requires-python = ">=3.12"
 dependencies = [
     "aiosqlite>=0.22.1",

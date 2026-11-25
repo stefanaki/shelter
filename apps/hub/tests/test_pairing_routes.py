@@ -61,12 +61,12 @@ def clock() -> Clock:
 
 @pytest.fixture
 async def hub(tmp_path: Path, clock: Clock) -> AsyncIterator[Hub]:
-    async with supervising(tmp_path, [Plugin("whoami", "Who am I", Whoami)]) as kernel:
-        await kernel.supervisor.add("whoami", {})
-        await kernel.until_status("whoami", "running")
+    async with supervising(tmp_path, [Plugin("whoami", "Who am I", Whoami)]) as hub:
+        await hub.supervisor.add("whoami", {})
+        await hub.until_status("whoami", "running")
         pairing = Pairing(clock, max_pending=3)
-        async with http_client(hub_app(kernel, pairing=pairing, public_url=PUBLIC_URL)) as http:
-            yield Hub(kernel.clients, pairing, http)
+        async with http_client(hub_app(hub, pairing=pairing, public_url=PUBLIC_URL)) as http:
+            yield Hub(hub.clients, pairing, http)
 
 
 async def start(hub: Hub, name: str = "Kitchen tablet") -> dict[str, Any]:

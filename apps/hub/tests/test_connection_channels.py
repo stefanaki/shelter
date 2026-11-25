@@ -65,13 +65,13 @@ WATCHER = Plugin("watcher", "Watcher", Watcher)
 @pytest.fixture
 async def home(tmp_path: Path) -> AsyncGenerator[Running]:
     async with serve(tmp_path, [NOTES, WATCHER]) as running:
-        await running.kernel.supervisor.add("watcher", {})
-        await started(running.kernel, "watcher")
+        await running.hub.supervisor.add("watcher", {})
+        await started(running.hub, "watcher")
         yield running
 
 
 def watcher(home: Running) -> Watcher:
-    return home.kernel.running("watcher", Watcher)
+    return home.hub.running("watcher", Watcher)
 
 
 async def test_a_connection_talks_with_clients_on_its_channel(home: Running) -> None:
@@ -108,8 +108,8 @@ async def test_a_stopped_connection_s_channel_is_gone_and_free_to_register_again
     home: Running,
 ) -> None:
     stopped = watcher(home)
-    await home.kernel.supervisor.set_enabled("watcher", False)
-    await home.kernel.until_status("watcher", "stopped")
+    await home.hub.supervisor.set_enabled("watcher", False)
+    await home.hub.until_status("watcher", "stopped")
 
     ws, _, _ = await synced(home)
     async with ws:
@@ -118,8 +118,8 @@ async def test_a_stopped_connection_s_channel_is_gone_and_free_to_register_again
         assert all(m["type"] != "channel" for m in seen)
 
         # The client opens it anew, with the handler of the new start.
-        await home.kernel.supervisor.set_enabled("watcher", True)
-        await started(home.kernel, "watcher")
+        await home.hub.supervisor.set_enabled("watcher", True)
+        await started(home.hub, "watcher")
         await send_channel(ws, "watcher.watch", n=2)
         greeting = (await receive_until(ws, "channel", channel="watcher.watch"))[-1]
         assert greeting["hello"] == {"n": 2}

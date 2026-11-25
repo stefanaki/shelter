@@ -23,7 +23,7 @@ def create_app(
     on_failure: Callable[[], None] | None = None,
 ) -> FastAPI:
     """`on_failure` is called when the hub fails after it started. The server must then
-    stop: uvicorn would keep serving HTTP without a kernel."""
+    stop: uvicorn would keep serving HTTP without a hub."""
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncGenerator[None]:

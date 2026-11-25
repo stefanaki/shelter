@@ -1,4 +1,4 @@
-"""The kernel's operations: connections, clients and pairing, called as on the wire."""
+"""The hub's operations: connections, clients and pairing, called as on the wire."""
 
 import sqlite3
 import time
@@ -7,7 +7,7 @@ from contextlib import closing
 from pathlib import Path
 
 import pytest
-from kernel_ops import add_kernel_operations
+from hub_ops import add_hub_operations
 from pydantic import JsonValue, TypeAdapter
 from shelter.admin.connections import public_settings
 from shelter.auth import Pairing
@@ -26,7 +26,7 @@ from shelter_core import (
     State,
     action,
 )
-from supervision import GUEST, Kernel, supervising
+from supervision import GUEST, Hub, supervising
 
 
 class NoteState(State):
@@ -91,33 +91,33 @@ def pairing() -> Pairing:
 
 
 @pytest.fixture
-async def kernel(tmp_path: Path, pairing: Pairing) -> AsyncIterator[Kernel]:
-    async with supervising(tmp_path, PLUGINS) as kernel:
-        add_kernel_operations(kernel, pairing)
-        await kernel.supervisor.add("notes", {})
-        await kernel.until_status("notes", "running")
-        yield kernel
+async def hub(tmp_path: Path, pairing: Pairing) -> AsyncIterator[Hub]:
+    async with supervising(tmp_path, PLUGINS) as hub:
+        add_hub_operations(hub, pairing)
+        await hub.supervisor.add("notes", {})
+        await hub.until_status("notes", "running")
+        yield hub
 
 
 ROWS = TypeAdapter(list[dict[str, JsonValue]])
 ONE = TypeAdapter(dict[str, JsonValue])
 
 
-async def admin(kernel: Kernel, op: str, **args: JsonValue) -> JsonValue:
+async def admin(hub: Hub, op: str, **args: JsonValue) -> JsonValue:
     """Called as a client calls it: the target is the operation's namespace, and the result
     goes on the wire as JSON."""
     namespace = op.partition(".")[0]
-    result = await kernel.call(namespace, op, args)
-    sent: JsonValue = kernel.operations.catalog.find(op).result.dump_python(result, mode="json")
+    result = await hub.call(namespace, op, args)
+    sent: JsonValue = hub.operations.catalog.find(op).result.dump_python(result, mode="json")
     return sent
 
 
-async def listed(kernel: Kernel) -> dict[str, dict[str, JsonValue]]:
-    return {str(c["id"]): c for c in ROWS.validate_python(await admin(kernel, "connections.list"))}
+async def listed(hub: Hub) -> dict[str, dict[str, JsonValue]]:
+    return {str(c["id"]): c for c in ROWS.validate_python(await admin(hub, "connections.list"))}
 
 
-async def test_an_owner_sees_the_installed_plugins_and_their_forms(kernel: Kernel) -> None:
-    found = ROWS.validate_python(await admin(kernel, "connections.plugins"))
+async def test_an_owner_sees_the_installed_plugins_and_their_forms(hub: Hub) -> None:
+    found = ROWS.validate_python(await admin(hub, "connections.plugins"))
 
     plugins = {p["id"]: p for p in found}
     assert set(plugins) == {"notes", "locks"}
@@ -132,10 +132,10 @@ async def test_an_owner_sees_the_installed_plugins_and_their_forms(kernel: Kerne
     assert (password.name, password.node.kind) == ("password", "secret")
 
 
-async def test_an_owner_adds_changes_and_removes_a_connection(kernel: Kernel) -> None:
+async def test_an_owner_adds_changes_and_removes_a_connection(hub: Hub) -> None:
     added = ONE.validate_python(
         await admin(
-            kernel, "connections.add", plugin="locks", settings={"user": "ann", "password": "pw"}
+            hub, "connections.add", plugin="locks", settings={"user": "ann", "password": "pw"}
         )
     )
     assert (added["id"], added["plugin"], added["name"], added["enabled"]) == (
@@ -146,39 +146,39 @@ async def test_an_owner_adds_changes_and_removes_a_connection(kernel: Kernel) ->
     )
     assert added["settings"] == {"values": {"user": "ann"}, "secrets_set": ["password"]}
     assert added["ui"] is None
-    await kernel.until_status("locks", "running")
+    await hub.until_status("locks", "running")
 
     # The form leaves the password out: it keeps its stored value.
     changed = ONE.validate_python(
-        await admin(kernel, "connections.change", id="locks", settings={"user": "bob"})
+        await admin(hub, "connections.change", id="locks", settings={"user": "bob"})
     )
     assert changed["settings"] == {"values": {"user": "bob"}, "secrets_set": ["password"]}
 
     stopped = ONE.validate_python(
-        await admin(kernel, "connections.set_enabled", id="locks", enabled=False)
+        await admin(hub, "connections.set_enabled", id="locks", enabled=False)
     )
     assert (stopped["enabled"], stopped["status"]) == (False, "stopped")
     assert stopped["health"] == {"level": "error", "problem": "stopped"}
 
-    connections = await listed(kernel)
+    connections = await listed(hub)
     assert list(connections) == ["notes", "locks"]
     assert connections["locks"] == stopped
 
-    assert await admin(kernel, "connections.remove", id="locks") is None
-    assert list(await listed(kernel)) == ["notes"]
+    assert await admin(hub, "connections.remove", id="locks") is None
+    assert list(await listed(hub)) == ["notes"]
     with pytest.raises(NotFound, match="locks"):
-        await admin(kernel, "connections.set_enabled", id="locks", enabled=True)
+        await admin(hub, "connections.set_enabled", id="locks", enabled=True)
 
 
-async def test_a_refused_change_says_what_is_wrong(kernel: Kernel) -> None:
+async def test_a_refused_change_says_what_is_wrong(hub: Hub) -> None:
     with pytest.raises(InvalidArguments, match="password"):
-        await admin(kernel, "connections.add", plugin="locks", settings={"user": "ann"})
+        await admin(hub, "connections.add", plugin="locks", settings={"user": "ann"})
 
 
-async def test_an_owner_s_view_names_a_connection_s_setup_actions(kernel: Kernel) -> None:
-    await admin(kernel, "connections.add", plugin="locks", settings={"user": "a", "password": "p"})
+async def test_an_owner_s_view_names_a_connection_s_setup_actions(hub: Hub) -> None:
+    await admin(hub, "connections.add", plugin="locks", settings={"user": "a", "password": "p"})
 
-    connections = await listed(kernel)
+    connections = await listed(hub)
 
     assert connections["locks"]["setup"] == [
         {"op": "locks.connect", "description": "Connect your lock account"},
@@ -187,20 +187,20 @@ async def test_an_owner_s_view_names_a_connection_s_setup_actions(kernel: Kernel
     assert connections["notes"]["setup"] == []
 
 
-async def test_an_owner_runs_a_setup_action_and_a_guest_may_not(kernel: Kernel) -> None:
-    await admin(kernel, "connections.add", plugin="locks", settings={"user": "a", "password": "p"})
-    await kernel.until_status("locks", "running")
+async def test_an_owner_runs_a_setup_action_and_a_guest_may_not(hub: Hub) -> None:
+    await admin(hub, "connections.add", plugin="locks", settings={"user": "a", "password": "p"})
+    await hub.until_status("locks", "running")
 
-    opened = await kernel.call("locks", "locks.connect")
+    opened = await hub.call("locks", "locks.connect")
 
     assert opened == OpenUrl(url="https://locks.example/login?user=a")
     with pytest.raises(PermissionDenied):
-        await kernel.call("locks", "locks.connect", caller=GUEST)
+        await hub.call("locks", "locks.connect", caller=GUEST)
 
 
-async def test_a_stopped_connection_s_setup_action_is_unavailable(kernel: Kernel) -> None:
+async def test_a_stopped_connection_s_setup_action_is_unavailable(hub: Hub) -> None:
     await admin(
-        kernel,
+        hub,
         "connections.add",
         plugin="locks",
         settings={"user": "a", "password": "p"},
@@ -208,19 +208,19 @@ async def test_a_stopped_connection_s_setup_action_is_unavailable(kernel: Kernel
     )
 
     with pytest.raises(ConnectionUnavailable) as refused:
-        await kernel.call("locks", "locks.connect")
+        await hub.call("locks", "locks.connect")
     assert refused.value.code == "unavailable"
 
 
 async def test_a_connection_whose_plugin_is_gone_shows_no_settings_or_actions(
     tmp_path: Path,
 ) -> None:
-    async with supervising(tmp_path, PLUGINS) as kernel:
-        await kernel.supervisor.add("locks", {"user": "a", "password": "p"})
-    async with supervising(tmp_path, [NOTES]) as kernel:
-        add_kernel_operations(kernel)
+    async with supervising(tmp_path, PLUGINS) as hub:
+        await hub.supervisor.add("locks", {"user": "a", "password": "p"})
+    async with supervising(tmp_path, [NOTES]) as hub:
+        add_hub_operations(hub)
 
-        locks = (await listed(kernel))["locks"]
+        locks = (await listed(hub))["locks"]
 
     assert (locks["name"], locks["status"]) == ("locks", "error")
     assert locks["settings"] == {"values": {}, "secrets_set": []}
@@ -228,9 +228,9 @@ async def test_a_connection_whose_plugin_is_gone_shows_no_settings_or_actions(
 
 
 async def test_a_connection_removed_while_listed_is_left_out(
-    kernel: Kernel, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    hub: Hub, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    await kernel.supervisor.add("locks", {"user": "a", "password": "p"}, enabled=False)
+    await hub.supervisor.add("locks", {"user": "a", "password": "p"}, enabled=False)
 
     def remove_locks() -> None:
         # Another writer, so the row goes after the list is read and before its health.
@@ -239,57 +239,55 @@ async def test_a_connection_removed_while_listed_is_left_out(
 
     monkeypatch.setattr(Notes, "on_health", staticmethod(remove_locks))
 
-    assert list(await listed(kernel)) == ["notes"]
+    assert list(await listed(hub)) == ["notes"]
 
 
-async def test_an_owner_lists_and_revokes_clients(kernel: Kernel) -> None:
-    await kernel.clients.create("owner phone", "owner")
-    guest, _ = await kernel.clients.create("guest phone", "guest")
+async def test_an_owner_lists_and_revokes_clients(hub: Hub) -> None:
+    await hub.clients.create("owner phone", "owner")
+    guest, _ = await hub.clients.create("guest phone", "guest")
     revoked: list[str] = []
-    kernel.clients.watch_revoked(revoked.append)
+    hub.clients.watch_revoked(revoked.append)
 
-    clients = ROWS.validate_python(await admin(kernel, "clients.list"))
+    clients = ROWS.validate_python(await admin(hub, "clients.list"))
 
     assert [(c["name"], c["role"]) for c in clients] == [
         ("owner phone", "owner"),
         ("guest phone", "guest"),
     ]
-    assert await admin(kernel, "clients.revoke", id=guest.id) is None
+    assert await admin(hub, "clients.revoke", id=guest.id) is None
     assert revoked == [guest.id]
-    assert not kernel.clients.is_paired(guest.id)
+    assert not hub.clients.is_paired(guest.id)
     with pytest.raises(NotFound):
-        await admin(kernel, "clients.revoke", id=guest.id)
+        await admin(hub, "clients.revoke", id=guest.id)
 
 
-async def test_an_owner_approves_and_denies_pairing_requests(
-    kernel: Kernel, pairing: Pairing
-) -> None:
+async def test_an_owner_approves_and_denies_pairing_requests(hub: Hub, pairing: Pairing) -> None:
     tablet = pairing.create("Tablet")
     tv = pairing.create("TV")
 
-    pending = ROWS.validate_python(await admin(kernel, "pairing.pending"))
+    pending = ROWS.validate_python(await admin(hub, "pairing.pending"))
     assert [p["name"] for p in pending] == ["Tablet", "TV"]
     assert all("secret" not in p for p in pending)
 
     approved = ONE.validate_python(
-        await admin(kernel, "pairing.approve", code=tablet.code, role="guest", name="Hall tablet")
+        await admin(hub, "pairing.approve", code=tablet.code, role="guest", name="Hall tablet")
     )
     assert approved["name"] == "Hall tablet"
-    denied = ONE.validate_python(await admin(kernel, "pairing.deny", code=tv.code))
+    denied = ONE.validate_python(await admin(hub, "pairing.deny", code=tv.code))
     assert denied["name"] == "TV"
 
-    assert await admin(kernel, "pairing.pending") == []
+    assert await admin(hub, "pairing.pending") == []
     checked = pairing.check(tablet.id, tablet.secret)
     assert (checked.status, checked.role) == ("approved", "guest")
     with pytest.raises(NotFound):
-        await admin(kernel, "pairing.deny", code=tv.code)
+        await admin(hub, "pairing.deny", code=tv.code)
 
 
-async def test_a_pairing_request_takes_only_a_known_role(kernel: Kernel, pairing: Pairing) -> None:
+async def test_a_pairing_request_takes_only_a_known_role(hub: Hub, pairing: Pairing) -> None:
     tablet = pairing.create("Tablet")
 
     with pytest.raises(InvalidArguments, match="role"):
-        await admin(kernel, "pairing.approve", code=tablet.code, role="admin")
+        await admin(hub, "pairing.approve", code=tablet.code, role="admin")
 
 
 @pytest.mark.parametrize(
@@ -303,50 +301,50 @@ async def test_a_pairing_request_takes_only_a_known_role(kernel: Kernel, pairing
         ("pairing.pending", {}),
     ],
 )
-async def test_a_guest_may_not_call_a_kernel_operation(
-    kernel: Kernel, op: str, args: dict[str, JsonValue]
+async def test_a_guest_may_not_call_a_hub_operation(
+    hub: Hub, op: str, args: dict[str, JsonValue]
 ) -> None:
     with pytest.raises(PermissionDenied):
-        await kernel.call(op.partition(".")[0], op, args, GUEST)
-    assert await kernel.status("notes") == "running"
+        await hub.call(op.partition(".")[0], op, args, GUEST)
+    assert await hub.status("notes") == "running"
 
 
-async def test_the_kernel_s_operations_are_not_in_the_catalog(kernel: Kernel) -> None:
-    ids = [spec.id for spec in kernel.operations.catalog.operations()]
+async def test_the_hub_s_operations_are_not_in_the_catalog(hub: Hub) -> None:
+    ids = [spec.id for spec in hub.operations.catalog.operations()]
 
     assert ids == ["locks.connect", "locks.forget", "notes.note.write"]
-    assert kernel.operations.catalog.find("pairing.approve").id == "pairing.approve"
+    assert hub.operations.catalog.find("pairing.approve").id == "pairing.approve"
 
 
-async def test_a_guest_override_reaches_a_guest_and_lasts(kernel: Kernel) -> None:
+async def test_a_guest_override_reaches_a_guest_and_lasts(hub: Hub) -> None:
     with pytest.raises(PermissionDenied):
-        await kernel.call("notes.diary", "notes.note.write", {"text": "hi"}, GUEST)
+        await hub.call("notes.diary", "notes.note.write", {"text": "hi"}, GUEST)
 
-    await admin(kernel, "connections.set_guests", entity="notes.diary", guests=True)
+    await admin(hub, "connections.set_guests", entity="notes.diary", guests=True)
 
-    assert await kernel.call("notes.diary", "notes.note.write", {"text": "hi"}, GUEST) == "hi"
-    assert (await listed(kernel))["notes"]["guests"] == {"diary": True}
+    assert await hub.call("notes.diary", "notes.note.write", {"text": "hi"}, GUEST) == "hi"
+    assert (await listed(hub))["notes"]["guests"] == {"diary": True}
 
     # The override is stored: the next run of the connection keeps it.
-    await admin(kernel, "connections.set_enabled", id="notes", enabled=False)
-    await admin(kernel, "connections.set_enabled", id="notes", enabled=True)
-    await kernel.until_status("notes", "running")
-    diary = kernel.registry.info("notes.diary")
+    await admin(hub, "connections.set_enabled", id="notes", enabled=False)
+    await admin(hub, "connections.set_enabled", id="notes", enabled=True)
+    await hub.until_status("notes", "running")
+    diary = hub.registry.info("notes.diary")
     assert diary is not None and diary.guests
 
     # No override: the plugin's default again.
-    await admin(kernel, "connections.set_guests", entity="notes.shopping", guests=False)
-    await admin(kernel, "connections.set_guests", entity="notes.diary", guests=None)
-    shown = {info.id: info.guests for info in kernel.registry.entities()}
+    await admin(hub, "connections.set_guests", entity="notes.shopping", guests=False)
+    await admin(hub, "connections.set_guests", entity="notes.diary", guests=None)
+    shown = {info.id: info.guests for info in hub.registry.entities()}
     assert shown == {"notes.shopping": False, "notes.diary": False}
-    assert (await listed(kernel))["notes"]["guests"] == {"shopping": False}
+    assert (await listed(hub))["notes"]["guests"] == {"shopping": False}
 
 
-async def test_a_guest_override_needs_a_known_entity(kernel: Kernel) -> None:
+async def test_a_guest_override_needs_a_known_entity(hub: Hub) -> None:
     with pytest.raises(NotFound):
-        await admin(kernel, "connections.set_guests", entity="notes.x", guests=True)
+        await admin(hub, "connections.set_guests", entity="notes.x", guests=True)
     with pytest.raises(NotFound):
-        await admin(kernel, "connections.set_guests", entity="nope.x", guests=True)
+        await admin(hub, "connections.set_guests", entity="nope.x", guests=True)
 
 
 def test_public_settings_hide_secrets() -> None:

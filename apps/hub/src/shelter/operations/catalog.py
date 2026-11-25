@@ -33,9 +33,9 @@ from shelter.operations.limits import check_limits
 from shelter.registry import Registry
 from shelter.validation import issues
 
-# The namespaces of the kernel's own operations. No plugin may take one as its id, so
+# The namespaces of the hub's own operations. No plugin may take one as its id, so
 # discovery skips such a plugin.
-KERNEL_NAMESPACES = frozenset({"connections", "clients", "pairing"})
+HUB_NAMESPACES = frozenset({"connections", "clients", "pairing"})
 
 
 class Connections(Protocol):
@@ -57,8 +57,8 @@ class Connections(Protocol):
 
 
 class OperationCatalog:
-    """The installed plugins' operations and the kernel's own. As `hub.catalog` it shows the
-    plugins' only: the kernel's are reached through `call` alone."""
+    """The installed plugins' operations and the hub's own. As `hub.catalog` it shows the
+    plugins' only: the hub's are reached through `call` alone."""
 
     def __init__(
         self, plugins: Iterable[Plugin], registry: Registry, connections: Connections
@@ -67,11 +67,11 @@ class OperationCatalog:
         self._connections = connections
         self._plugins: dict[str, Plugin] = {}
         self._specs: dict[str, OperationSpec] = {}
-        self._kernel: dict[str, OperationSpec] = {}
+        self._hub: dict[str, OperationSpec] = {}
         types: dict[str, type[Entity[State]]] = {}
         for plugin in plugins:
-            if plugin.id in KERNEL_NAMESPACES:
-                raise PluginContractError(f"plugin id {plugin.id!r} is a kernel namespace")
+            if plugin.id in HUB_NAMESPACES:
+                raise PluginContractError(f"plugin id {plugin.id!r} is a hub namespace")
             if plugin.id in self._plugins:
                 raise PluginContractError(f"two installed plugins have the id {plugin.id!r}")
             self._plugins[plugin.id] = plugin
@@ -86,8 +86,8 @@ class OperationCatalog:
                     types.setdefault(cls.type_id, cls)
         self._types = [_type_info(types[type_id]) for type_id in sorted(types)]
 
-    def add_kernel(self, specs: Mapping[str, OperationSpec]) -> None:
-        self._kernel |= specs
+    def add_hub(self, specs: Mapping[str, OperationSpec]) -> None:
+        self._hub |= specs
 
     def plugins(self) -> list[PluginInfo]:
         of = self._connections.plugins()
@@ -121,11 +121,11 @@ class OperationCatalog:
             raise NotFound(f"no operation {op!r}") from None
 
     def find(self, op: str) -> OperationSpec:
-        kernel = self._kernel.get(op)
-        return kernel if kernel is not None else self.spec(op)
+        hub = self._hub.get(op)
+        return hub if hub is not None else self.spec(op)
 
-    def is_kernel(self, op: str) -> bool:
-        return op in self._kernel
+    def is_hub(self, op: str) -> bool:
+        return op in self._hub
 
     def schema(
         self,
@@ -210,7 +210,7 @@ class OperationCatalog:
         if role == "guest":
             seen = [target, *named.values()] if spec.target is not None else [*named.values()]
             self._check_guests(spec.id, seen)
-        if self.is_kernel(spec.id):
+        if self.is_hub(spec.id):
             self._check_namespace(spec, target)
         elif spec.target is None:
             self._check_connection(spec, target)

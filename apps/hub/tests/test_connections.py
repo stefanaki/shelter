@@ -22,7 +22,7 @@ from shelter_core import (
     action,
     query,
 )
-from supervision import Kernel, supervising
+from supervision import Hub, supervising
 
 
 class LampState(State):
@@ -91,9 +91,9 @@ async def store_rows(tmp_path: Path, *rows: StoredConnection) -> None:
 
 
 async def test_the_load_starts_enabled_rows_and_leaves_disabled_ones(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [HELLO]) as kernel:
-        await kernel.supervisor.add("hello", {}, connection="home")
-        await kernel.supervisor.add("hello", {}, connection="cabin", enabled=False)
+    async with supervising(tmp_path, [HELLO]) as hub:
+        await hub.supervisor.add("hello", {}, connection="home")
+        await hub.supervisor.add("hello", {}, connection="cabin", enabled=False)
 
     async with supervising(tmp_path, [HELLO]) as again:
         await again.until_status("home", "running")
@@ -103,21 +103,21 @@ async def test_the_load_starts_enabled_rows_and_leaves_disabled_ones(tmp_path: P
 
 
 async def test_add_stores_and_starts_a_connection(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [HELLO]) as kernel:
-        added = await kernel.supervisor.add("hello", {"greeting": "hey", "token": "t"})
+    async with supervising(tmp_path, [HELLO]) as hub:
+        added = await hub.supervisor.add("hello", {"greeting": "hey", "token": "t"})
 
         assert added == "hello"
-        await kernel.until_status("hello", "running")
-        stored = await kernel.rows.get("hello")
+        await hub.until_status("hello", "running")
+        stored = await hub.rows.get("hello")
         assert stored is not None
         assert stored.settings == {"greeting": "hey", "token": "t", "lamps": ["desk"]}
-        await kernel.call("hello.desk", "hello.lamp.switch", {"on": True})
+        await hub.call("hello.desk", "hello.lamp.switch", {"on": True})
 
 
 async def test_add_suggests_the_next_free_id(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [HELLO]) as kernel:
-        assert await kernel.supervisor.add("hello", {}, enabled=False) == "hello"
-        assert await kernel.supervisor.add("hello", {}, enabled=False) == "hello_2"
+    async with supervising(tmp_path, [HELLO]) as hub:
+        assert await hub.supervisor.add("hello", {}, enabled=False) == "hello"
+        assert await hub.supervisor.add("hello", {}, enabled=False) == "hello_2"
 
 
 @pytest.mark.parametrize(
@@ -133,127 +133,127 @@ async def test_add_suggests_the_next_free_id(tmp_path: Path) -> None:
 async def test_add_refuses_an_id_it_cannot_take(
     tmp_path: Path, connection: str, problem: str
 ) -> None:
-    async with supervising(tmp_path, [HELLO]) as kernel:
+    async with supervising(tmp_path, [HELLO]) as hub:
         with pytest.raises(InvalidArguments, match=problem):
-            await kernel.supervisor.add("hello", {}, connection=connection)
+            await hub.supervisor.add("hello", {}, connection=connection)
 
 
 async def test_add_refuses_a_taken_id(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [HELLO]) as kernel:
-        await kernel.supervisor.add("hello", {}, connection="home", enabled=False)
+    async with supervising(tmp_path, [HELLO]) as hub:
+        await hub.supervisor.add("hello", {}, connection="home", enabled=False)
 
         with pytest.raises(InvalidArguments, match="taken"):
-            await kernel.supervisor.add("hello", {}, connection="home")
+            await hub.supervisor.add("hello", {}, connection="home")
 
 
 async def test_add_refuses_a_plugin_that_is_not_installed(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [HELLO]) as kernel:
+    async with supervising(tmp_path, [HELLO]) as hub:
         with pytest.raises(InvalidArguments, match="installed"):
-            await kernel.supervisor.add("nowhere", {})
+            await hub.supervisor.add("nowhere", {})
 
 
 async def test_add_refuses_invalid_settings(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [HELLO]) as kernel:
+    async with supervising(tmp_path, [HELLO]) as hub:
         with pytest.raises(InvalidArguments, match="greeting"):
-            await kernel.supervisor.add("hello", {"greeting": 3})
+            await hub.supervisor.add("hello", {"greeting": 3})
 
-        assert await kernel.rows.load() == {}
+        assert await hub.rows.load() == {}
 
 
 async def test_a_settings_change_restarts_the_connection_with_them(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [HELLO]) as kernel:
-        await kernel.supervisor.add("hello", {"greeting": "hey", "token": "t"}, connection="home")
-        await kernel.until_status("home", "running")
+    async with supervising(tmp_path, [HELLO]) as hub:
+        await hub.supervisor.add("hello", {"greeting": "hey", "token": "t"}, connection="home")
+        await hub.until_status("home", "running")
 
         # A form leaves the secret out: it is kept.
-        await kernel.supervisor.change("home", {"greeting": "yo"})
+        await hub.supervisor.change("home", {"greeting": "yo"})
 
-        await kernel.until_status("home", "running")
-        assert await kernel.call("home", "hello.greeting") == "yo"
-        assert await kernel.call("home", "hello.token") == "t"
+        await hub.until_status("home", "running")
+        assert await hub.call("home", "hello.greeting") == "yo"
+        assert await hub.call("home", "hello.token") == "t"
 
 
 async def test_a_settings_change_can_drop_a_stale_field(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [HELLO]) as kernel:
-        await kernel.supervisor.add("hello", {}, connection="home")
-        await kernel.rows.save_settings("home", {"greeting": "hey", "colour": "red"})
+    async with supervising(tmp_path, [HELLO]) as hub:
+        await hub.supervisor.add("hello", {}, connection="home")
+        await hub.rows.save_settings("home", {"greeting": "hey", "colour": "red"})
 
-        await kernel.supervisor.change("home", {"greeting": "yo"})
+        await hub.supervisor.change("home", {"greeting": "yo"})
 
-        stored = await kernel.rows.get("home")
+        stored = await hub.rows.get("home")
         assert stored is not None
         assert stored.settings == {"greeting": "yo", "token": None, "lamps": ["desk"]}
 
 
 async def test_a_settings_change_keeps_a_secret_the_connection_saved(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [HELLO]) as kernel:
-        await kernel.supervisor.add("hello", {"token": "old"}, connection="home")
-        await kernel.until_status("home", "running")
-        await kernel.call("home", "hello.rotate", {"token": "new"})
+    async with supervising(tmp_path, [HELLO]) as hub:
+        await hub.supervisor.add("hello", {"token": "old"}, connection="home")
+        await hub.until_status("home", "running")
+        await hub.call("home", "hello.rotate", {"token": "new"})
 
-        await kernel.supervisor.change("home", {"greeting": "yo"})
+        await hub.supervisor.change("home", {"greeting": "yo"})
 
-        await kernel.until_status("home", "running")
-        assert await kernel.call("home", "hello.token") == "new"
+        await hub.until_status("home", "running")
+        assert await hub.call("home", "hello.token") == "new"
 
 
 async def test_invalid_settings_leave_the_connection_running(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [HELLO]) as kernel:
-        await kernel.supervisor.add("hello", {"greeting": "hey"}, connection="home")
-        await kernel.until_status("home", "running")
+    async with supervising(tmp_path, [HELLO]) as hub:
+        await hub.supervisor.add("hello", {"greeting": "hey"}, connection="home")
+        await hub.until_status("home", "running")
 
         with pytest.raises(InvalidArguments, match="greeting"):
-            await kernel.supervisor.change("home", {"greeting": 3})
+            await hub.supervisor.change("home", {"greeting": 3})
 
-        assert await kernel.status("home") == "running"
-        assert await kernel.call("home", "hello.greeting") == "hey"
+        assert await hub.status("home") == "running"
+        assert await hub.call("home", "hello.greeting") == "hey"
 
 
 async def test_entities_a_restart_does_not_add_again_leave(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [HELLO]) as kernel:
-        await kernel.supervisor.add("hello", {"lamps": ["desk", "hall"]}, connection="home")
-        await kernel.until_status("home", "running")
+    async with supervising(tmp_path, [HELLO]) as hub:
+        await hub.supervisor.add("hello", {"lamps": ["desk", "hall"]}, connection="home")
+        await hub.until_status("home", "running")
 
-        await kernel.supervisor.change("home", {"lamps": ["desk"]})
-        await kernel.until_status("home", "running")
+        await hub.supervisor.change("home", {"lamps": ["desk"]})
+        await hub.until_status("home", "running")
 
-        assert [e.id for e in kernel.registry.entities()] == ["home.desk"]
-        assert kernel.registry.state("home.hall") is None
+        assert [e.id for e in hub.registry.entities()] == ["home.desk"]
+        assert hub.registry.state("home.hall") is None
 
 
 async def test_disable_hides_a_connection_s_entities_and_enable_brings_them_back(
     tmp_path: Path,
 ) -> None:
-    async with supervising(tmp_path, [HELLO]) as kernel:
-        await kernel.supervisor.add("hello", {}, connection="home")
-        await kernel.until_status("home", "running")
-        await kernel.call("home.desk", "hello.lamp.switch", {"on": True})
+    async with supervising(tmp_path, [HELLO]) as hub:
+        await hub.supervisor.add("hello", {}, connection="home")
+        await hub.until_status("home", "running")
+        await hub.call("home.desk", "hello.lamp.switch", {"on": True})
 
-        await kernel.supervisor.set_enabled("home", False)
+        await hub.supervisor.set_enabled("home", False)
 
-        assert await kernel.status("home") == "stopped"
-        assert kernel.registry.entities() == []
-        desk = kernel.registry.state("home.desk")
+        assert await hub.status("home") == "stopped"
+        assert hub.registry.entities() == []
+        desk = hub.registry.state("home.desk")
         assert desk is not None and (desk.value, desk.status) == (LampState(on=True), "offline")
         with pytest.raises(ConnectionUnavailable):
-            await kernel.call("home.desk", "hello.lamp.switch", {"on": True})
+            await hub.call("home.desk", "hello.lamp.switch", {"on": True})
 
-        await kernel.supervisor.set_enabled("home", True)
+        await hub.supervisor.set_enabled("home", True)
 
-        await kernel.until_status("home", "running")
-        assert [e.id for e in kernel.registry.entities()] == ["home.desk"]
-        await kernel.call("home.desk", "hello.lamp.switch", {"on": False})
+        await hub.until_status("home", "running")
+        assert [e.id for e in hub.registry.entities()] == ["home.desk"]
+        await hub.call("home.desk", "hello.lamp.switch", {"on": False})
 
 
 async def test_a_disabled_connection_s_entities_wait_hidden_until_it_is_enabled(
     tmp_path: Path,
 ) -> None:
-    async with supervising(tmp_path, [HELLO]) as kernel:
-        await kernel.supervisor.add("hello", {}, connection="home")
-        await kernel.until_status("home", "running")
-        await kernel.call("home.desk", "hello.lamp.switch", {"on": True})
-        await kernel.supervisor.set_guests("home.desk", True)
-        await kernel.supervisor.set_enabled("home", False)
+    async with supervising(tmp_path, [HELLO]) as hub:
+        await hub.supervisor.add("hello", {}, connection="home")
+        await hub.until_status("home", "running")
+        await hub.call("home.desk", "hello.lamp.switch", {"on": True})
+        await hub.supervisor.set_guests("home.desk", True)
+        await hub.supervisor.set_enabled("home", False)
 
     async with supervising(tmp_path, [HELLO]) as again:
         assert again.registry.entities() == []
@@ -270,10 +270,10 @@ async def test_a_disabled_connection_s_entities_wait_hidden_until_it_is_enabled(
 
 
 async def test_a_restarted_hub_restores_the_last_states(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [HELLO]) as kernel:
-        await kernel.supervisor.add("hello", {}, connection="home")
-        await kernel.until_status("home", "running")
-        await kernel.call("home.desk", "hello.lamp.switch", {"on": True})
+    async with supervising(tmp_path, [HELLO]) as hub:
+        await hub.supervisor.add("hello", {}, connection="home")
+        await hub.until_status("home", "running")
+        await hub.call("home.desk", "hello.lamp.switch", {"on": True})
 
     async with supervising(tmp_path, [HELLO]) as again:
         await again.until_status("home", "running")
@@ -284,63 +284,63 @@ async def test_a_restarted_hub_restores_the_last_states(tmp_path: Path) -> None:
 
 
 async def test_remove_forgets_a_connection_and_its_rows(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [HELLO]) as kernel:
-        await kernel.supervisor.add("hello", {}, connection="home")
-        await kernel.until_status("home", "running")
+    async with supervising(tmp_path, [HELLO]) as hub:
+        await hub.supervisor.add("hello", {}, connection="home")
+        await hub.until_status("home", "running")
         last = StoredState("home.desk", "Desk", ("hello.lamp",), False, {"on": True}, 1.0)
-        await LastStates(kernel.database).save([last])
+        await LastStates(hub.database).save([last])
 
-        await kernel.supervisor.remove("home")
+        await hub.supervisor.remove("home")
 
-        assert await kernel.rows.get("home") is None
-        assert await kernel.store("home").get("started") is None
-        assert await LastStates(kernel.database).load() == []
-        assert kernel.registry.state("home.desk") is None
+        assert await hub.rows.get("home") is None
+        assert await hub.store("home").get("started") is None
+        assert await LastStates(hub.database).load() == []
+        assert hub.registry.state("home.desk") is None
         with pytest.raises(NotFound):
-            await kernel.call("home.desk", "hello.lamp.switch", {"on": True})
+            await hub.call("home.desk", "hello.lamp.switch", {"on": True})
         with pytest.raises(NotFound):
-            await kernel.supervisor.get("home")
+            await hub.supervisor.get("home")
 
 
 async def test_a_connection_of_a_plugin_no_longer_installed_is_in_error(tmp_path: Path) -> None:
     await store_rows(tmp_path, StoredConnection("gone", "vanished", True, {}, {}))
 
-    async with supervising(tmp_path, [HELLO]) as kernel:
-        info = await kernel.supervisor.get("gone")
+    async with supervising(tmp_path, [HELLO]) as hub:
+        info = await hub.supervisor.get("gone")
         assert (info.status, info.problem) == ("error", "plugin vanished is not installed")
 
 
 async def test_unknown_connections_are_not_found(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [HELLO]) as kernel:
+    async with supervising(tmp_path, [HELLO]) as hub:
         with pytest.raises(NotFound):
-            await kernel.supervisor.change("nowhere", {})
+            await hub.supervisor.change("nowhere", {})
         with pytest.raises(NotFound):
-            await kernel.supervisor.set_enabled("nowhere", True)
+            await hub.supervisor.set_enabled("nowhere", True)
         with pytest.raises(NotFound):
-            await kernel.supervisor.remove("nowhere")
+            await hub.supervisor.remove("nowhere")
 
 
 async def test_a_save_under_way_finishes_before_a_settings_change(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     held = asyncio.Event()
-    async with supervising(tmp_path, [HELLO]) as kernel:
-        await kernel.supervisor.add("hello", {"greeting": "hey", "token": "old"}, connection="home")
-        await kernel.until_status("home", "running")
+    async with supervising(tmp_path, [HELLO]) as hub:
+        await hub.supervisor.add("hello", {"greeting": "hey", "token": "old"}, connection="home")
+        await hub.until_status("home", "running")
         monkeypatch.setattr(Hello, "held", held)
         # Another writer holds the database, so the connection's save waits inside it.
         with closing(sqlite3.connect(tmp_path / "shelter.db", isolation_level=None)) as writer:
             writer.execute("BEGIN IMMEDIATE")
             async with asyncio.TaskGroup() as group:
-                group.create_task(kernel.call("home", "hello.rotate", {"token": "new"}))
+                group.create_task(hub.call("home", "hello.rotate", {"token": "new"}))
                 await held.wait()
-                group.create_task(kernel.supervisor.change("home", {"greeting": "yo"}))
-                await kernel.until_status("home", "stopped")
+                group.create_task(hub.supervisor.change("home", {"greeting": "yo"}))
+                await hub.until_status("home", "stopped")
                 # Without waiting for the save, the change would be stored first.
                 await asyncio.sleep(0.02)
                 writer.execute("COMMIT")
 
-        stored = await kernel.rows.get("home")
+        stored = await hub.rows.get("home")
         assert stored is not None
         assert stored.settings == {"greeting": "yo", "token": "new", "lamps": ["desk"]}
 
@@ -351,55 +351,55 @@ async def test_a_stopped_connection_cannot_save_its_settings(
     hold, held = asyncio.Event(), asyncio.Event()
     monkeypatch.setattr(Hello, "hold", hold)
     monkeypatch.setattr(Hello, "held", held)
-    async with supervising(tmp_path, [HELLO]) as kernel:
-        await kernel.supervisor.add("hello", {"token": "old"}, connection="home")
-        await kernel.until_status("home", "running")
+    async with supervising(tmp_path, [HELLO]) as hub:
+        await hub.supervisor.add("hello", {"token": "old"}, connection="home")
+        await hub.until_status("home", "running")
 
         with pytest.raises(ExceptionGroup) as raised:
             async with asyncio.TaskGroup() as group:
-                group.create_task(kernel.call("home", "hello.rotate_later", {"token": "new"}))
+                group.create_task(hub.call("home", "hello.rotate_later", {"token": "new"}))
                 await held.wait()
-                await kernel.supervisor.set_enabled("home", False)
+                await hub.supervisor.set_enabled("home", False)
                 hold.set()
 
         assert raised.group_contains(ConnectionUnavailable, match="home")
-        stored = await kernel.rows.get("home")
+        stored = await hub.rows.get("home")
         assert stored is not None and stored.settings["token"] == "old"
 
 
 async def test_a_row_being_started_lists_as_stopped(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [HELLO]) as kernel:
+    async with supervising(tmp_path, [HELLO]) as hub:
         # As between a change storing its row and starting the connection again.
-        await kernel.rows.add(StoredConnection("home", "hello", True, {}, {}))
+        await hub.rows.add(StoredConnection("home", "hello", True, {}, {}))
 
-        assert await kernel.status("home") == "stopped"
+        assert await hub.status("home") == "stopped"
 
 
 async def test_operations_of_a_plugin_with_no_running_connection_are_known(
     tmp_path: Path,
 ) -> None:
-    async with supervising(tmp_path, [HELLO]) as kernel:
-        await kernel.supervisor.add("hello", {}, connection="home", enabled=False)
+    async with supervising(tmp_path, [HELLO]) as hub:
+        await hub.supervisor.add("hello", {}, connection="home", enabled=False)
 
-        catalog = kernel.operations.catalog
+        catalog = hub.operations.catalog
         assert catalog.spec("hello.lamp.switch").meta.kind == "action"
         assert catalog.spec("hello.greeting").meta.kind == "query"
         assert catalog.spec("hello.forget_token").meta.confirm
-        assert kernel.supervisor.plugins() == {"home": "hello"}
+        assert hub.supervisor.plugins() == {"home": "hello"}
         with pytest.raises(ConnectionUnavailable):
-            await kernel.call("home", "hello.greeting")
+            await hub.call("home", "hello.greeting")
 
 
 async def test_a_guest_override_is_stored_and_outlives_a_restart(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [HELLO]) as kernel:
-        await kernel.supervisor.add("hello", {})
-        await kernel.until_status("hello", "running")
+    async with supervising(tmp_path, [HELLO]) as hub:
+        await hub.supervisor.add("hello", {})
+        await hub.until_status("hello", "running")
 
-        await kernel.supervisor.set_guests("hello.desk", True)
+        await hub.supervisor.set_guests("hello.desk", True)
 
-        stored = await kernel.rows.get("hello")
+        stored = await hub.rows.get("hello")
         assert stored is not None and stored.guests == {"desk": True}
-        assert guests_of(kernel, "hello.desk")
+        assert guests_of(hub, "hello.desk")
 
     async with supervising(tmp_path, [HELLO]) as again:
         await again.until_status("hello", "running")
@@ -409,29 +409,29 @@ async def test_a_guest_override_is_stored_and_outlives_a_restart(tmp_path: Path)
 async def test_an_override_of_an_entity_no_longer_known_can_be_cleared(tmp_path: Path) -> None:
     await store_rows(tmp_path, StoredConnection("old", "hello", False, {}, {"gone": True}))
 
-    async with supervising(tmp_path, [HELLO]) as kernel:
+    async with supervising(tmp_path, [HELLO]) as hub:
         with pytest.raises(NotFound):
-            await kernel.supervisor.set_guests("old.gone", True)
-        await kernel.supervisor.set_guests("old.gone", None)
+            await hub.supervisor.set_guests("old.gone", True)
+        await hub.supervisor.set_guests("old.gone", None)
 
-        stored = await kernel.rows.get("old")
+        stored = await hub.rows.get("old")
         assert stored is not None and stored.guests == {}
 
 
 async def test_the_connection_listener_hears_of_each_change(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [HELLO]) as kernel:
+    async with supervising(tmp_path, [HELLO]) as hub:
         heard: list[str] = []
-        kernel.supervisor.watch(heard.append)
+        hub.supervisor.watch(heard.append)
 
-        await kernel.supervisor.add("hello", {}, connection="home")
-        await kernel.until_status("home", "running")
+        await hub.supervisor.add("hello", {}, connection="home")
+        await hub.until_status("home", "running")
         heard.clear()
-        await kernel.supervisor.set_guests("home.desk", True)
+        await hub.supervisor.set_guests("home.desk", True)
 
         assert heard == ["home"]
 
 
-def guests_of(kernel: Kernel, entity_id: str) -> bool:
-    info = kernel.registry.info(entity_id)
+def guests_of(hub: Hub, entity_id: str) -> bool:
+    info = hub.registry.info(entity_id)
     assert info is not None
     return info.guests

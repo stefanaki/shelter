@@ -21,7 +21,7 @@ from shelter_core import (
     StateChanged,
     action,
 )
-from supervision import Kernel, supervising
+from supervision import Hub, supervising
 
 
 class NoteState(State):
@@ -86,49 +86,49 @@ NOTES = Plugin("notes", "Notes", Notes, types=[Note, Diary])
 WATCHER = Plugin("watcher", "Watcher", Watcher)
 
 
-async def home(kernel: Kernel) -> Watcher:
-    await kernel.supervisor.add("notes", {})
-    await kernel.supervisor.add("watcher", {})
-    await kernel.until_status("notes", "running")
-    await kernel.until_status("watcher", "running")
-    return kernel.running("watcher", Watcher)
+async def home(hub: Hub) -> Watcher:
+    await hub.supervisor.add("notes", {})
+    await hub.supervisor.add("watcher", {})
+    await hub.until_status("notes", "running")
+    await hub.until_status("watcher", "running")
+    return hub.running("watcher", Watcher)
 
 
 async def test_a_connection_reads_other_connections_entities(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [NOTES, WATCHER]) as kernel:
-        hub = (await home(kernel)).hub
+    async with supervising(tmp_path, [NOTES, WATCHER]) as hub:
+        door = (await home(hub)).hub
 
-        shopping = hub.state("notes.shopping")
+        shopping = door.state("notes.shopping")
         assert shopping is not None
         assert (shopping.value, shopping.status) == (NoteState(text="milk"), "live")
-        assert hub.state("notes.nothing") is None
-        assert [e.id for e in hub.entities(Note)] == ["notes.shopping", "notes.diary"]
-        assert [e.id for e in hub.entities(Diary)] == ["notes.diary"]
-        assert len(hub.entities()) == 2
+        assert door.state("notes.nothing") is None
+        assert [e.id for e in door.entities(Note)] == ["notes.shopping", "notes.diary"]
+        assert [e.id for e in door.entities(Diary)] == ["notes.diary"]
+        assert len(door.entities()) == 2
         with pytest.raises(PluginContractError, match="helper"):
-            hub.entities(Page)
+            door.entities(Page)
 
 
 async def test_a_listed_entity_carries_the_owner_s_guest_override(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [NOTES, WATCHER]) as kernel:
-        hub = (await home(kernel)).hub
+    async with supervising(tmp_path, [NOTES, WATCHER]) as hub:
+        door = (await home(hub)).hub
 
-        await kernel.supervisor.set_guests("notes.diary", True)
+        await hub.supervisor.set_guests("notes.diary", True)
 
-        assert {e.id: e.guests for e in hub.entities(Note)} == {
+        assert {e.id: e.guests for e in door.entities(Note)} == {
             "notes.shopping": True,
             "notes.diary": True,
         }
 
 
 async def test_a_connection_follows_other_connections_entities(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [NOTES, WATCHER]) as kernel:
-        watcher = await home(kernel)
+    async with supervising(tmp_path, [NOTES, WATCHER]) as hub:
+        watcher = await home(hub)
         watcher.changes.clear()
 
-        await kernel.call("notes.shopping", "notes.note.write", {"text": "bread"})
-        await kernel.call("notes.diary", "notes.note.write", {"text": "dear"})
-        await kernel.call("notes", "notes.add_note", {"local_id": "todo"})
+        await hub.call("notes.shopping", "notes.note.write", {"text": "bread"})
+        await hub.call("notes.diary", "notes.note.write", {"text": "dear"})
+        await hub.call("notes", "notes.add_note", {"local_id": "todo"})
 
         assert [(type(c).__name__, c.entity) for c in watcher.changes] == [
             ("StateChanged", "notes.shopping"),
@@ -142,37 +142,37 @@ async def test_a_connection_follows_other_connections_entities(tmp_path: Path) -
 async def test_a_connection_calls_other_connections_entities_through_proxies(
     tmp_path: Path,
 ) -> None:
-    async with supervising(tmp_path, [NOTES, WATCHER]) as kernel:
-        hub = (await home(kernel)).hub
+    async with supervising(tmp_path, [NOTES, WATCHER]) as hub:
+        door = (await home(hub)).hub
 
-        assert await hub.get(Note, "notes.diary").write("dear") == "dear"
-        notes = hub.all(Note)
+        assert await door.get(Note, "notes.diary").write("dear") == "dear"
+        notes = door.all(Note)
 
         assert [note.id for note in notes] == ["notes.shopping", "notes.diary"]
-        diary = kernel.registry.state("notes.diary")
+        diary = hub.registry.state("notes.diary")
         assert diary is not None and diary.value == NoteState(text="dear")
 
 
 async def test_a_connection_calls_by_name_as_the_hub(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [NOTES, WATCHER]) as kernel:
-        hub = (await home(kernel)).hub
+    async with supervising(tmp_path, [NOTES, WATCHER]) as hub:
+        door = (await home(hub)).hub
 
         # Owner-only, and run without a client.
-        await hub.call("notes.diary", "notes.note.erase")
+        await door.call("notes.diary", "notes.note.erase")
 
-        diary = kernel.registry.state("notes.diary")
+        diary = hub.registry.state("notes.diary")
         assert diary is not None and diary.value == NoteState(text="")
         with pytest.raises(PermissionDenied):
-            await hub.call("notes.diary", "notes.note.erase", caller=Caller("guest", "visitor"))
-        assert hub.catalog.spec("notes.note.write").meta.guests
+            await door.call("notes.diary", "notes.note.erase", caller=Caller("guest", "visitor"))
+        assert door.catalog.spec("notes.note.write").meta.guests
 
 
 async def test_a_connection_sees_the_paired_clients_and_the_public_url(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [NOTES, WATCHER], public_url="https://home.test") as kernel:
-        watcher = await home(kernel)
-        phone, _ = await kernel.clients.create("Phone", "owner")
+    async with supervising(tmp_path, [NOTES, WATCHER], public_url="https://home.test") as hub:
+        watcher = await home(hub)
+        phone, _ = await hub.clients.create("Phone", "owner")
 
-        await kernel.clients.revoke(phone.id)
+        await hub.clients.revoke(phone.id)
 
         assert watcher.hub.public_url == "https://home.test"
         assert watcher.hub.clients.paired() == []
@@ -180,36 +180,36 @@ async def test_a_connection_sees_the_paired_clients_and_the_public_url(tmp_path:
 
 
 async def test_a_stopped_connection_loses_its_watchers(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [NOTES, WATCHER]) as kernel:
-        stopped = await home(kernel)
-        phone, _ = await kernel.clients.create("Phone", "owner")
+    async with supervising(tmp_path, [NOTES, WATCHER]) as hub:
+        stopped = await home(hub)
+        phone, _ = await hub.clients.create("Phone", "owner")
 
-        await kernel.supervisor.set_enabled("watcher", False)
+        await hub.supervisor.set_enabled("watcher", False)
         stopped.changes.clear()
-        await kernel.call("notes.shopping", "notes.note.write", {"text": "tea"})
-        await kernel.clients.revoke(phone.id)
+        await hub.call("notes.shopping", "notes.note.write", {"text": "tea"})
+        await hub.clients.revoke(phone.id)
 
         assert stopped.changes == []
         assert stopped.revoked == []
         with pytest.raises(ConnectionUnavailable):
             stopped.hub.watch(stopped.changes.append)
 
-        await kernel.supervisor.set_enabled("watcher", True)
-        await kernel.until_status("watcher", "running")
-        await kernel.call("notes.shopping", "notes.note.write", {"text": "jam"})
+        await hub.supervisor.set_enabled("watcher", True)
+        await hub.until_status("watcher", "running")
+        await hub.call("notes.shopping", "notes.note.write", {"text": "jam"})
 
         assert stopped.changes == []
-        assert [c.entity for c in kernel.running("watcher", Watcher).changes] == ["notes.shopping"]
+        assert [c.entity for c in hub.running("watcher", Watcher).changes] == ["notes.shopping"]
 
 
 async def test_a_watcher_hears_entities_leave_and_come_back(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [NOTES, WATCHER]) as kernel:
-        watcher = await home(kernel)
+    async with supervising(tmp_path, [NOTES, WATCHER]) as hub:
+        watcher = await home(hub)
         watcher.changes.clear()
 
-        await kernel.supervisor.set_enabled("notes", False)
-        await kernel.supervisor.set_enabled("notes", True)
-        await kernel.until_status("notes", "running")
+        await hub.supervisor.set_enabled("notes", False)
+        await hub.supervisor.set_enabled("notes", True)
+        await hub.until_status("notes", "running")
 
         removed = {c.entity for c in watcher.changes if isinstance(c, EntityRemoved)}
         added = {c.entity for c in watcher.changes if isinstance(c, EntityAdded)}

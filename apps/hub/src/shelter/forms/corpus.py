@@ -15,7 +15,7 @@ from shelter.uis import plugin_project
 CORPUS = "packages/ui/src/forms/corpus.gen.json"
 
 # A plugin's stored settings for the corpus, secrets included: the least a form takes, then
-# every field set. Test data of the plugin, so the kernel names no plugin (V1).
+# every field set. Test data of the plugin, so the hub names no plugin (V1).
 FORM_VALUES = Path("tests") / "form_values.json"
 
 type FormValuesLocator = Callable[[Plugin], Path | None]

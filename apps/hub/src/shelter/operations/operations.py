@@ -16,14 +16,14 @@ from shelter_core import (
 )
 
 from shelter.operations.bounded import bounded
-from shelter.operations.catalog import KERNEL_NAMESPACES, Connections, OperationCatalog
+from shelter.operations.catalog import HUB_NAMESPACES, Connections, OperationCatalog
 from shelter.operations.proxies import Proxies
 from shelter.registry import Registry
 
 
 class Operations:
     """Calls go to the entity objects in the registry and the connection objects of the
-    supervisor; the kernel's own operations go to the handlers it adds."""
+    supervisor; the hub's own operations go to the handlers it adds."""
 
     def __init__(
         self,
@@ -36,25 +36,25 @@ class Operations:
         self._connections = connections
         self._proxies = proxies
         self._catalog = OperationCatalog(plugins, registry, connections)
-        self._kernel: dict[str, object] = {}
+        self._hub: dict[str, object] = {}
 
     @property
     def catalog(self) -> OperationCatalog:
         return self._catalog
 
-    def add_kernel(self, namespace: str, handlers: object) -> None:
+    def add_hub(self, namespace: str, handlers: object) -> None:
         """Add the `@action` and `@query` methods of `handlers` as `<namespace>.<method>`,
         called with the target `namespace`. They are owner-only and no agent tools."""
-        if namespace not in KERNEL_NAMESPACES:
-            raise RuntimeError(f"{namespace!r} is not a kernel namespace")
-        if namespace in self._kernel:
-            raise RuntimeError(f"the kernel's {namespace!r} operations are added already")
+        if namespace not in HUB_NAMESPACES:
+            raise RuntimeError(f"{namespace!r} is not a hub namespace")
+        if namespace in self._hub:
+            raise RuntimeError(f"the hub's {namespace!r} operations are added already")
         specs = connection_operations(type(handlers), namespace)
         for spec in specs.values():
             if spec.meta.guests or spec.meta.agent:
-                raise RuntimeError(f"{spec.id}: kernel operations are owner-only, no tools")
-        self._catalog.add_kernel(specs)
-        self._kernel[namespace] = handlers
+                raise RuntimeError(f"{spec.id}: hub operations are owner-only, no tools")
+        self._catalog.add_hub(specs)
+        self._hub[namespace] = handlers
 
     async def call(
         self,
@@ -66,7 +66,7 @@ class Operations:
         confirmed: bool = False,
     ) -> object:
         """Run `op` on `target` as `caller`. The target is an entity id, a connection id, or
-        for a kernel operation its namespace."""
+        for a hub operation its namespace."""
         spec = self._catalog.find(op)
         if caller.role == "guest" and not spec.meta.guests:
             raise PermissionDenied(f"{op} is not allowed for guests")
@@ -85,8 +85,8 @@ class Operations:
         return await bounded(what, spec.meta.timeout, method(**kwargs))
 
     def _method(self, spec: OperationSpec, target: str) -> Callable[..., Awaitable[object]]:
-        if self._catalog.is_kernel(spec.id):
-            return getattr(self._kernel[target], spec.method)
+        if self._catalog.is_hub(spec.id):
+            return getattr(self._hub[target], spec.method)
         if spec.target is not None:
             return getattr(self._running_entity(spec.id, target), spec.method)
         connection = self._connections.running(target)

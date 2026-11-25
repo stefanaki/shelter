@@ -14,7 +14,7 @@ from shelter.supervisor import Health
 from shelter.uis import SDK_MAJOR, find_ui
 from shelter.wire import PageOut, UiOut
 from shelter_core import Connection, Plugin, Settings
-from supervision import Kernel, supervising
+from supervision import Hub, supervising
 
 PAGES = [
     {
@@ -34,19 +34,19 @@ class Notes(Connection[Settings]):
 NOTES = Plugin("notes", "Notes", Notes)
 
 
-async def notes_running(kernel: Kernel) -> None:
-    await kernel.supervisor.add("notes", {})
-    await kernel.until_status("notes", "running")
+async def notes_running(hub: Hub) -> None:
+    await hub.supervisor.add("notes", {})
+    await hub.until_status("notes", "running")
 
 
 async def test_a_plugin_s_ui_is_served_with_its_pages(tmp_path: Path) -> None:
     ui = build_ui(tmp_path / "notes-ui", pages=PAGES)
-    async with supervising(tmp_path, [NOTES], locate_ui=at(ui)) as kernel:
-        await notes_running(kernel)
+    async with supervising(tmp_path, [NOTES], locate_ui=at(ui)) as hub:
+        await notes_running(hub)
 
-        owner = kernel.supervisor.uis.served("notes", "owner")
-        guest = kernel.supervisor.uis.served("notes", "guest")
-        health = await kernel.supervisor.health("notes")
+        owner = hub.supervisor.uis.served("notes", "owner")
+        guest = hub.supervisor.uis.served("notes", "guest")
+        health = await hub.supervisor.health("notes")
 
     library, admin = (PageOut.model_validate(page) for page in PAGES)
     assert owner == UiOut(
@@ -61,11 +61,11 @@ async def test_a_plugin_s_ui_is_served_with_its_pages(tmp_path: Path) -> None:
 
 async def test_a_plugin_without_a_built_ui_has_none(tmp_path: Path) -> None:
     (tmp_path / "notes-ui" / "src").mkdir(parents=True)
-    async with supervising(tmp_path, [NOTES], locate_ui=at(tmp_path / "notes-ui")) as kernel:
-        await notes_running(kernel)
+    async with supervising(tmp_path, [NOTES], locate_ui=at(tmp_path / "notes-ui")) as hub:
+        await notes_running(hub)
 
-        assert kernel.supervisor.uis.served("notes", "owner") is None
-        assert await kernel.supervisor.health("notes") == Health(level="ok")
+        assert hub.supervisor.uis.served("notes", "owner") is None
+        assert await hub.supervisor.health("notes") == Health(level="ok")
 
 
 BROKEN: list[tuple[Callable[[Path], object], str]] = [
@@ -82,23 +82,23 @@ async def test_a_broken_ui_is_not_served_and_shows_in_health(
 ) -> None:
     ui = tmp_path / "notes-ui"
     build(ui)
-    async with supervising(tmp_path, [NOTES], locate_ui=at(ui)) as kernel:
-        await notes_running(kernel)
+    async with supervising(tmp_path, [NOTES], locate_ui=at(ui)) as hub:
+        await notes_running(hub)
 
-        assert kernel.supervisor.uis.served("notes", "owner") is None
-        health = await kernel.supervisor.health("notes")
+        assert hub.supervisor.uis.served("notes", "owner") is None
+        health = await hub.supervisor.health("notes")
         assert health.level == "degraded"
         assert health.problem is not None
         assert problem in health.problem
-        async with http_client(hub_app(kernel)) as http:
+        async with http_client(hub_app(hub)) as http:
             assert (await http.get("/plugins/notes/ui/index-1a2b.js")).status_code == 404
 
 
 async def test_a_ui_s_files_are_served_and_cached_for_good(tmp_path: Path) -> None:
     ui = build_ui(tmp_path / "notes-ui")
     async with (
-        supervising(tmp_path, [NOTES], locate_ui=at(ui)) as kernel,
-        http_client(hub_app(kernel)) as http,
+        supervising(tmp_path, [NOTES], locate_ui=at(ui)) as hub,
+        http_client(hub_app(hub)) as http,
     ):
         entry = await http.get("/plugins/notes/ui/index-1a2b.js")
         assert entry.text == "export default () => null"
@@ -172,11 +172,11 @@ async def test_an_unreadable_ui_shows_in_health_and_the_hub_still_starts(tmp_pat
     def unreadable(plugin: Plugin) -> Path:
         raise PermissionError(13, "Permission denied", "/srv/notes/ui")
 
-    async with supervising(tmp_path, [NOTES], locate_ui=unreadable) as kernel:
-        await notes_running(kernel)
+    async with supervising(tmp_path, [NOTES], locate_ui=unreadable) as hub:
+        await notes_running(hub)
 
-        assert kernel.supervisor.uis.served("notes", "owner") is None
-        health = await kernel.supervisor.health("notes")
+        assert hub.supervisor.uis.served("notes", "owner") is None
+        health = await hub.supervisor.health("notes")
         assert health.level == "degraded"
         assert health.problem is not None
         assert "cannot be read" in health.problem
@@ -184,11 +184,11 @@ async def test_an_unreadable_ui_shows_in_health_and_the_hub_still_starts(tmp_pat
 
 async def test_a_stopped_connection_still_names_its_broken_ui(tmp_path: Path) -> None:
     ui = build_ui(tmp_path / "notes-ui", sdk=SDK_MAJOR - 1)
-    async with supervising(tmp_path, [NOTES], locate_ui=at(ui)) as kernel:
-        await notes_running(kernel)
-        await kernel.supervisor.set_enabled("notes", False)
+    async with supervising(tmp_path, [NOTES], locate_ui=at(ui)) as hub:
+        await notes_running(hub)
+        await hub.supervisor.set_enabled("notes", False)
 
-        health = await kernel.supervisor.health("notes")
+        health = await hub.supervisor.health("notes")
 
     assert health.level == "error"
     assert health.problem is not None

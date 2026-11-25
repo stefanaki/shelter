@@ -1,1 +1,1 @@
-"""The Shelter kernel."""
+"""The Shelter hub."""

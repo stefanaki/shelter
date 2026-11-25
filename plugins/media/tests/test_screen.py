@@ -102,7 +102,7 @@ def test_the_shipped_plugin_plays_on_screens() -> None:
 async def test_every_tv_has_a_screen_that_is_off_until_the_app_connects(
     home: Running, app: App
 ) -> None:
-    info = home.kernel.registry.info(TV)
+    info = home.hub.registry.info(TV)
     assert info is not None and info.name == "Living room" and info.guests
     assert value(home) == OFF
 
@@ -129,24 +129,24 @@ async def test_a_client_elsewhere_is_taken_once_the_tv_reports_its_address(
 
 
 async def test_a_tv_keeps_its_screen_s_id_while_its_connection_is_down(home: Running) -> None:
-    await home.kernel.supervisor.change("telly", {"broken": True})
+    await home.hub.supervisor.change("telly", {"broken": True})
     await until(lambda: status(home, "telly.tv") != "live")
 
-    await home.kernel.supervisor.change("media", {})
-    await home.kernel.until_status("media", "running")
+    await home.hub.supervisor.change("media", {})
+    await home.hub.until_status("media", "running")
 
     assert value(home) == OFF
-    assert [e.id for e in home.kernel.registry.entities("media.screen")] == [TV]
+    assert [e.id for e in home.hub.registry.entities("media.screen")] == [TV]
 
 
 async def test_a_tv_whose_connection_has_another_plugin_s_id_keeps_its_own_screen(
     home: Running,
 ) -> None:
-    await home.kernel.supervisor.remove("notes")
-    await home.kernel.supervisor.add("telly", {"name": "Bedroom"}, connection="notes")
+    await home.hub.supervisor.remove("notes")
+    await home.hub.supervisor.add("telly", {"name": "Bedroom"}, connection="notes")
     await until(lambda: status(home, "media.notes_tv") is not None)
 
-    screens = home.kernel.registry.entities("media.screen")
+    screens = home.hub.registry.entities("media.screen")
     assert sorted((e.id, e.name) for e in screens) == [
         ("media.notes_tv", "Bedroom"),
         (TV, "Living room"),
@@ -167,7 +167,7 @@ async def test_the_app_connecting_before_the_tv_runs_is_taken_later(tmp_path: Pa
         await app.hello()
         await until(lambda: app.player is None)
 
-        await home.kernel.supervisor.add("telly", {}, connection="telly")
+        await home.hub.supervisor.add("telly", {}, connection="telly")
         await until(lambda: app.player == TV)
         assert value(home).state == "idle"
         await app.close()
@@ -177,15 +177,15 @@ async def test_a_tv_that_goes_away_takes_its_screen(home: Running, app: App) -> 
     await app.hello()
     await until(lambda: app.player == TV)
 
-    await home.kernel.supervisor.remove("telly")
+    await home.hub.supervisor.remove("telly")
     await until(lambda: app.player is None)
-    assert home.kernel.registry.state(TV) is None
+    assert home.hub.registry.state(TV) is None
 
 
 async def test_a_tv_renamed_while_playing_keeps_its_screen(home: Running, playing: App) -> None:
-    await home.kernel.supervisor.change("telly", {"name": "Lounge"})
+    await home.hub.supervisor.change("telly", {"name": "Lounge"})
 
-    await until(lambda: getattr(home.kernel.registry.info(TV), "name", None) == "Lounge")
+    await until(lambda: getattr(home.hub.registry.info(TV), "name", None) == "Lounge")
     assert playing.player == TV
     assert value(home).state == "playing" and value(home).session == "s1"
     await run(home, "control", command="pause")
@@ -201,7 +201,7 @@ async def test_allow_any_names_screens_after_clients(tmp_path: Path) -> None:
         await b.hello(profile="browser")
         await until(lambda: b.player == "media.owner_phone_2")
 
-        await home.kernel.call("media.owner_phone_2", "media.player.play", {"item": FILM})
+        await home.hub.call("media.owner_phone_2", "media.player.play", {"item": FILM})
         assert films(home).requests[-1].profile.name == "browser"
 
         await a.close()
@@ -288,7 +288,7 @@ async def test_the_screen_bounds_the_source_s_whole_stream_call(home: Running, a
 async def test_a_guest_may_not_play_from_a_library_guests_do_not_see(
     home: Running, app: App
 ) -> None:
-    await home.kernel.supervisor.set_guests("library.films", False)
+    await home.hub.supervisor.set_guests("library.films", False)
     await app.hello()
     await until(lambda: app.player == TV)
 
@@ -417,7 +417,7 @@ async def test_another_audio_track_of_a_transcode_reloads_the_stream(
 
 
 async def test_a_tv_removed_while_playing_stops_playback(home: Running, playing: App) -> None:
-    await home.kernel.supervisor.remove("telly")
+    await home.hub.supervisor.remove("telly")
 
     await until(lambda: playing.player is None)
     await until(lambda: films(home).reports[-1][2] == "stopped")

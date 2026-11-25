@@ -55,39 +55,39 @@ def runner(systemd: FakeSystemd) -> SystemdRunner:
 async def test_a_running_connection_s_processes_are_healthy_in_its_directory(
     tmp_path: Path, systemd: FakeSystemd, runner: SystemdRunner
 ) -> None:
-    async with supervising(tmp_path, [PLAYER], runner=runner) as kernel:
-        await kernel.supervisor.add("player", {"key": "s3cret"})
-        await kernel.until_status("player", "running")
+    async with supervising(tmp_path, [PLAYER], runner=runner) as hub:
+        await hub.supervisor.add("player", {"key": "s3cret"})
+        await hub.until_status("player", "running")
 
-        assert await kernel.supervisor.health("player") == Health(level="ok")
+        assert await hub.supervisor.health("player") == Health(level="ok")
         assert systemd.units[unit("pc")].env == {"PLAYER_KEY": "s3cret"}
-        directory = kernel.running("player", Player).processes.directory
+        directory = hub.running("player", Player).processes.directory
         assert directory == tmp_path / "run" / "processes" / "player"
 
 
 async def test_a_fatal_exit_makes_health_an_error(
     tmp_path: Path, systemd: FakeSystemd, runner: SystemdRunner
 ) -> None:
-    async with supervising(tmp_path, [PLAYER], runner=runner) as kernel:
-        await kernel.supervisor.add("player", {})
-        await kernel.until_status("player", "running")
+    async with supervising(tmp_path, [PLAYER], runner=runner) as hub:
+        await hub.supervisor.add("player", {})
+        await hub.until_status("player", "running")
 
         systemd.exit(unit("pc"), 10)
 
-        health = await kernel.supervisor.health("player")
+        health = await hub.supervisor.health("player")
         assert health == Health(level="error", problem=f"pc: {EXPIRED}")
 
 
 async def test_a_process_systemd_restarts_makes_health_degraded(
     tmp_path: Path, systemd: FakeSystemd, runner: SystemdRunner
 ) -> None:
-    async with supervising(tmp_path, [PLAYER], runner=runner) as kernel:
-        await kernel.supervisor.add("player", {})
-        await kernel.until_status("player", "running")
+    async with supervising(tmp_path, [PLAYER], runner=runner) as hub:
+        await hub.supervisor.add("player", {})
+        await hub.until_status("player", "running")
 
         systemd.exit(unit("pc"), 9, killed=True)
 
-        health = await kernel.supervisor.health("player")
+        health = await hub.supervisor.health("player")
         assert health == Health(level="degraded", problem="pc: killed by signal 9; restarting")
 
 
@@ -96,11 +96,11 @@ async def test_a_unit_another_hub_runs_fails_the_start(
 ) -> None:
     systemd.add(unit("pc"), "Shelter process player/pc (hub ffff0000, spec 0)")
 
-    async with supervising(tmp_path, [PLAYER], runner=runner) as kernel:
-        await kernel.supervisor.add("player", {})
-        await kernel.until_status("player", "error")
+    async with supervising(tmp_path, [PLAYER], runner=runner) as hub:
+        await hub.supervisor.add("player", {})
+        await hub.until_status("player", "error")
 
-        health = await kernel.supervisor.health("player")
+        health = await hub.supervisor.health("player")
         assert health.problem == f"{unit('pc')} exists, but this hub did not start it"
         assert systemd.units[unit("pc")].description.endswith("(hub ffff0000, spec 0)")
 
@@ -108,13 +108,13 @@ async def test_a_unit_another_hub_runs_fails_the_start(
 async def test_a_settings_change_keeps_a_kept_unit_and_restarts_a_changed_one(
     tmp_path: Path, systemd: FakeSystemd, runner: SystemdRunner
 ) -> None:
-    async with supervising(tmp_path, [PLAYER], runner=runner) as kernel:
-        await kernel.supervisor.add("player", {"players": ["pc", "tv", "den"], "key": "old"})
-        await kernel.until_status("player", "running")
+    async with supervising(tmp_path, [PLAYER], runner=runner) as hub:
+        await hub.supervisor.add("player", {"players": ["pc", "tv", "den"], "key": "old"})
+        await hub.until_status("player", "running")
         pc, tv = systemd.units[unit("pc")], systemd.units[unit("tv")]
 
-        await kernel.supervisor.change("player", {"players": ["pc"], "later": ["tv"], "key": "new"})
-        await kernel.until_status("player", "running")
+        await hub.supervisor.change("player", {"players": ["pc"], "later": ["tv"], "key": "new"})
+        await hub.until_status("player", "running")
 
         assert systemd.units[unit("pc")] is not pc
         assert systemd.units[unit("pc")].env == {"PLAYER_KEY": "new"}
@@ -125,10 +125,10 @@ async def test_a_settings_change_keeps_a_kept_unit_and_restarts_a_changed_one(
 async def test_the_load_stops_units_of_connections_that_are_gone_or_off_and_no_others(
     tmp_path: Path, systemd: FakeSystemd, runner: SystemdRunner
 ) -> None:
-    async with supervising(tmp_path, [PLAYER], runner=runner) as kernel:
-        await kernel.supervisor.add("player", {})
-        await kernel.supervisor.add("player", {}, connection="spare", enabled=False)
-        await kernel.until_status("player", "running")
+    async with supervising(tmp_path, [PLAYER], runner=runner) as hub:
+        await hub.supervisor.add("player", {})
+        await hub.supervisor.add("player", {}, connection="spare", enabled=False)
+        await hub.until_status("player", "running")
     ours = "Shelter process {}/pc (hub " + HUB + ", spec 0)"
     systemd.add(unit("pc", "gone"), ours.format("gone"))
     systemd.add(unit("pc", "spare"), ours.format("spare"))
@@ -144,16 +144,16 @@ async def test_the_load_stops_units_of_connections_that_are_gone_or_off_and_no_o
 async def test_disabling_or_removing_a_connection_stops_its_units(
     tmp_path: Path, systemd: FakeSystemd, runner: SystemdRunner
 ) -> None:
-    async with supervising(tmp_path, [PLAYER], runner=runner) as kernel:
-        await kernel.supervisor.add("player", {})
-        await kernel.supervisor.add("player", {}, connection="den")
-        await kernel.until_status("player", "running")
-        await kernel.until_status("den", "running")
+    async with supervising(tmp_path, [PLAYER], runner=runner) as hub:
+        await hub.supervisor.add("player", {})
+        await hub.supervisor.add("player", {}, connection="den")
+        await hub.until_status("player", "running")
+        await hub.until_status("den", "running")
         assert len(systemd.running()) == 2
 
-        await kernel.supervisor.set_enabled("player", False)
+        await hub.supervisor.set_enabled("player", False)
         assert systemd.running() == [unit("pc", "den")]
-        await kernel.supervisor.remove("den")
+        await hub.supervisor.remove("den")
         assert systemd.running() == []
 
 
@@ -166,22 +166,22 @@ async def test_a_broken_user_manager_fails_the_connection_and_the_hub_runs_on(
     systemd.broken = True
 
     with caplog.at_level(logging.WARNING):
-        async with supervising(tmp_path, [PLAYER], runner=runner) as kernel:
-            await kernel.supervisor.add("player", {})
-            await kernel.until_status("player", "error")
+        async with supervising(tmp_path, [PLAYER], runner=runner) as hub:
+            await hub.supervisor.add("player", {})
+            await hub.until_status("player", "error")
 
-            health = await kernel.supervisor.health("player")
+            health = await hub.supervisor.health("player")
             assert health.problem is not None and "Failed to connect to bus" in health.problem
-            assert [c.id for c in await kernel.supervisor.list()] == ["player"]
+            assert [c.id for c in await hub.supervisor.list()] == ["player"]
 
     assert "cannot check for leftover processes" in caplog.text
 
 
 async def test_a_hub_without_a_runner_refuses_processes(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [PLAYER]) as kernel:
-        await kernel.supervisor.add("player", {})
-        await kernel.until_status("player", "error")
+    async with supervising(tmp_path, [PLAYER]) as hub:
+        await hub.supervisor.add("player", {})
+        await hub.until_status("player", "error")
 
-        assert (await kernel.supervisor.get("player")).problem == (
+        assert (await hub.supervisor.get("player")).problem == (
             "player: this hub runs no processes"
         )

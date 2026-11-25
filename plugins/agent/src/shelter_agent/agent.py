@@ -3,7 +3,7 @@
 One request is a run: build the prompt, call the model, run the tools it asks for one at a
 time, feed the results back, and repeat until it answers in text or a limit stops it. Tools
 run through `hub.call` as the asking client, so the agent can do what that person's client
-could. The kernel refuses an operation with `confirm=True` until a person approves it: the
+could. The hub refuses an operation with `confirm=True` until a person approves it: the
 run asks its client and calls again only after the answer, so no model output can skip it.
 """
 

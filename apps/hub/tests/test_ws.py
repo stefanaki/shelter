@@ -63,8 +63,8 @@ async def test_an_owner_gets_hello_then_sync_of_every_connection_and_entity(
 async def test_a_second_connection_of_a_plugin_carries_the_plugin_s_name(
     running: Running,
 ) -> None:
-    added = await running.kernel.supervisor.add("notes", {})
-    await started(running.kernel, added)
+    added = await running.hub.supervisor.add("notes", {})
+    await started(running.hub, added)
     ws, sync, _ = await synced(running)
     async with ws:
         names = {c["id"]: c["name"] for c in sync["connections"]}
@@ -100,8 +100,8 @@ async def test_a_guest_sees_only_guest_entities_and_their_changes(running: Runni
 async def test_a_guest_sees_the_level_of_a_connection_s_health_without_its_problem(
     running: Running,
 ) -> None:
-    await running.kernel.supervisor.add("notes", {"problem": "10.0.0.2 is down"}, connection="away")
-    await started(running.kernel, "away")
+    await running.hub.supervisor.add("notes", {"problem": "10.0.0.2 is down"}, connection="away")
+    await started(running.hub, "away")
     guest, guest_sync, _ = await synced(running, "guest")
     owner, owner_sync, _ = await synced(running)
     async with guest, owner:
@@ -166,7 +166,7 @@ async def test_a_connection_slice_replaces_what_a_client_knows_of_it(running: Ru
         guest_slice = (await receive_until(guest, "connection", id="notes"))[-1]
         assert {e["id"] for e in guest_slice["entities"]} == {"notes.shopping", "notes.todo"}
 
-        await running.kernel.supervisor.remove("notes")
+        await running.hub.supervisor.remove("notes")
         removed = (await receive_until(owner, "connection", id="notes", connection=None))[-1]
         assert removed["entities"] == []
         await receive_until(guest, "connection", id="notes", connection=None)
@@ -175,12 +175,12 @@ async def test_a_connection_slice_replaces_what_a_client_knows_of_it(running: Ru
 async def test_a_state_follows_a_slice_for_each_of_its_entities(running: Running) -> None:
     owner, _, _ = await synced(running)
     async with owner:
-        await running.kernel.supervisor.set_enabled("notes", False)
+        await running.hub.supervisor.set_enabled("notes", False)
         stopped = (await receive_until(owner, "connection", id="notes"))[-1]
         assert stopped["connection"]["status"] == "stopped"
         assert stopped["entities"] == []
 
-        await running.kernel.supervisor.set_enabled("notes", True)
+        await running.hub.supervisor.set_enabled("notes", True)
         seen = await receive_until(owner, "connection", id="notes")
         while not seen[-1].get("entities"):
             seen += await receive_until(owner, "connection", id="notes")
@@ -193,7 +193,7 @@ async def test_a_guest_override_brings_an_entity_and_its_state_to_guests(
 ) -> None:
     guest, _, _ = await synced(running, "guest")
     async with guest:
-        await running.kernel.supervisor.set_guests("notes.diary", True)
+        await running.hub.supervisor.set_guests("notes.diary", True)
 
         seen = await receive_until(guest, "connection", id="notes")
         assert {e["id"] for e in seen[-1]["entities"]} == {"notes.shopping", "notes.diary"}
@@ -261,7 +261,7 @@ async def test_a_stopped_connection_keeps_its_ui(tmp_path: Path) -> None:
                 "css": ["/plugins/notes/ui/index-5e6f.css"],
                 "pages": [],
             }
-            await running.kernel.supervisor.set_enabled("notes", False)
+            await running.hub.supervisor.set_enabled("notes", False)
             stopped = (await receive_until(owner, "connection", id="notes"))[-1]
             assert stopped["connection"]["ui"] == notes["ui"]
 
@@ -295,7 +295,7 @@ async def test_a_guest_sees_a_connection_through_a_page_for_guests(tmp_path: Pat
     page = {"id": "board", "title": "Board", "icon": None, "guests": True}
     ui = build_ui(tmp_path / "notes-ui", pages=[page])
     async with serve(tmp_path, locate_ui=at(ui)) as running:
-        await running.kernel.supervisor.set_guests("notes.shopping", False)
+        await running.hub.supervisor.set_guests("notes.shopping", False)
         guest, sync, _ = await synced(running, "guest")
         async with guest:
             assert sync["entities"] == []
@@ -308,10 +308,10 @@ async def test_a_guest_page_of_a_connection_that_does_not_run_shows_nothing(
     page = {"id": "board", "title": "Board", "icon": None, "guests": True}
     ui = build_ui(tmp_path / "notes-ui", pages=[page])
     async with serve(tmp_path, locate_ui=at(ui)) as running:
-        await running.kernel.supervisor.set_guests("notes.shopping", False)
+        await running.hub.supervisor.set_guests("notes.shopping", False)
         guest, _, _ = await synced(running, "guest")
         async with guest:
-            await running.kernel.supervisor.set_enabled("notes", False)
+            await running.hub.supervisor.set_enabled("notes", False)
             await receive_until(guest, "connection", id="notes", connection=None)
 
         guest, sync, _ = await synced(running, "guest")
@@ -325,7 +325,7 @@ async def test_a_guest_override_turned_off_takes_an_entity_and_its_news_from_gue
     guest, _, _ = await synced(running, "guest")
     owner, _, _ = await synced(running)
     async with guest, owner:
-        await running.kernel.supervisor.set_guests("notes.shopping", False)
+        await running.hub.supervisor.set_guests("notes.shopping", False)
         slice_ = (await receive_until(guest, "connection", id="notes"))[-1]
         assert (slice_["connection"], slice_["entities"]) == (None, [])
 
@@ -339,7 +339,7 @@ async def test_a_guest_override_turned_off_takes_an_entity_and_its_news_from_gue
 async def test_a_guest_does_not_see_a_connection_without_an_entity_or_a_page_for_it(
     running: Running,
 ) -> None:
-    await running.kernel.supervisor.set_guests("notes.shopping", False)
+    await running.hub.supervisor.set_guests("notes.shopping", False)
     guest, sync, _ = await synced(running, "guest")
     async with guest:
         assert sync == {"type": "sync", "connections": [], "entities": []}
@@ -347,8 +347,8 @@ async def test_a_guest_does_not_see_a_connection_without_an_entity_or_a_page_for
 
 async def test_revoking_a_client_closes_its_sockets(running: Running) -> None:
     ws, _, _ = await synced(running)
-    (client,) = running.kernel.clients.list()
-    await running.kernel.clients.revoke(client.id)
+    (client,) = running.hub.clients.list()
+    await running.hub.clients.revoke(client.id)
     assert await closed_with(ws) == 4401
 
 
@@ -366,7 +366,7 @@ async def test_a_client_that_takes_no_message_is_closed(
     running: Running, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(session, "SEND_TIMEOUT", 0.1)
-    client, _ = await running.kernel.clients.create("phone", "owner")
+    client, _ = await running.hub.clients.create("phone", "owner")
     call = {"type": "call", "id": 1, "target": "notes", "op": "notes.ping"}
     # It takes hello, sync and the two states, then sends a call: the writer times out on
     # its result.
@@ -380,8 +380,8 @@ async def test_a_client_that_takes_no_message_is_closed(
 
 
 async def test_a_client_revoked_before_its_session_starts_is_closed(running: Running) -> None:
-    client, _ = await running.kernel.clients.create("phone", "owner")
-    await running.kernel.clients.revoke(client.id)
+    client, _ = await running.hub.clients.create("phone", "owner")
+    await running.hub.clients.revoke(client.id)
     socket = _Socket()
 
     async with asyncio.timeout(WAIT):
@@ -394,7 +394,7 @@ async def test_a_client_that_lets_too_many_messages_pile_up_is_closed(
     running: Running, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(session, "QUEUE_LIMIT", 2)
-    client, _ = await running.kernel.clients.create("phone", "owner")
+    client, _ = await running.hub.clients.create("phone", "owner")
     # It takes hello, sync and the two states, then no more.
     socket = _Socket(takes=4)
 
@@ -402,27 +402,27 @@ async def test_a_client_that_lets_too_many_messages_pile_up_is_closed(
         serving = tasks.create_task(running.sessions.serve(socket, client))
         await until(socket.has_taken(4))
         for _ in range(5):
-            await running.kernel.call("notes.shopping", "notes.note.press")
+            await running.hub.call("notes.shopping", "notes.note.press")
         await serving
 
     assert socket.closed == 1013
 
 
 async def test_sessions_hear_of_nothing_once_they_stop_running(tmp_path: Path) -> None:
-    async with supervising(tmp_path, [NOTES]) as kernel:
-        await kernel.supervisor.add("notes", {})
-        await started(kernel, "notes")
-        sessions = assemble(kernel)
-        client, _ = await kernel.clients.create("phone", "owner")
+    async with supervising(tmp_path, [NOTES]) as hub:
+        await hub.supervisor.add("notes", {})
+        await started(hub, "notes")
+        sessions = assemble(hub)
+        client, _ = await hub.clients.create("phone", "owner")
         socket = _Socket(takes=100)
 
         async with asyncio.TaskGroup() as tasks:
             async with sessions.running():
                 serving = tasks.create_task(sessions.serve(socket, client))
                 await until(socket.has_taken(4))
-            await kernel.call("notes.shopping", "notes.note.write", {"text": "tea"})
-            await kernel.supervisor.set_guests("notes.diary", True)
-            await kernel.clients.revoke(client.id)
+            await hub.call("notes.shopping", "notes.note.write", {"text": "tea"})
+            await hub.supervisor.set_guests("notes.diary", True)
+            await hub.clients.revoke(client.id)
             await asyncio.sleep(0.1)
 
             assert (socket.taken, socket.closed) == (4, None)

@@ -30,7 +30,7 @@ from shelter_core.values import Value
 PENDING_SECONDS = 10 * 60.0
 # The plugin exchanges the code with the provider.
 FINISH_TIMEOUT = 30.0
-# The kernel bounds the route too; the login's own bound must fire first, so the person
+# The hub bounds the route too; the login's own bound must fire first, so the person
 # gets the page.
 ROUTE_SLACK = 5.0
 MAX_PENDING = 8

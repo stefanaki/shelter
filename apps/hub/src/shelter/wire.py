@@ -217,7 +217,7 @@ class CallMessage(_Wire):
     type: Literal["call"] = "call"
     id: int | str
     target: str = Field(
-        description="An entity id, a connection id, or a kernel operation's namespace (V6)."
+        description="An entity id, a connection id, or a hub operation's namespace (V6)."
     )
     op: str = Field(description="The operation id, such as `tapo.light.set`.")
     args: dict[str, JsonValue] = Field(default_factory=dict[str, JsonValue])

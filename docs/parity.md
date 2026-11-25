@@ -29,8 +29,8 @@ The §11 rows are named in §5 by these short names:
 | connection argument | Per-plugin operation ids, the implicit `connection` argument |
 | `single` | `Scope`, the basic and advanced tiers, `single`, `hub_database` |
 | contract types in core | Contract types in core |
-| kernel media | Kernel `media.py`, `http/media.py`, `video/`, `http/video.py`, `self.streams`, the `video` type, `screen.watch` |
-| OAuth | Kernel `oauth.py`, `http/oauth.py`, the `OAuth` base, `connections.oauth_start` |
+| hub media | Hub `media.py`, `http/media.py`, `video/`, `http/video.py`, `self.streams`, the `video` type, `screen.watch` |
+| OAuth | Hub `oauth.py`, `http/oauth.py`, the `OAuth` base, `connections.oauth_start` |
 | plugin JSON routes | Plugin JSON routes |
 | `pages()` | `pages()`, `Page`, pages on the wire |
 | unused | A row of "Not carried over: unused in v2" |
@@ -74,7 +74,7 @@ The §11 rows are named in §5 by these short names:
 | §5.4 Clients and the wire protocol | §5.4 | `apps/hub/src/shelter/sessions/`, `channels/`, `http/` | `apps/hub/tests/test_ws.py`, `apps/hub/tests/test_outbox.py`, `apps/hub/tests/test_channels.py` |
 | §5.5 Auth | §5.5, unchanged | `apps/hub/src/shelter/auth/` | `apps/hub/tests/test_pairing.py`, `apps/hub/tests/test_clients.py` |
 | §5.6 Processes | §5.6, unchanged | `apps/hub/src/shelter/processes/` | `apps/hub/tests/test_processes.py`, `apps/hub/tests/test_supervisor_processes.py` |
-| §5.7 Streams | §6 `StreamSource`, §7.2 the engine; §11 kernel media | `plugins/media/src/shelter_media_plugin/` | `plugins/media/tests/test_live.py`, `plugins/media/tests/test_go2rtc.py` |
+| §5.7 Streams | §6 `StreamSource`, §7.2 the engine; §11 hub media | `plugins/media/src/shelter_media_plugin/` | `plugins/media/tests/test_live.py`, `plugins/media/tests/test_go2rtc.py` |
 | §5.8 Agent | §7.1 | `plugins/agent/` | `plugins/agent/tests/` |
 | §6.1 Automations | §7.3 | `plugins/automation/` | `plugins/automation/tests/`, `plugins/automation/ui/src/` |
 | §6.2 Streams | §7.2 | `plugins/media/` | `plugins/media/tests/test_live.py` |
@@ -458,7 +458,7 @@ slice 39's entry of `docs/plan.md`.
 
 | v2 case | v3 |
 |---|---|
-| test_video_is_a_contract_type_with_a_bare_id | §11 kernel media (the `video` type) |
+| test_video_is_a_contract_type_with_a_bare_id | §11 hub media (the `video` type) |
 | test_a_program_and_frames_need_something_to_run | §11 unused (`Source.program`, `Source.frames`) |
 
 ### `hub/src/shelter/automation/ui/src/editor.test.tsx`
@@ -482,7 +482,7 @@ slice 39's entry of `docs/plan.md`.
 | v2 case | v3 |
 |---|---|
 | test_a_refused_change_answers_with_its_error_code | `apps/hub/tests/test_admin_ops.py`: test_a_refused_change_says_what_is_wrong |
-| test_a_guest_may_not_call_an_admin_operation | `apps/hub/tests/test_admin_ops.py`: test_a_guest_may_not_call_a_kernel_operation |
+| test_a_guest_may_not_call_an_admin_operation | `apps/hub/tests/test_admin_ops.py`: test_a_guest_may_not_call_a_hub_operation |
 | test_a_guest_override_reaches_a_guest_s_view_and_lasts | `apps/hub/tests/test_admin_ops.py`: test_a_guest_override_reaches_a_guest_and_lasts |
 
 ### `hub/tests/test_advanced.py`
@@ -494,7 +494,7 @@ slice 39's entry of `docs/plan.md`.
 | test_a_connection_streams_an_item_and_reports_progress_to_its_source | `plugins/media/tests/test_screen.py`: test_reports_become_state_and_progress |
 | test_a_stopped_connection_s_channel_and_listeners_are_gone | `apps/hub/tests/test_connection_channels.py`: test_a_stopped_connection_s_channel_is_gone_and_free_to_register_again |
 | test_the_catalog_checks_a_call_without_running_it | `apps/hub/tests/test_catalog.py`: test_a_call_that_would_run_passes_and_does_not_run |
-| test_the_catalog_lists_the_plugins_operations_without_the_kernels | `apps/hub/tests/test_catalog.py`: test_the_kernel_s_operations_are_not_in_the_catalog |
+| test_the_catalog_lists_the_plugins_operations_without_the_kernels | `apps/hub/tests/test_catalog.py`: test_the_hub_s_operations_are_not_in_the_catalog |
 | test_the_catalog_schema_offers_the_entities_and_connections_that_serve_it | `apps/hub/tests/test_catalog.py`: test_a_connection_operation_targets_the_running_connections_of_its_plugin |
 | test_the_catalog_accepts_an_entity_of_a_stopped_connection | `apps/hub/tests/test_catalog.py`: test_a_call_on_a_stopped_connection_passes_once_its_arguments_parse |
 | test_the_catalog_refuses_a_connection_whose_plugin_lacks_the_operation | `apps/hub/tests/test_catalog.py`: test_a_connection_of_another_plugin_is_refused |
@@ -644,10 +644,10 @@ slice 39's entry of `docs/plan.md`.
 | test_metadata_stays_known_while_a_plugin_is_down | `apps/hub/tests/test_connections.py`: test_operations_of_a_plugin_with_no_running_connection_are_known |
 | test_a_connection_is_attached_once | `apps/hub/tests/test_supervisor.py`: test_a_running_connection_is_not_started_again |
 | test_a_plugin_id_is_added_once | `apps/hub/tests/test_operations.py`: test_a_plugin_id_is_installed_once |
-| test_a_kernel_operation_runs_for_an_owner_in_the_same_registry | `apps/hub/tests/test_operations.py`: test_a_kernel_operation_runs_for_an_owner_on_its_namespace |
-| test_a_kernel_operation_takes_no_implicit_connection | `apps/hub/tests/test_operations.py`: test_a_kernel_operation_targets_only_its_namespace |
-| test_a_kernel_operation_is_owner_only_and_hidden_from_the_agent | `apps/hub/tests/test_operations.py`: test_a_kernel_operation_is_owner_only_and_no_agent_tool |
-| test_a_kernel_namespace_is_refused_to_a_plugin_and_unknown_ones_to_the_kernel | `apps/hub/tests/test_operations.py`: test_a_kernel_namespace_is_refused_to_a_plugin; `apps/hub/tests/test_operations.py`: test_a_kernel_namespace_is_neither_a_plugin_nor_taken_twice |
+| test_a_kernel_operation_runs_for_an_owner_in_the_same_registry | `apps/hub/tests/test_operations.py`: test_a_hub_operation_runs_for_an_owner_on_its_namespace |
+| test_a_kernel_operation_takes_no_implicit_connection | `apps/hub/tests/test_operations.py`: test_a_hub_operation_targets_only_its_namespace |
+| test_a_kernel_operation_is_owner_only_and_hidden_from_the_agent | `apps/hub/tests/test_operations.py`: test_a_hub_operation_is_owner_only_and_no_agent_tool |
+| test_a_kernel_namespace_is_refused_to_a_plugin_and_unknown_ones_to_the_kernel | `apps/hub/tests/test_operations.py`: test_a_hub_namespace_is_refused_to_a_plugin; `apps/hub/tests/test_operations.py`: test_a_hub_namespace_is_neither_a_plugin_nor_taken_twice |
 
 ### `hub/tests/test_pages.py`
 
@@ -701,9 +701,9 @@ slice 39's entry of `docs/plan.md`.
 | test_errors_take_the_statuses_of_the_other_routes | `apps/hub/tests/test_routes.py`: test_errors_take_their_statuses |
 | test_an_unknown_route_or_plugin_is_404 | `apps/hub/tests/test_routes.py`: test_an_unknown_route_method_or_connection_is_refused |
 | test_a_body_over_the_limit_is_refused | §11 plugin JSON routes (a route answers GET only) |
-| test_the_kernel_s_api_prefixes_are_known | §11 plugin JSON routes (connection routes live under `/c/`, apart from the kernel's) |
+| test_the_kernel_s_api_prefixes_are_known | §11 plugin JSON routes (connection routes live under `/c/`, apart from the hub's) |
 | test_a_plugin_that_is_not_single_cannot_have_routes | §11 `single` (every connection may register routes) |
-| test_a_plugin_named_like_a_kernel_route_cannot_have_routes | §11 plugin JSON routes (connection routes live under `/c/`, apart from the kernel's) |
+| test_a_plugin_named_like_a_kernel_route_cannot_have_routes | §11 plugin JSON routes (connection routes live under `/c/`, apart from the hub's) |
 
 ### `hub/tests/test_screen.py`
 
@@ -1041,12 +1041,12 @@ slice found and the side it changed.
 
 | # | Code | Test | Result |
 |---|---|---|---|
-| V1 | `apps/hub/` names no plugin and no domain; each plugin's sample settings for the SDK's corpus of forms are its `tests/form_values.json` (§4.8) | `apps/hub/tests/test_form_plugins.py::test_the_kernel_names_no_plugin`, `apps/hub/tests/test_typegen.py::test_a_plugin_s_form_values_put_it_in_the_corpus`, `scripts/check_layers.py` | Fixed (code): `shelter.forms.corpus` named each shipped plugin with its sample settings; they moved into the plugins. One sanctioned exception names v2's built-in plugins as history: v2's migrations (§5.7). The second, `apps/hub/src/shelter/import_v2/`, the one-shot cutover (§10), went with the command after the cutover (`08318ea`) |
+| V1 | `apps/hub/` names no plugin and no domain; each plugin's sample settings for the SDK's corpus of forms are its `tests/form_values.json` (§4.8) | `apps/hub/tests/test_form_plugins.py::test_the_hub_names_no_plugin`, `apps/hub/tests/test_typegen.py::test_a_plugin_s_form_values_put_it_in_the_corpus`, `scripts/check_layers.py` | Fixed (code): `shelter.forms.corpus` named each shipped plugin with its sample settings; they moved into the plugins. One sanctioned exception names v2's built-in plugins as history: v2's migrations (§5.7). The second, `apps/hub/src/shelter/import_v2/`, the one-shot cutover (§10), went with the command after the cutover (`08318ea`) |
 | V2 | plugins import `shelter_core` and `shelter_media` only | `scripts/check_layers.py` | As described |
 | V3 | `packages/sdk/src/shelter_core/entities.py` | `packages/sdk/tests/test_entities.py` | As described |
 | V4 | `packages/media/` | `packages/media/tests/`, `scripts/check_layers.py` | As described |
 | V5 | the `features` models; `None` fields | `packages/media/tests/test_media.py` | As described |
-| V6 | `apps/hub/src/shelter/operations/` | `apps/hub/tests/test_operations.py` | Fixed (code): the wire's `call.target` said "an entity id or a connection id"; it names the kernel namespace too |
+| V6 | `apps/hub/src/shelter/operations/` | `apps/hub/tests/test_operations.py` | Fixed (code): the wire's `call.target` said "an entity id or a connection id"; it names the hub namespace too |
 | V7 | `apps/hub/src/shelter/operations/proxies.py` | `apps/hub/tests/test_proxies.py` | As described |
 | V8 | `packages/sdk/src/shelter_core/events.py` | `packages/sdk/tests/test_entities.py`, `apps/hub/tests/test_ws.py` | As described |
 | V9 | `apps/hub/src/shelter/db/store.py`; no plugin has SQL | `apps/hub/tests/test_store.py` | As described |
