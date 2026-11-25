@@ -408,6 +408,12 @@ def test_a_route_is_registered_once() -> None:
         routes.add("other", _nothing, guests=False, timeout=0)
 
 
+@pytest.mark.parametrize("bound", [0, -1, float("inf"), float("nan")])
+def test_a_route_s_bound_is_a_finite_time_above_0(bound: float) -> None:
+    with pytest.raises(PluginContractError, match="timeout"):
+        ConnectionRoutes("board").add("image/{ref}", _nothing, guests=False, timeout=bound)
+
+
 async def _nothing(request: PublicRequest) -> RouteResponse:
     return RouteResponse()
 
