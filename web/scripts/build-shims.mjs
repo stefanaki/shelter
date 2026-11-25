@@ -1,5 +1,5 @@
 // Writes the shims (scripts/shims.mjs) under SDK_BASE in dist/, one per module in
-// SHARED_MODULES (packages/ui/shared-modules.ts), with each module's export names as the
+// SHARED_MODULES (@shelter/sdk/shared-modules), with each module's export names as the
 // shell loads it.
 import { createRequire } from "node:module";
 import { join } from "node:path";
@@ -20,7 +20,7 @@ try {
   const sdk = await server.ssrLoadModule(require.resolve("@shelter/sdk"));
   const media = await server.ssrLoadModule(require.resolve("@shelter/media"));
   const { SDK_BASE, SHARED_MODULES } = await server.ssrLoadModule(
-    join(web, "..", "packages", "ui", "shared-modules.ts"),
+    require.resolve("@shelter/sdk/shared-modules"),
   );
   const names = {
     react: Object.keys(require("react")),

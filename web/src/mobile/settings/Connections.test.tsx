@@ -15,7 +15,7 @@ import {
 } from "@shelter/sdk";
 import { useConnectionForTests, useHub } from "../../core/hub";
 import { leave } from "../../core/router";
-import { pluginForm } from "../../../../packages/ui/src/forms/fixtures";
+import { pluginForm } from "@shelter/sdk/forms/fixtures";
 import { Connections } from "./Connections";
 
 vi.mock("../../core/router", async (original) => ({

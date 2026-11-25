@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { SDK_BASE, SHARED_MODULES } from "../../packages/ui/shared-modules";
+import { SDK_BASE, SHARED_MODULES } from "@shelter/sdk/shared-modules";
 import { writeShims } from "./shims.mjs";
 
 const dirs: string[] = [];

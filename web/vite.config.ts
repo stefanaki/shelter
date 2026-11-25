@@ -17,6 +17,6 @@ export default defineConfig({
     root: import.meta.dirname,
     include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
     environment: "jsdom",
-    setupFiles: ["../packages/ui/src/test-setup.ts"],
+    setupFiles: ["@shelter/sdk/test-setup"],
   },
 });
