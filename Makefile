@@ -1,7 +1,7 @@
 # Shelter v3 dev commands. v2/ is the quarry: no target builds or checks it.
 .DEFAULT_GOAL := help
 
-.PHONY: help install check lint fmt test ui-e2e ui-baseline typegen typegen-check build dev-web tailscale
+.PHONY: help install check lint fmt test ui-e2e ui-baseline typegen typegen-check build dev-web deploy tailscale
 
 # The npm workspaces that exist, from the globs in package.json. The JavaScript steps run
 # once there is one, so a slice that adds a workspace puts it in the gate.
@@ -65,6 +65,10 @@ build: ## Build the shell and the plugin UIs for the hub to serve
 
 dev-web: ## Run the Vite dev server (proxies /api and connection routes to the hub on :8080)
 	cd web && npm run dev
+
+deploy: build ## Build the shell and (re)start the hub as a systemd user service
+	uv sync --locked --all-packages
+	uv run --locked shelter service install
 
 tailscale: ## Serve the hub on this machine's tailnet https URL
 	uv run --locked shelter service tailscale
