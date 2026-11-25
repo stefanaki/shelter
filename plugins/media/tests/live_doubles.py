@@ -7,20 +7,21 @@ from collections.abc import AsyncIterator, Mapping
 import pytest
 from live_home import JPEG
 from shelter_media import Feed
-from shelter_media_plugin import live
-from shelter_media_plugin.engine import EngineStatus, MjpegStream
+from shelter_media_plugin import live, viewers
+from shelter_media_plugin.engine import EngineStatus, LiveBody
 
 
 def quick_live(monkeypatch: pytest.MonkeyPatch) -> None:
     """The media connection's waits, short enough for a test."""
     monkeypatch.setattr(live, "DEBOUNCE", 0.05)
     monkeypatch.setattr(live, "POLL_EVERY", 0.02)
-    monkeypatch.setattr(live, "WARM_UP", 0.0)
+    monkeypatch.setattr(viewers, "WARM_UP", 0.0)
 
 
 class RecordingEngine:
     """go2rtc's place, for another plugin's sources: it records each list of feeds, serves
-    `JPEG` for each, and says who watches what `watching` set."""
+    `JPEG` for each (and an SDP answer and one MP4 segment), and says who watches what
+    `watching` set."""
 
     problem: str | None = None
 
@@ -40,14 +41,26 @@ class RecordingEngine:
     async def status(self) -> Mapping[str, EngineStatus]:
         return self._statuses
 
-    async def mjpeg(self, name: str) -> MjpegStream:
+    async def webrtc(self, name: str, offer: str) -> str:
+        return f"answer to {offer} from {name}"
+
+    async def mse(self, name: str, codecs: str) -> LiveBody:
+        async def segments() -> AsyncIterator[bytes]:
+            yield b"moof mdat"
+
+        async def close() -> None:
+            pass
+
+        return LiveBody(segments(), f'video/mp4; codecs="{codecs}"', close)
+
+    async def mjpeg(self, name: str) -> LiveBody:
         async def frames() -> AsyncIterator[bytes]:
             yield b"--frame\r\n" + JPEG
 
         async def close() -> None:
             pass
 
-        return MjpegStream(frames(), "multipart/x-mixed-replace; boundary=frame", close)
+        return LiveBody(frames(), "multipart/x-mixed-replace; boundary=frame", close)
 
     async def snapshot(self, name: str, warm_up: float) -> bytes:
         return JPEG

@@ -101,7 +101,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 30 | PipeWire | M | done (84fd164) |
 | 31 | Media: the byte proxy | M | done (1276e39) |
 | 32a | Media: the engine, MJPEG and the snapshot | L | done (b321260) |
-| 32b | Media: WebRTC and MSE over GET | M | todo |
+| 32b | Media: WebRTC and MSE over GET | M | done (c072582) |
 | 33a | Media: the SDK members the screen needs | M | done (466e236) |
 | 33b | Media: the screen on a TV | L | todo |
 | 33c | Media: the screen in a web client | M | todo |
@@ -1278,6 +1278,16 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `@shelter/media`.
 - **From 28a:** the shell sets `MediaClientContext.ownPlayer` to this client's player
   (v2's store `ownPlayer`).
+- **From 32b:** MSE is no WebSocket now (§7.2). `webos/app/src/live.ts` fetches
+  `live/<source>/mse?codecs=<its codecs>` of the media connection and appends the body's
+  chunks to a `SourceBuffer` of the body's `content-type` (Chromium 87 reads a fetch body as
+  a stream), as `@shelter/media`'s `mse.ts` does. A refusal is the HTTP status and the
+  hub's error body. A body that breaks off has no close reason: the TV app shows the
+  stream source's `error` from its state instead, as `VideoView` does.
+- **From 32b:** typegen gives `@shelter/media` the media connection's operations
+  (`media.webrtc`; the plugin has no UI package of its own), and the hand-written
+  `LiveOperations` in `interfaces/media/ui/src/webrtc.ts` goes, with the test that pins it,
+  `test_media_webrtc_takes_and_gives_what_the_web_client_sends`.
 - **From 37:** two camera cases of v2's `web/e2e/cards.spec.ts` (in git at `ef900be`) return
   here, on the fake hub's `cards` option with `webPlayer`: "a click on the camera's card
   watches it in the player" (`webcam.camera_default`'s Watch button opens `[data-web-player]`

@@ -318,7 +318,22 @@ class TestDisabled:
 
         assert registry.entities() == []
         hidden = registry.state("hello.desk")
-        assert hidden is not None and (hidden.value, hidden.at) == (LampState(on=True), 50.0)
+        assert hidden is not None
+        assert (hidden.value, hidden.status, hidden.at) == (LampState(on=True), "restored", 50.0)
+
+    def test_a_restored_entity_is_hidden_offline_once_an_attempt_has_stopped(
+        self, registry: Registry
+    ) -> None:
+        registry.restore(lamp_record("hello.desk"), LampState(on=True), at=50.0)
+        registry.stopped("hello")
+
+        registry.disabled("hello")
+
+        hidden = registry.state("hello.desk")
+        assert hidden is not None and (hidden.value, hidden.status) == (
+            LampState(on=True),
+            "offline",
+        )
 
     def test_adding_a_hidden_entity_brings_it_back(self, registry: Registry) -> None:
         registry.restore(lamp_record("hello.desk"), LampState(on=True), at=50.0)

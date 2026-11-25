@@ -19,9 +19,9 @@ class EngineStatus:
 
 
 @dataclass(frozen=True, slots=True)
-class MjpegStream:
-    """A `multipart/x-mixed-replace` body; the engine's feed runs while it is read. The
-    reader calls `close` once, however the body ends."""
+class LiveBody:
+    """A live picture's body, of `content_type`; the engine's feed runs while it is read.
+    The reader calls `close` once, however the body ends."""
 
     chunks: AsyncIterator[bytes]
     content_type: str
@@ -40,7 +40,18 @@ class Engine(Protocol):
 
     async def status(self) -> Mapping[str, EngineStatus]: ...
 
-    async def mjpeg(self, name: str) -> MjpegStream: ...
+    async def webrtc(self, name: str, offer: str) -> str:
+        """An SDP offer in, the SDP answer out (non-trickle)."""
+        ...
+
+    async def mse(self, name: str, codecs: str) -> LiveBody:
+        """Fragmented MP4 in a type that `codecs` (the player's, comma-separated) has. It
+        returns once the engine has chosen the type."""
+        ...
+
+    async def mjpeg(self, name: str) -> LiveBody:
+        """A `multipart/x-mixed-replace` body."""
+        ...
 
     async def snapshot(self, name: str, warm_up: float) -> bytes:
         """One JPEG. `warm_up`: seconds to let a cold feed run first."""

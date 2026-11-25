@@ -3,6 +3,7 @@ import { act, render, waitFor } from "@testing-library/react";
 import { createRef, StrictMode } from "react";
 import { afterEach, beforeEach, expect, test, vi, type MockInstance } from "vitest";
 import { HLS_MIME } from "../file";
+import { fakeMse, MSE_TYPE } from "../live-doubles";
 import { forgetStreamMethod, liveStream, type FileStream, type PlayerStream } from "../stream";
 import { mediaClient } from "../testing";
 import { StreamPlayer, type Playback, type StreamPlayerHandle } from "./StreamPlayer";
@@ -216,80 +217,65 @@ test("a camera plays through the live engine and says how it comes", async () =>
   vi.unstubAllGlobals();
 });
 
-/** The hub's `mse` socket. */
-class FakeSocket extends EventTarget {
-  static made: FakeSocket[] = [];
-  sent: string[] = [];
-  binaryType = "blob";
-  onmessage: ((e: MessageEvent) => void) | null = null;
-  onclose: (() => void) | null = null;
-  constructor(readonly url: string) {
-    super();
-    FakeSocket.made.push(this);
-  }
-  send(data: string) {
-    this.sent.push(data);
-  }
-  close() {
-    this.dispatchEvent(new Event("close"));
-    this.onclose?.();
-  }
-}
-
-class FakeMediaSource extends EventTarget {
-  static isTypeSupported = (type: string) => type.includes("avc1.640029");
-  addSourceBuffer = vi.fn(() => Object.assign(new EventTarget(), { updating: false, buffered: { length: 0 }, appendBuffer: vi.fn() }));
-}
-
-function withMse() {
-  FakeSocket.made = [];
-  vi.stubGlobal("RTCPeerConnection", undefined); // no WebRTC: MSE is next
-  vi.stubGlobal("WebSocket", FakeSocket);
-  vi.stubGlobal("MediaSource", FakeMediaSource);
-  URL.createObjectURL = vi.fn(() => "blob:mse");
-  URL.revokeObjectURL = vi.fn();
-}
-
 const deskCamera = () => liveStream(entity("webcam.camera", "media.stream_source", { streaming: false }, { name: "Desk" }));
 
-test("without WebRTC a camera comes over the hub's MSE socket", async () => {
-  withMse();
+test("without WebRTC a camera comes as MSE in the body of the hub's mse route", async () => {
+  const mse = fakeMse();
   const { seen } = mount(deskCamera());
 
-  await waitFor(() => expect(FakeSocket.made).toHaveLength(1));
-  const socket = FakeSocket.made[0]!;
-  expect(socket.url).toMatch(/\/c\/media\/live\/webcam\.camera\/mse$/);
-  const source = await waitFor(() => {
+  await waitFor(() => expect(mse.asked).toHaveLength(1));
+  // GET only: the client names what it can play in the query.
+  expect(mse.asked[0]).toBe("/c/media/live/webcam.camera/mse?codecs=avc1.640029");
+  const video = await waitFor(() => {
     const found = document.querySelector("video");
     expect(found?.getAttribute("src")).toBe("blob:mse");
     return found!;
   });
-  // The media source opens and the socket too: the client names what it can play.
-  const ms = vi.mocked(URL.createObjectURL).mock.calls[0]![0] as unknown as FakeMediaSource;
-  act(() => {
-    ms.dispatchEvent(new Event("sourceopen"));
-    socket.dispatchEvent(new Event("open"));
-  });
-  await waitFor(() => expect(socket.sent).toEqual([JSON.stringify({ type: "mse", value: "avc1.640029" })]));
-  fire(source, "playing");
+  const ms = mse.mediaSource();
+  act(() => void ms.dispatchEvent(new Event("sourceopen")));
+  // The type go2rtc chose is the body's content-type.
+  await waitFor(() => expect(ms.addSourceBuffer).toHaveBeenCalledWith(MSE_TYPE));
+  const buffer = ms.addSourceBuffer.mock.results[0]!.value;
+  mse.send(new Uint8Array([1, 2, 3]));
+  await waitFor(() => expect(buffer.appendBuffer).toHaveBeenCalledWith(new Uint8Array([1, 2, 3])));
+  fire(video, "playing");
 
   await waitFor(() => expect(seen.at(-1)).toMatchObject({ state: "playing", method: "mse" }));
   vi.unstubAllGlobals();
 });
 
-test("an MSE socket the hub refuses falls back to MJPEG", async () => {
-  withMse();
+test("an MSE route the hub refuses falls back to MJPEG", async () => {
+  const mse = fakeMse({ status: 404, detail: "no media source 'webcam.camera'" });
   const { container, seen } = mount(deskCamera());
-  await waitFor(() => expect(FakeSocket.made).toHaveLength(1));
-
-  act(() => FakeSocket.made[0]!.close());
+  await waitFor(() => expect(mse.asked).toHaveLength(1));
+  act(() => void mse.mediaSource().dispatchEvent(new Event("sourceopen")));
 
   const img = await waitFor(() => {
     const found = container.querySelector("img");
     expect(found).not.toBeNull();
     return found!;
   });
+  expect(mse.reads[0]!.aborted).toBe(true);
   act(() => void img.dispatchEvent(new Event("load")));
   await waitFor(() => expect(seen.at(-1)).toMatchObject({ state: "playing", method: "mjpeg" }));
+  vi.unstubAllGlobals();
+});
+
+test("an MSE body that breaks off loses the picture, and leaving ends the request", async () => {
+  const mse = fakeMse();
+  const { seen, unmount } = mount(deskCamera());
+  await waitFor(() => expect(mse.asked).toHaveLength(1));
+  act(() => void mse.mediaSource().dispatchEvent(new Event("sourceopen")));
+  await waitFor(() => expect(mse.mediaSource().addSourceBuffer).toHaveBeenCalled());
+  fire(document.querySelector("video")!, "playing");
+  await waitFor(() => expect(seen.at(-1)).toMatchObject({ state: "playing", method: "mse" }));
+
+  act(() => mse.breakOff());
+  // A GET body has no close reason: the error is the source's, in its state.
+  await waitFor(() => expect(seen.at(-1)).toMatchObject({ state: "failed", error: null }));
+
+  unmount();
+  // Its connection is free again: one of a browser's six per host over HTTP/1.1.
+  expect(mse.reads[0]!.aborted).toBe(true);
   vi.unstubAllGlobals();
 });

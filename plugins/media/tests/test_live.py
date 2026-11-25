@@ -30,10 +30,17 @@ from live_home import (
     until,
 )
 from pydantic import JsonValue
-from shelter_core import Connection, NotFound, OperationFailed, Plugin, Settings
+from shelter_core import (
+    Connection,
+    ConnectionUnavailable,
+    NotFound,
+    OperationFailed,
+    Plugin,
+    Settings,
+)
 from shelter_media import Feed, StreamStatus
-from shelter_media_plugin import live
-from shelter_media_plugin.engine import EngineStatus, MjpegStream
+from shelter_media_plugin import PLUGIN, live, viewers
+from shelter_media_plugin.engine import EngineStatus, LiveBody
 from shelter_media_plugin.go2rtc_config import MJPEG
 
 STREAMING: dict[str, JsonValue] = {
@@ -46,7 +53,7 @@ def quick(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(live, "DEBOUNCE", 0.05)
     monkeypatch.setattr(live, "POLL_EVERY", 0.02)
     monkeypatch.setattr(live, "RETRY_SYNC", 0.02)
-    monkeypatch.setattr(live, "WARM_UP", 0.05)
+    monkeypatch.setattr(viewers, "WARM_UP", 0.05)
 
 
 @pytest.fixture
@@ -173,8 +180,8 @@ async def test_a_failed_engine_call_is_the_error_until_it_streams(home: Home) ->
 async def test_an_engine_that_does_not_answer_is_the_stream_s_error(
     home: Home, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(live, "OPEN_TIMEOUT", 0.05)
-    monkeypatch.setattr(live, "WARM_UP", 0.0)
+    monkeypatch.setattr(viewers, "OPEN_TIMEOUT", 0.05)
+    monkeypatch.setattr(viewers, "WARM_UP", 0.0)
 
     home.go2rtc.frame = httpx.Response(200, stream=_Slow())
     assert (await home.snapshot()).status_code == 504
@@ -193,8 +200,10 @@ class _Slow(httpx.AsyncByteStream):
 class SlowCams(Connection[Settings]):
     """Cameras whose connection takes a while to start."""
 
+    takes = 0.5
+
     async def start(self) -> None:
-        await asyncio.sleep(0.5)
+        await asyncio.sleep(SlowCams.takes)
         self.add(Camera("hall", name="Hall", feed=DOOR_FEED)).state = CameraState()
 
 
@@ -238,6 +247,52 @@ async def test_a_camera_connection_that_fails_to_start_does_not_hold_up_the_othe
         await until(lambda: home.synced() == {"slowcams.hall"})
 
 
+async def test_a_viewer_before_the_first_sync_gets_the_feed_the_sync_had(
+    tmp_path: Path, go2rtc: FakeGo2rtc
+) -> None:
+    systemd = FakeSystemd()
+    async with running(tmp_path, go2rtc, systemd, FakeMachine(), plugins=[SLOW_CAMS]) as home:
+        await home.kernel.start("cams", "cams", Cams)
+        await home.kernel.start("slowcams", "slowcams", SlowCams)
+        await until(lambda: home.synced() == {DESK, DOOR, "slowcams.hall"})
+
+    restart = len(systemd.commands)
+    async with running(tmp_path, go2rtc, systemd, FakeMachine(), plugins=[SLOW_CAMS]) as home:
+        await home.kernel.until_status("cams", "running")
+        snapshot = asyncio.create_task(home.snapshot(DOOR))
+        await asyncio.sleep(0.1)
+        # The feed changes while the viewer waits: the first sync takes the new one, and so
+        # does the viewer.
+        home.cams().camera("door").feed = Feed.url("rtsp://door.lan/other")
+        assert (await snapshot).status_code == 200
+        await asyncio.sleep(0.3)
+        streams = go2rtc.config()["streams"]
+        assert isinstance(streams, dict) and streams[DOOR] == "rtsp://door.lan/other"
+        assert len([c for c in systemd.commands[restart:] if c[0] == "systemd-run"]) == 1
+
+
+async def test_a_viewer_waiting_for_the_first_sync_hears_when_the_media_connection_stops(
+    tmp_path: Path, go2rtc: FakeGo2rtc, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    systemd = FakeSystemd()
+    async with running(tmp_path, go2rtc, systemd, FakeMachine(), plugins=[SLOW_CAMS]) as home:
+        await home.kernel.start("cams", "cams", Cams)
+        await home.kernel.start("slowcams", "slowcams", SlowCams)
+        await until(lambda: home.synced() == {DESK, DOOR, "slowcams.hall"})
+
+    monkeypatch.setattr(SlowCams, "takes", 60.0)
+    async with running(tmp_path, go2rtc, systemd, FakeMachine(), plugins=[SLOW_CAMS]) as home:
+        await home.kernel.until_status("cams", "running")
+        snapshot = asyncio.create_task(home.snapshot())
+        await asyncio.sleep(0.1)
+        assert not snapshot.done()
+        await home.kernel.supervisor.set_enabled("media", False)
+        async with asyncio.timeout(1.0):
+            response = await snapshot
+        assert response.status_code == 503
+        assert response.json() == {"detail": live.OFF}
+
+
 # -- who may watch ---------------------------------------------------------------------
 
 
@@ -259,6 +314,10 @@ async def test_a_stopped_camera_is_unavailable_to_owners_and_unknown_to_guests(
     await home.kernel.until_status("cams", "error")
     assert (await home.snapshot(DESK, "owner")).status_code == 503
     assert (await home.snapshot(DESK, "guest")).status_code == 404
+    with pytest.raises(ConnectionUnavailable):
+        await home.webrtc(DESK, "owner")
+    with pytest.raises(NotFound):
+        await home.webrtc(DESK, "guest")
 
 
 async def test_when_the_media_connection_stops_its_sources_hear_it(home: Home) -> None:
@@ -269,6 +328,17 @@ async def test_when_the_media_connection_stops_its_sources_hear_it(home: Home) -
 
 
 # -- the routes ------------------------------------------------------------------------
+
+
+def test_media_webrtc_takes_and_gives_what_the_web_client_sends() -> None:
+    # `@shelter/media`'s webrtc.ts writes this operation's type by hand, until typegen gives
+    # it the media connection's operations (slice 34).
+    spec = PLUGIN.operations["media.webrtc"]
+    assert spec.meta.kind == "query"
+    assert spec.params == ("source", "offer")
+    result = spec.result.json_schema()
+    assert result["required"] == ["sdp"]
+    assert list(result["properties"]) == ["sdp"]
 
 
 async def test_the_mjpeg_body_from_go2rtc_closes_once_it_is_read(home: Home) -> None:
@@ -294,13 +364,14 @@ async def test_the_mjpeg_body_from_go2rtc_closes_when_the_viewer_goes(
         await until(lambda: go2rtc.mjpeg_closed == 1)
 
 
-class RefusingEngine:
-    """An engine whose pictures fail with `failure`."""
+class EngineDouble:
+    """An engine that answers each viewer, or fails with `failure`."""
 
     problem: str | None = None
 
     def __init__(self) -> None:
-        self.failure: Exception = NotFound("no such stream yet")
+        self.failure: Exception | None = None
+        self.closed = 0
 
     async def sync(self, feeds: Mapping[str, Feed]) -> None:
         pass
@@ -308,27 +379,98 @@ class RefusingEngine:
     async def status(self) -> Mapping[str, EngineStatus]:
         return {}
 
-    async def mjpeg(self, name: str) -> MjpegStream:
-        raise self.failure
+    async def webrtc(self, name: str, offer: str) -> str:
+        self._refuse()
+        return f"answer to {offer} from {name}"
+
+    async def mse(self, name: str, codecs: str) -> LiveBody:
+        self._refuse()
+
+        async def segments() -> AsyncIterator[bytes]:
+            for n in range(3):
+                yield f"{name} {n}".encode()
+
+        return LiveBody(segments(), f'video/mp4; codecs="{codecs}"', self._close)
+
+    async def mjpeg(self, name: str) -> LiveBody:
+        self._refuse()
+        raise NotImplementedError
 
     async def snapshot(self, name: str, warm_up: float) -> bytes:
-        raise self.failure
+        self._refuse()
+        return JPEG
+
+    def _refuse(self) -> None:
+        if self.failure is not None:
+            raise self.failure
+
+    async def _close(self) -> None:
+        self.closed += 1
 
 
-async def test_an_engine_refusal_is_the_streams_error_only_when_it_failed(
-    tmp_path: Path, go2rtc: FakeGo2rtc
-) -> None:
-    engine = RefusingEngine()
+@pytest.fixture
+async def on_double(tmp_path: Path, go2rtc: FakeGo2rtc) -> AsyncIterator[tuple[Home, EngineDouble]]:
+    engine = EngineDouble()
     async with running(tmp_path, go2rtc, FakeSystemd(), FakeMachine(), engine=engine) as home:
         await home.kernel.start("cams", "cams", Cams)
         await until(lambda: home.told() is not None)
+        yield home, engine
 
-        assert (await home.snapshot()).status_code == 404
-        assert home.live().error is None
 
-        engine.failure = OperationFailed("the camera is busy")
-        assert (await home.snapshot()).status_code == 502
-        assert home.live().error == "the camera is busy"
+async def test_an_engine_refusal_is_the_streams_error_only_when_it_failed(
+    on_double: tuple[Home, EngineDouble],
+) -> None:
+    home, engine = on_double
+    engine.failure = NotFound("no such stream yet")
+    with pytest.raises(NotFound):
+        await home.webrtc()
+    assert (await home.snapshot()).status_code == 404
+    assert home.live().error is None
+
+    engine.failure = OperationFailed("the camera is busy")
+    with pytest.raises(OperationFailed, match="the camera is busy"):
+        await home.webrtc()
+    assert home.live().error == "the camera is busy"
+    assert (await home.snapshot()).status_code == 502
+
+
+async def test_webrtc_relays_the_offer_and_the_answer(
+    on_double: tuple[Home, EngineDouble],
+) -> None:
+    home, _ = on_double
+    assert await home.webrtc(offer="v=0 offer") == f"answer to v=0 offer from {DESK}"
+
+
+async def test_a_guest_offers_only_to_what_it_may_see(on_double: tuple[Home, EngineDouble]) -> None:
+    home, _ = on_double
+    assert await home.webrtc(DESK, "guest") == f"answer to v=0 o from {DESK}"
+    with pytest.raises(NotFound):
+        await home.webrtc(DOOR, "guest")
+    assert await home.webrtc(DOOR, "owner") == f"answer to v=0 o from {DOOR}"
+    with pytest.raises(NotFound):
+        await home.webrtc("notes.diary", "owner")
+
+
+async def test_mse_relays_the_codecs_up_and_the_segments_down(
+    on_double: tuple[Home, EngineDouble],
+) -> None:
+    home, engine = on_double
+    response = await home.mse(codecs="avc1.640029,opus")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == 'video/mp4; codecs="avc1.640029,opus"'
+    assert response.content == b"".join(f"{DESK} {n}".encode() for n in range(3))
+    await until(lambda: engine.closed == 1)
+
+
+async def test_mse_refuses_with_the_http_status(on_double: tuple[Home, EngineDouble]) -> None:
+    home, engine = on_double
+    assert (await home.mse(DOOR, "guest")).status_code == 404
+    assert (await home.mse(codecs="")).status_code == 400
+    assert (await home.mse(codecs="avc1;rm -rf")).status_code == 400
+    engine.failure = OperationFailed("the camera is busy")
+    refused = await home.mse()
+    assert refused.status_code == 502
+    assert refused.json() == {"detail": f"{DESK}: the camera is busy"}
 
 
 async def test_mjpeg_relays_the_engine_s_stream(home: Home) -> None:

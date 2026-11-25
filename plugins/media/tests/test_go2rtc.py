@@ -3,31 +3,40 @@ on, and go2rtc itself in a real hub, with doubles at its API, its process and th
 commands."""
 
 import asyncio
+import json
 import shlex
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator, AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import httpx
 import pytest
 from fake_systemd import FakeSystemd
+from hub_http import bearer, hub_app, served
 from live_home import (
     CAMERA,
+    CODECS,
     DESK,
     DESK_FEED,
     DOOR,
     JPEG,
+    MP4,
+    SEGMENTS,
     UNIT,
     Cams,
     Cinema,
     FakeGo2rtc,
     FakeMachine,
+    FakeMseSocket,
     Home,
     go2rtc_at,
+    mse_socket,
     running,
     until,
 )
+from shelter_core import OperationFailed
 from shelter_media import Feed
-from shelter_media_plugin import live
+from shelter_media_plugin import live, viewers
 from shelter_media_plugin.go2rtc import HASH_ENV, NO_FFMPEG
 from shelter_media_plugin.go2rtc_config import (
     MJPEG,
@@ -130,7 +139,7 @@ def quick(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(live, "DEBOUNCE", 0.02)
     monkeypatch.setattr(live, "POLL_EVERY", 0.02)
     monkeypatch.setattr(live, "RETRY_SYNC", 0.02)
-    monkeypatch.setattr(live, "WARM_UP", 0.05)
+    monkeypatch.setattr(viewers, "WARM_UP", 0.05)
 
 
 @pytest.fixture
@@ -236,6 +245,9 @@ async def test_the_status_follows_go2rtc(home: Home) -> None:
 
 
 async def test_viewers_reach_go2rtc(home: Home) -> None:
+    assert await home.webrtc() == "v=0 a"
+    [offer] = home.go2rtc.asked("/api/webrtc")
+    assert offer.url.params["src"] == DESK
     mjpeg = await home.get(f"live/{DESK}/mjpeg")
     assert mjpeg.headers["content-type"].startswith("multipart/x-mixed-replace")
     assert mjpeg.content == b"--frame\r\n" + JPEG
@@ -245,10 +257,117 @@ async def test_viewers_reach_go2rtc(home: Home) -> None:
 
 
 async def test_go2rtc_refusing_a_viewer_is_the_streams_error(home: Home) -> None:
+    home.go2rtc.answer = httpx.Response(500, text="streams: exec: no such device")
+    with pytest.raises(OperationFailed, match="no such device"):
+        await home.webrtc()
+    assert home.live().error == "streams: exec: no such device"
+
     home.go2rtc.frame = httpx.Response(500, text="streams: exec: no such device")
     response = await home.snapshot()
     assert response.status_code == 502
     assert home.live().error == "go2rtc gave no picture (500)"
+
+
+async def test_go2rtc_giving_no_sdp_answer_is_the_streams_error(home: Home) -> None:
+    home.go2rtc.answer = httpx.Response(200, json={"type": "answer"})
+    with pytest.raises(OperationFailed, match="no SDP answer"):
+        await home.webrtc()
+    assert home.live().error == "go2rtc gave no SDP answer"
+
+
+# -- MSE: go2rtc's socket as a GET body -------------------------------------------------
+
+
+@asynccontextmanager
+async def with_mse(
+    tmp_path: Path, go2rtc: FakeGo2rtc, systemd: FakeSystemd, machine: FakeMachine
+) -> AsyncGenerator[tuple[Home, FakeMseSocket]]:
+    """A hub whose go2rtc API port is that of an MSE socket double."""
+    async with (
+        mse_socket(go2rtc) as (socket, port),
+        running(tmp_path, go2rtc, systemd, machine, {"api_port": port}) as home,
+    ):
+        await home.kernel.start("cams", "cams", Cams)
+        await until(lambda: home.synced() == {DESK, DOOR})
+        yield home, socket
+
+
+async def test_mse_relays_go2rtcs_socket(
+    tmp_path: Path, go2rtc: FakeGo2rtc, systemd: FakeSystemd, machine: FakeMachine
+) -> None:
+    async with with_mse(tmp_path, go2rtc, systemd, machine) as (home, socket):
+        response = await home.mse(codecs="avc1.640029,mp4a.40.2")
+        assert response.status_code == 200
+        assert response.content == b"".join(SEGMENTS)
+        assert socket.paths == [f"/api/ws?src={DESK}"]
+        # GET only: the codecs come in the query string, the type go2rtc chose goes out as
+        # the body's type.
+        assert socket.codecs == ["avc1.640029,mp4a.40.2"]
+        assert response.headers["content-type"] == MP4
+        assert response.headers["cache-control"] == "no-store"
+        await until(lambda: socket.ended == 1)
+
+
+async def test_mse_waits_for_go2rtcs_type_within_a_bound(
+    tmp_path: Path,
+    go2rtc: FakeGo2rtc,
+    systemd: FakeSystemd,
+    machine: FakeMachine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(viewers, "OPEN_TIMEOUT", 0.2)
+    async with with_mse(tmp_path, go2rtc, systemd, machine) as (home, socket):
+        socket.first = None
+        socket.then = []
+        assert (await home.mse()).status_code == 504
+        assert home.live().error == "the engine did not answer"
+        await until(lambda: socket.ended == 1)
+
+
+async def test_mse_that_go2rtc_refuses_is_the_streams_error(
+    tmp_path: Path, go2rtc: FakeGo2rtc, systemd: FakeSystemd, machine: FakeMachine
+) -> None:
+    async with with_mse(tmp_path, go2rtc, systemd, machine) as (home, socket):
+        socket.first = json.dumps({"type": "error", "value": "codecs not matched"})
+        socket.then = []
+        response = await home.mse()
+        assert response.status_code == 502
+        assert home.live().error == "codecs not matched"
+
+
+async def test_mse_failing_mid_stream_ends_the_body_and_is_the_streams_error(
+    tmp_path: Path, go2rtc: FakeGo2rtc, systemd: FakeSystemd, machine: FakeMachine
+) -> None:
+    async with with_mse(tmp_path, go2rtc, systemd, machine) as (home, socket):
+        socket.then = [SEGMENTS[0], json.dumps({"type": "error", "value": "exec: EOF"})]
+        response = await home.mse()
+        # The body has begun with a 200: what broke it off reaches the viewer through the
+        # source's state, not the response, as a WebSocket's close reason did.
+        assert response.status_code == 200
+        assert response.content == SEGMENTS[0]
+        await until(lambda: home.live().error == "exec: EOF")
+
+
+async def test_mse_closes_go2rtcs_socket_when_the_viewer_goes(
+    tmp_path: Path, go2rtc: FakeGo2rtc, systemd: FakeSystemd, machine: FakeMachine
+) -> None:
+    async with with_mse(tmp_path, go2rtc, systemd, machine) as (home, socket):
+        socket.hold = True
+        owner = await bearer(home.kernel)
+        async with (
+            served(hub_app(home.kernel)) as base,
+            httpx.AsyncClient(base_url=base) as http,
+            http.stream(
+                "GET", f"/c/media/live/{DESK}/mse?codecs={CODECS}", headers=owner
+            ) as response,
+        ):
+            # Over HTTP/1.1 the body holds its connection, one of a browser's six per host,
+            # for as long as it is read.
+            assert response.http_version == "HTTP/1.1"
+            async for _ in response.aiter_raw():
+                break
+            assert socket.ended == 0
+        await until(lambda: socket.ended == 1)
 
 
 async def test_its_credentials_survive_a_hub_restart(
