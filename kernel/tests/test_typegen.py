@@ -371,6 +371,19 @@ def test_a_plugin_with_a_ui_of_its_own_keeps_its_types_there(clock_repo: Path) -
     assert "Ping" in files["plugins/clock/ui/src/types.gen.ts"]["required"]
 
 
+def test_a_plugin_whose_ui_ships_outside_the_repository_keeps_its_types_apart(
+    clock_repo: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    ui = tmp_path_factory.mktemp("installed") / "ui"
+    (ui / "src").mkdir(parents=True)
+    clocks = Plugin("clock", "Clocks", Clocks, models=[Ping])
+
+    files = as_json(generated_files([clocks], repo=clock_repo, locate=lambda _: ui))
+
+    assert "Ping" not in files["interfaces/clock/ui/src/types.gen.ts"]["required"]
+    assert set(files) == {WIRE_TYPES, CORPUS, "interfaces/clock/ui/src/types.gen.ts"}
+
+
 def test_the_tv_app_gets_the_socket_s_messages_and_the_pairing_bodies(tmp_path: Path) -> None:
     assert TV_TYPES not in generated_files([], repo=tmp_path)
     (tmp_path / "webos" / "app" / "src").mkdir(parents=True)
