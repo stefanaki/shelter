@@ -1,8 +1,8 @@
 import { LampIcon } from "@phosphor-icons/react";
 import { useOpenPage, type PluginUi } from "@shelter/sdk";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, test } from "vitest";
-import { useHub } from "../core/hub";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { useAgent, useConnectionForTests, useHub } from "../core/hub";
 import { parseRoute } from "../core/router";
 import { bundle, connection, synced, thing, type Thing } from "../core/testing";
 import { resetDashboard } from "../dashboard/store";
@@ -14,10 +14,10 @@ import { usePalette } from "./Palette";
 const DESK = thing("tapo.desk", { on: true }, { name: "Desk lamp", types: ["tapo.light"], guests: true });
 const CLUSTER = connection("k8s", { ui: { ...bundle("k8s"), pages: [{ id: "cluster", title: "Cluster", icon: "hard-drives", guests: true }] } });
 
-function hub(role: "owner" | "guest", things: Thing[] = [DESK]) {
+function hub(role: "owner" | "guest", things: Thing[] = [DESK], connections = [connection("tapo"), CLUSTER]) {
   act(() => {
     useHub.getState().handle({ type: "hello", client: { id: "c1", name: "phone", role, created_at: 0, last_seen_at: null }, version: "1", locale: "en" });
-    for (const message of synced(things, [connection("tapo"), CLUSTER])) useHub.getState().handle(message);
+    for (const message of synced(things, connections)) useHub.getState().handle(message);
   });
 }
 
@@ -29,6 +29,8 @@ beforeEach(() => {
   usePalette.getState().setOpen(false);
   useHub.getState().setLocale("en");
 });
+
+afterEach(() => useConnectionForTests(null));
 
 describe("the command palette", () => {
   const openPalette = () => fireEvent.keyDown(window, { key: "k", metaKey: true });
@@ -55,6 +57,26 @@ describe("the command palette", () => {
     expect(options()).not.toContain("Settings");
     hub("owner");
     expect(options()).toContain("Settings");
+  });
+
+  test("asks the assistant, for an owner while an agent connection runs", () => {
+    const sent: unknown[] = [];
+    useConnectionForTests({ send: (message) => sent.push(message) > 0, call: () => Promise.resolve(null) });
+    const connections = [connection("tapo"), CLUSTER, connection("agent")];
+    hub("guest", [DESK], connections);
+    render(<Shell route={parseRoute("#/")} />);
+    openPalette();
+    expect(options().some((o) => o?.startsWith("Ask"))).toBe(false);
+    hub("owner");
+    expect(options().some((o) => o?.startsWith("Ask"))).toBe(false);
+    hub("owner", [DESK], connections);
+    expect(options()).toEqual(expect.arrayContaining(["Settings", "Ask the assistant"]));
+
+    search("dim the lights");
+    fireEvent.click(screen.getByRole("option", { name: "Ask “dim the lights”" }));
+    expect(location.hash).toBe("#/chat");
+    expect(sent).toEqual([expect.objectContaining({ channel: "agent.chat", do: "ask", text: "dim the lights" })]);
+    expect(useAgent.getState().turns.map((t) => t.request)).toEqual(["dim the lights"]);
   });
 
   test("draws an entity with the icon of its entry", async () => {

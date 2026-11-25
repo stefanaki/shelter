@@ -1,15 +1,15 @@
-// The command palette (docs/ui.md §8.1): ⌘K, or the header's search button. It finds pages
-// and entities (opens the detail). Guests get the pages and entities they see. On the phone it
-// fills the screen.
+// The command palette (docs/ui.md §8.1): ⌘K, or the header's search button. It finds pages,
+// entities (opens the detail) and "Ask…" (starts a chat, for an owner while an agent connection
+// runs). Guests get the pages and entities they see. On the phone it fills the screen.
 import { IconButton, type Entity } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@shelter/sdk/ui/command";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@shelter/sdk/ui/dialog";
 import { Kbd } from "@shelter/sdk/ui/kbd";
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { ChatCircleIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
-import { useHub } from "../core/hub";
+import { useAgent, useHub } from "../core/hub";
 import { useDetail } from "../host/Detail";
 import { entityIcon, entryFor, usePluginUis, type PluginModule } from "../host/loader";
 import { NavIcon } from "../host/PageIcon";
@@ -75,6 +75,8 @@ export function CommandPalette({ nav }: { nav: Nav }) {
     then();
   };
   const destinations = [...nav.main.filter((n) => n.id !== "chat"), ...nav.pages, ...(nav.settings ? [nav.settings] : [])];
+  const chat = nav.main.find((n) => n.id === "chat");
+  const question = query.trim();
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -115,6 +117,22 @@ export function CommandPalette({ nav }: { nav: Nav }) {
                     {e.name}
                   </CommandItem>
                 ))}
+              </CommandGroup>
+            )}
+            {chat && (
+              <CommandGroup heading={chat.label}>
+                <CommandItem
+                  value={`ask ${query}`}
+                  onSelect={() =>
+                    done(() => {
+                      location.hash = chat.href;
+                      if (question) useAgent.getState().send(question);
+                    })
+                  }
+                >
+                  <ChatCircleIcon aria-hidden />
+                  {question ? t("palette.askAbout", { query: question }) : t("palette.ask")}
+                </CommandItem>
               </CommandGroup>
             )}
           </CommandList>

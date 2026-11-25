@@ -386,7 +386,7 @@ desktop / tablet (md and up)                 phone
 - **Command palette:** ⌘K (Ctrl K), or the header's search button: an icon on the phone,
   a search field look with the shortcut from `md`. shadcn Command over pages, entities
   (opens the detail, with the icon of the entry that draws it), scenes (runs them) and
-  "Ask…" (starts a chat). Guests get pages and the entities and scenes they see. On the
+  "Ask…" (starts a chat; for an owner while an agent connection runs). Guests get pages and the entities and scenes they see. On the
   phone it is `h-dvh` tall, so the on-screen keyboard does not cover the results where the
   browser resizes the page for it (§5); from `md` it is a dialog held near the top.
 - **Toasts:** Sonner, for operation results and errors, pairing requests (owner) and push
