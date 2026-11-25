@@ -105,7 +105,9 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 33a | Media: the SDK members the screen needs | M | done (466e236) |
 | 33b | Media: the screen on a TV | L | done (992eebc) |
 | 33c | Media: the screen in a web client | M | todo |
-| 34 | Media: the player in the shell and the TV app | L | todo |
+| 34a | Media: the player and the mini-player in the shell | L | todo |
+| 34b | Media: the TV app | L | todo |
+| 34c | Media: typegen of the media connection's operations and the screen's messages | M | todo |
 | 35a | Jellyfin: the library | M | done (50bd701) |
 | 35b | Jellyfin: the page and the card | M | done (1df1969) |
 | 36a | Spotify: the account, the library, the players and the spectrum | L | done (e969644) |
@@ -134,7 +136,7 @@ count will grow, as v2's did.
   The Makefile keeps `install`, `check`, `lint`, `fmt` and `test`. v2's other targets
   need code still in `v2/` and return with it: `tailscale` in 14; `typegen` and
   `typegen-check` in 15; `build`, `dev-web`, `ui-e2e`, `ui-baseline`, the Playwright
-  install and the styling check in 16; `tv` in 34; `deploy` in 39.
+  install and the styling check in 16; `tv` in 34b; `deploy` in 39.
 - **Architecture:** §2 (V18), §3 (repo layout), §10.
 - **Done when:** `make check` is green on the two empty packages; nothing outside `v2/`
   imports from it; the dependency test fails on a forbidden import written to try it.
@@ -1244,24 +1246,24 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   `Player.left` and `Screens._forget` (`hub/src/shelter/screen/`, in git at `4e86808`). A
   web client's player is a `ScreenPlayer` with no TV, as an `allow_any_screen` one is.
 
-### 34. Media: the player in the shell and the TV app
+### 34a. Media: the player and the mini-player in the shell
 - **Build:** `web/src/player` and `MiniPlayer` return, shown while a media connection
-  runs. `webos/` returns on the `media.screen` channel and the v3 routes.
-- **Architecture:** §8. Updates `docs/ui.md` §8.4 and §8.6.
-- **From v2:** `web/src/player`, `webos/`. v2's `core/hub.ts` wired the `ScreenClient` to
-  the socket and the store's `ownPlayer`; slice 16a left both out. `MiniPlayer` drew v2's
-  `DetailBody` (the plugin's detail, else `NowPlaying`); it draws `EntityDetail` now, and
-  `@shelter/media`'s `media.player` entry gives `NowPlaying`. A player entry with a card of
-  its own and no `detail` falls back to that card at its largest size, not to
-  `NowPlaying`: such an entry sets `detail`, or registers no card so the interface's
-  draws it. v2's `DetailBody` gave `NowPlaying` an `onStop` that closed the dialog; the
-  `media.player` detail closes it the same way.
-- **Package:** the player brings no package of its own; `web/package.json` gains
+  runs. The shell opens the media connection's `media.screen` channel as a `web` client
+  (profile `browser`) on each socket and each start of the connection, and plays what it is
+  sent.
+- **Architecture:** §7.2, §8. Updates `docs/ui.md` §8.6.
+- **From v2:** `web/src/player`, `web/src/mobile/MiniPlayer.tsx`, `web/e2e/player.spec.ts`.
+  v2's `core/hub.ts` wired the `ScreenClient` to the socket and the store's `ownPlayer`;
+  slice 16a left both out. `MiniPlayer` drew v2's `DetailBody` (the plugin's detail, else
+  `NowPlaying`); it draws `EntityDetail` now, and `@shelter/media`'s `media.player` entry
+  gives `NowPlaying`. A player entry with a card of its own and no `detail` falls back to
+  that card at its largest size, not to `NowPlaying`: such an entry sets `detail`, or
+  registers no card so the interface's draws it. v2's `DetailBody` gave `NowPlaying` an
+  `onStop` that closed the dialog; the `media.player` detail closes it the same way.
+- **Package:** the player brings no package of its own; `web/package.json` has
   `@shelter/media` (slice 28). The player imports nothing else that v2's
   `web/package.json` (in git at `067d9da`) had and slice 16a left out.
-- **Makefile:** `tv` returns, with `webos/scripts/package.sh`.
-- **Done when:** the player tests and e2e spec pass; the TV app builds for Chromium 87 and
-  its tests pass.
+- **Done when:** the player tests and the e2e spec pass.
 - **From 16b:** the frame's `center` (the header's pill from `md`) and `footer` (the dock
   above the tab bar) return with `MiniPlayer`, both hidden in the chat, and `WebPlayer` in
   `MobileApp` (v2's `web/src/mobile/App.tsx` and `Frame.tsx`, in git at `c676429`), with
@@ -1275,13 +1277,25 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From 35b:** the fake hub's `jellyfin` option serves `film.webm` on the media connection's
   stream route for `jellyfin.library` (`JELLYFIN_STREAM` in `web/e2e/jellyfin.ts`); the film
   that `webPlayer: "film"` plays streams from it.
-- **From 14b:** v2's typegen wrote `webos/app/src/api.gen.ts` (`_TV_MODELS`: `HelloMsg`,
-  `ChannelMsg`, the pairing bodies, `Stream` and the `screen` channel's `Hello`, `Report`
-  and `Reply`). It returns with the TV app: a second `TypesFile` in
-  `shelter/typegen/__init__.py`, and the shell's `screen` types (slice 33b) into the SDK or
-  `@shelter/media`.
 - **From 28a:** the shell sets `MediaClientContext.ownPlayer` to this client's player
   (v2's store `ownPlayer`).
+- **From 33b:** the channel is `media.screen` (`<media connection>.screen`); a screen's
+  player is `media.<local id>`, of type `media.screen`. A play command carries a
+  `FileStream` or a `LiveStream` (`shelter_media_plugin.screen.messages`); v2's
+  `screen.watch` is `media.player.play` with the source as `item`.
+- **From 37:** two camera cases of v2's `web/e2e/cards.spec.ts` (in git at `ef900be`) return
+  here, on the fake hub's `cards` option with `webPlayer`: "a click on the camera's card
+  watches it in the player" (`webcam.camera_default`'s Watch button opens `[data-web-player]`
+  on the MJPEG picture with "Turn the sound on"; Esc closes it) and "watching from the
+  camera's detail closes it, so the player takes the clicks" (Watch in the detail of
+  `webcam.camera_min` closes the detail; "Close the player" closes the player).
+
+### 34b. Media: the TV app
+- **Build:** `webos/` returns on the `media.screen` channel and the v3 routes.
+- **Architecture:** §7.2, §8. Updates `docs/ui.md` §8.4.
+- **From v2:** `webos/`.
+- **Makefile:** `tv` returns, with `webos/scripts/package.sh`.
+- **Done when:** the TV app builds for Chromium 87 and its tests pass.
 - **From 33b:** the channel is `media.screen` (`<media connection>.screen`); a screen's
   player is `media.<local id>` (`media.tv`), of type `media.screen`. A play command carries
   a `FileStream` or a `LiveStream` (`shelter_media_plugin.screen.messages`), and the TV app
@@ -1292,16 +1306,23 @@ hardest, so they find what the SDK lacks while it is cheap to change.
   a stream), as `@shelter/media`'s `mse.ts` does. A refusal is the HTTP status and the
   hub's error body. A body that breaks off has no close reason: the TV app shows the
   stream source's `error` from its state instead, as `VideoView` does.
+
+### 34c. Media: typegen of the media connection's operations and the screen's messages
+- **Build:** typegen writes the media plugin's connection operations and the `screen`
+  channel's messages into `@shelter/media`'s `types.gen.ts` (the plugin has no UI package
+  of its own), and the TV app's `api.gen.ts`.
+- **Architecture:** §8 (typed calls).
+- **Done when:** the shell's player and the TV app use only generated screen messages; `make
+  lint` fails on a stale one.
+- **From 14b:** v2's typegen wrote `webos/app/src/api.gen.ts` (`_TV_MODELS`: `HelloMsg`,
+  `ChannelMsg`, the pairing bodies, `Stream` and the `screen` channel's `Hello`, `Report`
+  and `Reply`). It returns with the TV app: a second `TypesFile` in
+  `shelter/typegen/__init__.py`, and the shell's `screen` types (slice 34a's hand-written
+  ones in `web/src/player/screen.ts`) into `@shelter/media`.
 - **From 32b:** typegen gives `@shelter/media` the media connection's operations
-  (`media.webrtc`; the plugin has no UI package of its own), and the hand-written
-  `LiveOperations` in `interfaces/media/ui/src/webrtc.ts` goes, with the test that pins it,
+  (`media.webrtc`), and the hand-written `LiveOperations` in
+  `interfaces/media/ui/src/webrtc.ts` goes, with the test that pins it,
   `test_media_webrtc_takes_and_gives_what_the_web_client_sends`.
-- **From 37:** two camera cases of v2's `web/e2e/cards.spec.ts` (in git at `ef900be`) return
-  here, on the fake hub's `cards` option with `webPlayer`: "a click on the camera's card
-  watches it in the player" (`webcam.camera_default`'s Watch button opens `[data-web-player]`
-  on the MJPEG picture with "Turn the sound on"; Esc closes it) and "watching from the
-  camera's detail closes it, so the player takes the clicks" (Watch in the detail of
-  `webcam.camera_min` closes the detail; "Close the player" closes the player).
 
 ### 35a. Jellyfin: the library
 - **Build:** the library on `Library`, `set_played`, `stream`, the relay, `image` and
