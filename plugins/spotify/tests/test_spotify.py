@@ -13,6 +13,7 @@ import pytest
 from hub_http import http_client, hub_app
 from pydantic import JsonValue
 from shelter.discovery import installed
+from shelter.uis import find_ui
 from shelter_core import (
     Caller,
     InvalidArguments,
@@ -938,5 +939,6 @@ class TestStream:
             )
 
 
-def test_the_hub_finds_the_plugin() -> None:
+def test_the_hub_finds_the_plugin_and_its_ui() -> None:
     assert PLUGIN in installed()
+    assert find_ui(PLUGIN) == Path(__file__).resolve().parents[1] / "ui"

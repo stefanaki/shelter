@@ -1,27 +1,16 @@
 // One album, playlist, artist or track under the way to it (Home › Artist › Album; Library ›
 // Playlist) and a Back to its parent: its art and facts, play and shuffle-play, save, and its
 // sections (an album's tracks, an artist's popular tracks and albums).
-import {
-  ErrorState,
-  IconButton,
-  Inline,
-  MediaArt,
-  MediaDetailSkeleton,
-  PageHeader,
-  Stack,
-  Text,
-  useMediaDetail,
-  type Crumb,
-  type MediaItem,
-} from "@shelter/sdk";
+import { MediaArt, MediaDetailSkeleton, useMediaDetail, type MediaItem } from "@shelter/media";
+import { ErrorState, IconButton, Inline, PageHeader, Stack, Text, type Crumb } from "@shelter/sdk";
 import { PlayIcon, ShuffleIcon } from "@phosphor-icons/react";
 import { useT, type Translate } from "./i18n";
 import { pathOf } from "./play";
 import { ItemSection, SaveButton, type ItemHandlers } from "./Sections";
 
-export function ItemView({ source, id, ...on }: { source: string; id: string } & ItemHandlers) {
+export function ItemView({ library, id, ...on }: { library: string; id: string } & ItemHandlers) {
   const t = useT();
-  const detail = useMediaDetail(source, id);
+  const detail = useMediaDetail(library, id);
   if (detail.error !== null && !detail.data) {
     return (
       <Stack gap={4}>

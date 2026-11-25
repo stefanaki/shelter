@@ -1,28 +1,18 @@
 // The library's card (docs/ui.md §10.3): the home's first shelf, small; its detail has every
 // shelf. A tile opens it on the Spotify page; "more" opens the page.
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  MediaRow,
-  Stack,
-  useHost,
-  useMediaHome,
-  useOpenPage,
-  type CardSize,
-  type EntityOut,
-} from "@shelter/sdk";
+import { MediaRow, useMediaHome } from "@shelter/media";
+import { EmptyState, ErrorState, LoadingState, Stack, useOpenPage, type CardSize, type Entity } from "@shelter/sdk";
 import { sectionTitle, useT } from "./i18n";
+import { MUSIC } from "./pages";
 import { morePlace, pathOf } from "./play";
 
 /** Tiles at their middle size from this many rows. */
 const TALL = 3;
 
 /** With no `size`, every shelf (the detail). */
-export function SourceCard({ entity, size }: { entity: EntityOut; size?: CardSize }) {
+export function LibraryCard({ entity, size }: { entity: Entity; size?: CardSize }) {
   const t = useT();
   const home = useMediaHome(entity.id);
-  const page = useHost((s) => s.pages.find((p) => p.entities.includes(entity.id))?.id);
   const openPage = useOpenPage();
   if (home.error !== null && !home.data) return <ErrorState title={t("failed")} message={home.error} onRetry={home.reload} />;
   if (!home.data) return <LoadingState lines={2} />;
@@ -36,8 +26,8 @@ export function SourceCard({ entity, size }: { entity: EntityOut; size?: CardSiz
           title={sectionTitle(section, "home", t)}
           items={section.items}
           size={size && size.h < TALL ? "sm" : "md"}
-          onSelect={(item) => page && openPage(page, pathOf(item))}
-          onMore={page ? () => openPage(page, !size && section.node ? morePlace(section.node) : []) : undefined}
+          onSelect={(item) => openPage(MUSIC, pathOf(item))}
+          onMore={() => openPage(MUSIC, !size && section.node ? morePlace(section.node) : [])}
         />
       ))}
     </Stack>
