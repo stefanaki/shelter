@@ -15,7 +15,7 @@ def test_the_scan_finds_core_and_the_kernel() -> None:
 def tree(tmp_path: Path) -> Path:
     for path, text in {
         "core/src/shelter_core/__init__.py": "",
-        "kernel/src/shelter/__init__.py": "",
+        "apps/hub/src/shelter/__init__.py": "",
         "interfaces/media/src/shelter_media/__init__.py": "",
         "interfaces/clock/src/shelter_clock/__init__.py": "",
         "plugins/tapo/src/shelter_tapo/__init__.py": "",
@@ -40,9 +40,9 @@ def write(root: Path, path: str, text: str) -> None:
 @pytest.mark.parametrize(
     ("path", "text", "imported"),
     [
-        ("kernel/src/shelter/run.py", "import shelter_tapo.lights\n", "shelter_tapo"),
-        ("kernel/src/shelter/run.py", "from shelter_media import Player\n", "shelter_media"),
-        ("kernel/tests/test_run.py", "from shelter_tapo import Lights\n", "shelter_tapo"),
+        ("apps/hub/src/shelter/run.py", "import shelter_tapo.lights\n", "shelter_tapo"),
+        ("apps/hub/src/shelter/run.py", "from shelter_media import Player\n", "shelter_media"),
+        ("apps/hub/tests/test_run.py", "from shelter_tapo import Lights\n", "shelter_tapo"),
         ("plugins/tapo/src/shelter_tapo/bulb.py", "from shelter_lgtv import Tv\n", "shelter_lgtv"),
         ("plugins/tapo/src/shelter_tapo/bulb.py", "from shelter.app import Hub\n", "shelter"),
         ("plugins/tapo/tests/test_lights.py", "import shelter_lgtv\n", "shelter_lgtv"),
@@ -52,7 +52,7 @@ def write(root: Path, path: str, text: str) -> None:
             "shelter_media_plugin",
         ),
         (
-            "kernel/tests/test_run.py",
+            "apps/hub/tests/test_run.py",
             "from shelter_media_plugin import live\n",
             "shelter_media_plugin",
         ),
@@ -93,7 +93,7 @@ def write(root: Path, path: str, text: str) -> None:
             "shelter_lgtv",
         ),
         (
-            "kernel/pyproject.toml",
+            "apps/hub/pyproject.toml",
             '[project]\nname = "shelter"\n\n[dependency-groups]\ndev = ["shelter-tapo"]\n',
             "shelter_tapo",
         ),
@@ -113,7 +113,7 @@ def test_a_forbidden_import_is_found(tree: Path, path: str, text: str, imported:
 @pytest.mark.parametrize(
     ("path", "text"),
     [
-        ("kernel/src/shelter/run.py", "from shelter_core import Plugin\nimport httpx\n"),
+        ("apps/hub/src/shelter/run.py", "from shelter_core import Plugin\nimport httpx\n"),
         (
             "plugins/tapo/src/shelter_tapo/bulb.py",
             "from shelter_core import Entity\n"
@@ -157,10 +157,10 @@ def test_an_allowed_import_passes(tree: Path, path: str, text: str) -> None:
 def test_the_check_prints_a_violation_and_fails(
     tree: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    write(tree, "kernel/src/shelter/run.py", "import shelter_tapo\n")
+    write(tree, "apps/hub/src/shelter/run.py", "import shelter_tapo\n")
 
     assert main(tree) == 1
-    assert capsys.readouterr().err == "kernel/src/shelter/run.py: imports shelter_tapo\n"
+    assert capsys.readouterr().err == "apps/hub/src/shelter/run.py: imports shelter_tapo\n"
 
 
 def test_the_check_passes_a_clean_tree(tree: Path, capsys: pytest.CaptureFixture[str]) -> None:

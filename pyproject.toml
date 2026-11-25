@@ -7,7 +7,7 @@ requires-python = ">=3.12"
 package = false
 
 [tool.uv.workspace]
-members = ["core", "kernel", "interfaces/*", "plugins/*"]
+members = ["core", "apps/hub", "interfaces/*", "plugins/*"]
 
 [dependency-groups]
 dev = [
@@ -26,12 +26,12 @@ addopts = ["--import-mode=importlib"]
 pythonpath = [
     "scripts",
     "core/tests",
-    "kernel/tests",
+    "apps/hub/tests",
     "plugins/agent/tests",
     "plugins/automation/tests",
     "plugins/media/tests",
 ]
-testpaths = ["scripts", "core/tests", "kernel/tests", "interfaces/*/tests", "plugins/*/tests"]
+testpaths = ["scripts", "core/tests", "apps/hub/tests", "interfaces/*/tests", "plugins/*/tests"]
 norecursedirs = [".*", "node_modules", "dist", "build"]
 
 [tool.ruff]
@@ -54,7 +54,7 @@ reportUnnecessaryTypeIgnoreComment = "error"
 extraPaths = [
     "scripts",
     "core/tests",
-    "kernel/tests",
+    "apps/hub/tests",
     "plugins/agent/tests",
     "plugins/automation/tests",
     "plugins/media/tests",

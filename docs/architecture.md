@@ -88,7 +88,7 @@ tool from the start (D19), the agent's snapshot and `state` tool (D20).
 
 ```
 core/                 shelter-core: the SDK (§4). Depends on pydantic and httpx only.
-kernel/               shelter: the kernel (§5), the CLI, the DB and its migrations.
+apps/hub/             shelter: the kernel (§5), the CLI, the DB and its migrations.
 interfaces/media/     shelter-media: StreamSource, Library, Player, Tv, AudioOutput and
                       their values.
 plugins/<p>/          shelter-<p>: agent, media, automation, notify, tapo, spotify, …
@@ -410,7 +410,7 @@ for its lock, and `asyncio.timeout` a wait in Python. Neither stops a statement 
 running, so a statement stuck in I/O holds its caller.
 
 The queries of v2's automation, agent and notify stores map onto collections
-(`kernel/tests/test_store.py` runs each one):
+(`apps/hub/tests/test_store.py` runs each one):
 
 - Automations: `automations`, and `runs` grouped by automation at their start. At start
   the plugin reads each automation's last run, the newest of its group, as v2 did.
@@ -887,7 +887,7 @@ routes, on the doubles of `plugins/media/tests/live_doubles.py`. Such a plugin n
 
 ## 10. Migration
 
-v3 was built on a branch while v2 on `main` ran the home: `core/` and `kernel/` new from
+v3 was built on a branch while v2 on `main` ran the home: `core/` and `apps/hub/` new from
 this document, then `interfaces/media/`, then the plugins one per slice, then the shell and
 the SDK (`docs/plan.md`).
 

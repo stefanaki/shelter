@@ -1425,7 +1425,7 @@ wheels = [
 [[package]]
 name = "shelter"
 version = "0.1.0"
-source = { editable = "kernel" }
+source = { editable = "apps/hub" }
 dependencies = [
     { name = "aiosqlite" },
     { name = "alembic" },
@@ -1474,7 +1474,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "shelter", editable = "kernel" },
+    { name = "shelter", editable = "apps/hub" },
     { name = "shelter-media", editable = "interfaces/media" },
 ]
 
@@ -1499,7 +1499,7 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "shelter", editable = "kernel" }]
+dev = [{ name = "shelter", editable = "apps/hub" }]
 
 [[package]]
 name = "shelter-core"
@@ -1541,7 +1541,7 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "shelter", editable = "kernel" }]
+dev = [{ name = "shelter", editable = "apps/hub" }]
 
 [[package]]
 name = "shelter-k8s"
@@ -1566,7 +1566,7 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "shelter", editable = "kernel" }]
+dev = [{ name = "shelter", editable = "apps/hub" }]
 
 [[package]]
 name = "shelter-lgtv"
@@ -1595,7 +1595,7 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "shelter", editable = "kernel" }]
+dev = [{ name = "shelter", editable = "apps/hub" }]
 
 [[package]]
 name = "shelter-media"
@@ -1642,7 +1642,7 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "httpx", specifier = ">=0.28.1" },
-    { name = "shelter", editable = "kernel" },
+    { name = "shelter", editable = "apps/hub" },
 ]
 
 [[package]]
@@ -1670,7 +1670,7 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "shelter", editable = "kernel" }]
+dev = [{ name = "shelter", editable = "apps/hub" }]
 
 [[package]]
 name = "shelter-notify"
@@ -1697,7 +1697,7 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "shelter", editable = "kernel" }]
+dev = [{ name = "shelter", editable = "apps/hub" }]
 
 [[package]]
 name = "shelter-pipewire"
@@ -1722,7 +1722,7 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "shelter", editable = "kernel" }]
+dev = [{ name = "shelter", editable = "apps/hub" }]
 
 [[package]]
 name = "shelter-spotify"
@@ -1753,7 +1753,7 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "shelter", editable = "kernel" }]
+dev = [{ name = "shelter", editable = "apps/hub" }]
 
 [[package]]
 name = "shelter-tapo"
@@ -1778,7 +1778,7 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "shelter", editable = "kernel" }]
+dev = [{ name = "shelter", editable = "apps/hub" }]
 
 [[package]]
 name = "shelter-weather"
@@ -1803,7 +1803,7 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "shelter", editable = "kernel" }]
+dev = [{ name = "shelter", editable = "apps/hub" }]
 
 [[package]]
 name = "shelter-webcam"
@@ -1830,7 +1830,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "shelter", editable = "kernel" },
+    { name = "shelter", editable = "apps/hub" },
     { name = "shelter-media-plugin", editable = "plugins/media" },
 ]
 

@@ -42,7 +42,7 @@ __all__ = [
     "wire_file",
 ]
 
-REPO = Path(__file__).resolve().parents[4]
+REPO = Path(__file__).resolve().parents[5]
 WIRE_TYPES = "packages/ui/src/wire.gen.ts"
 TV_TYPES = "webos/app/src/api.gen.ts"
 

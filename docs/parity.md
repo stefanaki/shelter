@@ -40,23 +40,23 @@ The §11 rows are named in §5 by these short names:
 | v2 section | v3 architecture | v3 code | v3 tests |
 |---|---|---|---|
 | §1 Why v2 | §1 Why v3 | — | — |
-| §2 D1 Rewrite allowed; Python, pydantic, FastAPI | V18 | `core/`, `kernel/` | the whole gate |
-| §2 D2 In-process trusted plugins | §2, kept | `kernel/src/shelter/discovery.py` | `kernel/tests/test_discovery.py` |
-| §2 D3 Many connections per plugin | §2, kept | `kernel/src/shelter/supervisor/` | `kernel/tests/test_connections.py`, `kernel/tests/test_catalog.py` |
+| §2 D1 Rewrite allowed; Python, pydantic, FastAPI | V18 | `core/`, `apps/hub/` | the whole gate |
+| §2 D2 In-process trusted plugins | §2, kept | `apps/hub/src/shelter/discovery.py` | `apps/hub/tests/test_discovery.py` |
+| §2 D3 Many connections per plugin | §2, kept | `apps/hub/src/shelter/supervisor/` | `apps/hub/tests/test_connections.py`, `apps/hub/tests/test_catalog.py` |
 | §2 D4 Plugins ship their UI | V15, §8 | `web/src/host/`, `packages/ui/vite.ts` | `web/src/host/*.test.tsx`, `packages/ui/vite.test.ts` |
 | §2 D5 uv workspace, core only | V4, §3; plugins import core and interfaces | `pyproject.toml` | `scripts/check_layers.py` |
 | §2 D6 One package with the contract types | V4: interface packages | `interfaces/media/` | `interfaces/media/tests/` |
 | §2 D7 No fakes | §2, kept; §9 | doubles in tests only | `scripts/check_layers.py` |
-| §2 D8 Storage by who writes it | V10, §5.7 | `kernel/src/shelter/config.py`, `kernel/src/shelter/db/` | `kernel/tests/test_config.py`, `kernel/tests/test_database.py` |
-| §2 D9 Operation ids per plugin | V6, §4.3: ids per type; §11 connection argument | `core/src/shelter_core/specs.py` | `core/tests/test_plugin.py`, `kernel/tests/test_operations.py` |
-| §2 D10 Guest visibility per entity | §2, kept | `kernel/src/shelter/registry/`, `kernel/src/shelter/sessions/` | `kernel/tests/test_ws.py`, `kernel/tests/test_admin_ops.py` |
-| §2 D11 No plugin events | V8 | `core/src/shelter_core/events.py` | `core/tests/test_entities.py`, `kernel/tests/test_ws.py` |
-| §2 D12 JSON over the WebSocket only | §2, kept; §5.4 | `kernel/src/shelter/sessions/`, `kernel/src/shelter/http/` | `kernel/tests/test_ws.py`, `kernel/tests/test_routes.py` |
+| §2 D8 Storage by who writes it | V10, §5.7 | `apps/hub/src/shelter/config.py`, `apps/hub/src/shelter/db/` | `apps/hub/tests/test_config.py`, `apps/hub/tests/test_database.py` |
+| §2 D9 Operation ids per plugin | V6, §4.3: ids per type; §11 connection argument | `core/src/shelter_core/specs.py` | `core/tests/test_plugin.py`, `apps/hub/tests/test_operations.py` |
+| §2 D10 Guest visibility per entity | §2, kept | `apps/hub/src/shelter/registry/`, `apps/hub/src/shelter/sessions/` | `apps/hub/tests/test_ws.py`, `apps/hub/tests/test_admin_ops.py` |
+| §2 D11 No plugin events | V8 | `core/src/shelter_core/events.py` | `core/tests/test_entities.py`, `apps/hub/tests/test_ws.py` |
+| §2 D12 JSON over the WebSocket only | §2, kept; §5.4 | `apps/hub/src/shelter/sessions/`, `apps/hub/src/shelter/http/` | `apps/hub/tests/test_ws.py`, `apps/hub/tests/test_routes.py` |
 | §2 D13 One model for plugins and built-ins | V2, V14; §11 `single` | `plugins/agent`, `media`, `automation`, `notify` | each plugin's tests |
 | §2 D14 Scenes are automations without a trigger | §2, kept; §7.3 | `plugins/automation/` | `plugins/automation/tests/test_automation.py` |
 | §2 D15 Step arguments reference the trigger | §2, kept; §7.3 | `plugins/automation/` | `plugins/automation/tests/test_automation_triggers.py` |
-| §2 D16 systemd user units only | §2, kept; §5.6 | `kernel/src/shelter/processes/` | `kernel/tests/test_processes.py` |
-| §2 D17 v2 starts with an empty DB | V18: the tables stay; §10: `shelter import-v2` moved v2's sections and tables into connections and the store once, at the cutover, and is removed since | `kernel/src/shelter/db/` | `kernel/tests/test_database.py` |
+| §2 D16 systemd user units only | §2, kept; §5.6 | `apps/hub/src/shelter/processes/` | `apps/hub/tests/test_processes.py` |
+| §2 D17 v2 starts with an empty DB | V18: the tables stay; §10: `shelter import-v2` moved v2's sections and tables into connections and the store once, at the cutover, and is removed since | `apps/hub/src/shelter/db/` | `apps/hub/tests/test_database.py` |
 | §2 D18 Several triggers | §2, kept | `plugins/automation/` | `plugins/automation/tests/test_automation_triggers.py` |
 | §2 D19 Every agent tool from the start | §2, kept; §7.1 | `plugins/agent/` | `plugins/agent/tests/test_agent.py` |
 | §2 D20 The agent's snapshot and `state` tool | §2, kept; §4.2 Summary | `plugins/agent/` | `plugins/agent/tests/test_snapshot.py` |
@@ -64,24 +64,24 @@ The §11 rows are named in §5 by these short names:
 | §4.1 Plugin and Connection | §4.1 | `core/src/shelter_core/plugin.py`, `connection.py` | `core/tests/test_plugin.py`, `core/tests/test_connection.py` |
 | §4.2 Entity types are state models | §4.2; §11 EntityType | `core/src/shelter_core/entities.py`, `state.py` | `core/tests/test_entities.py`, `core/tests/test_values.py` |
 | §4.3 Operations | §4.3 | `core/src/shelter_core/operations.py`, `specs.py` | `core/tests/test_operations.py` |
-| §4.4 Contracts | §4.3, §4.4, §6; §11 Contract | `interfaces/media/`, `kernel/src/shelter/operations/` | `core/tests/test_interface_typing.py`, `kernel/tests/test_proxies.py`, `interfaces/media/tests/` |
-| §4.5 Pages | §8 Pages; §11 `pages()` | `packages/ui/vite.ts`, `kernel/src/shelter/uis.py` | `kernel/tests/test_plugin_uis.py`, `packages/ui/vite.test.ts` |
+| §4.4 Contracts | §4.3, §4.4, §6; §11 Contract | `interfaces/media/`, `apps/hub/src/shelter/operations/` | `core/tests/test_interface_typing.py`, `apps/hub/tests/test_proxies.py`, `interfaces/media/tests/` |
+| §4.5 Pages | §8 Pages; §11 `pages()` | `packages/ui/vite.ts`, `apps/hub/src/shelter/uis.py` | `apps/hub/tests/test_plugin_uis.py`, `packages/ui/vite.test.ts` |
 | §4.6 OAuth | §4.7; §11 OAuth | `core/src/shelter_core/oauth.py` | `core/tests/test_oauth.py`, `plugins/spotify/tests/test_spotify.py` |
-| §4.7 The advanced tier | §4.4 the hub door; §11 `single` | `kernel/src/shelter/supervisor/door.py` | `kernel/tests/test_door.py`, `kernel/tests/test_catalog.py` |
-| §5.1 Connections | §5.1 | `kernel/src/shelter/supervisor/` | `kernel/tests/test_supervisor.py`, `kernel/tests/test_connections.py` |
-| §5.2 Operations | §5.3 | `kernel/src/shelter/operations/` | `kernel/tests/test_operations.py`, `kernel/tests/test_catalog.py` |
-| §5.3 State and how changes travel | §5.2 | `kernel/src/shelter/registry/` | `kernel/tests/test_registry.py`, `kernel/tests/test_persister.py` |
-| §5.4 Clients and the wire protocol | §5.4 | `kernel/src/shelter/sessions/`, `channels/`, `http/` | `kernel/tests/test_ws.py`, `kernel/tests/test_outbox.py`, `kernel/tests/test_channels.py` |
-| §5.5 Auth | §5.5, unchanged | `kernel/src/shelter/auth/` | `kernel/tests/test_pairing.py`, `kernel/tests/test_clients.py` |
-| §5.6 Processes | §5.6, unchanged | `kernel/src/shelter/processes/` | `kernel/tests/test_processes.py`, `kernel/tests/test_supervisor_processes.py` |
+| §4.7 The advanced tier | §4.4 the hub door; §11 `single` | `apps/hub/src/shelter/supervisor/door.py` | `apps/hub/tests/test_door.py`, `apps/hub/tests/test_catalog.py` |
+| §5.1 Connections | §5.1 | `apps/hub/src/shelter/supervisor/` | `apps/hub/tests/test_supervisor.py`, `apps/hub/tests/test_connections.py` |
+| §5.2 Operations | §5.3 | `apps/hub/src/shelter/operations/` | `apps/hub/tests/test_operations.py`, `apps/hub/tests/test_catalog.py` |
+| §5.3 State and how changes travel | §5.2 | `apps/hub/src/shelter/registry/` | `apps/hub/tests/test_registry.py`, `apps/hub/tests/test_persister.py` |
+| §5.4 Clients and the wire protocol | §5.4 | `apps/hub/src/shelter/sessions/`, `channels/`, `http/` | `apps/hub/tests/test_ws.py`, `apps/hub/tests/test_outbox.py`, `apps/hub/tests/test_channels.py` |
+| §5.5 Auth | §5.5, unchanged | `apps/hub/src/shelter/auth/` | `apps/hub/tests/test_pairing.py`, `apps/hub/tests/test_clients.py` |
+| §5.6 Processes | §5.6, unchanged | `apps/hub/src/shelter/processes/` | `apps/hub/tests/test_processes.py`, `apps/hub/tests/test_supervisor_processes.py` |
 | §5.7 Streams | §6 `StreamSource`, §7.2 the engine; §11 kernel media | `plugins/media/src/shelter_media_plugin/` | `plugins/media/tests/test_live.py`, `plugins/media/tests/test_go2rtc.py` |
 | §5.8 Agent | §7.1 | `plugins/agent/` | `plugins/agent/tests/` |
 | §6.1 Automations | §7.3 | `plugins/automation/` | `plugins/automation/tests/`, `plugins/automation/ui/src/` |
 | §6.2 Streams | §7.2 | `plugins/media/` | `plugins/media/tests/test_live.py` |
 | §6.3 Screen | §7.2 | `plugins/media/src/shelter_media_plugin/screen/` | `plugins/media/tests/test_screen*.py`, `webos/app/src/` |
 | §6.4 Push | §7.4 | `plugins/notify/` | `plugins/notify/tests/` |
-| §7 Storage | §4.6, §5.7 | `kernel/src/shelter/db/` | `kernel/tests/test_store.py`, `kernel/tests/test_database.py` |
-| §7 Deploy | §5.7: backup, the service and Tailscale as v2; every v2 `Makefile` target is back (`deploy`, `tv`, `tv-install` among them) | `kernel/src/shelter/backup.py`, `service.py`, `tailscale.py`, `Makefile` | `kernel/tests/test_backup.py`, `kernel/tests/test_service.py` |
+| §7 Storage | §4.6, §5.7 | `apps/hub/src/shelter/db/` | `apps/hub/tests/test_store.py`, `apps/hub/tests/test_database.py` |
+| §7 Deploy | §5.7: backup, the service and Tailscale as v2; every v2 `Makefile` target is back (`deploy`, `tv`, `tv-install` among them) | `apps/hub/src/shelter/backup.py`, `service.py`, `tailscale.py`, `Makefile` | `apps/hub/tests/test_backup.py`, `apps/hub/tests/test_service.py` |
 | §8 Testing | §9 | `plugins/media/tests/live_doubles.py` | `scripts/check_layers.py` |
 | §9 What goes away from v1 | — (v1 was replaced by v2) | — | — |
 | §10 Next | — (replaced by `docs/plan.md`) | — | — |
@@ -120,7 +120,7 @@ by name and 314 by hand.
 
 The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`,
 `live.py`, `scripted.py`) hold no test of their own; v3 has its own harness
-(`kernel/tests/live.py`, each plugin's `tests/`).
+(`apps/hub/tests/live.py`, each plugin's `tests/`).
 
 | v2 file | v3 tests | Cases | By hand | §11 |
 |---|---|---|---|---|
@@ -132,8 +132,8 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `core/tests/test_forms.py` | `core/tests/test_forms.py`, `core/tests/test_plugin.py` | 14 | 0 | 0 |
 | `core/tests/test_media.py` | `interfaces/media/tests/test_media.py`, `plugins/media/tests/test_screen.py` | 28 | 8 | 0 |
 | `core/tests/test_oauth.py` | `core/tests/test_oauth.py` | 3 | 2 | 2 |
-| `core/tests/test_operations.py` | `core/tests/test_operations.py`, `kernel/tests/test_catalog.py` | 39 | 25 | 4 |
-| `core/tests/test_plugin.py` | `core/tests/test_plugin.py`, `core/tests/test_connection.py`, `kernel/tests/test_supervisor.py` | 26 | 20 | 8 |
+| `core/tests/test_operations.py` | `core/tests/test_operations.py`, `apps/hub/tests/test_catalog.py` | 39 | 25 | 4 |
+| `core/tests/test_plugin.py` | `core/tests/test_plugin.py`, `core/tests/test_connection.py`, `apps/hub/tests/test_supervisor.py` | 26 | 20 | 8 |
 | `core/tests/test_settings.py` | `core/tests/test_settings.py` | 12 | 0 | 0 |
 | `core/tests/test_smoke.py` | `core/tests/test_smoke.py` | 1 | 1 | 0 |
 | `core/tests/test_topics.py` | `core/tests/test_topics.py` | 6 | 0 | 0 |
@@ -144,9 +144,9 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `hub/src/shelter/automation/ui/src/index.test.tsx` | `plugins/automation/ui/src/index.test.tsx` | 11 | 0 | 0 |
 | `hub/src/shelter/automation/ui/src/when.test.tsx` | `plugins/automation/ui/src/when.test.tsx` | 8 | 0 | 0 |
 | `hub/src/shelter/screen/ui/src/index.test.tsx` | `packages/media/src/screen.test.tsx` | 4 | 2 | 0 |
-| `hub/tests/test_admin_ops.py` | `kernel/tests/test_admin_ops.py` | 10 | 3 | 0 |
-| `hub/tests/test_admin.py` | `kernel/tests/test_admin_socket.py` | 10 | 0 | 0 |
-| `hub/tests/test_advanced.py` | `kernel/tests/test_catalog.py`, `kernel/tests/test_door.py`, `kernel/tests/test_connection_channels.py`, `plugins/media/tests/test_screen.py` | 10 | 9 | 0 |
+| `hub/tests/test_admin_ops.py` | `apps/hub/tests/test_admin_ops.py` | 10 | 3 | 0 |
+| `hub/tests/test_admin.py` | `apps/hub/tests/test_admin_socket.py` | 10 | 0 | 0 |
+| `hub/tests/test_advanced.py` | `apps/hub/tests/test_catalog.py`, `apps/hub/tests/test_door.py`, `apps/hub/tests/test_connection_channels.py`, `plugins/media/tests/test_screen.py` | 10 | 9 | 0 |
 | `hub/tests/test_agent_channel.py` | `plugins/agent/tests/test_channel.py` | 11 | 0 | 0 |
 | `hub/tests/test_agent_llm.py` | `plugins/agent/tests/test_llm.py` | 14 | 0 | 0 |
 | `hub/tests/test_agent.py` | `plugins/agent/tests/test_agent.py`, `plugins/agent/tests/test_channel.py` | 13 | 1 | 0 |
@@ -157,51 +157,51 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 | `hub/tests/test_automation.py` | `plugins/automation/tests/test_automation.py` | 20 | 1 | 0 |
 | `hub/tests/test_automation_thresholds.py` | `plugins/automation/tests/test_automation_thresholds.py` | 4 | 1 | 0 |
 | `hub/tests/test_automation_triggers.py` | `plugins/automation/tests/test_automation_triggers.py` | 16 | 1 | 0 |
-| `hub/tests/test_backup.py` | `kernel/tests/test_backup.py` | 4 | 0 | 0 |
-| `hub/tests/test_clients.py` | `kernel/tests/test_clients.py` | 6 | 0 | 0 |
-| `hub/tests/test_config.py` | `kernel/tests/test_config.py`, `plugins/agent/tests/test_settings.py` | 7 | 2 | 0 |
-| `hub/tests/test_connections.py` | `kernel/tests/test_connections.py`, `kernel/tests/test_supervisor.py` | 26 | 10 | 4 |
-| `hub/tests/test_database.py` | `kernel/tests/test_database.py`, `kernel/tests/test_store.py` | 10 | 4 | 0 |
-| `hub/tests/test_discovery.py` | `kernel/tests/test_discovery.py`, `kernel/tests/test_catalog.py` | 6 | 2 | 1 |
-| `hub/tests/test_form_fields.py` | `kernel/tests/test_form_fields.py` | 14 | 0 | 0 |
-| `hub/tests/test_form_plugins.py` | `kernel/tests/test_form_plugins.py` | 14 | 0 | 0 |
-| `hub/tests/test_forms.py` | `kernel/tests/test_forms.py` | 21 | 0 | 0 |
-| `hub/tests/test_hub.py` | `kernel/tests/test_hub.py` | 3 | 1 | 0 |
-| `hub/tests/test_issues.py` | `kernel/tests/test_issues.py` | 5 | 0 | 0 |
+| `hub/tests/test_backup.py` | `apps/hub/tests/test_backup.py` | 4 | 0 | 0 |
+| `hub/tests/test_clients.py` | `apps/hub/tests/test_clients.py` | 6 | 0 | 0 |
+| `hub/tests/test_config.py` | `apps/hub/tests/test_config.py`, `plugins/agent/tests/test_settings.py` | 7 | 2 | 0 |
+| `hub/tests/test_connections.py` | `apps/hub/tests/test_connections.py`, `apps/hub/tests/test_supervisor.py` | 26 | 10 | 4 |
+| `hub/tests/test_database.py` | `apps/hub/tests/test_database.py`, `apps/hub/tests/test_store.py` | 10 | 4 | 0 |
+| `hub/tests/test_discovery.py` | `apps/hub/tests/test_discovery.py`, `apps/hub/tests/test_catalog.py` | 6 | 2 | 1 |
+| `hub/tests/test_form_fields.py` | `apps/hub/tests/test_form_fields.py` | 14 | 0 | 0 |
+| `hub/tests/test_form_plugins.py` | `apps/hub/tests/test_form_plugins.py` | 14 | 0 | 0 |
+| `hub/tests/test_forms.py` | `apps/hub/tests/test_forms.py` | 21 | 0 | 0 |
+| `hub/tests/test_hub.py` | `apps/hub/tests/test_hub.py` | 3 | 1 | 0 |
+| `hub/tests/test_issues.py` | `apps/hub/tests/test_issues.py` | 5 | 0 | 0 |
 | `hub/tests/test_media.py` | `plugins/media/tests/test_media.py` | 11 | 7 | 0 |
 | `hub/tests/test_media_stream.py` | `plugins/media/tests/test_media_stream.py` | 9 | 1 | 0 |
 | `hub/tests/test_notify.py` | `plugins/notify/tests/test_notify.py`, `plugins/notify/tests/test_webpush.py` | 13 | 3 | 0 |
-| `hub/tests/test_oauth.py` | `core/tests/test_oauth.py`, `kernel/tests/test_admin_ops.py`, `plugins/spotify/tests/test_spotify.py`, `kernel/tests/test_operations.py` | 11 | 5 | 0 |
-| `hub/tests/test_operations.py` | `kernel/tests/test_operations.py`, `kernel/tests/test_catalog.py`, `kernel/tests/test_connections.py`, `kernel/tests/test_supervisor.py` | 40 | 27 | 3 |
-| `hub/tests/test_outbox.py` | `kernel/tests/test_channels.py`, `kernel/tests/test_outbox.py` | 3 | 0 | 0 |
-| `hub/tests/test_pages.py` | `kernel/tests/test_ws.py`, `kernel/tests/test_plugin_uis.py` | 6 | 6 | 1 |
-| `hub/tests/test_pairing.py` | `kernel/tests/test_pairing_routes.py`, `kernel/tests/test_pairing.py` | 14 | 1 | 0 |
-| `hub/tests/test_persister.py` | `kernel/tests/test_persister.py` | 11 | 3 | 1 |
-| `hub/tests/test_plugin_uis.py` | `kernel/tests/test_plugin_uis.py`, `kernel/tests/test_ws.py` | 10 | 2 | 0 |
-| `hub/tests/test_processes.py` | `kernel/tests/test_processes.py`, `kernel/tests/test_supervisor_processes.py` | 14 | 4 | 1 |
-| `hub/tests/test_routes.py` | `kernel/tests/test_routes.py`, `kernel/tests/test_operations.py` | 15 | 10 | 6 |
+| `hub/tests/test_oauth.py` | `core/tests/test_oauth.py`, `apps/hub/tests/test_admin_ops.py`, `plugins/spotify/tests/test_spotify.py`, `apps/hub/tests/test_operations.py` | 11 | 5 | 0 |
+| `hub/tests/test_operations.py` | `apps/hub/tests/test_operations.py`, `apps/hub/tests/test_catalog.py`, `apps/hub/tests/test_connections.py`, `apps/hub/tests/test_supervisor.py` | 40 | 27 | 3 |
+| `hub/tests/test_outbox.py` | `apps/hub/tests/test_channels.py`, `apps/hub/tests/test_outbox.py` | 3 | 0 | 0 |
+| `hub/tests/test_pages.py` | `apps/hub/tests/test_ws.py`, `apps/hub/tests/test_plugin_uis.py` | 6 | 6 | 1 |
+| `hub/tests/test_pairing.py` | `apps/hub/tests/test_pairing_routes.py`, `apps/hub/tests/test_pairing.py` | 14 | 1 | 0 |
+| `hub/tests/test_persister.py` | `apps/hub/tests/test_persister.py` | 11 | 3 | 1 |
+| `hub/tests/test_plugin_uis.py` | `apps/hub/tests/test_plugin_uis.py`, `apps/hub/tests/test_ws.py` | 10 | 2 | 0 |
+| `hub/tests/test_processes.py` | `apps/hub/tests/test_processes.py`, `apps/hub/tests/test_supervisor_processes.py` | 14 | 4 | 1 |
+| `hub/tests/test_routes.py` | `apps/hub/tests/test_routes.py`, `apps/hub/tests/test_operations.py` | 15 | 10 | 6 |
 | `hub/tests/test_screen.py` | `plugins/media/tests/test_screen.py` | 20 | 1 | 0 |
 | `hub/tests/test_screen_watch.py` | `plugins/media/tests/test_screen_watch.py` | 6 | 4 | 0 |
 | `hub/tests/test_screen_web.py` | `plugins/media/tests/test_screen_web.py` | 8 | 0 | 0 |
-| `hub/tests/test_serve.py` | `kernel/tests/test_serve.py` | 1 | 0 | 0 |
-| `hub/tests/test_service.py` | `kernel/tests/test_service.py` | 6 | 0 | 0 |
-| `hub/tests/test_shell.py` | `kernel/tests/test_shell.py` | 9 | 0 | 0 |
-| `hub/tests/test_smoke.py` | `kernel/tests/test_smoke.py` | 1 | 1 | 0 |
-| `hub/tests/test_state.py` | `kernel/tests/test_registry.py`, `core/tests/test_entities.py` | 13 | 8 | 0 |
+| `hub/tests/test_serve.py` | `apps/hub/tests/test_serve.py` | 1 | 0 | 0 |
+| `hub/tests/test_service.py` | `apps/hub/tests/test_service.py` | 6 | 0 | 0 |
+| `hub/tests/test_shell.py` | `apps/hub/tests/test_shell.py` | 9 | 0 | 0 |
+| `hub/tests/test_smoke.py` | `apps/hub/tests/test_smoke.py` | 1 | 1 | 0 |
+| `hub/tests/test_state.py` | `apps/hub/tests/test_registry.py`, `core/tests/test_entities.py` | 13 | 8 | 0 |
 | `hub/tests/test_streams.py` | `plugins/media/tests/test_go2rtc.py`, `interfaces/media/tests/test_stream_source.py`, `plugins/media/tests/test_live.py` | 16 | 4 | 1 |
-| `hub/tests/test_suggest.py` | `kernel/tests/test_suggest.py` | 7 | 0 | 0 |
-| `hub/tests/test_supervisor.py` | `kernel/tests/test_supervisor.py`, `kernel/tests/test_connections.py`, `core/tests/test_entities.py` | 22 | 5 | 0 |
-| `hub/tests/test_typegen.py` | `kernel/tests/test_typegen.py` | 11 | 7 | 0 |
+| `hub/tests/test_suggest.py` | `apps/hub/tests/test_suggest.py` | 7 | 0 | 0 |
+| `hub/tests/test_supervisor.py` | `apps/hub/tests/test_supervisor.py`, `apps/hub/tests/test_connections.py`, `core/tests/test_entities.py` | 22 | 5 | 0 |
+| `hub/tests/test_typegen.py` | `apps/hub/tests/test_typegen.py` | 11 | 7 | 0 |
 | `hub/tests/test_video.py` | `plugins/media/tests/test_live.py`, `plugins/media/tests/test_media.py`, `plugins/media/tests/test_go2rtc.py` | 17 | 9 | 0 |
-| `hub/tests/test_ws.py` | `kernel/tests/test_ws.py`, `kernel/tests/test_channels.py`, `kernel/tests/test_admin_socket.py` | 21 | 1 | 1 |
+| `hub/tests/test_ws.py` | `apps/hub/tests/test_ws.py`, `apps/hub/tests/test_channels.py`, `apps/hub/tests/test_admin_socket.py` | 21 | 1 | 1 |
 | `plugins/jellyfin/tests/test_jellyfin.py` | `plugins/jellyfin/tests/test_jellyfin.py`, `plugins/media/tests/test_media.py` | 53 | 2 | 0 |
 | `plugins/jellyfin/ui/src/index.test.tsx` | `plugins/jellyfin/ui/src/index.test.tsx` | 12 | 0 | 0 |
-| `plugins/k8s/tests/test_k8s.py` | `plugins/k8s/tests/test_k8s.py`, `web/e2e/cluster.spec.ts`, `kernel/tests/test_ws.py` | 14 | 2 | 0 |
+| `plugins/k8s/tests/test_k8s.py` | `plugins/k8s/tests/test_k8s.py`, `web/e2e/cluster.spec.ts`, `apps/hub/tests/test_ws.py` | 14 | 2 | 0 |
 | `plugins/k8s/ui/src/index.test.tsx` | `plugins/k8s/ui/src/index.test.tsx`, `packages/ui/src/query.test.tsx` | 9 | 3 | 0 |
 | `plugins/lgtv/tests/test_lgtv.py` | `plugins/lgtv/tests/test_lgtv.py` | 29 | 1 | 0 |
 | `plugins/lgtv/ui/src/Remote.test.tsx` | `plugins/lgtv/ui/src/TvDetail.test.tsx` | 8 | 1 | 0 |
 | `plugins/lgtv/ui/src/TvCard.test.tsx` | `plugins/lgtv/ui/src/TvCard.test.tsx` | 7 | 1 | 0 |
-| `plugins/news/tests/test_news.py` | `plugins/news/tests/test_news.py`, `web/e2e/news.spec.ts`, `kernel/tests/test_ws.py` | 19 | 1 | 0 |
+| `plugins/news/tests/test_news.py` | `plugins/news/tests/test_news.py`, `web/e2e/news.spec.ts`, `apps/hub/tests/test_ws.py` | 19 | 1 | 0 |
 | `plugins/news/tests/test_parse.py` | `plugins/news/tests/test_parse.py` | 14 | 0 | 0 |
 | `plugins/news/ui/src/index.test.tsx` | `plugins/news/ui/src/index.test.tsx` | 20 | 0 | 0 |
 | `plugins/pipewire/tests/test_commands.py` | `plugins/pipewire/tests/test_commands.py` | 5 | 0 | 0 |
@@ -308,7 +308,7 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 ## 4. Rows that wait for a later slice
 
 None. `shelter import-v2` (slice 39a) had no v2 test to match: it was new in v3. Its tests
-(`kernel/tests/test_import_v2.py`, `test_import_steps.py`, at commit `08318ea`; removed with
+(`apps/hub/tests/test_import_v2.py`, `test_import_steps.py`, at commit `08318ea`; removed with
 the command after the cutover) covered what v2 kept: every table
 of v2's migrations 0002 to 0004 (`automations`, `automation_runs`, `agent_sessions`,
 `agent_runs`, `agent_facts`, `push_subscriptions`), every v2 section (`[llm]`, `[agent]`,
@@ -393,7 +393,7 @@ slice 39's entry of `docs/plan.md`.
 |---|---|
 | test_entity_type_comes_from_ref | `core/tests/test_operations.py`: test_the_target_is_the_entity_class |
 | test_entity_is_sent_as_its_id | `core/tests/test_operations.py`: test_an_entity_class_parameter_is_sent_as_its_id |
-| test_schema_lists_the_given_entities | `kernel/tests/test_catalog.py`: test_the_schema_lists_the_entities_it_may_target_now |
+| test_schema_lists_the_given_entities | `apps/hub/tests/test_catalog.py`: test_the_schema_lists_the_entities_it_may_target_now |
 | test_a_later_ref_names_another_entity | `core/tests/test_operations.py`: test_its_schema_names_the_entity_type |
 | test_a_later_ref_has_no_enum | `core/tests/test_operations.py`: test_its_schema_names_the_entity_type |
 | test_optional_ref_is_refused | `core/tests/test_operations.py`: test_an_optional_entity_is_refused |
@@ -432,7 +432,7 @@ slice 39's entry of `docs/plan.md`.
 | test_connection_member_is_not_an_operation | `core/tests/test_connection.py`: test_a_decorated_member_of_connection_is_no_operation |
 | test_override_of_an_own_operation_keeps_its_decorator | §11 unused (redeclaring an operation in a subclass) |
 | test_own_operation_overridden_with_its_decorator | §11 unused (redeclaring an operation in a subclass) |
-| test_own_entity_type_must_be_listed | `kernel/tests/test_supervisor.py`: test_an_entity_of_a_type_its_plugin_does_not_list_is_refused |
+| test_own_entity_type_must_be_listed | `apps/hub/tests/test_supervisor.py`: test_an_entity_of_a_type_its_plugin_does_not_list_is_refused |
 | test_plugin_id_must_not_be_a_contract_namespace | §11 Contract (contract namespaces) |
 | test_namespace_is_checked | §11 Contract (contract namespaces) |
 | test_contract_needs_namespace_and_entity_type | §11 Contract |
@@ -481,23 +481,23 @@ slice 39's entry of `docs/plan.md`.
 
 | v2 case | v3 |
 |---|---|
-| test_a_refused_change_answers_with_its_error_code | `kernel/tests/test_admin_ops.py`: test_a_refused_change_says_what_is_wrong |
-| test_a_guest_may_not_call_an_admin_operation | `kernel/tests/test_admin_ops.py`: test_a_guest_may_not_call_a_kernel_operation |
-| test_a_guest_override_reaches_a_guest_s_view_and_lasts | `kernel/tests/test_admin_ops.py`: test_a_guest_override_reaches_a_guest_and_lasts |
+| test_a_refused_change_answers_with_its_error_code | `apps/hub/tests/test_admin_ops.py`: test_a_refused_change_says_what_is_wrong |
+| test_a_guest_may_not_call_an_admin_operation | `apps/hub/tests/test_admin_ops.py`: test_a_guest_may_not_call_a_kernel_operation |
+| test_a_guest_override_reaches_a_guest_s_view_and_lasts | `apps/hub/tests/test_admin_ops.py`: test_a_guest_override_reaches_a_guest_and_lasts |
 
 ### `hub/tests/test_advanced.py`
 
 | v2 case | v3 |
 |---|---|
-| test_a_connection_reads_and_follows_other_connections_entities | `kernel/tests/test_door.py`: test_a_connection_follows_other_connections_entities |
-| test_a_connection_runs_operations_as_the_hub | `kernel/tests/test_door.py`: test_a_connection_calls_by_name_as_the_hub |
+| test_a_connection_reads_and_follows_other_connections_entities | `apps/hub/tests/test_door.py`: test_a_connection_follows_other_connections_entities |
+| test_a_connection_runs_operations_as_the_hub | `apps/hub/tests/test_door.py`: test_a_connection_calls_by_name_as_the_hub |
 | test_a_connection_streams_an_item_and_reports_progress_to_its_source | `plugins/media/tests/test_screen.py`: test_reports_become_state_and_progress |
-| test_a_stopped_connection_s_channel_and_listeners_are_gone | `kernel/tests/test_connection_channels.py`: test_a_stopped_connection_s_channel_is_gone_and_free_to_register_again |
-| test_the_catalog_checks_a_call_without_running_it | `kernel/tests/test_catalog.py`: test_a_call_that_would_run_passes_and_does_not_run |
-| test_the_catalog_lists_the_plugins_operations_without_the_kernels | `kernel/tests/test_catalog.py`: test_the_kernel_s_operations_are_not_in_the_catalog |
-| test_the_catalog_schema_offers_the_entities_and_connections_that_serve_it | `kernel/tests/test_catalog.py`: test_a_connection_operation_targets_the_running_connections_of_its_plugin |
-| test_the_catalog_accepts_an_entity_of_a_stopped_connection | `kernel/tests/test_catalog.py`: test_a_call_on_a_stopped_connection_passes_once_its_arguments_parse |
-| test_the_catalog_refuses_a_connection_whose_plugin_lacks_the_operation | `kernel/tests/test_catalog.py`: test_a_connection_of_another_plugin_is_refused |
+| test_a_stopped_connection_s_channel_and_listeners_are_gone | `apps/hub/tests/test_connection_channels.py`: test_a_stopped_connection_s_channel_is_gone_and_free_to_register_again |
+| test_the_catalog_checks_a_call_without_running_it | `apps/hub/tests/test_catalog.py`: test_a_call_that_would_run_passes_and_does_not_run |
+| test_the_catalog_lists_the_plugins_operations_without_the_kernels | `apps/hub/tests/test_catalog.py`: test_the_kernel_s_operations_are_not_in_the_catalog |
+| test_the_catalog_schema_offers_the_entities_and_connections_that_serve_it | `apps/hub/tests/test_catalog.py`: test_a_connection_operation_targets_the_running_connections_of_its_plugin |
+| test_the_catalog_accepts_an_entity_of_a_stopped_connection | `apps/hub/tests/test_catalog.py`: test_a_call_on_a_stopped_connection_passes_once_its_arguments_parse |
+| test_the_catalog_refuses_a_connection_whose_plugin_lacks_the_operation | `apps/hub/tests/test_catalog.py`: test_a_connection_of_another_plugin_is_refused |
 
 ### `hub/tests/test_agent.py`
 
@@ -542,44 +542,44 @@ slice 39's entry of `docs/plan.md`.
 | v2 case | v3 |
 |---|---|
 | test_reads_sections_and_keeps_the_api_key_secret | `plugins/agent/tests/test_settings.py`: test_the_api_key_stays_secret |
-| test_refuses_a_file_others_can_read | `kernel/tests/test_config.py`: test_a_file_others_can_read_is_read (§5.7: `config.toml` holds no secret, V10, so its mode is the person's choice) |
+| test_refuses_a_file_others_can_read | `apps/hub/tests/test_config.py`: test_a_file_others_can_read_is_read (§5.7: `config.toml` holds no secret, V10, so its mode is the person's choice) |
 
 ### `hub/tests/test_connections.py`
 
 | v2 case | v3 |
 |---|---|
-| test_load_starts_enabled_rows_and_single_plugins | `kernel/tests/test_connections.py`: test_the_load_starts_enabled_rows_and_leaves_disabled_ones |
-| test_a_single_plugin_with_invalid_config_is_in_error | `kernel/tests/test_supervisor.py`: test_invalid_stored_settings_are_an_error_without_a_retry |
-| test_add_refuses_a_plugin_it_cannot_add | `kernel/tests/test_connections.py`: test_add_refuses_a_plugin_that_is_not_installed |
-| test_disable_stops_a_connection_and_enable_starts_it | `kernel/tests/test_connections.py`: test_disable_hides_a_connection_s_entities_and_enable_brings_them_back |
+| test_load_starts_enabled_rows_and_single_plugins | `apps/hub/tests/test_connections.py`: test_the_load_starts_enabled_rows_and_leaves_disabled_ones |
+| test_a_single_plugin_with_invalid_config_is_in_error | `apps/hub/tests/test_supervisor.py`: test_invalid_stored_settings_are_an_error_without_a_retry |
+| test_add_refuses_a_plugin_it_cannot_add | `apps/hub/tests/test_connections.py`: test_add_refuses_a_plugin_that_is_not_installed |
+| test_disable_stops_a_connection_and_enable_starts_it | `apps/hub/tests/test_connections.py`: test_disable_hides_a_connection_s_entities_and_enable_brings_them_back |
 | test_a_single_plugin_is_not_editable | §11 `single` (V14: every connection is edited the same way) |
 | test_a_single_plugin_cannot_save_its_settings | §11 `single` (V14: every connection is edited the same way) |
 | test_rows_that_clash_with_a_single_plugin_are_ignored | §11 `single` (V14: no reserved connection ids) |
-| test_a_single_plugin_keeps_its_entities_visibility | §11 `single` (V14: every connection keeps its guest overrides the same way); `kernel/tests/test_connections.py`: test_a_guest_override_is_stored_and_outlives_a_restart |
-| test_a_guest_override_is_stored_with_the_row | `kernel/tests/test_connections.py`: test_a_guest_override_is_stored_and_outlives_a_restart |
-| test_an_override_of_an_entity_no_longer_shown_can_be_cleared | `kernel/tests/test_connections.py`: test_an_override_of_an_entity_no_longer_known_can_be_cleared |
+| test_a_single_plugin_keeps_its_entities_visibility | §11 `single` (V14: every connection keeps its guest overrides the same way); `apps/hub/tests/test_connections.py`: test_a_guest_override_is_stored_and_outlives_a_restart |
+| test_a_guest_override_is_stored_with_the_row | `apps/hub/tests/test_connections.py`: test_a_guest_override_is_stored_and_outlives_a_restart |
+| test_an_override_of_an_entity_no_longer_shown_can_be_cleared | `apps/hub/tests/test_connections.py`: test_an_override_of_an_entity_no_longer_known_can_be_cleared |
 
 ### `hub/tests/test_database.py`
 
 | v2 case | v3 |
 |---|---|
-| test_save_inserts_and_replaces | `kernel/tests/test_database.py`: test_last_states_keep_their_entity_and_save_inserts_and_replaces |
-| test_a_connection_store_keeps_values_by_connection | `kernel/tests/test_store.py`: test_a_key_keeps_its_value_by_connection |
-| test_a_connection_row_changes_its_settings_and_enabled | `kernel/tests/test_database.py`: test_a_connection_row_changes_its_settings_enabled_and_guests |
-| test_removing_a_connection_deletes_its_storage_and_last_states | `kernel/tests/test_database.py`: test_removing_a_connection_deletes_its_store_and_last_states |
+| test_save_inserts_and_replaces | `apps/hub/tests/test_database.py`: test_last_states_keep_their_entity_and_save_inserts_and_replaces |
+| test_a_connection_store_keeps_values_by_connection | `apps/hub/tests/test_store.py`: test_a_key_keeps_its_value_by_connection |
+| test_a_connection_row_changes_its_settings_and_enabled | `apps/hub/tests/test_database.py`: test_a_connection_row_changes_its_settings_enabled_and_guests |
+| test_removing_a_connection_deletes_its_storage_and_last_states | `apps/hub/tests/test_database.py`: test_removing_a_connection_deletes_its_store_and_last_states |
 
 ### `hub/tests/test_discovery.py`
 
 | v2 case | v3 |
 |---|---|
 | test_a_plugin_whose_own_operation_is_a_contract_operation_is_skipped | §11 connection argument (per-plugin operation ids) |
-| test_entity_types_map_type_ids_to_classes | `kernel/tests/test_catalog.py`: test_every_entity_type_is_listed_with_the_schema_of_each_of_its_events |
+| test_entity_types_map_type_ids_to_classes | `apps/hub/tests/test_catalog.py`: test_every_entity_type_is_listed_with_the_schema_of_each_of_its_events |
 
 ### `hub/tests/test_hub.py`
 
 | v2 case | v3 |
 |---|---|
-| test_a_single_plugin_runs_and_its_state_outlives_a_restart | `kernel/tests/test_hub.py`: test_a_connection_runs_and_its_state_outlives_a_restart |
+| test_a_single_plugin_runs_and_its_state_outlives_a_restart | `apps/hub/tests/test_hub.py`: test_a_connection_runs_and_its_state_outlives_a_restart |
 
 ### `hub/tests/test_media.py`
 
@@ -612,83 +612,83 @@ slice 39's entry of `docs/plan.md`.
 | v2 case | v3 |
 |---|---|
 | test_a_state_names_its_plugin | `core/tests/test_oauth.py`: test_another_connection_s_state_is_refused |
-| test_a_connection_without_an_account_cannot_start | `kernel/tests/test_operations.py`: test_an_unknown_operation_is_not_found |
-| test_a_stopped_connection_cannot_start | `kernel/tests/test_admin_ops.py`: test_a_stopped_connection_s_setup_action_is_unavailable |
-| test_guests_cannot_start_a_login | `kernel/tests/test_admin_ops.py`: test_an_owner_runs_a_setup_action_and_a_guest_may_not |
-| test_plugins_say_which_log_in_to_an_account | `kernel/tests/test_admin_ops.py`: test_an_owner_s_view_names_a_connection_s_setup_actions |
+| test_a_connection_without_an_account_cannot_start | `apps/hub/tests/test_operations.py`: test_an_unknown_operation_is_not_found |
+| test_a_stopped_connection_cannot_start | `apps/hub/tests/test_admin_ops.py`: test_a_stopped_connection_s_setup_action_is_unavailable |
+| test_guests_cannot_start_a_login | `apps/hub/tests/test_admin_ops.py`: test_an_owner_runs_a_setup_action_and_a_guest_may_not |
+| test_plugins_say_which_log_in_to_an_account | `apps/hub/tests/test_admin_ops.py`: test_an_owner_s_view_names_a_connection_s_setup_actions |
 
 ### `hub/tests/test_operations.py`
 
 | v2 case | v3 |
 |---|---|
-| test_a_call_runs_on_the_connection_that_owns_the_entity | `kernel/tests/test_operations.py`: test_a_call_runs_on_the_entity_it_targets |
-| test_a_contract_call_runs_on_the_plugin_that_owns_the_entity | `kernel/tests/test_operations.py`: test_an_interface_operation_runs_on_the_entity_of_either_plugin |
-| test_options_reach_the_method | `kernel/tests/test_operations.py`: test_a_value_the_entity_offers_reaches_the_method |
-| test_validate_parses_and_resolves | `kernel/tests/test_catalog.py`: test_a_call_that_would_run_passes_and_does_not_run |
-| test_a_guest_needs_a_guest_entity | `kernel/tests/test_operations.py`: test_a_guest_needs_a_target_visible_to_guests |
-| test_a_later_ref_reaches_the_method_from_any_connection | `kernel/tests/test_operations.py`: test_an_entity_argument_arrives_as_a_proxy_of_its_type |
-| test_a_guest_needs_every_entity_it_names_to_be_a_guest_entity | `kernel/tests/test_operations.py`: test_a_guest_needs_every_entity_it_names_to_be_visible_to_guests |
-| test_a_later_ref_must_name_an_entity_of_its_type | `kernel/tests/test_operations.py`: test_an_entity_argument_must_name_an_entity_of_its_type |
-| test_a_later_ref_of_a_down_connection | `kernel/tests/test_operations.py`: test_an_entity_argument_of_a_down_connection_is_unavailable |
-| test_a_value_outside_the_entity_s_range_is_refused | `kernel/tests/test_operations.py`: test_a_value_outside_the_entity_s_range_gives_an_issue_at_its_parameter |
-| test_a_saved_call_on_a_down_connection_passes_its_range | `kernel/tests/test_catalog.py`: test_a_call_on_a_stopped_connection_passes_once_its_arguments_parse |
-| test_an_entity_of_a_plugin_without_the_contract_is_refused | `kernel/tests/test_operations.py`: test_an_entity_of_another_type_is_refused |
-| test_an_entity_of_a_known_connection_is_unavailable_while_it_is_down | `kernel/tests/test_operations.py`: test_an_entity_of_a_stopped_connection_is_unavailable |
-| test_an_entity_of_no_connection_is_invalid | `kernel/tests/test_operations.py`: test_an_unknown_entity_is_not_found |
-| test_an_entity_of_a_removed_connection_is_invalid | `kernel/tests/test_operations.py`: test_an_entity_of_a_removed_connection_is_not_found |
-| test_an_operation_without_an_entity_takes_its_only_connection | §11 connection argument; `kernel/tests/test_operations.py`: test_a_connection_operation_runs_on_the_connection_it_targets |
-| test_several_connections_need_the_connection_argument | §11 connection argument; `kernel/tests/test_operations.py`: test_a_connection_operation_runs_on_the_connection_it_targets |
-| test_the_connection_argument_must_run_the_plugin | `kernel/tests/test_operations.py`: test_a_connection_of_another_plugin_is_refused |
+| test_a_call_runs_on_the_connection_that_owns_the_entity | `apps/hub/tests/test_operations.py`: test_a_call_runs_on_the_entity_it_targets |
+| test_a_contract_call_runs_on_the_plugin_that_owns_the_entity | `apps/hub/tests/test_operations.py`: test_an_interface_operation_runs_on_the_entity_of_either_plugin |
+| test_options_reach_the_method | `apps/hub/tests/test_operations.py`: test_a_value_the_entity_offers_reaches_the_method |
+| test_validate_parses_and_resolves | `apps/hub/tests/test_catalog.py`: test_a_call_that_would_run_passes_and_does_not_run |
+| test_a_guest_needs_a_guest_entity | `apps/hub/tests/test_operations.py`: test_a_guest_needs_a_target_visible_to_guests |
+| test_a_later_ref_reaches_the_method_from_any_connection | `apps/hub/tests/test_operations.py`: test_an_entity_argument_arrives_as_a_proxy_of_its_type |
+| test_a_guest_needs_every_entity_it_names_to_be_a_guest_entity | `apps/hub/tests/test_operations.py`: test_a_guest_needs_every_entity_it_names_to_be_visible_to_guests |
+| test_a_later_ref_must_name_an_entity_of_its_type | `apps/hub/tests/test_operations.py`: test_an_entity_argument_must_name_an_entity_of_its_type |
+| test_a_later_ref_of_a_down_connection | `apps/hub/tests/test_operations.py`: test_an_entity_argument_of_a_down_connection_is_unavailable |
+| test_a_value_outside_the_entity_s_range_is_refused | `apps/hub/tests/test_operations.py`: test_a_value_outside_the_entity_s_range_gives_an_issue_at_its_parameter |
+| test_a_saved_call_on_a_down_connection_passes_its_range | `apps/hub/tests/test_catalog.py`: test_a_call_on_a_stopped_connection_passes_once_its_arguments_parse |
+| test_an_entity_of_a_plugin_without_the_contract_is_refused | `apps/hub/tests/test_operations.py`: test_an_entity_of_another_type_is_refused |
+| test_an_entity_of_a_known_connection_is_unavailable_while_it_is_down | `apps/hub/tests/test_operations.py`: test_an_entity_of_a_stopped_connection_is_unavailable |
+| test_an_entity_of_no_connection_is_invalid | `apps/hub/tests/test_operations.py`: test_an_unknown_entity_is_not_found |
+| test_an_entity_of_a_removed_connection_is_invalid | `apps/hub/tests/test_operations.py`: test_an_entity_of_a_removed_connection_is_not_found |
+| test_an_operation_without_an_entity_takes_its_only_connection | §11 connection argument; `apps/hub/tests/test_operations.py`: test_a_connection_operation_runs_on_the_connection_it_targets |
+| test_several_connections_need_the_connection_argument | §11 connection argument; `apps/hub/tests/test_operations.py`: test_a_connection_operation_runs_on_the_connection_it_targets |
+| test_the_connection_argument_must_run_the_plugin | `apps/hub/tests/test_operations.py`: test_a_connection_of_another_plugin_is_refused |
 | test_the_connection_argument_is_a_string | §11 connection argument |
-| test_no_running_connection_is_unavailable | `kernel/tests/test_operations.py`: test_a_connection_that_does_not_run_is_unavailable |
-| test_metadata_stays_known_while_a_plugin_is_down | `kernel/tests/test_connections.py`: test_operations_of_a_plugin_with_no_running_connection_are_known |
-| test_a_connection_is_attached_once | `kernel/tests/test_supervisor.py`: test_a_running_connection_is_not_started_again |
-| test_a_plugin_id_is_added_once | `kernel/tests/test_operations.py`: test_a_plugin_id_is_installed_once |
-| test_a_kernel_operation_runs_for_an_owner_in_the_same_registry | `kernel/tests/test_operations.py`: test_a_kernel_operation_runs_for_an_owner_on_its_namespace |
-| test_a_kernel_operation_takes_no_implicit_connection | `kernel/tests/test_operations.py`: test_a_kernel_operation_targets_only_its_namespace |
-| test_a_kernel_operation_is_owner_only_and_hidden_from_the_agent | `kernel/tests/test_operations.py`: test_a_kernel_operation_is_owner_only_and_no_agent_tool |
-| test_a_kernel_namespace_is_refused_to_a_plugin_and_unknown_ones_to_the_kernel | `kernel/tests/test_operations.py`: test_a_kernel_namespace_is_refused_to_a_plugin; `kernel/tests/test_operations.py`: test_a_kernel_namespace_is_neither_a_plugin_nor_taken_twice |
+| test_no_running_connection_is_unavailable | `apps/hub/tests/test_operations.py`: test_a_connection_that_does_not_run_is_unavailable |
+| test_metadata_stays_known_while_a_plugin_is_down | `apps/hub/tests/test_connections.py`: test_operations_of_a_plugin_with_no_running_connection_are_known |
+| test_a_connection_is_attached_once | `apps/hub/tests/test_supervisor.py`: test_a_running_connection_is_not_started_again |
+| test_a_plugin_id_is_added_once | `apps/hub/tests/test_operations.py`: test_a_plugin_id_is_installed_once |
+| test_a_kernel_operation_runs_for_an_owner_in_the_same_registry | `apps/hub/tests/test_operations.py`: test_a_kernel_operation_runs_for_an_owner_on_its_namespace |
+| test_a_kernel_operation_takes_no_implicit_connection | `apps/hub/tests/test_operations.py`: test_a_kernel_operation_targets_only_its_namespace |
+| test_a_kernel_operation_is_owner_only_and_hidden_from_the_agent | `apps/hub/tests/test_operations.py`: test_a_kernel_operation_is_owner_only_and_no_agent_tool |
+| test_a_kernel_namespace_is_refused_to_a_plugin_and_unknown_ones_to_the_kernel | `apps/hub/tests/test_operations.py`: test_a_kernel_namespace_is_refused_to_a_plugin; `apps/hub/tests/test_operations.py`: test_a_kernel_namespace_is_neither_a_plugin_nor_taken_twice |
 
 ### `hub/tests/test_pages.py`
 
 | v2 case | v3 |
 |---|---|
-| test_an_owner_gets_every_page_of_a_running_connection | `kernel/tests/test_plugin_uis.py`: test_a_plugin_s_ui_is_served_with_its_pages |
-| test_a_guest_gets_guest_pages_with_only_the_entities_it_sees | `kernel/tests/test_ws.py`: test_a_guest_gets_only_the_pages_for_guests |
-| test_a_connection_slice_carries_its_pages_read_again | `kernel/tests/test_ws.py`: test_a_stopped_connection_keeps_its_ui |
-| test_a_guest_page_shows_its_connection_to_guests | `kernel/tests/test_ws.py`: test_a_guest_sees_a_connection_through_a_page_for_guests |
-| test_a_connection_with_a_wrong_page_fails_to_start | `kernel/tests/test_plugin_uis.py`: test_a_broken_ui_is_not_served_and_shows_in_health |
+| test_an_owner_gets_every_page_of_a_running_connection | `apps/hub/tests/test_plugin_uis.py`: test_a_plugin_s_ui_is_served_with_its_pages |
+| test_a_guest_gets_guest_pages_with_only_the_entities_it_sees | `apps/hub/tests/test_ws.py`: test_a_guest_gets_only_the_pages_for_guests |
+| test_a_connection_slice_carries_its_pages_read_again | `apps/hub/tests/test_ws.py`: test_a_stopped_connection_keeps_its_ui |
+| test_a_guest_page_shows_its_connection_to_guests | `apps/hub/tests/test_ws.py`: test_a_guest_sees_a_connection_through_a_page_for_guests |
+| test_a_connection_with_a_wrong_page_fails_to_start | `apps/hub/tests/test_plugin_uis.py`: test_a_broken_ui_is_not_served_and_shows_in_health |
 | test_pages_that_turn_wrong_while_running_keep_the_last_good_ones | §11 `pages()` (a page is in the bundle's manifest, read when the connection starts) |
 
 ### `hub/tests/test_pairing.py`
 
 | v2 case | v3 |
 |---|---|
-| test_a_paired_client_s_cross_origin_post_is_refused | `kernel/tests/test_pairing_routes.py`: test_a_paired_client_s_cross_origin_request_is_refused |
+| test_a_paired_client_s_cross_origin_post_is_refused | `apps/hub/tests/test_pairing_routes.py`: test_a_paired_client_s_cross_origin_request_is_refused |
 
 ### `hub/tests/test_persister.py`
 
 | v2 case | v3 |
 |---|---|
-| test_a_forgotten_entity_is_not_saved | `kernel/tests/test_persister.py`: test_a_removed_entity_is_not_saved_and_its_saved_value_goes |
+| test_a_forgotten_entity_is_not_saved | `apps/hub/tests/test_persister.py`: test_a_removed_entity_is_not_saved_and_its_saved_value_goes |
 | test_a_value_of_an_unknown_type_is_skipped | §11 EntityType (every entity comes from a connection, so its type is known) |
-| test_restore_skips_unknown_types_and_stale_values | `kernel/tests/test_persister.py`: test_restore_drops_a_value_whose_type_is_gone_or_that_no_longer_fits |
+| test_restore_skips_unknown_types_and_stale_values | `apps/hub/tests/test_persister.py`: test_restore_drops_a_value_whose_type_is_gone_or_that_no_longer_fits |
 
 ### `hub/tests/test_plugin_uis.py`
 
 | v2 case | v3 |
 |---|---|
-| test_a_plugin_s_ui_is_listed_with_its_connections | `kernel/tests/test_ws.py`: test_an_owner_gets_hello_then_sync_of_every_connection_and_entity |
-| test_the_screen_plugin_s_ui_sits_in_its_package | `kernel/tests/test_plugin_uis.py`: test_a_ui_in_the_plugin_s_own_package_is_found |
+| test_a_plugin_s_ui_is_listed_with_its_connections | `apps/hub/tests/test_ws.py`: test_an_owner_gets_hello_then_sync_of_every_connection_and_entity |
+| test_the_screen_plugin_s_ui_sits_in_its_package | `apps/hub/tests/test_plugin_uis.py`: test_a_ui_in_the_plugin_s_own_package_is_found |
 
 ### `hub/tests/test_processes.py`
 
 | v2 case | v3 |
 |---|---|
-| test_a_fatal_exit_shows_in_health_and_is_not_restarted | `kernel/tests/test_processes.py`: test_a_fatal_exit_is_a_failure_and_is_not_restarted |
+| test_a_fatal_exit_shows_in_health_and_is_not_restarted | `apps/hub/tests/test_processes.py`: test_a_fatal_exit_is_a_failure_and_is_not_restarted |
 | test_a_connection_stops_its_own_process | §11 unused (`processes.stop` on a connection) |
-| test_switching_a_connection_off_or_removing_it_stops_its_units | `kernel/tests/test_supervisor_processes.py`: test_disabling_or_removing_a_connection_stops_its_units |
-| test_without_systemd_a_connection_with_processes_fails_and_the_hub_runs | `kernel/tests/test_supervisor_processes.py`: test_a_broken_user_manager_fails_the_connection_and_the_hub_runs_on |
+| test_switching_a_connection_off_or_removing_it_stops_its_units | `apps/hub/tests/test_supervisor_processes.py`: test_disabling_or_removing_a_connection_stops_its_units |
+| test_without_systemd_a_connection_with_processes_fails_and_the_hub_runs | `apps/hub/tests/test_supervisor_processes.py`: test_a_broken_user_manager_fails_the_connection_and_the_hub_runs_on |
 
 ### `hub/tests/test_routes.py`
 
@@ -696,10 +696,10 @@ slice 39's entry of `docs/plan.md`.
 |---|---|
 | test_an_owner_posts_to_a_route_with_its_body | §11 plugin JSON routes (a body is an operation's arguments) |
 | test_a_route_without_a_reply_answers_204 | §11 plugin JSON routes |
-| test_a_cross_site_post_is_refused | `kernel/tests/test_routes.py`: test_a_cross_site_request_is_refused |
-| test_a_body_that_does_not_fit_is_refused | `kernel/tests/test_operations.py`: test_invalid_arguments_are_refused |
-| test_errors_take_the_statuses_of_the_other_routes | `kernel/tests/test_routes.py`: test_errors_take_their_statuses |
-| test_an_unknown_route_or_plugin_is_404 | `kernel/tests/test_routes.py`: test_an_unknown_route_method_or_connection_is_refused |
+| test_a_cross_site_post_is_refused | `apps/hub/tests/test_routes.py`: test_a_cross_site_request_is_refused |
+| test_a_body_that_does_not_fit_is_refused | `apps/hub/tests/test_operations.py`: test_invalid_arguments_are_refused |
+| test_errors_take_the_statuses_of_the_other_routes | `apps/hub/tests/test_routes.py`: test_errors_take_their_statuses |
+| test_an_unknown_route_or_plugin_is_404 | `apps/hub/tests/test_routes.py`: test_an_unknown_route_method_or_connection_is_refused |
 | test_a_body_over_the_limit_is_refused | §11 plugin JSON routes (a route answers GET only) |
 | test_the_kernel_s_api_prefixes_are_known | §11 plugin JSON routes (connection routes live under `/c/`, apart from the kernel's) |
 | test_a_plugin_that_is_not_single_cannot_have_routes | §11 `single` (every connection may register routes) |
@@ -724,19 +724,19 @@ slice 39's entry of `docs/plan.md`.
 
 | v2 case | v3 |
 |---|---|
-| test_imports | `kernel/tests/test_smoke.py`: test_the_package_is_typed |
+| test_imports | `apps/hub/tests/test_smoke.py`: test_the_package_is_typed |
 
 ### `hub/tests/test_state.py`
 
 | v2 case | v3 |
 |---|---|
-| test_set_stores_a_live_value_and_notifies | `kernel/tests/test_registry.py`: test_a_state_is_held_and_watched |
+| test_set_stores_a_live_value_and_notifies | `apps/hub/tests/test_registry.py`: test_a_state_is_held_and_watched |
 | test_update_merges_and_validates | `core/tests/test_entities.py`: test_update_refuses_an_invalid_state_and_keeps_the_old_one |
 | test_update_needs_a_value | `core/tests/test_entities.py`: test_there_is_no_state_before_the_first |
-| test_a_failing_listener_does_not_stop_the_others | `kernel/tests/test_registry.py`: test_a_failing_watcher_does_not_stop_the_others |
-| test_a_removed_listener_hears_nothing | `kernel/tests/test_registry.py`: test_a_removed_watcher_hears_nothing |
-| test_forget_drops_the_value_silently | `kernel/tests/test_registry.py`: test_forget_drops_every_entity_of_the_connection |
-| test_forget_connection_drops_only_its_entities | `kernel/tests/test_registry.py`: test_forget_drops_every_entity_of_the_connection |
+| test_a_failing_listener_does_not_stop_the_others | `apps/hub/tests/test_registry.py`: test_a_failing_watcher_does_not_stop_the_others |
+| test_a_removed_listener_hears_nothing | `apps/hub/tests/test_registry.py`: test_a_removed_watcher_hears_nothing |
+| test_forget_drops_the_value_silently | `apps/hub/tests/test_registry.py`: test_forget_drops_every_entity_of_the_connection |
+| test_forget_connection_drops_only_its_entities | `apps/hub/tests/test_registry.py`: test_forget_drops_every_entity_of_the_connection |
 | test_capture_asks_the_value_for_a_step | `core/tests/test_entities.py`: test_capture_gives_the_call_that_brings_the_state_back |
 
 ### `hub/tests/test_streams.py`
@@ -752,23 +752,23 @@ slice 39's entry of `docs/plan.md`.
 
 | v2 case | v3 |
 |---|---|
-| test_a_started_connection_publishes_its_entities_and_operations | `kernel/tests/test_supervisor.py`: test_a_started_connection_has_its_entities_and_operations |
-| test_invalid_settings_are_an_error_without_a_retry | `kernel/tests/test_supervisor.py`: test_invalid_stored_settings_are_an_error_without_a_retry |
-| test_connections_started_before_run_start_with_it | `kernel/tests/test_connections.py`: test_the_load_starts_enabled_rows_and_leaves_disabled_ones |
-| test_an_entity_of_an_undeclared_type_is_refused | `kernel/tests/test_supervisor.py`: test_an_entity_of_a_type_its_plugin_does_not_list_is_refused |
+| test_a_started_connection_publishes_its_entities_and_operations | `apps/hub/tests/test_supervisor.py`: test_a_started_connection_has_its_entities_and_operations |
+| test_invalid_settings_are_an_error_without_a_retry | `apps/hub/tests/test_supervisor.py`: test_invalid_stored_settings_are_an_error_without_a_retry |
+| test_connections_started_before_run_start_with_it | `apps/hub/tests/test_connections.py`: test_the_load_starts_enabled_rows_and_leaves_disabled_ones |
+| test_an_entity_of_an_undeclared_type_is_refused | `apps/hub/tests/test_supervisor.py`: test_an_entity_of_a_type_its_plugin_does_not_list_is_refused |
 | test_a_value_of_another_type_is_refused | `core/tests/test_entities.py`: test_a_state_of_another_model_is_refused |
 
 ### `hub/tests/test_typegen.py`
 
 | v2 case | v3 |
 |---|---|
-| test_the_cli_prints_the_api_schema_by_the_file_it_generates | `kernel/tests/test_typegen.py`: test_the_cli_prints_every_file_by_its_path |
-| test_the_tv_app_gets_the_socket_pairing_and_screen_types | `kernel/tests/test_typegen.py`: test_the_tv_app_gets_the_socket_s_messages_and_the_pairing_bodies |
-| test_a_plugin_s_entity_types_go_to_its_ui_in_the_repository | `kernel/tests/test_typegen.py`: test_a_plugin_s_states_and_operations_go_to_its_ui_in_the_repository |
-| test_the_automations_ui_gets_the_records_its_queries_return | `kernel/tests/test_typegen.py`: test_a_plugin_s_states_and_operations_go_to_its_ui_in_the_repository |
-| test_every_message_both_ways_is_in_the_schema | `kernel/tests/test_typegen.py`: test_every_message_both_ways_is_in_the_wire |
-| test_the_contract_types_values_are_in_the_schema | `kernel/tests/test_typegen.py`: test_an_interface_package_s_ui_gets_the_types_its_modules_define |
-| test_the_corpus_holds_every_shipped_plugin_and_edge_case_with_valid_values | `kernel/tests/test_typegen.py`: test_the_corpus_holds_the_shipped_plugins_and_every_edge_case_with_valid_values |
+| test_the_cli_prints_the_api_schema_by_the_file_it_generates | `apps/hub/tests/test_typegen.py`: test_the_cli_prints_every_file_by_its_path |
+| test_the_tv_app_gets_the_socket_pairing_and_screen_types | `apps/hub/tests/test_typegen.py`: test_the_tv_app_gets_the_socket_s_messages_and_the_pairing_bodies |
+| test_a_plugin_s_entity_types_go_to_its_ui_in_the_repository | `apps/hub/tests/test_typegen.py`: test_a_plugin_s_states_and_operations_go_to_its_ui_in_the_repository |
+| test_the_automations_ui_gets_the_records_its_queries_return | `apps/hub/tests/test_typegen.py`: test_a_plugin_s_states_and_operations_go_to_its_ui_in_the_repository |
+| test_every_message_both_ways_is_in_the_schema | `apps/hub/tests/test_typegen.py`: test_every_message_both_ways_is_in_the_wire |
+| test_the_contract_types_values_are_in_the_schema | `apps/hub/tests/test_typegen.py`: test_an_interface_package_s_ui_gets_the_types_its_modules_define |
+| test_the_corpus_holds_every_shipped_plugin_and_edge_case_with_valid_values | `apps/hub/tests/test_typegen.py`: test_the_corpus_holds_the_shipped_plugins_and_every_edge_case_with_valid_values |
 
 ### `hub/tests/test_video.py`
 
@@ -801,7 +801,7 @@ slice 39's entry of `docs/plan.md`.
 
 | v2 case | v3 |
 |---|---|
-| test_the_cluster_page_reaches_a_guest_in_sync | `web/e2e/cluster.spec.ts`: a guest sees the cluster page; `kernel/tests/test_ws.py`: test_a_guest_gets_only_the_pages_for_guests |
+| test_the_cluster_page_reaches_a_guest_in_sync | `web/e2e/cluster.spec.ts`: a guest sees the cluster page; `apps/hub/tests/test_ws.py`: test_a_guest_gets_only_the_pages_for_guests |
 | test_the_hub_finds_the_plugin | `plugins/k8s/tests/test_k8s.py`: test_the_hub_finds_the_plugin_and_its_ui |
 
 ### `plugins/k8s/ui/src/index.test.tsx`
@@ -834,7 +834,7 @@ slice 39's entry of `docs/plan.md`.
 
 | v2 case | v3 |
 |---|---|
-| test_the_news_page_reaches_a_guest_in_sync | `web/e2e/news.spec.ts`: a guest reads the news page; `kernel/tests/test_ws.py`: test_a_guest_gets_only_the_pages_for_guests |
+| test_the_news_page_reaches_a_guest_in_sync | `web/e2e/news.spec.ts`: a guest reads the news page; `apps/hub/tests/test_ws.py`: test_a_guest_gets_only_the_pages_for_guests |
 
 ### `plugins/spotify/tests/test_spotify.py`
 
@@ -1041,24 +1041,24 @@ slice found and the side it changed.
 
 | # | Code | Test | Result |
 |---|---|---|---|
-| V1 | `kernel/` names no plugin and no domain; each plugin's sample settings for the SDK's corpus of forms are its `tests/form_values.json` (§4.8) | `kernel/tests/test_form_plugins.py::test_the_kernel_names_no_plugin`, `kernel/tests/test_typegen.py::test_a_plugin_s_form_values_put_it_in_the_corpus`, `scripts/check_layers.py` | Fixed (code): `shelter.forms.corpus` named each shipped plugin with its sample settings; they moved into the plugins. One sanctioned exception names v2's built-in plugins as history: v2's migrations (§5.7). The second, `kernel/src/shelter/import_v2/`, the one-shot cutover (§10), went with the command after the cutover (`08318ea`) |
+| V1 | `apps/hub/` names no plugin and no domain; each plugin's sample settings for the SDK's corpus of forms are its `tests/form_values.json` (§4.8) | `apps/hub/tests/test_form_plugins.py::test_the_kernel_names_no_plugin`, `apps/hub/tests/test_typegen.py::test_a_plugin_s_form_values_put_it_in_the_corpus`, `scripts/check_layers.py` | Fixed (code): `shelter.forms.corpus` named each shipped plugin with its sample settings; they moved into the plugins. One sanctioned exception names v2's built-in plugins as history: v2's migrations (§5.7). The second, `apps/hub/src/shelter/import_v2/`, the one-shot cutover (§10), went with the command after the cutover (`08318ea`) |
 | V2 | plugins import `shelter_core` and `shelter_media` only | `scripts/check_layers.py` | As described |
 | V3 | `core/src/shelter_core/entities.py` | `core/tests/test_entities.py` | As described |
 | V4 | `interfaces/media/` | `interfaces/media/tests/`, `scripts/check_layers.py` | As described |
 | V5 | the `features` models; `None` fields | `interfaces/media/tests/test_media.py` | As described |
-| V6 | `kernel/src/shelter/operations/` | `kernel/tests/test_operations.py` | Fixed (code): the wire's `call.target` said "an entity id or a connection id"; it names the kernel namespace too |
-| V7 | `kernel/src/shelter/operations/proxies.py` | `kernel/tests/test_proxies.py` | As described |
-| V8 | `core/src/shelter_core/events.py` | `core/tests/test_entities.py`, `kernel/tests/test_ws.py` | As described |
-| V9 | `kernel/src/shelter/db/store.py`; no plugin has SQL | `kernel/tests/test_store.py` | As described |
-| V10 | `kernel/src/shelter/config.py` | `kernel/tests/test_config.py` | As described |
+| V6 | `apps/hub/src/shelter/operations/` | `apps/hub/tests/test_operations.py` | Fixed (code): the wire's `call.target` said "an entity id or a connection id"; it names the kernel namespace too |
+| V7 | `apps/hub/src/shelter/operations/proxies.py` | `apps/hub/tests/test_proxies.py` | As described |
+| V8 | `core/src/shelter_core/events.py` | `core/tests/test_entities.py`, `apps/hub/tests/test_ws.py` | As described |
+| V9 | `apps/hub/src/shelter/db/store.py`; no plugin has SQL | `apps/hub/tests/test_store.py` | As described |
+| V10 | `apps/hub/src/shelter/config.py` | `apps/hub/tests/test_config.py` | As described |
 | V11 | `core/src/shelter_core/oauth.py`, `catalog.py` | `core/tests/test_oauth.py`, `core/tests/test_plugin.py` | As described |
-| V12 | `kernel/src/shelter/routes.py` | `kernel/tests/test_routes.py` | Fixed (test): routes match in the order they were added; no test pinned it |
+| V12 | `apps/hub/src/shelter/routes.py` | `apps/hub/tests/test_routes.py` | Fixed (test): routes match in the order they were added; no test pinned it |
 | V13 | `interfaces/media/src/shelter_media/stream_source.py` | `interfaces/media/tests/test_stream_source.py`, `plugins/media/tests/test_live.py` | As described |
-| V14 | `kernel/src/shelter/supervisor/` | `kernel/tests/test_supervisor.py` (the run-once cases), `web/src/mobile/Shell.test.tsx` | As described |
+| V14 | `apps/hub/src/shelter/supervisor/` | `apps/hub/tests/test_supervisor.py` (the run-once cases), `web/src/mobile/Shell.test.tsx` | As described |
 | V15 | `web/src/host/Slot.tsx` | `web/src/host/Slot.test.tsx` | As described |
 | V16 | `packages/media/` | `scripts/check_layers.py` | As described |
-| V17 | `kernel/src/shelter/typegen/` | `kernel/tests/test_typegen.py`, `make check` (`typegen.mjs --check`) | As described |
-| V18 | `kernel/src/shelter/db/migrations/` | `kernel/tests/test_database.py` | As described |
+| V17 | `apps/hub/src/shelter/typegen/` | `apps/hub/tests/test_typegen.py`, `make check` (`typegen.mjs --check`) | As described |
+| V18 | `apps/hub/src/shelter/db/migrations/` | `apps/hub/tests/test_database.py` | As described |
 
 ### Sections
 
@@ -1069,16 +1069,16 @@ slice found and the side it changed.
 | 4.1 | `core/src/shelter_core/plugin.py`, `connection.py` | `core/tests/test_plugin.py`, `core/tests/test_connection.py` | As described |
 | 4.2 | `core/src/shelter_core/entities.py` | `core/tests/test_entities.py` | As described |
 | 4.3 | `core/src/shelter_core/operations.py`, `specs.py`, `catalog.py` | `core/tests/test_operations.py`, `core/tests/test_plugin.py` | As described |
-| 4.4 | `kernel/src/shelter/supervisor/door.py`, `operations/catalog.py` | `kernel/tests/test_door.py`, `kernel/tests/test_catalog.py` | As described |
-| 4.5 | `kernel/src/shelter/routes.py`, `http/`, `channels/` | `kernel/tests/test_routes.py`, `kernel/tests/test_connection_channels.py` | Fixed (test), as V12 |
-| 4.6 | `kernel/src/shelter/db/store.py` | `kernel/tests/test_store.py` | As described |
+| 4.4 | `apps/hub/src/shelter/supervisor/door.py`, `operations/catalog.py` | `apps/hub/tests/test_door.py`, `apps/hub/tests/test_catalog.py` | As described |
+| 4.5 | `apps/hub/src/shelter/routes.py`, `http/`, `channels/` | `apps/hub/tests/test_routes.py`, `apps/hub/tests/test_connection_channels.py` | Fixed (test), as V12 |
+| 4.6 | `apps/hub/src/shelter/db/store.py` | `apps/hub/tests/test_store.py` | As described |
 | 4.7 | `core/src/shelter_core/oauth.py` | `core/tests/test_oauth.py`, `plugins/spotify/tests/test_spotify.py` | As described |
 | 4.8 | `plugins/*/` | `scripts/check_layers.py` | As described |
-| 5.1 | `kernel/src/shelter/supervisor/` | `kernel/tests/test_supervisor.py`, `kernel/tests/test_connections.py` | Fixed (code): a connection whose stored settings no longer validate is in `error` without an attempt, and its restored entities stayed `restored`; now they are `offline`, as after any start that failed |
-| 5.2 | `kernel/src/shelter/registry/` | `kernel/tests/test_registry.py`, `kernel/tests/test_persister.py` | As described |
-| 5.3 | `kernel/src/shelter/operations/` | `kernel/tests/test_operations.py`, `kernel/tests/test_proxies.py` | As described |
-| 5.4 | `kernel/src/shelter/sessions/`, `wire.py` | `kernel/tests/test_ws.py`, `kernel/tests/test_outbox.py` | Fixed (code), as V6 |
-| 5.5–5.7 | `kernel/src/shelter/auth/`, `processes/`, `db/`, `config.py` | `kernel/tests/test_pairing.py`, `kernel/tests/test_processes.py`, `kernel/tests/test_database.py`, `kernel/tests/test_config.py` | As described |
+| 5.1 | `apps/hub/src/shelter/supervisor/` | `apps/hub/tests/test_supervisor.py`, `apps/hub/tests/test_connections.py` | Fixed (code): a connection whose stored settings no longer validate is in `error` without an attempt, and its restored entities stayed `restored`; now they are `offline`, as after any start that failed |
+| 5.2 | `apps/hub/src/shelter/registry/` | `apps/hub/tests/test_registry.py`, `apps/hub/tests/test_persister.py` | As described |
+| 5.3 | `apps/hub/src/shelter/operations/` | `apps/hub/tests/test_operations.py`, `apps/hub/tests/test_proxies.py` | As described |
+| 5.4 | `apps/hub/src/shelter/sessions/`, `wire.py` | `apps/hub/tests/test_ws.py`, `apps/hub/tests/test_outbox.py` | Fixed (code), as V6 |
+| 5.5–5.7 | `apps/hub/src/shelter/auth/`, `processes/`, `db/`, `config.py` | `apps/hub/tests/test_pairing.py`, `apps/hub/tests/test_processes.py`, `apps/hub/tests/test_database.py`, `apps/hub/tests/test_config.py` | As described |
 | 6 | `interfaces/media/src/shelter_media/` | `interfaces/media/tests/` | Fixed (doc): an optional `relay` or `image` refuses with `not_found`, since it serves a route's bytes; only the optional operations refuse with `invalid_arguments` |
 | 7.1 | `plugins/agent/` | `plugins/agent/tests/` | Fixed (code): the agent connection had a `runs` query that §11 lists as not carried over and no client reads; it is gone |
 | 7.2 | `plugins/media/` | `plugins/media/tests/` | Fixed (code): the screen's id, below |
@@ -1086,7 +1086,7 @@ slice found and the side it changed.
 | 7.4 | `plugins/notify/` | `plugins/notify/tests/` | As described |
 | 8 | `web/`, `packages/ui/`, `packages/media/`, `web/scripts/typegen.mjs` | `web/src/host/*.test.tsx`, `web/scripts/typegen.test.ts` | As described. `docs/ui.md`'s title and status line name v2's documents; slice 39b renames the documents and fixes them (its entry) |
 | 9 | `plugins/media/tests/live_doubles.py`, `scripts/check_layers.py` | `scripts/test_check_layers.py` | As described |
-| 10 | `kernel/src/shelter/import_v2/` (removed after the cutover) | `kernel/tests/test_import_v2.py`, `tests/test_cutover.py` (removed with it) | As described |
+| 10 | `apps/hub/src/shelter/import_v2/` (removed after the cutover) | `apps/hub/tests/test_import_v2.py`, `tests/test_cutover.py` (removed with it) | As described |
 | 11, 12 | — | §1 to §5 of this file | Fixed (code), as 7.1 |
 | 13 | — | — | Fixed (doc): both open points were settled; §13 says so |
 
@@ -1113,7 +1113,7 @@ Read again against §5.1 and §5.2:
   (`test_invalid_stored_settings_leave_the_restored_entities_offline`).
 - `PluginInfo.connections` lists the running connections in the order they were added (the
   rows' `created_at`), then the starting ones by the count of their last start
-  (`attempts.py`, `Supervised.began`). The run-once cases of `kernel/tests/test_supervisor.py`
+  (`attempts.py`, `Supervised.began`). The run-once cases of `apps/hub/tests/test_supervisor.py`
   pin each order.
 - `Attempts.retry_others` restarts the connections of the same plugin in `error` when one is
   disabled or removed, so one that refused does not wait out its backoff

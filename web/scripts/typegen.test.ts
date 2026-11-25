@@ -35,7 +35,7 @@ describe("typegen", () => {
 });
 
 describe("typegen of a UI package", () => {
-  // The shape `shelter typegen` gives a package's operations map (kernel/tests/test_typegen.py).
+  // The shape `shelter typegen` gives a package's operations map (apps/hub/tests/test_typegen.py).
   const schema = {
     title: "TapesTypes",
     description:

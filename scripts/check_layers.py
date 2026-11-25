@@ -33,7 +33,7 @@ ALLOWED: dict[Layer, frozenset[Layer]] = {
 
 PYTHON_PACKAGES = {
     "core": Layer.CORE,
-    "kernel": Layer.KERNEL,
+    "apps/hub": Layer.KERNEL,
     "interfaces/*": Layer.INTERFACE,
     "plugins/*": Layer.PLUGIN,
 }
