@@ -308,7 +308,7 @@ The v2 test helpers (`hub/tests/conftest.py`, `fake_systemd.py`, `form_nodes.py`
 ## 4. Rows that wait for a later slice
 
 None. `shelter import-v2` (slice 39a) had no v2 test to match: it was new in v3. Its tests
-(`apps/hub/tests/test_import_v2.py`, `test_import_steps.py`, at commit `08318ea`; removed with
+(`kernel/tests/test_import_v2.py`, `test_import_steps.py`, at commit `08318ea`; removed with
 the command after the cutover) covered what v2 kept: every table
 of v2's migrations 0002 to 0004 (`automations`, `automation_runs`, `agent_sessions`,
 `agent_runs`, `agent_facts`, `push_subscriptions`), every v2 section (`[llm]`, `[agent]`,
@@ -1041,7 +1041,7 @@ slice found and the side it changed.
 
 | # | Code | Test | Result |
 |---|---|---|---|
-| V1 | `apps/hub/` names no plugin and no domain; each plugin's sample settings for the SDK's corpus of forms are its `tests/form_values.json` (§4.8) | `apps/hub/tests/test_form_plugins.py::test_the_hub_names_no_plugin`, `apps/hub/tests/test_typegen.py::test_a_plugin_s_form_values_put_it_in_the_corpus`, `scripts/check_layers.py` | Fixed (code): `shelter.forms.corpus` named each shipped plugin with its sample settings; they moved into the plugins. One sanctioned exception names v2's built-in plugins as history: v2's migrations (§5.7). The second, `apps/hub/src/shelter/import_v2/`, the one-shot cutover (§10), went with the command after the cutover (`08318ea`) |
+| V1 | `apps/hub/` names no plugin and no domain; each plugin's sample settings for the SDK's corpus of forms are its `tests/form_values.json` (§4.8) | `apps/hub/tests/test_form_plugins.py::test_the_hub_names_no_plugin`, `apps/hub/tests/test_typegen.py::test_a_plugin_s_form_values_put_it_in_the_corpus`, `scripts/check_layers.py` | Fixed (code): `shelter.forms.corpus` named each shipped plugin with its sample settings; they moved into the plugins. One sanctioned exception names v2's built-in plugins as history: v2's migrations (§5.7). The second, `kernel/src/shelter/import_v2/`, the one-shot cutover (§10), went with the command after the cutover (`08318ea`) |
 | V2 | plugins import `shelter_core` and `shelter_media` only | `scripts/check_layers.py` | As described |
 | V3 | `packages/sdk/src/shelter_core/entities.py` | `packages/sdk/tests/test_entities.py` | As described |
 | V4 | `packages/media/` | `packages/media/tests/`, `scripts/check_layers.py` | As described |
@@ -1086,7 +1086,7 @@ slice found and the side it changed.
 | 7.4 | `plugins/notify/` | `plugins/notify/tests/` | As described |
 | 8 | `apps/web/`, `packages/ui/`, `packages/media/`, `apps/web/scripts/typegen.ts` | `apps/web/src/host/*.test.tsx`, `apps/web/scripts/typegen.test.ts` | As described. `docs/ui.md`'s title and status line name v2's documents; slice 39b renames the documents and fixes them (its entry) |
 | 9 | `plugins/media/tests/live_doubles.py`, `scripts/check_layers.py` | `scripts/test_check_layers.py` | As described |
-| 10 | `apps/hub/src/shelter/import_v2/` (removed after the cutover) | `apps/hub/tests/test_import_v2.py`, `tests/test_cutover.py` (removed with it) | As described |
+| 10 | `kernel/src/shelter/import_v2/` (removed after the cutover) | `kernel/tests/test_import_v2.py`, `tests/test_cutover.py` (removed with it) | As described |
 | 11, 12 | — | §1 to §5 of this file | Fixed (code), as 7.1 |
 | 13 | — | — | Fixed (doc): both open points were settled; §13 says so |
 

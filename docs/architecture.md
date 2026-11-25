@@ -893,9 +893,10 @@ routes, on the doubles of `plugins/media/tests/live_doubles.py`. Such a plugin n
 
 ## 10. Migration
 
-v3 was built on a branch while v2 on `main` ran the home: `packages/sdk/` and `apps/hub/`
-new from this document, then `packages/media/`, then the plugins one per slice, then the
-shell and the SDK (`docs/plan.md`).
+v3 was built on a branch while v2 on `main` ran the home: `core/` and `kernel/` new from
+this document, then `interfaces/media/`, then the plugins one per slice, then the shell and
+the SDK (`docs/plan.md`). Those folders are now `packages/sdk/`, `apps/hub/` and
+`packages/media/`.
 
 The cutover ran on the home on 2026-11-25; its checklist, `docs/cutover.md`, is at commit
 `c6185c6`. The `connections` and `clients` tables were kept, so connections, their secrets
