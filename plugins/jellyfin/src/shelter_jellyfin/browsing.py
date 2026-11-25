@@ -1,6 +1,6 @@
 """Browsing and searching the server: its top level, its shelves, a library and a folder."""
 
-from shelter_core import InvalidArguments, NotFound
+from shelter_core import InvalidArguments, NotFound, task_group
 from shelter_media import Cursor, MediaItem, MediaKind, MediaPage, MediaSort, offset_cursor
 
 from shelter_jellyfin import items
@@ -8,7 +8,6 @@ from shelter_jellyfin.dto import Item
 from shelter_jellyfin.home import SHELF
 from shelter_jellyfin.items import SHELVES, jellyfin_id, media_item
 from shelter_jellyfin.server import CHILD_ORDER, Params, Server, order
-from shelter_jellyfin.together import together
 
 PAGE = 60
 SEARCH_PAGE = 30
@@ -55,7 +54,7 @@ async def browse(
         parent = jellyfin_id(native, "item:")
         params = {"ParentId": parent, "SortBy": CHILD_ORDER}
         params |= order(sort, reverse, unwatched, CHILD_ORDER)
-        async with together() as group:
+        async with task_group() as group:
             item = group.create_task(server.item(parent))
             children = group.create_task(server.items(_paged(params, start, PAGE)))
         title, page = item.result().name, children.result()
@@ -68,7 +67,7 @@ async def top(
 ) -> MediaPage:
     """The shelves that have something on them, then the libraries."""
     _unordered(sort is not None or reverse or unwatched, "The top level of the library")
-    async with together() as group:
+    async with task_group() as group:
         resume = group.create_task(server.resume(1))
         views = group.create_task(server.views())
     shown: list[MediaItem] = []
