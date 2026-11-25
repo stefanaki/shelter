@@ -83,6 +83,12 @@ async def answer(ws: ClientConnection, confirm: dict[str, Any], *, approve: bool
     await send_channel(ws, CHAT, reply=confirm["id"], approve=approve)
 
 
+async def saved_runs(ws: ClientConnection) -> list[Any]:
+    """The runs of the latest conversation."""
+    latest = (await result(ws, 100, "agent.conversations"))[0]
+    return (await result(ws, 101, "agent.conversation", id=latest["id"]))["runs"]
+
+
 async def result(ws: ClientConnection, call_id: int, op: str, **args: object) -> Any:
     answered = (await call(ws, call_id, "agent", op, **args))[-1]
     assert "error" not in answered or answered["error"] is None, answered
@@ -153,7 +159,7 @@ async def test_an_owner_declines_a_step_that_asks_first(hub: Hub) -> None:
 
         assert done["outcome"] == "ok"
         assert hub.running.kernel.running("home", Home).reboots == 0
-        (saved,) = await result(ws, 1, "agent.runs")
+        (saved,) = await saved_runs(ws)
         assert [s["status"] for s in saved["steps"]] == ["denied"]
 
 
@@ -174,7 +180,7 @@ async def test_an_owner_cancels_a_run_and_asks_one_at_a_time(hub: Hub) -> None:
 
         assert done["outcome"] == "cancelled"
         assert hub.running.kernel.running("home", Home).reboots == 0
-        (saved,) = await result(ws, 1, "agent.runs")
+        (saved,) = await saved_runs(ws)
         assert (saved["id"], saved["outcome"]) == (confirm["run"], "cancelled")
 
 
@@ -326,11 +332,10 @@ async def test_a_conversation_is_not_deleted_while_its_client_has_a_run(hub: Hub
         await send_channel(ws, CHAT, do="cancel")
         await notices(ws, "done", run=confirm["run"])
         assert await result(ws, 2, "agent.delete_conversation", id=session) is None
-        assert await result(ws, 3, "agent.runs") == []
+        assert await hub.assistant.agent_store.runs(10) == []
 
 
 HISTORY = {
-    "agent.runs",
     "agent.conversations",
     "agent.conversation",
     "agent.delete_conversation",
