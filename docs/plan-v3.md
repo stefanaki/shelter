@@ -104,7 +104,8 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 33 | Media: the screen | L | todo |
 | 34 | Media: the player in the shell and the TV app | L | todo |
 | 35 | Jellyfin | L | todo |
-| 36 | Spotify | L | todo |
+| 36a | Spotify: the account, the library, the players and the spectrum | L | todo |
+| 36b | Spotify: the page and the cards | M | todo |
 | 37 | Webcam | S | todo |
 | 38 | The audit: nothing dropped, nothing stale | M | todo |
 | 39 | Cutover | M | todo |
@@ -638,7 +639,7 @@ count will grow, as v2's did.
   an entity" here (the palette is 16b's), opened from Home, and the rest in 34;
   `settings` in 17; `automations` in 20; `chat` in 23; `cluster` in 25; `news` and
   `news.ts` in 26; `media` and `gallery.ts` in 28; `jellyfin`, `jellyfin.ts` and
-  `film.webm` in 35; `spotify` and `spotify.ts` in 36. v2's `cards.spec.ts` drew the
+  `film.webm` in 35; `spotify` and `spotify.ts` in 36b. v2's `cards.spec.ts` drew the
   plugins' cards; here it draws the fixture UI's at each size, and each plugin's cases
   return with its slice. `gallery.ts` shows how to write a UI module against the shell's
   shared modules, as the fixture UI is.
@@ -1219,17 +1220,28 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From 26:** `artwork()` is in `web/e2e/gallery.ts`; `jellyfin.ts` drops its own copy
   and imports it.
 
-### 36. Spotify
-- **Build:** the account with login as a setup action, the library, the Soloist and
-  Connect players, the spectrum channel, the page and cards. The library refuses `stream`
-  and leaves `features.streams` false; the players set `features` `seek`, `skip` and,
-  the Soloist ones, `spectrum`.
-- **From v2:** `plugins/spotify/`.
+### 36a. Spotify: the account, the library, the players and the spectrum
+- **Build:** the plugin's Python. The account with login as a setup action
+  (`spotify.connect`, through core's `OAuthLogin`); the library `spotify.library` on
+  `Library` (browse, search, detail, home, image, `save`); the players `spotify.player` on
+  `Player`, the Soloist ones run as processes and the account's other Connect devices
+  driven through the Web API (`queue`, `add_to_queue`, `activate`); the spectrum channel
+  with `Topics`. The library refuses `stream` and leaves `features.streams` false; the
+  players set `features` `seek`, `skip` and, the Soloist ones, `spectrum`. Its settings
+  come whole, since the SDK's form tests read their stored values.
+- **Architecture:** §4.5, §4.7, §6.
+- **From v2:** `plugins/spotify/`, but `ui/`.
 - **Forms:** its cases of v2's `hub/tests/test_form_plugins.py` (in git at `531b6b5`)
   join `kernel/tests/test_form_plugins.py`, and its id joins
   `test_every_shipped_plugin_is_installed`.
-- **Done when:** its tests and the e2e spec pass; a login finishes through
-  `/c/<connection>/oauth`.
+- **Done when:** its tests pass; a login finishes through `/c/<connection>/oauth`; slice
+  39's table maps each spotify operation whose id or target changed.
+
+### 36b. Spotify: the page and the cards
+- **Build:** the plugin UI on `@shelter/media`: the page (`docs/ui.md` §10.2), the
+  library's card and the players' cards (§10.3), with the queue and "Play here".
+- **From v2:** `plugins/spotify/ui/`.
+- **Done when:** its tests and the e2e spec pass.
 - **From 16c:** the fake hub's `spotify` option returns (v2's `web/e2e/hub.ts`, in git at
   `e7a791c`), with `spotify.ts`'s results, page and cover, and the Spotify library and Pixel
   8 entities.
