@@ -120,6 +120,9 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 38c | The audit: as described | M | done (29d9565) |
 | 39a | Cutover: `shelter import-v2` | M | done (2a98bab) |
 | 39b | Cutover: the checklist, `deploy`, and the run on the home | S | done (8c2bfce): the checklist ran on the home on 2026-11-25 and every check passed |
+| 44a | Media: a sound feed | S | todo |
+| 44b | PipeWire: an output on a screen | M | todo |
+| 44c | The TV: the screen off while sound plays, and what plays | M | todo |
 
 41 slices. L slices are expected to split when they are sized (`/slice` step 2), so the
 count will grow, as v2's did.
@@ -1532,3 +1535,56 @@ hardest, so they find what the SDK lacks while it is cheap to change.
 - **From 33b:** v2's `[screen] allow_any` is the media connection's `allow_any_screen`.
 - **From 38c (39b):** `docs/ui.md`'s title ("Shelter v2 — UI") and its status line, which
   names v2's plan and slices 24–30, become v3's when the documents are renamed.
+
+## After the cutover
+
+Slices 40–43 ran in lanes of their own and are in the history.
+
+### 44. The PC's sound on a TV
+
+The TV refuses Bluetooth audio from the PC, and AirPlay 2 needs software outside the hub. So
+the sound goes the way a camera's picture goes: a PipeWire null sink takes it, the media
+plugin encodes the sink's monitor with go2rtc, and the TV's screen plays it as a live stream.
+The screen already turns the TV on and opens the Shelter app (§7.2). Music crosses one more
+lossy encoding (AAC at 256 kb/s); TV speakers do not show it.
+
+### 44a. Media: a sound feed
+- **Build:** `Feed.sound(source)` in `shelter_media.stream_source`: a feed of kind `sound`,
+  with no picture, from a PulseAudio source (on PipeWire, a sink's monitor). go2rtc runs it
+  as `ffmpeg -f pulse -i <source>` with two tracks: AAC at 256 kb/s, for MSE (the TV app
+  asks for `mp4a.40.2`), and Opus at 192 kb/s, for WebRTC. A sound feed has no `@mjpeg`
+  companion and no snapshot. Its `streaming` status says `audio: true` and no `size`.
+- **Architecture:** §6 (`Feed`), §7.2 (feeds, the engine).
+- **Done when:** a sound feed renders its go2rtc stream with both tracks and no MJPEG
+  companion; the live routes refuse a snapshot and MJPEG of it with `invalid_arguments`;
+  the TV app's live player plays a body whose `content-type` has audio only.
+
+### 44b. PipeWire: an output on a screen
+- **Build:** an output's third connection, `screen`: `OutputSettings.screen` names a
+  player (a TV's screen, `media.tv`). For such an output the connection loads a null sink
+  `shelter_<id>` at start (`pactl load-module module-null-sink`), again after PipeWire
+  restarts, and unloads it at stop. The output is also a `StreamSource`: its feed is
+  `Feed.sound("shelter_<id>.monitor")`. `set_output(connection="screen")` makes the null
+  sink the default, moves the streams there, and calls `play` with its own id on the screen
+  (`hub.get(Player, …)`), which turns the TV on and opens the app. Switching to another
+  output stops the screen (`control("stop")`) if it still plays this output. On the screen
+  connection, `set_volume` sets the screen's volume and mute; `active` is the null sink
+  being the default, `connected` the screen running, `volume` and `muted` the screen's.
+- **Architecture:** §6: `AudioOutputState.connections` may hold `screen`; `set_output`'s
+  bound grows from 40 s to 90 s, since the screen's connect alone takes up to 60 s.
+- **Done when:** with a fake `pactl` and a fake screen player: switching to the screen
+  output loads its sink, moves the streams, and plays the output on the screen; switching
+  away stops it; volume goes to the screen; a missing null sink is loaded again on refresh.
+  On the home: the TV output plays Spotify on the PC through the TV's speakers.
+
+### 44c. The TV: the screen off while sound plays, and what plays
+- **Build:** `Tv.screen(on)` in `shelter_media.tv`, for an owner and the agent. The LG TV
+  implements it with webOS's `turnOffScreen` and `turnOnScreen` (a key press also turns it
+  on). The TV app draws a sound-only live stream as what plays: the title and image of the
+  output's playing player (`AudioOutputState.players`), not a black picture. Starting the
+  screen output turns the TV's screen off after the TV app shows the stream, if the output
+  setting `screen_off` (default on) says so.
+- **Architecture:** §6 (`Tv`). `docs/ui.md` §8.4 (the TV app).
+- **Done when:** `media.tv.screen` turns the LG TV's screen off and on (a fake TV); the TV
+  app shows the playing item for a sound stream (its tests); on the home, music plays on
+  the TV with its screen off.
