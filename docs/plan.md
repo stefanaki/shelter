@@ -1583,7 +1583,9 @@ lossy encoding (AAC at 256 kb/s); TV speakers do not show it.
   on). The TV app draws a sound-only live stream as what plays: the title and image of the
   output's playing player (`AudioOutputState.players`), not a black picture. Starting the
   screen output turns the TV's screen off after the TV app shows the stream, if the output
-  setting `screen_off` (default on) says so.
+  setting `screen_off` (default on) says so. The shell draws a sound-only stream source
+  without a still: `VideoView` asks for `snapshot.jpg` and falls back to MJPEG, which a
+  sound feed refuses (from 44a's review).
 - **Architecture:** §6 (`Tv`). `docs/ui.md` §8.4 (the TV app).
 - **Done when:** `media.tv.screen` turns the LG TV's screen off and on (a fake TV); the TV
   app shows the playing item for a sound stream (its tests); on the home, music plays on
