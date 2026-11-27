@@ -10,6 +10,9 @@ Each device feed is `exec:` + an ffmpeg command: a camera's MJPEG is decoded on 
 4:2:0 and encoded in hardware where there is an encoder, else with libx264. go2rtc starts it
 for the first viewer and kills it after the last. A second stream per feed (`<id>@mjpeg`)
 transcodes to MJPEG for clients that can do nothing better.
+
+A sound feed has no picture, so no MJPEG companion. Its one ffmpeg command publishes two
+tracks: AAC, which the TV app's MSE plays, and Opus, which WebRTC needs.
 """
 
 import os
@@ -30,6 +33,11 @@ MJPEG = "@mjpeg"  # suffix of the transcoding companion stream
 FFMPEG = ("ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin")
 OPUS = ("-c:a", "libopus", "-ar", "48000", "-b:a", "48k")
 RTSP_OUT = ("-rtsp_transport", "tcp", "-f", "rtsp", "{output}")
+SOUND_TRACKS = (
+    *("-map", "0:a", "-map", "0:a", "-ar", "48000", "-ac", "2"),
+    *("-c:a:0", "aac", "-b:a:0", "256k"),
+    *("-c:a:1", "libopus", "-b:a:1", "192k"),
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,7 +73,7 @@ def _exec(argv: Sequence[str]) -> str:
 
 
 def stream_sources(name: str, feed: Feed, encoder: Encoder) -> dict[str, str]:
-    """go2rtc's streams for one feed: `name`, and `name@mjpeg`."""
+    """go2rtc's streams for one feed: `name`, and `name@mjpeg` for a picture."""
     fps = feed.fps or 30
     video = ("-vf", "format=yuv420p", *encoder_args(encoder, fps))
     out: dict[str, str] = {}
@@ -89,7 +97,11 @@ def stream_sources(name: str, feed: Feed, encoder: Encoder) -> dict[str, str]:
             else:
                 transport = ["-rtsp_transport", "tcp"] if url.startswith("rtsp") else []
                 out[name] = _exec([*FFMPEG, *transport, "-i", url, *video, *OPUS, *RTSP_OUT])
-    out[name + MJPEG] = f"ffmpeg:{name}#video=mjpeg"
+        case "sound":
+            argv = [*FFMPEG, "-f", "pulse", "-i", feed.target, *SOUND_TRACKS, *RTSP_OUT]
+            out[name] = _exec(argv)
+    if feed.has_picture:
+        out[name + MJPEG] = f"ffmpeg:{name}#video=mjpeg"
     return out
 
 

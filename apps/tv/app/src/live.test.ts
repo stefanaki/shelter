@@ -88,6 +88,15 @@ test("a body that ends is lost with no reason too", async () => {
   expect(lost).toEqual([null]);
 });
 
+test("sound with no picture plays as a picture does", async () => {
+  mse.answer({ type: 'video/mp4; codecs="mp4a.40.2"' });
+  const { buffer } = await started();
+  mse.send(new Uint8Array([1]));
+  await settle();
+  expect(buffer.appended).toEqual([new Uint8Array([1])]);
+  expect(lost).toEqual([]);
+});
+
 test("a type this TV can't play is lost", async () => {
   mse.answer({ type: 'video/mp4; codecs="hvc1.1.6.L153.B0"' });
   watch();

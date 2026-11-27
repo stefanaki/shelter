@@ -1,4 +1,5 @@
-"""Anything a player can play from: a library's items, a camera's live picture."""
+"""Anything a player can play from: a library's items, a camera's live picture, a
+machine's sound."""
 
 from abc import abstractmethod
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
@@ -69,11 +70,12 @@ class UrlStream(Value):
 
 @dataclass(frozen=True, slots=True)
 class Feed:
-    """A picture (and sound) that needs encoding before a player can play it: a V4L2
-    device or a URL. `encode`: `copy` sends the video as it comes; `h264` encodes it (in
-    hardware when the machine can). Build one with `device` or `url`."""
+    """A picture (and sound), or sound alone, that needs encoding before a player can play
+    it: a V4L2 device, a URL or a PulseAudio source. `encode`: `copy` sends the video as it
+    comes; `h264` encodes it (in hardware when the machine can). Build one with `device`,
+    `url` or `sound`."""
 
-    kind: Literal["device", "url"]
+    kind: Literal["device", "url", "sound"]
     target: str
     encode: Encode = "copy"
     width: int | None = None
@@ -106,13 +108,22 @@ class Feed:
         """An RTSP (or other) URL, such as a network camera's."""
         return cls("url", url, encode)
 
+    @classmethod
+    def sound(cls, source: str) -> "Feed":
+        """A PulseAudio source with no picture, such as a PipeWire sink's monitor."""
+        return cls("sound", source)
+
     @property
     def size(self) -> str | None:
         return f"{self.width}x{self.height}" if self.width and self.height else None
 
     @property
     def has_audio(self) -> bool:
-        return self.audio is not None
+        return self.kind == "sound" or self.audio is not None
+
+    @property
+    def has_picture(self) -> bool:
+        return self.kind != "sound"
 
 
 type Stream = UrlStream | Feed

@@ -683,7 +683,8 @@ class Player(Entity[PlayerS]):                     # media.player
   `media.audio_output.set_output`.
 - **`Stream`** is a `UrlStream`, playable as it is (with tracks and subtitles), or a `Feed`,
   which needs encoding: `Feed.device(...)` (a USB camera) or `Feed.url(...)` (a network
-  camera's RTSP address), v2's `Source.device` and `Source.url`. A `UrlStream`'s URLs are
+  camera's RTSP address), v2's `Source.device` and `Source.url`. `Feed.sound(...)` is a
+  PulseAudio source with no picture (a PipeWire sink's monitor). A `UrlStream`'s URLs are
   paths that its source's `relay` serves; the media plugin gives the player its own route
   for them. `StreamRequest.item` is `None` for the source's own stream (a camera's). A
   source that cannot be watched now raises from `stream`, and the viewer gets its error
@@ -761,7 +762,9 @@ connection's (V10); v2's `[agent] enabled` is the connection's own enabled state
   `EntityAdded`), and again when a viewer asks for it: a source that cannot be watched now
   raises, and the viewer gets its error, while its feed stays in go2rtc. A changed feed
   reaches go2rtc before the viewer's request. Changes reach go2rtc after 1 s of quiet, since
-  each change restarts it.
+  each change restarts it. A sound feed is one ffmpeg command with two tracks, AAC at
+  256 kb/s for MSE (the TV app) and Opus at 192 kb/s for WebRTC; it has no MJPEG companion,
+  so its `mjpeg` and `snapshot.jpg` routes refuse with `invalid_arguments`.
 - **First start.** The hub sends no signal that every connection has started. The first sync
   waits until no stream source that `hub.entities` lists is `restored` (its connection has
   added it again, or an attempt has stopped: §5.2), at most 20 s. A viewer who asks before

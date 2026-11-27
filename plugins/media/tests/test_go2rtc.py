@@ -96,6 +96,17 @@ def test_a_url_is_taken_as_it_is_or_encoded() -> None:
     assert "libx264" in encoded and "libopus" in encoded
 
 
+def test_a_sound_feed_is_aac_for_mse_and_opus_for_webrtc_with_no_mjpeg() -> None:
+    out = stream_sources("pc.tv", Feed.sound("shelter_tv.monitor"), NVENC)
+    assert set(out) == {"pc.tv"}
+    joined = " ".join(argv := argv_of(out["pc.tv"]))
+    assert "-f pulse -i shelter_tv.monitor" in joined
+    assert "-map 0:a -map 0:a" in joined
+    assert "-c:a:0 aac -b:a:0 256k" in joined
+    assert "-c:a:1 libopus -b:a:1 192k" in joined
+    assert "-ar 48000 -ac 2" in joined and argv[-1] == "{output}"
+
+
 def test_only_webrtc_listens_beyond_this_machine() -> None:
     settings = MediaSettings(candidates=["1.2.3.4:9"])
     network = Network(("enp11s0", "tailscale0"), ("10.42.0.88", "100.125.132.11"))

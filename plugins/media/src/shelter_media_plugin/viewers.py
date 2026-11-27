@@ -1,4 +1,4 @@
-"""Watching a live picture (the `live` routes and `media.webrtc`): each viewer's source is
+"""Watching a live stream (the `live` routes and `media.webrtc`): each viewer's source is
 checked and its feed put in the engine, then the engine's answer is bounded, and a failure
 is the stream's error."""
 
@@ -8,6 +8,7 @@ from collections.abc import AsyncIterator, Awaitable
 
 from shelter_core import (
     ConnectionUnavailable,
+    InvalidArguments,
     NotFound,
     OperationFailed,
     OperationTimeout,
@@ -36,14 +37,21 @@ class Viewers:
     async def _open(self, source: StreamSource[State]) -> Watched:
         """The source's feed, in the engine, if it may be watched now."""
         if not self._feeds.is_live(source.id):
-            raise NotFound(f"{source.id} has no live picture")
+            raise NotFound(f"{source.id} has no live stream")
         # Before the first sync, a viewer's feed would hand the engine part of the list; and
         # the feed is read after it, so it is no older than the one the sync asked for.
         await self._until_first_sync()
         stream = await source.stream(OWN_PICTURE)
         if not isinstance(stream, Feed):
-            raise NotFound(f"{source.id} has no live picture")
+            raise NotFound(f"{source.id} has no live stream")
         return await self._feeds.take(source.id, stream)
+
+    async def _open_picture(self, source: StreamSource[State]) -> Watched:
+        """As `_open`, for a viewer that wants a picture, which a sound feed does not have."""
+        watched = await self._open(source)
+        if not watched.feed.has_picture:
+            raise InvalidArguments(f"{source.id} has sound and no picture")
+        return watched
 
     async def _until_first_sync(self) -> None:
         """Wait for the first sync, or raise `OFF` if the connection stops first."""
@@ -67,11 +75,11 @@ class Viewers:
         return LiveBody(chunks, body.content_type, body.close)
 
     async def mjpeg(self, source: StreamSource[State]) -> LiveBody:
-        watched = await self._open(source)
+        watched = await self._open_picture(source)
         return await self._guard(source.id, watched, self._engine.mjpeg(source.id))
 
     async def snapshot(self, source: StreamSource[State]) -> bytes:
-        watched = await self._open(source)
+        watched = await self._open_picture(source)
         warm_up = 0.0 if watched.status.streaming else WARM_UP
         work = self._engine.snapshot(source.id, warm_up)
         return await self._guard(source.id, watched, work, warm_up)

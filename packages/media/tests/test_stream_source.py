@@ -97,6 +97,15 @@ def test_a_camera_copies_h264_and_encodes_anything_else() -> None:
     assert not network.has_audio
 
 
+def test_a_sound_feed_has_sound_and_no_picture() -> None:
+    sound = Feed.sound("shelter_tv.monitor")
+    assert (sound.kind, sound.target) == ("sound", "shelter_tv.monitor")
+    assert sound.has_audio
+    assert not sound.has_picture
+    assert sound.size is None
+    assert Feed.url("rtsp://door/live").has_picture
+
+
 def test_a_url_stream_is_played_from_the_start_by_default() -> None:
     stream = UrlStream(url="Videos/1/stream")
     assert (stream.start, stream.duration, stream.item, stream.transcoded) == (

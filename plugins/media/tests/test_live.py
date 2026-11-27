@@ -137,6 +137,25 @@ async def test_a_changed_feed_reaches_the_engine_when_a_viewer_asks(home: Home) 
     assert streams[DOOR] == "rtsp://door.lan/other"
 
 
+async def test_a_sound_feed_has_no_picture_to_show(home: Home) -> None:
+    home.cams().camera("door").feed = Feed.sound("shelter_tv.monitor")
+    refused = await home.snapshot(DOOR)
+    assert refused.status_code == 400
+    assert refused.json() == {"detail": f"{DOOR} has sound and no picture"}
+    assert (await home.get(f"live/{DOOR}/mjpeg")).status_code == 400
+
+
+async def test_a_sound_source_reaches_the_engine_with_sound_and_no_picture(home: Home) -> None:
+    radio = Camera("radio", name="Radio", feed=Feed.sound("shelter_tv.monitor"))
+    home.cams().add(radio).state = CameraState()
+    await until(lambda: home.told("cams.radio") is not None)
+    assert home.told("cams.radio") == StreamStatus(streaming=False, audio=True)
+    streams = home.go2rtc.config()["streams"]
+    assert isinstance(streams, dict)
+    assert "-f pulse -i shelter_tv.monitor" in str(streams["cams.radio"])
+    assert "cams.radio" + MJPEG not in streams
+
+
 async def test_a_source_refuses_viewers_by_raising_from_stream(home: Home) -> None:
     home.cams().camera("desk").refusal = "the camera is unplugged"
     response = await home.snapshot()
