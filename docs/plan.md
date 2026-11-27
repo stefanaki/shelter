@@ -1607,15 +1607,18 @@ lossy encoding (AAC at 256 kb/s); TV speakers do not show it.
   `switchable` lists its MAC (suggested by a broadcast that needs no login). A plug kept on
   refuses, before any request, every change that can cut its power: off, auto-off on or
   its minutes while it runs, overload protection on, auto-update on, a firmware install and
-  a restart, for an owner, the agent and automations alike. **The history:** each minute
-  the connection stores each answering plug's power (kept 30 days) and today's energy
-  (kept), in the collections `power` and `energy`; the queries average power into the
-  chart's points and sum days into months. `TapoDevice[S, R]` (a helper) holds what the
-  light and the plug share. The store key `lights` becomes `devices`, each with its
-  `kind`. The card and the detail draw the plug; a kept-on plug's controls that could cut
-  its power are disabled.
+  a restart, for an owner, the agent and automations alike. **The history** is the
+  plug's own, read when a chart asks and stored nowhere: `get_power_data` (mean watts
+  every 5 minutes up to 24 h, every hour for 7 and 30 days; at most 144 points a request)
+  and `get_energy_data` (Wh per day, a quarter a request; per month, a year a request; its
+  timestamps are the plug's wall clock written as UTC). `TapoDevice[S, R]` (a helper) holds
+  what the light and the plug share. The store key `lights` becomes `devices`, each with
+  its `kind`. The card holds everything in two rows (4×2: power, status and switch, then
+  energy today and this month, voltage and current); the detail draws the charts. A
+  kept-on plug's controls that could cut its power are disabled.
 - **Deploy on the home:** stop the hub, rename the tapo connection's stored key `lights`
-  to `devices` and add `"kind": "light"` to each entry, then `make deploy`. Without it the
+  to `devices` and add `"kind": "light"` to each entry, delete the tapo `power` and
+  `energy` records the first deploy stored, then `make deploy`. Without it the
   connection forgets its known lights and finds them again at start.
 - **Done when:** its tests pass (`plugins/tapo/tests/test_plug.py`, the UI's
   `PlugCard.test.tsx`, the cards e2e with the plug at each size and its detail); on the
