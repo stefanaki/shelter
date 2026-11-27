@@ -51,6 +51,7 @@ import {
   CLUSTER_CONNECTION,
   CLUSTER_FIXTURES,
   CLUSTER_RESULTS,
+  PLUG_RESULTS,
   livePicture,
   LIVE_ROUTES,
   NEWS_CONNECTION,
@@ -275,6 +276,15 @@ class FakeHub {
         id,
         ok: true,
         result: automation,
+        error: null,
+      });
+    const plug = this.options.cards ? PLUG_RESULTS[op] : undefined;
+    if (plug !== undefined)
+      return this.send({
+        type: "result",
+        id,
+        ok: true,
+        result: plug,
         error: null,
       });
     const cluster =

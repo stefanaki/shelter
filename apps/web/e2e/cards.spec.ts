@@ -1,5 +1,5 @@
-// The fixture UI's and each plugin's cards at each size, the lamp's and the strip's details,
-// the TV's remote, and a card's call to the hub. Each plugin's own cases return with its slice.
+// The fixture UI's and each plugin's cards at each size, the lamp's, the strip's and the plug's
+// details, the TV's remote, and a card's call to the hub. Each plugin's own cases return with its slice.
 import { expect, test, type Page } from "@playwright/test";
 import { checkScreen, expectCentred } from "./checks";
 import { CARDS, openShell, type HubOptions } from "./hub";
@@ -58,6 +58,7 @@ test("each card at its least, default and largest size", async ({ page }) => {
 for (const { name, screen } of [
   { name: "Desk lamp (min)", screen: "detail-lamp" },
   { name: "Strip (min)", screen: "detail-strip" },
+  { name: "Machines (min)", screen: "detail-plug" },
   { name: "Speakers (min)", screen: "detail-speakers" },
 ]) {
   test(`the detail of ${name}`, async ({ page }) => {

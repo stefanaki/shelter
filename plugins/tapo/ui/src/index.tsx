@@ -1,6 +1,8 @@
 import type { PluginUi } from "@shelter/sdk";
-import { LightbulbIcon } from "@phosphor-icons/react";
+import { LightbulbIcon, PlugIcon } from "@phosphor-icons/react";
 import { LightCard, LightDetail, lightTone } from "./LightCard";
+import { PlugCard } from "./PlugCard";
+import { PlugDetail } from "./PlugDetail";
 
 export default {
   entities: {
@@ -10,6 +12,12 @@ export default {
       tone: lightTone,
       card: LightCard,
       detail: LightDetail,
+    },
+    "tapo.plug": {
+      sizes: { min: [2, 2], default: [4, 2], max: [4, 4] },
+      icon: () => PlugIcon,
+      card: PlugCard,
+      detail: PlugDetail,
     },
   },
 } satisfies PluginUi;

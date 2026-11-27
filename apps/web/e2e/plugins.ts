@@ -97,6 +97,73 @@ const STRIP: Fixture = fixture("tapo.strip", "Strip", ["tapo.light"], {
   features: { color: true },
 });
 
+// A P110 that runs the home's machines: kept on, with a newer firmware found.
+const MACHINES: Fixture = fixture("tapo.machines", "Machines", ["tapo.plug"], {
+  on: true,
+  kept_on: true,
+  on_since: NOW - 5 * 3600,
+  power: 181.7,
+  voltage: 239.2,
+  current: 0.905,
+  energy_today: 2.4,
+  energy_month: 61.8,
+  overloaded: false,
+  auto_off_range: { min: 1, max: 1440 },
+  protection_range: { min: 0, max: 4025 },
+  config: {
+    led: true,
+    auto_off: false,
+    auto_off_minutes: 120,
+    auto_off_at: null,
+    protection: 0,
+    auto_update: false,
+    after_power_cut: "on",
+  },
+  info: {
+    model: "P110",
+    firmware: "1.4.0 Build 251020 Rel.161559",
+    latest_firmware: "1.4.2 Build 260112 Rel.090317",
+    update_available: true,
+    signal_level: 3,
+    rssi: -32,
+    cloud: true,
+  },
+});
+
+const PLUG_DAY_S = 86400;
+
+/** The plug's history queries, answered for any plug (the hub's `cards` option). */
+export const PLUG_RESULTS: Record<string, JsonValue> = {
+  "tapo.plug.power_history": {
+    kind: "series",
+    unit: "W",
+    times: Array.from({ length: 97 }, (_, i) => NOW - (96 - i) * 900),
+    series: [
+      {
+        name: "Machines",
+        values: Array.from(
+          { length: 97 },
+          (_, i) => Math.round((170 + 40 * Math.sin(i / 8)) * 10) / 10,
+        ),
+      },
+    ],
+  },
+  "tapo.plug.energy_history": {
+    kind: "series",
+    unit: "kWh",
+    times: Array.from({ length: 30 }, (_, i) => NOW - (29 - i) * PLUG_DAY_S),
+    series: [
+      {
+        name: "Machines",
+        values: Array.from(
+          { length: 30 },
+          (_, i) => Math.round((3.8 + 0.6 * Math.sin(i / 3)) * 10) / 10,
+        ),
+      },
+    ],
+  },
+};
+
 /** The automation plugin's connection, with its Automations page (the hub's `automations` and
  * `cards` options). */
 export const AUTOMATION_CONNECTION = connection("automation", "Automations");
@@ -279,6 +346,7 @@ export const PLUGIN_SIZED: SizedFixture[] = [
   ...sized(SCREEN, { min: [3, 2], default: [4, 2], max: [6, 3] }),
   ...sized(SPEAKERS, { min: [2, 2], default: [4, 2], max: [4, 3] }),
   ...sized(STRIP, { min: [2, 2], default: [4, 2], max: [4, 4] }),
+  ...sized(MACHINES, { min: [2, 2], default: [4, 2], max: [4, 4] }),
   ...sized(FORECAST, { min: [2, 2], default: [4, 2], max: [4, 5] }),
   ...sized(BEDTIME, { min: [2, 2], default: [3, 2], max: [4, 3] }),
   ...sized(CAMERA, { min: [3, 2], default: [4, 3], max: [8, 6] }),
