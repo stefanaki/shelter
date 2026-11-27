@@ -783,12 +783,12 @@
               "name": "outputs",
               "node": {
                 "label": "Outputs",
-                "help": "A speaker or a headset, reached over a cable (a sink that is always there), over\nBluetooth (a device to connect first; its sink appears once it is), or both.",
+                "help": "A speaker, a headset or a TV, reached over a cable (a sink that is always there), over\nBluetooth (a device to connect first; its sink appears once it is), over the network by a\nscreen that plays its sound (a TV's), or more than one way.",
                 "nullable": false,
                 "kind": "list",
                 "item": {
                   "label": null,
-                  "help": "A speaker or a headset, reached over a cable (a sink that is always there), over\nBluetooth (a device to connect first; its sink appears once it is), or both.",
+                  "help": "A speaker, a headset or a TV, reached over a cable (a sink that is always there), over\nBluetooth (a device to connect first; its sink appears once it is), over the network by a\nscreen that plays its sound (a TV's), or more than one way.",
                   "nullable": false,
                   "kind": "object",
                   "fields": [
@@ -867,6 +867,26 @@
                       },
                       "group": null,
                       "placeholder": "AA:BB:CC:DD:EE:FF"
+                    },
+                    {
+                      "name": "screen",
+                      "node": {
+                        "label": "Screen",
+                        "help": "A player that plays its sound over the network: a TV's screen",
+                        "nullable": true,
+                        "kind": "text",
+                        "format": "plain",
+                        "min_length": null,
+                        "max_length": null,
+                        "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$",
+                        "suggest": null
+                      },
+                      "required": false,
+                      "default": {
+                        "value": null
+                      },
+                      "group": null,
+                      "placeholder": "media.tv"
                     }
                   ]
                 },

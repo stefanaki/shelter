@@ -7,6 +7,12 @@ from `pactl subscribe` soon after the sound system changes.
 
 Owners add a Bluetooth device from the plugin's page: a scan lists the audio devices in
 range on the `bluetooth` entity, and adding one pairs it and saves it as an output.
+
+An output with a screen has a null sink of its own, and its entity is a stream source of
+that sink's sound (screens.py). Switching to it asks the screen to play the output, then
+moves the sound to the null sink; switching away stops the screen. The last switch asked for
+wins: one that a later switch overtook while its screen started fails, and stops the screen
+unless the later switch asked for the same screen.
 """
 
 import asyncio
@@ -14,6 +20,8 @@ import contextlib
 
 from pydantic import TypeAdapter, ValidationError
 from shelter_core import (
+    Caller,
+    Change,
     Connection,
     ConnectionHost,
     InvalidArguments,
@@ -23,10 +31,12 @@ from shelter_core import (
 
 from shelter_pipewire.bluetooth import BluetoothDevice, Pairing
 from shelter_pipewire.commands import Commands, Subprocess
-from shelter_pipewire.entities import Bluetooth, BluetoothState, Output
+from shelter_pipewire.entities import Bluetooth, BluetoothState, Output, ScreenOutput
+from shelter_pipewire.screens import Screens
 from shelter_pipewire.settings import (
     BLUETOOTH,
     BLUETOOTH_ID,
+    SCREEN,
     OutputSettings,
     PipewireSettings,
     free_id,
@@ -39,7 +49,7 @@ RECONNECT_SECONDS = 5.0  # before following sound changes again
 SETTLE_SECONDS = 0.3  # changes come in bursts: one refresh per burst
 SINK_WAIT_SECONDS = 15.0  # for a Bluetooth device's sink to appear after it connects
 SINK_POLL_SECONDS = 0.25
-REACH_SECONDS = 30.0  # once the lock is held; within set_output's 40 s
+REACH_SECONDS = 30.0  # once the lock is held; set_output's own 120 s bound ends a slow screen
 
 _CONNECTIONS = TypeAdapter(dict[str, str])
 
@@ -59,6 +69,9 @@ class PipeWire(Connection[PipewireSettings]):
         self._busy: set[str] = set()
         self._last: dict[str, str] = {}
         self._changed = asyncio.Event()
+        self._screens = Screens(self.hub, self._audio, Caller("owner", self.id), self.log)
+        self._switches = 0  # switches asked for: the last one wins
+        self._wanted: tuple[str, str] | None = None  # the output and connection asked last
 
     async def start(self) -> None:
         await self._audio.sinks()  # fails the start when the sound system is not reachable
@@ -66,14 +79,18 @@ class PipeWire(Connection[PipewireSettings]):
         for out in self.settings.outputs:
             self._add_output(out)
         self.add(self._bluetooth).state = BluetoothState()
+        await self._screens.keep_null_sinks(self.settings.outputs, unload_others=True)
         await self.refresh()
+        for screen in {out.screen for out in self.settings.outputs if out.screen}:
+            self.hub.watch(self._screen_changed, entity=screen)
         self.every(self.settings.poll_seconds, self.refresh, now=False)
         self.spawn(self._follow())
         self.spawn(self._refresh_on_change())
 
     def _add_output(self, out: OutputSettings) -> Output:
-        self._outputs[out.id] = self.add(Output(out, self))
-        return self._outputs[out.id]
+        output = ScreenOutput(out, self) if out.screen else Output(out, self)
+        self._outputs[out.id] = self.add(output)
+        return output
 
     async def _load_last(self) -> dict[str, str]:
         stored = await self.store.get(STORE_CONNECTIONS)
@@ -108,9 +125,16 @@ class PipeWire(Connection[PipewireSettings]):
             except OperationFailed as err:
                 self.log.info("refresh after a change failed: %s", err)
 
+    def _screen_changed(self, change: Change) -> None:
+        self._changed.set()
+
     async def refresh(self) -> None:
         """Read every output. If the sound system does not answer, they are offline."""
         outputs = list(self._outputs.values())
+        try:
+            await self._screens.keep_null_sinks(self.settings.outputs, unload_others=False)
+        except OperationFailed as err:  # the other outputs still read
+            self.log.warning("could not load a null sink: %s", err)
         try:
             sinks, default = await asyncio.gather(self._audio.sinks(), self._audio.default_sink())
         except OperationFailed:
@@ -121,7 +145,12 @@ class PipeWire(Connection[PipewireSettings]):
         for output, bt in zip(outputs, bts, strict=True):
             if output.local_id not in self._busy:
                 output.state = output_state(
-                    output.settings, sinks, default, bt, self.settings.players
+                    output.settings,
+                    sinks,
+                    default,
+                    bt,
+                    self.settings.players,
+                    self._screens.state(output.settings),
                 )
 
     async def _bt_connected(self, out: OutputSettings) -> bool:
@@ -139,24 +168,55 @@ class PipeWire(Connection[PipewireSettings]):
         if connection is None:
             last = self._last.get(out.id)
             connection = last if last in out.connections else out.connections[0]
+        self._switches += 1
+        switch = self._switches
+        self._wanted = (out.id, connection)
         try:
-            async with self._lock:
-                self._busy.add(out.id)
+            if connection == SCREEN:
+                # The screen plays first, so a screen that cannot leaves the sound where it is.
+                await self._screens.keep_null_sinks(self.settings.outputs, unload_others=False)
                 try:
-                    sink = await self._reach_within(output, connection)
-                    await self._audio.set_default(sink.name)
-                    await self._audio.move_streams(sink.name)
-                except OperationFailed as err:
-                    raise OperationFailed(f"could not switch to {out.name}: {err}") from None
-                finally:
-                    self._busy.discard(out.id)
-                if self._last.get(out.id) != connection:
-                    self._last[out.id] = connection
-                    await self.store.set(STORE_CONNECTIONS, dict(self._last))
+                    await self._screens.play(output)
+                except OperationFailed:
+                    if switch == self._switches:  # nothing asked for wants this screen now
+                        self._wanted = None
+                    raise
+            try:
+                await self._move_sound(output, connection, switch)
+            except (OperationFailed, asyncio.CancelledError):
+                if connection == SCREEN and not self._screen_wanted_later(output, switch):
+                    await self._screens.stop(output)
+                raise
+            keep = output if connection == SCREEN else None
+            await self._screens.stop_others(self._outputs.values(), keep)
         finally:
             # Also after a failure: `_reach` may have shown the output as disconnected.
             with contextlib.suppress(OperationFailed):
                 await self.refresh()
+
+    def _screen_wanted_later(self, output: Output, switch: int) -> bool:
+        """A switch after `switch` asked for this output's screen too: it keeps playing."""
+        return switch != self._switches and self._wanted == (output.settings.id, SCREEN)
+
+    async def _move_sound(self, output: Output, connection: str, switch: int) -> None:
+        out = output.settings
+        async with self._lock:
+            if switch != self._switches:
+                raise OperationFailed(
+                    f"could not switch to {out.name}: a later switch took its place"
+                )
+            self._busy.add(out.id)
+            try:
+                sink = await self._reach_within(output, connection)
+                await self._audio.set_default(sink.name)
+                await self._audio.move_streams(sink.name)
+            except OperationFailed as err:
+                raise OperationFailed(f"could not switch to {out.name}: {err}") from None
+            finally:
+                self._busy.discard(out.id)
+            if self._last.get(out.id) != connection:
+                self._last[out.id] = connection
+                await self.store.set(STORE_CONNECTIONS, dict(self._last))
 
     async def _reach_within(self, output: Output, connection: str) -> Sink:
         try:
@@ -168,6 +228,12 @@ class PipeWire(Connection[PipewireSettings]):
     async def _reach(self, output: Output, connection: str) -> Sink:
         """Connect or disconnect what this connection needs; its sink."""
         out = output.settings
+        if connection == SCREEN:
+            await self._screens.keep_null_sinks(self.settings.outputs, unload_others=False)
+            sink = pick(await self._audio.sinks(), name=out.null_sink)
+            if sink is None:
+                raise OperationFailed(f"its null sink {out.null_sink} is missing")
+            return sink
         if connection == BLUETOOTH:
             assert out.bluetooth
             if not await self._bt_connected(out):
@@ -207,7 +273,12 @@ class PipeWire(Connection[PipewireSettings]):
     async def set_volume(self, output: Output, level: Percent | None, muted: bool | None) -> None:
         out = output.settings
         bt = await self._bt_connected(out)
-        sink = sink_of(out, in_use(out, bt), await self._audio.sinks())
+        connection = in_use(out, bt, await self._audio.default_sink())
+        if connection == SCREEN:
+            # The screen's state changes, and this output's follows it.
+            await self._screens.volume(out, level, muted)
+            return
+        sink = sink_of(out, connection, await self._audio.sinks())
         if sink is None:
             raise OperationFailed(f"{out.name} is not connected")
         try:

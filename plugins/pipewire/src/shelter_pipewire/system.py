@@ -1,5 +1,5 @@
 """The machine's sound system as the plugin needs it: outputs (PipeWire sinks), the default
-output, playing streams and Bluetooth devices, through `pactl` (JSON output) and
+output, playing streams, null sinks and Bluetooth devices, through `pactl` (JSON output) and
 `bluetoothctl`."""
 
 import contextlib
@@ -19,6 +19,8 @@ BT_CONNECTED = re.compile(r"^\s*Connected:\s*yes\s*$", re.MULTILINE)
 BT_PAIRED = re.compile(r"^\s*Paired:\s*yes\s*$", re.MULTILINE)
 # `pactl subscribe` lines worth a refresh, e.g. "Event 'change' on sink #56".
 CHANGES = (" sink ", " server ", " sink-input ", " card ")
+# `pactl list modules short`: "<index>\tmodule-null-sink\tsink_name=<name> …".
+NULL_SINK_MODULE = re.compile(r"^(\d+)\tmodule-null-sink\t.*\bsink_name=(\S+)", re.MULTILINE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,6 +104,21 @@ class PactlSystem:
         for index in (s["index"] for s in streams if "index" in s):
             with contextlib.suppress(OperationFailed):  # a stream may end meanwhile
                 await self._run("pactl", "move-sink-input", str(index), sink)
+
+    async def null_sinks(self) -> dict[str, str]:
+        """Every null sink by name, with the index of the module that made it."""
+        out = await self._run("pactl", "list", "modules", "short")
+        return {name: index for index, name in NULL_SINK_MODULE.findall(out)}
+
+    async def load_null_sink(self, name: str, description: str) -> None:
+        """A sink that plays nowhere; what plays to it comes out of `<name>.monitor`."""
+        # pactl joins its arguments with spaces: the outer quotes keep the description whole.
+        plain = description.replace('"', "").replace("'", "")
+        properties = f"sink_properties='device.description=\"{plain}\"'"
+        await self._run("pactl", "load-module", "module-null-sink", f"sink_name={name}", properties)
+
+    async def unload_module(self, index: str) -> None:
+        await self._run("pactl", "unload-module", index)
 
     async def set_volume(self, sink: str, level: int | None, muted: bool | None) -> None:
         if level is not None:

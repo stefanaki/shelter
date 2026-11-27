@@ -326,8 +326,9 @@ def test_pipewire_s_outputs_take_titles_and_examples() -> None:
     assert isinstance(outputs.item, ObjectNode)
     output = {s.name: s for s in outputs.item.fields}
 
-    assert outputs.help is not None and outputs.help.startswith("A speaker or a headset")
+    assert outputs.help is not None and outputs.help.startswith("A speaker, a headset or a TV")
     assert output["bluetooth"].placeholder == "AA:BB:CC:DD:EE:FF"
+    assert output["screen"].placeholder == "media.tv"
     assert fields("pipewire")["players"].placeholder == "spotify.pc"
 
 

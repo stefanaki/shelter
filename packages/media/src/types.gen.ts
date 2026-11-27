@@ -55,7 +55,7 @@ export interface AudioOutputState {
    */
   connection?: string | null;
   /**
-   * The ways it is reached, e.g. wired, bluetooth
+   * The ways it is reached, e.g. wired, bluetooth, screen
    */
   connections?: string[];
   /**

@@ -74,7 +74,7 @@ describe("SchemaForm lists of models", () => {
     fireEvent.click(row("Outputs", "headset"));
     expect(title()).toBe("headset");
     expect(position()).toBe("Outputs: 2 of 2");
-    expect(screen.getByText(/^A speaker or a headset/)).toBeTruthy();
+    expect(screen.getByText(/^A speaker, a headset or a TV/)).toBeTruthy();
     type("Name", "Earphones");
     back();
     expect(row("Outputs", "headset")).toBe(document.activeElement);

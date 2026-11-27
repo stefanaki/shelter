@@ -21,7 +21,7 @@ class AudioOutputState(State):
         default=None, description="Which of the output's connections is in use, e.g. wired"
     )
     connections: tuple[str, ...] = Field(
-        default=(), description="The ways it is reached, e.g. wired, bluetooth"
+        default=(), description="The ways it is reached, e.g. wired, bluetooth, screen"
     )
     volume: Percent | None = Field(default=None, description="None: no volume to set")
     muted: bool | None = Field(default=None, description="None: no mute")
@@ -37,12 +37,12 @@ AudioOutputS = TypeVar("AudioOutputS", bound=AudioOutputState, default=AudioOutp
 
 class AudioOutput(Entity[AudioOutputS]):
     @action(
-        "Send the sound (e.g. Spotify on the PC) to an output: speakers or a headset. "
-        "Everything playing moves there. A Bluetooth output is connected first. For an output "
-        "with several connections (the speakers: wired or bluetooth), `connection` picks one; "
-        "without it, the one used last.",
+        "Send the sound (e.g. Spotify on the PC) to an output: speakers, a headset or a TV. "
+        "Everything playing moves there. A Bluetooth output is connected first; a TV is "
+        "turned on. For an output with several connections (the speakers: wired or "
+        "bluetooth), `connection` picks one; without it, the one used last.",
         guests=True,
-        timeout=40,
+        timeout=120,
     )
     @abstractmethod
     async def set_output(

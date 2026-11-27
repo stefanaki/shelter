@@ -6,6 +6,7 @@ from collections.abc import Callable
 from shelter_core.forms import Suggestion, SuggestRequest, SuggestSource
 
 from shelter_pipewire.bluetooth import known_audio
+from shelter_pipewire.settings import NULL_SINK_PREFIX
 from shelter_pipewire.system import PactlSystem
 
 
@@ -15,8 +16,13 @@ def suggestions(system: Callable[[], PactlSystem]) -> dict[str, SuggestSource]:
 
     async def sinks(request: SuggestRequest) -> list[Suggestion]:
         # A Bluetooth output is found by its address: its sink comes and goes with the device.
+        # A screen output's null sink is the plugin's own.
         found = await system().sinks()
-        return [Suggestion(s.name, s.description) for s in found if s.bluetooth is None]
+        return [
+            Suggestion(s.name, s.description)
+            for s in found
+            if s.bluetooth is None and not s.name.startswith(NULL_SINK_PREFIX)
+        ]
 
     async def bluetooth(request: SuggestRequest) -> list[Suggestion]:
         devices = await known_audio(system())

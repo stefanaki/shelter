@@ -9,14 +9,18 @@ from shelter_core.forms import ADVANCED, Suggest, Unit
 
 LOCAL_ID = r"^[a-z][a-z0-9_]*$"
 BT_ADDRESS = r"^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$"
+ENTITY_ID = r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$"
 WIRED = "wired"
 BLUETOOTH = "bluetooth"
+SCREEN = "screen"
+NULL_SINK_PREFIX = "shelter_"  # the null sinks this plugin loads, one per screen output
 BLUETOOTH_ID = "bluetooth"  # the entity that adds Bluetooth devices
 
 
 class OutputSettings(BaseModel):
-    """A speaker or a headset, reached over a cable (a sink that is always there), over
-    Bluetooth (a device to connect first; its sink appears once it is), or both."""
+    """A speaker, a headset or a TV, reached over a cable (a sink that is always there), over
+    Bluetooth (a device to connect first; its sink appears once it is), over the network by a
+    screen that plays its sound (a TV's), or more than one way."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -38,6 +42,12 @@ class OutputSettings(BaseModel):
         description="Its address, when it connects over Bluetooth",
         examples=["AA:BB:CC:DD:EE:FF"],
     )
+    screen: str | None = Field(
+        default=None,
+        pattern=ENTITY_ID,
+        description="A player that plays its sound over the network: a TV's screen",
+        examples=["media.tv"],
+    )
 
     @field_validator("bluetooth")
     @classmethod
@@ -46,13 +56,19 @@ class OutputSettings(BaseModel):
 
     @model_validator(mode="after")
     def _reachable(self) -> Self:
-        if not self.sink and not self.bluetooth:
-            raise ValueError("give a sink, a bluetooth address, or both")
+        if not self.sink and not self.bluetooth and not self.screen:
+            raise ValueError("give a sink, a bluetooth address or a screen")
         return self
 
     @property
     def connections(self) -> list[str]:
-        return [c for c, given in ((WIRED, self.sink), (BLUETOOTH, self.bluetooth)) if given]
+        given = ((WIRED, self.sink), (BLUETOOTH, self.bluetooth), (SCREEN, self.screen))
+        return [connection for connection, value in given if value]
+
+    @property
+    def null_sink(self) -> str | None:
+        """The sink whose sound its screen plays."""
+        return f"{NULL_SINK_PREFIX}{self.id}" if self.screen else None
 
 
 class PipewireSettings(Settings):

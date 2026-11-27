@@ -2,6 +2,7 @@ from typing import Annotated, Protocol
 
 from pydantic import Field
 from shelter_core import Entity, OneOf, Percent, State, action
+from shelter_media import Feed, Stream, StreamRequest, StreamSource
 from shelter_media.audio import AudioOutput, AudioOutputState
 
 from shelter_pipewire.bluetooth import BluetoothDevice
@@ -41,6 +42,14 @@ class Output(AudioOutput[AudioOutputState]):
 
     async def connect(self, connected: bool) -> None:
         await self._sound.set_connected(self, connected)
+
+
+class ScreenOutput(Output, StreamSource[AudioOutputState]):
+    """An output with a screen: the sound of its null sink is a stream the screen plays."""
+
+    async def stream(self, request: StreamRequest) -> Stream:
+        assert self.settings.null_sink is not None
+        return Feed.sound(f"{self.settings.null_sink}.monitor")
 
 
 class BluetoothState(State):

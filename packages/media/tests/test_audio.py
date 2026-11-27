@@ -30,7 +30,7 @@ def test_operations(ops: dict[str, OperationSpec]) -> None:
     timeouts = {op_id: op.meta.timeout for op_id, op in ops.items()}
     assert timeouts == {
         "media.audio_output.connect": 30,
-        "media.audio_output.set_output": 40,
+        "media.audio_output.set_output": 120,
         "media.audio_output.set_volume": 10,
     }
     assert all(op.meta.guests and op.meta.agent for op in ops.values())

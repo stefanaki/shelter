@@ -709,6 +709,18 @@ class Player(Entity[PlayerS]):                     # media.player
 - `shelter_media.tv` has `Tv` (`power`, `open`, `remote`, `toast`) and
   `shelter_media.audio` has `AudioOutput` (`set_output`, `set_volume`, `connect`), as v2's
   contracts. They move to their own package when something outside media needs them.
+- **An output on a screen.** An output's connections are `wired`, `bluetooth` and `screen`.
+  A PipeWire output with a `screen` (a player, such as `media.tv`) has a null sink of its
+  own, `shelter_<id>`, and its entity is also a `StreamSource` whose feed is
+  `Feed.sound("shelter_<id>.monitor")`. `set_output` on its screen connection calls the
+  screen's `play` with the output's id, which turns the TV on, and then moves the sound to
+  the null sink: a screen that cannot play leaves the sound where it was. Switching to
+  another output stops the screen while it still plays the output. The last switch asked for
+  wins: a switch that another overtook while its screen started fails, and stops the screen
+  unless the later switch asked for the same screen.
+  Its volume and mute are the screen's. The null sinks outlive the connection, so a hub restart
+  leaves the sound where it is. `set_output`'s bound is 120 s, since the screen's `play` may
+  take 90.
 - The values (`MediaItem`, `MediaPage`, `MediaDetail`, `MediaSection`, `PlayerState`, …)
   and their rules are v2 §4.4.
 

@@ -1562,16 +1562,18 @@ lossy encoding (AAC at 256 kb/s); TV speakers do not show it.
 ### 44b. PipeWire: an output on a screen
 - **Build:** an output's third connection, `screen`: `OutputSettings.screen` names a
   player (a TV's screen, `media.tv`). For such an output the connection loads a null sink
-  `shelter_<id>` at start (`pactl load-module module-null-sink`), again after PipeWire
-  restarts, and unloads it at stop. The output is also a `StreamSource`: its feed is
-  `Feed.sound("shelter_<id>.monitor")`. `set_output(connection="screen")` makes the null
-  sink the default, moves the streams there, and calls `play` with its own id on the screen
-  (`hub.get(Player, …)`), which turns the TV on and opens the app. Switching to another
+  `shelter_<id>` at start (`pactl load-module module-null-sink`) and again after PipeWire
+  restarts. It keeps the sink when it stops, so a hub restart does not move the sound; at
+  start it unloads a `shelter_` null sink that no output names. The output is also a
+  `StreamSource`: its feed is
+  `Feed.sound("shelter_<id>.monitor")`. `set_output(connection="screen")` calls `play` with
+  its own id on the screen (`hub.get(Player, …)`), which turns the TV on and opens the app,
+  then makes the null sink the default and moves the streams there. Switching to another
   output stops the screen (`control("stop")`) if it still plays this output. On the screen
   connection, `set_volume` sets the screen's volume and mute; `active` is the null sink
   being the default, `connected` the screen running, `volume` and `muted` the screen's.
 - **Architecture:** §6: `AudioOutputState.connections` may hold `screen`; `set_output`'s
-  bound grows from 40 s to 90 s, since the screen's connect alone takes up to 60 s.
+  bound grows from 40 s to 120 s, since the screen's `play` alone may take 90 s.
 - **Done when:** with a fake `pactl` and a fake screen player: switching to the screen
   output loads its sink, moves the streams, and plays the output on the screen; switching
   away stops it; volume goes to the screen; a missing null sink is loaded again on refresh.
@@ -1583,7 +1585,9 @@ lossy encoding (AAC at 256 kb/s); TV speakers do not show it.
   on). The TV app draws a sound-only live stream as what plays: the title and image of the
   output's playing player (`AudioOutputState.players`), not a black picture. Starting the
   screen output turns the TV's screen off after the TV app shows the stream, if the output
-  setting `screen_off` (default on) says so. The shell draws a sound-only stream source
+  setting `screen_off` (default on) says so. The PipeWire connection's module is past 300
+  lines after 44b: the Bluetooth adding (`_show_found`, `scan_bluetooth`, `add_bluetooth`) moves
+  next to `Pairing` (from 44b's review). The shell draws a sound-only stream source
   without a still: `VideoView` asks for `snapshot.jpg` and falls back to MJPEG, which a
   sound feed refuses (from 44a's review).
 - **Architecture:** §6 (`Tv`). `docs/ui.md` §8.4 (the TV app).
