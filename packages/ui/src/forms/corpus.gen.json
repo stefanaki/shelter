@@ -1355,6 +1355,35 @@
               "placeholder": "10.0.0.31"
             },
             {
+              "name": "switchable",
+              "node": {
+                "label": "Plugs that may switch off",
+                "help": "By MAC address. Every other plug is kept on: Shelter never switches it off, nor sets what can (auto-off, overload protection, firmware updates, a restart).",
+                "nullable": false,
+                "kind": "list",
+                "item": {
+                  "label": null,
+                  "help": null,
+                  "nullable": false,
+                  "kind": "text",
+                  "format": "plain",
+                  "min_length": null,
+                  "max_length": null,
+                  "pattern": "^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$",
+                  "suggest": "plugs"
+                },
+                "min_items": null,
+                "max_items": null,
+                "unique": false
+              },
+              "required": false,
+              "default": {
+                "value": []
+              },
+              "group": null,
+              "placeholder": "C0:3A:55:00:00:01"
+            },
+            {
               "name": "poll_seconds",
               "node": {
                 "label": "Poll interval",
@@ -1383,7 +1412,7 @@
               "name": "rediscover_seconds",
               "node": {
                 "label": "Search interval",
-                "help": "How often to look for lights that went missing, and new ones",
+                "help": "How often to look for devices that went missing, and new ones",
                 "nullable": false,
                 "kind": "number",
                 "integer": true,

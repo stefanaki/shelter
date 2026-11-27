@@ -1,7 +1,7 @@
 [project]
 name = "shelter-tapo"
 version = "0.1.0"
-description = "Shelter plugin: TP-Link Tapo lights over the LAN (python-kasa)"
+description = "Shelter plugin: TP-Link Tapo lights and plugs over the LAN (python-kasa)"
 requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2.9",

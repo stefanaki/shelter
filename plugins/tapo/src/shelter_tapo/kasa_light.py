@@ -54,10 +54,9 @@ class KasaLight:
     def name(self) -> str:
         return device_name(self._dev)
 
-    async def read(self) -> LightReading:
+    async def update(self) -> None:
         async with asyncio.timeout(DEVICE_TIMEOUT):
             await self._dev.update()
-        return self.reading()
 
     def reading(self) -> LightReading:
         """The light as of the last update. The light reports a temperature of 0 in color
