@@ -123,6 +123,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 44a | Media: a sound feed | S | done (40b3ef0) |
 | 44b | PipeWire: an output on a screen | M | done (918b8a0): the check on the home waits for the owner |
 | 44c | The TV: the screen off while sound plays, and what plays | M | todo |
+| 45 | Tapo: the plug | L | done (1f4ad6a): the check on the home waits for the deploy |
 
 41 slices. L slices are expected to split when they are sized (`/slice` step 2), so the
 count will grow, as v2's did.
@@ -1594,3 +1595,28 @@ lossy encoding (AAC at 256 kb/s); TV speakers do not show it.
 - **Done when:** `media.tv.screen` turns the LG TV's screen off and on (a fake TV); the TV
   app shows the playing item for a sound stream (its tests); on the home, music plays on
   the TV with its screen off.
+
+### 45. Tapo: the plug
+- **Build:** the `tapo.plug` entity for a Tapo plug with an energy meter (the home's P110):
+  its switch, power, voltage, current, energy today and this month, overload, and as
+  detail its settings (LED, auto-off, overload protection, firmware auto-update, what it
+  does after a power cut) and its device facts (firmware, Wi-Fi, cloud). Operations: `set`,
+  `toggle`, `check_firmware`, `update_firmware` and `reboot` (both `confirm`), and the
+  queries `power_history` and `energy_history` (guests, agent). Guests see a plug and
+  change nothing. **The guard:** every plug is kept on unless the connection's setting
+  `switchable` lists its MAC (suggested by a broadcast that needs no login). A plug kept on
+  refuses, before any request, every change that can cut its power: off, auto-off on or
+  its minutes while it runs, overload protection on, auto-update on, a firmware install and
+  a restart, for an owner, the agent and automations alike. **The history:** each minute
+  the connection stores each answering plug's power (kept 30 days) and today's energy
+  (kept), in the collections `power` and `energy`; the queries average power into the
+  chart's points and sum days into months. `TapoDevice[S, R]` (a helper) holds what the
+  light and the plug share. The store key `lights` becomes `devices`, each with its
+  `kind`. The card and the detail draw the plug; a kept-on plug's controls that could cut
+  its power are disabled.
+- **Deploy on the home:** stop the hub, rename the tapo connection's stored key `lights`
+  to `devices` and add `"kind": "light"` to each entry, then `make deploy`. Without it the
+  connection forgets its known lights and finds them again at start.
+- **Done when:** its tests pass (`plugins/tapo/tests/test_plug.py`, the UI's
+  `PlugCard.test.tsx`, the cards e2e with the plug at each size and its detail); on the
+  home the P110 is a live `tapo.plug`, kept on, and the hub sends it no write.
