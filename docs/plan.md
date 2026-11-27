@@ -120,7 +120,7 @@ lines, **M** 300 to 800, **L** near the limit of one session and likely to split
 | 38c | The audit: as described | M | done (29d9565) |
 | 39a | Cutover: `shelter import-v2` | M | done (2a98bab) |
 | 39b | Cutover: the checklist, `deploy`, and the run on the home | S | done (8c2bfce): the checklist ran on the home on 2026-11-25 and every check passed |
-| 44a | Media: a sound feed | S | todo |
+| 44a | Media: a sound feed | S | done (40b3ef0) |
 | 44b | PipeWire: an output on a screen | M | todo |
 | 44c | The TV: the screen off while sound plays, and what plays | M | todo |
 
