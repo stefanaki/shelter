@@ -81,7 +81,8 @@ class ForecastState(State):
     alert: str
     hourly: list[WeatherHour]
 
-class Forecast(Entity[ForecastState]):            # type id: weather.forecast
+
+class Forecast(Entity[ForecastState]):  # type id: weather.forecast
     def __init__(self, local_id: str, name: str, poll: Callable[[], Awaitable[None]]) -> None:
         super().__init__(local_id, name=name, guests=True)
         self._poll = poll
