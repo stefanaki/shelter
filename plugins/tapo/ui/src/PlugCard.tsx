@@ -1,5 +1,5 @@
-// A Tapo plug: its power now and its switch, then today's and this month's energy, then the
-// line's voltage and current as the card grows.
+// A Tapo plug in two rows: its power, what it is doing and its switch; then, on a wide card,
+// today's and this month's energy and the line's voltage and current, side by side.
 import {
   formatNumber,
   Grid,
@@ -11,28 +11,22 @@ import {
   type CardSize,
   type Entity,
 } from "@shelter/sdk";
-import { useT } from "./i18n";
+import { useT, type MessageKey } from "./i18n";
 import { canSwitch, usePlug, type Plug } from "./plug";
 import type { PlugState } from "./types.gen";
 
-type Part = "energy" | "line";
-
-/** What a card of `size` has room for, below the power and the switch. */
-export function partsFor(size: CardSize): ReadonlySet<Part> {
-  if (size.h >= 4) return new Set(["energy", "line"]);
-  if (size.h >= 3 || size.w >= 4) return new Set(["energy"]);
-  return new Set();
+/** A card this wide has room for the readings beside one another. */
+export function showsReadings(size: CardSize): boolean {
+  return size.w >= 4;
 }
 
 export function PlugCard({ entity, size }: { entity: Entity; size: CardSize }) {
   const plug = usePlug(entity);
   if (!plug) return null;
-  const parts = partsFor(size);
   return (
     <Stack gap={3}>
       <PlugHeader plug={plug} />
-      {parts.has("energy") && <Energy v={plug.v} />}
-      {parts.has("line") && <Line v={plug.v} />}
+      {showsReadings(size) && <Readings v={plug.v} />}
     </Stack>
   );
 }
@@ -65,49 +59,27 @@ export function PlugHeader({ plug }: { plug: Plug }) {
   );
 }
 
-function Energy({ v }: { v: PlugState }) {
+function Readings({ v }: { v: PlugState }) {
   const t = useT();
   const locale = useLocale();
+  const readings: [MessageKey, number | null | undefined, string][] = [
+    ["plug.today", v.energy_today, "kWh"],
+    ["plug.month", v.energy_month, "kWh"],
+    ["plug.voltage", v.voltage, "V"],
+    ["plug.current", v.current, "A"],
+  ];
   return (
-    <Grid columns={2} gap={2}>
-      <Reading
-        label={t("plug.today")}
-        value={formatNumber(v.energy_today, locale, "kWh")}
-      />
-      <Reading
-        label={t("plug.month")}
-        value={formatNumber(v.energy_month, locale, "kWh")}
-      />
+    <Grid columns={4} gap={2}>
+      {readings.map(([label, value, unit]) => (
+        <Stack key={label} gap={0}>
+          <Text role="meta" truncate>
+            {t(label)}
+          </Text>
+          <Text role="body" truncate>
+            {formatNumber(value, locale, unit)}
+          </Text>
+        </Stack>
+      ))}
     </Grid>
-  );
-}
-
-function Line({ v }: { v: PlugState }) {
-  const t = useT();
-  const locale = useLocale();
-  return (
-    <Grid columns={2} gap={2}>
-      <Reading
-        label={t("plug.voltage")}
-        value={formatNumber(v.voltage, locale, "V")}
-      />
-      <Reading
-        label={t("plug.current")}
-        value={formatNumber(v.current, locale, "A")}
-      />
-    </Grid>
-  );
-}
-
-function Reading({ label, value }: { label: string; value: string }) {
-  return (
-    <Stack gap={0}>
-      <Text role="meta" truncate>
-        {label}
-      </Text>
-      <Text role="value" truncate>
-        {value}
-      </Text>
-    </Stack>
   );
 }

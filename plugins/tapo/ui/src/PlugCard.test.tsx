@@ -82,7 +82,7 @@ const setting = (name: string) => screen.getByRole("switch", { name });
 const button = (name: string) =>
   screen.getByRole("button", { name }) as HTMLButtonElement;
 
-test("the card shows the power, then the energy, then the line as it grows", () => {
+test("a wide card shows every reading in two rows; a narrow one the power", () => {
   const seen = (["min", "default", "max"] as const).map((size) => {
     const view = show({}, size);
     const found = {
@@ -95,10 +95,10 @@ test("the card shows the power, then the energy, then the line as it grows", () 
   });
   expect(seen).toEqual([
     { power: true, today: false, volts: false },
-    { power: true, today: true, volts: false },
+    { power: true, today: true, volts: true },
     { power: true, today: true, volts: true },
   ]);
-  expect(PLUG_UI.sizes).toEqual({ min: [2, 2], default: [4, 2], max: [4, 4] });
+  expect(PLUG_UI.sizes).toEqual({ min: [2, 2], default: [4, 2], max: [4, 2] });
 });
 
 test("a plug kept on says so and its switch cannot turn it off", () => {

@@ -346,7 +346,7 @@ export const PLUGIN_SIZED: SizedFixture[] = [
   ...sized(SCREEN, { min: [3, 2], default: [4, 2], max: [6, 3] }),
   ...sized(SPEAKERS, { min: [2, 2], default: [4, 2], max: [4, 3] }),
   ...sized(STRIP, { min: [2, 2], default: [4, 2], max: [4, 4] }),
-  ...sized(MACHINES, { min: [2, 2], default: [4, 2], max: [4, 4] }),
+  ...sized(MACHINES, { min: [2, 2], default: [4, 2], max: [4, 2] }),
   ...sized(FORECAST, { min: [2, 2], default: [4, 2], max: [4, 5] }),
   ...sized(BEDTIME, { min: [2, 2], default: [3, 2], max: [4, 3] }),
   ...sized(CAMERA, { min: [3, 2], default: [4, 3], max: [8, 6] }),

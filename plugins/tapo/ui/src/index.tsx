@@ -14,7 +14,8 @@ export default {
       detail: LightDetail,
     },
     "tapo.plug": {
-      sizes: { min: [2, 2], default: [4, 2], max: [4, 4] },
+      // Two rows hold everything: a taller card would only add space.
+      sizes: { min: [2, 2], default: [4, 2], max: [4, 2] },
       icon: () => PlugIcon,
       card: PlugCard,
       detail: PlugDetail,
