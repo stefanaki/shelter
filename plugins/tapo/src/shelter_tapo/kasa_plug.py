@@ -1,13 +1,14 @@
 """A Tapo plug through python-kasa: its switch, its energy meter and its settings."""
 
 import asyncio
+import calendar
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from kasa import Device, DeviceType, Module
 from kasa.smart.modules import Firmware
-from pydantic import BaseModel, JsonValue, ValidationError
+from pydantic import BaseModel, JsonValue, TypeAdapter, ValidationError
 from shelter_core import InvalidArguments, OperationFailed, Range
 
 from shelter_tapo.lan import DEVICE_TIMEOUT, device_name
@@ -16,6 +17,17 @@ from shelter_tapo.lan import DEVICE_TIMEOUT, device_name
 AUTO_OFF_MINUTES = Range(min=1, max=1440)
 
 type AfterPowerCut = Literal["on", "off", "last"]
+# The plug's history: mean power every 5 minutes or every hour; energy per day or per month.
+type PowerStep = Literal[5, 60]
+type EnergyStep = Literal[1440, 43200]
+POWER_POINTS = 144
+
+
+class _History(BaseModel):
+    data: list[int]
+
+
+_ANSWER = TypeAdapter(dict[str, _History])
 
 
 class _DefaultStates(BaseModel):
@@ -185,6 +197,32 @@ class KasaPlug:
 
     async def reboot(self) -> None:
         await self._dev.reboot()
+
+    @property
+    def clock(self) -> datetime:
+        """The plug's time and zone, as of the last update."""
+        return self._dev.time
+
+    async def power_data(self, start: int, end: int, minutes: PowerStep) -> list[int]:
+        """The mean watts of each `minutes` from `start` to `end` (epoch seconds); -1 where
+        the plug has none. At most POWER_POINTS per request."""
+        params = {"start_timestamp": start, "end_timestamp": end, "interval": minutes}
+        return await self._history("get_power_data", params)
+
+    async def energy_data(self, first: date, minutes: EnergyStep) -> list[int]:
+        """Wh per day of the quarter that starts on `first`, or per month of its year."""
+        # The plug reads these timestamps as its own wall clock written as UTC.
+        at = calendar.timegm(first.timetuple())
+        params = {"start_timestamp": at, "end_timestamp": at, "interval": minutes}
+        return await self._history("get_energy_data", params)
+
+    async def _history(self, method: str, params: dict[str, int]) -> list[int]:
+        async with asyncio.timeout(DEVICE_TIMEOUT):
+            answer: object = await self._dev.protocol.query({method: params})  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+        try:
+            return _ANSWER.validate_python(answer)[method].data
+        except (ValidationError, KeyError) as err:
+            raise OperationFailed(f"{self.name} sent an unreadable {method}: {err}") from err
 
     def _firmware(self) -> Firmware:
         firmware = self._dev.modules.get(Module.Firmware)

@@ -1,11 +1,11 @@
-"""The plug entity, `tapo.plug`: its switch, its energy meter, its settings and its history.
+"""The plug entity, `tapo.plug`: its switch, its energy meter, its settings, and the history
+the plug keeps.
 
 A plug is kept on unless the connection's settings list it as one that may switch off. A
 plug kept on refuses every change that can cut its power: off, auto-off, overload
 protection, firmware updates and a restart. A plug may run a home's machines.
 """
 
-from collections.abc import Callable
 from typing import Annotated
 
 from pydantic import Field
@@ -23,10 +23,12 @@ from shelter_core import (
 )
 
 from shelter_tapo.device import TapoDevice
-from shelter_tapo.history import EnergyHistory, EnergyRange, PowerRange
+from shelter_tapo.history import EnergyRange, PowerRange, energy_series, power_series
 from shelter_tapo.kasa_plug import AUTO_OFF_MINUTES, AfterPowerCut, KasaPlug
 
 ACTION_TIMEOUT = 20.0
+# 30 days of hourly power is five requests to the plug.
+HISTORY_TIMEOUT = 30.0
 # python-kasa waits up to 5 minutes for the download and the flash.
 FIRMWARE_TIMEOUT = 360.0
 
@@ -111,20 +113,10 @@ def plug_state(device: KasaPlug, kept_on: bool) -> PlugState:
 
 
 class Plug(TapoDevice[PlugState, KasaPlug]):
-    def __init__(
-        self,
-        local_id: str,
-        name: str,
-        *,
-        kept_on: bool,
-        history: EnergyHistory,
-        now: Callable[[], float],
-    ) -> None:
+    def __init__(self, local_id: str, name: str, *, kept_on: bool) -> None:
         # Guests see its readings; only an owner changes it.
         super().__init__(local_id, name, guests=True)
         self._kept_on = kept_on
-        self._history = history
-        self._now = now
 
     @property
     def kept_on(self) -> bool:
@@ -219,21 +211,26 @@ class Plug(TapoDevice[PlugState, KasaPlug]):
         # It answers again once it is back; until then its polls fail.
 
     @query(
-        "A plug's power over time, in watts: the mean of each point.",
+        "A plug's power over time, in watts: its mean every 5 minutes up to 24 h, every hour "
+        "for 7 and 30 days.",
         guests=True,
         agent=True,
+        timeout=HISTORY_TIMEOUT,
     )
     async def power_history(self, range: PowerRange = "24h") -> SeriesData:
-        return await self._history.power(self.local_id, self.name, range, self._now())
+        async with self._lock:
+            return await power_series(self._reachable(), range)
 
     @query(
         "The energy a plug used, in kWh: each day of the last 30 days, or each month of the "
         "last 12.",
         guests=True,
         agent=True,
+        timeout=HISTORY_TIMEOUT,
     )
     async def energy_history(self, range: EnergyRange = "30d") -> SeriesData:
-        return await self._history.energy(self.local_id, self.name, range, self._now())
+        async with self._lock:
+            return await energy_series(self._reachable(), range)
 
     def capture(self) -> Call:
         return Call(target=self.id, op="tapo.plug.set", args={"on": self.state.on})

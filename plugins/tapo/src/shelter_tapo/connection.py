@@ -7,19 +7,15 @@ job adopts it when it answers again, also at a new address after a DHCP change.
 
 State comes from polling. The L900 strip drops its session after a few idle seconds, so the
 first request after a pause takes about 1 s while python-kasa logs in again; the UI hides
-the delay optimistically. Each minute the plugs' power and energy go to their history.
+the delay optimistically.
 """
 
 import asyncio
-import time
 from collections.abc import Sequence
-from datetime import tzinfo
-from typing import ClassVar
 
 from kasa import Device
 from shelter_core import Connection, ConnectionHost, OperationFailed, describe_error
 
-from shelter_tapo.history import EnergyHistory
 from shelter_tapo.kasa_light import KasaLight
 from shelter_tapo.kasa_plug import KasaPlug
 from shelter_tapo.known import Kind, KnownDevice, load_known, save_known
@@ -38,14 +34,8 @@ from shelter_tapo.light import Light
 from shelter_tapo.plug import Plug
 from shelter_tapo.settings import TapoSettings
 
-RECORD_SECONDS = 60
-PRUNE_SECONDS = 3600
-
 
 class Tapo(Connection[TapoSettings]):
-    # The zone of the history's days; None is the system's.
-    tz: ClassVar[tzinfo | None] = None
-
     def __init__(self, host: ConnectionHost[TapoSettings]) -> None:
         super().__init__(host)
         self._lan = KasaLan(
@@ -55,15 +45,11 @@ class Tapo(Connection[TapoSettings]):
             self.log,
         )
         self._switchable = {bare_mac(mac) for mac in self.settings.switchable}
-        self._history = EnergyHistory(self.store, self.tz)
         self._known: dict[str, KnownDevice] = {}
         self._devices: dict[str, Light | Plug] = {}
         # The MACs of this account's devices that are neither lights nor plugs; discovery
         # skips them.
         self._ignored: set[str] = set()
-
-    def now(self) -> float:
-        return time.time()
 
     async def start(self) -> None:
         quiet_session_expiry()
@@ -86,8 +72,6 @@ class Tapo(Connection[TapoSettings]):
         await save_known(self.store, self._known)
         self.every(self.settings.poll_seconds, self.poll, now=False)
         self.every(self.settings.rediscover_seconds, self.rediscover, now=False)
-        self.every(RECORD_SECONDS, self.record_energy, now=False)
-        self.every(PRUNE_SECONDS, self.prune_energy, now=False)
 
     async def stop(self) -> None:
         devices = [entity.device.device for entity in self._devices.values() if entity.device]
@@ -98,13 +82,7 @@ class Tapo(Connection[TapoSettings]):
     def _entity(self, key: str, name: str, kind: Kind, mac: str) -> Light | Plug:
         if kind == "light":
             return Light(key, name)
-        return Plug(
-            key,
-            name,
-            kept_on=bare_mac(mac) not in self._switchable,
-            history=self._history,
-            now=self.now,
-        )
+        return Plug(key, name, kept_on=bare_mac(mac) not in self._switchable)
 
     async def _adopt_all(self, devices: Sequence[Device]) -> None:
         # By name, so new devices get their cards in the same order whichever answers first.
@@ -196,22 +174,6 @@ class Tapo(Connection[TapoSettings]):
         ]
         if failed:
             raise OperationFailed("; ".join(failed))
-
-    # -- the plugs' history --
-
-    async def record_energy(self) -> None:
-        """The power and today's energy of each plug that answered its last read."""
-        at = self.now()
-        for plug in self._plugs():
-            if plug.answering:
-                state = plug.state
-                await self._history.record(plug.local_id, at, state.power, state.energy_today)
-
-    async def prune_energy(self) -> None:
-        await self._history.prune(self.now())
-
-    def _plugs(self) -> list[Plug]:
-        return [entity for entity in self._devices.values() if isinstance(entity, Plug)]
 
 
 def _nothing_found(refused: Sequence[Refused]) -> str:

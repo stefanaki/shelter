@@ -1,107 +1,92 @@
-"""Each plug's energy history, which the hub keeps: its power each minute for 30 days, and
-the energy it used each day. A plug itself knows only today and this month."""
+"""A plug's history as the plug itself keeps it, read when a chart asks: its mean power every
+5 minutes or every hour, and the energy it used each day and each month. Nothing is stored
+in the hub."""
 
-from collections.abc import Sequence
-from datetime import date, datetime, time, tzinfo
+from datetime import date, datetime, time, timedelta, tzinfo
 from typing import Literal
 
-from pydantic import BaseModel
-from shelter_core import Series, SeriesData, Store
+from shelter_core import Series, SeriesData
 
-DAY = 86400
-POWER_KEPT = 30 * DAY
+from shelter_tapo.kasa_plug import POWER_POINTS, KasaPlug, PowerStep
+
+HOUR = 3600
+DAY = 24 * HOUR
 
 type PowerRange = Literal["1h", "6h", "24h", "7d", "30d"]
 type EnergyRange = Literal["30d", "12m"]
 
-# Each range's span, and the width of one point of the chart, in seconds.
-POWER_RANGES: dict[PowerRange, tuple[int, int]] = {
-    "1h": (3600, 60),
-    "6h": (6 * 3600, 300),
-    "24h": (DAY, 900),
-    "7d": (7 * DAY, 3600),
-    "30d": (30 * DAY, 6 * 3600),
+# Each range's span in seconds, and the minutes of one point.
+POWER_RANGES: dict[PowerRange, tuple[int, PowerStep]] = {
+    "1h": (HOUR, 5),
+    "6h": (6 * HOUR, 5),
+    "24h": (DAY, 5),
+    "7d": (7 * DAY, 60),
+    "30d": (30 * DAY, 60),
 }
+DAYS_SHOWN = 30
+MONTHS_SHOWN = 12
 
 
-class PowerSample(BaseModel):
-    at: float
-    watts: float
+async def power_series(plug: KasaPlug, period: PowerRange) -> SeriesData:
+    """The plug's mean power at each point of the period; None where it has none. The plug
+    answers at most POWER_POINTS points at a time."""
+    span, minutes = POWER_RANGES[period]
+    step = minutes * 60
+    # Up to the current point, on the points' bounds: the plug refuses a request shorter
+    # than one point.
+    last = (int(plug.clock.timestamp()) // step + 1) * step
+    times: list[float] = []
+    values: list[float | None] = []
+    for start in range(last - span, last, POWER_POINTS * step):
+        end = min(start + POWER_POINTS * step, last)
+        watts = await plug.power_data(start, end, minutes)
+        times.extend(float(start + i * step) for i in range(len(watts)))
+        values.extend(None if w < 0 else float(w) for w in watts)
+    return SeriesData(unit="W", times=times, series=[Series(name=plug.name, values=values)])
 
 
-class DayEnergy(BaseModel):
-    day: date
-    kwh: float
+async def energy_series(plug: KasaPlug, period: EnergyRange) -> SeriesData:
+    """The kWh the plug used each of the last 30 days, or each of the last 12 months."""
+    clock = plug.clock
+    today = clock.date()
+    zone = clock.tzinfo
+    if period == "30d":
+        days = [today - timedelta(days=back) for back in range(DAYS_SHOWN - 1, -1, -1)]
+        wh = await _per_day(plug, days)
+        starts = days
+    else:
+        starts = [_months_before(today, back) for back in range(MONTHS_SHOWN - 1, -1, -1)]
+        wh = await _per_month(plug, starts)
+    return SeriesData(
+        unit="kWh",
+        times=[_midnight(start, zone) for start in starts],
+        series=[Series(name=plug.name, values=[w / 1000 for w in wh])],
+    )
 
 
-class EnergyHistory:
-    """Records by plug: a record's group is the plug's local id. Days are the hub's, in `tz`
-    (None: the system's zone)."""
+async def _per_day(plug: KasaPlug, days: list[date]) -> list[int]:
+    """The plug answers a whole quarter of days at a time."""
+    quarters: dict[date, list[int]] = {}
+    for quarter in dict.fromkeys(_quarter_of(day) for day in days):
+        quarters[quarter] = await plug.energy_data(quarter, 1440)
+    return [_at(quarters[_quarter_of(day)], (day - _quarter_of(day)).days) for day in days]
 
-    def __init__(self, store: Store, tz: tzinfo | None) -> None:
-        self._power = store.collection("power", PowerSample)
-        self._energy = store.collection("energy", DayEnergy)
-        self._tz = tz
 
-    async def record(
-        self, plug: str, at: float, power: float | None, energy_today: float | None
-    ) -> None:
-        if power is not None:
-            sample = PowerSample(at=at, watts=power)
-            await self._power.put(f"{plug}@{at:.0f}", sample, group=plug, at=at)
-        if energy_today is not None:
-            day = self._day(at)
-            await self._energy.put(
-                f"{plug}:{day.isoformat()}",
-                DayEnergy(day=day, kwh=energy_today),
-                group=plug,
-                at=self._midnight(day),
-            )
+async def _per_month(plug: KasaPlug, months: list[date]) -> list[int]:
+    """The plug answers a whole year of months at a time."""
+    years: dict[int, list[int]] = {}
+    for year in dict.fromkeys(month.year for month in months):
+        years[year] = await plug.energy_data(date(year, 1, 1), 43200)
+    return [_at(years[month.year], month.month - 1) for month in months]
 
-    async def prune(self, now: float) -> None:
-        await self._power.delete(before=now - POWER_KEPT)
 
-    async def power(self, plug: str, name: str, period: PowerRange, now: float) -> SeriesData:
-        """The plug's mean power in each point of the period; None where nothing was
-        recorded."""
-        span, width = POWER_RANGES[period]
-        first = (now - span) // width * width
-        samples = await self._power.list(group=plug, since=first)
-        times = [first + i * width for i in range(int((now - first) // width) + 1)]
-        sums = [0.0] * len(times)
-        counts = [0] * len(times)
-        for sample in samples:
-            point = int((sample.at - first) // width)
-            if 0 <= point < len(times):
-                sums[point] += sample.watts
-                counts[point] += 1
-        values = [s / c if c else None for s, c in zip(sums, counts, strict=True)]
-        return SeriesData(unit="W", times=times, series=[Series(name=name, values=values)])
+def _at(values: list[int], index: int) -> int:
+    """0 past the end of the plug's answer: a day it has not reached yet."""
+    return values[index] if index < len(values) else 0
 
-    async def energy(self, plug: str, name: str, period: EnergyRange, now: float) -> SeriesData:
-        """The energy the plug used each day of the last 30, or each month of the last 12."""
-        today = self._day(now)
-        if period == "30d":
-            starts = [date.fromordinal(today.toordinal() - back) for back in range(29, -1, -1)]
-            days = await self._days(plug, starts[0])
-            by_start = {d.day: d.kwh for d in days}
-            values = [by_start.get(start) for start in starts]
-        else:
-            starts = [_months_before(today, back) for back in range(11, -1, -1)]
-            days = await self._days(plug, starts[0])
-            values = [_sum_of_month(days, start) for start in starts]
-        times = [self._midnight(start) for start in starts]
-        return SeriesData(unit="kWh", times=times, series=[Series(name=name, values=values)])
 
-    async def _days(self, plug: str, first: date) -> Sequence[DayEnergy]:
-        return await self._energy.list(group=plug, since=self._midnight(first))
-
-    def _day(self, at: float) -> date:
-        return datetime.fromtimestamp(at, self._tz).date()
-
-    def _midnight(self, day: date) -> float:
-        # Naive when tz is None, which `timestamp` reads as the system's zone.
-        return datetime.combine(day, time(), tzinfo=self._tz).timestamp()
+def _quarter_of(day: date) -> date:
+    return date(day.year, (day.month - 1) // 3 * 3 + 1, 1)
 
 
 def _months_before(day: date, months: int) -> date:
@@ -110,6 +95,5 @@ def _months_before(day: date, months: int) -> date:
     return date(index // 12, index % 12 + 1, 1)
 
 
-def _sum_of_month(days: Sequence[DayEnergy], start: date) -> float | None:
-    month = [d.kwh for d in days if (d.day.year, d.day.month) == (start.year, start.month)]
-    return sum(month) if month else None
+def _midnight(day: date, zone: tzinfo | None) -> float:
+    return datetime.combine(day, time(), tzinfo=zone).timestamp()

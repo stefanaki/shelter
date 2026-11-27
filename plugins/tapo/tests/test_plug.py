@@ -1,8 +1,9 @@
 """The plug, `tapo.plug`, in a real hub against a double of python-kasa: its readings, the
 guard that keeps a plug on, its settings, its firmware and its energy history."""
 
+import calendar
 from collections.abc import Mapping
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 import pytest
 from pydantic import JsonValue
@@ -19,12 +20,10 @@ from shelter_core import (
 from shelter_core.forms import Suggestion, SuggestRequest
 from shelter_tapo import PLUGIN
 from shelter_tapo.plug import Plug, PlugConfig, PlugInfo, PlugState
-from tapo_home import ACCOUNT, GUEST, OWNER, Home, Socket, restarted, started, status
+from tapo_home import ACCOUNT, ATHENS, GUEST, OWNER, Home, Socket, restarted, started, status
 
 PLUG = "tapo.p110_000003"
 SWITCHABLE: dict[str, JsonValue] = {**ACCOUNT, "switchable": ["00-00-00-00-00-03"]}
-# 2026-11-28 12:00 UTC, the clock of the history tests.
-NOON = datetime(2026, 11, 28, 12, tzinfo=UTC).timestamp()
 DAY = 86400
 
 
@@ -311,91 +310,87 @@ class TestCapture:
 
 
 class TestHistory:
-    async def record_at(self, home: Home, at: float, power: float, today: float) -> None:
-        home.plug.power, home.plug.energy_today = power, today
-        home.now = at
-        connection = home.connection()
-        await connection.poll()
-        await connection.record_energy()
+    """The plug keeps its history; the hub asks it when a chart opens and stores nothing."""
 
-    async def test_power_is_the_mean_of_each_point(
-        self, hub: Hub, home: Home, plug: Socket
+    async def test_power_comes_from_the_plug_every_5_minutes_up_to_its_current_point(
+        self, hub: Hub, plug: Socket
     ) -> None:
-        home.now = NOON
+        # The plug's clock is 12:02; its current 5 minutes started at 12:00.
+        noon = datetime(2026, 11, 28, 12, tzinfo=ATHENS).timestamp()
+        plug.every_5_minutes = {int(noon): 180, int(noon) - 300: 170, int(noon) - DAY + 300: 90}
         await started(hub)
-        # Two samples in the 5-minute point at 11:00, one at 11:30, none in between.
-        await self.record_at(home, NOON - 3600, 100.0, 1.0)
-        await self.record_at(home, NOON - 3600 + 60, 200.0, 1.0)
-        await self.record_at(home, NOON - 1800, 50.0, 1.0)
-        home.now = NOON
 
-        data = await call(hub, "tapo.plug.power_history", {"range": "6h"})
+        data = await call(hub, "tapo.plug.power_history", {"range": "24h"})
 
         assert isinstance(data, SeriesData)
-        assert (data.unit, len(data.times), data.times[0]) == ("W", 73, NOON - 6 * 3600)
-        (series,) = data.series
-        assert series.name == "Machines"
-        assert series.values[60] == 150.0
-        assert series.values[61] is None
-        assert series.values[66] == 50.0
-
-    async def test_energy_is_the_last_reading_of_each_day_and_the_sum_of_each_month(
-        self, hub: Hub, home: Home, plug: Socket
-    ) -> None:
-        home.now = NOON
-        await started(hub)
-        await self.record_at(home, NOON - 2 * DAY, 2.0, 1.5)
-        await self.record_at(home, NOON - 2 * DAY + 3600, 2.0, 2.5)  # the same day, later
-        await self.record_at(home, NOON - DAY, 2.0, 4.0)
-        await self.record_at(home, NOON - 30 * DAY, 2.0, 9.0)  # 2026-10-29
-        await self.record_at(home, NOON, 2.0, 0.5)
-
-        days = await call(hub, "tapo.plug.energy_history", {"range": "30d"})
-        months = await call(hub, "tapo.plug.energy_history", {"range": "12m"})
-
-        assert isinstance(days, SeriesData)
-        assert isinstance(months, SeriesData)
-        midnight = datetime(2026, 11, 28, tzinfo=UTC).timestamp()
-        assert (days.unit, len(days.times), days.times[-1]) == ("kWh", 30, midnight)
-        assert days.series[0].values[-3:] == [2.5, 4.0, 0.5]
-        assert days.series[0].values[0] is None  # 2026-10-30
-        assert months.times[-2:] == [
-            datetime(2026, 10, 1, tzinfo=UTC).timestamp(),
-            datetime(2026, 11, 1, tzinfo=UTC).timestamp(),
+        assert (data.unit, len(data.times)) == ("W", 288)
+        assert (data.times[0], data.times[-1]) == (noon - DAY + 300, noon)
+        assert data.series[0].values[0] == 90.0
+        assert data.series[0].values[-2:] == [170.0, 180.0]
+        assert data.series[0].values[1] is None
+        # Two requests of the plug's 144 points.
+        first, half = int(noon) - DAY + 300, 144 * 300
+        asked = [args for name, args in plug.requests if name == "get_power_data"]
+        assert [(a["start_timestamp"], a["end_timestamp"]) for a in asked] == [
+            (first, first + half),
+            (first + half, first + 2 * half),
         ]
-        assert months.series == [Series(name="Machines", values=[None] * 10 + [9.0, 7.0])]
 
-    async def test_power_older_than_30_days_goes_and_the_days_stay(
-        self, hub: Hub, home: Home, plug: Socket
+    async def test_30_days_of_power_are_hourly_in_five_requests(
+        self, hub: Hub, plug: Socket
     ) -> None:
-        home.now = NOON
+        noon = int(datetime(2026, 11, 28, 12, tzinfo=ATHENS).timestamp())
+        plug.every_hour = {noon: 175}
         await started(hub)
-        await self.record_at(home, NOON - 31 * DAY, 300.0, 3.0)
-        home.now = NOON
 
-        await home.connection().prune_energy()
+        data = await call(hub, "tapo.plug.power_history", {"range": "30d"})
 
-        power = await call(hub, "tapo.plug.power_history", {"range": "30d"})
-        months = await call(hub, "tapo.plug.energy_history", {"range": "12m"})
-        assert isinstance(power, SeriesData)
-        assert isinstance(months, SeriesData)
-        assert all(v is None for v in power.series[0].values)
-        assert months.series[0].values[-2] == 3.0
+        assert isinstance(data, SeriesData)
+        assert (len(data.times), data.times[-1], data.series[0].values[-1]) == (720, noon, 175.0)
+        assert sum(1 for name, _ in plug.requests if name == "get_power_data") == 5
 
-    async def test_a_plug_that_does_not_answer_records_nothing(
+    async def test_energy_per_day_spans_two_quarters_in_the_plug_s_zone(
+        self, hub: Hub, plug: Socket
+    ) -> None:
+        plug.clock = datetime(2026, 10, 10, 9, tzinfo=ATHENS)
+        plug.days = {date(2026, 9, 11): 2500, date(2026, 10, 10): 1200}
+        await started(hub)
+
+        data = await call(hub, "tapo.plug.energy_history", {"range": "30d"})
+
+        assert isinstance(data, SeriesData)
+        assert data.unit == "kWh"
+        assert data.times[0] == datetime(2026, 9, 11, tzinfo=ATHENS).timestamp()
+        assert data.times[-1] == datetime(2026, 10, 10, tzinfo=ATHENS).timestamp()
+        values = data.series[0].values
+        assert (len(values), values[0], values[-1], values[1]) == (30, 2.5, 1.2, 0.0)
+        asked = [a["start_timestamp"] for name, a in plug.requests if name == "get_energy_data"]
+        assert asked == [
+            calendar.timegm(date(2026, 7, 1).timetuple()),
+            calendar.timegm(date(2026, 10, 1).timetuple()),
+        ]
+
+    async def test_energy_per_month_spans_two_years(self, hub: Hub, plug: Socket) -> None:
+        plug.months = {(2025, 12): 40000, (2026, 11): 61800}
+        await started(hub)
+
+        data = await call(hub, "tapo.plug.energy_history", {"range": "12m"})
+
+        assert isinstance(data, SeriesData)
+        assert data.times[0] == datetime(2025, 12, 1, tzinfo=ATHENS).timestamp()
+        kwh: list[float | None] = [40.0, *[0.0] * 10, 61.8]
+        assert data.series == [Series(name="Machines", values=kwh)]
+
+    async def test_a_plug_that_does_not_answer_has_no_history(
         self, hub: Hub, home: Home, plug: Socket
     ) -> None:
-        home.now = NOON
         await started(hub)
         plug.answers = False
         with pytest.raises(Exception, match="unreachable"):
             await home.connection().poll()
 
-        await home.connection().record_energy()
-
-        data = await call(hub, "tapo.plug.power_history", {"range": "1h"})
-        assert isinstance(data, SeriesData)
-        assert all(v is None for v in data.series[0].values)
+        with pytest.raises(Exception, match=r"Machines is offline|unreachable"):
+            await call(hub, "tapo.plug.power_history", {"range": "1h"})
 
 
 async def test_the_settings_suggest_the_plugs_on_the_lan(home: Home, plug: Socket) -> None:

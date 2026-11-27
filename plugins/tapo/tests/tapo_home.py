@@ -5,7 +5,8 @@ import asyncio
 import dataclasses
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from kasa import AuthenticationError, Credentials, DeviceType, Module
 from kasa.discover import DiscoveredRaw
@@ -21,6 +22,7 @@ from shelter_core import (
 )
 from shelter_tapo import PLUGIN
 from shelter_tapo.connection import Tapo
+from shelter_tapo.kasa_plug import POWER_POINTS
 from shelter_tapo.settings import TapoSettings
 
 WAIT = 5.0
@@ -68,7 +70,8 @@ class Lamp:
     disconnects: int = 0
 
     def changes(self) -> list[Request]:
-        return [r for r in self.requests if r[0] != "update"]
+        """Every request but the reads."""
+        return [r for r in self.requests if r[0] != "update" and not r[0].startswith("get_")]
 
 
 class FakeLightModule:
@@ -147,6 +150,9 @@ class FakeColorTemperature:
     valid_temperature_range: ColorTempRange
 
 
+ATHENS = ZoneInfo("Europe/Athens")
+
+
 @dataclass
 class Socket(Lamp):
     """A plug: its meter and its settings besides the switch. `offered`: the firmware that
@@ -172,6 +178,13 @@ class Socket(Lamp):
     offered: str = "1.4.0"
     checked: bool = False
     cloud: bool = True
+    clock: datetime = datetime(2026, 11, 28, 12, 2, tzinfo=ATHENS)
+    # The history the plug keeps: watts by the start of each 5 minutes and of each hour,
+    # Wh by day and by (year, month).
+    every_5_minutes: dict[int, int] = field(default_factory=dict[int, int])
+    every_hour: dict[int, int] = field(default_factory=dict[int, int])
+    days: dict[date, int] = field(default_factory=dict[date, int])
+    months: dict[tuple[int, int], int] = field(default_factory=dict[tuple[int, int], int])
     default_states: dict[str, object] = field(
         default_factory=lambda: {"type": "custom", "state": {"on": True}}
     )
@@ -302,6 +315,46 @@ class FakeFirmware:
         self._socket.auto_update = enabled
 
 
+class FakeProtocol:
+    """The plug's history requests, as the P110 answers them: at most 144 points from the
+    start, and a refusal of a window shorter than one point. Energy timestamps are the
+    plug's wall clock written as UTC."""
+
+    def __init__(self, device: "FakeDevice", socket: Socket) -> None:
+        self._device = device
+        self._socket = socket
+
+    async def query(self, request: dict[str, dict[str, int]]) -> dict[str, object]:
+        ((method, params),) = request.items()
+        self._device.request(method, **params)
+        start, end, minutes = (
+            params["start_timestamp"],
+            params["end_timestamp"],
+            params["interval"],
+        )
+        if method == "get_power_data":
+            step = minutes * 60
+            if end - start < step:
+                raise RuntimeError("INTERNAL_UNKNOWN_ERROR(-100000)")
+            known = self._socket.every_5_minutes if minutes == 5 else self._socket.every_hour
+            count = min(POWER_POINTS, -(-(end - start) // step))
+            data = [known.get(start + i * step, -1) for i in range(count)]
+        else:
+            first = datetime.fromtimestamp(start, UTC).date()
+            if minutes == 1440:
+                length = (_next_quarter(first) - first).days
+                days = (first + timedelta(days=i) for i in range(length))
+                data = [self._socket.days.get(day, 0) for day in days]
+            else:
+                data = [self._socket.months.get((first.year, m), 0) for m in range(1, 13)]
+        return {method: {"data": data, "start_timestamp": start, "interval": minutes}}
+
+
+def _next_quarter(first: date) -> date:
+    month = first.month + 3
+    return date(first.year + (month > 12), (month - 1) % 12 + 1, 1)
+
+
 @dataclass(frozen=True, slots=True)
 class FakeCloud:
     is_connected: bool
@@ -346,6 +399,7 @@ class FakeDevice:
             self.modules[Module.Firmware] = FakeFirmware(self, lamp)
             self.modules[Module.Cloud] = FakeCloud(lamp.cloud)
             self.features["power_protection_threshold"] = FakeThreshold(0, lamp.max_power)
+            self.protocol = FakeProtocol(self, lamp)
 
     def request(self, name: str, **args: object) -> None:
         lamp = self.lamp
@@ -397,6 +451,11 @@ class FakeDevice:
         return self.lamp.on_since if isinstance(self.lamp, Socket) else None
 
     @property
+    def time(self) -> datetime:
+        lamp = self.lamp
+        return lamp.clock if isinstance(lamp, Socket) else datetime.now(UTC)
+
+    @property
     def rssi(self) -> int:
         return -32
 
@@ -415,7 +474,7 @@ class Home:
     """The LAN: an L530 bulb and an L900 strip; `plug`, a P110, joins it when a test adds it
     to `lamps`. `missed`: hosts broadcast discovery misses. `connections`: every Tapo
     connection made, to run its jobs. `job_seconds`: when set, the interval of every
-    connection's jobs. `now`: when set, the connections' clock."""
+    connection's jobs."""
 
     def __init__(self) -> None:
         self.bulb = Lamp("L530", "00:00:00:00:00:01", "192.0.2.10", "Bulb", ("Party", "Relax"))
@@ -432,7 +491,6 @@ class Home:
         self.missed: set[str] = set()
         self.connections: list[Tapo] = []
         self.job_seconds: float | None = None
-        self.now: float | None = None
 
     async def discover(
         self,
@@ -475,10 +533,6 @@ def recording(home: Home) -> Plugin:
         ) -> None:
             super().every(home.job_seconds or seconds, job, now=now)
 
-        def now(self) -> float:
-            return super().now() if home.now is None else home.now
-
-    Recorded.tz = UTC
     return dataclasses.replace(PLUGIN, connection=Recorded)
 
 
