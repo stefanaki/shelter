@@ -2,7 +2,13 @@
 // entities (opens the detail), scenes (runs them) and "Ask…" (starts a chat, for an owner while
 // an agent connection runs). Guests get the pages, entities and scenes they see. On the phone it
 // fills the screen.
-import { IconButton, operations, stateOf, type Entity } from "@shelter/sdk";
+import {
+  IconButton,
+  operations,
+  ScrollRegion,
+  stateOf,
+  type Entity,
+} from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import {
   Command,
@@ -131,6 +137,7 @@ export function CommandPalette({ nav }: { nav: Nav }) {
     ...nav.main.filter((n) => n.id !== "chat"),
     ...nav.pages,
     ...(nav.settings ? [nav.settings] : []),
+    ...(nav.system ? [nav.system] : []),
   ];
   const chat = nav.main.find((n) => n.id === "chat");
   const question = query.trim();
@@ -166,67 +173,71 @@ export function CommandPalette({ nav }: { nav: Nav }) {
               </Button>
             </DialogClose>
           </div>
-          <CommandList className="max-h-none flex-1 overscroll-contain pb-2 md:max-h-[min(60vh,28rem)]">
-            <CommandEmpty>{t("palette.none")}</CommandEmpty>
-            <CommandGroup heading={t("palette.pages")}>
-              {destinations.map((d) => (
-                <CommandItem
-                  key={d.id}
-                  value={`page ${d.label}`}
-                  onSelect={() => done(() => (location.hash = d.href))}
-                >
-                  <NavIcon icon={d.icon} />
-                  {d.label}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-            {devices.length > 0 && (
-              <CommandGroup heading={t("palette.entities")}>
-                {devices.map((e) => (
+          {/* The theme's scrollbar, not the browser's: the region scrolls, the list does not.
+              From `md` the viewport holds the height cap, since the dialog sizes to its content. */}
+          <ScrollRegion className="flex-1 md:flex-none md:**:data-[slot=scroll-area-viewport]:max-h-[min(60vh,28rem)]">
+            <CommandList className="max-h-none overflow-visible pb-2">
+              <CommandEmpty>{t("palette.none")}</CommandEmpty>
+              <CommandGroup heading={t("palette.pages")}>
+                {destinations.map((d) => (
                   <CommandItem
-                    key={e.id}
-                    value={`entity ${e.name} ${e.id}`}
-                    onSelect={() => done(() => openDetail(e.id))}
+                    key={d.id}
+                    value={`page ${d.label}`}
+                    onSelect={() => done(() => (location.hash = d.href))}
                   >
-                    <EntityIcon entity={e} modules={modules} />
-                    {e.name}
+                    <NavIcon icon={d.icon} />
+                    {d.label}
                   </CommandItem>
                 ))}
               </CommandGroup>
-            )}
-            {scenes.length > 0 && (
-              <CommandGroup heading={t("palette.scenes")}>
-                {scenes.map((e) => (
+              {devices.length > 0 && (
+                <CommandGroup heading={t("palette.entities")}>
+                  {devices.map((e) => (
+                    <CommandItem
+                      key={e.id}
+                      value={`entity ${e.name} ${e.id}`}
+                      onSelect={() => done(() => openDetail(e.id))}
+                    >
+                      <EntityIcon entity={e} modules={modules} />
+                      {e.name}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )}
+              {scenes.length > 0 && (
+                <CommandGroup heading={t("palette.scenes")}>
+                  {scenes.map((e) => (
+                    <CommandItem
+                      key={e.id}
+                      value={`scene ${e.name}`}
+                      onSelect={() => done(() => runScene(e))}
+                    >
+                      <PlayIcon aria-hidden />
+                      {e.name}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )}
+              {chat && (
+                <CommandGroup heading={chat.label}>
                   <CommandItem
-                    key={e.id}
-                    value={`scene ${e.name}`}
-                    onSelect={() => done(() => runScene(e))}
+                    value={`ask ${query}`}
+                    onSelect={() =>
+                      done(() => {
+                        location.hash = chat.href;
+                        if (question) useAgent.getState().send(question);
+                      })
+                    }
                   >
-                    <PlayIcon aria-hidden />
-                    {e.name}
+                    <ChatCircleIcon aria-hidden />
+                    {question
+                      ? t("palette.askAbout", { query: question })
+                      : t("palette.ask")}
                   </CommandItem>
-                ))}
-              </CommandGroup>
-            )}
-            {chat && (
-              <CommandGroup heading={chat.label}>
-                <CommandItem
-                  value={`ask ${query}`}
-                  onSelect={() =>
-                    done(() => {
-                      location.hash = chat.href;
-                      if (question) useAgent.getState().send(question);
-                    })
-                  }
-                >
-                  <ChatCircleIcon aria-hidden />
-                  {question
-                    ? t("palette.askAbout", { query: question })
-                    : t("palette.ask")}
-                </CommandItem>
-              </CommandGroup>
-            )}
-          </CommandList>
+                </CommandGroup>
+              )}
+            </CommandList>
+          </ScrollRegion>
         </Command>
       </DialogContent>
     </Dialog>

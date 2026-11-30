@@ -76,3 +76,28 @@ test("the command palette finds an entity", async ({ page }, info) => {
   await expect(page.getByRole("option", { name: "Desk lamp" })).toBeVisible();
   await checkScreen(page, "palette");
 });
+
+test("the command palette scrolls with the theme's scrollbar", async ({
+  page,
+}, info) => {
+  test.skip(
+    info.project.name.startsWith("phone"),
+    "the phone's palette fills the screen, and the list fits it",
+  );
+  await openShell(page, "/#/");
+  await expect(page.locator('[data-card="fixture.desk"]')).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+k");
+  const dialog = page.getByRole("dialog");
+  const viewport = dialog.locator("[data-slot=scroll-area-viewport]");
+  const list = dialog.locator("[cmdk-list]");
+  const overflow = (l: typeof list) =>
+    l.evaluate((el) => el.scrollHeight - el.clientHeight);
+  await expect.poll(() => overflow(viewport)).toBeGreaterThan(0);
+  expect(await overflow(list)).toBeLessThanOrEqual(0);
+
+  await page.keyboard.press("End");
+
+  await expect(dialog.getByRole("option").last()).toBeInViewport();
+  await viewport.hover();
+  await checkScreen(page, "palette-scrolled");
+});

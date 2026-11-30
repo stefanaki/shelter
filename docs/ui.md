@@ -31,7 +31,7 @@ router, the screen channel, the media and stream hooks, i18n).
 | U1 | **shadcn/ui is the design system.** Its token names, its components (on Radix) and its registry. A component comes from the registry before anyone writes one. |
 | U2 | **One look, in the system's scheme.** shadcn tuned: a surface ramp, one "on" colour, tinted borders. Dark, and light where the system is light. No theme switch, setting, build flag or per-look branch. |
 | U3 | **Tailwind CSS 4**, configured in CSS (§4). Tokens are whole colours in the registry's form; opacity modifiers mix them. |
-| U4 | **Styling lives in the SDK, the shell and plugin UIs.** No CSS files apart from the theme (`packages/ui/src/theme.css`, custom properties only, with the light scheme's media query), the preset (`packages/ui/src/tailwind.css`), the Tailwind entry, the dashboard grid's sheet (§4), the plugin and interface UIs' own sheets (`plugins/*/ui/src/`, `packages/<i>/src/`, U5) and the TV app's own sheet (§8.4). No hex, px or arbitrary values (`[13px]`) outside registry components; the TV app's sheet is plain CSS for the TV alone, outside these rules. The SDK, the shell and plugin UIs set `style` only for values that come from data (a size, a position, an opacity, a colour), including custom properties that carry data for the theme to read (a card's `--tone`, U19). `apps/web/scripts/check-styling.ts` (in `make check`) refuses any other stylesheet in the repository, a declaration in the theme that is not a custom property, and in a plugin sheet a selector that does not start with its own class (`<plugin>-…` in a plain sheet), a hex or px value, or an at-rule but media, supports, container and keyframes. |
+| U4 | **Styling lives in the SDK, the shell and plugin UIs.** No CSS files apart from the theme (`packages/ui/src/theme.css`, custom properties only, with the light scheme's media query), the preset (`packages/ui/src/tailwind.css`), the Tailwind entry, the dashboard grid's and the system map's sheets (§4), the plugin and interface UIs' own sheets (`plugins/*/ui/src/`, `packages/<i>/src/`, U5) and the TV app's own sheet (§8.4). No hex, px or arbitrary values (`[13px]`) outside registry components; the TV app's sheet is plain CSS for the TV alone, outside these rules. The SDK, the shell and plugin UIs set `style` only for values that come from data (a size, a position, an opacity, a colour), including custom properties that carry data for the theme to read (a card's `--tone`, U19). `apps/web/scripts/check-styling.ts` (in `make check`) refuses any other stylesheet in the repository, a declaration in the theme that is not a custom property, and in a plugin sheet a selector that does not start with its own class (`<plugin>-…` in a plain sheet), a hex or px value, or an at-rule but media, supports, container and keyframes. |
 | U5 | **A plugin styles its own components with the shell's tokens.** A plugin UI composes SDK components and layout primitives through their props, and gives a one-off look of its own (a headline row) Tailwind classes on the theme's tokens, or a CSS file of its own (`*.module.css` for scoped classes). It never restyles an SDK component's insides. Each selector of a plugin sheet starts with a class of its own: a plain sheet is global and outside Tailwind's layers, so it beats every utility. A look several plugins share goes into the SDK. |
 | U6 | **The shell owns the card frame.** Name, icon, status, the expand button and the edit handles are the shell's. A plugin draws the card's body and its detail view. |
 | U7 | **Composable dashboard on pointer devices.** A grid of entity cards that a person places and resizes, one layout per breakpoint, stored in the device's `localStorage`. |
@@ -77,8 +77,10 @@ registry's form (`--background: rgb(9 9 11)`); an opacity modifier mixes one wit
 - **Build.** The shell builds with Tailwind 4 through `@tailwindcss/vite` (U3), with no
   JavaScript config; its build makes the SDK's classes too. One entry,
   `apps/web/src/styles/app.css`, serves the shell: it imports Tailwind, then the preset.
-  `apps/web/src/dashboard/grid.css` is the one sheet besides the theme, the preset and the
-  entry: it restyles react-grid-layout's own class names, which no Tailwind class reaches, and loads after the library's sheet so that its rules win.
+  `apps/web/src/dashboard/grid.css` and `apps/web/src/system/flow.css` are the sheets
+  besides the theme, the preset and the entry: they restyle react-grid-layout's and React
+  Flow's own class names and variables, which no Tailwind class reaches, and load after the
+  library's sheet so that their rules win.
 - `@shelter/sdk/tailwind.css` is the preset. Its `@theme inline` maps every colour to its
   token and **drops** Tailwind's colour palette, so `bg-red-500` does not exist. Spacing,
   type sizes and shadows are Tailwind's scales; the radii derive from `radius`; nothing else
@@ -667,6 +669,32 @@ desktop / tablet (md and up)                 phone
   act on the `<video>` at once; its reports tell the hub.
 - **A start the browser blocks.** A browser that will not start sound without a tap (an
   iPhone) holds the film paused under a large play button; the hub hears it is paused.
+
+### 8.7 The system map
+
+`#/system`, for owners: what runs on the hub, as a graph (React Flow). A guest gets the
+not-found state. The command palette lists it, and the Settings header has an `IconButton`
+to it; it is no rail item or tab.
+
+- **What it draws.** The hub, its plugins, each plugin's connections, and each connection's
+  entities in groups by kind: TVs, players, libraries, sources, audio outputs, and the
+  rest. The kind is the media interface an entity implements (`media.tv` before
+  `media.player`). It reads only what the shell already has: the connections and entities
+  of the sync, and the plugins' names from `connections.plugins`. So it changes as they do.
+- **Layout.** Left to right in lanes, laid out by dagre (`apps/web/src/system/graph.ts`):
+  hub, plugins, connections, groups, entities. Nodes are not dragged; the places follow the
+  graph. The view fills the main column and pans and zooms; zoom in, zoom out and fit are
+  `IconButton`s at the bottom left. A phone shows the middle at a size it can read.
+- **Nodes.** One look: an icon, the name, a line of detail, and a status dot in the theme's
+  colours: `success` ok, `info` starting or restored, `warning` degraded or an entity
+  offline in a group, `destructive` an error, `offline` stopped or offline. A plugin takes
+  its least healthy connection's.
+- **Groups.** A group is one node, "Players: n", until a click opens it; its entities then
+  hang off it. The map redraws when an entity comes, goes, is renamed or changes its
+  status, not on each state.
+- **A click.** An entity opens its detail (§8.3). The hub, a plugin or a connection shows
+  its facts in a panel at the top right; a connection's has a button to the Connections
+  tab. A click on the background closes it.
 
 ## 9. Chat
 

@@ -13,6 +13,8 @@ test("routes round-trip through the hash", () => {
     tab: "pairing",
   });
   expect(parseRoute(href({ name: "chat" }))).toEqual({ name: "chat" });
+  expect(parseRoute(href({ name: "system" }))).toEqual({ name: "system" });
+  expect(parseRoute("#/system/more")).toEqual({ name: "missing" });
   expect(parseRoute(href({ name: "chat", conversation: "a/b" }))).toEqual({
     name: "chat",
     conversation: "a/b",

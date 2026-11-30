@@ -1,6 +1,7 @@
 // Owner settings: a page of tabs, the open one in the route (docs/ui.md §8.5).
 import {
   DevicesIcon,
+  GraphIcon,
   PlugIcon,
   QrCodeIcon,
   RobotIcon,
@@ -11,6 +12,7 @@ import { Label } from "@shelter/sdk/ui/label";
 import { RadioGroup, RadioGroupItem } from "@shelter/sdk/ui/radio-group";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@shelter/sdk/ui/tabs";
 import {
+  IconButton,
   isLocale,
   LOCALES,
   Section,
@@ -105,6 +107,18 @@ export function Settings({ tab = "connections" }: { tab?: SettingsTab }) {
         <Language />
       </TabsContent>
     </Tabs>
+  );
+}
+
+/** The header's actions on Settings: the way to the system map. */
+export function SettingsActions() {
+  const t = useHub((s) => s.t);
+  return (
+    <IconButton
+      icon={GraphIcon}
+      label={t("nav.system")}
+      onClick={() => navigate({ name: "system" })}
+    />
   );
 }
 

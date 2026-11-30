@@ -15,6 +15,8 @@ export type Route =
   | { name: "home" }
   | { name: "approve"; code: string }
   | { name: "settings"; tab?: SettingsTab }
+  /** The system map: what runs on the hub now. */
+  | { name: "system" }
   /** The live chat, or a past conversation by id. */
   | { name: "chat"; conversation?: string }
   | { name: "page"; id: string; path: string[] }
@@ -33,6 +35,7 @@ export function parseRoute(hash: string): Route {
     const tab = SETTINGS_TABS.find((t) => t === parts[1]);
     return tab ? { name: "settings", tab } : { name: "settings" };
   }
+  if (parts[0] === "system" && parts.length === 1) return { name: "system" };
   if (parts[0] === "chat")
     return parts[1]
       ? { name: "chat", conversation: parts[1] }
@@ -48,6 +51,8 @@ export function href(route: Route): string {
       return `#/approve/${route.code}`;
     case "settings":
       return route.tab ? `#/settings/${route.tab}` : "#/settings";
+    case "system":
+      return "#/system";
     case "chat":
       return route.conversation
         ? `#/chat/${encodeURIComponent(route.conversation)}`

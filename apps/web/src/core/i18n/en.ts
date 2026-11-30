@@ -226,6 +226,24 @@ export const en = {
   "push.insecure":
     "Notifications need the hub's https address (the tailnet one); this page is on plain http.",
   "push.unsupported": "This browser can't receive notifications.",
+
+  "nav.system": "System map",
+  "system.hub": "Hub",
+  "system.hubDetail": "Plugins: {plugins}",
+  "system.pluginDetail": "Connections: {connections}",
+  "system.kind.tv": "TVs: {count}",
+  "system.kind.player": "Players: {count}",
+  "system.kind.library": "Libraries: {count}",
+  "system.kind.source": "Sources: {count}",
+  "system.kind.output": "Audio outputs: {count}",
+  "system.kind.other": "Entities: {count}",
+  "system.live": "Live: {live}",
+  "system.plugins": "Plugins",
+  "system.status": "Status",
+  "system.zoomIn": "Zoom in",
+  "system.zoomOut": "Zoom out",
+  "system.fit": "Fit to the screen",
+  "system.close": "Close",
 } as const;
 
 export type MessageKey = keyof typeof en;

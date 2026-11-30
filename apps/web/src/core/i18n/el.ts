@@ -230,4 +230,22 @@ export const el: Record<MessageKey, string> = {
   "push.insecure":
     "Οι ειδοποιήσεις θέλουν τη διεύθυνση https του κόμβου (του tailnet)· αυτή η σελίδα είναι σε απλό http.",
   "push.unsupported": "Αυτός ο browser δεν δέχεται ειδοποιήσεις.",
+
+  "nav.system": "Χάρτης συστήματος",
+  "system.hub": "Κόμβος",
+  "system.hubDetail": "Πρόσθετα: {plugins}",
+  "system.pluginDetail": "Συνδέσεις: {connections}",
+  "system.kind.tv": "Τηλεοράσεις: {count}",
+  "system.kind.player": "Αναπαραγωγοί: {count}",
+  "system.kind.library": "Βιβλιοθήκες: {count}",
+  "system.kind.source": "Πηγές: {count}",
+  "system.kind.output": "Έξοδοι ήχου: {count}",
+  "system.kind.other": "Οντότητες: {count}",
+  "system.live": "Ενεργές: {live}",
+  "system.plugins": "Πρόσθετα",
+  "system.status": "Κατάσταση",
+  "system.zoomIn": "Μεγέθυνση",
+  "system.zoomOut": "Σμίκρυνση",
+  "system.fit": "Προσαρμογή στην οθόνη",
+  "system.close": "Κλείσιμο",
 };

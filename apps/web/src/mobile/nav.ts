@@ -1,7 +1,13 @@
 // What the frame's navigation lists (docs/ui.md §8.1): Home, Chat (owner, while an agent
 // connection runs), the pages this client sees, Settings (owner, with the pending pairings).
+// The system map (owner) is no rail item: the palette and the settings header lead to it.
 import type { IconType } from "@shelter/sdk";
-import { ChatCircleIcon, GearSixIcon, HouseIcon } from "@phosphor-icons/react";
+import {
+  ChatCircleIcon,
+  GearSixIcon,
+  GraphIcon,
+  HouseIcon,
+} from "@phosphor-icons/react";
 import { useMemo } from "react";
 import { agentConnection } from "../core/agent";
 import { useHub } from "../core/hub";
@@ -23,6 +29,7 @@ export interface Nav {
   main: NavItem[];
   pages: NavItem[];
   settings: NavItem | null;
+  system: NavItem | null;
 }
 
 export function useNav(route: Route): Nav {
@@ -67,6 +74,15 @@ export function useNav(route: Route): Nav {
           badge: pending > 0 ? pending : undefined,
         }
       : null;
-    return { main, pages: pageItems, settings };
+    const system: NavItem | null = owner
+      ? {
+          id: "system",
+          label: t("nav.system"),
+          href: href({ name: "system" }),
+          icon: GraphIcon,
+          active: route.name === "system",
+        }
+      : null;
+    return { main, pages: pageItems, settings, system };
   }, [t, owner, agent, pending, pages, locale, route]);
 }

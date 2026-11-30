@@ -43,12 +43,13 @@ import { useScrollMemory } from "../host/scrollMemory";
 import { OpenConnectionPageContext, PageSlot } from "../host/Slot";
 import { WebPlayer } from "../player/Player";
 import { mediaConnection } from "../player/screen";
+import { System } from "../system/System";
 import { Approve } from "./Approve";
 import { Frame } from "./Frame";
 import { MiniPlayer } from "./MiniPlayer";
 import { CommandPalette, PaletteButton } from "./Palette";
 import { useNav } from "./nav";
-import { Settings } from "./settings/Settings";
+import { Settings, SettingsActions } from "./settings/Settings";
 import { Toasts } from "./Toasts";
 
 export function MobileApp() {
@@ -132,6 +133,7 @@ function ShellFrame({ route, memory }: { route: Route; memory: Memory }) {
   const title = useTitle(route);
   const home = route.name === "home";
   const chat = route.name === "chat";
+  const system = route.name === "system";
   const editing = useDashboard((s) => s.editing && home);
   const wide = useMediaQuery(MD_UP);
   // Architecture §8.
@@ -147,13 +149,14 @@ function ShellFrame({ route, memory }: { route: Route; memory: Memory }) {
           <>
             {home && <DashboardActions />}
             {chat && <ChatActions conversation={route.conversation} />}
+            {route.name === "settings" && <SettingsActions />}
             <PaletteButton />
           </>
         }
         center={mini && wide ? <MiniPlayer form="pill" /> : undefined}
         aside={editing ? <CatalogPanel /> : undefined}
         footer={mini && !wide ? <MiniPlayer form="dock" /> : undefined}
-        scroll={!chat}
+        scroll={!chat && !system}
         mainRef={main}
       >
         <View route={route} memory={memory} />
@@ -193,6 +196,8 @@ function useTitle(route: Route): string {
       return page ? pageTitle(page, locale, t) : t("app.name");
     case "settings":
       return t("nav.settings");
+    case "system":
+      return t("nav.system");
     case "chat":
       return t("nav.chat");
     case "missing":
@@ -216,6 +221,8 @@ function View({ route, memory }: { route: Route; memory: Memory }): ReactNode {
           <Settings tab={route.tab} />
         </Page>
       );
+    case "system":
+      return <SystemView />;
     case "page":
       return <PluginPage id={route.id} path={route.path} memory={memory} />;
     case "chat":
@@ -230,6 +237,12 @@ function View({ route, memory }: { route: Route; memory: Memory }): ReactNode {
         </div>
       );
   }
+}
+
+/** Owners only: the hub tells a guest nothing on its channel. */
+function SystemView() {
+  const owner = useHub((s) => s.client?.role === "owner");
+  return owner ? <System /> : <NotFound />;
 }
 
 function NotFound() {

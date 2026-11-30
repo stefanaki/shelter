@@ -17,6 +17,7 @@ export const ALLOWED_CSS: readonly string[] = [
   "apps/web/src/styles/app.css", // the Tailwind entry
   "packages/ui/src/tailwind.css", // the preset: the tokens as Tailwind colours, radii and utilities
   "apps/web/src/dashboard/grid.css", // react-grid-layout's classes, for the browser-only dashboard
+  "apps/web/src/system/flow.css", // React Flow's variables, for the system map
   "apps/tv/app/src/app.css", // the TV app's own sheet: it shares nothing with the shell
 ];
 
