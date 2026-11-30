@@ -1,6 +1,7 @@
 # Local config and Claude Code personal settings
 config.toml
 .claude/settings.local.json
+.claude/worktrees/
 
 # Python
 .venv/
