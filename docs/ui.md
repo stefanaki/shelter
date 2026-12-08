@@ -1,52 +1,29 @@
-# Shelter v3 — UI
+# Shelter — UI
 
-Status: agreed with the owner on 2026-11-20 for v2, and edited in place for v3 (the
-architecture §8). This document is the contract for the shell (`apps/web/`), `@shelter/sdk`
-(`packages/ui/`) and every plugin UI, as `docs/architecture.md` is for the hub. The build order
-is `docs/plan.md`. When code and document disagree, fix one of them on purpose.
+UI contract for the web shell (`apps/web/`), `@shelter/sdk` (`packages/ui/`), and plugin UIs. Keep this document in sync with code changes.
 
-The UI is a redesign, not a refactor. Each slice re-implements its area from this document.
-Code from the current UI survives only where it is logic with no look (the hub store, the
-router, the screen channel, the media and stream hooks, i18n).
-
----
-
-## 1. Why
-
-- The design system was not chosen. `tokens.css`, `base.css` (819 lines), `mobile.css`,
-  `tv.css` and one CSS module per plugin each set their own sizes and colours, so spacing
-  drifts and layouts break.
-- Dialogs, drawers and sheets were written per feature, not taken from a component library.
-- Icons are hand-drawn SVG paths. The webOS launcher icons are placeholder squares.
-- Home is a fixed list of rows. A person cannot choose or arrange what they see.
-- The chat is cluttered and scrolls sideways. Buttons repeat an icon and a label where an
-  icon and a tooltip would do.
-- The LG TV remote is off-centre and unfamiliar. The Spotify and Jellyfin UIs show a small
-  part of what the plugins can do.
-
-## 2. Decisions
+## 1. Decisions
 
 | # | Decision |
 |---|---|
 | U1 | **shadcn/ui is the design system.** Its token names, its components (on Radix) and its registry. A component comes from the registry before anyone writes one. |
 | U2 | **One look, in the system's scheme.** shadcn tuned: a surface ramp, one "on" colour, tinted borders. Dark, and light where the system is light. No theme switch, setting, build flag or per-look branch. |
 | U3 | **Tailwind CSS 4**, configured in CSS (§4). Tokens are whole colours in the registry's form; opacity modifiers mix them. |
-| U4 | **Styling lives in the SDK, the shell and plugin UIs.** No CSS files apart from the theme (`packages/ui/src/theme.css`, custom properties only, with the light scheme's media query), the preset (`packages/ui/src/tailwind.css`), the Tailwind entry, the dashboard grid's and the system map's sheets (§4), the plugin and interface UIs' own sheets (`plugins/*/ui/src/`, `packages/<i>/ui/src/`, U5) and the TV app's own sheet (§8.4). No hex, px or arbitrary values (`[13px]`) outside registry components; the TV app's sheet is plain CSS for the TV alone, outside these rules. The SDK, the shell and plugin UIs set `style` only for values that come from data (a size, a position, an opacity, a colour), including custom properties that carry data for the theme to read (a card's `--tone`, U19). `apps/web/scripts/check-styling.ts` (in `make check`) refuses any other stylesheet in the repository, a declaration in the theme that is not a custom property, and in a plugin sheet a selector that does not start with its own class (`<plugin>-…` in a plain sheet), a hex or px value, or an at-rule but media, supports, container and keyframes. |
+| U4 | **Styling lives in the SDK, the shell and plugin UIs.** No CSS files apart from the theme (`packages/ui/src/theme.css`, custom properties only, with the light scheme's media query), the preset (`packages/ui/src/tailwind.css`), the Tailwind entry, the dashboard grid's sheet and `GraphView`'s (§4), the plugin and interface UIs' own sheets (`plugins/*/ui/src/`, `packages/<i>/ui/src/`, U5) and the TV app's own sheet (§8.4). No hex, px or arbitrary values (`[13px]`) outside registry components; the TV app's sheet is plain CSS for the TV alone, outside these rules. The SDK, the shell and plugin UIs set `style` only for values that come from data (a size, a position, an opacity, a colour), including custom properties that carry data for the theme to read (a card's `--tone`, U19). `apps/web/scripts/check-styling.ts` (in `make check`) refuses any other stylesheet in the repository, a declaration in the theme that is not a custom property, and in a plugin sheet a selector that does not start with its own class (`<plugin>-…` in a plain sheet), a hex or px value, or an at-rule but media, supports, container and keyframes. |
 | U5 | **A plugin styles its own components with the shell's tokens.** A plugin UI composes SDK components and layout primitives through their props, and gives a one-off look of its own (a headline row) Tailwind classes on the theme's tokens, or a CSS file of its own (`*.module.css` for scoped classes). It never restyles an SDK component's insides. Each selector of a plugin sheet starts with a class of its own: a plain sheet is global and outside Tailwind's layers, so it beats every utility. A look several plugins share goes into the SDK. |
 | U6 | **The shell owns the card frame.** Name, icon, status, the expand button and the edit handles are the shell's. A plugin draws the card's body and its detail view. |
 | U7 | **Composable dashboard on pointer devices.** A grid of entity cards that a person places and resizes, one layout per breakpoint, stored in the device's `localStorage`. |
 | U8 | **No TV surface; the TV is a screen.** The shell and plugin UIs serve phones and desktops: no remote, no spatial navigation, no Chromium 87 build. The TV runs its own app (`apps/tv/app/`), which plays what a phone sends it; the phone is its remote. It has no home, pages or plugin UIs, and shares nothing with `apps/web/` at run time (§8.4). |
 | U9 | **Tile plus detail.** A card shows the main state and one primary action. Its full controls open in a detail view: a Drawer on a phone, a Dialog on wider screens. A plugin writes a `detail` only for what its largest card cannot hold, or to give its smaller cards the expand button; without one, the detail view draws that card. |
-| U10 | **Phosphor is the only icon set.** `@phosphor-icons/react` in the shell, the SDK and plugins, at the `regular` weight; `fill` marks the active nav item (phone tabs, sidebar). No `IconContext`: a plugin's copy of the library would not see it. No hand-drawn SVG: the styling check refuses `<svg` in TSX and a `lucide-react` import. A picture drawn from data (the pairing QR code) is an `<img>` of SVG generated in a `.ts` module. |
+| U10 | **Phosphor is the only icon set.** `@phosphor-icons/react` in the shell, the SDK and plugins, at the `regular` weight. `fill` marks what is on: the active nav item (phone tabs, sidebar), the brand tile and the player's round Play, and a glyph that shows a state while it is on (a sensor's detection, a sounding siren, a running fan, a climate at work, an open valve); a toned card frame's icon is `duotone`, so its tone reads at 1rem. A device's glyph, a status and a button's icon stay `regular`. No `IconContext`: a plugin's copy of the library would not see it. No hand-drawn SVG: the styling check refuses `<svg` in TSX and a `lucide-react` import. A picture drawn from data (the pairing QR code) is an `<img>` of SVG generated in a `.ts` module. |
 | U11 | **Icon buttons carry a tooltip**, not a label. Text buttons are for the main action of a dialog or form. |
 | U12 | **Forms are shadcn Form, react-hook-form and zod.** Zod schemas come from the hub's form spec (architecture §4.1): each node kind gives one. |
 | U13 | **The chat uses AI Elements** (Vercel's shadcn registry), adapted to the `agent` channel. |
 | U14 | **Charts are shadcn Chart** (Recharts). |
 | U15 | **Geist and Geist Mono**, self-hosted, with Commissioner for Greek. `src/mobile/main.tsx` and the TV app's `main.tsx` import them. |
-| U16 | **Media plugins get a page each** (Spotify, Jellyfin) for browse, search, detail, queue and devices. Their cards stay compact. Backend gaps are filled (§10). |
-| U17 | **Replace in place.** Slices land on `main` one area at a time. An area not rebuilt yet looks rough but works. |
+| U16 | **Media plugins get a page each** (Spotify, Jellyfin) for browse, search, detail, queue and devices. Their cards stay compact. |
 | U18 | **Screenshot tests** with Playwright at phone and desktop sizes guard layout, spacing and scrollbars. The baselines are local to each checkout and are not committed. |
-| U19 | **Entity tone.** A plugin gives an entity a tone, `PluginUi.tone(entity) → {rgb, level?} \| null`: the colour of what it is doing (a light's colour, a player that plays, fainter while it is paused) and how strongly, 0–1. The card frame sets it as data (`data-tone`, `--tone`, `--tone-level`, and the tone as it reads at 3:1 on each scheme's card, `--tone-on-dark` and `--tone-on-light`) and draws its border in it; the theme decides the rest, through properties on `[data-tone]` (§4). An offline entity has no tone. |
+| U19 | **Entity tone.** A plugin gives an entity a tone, `PluginUi.tone(entity) → {rgb, level?} \| {signal, level?} \| null`: the colour of what it is doing (a light's colour, a player that plays, fainter while it is paused) and how strongly, 0–1; or a signal, `alarm` or `warning` (a leak, a tampered sensor), which the theme draws in its own `destructive` or `warning` token so that it reads on each scheme and never as something that is on. `hexTone`, `kelvinTone` and `signalTone` make one. The card frame sets it as data (`data-tone`, empty for a colour and the signal's name for a signal; for a colour `--tone` and the tone as it reads at 3:1 on each scheme's card, `--tone-on-dark` and `--tone-on-light`; `--tone-level`) and draws its border in it; the theme decides the rest, through properties on `[data-tone]`, `[data-tone="alarm"]` and `[data-tone="warning"]` (§4). An offline entity has no tone. |
 | U20 | **Primitives draw the contract; plugins draw their own concepts.** An SDK primitive draws what the media contract means for every source: art, titles, shelves, grids, tracks, players, places. A concept of one plugin (Jellyfin's watched marks, Spotify's saved state and its devices) is that plugin's component, which it puts into a primitive's slot (`MediaArt`'s `overlay`, `MediaHero`'s children). The SDK draws no plugin's concept, so no other plugin has to turn it off. |
 
 ## 4. Tokens
@@ -68,19 +45,20 @@ registry's form (`--background: rgb(9 9 11)`); an opacity modifier mixes one wit
 | Charts | `chart-1` … `chart-5` |
 | Sidebar | `sidebar`, `sidebar-foreground`, `sidebar-primary`, `sidebar-accent`, `sidebar-border`, `sidebar-ring` (with `-foreground` pairs) |
 | Status | `success`, `warning`, `info` (with `-foreground`): added, for device state and health |
-| State | `on` (with `on-foreground`), the colour of what is on; `offline` |
+| State | `on` (with `on-foreground`), the colour of what is on; `on-untoned`, the scheme's `on` that a toned card does not set again (an activity in a card that signals an alarm); `offline`; `heat` and `cool`, a climate that heats or cools, apart from `warning` and `info` |
 | Shape | `radius` (0.75rem); `rounded-sm/md/lg/xl` derive from it |
 | Fonts | `font-sans`, `font-mono` (U15) |
-| Tone | On `[data-tone]` (U19), from `tone` (`r g b`), `tone-on-dark`, `tone-on-light` and `tone-level` that the card frame sets: `tone-wash` (a whole background, a faint wash from the top, in the tone itself), and `tone-ink` and `on` set again to the tone as it reads on the scheme's card, so a toned card's border, icon, switch and slider take its colour and a pale or deep tone still reads. `on-foreground` turns black (dark) or white (light) to hold 3:1 on it. A property that reads `--tone` is declared on the element that sets it, not on `:root` |
+| Tone | On `[data-tone]` (U19), from `tone` (`r g b`), `tone-on-dark`, `tone-on-light` and `tone-level` that the card frame sets: `tone-wash` (a whole background, a faint wash from the top, in the tone itself), and `tone-ink` and `on` set again to the tone as it reads on the scheme's card, so a toned card's border, icon, switch and slider take its colour and a pale or deep tone still reads. `on-foreground` turns black (dark) or white (light) to hold 3:1 on it. On `[data-tone="alarm"]` and `[data-tone="warning"]` the wash, `tone-ink`, `on` and `on-foreground` come from `destructive` and `warning` instead, after the light scheme's rules so they hold on both. A property that reads `--tone` is declared on the element that sets it, not on `:root` |
 | Shadow | `shadow-popover`, and `shadow-lift` for a dragged card: borders, not shadows, so nothing else casts one |
 
 - **Build.** The shell builds with Tailwind 4 through `@tailwindcss/vite` (U3), with no
   JavaScript config; its build makes the SDK's classes too. One entry,
   `apps/web/src/styles/app.css`, serves the shell: it imports Tailwind, then the preset.
-  `apps/web/src/dashboard/grid.css` and `apps/web/src/system/flow.css` are the sheets
-  besides the theme, the preset and the entry: they restyle react-grid-layout's and React
-  Flow's own class names and variables, which no Tailwind class reaches, and load after the
-  library's sheet so that their rules win.
+  `apps/web/src/dashboard/grid.css` and the SDK's
+  `packages/ui/src/components/shelter/graph.css` (for `GraphView`) are the sheets besides
+  the theme, the preset and the entry: they restyle react-grid-layout's and React Flow's own
+  class names and variables, which no Tailwind class reaches, and load after the library's
+  sheet so that their rules win.
 - `@shelter/sdk/tailwind.css` is the preset. Its `@theme inline` maps every colour to its
   token and **drops** Tailwind's colour palette, so `bg-red-500` does not exist. Spacing,
   type sizes and shadows are Tailwind's scales; the radii derive from `radius`; nothing else
@@ -157,7 +135,7 @@ the table (`MediaToolbar`, `MediaSearch`, `SearchHit`, `MediaArt`, `MediaRow`, `
 `PlayerCard`, `Spectrum`, `PlayerPicker`, `StreamPlayer`, `VideoView`, the media skeletons,
 `DPad` and `Rocker`) are in `@shelter/media` (architecture §8). It imports by path the SDK
 parts that the root module does not export (`ui/command`, `ui/popover` with `PopoverAnchor`,
-`ui/drawer`, `ui/toggle-group`, `ui/table`, `ui/progress`, `ui/slider`, `DropdownMenuItem`,
+`ui/drawer`, `ui/toggle-group`, `DropdownMenuItem`,
 `useSdkT` from `@shelter/sdk/i18n`); the shell builds it, so there is still one copy of each.
 The media parts read the device facts of architecture §6: a player's `features` (`seek`,
 `skip`, `stop`, `streams`, `spectrum`), and its `volume` and `muted`, which are null without
@@ -185,17 +163,18 @@ Compositions in `shelter/`:
 | `IconButton` | Button `size="icon"` with a Phosphor icon (`IconType`), a Tooltip and an `aria-label` (U11); `repeat` keeps clicking while held. The tooltip shows on hover and on the keyboard's focus, not on a focus that follows a click (a dialog that opens on its first button, or gives the focus back on close) |
 | `Icon` | A Phosphor icon shown as content (a weather condition), at `sm` to `xl`; its tone is `default`, `muted` or a status (`info`, `warning`, `destructive`) |
 | `Choices` | One of a few named choices (an effect, a connection), or with `multiple` any of them (an automation's days): ToggleGroup items that wrap; a choice's `name` is read out in place of a short label; `labelledBy` and `describedBy` tie the group to a visible label and help (a form field) |
-| `ResponsiveDialog` | Drawer below `md`, Dialog from `md`; one API. The title and the `footer` stay in place; the body scrolls between them, in a `ScrollRegion` on the Dialog. The Dialog keeps 2rem from the screen's edges. `size`: `fit` (the default) takes the content's height; `fixed` keeps one size whatever it holds (46rem by 42rem on the Dialog, 80% of the screen's height on the Drawer), for content that loads or changes while it shows. `initialFocus` names what takes the focus on open, which may be a link: Radix passes links over. When `scrollKey` changes, the body scrolls back to its top (a sheet that steps to another item). `back` (a callback) goes back one step inside the content (a form's nested screen): a back button before the title, which takes the focus when `scrollKey` changes, and Escape goes back instead of closing, also while a tooltip in the dialog shows |
+| `ResponsiveDialog` | Drawer below `md`, Dialog from `md`; one API. The title and the `footer` stay in place; the body scrolls between them, in a `ScrollRegion` on the Dialog. The Dialog keeps 2rem from the screen's edges. `size`: `fit` (the default) takes the content's height; `fixed` keeps one size whatever it holds (46rem by 42rem on the Dialog, 80% of the screen's height on the Drawer), for content that loads or changes while it shows. `initialFocus` names what takes the focus on open, which may be a link: Radix passes links over. When `scrollKey` changes, the body scrolls back to its top (a sheet that steps to another item). `back` (a callback) goes back one step inside the content (a form's nested screen): a back button before the title, which takes the focus when `scrollKey` changes (before the content's effects, so a step's content may place the focus and the scroll itself: a `Place`, a `DetailLink` come back to), and Escape goes back instead of closing, also while a tooltip in the dialog shows. `backWaits` (a reason, while a call on its way holds the step) keeps Back in place but `aria-disabled`, so it keeps a focus it has, describes it with the reason, and Escape does nothing. `useDialogEscape(onEscape)` gives Escape to the content while `onEscape` is not null (a field edited in place cancels the edit), before `back` and closing; the last to take it gets it |
 | `FormDialog` | The `ResponsiveDialog` around a `SchemaForm`, `size="fixed"`: the form gives it each screen's title and way back and puts Save and Cancel in its footer (§8.5). `useNestedScreen()` tells the caller's own inputs beside the form that a nested screen shows |
 | `ScrollRegion` | A vertical `ScrollArea` that keeps its width: a thin scrollbar on hover, not the browser's. A card's body, the main column, the catalog and a dialog's body scroll in one |
-| `ConfirmDialog` | AlertDialog for operations with `confirm` (architecture §4.3): it calls `target`'s `op` with `args` as confirmed, and stays open until the call settles |
+| `DetailLink`, `Place` | A detail's way to another entity's detail at a place in it (§7): a button that opens it, and shows nothing while the entity is not one this client sees; come back, it takes the focus again. A `Place` is the element there (a field, or a group of fields named by its label): when the detail opens `at` it, once (mounted again, as a section folds and unfolds, it leaves the focus alone), it scrolls to the top of the view (at once where motion is reduced), takes the focus, and lights up in `accent` with a `ring` for 2 s (the light goes out early when the place unmounts or is no longer the one opened). It sets its child's ref, class and `tabIndex`; the light is a ring offset by 0.5rem, so nothing moves |
+| `ConfirmDialog` | AlertDialog for operations with `confirm` (architecture §4.3): it calls `target`'s `op` with `args` as confirmed through the package's `operations` (`operations<Ops>()`, §7), which types `op`, `args` and the result `onDone` gets as its `call` does, shows its `optimistic` patch at once (rolled back if the call fails), and stays open with a spinner on its button until the call settles; its `children` sit between the question and the buttons, for choices the call takes (a removal's options). A call that runs long (a restart) takes `onCall` in place of the spinner and `onDone`: the dialog closes once the person agrees and hands the call over as `quiet`, and the caller shows its progress and how it ended |
 | `Page`, `PageHeader`, `Section` | The page container, its title row (title, actions) and titled sections. A sub-view's `PageHeader` takes `crumbs` (its `Breadcrumbs`, above the title) and `back` (the fallback path of a Back `IconButton` before the title, through `PageRoute.back`) |
 | `Breadcrumbs` | The places on the way to a sub-view (`{label, path}`), as links through `PageRoute.href`; the last is the current place. With more than three, the middle ones fold into a menu behind an ellipsis |
 | `MediaToolbar` | A media page's bar (§5): its `sections` (`{id, label, path}`) on the left as links, the `current` one underlined (`aria-current`); `search` (the field) and `end` (the player picker) on the right. Sections that do not fit go into a menu, which names the current one when it is there. Below `md` the search is an `IconButton` that opens the field across the bar, with a button and Esc to close it, giving the focus back to the button; the field reads `ToolbarSearchContext` (`compact`, `close`). `/` goes to the search from anywhere but another field |
 | `MediaSearch`, `SearchHit`, `SearchHits` | The toolbar's search field, on the registry's Command and Popover: a search icon, the text, a clear button and a search button. Typed text of two characters or more, 250 ms after the last key, shows the plugin's `hits` component for it in a popover, with "See all results"; focused and empty, it shows the last 8 searches on this page and device (`localStorage`, read and written in `try`, so a refused storage keeps them for the visit), each with a remove button. No row is chosen until the arrow keys choose one, so Enter sends the text (`onSubmit`); on a chosen row it opens it. `SearchHit` is one row: small art (`MediaArt` `xs`), title, subtitle and kind; `SearchHits` draws a list's first items as hits, skeleton rows while it loads and a line when it found nothing |
 | `List`, `ListRow` | Rows in a bordered list (connections, scenes, steps): a title (cut to one line, or `wrap`), muted lines, actions on the right, a link (`href`) or a button with a chevron (`onOpen`, described by `describedBy`), and anything below |
 | `Stat` | A labelled value (no label on a card, whose frame names it; `card` puts a page's headline number in a Card) |
-| `RangeSlider`, `ColourSwatches`, `ColourInput` | Slider bounded by the `Range` in the entity's state field `range` (0 to 100 without one), narrowed by `min` and `max`; swatches from the list of colours in its state field `list` (V5); a colour picker that reports once picked |
+| `RangeSlider`, `ColourSwatches`, `ColourInput` | Slider bounded by the `Range` in the entity's state field `range`, or from 0 to 100 (a percent) when it names none or the state has none, narrowed by `min` and `max`; its `fill` is the theme's `on`, or `heat` or `cool` for a setpoint; swatches from the list of colours in its state field `list` (V5); a colour picker that reports once picked |
 | `RangeBars` | Rows of low-to-high ranges on one scale (a forecast's days) |
 | `DPad`, `Rocker` | A remote's round direction pad with OK, and its vertical up/down rocker (§11) |
 | `MediaArt`, `MediaRow`, `MediaGrid`, `TrackList` | Artwork through the image route, at a fixed width by size (`xs` for a search hit) or its cell's (`fill`), at the shape's `aspect-ratio` (poster 2:3, square, wide 16:9), with an `overlay` drawn in a layer the size of the artwork, over it, for the plugin's own marks (U20); a titled horizontal shelf of tiles with "See all" (`onMore`), and from `md` with a fine pointer, while it holds more than it shows, back and forward `IconButton`s that scroll it by its width and turn off at its ends; a CSS grid of as many columns as fit at the tile's width (`grid-fill-<n>`), each art filling its cell, so a row has no ragged end (both take `overlay(item)` for each tile); a track table (number, title, length, the page's row actions) whose titles play and which marks the track playing. `MediaGrid` and `TrackList` page a list (`Paging`: `more`, `loading`, `total`): the next page loads as the list's end comes within one screen of the view (`IntersectionObserver` on the nearest scroll region), and a page that failed waits for Retry (the list's `more` is null until then), "Load more" stays under it for the keyboard and the TV, skeletons fill the grid's last row and one more (three rows while it is empty; rows of a track table), and a count reads "120 of 1,432", or "120" with no total, when `total` is given. A tile reports its item; the page decides what opening it does |
@@ -209,16 +188,17 @@ Compositions in `shelter/`:
 | `VideoView` | A `media.stream_source` entity's picture where it sits, drawn by `StreamPlayer`: live while on screen, muted, with its LIVE badge and a failure note with "Try again"; `still` shows a snapshot renewed every 30 s while on screen instead. It only shows: a click plays the source on this device's player (`media.player.play` with the source's id), whose full-screen view (§8.6) has the sound, full screen and "Play on…"; with no player of its own it is no button. `fill` takes the parent's height (a card's body) and letterboxes the picture; otherwise the frame has the picture's shape, at most 75vh tall |
 | `Photo` | A picture at its parent's width (a photo taken from a camera) |
 | `Markdown` | The SDK's markdown parser drawn with tokens (chat, plugin text) |
+| `GraphView`, `GraphPanel` | A graph of nodes and links in lanes (React Flow, laid out by dagre, `layoutGraph`), left to right or top to bottom, that pans and zooms, with zoom in, zoom out and fit `IconButton`s at its bottom left. Each node has its size (`width`, `height`), by which the layout places it, and a `label` for a screen reader; `view(node, {selected, active})` draws its body. A node carries its size, its measure and its handles, so React Flow never hides it to measure it again: a node handed anew stays drawn (the system map's e2e failed now and then while React Flow measured each node in the page). A link runs from the source's side to the target's and makes a lane, so its target sits in a lane after its source's; a `loose` one runs straight between the nodes' middles and places nothing (two routers that hear each other); each takes a status `tone`, a `weight` and `dashed`. A node is a focusable group: a click, Enter or Space opens it (`onNodeClick`); hovered or focused it is `active`, its links stand out and the rest fade, and from `md` `info(node)` shows at the top right (a phone has no hover, and the panel would cover its view). The view fits the graph whenever nodes come or go, until the person pans or zooms it; Fit fits it again. A phone shows a part at a size it can read: the middle, or with `phoneFit="start"` the first node near the edge its lanes leave from (the left, or the top top to bottom), with the lanes after it filling the view. A node's `radius` (`lg`, `xl`, `full`; `lg` by default, as `radiusOf(node)` gives it) shapes its focus ring, and its body takes the same corners from `GRAPH_RADIUS`. `GraphPanel` puts the caller's own panel over it (the system map's facts) |
 | `EmptyState`, `ErrorState`, `LoadingState` | Empty, Alert and Skeleton presets for slots and queries |
 | `MediaRowSkeleton`, `MediaHeroSkeleton`, `MediaDetailSkeleton` | A media page's places while they load, in place of `LoadingState`, at the size of what comes: a shelf, a hero, an item's detail (art beside lines). A grid and a track list draw their own while `loading` |
 
 Rules:
 
 - A registry component is added with the shadcn CLI, then edited only for the icon set, a
-  name screen readers miss (Slider names its thumb), the one focus ring, the theme's tokens
-  and utilities (§4: no palette, no card shadow, an undimmed destructive, `on`,
-  `shadow-popover`) or the system's scheme (Sonner without `next-themes`). Each edit has a
-  one-line comment saying why.
+  name or a value screen readers miss (Slider names its thumb, Progress passes its value),
+  the one focus ring, the theme's tokens and utilities (§4: no palette, no card shadow, an
+  undimmed destructive, `on`, `shadow-popover`) or the system's scheme (Sonner without
+  `next-themes`). Each edit has a one-line comment saying why.
 - Imports need no comment. The SDK has no `@/` alias, so the CLI runs in a scratch project
   with this `components.json` and its output is copied in: imports become relative, `cn`
   comes from `lib/utils` in place of the `cn` package, and Phosphor icons replace lucide's.
@@ -245,9 +225,9 @@ export default {
       // Its cards' sizes in grid cells; leave them out to keep the type off the dashboard.
       sizes: { min: [2, 2], default: [3, 2], max: [4, 4] },
       icon: (entity) => LightbulbIcon,       // Phosphor component for the frame and the catalog
-      tone: (entity) => lightTone(entity),   // optional: what it is doing, as a colour (U19)
+      tone: (entity) => lightTone(entity),   // optional: what it is doing, as a colour or a signal (U19)
       card: ({ entity, size }) => …,         // the body only (U6); size is {w, h} in cells
-      detail: ({ entity, close }) => …,      // optional: full controls in the ResponsiveDialog; close() closes it
+      detail: ({ entity, close, at }) => …,  // optional: full controls in the ResponsiveDialog; close() closes it; at: its Place opened at
       detailSize: "fixed",                   // optional: the detail's `size`; `fit` by default
     },
   },
@@ -283,15 +263,35 @@ export default {
   by connection) and `stateOf` read what the hub sent. `operations<Ops>()` gives `call` and
   `useQuery` typed by the package's generated operations map (`types.gen.ts`, written by
   `make typegen`): an operation id with its arguments and its result, so a wrong argument is
-  a type error. `call(target, op, args, {optimistic, confirmed})` shows a failure to the
-  person and rejects; `useQuery(target, op, args, {refresh})` calls while the page is
-  visible, again every `refresh` seconds (at least 5) when given, keeps its last data when a
-  call fails, and makes no call while `target` is unset. The untyped `call` is for an
+  a type error. `call(target, op, args, {optimistic, confirmed, quiet})` shows a failure to
+  the person and rejects; with `quiet` it only rejects, for a caller that shows the failure
+  in place with its reason (an install code the hub refused); `optimistic` is a patch of the
+  entity's state value (`patch`), a patch of one item of a list in it (`item: {key, index, patch}`: a device's `config[3]`
+  gets a new `value`, and the other items keep theirs), or a rename's new `name`. Each
+  call's change shows at once, on its own: it is rolled back alone if its call fails, and
+  goes once the call succeeded and the hub sent a state that ends it, or 3 s after the
+  answer when none comes. Any state ends a patch of the value; an item's patch ends once its
+  item has the patched keys (`stateEnds`), as other items of the list report on their own;
+  the entity listed with its new name ends a rename. An item is found by its place, so a
+  list it patches keeps its order. `withOptimistic(value, change)` is a value as a change
+  has it; `sameValue(a, b)` compares two JSON values, objects whatever their keys' order.
+  `@shelter/sdk/overlays` holds these rules once, `withOptimistic` and `stateEnds` among
+  them, outside the root `@shelter/sdk`: the shell's store and `@shelter/sdk/testing`'s
+  `fakeHost` both keep their changes through it, so the two cannot drift. A plugin passes
+  its change to `call` and needs none of it. `fakeHost`'s `setValue` is the hub's state,
+  and it has no clock, so an answered change whose state never comes stays.
+  `useQuery(target, op, args, {refresh})` calls while the page is visible, again every `refresh` seconds (at least 5)
+  when given, keeps its last data when a call fails, and makes no call while `target` is
+  unset. `ConfirmDialog` (§6) takes the map's `operations` and calls through it, typed the
+  same way. The untyped `call` is for an
   operation id known only at run time (a setup action, an automation's step). A map's
   `useQuery` is a member (`tapo.useQuery(…)`), not a name of its own, so the rules of hooks
   hold for it by convention only: call it at the top of a component, never in a condition.
 - **Events.** `useEvent(entity, onEvent)` gets each event the entity emits while it is
   mounted.
+- **Times.** `useNow(everyMs)` gives the time, renewed on each boundary of `everyMs`, so
+  a "5 minutes ago" moves on; `formatAgo(seconds, locale)` says how long ago an epoch time
+  was ("just now", "5 minutes ago", "yesterday").
 - **Routes.** `routeUrl(connection, path, params)` is the URL of a connection's route
   (`/c/<connection>/<path>`), each segment encoded.
 - **Styling (U5).** A plugin UI arranges SDK components with `Stack`, `Inline` and `Grid`
@@ -311,18 +311,35 @@ export default {
   it.
 - **Icons.** A plugin imports `@phosphor-icons/react` and bundles the icons it uses; their type,
   `IconType`, comes from the SDK. Phosphor is not a shared module.
-- **Tone (U19).** `tone(entity)` gives `{rgb: [r, g, b], level?: 0–1}` or null. The SDK
-  makes one with `hexTone(hex, level?)` and `kelvinTone(kelvin, level?)` (a white light's
-  colour from its temperature); `@shelter/media` adds `playerTone(entity)` (one fixed colour
+- **Tone (U19).** `tone(entity)` gives `{rgb: [r, g, b], level?: 0–1}`, `{signal: "alarm" |
+  "warning", level?: 0–1}` or null. The SDK makes one with `hexTone(hex, level?)`,
+  `kelvinTone(kelvin, level?)` (a white light's colour from its temperature) and
+  `signalTone(signal, level?)` (the theme's `destructive` or `warning`); `@shelter/media` adds `playerTone(entity)` (one fixed colour
   while a player plays or loads, at level 0.4 while it is paused, so pausing keeps the
   card's colour; else null). Tapo gives a light that is on its colour, or its white, at its
-  brightness; Spotify and the screen give `playerTone`.
+  brightness; Spotify and the screen give `playerTone`; a Zigbee sensor gives
+  `signalTone("alarm")` while an alarm is on (a leak, smoke) and `signalTone("warning", 0.6)`
+  while a warning is (tamper), and a siren `signalTone("alarm")` while it sounds.
 - **Live streams.** `useTopic(channel, topic, onMessage)` gets the messages of a topic on a
   connection's channel (architecture §4.5) while both are set and the component is mounted.
   Frames come often: a component keeps them in a ref and draws outside React (`Spectrum`).
 - **Opening a page from a card.** `useOpenPage()(page, path)` opens one of the plugin's
   pages, by its id, for the card's connection, at a place in it (a `usePageRoute` path), and
   closes the detail it was called from, through the hash route.
+- **Opening a detail at a place.** `<DetailLink entity at>` in a detail opens another
+  entity's detail over it, at its `Place` named `at` (a lock's note opens its device's
+  form at `pin_code`). The detail gets `at` (null for its top) and gives it to the place's
+  `Place` as `active`. The shell shows the new detail in the same dialog with a back
+  button; Back and Escape go back to the one before, whose `DetailLink` takes the focus
+  again. `DetailRouteContext` carries `open`, `returnedFrom` and `arrive` from the shell
+  (`arrive()` is true once for each detail opened at a place, so a `Place` shows itself once);
+  `@shelter/sdk/testing`'s `Detail` takes `at` and shows the detail a `DetailLink` opens in
+  its place (its wrapper's `data-detail` names it, as `<entity>@<at>`); a new `id` or `at`
+  opens that detail afresh. Its `isPlace(element)` says whether an element is a `Place`, and
+  `isVisuallyHidden(element)` whether it is left to a screen reader (`sr-only`). Its
+  `fakeScreen(matches)` answers `window.matchMedia`'s queries (a width, reduced motion, the
+  scheme) until `vi.restoreAllMocks()`; `change` turns the screen and tells the
+  listeners, and `listeners` counts them.
 - **Places in a page.** `usePageRoute()` gives the page's `path`, `href(path)` for links,
   `navigate(path)` to a new place, `replace(path)` for another view of the same place (a
   sort, a filter, a tab) in place of the history entry, so Back does not step through each
@@ -455,8 +472,9 @@ desktop / tablet (md and up)                 phone
   controls. A card keeps its entity's last state through a `sync` or `connection` message
   until the entity's next `state`, so it does not blink.
 - **Tone (U19).** When the entry's `tone` gives a value and the entity is not offline, the
-  frame sets `data-tone`, and `--tone`, `--tone-on-dark`, `--tone-on-light` and `--tone-level`
-  through `style`; it draws its border in the tone at 30% (`border-tone/30`), the header icon
+  frame sets `data-tone` (empty for a colour, `alarm` or `warning` for a signal) and
+  `--tone-level` through `style`, and for a colour `--tone`, `--tone-on-dark` and
+  `--tone-on-light` too; it draws its border in the tone at 30% (`border-tone/30`), the header icon
   at Phosphor's `duotone` weight in `text-tone`, and one `aria-hidden` wash layer
   (`bg-tone-wash opacity-tone`) between the card's surface and its content. The theme does
   the rest (§4).
@@ -467,7 +485,9 @@ desktop / tablet (md and up)                 phone
   slot, or its `card` at `max` size when it has none (§7). Its size is the entry's
   `detailSize`: `fixed` for a detail whose lists load or change (Spotify's shelves and
   queue, a news group), `fit` for controls. It opens once the UI that draws it is in, so it
-  takes its size once. Swipe-down on the phone closes it.
+  takes its size once. Swipe-down on the phone closes it. A detail opened from another
+  (`DetailLink`, §7) shows in the same dialog, at its own size, with a back button; Back
+  and Escape step back to the one before, and closing closes them all.
 - **Placeholder.** An entity whose types no loaded UI registers, or a slot that draws
   nothing, gets the shell's placeholder (§7). The shell does not guess at an entity's
   controls.
@@ -681,10 +701,13 @@ to it; it is no rail item or tab.
   rest. The kind is the media interface an entity implements (`media.tv` before
   `media.player`). It reads only what the shell already has: the connections and entities
   of the sync, and the plugins' names from `connections.plugins`. So it changes as they do.
-- **Layout.** Left to right in lanes, laid out by dagre (`apps/web/src/system/graph.ts`):
-  hub, plugins, connections, groups, entities. Nodes are not dragged; the places follow the
-  graph. The view fills the main column and pans and zooms; zoom in, zoom out and fit are
-  `IconButton`s at the bottom left. A phone shows the middle at a size it can read.
+- **Layout.** Drawn with the SDK's `GraphView` (§6), left to right in lanes
+  (`apps/web/src/system/graph.ts` builds them): hub, plugins, connections, groups,
+  entities. Nodes are not dragged; the places follow the graph. The view fills the main
+  column and pans and zooms; zoom in, zoom out and fit are `IconButton`s at the bottom
+  left. It fits the graph as it grows (the sync's connections and entities come after it
+  opens, and a group opens) until the person moves it. A phone shows the middle at a size
+  it can read.
 - **Nodes.** One look: an icon, the name, a line of detail, and a status dot in the theme's
   colours: `success` ok, `info` starting or restored, `warning` degraded or an entity
   offline in a group, `destructive` an error, `offline` stopped or offline. A plugin takes
@@ -692,7 +715,8 @@ to it; it is no rail item or tab.
 - **Groups.** A group is one node, "Players: n", until a click opens it; its entities then
   hang off it. The map redraws when an entity comes, goes, is renamed or changes its
   status, not on each state.
-- **A click.** An entity opens its detail (§8.3). The hub, a plugin or a connection shows
+- **A click.** A click, or Enter or Space on a focused node, acts on it. An entity opens
+  its detail (§8.3). The hub, a plugin or a connection shows
   its facts in a panel at the top right; a connection's has a button to the Connections
   tab. A click on the background closes it.
 
@@ -871,7 +895,9 @@ Both plugins add a page: a `pages` entry with its `view` in the UI, and its titl
 ## 12. Testing
 
 - **Vitest and Testing Library** stay for behaviour: slots, forms, the dashboard store, the
-  chat's event handling.
+  chat's event handling. `@shelter/sdk`'s test entry points (`testing`, `test-setup`,
+  `forms/fixtures`) import them, so the SDK lists both as optional peer dependencies: a
+  package that tests through them brings its own, and one that does not needs neither.
 - **Playwright** (`apps/web/e2e/`) drives the built shell with a scripted hub on the wire of the
   architecture §5.4: `page.routeWebSocket` sends `hello`, `sync` and a `state` per entity,
   answers `call` and the `ping` and `pairing` channels, and shows a guest only what the hub
