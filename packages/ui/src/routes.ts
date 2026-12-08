@@ -5,7 +5,28 @@ export function routeUrl(
   path: string,
   params: Record<string, string | number> = {},
 ): string {
-  const segments = path.split("/").map(encodeURIComponent).join("/");
+  if (
+    !connection ||
+    connection === "." ||
+    connection === ".." ||
+    connection.includes("/") ||
+    connection.includes("\\") ||
+    connection.includes("\0")
+  ) {
+    throw new Error(`invalid route connection: ${connection}`);
+  }
+  const parts = path.replace(/^\/+/, "").split("/");
+  for (const part of parts) {
+    if (
+      part === "." ||
+      part === ".." ||
+      part.includes("\\") ||
+      part.includes("\0")
+    ) {
+      throw new Error(`invalid route path segment: ${part}`);
+    }
+  }
+  const segments = parts.map(encodeURIComponent).join("/");
   const query = new URLSearchParams(
     Object.entries(params).map(([name, value]) => [name, String(value)]),
   ).toString();
