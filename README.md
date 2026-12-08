@@ -161,7 +161,7 @@ apps/web/        the web shell
 apps/tv/         the TV app and its webOS launcher
 packages/sdk/    shelter-core: the Python SDK
 packages/ui/     @shelter/sdk: the plugin UI SDK
-packages/media/  the media interfaces, in Python and TypeScript
+packages/media/  the media interfaces in Python, their UI in ui/
 plugins/<id>/    one plugin each
 ```
 

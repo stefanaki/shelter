@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 
 const REPO = join(import.meta.dirname, "..");
 const STYLES = join(REPO, "apps", "web", "src", "styles");
-const UI_SOURCES = ["plugins/*/ui/src", "packages/*/src"];
+const UI_SOURCES = ["plugins/*/ui/src", "packages/*/ui/src"];
 
 /** The entries of every plugin UI and every shared module. */
 function uiEntries(): string[] {
@@ -17,7 +17,8 @@ function uiEntries(): string[] {
       .filter((path) => existsSync(join(REPO, path)));
   return [
     ...entries("plugins", (name) => `plugins/${name}/ui/src/index.tsx`),
-    ...entries("packages", (name) => `packages/${name}/src/index.ts`),
+    "packages/ui/src/index.ts",
+    ...entries("packages", (name) => `packages/${name}/ui/src/index.ts`),
   ];
 }
 
@@ -37,7 +38,7 @@ describe("the Tailwind entry", () => {
         UI_SOURCES.flatMap((sources) => [
           `${sources}/**/*.{ts,tsx}`,
           `not ${sources}/**/*.test.{ts,tsx}`,
-        ]),
+        ]).concat("not packages/ui/src/**/*.test.{ts,tsx}"),
       ),
     );
 

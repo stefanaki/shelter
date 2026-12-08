@@ -9,17 +9,20 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
-const UI_CODE = ["apps/web/*", "packages/*", "plugins/*/ui/*"];
+const UI_CODE = [
+  "apps/web/*",
+  "packages/ui/*",
+  "packages/*/ui/*",
+  "plugins/*/ui/*",
+];
 const TV = /norigin|useFocusable|\bSurface\b|chrome87|html\.tv/;
-// Every npm package in packages/ but the SDK is an interface UI.
-const INTERFACE_UIS = readdirSync(join(ROOT, "packages")).filter(
-  (name) =>
-    name !== "ui" && existsSync(join(ROOT, "packages", name, "package.json")),
+const INTERFACE_UIS = readdirSync(join(ROOT, "packages")).filter((name) =>
+  existsSync(join(ROOT, "packages", name, "ui", "package.json")),
 );
 const LAYOUT_CODE = [
   "packages/ui/src/components/ui/*",
   "packages/ui/src/components/shelter/*",
-  ...INTERFACE_UIS.map((name) => `packages/${name}/src/*`),
+  ...INTERFACE_UIS.map((name) => `packages/${name}/ui/src/*`),
   "apps/web/src/*",
 ];
 const OLD_TARGET = /chromium ?87|tailwind ?3\b/i;

@@ -1,5 +1,5 @@
 """The UI packages in the repository that get a `src/types.gen.ts`: each plugin's `ui/` and
-each interface package's UI, `packages/<name>/` (§4.8), with the entity types and operations
+each interface package's `ui/`, `packages/<name>/ui/` (§4.8), with the entity types and operations
 of its Python package. A plugin with no UI of its own whose id is an interface package's
 name (the media plugin) has its types in that package's file."""
 
@@ -89,14 +89,16 @@ def _interface_packages(
     repo: Path, plugins: Mapping[str, Plugin], interface_types: InterfaceTypes | None
 ) -> list[UiPackage]:
     """An interface package is `packages/<name>/` with the Python package
-    `src/shelter_<name>/`; its UI is the shared module in the same folder, with a
-    `package.json`. The hub imports it by name only: it depends on no interface (§3).
+    `src/shelter_<name>/`; its UI is the shared module in its `ui/`, with a `package.json`.
+    The hub imports it by name only: it depends on no interface (§3).
     `plugins`: those with no UI of their own, by id."""
     read = interface_types or package_entity_types
     found: list[UiPackage] = []
-    for ui in sorted((repo / "packages").glob("*")):
-        name = ui.name
-        if not (ui / "src" / f"shelter_{name}").is_dir() or not (ui / "package.json").is_file():
+    for folder in sorted((repo / "packages").glob("*")):
+        name = folder.name
+        ui = folder / "ui"
+        has_python = (folder / "src" / f"shelter_{name}").is_dir()
+        if not has_python or not (ui / "package.json").is_file():
             continue
         types = read(f"shelter_{name}")
         operations: dict[str, OperationSpec] = {}

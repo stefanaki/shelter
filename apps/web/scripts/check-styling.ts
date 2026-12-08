@@ -22,11 +22,9 @@ export const ALLOWED_CSS: readonly string[] = [
 ];
 
 const STYLESHEET = /\.(css|scss|sass|less|styl)$/;
-// A plugin or interface UI's own sheets, which its build lists in its manifest (U5). An
-// interface UI is a shared module in packages/ other than the SDK.
-const PLUGIN_UI = /^(?:plugins\/[^/]+\/ui|packages\/(?!ui\/)[^/]+)\//;
-const PLUGIN_CSS =
-  /^(?:plugins\/([^/]+)\/ui|packages\/(?!ui\/)([^/]+))\/src\/.+\.css$/;
+// A plugin or interface UI's own sheets, which its build lists in its manifest (U5).
+const PLUGIN_UI = /^(?:plugins|packages)\/[^/]+\/ui\//;
+const PLUGIN_CSS = /^(?:plugins|packages)\/([^/]+)\/ui\/src\/.+\.css$/;
 // The at-rules a plugin sheet may hold. No Tailwind ones: its build runs no Tailwind.
 const PLUGIN_AT_RULES = new Set([
   "media",
@@ -129,10 +127,8 @@ export function stylingProblems(
     const pluginSheet = PLUGIN_CSS.exec(path);
     if (path === THEME) problems.push(...themeProblems(path, text(path)));
     else if (pluginSheet) {
-      const [, plugin, interfaceUi] = pluginSheet;
-      problems.push(
-        ...pluginSheetProblems(path, text(path), plugin ?? interfaceUi),
-      );
+      const [, plugin] = pluginSheet;
+      problems.push(...pluginSheetProblems(path, text(path), plugin!));
     } else if (STYLESHEET.test(path) && PLUGIN_UI.test(path))
       problems.push(
         `${path}: a stylesheet; a plugin UI's sheets are .css files under ui/src/`,

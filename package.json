@@ -4,7 +4,8 @@
   "type": "module",
   "description": "npm workspaces: the shared modules (the plugin UI SDK and the interface UIs), the web shell, the plugin UIs and the TV app. One lockfile.",
   "workspaces": [
-    "packages/*",
+    "packages/ui",
+    "packages/*/ui",
     "apps/web",
     "plugins/*/ui",
     "apps/tv/app"

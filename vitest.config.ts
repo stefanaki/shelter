@@ -24,7 +24,7 @@ export default defineConfig({
         test: {
           name: "ui",
           include: [
-            "packages/!(ui)/src/**/*.test.{ts,tsx}",
+            "packages/*/ui/src/**/*.test.{ts,tsx}",
             "plugins/*/ui/src/**/*.test.{ts,tsx}",
           ],
           environment: "jsdom",

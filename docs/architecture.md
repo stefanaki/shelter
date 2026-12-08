@@ -92,9 +92,9 @@ apps/web/             the shell.
 apps/tv/              the TV app (app/) and the webOS launcher (launcher/), as v2.
 packages/sdk/         shelter-core: the SDK (§4). Depends on pydantic and httpx only.
 packages/ui/          @shelter/sdk: the plugin UI SDK, a shared module of the shell.
-packages/media/       shelter-media and @shelter/media: the media interfaces (StreamSource,
-                      Library, Player, Tv, AudioOutput and their values) and their UI, a
-                      shared module.
+packages/media/       shelter-media: the media interfaces (StreamSource, Library, Player,
+                      Tv, AudioOutput and their values). Its ui/ is @shelter/media, their
+                      UI, a shared module.
 plugins/<p>/          shelter-<p>: agent, media, automation, notify, tapo, spotify, …
                       Each has its Python, its ui/ and its tests, as v2. <p> is the
                       plugin id.
@@ -496,8 +496,9 @@ plugins/<p>/
 - Operations stay thin and call into leaf modules. A device adapter is a leaf module;
   `entities.py` holds the state model and the entity class.
 - An interface package is `packages/<i>/`: a Python package `src/shelter_<i>/` with one
-  module per interface, and beside it in the same folder its UI, a shared module and an npm
-  package (`package.json`, the TypeScript in `src/`) like a plugin's `ui/`.
+  module per interface, and its UI in `ui/`, a shared module and an npm package laid out as
+  a plugin's `ui/`. One folder holds an interface and its UI, so typegen pairs them by
+  folder.
 
 ## 5. The hub
 
@@ -859,17 +860,16 @@ export default {
   no entities, so home and the catalog offer every entity; v2's kept a page's entities off
   home.
 - **Shared modules.** The shell serves `@shelter/sdk` and `@shelter/media`, the npm packages
-  `packages/ui/` and `packages/media/` (an interface package's UI is in its folder,
-  `packages/<i>/`). The
-  SDK holds the design system, the layout primitives, charts, forms and the generic hooks
-  (`useEntity`, `useEntities`, `call`, `useQuery`, `useTopic`, `useEvent`, `routeUrl`,
+  `packages/ui/` and `packages/media/ui/` (an interface package's UI is in its `ui/`,
+  `packages/<i>/ui/`). The SDK holds the design system, the layout primitives, charts, forms
+  and the generic hooks (`useEntity`, `useEntities`, `call`, `useQuery`, `useTopic`, `useEvent`, `routeUrl`,
   `usePageRoute`). A component of one domain goes in that domain's module.
 - **Typed calls.** `shelter typegen` writes each package's state types and its operations
   map (an operation id with its arguments and its result), so after
   `const tapo = operations<TapoOperations>()`, `tapo.call(light.id, "tapo.light.set", {on:
   true})` is checked. `call` with a plain string is for an id known only at run time.
-  Typegen finds a plugin's UI as the hub does (§4.8) and an interface package's UI in its
-  folder `packages/<i>/`, with the entity types the modules of `shelter_<i>` define; it
+  Typegen finds a plugin's UI as the hub does (§4.8) and an interface package's UI in
+  `packages/<i>/ui/`, with the entity types the modules of `shelter_<i>` define; it
   imports that package by name, so the hub still depends on no interface. The map
   `<Package>Operations` holds every operation of the package's types (and its
   connection's), each `{args: <Op id>Args, result}`, the result as serialized. The SDK's
@@ -911,7 +911,7 @@ routes, on the doubles of `plugins/media/tests/live_doubles.py`. Such a plugin n
 v3 was built on a branch while v2 on `main` ran the home: `core/` and `kernel/` new from
 this document, then `interfaces/media/`, then the plugins one per slice, then the shell and
 the SDK (`docs/plan.md`). Those folders are now `packages/sdk/`, `apps/hub/` and
-`packages/media/`.
+`packages/media/`, with `interfaces/media/ui/` at `packages/media/ui/`.
 
 The cutover ran on the home on 2026-11-25; its checklist, `docs/cutover.md`, is at commit
 `c6185c6`. The `connections` and `clients` tables were kept, so connections, their secrets

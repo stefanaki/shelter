@@ -63,7 +63,7 @@ describe("the styling check", () => {
   it.each([
     "plugins/news/ui/src/Row.module.css",
     "plugins/news/ui/src/parts/look.css",
-    "packages/media/src/Screen.module.css",
+    "packages/media/ui/src/Screen.module.css",
   ])("allows the plugin UI's stylesheet %s", (path) => {
     expect(stylingProblems([path], none)).toEqual([]);
   });
@@ -85,7 +85,7 @@ describe("the styling check", () => {
   });
 
   it("names an interface UI's plain sheet after its package", () => {
-    const path = "packages/media/src/look.css";
+    const path = "packages/media/ui/src/look.css";
     const text = () => ".media-row { margin: 0.5rem; }\n.row { opacity: 1; }\n";
     expect(stylingProblems([path], text)).toEqual([
       `${path}:2: selects .row; a plugin sheet selects its own classes only (.media-…)`,

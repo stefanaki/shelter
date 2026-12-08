@@ -42,7 +42,7 @@ PYTHON_PACKAGES = {
 # The first pattern that matches a folder gives its layer: the SDK, then the interface UIs.
 TYPESCRIPT_PACKAGES = {
     "packages/ui": Layer.CORE,
-    "packages/*": Layer.INTERFACE,
+    "packages/*/ui": Layer.INTERFACE,
     "plugins/*/ui": Layer.PLUGIN,
     "apps/web": Layer.CLIENT,
     "apps/tv/app": Layer.CLIENT,
@@ -78,7 +78,6 @@ def python_packages(root: Path) -> list[Package]:
             source = directory / "src"
             if not source.is_dir() or any(package.directory == directory for package in packages):
                 continue
-            # An interface's src/ holds its UI's TypeScript beside its Python package.
             names = frozenset(
                 module.name for module in source.iterdir() if (module / "__init__.py").is_file()
             )
