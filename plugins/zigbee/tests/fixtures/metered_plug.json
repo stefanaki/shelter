@@ -1,0 +1,310 @@
+{
+  "device": {
+    "ieee_address": "0x00158d0001000003",
+    "type": "Router",
+    "network_address": 4099,
+    "supported": true,
+    "friendly_name": "Washing machine",
+    "disabled": false,
+    "definition": {
+      "source": "native",
+      "model": "SP-EUC01",
+      "vendor": "Aqara",
+      "description": "Smart plug EU",
+      "exposes": [
+        {
+          "type": "switch",
+          "features": [
+            {
+              "name": "state",
+              "label": "State",
+              "access": 7,
+              "type": "binary",
+              "property": "state",
+              "description": "On/off state of the switch",
+              "value_on": "ON",
+              "value_off": "OFF",
+              "value_toggle": "TOGGLE"
+            }
+          ]
+        },
+        {
+          "name": "power",
+          "label": "Power",
+          "access": 1,
+          "type": "numeric",
+          "property": "power",
+          "description": "Instantaneous measured power",
+          "unit": "W"
+        },
+        {
+          "name": "energy",
+          "label": "Energy",
+          "access": 1,
+          "type": "numeric",
+          "property": "energy",
+          "description": "Sum of consumed energy",
+          "unit": "kWh"
+        },
+        {
+          "name": "power_outage_memory",
+          "label": "Power outage memory",
+          "access": 7,
+          "type": "binary",
+          "property": "power_outage_memory",
+          "description": "Enable/disable the power outage memory, this recovers the on/off mode after power failure",
+          "category": "config",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "voltage",
+          "label": "Voltage",
+          "access": 1,
+          "type": "numeric",
+          "property": "voltage",
+          "description": "Measured electrical potential value",
+          "unit": "V"
+        },
+        {
+          "name": "current",
+          "label": "Current",
+          "access": 1,
+          "type": "numeric",
+          "property": "current",
+          "description": "Instantaneous measured electrical current",
+          "unit": "A"
+        },
+        {
+          "name": "device_temperature",
+          "label": "Device temperature",
+          "access": 1,
+          "type": "numeric",
+          "property": "device_temperature",
+          "description": "Device temperature (polled every 30 min)",
+          "category": "diagnostic",
+          "unit": "°C"
+        },
+        {
+          "name": "consumer_connected",
+          "label": "Consumer connected",
+          "access": 1,
+          "type": "binary",
+          "property": "consumer_connected",
+          "description": "Indicates whether a plug is physically attached. Device does not have to pull power or even be connected electrically (state of this binary switch can be ON even if main power switch is OFF)",
+          "category": "diagnostic",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "led_disabled_night",
+          "label": "LED disabled night",
+          "access": 7,
+          "type": "binary",
+          "property": "led_disabled_night",
+          "description": "Enable/disable the LED at night",
+          "category": "config",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "overload_protection",
+          "label": "Overload protection",
+          "access": 7,
+          "type": "numeric",
+          "property": "overload_protection",
+          "description": "Maximum allowed load, turns off if exceeded",
+          "category": "config",
+          "unit": "W",
+          "value_max": 2300,
+          "value_min": 100
+        },
+        {
+          "name": "auto_off",
+          "label": "Auto OFF",
+          "access": 7,
+          "type": "binary",
+          "property": "auto_off",
+          "description": "Turn the device automatically off when attached device consumes less than 2W for 20 minutes",
+          "category": "config",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "button_lock",
+          "label": "Button lock",
+          "access": 7,
+          "type": "binary",
+          "property": "button_lock",
+          "description": "Disables the physical switch button",
+          "category": "config",
+          "value_on": "ON",
+          "value_off": "OFF"
+        },
+        {
+          "name": "linkquality",
+          "label": "Linkquality",
+          "access": 1,
+          "type": "numeric",
+          "property": "linkquality",
+          "description": "Link quality (signal strength)",
+          "category": "diagnostic",
+          "unit": "lqi",
+          "value_max": 255,
+          "value_min": 0
+        }
+      ],
+      "supports_ota": true,
+      "options": [
+        {
+          "name": "power_calibration",
+          "label": "Power calibration",
+          "access": 2,
+          "type": "numeric",
+          "property": "power_calibration",
+          "description": "Calibrates the power value (percentual offset), takes into effect on next report of device.",
+          "value_step": 0.1
+        },
+        {
+          "name": "power_precision",
+          "label": "Power precision",
+          "access": 2,
+          "type": "numeric",
+          "property": "power_precision",
+          "description": "Number of digits after decimal point for power, takes into effect on next report of device. This option can only decrease the precision, not increase it.",
+          "value_max": 3,
+          "value_min": 0
+        },
+        {
+          "name": "energy_calibration",
+          "label": "Energy calibration",
+          "access": 2,
+          "type": "numeric",
+          "property": "energy_calibration",
+          "description": "Calibrates the energy value (percentual offset), takes into effect on next report of device.",
+          "value_step": 0.1
+        },
+        {
+          "name": "energy_precision",
+          "label": "Energy precision",
+          "access": 2,
+          "type": "numeric",
+          "property": "energy_precision",
+          "description": "Number of digits after decimal point for energy, takes into effect on next report of device. This option can only decrease the precision, not increase it.",
+          "value_max": 3,
+          "value_min": 0
+        },
+        {
+          "name": "voltage_calibration",
+          "label": "Voltage calibration",
+          "access": 2,
+          "type": "numeric",
+          "property": "voltage_calibration",
+          "description": "Calibrates the voltage value (percentual offset), takes into effect on next report of device.",
+          "value_step": 0.1
+        },
+        {
+          "name": "voltage_precision",
+          "label": "Voltage precision",
+          "access": 2,
+          "type": "numeric",
+          "property": "voltage_precision",
+          "description": "Number of digits after decimal point for voltage, takes into effect on next report of device. This option can only decrease the precision, not increase it.",
+          "value_max": 3,
+          "value_min": 0
+        },
+        {
+          "name": "current_calibration",
+          "label": "Current calibration",
+          "access": 2,
+          "type": "numeric",
+          "property": "current_calibration",
+          "description": "Calibrates the current value (percentual offset), takes into effect on next report of device.",
+          "value_step": 0.1
+        },
+        {
+          "name": "current_precision",
+          "label": "Current precision",
+          "access": 2,
+          "type": "numeric",
+          "property": "current_precision",
+          "description": "Number of digits after decimal point for current, takes into effect on next report of device. This option can only decrease the precision, not increase it.",
+          "value_max": 3,
+          "value_min": 0
+        },
+        {
+          "name": "device_temperature_calibration",
+          "label": "Device temperature calibration",
+          "access": 2,
+          "type": "numeric",
+          "property": "device_temperature_calibration",
+          "description": "Calibrates the device_temperature value (absolute offset), takes into effect on next report of device.",
+          "value_step": 0.1
+        },
+        {
+          "name": "state_action",
+          "label": "State action",
+          "access": 2,
+          "type": "binary",
+          "property": "state_action",
+          "description": "State actions will also be published as 'action' when true (default false).",
+          "value_on": true,
+          "value_off": false
+        }
+      ]
+    },
+    "power_source": "Mains (single phase)",
+    "software_build_id": "1.0.3",
+    "date_code": "20240101",
+    "model_id": "lumi.plug.maeu01",
+    "interviewing": false,
+    "interview_completed": true,
+    "interview_state": "SUCCESSFUL",
+    "manufacturer": "LUMI",
+    "endpoints": {
+      "1": {
+        "scenes": [],
+        "bindings": [],
+        "configured_reportings": [],
+        "clusters": {
+          "input": [
+            "genBasic",
+            "genDeviceTempCfg",
+            "genIdentify",
+            "genGroups",
+            "genScenes",
+            "genOnOff",
+            "seMetering",
+            "haElectricalMeasurement"
+          ],
+          "output": ["genTime", "genOta"]
+        }
+      },
+      "242": {
+        "scenes": [],
+        "bindings": [],
+        "configured_reportings": [],
+        "clusters": {
+          "input": ["greenPower"],
+          "output": ["greenPower"]
+        }
+      }
+    }
+  },
+  "default_endpoint": 1,
+  "state": {
+    "state": "ON",
+    "power": 412.5,
+    "energy": 87.21,
+    "voltage": 231.4,
+    "current": 1.83,
+    "device_temperature": 32,
+    "power_outage_memory": true,
+    "consumer_connected": true,
+    "led_disabled_night": false,
+    "overload_protection": 2300,
+    "auto_off": false,
+    "button_lock": false,
+    "linkquality": 96
+  }
+}

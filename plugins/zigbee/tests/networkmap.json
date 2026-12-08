@@ -1,0 +1,149 @@
+{
+  "type": "raw",
+  "routes": false,
+  "value": {
+    "nodes": [
+      {
+        "ieeeAddr": "0x00124b0000000000",
+        "friendlyName": "Coordinator",
+        "type": "Coordinator",
+        "networkAddress": 0,
+        "manufacturerName": "Texas Instruments",
+        "failed": [],
+        "lastSeen": null
+      },
+      {
+        "ieeeAddr": "0x00158d0001000001",
+        "friendlyName": "Living room lamp",
+        "type": "Router",
+        "networkAddress": 4097,
+        "manufacturerName": "Signify Netherlands B.V.",
+        "modelID": "LCA001",
+        "failed": [],
+        "lastSeen": 1799999940000,
+        "definition": {
+          "model": "9290022166",
+          "vendor": "Philips",
+          "description": "Hue white and color ambiance E26/E27",
+          "supports": "light (state, brightness, color_temp, color_xy, color_hs), effect, power_on_behavior, linkquality"
+        }
+      },
+      {
+        "ieeeAddr": "0x00158d0001000003",
+        "friendlyName": "Washing machine",
+        "type": "Router",
+        "networkAddress": 4099,
+        "manufacturerName": "LUMI",
+        "modelID": "lumi.plug.maeu01",
+        "failed": ["lqi"],
+        "lastSeen": 1799999900000,
+        "definition": {
+          "model": "SP-EUC01",
+          "vendor": "Aqara",
+          "description": "Smart plug EU",
+          "supports": "switch (state), power, energy, voltage, current, linkquality"
+        }
+      },
+      {
+        "ieeeAddr": "0x00158d0001000009",
+        "friendlyName": "Hall motion",
+        "type": "EndDevice",
+        "networkAddress": 4105,
+        "manufacturerName": "Signify Netherlands B.V.",
+        "modelID": "SML001",
+        "failed": [],
+        "lastSeen": 1799999990000,
+        "definition": {
+          "model": "9290012607",
+          "vendor": "Philips",
+          "description": "Hue motion sensor",
+          "supports": "occupancy, illuminance, temperature, battery, linkquality"
+        }
+      },
+      {
+        "ieeeAddr": "0x00158d00010000ff",
+        "friendlyName": "0x00158d00010000ff",
+        "type": "EndDevice",
+        "networkAddress": 4351,
+        "failed": []
+      }
+    ],
+    "links": [
+      {
+        "source": { "ieeeAddr": "0x00158d0001000001", "networkAddress": 4097 },
+        "target": { "ieeeAddr": "0x00124b0000000000", "networkAddress": 0 },
+        "deviceType": 1,
+        "rxOnWhenIdle": 1,
+        "relationship": 2,
+        "permitJoining": 0,
+        "depth": 1,
+        "lqi": 168,
+        "routes": [],
+        "sourceIeeeAddr": "0x00158d0001000001",
+        "targetIeeeAddr": "0x00124b0000000000",
+        "sourceNwkAddr": 4097,
+        "linkquality": 168
+      },
+      {
+        "source": { "ieeeAddr": "0x00124b0000000000", "networkAddress": 0 },
+        "target": { "ieeeAddr": "0x00158d0001000001", "networkAddress": 4097 },
+        "deviceType": 0,
+        "rxOnWhenIdle": 1,
+        "relationship": 0,
+        "permitJoining": 1,
+        "depth": 0,
+        "lqi": 172,
+        "routes": [],
+        "sourceIeeeAddr": "0x00124b0000000000",
+        "targetIeeeAddr": "0x00158d0001000001",
+        "sourceNwkAddr": 0,
+        "linkquality": 172
+      },
+      {
+        "source": { "ieeeAddr": "0x00158d0001000009", "networkAddress": 4105 },
+        "target": { "ieeeAddr": "0x00158d0001000001", "networkAddress": 4097 },
+        "deviceType": 2,
+        "rxOnWhenIdle": 0,
+        "relationship": 1,
+        "permitJoining": 0,
+        "depth": 2,
+        "lqi": 96,
+        "routes": [],
+        "sourceIeeeAddr": "0x00158d0001000009",
+        "targetIeeeAddr": "0x00158d0001000001",
+        "sourceNwkAddr": 4105,
+        "linkquality": 96
+      },
+      {
+        "source": { "ieeeAddr": "0x00158d0001000003", "networkAddress": 4099 },
+        "target": { "ieeeAddr": "0x00158d0001000001", "networkAddress": 4097 },
+        "deviceType": 1,
+        "rxOnWhenIdle": 1,
+        "relationship": 3,
+        "permitJoining": 0,
+        "depth": 15,
+        "lqi": 40,
+        "routes": [],
+        "sourceIeeeAddr": "0x00158d0001000003",
+        "targetIeeeAddr": "0x00158d0001000001",
+        "sourceNwkAddr": 4099,
+        "linkquality": 40
+      },
+      {
+        "source": { "ieeeAddr": "0x00158d0001000009", "networkAddress": 4105 },
+        "target": { "ieeeAddr": "0x00124b0000000000", "networkAddress": 0 },
+        "deviceType": 2,
+        "rxOnWhenIdle": 0,
+        "relationship": 4,
+        "permitJoining": 0,
+        "depth": 1,
+        "lqi": 20,
+        "routes": [],
+        "sourceIeeeAddr": "0x00158d0001000009",
+        "targetIeeeAddr": "0x00124b0000000000",
+        "sourceNwkAddr": 4105,
+        "linkquality": 20
+      }
+    ]
+  }
+}

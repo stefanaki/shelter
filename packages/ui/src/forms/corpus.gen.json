@@ -1803,6 +1803,222 @@
           "guests": true
         }
       ]
+    },
+    "zigbee": {
+      "form": {
+        "root": {
+          "label": null,
+          "help": null,
+          "nullable": false,
+          "kind": "object",
+          "fields": [
+            {
+              "name": "adapter_port",
+              "node": {
+                "label": "Coordinator",
+                "help": "Its serial port (/dev/serial/by-id/…), or tcp://host:port for one on the network",
+                "nullable": false,
+                "kind": "text",
+                "format": "plain",
+                "min_length": 1,
+                "max_length": null,
+                "pattern": null,
+                "suggest": "ports"
+              },
+              "required": true,
+              "default": null,
+              "group": null,
+              "placeholder": "/dev/serial/by-id/usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2-if00"
+            },
+            {
+              "name": "adapter",
+              "node": {
+                "label": "Coordinator type",
+                "help": null,
+                "nullable": false,
+                "kind": "choice",
+                "options": [
+                  {
+                    "value": "auto",
+                    "label": "Detect it"
+                  },
+                  {
+                    "value": "ember",
+                    "label": "Silicon Labs EmberZNet (Sonoff ZBDongle-E, SkyConnect)"
+                  },
+                  {
+                    "value": "zstack",
+                    "label": "Texas Instruments Z-Stack (Sonoff ZBDongle-P)"
+                  },
+                  {
+                    "value": "deconz",
+                    "label": "deCONZ (ConBee, RaspBee)"
+                  },
+                  {
+                    "value": "zigate",
+                    "label": "ZiGate"
+                  },
+                  {
+                    "value": "zboss",
+                    "label": "Nordic ZBOSS"
+                  },
+                  {
+                    "value": "zoh",
+                    "label": "Zigbee on Host"
+                  }
+                ]
+              },
+              "required": false,
+              "default": {
+                "value": "auto"
+              },
+              "group": null,
+              "placeholder": null
+            },
+            {
+              "name": "channel",
+              "node": {
+                "label": "Zigbee channel",
+                "help": "Set before the first start: the network keeps it, and a change later means pairing every device again",
+                "nullable": false,
+                "kind": "number",
+                "integer": true,
+                "minimum": 11,
+                "maximum": 26,
+                "exclusive_minimum": null,
+                "exclusive_maximum": null,
+                "multiple_of": null,
+                "unit": null
+              },
+              "required": false,
+              "default": {
+                "value": 11
+              },
+              "group": null,
+              "placeholder": null
+            },
+            {
+              "name": "zigbee2mqtt",
+              "node": {
+                "label": "Zigbee2MQTT program",
+                "help": "A path, a name found on the hub's PATH, or the folder Zigbee2MQTT is installed in",
+                "nullable": false,
+                "kind": "text",
+                "format": "plain",
+                "min_length": null,
+                "max_length": null,
+                "pattern": null,
+                "suggest": null
+              },
+              "required": false,
+              "default": {
+                "value": "zigbee2mqtt"
+              },
+              "group": null,
+              "placeholder": null
+            },
+            {
+              "name": "mosquitto",
+              "node": {
+                "label": "Mosquitto program",
+                "help": "A path, or a name found on the hub's PATH",
+                "nullable": false,
+                "kind": "text",
+                "format": "plain",
+                "min_length": null,
+                "max_length": null,
+                "pattern": null,
+                "suggest": null
+              },
+              "required": false,
+              "default": {
+                "value": "mosquitto"
+              },
+              "group": null,
+              "placeholder": null
+            },
+            {
+              "name": "history_days",
+              "node": {
+                "label": "History",
+                "help": "How long readings are kept",
+                "nullable": false,
+                "kind": "number",
+                "integer": true,
+                "minimum": 1,
+                "maximum": 3650,
+                "exclusive_minimum": null,
+                "exclusive_maximum": null,
+                "multiple_of": null,
+                "unit": "days"
+              },
+              "required": false,
+              "default": {
+                "value": 30
+              },
+              "group": null,
+              "placeholder": null
+            },
+            {
+              "name": "mqtt_port",
+              "node": {
+                "label": "MQTT port",
+                "help": "The connection's own broker, on localhost only",
+                "nullable": false,
+                "kind": "number",
+                "integer": true,
+                "minimum": 1,
+                "maximum": 65535,
+                "exclusive_minimum": null,
+                "exclusive_maximum": null,
+                "multiple_of": null,
+                "unit": null
+              },
+              "required": false,
+              "default": {
+                "value": 1884
+              },
+              "group": {
+                "title": "Advanced",
+                "collapsed": true
+              },
+              "placeholder": null
+            },
+            {
+              "name": "mqtt_password",
+              "node": {
+                "label": "MQTT password",
+                "help": "Made at the first start",
+                "nullable": true,
+                "kind": "secret",
+                "multiline": false,
+                "managed": true
+              },
+              "required": false,
+              "default": {
+                "value": null
+              },
+              "group": null,
+              "placeholder": null
+            }
+          ]
+        },
+        "defs": {}
+      },
+      "values": [
+        {
+          "adapter_port": "/dev/serial/by-id/usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2-if00"
+        },
+        {
+          "adapter_port": "tcp://10.0.0.40:6638",
+          "adapter": "zstack",
+          "channel": 25,
+          "zigbee2mqtt": "/opt/zigbee2mqtt",
+          "mosquitto": "/usr/sbin/mosquitto",
+          "history_days": 90,
+          "mqtt_port": 1885
+        }
+      ]
     }
   },
   "cases": {

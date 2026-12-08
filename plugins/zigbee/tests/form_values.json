@@ -1,0 +1,14 @@
+[
+  {
+    "adapter_port": "/dev/serial/by-id/usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2-if00"
+  },
+  {
+    "adapter_port": "tcp://10.0.0.40:6638",
+    "adapter": "zstack",
+    "channel": 25,
+    "zigbee2mqtt": "/opt/zigbee2mqtt",
+    "mosquitto": "/usr/sbin/mosquitto",
+    "history_days": 90,
+    "mqtt_port": 1885
+  }
+]

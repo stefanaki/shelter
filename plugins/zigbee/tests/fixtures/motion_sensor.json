@@ -1,0 +1,271 @@
+{
+  "device": {
+    "ieee_address": "0x00158d0001000009",
+    "type": "EndDevice",
+    "network_address": 4105,
+    "supported": true,
+    "friendly_name": "Hall motion",
+    "disabled": false,
+    "definition": {
+      "source": "native",
+      "model": "9290012607",
+      "vendor": "Philips",
+      "description": "Hue motion sensor",
+      "exposes": [
+        {
+          "name": "temperature",
+          "label": "Temperature",
+          "access": 1,
+          "type": "numeric",
+          "property": "temperature",
+          "description": "Measured temperature value",
+          "unit": "°C"
+        },
+        {
+          "name": "occupancy",
+          "label": "Occupancy",
+          "access": 1,
+          "type": "binary",
+          "property": "occupancy",
+          "description": "Indicates whether the device detected occupancy",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "battery",
+          "label": "Battery",
+          "access": 1,
+          "type": "numeric",
+          "property": "battery",
+          "description": "Remaining battery in %, can take up to 24 hours before reported",
+          "category": "diagnostic",
+          "unit": "%",
+          "value_max": 100,
+          "value_min": 0
+        },
+        {
+          "name": "motion_sensitivity",
+          "label": "Motion sensitivity",
+          "access": 7,
+          "type": "enum",
+          "property": "motion_sensitivity",
+          "description": "Select motion sensitivity to use",
+          "category": "config",
+          "values": ["low", "medium", "high"]
+        },
+        {
+          "name": "led_indication",
+          "label": "Led indication",
+          "access": 7,
+          "type": "binary",
+          "property": "led_indication",
+          "description": "Blink green LED on motion detection",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "occupancy_timeout",
+          "label": "Occupancy timeout",
+          "access": 7,
+          "type": "numeric",
+          "property": "occupancy_timeout",
+          "unit": "s",
+          "value_max": 65535,
+          "value_min": 0
+        },
+        {
+          "name": "illuminance",
+          "label": "Illuminance",
+          "access": 5,
+          "type": "numeric",
+          "property": "illuminance",
+          "description": "Measured illuminance. 0 = too low to be measured",
+          "unit": "lx"
+        },
+        {
+          "name": "identify",
+          "label": "Identify",
+          "access": 2,
+          "type": "enum",
+          "property": "identify",
+          "description": "Initiate device identification. This device is asleep by default.You may need to wake it up first before sending the identify command.",
+          "category": "config",
+          "values": ["identify"]
+        },
+        {
+          "name": "linkquality",
+          "label": "Linkquality",
+          "access": 1,
+          "type": "numeric",
+          "property": "linkquality",
+          "description": "Link quality (signal strength)",
+          "category": "diagnostic",
+          "unit": "lqi",
+          "value_max": 255,
+          "value_min": 0
+        }
+      ],
+      "supports_ota": true,
+      "options": [
+        {
+          "name": "temperature_calibration",
+          "label": "Temperature calibration",
+          "access": 2,
+          "type": "numeric",
+          "property": "temperature_calibration",
+          "description": "Calibrates the temperature value (absolute offset), takes into effect on next report of device.",
+          "value_step": 0.1
+        },
+        {
+          "name": "temperature_precision",
+          "label": "Temperature precision",
+          "access": 2,
+          "type": "numeric",
+          "property": "temperature_precision",
+          "description": "Number of digits after decimal point for temperature, takes into effect on next report of device. This option can only decrease the precision, not increase it.",
+          "value_max": 3,
+          "value_min": 0
+        },
+        {
+          "name": "illuminance_calibration",
+          "label": "Illuminance calibration",
+          "access": 2,
+          "type": "numeric",
+          "property": "illuminance_calibration",
+          "description": "Calibrates the illuminance value (percentual offset), takes into effect on next report of device.",
+          "value_step": 0.1
+        },
+        {
+          "name": "identify_timeout",
+          "label": "Identify timeout",
+          "access": 2,
+          "type": "numeric",
+          "property": "identify_timeout",
+          "description": "Sets the duration of the identification procedure in seconds (i.e., how long the device would flash).The value ranges from 1 to 30 seconds (default: 3).",
+          "value_max": 30,
+          "value_min": 1
+        },
+        {
+          "name": "no_occupancy_since",
+          "label": "No occupancy since",
+          "access": 2,
+          "type": "list",
+          "property": "no_occupancy_since",
+          "description": "Sends a message after the last time no occupancy (occupancy: false) was detected. When setting this for example to [10, 60] a `{\"no_occupancy_since\": 10}` will be sent after 10 seconds and a `{\"no_occupancy_since\": 60}` after 60 seconds.",
+          "item_type": {
+            "name": "time",
+            "label": "Time",
+            "access": 3,
+            "type": "numeric"
+          }
+        },
+        {
+          "name": "illuminance_raw",
+          "label": "Illuminance raw",
+          "access": 2,
+          "type": "binary",
+          "property": "illuminance_raw",
+          "description": "Expose the raw illuminance value.",
+          "value_on": true,
+          "value_off": false
+        }
+      ]
+    },
+    "power_source": "Battery",
+    "software_build_id": "1.0.9",
+    "date_code": "20240101",
+    "model_id": "SML001",
+    "interviewing": false,
+    "interview_completed": true,
+    "interview_state": "SUCCESSFUL",
+    "manufacturer": "Signify Netherlands B.V.",
+    "endpoints": {
+      "1": {
+        "name": "ep1",
+        "scenes": [],
+        "bindings": [
+          {
+            "cluster": "genOnOff",
+            "target": {
+              "type": "endpoint",
+              "ieee_address": "0x00158d0001000002",
+              "endpoint": 1
+            }
+          }
+        ],
+        "configured_reportings": [],
+        "clusters": {
+          "input": ["genBasic"],
+          "output": [
+            "genBasic",
+            "genIdentify",
+            "genGroups",
+            "genScenes",
+            "genOnOff",
+            "genLevelCtrl"
+          ]
+        }
+      },
+      "2": {
+        "scenes": [],
+        "bindings": [
+          {
+            "cluster": "genPowerCfg",
+            "target": {
+              "type": "endpoint",
+              "ieee_address": "0x00124b0000000000",
+              "endpoint": 1
+            }
+          },
+          {
+            "cluster": "msOccupancySensing",
+            "target": {
+              "type": "endpoint",
+              "ieee_address": "0x00124b0000000000",
+              "endpoint": 1
+            }
+          },
+          {
+            "cluster": "msIlluminanceMeasurement",
+            "target": {
+              "type": "endpoint",
+              "ieee_address": "0x00124b0000000000",
+              "endpoint": 1
+            }
+          },
+          {
+            "cluster": "msTemperatureMeasurement",
+            "target": {
+              "type": "endpoint",
+              "ieee_address": "0x00124b0000000000",
+              "endpoint": 1
+            }
+          }
+        ],
+        "configured_reportings": [],
+        "clusters": {
+          "input": [
+            "genBasic",
+            "genPowerCfg",
+            "genIdentify",
+            "msIlluminanceMeasurement",
+            "msTemperatureMeasurement",
+            "msOccupancySensing"
+          ],
+          "output": ["genOta"]
+        }
+      }
+    }
+  },
+  "default_endpoint": 2,
+  "state": {
+    "occupancy": false,
+    "illuminance": 120,
+    "temperature": 20.4,
+    "battery": 95,
+    "motion_sensitivity": "medium",
+    "led_indication": false,
+    "occupancy_timeout": 60,
+    "linkquality": 88
+  }
+}

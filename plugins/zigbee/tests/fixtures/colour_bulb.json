@@ -1,0 +1,390 @@
+{
+  "device": {
+    "ieee_address": "0x00158d0001000001",
+    "type": "Router",
+    "network_address": 4097,
+    "supported": true,
+    "friendly_name": "Living room lamp",
+    "disabled": false,
+    "definition": {
+      "source": "native",
+      "model": "9290022166",
+      "vendor": "Philips",
+      "description": "Hue white and color ambiance E26/E27",
+      "exposes": [
+        {
+          "type": "light",
+          "features": [
+            {
+              "name": "state",
+              "label": "State",
+              "access": 7,
+              "type": "binary",
+              "property": "state",
+              "description": "On/off state of this light",
+              "value_on": "ON",
+              "value_off": "OFF",
+              "value_toggle": "TOGGLE"
+            },
+            {
+              "name": "brightness",
+              "label": "Brightness",
+              "access": 7,
+              "type": "numeric",
+              "property": "brightness",
+              "description": "Brightness of this light",
+              "value_max": 254,
+              "value_min": 0
+            },
+            {
+              "name": "color_temp",
+              "label": "Color temp",
+              "access": 7,
+              "type": "numeric",
+              "property": "color_temp",
+              "description": "Color temperature of this light",
+              "unit": "mired",
+              "value_max": 500,
+              "value_min": 153,
+              "presets": [
+                {
+                  "name": "coolest",
+                  "value": 153,
+                  "description": "Coolest temperature supported"
+                },
+                {
+                  "name": "cool",
+                  "value": 250,
+                  "description": "Cool temperature (250 mireds / 4000 Kelvin)"
+                },
+                {
+                  "name": "neutral",
+                  "value": 370,
+                  "description": "Neutral temperature (370 mireds / 2700 Kelvin)"
+                },
+                {
+                  "name": "warm",
+                  "value": 454,
+                  "description": "Warm temperature (454 mireds / 2200 Kelvin)"
+                },
+                {
+                  "name": "warmest",
+                  "value": 500,
+                  "description": "Warmest temperature supported"
+                }
+              ]
+            },
+            {
+              "name": "color_temp_startup",
+              "label": "Color temp startup",
+              "access": 7,
+              "type": "numeric",
+              "property": "color_temp_startup",
+              "description": "Color temperature after cold power on of this light",
+              "unit": "mired",
+              "value_max": 500,
+              "value_min": 153,
+              "presets": [
+                {
+                  "name": "coolest",
+                  "value": 153,
+                  "description": "Coolest temperature supported"
+                },
+                {
+                  "name": "cool",
+                  "value": 250,
+                  "description": "Cool temperature (250 mireds / 4000 Kelvin)"
+                },
+                {
+                  "name": "neutral",
+                  "value": 370,
+                  "description": "Neutral temperature (370 mireds / 2700 Kelvin)"
+                },
+                {
+                  "name": "warm",
+                  "value": 454,
+                  "description": "Warm temperature (454 mireds / 2200 Kelvin)"
+                },
+                {
+                  "name": "warmest",
+                  "value": 500,
+                  "description": "Warmest temperature supported"
+                },
+                {
+                  "name": "previous",
+                  "value": 65535,
+                  "description": "Restore previous color_temp on cold power on"
+                }
+              ]
+            },
+            {
+              "name": "color_xy",
+              "label": "Color (X/Y)",
+              "access": 7,
+              "type": "composite",
+              "property": "color",
+              "description": "Color of this light in the CIE 1931 color space (x/y)",
+              "features": [
+                {
+                  "name": "x",
+                  "label": "X",
+                  "access": 7,
+                  "type": "numeric",
+                  "property": "x"
+                },
+                {
+                  "name": "y",
+                  "label": "Y",
+                  "access": 7,
+                  "type": "numeric",
+                  "property": "y"
+                }
+              ]
+            },
+            {
+              "name": "color_hs",
+              "label": "Color (HS)",
+              "access": 7,
+              "type": "composite",
+              "property": "color",
+              "description": "Color of this light expressed as hue/saturation",
+              "features": [
+                {
+                  "name": "hue",
+                  "label": "Hue",
+                  "access": 7,
+                  "type": "numeric",
+                  "property": "hue"
+                },
+                {
+                  "name": "saturation",
+                  "label": "Saturation",
+                  "access": 7,
+                  "type": "numeric",
+                  "property": "saturation"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "power_on_behavior",
+          "label": "Power-on behavior",
+          "access": 7,
+          "type": "enum",
+          "property": "power_on_behavior",
+          "description": "Controls the behavior when the device is powered on after power loss",
+          "category": "config",
+          "values": ["off", "on", "toggle", "previous"]
+        },
+        {
+          "name": "effect",
+          "label": "Effect",
+          "access": 3,
+          "type": "enum",
+          "property": "effect",
+          "values": [
+            "blink",
+            "breathe",
+            "okay",
+            "channel_change",
+            "candle",
+            "fireplace",
+            "colorloop",
+            "sunset",
+            "sunrise",
+            "sparkle",
+            "opal",
+            "glisten",
+            "underwater",
+            "cosmos",
+            "sunbeam",
+            "enchant",
+            "none",
+            "finish_effect",
+            "stop_effect",
+            "stop_hue_effect"
+          ]
+        },
+        {
+          "name": "effect_speed",
+          "label": "Effect speed",
+          "access": 3,
+          "type": "numeric",
+          "property": "effect_speed",
+          "description": "Animation speed for the active effect (0=slowest, 1=fastest)",
+          "value_max": 1,
+          "value_min": 0,
+          "value_step": 0.01
+        },
+        {
+          "name": "effect_color",
+          "label": "Effect color",
+          "access": 2,
+          "type": "text",
+          "property": "effect_color",
+          "description": "Set the base color of the active effect without stopping it (hex e.g. #FF4400, or JSON {\"x\":0.6,\"y\":0.3})"
+        },
+        {
+          "name": "identify",
+          "label": "Identify",
+          "access": 2,
+          "type": "enum",
+          "property": "identify",
+          "description": "Initiate device identification",
+          "category": "config",
+          "values": ["identify"]
+        },
+        {
+          "name": "linkquality",
+          "label": "Linkquality",
+          "access": 1,
+          "type": "numeric",
+          "property": "linkquality",
+          "description": "Link quality (signal strength)",
+          "category": "diagnostic",
+          "unit": "lqi",
+          "value_max": 255,
+          "value_min": 0
+        }
+      ],
+      "supports_ota": true,
+      "options": [
+        {
+          "name": "hue_native_control",
+          "label": "Hue native control",
+          "access": 2,
+          "type": "binary",
+          "property": "hue_native_control",
+          "description": "Control this light using a Philips-specific protocol instead of standard Zigbee commands. When enabled, on/off, brightness, color, and color temperature are combined into single atomic commands. This is required to use the Effect color update mode. When disabled (default), standard Zigbee commands are used, which preserves the usual behavior, including simulating on/off transitions.",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "effect_color_mode",
+          "label": "Effect color mode",
+          "access": 2,
+          "type": "enum",
+          "property": "effect_color_mode",
+          "description": "Controls what happens when color is changed while an effect is active (requires Hue native control). 'stop' (default): color change stops the effect (Hue app behavior). 'update': color change re-sends the effect with the new color.",
+          "values": ["stop", "update"]
+        },
+        {
+          "name": "transition",
+          "label": "Transition",
+          "access": 2,
+          "type": "numeric",
+          "property": "transition",
+          "description": "Controls the transition time (in seconds) of on/off, brightness, color temperature (if applicable) and color (if applicable) changes. Defaults to `0` (no transition).",
+          "value_min": 0,
+          "value_step": 0.1
+        },
+        {
+          "name": "identify_timeout",
+          "label": "Identify timeout",
+          "access": 2,
+          "type": "numeric",
+          "property": "identify_timeout",
+          "description": "Sets the duration of the identification procedure in seconds (i.e., how long the device would flash).The value ranges from 1 to 30 seconds (default: 3).",
+          "value_max": 30,
+          "value_min": 1
+        },
+        {
+          "name": "state_action",
+          "label": "State action",
+          "access": 2,
+          "type": "binary",
+          "property": "state_action",
+          "description": "State actions will also be published as 'action' when true (default false).",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "color_sync",
+          "label": "Color sync",
+          "access": 2,
+          "type": "binary",
+          "property": "color_sync",
+          "description": "When enabled colors will be synced, e.g. if the light supports both color x/y and color temperature a conversion from color x/y to color temperature will be done when setting the x/y color (default true).",
+          "value_on": true,
+          "value_off": false
+        }
+      ]
+    },
+    "power_source": "Mains (single phase)",
+    "software_build_id": "1.0.1",
+    "date_code": "20240101",
+    "model_id": "LCA001",
+    "interviewing": false,
+    "interview_completed": true,
+    "interview_state": "SUCCESSFUL",
+    "manufacturer": "Signify Netherlands B.V.",
+    "endpoints": {
+      "11": {
+        "scenes": [],
+        "bindings": [
+          {
+            "cluster": "genOnOff",
+            "target": {
+              "type": "endpoint",
+              "ieee_address": "0x00124b0000000000",
+              "endpoint": 1
+            }
+          },
+          {
+            "cluster": "genLevelCtrl",
+            "target": {
+              "type": "endpoint",
+              "ieee_address": "0x00124b0000000000",
+              "endpoint": 1
+            }
+          },
+          {
+            "cluster": "lightingColorCtrl",
+            "target": {
+              "type": "endpoint",
+              "ieee_address": "0x00124b0000000000",
+              "endpoint": 1
+            }
+          }
+        ],
+        "configured_reportings": [],
+        "clusters": {
+          "input": [
+            "genBasic",
+            "genIdentify",
+            "genGroups",
+            "genScenes",
+            "genOnOff",
+            "genLevelCtrl",
+            "lightingColorCtrl",
+            "touchlink"
+          ],
+          "output": ["genOta"]
+        }
+      },
+      "242": {
+        "scenes": [],
+        "bindings": [],
+        "configured_reportings": [],
+        "clusters": {
+          "input": ["greenPower"],
+          "output": ["greenPower"]
+        }
+      }
+    }
+  },
+  "default_endpoint": 11,
+  "state": {
+    "state": "ON",
+    "brightness": 180,
+    "color_temp": 366,
+    "color_mode": "color_temp",
+    "color": {
+      "x": 0.4575,
+      "y": 0.4099
+    },
+    "power_on_behavior": "previous",
+    "linkquality": 148
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "data": {
+    "from": {
+      "power_calibration": 2.5,
+      "power_precision": 1
+    },
+    "to": {
+      "power_calibration": 2.5,
+      "power_precision": 2
+    },
+    "id": "0x00158d0001000003",
+    "restart_required": false
+  },
+  "status": "ok",
+  "transaction": "1"
+}

@@ -34,6 +34,7 @@ pythonpath = [
     "plugins/media/tests",
     "plugins/pipewire/tests",
     "plugins/tapo/tests",
+    "plugins/zigbee/tests",
 ]
 testpaths = ["scripts", "apps/hub/tests", "packages/*/tests", "plugins/*/tests"]
 norecursedirs = [".*", "node_modules", "dist", "build"]
@@ -64,4 +65,5 @@ extraPaths = [
     "plugins/media/tests",
     "plugins/pipewire/tests",
     "plugins/tapo/tests",
+    "plugins/zigbee/tests",
 ]

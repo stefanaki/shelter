@@ -1,0 +1,143 @@
+{
+  "device": {
+    "ieee_address": "0x00158d000100000b",
+    "type": "EndDevice",
+    "network_address": 4107,
+    "supported": true,
+    "friendly_name": "Bathroom leak",
+    "disabled": false,
+    "definition": {
+      "source": "native",
+      "model": "SJCGQ11LM",
+      "vendor": "Aqara",
+      "description": "Water leak sensor",
+      "exposes": [
+        {
+          "name": "battery",
+          "label": "Battery",
+          "access": 1,
+          "type": "numeric",
+          "property": "battery",
+          "description": "Remaining battery in %, can take up to 24 hours before reported",
+          "category": "diagnostic",
+          "unit": "%",
+          "value_max": 100,
+          "value_min": 0
+        },
+        {
+          "name": "voltage",
+          "label": "Voltage",
+          "access": 1,
+          "type": "numeric",
+          "property": "voltage",
+          "description": "Voltage of the battery in millivolts",
+          "category": "diagnostic",
+          "unit": "mV"
+        },
+        {
+          "name": "device_temperature",
+          "label": "Device temperature",
+          "access": 1,
+          "type": "numeric",
+          "property": "device_temperature",
+          "description": "Temperature of the device",
+          "category": "diagnostic",
+          "unit": "°C"
+        },
+        {
+          "name": "power_outage_count",
+          "label": "Power outage count",
+          "access": 1,
+          "type": "numeric",
+          "property": "power_outage_count",
+          "description": "Number of power outages",
+          "category": "diagnostic"
+        },
+        {
+          "name": "trigger_count",
+          "label": "Trigger count",
+          "access": 1,
+          "type": "numeric",
+          "property": "trigger_count",
+          "description": "Indicates how many times the sensor was triggered (since last scheduled report)",
+          "category": "diagnostic"
+        },
+        {
+          "name": "water_leak",
+          "label": "Water leak",
+          "access": 1,
+          "type": "binary",
+          "property": "water_leak",
+          "description": "Indicates whether the device detected a water leak",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "battery_low",
+          "label": "Battery low",
+          "access": 1,
+          "type": "binary",
+          "property": "battery_low",
+          "description": "Indicates whether the battery of the device is almost empty",
+          "category": "diagnostic",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "linkquality",
+          "label": "Linkquality",
+          "access": 1,
+          "type": "numeric",
+          "property": "linkquality",
+          "description": "Link quality (signal strength)",
+          "category": "diagnostic",
+          "unit": "lqi",
+          "value_max": 255,
+          "value_min": 0
+        }
+      ],
+      "supports_ota": false,
+      "options": [
+        {
+          "name": "device_temperature_calibration",
+          "label": "Device temperature calibration",
+          "access": 2,
+          "type": "numeric",
+          "property": "device_temperature_calibration",
+          "description": "Calibrates the device_temperature value (absolute offset), takes into effect on next report of device.",
+          "value_step": 0.1
+        }
+      ]
+    },
+    "power_source": "Battery",
+    "software_build_id": "1.0.11",
+    "date_code": "20240101",
+    "model_id": "lumi.sensor_wleak.aq1",
+    "interviewing": false,
+    "interview_completed": true,
+    "interview_state": "SUCCESSFUL",
+    "manufacturer": "LUMI",
+    "endpoints": {
+      "1": {
+        "scenes": [],
+        "bindings": [],
+        "configured_reportings": [],
+        "clusters": {
+          "input": ["genBasic", "genPowerCfg", "genIdentify", "ssIasZone"],
+          "output": ["genOta"]
+        }
+      }
+    }
+  },
+  "default_endpoint": 1,
+  "state": {
+    "water_leak": false,
+    "battery": 100,
+    "voltage": 3015,
+    "device_temperature": 21,
+    "power_outage_count": 0,
+    "trigger_count": 0,
+    "battery_low": false,
+    "linkquality": 76
+  }
+}

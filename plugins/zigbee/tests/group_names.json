@@ -1,0 +1,55 @@
+{
+  "accepted": [
+    "Upstairs",
+    "Living room lights",
+    "Σαλόνι",
+    "Kitchen/ceiling",
+    "Floor 2",
+    "Lamps 💡",
+    "a",
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "Lamp/٣"
+  ],
+  "refused": [
+    {
+      "name": "",
+      "why": "empty"
+    },
+    {
+      "name": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "why": "long"
+    },
+    {
+      "name": "/Upstairs",
+      "why": "slash"
+    },
+    {
+      "name": "Upstairs/",
+      "why": "slash"
+    },
+    {
+      "name": "Upstairs/2",
+      "why": "number"
+    },
+    {
+      "name": "Lights/42",
+      "why": "number"
+    },
+    {
+      "name": "Up+stairs",
+      "why": "wildcard"
+    },
+    {
+      "name": "#1",
+      "why": "wildcard"
+    },
+    {
+      "name": "Up\tstairs",
+      "why": "control"
+    },
+    {
+      "name": "Upstairs\u001b",
+      "why": "control"
+    }
+  ]
+}

@@ -1,0 +1,227 @@
+{
+  "device": {
+    "ieee_address": "0x00158d0001000002",
+    "type": "Router",
+    "network_address": 4098,
+    "supported": true,
+    "friendly_name": "Hall bulb",
+    "disabled": false,
+    "definition": {
+      "source": "native",
+      "model": "LED1623G12",
+      "vendor": "IKEA",
+      "description": "TRADFRI bulb E27, white, globe, opal, 1000 lm",
+      "exposes": [
+        {
+          "type": "light",
+          "features": [
+            {
+              "name": "state",
+              "label": "State",
+              "access": 7,
+              "type": "binary",
+              "property": "state",
+              "description": "On/off state of this light",
+              "value_on": "ON",
+              "value_off": "OFF",
+              "value_toggle": "TOGGLE"
+            },
+            {
+              "name": "brightness",
+              "label": "Brightness",
+              "access": 7,
+              "type": "numeric",
+              "property": "brightness",
+              "description": "Brightness of this light",
+              "value_max": 254,
+              "value_min": 0
+            },
+            {
+              "name": "level_config",
+              "label": "Level config",
+              "access": 7,
+              "type": "composite",
+              "property": "level_config",
+              "description": "Configure genLevelCtrl",
+              "features": [
+                {
+                  "name": "execute_if_off",
+                  "label": "Execute if off",
+                  "access": 7,
+                  "type": "binary",
+                  "property": "execute_if_off",
+                  "description": "this setting can affect the \"on_level\", \"current_level_startup\" or \"brightness\" setting",
+                  "value_on": true,
+                  "value_off": false
+                },
+                {
+                  "name": "current_level_startup",
+                  "label": "Current level startup",
+                  "access": 7,
+                  "type": "numeric",
+                  "property": "current_level_startup",
+                  "description": "Defines the desired startup level for a device when it is supplied with power",
+                  "value_max": 254,
+                  "value_min": 1,
+                  "presets": [
+                    {
+                      "name": "minimum",
+                      "value": "minimum",
+                      "description": "Use minimum permitted value"
+                    },
+                    {
+                      "name": "previous",
+                      "value": "previous",
+                      "description": "Use previous value"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "effect",
+          "label": "Effect",
+          "access": 2,
+          "type": "enum",
+          "property": "effect",
+          "description": "Triggers an effect on the light (e.g. make light blink for a few seconds)",
+          "values": [
+            "blink",
+            "breathe",
+            "okay",
+            "channel_change",
+            "finish_effect",
+            "stop_effect"
+          ]
+        },
+        {
+          "name": "power_on_behavior",
+          "label": "Power-on behavior",
+          "access": 7,
+          "type": "enum",
+          "property": "power_on_behavior",
+          "description": "Controls the behavior when the device is powered on after power loss",
+          "category": "config",
+          "values": ["off", "on", "toggle", "previous"]
+        },
+        {
+          "name": "identify",
+          "label": "Identify",
+          "access": 2,
+          "type": "enum",
+          "property": "identify",
+          "description": "Initiate device identification",
+          "category": "config",
+          "values": ["identify"]
+        },
+        {
+          "name": "linkquality",
+          "label": "Linkquality",
+          "access": 1,
+          "type": "numeric",
+          "property": "linkquality",
+          "description": "Link quality (signal strength)",
+          "category": "diagnostic",
+          "unit": "lqi",
+          "value_max": 255,
+          "value_min": 0
+        }
+      ],
+      "supports_ota": true,
+      "options": [
+        {
+          "name": "transition",
+          "label": "Transition",
+          "access": 2,
+          "type": "numeric",
+          "property": "transition",
+          "description": "Controls the transition time (in seconds) of on/off, brightness, color temperature (if applicable) and color (if applicable) changes. Defaults to `0` (no transition).",
+          "value_min": 0,
+          "value_step": 0.1
+        },
+        {
+          "name": "identify_timeout",
+          "label": "Identify timeout",
+          "access": 2,
+          "type": "numeric",
+          "property": "identify_timeout",
+          "description": "Sets the duration of the identification procedure in seconds (i.e., how long the device would flash).The value ranges from 1 to 30 seconds (default: 3).",
+          "value_max": 30,
+          "value_min": 1
+        },
+        {
+          "name": "state_action",
+          "label": "State action",
+          "access": 2,
+          "type": "binary",
+          "property": "state_action",
+          "description": "State actions will also be published as 'action' when true (default false).",
+          "value_on": true,
+          "value_off": false
+        }
+      ]
+    },
+    "power_source": "Mains (single phase)",
+    "software_build_id": "1.0.2",
+    "date_code": "20240101",
+    "model_id": "TRADFRI bulb E27 W opal 1000lm",
+    "interviewing": false,
+    "interview_completed": true,
+    "interview_state": "SUCCESSFUL",
+    "manufacturer": "IKEA of Sweden",
+    "endpoints": {
+      "1": {
+        "scenes": [],
+        "bindings": [
+          {
+            "cluster": "genOnOff",
+            "target": {
+              "type": "endpoint",
+              "ieee_address": "0x00124b0000000000",
+              "endpoint": 1
+            }
+          },
+          {
+            "cluster": "genLevelCtrl",
+            "target": {
+              "type": "endpoint",
+              "ieee_address": "0x00124b0000000000",
+              "endpoint": 1
+            }
+          }
+        ],
+        "configured_reportings": [],
+        "clusters": {
+          "input": [
+            "genBasic",
+            "genIdentify",
+            "genGroups",
+            "genScenes",
+            "genOnOff",
+            "genLevelCtrl",
+            "touchlink"
+          ],
+          "output": ["genScenes", "genOta", "genPollCtrl", "touchlink"]
+        }
+      },
+      "242": {
+        "scenes": [],
+        "bindings": [],
+        "configured_reportings": [],
+        "clusters": {
+          "input": ["greenPower"],
+          "output": ["greenPower"]
+        }
+      }
+    }
+  },
+  "default_endpoint": 1,
+  "state": {
+    "state": "OFF",
+    "brightness": 254,
+    "power_on_behavior": "on",
+    "linkquality": 120
+  }
+}

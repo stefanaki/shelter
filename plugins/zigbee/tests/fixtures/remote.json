@@ -1,0 +1,187 @@
+{
+  "device": {
+    "ieee_address": "0x00158d000100000c",
+    "type": "EndDevice",
+    "network_address": 4108,
+    "supported": true,
+    "friendly_name": "Bedside remote",
+    "disabled": false,
+    "definition": {
+      "source": "native",
+      "model": "324131092621",
+      "vendor": "Philips",
+      "description": "Hue dimmer switch gen 1",
+      "exposes": [
+        {
+          "name": "battery",
+          "label": "Battery",
+          "access": 1,
+          "type": "numeric",
+          "property": "battery",
+          "description": "Remaining battery in %, can take up to 24 hours before reported",
+          "category": "diagnostic",
+          "unit": "%",
+          "value_max": 100,
+          "value_min": 0
+        },
+        {
+          "name": "action_duration",
+          "label": "Action duration",
+          "access": 1,
+          "type": "numeric",
+          "property": "action_duration",
+          "description": "Triggered action duration in seconds",
+          "category": "diagnostic",
+          "unit": "s"
+        },
+        {
+          "name": "action",
+          "label": "Action",
+          "access": 1,
+          "type": "enum",
+          "property": "action",
+          "description": "Triggered action (e.g. a button click)",
+          "category": "diagnostic",
+          "values": [
+            "on_press",
+            "on_press_release",
+            "on_hold",
+            "on_hold_release",
+            "up_press",
+            "up_press_release",
+            "up_hold",
+            "up_hold_release",
+            "down_press",
+            "down_press_release",
+            "down_hold",
+            "down_hold_release",
+            "off_press",
+            "off_press_release",
+            "off_hold",
+            "off_hold_release"
+          ]
+        },
+        {
+          "name": "linkquality",
+          "label": "Linkquality",
+          "access": 1,
+          "type": "numeric",
+          "property": "linkquality",
+          "description": "Link quality (signal strength)",
+          "category": "diagnostic",
+          "unit": "lqi",
+          "value_max": 255,
+          "value_min": 0
+        }
+      ],
+      "supports_ota": true,
+      "options": [
+        {
+          "name": "simulated_brightness",
+          "label": "Simulated brightness",
+          "access": 2,
+          "type": "composite",
+          "property": "simulated_brightness",
+          "description": "Simulate a brightness value. If this device provides a brightness_move_up or brightness_move_down action it is possible to specify the update interval and delta. The action_brightness_delta indicates the delta for each interval.",
+          "features": [
+            {
+              "name": "delta",
+              "label": "Delta",
+              "access": 2,
+              "type": "numeric",
+              "property": "delta",
+              "description": "Delta per interval, 20 by default",
+              "value_min": 0
+            },
+            {
+              "name": "interval",
+              "label": "Interval",
+              "access": 2,
+              "type": "numeric",
+              "property": "interval",
+              "description": "Interval duration",
+              "unit": "ms",
+              "value_min": 0
+            }
+          ]
+        }
+      ]
+    },
+    "power_source": "Battery",
+    "software_build_id": "1.0.12",
+    "date_code": "20240101",
+    "model_id": "RWL021",
+    "interviewing": false,
+    "interview_completed": true,
+    "interview_state": "SUCCESSFUL",
+    "manufacturer": "Signify Netherlands B.V.",
+    "endpoints": {
+      "1": {
+        "name": "ep1",
+        "scenes": [],
+        "bindings": [
+          {
+            "cluster": "genOnOff",
+            "target": {
+              "type": "endpoint",
+              "ieee_address": "0x00124b0000000000",
+              "endpoint": 1
+            }
+          },
+          {
+            "cluster": "genLevelCtrl",
+            "target": {
+              "type": "endpoint",
+              "ieee_address": "0x00124b0000000000",
+              "endpoint": 1
+            }
+          },
+          {
+            "cluster": "genScenes",
+            "target": {
+              "type": "endpoint",
+              "ieee_address": "0x00124b0000000000",
+              "endpoint": 1
+            }
+          }
+        ],
+        "configured_reportings": [],
+        "clusters": {
+          "input": ["genBasic"],
+          "output": [
+            "genBasic",
+            "genIdentify",
+            "genGroups",
+            "genScenes",
+            "genOnOff",
+            "genLevelCtrl"
+          ]
+        }
+      },
+      "2": {
+        "name": "ep2",
+        "scenes": [],
+        "bindings": [
+          {
+            "cluster": "genPowerCfg",
+            "target": {
+              "type": "endpoint",
+              "ieee_address": "0x00124b0000000000",
+              "endpoint": 1
+            }
+          }
+        ],
+        "configured_reportings": [],
+        "clusters": {
+          "input": ["genBasic", "genPowerCfg", "genIdentify"],
+          "output": ["genOta"]
+        }
+      }
+    }
+  },
+  "default_endpoint": 1,
+  "state": {
+    "battery": 82,
+    "linkquality": 92
+  }
+}

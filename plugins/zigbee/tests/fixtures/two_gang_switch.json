@@ -1,0 +1,305 @@
+{
+  "device": {
+    "ieee_address": "0x00158d0001000004",
+    "type": "Router",
+    "network_address": 4100,
+    "supported": true,
+    "friendly_name": "Kitchen switch",
+    "disabled": false,
+    "definition": {
+      "source": "native",
+      "model": "WS-EUK04",
+      "vendor": "Aqara",
+      "description": "Smart wall switch H1 EU (with neutral, double rocker)",
+      "exposes": [
+        {
+          "type": "switch",
+          "endpoint": "left",
+          "features": [
+            {
+              "name": "state",
+              "label": "State",
+              "access": 7,
+              "type": "binary",
+              "endpoint": "left",
+              "property": "state_left",
+              "description": "On/off state of the switch",
+              "value_on": "ON",
+              "value_off": "OFF",
+              "value_toggle": "TOGGLE"
+            }
+          ]
+        },
+        {
+          "type": "switch",
+          "endpoint": "right",
+          "features": [
+            {
+              "name": "state",
+              "label": "State",
+              "access": 7,
+              "type": "binary",
+              "endpoint": "right",
+              "property": "state_right",
+              "description": "On/off state of the switch",
+              "value_on": "ON",
+              "value_off": "OFF",
+              "value_toggle": "TOGGLE"
+            }
+          ]
+        },
+        {
+          "name": "power",
+          "label": "Power",
+          "access": 5,
+          "type": "numeric",
+          "property": "power",
+          "description": "Instantaneous measured power",
+          "unit": "W"
+        },
+        {
+          "name": "energy",
+          "label": "Energy",
+          "access": 1,
+          "type": "numeric",
+          "property": "energy",
+          "description": "Sum of consumed energy",
+          "unit": "kWh"
+        },
+        {
+          "name": "operation_mode",
+          "label": "Operation mode",
+          "access": 7,
+          "type": "enum",
+          "endpoint": "left",
+          "property": "operation_mode_left",
+          "description": "Decoupled mode for left button",
+          "values": ["control_relay", "decoupled"]
+        },
+        {
+          "name": "operation_mode",
+          "label": "Operation mode",
+          "access": 7,
+          "type": "enum",
+          "endpoint": "right",
+          "property": "operation_mode_right",
+          "description": "Decoupled mode for right button",
+          "values": ["control_relay", "decoupled"]
+        },
+        {
+          "name": "device_temperature",
+          "label": "Device temperature",
+          "access": 1,
+          "type": "numeric",
+          "property": "device_temperature",
+          "description": "Temperature of the device",
+          "category": "diagnostic",
+          "unit": "°C"
+        },
+        {
+          "name": "power_outage_memory",
+          "label": "Power outage memory",
+          "access": 7,
+          "type": "binary",
+          "property": "power_outage_memory",
+          "description": "Enable/disable the power outage memory, this recovers the on/off mode after power failure",
+          "category": "config",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "flip_indicator_light",
+          "label": "Flip indicator light",
+          "access": 7,
+          "type": "binary",
+          "property": "flip_indicator_light",
+          "description": "After turn on, the indicator light turns on while switch is off, and vice versa",
+          "category": "config",
+          "value_on": "ON",
+          "value_off": "OFF"
+        },
+        {
+          "name": "led_disabled_night",
+          "label": "LED disabled night",
+          "access": 7,
+          "type": "binary",
+          "property": "led_disabled_night",
+          "description": "Enable/disable the LED at night",
+          "category": "config",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "power_outage_count",
+          "label": "Power outage count",
+          "access": 1,
+          "type": "numeric",
+          "property": "power_outage_count",
+          "description": "Number of power outages (since last pairing)",
+          "category": "diagnostic"
+        },
+        {
+          "name": "action",
+          "label": "Action",
+          "access": 1,
+          "type": "enum",
+          "property": "action",
+          "description": "Triggered action (e.g. a button click)",
+          "category": "diagnostic",
+          "values": [
+            "single_left",
+            "double_left",
+            "single_right",
+            "double_right",
+            "single_both",
+            "double_both"
+          ]
+        },
+        {
+          "name": "linkquality",
+          "label": "Linkquality",
+          "access": 1,
+          "type": "numeric",
+          "property": "linkquality",
+          "description": "Link quality (signal strength)",
+          "category": "diagnostic",
+          "unit": "lqi",
+          "value_max": 255,
+          "value_min": 0
+        }
+      ],
+      "supports_ota": true,
+      "options": [
+        {
+          "name": "power_calibration",
+          "label": "Power calibration",
+          "access": 2,
+          "type": "numeric",
+          "property": "power_calibration",
+          "description": "Calibrates the power value (percentual offset), takes into effect on next report of device.",
+          "value_step": 0.1
+        },
+        {
+          "name": "power_precision",
+          "label": "Power precision",
+          "access": 2,
+          "type": "numeric",
+          "property": "power_precision",
+          "description": "Number of digits after decimal point for power, takes into effect on next report of device. This option can only decrease the precision, not increase it.",
+          "value_max": 3,
+          "value_min": 0
+        },
+        {
+          "name": "energy_calibration",
+          "label": "Energy calibration",
+          "access": 2,
+          "type": "numeric",
+          "property": "energy_calibration",
+          "description": "Calibrates the energy value (percentual offset), takes into effect on next report of device.",
+          "value_step": 0.1
+        },
+        {
+          "name": "energy_precision",
+          "label": "Energy precision",
+          "access": 2,
+          "type": "numeric",
+          "property": "energy_precision",
+          "description": "Number of digits after decimal point for energy, takes into effect on next report of device. This option can only decrease the precision, not increase it.",
+          "value_max": 3,
+          "value_min": 0
+        },
+        {
+          "name": "device_temperature_calibration",
+          "label": "Device temperature calibration",
+          "access": 2,
+          "type": "numeric",
+          "property": "device_temperature_calibration",
+          "description": "Calibrates the device_temperature value (absolute offset), takes into effect on next report of device.",
+          "value_step": 0.1
+        },
+        {
+          "name": "state_action",
+          "label": "State action",
+          "access": 2,
+          "type": "binary",
+          "property": "state_action",
+          "description": "State actions will also be published as 'action' when true (default false).",
+          "value_on": true,
+          "value_off": false
+        }
+      ]
+    },
+    "power_source": "Mains (single phase)",
+    "software_build_id": "1.0.4",
+    "date_code": "20240101",
+    "model_id": "lumi.switch.n2aeu1",
+    "interviewing": false,
+    "interview_completed": true,
+    "interview_state": "SUCCESSFUL",
+    "manufacturer": "LUMI",
+    "endpoints": {
+      "1": {
+        "name": "left",
+        "scenes": [],
+        "bindings": [],
+        "configured_reportings": [],
+        "clusters": {
+          "input": [
+            "genBasic",
+            "genDeviceTempCfg",
+            "genIdentify",
+            "genGroups",
+            "genScenes",
+            "genOnOff",
+            "genMultistateInput",
+            "seMetering"
+          ],
+          "output": ["genTime", "genOta"]
+        }
+      },
+      "2": {
+        "name": "right",
+        "scenes": [],
+        "bindings": [],
+        "configured_reportings": [],
+        "clusters": {
+          "input": ["genGroups", "genScenes", "genOnOff", "genMultistateInput"],
+          "output": []
+        }
+      },
+      "21": {
+        "scenes": [],
+        "bindings": [],
+        "configured_reportings": [],
+        "clusters": {
+          "input": ["genAnalogInput"],
+          "output": []
+        }
+      },
+      "242": {
+        "scenes": [],
+        "bindings": [],
+        "configured_reportings": [],
+        "clusters": {
+          "input": ["greenPower"],
+          "output": ["greenPower"]
+        }
+      }
+    }
+  },
+  "default_endpoint": 1,
+  "state": {
+    "state_left": "ON",
+    "state_right": "OFF",
+    "power": 18.2,
+    "energy": 4.4,
+    "operation_mode_left": "control_relay",
+    "operation_mode_right": "control_relay",
+    "device_temperature": 35,
+    "power_outage_memory": true,
+    "flip_indicator_light": "OFF",
+    "led_disabled_night": false,
+    "power_outage_count": 3,
+    "linkquality": 102
+  }
+}

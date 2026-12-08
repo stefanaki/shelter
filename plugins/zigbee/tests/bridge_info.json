@@ -1,0 +1,185 @@
+{
+  "commit": "3c841fdf",
+  "config": {
+    "advanced": {
+      "cache_state": true,
+      "cache_state_persistent": true,
+      "cache_state_send_on_startup": true,
+      "channel": 11,
+      "elapsed": false,
+      "enable_external_js": true,
+      "ext_pan_id": [221, 221, 221, 221, 221, 221, 221, 221],
+      "last_seen": "disable",
+      "log_console_json": false,
+      "log_debug_namespace_ignore": "",
+      "log_debug_to_mqtt_frontend": false,
+      "log_directories_to_keep": 10,
+      "log_directory": "/tmp/zigbee2mqtt-info/log/%TIMESTAMP%",
+      "log_file": "log.log",
+      "log_level": "info",
+      "log_namespaced_levels": {},
+      "log_output": ["console"],
+      "log_rotation": true,
+      "log_symlink_current": false,
+      "log_syslog": {},
+      "output": "json",
+      "pan_id": 6754,
+      "timestamp_format": "YYYY-MM-DD HH:mm:ss"
+    },
+    "availability": {
+      "active": {
+        "backoff": true,
+        "max_jitter": 30000,
+        "pause_on_backoff_gt": 0,
+        "timeout": 10
+      },
+      "enabled": false,
+      "passive": {
+        "timeout": 1500
+      }
+    },
+    "blocklist": [],
+    "device_options": {},
+    "devices": {
+      "0x00158d0001000001": {
+        "friendly_name": "Living room lamp"
+      },
+      "0x00158d0001000002": {
+        "friendly_name": "Hall bulb",
+        "transition": 1.5
+      },
+      "0x00158d0001000003": {
+        "friendly_name": "Washing machine",
+        "power_calibration": 2.5,
+        "power_precision": 1
+      },
+      "0x00158d0001000004": {
+        "friendly_name": "Kitchen switch"
+      },
+      "0x00158d0001000005": {
+        "friendly_name": "Bedroom blind"
+      },
+      "0x00158d0001000006": {
+        "friendly_name": "Front door"
+      },
+      "0x00158d0001000007": {
+        "friendly_name": "Bedroom radiator",
+        "thermostat_unit": "celsius"
+      },
+      "0x00158d0001000008": {
+        "friendly_name": "Garden valve"
+      },
+      "0x00158d0001000009": {
+        "friendly_name": "Hall motion",
+        "illuminance_raw": true,
+        "no_occupancy_since": [10, 60]
+      },
+      "0x00158d000100000a": {
+        "friendly_name": "Back door"
+      },
+      "0x00158d000100000b": {
+        "friendly_name": "Bathroom leak"
+      },
+      "0x00158d000100000c": {
+        "friendly_name": "Bedside remote",
+        "simulated_brightness": {
+          "delta": 20,
+          "interval": 200
+        }
+      },
+      "0x00158d000100000d": {
+        "friendly_name": "Hall siren"
+      }
+    },
+    "frontend": {
+      "base_url": "/",
+      "enabled": false,
+      "package": "zigbee2mqtt-windfront",
+      "port": 8080
+    },
+    "groups": {},
+    "health": {
+      "interval": 10,
+      "reset_on_check": false
+    },
+    "homeassistant": {
+      "discovery_topic": "homeassistant",
+      "enabled": false,
+      "experimental_event_entities": false,
+      "legacy_action_sensor": false,
+      "status_topic": "homeassistant/status"
+    },
+    "map_options": {
+      "graphviz": {
+        "colors": {
+          "fill": {
+            "coordinator": "#e04e5d",
+            "enddevice": "#fff8ce",
+            "router": "#4ea3e0"
+          },
+          "font": {
+            "coordinator": "#ffffff",
+            "enddevice": "#000000",
+            "router": "#ffffff"
+          },
+          "line": {
+            "active": "#009900",
+            "inactive": "#994444"
+          }
+        }
+      }
+    },
+    "mqtt": {
+      "base_topic": "zigbee2mqtt",
+      "force_disable_retain": false,
+      "include_device_information": false,
+      "keepalive": 60,
+      "maximum_packet_size": 1048576,
+      "reject_unauthorized": true,
+      "server": "mqtt://localhost:1885",
+      "version": 4
+    },
+    "ota": {
+      "default_maximum_data_size": 50,
+      "disable_automatic_update_check": false,
+      "image_block_request_timeout": 150000,
+      "image_block_response_delay": 250,
+      "update_check_interval": 1440
+    },
+    "passlist": [],
+    "serial": {
+      "adapter": "zstack",
+      "disable_led": false,
+      "port": "/dev/ttyACM0"
+    },
+    "version": 5
+  },
+  "coordinator": {
+    "ieee_address": "0x00124b0000000000",
+    "meta": {
+      "product": 1,
+      "revision": 20230507,
+      "transportrev": 2
+    },
+    "type": "zStack3x0"
+  },
+  "log_level": "info",
+  "mqtt": {
+    "server": "mqtt://localhost:1885",
+    "version": 4
+  },
+  "network": {
+    "channel": 11,
+    "extended_pan_id": "0xdddddddddddddddd",
+    "pan_id": 6754
+  },
+  "permit_join": false,
+  "restart_required": false,
+  "version": "2.14.3",
+  "zigbee_herdsman": {
+    "version": "11.2.0"
+  },
+  "zigbee_herdsman_converters": {
+    "version": "26.125.0"
+  }
+}

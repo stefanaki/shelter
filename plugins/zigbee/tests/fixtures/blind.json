@@ -1,0 +1,160 @@
+{
+  "device": {
+    "ieee_address": "0x00158d0001000005",
+    "type": "EndDevice",
+    "network_address": 4101,
+    "supported": true,
+    "friendly_name": "Bedroom blind",
+    "disabled": false,
+    "definition": {
+      "source": "native",
+      "model": "E1757",
+      "vendor": "IKEA",
+      "description": "FYRTUR roller blind, block-out",
+      "exposes": [
+        {
+          "type": "cover",
+          "features": [
+            {
+              "name": "state",
+              "label": "State",
+              "access": 3,
+              "type": "enum",
+              "property": "state",
+              "values": ["OPEN", "CLOSE", "STOP"]
+            },
+            {
+              "name": "position",
+              "label": "Position",
+              "access": 7,
+              "type": "numeric",
+              "property": "position",
+              "description": "Position of this cover",
+              "unit": "%",
+              "value_max": 100,
+              "value_min": 0
+            }
+          ]
+        },
+        {
+          "name": "identify",
+          "label": "Identify",
+          "access": 2,
+          "type": "enum",
+          "property": "identify",
+          "description": "Initiate device identification",
+          "category": "config",
+          "values": ["identify"]
+        },
+        {
+          "name": "battery",
+          "label": "Battery",
+          "access": 5,
+          "type": "numeric",
+          "property": "battery",
+          "description": "Remaining battery in %",
+          "category": "diagnostic",
+          "unit": "%",
+          "value_max": 100,
+          "value_min": 0
+        },
+        {
+          "name": "linkquality",
+          "label": "Linkquality",
+          "access": 1,
+          "type": "numeric",
+          "property": "linkquality",
+          "description": "Link quality (signal strength)",
+          "category": "diagnostic",
+          "unit": "lqi",
+          "value_max": 255,
+          "value_min": 0
+        }
+      ],
+      "supports_ota": true,
+      "options": [
+        {
+          "name": "invert_cover",
+          "label": "Invert cover",
+          "access": 2,
+          "type": "binary",
+          "property": "invert_cover",
+          "description": "Inverts the reported cover position and the state derived from it, false: open=100,close=0, true: open=0,close=100 (default false).",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "cover_position_tilt_disable_report",
+          "label": "Cover position tilt disable report",
+          "access": 2,
+          "type": "binary",
+          "property": "cover_position_tilt_disable_report",
+          "description": "Do not publish set cover target position as a normal 'position' value (default false).",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "identify_timeout",
+          "label": "Identify timeout",
+          "access": 2,
+          "type": "numeric",
+          "property": "identify_timeout",
+          "description": "Sets the duration of the identification procedure in seconds (i.e., how long the device would flash).The value ranges from 1 to 30 seconds (default: 3).",
+          "value_max": 30,
+          "value_min": 1
+        }
+      ]
+    },
+    "power_source": "Battery",
+    "software_build_id": "1.0.5",
+    "date_code": "20240101",
+    "model_id": "FYRTUR block-out roller blind",
+    "interviewing": false,
+    "interview_completed": true,
+    "interview_state": "SUCCESSFUL",
+    "manufacturer": "IKEA of Sweden",
+    "endpoints": {
+      "1": {
+        "scenes": [],
+        "bindings": [
+          {
+            "cluster": "genPowerCfg",
+            "target": {
+              "type": "endpoint",
+              "ieee_address": "0x00124b0000000000",
+              "endpoint": 1
+            }
+          },
+          {
+            "cluster": "closuresWindowCovering",
+            "target": {
+              "type": "endpoint",
+              "ieee_address": "0x00124b0000000000",
+              "endpoint": 1
+            }
+          }
+        ],
+        "configured_reportings": [],
+        "clusters": {
+          "input": [
+            "genBasic",
+            "genPowerCfg",
+            "genIdentify",
+            "genGroups",
+            "genScenes",
+            "genPollCtrl",
+            "closuresWindowCovering"
+          ],
+          "output": ["genOta"]
+        }
+      }
+    }
+  },
+  "default_endpoint": 1,
+  "state": {
+    "state": "OPEN",
+    "position": 100,
+    "battery": 87,
+    "linkquality": 72
+  }
+}

@@ -1,0 +1,154 @@
+{
+  "device": {
+    "ieee_address": "0x00158d000100000a",
+    "type": "EndDevice",
+    "network_address": 4106,
+    "supported": true,
+    "friendly_name": "Back door",
+    "disabled": false,
+    "definition": {
+      "source": "native",
+      "model": "MCCGQ11LM",
+      "vendor": "Aqara",
+      "description": "Door and window sensor",
+      "exposes": [
+        {
+          "name": "battery",
+          "label": "Battery",
+          "access": 1,
+          "type": "numeric",
+          "property": "battery",
+          "description": "Remaining battery in %, can take up to 24 hours before reported",
+          "category": "diagnostic",
+          "unit": "%",
+          "value_max": 100,
+          "value_min": 0
+        },
+        {
+          "name": "contact",
+          "label": "Contact",
+          "access": 1,
+          "type": "binary",
+          "property": "contact",
+          "description": "Indicates if the contact is closed (= true) or open (= false)",
+          "homeassistant": {
+            "name": null
+          },
+          "value_on": false,
+          "value_off": true
+        },
+        {
+          "name": "device_temperature",
+          "label": "Device temperature",
+          "access": 1,
+          "type": "numeric",
+          "property": "device_temperature",
+          "description": "Temperature of the device",
+          "category": "diagnostic",
+          "unit": "°C"
+        },
+        {
+          "name": "voltage",
+          "label": "Voltage",
+          "access": 1,
+          "type": "numeric",
+          "property": "voltage",
+          "description": "Voltage of the battery in millivolts",
+          "category": "diagnostic",
+          "unit": "mV"
+        },
+        {
+          "name": "power_outage_count",
+          "label": "Power outage count",
+          "access": 1,
+          "type": "numeric",
+          "property": "power_outage_count",
+          "description": "Number of power outages",
+          "category": "diagnostic"
+        },
+        {
+          "name": "trigger_count",
+          "label": "Trigger count",
+          "access": 1,
+          "type": "numeric",
+          "property": "trigger_count",
+          "description": "Indicates how many times the sensor was triggered (since last scheduled report)",
+          "category": "diagnostic"
+        },
+        {
+          "name": "identify",
+          "label": "Identify",
+          "access": 2,
+          "type": "enum",
+          "property": "identify",
+          "description": "Initiate device identification. This device is asleep by default.You may need to wake it up first before sending the identify command.",
+          "category": "config",
+          "values": ["identify"]
+        },
+        {
+          "name": "linkquality",
+          "label": "Linkquality",
+          "access": 1,
+          "type": "numeric",
+          "property": "linkquality",
+          "description": "Link quality (signal strength)",
+          "category": "diagnostic",
+          "unit": "lqi",
+          "value_max": 255,
+          "value_min": 0
+        }
+      ],
+      "supports_ota": false,
+      "options": [
+        {
+          "name": "device_temperature_calibration",
+          "label": "Device temperature calibration",
+          "access": 2,
+          "type": "numeric",
+          "property": "device_temperature_calibration",
+          "description": "Calibrates the device_temperature value (absolute offset), takes into effect on next report of device.",
+          "value_step": 0.1
+        },
+        {
+          "name": "identify_timeout",
+          "label": "Identify timeout",
+          "access": 2,
+          "type": "numeric",
+          "property": "identify_timeout",
+          "description": "Sets the duration of the identification procedure in seconds (i.e., how long the device would flash).The value ranges from 1 to 30 seconds (default: 3).",
+          "value_max": 30,
+          "value_min": 1
+        }
+      ]
+    },
+    "power_source": "Battery",
+    "software_build_id": "1.0.10",
+    "date_code": "20240101",
+    "model_id": "lumi.sensor_magnet.aq2",
+    "interviewing": false,
+    "interview_completed": true,
+    "interview_state": "SUCCESSFUL",
+    "manufacturer": "LUMI",
+    "endpoints": {
+      "1": {
+        "scenes": [],
+        "bindings": [],
+        "configured_reportings": [],
+        "clusters": {
+          "input": ["genBasic", "genIdentify", "genOnOff"],
+          "output": ["genBasic", "genGroups"]
+        }
+      }
+    }
+  },
+  "default_endpoint": 1,
+  "state": {
+    "contact": true,
+    "battery": 100,
+    "voltage": 3045,
+    "device_temperature": 22,
+    "power_outage_count": 1,
+    "trigger_count": 12,
+    "linkquality": 110
+  }
+}

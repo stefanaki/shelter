@@ -1,0 +1,134 @@
+{
+  "device": {
+    "ieee_address": "0x00158d000100000d",
+    "type": "Router",
+    "network_address": 4109,
+    "supported": true,
+    "friendly_name": "Hall siren",
+    "disabled": false,
+    "definition": {
+      "source": "native",
+      "model": "HS2WD-E",
+      "vendor": "Heiman",
+      "description": "Smart siren",
+      "exposes": [
+        {
+          "name": "battery",
+          "label": "Battery",
+          "access": 5,
+          "type": "numeric",
+          "property": "battery",
+          "description": "Remaining battery in %",
+          "category": "diagnostic",
+          "unit": "%",
+          "value_max": 100,
+          "value_min": 0
+        },
+        {
+          "name": "max_duration",
+          "label": "Max duration",
+          "access": 7,
+          "type": "numeric",
+          "property": "max_duration",
+          "description": "Max duration of Siren",
+          "category": "config",
+          "unit": "s",
+          "value_max": 65534,
+          "value_min": 0
+        },
+        {
+          "name": "warning",
+          "label": "Warning",
+          "access": 2,
+          "type": "composite",
+          "property": "warning",
+          "features": [
+            {
+              "name": "strobe",
+              "label": "Strobe",
+              "access": 2,
+              "type": "binary",
+              "property": "strobe",
+              "description": "Turn on/off the strobe (light) during warning",
+              "value_on": true,
+              "value_off": false
+            },
+            {
+              "name": "strobe_duty_cycle",
+              "label": "Strobe duty cycle",
+              "access": 2,
+              "type": "numeric",
+              "property": "strobe_duty_cycle",
+              "description": "Length of the flash cycle",
+              "value_max": 10,
+              "value_min": 0
+            },
+            {
+              "name": "duration",
+              "label": "Duration",
+              "access": 2,
+              "type": "numeric",
+              "property": "duration",
+              "description": "Duration in seconds of the alarm",
+              "unit": "s"
+            },
+            {
+              "name": "mode",
+              "label": "Mode",
+              "access": 2,
+              "type": "enum",
+              "property": "mode",
+              "description": "Mode of the warning (sound effect)",
+              "values": ["stop", "emergency"]
+            }
+          ]
+        },
+        {
+          "name": "linkquality",
+          "label": "Linkquality",
+          "access": 1,
+          "type": "numeric",
+          "property": "linkquality",
+          "description": "Link quality (signal strength)",
+          "category": "diagnostic",
+          "unit": "lqi",
+          "value_max": 255,
+          "value_min": 0
+        }
+      ],
+      "supports_ota": false,
+      "options": []
+    },
+    "power_source": "Mains (single phase)",
+    "software_build_id": "1.0.13",
+    "date_code": "20240101",
+    "model_id": "WarningDevice",
+    "interviewing": false,
+    "interview_completed": true,
+    "interview_state": "SUCCESSFUL",
+    "manufacturer": "HEIMAN",
+    "endpoints": {
+      "1": {
+        "scenes": [],
+        "bindings": [],
+        "configured_reportings": [],
+        "clusters": {
+          "input": [
+            "genBasic",
+            "genPowerCfg",
+            "genIdentify",
+            "ssIasZone",
+            "ssIasWd"
+          ],
+          "output": ["genOta"]
+        }
+      }
+    }
+  },
+  "default_endpoint": 1,
+  "state": {
+    "battery": 100,
+    "max_duration": 240,
+    "linkquality": 130
+  }
+}

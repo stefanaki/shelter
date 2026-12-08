@@ -1,0 +1,257 @@
+{
+  "device": {
+    "ieee_address": "0x00158d0001000006",
+    "type": "EndDevice",
+    "network_address": 4102,
+    "supported": true,
+    "friendly_name": "Front door",
+    "disabled": false,
+    "definition": {
+      "source": "native",
+      "model": "YRD226HA2619",
+      "vendor": "Yale",
+      "description": "Assure lock",
+      "exposes": [
+        {
+          "type": "lock",
+          "features": [
+            {
+              "name": "state",
+              "label": "State",
+              "access": 7,
+              "type": "binary",
+              "property": "state",
+              "description": "State of the lock",
+              "value_on": "LOCK",
+              "value_off": "UNLOCK"
+            },
+            {
+              "name": "lock_state",
+              "label": "Lock state",
+              "access": 1,
+              "type": "enum",
+              "property": "lock_state",
+              "description": "Actual state of the lock",
+              "values": ["not_fully_locked", "locked", "unlocked"]
+            }
+          ]
+        },
+        {
+          "name": "battery",
+          "label": "Battery",
+          "access": 1,
+          "type": "numeric",
+          "property": "battery",
+          "description": "Remaining battery in %, can take up to 24 hours before reported",
+          "category": "diagnostic",
+          "unit": "%",
+          "value_max": 100,
+          "value_min": 0
+        },
+        {
+          "name": "pin_code",
+          "label": "Pin code",
+          "access": 7,
+          "type": "composite",
+          "property": "pin_code",
+          "features": [
+            {
+              "name": "user",
+              "label": "User",
+              "access": 2,
+              "type": "numeric",
+              "property": "user",
+              "description": "User ID to set or clear the pincode for"
+            },
+            {
+              "name": "user_type",
+              "label": "User type",
+              "access": 2,
+              "type": "enum",
+              "property": "user_type",
+              "description": "Type of user, unrestricted: owner (default), (year|week)_day_schedule: user has ability to open lock based on specific time period, master: user has ability to both program and operate the door lock, non_access: user is recognized by the lock but does not have the ability to open the lock",
+              "values": [
+                "unrestricted",
+                "year_day_schedule",
+                "week_day_schedule",
+                "master",
+                "non_access"
+              ]
+            },
+            {
+              "name": "user_enabled",
+              "label": "User enabled",
+              "access": 2,
+              "type": "binary",
+              "property": "user_enabled",
+              "description": "Whether the user is enabled/disabled",
+              "value_on": true,
+              "value_off": false
+            },
+            {
+              "name": "pin_code",
+              "label": "PIN code",
+              "access": 2,
+              "type": "numeric",
+              "property": "pin_code",
+              "description": "Pincode to set, set pincode to null to clear"
+            }
+          ]
+        },
+        {
+          "name": "action_source_name",
+          "label": "Action source name",
+          "access": 1,
+          "type": "enum",
+          "property": "action_source_name",
+          "description": "Source of the triggered action on the lock",
+          "values": ["keypad", "rfid", "manual", "rf"]
+        },
+        {
+          "name": "action_user",
+          "label": "Action user",
+          "access": 1,
+          "type": "numeric",
+          "property": "action_user",
+          "description": "ID of user that triggered the action on the lock"
+        },
+        {
+          "name": "auto_relock_time",
+          "label": "Auto relock time",
+          "access": 7,
+          "type": "numeric",
+          "property": "auto_relock_time",
+          "description": "The number of seconds to wait after unlocking a lock before it automatically locks again. 0=disabled",
+          "unit": "s",
+          "value_max": 3600,
+          "value_min": 0
+        },
+        {
+          "name": "sound_volume",
+          "label": "Sound volume",
+          "access": 7,
+          "type": "enum",
+          "property": "sound_volume",
+          "description": "Sound volume of the lock",
+          "values": ["silent_mode", "low_volume", "high_volume"]
+        },
+        {
+          "name": "battery_low",
+          "label": "Battery low",
+          "access": 1,
+          "type": "binary",
+          "property": "battery_low",
+          "description": "Indicates if the battery of this device is almost empty",
+          "category": "diagnostic",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "action",
+          "label": "Action",
+          "access": 1,
+          "type": "enum",
+          "property": "action",
+          "description": "Triggered action (e.g. a button click)",
+          "category": "diagnostic",
+          "values": [
+            "unknown",
+            "lock",
+            "unlock",
+            "lock_failure_invalid_pin_or_id",
+            "lock_failure_invalid_schedule",
+            "unlock_failure_invalid_pin_or_id",
+            "unlock_failure_invalid_schedule",
+            "one_touch_lock",
+            "key_lock",
+            "key_unlock",
+            "auto_lock",
+            "schedule_lock",
+            "schedule_unlock",
+            "manual_lock",
+            "manual_unlock",
+            "non_access_user_operational_event"
+          ]
+        },
+        {
+          "name": "linkquality",
+          "label": "Linkquality",
+          "access": 1,
+          "type": "numeric",
+          "property": "linkquality",
+          "description": "Link quality (signal strength)",
+          "category": "diagnostic",
+          "unit": "lqi",
+          "value_max": 255,
+          "value_min": 0
+        }
+      ],
+      "supports_ota": false,
+      "options": [
+        {
+          "name": "expose_pin",
+          "label": "Expose PIN",
+          "access": 2,
+          "type": "binary",
+          "property": "expose_pin",
+          "description": "Expose pin of this lock in the published payload (default false).",
+          "value_on": true,
+          "value_off": false
+        }
+      ]
+    },
+    "power_source": "Battery",
+    "software_build_id": "1.0.6",
+    "date_code": "20240101",
+    "model_id": "YRD226 TSDB",
+    "interviewing": false,
+    "interview_completed": true,
+    "interview_state": "SUCCESSFUL",
+    "manufacturer": "Yale",
+    "endpoints": {
+      "1": {
+        "scenes": [],
+        "bindings": [
+          {
+            "cluster": "closuresDoorLock",
+            "target": {
+              "type": "endpoint",
+              "ieee_address": "0x00124b0000000000",
+              "endpoint": 1
+            }
+          },
+          {
+            "cluster": "genPowerCfg",
+            "target": {
+              "type": "endpoint",
+              "ieee_address": "0x00124b0000000000",
+              "endpoint": 1
+            }
+          }
+        ],
+        "configured_reportings": [],
+        "clusters": {
+          "input": [
+            "genBasic",
+            "genPowerCfg",
+            "genIdentify",
+            "genAlarms",
+            "genPollCtrl",
+            "closuresDoorLock"
+          ],
+          "output": ["genTime", "genOta"]
+        }
+      }
+    }
+  },
+  "default_endpoint": 1,
+  "state": {
+    "state": "LOCK",
+    "lock_state": "locked",
+    "battery": 64,
+    "auto_relock_time": 30,
+    "sound_volume": "low_volume",
+    "battery_low": false,
+    "linkquality": 80
+  }
+}

@@ -1,0 +1,25 @@
+[project]
+name = "shelter-zigbee"
+version = "0.1.0"
+description = "Shelter plugin: Zigbee devices through Zigbee2MQTT, with its own Mosquitto"
+requires-python = ">=3.12"
+dependencies = [
+    "aiomqtt>=2.5.1",
+    "pydantic>=2.9",
+    "shelter-core",
+]
+
+[project.entry-points."shelter.plugins"]
+zigbee = "shelter_zigbee"
+
+[dependency-groups]
+# The tests run the connection in a real hub.
+dev = ["shelter"]
+
+[tool.uv.sources]
+shelter-core = { workspace = true }
+shelter = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"

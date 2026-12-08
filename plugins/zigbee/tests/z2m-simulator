@@ -1,0 +1,4 @@
+#!/bin/sh
+# The simulator as a program: set a dev Zigbee connection's Zigbee2MQTT program to this file.
+here=$(dirname "$(readlink -f "$0")")
+exec "$here/../../../.venv/bin/python" "$here/simulator.py"

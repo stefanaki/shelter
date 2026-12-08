@@ -1,0 +1,514 @@
+{
+  "device": {
+    "ieee_address": "0x00158d0001000007",
+    "type": "EndDevice",
+    "network_address": 4103,
+    "supported": true,
+    "friendly_name": "Bedroom radiator",
+    "disabled": false,
+    "definition": {
+      "source": "native",
+      "model": "014G2461",
+      "vendor": "Danfoss",
+      "description": "Ally thermostat",
+      "exposes": [
+        {
+          "name": "system_status_code",
+          "label": "System status code",
+          "access": 5,
+          "type": "text",
+          "property": "system_status_code",
+          "description": "Diagnostic error codes (e.g. 'invalid_clock_information,low_battery'). 'ok' when no errors.",
+          "category": "diagnostic"
+        },
+        {
+          "type": "climate",
+          "features": [
+            {
+              "name": "local_temperature",
+              "label": "Local temperature",
+              "access": 5,
+              "type": "numeric",
+              "property": "local_temperature",
+              "description": "Current temperature measured on the device",
+              "unit": "°C"
+            },
+            {
+              "name": "occupied_heating_setpoint",
+              "label": "Occupied heating setpoint",
+              "access": 7,
+              "type": "numeric",
+              "property": "occupied_heating_setpoint",
+              "description": "Temperature setpoint",
+              "unit": "°C",
+              "value_max": 35,
+              "value_min": 5,
+              "value_step": 0.5
+            },
+            {
+              "name": "system_mode",
+              "label": "System mode",
+              "access": 7,
+              "type": "enum",
+              "property": "system_mode",
+              "description": "Mode of this device",
+              "values": ["heat"]
+            },
+            {
+              "name": "pi_heating_demand",
+              "label": "PI heating demand",
+              "access": 1,
+              "type": "numeric",
+              "property": "pi_heating_demand",
+              "description": "Position of the valve (= demanded heat) where 0% is fully closed and 100% is fully open",
+              "unit": "%",
+              "value_max": 100,
+              "value_min": 0
+            },
+            {
+              "name": "running_state",
+              "label": "Running state",
+              "access": 5,
+              "type": "enum",
+              "property": "running_state",
+              "description": "Running state based on danfossOutputStatus and danfossHeatRequired",
+              "values": ["idle", "heat"]
+            }
+          ]
+        },
+        {
+          "name": "max_heat_setpoint_limit",
+          "label": "Max heat setpoint limit",
+          "access": 7,
+          "type": "numeric",
+          "property": "max_heat_setpoint_limit",
+          "description": "Maximum Heating set point limit",
+          "unit": "°C",
+          "value_max": 35,
+          "value_min": 5,
+          "value_step": 0.5
+        },
+        {
+          "name": "min_heat_setpoint_limit",
+          "label": "Min heat setpoint limit",
+          "access": 7,
+          "type": "numeric",
+          "property": "min_heat_setpoint_limit",
+          "description": "Minimum Heating set point limit",
+          "unit": "°C",
+          "value_max": 35,
+          "value_min": 5,
+          "value_step": 0.5
+        },
+        {
+          "name": "programming_operation_mode",
+          "label": "Programming operation mode",
+          "access": 7,
+          "type": "enum",
+          "property": "programming_operation_mode",
+          "description": "Controls how programming affects the thermostat. Possible values: setpoint (only use specified setpoint), schedule (follow programmed setpoint schedule), schedule_with_preheat (follow programmed setpoint schedule with pre-heating). Changing this value does not clear programmed schedules.",
+          "values": ["setpoint", "schedule", "schedule_with_preheat", "eco"]
+        },
+        {
+          "name": "occupied_heating_setpoint_scheduled",
+          "label": "Occupied heating setpoint scheduled",
+          "access": 7,
+          "type": "numeric",
+          "property": "occupied_heating_setpoint_scheduled",
+          "description": "Scheduled change of the setpoint. Alternative method for changing the setpoint. In contrast to occupied heating setpoint it does not trigger an aggressive response from the actuator. (more suitable for scheduled changes)",
+          "unit": "°C",
+          "value_max": 35,
+          "value_min": 5,
+          "value_step": 0.5
+        },
+        {
+          "name": "abs_max_heat_setpoint_limit",
+          "label": "Abs max heat setpoint limit",
+          "access": 5,
+          "type": "numeric",
+          "property": "abs_max_heat_setpoint_limit",
+          "description": "Absolute Maximum Heating Setpoint Limit for the device. Adjust the 'Max heat setpoint limit' accordingly.",
+          "category": "diagnostic",
+          "unit": "°C"
+        },
+        {
+          "name": "abs_min_heat_setpoint_limit",
+          "label": "Abs min heat setpoint limit",
+          "access": 5,
+          "type": "numeric",
+          "property": "abs_min_heat_setpoint_limit",
+          "description": "Absolute Minimum Heating Setpoint Limit for the device. Adjust the 'Min heat setpoint limit' accordingly.",
+          "category": "diagnostic",
+          "unit": "°C"
+        },
+        {
+          "name": "heating_system_mode",
+          "label": "Heating system mode",
+          "access": 7,
+          "type": "enum",
+          "property": "heating_system_mode",
+          "description": "Heating system type, use `boiler_heating` to improve regulation in boiler setups",
+          "category": "config",
+          "values": ["auto_system", "boiler_heating", "default_heating"]
+        },
+        {
+          "name": "battery",
+          "label": "Battery",
+          "access": 5,
+          "type": "numeric",
+          "property": "battery",
+          "description": "Remaining battery in %",
+          "category": "diagnostic",
+          "unit": "%",
+          "value_max": 100,
+          "value_min": 0
+        },
+        {
+          "name": "keypad_lockout",
+          "label": "Keypad lockout",
+          "access": 7,
+          "type": "enum",
+          "property": "keypad_lockout",
+          "description": "Enables/disables physical input on the device",
+          "category": "config",
+          "values": ["unlock", "lock"]
+        },
+        {
+          "name": "mounted_mode_active",
+          "label": "Mounted mode active",
+          "access": 5,
+          "type": "binary",
+          "property": "mounted_mode_active",
+          "description": "Is the unit in mounting mode. This is set to `false` for mounted (already on the radiator) or `true` for not mounted (after factory reset)",
+          "category": "diagnostic",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "mounted_mode_control",
+          "label": "Mounted mode control",
+          "access": 7,
+          "type": "binary",
+          "property": "mounted_mode_control",
+          "description": "Set the unit mounting mode. `false` Go to Mounted Mode or `true` Go to Mounting Mode",
+          "category": "config",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "thermostat_orientation",
+          "label": "Thermostat orientation",
+          "access": 7,
+          "type": "binary",
+          "property": "thermostat_orientation",
+          "description": "Thermostat Orientation. This is important for the PID in how it assesses temperature.",
+          "category": "config",
+          "value_on": "vertical",
+          "value_off": "horizontal"
+        },
+        {
+          "name": "viewing_direction",
+          "label": "Viewing direction",
+          "access": 7,
+          "type": "binary",
+          "property": "viewing_direction",
+          "description": "Viewing/display direction",
+          "category": "config",
+          "value_on": "upside-down",
+          "value_off": "normal"
+        },
+        {
+          "name": "heat_available",
+          "label": "Heat available",
+          "access": 7,
+          "type": "binary",
+          "property": "heat_available",
+          "description": "Not clear how this affects operation. However, it would appear that the device does not execute any motor functions if this is set to false. This may be a means to conserve battery during periods that the heating system is not energized (e.g. during summer).",
+          "category": "config",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "heat_required",
+          "label": "Heat required",
+          "access": 5,
+          "type": "binary",
+          "property": "heat_required",
+          "description": "Whether or not the unit needs warm water.",
+          "category": "diagnostic",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "setpoint_change_source",
+          "label": "Setpoint change source",
+          "access": 1,
+          "type": "enum",
+          "property": "setpoint_change_source",
+          "description": "Values observed",
+          "category": "diagnostic",
+          "values": ["manual", "schedule", "externally"]
+        },
+        {
+          "name": "external_measured_room_sensor",
+          "label": "External measured room sensor",
+          "access": 7,
+          "type": "numeric",
+          "property": "external_measured_room_sensor",
+          "description": "The temperature sensor of the TRV is — due to its design — relatively close to the heat source (i.e. the hot water in the radiator). Thus there are situations where the `local_temperature` measured by the TRV is not accurate enough: If the radiator is covered behind curtains or furniture, if the room is rather big, or if the radiator itself is big and the flow temperature is high, then the temperature in the room may easily diverge from the `local_temperature` measured by the TRV by 5°C to 8°C. In this case you might choose to use an external room sensor and send the measured value of the external room sensor to the `External_measured_room_sensor` property. The way the TRV operates on the `External_measured_room_sensor` depends on the setting of the `Radiator_covered` property: If `Radiator_covered` is `false` (Auto Offset Mode): You *must* set the `External_measured_room_sensor` property *at least* every 3 hours. After 3 hours the TRV disables this function and resets the value of the `External_measured_room_sensor` property to -8000 (disabled). You *should* set the `External_measured_room_sensor` property *at most* every 30 minutes or every 0.1°C change in measured room temperature. If `Radiator_covered` is `true` (Room Sensor Mode): You *must* set the `External_measured_room_sensor` property *at least* every 30 minutes. After 35 minutes the TRV disables this function and resets the value of the `External_measured_room_sensor` property to -8000 (disabled). You *should* set the `External_measured_room_sensor` property *at most* every 5 minutes or every 0.1°C change in measured room temperature. The unit of this value is 0.01 `°C` (so e.g. 21°C would be represented as 2100).",
+          "value_max": 3500,
+          "value_min": -8000
+        },
+        {
+          "name": "radiator_covered",
+          "label": "Radiator covered",
+          "access": 7,
+          "type": "binary",
+          "property": "radiator_covered",
+          "description": "Controls whether the TRV should solely rely on an external room sensor or operate in offset mode. `false` = Auto Offset Mode (use this e.g. for exposed radiators) or `true` = Room Sensor Mode (use this e.g. for covered radiators). Please note that this flag only controls how the TRV operates on the value of `External_measured_room_sensor`; only setting this flag without setting the `External_measured_room_sensor` has no (noticeable?) effect.",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "window_open_feature",
+          "label": "Window open feature",
+          "access": 7,
+          "type": "binary",
+          "property": "window_open_feature",
+          "description": "Whether or not the window open feature is enabled",
+          "category": "config",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "window_open_internal",
+          "label": "Window open internal",
+          "access": 5,
+          "type": "enum",
+          "property": "window_open_internal",
+          "description": "0=Quarantine, 1=Windows are closed, 2=Hold - Windows are maybe about to open, 3=Open window detected, 4=In window open state from external but detected closed locally",
+          "category": "diagnostic",
+          "values": ["quarantine", "closed", "hold", "open", "external_open"]
+        },
+        {
+          "name": "window_open_external",
+          "label": "Window open external",
+          "access": 7,
+          "type": "binary",
+          "property": "window_open_external",
+          "description": "Set if the window is open or closed. This setting will trigger a change in the internal window and heating demand.",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "day_of_week",
+          "label": "Day of week",
+          "access": 7,
+          "type": "enum",
+          "property": "day_of_week",
+          "description": "Exercise day of week: 0=Sun...6=Sat, 7=undefined",
+          "category": "config",
+          "values": [
+            "sunday",
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "away_or_vacation"
+          ]
+        },
+        {
+          "name": "trigger_time",
+          "label": "Trigger time",
+          "access": 7,
+          "type": "text",
+          "property": "trigger_time",
+          "description": "Exercise trigger time. Format: 'HH:MM' (e.g., '14:30'). Send 'undefined' to disable. Note: during DST, the valve may exercise earlier than configured due to a firmware limitation (the TRV uses standard time instead of wall-clock time)",
+          "category": "config"
+        },
+        {
+          "name": "algorithm_scale_factor",
+          "label": "Algorithm scale factor",
+          "access": 7,
+          "type": "numeric",
+          "property": "algorithm_scale_factor",
+          "description": "Scale factor of setpoint filter timeconstant (\"aggressiveness\" of control algorithm) 1= Quick ... 5=Moderate ... 10=Slow",
+          "value_max": 10,
+          "value_min": 1
+        },
+        {
+          "name": "load_balancing_enable",
+          "label": "Load balancing enable",
+          "access": 7,
+          "type": "binary",
+          "property": "load_balancing_enable",
+          "description": "Whether or not the thermostat acts as standalone thermostat or shares load with other thermostats in the room. The gateway must update load_room_mean if enabled.",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "load_room_mean",
+          "label": "Load room mean",
+          "access": 7,
+          "type": "numeric",
+          "property": "load_room_mean",
+          "description": "Mean radiator load for room calculated by gateway for load balancing purposes (-8000=undefined)",
+          "value_max": 3600,
+          "value_min": -8000
+        },
+        {
+          "name": "load_estimate",
+          "label": "Load estimate",
+          "access": 5,
+          "type": "numeric",
+          "property": "load_estimate",
+          "description": "Load estimate on this radiator",
+          "value_max": 3600,
+          "value_min": -8000
+        },
+        {
+          "name": "preheat_status",
+          "label": "Preheat status",
+          "access": 5,
+          "type": "binary",
+          "property": "preheat_status",
+          "description": "Specific for pre-heat running in Zigbee Weekly Schedule mode",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "preheat_time",
+          "label": "Preheat time",
+          "access": 5,
+          "type": "numeric",
+          "property": "preheat_time",
+          "description": "Timestamp of the scheduled setpoint currently being preheated to (read-only)"
+        },
+        {
+          "name": "adaptation_run_status",
+          "label": "Adaptation run status",
+          "access": 5,
+          "type": "enum",
+          "property": "adaptation_run_status",
+          "description": "Status of adaptation run: None (before first run), In Progress, Valve Characteristic Found, Valve Characteristic Lost",
+          "values": ["none", "in_progress", "found", "lost", "lost_in_progress"]
+        },
+        {
+          "name": "adaptation_run_settings",
+          "label": "Adaptation run settings",
+          "access": 7,
+          "type": "binary",
+          "property": "adaptation_run_settings",
+          "description": "Automatic adaptation run enabled (the one during the night)",
+          "value_on": true,
+          "value_off": false
+        },
+        {
+          "name": "adaptation_run_control",
+          "label": "Adaptation run control",
+          "access": 7,
+          "type": "enum",
+          "property": "adaptation_run_control",
+          "description": "Adaptation run control: Initiate Adaptation Run or Cancel Adaptation Run",
+          "values": ["idle", "initiate_adaptation", "cancel_adaptation"]
+        },
+        {
+          "name": "regulation_setpoint_offset",
+          "label": "Regulation setpoint offset",
+          "access": 7,
+          "type": "numeric",
+          "property": "regulation_setpoint_offset",
+          "description": "Regulation SetPoint Offset in range -2.5°C to 2.5°C in steps of 0.1°C.",
+          "category": "config",
+          "unit": "°C",
+          "value_max": 2.5,
+          "value_min": -2.5,
+          "value_step": 0.1
+        },
+        {
+          "name": "linkquality",
+          "label": "Linkquality",
+          "access": 1,
+          "type": "numeric",
+          "property": "linkquality",
+          "description": "Link quality (signal strength)",
+          "category": "diagnostic",
+          "unit": "lqi",
+          "value_max": 255,
+          "value_min": 0
+        }
+      ],
+      "supports_ota": true,
+      "options": [
+        {
+          "name": "thermostat_unit",
+          "label": "Thermostat unit",
+          "access": 2,
+          "type": "enum",
+          "property": "thermostat_unit",
+          "description": "Controls the temperature unit of the thermostat (default celsius).",
+          "values": ["celsius", "fahrenheit"]
+        }
+      ]
+    },
+    "power_source": "Battery",
+    "software_build_id": "1.0.7",
+    "date_code": "20240101",
+    "model_id": "eTRV0100",
+    "interviewing": false,
+    "interview_completed": true,
+    "interview_state": "SUCCESSFUL",
+    "manufacturer": "Danfoss",
+    "endpoints": {
+      "1": {
+        "scenes": [],
+        "bindings": [
+          {
+            "cluster": "genPowerCfg",
+            "target": {
+              "type": "endpoint",
+              "ieee_address": "0x00124b0000000000",
+              "endpoint": 1
+            }
+          },
+          {
+            "cluster": "hvacThermostat",
+            "target": {
+              "type": "endpoint",
+              "ieee_address": "0x00124b0000000000",
+              "endpoint": 1
+            }
+          }
+        ],
+        "configured_reportings": [],
+        "clusters": {
+          "input": [
+            "genBasic",
+            "genPowerCfg",
+            "genIdentify",
+            "genTime",
+            "genPollCtrl",
+            "hvacThermostat",
+            "hvacUserInterfaceCfg",
+            "haDiagnostic"
+          ],
+          "output": ["genOta"]
+        }
+      }
+    }
+  },
+  "default_endpoint": 1,
+  "state": {
+    "local_temperature": 19.5,
+    "occupied_heating_setpoint": 21,
+    "system_mode": "heat",
+    "running_state": "heat",
+    "pi_heating_demand": 40,
+    "battery": 78,
+    "keypad_lockout": "unlock",
+    "window_open_external": false,
+    "linkquality": 64
+  }
+}
