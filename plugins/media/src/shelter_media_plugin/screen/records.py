@@ -29,6 +29,7 @@ class Screen:
     loaded: Loaded | None = None
     left: int = 0  # how often its client went: a later removal knows it came back since
     owner: str | None = None  # the web client's id: its screen is kept for that client only
+    guests: bool = True  # False for an owner's web browser, so guests cannot control it
 
     @property
     def web(self) -> bool:

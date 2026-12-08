@@ -30,7 +30,7 @@ class ScreenPlayer(Player[PlayerState], package="media", type_name="screen"):
     """The Shelter app on a TV, or the shell in a browser. Guests may play on it."""
 
     def __init__(self, screen: Screen, controls: Controls) -> None:
-        super().__init__(screen.local_id, name=screen.name, guests=True)
+        super().__init__(screen.local_id, name=screen.name, guests=screen.guests)
         self._screen = screen
         self._controls = controls
 

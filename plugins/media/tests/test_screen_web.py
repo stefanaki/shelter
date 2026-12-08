@@ -229,3 +229,13 @@ async def test_a_play_elsewhere_starts_after_the_stop_here_reached_the_source(
     assert films(home).calls[:2] == ["progress stopped", "stream"]
     stopped = [report for report in films(home).reports if report[2] == "stopped"]
     assert stopped[-1][1] == 1234
+
+
+async def test_an_owner_web_player_is_hidden_from_guests(home: Running, web: App) -> None:
+    info = home.hub.registry.info(WEB)
+    assert info is not None and not info.guests
+    _, guest_token = await home.hub.clients.create("Guest phone", "guest")
+    guest_web = await join(home, guest_token, player="media.guest_phone")
+    guest_info = home.hub.registry.info("media.guest_phone")
+    assert guest_info is not None and guest_info.guests
+    await guest_web.close()

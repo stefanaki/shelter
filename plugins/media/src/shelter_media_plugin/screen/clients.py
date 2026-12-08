@@ -87,7 +87,8 @@ class Clients:
 
     def _own(self, client: ChannelClient, hello: ScreenHello) -> Screen:
         owner = client.id if hello.kind == "web" else None
-        return self._screens.own(client.name, owner)
+        guests = client.role == "guest" if hello.kind == "web" else True
+        return self._screens.own(client.name, owner, guests=guests)
 
     def _attach(self, screen: Screen, client: ChannelClient, hello: ScreenHello) -> None:
         self._strangers.pop(client, None)

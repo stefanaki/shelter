@@ -156,7 +156,7 @@ class Screens:
             session = loaded.stream.session
             self._progress(Progress(loaded.source, item, report.position, report.state, session))
 
-    def own(self, name: str, owner: str | None) -> Screen:
+    def own(self, name: str, owner: str | None, *, guests: bool = True) -> Screen:
         """A client's own screen, named after it; `_2`, `_3`… while one is taken. `owner`: the
         web client it is kept for while that client is away; None for `allow_any_screen`."""
         base = local_id = client_id(name)
@@ -165,7 +165,7 @@ class Screens:
             n += 1
             local_id = f"{base}_{n}"
         if taken is None:
-            taken = Screen(local_id, name, None, owner=owner)
+            taken = Screen(local_id, name, None, owner=owner, guests=guests)
             self._add(taken)
         return taken
 
