@@ -1,5 +1,3 @@
-"""Feeds read into entries, through `parse`."""
-
 from pathlib import Path
 
 import pytest

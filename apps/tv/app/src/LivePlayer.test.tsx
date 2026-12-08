@@ -1,5 +1,3 @@
-// A camera's live picture on the TV: the app against a hub whose socket is a double, and MSE
-// and the media connection's `live/` route as doubles.
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
@@ -51,7 +49,6 @@ const screenMessages = () =>
     .messages()
     .filter((m) => m.channel === CHANNEL);
 
-/** Plays LIVE and returns its <video>, with what jsdom lacks set by hand. */
 function watching(container: HTMLElement) {
   act(() => socket().receive(request(1, "play", { stream: LIVE })));
   const video = container.querySelector("video")!;

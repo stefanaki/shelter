@@ -1,11 +1,9 @@
-// A group's card: its newest headlines, as many as its height holds, and how many are new.
 import { stateOf, Stack, Text, type CardSize, type Entity } from "@shelter/sdk";
 import { Headlines } from "./Article";
 import { useT } from "./i18n";
 import { marksOf, useSeen } from "./seen";
 import type { FeedState } from "./types.gen";
 
-/** From this width a card's rows show the article's image. */
 const IMAGES_FROM_W = 4;
 
 const CELL_REM = 6; // a dashboard row and its gap
@@ -14,7 +12,6 @@ const ROW_REM = 3.4; // two lines of title and the meta line
 const GAP_REM = 0.5; // between rows
 const COUNT_REM = 1.375; // the "3 new" line and the gap under it
 
-/** The headlines a card `h` cells tall holds, beside `aboveRem` of other content. */
 function rowsFor(h: number, aboveRem = 0): number {
   return Math.max(
     1,
@@ -29,7 +26,6 @@ export function Empty() {
   return <Text role="muted">{t("news.empty")}</Text>;
 }
 
-/** It records no showing: a glance at the dashboard is not reading the group. */
 export function FeedCard({ entity, size }: { entity: Entity; size: CardSize }) {
   const t = useT();
   const seen = useSeen();

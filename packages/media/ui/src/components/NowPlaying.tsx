@@ -1,5 +1,3 @@
-// What a media player plays, with its full controls (docs/ui.md §10.2). `children` is what
-// the plugin adds below (its queue).
 import { Choices, isLive, type Entity } from "@shelter/sdk";
 import type { ReactNode } from "react";
 import { usePlayerOutputs, whereItPlays } from "../audio";

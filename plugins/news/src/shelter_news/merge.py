@@ -1,5 +1,3 @@
-"""A group's items from its feeds' entries."""
-
 from collections.abc import Sequence
 from dataclasses import dataclass
 

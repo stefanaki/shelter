@@ -1,8 +1,3 @@
-"""The media connection (§7.2): the screens, and the byte proxy. Its routes:
-`image/<library>/<ref>?w=<width>`, artwork for `<img>`; `stream/<source>/<path>`, a stream's
-bytes for `<video>`; and `live/<source>/…`, a stream source's live picture through the
-engine. A WebRTC offer has a body, so it is the operation `media.webrtc`."""
-
 import re
 from typing import Annotated
 
@@ -86,7 +81,7 @@ class Media(Connection[MediaSettings]):
         self.route("live/{source}/snapshot.jpg", self._snapshot, guests=True, timeout=LIVE_TIMEOUT)
 
     async def start(self) -> None:
-        # Another would run its own go2rtc on the same ports (§5.1).
+        # Another would run its own go2rtc on the same ports.
         plugins = self.hub.catalog.plugins()
         active = next((p.connections for p in plugins if self.id in p.connections), ())
         if active[:1] != (self.id,):

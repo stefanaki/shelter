@@ -1,5 +1,3 @@
-"""The assistant's settings: the model it talks to, and the limits of what it does."""
-
 from typing import Annotated
 
 from pydantic import Field

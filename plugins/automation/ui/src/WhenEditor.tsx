@@ -1,5 +1,3 @@
-// When an automation runs: its triggers (any one fires it, D18) and the conditions that must
-// hold. Without triggers it is a scene (D14), and conditions do not apply.
 import {
   Button,
   IconButton,
@@ -94,7 +92,6 @@ export function WhenEditor(props: {
   );
 }
 
-/** Each item's kind, its form and a way to remove it. */
 function Items<T>(props: {
   name: string;
   items: T[];
@@ -129,7 +126,6 @@ function Items<T>(props: {
   );
 }
 
-/** A button for each kind of item to add. */
 function Adders<K extends string>(props: {
   kinds: { id: K; label: string }[];
   onAdd(kind: K): void;

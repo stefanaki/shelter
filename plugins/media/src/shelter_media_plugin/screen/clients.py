@@ -1,6 +1,3 @@
-"""Which screen each client shows: the TV's at the client's address, or a screen of its own for
-a web client and, with `allow_any_screen`, for any client."""
-
 import logging
 from collections.abc import Awaitable, Callable
 

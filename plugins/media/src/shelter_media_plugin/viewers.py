@@ -1,7 +1,3 @@
-"""Watching a live stream (the `live` routes and `media.webrtc`): each viewer's source is
-checked and its feed put in the engine, then the engine's answer is bounded, and a failure
-is the stream's error."""
-
 import asyncio
 import logging
 from collections.abc import AsyncIterator, Awaitable

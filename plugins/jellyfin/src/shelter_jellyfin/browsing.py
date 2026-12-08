@@ -1,5 +1,3 @@
-"""Browsing and searching the server: its top level, its shelves, a library and a folder."""
-
 from shelter_core import InvalidArguments, NotFound, task_group
 from shelter_media import Cursor, MediaItem, MediaKind, MediaPage, MediaSort, offset_cursor
 

@@ -114,12 +114,10 @@ const saveButton = () =>
   screen.getByRole<HTMLButtonElement>("button", { name: "Save" });
 const add = (name: string) =>
   fireEvent.click(screen.getByRole("button", { name }));
-/** Opens a Select and picks one of its options. */
 async function choose(trigger: HTMLElement, option: string) {
   fireEvent.keyDown(trigger, { key: "Enter" });
   fireEvent.click(await screen.findByRole("option", { name: option }));
 }
-/** Adds a wait of the default length. */
 async function addWait() {
   add("Add a wait");
   fireEvent.click(
@@ -127,7 +125,6 @@ async function addWait() {
   );
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 }
-/** The paths the field input suggests, with what is there now. */
 const suggested = () =>
   Object.fromEntries(
     screen

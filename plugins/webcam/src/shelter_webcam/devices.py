@@ -1,11 +1,3 @@
-"""Finding cameras on this machine: their stable names, their formats, their microphones.
-
-A camera is named by the USB port it is plugged into (`/dev/v4l/by-path/…-video-index0`),
-which survives reboots and other cameras coming and going, unlike `/dev/videoN`. Its
-microphone is the ALSA card on the same USB device, so the right sound goes with the right
-picture.
-"""
-
 import asyncio
 import contextlib
 import os

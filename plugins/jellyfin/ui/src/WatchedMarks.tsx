@@ -1,11 +1,8 @@
-// Jellyfin's watched state on an item (docs/ui.md U20): a check once played, and a bar for how
-// far it was watched.
 import { cn } from "@shelter/sdk";
 import { CheckIcon } from "@phosphor-icons/react";
 import { useT } from "./i18n";
 import type { MediaItem } from "./types.gen";
 
-/** How far into an item: 0..1, or null if not started. */
 function progressOf(item: MediaItem): number | null {
   if (!item.resume || !item.duration) return null;
   return Math.min(1, item.resume / item.duration);
@@ -19,7 +16,6 @@ export function WatchedMarks({
   place = "art",
 }: {
   item: MediaItem;
-  /** Over a tile's artwork, or in line under a hero's subtitle. */
   place?: "art" | "hero";
 }) {
   const t = useT();
@@ -64,6 +60,5 @@ export function WatchedMarks({
   );
 }
 
-/** The marks over a tile's artwork, as a shelf's or a grid's `overlay`; none, no layer. */
 export const marks = (item: MediaItem) =>
   hasMarks(item) ? <WatchedMarks item={item} /> : null;

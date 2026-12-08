@@ -1,5 +1,3 @@
-// A media player's transport buttons, by what the player can do (its `features`). The full
-// set adds stop, and shuffle and repeat when the player's state has them.
 import {
   ArrowClockwiseIcon,
   ArrowCounterClockwiseIcon,

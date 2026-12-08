@@ -1,5 +1,3 @@
-"""What each kind of screen decodes, so the source picks direct play or a transcode."""
-
 from typing import Literal
 
 from shelter_media import PlayerProfile

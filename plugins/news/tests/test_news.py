@@ -1,5 +1,3 @@
-"""The news plugin in a real hub, against a double of the web's feeds."""
-
 import asyncio
 import time
 from collections.abc import AsyncIterator, Callable

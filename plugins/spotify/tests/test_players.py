@@ -1,7 +1,3 @@
-"""Soloist players in a real hub: a double of Soloist's WebSocket API on loopback, a fake
-user manager at the process command seam, a double of the Web API's player calls, and a
-fake pw-record on the PATH."""
-
 import asyncio
 import json
 import os

@@ -1,5 +1,3 @@
-"""A TV that the hub turns on, switches and drives with its remote."""
-
 import typing
 from abc import abstractmethod
 from typing import Annotated, Literal

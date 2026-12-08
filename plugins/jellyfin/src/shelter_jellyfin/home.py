@@ -1,5 +1,3 @@
-"""The library's home: Continue watching, Next up, then what was added last to each library."""
-
 from shelter_core import task_group
 from shelter_media import MediaSection
 

@@ -1,5 +1,3 @@
-"""The fixtures of the tapo tests: the LAN, and a real hub on it."""
-
 from collections.abc import AsyncIterator
 from pathlib import Path
 

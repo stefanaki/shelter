@@ -1,6 +1,3 @@
-"""A hub for the automations plugin's tests: a running automations connection, the notes plugin
-as the home it acts on, and a clock the tests move on."""
-
 import asyncio
 from collections.abc import AsyncGenerator, Callable, Sequence
 from contextlib import asynccontextmanager

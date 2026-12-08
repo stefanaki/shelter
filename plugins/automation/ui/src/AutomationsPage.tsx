@@ -1,5 +1,3 @@
-// The owners' Automations page: scenes (run them) and automations (switch them on and off),
-// each opening its own view. The shell's header holds the page's title.
 import {
   IconButton,
   isLive,

@@ -1,5 +1,3 @@
-// The News page: a tab per group and "All", the groups' items merged newest first. The
-// shell's header holds its title; the tab is the page route's first segment.
 import {
   EmptyState,
   ScrollArea,
@@ -22,7 +20,6 @@ import type { Article, FeedState } from "./types.gen";
 
 const ALL = "all";
 
-/** A link as the hub compares it: no fragment, no tracking parameters, a lower-case host. */
 function normalised(link: string): string {
   try {
     const url = new URL(link);
@@ -36,7 +33,6 @@ function normalised(link: string): string {
   }
 }
 
-/** Every group's items, one per link, newest first. */
 function merged(groups: Entity[]): Article[] {
   const byLink = new Map<string, Article>();
   for (const g of groups)
@@ -49,7 +45,6 @@ function merged(groups: Entity[]): Article[] {
   );
 }
 
-/** The groups of `connection`, in the hub's order. */
 export function NewsPage({ connection }: { connection: string }) {
   const t = useT();
   const route = usePageRoute();

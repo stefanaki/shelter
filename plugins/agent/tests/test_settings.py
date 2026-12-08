@@ -1,5 +1,3 @@
-"""The agent connection's settings: v2's `[llm]` and `[agent]` tables (V10), and their form."""
-
 import pytest
 from pydantic import JsonValue, ValidationError
 from shelter.forms import form_of

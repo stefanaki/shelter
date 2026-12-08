@@ -24,7 +24,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** A socket whose connection died while the TV slept: no pong, and close() never fires `close`. */
 function zombify(s: FakeSocket) {
   s.silent = true;
   s.close = () => {

@@ -1,5 +1,3 @@
-// One item's wide artwork across the page with its title over it: a media page's hero
-// (docs/ui.md §10.2).
 import { cn, FOCUS_RING } from "@shelter/sdk";
 import type { ReactNode } from "react";
 import { useImageUrl } from "../routes";
@@ -13,7 +11,7 @@ export interface MediaHeroProps {
   /** Makes the hero a button that reports its item. Without it, the hero heads its page
    * and the title is the page's heading. */
   onSelect?(item: MediaItem): void;
-  /** Drawn under the subtitle: a plugin's own marks (U20). */
+  /** Drawn under the subtitle: a plugin's own marks. */
   children?: ReactNode;
 }
 

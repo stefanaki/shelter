@@ -1,6 +1,3 @@
-"""An automation in one line of English: when it runs and what it does. The entity's state
-keeps it, for cards and the agent's `state` tool."""
-
 from collections.abc import Iterable, Mapping, Sequence
 
 from pydantic import JsonValue

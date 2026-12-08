@@ -1,6 +1,3 @@
-"""The k8s plugin in a real hub, against a double of the Kubernetes API, with Prometheus and
-Alertmanager behind its service proxy."""
-
 import asyncio
 from collections.abc import AsyncIterator
 from pathlib import Path

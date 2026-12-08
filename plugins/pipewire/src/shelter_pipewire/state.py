@@ -1,5 +1,3 @@
-"""An output's state from what the sound system reports, and from its screen."""
-
 from collections.abc import Sequence
 
 from shelter_media.audio import AudioOutputFeatures, AudioOutputState

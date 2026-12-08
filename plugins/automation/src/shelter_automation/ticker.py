@@ -1,5 +1,3 @@
-"""The minute ticker: which time and sun triggers fire as local wall time moves on."""
-
 import logging
 from collections.abc import Iterable
 from datetime import date, datetime, timedelta

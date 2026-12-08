@@ -1,6 +1,3 @@
-"""Where push subscriptions are kept: the collection `subscriptions`, by the SHA-256 of their
-endpoint, grouped by their client."""
-
 import hashlib
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass

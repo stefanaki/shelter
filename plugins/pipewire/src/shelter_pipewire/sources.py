@@ -1,6 +1,3 @@
-"""Suggestions for an output's settings: the machine's wired sinks and its Bluetooth audio
-devices."""
-
 from collections.abc import Callable
 
 from shelter_core.forms import Suggestion, SuggestRequest, SuggestSource

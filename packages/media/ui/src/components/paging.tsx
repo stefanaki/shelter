@@ -1,6 +1,3 @@
-// The foot of a list that loads a page at a time (docs/ui.md §6): the count ("120 of 1,432"),
-// and "Load more" for the keyboard and the TV. The next page also loads by itself as the
-// list's end comes within one screen of the view.
 import { Button, formatNumber, useLocale } from "@shelter/sdk";
 import { useEffect, useRef, type RefObject } from "react";
 import { useMediaT } from "../messages";

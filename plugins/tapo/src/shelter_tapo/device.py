@@ -1,5 +1,3 @@
-"""What a light and a plug share: the device that reaches them, and one request at a time."""
-
 import asyncio
 from abc import abstractmethod
 from typing import Protocol

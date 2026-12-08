@@ -1,5 +1,3 @@
-// An audio output (speakers, a headset): use it, mute it and set its volume; taller, pick its
-// connection. The detail adds every output, to move the sound to another.
 import {
   Button,
   Choices,
@@ -25,7 +23,6 @@ const pipewire = operations<PipewireOperations>();
 
 const AUDIO_OUTPUT = "media.audio_output";
 
-/** From this height a card has room for the connection choice. */
 const TALL = 3;
 
 export function OutputCard({
@@ -178,7 +175,6 @@ function OutputControls({ entity, full }: { entity: Entity; full: boolean }) {
   );
 }
 
-/** Every output: the one in use is selected; picking another moves the sound there. */
 function Outputs() {
   const t = useT();
   const outputs = useEntities({ type: AUDIO_OUTPUT });

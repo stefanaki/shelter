@@ -7,23 +7,14 @@ import {
 } from "@testing-library/react";
 import { OpenPageContext } from "@shelter/sdk";
 import { MediaRoute } from "@shelter/media/testing";
-import { Card, entity, fakeHost } from "@shelter/sdk/testing";
+import { Card, entity, fakeHost, fakeScreen } from "@shelter/sdk/testing";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import JellyfinUi from "./index";
 import type { MediaDetail, MediaItem, MediaSection } from "./types.gen";
 
-/** From md, where the toolbar holds the search field and the picker's list is a popover. */
 beforeEach(() => {
   localStorage.clear();
-  vi.spyOn(window, "matchMedia").mockImplementation(
-    (query) =>
-      ({
-        matches: query === "(min-width: 768px)",
-        media: query,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-      }) as unknown as MediaQueryList,
-  );
+  fakeScreen((query) => query === "(min-width: 768px)");
 });
 
 afterEach(() => vi.restoreAllMocks());
@@ -155,7 +146,6 @@ function detailOf(item: string, played: Set<string>): MediaDetail {
 
 type Args = Record<string, unknown>;
 
-/** A page of a library: two films, then Aguirre after the cursor; unwatched, Aguirre only. */
 function browse(args: Args) {
   if (args.node === undefined)
     return {
@@ -173,7 +163,6 @@ function browse(args: Args) {
     : { source: LIB, items: [FILM], next: "60", total: 2 };
 }
 
-/** What a search finds of each kind it asks for. */
 function search(args: Args) {
   const kinds = (args.kinds as string[] | undefined) ?? [
     "movie",
@@ -198,7 +187,6 @@ const PLAYERS = [
   screenPlayer("screen.bedroom", "Bedroom TV"),
 ];
 
-/** The library and two screens; it answers the library's queries and records every call. */
 function hub(role: "owner" | "guest" = "owner") {
   const sent: { target: string; op: string; args: Args }[] = [];
   const played = new Set<string>();
@@ -219,7 +207,6 @@ function hub(role: "owner" | "guest" = "owner") {
       return null;
     },
   });
-  /** The calls of `op`: to the library, their arguments; to anything else, its target too. */
   const ops = (op: string) =>
     sent
       .filter((s) => s.op === op)
@@ -229,7 +216,6 @@ function hub(role: "owner" | "guest" = "owner") {
   return { host, ops };
 }
 
-/** The page under a route that moves as the page navigates. */
 function Routed({ start = [] }: { start?: string[] }) {
   return (
     <MediaRoute start={start}>

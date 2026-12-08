@@ -1,4 +1,3 @@
-// Messages, in en and el.
 import { defineMessages } from "@shelter/sdk";
 
 const messages = {

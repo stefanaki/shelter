@@ -1,5 +1,3 @@
-// The idle screen: a big clock and the date, dimmed at night, and what is paused on the
-// screen, if anything.
 import { useEffect, useState } from "react";
 import type { Locale } from "./api.gen";
 import { intlTag, type Translate } from "./i18n";
@@ -15,9 +13,7 @@ export function Idle({
 }: {
   t: Translate;
   locale: Locale;
-  /** What is paused behind the idle screen: an item, or a camera by its name. */
   paused?: { title: string; subtitle?: string | null } | null;
-  /** Shows that the remote does nothing here. */
   hint?: boolean;
 }) {
   const now = useNow();

@@ -1,4 +1,3 @@
-// What the media parts read from players and libraries (architecture §6).
 import { isLive, stateOf, type Entity } from "@shelter/sdk";
 import type { LibraryState, PlayerState } from "./types.gen";
 

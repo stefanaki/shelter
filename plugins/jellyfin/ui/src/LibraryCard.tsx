@@ -1,5 +1,3 @@
-// The library's card (docs/ui.md §10.3): its home's first shelf, small. A tile opens the item
-// in the library's page, and the shelf's More opens the whole shelf there.
 import { MediaRow, useMediaHome } from "@shelter/media";
 import {
   Button,

@@ -1,5 +1,3 @@
-// The spotify plugin's UI: the library's card and its detail (every shelf), the players'
-// cards and their detail with the queue, and the Spotify page.
 import { NowPlaying, PlayerCard, playerTone } from "@shelter/media";
 import type { Entity, PluginUi } from "@shelter/sdk";
 import { BooksIcon, DiscIcon } from "@phosphor-icons/react";

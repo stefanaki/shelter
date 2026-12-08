@@ -1,4 +1,3 @@
-// An automation or a scene as the editor changes it, from its definition to `automation.save`.
 import { useEffect, useState } from "react";
 import {
   automation,
@@ -39,7 +38,6 @@ export interface DraftState {
   dirty: boolean;
   canSave: boolean;
   change(patch: Partial<Draft>): void;
-  /** Saves it with the person's consent (the Save button); returns the saved entity id. */
   save(): Promise<string>;
 }
 
@@ -72,7 +70,7 @@ export function useDefinition(id: string | null, version?: unknown) {
 
 /** The saved one to change, with `version` to load it again when it changes elsewhere (its
  * summary); or a new one of `kind`. Either is saved through `connection`. */
-export type DraftOf = { connection: string } & (
+type DraftOf = { connection: string } & (
   { existing: string; version?: string } | { kind: NewKind }
 );
 

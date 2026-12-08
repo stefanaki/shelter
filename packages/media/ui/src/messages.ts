@@ -1,4 +1,3 @@
-// The media components' messages, in en and el.
 import { defineMessages } from "@shelter/sdk";
 
 export const useMediaT = defineMessages({

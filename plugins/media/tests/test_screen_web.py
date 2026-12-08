@@ -1,9 +1,3 @@
-"""A web client as a screen (§7.2): the shell on a phone or a laptop is a player of its own,
-named after the client, never a TV's, and gone once its client has been away a while.
-
-The TV, the library and the app are the doubles of `screen_home`.
-"""
-
 import asyncio
 import dataclasses
 import json

@@ -1,8 +1,3 @@
-// Watching a live picture over MSE: fMP4 in the body of a GET of the hub's own `mse` route
-// (and so its HTTPS), for networks where WebRTC can't get through. The codecs we can play go
-// in the query; go2rtc chooses from them, and its MIME type is the body's `content-type`.
-// A GET body cannot say why it broke off: the reason is the source's `error`, which the
-// picture shows from the source's state.
 import { liveUrl } from "./routes";
 import { playing } from "./webrtc";
 

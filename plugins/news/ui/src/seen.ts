@@ -1,5 +1,3 @@
-// What this device has read, and what of each group it has shown: per-device conveniences, in
-// localStorage. Without storage (a private window) nothing is dimmed and nothing is new.
 import { stateOf, type Entity } from "@shelter/sdk";
 import { useEffect, useState } from "react";
 import type { Article, FeedState } from "./types.gen";
@@ -9,13 +7,10 @@ const CHANGED = "shelter-news-seen";
 const MAX_READ = 500; // links; older ones fall off
 
 export interface Seen {
-  /** Links opened on this device, newest first. */
   read: string[];
-  /** Entity id -> the newest `first_seen` (hub time) this device has shown of the group. */
   shown: Record<string, number>;
 }
 
-/** What a list marks: the links opened on this device, and the links that are new. */
 export interface Marks {
   read: ReadonlySet<string>;
   fresh: ReadonlySet<string>;
@@ -63,7 +58,6 @@ export function markRead(link: string): void {
 
 const timeOf = (a: Article) => a.first_seen ?? a.published ?? 0;
 
-/** The device's record, kept current as it changes here or in another tab. */
 export function useSeen(): Seen {
   const [seen, setSeen] = useState(load);
   useEffect(() => {

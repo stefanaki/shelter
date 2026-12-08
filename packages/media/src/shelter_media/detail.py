@@ -1,5 +1,3 @@
-"""What the media pages show beyond a browse page: one item's detail and a library's home."""
-
 from typing import Annotated
 
 from pydantic import Field

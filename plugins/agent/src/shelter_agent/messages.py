@@ -1,9 +1,3 @@
-"""A conversation with the model: messages, tool definitions and calls, and one reply.
-
-They are saved with each run and sent to the model, so they are pydantic models; the
-client turns them into its endpoint's format.
-"""
-
 from dataclasses import dataclass
 from typing import Annotated, Literal
 

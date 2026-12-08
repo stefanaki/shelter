@@ -1,4 +1,3 @@
-// An automation's triggers and conditions in a line, in the UI language.
 import { intlTag, useHost, useLocale, type Locale } from "@shelter/sdk";
 import { useMemo } from "react";
 import { DAYS, type Condition, type Trigger } from "./automations";
@@ -9,13 +8,11 @@ import type { Day, SavedAutomation, Scalar } from "./types.gen";
 const WEEKDAYS = DAYS.slice(0, 5).join();
 const WEEKENDS = DAYS.slice(5).join();
 
-/** Entity names by id; an id without one is shown as is. */
 type Names = Record<string, string>;
 
 export const showScalar = (v: Scalar | null | undefined): string =>
   v == null ? "" : String(v);
 
-/** A value in a sentence: a number as the UI language writes it (4,5 in Greek). */
 const showValue = (v: Scalar | null | undefined, locale: Locale): string =>
   typeof v === "number"
     ? new Intl.NumberFormat(intlTag(locale), {
@@ -24,7 +21,6 @@ const showValue = (v: Scalar | null | undefined, locale: Locale): string =>
       }).format(v)
     : showScalar(v);
 
-/** Monday, … in the UI language (1 Jan 2024 was a Monday). */
 export function dayName(
   day: Day,
   locale: Locale,
@@ -176,7 +172,6 @@ export function describeAutomation(
   return capital(`${when}, ${t("auto.sum.onlyIf", { conditions })}`);
 }
 
-/** `describeAutomation` for one as saved, kept while only other entities change. */
 export function useDescription(a: SavedAutomation | null): string | null {
   const t = useT();
   const locale = useLocale();

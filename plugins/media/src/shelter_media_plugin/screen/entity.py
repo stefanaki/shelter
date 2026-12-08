@@ -1,6 +1,3 @@
-"""The player entity of a screen. Its operations act on the screen's record through
-`Controls`, so a renamed TV gets a new entity for the same screen."""
-
 from typing import Protocol
 
 from shelter_core import Caller, Percent

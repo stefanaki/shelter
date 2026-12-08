@@ -1,5 +1,3 @@
-// The TV is a screen (docs/ui.md §8.4): the pairing code until an owner approves it, then the
-// idle screen, and the player while the hub plays something on it. The phone is the remote.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
 import type { Hub } from "./hub";

@@ -1,6 +1,3 @@
-"""Developer Mode on the TV expires after about 1000 h. LG's developer site renews it with
-the session token from `/var/luna/preferences/devmode_enabled` on the TV."""
-
 import asyncio
 import re
 from typing import Any, cast

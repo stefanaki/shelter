@@ -1,6 +1,3 @@
-"""State triggers with a line (`above`, `below`) and fields as dotted paths, on a double of a
-weather forecast with nested data."""
-
 from collections.abc import AsyncGenerator
 from pathlib import Path
 from typing import Any

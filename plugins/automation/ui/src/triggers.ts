@@ -1,5 +1,3 @@
-// Triggers and conditions as the editor makes them: new ones, the values typed into them, and
-// whether one is filled in enough to save.
 import type { Entity, JsonValue } from "@shelter/sdk";
 import { DAYS, type Condition, type Trigger } from "./automations";
 import type { Day, Scalar, StateTrigger } from "./types.gen";
@@ -49,7 +47,6 @@ export function parseScalar(text: string): Scalar | null {
   return parseNumber(s) ?? s;
 }
 
-/** A number typed with a point or a comma ("4,5" in Greek); null until it is one. */
 export function parseNumber(text: string): number | null {
   const s = text.trim().replace(",", ".");
   return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : null;
@@ -60,10 +57,8 @@ export type Crossing = "changes" | "above" | "below";
 export const crossingOf = (tr: StateTrigger): Crossing =>
   tr.above != null ? "above" : tr.below != null ? "below" : "changes";
 
-/** Its line's number; 0 for a trigger without one, as a new line starts. */
 export const lineOf = (tr: StateTrigger): number => tr.above ?? tr.below ?? 0;
 
-/** The trigger made to change, rise above or fall below; a line keeps its number. */
 export function crossing(tr: StateTrigger, how: Crossing): StateTrigger {
   const { kind, entity, field } = tr;
   const line = lineOf(tr);
@@ -128,7 +123,6 @@ const MAX_DEPTH = 12;
 const isObject = (v: unknown): v is Record<string, unknown> =>
   v !== null && typeof v === "object" && !Array.isArray(v);
 
-/** Filled in enough for the hub to take it; the hub checks the rest. */
 export function triggerReady(tr: Trigger): boolean {
   switch (tr.kind) {
     case "state":

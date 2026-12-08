@@ -1,7 +1,3 @@
-"""The machine's sound system as the plugin needs it: outputs (PipeWire sinks), the default
-output, playing streams, null sinks and Bluetooth devices, through `pactl` (JSON output) and
-`bluetoothctl`."""
-
 import contextlib
 import json
 import re

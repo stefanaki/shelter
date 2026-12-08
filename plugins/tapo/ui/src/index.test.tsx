@@ -34,7 +34,6 @@ const sent = () =>
 const light = (value: Partial<LightState>, extra: Partial<Entity> = {}) =>
   entity(ID, "tapo.light", { ...WHITE, ...value }, extra);
 
-/** The light's card at one of its sizes, or its detail. */
 const show = (
   value: Partial<LightState>,
   extra: Partial<Entity> = {},

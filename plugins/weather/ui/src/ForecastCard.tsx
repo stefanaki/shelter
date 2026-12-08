@@ -1,5 +1,3 @@
-// The forecast's card: now, then the next hours, the details and the next days as it grows.
-// Its largest size holds the whole forecast, so it has no detail of its own (U9).
 import {
   Icon,
   Inline,
@@ -17,7 +15,6 @@ import { deg, iconFor } from "./conditions";
 import { useT, wmoKey, type Translate } from "./i18n";
 import type { ForecastState } from "./types.gen";
 
-/** From this width a card shows six hours, else three; from TALL the details; from TALLER the days. */
 const WIDE = 4;
 const TALL = 3;
 const TALLER = 4;

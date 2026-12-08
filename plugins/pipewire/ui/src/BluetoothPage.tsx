@@ -1,4 +1,3 @@
-// The Bluetooth page (owners): look for audio devices in range and add one as an output.
 import {
   Button,
   EmptyState,

@@ -1,6 +1,3 @@
-"""Stream bytes for players, through the hub, so no player holds a source's address or
-credentials."""
-
 import asyncio
 from collections.abc import AsyncIterator, Mapping
 

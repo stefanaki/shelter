@@ -1,5 +1,3 @@
-// The library's page (docs/ui.md §10.2): a toolbar with Home and each library, the search and
-// the player, over the place the route names.
 import {
   MediaSearch,
   MediaToolbar,
@@ -20,7 +18,6 @@ import { Hits, SearchView } from "./SearchView";
 
 const HOME = "home";
 
-/** The library of `connection`; none when this device may not see it. */
 export function LibraryPage({ connection }: { connection: string }) {
   const t = useT();
   const source = useEntities(

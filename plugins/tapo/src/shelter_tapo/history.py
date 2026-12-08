@@ -1,7 +1,3 @@
-"""A plug's history as the plug itself keeps it, read when a chart asks: its mean power every
-5 minutes or every hour, and the energy it used each day and each month. Nothing is stored
-in the hub."""
-
 from datetime import date, datetime, time, timedelta, tzinfo
 from typing import Literal
 

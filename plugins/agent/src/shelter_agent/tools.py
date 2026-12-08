@@ -1,11 +1,3 @@
-"""The agent's tools: operations from the hub's catalog (§4.3), and four of its own.
-
-An operation becomes a tool as it is: its id with the dots as underscores, its description,
-and its argument schema as `catalog.schema` gives it to the asking client, with a `target`
-first: one of the entities or connections it may target now. Every run gets every tool the
-client may call (D19). `state` reads entities' full values as a client does.
-"""
-
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Annotated, cast

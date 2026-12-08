@@ -78,7 +78,6 @@ const messages = {
 };
 
 export const useT = defineMessages(messages);
-/** The same lookup outside components (tests, summaries built ahead). */
 export const translate = (locale: Locale) => translator(messages, locale);
 export type MessageKey = Parameters<ReturnType<typeof useT>>[0];
 export type Translate = ReturnType<typeof useT>;
@@ -88,7 +87,6 @@ const WMO_CODES = new Set([
   80, 81, 82, 85, 86, 95, 96, 99,
 ]);
 
-/** Weather condition label for a WMO code. */
 export function wmoKey(code: number): MessageKey {
   return (WMO_CODES.has(code) ? `wmo.${code}` : "wmo.3") as MessageKey;
 }

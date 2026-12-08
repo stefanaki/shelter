@@ -1,6 +1,3 @@
-"""Recording what a PipeWire sink plays, for the spectrum: the plugin's I/O edge (§5.6: a
-command it reads while its connection runs, not a process)."""
-
 import asyncio
 import contextlib
 from collections.abc import AsyncIterator

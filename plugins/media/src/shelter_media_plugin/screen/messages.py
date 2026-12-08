@@ -1,6 +1,3 @@
-"""The `screen` channel's messages (§7.2), both ways, and what a screen is told to play.
-Typegen writes them into `@shelter/media`, which the shell's player and the TV app read."""
-
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, RootModel

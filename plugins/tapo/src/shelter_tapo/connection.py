@@ -1,15 +1,3 @@
-"""TP-Link Tapo devices over the LAN (python-kasa, KLAP). One connection is one Tapo account.
-
-The connection finds every device that accepts its login, by broadcast and then at the
-`hosts` in its settings. Each light and each plug is an entity. The store keeps every
-device seen, so a device that is missing keeps its entity, offline, and the `rediscover`
-job adopts it when it answers again, also at a new address after a DHCP change.
-
-State comes from polling. The L900 strip drops its session after a few idle seconds, so the
-first request after a pause takes about 1 s while python-kasa logs in again; the UI hides
-the delay optimistically.
-"""
-
 import asyncio
 from collections.abc import Sequence
 

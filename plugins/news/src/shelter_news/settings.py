@@ -1,5 +1,3 @@
-"""The news plugin's settings: groups of feeds."""
-
 import re
 import unicodedata
 from typing import Annotated

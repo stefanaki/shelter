@@ -1,5 +1,3 @@
-"""Jellyfin's JSON, read into the fields the plugin uses."""
-
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_pascal
 

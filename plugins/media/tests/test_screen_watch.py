@@ -1,9 +1,3 @@
-"""A camera's live picture on a screen (§7.2): `play` of a stream source, v2's `screen.watch`.
-
-The TV, the library and the Shelter app are the doubles of `screen_home`; the cameras of
-`live_home` give two feeds, one that guests may see.
-"""
-
 import asyncio
 import re
 from collections.abc import AsyncGenerator, AsyncIterator

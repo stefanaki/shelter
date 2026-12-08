@@ -1,4 +1,3 @@
-// The TV app's messages, in the hub's locale; before pairing, in the browser's language.
 import type { Locale } from "./api.gen";
 
 const en = {
@@ -75,7 +74,6 @@ export function translator(locale: Locale): Translate {
   };
 }
 
-/** The first of the browser's languages the app has. */
 export function browserLocale(
   languages: readonly string[] = navigator.languages,
 ): Locale {
@@ -86,6 +84,5 @@ export function browserLocale(
   return "en";
 }
 
-/** The BCP 47 tag `Intl` formats dates in. */
 export const intlTag = (locale: Locale) =>
   locale === "el" ? "el-GR" : "en-GB";

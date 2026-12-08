@@ -1,5 +1,3 @@
-"""A scripted model at the `LLM` seam, for tests of the agent."""
-
 import json
 from collections.abc import Sequence
 

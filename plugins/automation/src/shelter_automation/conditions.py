@@ -1,5 +1,3 @@
-"""Whether an automation's conditions hold when a trigger fires."""
-
 from collections.abc import Callable
 
 from shelter_core import EntityState

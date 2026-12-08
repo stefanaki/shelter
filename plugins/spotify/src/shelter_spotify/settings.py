@@ -1,6 +1,3 @@
-"""A Spotify connection's settings: the account, the Soloist players to run, and which other
-Connect devices are players."""
-
 from pathlib import Path
 from typing import Annotated, Self
 

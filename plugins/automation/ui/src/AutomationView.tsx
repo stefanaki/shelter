@@ -1,5 +1,3 @@
-// One automation or scene: when it runs and its steps to change, run it now, switch it,
-// delete it, and its runs; and `NewScene` and `NewAutomation`, the same frame for a new one.
 import {
   Button,
   CallFailed,
@@ -102,6 +100,7 @@ export function AutomationView({
         onOpenChange={setDeleting}
         title={t("auto.deleteConfirm", { name: entity.name })}
         description={t("auto.deleteText")}
+        operations={automation}
         target={id}
         op="automation.automation.delete"
         args={{}}
@@ -155,10 +154,8 @@ function Frame(props: {
   meta?: string;
   head?: ReactNode;
   editing: DraftState;
-  /** Shows the triggers and conditions; a new scene has none. */
   when?: boolean;
   onSaved(saved: string): void;
-  /** Beside Save. */
   beside?: ReactNode;
   children?: ReactNode;
 }) {

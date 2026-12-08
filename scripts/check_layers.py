@@ -1,5 +1,5 @@
-"""Fails when a package imports or declares a package of a layer it may not depend on
-(architecture §3). `make check` runs it before the tests.
+"""Fails when a package imports or declares a package of a layer it may not depend on.
+`make check` runs it before the tests.
 
     uv run python scripts/check_layers.py
 """
@@ -48,7 +48,7 @@ TYPESCRIPT_PACKAGES = {
     "apps/tv/app": Layer.CLIENT,
 }
 
-# A plugin's tests may run a stream source beside the media plugin (§9).
+# A plugin's tests may run a stream source beside the media plugin.
 MEDIA_PLUGIN = "shelter_media_plugin"
 
 TYPESCRIPT_SUFFIXES = {".ts", ".tsx", ".js", ".jsx", ".mjs"}
@@ -161,7 +161,7 @@ def check(
     tests: bool = False,
 ) -> list[Violation]:
     allowed = ALLOWED[package.layer]
-    # A plugin's or an interface's tests run it in a real hub (§9).
+    # A plugin's or an interface's tests run it in a real hub.
     if tests and package.layer in (Layer.PLUGIN, Layer.INTERFACE):
         allowed = allowed | {Layer.HUB}
     if tests and package.layer == Layer.PLUGIN:

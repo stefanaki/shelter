@@ -1,7 +1,3 @@
-"""What the automation editor reads (§7.3): an automation's definition, the operations a step
-may use with the forms of their arguments, and the events a trigger may wait for. All are
-for owners only."""
-
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Annotated

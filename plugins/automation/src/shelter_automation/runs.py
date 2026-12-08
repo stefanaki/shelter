@@ -1,5 +1,3 @@
-"""Running an automation's steps, and the record of a run."""
-
 import asyncio
 import logging
 import time

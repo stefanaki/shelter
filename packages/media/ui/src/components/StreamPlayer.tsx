@@ -1,7 +1,3 @@
-// Plays any `PlayerStream` into one <video>: a library's file and a stream source's live
-// picture alike. The file engine (file.ts) loads the file or its HLS transcode; the live
-// engine (stream.ts) tries WebRTC, then MSE, then MJPEG while `active`. Callers see one
-// `Playback` and one handle, whichever engine plays.
 import {
   useEffect,
   useImperativeHandle,

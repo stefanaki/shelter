@@ -38,7 +38,6 @@ const DAY: Record<Kind, IconType> = {
   storm: CloudLightningIcon,
 };
 
-/** The icon for a WMO code; at night a clear sky shows the moon. */
 export function iconFor(code: number, day = true): IconType {
   const kind = kindOf(code);
   if (day) return DAY[kind];

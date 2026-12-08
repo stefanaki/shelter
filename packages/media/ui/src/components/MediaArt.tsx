@@ -1,6 +1,3 @@
-// A media item's artwork through the media connection's image route, at a fixed width by
-// shape: posters for films and series, squares for music, wide frames for episodes and
-// backdrops. Without a running media connection it draws the item kind's icon.
 import {
   DiscIcon,
   FilmSlateIcon,
@@ -68,7 +65,7 @@ export interface MediaArtProps {
   size?: ArtSize;
   /** Draw the item's wide artwork (`backdrop`), else its image. */
   backdrop?: boolean;
-  /** Drawn in a layer the size of the artwork, over it: a plugin's own marks (U20). */
+  /** Drawn in a layer the size of the artwork, over it: a plugin's own marks. */
   overlay?: ReactNode;
   /** Take the parent's width, as a grid's cell, in place of the size's; the size still
    * sets the image's resolution. */

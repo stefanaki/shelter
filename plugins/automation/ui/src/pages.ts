@@ -1,4 +1,3 @@
-// The manifest's pages (`pluginUi`'s `pages`), here so a test can read them.
 export const PAGES = [
   {
     id: "automations",

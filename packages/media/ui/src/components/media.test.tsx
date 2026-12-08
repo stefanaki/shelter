@@ -1,4 +1,9 @@
-import { entity, fakeHost, recordingHost } from "@shelter/sdk/testing";
+import {
+  entity,
+  fakeHost,
+  fakeScreen,
+  recordingHost,
+} from "@shelter/sdk/testing";
 import {
   act,
   fireEvent,
@@ -305,8 +310,13 @@ describe("PlayerControls", () => {
 
     view.rerender(<PlayerControls entity={host.entity(PLAYER)} compact />);
     expect(screen.queryByRole("button", { name: "Shuffle" })).toBeNull();
-    act(() => host.setValue(PLAYER, playing({ shuffle: null, repeat: null })));
-    view.rerender(<PlayerControls entity={host.entity(PLAYER)} />);
+  });
+
+  it("offers no shuffle or repeat when the state has neither", () => {
+    const host = recordingHost([
+      player(playing({ shuffle: null, repeat: null }), ALL),
+    ]);
+    render(<PlayerControls entity={host.entity(PLAYER)} />);
     expect(screen.queryByRole("button", { name: "Shuffle" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Repeat/ })).toBeNull();
   });
@@ -367,15 +377,7 @@ describe("PlayerPicker", () => {
 
   it("offers the players that can play the library's items, the first chosen", async () => {
     // From md the list is a popover, which closes at once in jsdom; the Drawer animates out.
-    vi.spyOn(window, "matchMedia").mockImplementation(
-      (query) =>
-        ({
-          matches: query === "(min-width: 768px)",
-          media: query,
-          addEventListener: () => undefined,
-          removeEventListener: () => undefined,
-        }) as unknown as MediaQueryList,
-    );
+    fakeScreen((query) => query === "(min-width: 768px)");
     fakeHost([
       entity(LIB, "media.library", { features: { streams: true } }),
       entity(

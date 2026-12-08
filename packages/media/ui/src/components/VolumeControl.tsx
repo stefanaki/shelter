@@ -1,5 +1,3 @@
-// A media player's volume (docs/ui.md §6): none while its state has no `volume`, and a mute
-// button while it has `muted`.
 import { SpeakerHighIcon, SpeakerXIcon } from "@phosphor-icons/react";
 import { IconButton, RangeSlider, type Entity } from "@shelter/sdk";
 import { playerValue } from "../media";

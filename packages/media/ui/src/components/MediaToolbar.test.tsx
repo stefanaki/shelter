@@ -1,5 +1,5 @@
 import { PageRouteContext, type PageRoute } from "@shelter/sdk";
-import { fakeHost } from "@shelter/sdk/testing";
+import { fakeHost, fakeScreen } from "@shelter/sdk/testing";
 import {
   fireEvent,
   render,
@@ -124,15 +124,7 @@ describe("MediaToolbar", () => {
 
   it("from md, shows the search field in the bar", () => {
     fakeHost();
-    vi.spyOn(window, "matchMedia").mockImplementation(
-      (query) =>
-        ({
-          matches: query === "(min-width: 768px)",
-          media: query,
-          addEventListener: () => undefined,
-          removeEventListener: () => undefined,
-        }) as unknown as MediaQueryList,
-    );
+    fakeScreen((query) => query === "(min-width: 768px)");
     render(
       <PageRouteContext.Provider value={route()}>
         <MediaToolbar

@@ -1,5 +1,3 @@
-"""One item as its page shows it: facts, cast and crew, and its seasons, episodes or contents."""
-
 from shelter_core import task_group
 from shelter_media import MediaDetail, MediaItem, MediaPerson, MediaSection
 

@@ -1,9 +1,3 @@
-"""The device layer of the lgtv plugin: one connection to one LG webOS TV.
-
-`WebOsDriver` wraps aiowebostv, which keeps a WebSocket open and pushes state through
-subscriptions.
-"""
-
 import asyncio
 import contextlib
 import logging

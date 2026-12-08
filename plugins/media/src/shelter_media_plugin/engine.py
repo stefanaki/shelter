@@ -1,6 +1,3 @@
-"""The engine seam: what encodes the feeds and serves their live pictures. Streams are named
-by their source's entity id."""
-
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Protocol

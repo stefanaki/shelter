@@ -1,6 +1,3 @@
-"""The cluster's entities: `k8s.sensor`, a headline number, and `k8s.alerts`, the firing
-alerts."""
-
 from collections.abc import Mapping
 
 from pydantic import Field, TypeAdapter, ValidationError, model_validator

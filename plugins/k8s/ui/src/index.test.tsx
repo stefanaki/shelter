@@ -57,7 +57,6 @@ const TABLE: TableData = {
   rows: [{ name: "crashy-7d9f", restarts: 12 }],
 };
 
-/** A host whose queries answer with `table` for unhealthy pods and SERIES otherwise. */
 function host(
   connection: string,
   table: TableData,

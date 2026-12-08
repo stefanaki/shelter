@@ -1,6 +1,3 @@
-"""The screens and their entities: one per TV, kept in step with the TVs, and the clients' own;
-what each plays."""
-
 import logging
 import time
 from collections.abc import Callable

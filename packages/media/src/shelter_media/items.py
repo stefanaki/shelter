@@ -1,5 +1,3 @@
-"""What a library holds: items and pages of them, and the ids that name them."""
-
 from typing import Annotated, Literal
 
 from pydantic import Field

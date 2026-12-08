@@ -1,7 +1,3 @@
-// Where an item or a camera plays: the players that can play it and that this client may use
-// (the hub sends a client only those). This client's own player comes first, as "This device".
-// The picker is a button that names the chosen player and its state; it opens the list of
-// players in a Popover, or a Drawer below `md`.
 import {
   CaretDownIcon,
   CheckIcon,

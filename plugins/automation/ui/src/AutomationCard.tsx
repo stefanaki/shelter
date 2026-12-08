@@ -1,8 +1,6 @@
-// The cards on home. A scene's: how its last run went, and Run. Guests run scenes too; owners
-// make and change them on the Automations page. An automation's: whether it is on, when it
-// runs, and its switch.
 import {
   Button,
+  formatAgo,
   isLive,
   Spinner,
   Stack,
@@ -16,7 +14,7 @@ import {
 } from "@shelter/sdk";
 import { PlayIcon } from "@phosphor-icons/react";
 import { useState } from "react";
-import { ago, automation, status, stepCount, valueOf } from "./automations";
+import { automation, status, stepCount, valueOf } from "./automations";
 import { useSummary } from "./describe";
 import { useT } from "./i18n";
 
@@ -52,7 +50,7 @@ export function SceneCard({ entity }: { entity: Entity }) {
               : "auto.outcome.failed",
           )
       : v.last_run
-        ? t("scene.ran", { when: ago(v.last_run, locale, t) })
+        ? t("scene.ran", { when: formatAgo(v.last_run, locale) })
         : stepCount(v.steps ?? 0, t);
 
   return (
@@ -66,7 +64,7 @@ export function SceneCard({ entity }: { entity: Entity }) {
   );
 }
 
-/** Owners only change an automation and read its definition; a guest shown one (D10) sees
+/** Owners only change an automation and read its definition; a guest shown one sees
  * whether it is on and the hub's summary. */
 export function AutomationCard({ entity }: { entity: Entity }) {
   const t = useT();
@@ -97,7 +95,6 @@ function Summary({ id, summary }: { id: string; summary: string | null }) {
   return text ? <Text role="muted">{text}</Text> : null;
 }
 
-/** Switches an automation on or off, shown at once. */
 export function EnableSwitch({ id, on }: { id: string; on: boolean }) {
   const t = useT();
   return (

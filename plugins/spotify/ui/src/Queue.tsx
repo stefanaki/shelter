@@ -1,4 +1,3 @@
-// What plays next on a player: `spotify.player.queue`, asked again when the track changes.
 import {
   playerValue,
   TrackList,

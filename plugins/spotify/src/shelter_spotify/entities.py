@@ -1,6 +1,3 @@
-"""The account's library, `spotify.library`, and its players, `spotify.player`: the Soloist
-players on this machine and the account's other Connect devices."""
-
 from shelter_core import Caller, InvalidArguments, Percent, action, query
 from shelter_media import (
     Command,

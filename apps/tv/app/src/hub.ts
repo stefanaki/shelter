@@ -1,5 +1,3 @@
-// The TV's one hub connection: its status, the hub's locale, the media connection whose
-// screen it is, and the state of each entity it may see.
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { ProfileName } from "@shelter/media/types";
 import type { ConnectionOut, EntityOut, Locale, StateMessage } from "./api.gen";
@@ -52,7 +50,6 @@ export class Hub {
     );
   }
 
-  /** Connect, and reconnect at once when the TV wakes or the network comes back. */
   start(): void {
     this.connection.start();
     document.addEventListener("visibilitychange", () => {
@@ -61,12 +58,10 @@ export class Hub {
     window.addEventListener("online", () => this.connection.nudge());
   }
 
-  /** Pairing finished and the cookie is set: connect again. */
   reconnect(): void {
     this.connection.start();
   }
 
-  /** The last state the hub sent of entity `id`, or null. */
   stateOf(id: string): StateValue | null {
     return this.states.get(id) ?? null;
   }
@@ -123,7 +118,6 @@ export class Hub {
     for (const entity of entities) this.entities.set(entity.id, entity);
   }
 
-  /** The media connection whose routes and screen this TV uses: the first one running. */
   private mediaConnection(): string | null {
     for (const c of this.connections.values())
       if (c.plugin === MEDIA_PLUGIN && c.status === "running") return c.id;

@@ -1,5 +1,3 @@
-// What the TV app gets from webOS when the page runs inside the launcher app.
-
 type Bridge = {
   onservicecallback: (msg: string) => void;
   call: (uri: string, params: string) => void;

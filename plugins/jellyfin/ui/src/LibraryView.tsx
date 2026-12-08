@@ -1,5 +1,3 @@
-// A library: its count, sort, order and unwatched filter on one bar, over a grid that pages as
-// the person scrolls. The bar changes the place in place, so Back leaves the library.
 import {
   MediaGrid,
   useMediaBrowse,
@@ -130,7 +128,6 @@ function LibraryBar({
   );
 }
 
-/** "1,432 films": the whole list's length, named by what the library holds. */
 function Count({ list }: { list: MediaList }) {
   const t = useT();
   const locale = useLocale();
@@ -154,7 +151,6 @@ function countOf(
   return t(one ? "jf.count.item" : "jf.count.items", { count: shown });
 }
 
-/** A folder or a shelf, browsed whole: Home's "See all", a collection's. */
 export function BrowseView({ source, node }: { source: string; node: string }) {
   const t = useT();
   const list = useMediaBrowse(source, node);

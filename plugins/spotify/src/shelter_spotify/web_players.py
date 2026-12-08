@@ -1,10 +1,3 @@
-"""Other Spotify Connect devices (a phone) as players, driven through the Web API.
-
-The device list and what plays are polled. A device found once stays a player: its local
-id is kept in the connection's store, so the entity outlives a restart. While Spotify does
-not list the device, its player is offline.
-"""
-
 import math
 import re
 import time

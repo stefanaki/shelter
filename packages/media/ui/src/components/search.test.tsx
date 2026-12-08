@@ -1,5 +1,5 @@
 import { PageRouteContext, type PageRoute } from "@shelter/sdk";
-import { fakeHost } from "@shelter/sdk/testing";
+import { fakeHost, fakeScreen } from "@shelter/sdk/testing";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MediaItem } from "../types.gen";
@@ -71,15 +71,7 @@ const hits = () =>
 beforeEach(() => {
   vi.useFakeTimers();
   localStorage.clear();
-  vi.spyOn(window, "matchMedia").mockImplementation(
-    (query) =>
-      ({
-        matches: query === "(min-width: 768px)",
-        media: query,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-      }) as unknown as MediaQueryList,
-  );
+  fakeScreen((query) => query === "(min-width: 768px)");
 });
 afterEach(() => {
   vi.useRealTimers();

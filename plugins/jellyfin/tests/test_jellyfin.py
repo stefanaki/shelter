@@ -1,6 +1,3 @@
-"""The jellyfin plugin in a real hub, against a double of the Jellyfin HTTP API. The media
-plugin calls `stream`, `relay`, `image` and `progress` through a proxy; the tests do too."""
-
 import asyncio
 import json
 import re

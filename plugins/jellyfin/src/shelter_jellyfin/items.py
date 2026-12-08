@@ -1,17 +1,3 @@
-"""Jellyfin items as media items, and the native ids and image refs the plugin hands out.
-
-Native ids (after `<source entity id>:`):
-
-    view:<id>    a library (Movies, Collections, …)
-    item:<id>    any item: a movie or episode to play, a series, season or collection to browse
-    resume       Continue watching
-    latest       Recently added
-    nextup       Next up (series only)
-
-An image ref is `<item id>/<kind>/<tag>`: the tag changes with the picture, so a ref names one
-version of it and the hub's image cache never serves an old one.
-"""
-
 import re
 from dataclasses import dataclass
 from typing import Literal

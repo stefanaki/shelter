@@ -1,5 +1,3 @@
-"""The agent's home snapshot: each entity's top-level scalar fields (D20, §7.1)."""
-
 import time
 from collections.abc import Iterator
 from datetime import datetime

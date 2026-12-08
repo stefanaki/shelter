@@ -1,6 +1,3 @@
-"""A stream source's bytes through the media connection's route `stream/<source>/<path>`
-(§7.2), so no player holds the source's address or credentials."""
-
 import asyncio
 from collections.abc import AsyncGenerator, AsyncIterator, Mapping
 from contextlib import asynccontextmanager

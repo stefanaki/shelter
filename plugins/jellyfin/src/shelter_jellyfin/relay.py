@@ -1,6 +1,3 @@
-"""A stream's bytes through the hub (§7.2): players get paths without the session's key, and
-the library fetches them here with its own session."""
-
 import asyncio
 import re
 from collections.abc import AsyncIterator, Mapping

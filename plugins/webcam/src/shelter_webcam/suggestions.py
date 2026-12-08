@@ -1,5 +1,3 @@
-"""Suggestions for the camera field: the cameras plugged into the machine."""
-
 import asyncio
 from collections.abc import Callable
 

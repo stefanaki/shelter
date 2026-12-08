@@ -37,7 +37,6 @@ const messages = {
     "auto.field": "What",
     "auto.fieldHint": "A field, or a path into it such as current.temperature",
     "auto.from": "From (optional)",
-    "auto.justNow": "just now",
     "auto.kind.event": "When something happens",
     "auto.kind.state": "When something changes",
     "auto.kind.sun": "Sunrise or sunset",
@@ -161,7 +160,6 @@ const messages = {
     "auto.fieldHint":
       "Ένα πεδίο, ή μια διαδρομή μέσα του, όπως current.temperature",
     "auto.from": "Από (προαιρετικό)",
-    "auto.justNow": "μόλις τώρα",
     "auto.kind.event": "Όταν κάτι συμβεί",
     "auto.kind.state": "Όταν κάτι αλλάξει",
     "auto.kind.sun": "Ανατολή ή δύση",
@@ -253,7 +251,6 @@ const messages = {
 };
 
 export const useT = defineMessages(messages);
-/** The same lookup outside components (tests). */
 export const translate = (locale: Locale) => translator(messages, locale);
 export type MessageKey = Parameters<ReturnType<typeof useT>>[0];
 export type Translate = ReturnType<typeof useT>;

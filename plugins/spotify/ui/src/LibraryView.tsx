@@ -1,6 +1,3 @@
-// The Library section: the account's playlists, saved albums and liked songs, a chip each with
-// its total; each a list that pages as the person scrolls. A chip replaces the place; it adds
-// no history entry.
 import { useMediaBrowse, type MediaList } from "@shelter/media";
 import {
   Choices,

@@ -1,6 +1,3 @@
-"""One Jellyfin server, as one user: its library entity, and the session that the library's
-requests and streams use."""
-
 import secrets
 
 from shelter_core import Connection, ConnectionHost, describe_error

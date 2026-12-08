@@ -1,6 +1,3 @@
-"""Anything a player can play from: a library's items, a camera's live picture, a
-machine's sound."""
-
 from abc import abstractmethod
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from dataclasses import dataclass

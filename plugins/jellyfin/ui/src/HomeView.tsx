@@ -1,5 +1,3 @@
-// The library's Home: the first item to go on with as a hero, then the shelves, with
-// skeletons in their place while they load.
 import {
   MediaHero,
   MediaHeroSkeleton,

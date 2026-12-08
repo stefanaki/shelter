@@ -1,6 +1,3 @@
-"""The tapo plugin in a real hub, against a double of python-kasa: `Discover` and the
-devices it finds. The plugin's own kasa code runs for real."""
-
 import asyncio
 import logging
 from pathlib import Path

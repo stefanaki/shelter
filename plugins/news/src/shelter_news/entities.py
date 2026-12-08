@@ -1,5 +1,3 @@
-"""The feed entity, `news.feed`: the headlines of one group of feeds."""
-
 from pydantic import Field
 from shelter_core import Entity, State, Timestamp
 

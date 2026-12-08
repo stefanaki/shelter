@@ -1,5 +1,3 @@
-// A series' episodes, a season to a tab, the next one marked. A row opens its episode; its
-// button plays it. The season shown lives in the route, so Back returns to it.
 import { clock, MediaArt } from "@shelter/media";
 import {
   Badge,
@@ -19,7 +17,6 @@ import { useOpen } from "./nav";
 import type { MediaItem, MediaSection } from "./types.gen";
 import { marks } from "./WatchedMarks";
 
-/** "S1 E2", from an episode's subtitle; null for anything else. */
 export const episodeCode = (item: MediaItem) =>
   item.kind === "episode" ? (item.subtitle?.split(" · ")[0] ?? null) : null;
 

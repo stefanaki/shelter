@@ -1,8 +1,3 @@
-"""An output on a screen: the machine's sound goes to a null sink, and a screen (a TV's, of
-the media plugin) plays the sink's monitor as a stream source. The screen here is a fake
-player of a plugin of its own; the pipewire plugin runs on the sound double of
-sound_home.py."""
-
 import asyncio
 from collections.abc import AsyncIterator
 from pathlib import Path

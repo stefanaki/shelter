@@ -1,6 +1,3 @@
-// All of a shelf, a page at a time through `media.browse`: Recently played under Home, or an
-// album's or a playlist's tracks and an artist's albums under that item, which the detail
-// names (the library gives those pages no title).
 import { useMediaBrowse, useMediaDetail } from "@shelter/media";
 import { PageHeader, Stack, type Crumb } from "@shelter/sdk";
 import { sectionTitle, useT } from "./i18n";

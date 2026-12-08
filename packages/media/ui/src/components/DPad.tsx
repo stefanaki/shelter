@@ -1,5 +1,3 @@
-// A remote's round direction pad, OK in the centre (docs/ui.md §11). The arrows repeat while
-// held; OK does not.
 import {
   CaretDownIcon,
   CaretLeftIcon,

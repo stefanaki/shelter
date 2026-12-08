@@ -1,20 +1,3 @@
-"""The audio outputs of the machine the hub runs on: PipeWire sinks and Bluetooth devices.
-
-An output is reached over a cable (a sink that is always there), over Bluetooth (a device
-to connect first; its sink appears once it is), or both. Switching to an output makes its
-sink the default and moves everything that plays there. State comes from polling, and
-from `pactl subscribe` soon after the sound system changes.
-
-Owners add a Bluetooth device from the plugin's page: a scan lists the audio devices in
-range on the `bluetooth` entity, and adding one pairs it and saves it as an output.
-
-An output with a screen has a null sink of its own, and its entity is a stream source of
-that sink's sound (screens.py). Switching to it asks the screen to play the output, then
-moves the sound to the null sink; switching away stops the screen. The last switch asked for
-wins: one that a later switch overtook while its screen started fails, and stops the screen
-unless the later switch asked for the same screen.
-"""
-
 import asyncio
 import contextlib
 

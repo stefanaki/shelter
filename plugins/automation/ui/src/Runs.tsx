@@ -1,4 +1,3 @@
-// An automation's last runs: when, why, how it went, and which steps failed.
 import {
   Badge,
   ErrorState,
@@ -23,7 +22,6 @@ const BADGE = {
   failed: "destructive",
 } as const;
 
-/** `lastRun` changes when it ran again: the list loads anew. */
 export function Runs({ id, lastRun }: { id: string; lastRun: number | null }) {
   const t = useT();
   const locale = useLocale();

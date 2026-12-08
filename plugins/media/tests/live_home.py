@@ -1,8 +1,3 @@
-"""A hub with the media connection and cameras, for the live picture tests. go2rtc's API is an
-`httpx.MockTransport` double (its MSE socket a WebSocket server on loopback), its process runs
-under a fake user manager, and the machine's commands (`ip`, ffmpeg's encoder test) are a
-double too."""
-
 import asyncio
 import base64
 import dataclasses

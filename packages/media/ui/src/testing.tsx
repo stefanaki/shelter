@@ -1,4 +1,3 @@
-// Test helpers for the media parts and the plugin pages that draw them.
 import { MemoryRoute } from "@shelter/sdk/testing";
 import { useState, type ReactNode } from "react";
 import { ListCache, ListCacheContext } from "./cache";

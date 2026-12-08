@@ -1,6 +1,3 @@
-"""What go2rtc's API says, read: its streams' status, a WebRTC answer, and the text messages
-of its MSE socket."""
-
 from collections.abc import Mapping, Sequence
 
 from pydantic import BaseModel, JsonValue, TypeAdapter, ValidationError

@@ -1,7 +1,3 @@
-"""Automations firing on their own: time and sun triggers on a minute ticker in local wall
-time, state and event triggers, conditions and trigger references (D15). The minutes come
-from the test, through the connection's clock seam."""
-
 from collections.abc import AsyncGenerator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path

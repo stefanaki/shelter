@@ -1,11 +1,3 @@
-"""The Spotify Web API over HTTP: tokens (PKCE, no client secret) and errors.
-
-Errors come out as the SDK's own, with Spotify's reason, so the person and the agent see why:
-refusals (e.g. Development Mode limits) as `InvalidArguments`, a missing item as `NotFound`,
-a device Spotify does not see as `ConnectionUnavailable`, no account, rate limits and anything
-else as `OperationFailed`.
-"""
-
 import asyncio
 import time
 from collections.abc import Awaitable, Callable, Mapping

@@ -1,6 +1,3 @@
-"""The notify plugin in a real hub: subscriptions through its operations, and `notify.push`
-to a push service double."""
-
 import hashlib
 import hmac
 import json

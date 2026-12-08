@@ -1,5 +1,3 @@
-// The app against a hub whose socket is a double: what the screen shows, what the remote
-// does, and what goes back to the hub.
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App, HINT_MS } from "./App";
@@ -51,7 +49,6 @@ const screenMessages = () =>
     .messages()
     .filter((m) => m.channel === CHANNEL);
 
-/** Plays STREAM and returns its <video>, with what jsdom lacks set by hand. */
 function playing(container: HTMLElement) {
   act(() => socket().receive(request(1, "play", { stream: STREAM })));
   const video = container.querySelector("video")!;

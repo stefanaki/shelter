@@ -1,10 +1,3 @@
-"""One item as its page shows it: an album's or a playlist's tracks, an artist's popular
-tracks and albums, a track's album and artists.
-
-The Web API has no top tracks in Development Mode; an artist's popular tracks are the first
-tracks a search for the artist finds, which Spotify orders by popularity.
-"""
-
 import html
 import re
 from collections.abc import Sequence

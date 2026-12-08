@@ -1,6 +1,3 @@
-// One item's detail (docs/ui.md §10.2), under the way to it and a Back to its parent: a film
-// or an episode with Resume and From the start; a series or a season with its next episode
-// and its episodes by season; a collection with its contents. Each can be marked watched.
 import {
   clock,
   media,
@@ -48,10 +45,8 @@ export function ItemView({
 }: {
   source: string;
   item: string;
-  /** The season shown, by its section's id; else the one with the next episode. */
   season: string | null;
   player: string | null;
-  /** Names the library the item is in, once its detail has come. */
   onLibrary(item: string, library: string): void;
 }) {
   const t = useT();
@@ -150,7 +145,6 @@ export function ItemView({
   );
 }
 
-/** An episode's code, year, length, age rating, rating and genres, on one line. */
 function facts(d: MediaDetail, t: Translate): string {
   const length = d.item.duration ? runtime(d.item.duration, t) : null;
   const rating = d.rating != null ? t("jf.rating", { rating: d.rating }) : null;

@@ -1,6 +1,3 @@
-// Media items as tiles of artwork and title: a horizontal shelf (`MediaRow`) or a grid that
-// fills its rows (`MediaGrid`), with skeletons in place of what loads. A tile reports its
-// item; the page decides what opening it means.
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import {
   Button,
@@ -96,7 +93,7 @@ function tileShape(
 // A fine pointer scrolls a shelf with buttons; a finger swipes it.
 const SHELF_BUTTONS = "(min-width: 768px) and (pointer: fine)";
 
-/** A titled shelf that scrolls sideways (docs/ui.md §5); `onMore` ("See all") browses the
+/** A titled shelf that scrolls sideways; `onMore` ("See all") browses the
  * rest. From `md`, with a fine pointer, back and forward buttons scroll it by its width while
  * it holds more than it shows. */
 export function MediaRow({

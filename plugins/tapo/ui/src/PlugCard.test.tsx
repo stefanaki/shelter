@@ -51,7 +51,6 @@ const queried = () =>
     .filter(({ op }) => op.endsWith("_history"))
     .map(({ op, args }) => [op, args]);
 
-/** The plug's card at one of its sizes, or its detail. */
 const show = (
   value: Partial<PlugState> = {},
   size: keyof CardSizes | "detail" = "detail",

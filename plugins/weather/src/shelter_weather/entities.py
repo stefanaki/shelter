@@ -1,5 +1,3 @@
-"""The forecast entity, `weather.forecast`: now, the next hours, the next days."""
-
 from collections.abc import Awaitable, Callable
 
 from shelter_core import Entity, State, action

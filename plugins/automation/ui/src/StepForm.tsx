@@ -1,5 +1,3 @@
-// The dialog for one step: an operation, what it acts on and its arguments, as the form the hub
-// compiled from the operation (the same form as a connection's settings), or a wait.
 import {
   FormDialog,
   SchemaForm,
@@ -38,11 +36,9 @@ const NO_ARGS: FormSpec = {
   defs: {},
 };
 
-/** Changes `step`, or makes one like it (a wait, or a call when null). */
 export function StepDialog(props: {
   operations: StepOperation[];
   step: Step | null;
-  /** The hub's issues with the step's arguments, from a refused save. */
   issues?: IssueOut[];
   onDone(step: Step): void;
   onCancel(): void;
@@ -249,7 +245,6 @@ function CallForm(props: {
   );
 }
 
-/** "Desk lamp (tapo.desk)" for an entity; a connection's id as it is. */
 const optionLabel = (
   id: string,
   entities: Readonly<Record<string, Entity>>,

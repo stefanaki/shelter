@@ -1,7 +1,3 @@
-// Watching a live picture over WebRTC (architecture §7.2): receive-only video and sound.
-// Non-trickle: the offer goes to the hub once ICE gathering is done, so it's one call of the
-// media connection's `media.webrtc`; the hub hands it to go2rtc and returns the answer. The
-// media then flows straight from go2rtc's WebRTC port, encrypted.
 import { media } from "./operations";
 
 const GATHER_MS = 2000; // on a LAN or tailnet, host candidates are there at once

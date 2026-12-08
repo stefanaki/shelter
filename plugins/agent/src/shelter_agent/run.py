@@ -1,6 +1,3 @@
-"""A request to the agent, the client that asked it, and the run that handles it while it
-is in progress."""
-
 from dataclasses import dataclass, field
 from typing import Protocol
 

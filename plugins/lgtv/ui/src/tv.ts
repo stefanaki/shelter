@@ -1,5 +1,3 @@
-// What the card and the remote share: the calls to the TV with the state they expect back,
-// and the names of the keys.
 import type { DPadKey } from "@shelter/media";
 import { operations, stateOf, type Entity } from "@shelter/sdk";
 import { useT } from "./i18n";
@@ -9,7 +7,6 @@ const lgtv = operations<LgtvOperations>();
 
 export type Command = NonNullable<MediaTvRemoteArgs["command"]>;
 
-/** Our own TV app, listed first so it's always one tap away. */
 const SHELTER_APP = "org.shelter.tv";
 export const LIVE_TV = "com.webos.app.livetv";
 
@@ -58,7 +55,6 @@ export function useTv(entity: Entity) {
   };
 }
 
-/** The D-pad's keys, named for the TV's remote. */
 export function useArrowKeys(): Record<DPadKey, string> {
   const t = useT();
   return {
@@ -70,13 +66,11 @@ export function useArrowKeys(): Record<DPadKey, string> {
   };
 }
 
-/** What is on screen: the input, else the app. */
 export function showing(v: LgTvState): string | null {
   const input = v.input ? v.inputs?.find((i) => i.id === v.input)?.name : null;
   return input ?? v.app_name ?? null;
 }
 
-/** Shelter first, then the TV's order; Shelter is kept even past `max`. */
 export function appList(v: Pick<LgTvState, "apps">, max: number) {
   const all = v.apps ?? [];
   const ours = all.filter((a) => a.id === SHELTER_APP);

@@ -1,5 +1,3 @@
-"""A library: a stream source whose items people browse and search (Jellyfin, Spotify)."""
-
 from abc import abstractmethod
 from dataclasses import dataclass
 from typing import Annotated, Literal

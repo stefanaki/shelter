@@ -1,10 +1,3 @@
-"""Soloist players: Spotify's headless Connect player, one process per player, driven over
-its local socket (soloist.py) and confirmed by its events.
-
-The socket cannot start a playlist or album at one of its tracks, nor play an artist:
-those go through the Web API to the Soloist's Connect device.
-"""
-
 import asyncio
 import os
 from pathlib import Path

@@ -1,5 +1,3 @@
-// What a media page draws while it loads (docs/ui.md §6): skeletons at the size of what comes,
-// in place of `LoadingState`, so nothing moves when it arrives.
 import { cn, Skeleton } from "@shelter/sdk";
 import { useSdkT } from "@shelter/sdk/i18n";
 import type { ReactNode } from "react";

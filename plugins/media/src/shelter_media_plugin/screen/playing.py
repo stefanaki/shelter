@@ -1,10 +1,3 @@
-"""A screen's operations (§7.2).
-
-Playing means: turn the TV on, put the Shelter app in front, wait for it on the `screen`
-channel, get a stream from the playable's source and send it. The app's reports become the
-player's state and go on to the library as progress.
-"""
-
 import asyncio
 import dataclasses
 import time

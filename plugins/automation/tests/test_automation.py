@@ -1,6 +1,3 @@
-"""The automations plugin: saving, running, switching and deleting automations and scenes, with
-the notes plugin as the home they act on."""
-
 import asyncio
 from collections.abc import AsyncIterator
 from pathlib import Path

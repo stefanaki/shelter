@@ -1,23 +1,3 @@
-"""A client for Spotify Soloist's local WebSocket API
-(https://developer.spotify.com/documentation/soloist).
-
-Soloist listens on 127.0.0.1 with an OS-assigned port, which it writes to
-`<data-dir>/ws.port`. The API:
-
-    client -> {"type": "command", "command": "play", "uri": "spotify:album:…"}
-    server -> {"type": "command_result", "command": "play"}       accepted, not yet done
-              {"type": "error", "message": "…"}                    to the sender only
-              auth_state, playback_state, track_changed, playback_changed, volume_changed,
-              device_changed, context_changed, options_changed, position_sync, queue_changed
-
-On connect the server sends `auth_state` (and `playback_state` once logged in). There are
-no request ids, so the client sends one command at a time and takes the next
-`command_result` for it (or the next `error`) as its answer. A query, such as `get_queue`,
-is answered by an event instead (`queue_changed`); a broadcast of that event, sent as the
-queue changes, may be taken for the answer, with at most 10 entries. The API has no authentication:
-it stays on loopback, and the client refuses any other address.
-"""
-
 import asyncio
 import contextlib
 import json

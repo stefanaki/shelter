@@ -1,6 +1,3 @@
-// The lists a page loaded (docs/ui.md §8.1): the pages of each `media.library.browse` and
-// `media.library.search` list, so a list the person comes back to shows at once at the length
-// it had.
 import { createContext } from "react";
 import type { MediaItem } from "./types.gen";
 

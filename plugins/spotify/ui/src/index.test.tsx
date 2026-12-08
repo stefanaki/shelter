@@ -14,22 +14,19 @@ import {
 } from "@shelter/media";
 import { MediaRoute } from "@shelter/media/testing";
 import { OpenPageContext } from "@shelter/sdk";
-import { Card, Detail, entity, fakeHost } from "@shelter/sdk/testing";
+import {
+  Card,
+  Detail,
+  entity,
+  fakeHost,
+  fakeScreen,
+} from "@shelter/sdk/testing";
 import { afterEach, expect, test, vi } from "vitest";
 import SpotifyUi from "./index";
 import { MUSIC, PAGES } from "./pages";
 
-/** From md, where the player picker's list is a popover. */
 function desktop() {
-  vi.spyOn(window, "matchMedia").mockImplementation(
-    (query) =>
-      ({
-        matches: query === "(min-width: 768px)",
-        media: query,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-      }) as unknown as MediaQueryList,
-  );
+  fakeScreen((query) => query === "(min-width: 768px)");
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -132,7 +129,6 @@ const PLAYING = {
 
 type Args = Record<string, unknown>;
 
-/** The hub's answers to queries; undefined for an action. */
 function answers(op: string, args: Args): unknown {
   if (op === "media.library.home") return HOME;
   if (op === "media.library.detail" && String(args.item).includes("artist"))
@@ -145,7 +141,6 @@ function answers(op: string, args: Args): unknown {
   return undefined;
 }
 
-/** Every kind at once with no total; one kind a page at a time, songs in two. */
 function search(args: Args) {
   const kinds = args.kinds as string[] | undefined;
   if (!kinds)
@@ -162,7 +157,6 @@ function search(args: Args) {
   return { source: LIB, items: found, total: found.length };
 }
 
-/** The library's folders, playlists and liked songs in two pages each. */
 function browse(args: Args) {
   const node = String(args.node);
   if (node.endsWith(":folder:playlists")) {
@@ -192,7 +186,6 @@ function browse(args: Args) {
   return { source: LIB, title: "Albums", items: [ALBUM] };
 }
 
-/** `fail` names the queries that fail once before they answer. */
 function spotify(
   pc: Args = IDLE,
   phone: Args = IDLE,

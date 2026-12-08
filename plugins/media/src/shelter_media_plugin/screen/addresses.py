@@ -1,5 +1,3 @@
-"""Which TV a client is: its socket's address against the TVs' reported addresses."""
-
 import asyncio
 import ipaddress
 import re

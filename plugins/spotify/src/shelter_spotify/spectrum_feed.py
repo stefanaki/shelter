@@ -1,6 +1,3 @@
-"""The `<connection>.spectrum` topics (architecture §4.5): each Soloist player's sound as
-band frames, recorded only while someone watches it."""
-
 import asyncio
 import logging
 from collections.abc import Mapping

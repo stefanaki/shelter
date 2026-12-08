@@ -1,11 +1,3 @@
-"""The screen outputs' side of a PipeWire connection: their null sinks, and the screens (a
-TV's, of the media plugin) that play their sound.
-
-A null sink outlives the connection, so a hub restart leaves the sound where it is. At start
-the connection unloads the plugin's null sinks that no output names, and a refresh loads one
-again that went with a PipeWire restart.
-"""
-
 import asyncio
 import logging
 from collections.abc import Iterable, Sequence

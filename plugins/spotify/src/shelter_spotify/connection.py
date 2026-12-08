@@ -1,7 +1,3 @@
-"""A Spotify account: its library, this machine's Soloist players, and the account's other
-Connect devices (a phone) as players. The owner connects the account with a setup action;
-the connection runs without one and says so in its health."""
-
 import contextlib
 import os
 from pathlib import Path

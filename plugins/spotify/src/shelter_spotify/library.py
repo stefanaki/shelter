@@ -1,6 +1,3 @@
-"""An account's library through the Web API: browsing, searching, its home, and what it
-has saved."""
-
 import asyncio
 from collections.abc import Sequence
 

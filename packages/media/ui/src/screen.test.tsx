@@ -1,5 +1,3 @@
-// A screen (the media plugin's `media.screen`) registers no entry of its own: the
-// `media.player` entry draws its card and its detail.
 import { type CardSizes } from "@shelter/sdk";
 import { Card, Detail, entity, recordingHost } from "@shelter/sdk/testing";
 import { fireEvent, render, screen } from "@testing-library/react";

@@ -4,7 +4,6 @@ import { Empty } from "./FeedCard";
 import { marksOf, useSeen, useShowing } from "./seen";
 import type { FeedState } from "./types.gen";
 
-/** Every item of the group; showing it records the showing. */
 export function FeedDetail({ entity }: { entity: Entity }) {
   const seen = useSeen();
   const before = useShowing([entity]);

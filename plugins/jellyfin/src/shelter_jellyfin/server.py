@@ -1,5 +1,3 @@
-"""The Jellyfin HTTP API: the calls the plugin makes, read into `shelter_jellyfin.dto`."""
-
 import asyncio
 from collections.abc import Callable, Mapping
 from typing import Literal

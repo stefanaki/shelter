@@ -1,6 +1,3 @@
-"""The screens of the media connection (§7.2): its `screen` channel, the TVs it follows, and
-the queues that order their events and carry progress to the libraries."""
-
 import asyncio
 from collections.abc import Awaitable, Callable
 

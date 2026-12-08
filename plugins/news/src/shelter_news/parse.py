@@ -1,5 +1,3 @@
-"""RSS 2.0, Atom and RDF feeds into typed entries. `feedparser` is untyped; it stays here."""
-
 import calendar
 import io
 import re

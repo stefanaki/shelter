@@ -1,5 +1,3 @@
-// The library's card and its page. Players are the screens' (and any other stream player's),
-// so it draws no player cards.
 import type { PluginUi } from "@shelter/sdk";
 import { FilmStripIcon } from "@phosphor-icons/react";
 import { LibraryCard } from "./LibraryCard";

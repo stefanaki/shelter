@@ -1,5 +1,3 @@
-// A remote's vertical rocker, as for volume or channel (docs/ui.md §11): up on top, its name
-// in the middle, down below. Both keys repeat while held.
 import { MinusIcon, PlusIcon } from "@phosphor-icons/react";
 import { IconButton } from "@shelter/sdk";
 

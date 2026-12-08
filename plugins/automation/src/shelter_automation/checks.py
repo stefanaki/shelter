@@ -1,5 +1,3 @@
-"""What saving checks: that an automation can run as saved."""
-
 from collections.abc import Sequence
 from dataclasses import replace
 

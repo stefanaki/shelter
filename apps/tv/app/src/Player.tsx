@@ -1,13 +1,3 @@
-// The full-screen player, for a stream the hub sends this screen (screen.ts).
-//
-// Remote: OK (or play/pause) pauses and resumes; left and right seek 10 s; Back stops. Audio
-// and subtitles are the phone's to choose: the hub sends them as `select_track`. Paused for a
-// minute, the idle screen covers the picture; the next key uncovers it.
-//
-// A `live` stream (a camera) plays over MSE (live.ts): it has no position, so left and right
-// do nothing. Paused, its request is aborted; resumed, it starts again at the live edge. A
-// body that breaks off gives no reason, so the stream source's `error` from its state is the
-// reason the play fails with; that state may come a moment after the break.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Locale } from "./api.gen";
 import type { Translate } from "./i18n";
@@ -23,7 +13,6 @@ const REPORT_MS = 10_000;
 const OSD_MS = 4000;
 export const PAUSED_IDLE_MS = 60_000;
 export const LOST = "the live picture broke off";
-/** How long a broken-off picture waits for its source's state to say why. */
 export const LOST_WAIT_MS = 1000;
 
 function errorOf(state: { [k: string]: unknown } | null): string | null {
@@ -317,7 +306,6 @@ export function Player({
   );
 }
 
-/** A remote key and what it does, in the player's hint line. */
 function Hint({ keys, label }: { keys: string[]; label: string }) {
   return (
     <span className="hint">

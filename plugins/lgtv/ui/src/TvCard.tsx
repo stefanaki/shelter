@@ -1,5 +1,3 @@
-// The TV's card: what is on and the power switch; volume and mute while it is on; from the
-// tallest size, the arrows and OK.
 import { DPad } from "@shelter/media";
 import {
   IconButton,
@@ -19,7 +17,6 @@ import {
 import { useT } from "./i18n";
 import { showing, useArrowKeys, useTv } from "./tv";
 
-/** From this height a card has room for the arrows. */
 const PAD_FROM = 4;
 
 export function TvCard({ entity, size }: { entity: Entity; size: CardSize }) {

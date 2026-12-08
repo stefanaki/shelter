@@ -1,4 +1,3 @@
-// The rows of `MediaSearch`'s popover: one hit, and a list's first items as hits.
 import { Badge, Skeleton } from "@shelter/sdk";
 import { useSdkT } from "@shelter/sdk/i18n";
 import { CommandItem } from "@shelter/sdk/ui/command";

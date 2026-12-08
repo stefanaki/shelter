@@ -1,5 +1,3 @@
-"""Links and images from feeds: which pass, and the form that compares them."""
-
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 TRACKING = frozenset({"fbclid", "gclid"})

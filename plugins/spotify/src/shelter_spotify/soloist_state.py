@@ -1,5 +1,3 @@
-"""What Soloist reports: its events, and a player's state as of the last one."""
-
 import time
 from dataclasses import dataclass, replace
 

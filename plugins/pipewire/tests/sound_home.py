@@ -1,8 +1,3 @@
-"""The pipewire plugin in a real hub, against a double of the machine's sound tools at the
-plugin's command seam: `pactl` (JSON output, `subscribe`, modules) and `bluetoothctl` (as
-BlueZ 5.88 prints it, colours included) over an in-memory sound system. The plugin's
-parsing of their output runs for real."""
-
 import asyncio
 import dataclasses
 import json

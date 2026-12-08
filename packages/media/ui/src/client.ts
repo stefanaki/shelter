@@ -1,5 +1,3 @@
-// What the shell tells the media parts about this client: the media connection, whose routes
-// serve artwork and live pictures, and the player this client is itself.
 import { createContext, useContext } from "react";
 
 export interface MediaClient {

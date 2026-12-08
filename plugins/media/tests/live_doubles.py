@@ -1,7 +1,3 @@
-"""The media plugin's test doubles for another plugin's tests (architecture §9): a stream
-source of that plugin runs beside the media connection of `live_home.running`, with this
-engine in go2rtc's place."""
-
 from collections.abc import AsyncIterator, Mapping
 
 import pytest

@@ -1,12 +1,3 @@
-"""Where the agent keeps conversations, runs and remembered facts: three collections of its
-connection's store (§4.6).
-
-Each store call is its own transaction, so two writes go in a set order. A run is kept
-before its session counts it; a session is deleted before its runs. A crash between the two
-leaves a run that its session does not count, or runs whose session is gone. Neither shows
-in a conversation: `prune` corrects the count and drops the runs.
-"""
-
 import asyncio
 import uuid
 from collections.abc import Callable

@@ -1,5 +1,3 @@
-// The Cluster page: headline numbers, CPU and memory by namespace, alerts and unhealthy pods.
-// The shell's header holds its title.
 import {
   DataTable,
   Grid,

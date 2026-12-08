@@ -1,5 +1,3 @@
-"""The alert fields: what the next hours hold, and one line that says it."""
-
 from collections.abc import Sequence
 from dataclasses import dataclass
 

@@ -1,10 +1,3 @@
-"""Picking a stream for a player: direct play when it decodes the file, else a transcode.
-
-Its URLs are Jellyfin paths with no key, which the library relays (`shelter_jellyfin.relay`).
-`UrlStream.session` is `<PlaySessionId>|<MediaSourceId>|<DirectPlay or Transcode>`, which
-progress reports need.
-"""
-
 from dataclasses import dataclass
 
 from pydantic import JsonValue

@@ -1,7 +1,3 @@
-"""Talking to the cluster: the Kubernetes API, and Prometheus and Alertmanager through the
-API server's service proxy. One endpoint and one read-only ServiceAccount token cover all three.
-"""
-
 import asyncio
 import contextlib
 from collections.abc import Generator

@@ -1,5 +1,3 @@
-"""What the plugin keeps per feed across polls and restarts, in `self.store`."""
-
 from pydantic import BaseModel, Field
 
 from shelter_news.fetch import Validators

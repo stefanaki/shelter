@@ -1,6 +1,3 @@
-"""The spotify plugin in a real hub, against a double of Spotify's accounts service, Web API
-and image server."""
-
 import base64
 import hashlib
 from collections.abc import AsyncIterator, Callable
@@ -944,7 +941,7 @@ class TestSave:
 
 
 class TestImages:
-    # The media plugin's route serves and caches them (§7.2).
+    # The media plugin's route serves and caches them.
     async def test_artwork_comes_from_spotify_s_image_server(
         self, running: SupervisedHub, spotify: FakeSpotify
     ) -> None:

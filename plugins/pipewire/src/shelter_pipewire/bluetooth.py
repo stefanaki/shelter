@@ -1,10 +1,3 @@
-"""Finding and pairing Bluetooth audio devices.
-
-A scan lists the audio devices BlueZ already knows, then the ones a discovery finds, as
-they appear. Pairing logs in with no PIN (headsets and speakers have no keypad) and trusts
-the device, so it can connect again by itself.
-"""
-
 import asyncio
 import contextlib
 import re

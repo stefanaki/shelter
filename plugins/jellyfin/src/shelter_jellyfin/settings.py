@@ -1,5 +1,3 @@
-"""A Jellyfin connection's settings: the server and the user the hub logs in as."""
-
 from typing import cast
 
 from pydantic import Field, model_validator

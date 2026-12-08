@@ -1,6 +1,3 @@
-"""The command seam with real child processes (`sh`), as the plugin runs pactl and
-bluetoothctl."""
-
 import pytest
 from shelter_core import OperationFailed
 from shelter_pipewire.commands import Subprocess

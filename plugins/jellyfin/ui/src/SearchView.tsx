@@ -1,5 +1,3 @@
-// Search: the toolbar's hits as the person types, and the results place. Its chips pick a
-// kind; All shows each kind as a shelf, and one kind is a grid that pages.
 import {
   MediaRow,
   MediaRowSkeleton,
@@ -29,7 +27,6 @@ const KINDS = ["movie", "series", "episode", "collection"] as const;
 type Kind = (typeof KINDS)[number];
 const ALL = "all";
 
-/** The popover's rows for the text typed: the first hits of every kind. */
 export function Hits({ text }: { text: string }) {
   const found = useMediaSearch(useSource(), text);
   return (
@@ -106,7 +103,6 @@ export function SearchView({
   );
 }
 
-/** Each kind that found something as a shelf; "See all" picks its chip. */
 function AllKinds({
   lists,
   onOpen,

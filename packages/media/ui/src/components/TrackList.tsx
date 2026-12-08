@@ -1,16 +1,15 @@
-// Tracks or episodes as a table: number, title, length and the page's own row actions (add
-// to queue, save). Pressing a row's title plays it; the one playing is marked. A long list
-// loads a page at a time, with skeleton rows while one is on its way.
 import { WaveformIcon } from "@phosphor-icons/react";
-import { cn, FOCUS_RING, Skeleton } from "@shelter/sdk";
 import {
+  cn,
+  FOCUS_RING,
+  Skeleton,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-} from "@shelter/sdk/ui/table";
+} from "@shelter/sdk";
 import type { ReactNode } from "react";
 import { clock } from "../media";
 import { useMediaT } from "../messages";

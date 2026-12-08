@@ -1,5 +1,3 @@
-"""A player: what plays an item or a stream source (a TV's screen, a Spotify device)."""
-
 from abc import abstractmethod
 from typing import Annotated, Literal, cast
 
@@ -118,7 +116,7 @@ class Player(Entity[PlayerS]):
     @abstractmethod
     async def play(self, item: Playable, caller: Caller, resume: bool = True) -> None:
         """`caller`: who asks. A player that shows another connection's source checks that
-        `caller` may see it (§4.4)."""
+        `caller` may see it."""
 
     @action("Pause, resume, stop, or skip to the next or previous track on a player.", guests=True)
     @abstractmethod

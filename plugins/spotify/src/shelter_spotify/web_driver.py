@@ -1,5 +1,3 @@
-"""A web player driven through the Web API: the `Driver` of web_players.py's players."""
-
 import asyncio
 from collections.abc import Callable
 

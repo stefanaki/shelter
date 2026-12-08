@@ -1,5 +1,3 @@
-// Firing alerts (`k8s.alerts`): the card's list, and the page's table. Severity shows as a
-// word, and on the card as an icon too, never as colour alone.
 import {
   Icon,
   Inline,
@@ -42,12 +40,10 @@ const SEVERITY = new Map<string, Severity>([
 ]);
 const OTHER: Severity = { key: "alerts.info", icon: InfoIcon, tone: "info" };
 
-/** From this width a card shows each alert's summary. */
 const SUMMARY_FROM_W = 4;
 
 const severityOf = (a: Alert): Severity => SEVERITY.get(a.severity) ?? OTHER;
 
-/** How long ago `seconds` (unix) was, at `now` (ms). */
 function since(seconds: number, now: number, t: Translate): string {
   const mins = Math.max(0, Math.floor((now / 1000 - seconds) / 60));
   if (mins < 60) return t("time.minutes", { n: mins });
@@ -100,7 +96,6 @@ export function AlertsCard({
   );
 }
 
-/** The firing alerts as the page's table. */
 export function useAlertsTable(entity: Entity | undefined): TableData | null {
   const t = useT();
   const now = useNow(60_000).getTime();

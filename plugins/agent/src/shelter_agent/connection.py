@@ -1,6 +1,3 @@
-"""The agent's connection: the model its settings name, the agent's loop, its store, its
-channel, and the history operations for owners."""
-
 import time
 from typing import Annotated
 

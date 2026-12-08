@@ -1,5 +1,3 @@
-// Pairing from the TV's side (architecture §5.5): get a code, show it, poll until an owner
-// approves. The request survives a reload (it lives 10 minutes on the hub).
 import type {
   PairCheck,
   PairCheckOut,
@@ -10,7 +8,6 @@ import { refusal } from "./http";
 
 const KEY = "shelter.pairing";
 
-/** A failed request: `status` 0 when the hub could not be reached. */
 export class PairingFailed extends Error {
   constructor(
     readonly status: number,
@@ -91,7 +88,6 @@ export function forgetPairing(): void {
   store(null);
 }
 
-/** Where an owner approves this request: the hub's public URL, or this page's origin. */
 export function approveUrl(
   req: PairStartOut,
   origin = location.origin,
@@ -99,7 +95,6 @@ export function approveUrl(
   return req.approve_url ?? `${origin}/#/approve/${req.code}`;
 }
 
-/** The name the owner sees in the request. */
 export function deviceName(ua = navigator.userAgent): string {
   return /Web0S|webOS/i.test(ua) ? "LG TV" : "TV app";
 }

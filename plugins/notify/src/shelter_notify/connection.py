@@ -1,10 +1,3 @@
-"""The notify connection: the hub as its own Web Push sender.
-
-A browser subscribes with the hub's VAPID public key through the connection's operations.
-Each message is encrypted for its subscriber and posted to the subscription's endpoint (FCM
-for Chrome).
-"""
-
 import asyncio
 import json
 import time

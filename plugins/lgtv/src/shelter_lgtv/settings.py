@@ -1,5 +1,3 @@
-"""An LG TV connection's settings: where the TV is, and its pairing and Developer Mode keys."""
-
 from typing import Annotated
 
 from pydantic import Field

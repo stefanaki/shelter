@@ -1,6 +1,3 @@
-// A Tapo light: the switch, then brightness, white, colour and effects as the card grows; all
-// of them in the detail. Bounds and colours come from the light's state, as the device
-// reports them.
 import {
   Choices,
   ColourInput,
@@ -39,7 +36,6 @@ const ALL: ReadonlySet<Part> = new Set([
   "effects",
 ]);
 
-/** What a card of `size` has room for, below the switch. */
 export function partsFor(size: CardSize): ReadonlySet<Part> {
   if (size.h >= 4) return ALL;
   if (size.h >= 3) return new Set(["brightness", "white", "colour"]);
@@ -190,7 +186,6 @@ function LightControls({
   );
 }
 
-/** A light that is on: its colour, or its white, at its brightness (docs/ui.md U19). */
 export function lightTone(entity: Entity): Tone | null {
   const v = stateOf<LightState>(entity);
   if (!v?.on) return null;
@@ -204,13 +199,11 @@ export function lightTone(entity: Entity): Tone | null {
   );
 }
 
-/** The white in the middle of the light's range, on the slider's step (counted from its min). */
 export function middleWhite(range: Range): number {
   const steps = Math.round((range.max - range.min) / 2 / TEMP_STEP);
   return Math.min(range.max, range.min + steps * TEMP_STEP);
 }
 
-/** #rrggbb -> [hue 0-360, saturation 0-100], like the plugin's Python side. */
 function hexToHs(hex: string): [number, number] {
   const [r, g, b] = [1, 3, 5].map(
     (i) => parseInt(hex.slice(i, i + 2), 16) / 255,

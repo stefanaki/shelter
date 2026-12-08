@@ -1,4 +1,3 @@
-// Shown while the TV isn't paired: a code and a QR code an owner scans to approve.
 import { useEffect, useMemo, useState } from "react";
 import type { PairStartOut } from "./api.gen";
 import type { Translate } from "./i18n";
@@ -134,7 +133,6 @@ function Waiting({ t, req }: { t: Translate; req: PairStartOut }) {
   );
 }
 
-/** "Can't reach the hub" only when it did not answer; else what the hub said. */
 function errorText(err: unknown, t: Translate): string {
   if (err instanceof PairingFailed && err.status !== 0) return err.message;
   return t("pair.error", {

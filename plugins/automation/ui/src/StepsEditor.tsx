@@ -1,4 +1,3 @@
-// The steps of a scene or an automation: operation calls and waits, in order.
 import {
   Button,
   ErrorState,
@@ -39,7 +38,6 @@ type Editing =
   | { at: "new"; step: Step | null }
   | null;
 
-/** `refused`: a step the hub refused on save, whose dialog opens with its issues. */
 export function StepsEditor(props: {
   connection: string;
   steps: Step[];

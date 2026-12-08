@@ -182,12 +182,10 @@ function shell(
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const dialog = () => within(screen.getByRole("dialog"));
-/** Opens a Select and picks one of its options. */
 async function choose(trigger: HTMLElement, option: string) {
   fireEvent.keyDown(trigger, { key: "Enter" });
   fireEvent.click(await screen.findByRole("option", { name: option }));
 }
-/** Opens a Select and gives its options' names, then closes it. */
 async function options(trigger: HTMLElement) {
   fireEvent.keyDown(trigger, { key: "Enter" });
   const names = (await screen.findAllByRole("option")).map(
@@ -196,7 +194,6 @@ async function options(trigger: HTMLElement) {
   fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
   return names;
 }
-/** Presses one of a field's toggles. */
 function pick(field: string, option: string) {
   fireEvent.click(
     within(dialog().getByRole("radiogroup", { name: field })).getByRole(
@@ -205,7 +202,6 @@ function pick(field: string, option: string) {
     ),
   );
 }
-/** The dialog's OK, which submits its form; waits for it to close. */
 async function ok() {
   fireEvent.click(dialog().getByRole("button", { name: "OK" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

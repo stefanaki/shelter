@@ -1,5 +1,3 @@
-// Items as the page draws them: tracks as a track list with their row actions, anything else
-// as a shelf of tiles.
 import {
   MediaGrid,
   MediaRow,
@@ -23,13 +21,9 @@ import { currentIn, type Playback } from "./play";
 
 export interface ItemHandlers {
   playback: Playback;
-  /** A tile pressed: open it or play it. */
   onOpen(item: MediaItem): void;
-  /** Browse a node for more. */
   onMore(node: string): void;
-  /** What the chosen player plays. */
   playing: MediaItem | null;
-  /** Saved as the person last set it, before the library says so. */
   saved(item: MediaItem): boolean | null;
   onSave(item: MediaItem): void;
 }
@@ -64,7 +58,6 @@ export function ItemSection({
   );
 }
 
-/** A text button that opens all of a section. */
 export function SeeAll({ onClick }: { onClick(): void }) {
   const t = useT();
   return (
@@ -79,7 +72,6 @@ export function SeeAll({ onClick }: { onClick(): void }) {
   );
 }
 
-/** A track list, a page at a time when it is given `more`, with its count from `total`. */
 export function Tracks({
   items,
   more,
@@ -158,7 +150,6 @@ export function SaveButton({
   );
 }
 
-/** A folder's items: tracks as a track list, anything else as a grid; both page. */
 export function Listed({
   list,
   tracks,

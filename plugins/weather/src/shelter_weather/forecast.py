@@ -1,5 +1,3 @@
-"""A forecast as Open-Meteo gives it: now, the next hours and the next days."""
-
 from dataclasses import dataclass
 
 from shelter_core import Value

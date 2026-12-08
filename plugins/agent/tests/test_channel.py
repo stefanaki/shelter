@@ -1,5 +1,3 @@
-"""The `agent.chat` channel and the history operations over a real socket (§4.5, §7.1)."""
-
 import asyncio
 import json
 from collections.abc import AsyncGenerator, AsyncIterator

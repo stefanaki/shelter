@@ -1,5 +1,3 @@
-"""The command-line tools the plugin drives (pactl, bluetoothctl): its I/O edge."""
-
 import asyncio
 import contextlib
 from collections.abc import AsyncGenerator, Sequence

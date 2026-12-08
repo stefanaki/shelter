@@ -1,6 +1,3 @@
-"""A Tapo connection's settings: the account its devices log in with, the plugs that may
-switch off, and the polling."""
-
 from ipaddress import IPv4Address
 from typing import Annotated
 

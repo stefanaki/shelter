@@ -1,6 +1,3 @@
-"""The lgtv plugin in a real hub, against a double of aiowebostv's `WebOsClient`, of the
-Wake-on-LAN socket and of LG's developer site. The plugin's driver runs for real."""
-
 import asyncio
 import dataclasses
 from collections.abc import AsyncIterator, Awaitable, Callable

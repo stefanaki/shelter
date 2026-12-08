@@ -1,4 +1,3 @@
-// Pairing against a fetch double: the hub's /api/pair and /api/pair/check.
 import { fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { PairCheckOut, PairStartOut } from "./api.gen";
@@ -14,7 +13,6 @@ const REQUEST: PairStartOut = {
   approve_url: null,
 };
 
-/** The hub: answers a start with `start`, and each check with the next of `checks`. */
 function hub(start: () => Response, checks: (() => Response)[]) {
   const fetch = vi.fn((url: string, _init?: RequestInit) => {
     if (url === "/api/pair") return Promise.resolve(start());

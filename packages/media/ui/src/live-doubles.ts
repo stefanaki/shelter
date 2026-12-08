@@ -1,5 +1,3 @@
-// Test doubles of the browser for a live picture that comes over MSE: no WebRTC, a
-// MediaSource, and the media connection's `mse` route as `fetch`.
 import { vi } from "vitest";
 
 export const MSE_TYPE = 'video/mp4; codecs="avc1.640029"';

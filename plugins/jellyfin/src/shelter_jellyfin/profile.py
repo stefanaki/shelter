@@ -1,5 +1,3 @@
-"""A Jellyfin `DeviceProfile` from a player's `PlayerProfile`."""
-
 from pydantic import JsonValue
 from shelter_media import PlayerProfile
 

@@ -1,5 +1,3 @@
-"""The Spotify Web API's JSON, as far as the plugin reads it."""
-
 from pydantic import BaseModel, ConfigDict, RootModel, field_validator
 
 

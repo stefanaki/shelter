@@ -1,6 +1,3 @@
-"""The media connection's settings: where go2rtc is, its ports, what WebRTC offers, and
-which clients may be a screen."""
-
 from typing import Annotated, Literal
 
 from pydantic import Field

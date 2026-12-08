@@ -1,6 +1,3 @@
-"""The media interfaces and their values. `shelter_media.tv` and `shelter_media.audio` hold
-the TV and the audio output."""
-
 from shelter_media.detail import MediaDetail, MediaPerson, MediaSection
 from shelter_media.items import (
     Cursor,

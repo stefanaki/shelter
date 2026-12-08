@@ -1,5 +1,3 @@
-// The media interfaces' entries (architecture §8): a plugin whose entity is a player or a
-// stream source gets these when its own UI registers none for the entity's types.
 import { MonitorPlayIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import type { PluginUi } from "@shelter/sdk";
 import { NowPlaying } from "./components/NowPlaying";

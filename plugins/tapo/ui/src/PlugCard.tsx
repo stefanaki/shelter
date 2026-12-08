@@ -1,5 +1,3 @@
-// A Tapo plug in two rows: its power, what it is doing and its switch; then, on a wide card,
-// today's and this month's energy and the line's voltage and current, side by side.
 import {
   formatNumber,
   Grid,
@@ -15,8 +13,7 @@ import { useT, type MessageKey } from "./i18n";
 import { canSwitch, usePlug, type Plug } from "./plug";
 import type { PlugState } from "./types.gen";
 
-/** A card this wide has room for the readings beside one another. */
-export function showsReadings(size: CardSize): boolean {
+function showsReadings(size: CardSize): boolean {
   return size.w >= 4;
 }
 
@@ -31,7 +28,6 @@ export function PlugCard({ entity, size }: { entity: Entity; size: CardSize }) {
   );
 }
 
-/** The power now, what the plug is doing, and its switch. */
 export function PlugHeader({ plug }: { plug: Plug }) {
   const t = useT();
   const locale = useLocale();

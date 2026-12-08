@@ -1,10 +1,3 @@
-// The TV as a media player (architecture §7.2): the media connection sends requests on its
-// `screen` channel, the player plays each stream in a <video>, and this client answers each
-// request and reports where playback is. Its hello has no `kind`, so the media connection
-// takes it as a TV's.
-//
-// The request logic lives here, away from React, so it can be tested with a fake video;
-// Player.tsx owns the <video> element and calls `attach`, `started`, `failed`, `ended`.
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type {
   FileStream,
@@ -20,7 +13,6 @@ import type { ChannelMessage } from "./api.gen";
 import type { HubMessage } from "./connection";
 
 const SCREEN = "screen";
-/** Under the media connection's own 45 s, so the viewer sees why and the hub gets our answer. */
 export const PLAY_TIMEOUT_MS = 40_000;
 
 function screenChannel(connection: string): string {
@@ -37,11 +29,8 @@ type Body =
 export type ScreenOut = { type: "channel"; channel: string } & Body;
 
 export interface Playing {
-  /** Changes for every play request, so the player remounts with a fresh <video>. */
   key: number;
-  /** The media connection whose routes the stream's URLs name. */
   connection: string;
-  /** The play request to answer once the video starts. */
   playId: number | null;
   stream: PlayerStream;
   audio: string | null;
@@ -49,12 +38,10 @@ export interface Playing {
 }
 
 export interface ScreenState {
-  /** The media player entity this client is, once the media connection made it one. */
   player: string | null;
   playing: Playing | null;
 }
 
-/** The parts of HTMLVideoElement we use (tests pass a fake). */
 export interface VideoLike {
   currentTime: number;
   duration: number;
@@ -91,7 +78,6 @@ export class ScreenClient {
     private readonly send: (msg: ScreenOut) => void,
   ) {}
 
-  /** Every message from the hub: its `hello` starts a new socket, which has no channel open. */
   hubMessage(msg: HubMessage): void {
     if (msg.type === "hello") {
       this.online = true;
@@ -252,18 +238,15 @@ export class ScreenClient {
     this.video = video;
   }
 
-  /** The video plays: answer the play request (once). */
   started(): void {
     this.answerPlay(null);
     this.report();
   }
 
-  /** The video can't play: the play request (if still open) fails, then the screen idles. */
   failed(error: string): void {
     this.finish(error);
   }
 
-  /** It ended, or the viewer stopped it (Back). */
   ended(): void {
     this.finish();
   }
@@ -317,7 +300,6 @@ function finite(n: number): number | null {
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
-/** Show one subtitle track (by id), or none. <track> elements carry `data-id`. */
 export function setSubtitle(v: VideoLike, id: string | null): void {
   const tracks = v.querySelectorAll("track");
   for (let i = 0; i < tracks.length; i++) {
@@ -327,7 +309,6 @@ export function setSubtitle(v: VideoLike, id: string | null): void {
   }
 }
 
-/** Enable one audio track. The video's tracks are in the order the stream lists them. */
 export function setAudio(
   v: VideoLike,
   stream: FileStream,

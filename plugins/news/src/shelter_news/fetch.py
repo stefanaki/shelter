@@ -1,5 +1,3 @@
-"""One conditional GET of a feed, bounded in time and size."""
-
 import asyncio
 import time
 from dataclasses import dataclass

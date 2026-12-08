@@ -1,5 +1,3 @@
-"""The library entity, `jellyfin.library`: the server's films and series on `Library`."""
-
 from collections.abc import Callable, Mapping
 
 from shelter_core import InvalidArguments, NotFound, action

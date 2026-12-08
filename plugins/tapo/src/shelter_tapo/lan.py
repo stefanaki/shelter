@@ -1,5 +1,3 @@
-"""Finding the devices of one Tapo account on the LAN: broadcast, then the given hosts."""
-
 import asyncio
 import logging
 import re

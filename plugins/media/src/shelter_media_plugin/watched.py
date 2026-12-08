@@ -1,5 +1,3 @@
-"""One feed as the engine serves it, and what its source hears of it."""
-
 from shelter_media import Feed, StreamStatus
 
 from shelter_media_plugin.engine import EngineStatus

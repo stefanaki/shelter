@@ -1,10 +1,3 @@
-"""The agent's system prompt: its rules, the plugins, the entities and remembered facts.
-
-It changes only when the running plugins, the entities or the facts do, so endpoints that
-cache prompt prefixes can reuse it. The home snapshot, which changes all the time, is the
-last message instead (D20).
-"""
-
 from collections.abc import Sequence
 
 from shelter_agent.records import Fact

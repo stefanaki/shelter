@@ -1,5 +1,3 @@
-// The media connection's routes (architecture §7.2): a library's artwork, and a stream
-// source's live picture.
 import { routeUrl } from "@shelter/sdk";
 import { useMediaConnection } from "./client";
 

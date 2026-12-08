@@ -1,5 +1,3 @@
-"""The light entity, `tapo.light`: on or off, brightness, white or colour, and effects."""
-
 from typing import Annotated
 
 from pydantic import Field, JsonValue

@@ -1,10 +1,3 @@
-"""One LG webOS TV (aiowebostv).
-
-The connection keeps one WebSocket open while the TV is on; the TV pushes changes (power,
-app, volume) through subscriptions. While the TV is off, it tries to connect every few
-seconds, so turning the TV on with its own remote shows up quickly.
-"""
-
 import asyncio
 import contextlib
 

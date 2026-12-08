@@ -1,10 +1,3 @@
-"""What the playback operations drive: a Soloist player over its socket (soloist_players.py) or
-another Connect device through the Web API (web_players.py).
-
-Rules the same for both, such as "toggle" and "previous restarts the track", are the
-operations'; a driver only sends a command and waits until the player shows it.
-"""
-
 from dataclasses import dataclass
 from typing import Literal, Protocol
 

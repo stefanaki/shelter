@@ -1,7 +1,3 @@
-"""The weather alert as an automation (§7.3): the forecast's alert fields drive a trigger and
-a condition, and its alert line is the message of the step. The weather plugin is the
-installed one and Open-Meteo a double; a test plugin takes the message where v2 pushed it."""
-
 import copy
 import json
 from collections.abc import AsyncIterator

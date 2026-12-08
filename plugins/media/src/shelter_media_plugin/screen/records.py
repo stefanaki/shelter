@@ -1,5 +1,3 @@
-"""A screen's live record: which TV it is, which client shows it, what it plays."""
-
 import asyncio
 from dataclasses import dataclass, field
 

@@ -17,7 +17,6 @@ afterEach(() => vi.unstubAllGlobals());
 const watch = () =>
   playLive("media", "webcam.desk", video, (e) => lost.push(e));
 
-/** The route answered and the media source opened: the source buffer that takes segments. */
 async function started() {
   const live = watch();
   await settle();

@@ -1,12 +1,3 @@
-"""The model behind the agent: one streaming call that takes messages and tools.
-
-`OpenAICompatible` speaks the chat-completions format that OpenAI-compatible endpoints share
-(OpenRouter, LiteLLM, a local server) over the hub's `httpx` client. Nothing here knows which
-provider is on the other end. The one extension is the cache mark (`cache_control`), which
-OpenRouter passes to Anthropic models; the `cache` setting turns it off for an endpoint that
-refuses it.
-"""
-
 import asyncio
 from collections.abc import Awaitable, Callable, Sequence
 from typing import Protocol

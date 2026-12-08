@@ -1,6 +1,3 @@
-// Times on the screen: a position in a film, and how dark the clock is at night.
-
-/** Seconds as `m:ss`, or `h:mm:ss` from an hour. */
 export function clock(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
   const h = Math.floor(s / 3600);

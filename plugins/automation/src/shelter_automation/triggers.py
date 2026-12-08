@@ -1,6 +1,3 @@
-"""State and event triggers, indexed by entity: which automations a change of an entity's value,
-or an event it emits, fires."""
-
 from collections.abc import Iterable
 from dataclasses import dataclass
 

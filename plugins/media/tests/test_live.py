@@ -1,7 +1,3 @@
-"""Live pictures through the media connection (§7.2): each stream source's feed in the engine,
-what the source is told of it, who may watch, and the routes `live/<source>/mjpeg` and
-`live/<source>/snapshot.jpg`."""
-
 import asyncio
 from collections.abc import AsyncIterator, Mapping
 from pathlib import Path

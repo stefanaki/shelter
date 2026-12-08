@@ -1,5 +1,3 @@
-// The hub connection against a socket double: which media connection the TV is the screen
-// of, and what it knows of each entity's state.
 import { afterEach, beforeEach, expect, test } from "vitest";
 import {
   connectionOut,

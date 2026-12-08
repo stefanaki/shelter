@@ -1,9 +1,3 @@
-// A live spectrum (docs/ui.md §6): bars from the frames of a plugin topic, each a `bands`
-// list of levels 0–255 from low to high. Frames come about 30 times a second, so the canvas
-// is drawn outside React: eased between frames, with peaks that fall slowly, and left still
-// once it settles. Where the width cannot hold a bar per band, neighbours share a bar, at
-// their loudest; `fill` takes the height the parent leaves. The bars take the `on` colour,
-// which a toned card sets to its tone. Paused, it watches nothing and its bars rest in place.
 import { cn, useTopic, type ChannelMessage } from "@shelter/sdk";
 import { useEffect, useRef } from "react";
 

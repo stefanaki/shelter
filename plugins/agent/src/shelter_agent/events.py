@@ -1,5 +1,3 @@
-"""What a client is told while the agent works on its request."""
-
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, JsonValue

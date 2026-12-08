@@ -1,6 +1,3 @@
-// One album, playlist, artist or track under the way to it (Home › Artist › Album; Library ›
-// Playlist) and a Back to its parent: its art and facts, play and shuffle-play, save, and its
-// sections (an album's tracks, an artist's popular tracks and albums).
 import {
   MediaArt,
   MediaDetailSkeleton,
@@ -75,7 +72,6 @@ export function ItemView({
   );
 }
 
-/** Home, or Library for a playlist; then the item's parents (an album's artist); then it. */
 function wayTo(
   item: MediaItem,
   parents: readonly MediaItem[],

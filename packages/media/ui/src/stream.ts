@@ -1,7 +1,3 @@
-// A stream source's live picture (architecture §7.2), through the media connection's `live/`
-// routes. It tries WebRTC (under half a second behind), then MSE, then MJPEG, and remembers
-// for the rest of the session which one worked. It runs only while its picture is on screen
-// and the page is visible, so the camera is on only while someone watches.
 import type { Entity } from "@shelter/sdk";
 import {
   useCallback,

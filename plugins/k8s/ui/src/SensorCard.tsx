@@ -1,4 +1,3 @@
-// One number of the cluster (`k8s.sensor`): the card's hero, or a headline on the page.
 import {
   formatNumber,
   isLive,

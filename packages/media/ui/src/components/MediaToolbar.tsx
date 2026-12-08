@@ -1,7 +1,3 @@
-// The bar at the top of a media page (docs/ui.md §5, §6): the page's sections as links, the
-// current one underlined; the search and the player picker on the right. It stays at the top
-// while the page scrolls. Sections that do not fit fold into a menu, so nothing scrolls
-// sideways; below `md` the search is a button that opens the field across the bar.
 import {
   ArrowLeftIcon,
   CaretDownIcon,

@@ -1,7 +1,3 @@
-// The search field of a media page's toolbar (docs/ui.md §6, §10.2). While the person types
-// (two characters or more, a moment after the last key), a popover shows the plugin's hits for
-// the text, reached with the arrow keys; focused and empty, it shows the last searches on this
-// page and device. Enter, or "See all results", sends the text.
 import {
   ArrowRightIcon,
   ClockCounterClockwiseIcon,

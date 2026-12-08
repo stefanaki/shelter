@@ -1,4 +1,4 @@
-import { fakeHost } from "@shelter/sdk/testing";
+import { fakeHost, fakeScreen } from "@shelter/sdk/testing";
 import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Spectrum } from "./Spectrum";
@@ -29,9 +29,7 @@ beforeEach(() => {
   );
   vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => undefined);
   // Reduced motion: a frame is drawn at once, without easing.
-  vi.spyOn(window, "matchMedia").mockImplementation(
-    (media) => ({ matches: true, media }) as MediaQueryList,
-  );
+  fakeScreen((query) => query === "(prefers-reduced-motion: reduce)");
 });
 afterEach(() => {
   vi.useRealTimers();

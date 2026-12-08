@@ -1,5 +1,3 @@
-"""An audio output: where a machine's sound goes (speakers, a headset)."""
-
 from abc import abstractmethod
 from typing import Annotated
 

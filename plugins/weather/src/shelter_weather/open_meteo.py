@@ -1,5 +1,3 @@
-"""The Open-Meteo forecast API: one request, read into a `Reading`."""
-
 import asyncio
 from typing import Literal
 

@@ -1,6 +1,3 @@
-"""A hub for the agent's tests: a running agent connection whose model is scripted, and a
-home of lights, a cinema and a weather forecast for it to act on."""
-
 import asyncio
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager

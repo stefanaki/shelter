@@ -1,11 +1,3 @@
-"""The plug entity, `tapo.plug`: its switch, its energy meter, its settings, and the history
-the plug keeps.
-
-A plug is kept on unless the connection's settings list it as one that may switch off. A
-plug kept on refuses every change that can cut its power: off, auto-off, overload
-protection, firmware updates and a restart. A plug may run a home's machines.
-"""
-
 from typing import Annotated
 
 from pydantic import Field

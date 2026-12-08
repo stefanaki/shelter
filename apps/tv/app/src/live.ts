@@ -1,7 +1,3 @@
-// A stream source's live picture over MSE (architecture §7.2): fMP4 in the body of a GET of
-// the media connection's `live/<source>/mse` route. The codecs we can play go in the query;
-// go2rtc chooses from them, and its MIME type is the body's `content-type`. Chromium 87 reads
-// a fetch body as a stream.
 import { refusal } from "./http";
 
 // H.264 and AAC, as webOS decodes them.
@@ -16,7 +12,6 @@ const CODECS = [
 const KEEP_SECONDS = 10; // buffered video kept behind the playhead
 const LATE_SECONDS = 1.5; // further behind live than this: jump ahead
 
-/** The parts of a <video> the picture needs (tests pass a plain object). */
 export interface LiveVideo {
   src: string;
   currentTime: number;
@@ -24,11 +19,9 @@ export interface LiveVideo {
 }
 
 export interface Live {
-  /** Abort the request. The last picture stays on the video. */
   stop(): void;
 }
 
-/** The `live/<source>/mse` route of media connection `connection`, asking for `codecs`. */
 function mseUrl(
   connection: string,
   source: string,

@@ -1,5 +1,3 @@
-"""A Tapo light through python-kasa (KLAP; needs Third-Party Compatibility on)."""
-
 import asyncio
 import colorsys
 from dataclasses import dataclass

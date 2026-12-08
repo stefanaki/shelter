@@ -1,5 +1,3 @@
-"""The devices a connection has seen, kept in its store so a missing one keeps its entity."""
-
 import logging
 from typing import Literal
 

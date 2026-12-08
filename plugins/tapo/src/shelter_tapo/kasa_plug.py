@@ -1,5 +1,3 @@
-"""A Tapo plug through python-kasa: its switch, its energy meter and its settings."""
-
 import asyncio
 import calendar
 from dataclasses import dataclass

@@ -1,4 +1,3 @@
-// The box a VideoView draws its picture in, and the note over it when there is none.
 import { cn } from "@shelter/sdk";
 import type { ReactNode, Ref } from "react";
 import type { StreamMethod } from "../stream";

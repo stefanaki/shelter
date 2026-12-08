@@ -1,6 +1,3 @@
-// The TV app stays open for days, so it would keep running an old build after a deploy. It
-// notices a new build by fetching its own page (never cached) and comparing the hashed script
-// names with the ones it runs; then it reloads, but only while idle.
 import { useEffect, useRef } from "react";
 
 const CHECK_EVERY_MS = 5 * 60_000;
@@ -8,7 +5,6 @@ const TIMEOUT_MS = 10_000;
 const PAGE = "/tv/";
 const ASSETS = "/tv/assets/";
 
-/** Hashed build scripts (`/tv/assets/index-AbC123.js`) named in an HTML document, sorted. */
 export function buildScripts(doc: Document): string[] {
   return Array.from(doc.querySelectorAll<HTMLScriptElement>("script[src]"))
     .map((s) => new URL(s.getAttribute("src") ?? "", location.href).pathname)

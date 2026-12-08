@@ -1,5 +1,3 @@
-// The editor's labelled fields, and text inputs for numbers and values that keep a partial
-// entry as typed while it does not parse.
 import { Input, Label, Stack, Text } from "@shelter/sdk";
 import { useId, useState, type ReactNode } from "react";
 import { showScalar } from "./describe";
@@ -30,7 +28,6 @@ export function Labelled(props: {
   );
 }
 
-/** Text that follows `shown` when it changes from elsewhere (an item above removed). */
 function useTyped(shown: string) {
   const [text, setText] = useState(shown);
   const [sent, setSent] = useState(shown);
@@ -80,7 +77,6 @@ export function NumberInput(props: {
   );
 }
 
-/** true, false, a number or text, kept as typed until it parses (so "4." can become 4.5). */
 export function ScalarInput(props: {
   id?: string;
   value: Scalar | null;

@@ -1,7 +1,3 @@
-"""A library's artwork through the media connection's route `image/<library>/<ref>?w=<width>`
-(§7.2), the shape `@shelter/media` builds in `routes.ts`; and its detail and home for a
-guest."""
-
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from pathlib import Path

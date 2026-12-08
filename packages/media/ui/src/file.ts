@@ -1,6 +1,3 @@
-// A library's file stream, through the media connection (architecture §7.2): the file
-// itself, or an HLS transcode. HLS plays natively where the browser can (Safari, an iPhone),
-// else through hls.js, which loads only then.
 import type { FileStream } from "./types.gen";
 
 export const HLS_MIME = "application/vnd.apple.mpegurl";

@@ -1,6 +1,3 @@
-"""The TV entity, `lgtv.tv`: power (Wake-on-LAN to turn on), apps, inputs, the remote and
-toasts."""
-
 import asyncio
 import contextlib
 from collections.abc import Callable, Generator

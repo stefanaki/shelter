@@ -1,8 +1,4 @@
-// Where playback is in what a media player plays, ticking while it plays. A player that can
-// seek gets a slider; one that cannot, a progress bar.
-import { useNow, type Entity } from "@shelter/sdk";
-import { Progress } from "@shelter/sdk/ui/progress";
-import { Slider } from "@shelter/sdk/ui/slider";
+import { Progress, Slider, useNow, type Entity } from "@shelter/sdk";
 import { useState } from "react";
 import { clock, livePosition, playerValue } from "../media";
 import { useMediaT } from "../messages";

@@ -1,6 +1,3 @@
-"""Local wall time and the sun at the home: when time and sun triggers fall, and whether
-time and sun conditions hold."""
-
 from collections.abc import Iterable
 from datetime import UTC, date, datetime, timedelta, tzinfo
 

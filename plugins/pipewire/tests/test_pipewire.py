@@ -1,6 +1,3 @@
-"""The pipewire plugin's outputs, Bluetooth and suggestions, in a real hub on the sound
-double of sound_home.py."""
-
 import asyncio
 from collections.abc import AsyncIterator
 from pathlib import Path

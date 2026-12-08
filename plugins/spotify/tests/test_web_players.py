@@ -1,6 +1,3 @@
-"""Other Spotify Connect devices as players, in a real hub, against a double of the Web
-API's device list and player calls."""
-
 import json
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path

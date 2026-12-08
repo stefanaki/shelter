@@ -1,20 +1,3 @@
-"""go2rtc's config file: its listeners, its credentials and what it runs for each feed.
-
-The file is JSON, which go2rtc reads as YAML. The API and RTSP listen on 127.0.0.1 with
-credentials; the media plugin uses the API, and its ffmpeg commands publish into RTSP. WebRTC
-listens on every interface: only sessions the hub negotiated get media, and they are
-encrypted (DTLS-SRTP). Its candidates are the LAN and Tailscale addresses, with no STUN and no
-IPv6, which got ICE connecting in milliseconds instead of seconds.
-
-Each device feed is `exec:` + an ffmpeg command: a camera's MJPEG is decoded on the CPU, made
-4:2:0 and encoded in hardware where there is an encoder, else with libx264. go2rtc starts it
-for the first viewer and kills it after the last. A second stream per feed (`<id>@mjpeg`)
-transcodes to MJPEG for clients that can do nothing better.
-
-A sound feed has no picture, so no MJPEG companion. Its one ffmpeg command publishes two
-tracks: AAC, which the TV app's MSE plays, and Opus, which WebRTC needs.
-"""
-
 import os
 import re
 import secrets

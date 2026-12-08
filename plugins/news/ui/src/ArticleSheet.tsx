@@ -1,5 +1,3 @@
-// A headline's sheet: the gist from the feed, and the way to the article. Previous and Next,
-// and the arrow keys, step through the list it was opened from.
 import {
   Button,
   IconButton,
@@ -126,7 +124,6 @@ export function ArticleSheet({
   );
 }
 
-/** Its source and age, kept current while the sheet shows. */
 function Byline({ article }: { article: Article }) {
   const t = useT();
   const when = age(article.published, useNow(60_000).getTime(), t);

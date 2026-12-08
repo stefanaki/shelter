@@ -1,6 +1,3 @@
-"""The `automation` entity: one per saved automation. One without triggers is a scene (D14):
-it runs only when asked, guests included."""
-
 from typing import Annotated, Protocol
 
 from pydantic import Field

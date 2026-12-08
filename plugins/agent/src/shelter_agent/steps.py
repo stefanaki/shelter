@@ -1,6 +1,3 @@
-"""One tool call of a run: an operation, called as the asking client, or one of the agent's
-own tools. Whatever happens, the model reads a result."""
-
 import asyncio
 import json
 import time

@@ -1,17 +1,3 @@
-"""Spotify objects as media items, and the native ids and image refs the plugin hands out.
-
-Native ids (after `<source entity id>:`):
-
-    folder:playlists | folder:liked | folder:albums | folder:recent
-    spotify:playlist:<id> | spotify:album:<id> | spotify:artist:<id> | spotify:track:<id>
-    <context uri>|<track uri>      a track inside a playlist or album: plays the context from it
-
-An image ref is the id in an `i.scdn.co/image/<id>` URL; the hub fetches artwork by it.
-
-`MediaItem.saved` is set on tracks and albums where the plugin knows it: in a detail, and in
-the Liked songs and Saved albums folders. Elsewhere it is None.
-"""
-
 import re
 
 from shelter_media import MediaItem, MediaKind

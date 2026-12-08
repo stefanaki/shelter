@@ -1,5 +1,3 @@
-"""Which operations a step may use: the rule saving checks, and the list the editor offers."""
-
 from pydantic import BaseModel, ConfigDict, Field
 from shelter_core import TARGETS_KEY, Catalog, FormSpec, OperationSpec
 

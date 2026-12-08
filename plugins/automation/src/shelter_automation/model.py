@@ -1,10 +1,3 @@
-"""What automations are made of. One without triggers is a scene (D14); any trigger fires it
-(D18).
-
-The store keeps these shapes, the editor sends them and the agent fills them in, so the
-descriptions are written for the model.
-"""
-
 import re
 from typing import Annotated, Literal, Self
 

@@ -1,9 +1,3 @@
-"""A webcam on the hub's machine: its live picture (and sound) as a stream source.
-
-The connection finds the camera and gives its feed; the media plugin captures it, only
-while someone watches, and serves it to the phone and the TV. Nothing is recorded or kept.
-"""
-
 from pathlib import Path
 
 from shelter_core import Connection, ConnectionHost, ConnectionUnavailable

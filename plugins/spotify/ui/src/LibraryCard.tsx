@@ -1,5 +1,3 @@
-// The library's card (docs/ui.md §10.3): the home's first shelf, small; its detail has every
-// shelf. A tile opens it on the Spotify page; "more" opens the page.
 import { MediaRow, useMediaHome } from "@shelter/media";
 import {
   EmptyState,
@@ -14,10 +12,8 @@ import { sectionTitle, useT } from "./i18n";
 import { MUSIC } from "./pages";
 import { morePlace, pathOf } from "./play";
 
-/** Tiles at their middle size from this many rows. */
 const TALL = 3;
 
-/** With no `size`, every shelf (the detail). */
 export function LibraryCard({
   entity,
   size,

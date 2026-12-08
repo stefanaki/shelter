@@ -1,8 +1,3 @@
-"""The webcam plugin in a real hub with the media connection, against a double of the
-machine at its I/O edge: a `/dev`, `/sys` and `/proc` tree of its own and an `ffmpeg` that
-only lists formats. An engine double stands in for go2rtc and records the feeds it is
-given; the camera's picture comes through the media connection's `live/` routes."""
-
 import dataclasses
 from collections.abc import AsyncIterator
 from dataclasses import dataclass

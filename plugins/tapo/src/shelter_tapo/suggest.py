@@ -1,6 +1,3 @@
-"""Suggestions for the settings form: the plugs on the LAN, from one short broadcast. No
-login, so it answers within the hub's time for a suggestion."""
-
 import logging
 
 from kasa import Discover

@@ -1,9 +1,3 @@
-// The Spotify page (docs/ui.md §10.2): a toolbar with Home, Library and Queue, the search and
-// the player things play on, whose rows move playback ("Play here"). Its places:
-//
-//     []  ["library", folder?]  ["queue"]  ["search", text, kind?]  ["item", id]  ["browse", node]
-//
-// Any other place, an old ["devices"] link too, opens Home: the picker lists the devices.
 import {
   MediaRow,
   MediaRowSkeleton,
@@ -42,7 +36,6 @@ import { Queue } from "./Queue";
 import { Hits, SearchView } from "./SearchView";
 import type { ItemHandlers } from "./Sections";
 
-/** The page of the connection `connection`: its library, played on its players. */
 export function SpotifyPage({ connection }: { connection: string }) {
   const [library] = useEntities({ connection, type: "spotify.library" });
   return library ? (
@@ -142,7 +135,6 @@ function Views({ library }: { library: string }) {
 
 type View = "home" | "library" | "queue" | "search" | "item" | "browse";
 
-/** The view of a place: the ones with an argument need it, and any other place is Home. */
 function viewOf(where: string | undefined, arg: string): View {
   if (where === "library" || where === "queue") return where;
   if ((where === "search" || where === "item" || where === "browse") && arg)
@@ -150,7 +142,6 @@ function viewOf(where: string | undefined, arg: string): View {
   return "home";
 }
 
-/** Moves playback to a player that plays nothing, which becomes the chosen one. */
 function PlayHere({
   player,
   onMoved,

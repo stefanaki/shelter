@@ -1,7 +1,3 @@
-// Headlines as links: a card's compact rows, and the page's and the detail's full rows. A
-// row always has a picture slot, so titles line up; an opened headline is dimmed, a new one
-// has a dot. A plain click opens the headline's sheet; a click with a modifier key or the
-// middle button opens the article.
 import { cn, FOCUS_RING, useNow } from "@shelter/sdk";
 import { useState, type MouseEvent, type ReactNode } from "react";
 import { ArticleSheet } from "./ArticleSheet";

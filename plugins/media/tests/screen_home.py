@@ -1,7 +1,3 @@
-"""A hub served on a real socket with the media connection, a TV and a library, for the screen
-tests. `App` stands in for the Shelter app on the TV, or for the shell in a browser: a client on
-the `media.screen` channel."""
-
 import asyncio
 import dataclasses
 import itertools

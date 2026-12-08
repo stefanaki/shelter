@@ -1,6 +1,3 @@
-"""The plug, `tapo.plug`, in a real hub against a double of python-kasa: its readings, the
-guard that keeps a plug on, its settings, its firmware and its energy history."""
-
 import calendar
 from collections.abc import Mapping
 from datetime import UTC, date, datetime

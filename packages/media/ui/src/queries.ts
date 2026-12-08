@@ -1,7 +1,3 @@
-// Queries of the hub asked once per set of arguments (a library's home shelves, an item's
-// detail, a player's queue), and a library's browsed or searched list, a page at a time.
-// `reload` asks again (after marking an item watched) and keeps the old answer until the new
-// one comes.
 import { hostState } from "@shelter/sdk";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { ListCacheContext, type CachedList, type ListCache } from "./cache";

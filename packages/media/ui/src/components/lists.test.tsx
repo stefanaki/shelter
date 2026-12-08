@@ -1,4 +1,4 @@
-import { entity, fakeHost } from "@shelter/sdk/testing";
+import { entity, fakeHost, fakeScreen } from "@shelter/sdk/testing";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MediaItem } from "../types.gen";
@@ -44,16 +44,10 @@ class Watch {
 }
 
 function wide(fine = true) {
-  vi.spyOn(window, "matchMedia").mockImplementation(
+  fakeScreen(
     (query) =>
-      ({
-        matches:
-          query === "(min-width: 768px)" ||
-          (fine && query === "(min-width: 768px) and (pointer: fine)"),
-        media: query,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-      }) as unknown as MediaQueryList,
+      query === "(min-width: 768px)" ||
+      (fine && query === "(min-width: 768px) and (pointer: fine)"),
   );
 }
 

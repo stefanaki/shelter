@@ -1,5 +1,3 @@
-"""The weather plugin in a real hub, against a double of Open-Meteo."""
-
 import asyncio
 import contextlib
 import json
@@ -288,7 +286,7 @@ async def test_everyone_at_home_sees_it_and_its_alert(hub: Hub, service: Service
     assert (info.types, info.name, info.guests) == (("weather.forecast",), "Athens", True)
     assert forecast(hub).alert == "Rain from 15:00, up to 2 mm/h (20%)"
     # The summary, which the agent's snapshot and triggers read, is the alert fields: the
-    # hours and days are lists (D20).
+    # hours and days are lists.
     assert scalars(forecast(hub)) == {
         "location": "Athens",
         "temperature": 18.4,

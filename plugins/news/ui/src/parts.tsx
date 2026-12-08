@@ -1,4 +1,3 @@
-// What a row and a headline's sheet share: the picture slot and the age.
 import { cn } from "@shelter/sdk";
 import { useState } from "react";
 import type { Translate } from "./i18n";
@@ -19,7 +18,6 @@ function toneOf(source: string): string {
   return TILE_TONES[hash % TILE_TONES.length]!;
 }
 
-/** How long ago `published` (unix seconds) was, at `now` (ms). */
 export function age(
   published: number | null | undefined,
   now: number,
@@ -34,7 +32,6 @@ export function age(
   return t("time.days", { n: Math.floor(hours / 24) });
 }
 
-/** The article's picture; without one, or when it fails to load, its source's initial. */
 export function Thumb({
   article,
   className,

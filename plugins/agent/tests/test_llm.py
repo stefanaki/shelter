@@ -1,5 +1,3 @@
-"""The OpenAI-compatible model client against an endpoint double (`httpx.MockTransport`)."""
-
 import asyncio
 import json
 from collections.abc import AsyncIterator, Callable

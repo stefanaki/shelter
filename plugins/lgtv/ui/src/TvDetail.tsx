@@ -1,5 +1,3 @@
-// The TV's detail: the physical remote's layout, centred (docs/ui.md §11), then the apps and
-// inputs to open and, on Live TV, the number keys.
 import { DPad, Rocker } from "@shelter/media";
 import {
   Button,

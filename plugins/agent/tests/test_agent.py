@@ -1,6 +1,3 @@
-"""The agent's loop: a scripted model at the `LLM` seam drives real operations in a running
-hub, as the asking client (§7.1)."""
-
 import asyncio
 import json
 from collections.abc import AsyncIterator
@@ -43,7 +40,7 @@ async def test_a_request_runs_media_and_a_plugin_s_own_operation(home: Rig) -> N
     assert "Lights are dimmable." in home.model.system(0)
     assert "- home (Home)" in home.model.system(0)
     assert "- agent (" not in home.model.system(0)
-    # The tools and the system prompt stay the same, so the prefix stays cacheable (D20).
+    # The tools and the system prompt stay the same, so the prefix stays cacheable.
     assert home.model.tools(2) == first
     assert home.model.system(2) == home.model.system(0)
     assert home.value("cinema.tv") == PlayerState(state="playing", item=ALIEN)

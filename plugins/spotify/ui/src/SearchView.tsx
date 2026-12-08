@@ -1,6 +1,3 @@
-// Search: the toolbar's hits as the person types (songs first), and the results place. Its
-// chips pick a kind; All shows a top result, five songs and a shelf of each other kind, and one
-// kind is a list that pages through `kinds`.
 import {
   MediaArt,
   MediaRow,
@@ -42,7 +39,6 @@ const ONE_LABEL: Record<Kind, MessageKey> = {
   playlist: "one.playlist",
 };
 const ALL = "all";
-/** The popover's songs, then this many of each other kind. */
 const HIT_SONGS = 4;
 const HIT_OTHERS = 2;
 const SONGS = 5;
@@ -50,7 +46,6 @@ const SONGS = 5;
 const ofKind = (items: readonly MediaItem[], kind: Kind) =>
   items.filter((i) => i.kind === kind);
 
-/** The popover's rows: up to four songs, then albums, artists and playlists. */
 export function Hits({ text }: { text: string }) {
   const { navigate } = usePageRoute();
   const found = useMediaSearch(useLibrary(), text);

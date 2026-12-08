@@ -1,11 +1,3 @@
-"""The go2rtc engine: go2rtc runs as the media connection's process.
-
-Its streams are in its config file because its API refuses `exec:` sources. The file's hash
-is in the process's environment, so go2rtc restarts exactly when the list changes and keeps
-running across hub restarts otherwise. It is set up with the first sync: a home without a
-feed never runs it, nor tests the machine's encoders.
-"""
-
 import asyncio
 import base64
 import hashlib

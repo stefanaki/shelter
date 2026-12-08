@@ -1,9 +1,3 @@
-"""The screen (§7.2): the Shelter app on a TV as a media player of the media connection.
-
-A TV and a library run as test plugins; `App` stands in for the Shelter app on the TV, a
-client on the `media.screen` channel of a real socket.
-"""
-
 import asyncio
 from collections.abc import AsyncIterator
 from pathlib import Path

@@ -1,10 +1,3 @@
-"""The home right now: the last message of each round, rebuilt every time and never saved
-(D20).
-
-Each entity is a summary of its state: the top-level scalar fields, as compact JSON. Lists,
-objects, empty values and long strings are detail, which the agent reads with `state`.
-"""
-
 import json
 import logging
 import typing

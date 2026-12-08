@@ -1,9 +1,3 @@
-"""A cluster's headline numbers, charts, unhealthy pods and alerts, read-only.
-
-Everything goes through the Kubernetes API with a read-only ServiceAccount token: the API
-itself for pods and nodes, its service proxy for Prometheus and Alertmanager.
-"""
-
 import asyncio
 import ssl
 import time

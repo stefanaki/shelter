@@ -1,5 +1,3 @@
-"""How each `media.tv.remote` command reaches a webOS TV."""
-
 # media.tv.remote commands that set state through the TV's API rather than pressing a button
 # (so `mute` mutes, where the MUTE button would toggle).
 STATE_COMMANDS = {"volume_up", "volume_down", "mute", "unmute", "channel_up", "channel_down"}

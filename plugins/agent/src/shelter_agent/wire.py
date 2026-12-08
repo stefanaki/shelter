@@ -1,6 +1,3 @@
-"""What clients see of the agent (§7.1): the `chat` channel's messages and the records of its
-history operations."""
-
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, RootModel

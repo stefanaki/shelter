@@ -1,6 +1,3 @@
-"""Trigger references in step arguments (D15): `{entity}`, `{old.<path>}`, `{new.<path>}` and
-`{event.<path>}` in a string, filled in from what fired the run."""
-
 import json
 import re
 from collections.abc import Mapping, Sequence

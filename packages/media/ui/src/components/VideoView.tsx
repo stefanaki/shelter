@@ -1,6 +1,3 @@
-// The picture of a stream source (a camera) where it sits: live while on screen, or a still
-// renewed while on screen. It only shows: a click plays the source on this device's player
-// (`media.player.play`), whose full-screen view has the sound, full screen and "Play on…".
 import {
   Badge,
   Button,

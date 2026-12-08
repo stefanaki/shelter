@@ -1,9 +1,7 @@
-// A QR code as an SVG image (one path), so it stays sharp at any size.
 import qrcode from "qrcode-generator";
 
 const QUIET = 2; // the margin, in modules
 
-/** `text` as a QR code: a `data:` URL of an SVG image. */
 export function qrImage(text: string): string {
   const qr = qrcode(0, "M");
   qr.addData(text);

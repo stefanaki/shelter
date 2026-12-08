@@ -1,4 +1,3 @@
-// The form for one trigger or one condition, and the pickers they share.
 import {
   Button,
   Choices,
@@ -43,7 +42,6 @@ const OPS = ["is", "is_not", "above", "below"] as const;
 const CROSSINGS: Crossing[] = ["changes", "above", "below"];
 const MAX_OFFSET = 240;
 
-/** `events`: what each entity type emits, for an event trigger. */
 export function TriggerForm({
   trigger: tr,
   events,
@@ -318,7 +316,6 @@ export function ConditionForm({
   }
 }
 
-/** At least one day stays on. */
 function DaysPicker(props: {
   days: Day[] | undefined;
   onChange(days: [Day, ...Day[]]): void;
@@ -374,7 +371,6 @@ function EntityField(props: { value: string; onChange(id: string): void }) {
 const byName = (entities: Entity[]) =>
   [...entities].sort((x, y) => x.name.localeCompare(y.name));
 
-/** One of `options` by name; a stored one they lack (its connection stopped) stays. */
 function EntitySelect(props: {
   value: string;
   options: Entity[];
@@ -518,7 +514,6 @@ function EventForm({
   );
 }
 
-/** Each field of the event that must have a value, picked from its schema's paths. */
 function Matches({
   trigger: tr,
   paths,

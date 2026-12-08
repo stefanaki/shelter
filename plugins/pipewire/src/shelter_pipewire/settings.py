@@ -1,5 +1,3 @@
-"""A PipeWire connection's settings: the outputs it offers and the players that play there."""
-
 import re
 from typing import Annotated, Self
 

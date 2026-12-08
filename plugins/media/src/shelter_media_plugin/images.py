@@ -1,6 +1,3 @@
-"""Libraries' artwork for clients, through the hub: a library may be a plain-HTTP LAN server
-(mixed content on the HTTPS phone) or need credentials that clients must not see."""
-
 from collections import OrderedDict
 
 from shelter_core import OperationFailed

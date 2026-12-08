@@ -1,6 +1,3 @@
-"""The LAN the tapo tests run on: a double of python-kasa (`Discover` and the devices it
-finds), the plugin made in a real hub, and the steps the tests share."""
-
 import asyncio
 import dataclasses
 from collections.abc import Awaitable, Callable, Mapping

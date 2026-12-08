@@ -1,10 +1,3 @@
-"""Reporting what a player watched to Jellyfin, so 'Continue watching' and played marks work.
-
-The screen calls `Library.progress()` on each report from the player. Jellyfin wants a
-start, progress while playing (at most every `REPORT_EVERY` seconds, and at once on pause or
-seek) and a stop.
-"""
-
 import logging
 import time
 from collections.abc import Callable

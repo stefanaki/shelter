@@ -18,7 +18,6 @@ const NOW = Date.now() / 1000;
 
 afterEach(() => localStorage.clear());
 
-/** What this device saw: the newest item each group showed (hours old), and the links it opened. */
 function seen(shownHoursAgo: Record<string, number>, read: string[] = []) {
   const shown = Object.fromEntries(
     Object.entries(shownHoursAgo).map(([id, h]) => [id, NOW - h * 3600]),
@@ -74,7 +73,6 @@ function card(id: string, w: number, h: number) {
   return render(<FEED.card entity={e} size={{ w, h }} />);
 }
 
-/** The News page of the connection `news`, with a working page route. */
 function Page() {
   return (
     <MemoryRoute>

@@ -1,6 +1,3 @@
-"""The events an event trigger may wait for, from the catalog's entity types, and whether a
-dotted path names a field of one."""
-
 from collections.abc import Mapping
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue

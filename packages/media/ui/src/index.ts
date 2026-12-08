@@ -1,4 +1,4 @@
-// @shelter/media: the media interfaces' UI (architecture §8). The shell serves it beside
+// @shelter/media: the media interfaces' UI. The shell serves it beside
 // @shelter/sdk; it registers the entries of `media.player` and `media.stream_source`, and
 // holds the media parts plugin pages draw.
 export type * from "./types.gen";

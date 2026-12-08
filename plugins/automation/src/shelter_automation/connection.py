@@ -1,12 +1,3 @@
-"""The automations connection: each saved automation is an `automation` entity. Saving and
-the editor's lists are the connection's operations; the rest act on one automation and are
-its entity's (§7.3).
-
-Steps are checked with `catalog.validate` when saved and run through `hub.call`. Time and sun
-triggers are checked once a minute against local wall time; state and event triggers fire on
-a change or an event of a watched entity.
-"""
-
 import asyncio
 import logging
 import time

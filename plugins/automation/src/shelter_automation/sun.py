@@ -1,6 +1,3 @@
-"""Sunrise and sunset, computed here (the "sunrise equation", NOAA's simplification:
-within a minute or two at mid latitudes, which is plenty for lights)."""
-
 import math
 from dataclasses import dataclass
 from datetime import UTC, date, datetime

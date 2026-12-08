@@ -1,5 +1,3 @@
-// A plug's detail: the switch, its readings, its power and energy over time, then for an owner
-// its settings and its firmware. On a plug kept on, the controls that can cut its power are off.
 import {
   Button,
   Choices,
@@ -278,6 +276,7 @@ function Device({ entity, plug }: { entity: Entity; plug: Plug }) {
   const dialog = (open: Confirming) => ({
     open: confirming === open,
     onOpenChange: (o: boolean) => setConfirming(o ? open : null),
+    operations: tapo,
     target: entity.id,
     args: {},
   });
@@ -359,7 +358,6 @@ function rangeOf<R extends string>(
   return ranges.find(([range]) => range === id)?.[0];
 }
 
-/** Half the plug's maximum, on the slider's step: python-kasa's first threshold. */
 function halfOf(max: number): number {
   return Math.round(max / 2 / PROTECTION_STEP) * PROTECTION_STEP;
 }

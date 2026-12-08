@@ -1,12 +1,3 @@
-"""Where automations and their runs are kept: the collections `automations`, by local id, and
-`runs`, grouped by their automation's local id at their start.
-
-Each call is its own transaction, so the order of two calls decides what a crash between
-them leaves: a run is kept before anything refers to it, and an automation goes before its
-runs, so it never fires again after a crash. A crash then leaves only runs without an
-automation, which nothing lists: a new automation of that id drops them before it is kept,
-and age drops the rest."""
-
 from shelter_core import Store
 
 from shelter_automation.model import SavedAutomation

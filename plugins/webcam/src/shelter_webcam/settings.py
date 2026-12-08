@@ -1,5 +1,3 @@
-"""A webcam connection's settings: which camera, the picture it sends, who may watch."""
-
 from typing import Annotated
 
 from pydantic import Field

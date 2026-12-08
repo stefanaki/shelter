@@ -1,5 +1,3 @@
-"""Where the agent keeps conversations, runs and remembered facts, on the hub's store."""
-
 import asyncio
 from collections.abc import AsyncIterator
 from pathlib import Path

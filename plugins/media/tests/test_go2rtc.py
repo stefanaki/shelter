@@ -1,7 +1,3 @@
-"""The go2rtc engine of the media connection (§7.2): what go2rtc runs, the machine it runs
-on, and go2rtc itself in a real hub, with doubles at its API, its process and the machine's
-commands."""
-
 import asyncio
 import json
 import shlex

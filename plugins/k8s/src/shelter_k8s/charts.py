@@ -1,5 +1,3 @@
-"""The Cluster page's data: series by namespace and the unhealthy pods table."""
-
 from collections.abc import Iterable
 
 from shelter_core import Series, TableColumn, TableData

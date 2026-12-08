@@ -1,6 +1,3 @@
-"""An entry's summary, for its row and its sheet: plain text that adds to the title, a
-paragraph a line, or nothing."""
-
 import re
 
 MAX_CHARS = 10_000  # far past any excerpt: a longer one is the article, and every client gets it

@@ -1,5 +1,3 @@
-"""What the agent keeps: each run, the conversations they form, remembered facts."""
-
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue

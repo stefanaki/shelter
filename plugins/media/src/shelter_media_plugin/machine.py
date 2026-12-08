@@ -1,6 +1,3 @@
-"""What the engine asks of the machine: programs on the PATH, the H.264 encoder that works
-here, and the addresses WebRTC offers. `Machine` is the command seam tests replace."""
-
 import asyncio
 import json
 import os

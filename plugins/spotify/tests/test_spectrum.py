@@ -1,6 +1,3 @@
-"""The spectrum: raw sound in, frames of band levels out; and the feed that records a
-player only while someone watches it, with a double at the recorder seam."""
-
 import asyncio
 import contextlib
 import logging

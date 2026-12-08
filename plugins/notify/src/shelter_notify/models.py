@@ -1,5 +1,3 @@
-"""What notify's operations take and give, and the message a phone's service worker reads."""
-
 from typing import Annotated
 
 import httpx

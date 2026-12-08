@@ -1,11 +1,3 @@
-"""Live pictures (§7.2): every stream source's feed, the engine's streams, who watches, and
-what each source is told of it.
-
-A source's feed is what its `stream` gives for its own picture. The media plugin asks each
-stream source that is no library when it comes, and again when a viewer asks for it, so a
-source that cannot be watched now refuses the viewer with its own error.
-"""
-
 import asyncio
 import contextlib
 import logging

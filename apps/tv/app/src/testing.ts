@@ -1,5 +1,3 @@
-// Test doubles at the TV app's edges: the hub's socket, its `live/` route as `fetch`, MSE and
-// the <video>.
 import type { FileStream, LiveStream } from "@shelter/media/types";
 import type { ConnectionOut, HelloMessage, SyncMessage } from "./api.gen";
 import { Hub } from "./hub";
@@ -32,13 +30,11 @@ export class FakeSocket {
   receive(msg: object) {
     this.onmessage?.({ data: JSON.stringify(msg) });
   }
-  /** What the client sent, parsed. */
   messages(): Record<string, unknown>[] {
     return this.sent.map((s) => JSON.parse(s) as Record<string, unknown>);
   }
 }
 
-/** The last item; `Array.prototype.at` is past the TV's ES2021. */
 export const last = <T>(items: readonly T[]): T | undefined =>
   items[items.length - 1];
 
@@ -52,7 +48,6 @@ export function fakeSockets() {
   return { sockets, makeSocket };
 }
 
-/** A hub whose socket is a double: the first one, or the newest. */
 export function fakeHub() {
   const { sockets, makeSocket } = fakeSockets();
   const hub = new Hub({
@@ -91,7 +86,6 @@ export function connectionOut(
   };
 }
 
-/** A hub with one media connection, `media`, and a camera of the webcam plugin. */
 export const SYNC: SyncMessage = {
   type: "sync",
   connections: [
@@ -109,7 +103,6 @@ export const SYNC: SyncMessage = {
   ],
 };
 
-/** The `screen` channel of the media connection `media`. */
 export const CHANNEL = "media.screen";
 
 export const STREAM: FileStream = {
@@ -148,7 +141,6 @@ export const LIVE: LiveStream = {
   title: "Desk",
 };
 
-/** A request from the media connection on its screen channel, as the socket delivers it. */
 export function request(
   id: number,
   command: string,
@@ -185,8 +177,7 @@ export function fakeVideo() {
 
 const MSE_TYPE = 'video/mp4; codecs="avc1.640029"';
 
-/** A SourceBuffer that takes one segment at a time; `done` ends the append in progress. */
-export class FakeSourceBuffer extends EventTarget {
+class FakeSourceBuffer extends EventTarget {
   mode = "sequence";
   updating = false;
   appended: Uint8Array[] = [];
@@ -214,7 +205,6 @@ export class FakeSourceBuffer extends EventTarget {
   }
 }
 
-/** The page's MediaSource. It plays the codecs in `supported`, and opens at once. */
 export class FakeMediaSource extends EventTarget {
   static made: FakeMediaSource[] = [];
   static supported = ["avc1.640029", "mp4a.40.2"];
@@ -236,8 +226,7 @@ export class FakeMediaSource extends EventTarget {
   }
 }
 
-/** One GET of the `mse` route: its URL, whether the TV aborted it, and the body's writer. */
-export interface LiveRequest {
+interface LiveRequest {
   url: string;
   aborted: boolean;
   body: ReadableStreamDefaultController<Uint8Array> | null;
@@ -281,12 +270,10 @@ export function fakeMse(stub: (name: string, value: unknown) => void) {
     request: latest,
     answer: (next: typeof answer) => (answer = next),
     send: (bytes: Uint8Array) => latest().body!.enqueue(bytes),
-    /** The body breaks off, as when go2rtc fails mid-stream. */
     breakOff: () => latest().body!.error(new TypeError("network error")),
   };
 }
 
-/** Lets the fetch, the media source's opening and the body's reads run. */
 export async function settle(): Promise<void> {
   for (let i = 0; i < 5; i++)
     await new Promise((resolve) => setTimeout(resolve, 0));

@@ -1,6 +1,3 @@
-"""The `chat` channel: a client asks, follows its run as it happens, answers confirmations
-and cancels (§4.5, §7.1)."""
-
 import asyncio
 import logging
 from collections.abc import Callable, Coroutine

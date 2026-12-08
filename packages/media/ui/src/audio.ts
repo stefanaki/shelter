@@ -1,5 +1,3 @@
-// Which audio outputs a media player's sound goes through (each output lists them in its
-// state's `players`), and which one is in use.
 import { isLive, stateOf, useHost, type Entity } from "@shelter/sdk";
 import { useShallow } from "zustand/react/shallow";
 import type { AudioOutputState } from "./types.gen";

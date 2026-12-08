@@ -1,7 +1,3 @@
-// A media player's card body (docs/ui.md §10.3): art, title, where its sound goes and
-// play/pause; wider, the position; taller, the transport buttons. A player that shows its
-// sound (`spectrum`) does so while it plays or is paused, as tall as the card leaves room for,
-// in place of the position on a short card. The full controls are in the detail.
 import { MusicNotesIcon, PauseIcon, PlayIcon } from "@phosphor-icons/react";
 import {
   IconButton,
