@@ -100,7 +100,10 @@ class OpenAICompatible:
 
     async def _stream(self, body: dict[str, JsonValue], on_text: OnText) -> Turn:
         headers = {"Authorization": f"Bearer {self._key}"}
-        async with self._http.stream("POST", self._url, json=body, headers=headers) as response:
+        # Override the hub's shared 30 s default so `self._timeout` bounds the whole reply.
+        async with self._http.stream(
+            "POST", self._url, json=body, headers=headers, timeout=self._timeout
+        ) as response:
             if response.status_code != 200:
                 await response.aread()
                 raise _refused(response)

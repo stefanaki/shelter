@@ -209,10 +209,10 @@ class AgentChannel:
                 session=session,
                 runs=[run_out(r) for r in runs],
             )
+            client.send(self._channel, status.model_dump(mode="json"))
         except Exception:
             log.exception("cannot tell %s the agent's status", client.name)
             return
-        client.send(self._channel, status.model_dump(mode="json"))
 
     def _refuse(self, client: ChannelClient, request: str | None, err: ShelterError) -> None:
         refused = AgentEvent(run="", event="done", request=request, outcome="error", error=str(err))

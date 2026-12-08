@@ -95,9 +95,23 @@ def toolset(
         if (tool := _tool(catalog, spec, caller)) is not None:
             tools[tool.name] = tool
     tools |= {tool.name: tool for tool in _own_tools(caller, visible)}
-    running = tuple(
-        plugin for plugin in catalog.plugins() if plugin.running and plugin.id != own_plugin
-    )
+    if caller.role == "owner":
+        running = tuple(
+            plugin for plugin in catalog.plugins() if plugin.running and plugin.id != own_plugin
+        )
+    else:
+        visible_conns = {entity.connection for entity in visible}
+        tool_ops = {tool.op for tool in tools.values()}
+        running = tuple(
+            plugin
+            for plugin in catalog.plugins()
+            if plugin.running
+            and plugin.id != own_plugin
+            and (
+                any(conn in visible_conns for conn in plugin.connections)
+                or any(op.startswith(f"{plugin.id}.") for op in tool_ops)
+            )
+        )
     return Toolset(tools, running, visible)
 
 
