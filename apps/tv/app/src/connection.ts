@@ -52,6 +52,8 @@ export class Connection {
 
   start(): void {
     this.stopped = false;
+    clearTimeout(this.retryTimer);
+    if (this.ws) this.discard(this.ws);
     this.attempt = 0;
     this.open();
   }
@@ -162,7 +164,12 @@ export class Connection {
     const ws = this.ws;
     if (ws?.readyState !== WebSocket.OPEN) return;
     const ping: ChannelMessage = { type: "channel", channel: PING_CHANNEL };
-    ws.send(JSON.stringify(ping));
+    try {
+      ws.send(JSON.stringify(ping));
+    } catch {
+      this.abandon(ws);
+      return;
+    }
     clearTimeout(this.pongTimer);
     // A socket can stay "open" through sleep or a network change without working.
     this.pongTimer = setTimeout(() => this.abandon(ws), timeoutMs);
