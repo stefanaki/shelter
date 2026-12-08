@@ -331,6 +331,15 @@ async def test_a_step_by_name_pushes(home: Home, service: PushService) -> None:
     assert service.to("phone") == [{"title": "Shelter", "body": "Laundry done", "url": "/"}]
 
 
+async def test_a_multibyte_payload_over_the_record_limit_is_refused(
+    home: Home, service: PushService
+) -> None:
+    await home.subscribe(await home.phone(), service.browser("phone"))
+    # 1000 4-byte emoji + 100 4-byte emoji exceeds RFC 8188's 4079-byte single record.
+    with pytest.raises(InvalidArguments, match="too large"):
+        await home.push(message="🔥" * 1000, title="🔥" * 100)
+
+
 def json_reasons(value: JsonValue) -> list[str]:
     """Why each node of a form falls back to JSON."""
     found: list[str] = []

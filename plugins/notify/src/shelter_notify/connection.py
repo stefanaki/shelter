@@ -12,6 +12,7 @@ from shelter_core import (
     Connection,
     ConnectionHost,
     ConnectionUnavailable,
+    InvalidArguments,
     NotFound,
     OperationFailed,
     PermissionDenied,
@@ -25,6 +26,7 @@ from shelter_notify.models import MAX_TEXT, Endpoint, PushInfo, PushKeys, PushMe
 from shelter_notify.settings import NotifySettings
 from shelter_notify.subscriptions import Gone, Outcome, Refused, Subscription, SubscriptionStore
 from shelter_notify.webpush import (
+    MAX_PLAINTEXT,
     b64d,
     b64e,
     encrypt,
@@ -126,13 +128,15 @@ class Notify(Connection[NotifySettings]):
         """Send to every subscription, or one client's. Returns how many got it. None
         getting it fails: `OperationFailed` with the service's reason, else `NotFound`."""
         key = self._started_key()
-        paired = {known.id for known in self.hub.clients.paired()}
+        paired = {known.id for known in self.hub.clients.paired() if known.role == "owner"}
         # A client revoked a moment ago may still have its subscriptions.
         subscriptions = [
             sub for sub in await self._subscriptions.subscriptions(client) if sub.client in paired
         ]
         payload = PushMessage(title=title or "Shelter", body=message, url="/")
         body = json.dumps(payload.model_dump(), ensure_ascii=False).encode()
+        if len(body) > MAX_PLAINTEXT:
+            raise InvalidArguments("the notification payload is too large for Web Push")
         async with asyncio.TaskGroup() as group:
             tasks = {
                 sub.id: group.create_task(self._send_one(sub, body, key)) for sub in subscriptions
@@ -150,19 +154,22 @@ class Notify(Connection[NotifySettings]):
     async def _send_one(
         self, sub: Subscription, body: bytes, key: ec.EllipticCurvePrivateKey
     ) -> Outcome:
-        data = encrypt(body, b64d(sub.p256dh), b64d(sub.auth))
-        headers = {
-            "Authorization": vapid_authorization(
-                sub.endpoint, key, self.settings.subject, time.time()
-            ),
-            "Content-Encoding": "aes128gcm",
-            "Content-Type": "application/octet-stream",
-            "TTL": str(TTL),
-            "Urgency": "high",
-        }
         try:
+            data = encrypt(body, b64d(sub.p256dh), b64d(sub.auth))
+            headers = {
+                "Authorization": vapid_authorization(
+                    sub.endpoint, key, self.settings.subject, time.time()
+                ),
+                "Content-Encoding": "aes128gcm",
+                "Content-Type": "application/octet-stream",
+                "TTL": str(TTL),
+                "Urgency": "high",
+            }
             async with asyncio.timeout(self.send_seconds):
                 reply = await self.http.post(sub.endpoint, content=data, headers=headers)
+        except ValueError as err:
+            self.log.warning("bad push subscription %s for client %s: %s", sub.id, sub.client, err)
+            return Refused(f"invalid subscription keys: {err}")
         except (httpx.HTTPError, httpx.InvalidURL, TimeoutError) as err:
             return Refused(f"the push service did not answer: {describe_error(err)}")
         if reply.status_code in (404, 410):

@@ -15,6 +15,8 @@ from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 RECORD_SIZE = 4096
+# 1-byte RFC 8188 final-record delimiter (0x02) + 16-byte AES-GCM authentication tag.
+MAX_PLAINTEXT = RECORD_SIZE - 17
 # A VAPID token's lifetime; RFC 8292 allows up to 24 hours.
 TOKEN_SECONDS = 12 * 3600
 
@@ -72,6 +74,8 @@ def encrypt(
 ) -> bytes:
     """One `aes128gcm` record for a subscriber (RFC 8291, RFC 8188 §2). `sender` and `salt`
     are fresh for every message; tests pass RFC 8291's example ones."""
+    if len(plaintext) > MAX_PLAINTEXT:
+        raise ValueError(f"payload exceeds RFC 8188 single-record limit ({MAX_PLAINTEXT} bytes)")
     sender = sender or ec.generate_private_key(ec.SECP256R1())
     salt = salt or os.urandom(16)
     cek, nonce = content_keys(sender, ua_public, auth_secret, salt)
