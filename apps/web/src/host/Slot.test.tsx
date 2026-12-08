@@ -48,7 +48,12 @@ const LAMP: PluginUi = {
             card {entity.name} {size.w}×{size.h}
           </p>
         ),
-      detail: ({ entity }) => <p>detail {entity.name}</p>,
+      detail: ({ entity, at }) => (
+        <p>
+          detail {entity.name}
+          {at !== null && ` at ${at}`}
+        </p>
+      ),
     },
     "lamp.switch": { card: () => <OpensRooms /> },
   },
@@ -165,8 +170,25 @@ test("a card draws nothing while a UI that may register its type loads", async (
 });
 
 test("a detail is the plugin's detail", async () => {
-  render(<EntityDetail entity={entity("lamp.desk")} close={() => undefined} />);
+  render(
+    <EntityDetail
+      entity={entity("lamp.desk")}
+      at={null}
+      close={() => undefined}
+    />,
+  );
   expect(await screen.findByText("detail lamp.desk")).toBeTruthy();
+});
+
+test("a detail opened at a place gets the place", async () => {
+  render(
+    <EntityDetail
+      entity={entity("lamp.desk")}
+      at="power"
+      close={() => undefined}
+    />,
+  );
+  expect(await screen.findByText("detail lamp.desk at power")).toBeTruthy();
 });
 
 test("a detail without the plugin's detail is its card at the largest size", async () => {
@@ -176,12 +198,24 @@ test("a detail without the plugin's detail is its card at the largest size", asy
       lamp: { entities: { "lamp.light": { ...light, detail: undefined } } },
     }),
   );
-  render(<EntityDetail entity={entity("lamp.desk")} close={() => undefined} />);
+  render(
+    <EntityDetail
+      entity={entity("lamp.desk")}
+      at={null}
+      close={() => undefined}
+    />,
+  );
   expect(await screen.findByText("card lamp.desk 4×4")).toBeTruthy();
 });
 
 test("a detail with neither slot is the shell's placeholder", async () => {
-  render(<EntityDetail entity={entity("bare.box")} close={() => undefined} />);
+  render(
+    <EntityDetail
+      entity={entity("bare.box")}
+      at={null}
+      close={() => undefined}
+    />,
+  );
   expect(await screen.findByText("bare.box: no view")).toBeTruthy();
 });
 

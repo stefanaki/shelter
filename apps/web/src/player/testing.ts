@@ -1,5 +1,3 @@
-// What the player's tests share: the hub's hello, a film's and a camera's streams and the
-// media connection's requests.
 import type { FileStream, LiveStream } from "@shelter/media";
 import type { HelloMessage } from "@shelter/sdk";
 import type { VideoLike } from "./screen";
@@ -56,7 +54,6 @@ export const LIVE: LiveStream = {
   title: "Desk",
 };
 
-/** A request from the media connection on its screen channel, as the socket delivers it. */
 export function request(
   id: number,
   command: string,

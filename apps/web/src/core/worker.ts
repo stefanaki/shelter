@@ -1,9 +1,0 @@
-// The service worker (/sw.js, built by scripts/pwa.ts): it makes the shell installable,
-// opens it when the hub is out of reach, and shows push notifications.
-
-export function registerWorker(): void {
-  if (!window.isSecureContext || !("serviceWorker" in navigator)) return;
-  navigator.serviceWorker.register("/sw.js").catch((error: unknown) => {
-    console.warn("service worker not registered", error);
-  });
-}

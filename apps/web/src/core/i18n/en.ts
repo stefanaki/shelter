@@ -1,4 +1,3 @@
-// English messages. Every key here must exist in el.ts too (the type checker enforces it).
 export const en = {
   "app.name": "Shelter",
   "conn.connecting": "Connecting to the hub…",
@@ -240,9 +239,6 @@ export const en = {
   "system.live": "Live: {live}",
   "system.plugins": "Plugins",
   "system.status": "Status",
-  "system.zoomIn": "Zoom in",
-  "system.zoomOut": "Zoom out",
-  "system.fit": "Fit to the screen",
   "system.close": "Close",
 } as const;
 

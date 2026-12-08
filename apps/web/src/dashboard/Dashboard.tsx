@@ -1,5 +1,3 @@
-// The dashboard (docs/ui.md §8.2): entity cards on a grid the person arranges. Outside edit
-// mode nothing moves, so touch scrolling and taps are safe.
 import {
   EmptyState,
   IconButton,
@@ -39,7 +37,6 @@ import { useDashboard } from "./store";
 
 const ROW_REM = 5;
 const GAP_REM = 1;
-/** Empty rows drawn below the cards while editing, to drop or drag into. */
 const SPARE_ROWS = 2;
 
 function remPx(): number {
@@ -57,7 +54,6 @@ export function Dashboard() {
   return <Grid offers={offers} />;
 }
 
-/** A catalog entry over the grid, and the cell it would land on. */
 interface Drop {
   offer: Offer;
   x: number;
@@ -124,7 +120,6 @@ function Grid({ offers }: { offers: Offer[] }) {
     ? withDrop(placed, drop.x, drop.y, drop.w, drop.h, columns)
     : placed;
 
-  /** The grid's items, plus the missing ones it does not draw (their places are kept). */
   const commit = (next: Layout) => {
     const moved: Item[] = next
       .filter((l) => sizes.has(l.i) || missing.some((m) => m.entity === l.i))
@@ -133,7 +128,6 @@ function Grid({ offers }: { offers: Offer[] }) {
     setItems([...moved, ...items.filter((it) => !drawn.has(it.entity))]);
   };
 
-  /** Where `offer` would land with the pointer at `pointer`; null off the grid. */
   const dropAt = (offer: Offer, pointer: Point): Drop | null => {
     const rect = containerRef.current?.getBoundingClientRect();
     if (
@@ -181,7 +175,6 @@ function Grid({ offers }: { offers: Offer[] }) {
     cancel: () => setDrop(null),
   });
 
-  /** Arrow keys on a focused card move it; with Shift they resize it. */
   const onKey = (id: string) => (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.target !== e.currentTarget) return;
     const next = arrangeByKey(layout, id, e.key, e.shiftKey, columns);
@@ -311,7 +304,6 @@ function GridCard({
   );
 }
 
-/** The header's buttons on the dashboard: edit, then reset, add (phone) and done. */
 export function DashboardActions() {
   const t = useHub((s) => s.t);
   const { editing, edit, done, reset, setItems, setCatalogOpen } =

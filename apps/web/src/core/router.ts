@@ -1,5 +1,3 @@
-// Hash routes (#/approve/123456), so the hub serves one page per renderer. A plugin page
-// owns everything after its id: #/page/automation.automations/scene/morning.
 import { useSyncExternalStore } from "react";
 
 export const SETTINGS_TABS = [
@@ -15,12 +13,9 @@ export type Route =
   | { name: "home" }
   | { name: "approve"; code: string }
   | { name: "settings"; tab?: SettingsTab }
-  /** The system map: what runs on the hub now. */
   | { name: "system" }
-  /** The live chat, or a past conversation by id. */
   | { name: "chat"; conversation?: string }
   | { name: "page"; id: string; path: string[] }
-  /** A hash no route matches. */
   | { name: "missing" };
 
 export function parseRoute(hash: string): Route {
@@ -80,7 +75,6 @@ export function navigate(route: Route): void {
   location.hash = href(route);
 }
 
-/** Leave the shell for another site, e.g. a provider's login page. */
 export function leave(url: string): void {
   location.assign(url);
 }

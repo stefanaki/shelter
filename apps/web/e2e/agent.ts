@@ -1,6 +1,3 @@
-// The agent connection's side of the fake hub: the `chat` channel's status with the saved runs,
-// a scripted run for each request, and the history operations, which are for owners. The saved runs outlive a socket, as
-// the hub's store does.
 import type {
   AgentEvent,
   AgentRunOut,
@@ -17,13 +14,10 @@ import type {
 import { NOW, type Answer } from "./admin";
 
 export const AGENT_CHANNEL = "agent.chat";
-/** A channel of another connection: the shell must not take its messages for the agent's. */
 const OTHER_CHANNEL = "other.chat";
 const SESSION = "s1";
-/** The hub's id of its confirmation request, which the answer names. */
 const CONFIRM_ID = 41;
 
-/** A request that drops the socket while it runs. */
 export const DROP = "Drop the line";
 
 const CONVERSATIONS: ConversationOut[] = [
@@ -108,7 +102,6 @@ export function savedRun(
 /** The agent of one hub, across its sockets, as the agent connection's channel answers:
  * a status on the opening message and on `new`, a scripted run for each request. */
 export class FakeAgent {
-  /** The runs of the client's conversation. */
   private runs: AgentRunOut[];
   private session: string | null;
   private seq = 0;
@@ -118,7 +111,6 @@ export class FakeAgent {
     this.session = runs.length ? SESSION : null;
   }
 
-  /** A socket's side of the channel: `send` to the client, `drop` to close its socket. */
   socket(
     send: (message: HubMessage) => void,
     drop: () => void,
@@ -215,7 +207,6 @@ export class FakeAgent {
     };
   }
 
-  /** The answer to one of the agent connection's operations; null for one it lacks. */
   call(op: string, role: Role): Answer | null {
     if (!(op in OPERATIONS)) return null;
     if (role !== "owner")

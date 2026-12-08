@@ -1,4 +1,4 @@
-// The installable app (docs/ui.md §8.1): the web app manifest, the service worker and the
+// The installable app: the web app manifest, the service worker and the
 // theme colour, from the dark theme. Chrome on Android paints an installed app's navigation
 // bar and splash from the manifest, fixed at install; the page sets the status bar's colour
 // per scheme (src/core/themeColor.ts).
@@ -20,7 +20,7 @@ const THEME = join(
   "theme.css",
 );
 
-export interface AppColors {
+interface AppColors {
   /** The system bars: the dark theme's `sidebar`. */
   bars: string;
   /** The splash screen: the dark theme's `background`. */

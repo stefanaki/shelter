@@ -1,6 +1,3 @@
-// The dashboard on this device (docs/ui.md §8.2): its layouts in
-// `localStorage["shelter.dashboard"]`, and edit mode. The header's buttons, the grid and the
-// catalog share it.
 import { create } from "zustand";
 import {
   addItem,
@@ -45,22 +42,16 @@ export function loadDashboard(offers: Offer[]): Dashboard {
 
 interface DashboardState {
   dashboard: Dashboard | null;
-  /** The breakpoint the grid draws now. */
   breakpoint: Breakpoint;
   editing: boolean;
-  /** The phone's catalog Sheet. */
   catalogOpen: boolean;
-  /** Read the stored dashboard once the offers are known. */
   open(offers: Offer[]): void;
   setBreakpoint(bp: Breakpoint): void;
   edit(): void;
-  /** Leave edit mode: everything offered is now known, and the layouts are stored. */
   done(offers: Offer[]): void;
   setCatalogOpen(open: boolean): void;
-  /** The current breakpoint's items, as the grid moved or resized them. */
   setItems(items: Item[]): void;
   add(offer: Offer, offers: Offer[], at?: { x: number; y: number }): void;
-  /** The current breakpoint's layout as on first run; returns the items it replaced. */
   reset(offers: Offer[]): Item[];
   remove(entity: string, offers: Offer[]): void;
 }
@@ -127,7 +118,6 @@ export const useDashboard = create<DashboardState>()((set, get) => {
   };
 });
 
-/** Tests: forget the dashboard read from storage. */
 export function resetDashboard(): void {
   useDashboard.setState({
     dashboard: null,

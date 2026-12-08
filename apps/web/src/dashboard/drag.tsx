@@ -1,6 +1,3 @@
-// Dragging a catalog entry onto the grid (docs/ui.md §8.2) with dnd-kit: pointer events, so
-// mouse and pen behave alike, and an overlay that follows the pointer. The grid listens
-// through `useCatalogDrop` and previews the card where it would land.
 import {
   DndContext,
   DragOverlay,
@@ -33,7 +30,6 @@ function dragOf(active: Active | null): CatalogDrag | null {
   return (active?.data.current as CatalogDrag | undefined) ?? null;
 }
 
-/** The pointer's viewport position during or at the end of a drag. */
 function pointerOf(e: DragMoveEvent | DragEndEvent): Point | null {
   const start = getEventCoordinates(e.activatorEvent);
   return start && { x: start.x + e.delta.x, y: start.y + e.delta.y };
@@ -74,7 +70,6 @@ function DragChip({ drag: { offer, name, Icon } }: { drag: CatalogDrag }) {
   );
 }
 
-/** Makes a catalog entry draggable. The keyboard's way in is the entry's add button. */
 export function useCatalogDrag(drag: CatalogDrag, disabled: boolean) {
   const { setNodeRef, listeners, isDragging } = useDraggable({
     id: `catalog:${drag.offer.entity}`,
@@ -88,7 +83,6 @@ export function useCatalogDrag(drag: CatalogDrag, disabled: boolean) {
   };
 }
 
-/** The grid's side of a drag: the offer and the pointer as it moves and where it ends. */
 export function useCatalogDrop(handlers: {
   move(offer: Offer, pointer: Point): void;
   drop(offer: Offer, pointer: Point): void;

@@ -1,4 +1,3 @@
-// A connection's dialogs: add one, change its settings, choose what guests see.
 import { XIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import type {
@@ -39,7 +38,6 @@ function isGuests(value: string): value is Guests {
   return (GUESTS as readonly string[]).includes(value);
 }
 
-/** A settings field's suggestions from its plugin, with a stored connection's secrets. */
 const suggestFor =
   (plugin: string, id?: string): Suggest =>
   (path, settings) =>
@@ -159,7 +157,6 @@ export function ChangeDialog(props: {
   );
 }
 
-/** Per entity: shown to guests, hidden, or as the plugin chose (D10). */
 export function GuestsDialog(props: {
   connection: ConnectionAdminOut;
   onSet(entity: string, guests: boolean | null): Promise<boolean>;
@@ -261,7 +258,7 @@ export function GuestsDialog(props: {
   );
 }
 
-/** A guess at the id the hub gives a new connection when none is typed (§5.1); the hub
+/** A guess at the id the hub gives a new connection when none is typed; the hub
  * also skips reserved namespaces. */
 function nextId(plugin: string, taken: string[]): string {
   if (!taken.includes(plugin)) return plugin;

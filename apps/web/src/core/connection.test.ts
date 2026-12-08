@@ -143,7 +143,6 @@ test("a silent socket is dropped after a missed pong", () => {
   expect(statuses).toContain("offline");
 });
 
-/** A socket whose connection died while the phone slept: close() never fires `close`. */
 function zombify(s: FakeSocket) {
   s.close = () => {
     s.readyState = 2;

@@ -1,5 +1,3 @@
-// The WebSocket to the hub: live state in, operation calls out. Reconnects with backoff;
-// stops when the hub says this client isn't paired (close code 4401).
 import {
   CallFailed,
   type CallMessage,
@@ -15,11 +13,9 @@ interface Handlers {
 }
 
 const UNPAIRED = 4401;
-/** The hub answers every message on this channel; the answer proves the socket works. */
 const PING_CHANNEL = "ping";
 const PING_MS = 25_000;
 const PONG_TIMEOUT_MS = 10_000;
-/** After waking up, a socket that can't answer a ping this fast is treated as dead. */
 const WAKE_PONG_TIMEOUT_MS = 4_000;
 /**
  * How long a connection attempt may hang. Short at first: after the phone wakes, the
@@ -80,7 +76,6 @@ export class Connection {
     this.open();
   }
 
-  /** Send a message that expects no `result`. False when not connected. */
   send(msg: object): boolean {
     const ws = this.ws;
     if (!ws || ws.readyState !== WebSocket.OPEN) return false;
@@ -88,7 +83,6 @@ export class Connection {
     return true;
   }
 
-  /** Calls `op` on `target`, an entity id or a connection id. */
   call(
     target: string,
     op: string,

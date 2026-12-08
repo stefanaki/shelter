@@ -1,8 +1,3 @@
-// Where plugin UIs are drawn (docs/ui.md §7): an entity's card and detail, and a plugin's
-// page. An entity is drawn with the entry of its first type that a loaded UI registers, a
-// page by its plugin's UI. Each slot draws inside an error boundary. While the module loads
-// it draws nothing; if it fails, lacks the slot, or the slot draws nothing, the shell's
-// placeholder shows instead.
 import {
   OpenPageContext,
   type CardSize,
@@ -22,7 +17,6 @@ import { useHub } from "../core/hub";
 import { pageTitle, type ShownPage } from "../core/view";
 import { useEntityEntry, usePluginUi, type EntityEntry } from "./loader";
 
-/** The sizes of the shell's placeholder card (an entity no loaded UI draws). */
 export const PLACEHOLDER_SIZES: CardSizes = {
   min: [2, 2],
   default: [4, 2],
@@ -31,7 +25,7 @@ export const PLACEHOLDER_SIZES: CardSizes = {
 
 /** Opens a page of a connection, by the page's id in its plugin's UI, at a place in it. The
  * shell provides it; a slot gives a plugin UI `useOpenPage` for the slot's connection. */
-export type OpenConnectionPage = (
+type OpenConnectionPage = (
   connection: string,
   page: string,
   path?: string[],
@@ -40,19 +34,16 @@ export const OpenConnectionPageContext = createContext<OpenConnectionPage>(
   () => undefined,
 );
 
-/** The size an entity's card is drawn at by default. */
 export function defaultSize(entry: EntityUi | null): CardSize {
   const [w, h] = entry?.sizes?.default ?? PLACEHOLDER_SIZES.default;
   return { w, h };
 }
 
-/** The size an entity's card is drawn at in the detail: its largest. */
 function largestSize(entry: EntityUi | null): CardSize {
   const [w, h] = entry?.sizes?.max ?? PLACEHOLDER_SIZES.max;
   return { w, h };
 }
 
-/** An entity's card, drawn by the UI that registers its type. */
 export function EntityCard({
   entityId,
   size,
@@ -75,13 +66,15 @@ export function EntityCard({
   );
 }
 
-/** An entity's full controls: its entry's `detail`, else its card at the largest size,
- * else the shell's placeholder. `close` closes what it is drawn in. */
+/** An entity's full controls: its entry's `detail`, opened at the place `at`, else its card
+ * at the largest size, else the shell's placeholder. `close` closes what it is drawn in. */
 export function EntityDetail({
   entity,
+  at,
   close,
 }: {
   entity: Entity;
+  at: string | null;
   close(): void;
 }) {
   const found = useEntityEntry(entity);
@@ -91,13 +84,12 @@ export function EntityDetail({
     <Slot
       source={entrySource(found)}
       connection={entity.connection}
-      draw={detail && (() => detail({ entity, close }))}
+      draw={detail && (() => detail({ entity, close, at }))}
       fallback={<EntityCard entityId={entity.id} size={largestSize(entry)} />}
     />
   );
 }
 
-/** A plugin page for one connection, drawn by its plugin's UI. */
 export function PageSlot({ page }: { page: ShownPage }) {
   const loaded = usePluginUi(page.plugin);
   const view =
@@ -124,7 +116,6 @@ export function PageSlot({ page }: { page: ShownPage }) {
   );
 }
 
-/** What the shell draws for an entity no loaded UI can draw. */
 function Placeholder({ entity }: { entity: Entity }) {
   const t = useHub((s) => s.t);
   return (
@@ -164,7 +155,6 @@ function entrySource(found: EntityEntry): Source {
   };
 }
 
-/** `draw` calls one slot of a module; missing, it is the fallback. */
 function Slot({
   source,
   connection,
@@ -187,7 +177,6 @@ function Slot({
   );
 }
 
-/** Gives the plugin UI inside `useOpenPage` for `connection`'s pages. */
 function ForConnection({
   connection,
   children,

@@ -41,7 +41,6 @@ const EMPTY: Omit<AgentEvent, "run" | "event"> = {
   text: null,
 };
 
-/** The hub sends an event of run r1; `id` marks its request (a `confirm`). */
 const agent = (
   event: AgentEvent["event"],
   extra: Partial<AgentEvent>,
@@ -95,13 +94,11 @@ const CONVERSATION: ConversationOut = {
   runs: 2,
 };
 
-/** The hub answers the channel's opening with this status. */
 function status(body: AgentStatus) {
   expect(sent[0]).toEqual({ type: "channel", channel: "agent.chat" });
   act(() => useAgent.getState().handle(body));
 }
 
-/** Ask through the input, as a person would; returns the request's id. */
 function ask(text: string): string {
   fireEvent.change(screen.getByLabelText("Ask Shelter…"), {
     target: { value: text },

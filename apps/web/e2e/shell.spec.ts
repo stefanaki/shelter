@@ -1,5 +1,3 @@
-// The frame on phones and desktops: Home, a plugin page, pairing, a guest's view, the
-// browser's bars and the command palette.
 import { expect, test } from "@playwright/test";
 import { checkScreen } from "./checks";
 import { openShell } from "./hub";

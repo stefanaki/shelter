@@ -1,7 +1,3 @@
-// The mini-player (docs/ui.md §8.1): shown while any player the client sees is playing or
-// paused: art, title, where it plays, play/pause, and a switcher when several play. On the
-// phone it is a dock above the tab bar that opens the player's detail; from `md` it is a pill
-// in the header that opens the same detail in a popover under it.
 import {
   isActive,
   isPlayer,
@@ -49,7 +45,6 @@ type Form = "dock" | "pill";
 // `accent` is the pill's own `secondary`, so hover there would not show.
 const PILL_HOVER = "hover:bg-input/50 data-[state=open]:bg-input/50";
 
-/** The players that are playing or paused, in the hub's order. */
 function usePlaying(): string[] {
   return useHub(
     useShallow((s) =>
@@ -129,7 +124,11 @@ function Pill(props: LineProps) {
         {/* Radix sizes the viewport to its content, so the cap goes on the viewport. */}
         <ScrollRegion className="*:data-radix-scroll-area-viewport:max-h-[min(40rem,calc(var(--radix-popover-content-available-height)-1rem))]">
           <div className="p-4">
-            <EntityDetail entity={props.player} close={() => setOpen(false)} />
+            <EntityDetail
+              entity={props.player}
+              at={null}
+              close={() => setOpen(false)}
+            />
           </div>
         </ScrollRegion>
       </PopoverContent>
@@ -146,7 +145,6 @@ interface InfoProps {
   onClick?(): void;
 }
 
-/** The art, the title and where it plays, as the one button that opens the detail. */
 function Info({
   form,
   label,

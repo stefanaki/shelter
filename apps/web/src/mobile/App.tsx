@@ -1,5 +1,3 @@
-// The shell on phones and desktops: pairing, the splash, then the frame around the view the
-// route names.
 import {
   ListCache,
   ListCacheContext,
@@ -36,7 +34,7 @@ import { CatalogDnd } from "../dashboard/drag";
 import { Dashboard, DashboardActions } from "../dashboard/Dashboard";
 import { OffersProvider, useOffers } from "../dashboard/offers";
 import { useDashboard } from "../dashboard/store";
-import { DetailDialog, useDetail } from "../host/Detail";
+import { DetailDialog, DetailRoutes, useDetail } from "../host/Detail";
 import { Splash } from "../host/Connection";
 import { PairingScreen } from "../host/PairingScreen";
 import { useScrollMemory } from "../host/scrollMemory";
@@ -74,7 +72,7 @@ export function MobileApp() {
   );
 }
 
-/** What the shell keeps while it runs (docs/ui.md §8.1): the history entries' marks, the
+/** What the shell keeps while it runs: the history entries' marks, the
  * main column's scroll position per entry, and each page's list cache. */
 interface Memory {
   marks: HistoryMarks;
@@ -91,12 +89,14 @@ export function Shell({ route }: { route: Route }) {
   useEffect(() => memory.marks.start(), [memory]);
   return (
     <OpenConnectionPageContext.Provider value={openPage}>
-      <ForMedia>
-        <OffersProvider>
-          <ShellFrame route={route} memory={memory} />
-        </OffersProvider>
-        <WebPlayer />
-      </ForMedia>
+      <DetailRoutes>
+        <ForMedia>
+          <OffersProvider>
+            <ShellFrame route={route} memory={memory} />
+          </OffersProvider>
+          <WebPlayer />
+        </ForMedia>
+      </DetailRoutes>
     </OpenConnectionPageContext.Provider>
   );
 }
@@ -168,7 +168,6 @@ function ShellFrame({ route, memory }: { route: Route; memory: Memory }) {
   );
 }
 
-/** Leaving Home ends edit mode, so the layout is stored and does not wait for Done. */
 function useDoneOffHome(home: boolean): void {
   const { offers } = useOffers();
   useEffect(() => {
@@ -177,7 +176,6 @@ function useDoneOffHome(home: boolean): void {
   }, [home, offers]);
 }
 
-/** A detail stays over its own view only: Back, or any other way off it, closes it. */
 function useCloseDetailOnRoute(route: Route): void {
   const at = href(route);
   useEffect(() => useDetail.getState().close(), [at]);
@@ -239,7 +237,6 @@ function View({ route, memory }: { route: Route; memory: Memory }): ReactNode {
   }
 }
 
-/** Owners only: the hub tells a guest nothing on its channel. */
 function SystemView() {
   const owner = useHub((s) => s.client?.role === "owner");
   return owner ? <System /> : <NotFound />;

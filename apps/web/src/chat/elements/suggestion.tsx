@@ -1,11 +1,9 @@
-// AI Elements' Suggestion (docs/ui.md §9), adapted: the starters wrap in place of a
-// horizontal ScrollArea, since nothing in the chat scrolls sideways (docs/ui.md §5).
 import { cn } from "@shelter/sdk/lib/utils";
 import { Button } from "@shelter/sdk/ui/button";
 import type { ComponentProps } from "react";
 import { useCallback } from "react";
 
-export type SuggestionsProps = ComponentProps<"div">;
+type SuggestionsProps = ComponentProps<"div">;
 
 export const Suggestions = ({ className, ...props }: SuggestionsProps) => (
   <div
@@ -14,7 +12,7 @@ export const Suggestions = ({ className, ...props }: SuggestionsProps) => (
   />
 );
 
-export type SuggestionProps = Omit<ComponentProps<typeof Button>, "onClick"> & {
+type SuggestionProps = Omit<ComponentProps<typeof Button>, "onClick"> & {
   suggestion: string;
   onClick?: (suggestion: string) => void;
 };

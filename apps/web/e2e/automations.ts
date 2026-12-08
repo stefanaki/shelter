@@ -1,5 +1,3 @@
-// The automation plugin's fixtures (the hub's `automations` option): a scene and an automation
-// with triggers, their definitions, a run, and the one action a step may use.
 import type { JsonValue } from "../../../packages/ui/src/wire.gen";
 import type {
   FormNode,
@@ -116,7 +114,6 @@ function slot(name: string, node: FormNode): Slot {
   };
 }
 
-/** A step's action, with its targets and the form the hub compiles from its arguments. */
 const SET_LIGHT: StepOperation = {
   id: "fixture.light.set",
   description: "Change a light: on or off, and its brightness.",
@@ -153,7 +150,6 @@ const SET_LIGHT: StepOperation = {
   },
 };
 
-/** The result of an automation operation on `target`, or undefined for one it does not answer. */
 export function answerAutomation(
   target: string,
   op: string,

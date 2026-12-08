@@ -1,6 +1,3 @@
-// The conversation with the assistant: what was asked, what it did, what it said. It runs on
-// the `chat` channel of the running agent connection (architecture §7.1): requests go out, the
-// run's events and the client's status come back, and a confirmation is the hub's request.
 import { create } from "zustand";
 import {
   plainText,
@@ -22,55 +19,40 @@ const AGENT_PLUGIN = "agent";
 const CHAT = "chat";
 const READ_ALOUD_KEY = "shelter.readAloud";
 
-export interface AgentInfo {
+interface AgentInfo {
   available: boolean;
-  /** Why this client may not ask, while it may not. */
   reason: Reason | null;
-  /** For owners. */
   model: string | null;
 }
 
 const NO_AGENT: AgentInfo = { available: false, reason: null, model: null };
 
-export interface AgentState {
-  /** The running agent connection whose channel the store uses; null when none runs. */
+interface AgentState {
   connection: string | null;
-  /** null until the hub said whether this client may use the assistant. */
   info: AgentInfo | null;
-  /** The conversation the next request continues. */
   session: string | null;
   turns: ChatTurn[];
   busy: boolean;
-  /** Read every reply aloud, not only answers to spoken requests (this device). */
   readAloud: boolean;
   setReadAloud(on: boolean): void;
-  /** Open the channel, now and on every socket after this one. */
   open(): void;
-  /** False when it couldn't be sent (offline, no agent, or a request is still running). */
   send(text: string, spoken?: boolean): boolean;
   decide(approve: boolean): void;
   cancel(): void;
-  /** False when it couldn't be sent. */
   newChat(): boolean;
-  /** Every message the hub sends on the channel; `id` marks the hub's request. */
   handle(message: AgentMessage, id?: number | null): void;
-  /** The connections the hub lists: the store uses the first running agent connection. */
   setConnections(connections: ConnectionOut[]): void;
-  /** A new socket said hello: it has no channels open. */
   connected(): void;
   disconnected(): void;
 }
 
 interface Deps {
-  /** Send a message on the socket; false when not connected. */
   send(message: ChannelMessage): boolean;
   locale(): Locale;
-  /** Read a reply aloud (requests that were spoken, or all of them with read-aloud on). */
   speak?(text: string, locale: Locale): void;
   stopSpeaking?(): void;
 }
 
-/** The agent connection the chat talks to: the first one running. */
 export function agentConnection(connections: ConnectionOut[]): string | null {
   return (
     connections.find((c) => c.plugin === AGENT_PLUGIN && c.status === "running")
@@ -82,7 +64,6 @@ export function agentChannel(connection: string | null): string | null {
   return connection === null ? null : `${connection}.${CHAT}`;
 }
 
-/** Why the assistant is off for this client: the hub's reason, in words for a guest. */
 export function offText(info: AgentInfo, t: Translate): string {
   if (info.reason?.code === "permission_denied") return t("chat.off.guests");
   if (!info.reason) return t("chat.off.disabled");

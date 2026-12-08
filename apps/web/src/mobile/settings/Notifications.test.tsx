@@ -35,7 +35,6 @@ function answer(op: string): unknown {
   return null;
 }
 
-/** A browser that can take push: a secure context, a service worker and permission. */
 function securePush() {
   const subscription = {
     endpoint: SUBSCRIPTION.endpoint,

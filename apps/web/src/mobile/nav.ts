@@ -1,6 +1,3 @@
-// What the frame's navigation lists (docs/ui.md §8.1): Home, Chat (owner, while an agent
-// connection runs), the pages this client sees, Settings (owner, with the pending pairings).
-// The system map (owner) is no rail item: the palette and the settings header lead to it.
 import type { IconType } from "@shelter/sdk";
 import {
   ChatCircleIcon,
@@ -18,14 +15,12 @@ export interface NavItem {
   id: string;
   label: string;
   href: string;
-  /** An icon, or a page's icon name (`PageIcon`). */
   icon: IconType | string | null;
   active: boolean;
   badge?: number;
 }
 
 export interface Nav {
-  /** Home and Chat: the tab bar's first tabs and the rail's top. */
   main: NavItem[];
   pages: NavItem[];
   settings: NavItem | null;

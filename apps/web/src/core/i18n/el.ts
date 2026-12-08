@@ -244,8 +244,5 @@ export const el: Record<MessageKey, string> = {
   "system.live": "Ενεργές: {live}",
   "system.plugins": "Πρόσθετα",
   "system.status": "Κατάσταση",
-  "system.zoomIn": "Μεγέθυνση",
-  "system.zoomOut": "Σμίκρυνση",
-  "system.fit": "Προσαρμογή στην οθόνη",
   "system.close": "Κλείσιμο",
 };

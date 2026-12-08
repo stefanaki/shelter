@@ -1,11 +1,6 @@
-// Topics watched on connections' channels (architecture §4.5). Views of one topic share one
-// watch. The hub forgets watches with the socket, and a connection's with each of its runs,
-// so they are sent again on each hello and whenever a connection says it runs; a repeated
-// watch counts once. While the page is hidden nobody sees the frames, so the hub is told to
-// stop.
 import type { ChannelMessage } from "@shelter/sdk";
 
-export type TopicListener = (msg: ChannelMessage) => void;
+type TopicListener = (msg: ChannelMessage) => void;
 
 interface Watch {
   channel: string;
@@ -39,7 +34,6 @@ export class TopicWatches {
     };
   }
 
-  /** A channel message from the hub: to the listeners of its topic, if it has one. */
   deliver(msg: ChannelMessage): void {
     const topic = msg.topic;
     if (typeof topic !== "string") return;
@@ -48,13 +42,11 @@ export class TopicWatches {
       listener(msg);
   }
 
-  /** The hub said hello on a new socket: it knows no watches. */
   connected(): void {
     if (!this.hidden)
       for (const w of this.watches.values()) this.tell(w, "watch");
   }
 
-  /** A connection runs, perhaps anew: its channels (`<connection>.<name>`) know no watches. */
   running(connection: string): void {
     if (this.hidden) return;
     for (const w of this.watches.values())

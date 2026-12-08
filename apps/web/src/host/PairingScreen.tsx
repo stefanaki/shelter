@@ -1,4 +1,3 @@
-// Shown by a device that isn't paired yet: a code and a QR code an owner scans to approve.
 import { useEffect, useState } from "react";
 import type { PairStartOut } from "@shelter/sdk";
 import { useHub } from "../core/hub";

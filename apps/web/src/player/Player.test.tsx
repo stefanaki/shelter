@@ -16,7 +16,7 @@ import {
 } from "vitest";
 import { screenClient, useConnectionForTests, useHub } from "../core/hub";
 import { connection, synced, thing } from "../core/testing";
-import { useDetail } from "../host/Detail";
+import { shownDetail, useDetail } from "../host/Detail";
 import { WebPlayer } from "./Player";
 import { HELLO, LIVE, MEDIA, request, SCREEN_CHANNEL, STREAM } from "./testing";
 
@@ -275,7 +275,7 @@ test("opening the player closes a detail, which would sit over it", () => {
 
   act(() => screenClient.hubMessage(request(1, "play", { stream: STREAM })));
 
-  expect(useDetail.getState().entity).toBeNull();
+  expect(shownDetail(useDetail.getState())).toBeNull();
 });
 
 test("keys in the Play on… popover are the popover's: Esc closes it, not the player", async () => {

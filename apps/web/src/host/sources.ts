@@ -1,6 +1,3 @@
-// The dev server's plugin UIs: each plugin's ui/src/index.tsx, imported from source so
-// editing it hot-reloads in the shell. A plugin's UI is in plugins/<plugin>/ui. Production
-// builds never include this (main.tsx imports it only under import.meta.env.DEV).
 import type { PluginUi } from "@shelter/sdk";
 import { setLocalUis } from "./loader";
 

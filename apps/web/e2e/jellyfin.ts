@@ -1,6 +1,3 @@
-// The Jellyfin library (the hub's `jellyfin` option): its connection, two screens to play on,
-// answers to its home, details, browsing and search, and the film its streams serve. Its art
-// comes from the media route, drawn by `gallery.ts`'s `artwork`.
 import { join } from "node:path";
 import type {
   ConnectionOut,
@@ -235,7 +232,6 @@ function browse(args: Json): Json {
   };
 }
 
-/** What a search finds by title, of the kinds it asks for. */
 function search(args: Json): Json {
   const kinds = (args.kinds as string[] | undefined) ?? [
     "movie",
@@ -259,7 +255,6 @@ function search(args: Json): Json {
 
 export const JELLYFIN_CONNECTIONS: ConnectionOut[] = [JELLYFIN_CONNECTION];
 
-/** A screen of the media connection, which the hub adds with the `jellyfin` option. */
 const screen = (id: string, name: string): Fixture =>
   fixture(id, name, ["media.screen", "media.player"], {
     state: "idle",
@@ -290,7 +285,6 @@ const ANSWERS: Record<string, (args: Json) => JsonValue> = {
   "jellyfin.library.set_played": () => null,
 };
 
-/** The library's answer to `op`, and a screen's to `media.player.play`; undefined: neither's. */
 export function answerJellyfin(
   target: string,
   op: string,
@@ -302,10 +296,8 @@ export function answerJellyfin(
   return undefined;
 }
 
-/** The film the library resumes first; the hub's `webPlayer: "film"` plays it here. */
 export const FILM_ITEM: Json = FILMS[0]!;
 export const FILM_ID = String(FILM_ITEM.id);
 
-/** The media connection's stream route for the library, and the film it serves. */
 export const JELLYFIN_STREAM = /\/c\/media\/stream\/jellyfin\.library\/.+$/;
 export const FILM = join(import.meta.dirname, "film.webm");

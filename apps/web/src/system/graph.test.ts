@@ -1,3 +1,4 @@
+import { layoutGraph, type ConnectionOut } from "@shelter/sdk";
 import { expect, test } from "vitest";
 import { connection } from "../core/testing";
 import {
@@ -25,8 +26,25 @@ function entity(
   };
 }
 
+function build(
+  connections: ConnectionOut[],
+  entities: EntityRow[],
+  pluginNames: ReadonlyMap<string, string>,
+  expanded: ReadonlySet<string>,
+): Graph {
+  return buildGraph(
+    connections,
+    entities,
+    pluginNames,
+    expanded,
+    (item) => item.kind,
+  );
+}
+
 const links = (graph: Graph) =>
-  graph.edges.map((edge) => `${edge.source} -> ${edge.target}`);
+  graph.links.map((link) => `${link.source} -> ${link.target}`);
+
+const places = (graph: Graph) => layoutGraph(graph.nodes, graph.links, "LR");
 
 const node = (graph: Graph, id: string) => graph.nodes.find((n) => n.id === id);
 
@@ -40,7 +58,7 @@ test("an entity's kind is the media interface it implements; a TV is a TV before
 });
 
 test("the hub owns its plugins, a plugin its connections, a connection its groups of entities", () => {
-  const graph = buildGraph(
+  const graph = build(
     [connection("tapo_desk", { plugin: "tapo" }), connection("lgtv")],
     [
       entity("lgtv.living", ["lgtv.tv", "media.tv"]),
@@ -74,13 +92,8 @@ test("a group shows its entities once it is expanded", () => {
     entity("spotify.phone", ["media.player"], "offline"),
   ];
   const plugins = new Map<string, string>();
-  const collapsed = buildGraph(
-    [connection("spotify")],
-    players,
-    plugins,
-    new Set(),
-  );
-  const expanded = buildGraph(
+  const collapsed = build([connection("spotify")], players, plugins, new Set());
+  const expanded = build(
     [connection("spotify")],
     players,
     plugins,
@@ -96,7 +109,7 @@ test("a group shows its entities once it is expanded", () => {
 });
 
 test("tones follow a connection's status and health; a plugin takes its worst connection's", () => {
-  const graph = buildGraph(
+  const graph = build(
     [
       connection("a", { plugin: "p" }),
       connection("b", {
@@ -124,13 +137,13 @@ test("tones follow a connection's status and health; a plugin takes its worst co
 });
 
 test("the lanes run left to right: hub, plugins, connections, groups, entities", () => {
-  const graph = buildGraph(
+  const graph = build(
     [connection("jellyfin")],
     [entity("jellyfin.films", ["media.library"])],
     new Map(),
     new Set(["group:jellyfin/library"]),
   );
-  const x = (id: string) => node(graph, id)?.position.x ?? NaN;
+  const x = (id: string) => places(graph).get(id)?.x ?? NaN;
 
   const lanes = [
     HUB_ID,
@@ -147,14 +160,15 @@ test("no two cards overlap, however many entities a group opens", () => {
   const lights = Array.from({ length: 30 }, (_, i) =>
     entity(`tapo.light_${i}`, ["tapo.light"]),
   );
-  const graph = buildGraph(
+  const graph = build(
     ["a", "b", "c", "d", "e", "f", "g"].map((id) => connection(id)),
     [...lights.map((l) => ({ ...l, connection: "a" }))],
     new Map(),
     new Set(["group:a/other"]),
   );
 
-  const boxes = graph.nodes.map((n) => n.position);
+  const laidOut = places(graph);
+  const boxes = graph.nodes.map((n) => laidOut.get(n.id)!);
   for (let i = 0; i < boxes.length; i++)
     for (let j = i + 1; j < boxes.length; j++) {
       const a = boxes[i]!;

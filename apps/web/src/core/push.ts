@@ -1,12 +1,9 @@
-// Web Push on this device: the service worker (/sw.js) and the subscription a `notify`
-// connection sends to, through that connection's operations. Needs a secure origin: the
-// tailnet https address, not LAN http.
 import { operations, type ConnectionOut } from "@shelter/sdk";
 import type { NotifyOperations, PushSent } from "./notify.gen";
 
 const notify = operations<NotifyOperations>();
 
-export type PushSupport = "ok" | "insecure" | "unsupported";
+type PushSupport = "ok" | "insecure" | "unsupported";
 
 export function pushSupport(): PushSupport {
   if (!window.isSecureContext) return "insecure";
@@ -20,7 +17,6 @@ export function pushSupport(): PushSupport {
   return "ok";
 }
 
-/** The notify connection that sends this device's notifications: the first one running. */
 export function notifyConnection(connections: ConnectionOut[]): string | null {
   return (
     connections.find((c) => c.plugin === "notify" && c.status === "running")
@@ -28,7 +24,6 @@ export function notifyConnection(connections: ConnectionOut[]): string | null {
   );
 }
 
-/** The hub's public key (base64url) as the bytes `subscribe` wants. */
 export function keyBytes(base64url: string): Uint8Array<ArrayBuffer> {
   const b64 =
     base64url.replace(/-/g, "+").replace(/_/g, "/") +
@@ -42,7 +37,6 @@ async function registration(): Promise<ServiceWorkerRegistration> {
   return navigator.serviceWorker.ready;
 }
 
-/** This device's subscription, if it has one the connection also knows about. */
 export async function pushEnabled(connection: string): Promise<boolean> {
   if (pushSupport() !== "ok" || Notification.permission !== "granted")
     return false;
@@ -53,7 +47,6 @@ export async function pushEnabled(connection: string): Promise<boolean> {
   return info.subscribed > 0;
 }
 
-/** Ask for permission, subscribe with the hub's key, and tell the connection. */
 export async function enablePush(connection: string): Promise<"ok" | "denied"> {
   if ((await Notification.requestPermission()) !== "granted") return "denied";
   const { public_key } = await notify.query(connection, "notify.key", {});
@@ -91,7 +84,6 @@ export async function disablePush(connection: string): Promise<void> {
   await sub.unsubscribe();
 }
 
-/** A test notification to this client's devices, with the text it shows. */
 export function testPush(
   connection: string,
   message: string,

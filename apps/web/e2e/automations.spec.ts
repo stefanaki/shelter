@@ -1,4 +1,3 @@
-// The Automations page, an automation's editor, a step's dialog and a new scene.
 import { expect, test } from "@playwright/test";
 import { checkScreen } from "./checks";
 import { openShell } from "./hub";

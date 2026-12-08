@@ -1,9 +1,3 @@
-// AI Elements' Conversation (docs/ui.md §9), adapted: the content scrolls in a ScrollArea
-// (docs/ui.md §5), whose viewport use-stick-to-bottom drives in place of its own scroll div.
-// The download button goes: the chat has no `ai` messages to export. The empty state has no
-// English defaults, since the shell translates every string, and its children follow the
-// title in place of it, so the chat can add its starters and a way back. The scroll button
-// names itself through a tooltip (docs/ui.md U11).
 import { cn } from "@shelter/sdk/lib/utils";
 import { Button } from "@shelter/sdk/ui/button";
 import { ScrollArea } from "@shelter/sdk/ui/scroll-area";
@@ -18,7 +12,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { useCallback } from "react";
 import { StickToBottom, useStickToBottomContext } from "use-stick-to-bottom";
 
-export type ConversationProps = ComponentProps<typeof StickToBottom>;
+type ConversationProps = ComponentProps<typeof StickToBottom>;
 
 export const Conversation = ({ className, ...props }: ConversationProps) => (
   <StickToBottom
@@ -30,10 +24,10 @@ export const Conversation = ({ className, ...props }: ConversationProps) => (
   />
 );
 
-// Radix wraps the content in `display: table`, which lets long text widen it (docs/ui.md §5).
+// Radix wraps the content in `display: table`, which lets long text widen it.
 const BLOCK = "[&>[data-radix-scroll-area-viewport]>div]:block!";
 
-export type ConversationContentProps = ComponentProps<"div">;
+type ConversationContentProps = ComponentProps<"div">;
 
 export const ConversationContent = ({
   className,
@@ -59,10 +53,7 @@ export const ConversationContent = ({
   );
 };
 
-export type ConversationEmptyStateProps = Omit<
-  ComponentProps<"div">,
-  "title"
-> & {
+type ConversationEmptyStateProps = Omit<ComponentProps<"div">, "title"> & {
   title: string;
   description?: string;
   icon?: ReactNode;
@@ -94,7 +85,7 @@ export const ConversationEmptyState = ({
   </div>
 );
 
-export type ConversationScrollButtonProps = ComponentProps<typeof Button> & {
+type ConversationScrollButtonProps = ComponentProps<typeof Button> & {
   label: string;
 };
 

@@ -1,7 +1,3 @@
-// The card frame (docs/ui.md §8.3, U6): the shell's header around the plugin's body, with
-// the entry's icon, the entity's name, its status when not running, and the expand button
-// that opens the detail (the shell's one DetailDialog). Offline entities dim the body and
-// disable its controls. The entry's tone (U19) colours the frame; the theme decides how.
 import type { CSSProperties } from "react";
 import {
   IconButton,
@@ -44,14 +40,21 @@ const STATUS_LABEL: Record<Exclude<CardStatus, "running">, MessageKey> = {
   offline: "status.offline",
 };
 
-/** The tone's data as the custom properties the theme's `[data-tone]` rules read (U4). */
+/** The tone's data as the custom properties the theme's `[data-tone]` rules read. A
+ * signal's colour is the theme's own, so it carries only its level. */
 function toneStyle(tone: Tone): CSSProperties {
+  const level = String(tone.level ?? 1);
+  if ("signal" in tone) return { "--tone-level": level } as CSSProperties;
   return {
     "--tone": tone.rgb.map(Math.round).join(" "),
     "--tone-on-dark": toneInk(tone.rgb, "dark").join(" "),
     "--tone-on-light": toneInk(tone.rgb, "light").join(" "),
-    "--tone-level": String(tone.level ?? 1),
+    "--tone-level": level,
   } as CSSProperties;
+}
+
+function toneData(tone: Tone): string {
+  return "signal" in tone ? tone.signal : "";
 }
 
 /** Running when live on a healthy connection; degraded when restored or its connection has
@@ -72,7 +75,6 @@ export function CardFrame({
   entity: Entity;
   size: CardSize;
   editing?: boolean;
-  /** While editing, the whole card is a drag handle, not only its header. */
   dragAnywhere?: boolean;
   onRemove?(): void;
 }) {
@@ -98,7 +100,7 @@ export function CardFrame({
       )}
       data-card={entity.id}
       data-status={status}
-      data-tone={tone ? "" : undefined}
+      data-tone={tone ? toneData(tone) : undefined}
       style={tone ? toneStyle(tone) : undefined}
     >
       {/* Under the content and over the card's surface, inside its isolated stack. */}
@@ -177,7 +179,6 @@ export function CardFrame({
   );
 }
 
-/** Where a missing entity's card was, shown while editing so the person can remove it. */
 export function MissingCard({
   entity,
   onRemove,

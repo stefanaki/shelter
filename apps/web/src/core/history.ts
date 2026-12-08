@@ -1,27 +1,16 @@
-// Marks on the browser's history entries (docs/ui.md §8.1). Each entry names the plugin page
-// it shows and how deep in that page it is, and has a key for the main column's scroll
-// position. The marks live in `history.state`, so a reload keeps them: Back in a page goes
-// back through history while the entry before is the same page, else to the place's parent
-// in place of this entry (a link from outside, a new tab).
 import { parseRoute } from "./router";
 
 export interface Mark {
   key: string;
-  /** The plugin page the entry shows; null for any other view. */
   page: string | null;
-  /** How many entries of the same page come right before this one. */
   depth: number;
 }
 
 export interface HistoryMarks {
-  /** The current entry's mark. */
   current(): Mark;
   subscribe(listener: () => void): () => void;
-  /** Mark the current entry and each new one, until the returned function is called. */
   start(): () => void;
-  /** Back within the page, else `fallback` (a hash) in place of this entry. */
   back(fallback: string): void;
-  /** `hash` in place of this entry, at its depth and scroll position. */
   replace(hash: string): void;
 }
 
@@ -88,7 +77,6 @@ export function historyMarks(win: Window = window): HistoryMarks {
     become(next);
   };
 
-  /** `hash` in place of this entry, under `next`. */
   const put = (hash: string, next: Mark) => {
     const oldURL = win.location.href;
     write(next, hash);

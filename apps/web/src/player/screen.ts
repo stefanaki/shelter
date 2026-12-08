@@ -1,10 +1,3 @@
-// This client as a media player (architecture §7.2): the media connection sends requests on
-// its `screen` channel, the player (Player.tsx) plays each stream, and this client answers
-// each request and reports where playback is. Its hello's `kind: "web"` makes the media
-// connection give this client a player of its own.
-//
-// The request logic lives here, away from React, so it can be tested with a fake video;
-// Player.tsx owns the <video> and calls `attach`, `started`, `failed`, `ended`.
 import {
   setAudio,
   setSubtitle,
@@ -21,10 +14,8 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 
 const MEDIA_PLUGIN = "media";
 const SCREEN = "screen";
-/** Under the media connection's own 45 s, so the person sees why and the hub gets our answer. */
 export const PLAY_TIMEOUT_MS = 40_000;
 
-/** The media connection whose routes and screen this client uses: the first one running. */
 export function mediaConnection(
   connections: readonly ConnectionOut[],
 ): string | null {
@@ -40,14 +31,11 @@ function screenChannel(connection: string): string {
 
 type Request = ScreenRequest & { id: number };
 
-/** What this client sends on the screen channel; a reply names its request as `reply`. */
 export type ScreenOut = ChannelMessage &
   (ScreenHello | ScreenReport | ScreenReply);
 
 export interface Playing {
-  /** Changes for every play request, so the player mounts a fresh <video>. */
   key: number;
-  /** The play request to answer once the video starts. */
   playId: number | null;
   stream: PlayerStream;
   audio: string | null;
@@ -55,12 +43,10 @@ export interface Playing {
 }
 
 export interface ScreenState {
-  /** The media player entity this client is, once the media connection made it one. */
   player: string | null;
   playing: Playing | null;
 }
 
-/** The parts of HTMLVideoElement we use (tests pass a fake). */
 export interface VideoLike extends TrackedVideo {
   currentTime: number;
   duration: number;
@@ -86,7 +72,6 @@ export class ScreenClient {
 
   constructor(private readonly send: (message: ScreenOut) => void) {}
 
-  /** Every message from the hub: its `hello` starts a new socket, which has no channel open. */
   hubMessage(message: HubMessage): void {
     if (message.type === "hello") {
       this.online = true;
@@ -256,12 +241,10 @@ export class ScreenClient {
     this.report();
   }
 
-  /** The video can't play: the play request (if still open) fails, then the screen idles. */
   failed(error: string): void {
     this.finish(error);
   }
 
-  /** It ended, or the person closed the player. */
   ended(): void {
     this.finish();
   }

@@ -1,4 +1,3 @@
-// The system map: the hub, its plugins and connections, and their entities by kind.
 import { expect, test } from "@playwright/test";
 import { checkScreen } from "./checks";
 import { openShell } from "./hub";

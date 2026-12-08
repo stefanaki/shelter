@@ -1,7 +1,5 @@
-// The connection's state and the splash. Notices are Sonner toasts (mobile/Toasts.tsx).
 import { useHub } from "../core/hub";
 
-/** One line while the hub is not reachable. */
 export function ConnectionBanner() {
   const status = useHub((s) => s.status);
   const everOnline = useHub((s) => s.everOnline);
@@ -19,7 +17,6 @@ export function ConnectionBanner() {
   );
 }
 
-/** The app's name while it first connects. */
 export function Splash() {
   const t = useHub((s) => s.t);
   return (

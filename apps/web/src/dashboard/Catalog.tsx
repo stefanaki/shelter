@@ -1,6 +1,3 @@
-// The catalog (docs/ui.md §8.2): every entity the dashboard may show, by plugin, with a
-// search field. Placed ones are marked, new ones too. With a mouse or pen an entry is dragged
-// onto the grid; its add button puts it at the first free spot and is the way in on touch.
 import { IconButton, ScrollRegion, type IconType } from "@shelter/sdk";
 import { cn } from "@shelter/sdk/lib/utils";
 import { Badge } from "@shelter/sdk/ui/badge";
@@ -170,7 +167,6 @@ function CatalogEntry({
   );
 }
 
-/** The catalog beside the main column, from `md`, while editing. */
 export function CatalogPanel() {
   const t = useHub((s) => s.t);
   return (
@@ -187,7 +183,6 @@ export function CatalogPanel() {
   );
 }
 
-/** The catalog on the phone: a Sheet the header's add button opens. */
 export function CatalogSheet() {
   const t = useHub((s) => s.t);
   const { catalogOpen, setCatalogOpen } = useDashboard();

@@ -1,5 +1,3 @@
-// The dashboard on phones and desktops: edit mode, adding, moving and resizing cards, and
-// where the wheel scrolls.
 import { expect, test, type Page } from "@playwright/test";
 import { checkScreen } from "./checks";
 import { openShell } from "./hub";
@@ -13,14 +11,12 @@ async function box(page: Page, entity: string) {
   return b;
 }
 
-/** A card's place within the grid, whatever the scroll. */
 async function place(page: Page, entity: string) {
   const grid = (await page.locator("[data-breakpoint]").boundingBox())!;
   const b = await box(page, entity);
   return { x: b.x - grid.x, y: b.y - grid.y, w: b.width, h: b.height };
 }
 
-/** Drag from the centre of `from` by (dx, dy), in small steps as a finger would. */
 async function drag(
   page: Page,
   from: { x: number; y: number },

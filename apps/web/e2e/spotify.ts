@@ -1,5 +1,3 @@
-// The Spotify connection's entities and its answers on the Spotify page's screens: the
-// library, the players it plays on, its queries' results, and one picture for every cover.
 import type { JsonValue } from "../../../packages/ui/src/wire.gen";
 import { fixture, type Fixture } from "./fixture";
 
@@ -74,7 +72,6 @@ const RECENT = KIND_OF_BLUE.slice(0, 3).map((t, i) => ({
   saved: null,
 }));
 
-/** The library, the desk speakers playing So What and an idle phone, all for guests. */
 export const SPOTIFY_FIXTURES: Fixture[] = [
   fixture(LIB, "Spotify", ["spotify.library", "media.library"], {
     server: "Giorgos",
@@ -208,7 +205,6 @@ function browse(args: Json): Json {
   };
 }
 
-/** Every kind at once, or one kind with its total. */
 function search(args: Json): Json {
   const every = [
     MILES,
@@ -227,14 +223,12 @@ function search(args: Json): Json {
   };
 }
 
-/** What plays next; the player's detail asks for it with or without the page. */
 const QUEUE: Json = {
   source: LIB,
   title: "Queue",
   items: KIND_OF_BLUE.slice(1),
 };
 
-/** The library's queries and a player's queue; undefined for any other call. */
 export function answerSpotify(
   target: string,
   op: string,
@@ -251,7 +245,6 @@ export function answerSpotify(
   return undefined;
 }
 
-/** Requests for the library's covers through the media connection's route. */
 export const SPOTIFY_ART = /\/c\/media\/image\/spotify\.library\/.+$/;
 
 export const COVER = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">

@@ -1,4 +1,3 @@
-// The role a device is paired with: the approve screen and Settings → Pairing ask for it.
 import type { Role } from "@shelter/sdk";
 import { Label } from "@shelter/sdk/ui/label";
 import { RadioGroup, RadioGroupItem } from "@shelter/sdk/ui/radio-group";
@@ -10,7 +9,6 @@ function isRole(value: string): value is Role {
   return (ROLES as readonly string[]).includes(value);
 }
 
-/** Owner or guest, guest first: the safer choice. */
 export function RoleChoice({
   value,
   onChange,

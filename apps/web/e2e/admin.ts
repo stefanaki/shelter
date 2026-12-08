@@ -1,6 +1,3 @@
-// The fake hub's own operations and setup actions for the settings spec, answered as the
-// hub does (architecture §5.3): paired clients, the connections an owner manages with their
-// plugins and forms, suggestions, pending pairings, and a setup action.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type {
@@ -32,7 +29,6 @@ type Forms = Record<string, { form: FormSpec; values: Settings[] }>;
 const readJson = (path: string): unknown =>
   JSON.parse(readFileSync(join(import.meta.dirname, "..", path), "utf8"));
 
-/** Each plugin's settings form and stored values, as typegen writes them for the SDK's tests. */
 const CORPUS = readJson(
   "../../packages/ui/src/forms/corpus.gen.json",
 ) as Record<"plugins" | "cases", Forms>;
@@ -64,7 +60,6 @@ function admin(
   };
 }
 
-/** A plugin's fullest stored settings from the corpus, as the hub sends them: its secrets held. */
 function storedSettings(id: string): ConnectionAdminOut["settings"] {
   const { form, values } = FORMS[id]!;
   const fields = form.root.kind === "object" ? form.root.fields : [];
@@ -146,12 +141,10 @@ const HOME: Admin = {
   ],
 };
 
-/** What each setup action returns, by operation. */
 const SETUP_RESULTS: Record<string, OpenUrl | null> = {
   [CONNECT_SPOTIFY.op]: SPOTIFY_LOGIN,
 };
 
-/** The plugins a person adds, by id: each with its name. */
 export const ADDED: Record<string, string> = {
   jellyfin: "Jellyfin",
   k8s: "Kubernetes",
@@ -164,7 +157,6 @@ export const ADDED: Record<string, string> = {
   webcam: "Webcam",
 };
 
-/** A connection of each plugin a person adds, with its fullest stored settings. */
 const FORMS_ADMIN: Admin = {
   connections: Object.entries(ADDED).map(([id, name]) =>
     admin(id, name, { settings: storedSettings(id) }),
@@ -193,8 +185,7 @@ const CASES_ADMIN: Admin = {
   plugins: CASES.map((c) => c.plugin),
 };
 
-/** Which connections the hub has, and who asks. */
-export interface Asking {
+interface Asking {
   role: Role;
   forms?: boolean;
   cases?: boolean;
@@ -210,7 +201,6 @@ const fail = (code: string, message: string): Answer => ({
 });
 const ok = (result: JsonValue): Answer => ({ result });
 
-/** The answer to a hub operation or a setup action; null for any other operation. */
 export function answerAdmin(
   target: string,
   op: string,

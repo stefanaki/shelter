@@ -1,6 +1,3 @@
-// Past conversations with the assistant (docs/ui.md §9): open one, delete one, or start a
-// new chat. The chat's left panel from `md`, a Sheet on the phone. Owners only, as the
-// `agent.*` queries are.
 import { ConfirmDialog, IconButton, intlTag, ScrollRegion } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { NotePencilIcon, TrashIcon } from "@phosphor-icons/react";
@@ -10,7 +7,6 @@ import { agentOperations, conversationMeta } from "../core/conversations";
 import { useAgent, useHub } from "../core/hub";
 import { href, navigate } from "../core/router";
 
-/** The conversations, fetched again when this client's conversation moves on. */
 function useConversations(): [ConversationOut[], (gone: string) => void] {
   const online = useHub((s) => s.status === "online");
   const connection = useAgent((s) => s.connection);
@@ -33,7 +29,6 @@ function useConversations(): [ConversationOut[], (gone: string) => void] {
   return [list, (gone) => setList((all) => all.filter((c) => c.id !== gone))];
 }
 
-/** Start a new chat and show it. */
 export function newChat(): void {
   const hub = useHub.getState();
   if (!useAgent.getState().newChat()) hub.notify(hub.t("error.offline"));
@@ -126,6 +121,7 @@ export function ConversationList({
           onOpenChange={setAsking}
           title={deleting?.title ?? ""}
           description={t("conversation.confirmDelete")}
+          operations={agentOperations}
           target={connection}
           op="agent.delete_conversation"
           args={{ id: deleting?.id ?? "" }}

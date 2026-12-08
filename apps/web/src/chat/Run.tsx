@@ -1,6 +1,3 @@
-// One request and what the agent did with it (docs/ui.md §9): the request, its tool steps
-// collapsed to a line each, a confirmation while one waits, the cards `show` put in the
-// answer, and the answer with its actions.
 import { Markdown, plainText, stepLabel } from "@shelter/sdk";
 import { CopyIcon, SpeakerHighIcon } from "@phosphor-icons/react";
 import { memo } from "react";
@@ -180,7 +177,6 @@ function Actions({ text }: { text: string }) {
   );
 }
 
-/** "tapo.light.set tapo.strip {"on":false}": the call as the hub will make it. */
 function summary({ op, target, args }: Confirm): string {
   const parts = [op];
   if (target !== null) parts.push(target);

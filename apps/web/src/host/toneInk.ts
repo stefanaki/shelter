@@ -1,7 +1,3 @@
-// The tone as it reads on a card (docs/ui.md U19): a toned card's border, icon and controls
-// stand at 3:1, WCAG's least contrast for a control, on the theme's card in each scheme.
-
-/** The theme's `--card` in each scheme; theme.test.ts holds them equal. */
 export const CARDS = { dark: [17, 17, 19], light: [255, 255, 255] } as const;
 
 const CONTRAST = 3;

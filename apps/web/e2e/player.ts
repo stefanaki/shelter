@@ -1,6 +1,3 @@
-// This client as a screen (the hub's `webPlayer` option): its player entity on the media
-// connection, the `media.screen` channel that names it and, with `film`, plays a film here at
-// once, and `media.player.play` of a camera on it, which the channel plays live.
 import type {
   ChannelMessage,
   HubMessage,
@@ -20,7 +17,6 @@ const AUDIO = [
   { id: "2", label: "English AAC" },
 ];
 
-/** A file under the media connection's stream route for the library (`JELLYFIN_STREAM`). */
 const FILM_STREAM: Json = {
   kind: "url",
   url: `/c/media/stream/${LIB}/Videos/f1/stream?static=true`,
@@ -53,13 +49,11 @@ const OWN: Fixture = fixture(
   },
 );
 
-/** Spotify's desk speakers, which the mini-player shows, and this client's player. */
 export function webPlayerFixtures(spotify: boolean): Fixture[] {
   const desk = SPOTIFY_FIXTURES.filter((f) => f.entity.id === "spotify.pc");
   return [...(spotify ? [] : desk), OWN];
 }
 
-/** The media connection's side of its screen channel and of this client's player. */
 export class FakeScreen {
   constructor(
     private readonly send: (message: HubMessage) => void,
@@ -67,7 +61,6 @@ export class FakeScreen {
     private readonly names: (id: string) => string,
   ) {}
 
-  /** The channel's first message is this client's hello as a web client. */
   channel(message: ChannelMessage): void {
     if (message.kind !== "web") return;
     this.send({ type: "channel", channel: SCREEN_CHANNEL, player: OWN_PLAYER });

@@ -1,6 +1,3 @@
-// A plugin whose UI draws `@shelter/media`'s parts on a page: its connection, its players, the
-// media connection whose route serves their art, and its UI module, written against the
-// shell's shared modules as a built plugin UI is.
 import type {
   ConnectionOut,
   PageOut,
@@ -9,7 +6,6 @@ import type {
 import { fixture, type Fixture } from "./fixture";
 
 const GALLERY = "gallery";
-/** The media connection: art goes through its `image/` route. */
 const MEDIA = "media";
 const PAGES: PageOut[] = [
   {
@@ -36,7 +32,6 @@ function connection(id: string, name: string, ui: UiOut | null): ConnectionOut {
   };
 }
 
-/** The media connection, whose routes serve the art of every library. */
 export const MEDIA_CONNECTION = connection(MEDIA, "Media", null);
 
 export const GALLERY_CONNECTION = connection(
@@ -81,10 +76,8 @@ export const GALLERY_FIXTURES: Fixture[] = [
   }),
 ];
 
-/** Requests for every library's art through the media connection's route. */
 export const MEDIA_ART = /\/c\/media\/image\/.+$/;
 
-/** A picture for each art path, its colours from the path. */
 export function artwork(path: string): string {
   let hash = 0;
   for (const c of path) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;

@@ -1,5 +1,3 @@
-// What the shell shows: home (one row per plugin) and the plugins' pages (drawn by their
-// UIs), from what the hub sent.
 import {
   text,
   type ConnectionOut,
@@ -11,7 +9,6 @@ import type { Translate } from "./i18n";
 
 export interface HomeRow {
   plugin: string;
-  /** The name of the plugin's first connection. */
   name: string;
   entities: string[];
 }
@@ -48,9 +45,7 @@ export function homeRows(
   return [...rows.values()];
 }
 
-/** A plugin page as the shell lists it: one of its manifest's pages, for one connection. */
 export interface ShownPage {
-  /** `<connection>.<page>`: the page's id in the shell's routes. */
   id: string;
   connection: string;
   plugin: string;
@@ -87,7 +82,6 @@ export function shownPages(
   );
 }
 
-/** A page's title in `locale`, with its connection's name when it needs one. */
 export function pageTitle(
   shown: ShownPage,
   locale: Locale,

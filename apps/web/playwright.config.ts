@@ -1,5 +1,3 @@
-// Screenshot and layout tests of the built shell against a scripted hub (docs/ui.md §12).
-// `make check` builds first; `make ui-baseline` rewrites the screenshots.
 import { createHash } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
 
@@ -14,7 +12,7 @@ const PORT = Number(
         .readUInt16BE(0) %
         10000),
 );
-const LIGHT_SPECS = /(shell|cards|settings)\.spec/;
+const LIGHT_SPECS = /(shell|cards|settings|zigbee)\.spec/;
 
 export default defineConfig({
   testDir: "e2e",
@@ -47,7 +45,7 @@ export default defineConfig({
         viewport: { width: 1440, height: 900 },
       },
     },
-    // Light where the system is light (docs/ui.md U2): the frame, the cards and the forms.
+    // Light where the system is light: the frame, the cards and the forms.
     {
       name: "phone-light",
       testMatch: LIGHT_SPECS,

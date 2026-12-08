@@ -1,11 +1,9 @@
-// The news plugin's fixtures: two groups of headlines and their images.
 import type { JsonValue } from "../../../packages/ui/src/wire.gen";
 import { artwork } from "./gallery";
 import { fixture, type Fixture } from "./fixture";
 
 type Json = Record<string, JsonValue>;
 
-/** Images come from this host; `broken` ones answer 404, so their rows show none. */
 export const NEWS_IMAGES = /^https:\/\/img\.news\.test\//;
 
 export function newsImage(url: string): {

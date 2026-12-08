@@ -1,7 +1,3 @@
-// The command palette (docs/ui.md §8.1): ⌘K, or the header's search button. It finds pages,
-// entities (opens the detail), scenes (runs them) and "Ask…" (starts a chat, for an owner while
-// an agent connection runs). Guests get the pages, entities and scenes they see. On the phone it
-// fills the screen.
 import {
   IconButton,
   operations,
@@ -54,7 +50,6 @@ interface PaletteState {
 
 const automation = operations<AutomationOperations>();
 
-/** A scene: an automation with no triggers, as the automation plugin tells them apart (D14). */
 function isScene(e: Entity): boolean {
   const value = stateOf<AutomationState>(e);
   return (
@@ -71,7 +66,6 @@ export const usePalette = create<PaletteState>()((set) => ({
 
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 
-/** The header's way in: an icon on the phone, a search field look with the shortcut from `md`. */
 export function PaletteButton() {
   const t = useHub((s) => s.t);
   const setOpen = usePalette((s) => s.setOpen);
@@ -152,7 +146,7 @@ export function CommandPalette({ nav }: { nav: Nav }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
         // Phone: the whole visible area, above the keyboard where the browser resizes the page
-        // for it (docs/ui.md §5). From `md`:
+        // for it. From `md`:
         // a dialog held near the top, so it does not jump as the results filter.
         className="left-0 top-0 flex h-dvh max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:max-w-none max-md:[&>button:last-child]:hidden max-md:data-[state=closed]:animate-none max-md:data-[state=open]:animate-none md:left-[50%] md:top-[12%] md:h-auto md:max-w-xl md:translate-x-[-50%] md:rounded-lg md:border"
       >

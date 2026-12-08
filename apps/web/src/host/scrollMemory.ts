@@ -1,12 +1,8 @@
-// The main column's scroll position per history entry (docs/ui.md §8.1): kept as the person
-// scrolls, and put back once the view has drawn tall enough for it. A new entry starts at the
-// top. The person scrolling first, or a view that never grows that tall, ends the wait.
 import { useLayoutEffect, type RefObject } from "react";
 
 const WAIT_MS = 3000;
 const INPUT = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
-/** `region` is the main column's `ScrollRegion`; `key` names the history entry. */
 export function useScrollMemory(
   region: RefObject<HTMLElement | null>,
   key: string,

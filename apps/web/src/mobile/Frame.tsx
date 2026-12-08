@@ -1,5 +1,3 @@
-// The frame on phones and desktops (docs/ui.md §8.1): the sidebar's icon rail from `md`, the
-// tab bar below it, the header, and the main column as the one scroll region.
 import { Badge } from "@shelter/sdk/ui/badge";
 import {
   Sheet,
@@ -43,17 +41,11 @@ export function Frame({
 }: {
   nav: Nav;
   title: ReactNode;
-  /** IconButtons for the view. */
   actions?: ReactNode;
-  /** In the header's middle, from `md`: the mini-player. */
   center?: ReactNode;
-  /** Beside the main column, from `md`: the dashboard's catalog while editing. */
   aside?: ReactNode;
-  /** Above the tab bar: the mini-player. */
   footer?: ReactNode;
-  /** False for a view that fills the column and scrolls its own parts (the chat). */
   scroll?: boolean;
-  /** The main column's scroll region, whose position the shell keeps per entry. */
   mainRef?: Ref<HTMLDivElement>;
   children: ReactNode;
 }) {
@@ -208,7 +200,6 @@ function Tab({ item }: { item: NavItem }) {
   );
 }
 
-/** The phone's Pages tab: a Sheet listing the pages. */
 function PagesTab({ pages }: { pages: NavItem[] }) {
   const t = useHub((s) => s.t);
   const [open, setOpen] = useState(false);

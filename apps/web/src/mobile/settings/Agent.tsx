@@ -1,4 +1,3 @@
-// The assistant: its model, what it was told to remember, and past conversations.
 import { TrashIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import {
@@ -126,6 +125,7 @@ export function Agent() {
           onOpenChange={setAsking}
           title={deleting?.title ?? ""}
           description={t("conversation.confirmDelete")}
+          operations={agentOperations}
           target={connection}
           op="agent.delete_conversation"
           args={{ id: deleting?.id ?? "" }}

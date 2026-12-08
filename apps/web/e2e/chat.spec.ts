@@ -1,5 +1,3 @@
-// The chat on AI Elements: a long run with a wide table and a code block, a request with a
-// confirmation over the agent connection's channel, and a socket lost mid-run.
 import { expect, test } from "@playwright/test";
 import type { AgentRunOut, Step } from "../src/core/agent.gen";
 import { NOW } from "./admin";

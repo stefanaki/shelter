@@ -1,8 +1,3 @@
-// AI Elements' PromptInput (docs/ui.md §9), adapted to the agent channel, which takes text
-// only: no attachments, referenced sources, provider, menus, selects or tabs. The caller owns
-// the text, since speech fills it too, so the form does not reset itself. The textarea grows
-// by `field-sizing`. Enter sends and Shift+Enter breaks the line. The buttons are icons, so
-// each names itself through a tooltip, Submit's included (docs/ui.md U11).
 import { cn } from "@shelter/sdk/lib/utils";
 import {
   InputGroup,
@@ -34,16 +29,13 @@ import type {
 } from "react";
 import { Children, useCallback, useState } from "react";
 
-export type ChatStatus = "submitted" | "streaming" | "ready" | "error";
+type ChatStatus = "submitted" | "streaming" | "ready" | "error";
 
-export interface PromptInputMessage {
+interface PromptInputMessage {
   text: string;
 }
 
-export type PromptInputProps = Omit<
-  HTMLAttributes<HTMLFormElement>,
-  "onSubmit"
-> & {
+type PromptInputProps = Omit<HTMLAttributes<HTMLFormElement>, "onSubmit"> & {
   onSubmit: (
     message: PromptInputMessage,
     event: FormEvent<HTMLFormElement>,
@@ -77,9 +69,7 @@ export const PromptInput = ({
   );
 };
 
-export type PromptInputTextareaProps = ComponentProps<
-  typeof InputGroupTextarea
->;
+type PromptInputTextareaProps = ComponentProps<typeof InputGroupTextarea>;
 
 export const PromptInputTextarea = ({
   onKeyDown,
@@ -134,7 +124,7 @@ export const PromptInputTextarea = ({
   );
 };
 
-export type PromptInputFooterProps = Omit<
+type PromptInputFooterProps = Omit<
   ComponentProps<typeof InputGroupAddon>,
   "align"
 >;
@@ -150,7 +140,7 @@ export const PromptInputFooter = ({
   />
 );
 
-export type PromptInputToolsProps = HTMLAttributes<HTMLDivElement>;
+type PromptInputToolsProps = HTMLAttributes<HTMLDivElement>;
 
 export const PromptInputTools = ({
   className,
@@ -177,7 +167,7 @@ const withTooltip = (
     button
   );
 
-export type PromptInputButtonProps = ComponentProps<typeof InputGroupButton> & {
+type PromptInputButtonProps = ComponentProps<typeof InputGroupButton> & {
   tooltip?: string;
 };
 
@@ -204,7 +194,7 @@ export const PromptInputButton = ({
   );
 };
 
-export type PromptInputSubmitProps = ComponentProps<typeof InputGroupButton> & {
+type PromptInputSubmitProps = ComponentProps<typeof InputGroupButton> & {
   status?: ChatStatus;
   onStop?: () => void;
   tooltip?: string;

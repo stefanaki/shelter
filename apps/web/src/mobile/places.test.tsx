@@ -16,7 +16,6 @@ import { resetDashboard } from "../dashboard/store";
 import { setLocalUis } from "../host/loader";
 import { Shell } from "./App";
 
-/** A page that shows where it is, opens a pod, sorts in place, and goes Back to the pods. */
 function Places() {
   const route = usePageRoute();
   return (
@@ -65,7 +64,6 @@ function App() {
 
 const at = () => screen.getByTestId("at").textContent;
 
-/** A tab opened at `hash`, with no history of its own. */
 function arrive(hash: string) {
   history.replaceState(null, "", hash);
   return render(<App />);

@@ -1,5 +1,3 @@
-// The chat's input (docs/ui.md §9): type or speak a request, read replies aloud, send or
-// stop.
 import {
   MicrophoneIcon,
   SpeakerHighIcon,

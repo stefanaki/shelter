@@ -1,4 +1,3 @@
-// The mini-player, and the player of this client as a screen.
 import { expect, test } from "@playwright/test";
 import { checkScreen, expectCentred } from "./checks";
 import { openShell } from "./hub";

@@ -1,4 +1,3 @@
-// The store's notices as Sonner toasts, on phones and desktops (docs/ui.md §8.1).
 import { Toaster } from "@shelter/sdk/ui/sonner";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";

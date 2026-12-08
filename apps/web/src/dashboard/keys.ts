@@ -1,6 +1,3 @@
-// Arranging the dashboard from the keyboard (docs/ui.md §8.2): on a focused card in edit
-// mode an arrow key moves it one cell, Shift and an arrow key resize it within its bounds.
-// The other cards make room as for a drag.
 import {
   cloneLayout,
   moveElement,

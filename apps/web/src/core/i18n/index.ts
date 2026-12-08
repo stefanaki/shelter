@@ -1,4 +1,3 @@
-// The shell's message catalogs (en, el) and its translator.
 import {
   isLocale,
   translator as sdkTranslator,
@@ -17,7 +16,6 @@ export type Translate = SdkTranslate<MessageKey>;
 export const translator = (locale: Locale): Translate =>
   sdkTranslator(CATALOGS, locale);
 
-/** The browser's first language we have, for screens shown before the hub says its own. */
 export function browserLocale(
   languages: readonly string[] = navigator.languages,
 ): Locale {

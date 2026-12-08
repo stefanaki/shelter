@@ -1,6 +1,3 @@
-// What the dashboard may show, plugin by plugin in the hub's order (docs/ui.md §8.2): every
-// entity whose entry gives a size, and every entity whose types no loaded UI registers, at the
-// placeholder's sizes (§8.3).
 import type { Entity } from "@shelter/sdk";
 import {
   createContext,
@@ -15,15 +12,12 @@ import { entryFor, usePluginUis, type PluginModule } from "../host/loader";
 import { PLACEHOLDER_SIZES } from "../host/Slot";
 import type { Offer } from "./layout";
 
-export interface Offers {
-  /** False until the first `sync` and until every plugin's UI has loaded or failed. */
+interface Offers {
   ready: boolean;
   offers: Offer[];
-  /** The offers by plugin, for the catalog. */
   groups: HomeRow[];
 }
 
-/** The offers, given each plugin's UI module as far as it has loaded. */
 export function offersFrom(
   rows: HomeRow[],
   entities: Record<string, Entity>,

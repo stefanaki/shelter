@@ -1,5 +1,3 @@
-// The phone against the hub's wire: not paired, pairs over HTTP, then connects and shows the
-// empty home of a hub without connections.
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { startHub } from "../core/hub";

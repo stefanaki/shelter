@@ -1,5 +1,6 @@
 import { LampIcon } from "@phosphor-icons/react";
-import { useOpenPage, type PluginUi } from "@shelter/sdk";
+import { DetailLink, Place, useOpenPage, type PluginUi } from "@shelter/sdk";
+import { fakeScreen } from "@shelter/sdk/testing";
 import {
   act,
   fireEvent,
@@ -20,7 +21,7 @@ import {
   type Thing,
 } from "../core/testing";
 import { resetDashboard } from "../dashboard/store";
-import { useDetail } from "../host/Detail";
+import { shownDetail, useDetail } from "../host/Detail";
 import { setLocalUis } from "../host/loader";
 import { Shell } from "./App";
 import { usePalette } from "./Palette";
@@ -128,7 +129,7 @@ describe("the mini-player", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Now playing: So What" }),
     );
-    expect(useDetail.getState().entity).toBe("spotify.pc");
+    expect(shownDetail(useDetail.getState())).toBe("spotify.pc");
   });
 
   test("offers a switcher when two play", () => {
@@ -175,12 +176,7 @@ describe("the mini-player", () => {
 
 describe("the mini-player from md", () => {
   beforeEach(() => {
-    const wide = window.matchMedia("(min-width: 768px)");
-    vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
-      ...wide,
-      media: query,
-      matches: query === "(min-width: 768px)",
-    }));
+    fakeScreen((query) => query === "(min-width: 768px)");
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -213,7 +209,7 @@ describe("the mini-player from md", () => {
     expect(
       popover.querySelector("[data-now-playing='spotify.pc']"),
     ).toBeTruthy();
-    expect(useDetail.getState().entity).toBeNull();
+    expect(shownDetail(useDetail.getState())).toBeNull();
     fireEvent.click(within(popover).getByRole("button", { name: "Stop" }));
     expect(screen.queryByRole("dialog", { name: "Desk speakers" })).toBeNull();
   });
@@ -245,7 +241,7 @@ describe("the command palette", () => {
     search("desk");
     expect(options()).toContain("Desk lamp");
     fireEvent.click(screen.getByRole("option", { name: "Desk lamp" }));
-    expect(useDetail.getState().entity).toBe("tapo.desk");
+    expect(shownDetail(useDetail.getState())).toBe("tapo.desk");
     openPalette();
     search("movie");
     expect(options()).toContain("Movie night");
@@ -360,7 +356,6 @@ describe("the command palette", () => {
   });
 });
 
-/** The lamp icon's drawing, apart from the box any entity without an icon gets. */
 function lampSvg(): string {
   const { container } = render(<LampIcon aria-hidden />);
   const svg = container.querySelector("svg")!.innerHTML;
@@ -382,7 +377,7 @@ test("a card opens its connection's page at a place in it, closing the detail it
     }),
   );
   expect(location.hash).toBe("#/page/tapo.cluster/pods");
-  expect(useDetail.getState().entity).toBeNull();
+  expect(shownDetail(useDetail.getState())).toBeNull();
 });
 
 test("the detail opens once the plugin's UI is in, at the entry's size", async () => {
@@ -406,6 +401,108 @@ test("the detail opens once the plugin's UI is in, at the entry's size", async (
   expect(dialog.getAttribute("data-size")).toBe("fixed");
 });
 
+test("a detail opens another at a place, over it, and Back and Escape come back to it", async () => {
+  const STRIP = thing(
+    "tapo.strip",
+    { on: false },
+    { name: "Strip", types: ["tapo.light"], guests: true },
+  );
+  const Tapo: PluginUi = {
+    entities: {
+      "tapo.light": {
+        card: () => null,
+        detail: ({ entity, at }) =>
+          entity.id === "tapo.desk" ? (
+            <DetailLink entity="tapo.strip" at="power">
+              The strip's power
+            </DetailLink>
+          ) : (
+            <>
+              <DetailLink entity="tapo.desk">The desk lamp</DetailLink>
+              <Place active={at === "power"}>
+                <div role="group" aria-label="Power">
+                  <button>Saving</button>
+                </div>
+              </Place>
+            </>
+          ),
+      },
+    },
+  };
+  setLocalUis({ tapo: () => Promise.resolve({ default: Tapo }) });
+  hub("owner", [DESK, STRIP]);
+  render(<Shell route={parseRoute("#/settings")} />);
+  act(() => useDetail.getState().open("tapo.desk"));
+  const link = await screen.findByRole("button", { name: "The strip's power" });
+  fireEvent.click(link);
+
+  const over = screen.getByRole("dialog", { name: "Strip" });
+  expect(document.activeElement).toBe(
+    within(over).getByRole("group", { name: "Power" }),
+  );
+  fireEvent.click(within(over).getByRole("button", { name: "Back" }));
+  const under = screen.getByRole("dialog", { name: "Desk lamp" });
+  expect(within(under).queryByRole("button", { name: "Back" })).toBeNull();
+  expect(document.activeElement).toBe(
+    within(under).getByRole("button", { name: "The strip's power" }),
+  );
+
+  fireEvent.click(document.activeElement!);
+  fireEvent.keyDown(screen.getByRole("dialog", { name: "Strip" }), {
+    key: "Escape",
+  });
+  expect(screen.getByRole("dialog", { name: "Desk lamp" })).toBeTruthy();
+  expect(document.activeElement?.textContent).toBe("The strip's power");
+  fireEvent.keyDown(screen.getByRole("dialog", { name: "Desk lamp" }), {
+    key: "Escape",
+  });
+  expect(shownDetail(useDetail.getState())).toBeNull();
+});
+
+test("a detail come back to leaves its place alone: the link that left it has the focus", async () => {
+  const STRIP = thing(
+    "tapo.strip",
+    { on: false },
+    { name: "Strip", types: ["tapo.light"], guests: true },
+  );
+  const Tapo: PluginUi = {
+    entities: {
+      "tapo.light": {
+        card: () => null,
+        detail: ({ entity, at }) =>
+          entity.id === "tapo.desk" ? (
+            <p>the desk's controls</p>
+          ) : (
+            <>
+              <DetailLink entity="tapo.desk">The desk lamp</DetailLink>
+              <Place active={at === "power"}>
+                <div role="group" aria-label="Power" />
+              </Place>
+            </>
+          ),
+      },
+    },
+  };
+  setLocalUis({ tapo: () => Promise.resolve({ default: Tapo }) });
+  hub("owner", [DESK, STRIP]);
+  render(<Shell route={parseRoute("#/settings")} />);
+  act(() => useDetail.getState().push({ entity: "tapo.strip", at: "power" }));
+  const strip = await screen.findByRole("dialog", { name: "Strip" });
+  expect(document.activeElement).toBe(
+    within(strip).getByRole("group", { name: "Power" }),
+  );
+  fireEvent.click(within(strip).getByRole("button", { name: "The desk lamp" }));
+  fireEvent.click(
+    within(screen.getByRole("dialog", { name: "Desk lamp" })).getByRole(
+      "button",
+      { name: "Back" },
+    ),
+  );
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: "The desk lamp" }),
+  );
+});
+
 function OpenButton() {
   const open = useOpenPage();
   return <button onClick={() => open("cluster", ["pods"])}>open</button>;
@@ -418,7 +515,7 @@ test("a detail closes when the view under it changes (Back)", () => {
   );
   act(() => useDetail.getState().open("tapo.desk"));
   rerender(<Shell route={parseRoute("#/")} />);
-  expect(useDetail.getState().entity).toBeNull();
+  expect(shownDetail(useDetail.getState())).toBeNull();
 });
 
 test("a page shows its title in the header, with its connection's when another shows it too", () => {

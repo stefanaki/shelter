@@ -1,5 +1,3 @@
-// Settings: each tab, a connection's setup actions, and the forms to add and change a
-// connection.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { ADDED, CONNECT_SPOTIFY, SPOTIFY_LOGIN } from "./admin";
 import { checkScreen } from "./checks";
@@ -69,7 +67,6 @@ test("a connection's settings form", async ({ page }) => {
   await checkScreen(page, "settings-connection-form");
 });
 
-/** Opens the change form of the plugin `name`'s connection, which holds its fullest settings. */
 async function changeForm(page: Page, name: string): Promise<Locator> {
   await openShell(page, "/#/settings/connections", { forms: true });
   const row = page
@@ -189,7 +186,6 @@ test("Spotify's settings form", async ({ page }) => {
   await checkScreen(page, "settings-form-spotify");
 });
 
-/** Opens the change form of the edge-case connection `id`. */
 async function caseForm(page: Page, id: string): Promise<Locator> {
   await openShell(page, "/#/settings/connections", { cases: true });
   await page

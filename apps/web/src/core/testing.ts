@@ -1,5 +1,3 @@
-// Test helpers: entities, connections and their messages, and a store wired to a fake
-// connection.
 import {
   CallFailed,
   type ConnectionOut,
@@ -10,7 +8,6 @@ import {
 } from "@shelter/sdk";
 import { createHubStore, type HubSocket } from "./store";
 
-/** An entity as the hub sends it, with the value of its first `state` (none when null). */
 export interface Thing {
   entity: EntityOut;
   value: Record<string, unknown> | null;
@@ -42,7 +39,6 @@ export function state(
   return { type: "state", id, value, status, at: 1 };
 }
 
-/** A running, healthy connection of a plugin named by the id's first part. */
 export function connection(
   id: string,
   extra: Partial<ConnectionOut> = {},
@@ -58,7 +54,6 @@ export function connection(
   };
 }
 
-/** A plugin's UI bundle with these pages, each shown to guests when its id says so. */
 export function bundle(plugin: string, pages: string[] = []): UiOut {
   return {
     entry: `/plugins/${plugin}/ui/index.js`,
@@ -72,7 +67,6 @@ export function bundle(plugin: string, pages: string[] = []): UiOut {
   };
 }
 
-/** What the hub sends after `hello`: `sync`, then a `state` for each entity with a value. */
 export function synced(
   things: Thing[],
   connections: ConnectionOut[],

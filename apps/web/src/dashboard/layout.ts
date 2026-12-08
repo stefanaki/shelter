@@ -1,11 +1,8 @@
-// The dashboard's layouts (docs/ui.md §8.2): one per breakpoint, stored on the device. Pure
-// functions; the grid and the store call them.
 import type { CardSizes } from "@shelter/sdk";
 import { z } from "zod";
 
 const BREAKPOINTS = ["lg", "md", "sm"] as const; // widest first
 export type Breakpoint = (typeof BREAKPOINTS)[number];
-/** Each breakpoint's least main-column width, in px. */
 const MIN_WIDTH: Record<Breakpoint, number> = { lg: 1200, md: 768, sm: 0 };
 export const COLUMNS: Record<Breakpoint, number> = { lg: 12, md: 8, sm: 4 };
 
@@ -17,16 +14,14 @@ export interface Item {
   h: number;
 }
 
-export type Layouts = Partial<Record<Breakpoint, Item[]>>;
+type Layouts = Partial<Record<Breakpoint, Item[]>>;
 
 export interface Dashboard {
   version: 1;
   layouts: Layouts;
-  /** Entities the person has seen offered; others are marked new in the catalog. */
   known: string[];
 }
 
-/** An entity the dashboard may show: its plugin gives a size for its type. */
 export interface Offer {
   entity: string;
   sizes: CardSizes;
@@ -50,7 +45,6 @@ const DashboardSchema = z.object({
   known: z.array(z.string()),
 });
 
-/** A stored dashboard, or null when it does not parse or has another version. */
 export function parseDashboard(raw: string | null): Dashboard | null {
   if (raw === null) return null;
   try {
@@ -61,12 +55,10 @@ export function parseDashboard(raw: string | null): Dashboard | null {
   }
 }
 
-/** The breakpoint for a main column `width` px wide. */
 export function breakpointFor(width: number): Breakpoint {
   return BREAKPOINTS.find((bp) => width >= MIN_WIDTH[bp]) ?? "sm";
 }
 
-/** A size within the type's bounds and the breakpoint's columns. */
 export function clampSize(
   w: number,
   h: number,
@@ -85,7 +77,6 @@ export function clampSize(
 const overlaps = (a: Item, b: { x: number; y: number; w: number; h: number }) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-/** The first free spot for a `w`×`h` card, row by row, left to right. */
 function firstFree(
   items: Item[],
   w: number,
@@ -101,7 +92,6 @@ function firstFree(
   }
 }
 
-/** Places `entity` at the first free spot. */
 export function addItem(
   items: Item[],
   entity: string,
@@ -113,7 +103,6 @@ export function addItem(
   return [...items, { entity, ...at, w: Math.min(w, columns), h }];
 }
 
-/** With no stored layout: every offered entity at its default size, in the hub's order. */
 export function firstRun(offers: Offer[]): Dashboard {
   let lg: Item[] = [];
   for (const { entity, sizes } of offers) {
@@ -166,7 +155,6 @@ export function layoutFor(
   return items;
 }
 
-/** Offered entities the person has not seen yet. */
 export function newEntities(
   dashboard: Dashboard,
   offers: Offer[],
@@ -175,7 +163,6 @@ export function newEntities(
   return new Set(offers.map((o) => o.entity).filter((e) => !known.has(e)));
 }
 
-/** Items whose entity is offered now (drawn), and the rest (kept, drawn only while editing). */
 export function splitMissing(
   items: Item[],
   offers: Offer[],

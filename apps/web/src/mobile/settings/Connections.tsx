@@ -1,5 +1,3 @@
-// Connections (configured copies of plugins): add one, change its settings, switch it off,
-// choose what guests see, remove it, run its setup actions (architecture §4.7).
 import {
   PlusIcon,
   SlidersHorizontalIcon,
@@ -24,7 +22,12 @@ import {
 } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { Switch } from "@shelter/sdk/ui/switch";
-import { adminCall, adminQuery, opensInBrowser } from "../../core/admin";
+import {
+  adminCall,
+  adminQuery,
+  hubOperations,
+  opensInBrowser,
+} from "../../core/admin";
 import { useHub } from "../../core/hub";
 import type { Translate } from "../../core/i18n";
 import { leave } from "../../core/router";
@@ -77,7 +80,6 @@ export function Connections() {
     void load();
   }, [load, statuses]);
 
-  /** Runs a change; the store tells the person when it fails. */
   const run = async (change: Promise<unknown>): Promise<boolean> => {
     try {
       await change;
@@ -237,6 +239,7 @@ export function Connections() {
         onOpenChange={setAsking}
         title={t("settings.removeTitle", { name: removing?.id ?? "" })}
         description={t("settings.removeText")}
+        operations={hubOperations}
         target="connections"
         op="connections.remove"
         args={{ id: removing?.id ?? "" }}

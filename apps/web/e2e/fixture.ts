@@ -1,6 +1,3 @@
-// The fixture plugin, which the shell's own screens draw: its connection, its entities with
-// their states, its pages, and its UI module, written against the shell's shared modules as
-// a built plugin UI is.
 import type {
   ConnectionOut,
   EntityOut,
@@ -29,7 +26,6 @@ export const FIXTURE_UI: UiOut = {
   pages: PAGES,
 };
 
-/** The card sizes the module declares, by entity type. */
 const SIZES: Record<string, Sizes> = {
   "fixture.light": { min: [2, 2], default: [4, 2], max: [4, 4] },
   "fixture.sensor": { min: [2, 2], default: [2, 2], max: [4, 3] },
@@ -106,7 +102,6 @@ export interface SizedFixture {
   cells: [number, number];
 }
 
-/** One copy of `base` per size, with the size in its id and name. */
 export function sized(base: Fixture, sizes: Sizes): SizedFixture[] {
   return SIZE_NAMES.map((size) => ({
     fixture: {
@@ -121,7 +116,6 @@ export function sized(base: Fixture, sizes: Sizes): SizedFixture[] {
   }));
 }
 
-/** The lamp and a sensor at each size. */
 export const SIZED: SizedFixture[] = [LAMP, TEMPERATURE].flatMap((base) =>
   sized(base, SIZES[base.entity.types[0]!]!),
 );

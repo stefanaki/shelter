@@ -1,6 +1,3 @@
-// The browser's bars in the header's colour (docs/ui.md §8.1). The build writes the dark
-// one; this keeps the tag on the live `sidebar` token as the system's scheme changes.
-
 export function followThemeColor(doc: Document = document): () => void {
   const scheme = doc.defaultView?.matchMedia("(prefers-color-scheme: light)");
   const paint = () => {

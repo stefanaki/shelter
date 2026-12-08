@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, test } from "vitest";
 import { useConnectionForTests, useHub } from "../core/hub";
 import { connection, synced, thing } from "../core/testing";
-import { useDetail } from "../host/Detail";
+import { shownDetail, useDetail } from "../host/Detail";
 import { System } from "./System";
 
 beforeEach(() => {
@@ -53,7 +53,7 @@ test("a group opens on a click, and an entity opens its detail", () => {
   fireEvent.click(screen.getByText("TVs: 1"));
   fireEvent.click(screen.getByText("Living room"));
 
-  expect(useDetail.getState().entity).toBe("lgtv.living");
+  expect(shownDetail(useDetail.getState())).toBe("lgtv.living");
 });
 
 test("a click on a connection shows its facts", () => {

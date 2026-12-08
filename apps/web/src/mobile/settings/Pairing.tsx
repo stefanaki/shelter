@@ -1,4 +1,3 @@
-// Devices waiting to pair: approve one with a role and a name, or deny it.
 import { useState } from "react";
 import type { PendingOut, Role } from "@shelter/sdk";
 import {

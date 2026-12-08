@@ -1,5 +1,3 @@
-// "Play on…": what plays here goes to another player, and the player here closes. A camera
-// goes as its stream source; an item resumes where the stop here left it.
 import {
   media,
   PlayerList,

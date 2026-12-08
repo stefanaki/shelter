@@ -1,5 +1,3 @@
-// The app's one hub connection and store, the conversation with the assistant over it, and
-// this client as a media player.
 import { provideHost, type ChannelMessage } from "@shelter/sdk";
 import { mediaConnection, ScreenClient } from "../player/screen";
 import { agentChannel, createAgentStore } from "./agent";
@@ -27,7 +25,6 @@ export const useAgent = createAgentStore({
   speak,
   stopSpeaking,
 });
-/** The media connection plays here what it sends on its screen channel (architecture §7.2). */
 export const screenClient = new ScreenClient(
   (message) => void (fakeSocket ?? connection)?.send(message),
 );
@@ -89,12 +86,10 @@ export function startHub(): void {
   });
 }
 
-/** Tests: route calls to a fake socket. */
 export function useConnectionForTests(fake: HubSocket | null): void {
   fakeSocket = fake;
 }
 
-/** After pairing finished: the cookie is set, connect again. */
 export function reconnect(): void {
   connection?.start();
 }

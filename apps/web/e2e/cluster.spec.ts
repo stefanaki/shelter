@@ -1,4 +1,3 @@
-// The Kubernetes plugin's Cluster page and its alerts card, from its build.
 import { expect, test } from "@playwright/test";
 import { checkScreen } from "./checks";
 import { openShell } from "./hub";

@@ -1,7 +1,3 @@
-// The shell's state, fed by the socket: its status, the connections and entities this client
-// sees with each entity's state (optimistic patches laid over it), the pages, the pending
-// pairings, notices and the locale. It is the SDK's host (`HostState`): plugin UIs read it
-// through the SDK's hooks, the shell through `useHub`.
 import { create } from "zustand";
 import {
   CallFailed,
@@ -20,9 +16,9 @@ import {
   type PendingOut,
   type UiOut,
 } from "@shelter/sdk";
+import * as overlay from "@shelter/sdk/overlays";
 import type { Connection, ConnStatus } from "./connection";
 import { translator, type Translate } from "./i18n";
-import * as overlay from "./overlay";
 import { TopicWatches } from "./topics";
 import { shownPages, type ShownPage } from "./view";
 
@@ -34,35 +30,28 @@ export interface Notice {
 export interface HubState extends HostState {
   status: ConnStatus;
   everOnline: boolean;
-  /** The hub's first `sync` has arrived: the entities are all here. */
   synced: boolean;
-  /** The connections this client sees, in the hub's order. */
   connections: ConnectionOut[];
   /** Each plugin's UI bundle by plugin, in the hub's order of its connections; null for a
    * plugin without one. */
   uis: Record<string, UiOut | null>;
-  /** The plugin pages this client sees, in the hub's order. */
   pages: ShownPage[];
-  /** Pairing requests waiting for an owner; null until the `pairing` channel answers. */
   pending: PendingOut[] | null;
   notices: Notice[];
   t: Translate;
 }
 
-export interface HubActions {
+interface HubActions {
   handle(message: HubMessage): void;
   setStatus(status: ConnStatus): void;
-  /** Tells the person that something they asked for did not work, and why. */
   fail(error: unknown): void;
   dismiss(id: number): void;
   setLocale(locale: Locale, remember?: boolean): void;
-  /** Drops the optimistic patches whose state never came. */
   tick(now?: number): void;
-  /** Whether the page is hidden; while it is, the hub sends no topic frames. */
   setHidden(hidden: boolean): void;
 }
 
-export type Store = HubState & HubActions;
+type Store = HubState & HubActions;
 
 const LOCALE_KEY = "shelter.locale";
 export const PAIRING_CHANNEL = "pairing";
@@ -75,20 +64,6 @@ export function savedLocale(): Locale | null {
   } catch {
     return null;
   }
-}
-
-/** An entity as the UI shows it: its state with the optimistic patches of its calls. */
-function shown(
-  entity: EntityOut,
-  state: EntityState | null,
-  overlays: overlay.Overlay[],
-): Entity {
-  if (!state?.value || !overlays.some((o) => o.entityId === entity.id))
-    return { ...entity, state };
-  return {
-    ...entity,
-    state: { ...state, value: overlay.apply(state.value, overlays, entity.id) },
-  };
 }
 
 /** `list` with the items `mine` picks replaced by `items`, at the place of the first one
@@ -123,7 +98,6 @@ function offline(): CallFailed {
   return new CallFailed({ code: "offline", message: "not connected" });
 }
 
-/** What the store needs of the socket. */
 export type HubSocket = Pick<Connection, "send" | "call">;
 
 export function createHubStore(connection: () => HubSocket | null) {
@@ -139,7 +113,6 @@ export function createHubStore(connection: () => HubSocket | null) {
   let noticeSeq = 0;
 
   return create<Store>()((set, get) => {
-    /** The shown entities with `ids` drawn again from `raw`, `states` and `overlays`. */
     const redrawn = (
       ids: Iterable<string>,
       base: Record<string, Entity> = get().entities,
@@ -147,7 +120,11 @@ export function createHubStore(connection: () => HubSocket | null) {
       const entities = { ...base };
       for (const id of ids) {
         const entity = raw[id];
-        if (entity) entities[id] = shown(entity, states[id] ?? null, overlays);
+        if (entity)
+          entities[id] = overlay.overlaid(
+            { ...entity, state: states[id] ?? null },
+            overlays,
+          );
         else delete entities[id];
       }
       return entities;
@@ -159,12 +136,13 @@ export function createHubStore(connection: () => HubSocket | null) {
       pages: shownPages(connections, get().client?.role ?? null),
     });
 
-    /** Keeps the states of the entities in `raw` only. */
     const keepKnownStates = () => {
       states = Object.fromEntries(
         Object.entries(states).filter(([id]) => id in raw),
       );
-      overlays = overlays.filter((o) => o.entityId in raw);
+      overlays = overlays.filter((o) => o.change.entityId in raw);
+      for (const entity of Object.values(raw))
+        overlays = overlay.onEntity(overlays, entity.id, entity.name);
     };
 
     // A connection's slice replaces its entities and itself, in their old places; a new
@@ -241,7 +219,7 @@ export function createHubStore(connection: () => HubSocket | null) {
                 at: message.at,
               },
             };
-            overlays = overlay.onState(overlays, message.id);
+            overlays = overlay.onState(overlays, message.id, message.value);
             set({ entities: redrawn([message.id]) });
             break;
           case "event":
@@ -268,7 +246,7 @@ export function createHubStore(connection: () => HubSocket | null) {
       },
 
       async call(target, op, args, options = {}) {
-        const { optimistic, confirmed = false } = options;
+        const { optimistic, confirmed = false, quiet = false } = options;
         const callId = ++callSeq;
         const settle = (ok: boolean) => {
           if (!optimistic) return;
@@ -278,8 +256,7 @@ export function createHubStore(connection: () => HubSocket | null) {
         if (optimistic) {
           overlays = overlay.add(overlays, {
             callId,
-            entityId: optimistic.entityId,
-            patch: optimistic.patch,
+            change: optimistic,
             sentAt: Date.now(),
           });
           set({ entities: redrawn([optimistic.entityId]) });
@@ -292,6 +269,7 @@ export function createHubStore(connection: () => HubSocket | null) {
           return result;
         } catch (error) {
           settle(false);
+          if (quiet) throw error;
           if (error instanceof CallFailed && error.code === "offline")
             get().notify(get().t("error.offline"));
           else get().fail(error);
@@ -349,7 +327,7 @@ export function createHubStore(connection: () => HubSocket | null) {
         if (overlays.length === before.length) return;
         const expired = before
           .filter((o) => !overlays.includes(o))
-          .map((o) => o.entityId);
+          .map((o) => o.change.entityId);
         set({ entities: redrawn(new Set(expired)) });
       },
     };

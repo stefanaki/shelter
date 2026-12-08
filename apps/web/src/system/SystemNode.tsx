@@ -1,4 +1,3 @@
-// One node of the system map: an icon, a name, a line of detail and a status dot.
 import {
   BooksIcon,
   CaretLeftIcon,
@@ -14,10 +13,9 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import { cn, type ConnectionOut } from "@shelter/sdk";
-import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { useHub } from "../core/hub";
 import type { Translate } from "../core/i18n";
-import type { Item, Kind, SystemNode as SystemNodeType, Tone } from "./graph";
+import type { Item, Kind, NodeData, Tone } from "./graph";
 
 const DOT: Record<Tone, string> = {
   ok: "bg-success",
@@ -98,7 +96,13 @@ export function connectionStatus(
   }
 }
 
-export function SystemNode({ data, selected }: NodeProps<SystemNodeType>) {
+export function SystemNode({
+  data,
+  selected,
+}: {
+  data: NodeData;
+  selected: boolean;
+}) {
   const t = useHub((s) => s.t);
   const { icon: ItemIcon, title, detail } = describe(data.item, t);
   const group = data.item.kind === "group" ? data.item : null;
@@ -106,11 +110,10 @@ export function SystemNode({ data, selected }: NodeProps<SystemNodeType>) {
   return (
     <div
       className={cn(
-        "flex h-14 w-52 items-center gap-2 rounded-lg border bg-card px-3 text-card-foreground",
+        "flex size-full items-center gap-2 rounded-lg border bg-card px-3 text-card-foreground",
         selected && "ring-2 ring-ring",
       )}
     >
-      <Handle type="target" position={Position.Left} isConnectable={false} />
       <ItemIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm font-medium">{title}</span>
@@ -123,7 +126,6 @@ export function SystemNode({ data, selected }: NodeProps<SystemNodeType>) {
         aria-hidden
         className={cn("size-2 shrink-0 rounded-full", DOT[data.tone])}
       />
-      <Handle type="source" position={Position.Right} isConnectable={false} />
     </div>
   );
 }

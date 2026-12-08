@@ -1,4 +1,3 @@
-// The paired devices, and push notifications on this one while a notify connection runs.
 import { TrashIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useState } from "react";
 import type { ClientOut } from "@shelter/sdk";
@@ -10,7 +9,7 @@ import {
   ListRow,
   Section,
 } from "@shelter/sdk";
-import { adminQuery } from "../../core/admin";
+import { adminQuery, hubOperations } from "../../core/admin";
 import { useHub } from "../../core/hub";
 import { notifyConnection } from "../../core/push";
 import { Nothing } from "./List";
@@ -81,6 +80,7 @@ export function Devices() {
           onOpenChange={setAsking}
           title={t("settings.revokeTitle", { name: revoking?.name ?? "" })}
           description={t("settings.revokeText")}
+          operations={hubOperations}
           target="clients"
           op="clients.revoke"
           args={{ id: revoking?.id ?? "" }}

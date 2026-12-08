@@ -1,22 +1,6 @@
-// The system map (docs/ui.md §8.7): the hub, its plugins, their connections and entities,
-// from what the socket's sync already brings, so it changes as they do.
-import "@xyflow/react/dist/base.css";
-import "./flow.css";
-import {
-  CornersOutIcon,
-  MagnifyingGlassMinusIcon,
-  MagnifyingGlassPlusIcon,
-  XIcon,
-} from "@phosphor-icons/react";
-import { IconButton, MD_UP, useMediaQuery } from "@shelter/sdk";
+import { XIcon } from "@phosphor-icons/react";
+import { GraphPanel, GraphView, IconButton } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
-import {
-  Background,
-  Panel,
-  ReactFlow,
-  useReactFlow,
-  type Edge,
-} from "@xyflow/react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { adminQuery } from "../core/admin";
 import { useHub } from "../core/hub";
@@ -31,34 +15,25 @@ import {
 } from "./graph";
 import { connectionStatus, describe, SystemNode } from "./SystemNode";
 
-const NODE_TYPES = { system: SystemNode };
-const FIT_WIDE = { maxZoom: 1 };
-// A phone cannot fit the whole map at a size it can read: it shows the middle, and pans.
-const FIT_PHONE = { minZoom: 0.7, maxZoom: 1 };
-
-function useFit() {
-  return useMediaQuery(MD_UP) ? FIT_WIDE : FIT_PHONE;
-}
-
 export function System() {
+  const t = useHub((s) => s.t);
   const connections = useHub((s) => s.connections);
   const entities = useEntityRows();
   const pluginNames = usePluginNames();
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<string | null>(null);
-  const fit = useFit();
   const graph = useMemo(
-    () => buildGraph(connections, entities, pluginNames, expanded),
-    [connections, entities, pluginNames, expanded],
-  );
-  const nodes = useMemo(
     () =>
-      graph.nodes.map((node) =>
-        node.id === selected ? { ...node, selected: true } : node,
+      buildGraph(
+        connections,
+        entities,
+        pluginNames,
+        expanded,
+        (item) => describe(item, t).title,
       ),
-    [graph, selected],
+    [connections, entities, pluginNames, expanded, t],
   );
-  const chosen = nodes.find((node) => node.id === selected)?.data.item;
+  const chosen = graph.nodes.find((node) => node.id === selected)?.data.item;
 
   const click = (node: SystemNodeType) => {
     const item = node.data.item;
@@ -73,29 +48,24 @@ export function System() {
   };
 
   return (
-    <div className="system-flow relative min-h-0 flex-1">
-      <ReactFlow<SystemNodeType, Edge>
-        nodes={nodes}
-        edges={graph.edges}
-        nodeTypes={NODE_TYPES}
-        onNodeClick={(_, node) => click(node)}
+    <div className="flex min-h-0 flex-1">
+      <GraphView
+        label={t("nav.system")}
+        nodes={graph.nodes}
+        links={graph.links}
+        view={(node, state) => (
+          <SystemNode data={node.data} selected={state.selected} />
+        )}
+        selected={selected}
+        onNodeClick={click}
         onPaneClick={() => setSelected(null)}
-        nodesDraggable={false}
-        nodesConnectable={false}
-        fitView
-        fitViewOptions={fit}
-        minZoom={0.1}
       >
-        <Background gap={24} />
-        <Panel position="bottom-left">
-          <Zoom />
-        </Panel>
         {chosen ? (
-          <Panel position="top-right">
+          <GraphPanel position="top-right">
             <Facts item={chosen} close={() => setSelected(null)} />
-          </Panel>
+          </GraphPanel>
         ) : null}
-      </ReactFlow>
+      </GraphView>
     </div>
   );
 }
@@ -124,7 +94,6 @@ function useEntityRows(): EntityRow[] {
   return useMemo(() => JSON.parse(key) as EntityRow[], [key]);
 }
 
-/** The installed plugins' names; until they come, or if the call fails, the map shows ids. */
 function usePluginNames(): ReadonlyMap<string, string> {
   const [names, setNames] = useState<ReadonlyMap<string, string>>(new Map());
   useEffect(() => {
@@ -140,31 +109,6 @@ function usePluginNames(): ReadonlyMap<string, string> {
     };
   }, []);
   return names;
-}
-
-function Zoom() {
-  const t = useHub((s) => s.t);
-  const flow = useReactFlow();
-  const fit = useFit();
-  return (
-    <div className="flex flex-col rounded-lg border bg-card">
-      <IconButton
-        icon={MagnifyingGlassPlusIcon}
-        label={t("system.zoomIn")}
-        onClick={() => void flow.zoomIn()}
-      />
-      <IconButton
-        icon={MagnifyingGlassMinusIcon}
-        label={t("system.zoomOut")}
-        onClick={() => void flow.zoomOut()}
-      />
-      <IconButton
-        icon={CornersOutIcon}
-        label={t("system.fit")}
-        onClick={() => void flow.fitView(fit)}
-      />
-    </div>
-  );
 }
 
 function Facts({ item, close }: { item: Item; close(): void }) {

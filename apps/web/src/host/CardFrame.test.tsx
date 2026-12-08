@@ -1,4 +1,9 @@
-import { hexTone, type EntityUi, type PluginUi } from "@shelter/sdk";
+import {
+  hexTone,
+  signalTone,
+  type EntityUi,
+  type PluginUi,
+} from "@shelter/sdk";
 import { render, waitFor } from "@testing-library/react";
 import { beforeEach, expect, test } from "vitest";
 import { useHub } from "../core/hub";
@@ -30,7 +35,6 @@ beforeEach(() => {
   lampUi(LIGHT);
 });
 
-/** The card element of a framed entity, once its UI is in. */
 async function frame(id: string): Promise<HTMLElement> {
   const { container } = render(
     <CardFrame
@@ -64,6 +68,16 @@ test("a tone without a level shows at full strength", async () => {
   const card = await frame("lamp.on");
   expect(card.style.getPropertyValue("--tone")).toBe("16 32 48");
   expect(card.style.getPropertyValue("--tone-level")).toBe("1");
+});
+
+test("an alarm tones its card in the theme's colour, not a colour of its own", async () => {
+  lampUi({ ...LIGHT, tone: () => signalTone("alarm") });
+  const card = await frame("lamp.on");
+  expect(card.getAttribute("data-tone")).toBe("alarm");
+  expect(card.style.getPropertyValue("--tone")).toBe("");
+  expect(card.style.getPropertyValue("--tone-on-dark")).toBe("");
+  expect(card.style.getPropertyValue("--tone-level")).toBe("1");
+  expect(card.classList.contains("border-tone/30")).toBe(true);
 });
 
 test("a light that is off, or offline, or an entry without tone, or no entry draws no tone", async () => {

@@ -1,8 +1,3 @@
-// The full-screen player of this client's own media player (architecture §7.2, docs/ui.md
-// §8.6): what the media connection sends on its `screen` channel plays here, through
-// `@shelter/media`'s StreamPlayer. Its bar holds the player's own controls (SeekBar,
-// PlayerControls, tracks), which act through the hub as on any player. The keys, the play button a blocked start
-// needs and the lock screen act on the <video> at once; its reports tell the hub.
 import {
   IDLE_PLAYBACK,
   PlayerControls,

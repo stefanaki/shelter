@@ -1,4 +1,3 @@
-// The page a pairing QR code opens: an owner approves (or denies) a new device.
 import { useState } from "react";
 import type { Role } from "@shelter/sdk";
 import { Button, buttonVariants } from "@shelter/sdk/ui/button";

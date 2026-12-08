@@ -1,12 +1,3 @@
-// Loads plugin UI modules (docs/ui.md §7). `sync` and `connection` name each plugin's built
-// entry (`/plugins/tapo/ui/index-3f2a.js`) and CSS; the module is imported once per URL, so
-// a new URL (the plugin was updated) loads the new build and every slot it draws redraws
-// with it. The shell loads the UI of every plugin in view: an entity's card may come from
-// another plugin's UI, the one that registers its type, or from an interface's UI, which the
-// shell builds in.
-//
-// In the dev server, plugins' UI sources are imported instead of their builds, so editing
-// one hot-reloads. Tests register modules directly (`setLocalUis`).
 import { CubeIcon } from "@phosphor-icons/react";
 import { mediaUi } from "@shelter/media";
 import type {
@@ -21,7 +12,7 @@ import { useEffect, useMemo } from "react";
 import { create } from "zustand";
 import { useHub } from "../core/hub";
 
-export type Loaded =
+type Loaded =
   | { status: "none" } // the plugin has no UI
   | { status: "loading" }
   | { status: "ready"; ui: PluginUi; key: string }
@@ -35,13 +26,11 @@ export const LOAD_TIMEOUT_MS = 10_000;
 
 interface Modules {
   byKey: Record<string, Loaded>;
-  /** By plugin id: its source (dev) or a test module. */
   local: Record<string, Importer>;
 }
 
 const useModules = create<Modules>()(() => ({ byKey: {}, local: {} }));
 
-/** Dev server and tests: these plugins' UIs come from here, not from the hub. */
 export function setLocalUis(local: Record<string, Importer>): void {
   useModules.setState({ local, byKey: {} });
 }
@@ -98,7 +87,6 @@ function importBuilt(built: UiOut): Importer {
   };
 }
 
-/** Where a plugin's module comes from: its key and how to import it, or null for none. */
 function sourceOf(
   plugin: string,
   local: Importer | undefined,
@@ -108,7 +96,6 @@ function sourceOf(
   return built ? [built.entry, importBuilt(built)] : null;
 }
 
-/** One plugin's UI module, as far as it has loaded. */
 export interface PluginModule {
   plugin: string;
   loaded: Loaded;
@@ -150,7 +137,6 @@ export function usePluginUis(): readonly PluginModule[] {
   );
 }
 
-/** One plugin's UI module, loading it the first time it is asked for. */
 export function usePluginUi(plugin: string): Loaded {
   return (
     usePluginUis().find((m) => m.plugin === plugin)?.loaded ?? {
@@ -173,7 +159,6 @@ export type EntityEntry =
       key: string;
     };
 
-/** Looks for each of `types` (most specific first) in each module (in `usePluginUis`'s order). */
 export function entryFor(
   types: readonly string[],
   modules: readonly PluginModule[],

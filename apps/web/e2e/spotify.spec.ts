@@ -1,4 +1,3 @@
-// The Spotify page, its places, and the library's card and detail.
 import { expect, test } from "@playwright/test";
 import { checkScreen } from "./checks";
 import { openShell } from "./hub";

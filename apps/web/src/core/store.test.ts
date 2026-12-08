@@ -19,7 +19,6 @@ const client = (role: Role): ClientOut => ({
   last_seen_at: null,
 });
 
-/** A store that has had `hello` and the `sync` of `things` with their states. */
 function hub(
   things: Thing[],
   connections = [connection("t")],
@@ -91,6 +90,54 @@ describe("hub store", () => {
     expect(value("t.a")).toEqual({ on: true, brightness: 79 });
   });
 
+  test("a rename shows its name at once and keeps it until the hub lists it", async () => {
+    const { store, send, calls } = hub([thing("t.a", { on: false })]);
+    const name = () => store.getState().entities["t.a"]?.name;
+    const done = store
+      .getState()
+      .call(
+        "t.a",
+        "test.thing.rename",
+        { name: "Hall" },
+        { optimistic: { entityId: "t.a", name: "Hall" } },
+      );
+    expect(name()).toBe("Hall");
+    calls[0]?.resolve();
+    await done;
+    send(state("t.a", { on: true }));
+    expect(name()).toBe("Hall");
+    const renamed = thing("t.a", null, { name: "Hall" }).entity;
+    send({
+      type: "connection",
+      id: "t",
+      connection: connection("t"),
+      entities: [renamed],
+    });
+    expect(name()).toBe("Hall");
+    send({
+      type: "connection",
+      id: "t",
+      connection: connection("t"),
+      entities: [{ ...renamed, name: "Hall lamp" }],
+    });
+    expect(name()).toBe("Hall lamp");
+  });
+
+  test("a failed rename puts the old name back", async () => {
+    const { store, calls } = hub([thing("t.a", { on: false })]);
+    const done = store
+      .getState()
+      .call(
+        "t.a",
+        "test.thing.rename",
+        { name: "Hall" },
+        { optimistic: { entityId: "t.a", name: "Hall" } },
+      );
+    calls[0]?.reject();
+    await expect(done).rejects.toThrow();
+    expect(store.getState().entities["t.a"]?.name).toBe("t.a");
+  });
+
   test("failed call rolls back and tells the user", async () => {
     const { store, calls, value } = hub([thing("t.a", { on: false })]);
     const done = store
@@ -106,6 +153,43 @@ describe("hub store", () => {
     await flush();
     expect(value("t.a")).toEqual({ on: false });
     expect(store.getState().notices[0]?.text).toContain("nope");
+  });
+
+  test("a quiet call's failure rejects and tells the user nothing", async () => {
+    const { store, calls } = hub([thing("t.a", { on: false })]);
+    const done = store
+      .getState()
+      .call("t.a", "test.thing.toggle", {}, { quiet: true });
+    calls[0]?.reject();
+    await expect(done).rejects.toThrow();
+    await flush();
+    expect(store.getState().notices).toEqual([]);
+  });
+
+  test("an item's patch shows over its item, and rolls back alone", async () => {
+    const config = (a: number, b: number) => ({
+      config: [{ value: a }, { value: b }],
+    });
+    const { store, calls, value } = hub([thing("t.a", config(1, 2))]);
+    const save = (index: number, to: number) =>
+      store.getState().call(
+        "t.a",
+        "test.thing.set",
+        {},
+        {
+          optimistic: {
+            entityId: "t.a",
+            item: { key: "config", index, patch: { value: to } },
+          },
+        },
+      );
+    const first = save(0, 10);
+    void save(1, 20);
+    expect(value("t.a")).toEqual(config(10, 20));
+    calls[0]?.reject();
+    await expect(first).rejects.toThrow();
+    await flush();
+    expect(value("t.a")).toEqual(config(1, 20));
   });
 
   test("the hub's value is kept apart from the optimistic patches", () => {

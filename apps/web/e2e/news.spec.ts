@@ -1,11 +1,9 @@
-// The news plugin's page and a group's card.
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { NOW } from "./admin";
 import { checkScreen } from "./checks";
 import { openShell } from "./hub";
 import { newsSeen } from "./news";
 
-/** Start with both groups shown up to 2 h ago and a World headline opened (`newsSeen`). */
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(
     (seen) => localStorage.setItem("shelter.news", seen),
@@ -13,7 +11,6 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-/** The images on screen have loaded or failed: a lazy one loads once it is near. */
 async function imagesSettled(page: Page): Promise<void> {
   await expect
     .poll(() =>
@@ -106,7 +103,6 @@ test("a headline's sheet: the gist, then the article", async ({ page }) => {
   ).toBeVisible();
 });
 
-/** Where `locator` sits once it stops moving (a dialog zooms in, a drawer slides up). */
 async function settledBox(locator: Locator): Promise<string> {
   let last = "";
   await expect

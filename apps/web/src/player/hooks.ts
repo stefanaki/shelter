@@ -1,5 +1,3 @@
-// The player's ties to the hub and to the device: its reports on the `screen` channel, the
-// bars that hide, the keys, and the lock screen's controls (Media Session).
 import { imageUrl, useMediaConnection, type Playback } from "@shelter/media";
 import { useEffect, useRef, useState } from "react";
 import { screenClient } from "../core/hub";
@@ -8,7 +6,6 @@ import type { Playing } from "./screen";
 const SKIP_S = 10;
 const BAR_MS = 3000;
 
-/** Turns the video's playback into the screen channel's answers and reports. */
 export function useReports() {
   const started = useRef(false);
   const last = useRef<Playback["state"]>("idle");
@@ -30,7 +27,6 @@ export function useReports() {
   };
 }
 
-/** The bars show while the pointer moves, and stay while nothing plays. */
 export function useBar(playing: boolean) {
   const [moved, setMoved] = useState(0);
   const [hidden, setHidden] = useState(false);
@@ -81,7 +77,6 @@ interface SessionActions {
   close(): void;
 }
 
-/** The lock screen's and the headset's controls, and what plays, for the system. */
 export function useMediaSession(playing: Playing, actions: SessionActions) {
   const latest = useRef(actions);
   latest.current = actions;

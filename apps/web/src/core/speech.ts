@@ -1,8 +1,5 @@
-// The chat's voice: the browser's own speech recognition and synthesis. Recognition needs a
-// secure page (the tailnet https address) and, on Android, Chrome.
 import type { Locale } from "@shelter/sdk";
 
-/** The BCP 47 tag the speech engines get for a UI language. */
 const speechTag = (locale: Locale) => (locale === "el" ? "el-GR" : "en-US");
 
 // The Web Speech API isn't in TypeScript's DOM types; this is the part we use.
@@ -41,22 +38,16 @@ export function canListen(): boolean {
 }
 
 export interface Listening {
-  /** Stop listening and deliver what was heard (through `done`). */
   finish(): void;
-  /** Stop listening and drop it. */
   cancel(): void;
 }
 
 interface ListenHandlers {
-  /** What was heard so far (changes while the person speaks). */
   heard(text: string): void;
-  /** The person stopped: `text` is what they said ("" if nothing was caught). */
   done(text: string): void;
-  /** "denied" when the microphone isn't allowed; anything else is a recognition failure. */
   failed(reason: "denied" | "error"): void;
 }
 
-/** Listen for one utterance. Ends by itself when the person stops speaking. */
 export function listen(
   locale: Locale,
   handlers: ListenHandlers,

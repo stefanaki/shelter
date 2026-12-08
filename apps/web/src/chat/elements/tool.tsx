@@ -1,8 +1,3 @@
-// AI Elements' Tool (docs/ui.md §9), adapted to the agent channel's `step` events: the header
-// is one muted line with the step's mark in place of the bordered header and its badge, and
-// arguments and result show as wrapped text in place of a highlighted CodeBlock. The header
-// takes the one focus ring (docs/ui.md §4), and the blocks take their labels from the caller,
-// since the shell translates every string.
 import { FOCUS_RING } from "@shelter/sdk";
 import { cn } from "@shelter/sdk/lib/utils";
 import {
@@ -19,7 +14,7 @@ import {
 import type { ComponentProps, ReactNode } from "react";
 import type { StepStatus } from "../../core/agent.gen";
 
-export type ToolProps = ComponentProps<typeof Collapsible>;
+type ToolProps = ComponentProps<typeof Collapsible>;
 
 export const Tool = ({ className, ...props }: ToolProps) => (
   <Collapsible
@@ -35,7 +30,7 @@ const statusIcons: Record<StepStatus, ReactNode> = {
   denied: <XCircleIcon className="size-4 text-warning" />,
 };
 
-export type ToolHeaderProps = {
+type ToolHeaderProps = {
   title: ReactNode;
   state: StepStatus;
   className?: string;
@@ -60,7 +55,7 @@ export const ToolHeader = ({ className, title, state }: ToolHeaderProps) => (
   </CollapsibleTrigger>
 );
 
-export type ToolContentProps = ComponentProps<typeof CollapsibleContent>;
+type ToolContentProps = ComponentProps<typeof CollapsibleContent>;
 
 export const ToolContent = ({ className, ...props }: ToolContentProps) => (
   <CollapsibleContent
@@ -72,7 +67,7 @@ export const ToolContent = ({ className, ...props }: ToolContentProps) => (
   />
 );
 
-export type ToolInputProps = ComponentProps<"div"> & {
+type ToolInputProps = ComponentProps<"div"> & {
   label: string;
   input: unknown;
 };
@@ -93,7 +88,7 @@ export const ToolInput = ({
   </div>
 );
 
-export type ToolOutputProps = ComponentProps<"div"> & {
+type ToolOutputProps = ComponentProps<"div"> & {
   label: string;
   output: string;
 };
@@ -114,7 +109,7 @@ export const ToolOutput = ({
   </div>
 );
 
-// It wraps and never scrolls sideways (docs/ui.md §9).
+// It wraps and never scrolls sideways.
 const CodeText = ({ text }: { text: string }) => (
   <pre className="whitespace-pre-wrap wrap-break-word p-3 font-mono text-foreground text-xs">
     {text}

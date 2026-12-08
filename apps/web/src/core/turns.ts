@@ -1,5 +1,3 @@
-// The chat's turns: a request with what the agent did and said, from a saved run or built up
-// from the run's events as they arrive.
 import type {
   AgentEvent,
   AgentRunOut,
@@ -8,14 +6,12 @@ import type {
   Step,
 } from "./agent.gen";
 
-/** A tool call. Only a saved run has its `result`: the live event does not carry it. */
 export type ChatStep = Pick<
   Step,
   "call" | "target" | "op" | "args" | "status" | "error"
 > & { result?: string | null };
 
 export interface Confirm {
-  /** The hub's id of its request, which the answer names. */
   request: number;
   call: string;
   target: string | null;
@@ -38,7 +34,6 @@ export interface ChatTurn {
   error: string | null;
 }
 
-/** A saved request, drawn like one that just ran. */
 export function fromRun(run: AgentRunOut): ChatTurn {
   return {
     key: run.id,
@@ -55,12 +50,10 @@ export function fromRun(run: AgentRunOut): ChatTurn {
   };
 }
 
-/** Whether `message` is about `turn`: a refused request has no run yet, only its key. */
 export function isFor(turn: ChatTurn, message: AgentEvent): boolean {
   return message.run ? turn.run === message.run : turn.key === message.request;
 }
 
-/** `turns` after the run's event `message`; `id` is the hub's request id of a `confirm`. */
 export function withEvent(
   turns: ChatTurn[],
   message: AgentEvent,

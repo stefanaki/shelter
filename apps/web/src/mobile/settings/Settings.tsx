@@ -1,4 +1,3 @@
-// Owner settings: a page of tabs, the open one in the route (docs/ui.md §8.5).
 import {
   DevicesIcon,
   GraphIcon,
@@ -110,7 +109,6 @@ export function Settings({ tab = "connections" }: { tab?: SettingsTab }) {
   );
 }
 
-/** The header's actions on Settings: the way to the system map. */
 export function SettingsActions() {
   const t = useHub((s) => s.t);
   return (

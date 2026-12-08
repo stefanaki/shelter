@@ -1,12 +1,9 @@
-// The assistant's history: the operations of the agent connection (owners only), typed by the
-// generated `AgentOperations`, and how a past conversation is described.
 import { operations } from "@shelter/sdk";
 import type { AgentOperations, ConversationOut } from "./agent.gen";
 import type { Translate } from "./i18n";
 
 export const agentOperations = operations<AgentOperations>();
 
-/** "Phone · 17 Nov, 19:20 · 3 requests" */
 export function conversationMeta(
   c: ConversationOut,
   t: Translate,

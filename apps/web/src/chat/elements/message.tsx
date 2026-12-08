@@ -1,6 +1,3 @@
-// AI Elements' Message (docs/ui.md §9), adapted: an answer renders with the SDK's Markdown,
-// so MessageResponse (Streamdown) goes, and with it the branches and the toolbar the chat
-// does not draw. `is-user:dark` goes too: no such variant exists here.
 import { cn } from "@shelter/sdk/lib/utils";
 import { Button } from "@shelter/sdk/ui/button";
 import {
@@ -11,7 +8,7 @@ import {
 } from "@shelter/sdk/ui/tooltip";
 import type { ComponentProps, HTMLAttributes } from "react";
 
-export type MessageProps = HTMLAttributes<HTMLDivElement> & {
+type MessageProps = HTMLAttributes<HTMLDivElement> & {
   from: "user" | "assistant";
 };
 
@@ -26,7 +23,7 @@ export const Message = ({ className, from, ...props }: MessageProps) => (
   />
 );
 
-export type MessageContentProps = HTMLAttributes<HTMLDivElement>;
+type MessageContentProps = HTMLAttributes<HTMLDivElement>;
 
 export const MessageContent = ({
   children,
@@ -46,7 +43,7 @@ export const MessageContent = ({
   </div>
 );
 
-export type MessageActionsProps = ComponentProps<"div">;
+type MessageActionsProps = ComponentProps<"div">;
 
 export const MessageActions = ({
   className,
@@ -58,7 +55,7 @@ export const MessageActions = ({
   </div>
 );
 
-export type MessageActionProps = ComponentProps<typeof Button> & {
+type MessageActionProps = ComponentProps<typeof Button> & {
   tooltip?: string;
   label?: string;
 };

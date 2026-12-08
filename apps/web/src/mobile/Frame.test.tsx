@@ -50,7 +50,6 @@ function Shell() {
   );
 }
 
-/** The labels each navigation (rail and tab bar) lists, in order. */
 function navs(): string[][] {
   return screen.getAllByRole("navigation", { name: "Navigation" }).map((nav) =>
     within(nav)

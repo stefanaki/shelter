@@ -1,4 +1,3 @@
-// Push notifications on this device, through a notify connection: a switch and a test.
 import { List, ListRow, Section } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import { Switch } from "@shelter/sdk/ui/switch";

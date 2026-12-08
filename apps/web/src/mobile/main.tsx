@@ -3,18 +3,32 @@ import "@fontsource-variable/geist-mono";
 import "@fontsource/commissioner/greek-400.css"; // Geist has no Greek
 import "@fontsource/commissioner/greek-500.css";
 import "../styles/app.css";
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
 import { startHub } from "../core/hub";
 import { followThemeColor } from "../core/themeColor";
-import { registerWorker } from "../core/worker";
 import { exposeSharedModules } from "../host/expose";
-import { mount } from "../core/mount";
 import { MobileApp } from "./App";
 
 exposeSharedModules();
-// Dev server: plugin UIs from source, hot-reloading. Not in production builds.
 if (import.meta.env.DEV)
   void import("../host/sources").then((m) => m.loadSourceUis());
 followThemeColor();
-if (import.meta.env.PROD) registerWorker();
+if (
+  import.meta.env.PROD &&
+  window.isSecureContext &&
+  "serviceWorker" in navigator
+) {
+  navigator.serviceWorker.register("/sw.js").catch((error: unknown) => {
+    console.warn("service worker not registered", error);
+  });
+}
 startHub();
-mount(<MobileApp />);
+
+const root = document.getElementById("root");
+if (!root) throw new Error("#root element missing");
+createRoot(root).render(
+  <StrictMode>
+    <MobileApp />
+  </StrictMode>,
+);

@@ -1,5 +1,3 @@
-// `@shelter/media`'s parts in a plugin UI that imports them from the shell, on the gallery's
-// page, and its card of a player whose own type has none.
 import { expect, test } from "@playwright/test";
 import { checkScreen } from "./checks";
 import { openShell } from "./hub";

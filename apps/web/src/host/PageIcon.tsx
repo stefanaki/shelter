@@ -1,31 +1,35 @@
-// A nav item's icon. A page names its icon in kebab-case; the shell bundles only the icons in
-// PAGE_ICONS, so an unknown name, or none, draws the default (docs/ui.md §8.1).
 import {
   BluetoothIcon,
+  CirclesFourIcon,
+  CpuIcon,
   FilmStripIcon,
   FlowArrowIcon,
+  GraphIcon,
   HardDrivesIcon,
   MusicNotesIcon,
   NewspaperIcon,
+  PlugsConnectedIcon,
   SquaresFourIcon,
 } from "@phosphor-icons/react";
 import type { IconType } from "@shelter/sdk";
 
 const PAGE_ICONS = new Map<string, IconType>([
   ["bluetooth", BluetoothIcon],
+  ["circles-four", CirclesFourIcon],
+  ["cpu", CpuIcon],
   ["film-strip", FilmStripIcon],
   ["flow-arrow", FlowArrowIcon],
+  ["graph", GraphIcon],
   ["hard-drives", HardDrivesIcon],
   ["music-notes", MusicNotesIcon],
   ["newspaper", NewspaperIcon],
+  ["plugs-connected", PlugsConnectedIcon],
 ]);
 
-/** The icon for a page's `icon` name: the default for an unknown name or none. */
 function pageIcon(name: string | null): IconType {
   return (name === null ? undefined : PAGE_ICONS.get(name)) ?? SquaresFourIcon;
 }
 
-/** Filled while `active`: the nav item of the view on screen. */
 export function NavIcon({
   icon,
   active = false,

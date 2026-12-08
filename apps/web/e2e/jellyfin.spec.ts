@@ -1,4 +1,3 @@
-// The Jellyfin library's page and its card.
 import { expect, test, type Page } from "@playwright/test";
 import { checkScreen } from "./checks";
 import { openShell } from "./hub";

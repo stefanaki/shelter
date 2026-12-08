@@ -1,8 +1,5 @@
-// What every screen test checks (docs/ui.md §12): nothing scrolls sideways, nothing but the
-// main column scrolls, and the screen matches its baseline.
 import { expect, type Locator, type Page } from "@playwright/test";
 
-/** Elements wider than their box: the document, and each card (the frame and the body). */
 async function sidewaysOverflow(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const found: string[] = [];
@@ -24,7 +21,6 @@ async function sidewaysOverflow(page: Page): Promise<string[]> {
   });
 }
 
-/** Elements that scroll vertically, other than the main column and its own scroll areas. */
 async function strayScrollbars(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const found: string[] = [];
@@ -57,7 +53,6 @@ export async function checkScreen(page: Page, name: string): Promise<void> {
   await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: false });
 }
 
-/** `inner` sits in the horizontal middle of `outer`, to the pixel. */
 export async function expectCentred(
   inner: Locator,
   outer: Locator,

@@ -1,6 +1,3 @@
-// The assistant (docs/ui.md §9): the conversation as AI Elements draw it, driven by the events
-// of the agent connection's `chat` channel, with past conversations beside it. The view fills
-// the main column; the conversation scrolls on its own and the input stays below it.
 import {
   CallFailed,
   IconButton,
@@ -42,10 +39,9 @@ import { Suggestion, Suggestions } from "./elements/suggestion";
 import { Run } from "./Run";
 
 const TRY: MessageKey[] = ["chat.try.lights", "chat.try.play", "chat.try.show"];
-// The run list keeps to a reading width, with the page's padding (docs/ui.md §4).
+// The run list keeps to a reading width, with the page's padding.
 const CONTENT = "mx-auto w-full min-w-0 max-w-3xl md:p-6";
 
-/** The live chat, or the past conversation `conversation` names. */
 export function Chat({ conversation }: { conversation?: string }) {
   const t = useHub((s) => s.t);
   const online = useHub((s) => s.status === "online");
@@ -130,7 +126,6 @@ type Load =
   | { state: "failed" }
   | { state: "ok"; data: ConversationDetailOut };
 
-/** A past conversation, read only. */
 function Past({ id }: { id: string }) {
   const t = useHub((s) => s.t);
   const locale = useHub((s) => s.locale);

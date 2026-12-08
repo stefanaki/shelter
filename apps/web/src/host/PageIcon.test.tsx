@@ -9,7 +9,6 @@ import type { ReactElement } from "react";
 import { expect, test } from "vitest";
 import { NavIcon } from "./PageIcon";
 
-/** The SVG an element draws. */
 function svg(element: ReactElement): string {
   return render(element).container.innerHTML;
 }
