@@ -78,21 +78,32 @@ export async function playMse(
     );
     buffer.mode = "segments";
     const queue: Uint8Array<ArrayBuffer>[] = [];
+    const fail = () => {
+      if (stopped) return;
+      stop();
+      onLost();
+    };
     const pump = () => {
-      if (buffer.updating) return;
-      const next = queue.shift();
-      if (next) {
-        buffer.appendBuffer(next);
-        return;
-      }
-      const ranges = buffer.buffered;
-      if (ranges.length) {
-        const end = ranges.end(ranges.length - 1);
-        if (end - video.currentTime > LATE_SECONDS)
-          video.currentTime = end - 0.3;
-        const start = ranges.start(0);
-        if (video.currentTime - start > KEEP_SECONDS * 2)
-          buffer.remove(start, video.currentTime - KEEP_SECONDS);
+      if (stopped || buffer.updating) return;
+      try {
+        const next = queue.shift();
+        if (next) {
+          buffer.appendBuffer(next);
+          return;
+        }
+        const ranges = buffer.buffered;
+        if (ranges.length) {
+          const end = ranges.end(ranges.length - 1);
+          if (end - video.currentTime > LATE_SECONDS)
+            video.currentTime = end - 0.3;
+          const start = ranges.start(0);
+          if (video.currentTime - start > KEEP_SECONDS * 2)
+            buffer.remove(start, video.currentTime - KEEP_SECONDS);
+        }
+      } catch {
+        // QuotaExceededError or InvalidStateError: tear down cleanly instead of leaking `queue`.
+        queue.length = 0;
+        fail();
       }
     };
     buffer.addEventListener("updateend", pump);
@@ -138,14 +149,25 @@ function event(
   signal: AbortSignal,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
-    target.addEventListener(name, () => resolve(), { once: true });
-    target.addEventListener(
-      "error",
-      () => reject(new Error(`${name} failed`)),
-      { once: true },
-    );
-    signal.addEventListener("abort", () =>
-      reject(new DOMException("aborted", "AbortError")),
-    );
+    const onDone = () => {
+      cleanup();
+      resolve();
+    };
+    const onError = () => {
+      cleanup();
+      reject(new Error(`${name} failed`));
+    };
+    const onAbort = () => {
+      cleanup();
+      reject(new DOMException("aborted", "AbortError"));
+    };
+    const cleanup = () => {
+      target.removeEventListener(name, onDone);
+      target.removeEventListener("error", onError);
+      signal.removeEventListener("abort", onAbort);
+    };
+    target.addEventListener(name, onDone, { once: true });
+    target.addEventListener("error", onError, { once: true });
+    signal.addEventListener("abort", onAbort, { once: true });
   });
 }

@@ -32,13 +32,12 @@ const TIMEOUT_MS: Record<Exclude<StreamMethod, "mjpeg">, number> = {
 };
 const ORDER: StreamMethod[] = ["webrtc", "mse", "mjpeg"];
 
-// What worked last, for the rest of the session (a network that blocks WebRTC for one
-// stream blocks it for all).
-let preferred: StreamMethod | null = null;
+// What worked last per stream source, so one degraded camera does not downgrade others.
+const preferred = new Map<string, StreamMethod>();
 
 /** Tests: forget what worked. */
 export function forgetStreamMethod(): void {
-  preferred = null;
+  preferred.clear();
 }
 
 /** A photo from the stream, as a URL for an <img> or a download (new each call). */
@@ -91,7 +90,8 @@ export function useLive(
     };
     setStatus("starting");
     setError(null);
-    const start = preferred ? ORDER.slice(ORDER.indexOf(preferred)) : ORDER;
+    const saved = preferred.get(source);
+    const start = saved ? ORDER.slice(ORDER.indexOf(saved)) : ORDER;
     void (async () => {
       let lastError: string | null = null;
       for (const m of start) {
@@ -116,7 +116,7 @@ export function useLive(
             stop();
             return;
           }
-          preferred = m;
+          preferred.set(source, m);
           setStatus("live");
           return;
         } catch (err) {
@@ -141,16 +141,16 @@ export function useLive(
   }, [connection, source, active, attempt]);
 
   const retry = useCallback(() => {
-    preferred = null; // the network may have changed: try the best way again
+    preferred.delete(source); // the network may have changed: try the best way again
     setAttempt((n) => n + 1);
-  }, []);
+  }, [source]);
 
   const mjpeg =
     active && connection !== null && method === "mjpeg" && status !== "failed"
       ? {
           src: `${liveUrl(connection, source, "mjpeg")}?_=${attempt}`,
           onLoad: () => {
-            preferred = "mjpeg";
+            preferred.set(source, "mjpeg");
             setStatus("live");
           },
           onError: () => setStatus("failed"),
