@@ -1,5 +1,3 @@
-"""The hub's assembly: every hub part, built once from the config and the plugins."""
-
 import importlib.metadata
 import logging
 import time

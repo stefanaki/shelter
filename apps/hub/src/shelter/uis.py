@@ -1,12 +1,3 @@
-"""Plugin UIs (V15): the built module each plugin ships to draw its entities and pages.
-
-A plugin's UI is the `ui/` folder beside its code. The SDK's Vite preset builds it into
-`ui/dist/` with a `manifest.json`: the entry file, its CSS, the SDK major it was built for and
-its pages. The hub reads the manifest when it starts, serves the files under
-`/plugins/<plugin>/ui/` and names them in each of the plugin's connections. A UI built for
-another SDK major, or a broken one, is not served; the connections' health says why.
-"""
-
 import json
 import logging
 import site

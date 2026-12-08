@@ -1,5 +1,3 @@
-"""What a `@query` returns for a plugin page to draw: series for a chart, rows for a table."""
-
 from typing import ClassVar, Literal
 
 from pydantic import ConfigDict

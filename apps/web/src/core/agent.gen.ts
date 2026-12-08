@@ -42,6 +42,11 @@ export type AgentEventKind = "started" | "text" | "step" | "confirm" | "show" | 
 export type AgentRequest = AskMsg | CancelMsg | NewMsg;
 /**
  * This interface was referenced by `AgentTypes`'s JSON-Schema
+ * via the `definition` "AgentFactsArgs".
+ */
+export type AgentFactsArgs = Record<string, never>;
+/**
+ * This interface was referenced by `AgentTypes`'s JSON-Schema
  * via the `definition` "Limit".
  */
 export type Limit = number;
@@ -292,11 +297,6 @@ export interface AgentConversationsArgs {
 export interface AgentDeleteConversationArgs {
   id: string;
 }
-/**
- * This interface was referenced by `AgentTypes`'s JSON-Schema
- * via the `definition` "AgentFactsArgs".
- */
-export interface AgentFactsArgs {}
 /**
  * Something an owner asked the agent to keep in mind. Hub-wide.
  *

@@ -1,5 +1,3 @@
-"""`shelter service`: the hub's units against a user manager in memory."""
-
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 

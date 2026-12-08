@@ -1,5 +1,3 @@
-"""Alembic environment. Runs on a sync engine; the hub calls it in a thread."""
-
 from alembic import context
 from sqlalchemy import create_engine, pool
 

@@ -1,5 +1,3 @@
-"""A stored connection: the id and the settings it may hold, and how it is listed."""
-
 import re
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field

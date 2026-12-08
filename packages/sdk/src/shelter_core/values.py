@@ -1,5 +1,3 @@
-"""Value types shared by states, events and operation parameters."""
-
 from typing import Annotated, ClassVar, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator

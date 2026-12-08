@@ -1,5 +1,3 @@
-"""`compile_form`: the JSON Schema of a model into a form spec."""
-
 import logging
 from collections.abc import Mapping, Sequence
 

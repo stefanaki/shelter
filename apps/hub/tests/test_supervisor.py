@@ -1,6 +1,3 @@
-"""The life of one connection (§5.1): its start under a timeout, its jobs and tasks, its
-crashes and backoff, its settings and its health."""
-
 import asyncio
 from pathlib import Path
 from typing import ClassVar
@@ -194,7 +191,7 @@ class SoloSettings(Settings):
 
 
 class Solo(Connection[SoloSettings]):
-    """A plugin that makes sense only once (§5.1)."""
+    """A plugin that makes sense only once."""
 
     gate: ClassVar[asyncio.Event] = asyncio.Event()
     checked: ClassVar[set[str]] = set()

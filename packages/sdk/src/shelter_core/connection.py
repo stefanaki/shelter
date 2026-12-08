@@ -1,5 +1,3 @@
-"""Connection: one running use of a plugin, and the hub's side of it."""
-
 import logging
 from abc import ABC, abstractmethod
 from collections.abc import Awaitable, Callable, Coroutine, Mapping
@@ -98,12 +96,12 @@ class Connection(ABC, Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare
 
     @property
     def processes(self) -> Processes:
-        """Programs that outlive the hub, as systemd user units (§5.6)."""
+        """Programs that outlive the hub, as systemd user units."""
         return self._host.processes
 
     @property
     def hub(self) -> Hub:
-        """The rest of the home (§4.4)."""
+        """The rest of the home."""
         return self._host.hub
 
     def add[E: Entity[State]](self, entity: E) -> E:
@@ -129,7 +127,7 @@ class Connection(ABC, Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare
         await self._host.save_settings(changes)
 
     def channel(self, name: str, handler: ChannelHandler) -> str:
-        """Handle the channel `<connection id>.<name>` (§4.5) until the connection stops.
+        """Handle the channel `<connection id>.<name>` until the connection stops.
         Returns that channel id, which `client.send` takes."""
         return self._host.channel(name, handler)
 
@@ -141,7 +139,7 @@ class Connection(ABC, Generic[S]):  # noqa: UP046 (PEP 695 syntax cannot declare
         guests: bool = False,
         timeout: float = ROUTE_TIMEOUT,
     ) -> None:
-        """Serve GET `/c/<connection id>/<path>` (§4.5) to paired clients until the
+        """Serve GET `/c/<connection id>/<path>` to paired clients until the
         connection stops.
 
         `path` is lowercase segments (`a-z`, `0-9`, `_`, `-`, `.`) joined by `/`. A segment

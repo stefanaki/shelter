@@ -36,6 +36,15 @@ export type RunStatus = "starting" | "running" | "error" | "stopped";
 export type HealthLevel = "ok" | "degraded" | "error";
 /**
  * This interface was referenced by `ShelterWire`'s JSON-Schema
+ * via the `definition` "LocalText".
+ */
+export type LocalText =
+  | string
+  | {
+      [k: string]: string | undefined;
+    };
+/**
+ * This interface was referenced by `ShelterWire`'s JSON-Schema
  * via the `definition` "JsonValue".
  */
 export type JsonValue = unknown;
@@ -91,13 +100,24 @@ export type Choice = string | number | boolean;
 export type JsonReason = "any" | "unknown" | "failed";
 /**
  * This interface was referenced by `ShelterWire`'s JSON-Schema
- * via the `definition` "LocalText".
+ * via the `definition` "ClientsListArgs".
  */
-export type LocalText =
-  | string
-  | {
-      [k: string]: string | undefined;
-    };
+export type ClientsListArgs = Record<string, never>;
+/**
+ * This interface was referenced by `ShelterWire`'s JSON-Schema
+ * via the `definition` "ConnectionsListArgs".
+ */
+export type ConnectionsListArgs = Record<string, never>;
+/**
+ * This interface was referenced by `ShelterWire`'s JSON-Schema
+ * via the `definition` "ConnectionsPluginsArgs".
+ */
+export type ConnectionsPluginsArgs = Record<string, never>;
+/**
+ * This interface was referenced by `ShelterWire`'s JSON-Schema
+ * via the `definition` "PairingPendingArgs".
+ */
+export type PairingPendingArgs = Record<string, never>;
 /**
  * This interface was referenced by `ShelterWire`'s JSON-Schema
  * via the `definition` "TextFormat".
@@ -216,11 +236,7 @@ export interface PageOut {
   /**
    * One string, or one per locale.
    */
-  title:
-    | string
-    | {
-        [k: string]: string | undefined;
-      };
+  title: LocalText;
   /**
    * A Phosphor icon's name in kebab-case.
    */
@@ -343,7 +359,7 @@ export interface CallMessage {
   type: "call";
   id: number | string;
   /**
-   * An entity id, a connection id, or a hub operation's namespace (V6).
+   * An entity id, a connection id, or a hub operation's namespace.
    */
   target: string;
   /**
@@ -887,11 +903,6 @@ export interface HubOperations {
 }
 /**
  * This interface was referenced by `ShelterWire`'s JSON-Schema
- * via the `definition` "ClientsListArgs".
- */
-export interface ClientsListArgs {}
-/**
- * This interface was referenced by `ShelterWire`'s JSON-Schema
  * via the `definition` "ClientsRevokeArgs".
  */
 export interface ClientsRevokeArgs {
@@ -919,16 +930,6 @@ export interface ConnectionsChangeArgs {
     [k: string]: JsonValue | undefined;
   };
 }
-/**
- * This interface was referenced by `ShelterWire`'s JSON-Schema
- * via the `definition` "ConnectionsListArgs".
- */
-export interface ConnectionsListArgs {}
-/**
- * This interface was referenced by `ShelterWire`'s JSON-Schema
- * via the `definition` "ConnectionsPluginsArgs".
- */
-export interface ConnectionsPluginsArgs {}
 /**
  * This interface was referenced by `ShelterWire`'s JSON-Schema
  * via the `definition` "ConnectionsRemoveArgs".
@@ -980,8 +981,3 @@ export interface PairingApproveArgs {
 export interface PairingDenyArgs {
   code: string;
 }
-/**
- * This interface was referenced by `ShelterWire`'s JSON-Schema
- * via the `definition` "PairingPendingArgs".
- */
-export interface PairingPendingArgs {}

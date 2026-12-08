@@ -1,5 +1,3 @@
-"""`shelter typegen`: the JSON Schema the web's TypeScript types are generated from."""
-
 import importlib
 import json
 import sys
@@ -10,14 +8,23 @@ from typing import Any
 
 import pytest
 from hub_ops import add_hub_operations
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 from shelter.cli import main
 from shelter.forms.cases import CASES
 from shelter.forms.corpus import CORPUS, Corpus
 from shelter.operations import HUB_NAMESPACES
 from shelter.typegen import TV_TYPES, WIRE_TYPES, generated_files, plugin_types, wire_file
 from shelter.typegen.schema import Named, TypesFile, file_schema, pascal
-from shelter_core import Connection, Entity, Plugin, Settings, State, action, query
+from shelter_core import (
+    Connection,
+    Entity,
+    Plugin,
+    Settings,
+    State,
+    Timestamp,
+    action,
+    query,
+)
 from supervision import supervising
 
 
@@ -137,6 +144,23 @@ def test_fields_carry_no_titles_and_free_json_is_unknown() -> None:
     assert defs["JsonValue"]["tsType"] == "unknown"
 
 
+class Recording(BaseModel):
+    at: Timestamp = Field(description="When it was recorded")
+
+
+def test_a_field_keeps_its_description_beside_its_named_type() -> None:
+    file = TypesFile(
+        title="Recordings", description="", types=[Named.model(Recording, "serialization")]
+    )
+
+    defs = as_json(file_schema(file))["$defs"]
+
+    assert defs["Recording"]["properties"]["at"] == {
+        "allOf": [{"$ref": "#/$defs/Timestamp"}],
+        "description": "When it was recorded",
+    }
+
+
 def test_a_value_the_hub_always_sends_is_required() -> None:
     assert wire_defs()["Call"]["required"] == ["target", "op", "args"]
 
@@ -206,6 +230,17 @@ def test_a_plugin_s_states_and_operations_go_to_its_ui_in_the_repository(
         "items": {"$ref": "#/$defs/Entry"},
     }
     assert defs["Entry"]["required"] == ["at", "text"]
+
+
+def test_an_operation_with_no_arguments_takes_an_object_with_no_key(tmp_path: Path) -> None:
+    ui = tmp_path / "plugins" / "tapes" / "ui"
+    (ui / "src").mkdir(parents=True)
+
+    files = as_json(generated_files([TAPES], repo=tmp_path, locate=lambda _: ui))
+
+    defs = files["plugins/tapes/ui/src/types.gen.ts"]["$defs"]
+    assert defs["TapesRewindArgs"]["tsType"] == "Record<string, never>"
+    assert "tsType" not in defs["TapesTapeWriteArgs"]
 
 
 class Ping(BaseModel):

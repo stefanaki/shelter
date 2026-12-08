@@ -1,6 +1,3 @@
-"""The catalog (§4.4): every operation the hub knows, from the installed plugins' classes, so it
-is known while their connections are down; and the checks a call passes before it runs."""
-
 from collections.abc import Iterable, Mapping
 from typing import Protocol
 
@@ -39,7 +36,7 @@ HUB_NAMESPACES = frozenset({"connections", "clients", "pairing"})
 
 
 class Connections(Protocol):
-    """What operations need of the supervisor (§5.1)."""
+    """What operations need of the supervisor."""
 
     def plugins(self) -> Mapping[str, str]:
         """The plugin id of every connection the hub knows, running or not, by connection

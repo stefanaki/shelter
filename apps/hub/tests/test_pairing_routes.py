@@ -1,6 +1,3 @@
-"""Pairing over HTTP (§5.4): `POST /api/pair` and `/api/pair/check`, and the token it gives
-on a connection's route."""
-
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from pathlib import Path

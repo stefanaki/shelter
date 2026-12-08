@@ -1,12 +1,3 @@
-"""Pairing requests.
-
-1. A new client asks to pair. It gets a 6-digit code to show and a secret only it holds.
-2. An owner approves the code with a role, or denies it.
-3. The client collects the result with its secret. Only then is the client created.
-
-Requests live in memory and expire; a hub restart cancels them.
-"""
-
 import dataclasses
 import logging
 import secrets

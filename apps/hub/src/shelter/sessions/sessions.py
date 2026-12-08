@@ -1,6 +1,3 @@
-"""Client sessions: one per WebSocket, fed by state changes, events, connection slices and
-calls (§5.4)."""
-
 import asyncio
 import logging
 from collections.abc import AsyncGenerator

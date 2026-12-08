@@ -1,9 +1,3 @@
-"""The store: key-value pairs and collections.
-
-The tests named `test_<v2 store>_<method>_…` run each query of v2's `automation/store.py` and
-`notify/store.py` on collections, as the plugins that port them will. The agent plugin's own
-tests run those of v2's `agent/store.py` on its store."""
-
 import hashlib
 import logging
 from collections.abc import AsyncIterator, Sequence

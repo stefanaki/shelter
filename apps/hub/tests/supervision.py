@@ -1,7 +1,3 @@
-"""A running supervisor on a temporary database, for the hub's tests. The registry, the
-operations, the store and the paired clients are real; doubles stand at the edges only:
-HTTP and the user manager."""
-
 import asyncio
 import time
 from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence

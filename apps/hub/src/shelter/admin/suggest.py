@@ -1,6 +1,3 @@
-"""Suggestions on demand: a settings field's source, found by the field's path in the form,
-run within a time limit."""
-
 import asyncio
 import logging
 from collections.abc import Mapping, Sequence

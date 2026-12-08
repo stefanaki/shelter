@@ -1,5 +1,3 @@
-"""Programs a connection runs that outlive the hub (§5.6), e.g. a Spotify player per PC."""
-
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path

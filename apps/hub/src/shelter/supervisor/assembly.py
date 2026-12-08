@@ -1,6 +1,3 @@
-"""The parts the supervisor builds and shares: the operations, the routes, the channels, the
-plugins' UIs, every connection's host parts and the persister."""
-
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path

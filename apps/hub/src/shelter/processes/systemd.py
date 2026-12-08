@@ -1,10 +1,3 @@
-"""Each process is a transient systemd user unit, `shelter-<connection>-<name>.service`.
-
-systemd restarts it and logs it to the journal, and it outlives the hub, so music does not
-stop on a deploy. The unit's description names the hub and the hash of the spec it was
-started with: on the next start an equal hash adopts the unit, another one restarts it.
-"""
-
 import asyncio
 import hashlib
 import logging

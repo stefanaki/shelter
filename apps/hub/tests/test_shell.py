@@ -1,6 +1,3 @@
-"""The built web shell and TV app, served by the hub: HTML never cached, hashed assets
-forever."""
-
 from collections.abc import AsyncIterator
 from pathlib import Path
 

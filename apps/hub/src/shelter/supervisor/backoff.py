@@ -1,5 +1,3 @@
-"""How long a failed connection waits before its next attempt (§5.1)."""
-
 from dataclasses import dataclass
 
 

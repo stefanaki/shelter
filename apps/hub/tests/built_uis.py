@@ -1,5 +1,3 @@
-"""Plugin UI folders as the SDK's Vite preset leaves them after a build, for tests."""
-
 import json
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path

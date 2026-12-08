@@ -1,6 +1,3 @@
-"""Store (§4.6): a connection's key-value pairs and collections of typed records, which the
-hub keeps in its database."""
-
 from collections.abc import Sequence
 from typing import Protocol
 

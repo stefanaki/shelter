@@ -1,5 +1,3 @@
-"""Entities: objects with a typed state that emit typed events."""
-
 from abc import ABC
 from collections.abc import Iterable
 from types import get_original_bases

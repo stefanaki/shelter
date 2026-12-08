@@ -14,6 +14,11 @@ export type Timestamp = number;
 export type Outcome = "ok" | "partial" | "failed";
 /**
  * This interface was referenced by `AutomationTypes`'s JSON-Schema
+ * via the `definition` "AutomationAutomationDefinitionArgs".
+ */
+export type AutomationAutomationDefinitionArgs = Record<string, never>;
+/**
+ * This interface was referenced by `AutomationTypes`'s JSON-Schema
  * via the `definition` "Day".
  */
 export type Day = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
@@ -30,6 +35,26 @@ export type Scalar = string | number | boolean;
  * via the `definition` "JsonValue".
  */
 export type JsonValue = unknown;
+/**
+ * This interface was referenced by `AutomationTypes`'s JSON-Schema
+ * via the `definition` "AutomationAutomationDeleteArgs".
+ */
+export type AutomationAutomationDeleteArgs = Record<string, never>;
+/**
+ * This interface was referenced by `AutomationTypes`'s JSON-Schema
+ * via the `definition` "AutomationAutomationRunArgs".
+ */
+export type AutomationAutomationRunArgs = Record<string, never>;
+/**
+ * This interface was referenced by `AutomationTypes`'s JSON-Schema
+ * via the `definition` "AutomationEventsArgs".
+ */
+export type AutomationEventsArgs = Record<string, never>;
+/**
+ * This interface was referenced by `AutomationTypes`'s JSON-Schema
+ * via the `definition` "AutomationOperationsArgs".
+ */
+export type AutomationOperationsArgs = Record<string, never>;
 /**
  * This interface was referenced by `AutomationTypes`'s JSON-Schema
  * via the `definition` "Node".
@@ -169,11 +194,6 @@ export interface AutomationOperations {
     result: string;
   };
 }
-/**
- * This interface was referenced by `AutomationTypes`'s JSON-Schema
- * via the `definition` "AutomationAutomationDefinitionArgs".
- */
-export interface AutomationAutomationDefinitionArgs {}
 /**
  * When any trigger fires and every condition holds, run the steps in order. Without
  * triggers it is a scene: it runs only when asked.
@@ -384,21 +404,11 @@ export interface Delay {
 }
 /**
  * This interface was referenced by `AutomationTypes`'s JSON-Schema
- * via the `definition` "AutomationAutomationDeleteArgs".
- */
-export interface AutomationAutomationDeleteArgs {}
-/**
- * This interface was referenced by `AutomationTypes`'s JSON-Schema
  * via the `definition` "AutomationAutomationEnableArgs".
  */
 export interface AutomationAutomationEnableArgs {
   enabled: boolean;
 }
-/**
- * This interface was referenced by `AutomationTypes`'s JSON-Schema
- * via the `definition` "AutomationAutomationRunArgs".
- */
-export interface AutomationAutomationRunArgs {}
 /**
  * One run of an automation: why, when, and each step's result.
  *
@@ -452,11 +462,6 @@ export interface AutomationAutomationRunsArgs {
   limit?: number;
 }
 /**
- * This interface was referenced by `AutomationTypes`'s JSON-Schema
- * via the `definition` "AutomationEventsArgs".
- */
-export interface AutomationEventsArgs {}
-/**
  * The events that the entities of a type emit.
  *
  * This interface was referenced by `AutomationTypes`'s JSON-Schema
@@ -486,11 +491,6 @@ export interface EventType {
   };
 }
 /**
- * This interface was referenced by `AutomationTypes`'s JSON-Schema
- * via the `definition` "AutomationOperationsArgs".
- */
-export interface AutomationOperationsArgs {}
-/**
  * An action a step may use: what it may target now, and the form of its arguments.
  *
  * This interface was referenced by `AutomationTypes`'s JSON-Schema
@@ -503,10 +503,16 @@ export interface StepOperation {
    * The entities or connections it may target now
    */
   targets: string[];
+  /**
+   * The form of its arguments
+   */
   form: FormSpec;
 }
 /**
- * The form of its arguments
+ * A form: its root object and the nodes of the recursive models it holds, by name.
+ *
+ * This interface was referenced by `AutomationTypes`'s JSON-Schema
+ * via the `definition` "FormSpec".
  */
 export interface FormSpec {
   root: ObjectNode | JsonNode;
@@ -800,17 +806,5 @@ export interface Call1 {
   op: string;
   args?: {
     [k: string]: JsonValue | undefined;
-  };
-}
-/**
- * A form: its root object and the nodes of the recursive models it holds, by name.
- *
- * This interface was referenced by `AutomationTypes`'s JSON-Schema
- * via the `definition` "FormSpec".
- */
-export interface FormSpec1 {
-  root: ObjectNode | JsonNode;
-  defs: {
-    [k: string]: FormNode | undefined;
   };
 }

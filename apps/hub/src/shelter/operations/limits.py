@@ -1,6 +1,3 @@
-"""The limits a target's state puts on a call: the values a `OneOf` parameter may take and
-the range of a `Within` one (§4.2)."""
-
 from collections.abc import Mapping
 
 from shelter_core import InvalidArguments, Issue, OperationSpec, State

@@ -1,5 +1,3 @@
-"""What a process is to the hub: its spec, its unit, and the runner seam."""
-
 import hashlib
 import json
 import re

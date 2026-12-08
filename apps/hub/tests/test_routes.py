@@ -1,6 +1,3 @@
-"""A connection's routes under `/c/<connection>/` (§4.5): bytes and streams, the token, the
-origin and the role, the bound, the errors, and `close`."""
-
 import asyncio
 from collections.abc import AsyncGenerator, AsyncIterator
 from dataclasses import dataclass

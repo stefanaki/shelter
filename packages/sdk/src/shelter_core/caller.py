@@ -1,5 +1,3 @@
-"""Who calls an operation or fetches a route."""
-
 from dataclasses import dataclass
 from typing import Literal
 

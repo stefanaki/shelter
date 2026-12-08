@@ -1,10 +1,3 @@
-"""Account logins (§4.7): a setup action starts one, the provider's redirect finishes it.
-
-The redirect carries no token (a cross-site redirect), so the single-use, expiring `state` is
-what ties it to a login an owner started. The PKCE verifier, kept by that state, is what ties
-it to this hub.
-"""
-
 import asyncio
 import base64
 import hashlib

@@ -1,5 +1,3 @@
-"""Every shipped plugin's settings form: no JSON, and the markers, titles and examples it uses."""
-
 import ast
 from pathlib import Path
 
@@ -23,7 +21,7 @@ from shelter_core.form_spec import (
 PLUGINS = installed()
 
 HUB = Path(__file__).resolve().parents[1] / "src" / "shelter"
-# v2's migrations made the tables of its built-in plugins (§5.7): history, not plugins the
+# v2's migrations made the tables of its built-in plugins: history, not plugins the
 # hub knows.
 MIGRATIONS = HUB / "db" / "migrations"
 
@@ -54,6 +52,7 @@ def test_every_shipped_plugin_s_form_values_are_in_its_folder() -> None:
         "tapo",
         "weather",
         "webcam",
+        "zigbee",
     }
 
 
@@ -89,6 +88,7 @@ def test_every_shipped_plugin_is_installed() -> None:
         "tapo",
         "weather",
         "webcam",
+        "zigbee",
     }
 
 

@@ -1,5 +1,3 @@
-"""`clients.*` and `pairing.*`: the owner unpairs clients and answers pairing requests."""
-
 from shelter_core import NotFound, Role, action, query
 
 from shelter.auth import PairedClients, Pairing

@@ -1,5 +1,3 @@
-"""A refused call says which field is wrong: `ErrorOut.issues` (§5.2, §5.4)."""
-
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any, Self

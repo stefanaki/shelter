@@ -17,6 +17,11 @@ export type ScreenRequest =
   ScreenPlay | ScreenControl | ScreenSeek | ScreenVolume | ScreenSelectTrack;
 /**
  * This interface was referenced by `MediaTypes`'s JSON-Schema
+ * via the `definition` "MediaLibraryHomeArgs".
+ */
+export type MediaLibraryHomeArgs = Record<string, never>;
+/**
+ * This interface was referenced by `MediaTypes`'s JSON-Schema
  * via the `definition` "ProfileName".
  */
 export type ProfileName = "webos22" | "browser";
@@ -653,11 +658,6 @@ export interface MediaSection {
    */
   node?: string | null;
 }
-/**
- * This interface was referenced by `MediaTypes`'s JSON-Schema
- * via the `definition` "MediaLibraryHomeArgs".
- */
-export interface MediaLibraryHomeArgs {}
 /**
  * This interface was referenced by `MediaTypes`'s JSON-Schema
  * via the `definition` "MediaLibrarySearchArgs".

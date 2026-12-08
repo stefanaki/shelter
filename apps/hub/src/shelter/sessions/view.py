@@ -1,5 +1,3 @@
-"""What each role sees of the home: connections, their entities and their pages (§5.4)."""
-
 import asyncio
 from collections.abc import Sequence
 from typing import Protocol
@@ -121,7 +119,7 @@ class View:
 
 def _shown(role: Role, connection: ConnectionOut, entities: list[EntityOut]) -> bool:
     """A guest sees a connection only through an entity or a page it may see. A page shows
-    only while its connection runs (§8)."""
+    only while its connection runs."""
     pages = [] if connection.ui is None or connection.status != "running" else connection.ui.pages
     return role == "owner" or bool(entities) or bool(pages)
 

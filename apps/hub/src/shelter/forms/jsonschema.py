@@ -1,5 +1,3 @@
-"""Reading the JSON Schema pydantic writes: references, unions and typed values."""
-
 from collections.abc import Iterator, Mapping
 
 from pydantic import JsonValue

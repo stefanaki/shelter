@@ -1,6 +1,3 @@
-"""The supervised attempts of the enabled connections (§5.1): their start and stop, the order
-in which they began to start, and the restart of one from its row."""
-
 import asyncio
 import itertools
 from collections.abc import Callable, Iterable, Mapping
@@ -79,7 +76,7 @@ class Attempts:
 
     async def retry_others(self, plugins: Mapping[str, str], plugin: str, gone: str) -> None:
         """Restart at once the connections of `plugin` in `error` (`plugins`: the plugin of
-        each connection): one may have refused because `gone` ran (§5.1), and its backoff
+        each connection): one may have refused because `gone` ran, and its backoff
         may be minutes."""
         for connection, of in list(plugins.items()):
             supervised = self._supervised.get(connection)

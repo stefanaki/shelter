@@ -1,5 +1,3 @@
-"""Errors over HTTP: each answers with its class's status (`http_status`) and its message."""
-
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from shelter_core import ShelterError, http_status

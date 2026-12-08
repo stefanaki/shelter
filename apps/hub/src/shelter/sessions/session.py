@@ -1,6 +1,3 @@
-"""One client's socket: hello and sync, then its outbox out and its calls and channel
-messages in (§5.4)."""
-
 import asyncio
 import contextlib
 import logging

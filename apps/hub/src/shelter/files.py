@@ -1,5 +1,3 @@
-"""Files only this user may read."""
-
 from pathlib import Path
 
 

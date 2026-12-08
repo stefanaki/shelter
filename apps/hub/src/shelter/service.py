@@ -1,10 +1,3 @@
-"""The hub as a systemd user service, with a nightly backup timer.
-
-`shelter.service` runs `shelter serve`; `shelter-backup.timer` runs `shelter backup
---scheduled` at night. Uninstalling also stops the hub's processes (§5.6): with the hub
-gone, nothing else would.
-"""
-
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path

@@ -1,5 +1,3 @@
-"""A plugin's code under a deadline, with its errors in the core hierarchy."""
-
 import asyncio
 import logging
 from collections.abc import Awaitable

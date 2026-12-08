@@ -1,6 +1,3 @@
-"""`/c/<connection>/<path>`: the connections' routes (§4.5). GET only: anything with a body is
-an operation."""
-
 import asyncio
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable

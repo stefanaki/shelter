@@ -1,5 +1,3 @@
-"""The Shelter SDK."""
-
 from shelter_core import forms
 from shelter_core.call import Call
 from shelter_core.caller import Caller, Role

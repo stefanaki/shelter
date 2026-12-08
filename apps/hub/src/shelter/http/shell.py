@@ -1,6 +1,3 @@
-"""`/`, `/sw.js`, `/sdk/v3/*`, the brand icons: the built web shell; `/tv/`: the built TV app
-(§5.4). HTML is never cached, so updates reach phones and the TV."""
-
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -17,7 +14,7 @@ DEFAULT_TV_DIR = _REPO / "apps" / "tv" / "app" / "dist"
 _NO_STORE = {"Cache-Control": "no-store"}
 # Plugin UIs import these by a fixed name, so the browser asks again each time.
 _REVALIDATE = {"Cache-Control": "no-cache"}
-# The brand and the web app manifest, rendered at build time (docs/ui.md §8.4).
+# The brand and the web app manifest, rendered at build time.
 _BRAND = {
     "brand.svg": "image/svg+xml",
     "icon-192.png": "image/png",

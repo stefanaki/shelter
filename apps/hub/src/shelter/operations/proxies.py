@@ -1,5 +1,3 @@
-"""Typed proxies (§4.4): another connection's entity, as an object of its interface's type."""
-
 import inspect
 import math
 import types

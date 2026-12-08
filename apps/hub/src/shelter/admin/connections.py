@@ -1,5 +1,3 @@
-"""`connections.*`: the owner adds, changes, enables, removes and lists connections."""
-
 import asyncio
 from collections.abc import Mapping
 

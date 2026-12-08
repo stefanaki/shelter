@@ -1,6 +1,3 @@
-"""The admin socket serves the operation entry point as an owner; the CLI manages pairings
-and clients of a running hub through it."""
-
 import asyncio
 import socket
 import stat

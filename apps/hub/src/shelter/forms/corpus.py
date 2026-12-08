@@ -1,6 +1,3 @@
-"""The corpus of forms for the SDK's tests: the settings of each plugin with form values, and
-each edge-case model, with its form spec and valid stored values. `make typegen` writes it."""
-
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
@@ -15,7 +12,7 @@ from shelter.uis import plugin_project
 CORPUS = "packages/ui/src/forms/corpus.gen.json"
 
 # A plugin's stored settings for the corpus, secrets included: the least a form takes, then
-# every field set. Test data of the plugin, so the hub names no plugin (V1).
+# every field set. Test data of the plugin, so the hub names no plugin.
 FORM_VALUES = Path("tests") / "form_values.json"
 
 type FormValuesLocator = Callable[[Plugin], Path | None]

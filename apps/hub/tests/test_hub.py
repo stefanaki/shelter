@@ -1,5 +1,3 @@
-"""The assembled hub: connections run while the app runs, and state outlives a restart."""
-
 import asyncio
 import socket
 from collections.abc import AsyncGenerator

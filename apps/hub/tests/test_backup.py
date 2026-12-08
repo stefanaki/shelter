@@ -1,5 +1,3 @@
-"""Backups of a live database and the config, as `shelter backup` makes them."""
-
 import sqlite3
 import stat
 import tarfile

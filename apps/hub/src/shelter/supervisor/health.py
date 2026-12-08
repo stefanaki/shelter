@@ -1,5 +1,3 @@
-"""A connection's health, decided in one place (§5.1)."""
-
 import asyncio
 from dataclasses import dataclass
 

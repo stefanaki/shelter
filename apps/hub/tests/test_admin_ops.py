@@ -1,5 +1,3 @@
-"""The hub's operations: connections, clients and pairing, called as on the wire."""
-
 import sqlite3
 import time
 from collections.abc import AsyncIterator, Callable

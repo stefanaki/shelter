@@ -1,5 +1,3 @@
-"""Connections' processes as systemd user units (§5.6)."""
-
 from shelter.processes.connection import ConnectionProcesses, NoProcesses, problems, stop_except
 from shelter.processes.spec import ProcessRunner, ProcessSpec, describe_exit, unit_name
 from shelter.processes.systemd import (

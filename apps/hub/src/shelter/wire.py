@@ -1,5 +1,3 @@
-"""The socket's messages (§5.4). `make typegen` writes them into `packages/ui/src/wire.gen.ts`."""
-
 from typing import Annotated, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter
@@ -217,7 +215,7 @@ class CallMessage(_Wire):
     type: Literal["call"] = "call"
     id: int | str
     target: str = Field(
-        description="An entity id, a connection id, or a hub operation's namespace (V6)."
+        description="An entity id, a connection id, or a hub operation's namespace."
     )
     op: str = Field(description="The operation id, such as `tapo.light.set`.")
     args: dict[str, JsonValue] = Field(default_factory=dict[str, JsonValue])

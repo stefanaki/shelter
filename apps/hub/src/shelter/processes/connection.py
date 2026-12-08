@@ -1,5 +1,3 @@
-"""One connection's processes (`self.processes`), and what the hub does with all of them."""
-
 import logging
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path

@@ -1,9 +1,3 @@
-"""Pyright checks interface implementations.
-
-Each `pyright: ignore` below asserts that pyright reports that error on that line:
-`reportUnnecessaryTypeIgnoreComment` fails `make check` if it does not.
-"""
-
 from abc import abstractmethod
 
 import pytest

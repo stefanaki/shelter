@@ -1,6 +1,3 @@
-"""The hub's HTTP routes on a running supervisor, for the hub's tests: in process through
-httpx's ASGI transport, or on a real socket where a test needs one."""
-
 import asyncio
 import socket
 import time

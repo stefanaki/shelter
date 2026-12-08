@@ -1,5 +1,3 @@
-"""`FormJsonSchema`: the JSON Schema a form is compiled from."""
-
 from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any, cast
 

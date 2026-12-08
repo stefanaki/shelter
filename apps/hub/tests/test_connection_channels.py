@@ -1,6 +1,3 @@
-"""A connection's channels (§4.5): `self.channel(name, handler)` handles
-`<connection>.<name>` until the connection stops."""
-
 from collections.abc import AsyncGenerator
 from pathlib import Path
 

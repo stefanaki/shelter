@@ -1,6 +1,3 @@
-"""Models whose forms hold every node kind, each with valid stored values. The hub's form
-tests compile them, and the SDK's corpus of forms holds them."""
-
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from enum import IntEnum, StrEnum

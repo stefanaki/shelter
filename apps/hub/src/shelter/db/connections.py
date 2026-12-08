@@ -1,5 +1,3 @@
-"""The `connections` table: each connection with its settings, secrets included."""
-
 from collections.abc import Callable
 from dataclasses import dataclass
 

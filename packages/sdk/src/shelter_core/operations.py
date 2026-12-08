@@ -1,5 +1,3 @@
-"""Operations: `@action` and `@query` mark the methods that clients and the agent may call."""
-
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Literal

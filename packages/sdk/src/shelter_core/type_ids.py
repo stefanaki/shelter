@@ -1,5 +1,3 @@
-"""Type ids of entity types and events: `<package id>.<snake name>`, such as `tapo.light`."""
-
 import re
 
 from shelter_core.errors import PluginContractError

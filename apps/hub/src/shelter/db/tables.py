@@ -1,5 +1,3 @@
-"""The hub's tables. Times are Unix epoch seconds."""
-
 from pydantic import JsonValue
 from sqlalchemy import (
     JSON,

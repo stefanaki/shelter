@@ -1,5 +1,3 @@
-"""One socket's outgoing messages, coalesced so a slow client never falls behind (§5.4)."""
-
 import asyncio
 from collections.abc import Callable
 from itertools import count

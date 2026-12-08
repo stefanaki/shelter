@@ -1,5 +1,3 @@
-"""Routes (§4.5): a connection serves bytes over HTTP under `/c/<connection>/`."""
-
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from urllib.parse import parse_qsl

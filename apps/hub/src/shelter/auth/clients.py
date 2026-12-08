@@ -1,5 +1,3 @@
-"""Paired clients and their tokens. A token is stored only as its SHA-256 hash."""
-
 import hashlib
 import logging
 import secrets

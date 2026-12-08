@@ -1,8 +1,3 @@
-"""The UI packages in the repository that get a `src/types.gen.ts`: each plugin's `ui/` and
-each interface package's `ui/`, `packages/<name>/ui/` (§4.8), with the entity types and operations
-of its Python package. A plugin with no UI of its own whose id is an interface package's
-name (the media plugin) has its types in that package's file."""
-
 import importlib
 import inspect
 import pkgutil
@@ -90,7 +85,7 @@ def _interface_packages(
 ) -> list[UiPackage]:
     """An interface package is `packages/<name>/` with the Python package
     `src/shelter_<name>/`; its UI is the shared module in its `ui/`, with a `package.json`.
-    The hub imports it by name only: it depends on no interface (§3).
+    The hub imports it by name only: it depends on no interface.
     `plugins`: those with no UI of their own, by id."""
     read = interface_types or package_entity_types
     found: list[UiPackage] = []

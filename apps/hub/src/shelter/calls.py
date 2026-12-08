@@ -1,6 +1,3 @@
-"""A call from outside the hub, answered: a client's socket and the admin socket both run
-their calls here, so an error becomes the same `result` on both."""
-
 import logging
 
 from pydantic_core import to_jsonable_python

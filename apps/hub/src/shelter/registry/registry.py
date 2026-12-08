@@ -1,5 +1,3 @@
-"""The registry (§5.2): every entity the hub knows, its state, and who hears of a change."""
-
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 

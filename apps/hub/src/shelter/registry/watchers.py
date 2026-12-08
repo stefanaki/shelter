@@ -1,5 +1,3 @@
-"""The functions to call on a change, indexed by entity and by type."""
-
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass

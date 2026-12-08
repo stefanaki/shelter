@@ -1,10 +1,3 @@
-"""Topics: a channel whose clients watch named streams, such as a player's spectrum (§4.5).
-
-A client sends `{do: "watch", topic}` and `{do: "unwatch", topic}`; its socket closing
-unwatches everything. The plugin hears when a topic gains its first watcher and loses its
-last, so it produces a stream only while someone looks at it.
-"""
-
 from collections.abc import Callable, Mapping
 
 from pydantic import JsonValue

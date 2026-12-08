@@ -1,5 +1,3 @@
-"""The text a form shows: labels from names and values, and placeholders."""
-
 import json
 import re
 

@@ -1,5 +1,3 @@
-"""Fields of a form: titles, labels, help, markers, formats and limits (§4.1)."""
-
 from enum import IntEnum, StrEnum
 from typing import Annotated, Any, TypedDict
 

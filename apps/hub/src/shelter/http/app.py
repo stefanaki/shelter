@@ -1,5 +1,3 @@
-"""The hub's HTTP routes on one app."""
-
 from pathlib import Path
 
 from fastapi import FastAPI

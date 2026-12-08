@@ -1,5 +1,3 @@
-"""`/api/ws`: the one WebSocket a client keeps open (§5.4)."""
-
 import asyncio
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect

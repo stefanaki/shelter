@@ -1,10 +1,3 @@
-"""The admin socket: the operation entry point for the `shelter` CLI on a running hub, as an
-owner (§11).
-
-Access control is the filesystem: the socket is 0600 in a 0700 directory. Nothing is
-trusted because it comes from loopback, so this is never served on the network.
-"""
-
 import contextlib
 import fcntl
 import os

@@ -1,5 +1,3 @@
-"""Plugin: the static description of a plugin, checked when it is defined."""
-
 import re
 import types
 from collections.abc import Mapping, Sequence

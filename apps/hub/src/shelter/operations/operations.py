@@ -1,5 +1,3 @@
-"""The one way to run an operation (§5.3): the UI, the agent and automations all use it."""
-
 from collections.abc import Awaitable, Callable, Iterable, Mapping
 
 from pydantic import JsonValue

@@ -1,5 +1,3 @@
-"""Keeps entities' last live values in the database and puts them back after a restart."""
-
 import asyncio
 import logging
 from collections.abc import Mapping

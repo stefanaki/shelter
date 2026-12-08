@@ -1,7 +1,3 @@
-"""Tiny inline plugins for the operation tests: `hello` has lamps and doors, and `hello` and
-`other` both have speakers of one interface. `keep_down` and `store_attic` give a test a
-connection that does not run, on the real supervisor."""
-
 import asyncio
 from abc import abstractmethod
 from pathlib import Path

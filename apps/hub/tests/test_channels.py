@@ -1,6 +1,3 @@
-"""Channels over a real socket (§4.5, §5.4): a handler talks with each client that opens its
-channel; the hub's `ping` and `pairing` channels."""
-
 import asyncio
 import json
 import time

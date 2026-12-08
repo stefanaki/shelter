@@ -1,5 +1,3 @@
-"""`connections.suggest`: a settings field's suggestions on demand."""
-
 import asyncio
 from collections.abc import AsyncIterator
 from pathlib import Path

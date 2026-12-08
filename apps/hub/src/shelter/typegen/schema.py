@@ -1,6 +1,3 @@
-"""One generated TypeScript file as a JSON Schema: its named types and its operations map,
-the shape `apps/web/scripts/typegen.ts` compiles."""
-
 import json
 import re
 from collections.abc import Mapping, Sequence
@@ -85,7 +82,8 @@ def _operations_map(
     file: TypesFile, found: Mapping[tuple[str, str], Any], defs: dict[str, Any]
 ) -> dict[str, Any]:
     """Each operation's argument model moves to the definition `<Op id>Args`; one that the
-    file refers to elsewhere stays, and the map gets a copy."""
+    file refers to elsewhere stays, and the map gets a copy. With no arguments it is
+    `Record<string, never>`, which takes `{}` only."""
     entries: dict[str, Any] = {}
     for op in sorted(file.operations):
         ref: str = found[("args", op)]["$ref"]
@@ -95,9 +93,13 @@ def _operations_map(
         model = ref.rsplit("/", 1)[1]
         others = [schema for key, schema in found.items() if key != ("args", op)]
         if f'"{ref}"' in json.dumps([others, defs]):
-            defs[args_name] = {**defs[model], "title": args_name}
+            args = {**defs[model], "title": args_name}
         else:
-            defs[args_name] = {**defs.pop(model), "title": args_name}
+            args = {**defs.pop(model), "title": args_name}
+        if not args.get("properties"):
+            # An empty interface would take any object; the hub refuses every key.
+            args["tsType"] = "Record<string, never>"
+        defs[args_name] = args
         entries[op] = {
             "type": "object",
             "properties": {
@@ -118,8 +120,9 @@ def _operations_map(
 
 
 def _clean(node: Any, *, top: bool = False) -> Any:
-    """A schema node without per-field titles, with untyped nodes (`JsonValue`) as `unknown`
-    and a message's `type` required even where it has a default."""
+    """A schema node without per-field titles, with untyped nodes (`JsonValue`) as `unknown`,
+    a reference with a description beside it under `allOf`, and a message's `type` required
+    even where it has a default."""
     if isinstance(node, list):
         return [_clean(v) for v in cast(list[Any], node)]
     if not isinstance(node, dict):
@@ -134,6 +137,12 @@ def _clean(node: Any, *, top: bool = False) -> Any:
             out[key] = {k: _clean(v) for k, v in cast(dict[str, Any], value).items()}
         else:
             out[key] = _clean(value)
+    if "$ref" in out and "description" in out:
+        # json-schema-to-typescript drops a description beside a reference; under `allOf`
+        # the field keeps it and its type's name.
+        out = {key: value for key, value in out.items() if key != "$ref"} | {
+            "allOf": [{"$ref": out["$ref"]}]
+        }
     if "const" in out.get("properties", {}).get("type", {}):
         required: list[str] = out.get("required", [])
         out["required"] = required if "type" in required else ["type", *required]

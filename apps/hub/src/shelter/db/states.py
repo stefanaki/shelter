@@ -1,5 +1,3 @@
-"""Entities' last live values in the database."""
-
 from collections.abc import Iterable
 from dataclasses import dataclass
 

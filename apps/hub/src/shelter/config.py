@@ -1,6 +1,3 @@
-"""Machine settings from `config.toml`, written only by the person, and where files live
-(§5.7). Connections' settings are in the database (V10)."""
-
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -79,7 +76,7 @@ class Config(_Section):
 
 def load_config(path: Path) -> Config:
     """The settings in `path`, or the defaults when it does not exist. The file holds no
-    secret (V10), so its mode is the person's choice."""
+    secret, so its mode is the person's choice."""
     try:
         if not path.exists():
             return Config()

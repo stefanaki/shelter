@@ -1,5 +1,3 @@
-"""Client channels (§4.5): a handler talks with each client that opens its channel."""
-
 import asyncio
 import itertools
 import json

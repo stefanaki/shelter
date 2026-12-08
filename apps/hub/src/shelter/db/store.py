@@ -1,5 +1,3 @@
-"""Each connection's store (§4.6) in the database: its keys and its collections of records."""
-
 import logging
 from collections.abc import Callable, Sequence
 

@@ -1,5 +1,3 @@
-"""An entity's state, and the markers that tie an operation's parameter to a state field."""
-
 from dataclasses import dataclass
 from typing import ClassVar, Literal
 

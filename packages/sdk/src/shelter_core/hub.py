@@ -1,5 +1,3 @@
-"""The hub door (§4.4): how a connection reaches what is not its own."""
-
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Protocol

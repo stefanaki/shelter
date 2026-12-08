@@ -1,6 +1,3 @@
-"""Connections' processes as systemd user units (§5.6), with a fake user manager at the
-command seam. Each `start` does what a connection's start and the supervisor do with them."""
-
 import sys
 from collections.abc import Sequence
 from pathlib import Path

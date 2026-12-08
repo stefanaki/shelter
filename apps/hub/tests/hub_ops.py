@@ -1,5 +1,3 @@
-"""The hub's own operations on a test supervisor, with a real view of its connections."""
-
 import time
 
 from shelter.admin import add_admin_operations

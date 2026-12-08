@@ -1,5 +1,3 @@
-"""Calls that run side by side under one `asyncio.TaskGroup`."""
-
 import asyncio
 import contextlib
 from collections.abc import AsyncGenerator

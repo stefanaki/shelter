@@ -1,6 +1,3 @@
-"""One connection the supervisor runs, across its attempts: each start under a timeout, the
-run until it crashes or stops, and the backoff between attempts."""
-
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable, Mapping
@@ -82,7 +79,7 @@ class Supervised:
         try:
             self._settings = self.plugin.settings.model_validate(self._stored)
         except Exception as err:
-            # A start that failed: its restored entities go offline (§5.2).
+            # A start that failed: its restored entities go offline.
             self._parts.registry.stopped(self.id)
             self._set("error", f"invalid settings: {explain(err, 'settings')}")
             return

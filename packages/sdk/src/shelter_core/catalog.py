@@ -1,5 +1,3 @@
-"""The operations of a class: an entity type's and a connection's."""
-
 import typing
 from types import NoneType
 

@@ -1,5 +1,3 @@
-"""The form compiler: a model's JSON Schema into a form spec (§4.1)."""
-
 import json
 import logging
 from typing import Annotated, Any

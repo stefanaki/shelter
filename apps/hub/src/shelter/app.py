@@ -1,5 +1,3 @@
-"""The hub's FastAPI app. Its lifespan runs the hub and the admin socket."""
-
 import asyncio
 import logging
 from collections.abc import AsyncGenerator, Callable

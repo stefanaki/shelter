@@ -1,6 +1,3 @@
-"""The hub's own operations (§5.3): `connections.*`, `clients.*` and `pairing.*`. They are
-owner-only, no agent tools, and their target is their namespace."""
-
 from collections.abc import Mapping
 
 from shelter_core import OperationSpec, connection_operations

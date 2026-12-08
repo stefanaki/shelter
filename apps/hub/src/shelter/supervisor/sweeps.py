@@ -1,6 +1,3 @@
-"""What the supervisor cleans up itself: the processes of connections that are gone or off,
-and the process data of removed ones."""
-
 import asyncio
 import logging
 import shutil

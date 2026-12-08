@@ -1,6 +1,3 @@
-"""Sessions served on a real socket by a running supervisor, and a client's side of the wire,
-for tests."""
-
 import asyncio
 import json
 import socket

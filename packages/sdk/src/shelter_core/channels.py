@@ -1,5 +1,3 @@
-"""Channels (§4.5): live messages between a connection and the clients that open them."""
-
 from collections.abc import Mapping
 from typing import Protocol
 

@@ -1,6 +1,3 @@
-"""The outbox sends messages in order, each key's newest after the older messages it may
-replace, and gives up on a client that lets too many pile up."""
-
 from shelter.sessions import Outbox
 
 

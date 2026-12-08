@@ -1,6 +1,3 @@
-"""Stored connections (§5.1): the owner adds, changes, disables and removes them, and each
-change reaches the running hub at once."""
-
 import asyncio
 import sqlite3
 from contextlib import closing

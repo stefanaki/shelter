@@ -9,6 +9,16 @@
 export type Timestamp = number;
 /**
  * This interface was referenced by `K8STypes`'s JSON-Schema
+ * via the `definition` "K8SRefreshArgs".
+ */
+export type K8SRefreshArgs = Record<string, never>;
+/**
+ * This interface was referenced by `K8STypes`'s JSON-Schema
+ * via the `definition` "K8SUnhealthyPodsArgs".
+ */
+export type K8SUnhealthyPodsArgs = Record<string, never>;
+/**
+ * This interface was referenced by `K8STypes`'s JSON-Schema
  * via the `definition` "LocalText".
  */
 export type LocalText =
@@ -156,16 +166,6 @@ export interface Sample {
   };
   value: number;
 }
-/**
- * This interface was referenced by `K8STypes`'s JSON-Schema
- * via the `definition` "K8SRefreshArgs".
- */
-export interface K8SRefreshArgs {}
-/**
- * This interface was referenced by `K8STypes`'s JSON-Schema
- * via the `definition` "K8SUnhealthyPodsArgs".
- */
-export interface K8SUnhealthyPodsArgs {}
 /**
  * Rows keyed by column: a query's result for a table.
  *

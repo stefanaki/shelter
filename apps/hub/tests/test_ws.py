@@ -1,6 +1,3 @@
-"""The wire over a real socket: hello, sync, states, events, connection slices, calls and
-closing."""
-
 import asyncio
 import json
 from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping

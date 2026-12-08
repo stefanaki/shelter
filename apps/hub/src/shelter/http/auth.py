@@ -1,9 +1,3 @@
-"""Who calls over HTTP: a token from the HttpOnly cookie or an `Authorization: Bearer` header.
-
-Nothing is trusted because it comes from loopback: `tailscale serve` forwards tailnet traffic
-from there (§5.5).
-"""
-
 from collections.abc import Mapping
 from urllib.parse import urlsplit
 

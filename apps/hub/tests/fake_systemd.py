@@ -1,6 +1,3 @@
-"""A user systemd manager in memory, at the command seam: `systemctl --user` and
-`systemd-run --user` as `SystemdRunner` and `Service` call them, and `loginctl`."""
-
 import fnmatch
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field

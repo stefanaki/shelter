@@ -1,5 +1,3 @@
-"""The `shelter` command: run the hub, and manage a running one over its admin socket."""
-
 import argparse
 import asyncio
 import contextlib

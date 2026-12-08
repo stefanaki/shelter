@@ -2,6 +2,11 @@
 
 /**
  * This interface was referenced by `NotifyTypes`'s JSON-Schema
+ * via the `definition` "NotifyKeyArgs".
+ */
+export type NotifyKeyArgs = Record<string, never>;
+/**
+ * This interface was referenced by `NotifyTypes`'s JSON-Schema
  * via the `definition` "Endpoint".
  */
 export type Endpoint = string;
@@ -52,11 +57,6 @@ export interface NotifyOperations {
     result: null;
   };
 }
-/**
- * This interface was referenced by `NotifyTypes`'s JSON-Schema
- * via the `definition` "NotifyKeyArgs".
- */
-export interface NotifyKeyArgs {}
 /**
  * The hub's key to subscribe with, and how many subscriptions the asking client has.
  *

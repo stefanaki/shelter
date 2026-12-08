@@ -1,5 +1,3 @@
-"""What the hub's operations return to an owner, beside the wire's models."""
-
 from typing import ClassVar
 
 from pydantic import BaseModel, ConfigDict, JsonValue

@@ -1,5 +1,3 @@
-"""The `clients` table: paired clients, their tokens stored as hashes."""
-
 from dataclasses import dataclass
 
 from sqlalchemy import select, update

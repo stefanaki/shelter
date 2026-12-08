@@ -1,5 +1,3 @@
-"""Operations (§5.3): the one entry point for every call, the catalog and typed proxies."""
-
 from shelter.operations.catalog import (
     HUB_NAMESPACES,
     Connections,

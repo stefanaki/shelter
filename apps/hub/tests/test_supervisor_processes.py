@@ -1,7 +1,3 @@
-"""Connections' processes in a running hub (§5.6): health from their states, the sweeps after
-a start and after the load, and the units a disabled or removed connection leaves. A fake user
-manager stands at the command seam."""
-
 import logging
 from pathlib import Path
 

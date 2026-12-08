@@ -1,5 +1,3 @@
-"""Find a field's slot and node in a model's form."""
-
 from pydantic import BaseModel
 from shelter.forms import form_of
 from shelter_core.form_spec import Node, ObjectNode, Slot

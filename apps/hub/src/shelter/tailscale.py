@@ -1,5 +1,3 @@
-"""`tailscale serve`: the hub on this machine's tailnet https URL, for owners' phones."""
-
 from pydantic import BaseModel, Field, ValidationError
 from shelter_core import OperationFailed
 

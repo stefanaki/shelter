@@ -1,5 +1,3 @@
-"""Validation errors: said briefly for people, and placed by field for forms."""
-
 from pydantic import JsonValue, TypeAdapter, ValidationError
 from pydantic_core import to_jsonable_python
 from shelter_core import Issue, describe_error, summarize

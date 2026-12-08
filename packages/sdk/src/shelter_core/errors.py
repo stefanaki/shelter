@@ -1,5 +1,3 @@
-"""The one error hierarchy. Each error class carries its wire `code` and its HTTP status."""
-
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import ClassVar

@@ -1,5 +1,3 @@
-"""`POST /api/pair` and `/api/pair/check`: pairing before a client has a token (§5.4)."""
-
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 

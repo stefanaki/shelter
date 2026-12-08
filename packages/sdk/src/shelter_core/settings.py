@@ -1,5 +1,3 @@
-"""A connection's settings: a form in the UI, stored in the DB with its secrets."""
-
 import types
 from typing import Annotated, ClassVar, TypeGuard, Union, get_args, get_origin
 

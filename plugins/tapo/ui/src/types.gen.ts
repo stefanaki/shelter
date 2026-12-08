@@ -14,6 +14,31 @@ export type Timestamp = number;
 export type AfterPowerCut = "on" | "off" | "last";
 /**
  * This interface was referenced by `TapoTypes`'s JSON-Schema
+ * via the `definition` "TapoLightToggleArgs".
+ */
+export type TapoLightToggleArgs = Record<string, never>;
+/**
+ * This interface was referenced by `TapoTypes`'s JSON-Schema
+ * via the `definition` "TapoPlugCheckFirmwareArgs".
+ */
+export type TapoPlugCheckFirmwareArgs = Record<string, never>;
+/**
+ * This interface was referenced by `TapoTypes`'s JSON-Schema
+ * via the `definition` "TapoPlugRebootArgs".
+ */
+export type TapoPlugRebootArgs = Record<string, never>;
+/**
+ * This interface was referenced by `TapoTypes`'s JSON-Schema
+ * via the `definition` "TapoPlugToggleArgs".
+ */
+export type TapoPlugToggleArgs = Record<string, never>;
+/**
+ * This interface was referenced by `TapoTypes`'s JSON-Schema
+ * via the `definition` "TapoPlugUpdateFirmwareArgs".
+ */
+export type TapoPlugUpdateFirmwareArgs = Record<string, never>;
+/**
+ * This interface was referenced by `TapoTypes`'s JSON-Schema
  * via the `definition` "EnergyRange".
  */
 export type EnergyRange = "30d" | "12m";
@@ -237,16 +262,6 @@ export interface TapoLightSetArgs {
 }
 /**
  * This interface was referenced by `TapoTypes`'s JSON-Schema
- * via the `definition` "TapoLightToggleArgs".
- */
-export interface TapoLightToggleArgs {}
-/**
- * This interface was referenced by `TapoTypes`'s JSON-Schema
- * via the `definition` "TapoPlugCheckFirmwareArgs".
- */
-export interface TapoPlugCheckFirmwareArgs {}
-/**
- * This interface was referenced by `TapoTypes`'s JSON-Schema
  * via the `definition` "TapoPlugEnergyHistoryArgs".
  */
 export interface TapoPlugEnergyHistoryArgs {
@@ -283,11 +298,6 @@ export interface TapoPlugPowerHistoryArgs {
 }
 /**
  * This interface was referenced by `TapoTypes`'s JSON-Schema
- * via the `definition` "TapoPlugRebootArgs".
- */
-export interface TapoPlugRebootArgs {}
-/**
- * This interface was referenced by `TapoTypes`'s JSON-Schema
  * via the `definition` "TapoPlugSetArgs".
  */
 export interface TapoPlugSetArgs {
@@ -298,13 +308,3 @@ export interface TapoPlugSetArgs {
   protection?: number | null;
   auto_update?: boolean | null;
 }
-/**
- * This interface was referenced by `TapoTypes`'s JSON-Schema
- * via the `definition` "TapoPlugToggleArgs".
- */
-export interface TapoPlugToggleArgs {}
-/**
- * This interface was referenced by `TapoTypes`'s JSON-Schema
- * via the `definition` "TapoPlugUpdateFirmwareArgs".
- */
-export interface TapoPlugUpdateFirmwareArgs {}

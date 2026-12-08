@@ -1,6 +1,3 @@
-"""The supervisor (§5.1): stored connections to running ones. The owner adds, changes,
-disables and removes connections here; each change reaches the running hub at once."""
-
 import asyncio
 import logging
 from collections.abc import AsyncGenerator, Callable, Mapping, Sequence
@@ -233,7 +230,7 @@ class Supervisor:
             self._changed(connection)
 
     async def set_guests(self, entity_id: str, guests: bool | None) -> None:
-        """The owner's guest visibility for an entity (D10); None restores the plugin's. It
+        """The owner's guest visibility for an entity; None restores the plugin's. It
         applies at once, also to the connection's later runs."""
         connection, _, local_id = entity_id.partition(".")
         async with self._lock:

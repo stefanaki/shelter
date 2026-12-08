@@ -1,5 +1,3 @@
-"""Doubles of the hub's side of a connection, for core's tests."""
-
 import logging
 from collections.abc import Awaitable, Callable, Coroutine, Mapping, Sequence
 from dataclasses import dataclass

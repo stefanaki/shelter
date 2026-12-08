@@ -1,5 +1,3 @@
-"""The hub database: SQLite in WAL mode, private to the user, migrated when opened."""
-
 import asyncio
 import os
 import sqlite3

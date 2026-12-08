@@ -1,5 +1,3 @@
-"""`shelter serve` as a person runs it: a real process on an empty config."""
-
 import os
 import signal
 import subprocess

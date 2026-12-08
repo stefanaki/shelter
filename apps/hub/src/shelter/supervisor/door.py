@@ -1,6 +1,3 @@
-"""The hub door (§4.4) of one connection: `self.hub`. What the connection registers through
-it ends when the connection stops."""
-
 from collections.abc import Callable, Mapping
 
 from pydantic import JsonValue

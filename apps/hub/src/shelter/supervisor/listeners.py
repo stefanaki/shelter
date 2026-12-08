@@ -1,5 +1,3 @@
-"""Who hears of a change to a connection."""
-
 import logging
 from collections.abc import Callable
 

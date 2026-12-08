@@ -1,6 +1,3 @@
-"""Plugin UIs (V15): found next to a plugin's code, read with their pages, served by the hub,
-and in their connections' health when broken."""
-
 import importlib.util
 import sys
 import sysconfig

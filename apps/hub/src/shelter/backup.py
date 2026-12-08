@@ -1,14 +1,3 @@
-"""Backups of the database, `config.toml` and the connections' process data (§5.7).
-
-One archive per run, `shelter-YYYYmmdd-HHMMSS.tar.gz`, with `shelter.db`, a consistent
-snapshot taken while the hub runs, and `config.toml` at the top level, and each connection's
-process data under `processes/<connection>/`. Archives hold secrets, so they are written
-with mode 0600. Only the newest `keep` archives stay.
-
-To restore: stop the hub, extract `shelter.db` and `processes/` into the data directory and
-`config.toml` into the config directory, start the hub.
-"""
-
 import io
 import os
 import re

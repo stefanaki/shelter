@@ -1,5 +1,3 @@
-"""Find installed plugins through the `shelter.plugins` entry-point group."""
-
 import logging
 from collections.abc import Iterable
 from importlib.metadata import entry_points

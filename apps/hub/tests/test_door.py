@@ -1,6 +1,3 @@
-"""The hub door (§4.4): a connection reads, follows and calls other connections' entities,
-and what it registers there ends when it stops."""
-
 from pathlib import Path
 
 import pytest

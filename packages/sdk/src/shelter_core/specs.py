@@ -1,5 +1,3 @@
-"""Operation specs: an operation's method, read into an argument model and a JSON Schema."""
-
 import inspect
 import typing
 from collections.abc import Mapping, Sequence

@@ -1,5 +1,3 @@
-"""Choices: an enum, or a union of choices and consts, as one choice node."""
-
 from collections.abc import Sequence
 
 from pydantic import JsonValue

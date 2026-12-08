@@ -1,6 +1,3 @@
-"""Connection routes (§4.5): what each running connection serves under `/c/<connection>/`,
-and the calls to them."""
-
 import math
 import re
 from collections.abc import Awaitable, Callable, Mapping, Sequence
