@@ -224,3 +224,12 @@ test("the language changes and is remembered on the device", () => {
   expect(useHub.getState().locale).toBe("el");
   expect(screen.getByRole("tab", { name: /Γλώσσα/ })).toBeTruthy();
 });
+
+test("the assistant tab hides when no agent connection runs", () => {
+  for (const message of synced([], [])) useHub.getState().handle(message);
+  open("agent");
+  expect(screen.queryByRole("tab", { name: /Assistant/ })).toBeNull();
+  expect(
+    screen.getByRole("tab", { name: /Connections/, selected: true }),
+  ).toBeTruthy();
+});

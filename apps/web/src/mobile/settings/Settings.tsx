@@ -18,6 +18,7 @@ import {
   type IconType,
   type Locale,
 } from "@shelter/sdk";
+import { agentConnection } from "../../core/agent";
 import { useHub } from "../../core/hub";
 import { navigate, SETTINGS_TABS, type SettingsTab } from "../../core/router";
 import { Agent } from "./Agent";
@@ -45,17 +46,25 @@ const LANGUAGE_NAMES: Record<Locale, string> = {
 export function Settings({ tab = "connections" }: { tab?: SettingsTab }) {
   const t = useHub((s) => s.t);
   const waiting = useHub((s) => s.pending?.length ?? 0);
+  const hasAgent = useHub((s) => agentConnection(s.connections) !== null);
+  const tabs = hasAgent
+    ? SETTINGS_TABS
+    : SETTINGS_TABS.filter((id) => id !== "agent");
+  const activeTab: SettingsTab =
+    tab === "agent" && !hasAgent ? "connections" : tab;
   return (
     <Tabs
-      value={tab}
+      value={activeTab}
       onValueChange={(v) => {
         if (isTab(v)) navigate({ name: "settings", tab: v });
       }}
       className="flex min-w-0 flex-col gap-4"
     >
       {/* The tabs fit a phone only as icons over short labels. */}
-      <TabsList className="grid w-full grid-cols-5 group-data-[orientation=horizontal]/tabs:h-auto md:flex md:w-fit">
-        {SETTINGS_TABS.map((id) => {
+      <TabsList
+        className={`grid w-full ${hasAgent ? "grid-cols-5" : "grid-cols-4"} group-data-[orientation=horizontal]/tabs:h-auto md:flex md:w-fit`}
+      >
+        {tabs.map((id) => {
           const Icon = ICONS[id];
           const waits = id === "pairing" && waiting > 0;
           return (
@@ -99,9 +108,11 @@ export function Settings({ tab = "connections" }: { tab?: SettingsTab }) {
       <TabsContent value="pairing" className="mt-0">
         <Pairing />
       </TabsContent>
-      <TabsContent value="agent" className="mt-0">
-        <Agent />
-      </TabsContent>
+      {hasAgent && (
+        <TabsContent value="agent" className="mt-0">
+          <Agent />
+        </TabsContent>
+      )}
       <TabsContent value="language" className="mt-0">
         <Language />
       </TabsContent>
