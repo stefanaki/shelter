@@ -42,7 +42,14 @@
   --info-foreground: rgb(24 24 27);
   --on: rgb(245 181 68);
   --on-foreground: rgb(26 18 6);
+  /* The scheme's own `on`, which a toned card does not set again: something on in a card
+     that signals something else (motion beside a leak). Computed here, so the light
+     scheme's `on` holds too. */
+  --on-untoned: var(--on);
   --offline: rgb(113 113 122);
+  /* A climate that heats or cools: warm and cold, apart from the warning and the info. */
+  --heat: rgb(255 117 64);
+  --cool: rgb(56 189 248);
 
   --radius: 0.75rem;
   --font-sans:
@@ -107,6 +114,8 @@
     --on: rgb(245 158 11);
     --on-foreground: rgb(26 18 6);
     --offline: rgb(161 161 170);
+    --heat: rgb(208 62 18);
+    --cool: rgb(3 105 161);
 
     --shadow-popover: 0 1rem 2.5rem rgb(0 0 0 / 0.12);
     --shadow-lift: 0 1.5rem 3rem -1rem rgb(0 0 0 / 0.25);
@@ -123,4 +132,29 @@
     --on: rgb(var(--tone-on-light));
     --on-foreground: rgb(255 255 255);
   }
+}
+
+/* A card that signals something wrong (docs/ui.md U19) takes the scheme's own token, so an
+   alarm reads as `destructive` and a warning as `warning`, never as a light that is on. After
+   the light scheme's rules, so these win on both. */
+[data-tone="alarm"] {
+  --tone-wash: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--destructive) 18%, transparent) 0%,
+    transparent 70%
+  );
+  --tone-ink: var(--destructive);
+  --on: var(--destructive);
+  --on-foreground: var(--destructive-foreground);
+}
+
+[data-tone="warning"] {
+  --tone-wash: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--warning) 18%, transparent) 0%,
+    transparent 70%
+  );
+  --tone-ink: var(--warning);
+  --on: var(--warning);
+  --on-foreground: var(--warning-foreground);
 }

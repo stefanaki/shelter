@@ -1,15 +1,25 @@
-// A slider bounded by a `Range` in an entity's state (V5). It shows the draft while it moves,
-// sends at most every 400 ms and always the last value, then follows the hub again.
 import { useEffect, useRef, useState } from "react";
 import { stateOf } from "../../hooks";
 import type { Entity } from "../../host";
 import type { Range } from "../../wire.gen";
+import { cn } from "../../lib/utils";
 import { Slider } from "../ui/slider";
+
+/** The colour of its filled part: the theme's `on`, or the heat or cold a setpoint keeps. */
+export type SliderFill = "on" | "heat" | "cool";
+
+// The registry slider fills in `on`; setting it here keeps the registry component as it is.
+const FILL_CLASS: Record<SliderFill, string> = {
+  on: "",
+  heat: "[--on:var(--heat)]",
+  cool: "[--on:var(--cool)]",
+};
 
 interface RangeSliderProps {
   entity: Entity;
-  /** The state field that holds its `Range`; without one it goes from 0 to 100 (a percent). */
-  range: string;
+  /** The state field that holds its `Range`. Without one, or while the state has none, it
+   * goes from 0 to 100 (a percent). */
+  range?: string;
   label: string;
   value: number | null;
   /** Narrow the entity's range, e.g. leave out a light's 0 (off). */
@@ -19,6 +29,7 @@ interface RangeSliderProps {
   onCommit(value: number): void;
   format?(value: number): string;
   disabled?: boolean;
+  fill?: SliderFill;
 }
 
 const SEND_EVERY_MS = 400;
@@ -54,7 +65,8 @@ function isRange(value: unknown): value is Range {
   );
 }
 
-function rangeOf(entity: Entity, field: string): Range | null {
+function rangeOf(entity: Entity, field: string | undefined): Range | null {
+  if (field === undefined) return null;
   const value = stateOf<Record<string, unknown>>(entity)?.[field];
   return isRange(value) ? value : null;
 }
@@ -68,6 +80,7 @@ export function RangeSlider({
   onCommit,
   format,
   disabled,
+  fill = "on",
   ...narrow
 }: RangeSliderProps) {
   const bounds = rangeOf(entity, range);
@@ -86,7 +99,7 @@ export function RangeSlider({
     settle.current = setTimeout(() => setDraft(null), SETTLE_MS);
   };
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className={cn("flex min-w-0 flex-col gap-2", FILL_CLASS[fill])}>
       <div className="flex items-center justify-between gap-2 text-sm">
         <span className="truncate">{label}</span>
         <span className="font-mono tabular-nums text-muted-foreground">

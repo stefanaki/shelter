@@ -1,9 +1,3 @@
-// Calls to the operations of entities and connections (architecture §4.3), typed by the
-// operations map that `make typegen` writes into each UI package's `types.gen.ts`:
-//
-//     import type { TapoOperations } from "./types.gen";
-//     const tapo = operations<TapoOperations>();
-//     await tapo.call(light.id, "tapo.light.set", { on: true });
 import { hostState, type CallOptions } from "./host";
 import { useQuery, type QueryOptions, type QueryState } from "./query";
 

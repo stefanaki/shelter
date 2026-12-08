@@ -1,21 +1,18 @@
-// Test helpers for plugin UIs: a host store without a hub. Calls wait until the test
-// resolves or rejects them (or answer at once through `answer`); an optimistic patch is
-// shown until its call is rejected. Queries go the same way but show no notice.
-//
-//     const host = fakeHost([entity("tapo.strip", "tapo.light", { on: false })]);
-//     render(<Card ui={TapoUi} id="tapo.strip" size="min" />);
-//     host.calls[0]!.resolve();
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { vi } from "vitest";
 import { createStore } from "zustand/vanilla";
 import { useEntity } from "./hooks";
 import {
+  DetailRouteContext,
   PageRouteContext,
   provideHost,
+  type DetailPlace,
+  type DetailRoute,
   type Entity,
   type HostState,
-  type Optimistic,
   type PageRoute,
 } from "./host";
+import * as overlay from "./overlays";
 import type { CardSizes, EntityUi, PluginUi } from "./plugin-ui";
 import type { ChannelMessage, EventMessage, Locale, Role } from "./wire.gen";
 
@@ -27,6 +24,9 @@ export interface FakeCall {
   resolve(value?: unknown): void;
   reject(message?: string): void;
 }
+
+// The fake hub has no clock: every change is sent and answered at this time.
+const NO_CLOCK = 0;
 
 export interface FakeHostOptions {
   locale?: Locale;
@@ -84,18 +84,27 @@ export function fakeHost(entities: Entity[] = [], opts: FakeHostOptions = {}) {
         reject: (message = "failed") => reject(new Error(message)),
       }),
     );
-  const store = createStore<HostState>()((set, get) => {
-    const patch = (o: Optimistic) => {
-      const e = get().entities[o.entityId];
-      if (!e?.state) return;
-      const value = { ...e.state.value, ...o.patch };
-      set({
+  // What the hub sent, kept apart from the optimistic changes laid over it.
+  const hub = new Map(entities.map((e) => [e.id, e]));
+  let overlays: overlay.Overlay[] = [];
+  let callSeq = 0;
+  const redraw = (id: string) => {
+    const e = hub.get(id);
+    if (e)
+      store.setState({
         entities: {
-          ...get().entities,
-          [e.id]: { ...e, state: { ...e.state, value } },
+          ...store.getState().entities,
+          [id]: overlay.overlaid(e, overlays),
         },
       });
-    };
+  };
+  const settle = (callId: number, ok: boolean) => {
+    const settled = overlays.find((o) => o.callId === callId);
+    if (!settled) return;
+    overlays = overlay.onResult(overlays, callId, ok, NO_CLOCK);
+    redraw(settled.change.entityId);
+  };
+  const store = createStore<HostState>()((_set, get) => {
     return {
       entities: Object.fromEntries(entities.map((e) => [e.id, e])),
       order: entities.map((e) => e.id),
@@ -109,22 +118,26 @@ export function fakeHost(entities: Entity[] = [], opts: FakeHostOptions = {}) {
       },
       notify: (text) => void notices.push(text),
       async call(target, op, args, options = {}) {
-        const { optimistic, confirmed = false } = options;
-        const before = optimistic
-          ? get().entities[optimistic.entityId]
-          : undefined;
-        if (optimistic) patch(optimistic);
-        const restore = () => {
-          if (before)
-            set({ entities: { ...get().entities, [before.id]: before } });
-        };
+        const { optimistic, confirmed = false, quiet = false } = options;
+        callSeq += 1;
+        const callId = callSeq;
+        if (optimistic) {
+          overlays = overlay.add(overlays, {
+            callId,
+            change: optimistic,
+            sentAt: NO_CLOCK,
+          });
+          redraw(optimistic.entityId);
+        }
         try {
-          if (opts.answer)
-            return await opts.answer(target, op, args, confirmed);
-          return await waitFor(target, op, args, confirmed);
+          const result = opts.answer
+            ? await opts.answer(target, op, args, confirmed)
+            : await waitFor(target, op, args, confirmed);
+          settle(callId, true);
+          return result;
         } catch (err) {
-          restore();
-          get().notify(String(err));
+          settle(callId, false);
+          if (!quiet) get().notify(String(err));
           throw err;
         }
       },
@@ -167,16 +180,13 @@ export function fakeHost(entities: Entity[] = [], opts: FakeHostOptions = {}) {
         listener({ type: "event", entity, event, data });
     },
     entity: (id: string) => store.getState().entities[id]!,
-    /** A state update from the hub. */
+    /** A state update from the hub, which ends the entity's changes it has caught up with. */
     setValue(id: string, value: Record<string, unknown>) {
-      const e = store.getState().entities[id];
+      const e = hub.get(id);
       if (!e?.state) throw new Error(`no entity ${id}`);
-      store.setState({
-        entities: {
-          ...store.getState().entities,
-          [id]: { ...e, state: { ...e.state, value } },
-        },
-      });
+      hub.set(id, { ...e, state: { ...e.state, value } });
+      overlays = overlay.onState(overlays, id, value);
+      redraw(id);
     },
     setLocale(locale: Locale) {
       store.setState({ locale });
@@ -208,19 +218,123 @@ export function Card({
   return <entry.card entity={e} size={{ w, h }} />;
 }
 
-/** A plugin UI's detail view for one entity; `close` is what its `close` calls. */
-export function Detail({
-  ui,
-  id,
-  close = () => undefined,
-}: {
+/** A plugin UI's detail view for one entity, opened at `at`; `close` is what its `close`
+ * calls. A `DetailLink` in it opens the other detail in its place, as the shell does; the
+ * shown one is on the wrapper's `data-detail` (`<entity>` or `<entity>@<place>`). A new `id` or
+ * `at` opens that detail afresh, as the shell's dialog does. */
+export function Detail(props: DetailProps) {
+  return <OpenedDetail key={`${props.id}@${props.at ?? ""}`} {...props} />;
+}
+
+interface DetailProps {
   ui: PluginUi;
   id: string;
+  at?: string | null;
   close?(): void;
-}) {
-  const e = useEntity(id);
+}
+
+function OpenedDetail({
+  ui,
+  id,
+  at = null,
+  close = () => undefined,
+}: DetailProps) {
+  const [places, setPlaces] = useState<DetailPlace[]>([{ entity: id, at }]);
+  const arrived = useRef(false);
+  const place = places[places.length - 1]!;
+  const route = useMemo<DetailRoute>(
+    () => ({
+      open: (next) => {
+        arrived.current = false;
+        setPlaces((shown) => [...shown, next]);
+      },
+      returnedFrom: null,
+      arrive: () => {
+        if (arrived.current) return false;
+        arrived.current = true;
+        return true;
+      },
+    }),
+    [],
+  );
+  const e = useEntity(place.entity);
   const entry = e && entryFor(ui, e);
-  return e && entry?.detail ? <entry.detail entity={e} close={close} /> : null;
+  if (!e || !entry?.detail) return null;
+  return (
+    <DetailRouteContext.Provider value={route}>
+      <div
+        data-detail={
+          place.at === null ? place.entity : `${place.entity}@${place.at}`
+        }
+      >
+        <entry.detail
+          key={places.length}
+          entity={e}
+          close={close}
+          at={place.at}
+        />
+      </div>
+    </DetailRouteContext.Provider>
+  );
+}
+
+/** Whether `element` is a `Place`: one the detail can open at. */
+export function isPlace(element: Element): boolean {
+  return element.hasAttribute("data-place");
+}
+
+/** Whether `element` is hidden from the eye and left to a screen reader (`sr-only`), on its
+ * own or inside a hidden element. */
+export function isVisuallyHidden(element: Element): boolean {
+  return element.closest(".sr-only") !== null;
+}
+
+/** The screen `window.matchMedia` reads (jsdom has none). */
+export interface FakeScreen {
+  /** Answer each query anew, as a screen that turns or changes its scheme does, and tell
+   * every list's listeners. */
+  change(matches: (query: string) => boolean): void;
+  /** How many listeners the lists have. */
+  readonly listeners: number;
+}
+
+/** Makes `window.matchMedia` answer each query by `matches` (`(min-width: 768px)`,
+ * `(prefers-reduced-motion: reduce)`), until `vi.restoreAllMocks()`. */
+export function fakeScreen(matches: (query: string) => boolean): FakeScreen {
+  let answer = matches;
+  const listeners = new Set<EventListenerOrEventListenerObject>();
+  const list = (query: string): MediaQueryList => ({
+    get matches() {
+      return answer(query);
+    },
+    media: query,
+    onchange: null,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    addEventListener: (
+      _type: string,
+      listener: EventListenerOrEventListenerObject,
+    ) => listeners.add(listener),
+    removeEventListener: (
+      _type: string,
+      listener: EventListenerOrEventListenerObject,
+    ) => listeners.delete(listener),
+    dispatchEvent: () => false,
+  });
+  vi.spyOn(window, "matchMedia").mockImplementation(list);
+  return {
+    change(next) {
+      answer = next;
+      for (const listener of listeners) {
+        const event = new Event("change");
+        if (typeof listener === "function") listener(event);
+        else listener.handleEvent(event);
+      }
+    },
+    get listeners() {
+      return listeners.size;
+    },
+  };
 }
 
 /** Calls as sent, and a host whose calls never answer (optimistic patches stay). */

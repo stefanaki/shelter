@@ -1,8 +1,7 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { cn } from "../../lib/utils";
+import { cn, FOCUS_RING } from "../../lib/utils";
 import { Slot } from "radix-ui";
-import { FOCUS_RING } from "../shelter/focus";
 
 const buttonVariants = cva(
   "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -10,7 +9,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        // No white in the preset; the dark destructive is light with dark ink, so not dimmed (docs/ui.md §6).
+        // No white in the preset; the dark destructive is light with dark ink, so not dimmed.
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
         outline:
@@ -56,7 +55,7 @@ function Button({
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      // The one focus ring (docs/ui.md §4).
+      // The one focus ring.
       className={cn(buttonVariants({ variant, size }), FOCUS_RING, className)}
       {...props}
     />

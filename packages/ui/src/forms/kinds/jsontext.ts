@@ -1,5 +1,3 @@
-// JSON as a person edits it: parsed with the place of the first error, formatted, and a
-// skeleton of the keys a value needs as the editor's placeholder.
 import type { FormNode, FormSpec, JsonValue } from "../../wire.gen";
 import { isRecord } from "../draft";
 

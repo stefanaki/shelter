@@ -1,5 +1,3 @@
-// The menu of a compound field: "Edit as JSON" and back to the fields, and None and back for
-// a nullable one.
 import { DotsThreeIcon } from "@phosphor-icons/react";
 import { IconButton } from "../components/shelter/IconButton";
 import {

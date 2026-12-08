@@ -48,6 +48,16 @@ describe("the theme", () => {
     ).toEqual([]);
   });
 
+  it("keeps the scheme's own on colour where a toned card sets it again", () => {
+    const declared: string[] = [];
+    theme.walkDecls("--on-untoned", (decl) => {
+      const rule = decl.parent;
+      if (rule?.type === "rule")
+        declared.push(`${rule.selector} ${decl.value}`);
+    });
+    expect(declared).toEqual([":root var(--on)"]);
+  });
+
   it("has the cards a tone's ink is measured against", () => {
     const cards: Record<string, string> = {};
     theme.walkDecls("--card", (decl) => {
@@ -93,6 +103,8 @@ describe("the preset", () => {
     );
     expect(mapped.get("--color-tone")).toBe("--tone-ink");
     mapped.delete("--color-tone");
+    expect(mapped.get("--color-on-untoned")).toBe("--on-untoned");
+    mapped.delete("--color-on-untoned");
     const tokens = [...mapped.values()];
     const WHOLE = /^rgb\(\d+ \d+ \d+\)$/;
     /** The `:root` colour tokens of a scheme: the properties whose value is a colour or RGB channels. */

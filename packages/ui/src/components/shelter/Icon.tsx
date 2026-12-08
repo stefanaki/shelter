@@ -1,5 +1,3 @@
-// A Phosphor icon shown as content (a weather condition), at a size of the type scale. Icons on
-// buttons come with IconButton.
 import type { Icon as IconType } from "@phosphor-icons/react";
 import { cn } from "../../lib/utils";
 

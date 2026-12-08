@@ -252,6 +252,24 @@ describe("RangeSlider", () => {
     },
   );
 
+  it("is a percent when it names no range field", () => {
+    const e = entity("zigbee.blind", "zigbee.cover", { position: 40 });
+    render(
+      <RangeSlider
+        entity={e}
+        label="Position"
+        value={40}
+        onCommit={() => undefined}
+      />,
+    );
+    const thumb = screen.getByRole("slider", { name: "Position" });
+    expect([
+      thumb.getAttribute("aria-valuemin"),
+      thumb.getAttribute("aria-valuemax"),
+      thumb.getAttribute("aria-valuenow"),
+    ]).toEqual(["0", "100", "40"]);
+  });
+
   it("narrows the range, never widens it", () => {
     expect(
       slider({ color_temp_range: { min: 0, max: 100 } }, { min: 1, max: 200 }),
@@ -261,6 +279,26 @@ describe("RangeSlider", () => {
   it("shows a dash without a value", () => {
     slider({});
     expect(screen.getByText("—")).toBeTruthy();
+  });
+
+  it.each([
+    ["on", ""],
+    ["heat", "var(--heat)"],
+    ["cool", "var(--cool)"],
+  ] as const)("fills in the %s colour", (fill, colour) => {
+    const e = entity("zigbee.hall", "zigbee.climate", {});
+    render(
+      <RangeSlider
+        entity={e}
+        label="Heat to"
+        value={21}
+        fill={fill}
+        onCommit={() => undefined}
+      />,
+    );
+    const wrapper = screen.getByText("Heat to").parentElement?.parentElement;
+    const set = wrapper?.className.match(/\[--on:(.+?)\]/)?.[1] ?? "";
+    expect(set).toBe(colour);
   });
 });
 

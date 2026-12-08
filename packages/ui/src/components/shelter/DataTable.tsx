@@ -1,5 +1,3 @@
-// A query's `TableData` in a titled card. The table scrolls inside its own area, both ways,
-// so a long or wide table never moves the page.
 import { formatNumber, text, useLocale } from "../../i18n";
 import { cn } from "../../lib/utils";
 import type { QueryState } from "../../query";

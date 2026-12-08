@@ -1,5 +1,3 @@
-// A searchable list of options behind a button: one of them, or with `multiple` any. For a
-// choice too long for a Select.
 import { CaretUpDownIcon, CheckIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Button } from "../../components/ui/button";

@@ -1,12 +1,3 @@
-// A small Markdown reader for text from the assistant and from plugin views (`Markdown`).
-// It builds a tree that components draw as React elements; no HTML is ever injected, so text
-// from a model or a device can't add markup. It tolerates half-written input, because replies
-// are drawn while they stream in: an unclosed marker simply stays literal text.
-//
-// Covered: paragraphs (single newlines are line breaks), headings, bold, italic, strikethrough,
-// inline code, fenced code, links (http, https and mailto only), bare URLs, bullet and numbered
-// lists (nested), block quotes, rules and GFM tables.
-
 export type Inline =
   | string
   | { t: "br" }

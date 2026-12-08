@@ -6,7 +6,7 @@ function Card({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card"
       className={cn(
-        // Borders, not shadows: a card casts none (docs/ui.md §4).
+        // Borders, not shadows: a card casts none.
         "flex flex-col gap-6 rounded-xl border bg-card py-6 text-card-foreground",
         className,
       )}

@@ -1,6 +1,3 @@
-// An operation that reads, called over the hub's socket while the component is mounted and
-// the page is visible, and again every `refresh` seconds when given. The hub keeps no
-// history, so each call asks the plugin's backend (e.g. Prometheus).
 import { useEffect, useState } from "react";
 import { hostState } from "./host";
 

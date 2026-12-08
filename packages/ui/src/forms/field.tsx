@@ -1,6 +1,3 @@
-// One slot of an object (docs/ui.md §8.5): its label row, its widget (or its value as JSON),
-// then one muted line with the help and the limits, which an error replaces. A model with
-// lists or models in it is a row that opens its own screen; a compound field has a menu.
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import {

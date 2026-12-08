@@ -35,7 +35,10 @@
   --color-info-foreground: var(--info-foreground);
   --color-on: var(--on);
   --color-on-foreground: var(--on-foreground);
+  --color-on-untoned: var(--on-untoned);
   --color-offline: var(--offline);
+  --color-heat: var(--heat);
+  --color-cool: var(--cool);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);

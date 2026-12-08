@@ -1,7 +1,3 @@
-// The screens of nested objects (docs/ui.md §8.5): a model with lists or models in it, and a
-// list's larger item, opens as the next screen, with a back button and its name as the title.
-// The drafts stay in the form, so going back keeps them, and Save saves the whole form from any
-// screen.
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useEffect, useRef } from "react";
 import { useFormContext, useWatch, type FieldValues } from "react-hook-form";

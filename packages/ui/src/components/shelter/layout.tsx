@@ -1,5 +1,3 @@
-// Layout for plugin UIs (docs/ui.md §6, U5): arrangement through props bound to the spacing
-// scale. `className` adds a plugin's own classes, merged last so that they win.
 import type { ReactNode } from "react";
 import { cn } from "../../lib/utils";
 
@@ -154,7 +152,6 @@ const ROLE: Record<TextRole, string> = {
   mono: "font-mono text-sm tabular-nums",
 };
 
-/** Text by role (docs/ui.md §4, type). `truncate` keeps it to one line. */
 export function Text({
   role = "body",
   truncate,
@@ -175,4 +172,8 @@ export function Text({
       {children}
     </Tag>
   );
+}
+
+export function Photo({ src, alt }: { src: string; alt: string }) {
+  return <img src={src} alt={alt} className="block w-full rounded-lg" />;
 }

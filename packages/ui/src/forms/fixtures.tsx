@@ -1,5 +1,3 @@
-// Builders of form specs and a harness that draws one and records what it sends, for the
-// forms' tests.
 import {
   fireEvent,
   render,

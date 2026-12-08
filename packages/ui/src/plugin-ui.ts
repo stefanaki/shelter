@@ -1,11 +1,3 @@
-// What a plugin UI's module exports by default (architecture §8, docs/ui.md §7):
-//
-//     export default {
-//       entities: {
-//         "tapo.light": { sizes, icon: () => LightbulbIcon, tone: lightTone, card: LightCard, detail: LightDetail },
-//       },
-//       pages: [{ id: "library", view: Library }],
-//     } satisfies PluginUi;
 import type { Icon as IconType } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import type { Entity } from "./host";
@@ -37,21 +29,28 @@ export type DialogSize = "fit" | "fixed";
 
 /** How the shell draws an entity of one type. The shell calls each slot as a function, so
  * one that returns null gets the shell's fallback, as one left out does. The shell owns the
- * card's frame: name, icon, status, expand (U6). */
+ * card's frame: name, icon, status, expand. */
 export interface EntityUi {
   /** Left out, the type is not offered on the dashboard. */
   sizes?: CardSizes;
   /** For the card frame and the catalog. */
   icon?(entity: Entity): IconType | null;
-  /** What the entity is doing, as a colour and a level, for the card frame (docs/ui.md
-   * U19); null when it does nothing to show. `hexTone` and `kelvinTone` make one. */
+  /** What the entity is doing, as a colour or an alarm's or a warning's signal, and a level,
+   * for the card frame; null when it does nothing to show. `hexTone`,
+   * `kelvinTone` and `signalTone` make one. */
   tone?(entity: Entity): Tone | null;
   /** The card's body at `size`. Taller content scrolls inside the frame's body (docs/ui.md
    * §5). */
   card?(props: { entity: Entity; size: CardSize }): ReactNode;
   /** The entity's full controls, in the shell's ResponsiveDialog or the mini-player's
-   * popover. Its presence adds the expand button. `close` closes what it is drawn in. */
-  detail?(props: { entity: Entity; close(): void }): ReactNode;
+   * popover. Its presence adds the expand button. `close` closes what it is drawn in. `at`
+   * is the place it was opened at (`DetailLink`), which its `Place` of that name shows;
+   * null for its top. */
+  detail?(props: {
+    entity: Entity;
+    close(): void;
+    at: string | null;
+  }): ReactNode;
   /** `fit` by default. */
   detailSize?: DialogSize;
 }

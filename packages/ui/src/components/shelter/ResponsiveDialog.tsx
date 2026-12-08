@@ -1,8 +1,7 @@
-// One dialog API: a Drawer below `md`, a Dialog from `md` (U9). The title and the footer stay
-// in place; the body scrolls between them.
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import {
-  useEffect,
+  useId,
+  useLayoutEffect,
   useRef,
   type Key,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -28,6 +27,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "../ui/drawer";
+import { EscapeTakersContext, useEscapeTakers } from "./dialog-escape";
 import { IconButton } from "./IconButton";
 import { MD_UP, useMediaQuery } from "./media-query";
 import { ScrollRegion } from "./ScrollRegion";
@@ -39,6 +39,9 @@ export interface ResponsiveDialogProps {
   /** Goes back one step inside the content (a form's nested screen): a back button before the
    * title, and Escape goes back instead of closing. */
   back?: () => void;
+  /** Why the step back waits (a call on its way), while it does: Back stays in place, disabled
+   * with `aria-disabled` so it keeps a focus it has, and says why; Escape does nothing. */
+  backWaits?: string | null;
   description?: ReactNode;
   /** Main actions, at the bottom. */
   footer?: ReactNode;
@@ -47,7 +50,8 @@ export interface ResponsiveDialogProps {
   /** What takes the focus on open, which may be a link (the Dialog's default passes links over). */
   initialFocus?: RefObject<HTMLElement | null>;
   /** When it changes, the body scrolls back to its top: a sheet that steps to another item. With
-   * `back`, the back button takes the focus: the control that stepped is gone. */
+   * `back`, the back button takes the focus: the control that stepped is gone. The step's
+   * content may then move the focus and the scroll itself. */
   scrollKey?: Key;
   children?: ReactNode;
 }
@@ -63,6 +67,7 @@ export function ResponsiveDialog({
   onOpenChange,
   title,
   back,
+  backWaits = null,
   description,
   footer,
   size = "fit",
@@ -75,7 +80,11 @@ export function ResponsiveDialog({
   const body = useRef<HTMLDivElement>(null);
   const backButton = useRef<HTMLButtonElement>(null);
   const stepped = useRef(false);
-  useEffect(() => {
+  const waitsId = useId();
+  const escape = useEscapeTakers();
+  // Before the content's own effects, so a step's content may place the focus and the
+  // scroll itself (a `Place`, a `DetailLink` come back to).
+  useLayoutEffect(() => {
     const scroller = body.current?.closest(
       '[data-radix-scroll-area-viewport], [data-scroll="dialog"]',
     );
@@ -85,26 +94,40 @@ export function ResponsiveDialog({
     stepped.current = true;
   }, [scrollKey]);
   const keepOpen = (event: KeyboardEvent) => {
-    if (back) event.preventDefault();
+    if (back || escape.innermost() !== null) event.preventDefault();
   };
   const goBack = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    // Escape goes back one step, also when a tooltip in the dialog took it to close. A popup
-    // portalled out of the content (a menu, a Select) closes on it alone.
+    // Escape goes to the content that took it, else back one step, also when a tooltip in the
+    // dialog took it to close. A popup portalled out of the content (a menu, a Select) closes
+    // on it alone.
     if (
       event.key !== "Escape" ||
-      !back ||
       !event.currentTarget.contains(event.target as Node)
     )
       return;
-    back();
+    const taker = escape.innermost();
+    if (taker !== null) taker();
+    else if (backWaits === null) back?.();
   };
   const backTo = back ? (
-    <IconButton
-      ref={backButton}
-      icon={ArrowLeftIcon}
-      label={t("action.back")}
-      onClick={back}
-    />
+    <>
+      <IconButton
+        ref={backButton}
+        icon={ArrowLeftIcon}
+        label={t("action.back")}
+        aria-disabled={backWaits !== null || undefined}
+        aria-describedby={backWaits === null ? undefined : waitsId}
+        className="aria-disabled:opacity-50"
+        onClick={() => {
+          if (backWaits === null) back();
+        }}
+      />
+      {backWaits !== null && (
+        <span id={waitsId} className="sr-only">
+          {backWaits}
+        </span>
+      )}
+    </>
   ) : null;
   const focusOnOpen = (event: Event) => {
     if (!initialFocus?.current) return;
@@ -135,7 +158,9 @@ export function ResponsiveDialog({
           </DialogHeader>
           <ScrollRegion data-scroll="dialog">
             <div ref={body} className={cn("px-6", footer ? "pb-4" : "pb-6")}>
-              {children}
+              <EscapeTakersContext.Provider value={escape.takers}>
+                {children}
+              </EscapeTakersContext.Provider>
             </div>
           </ScrollRegion>
           {footer ? (
@@ -167,7 +192,11 @@ export function ResponsiveDialog({
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4"
           data-scroll="dialog"
         >
-          <div ref={body}>{children}</div>
+          <div ref={body}>
+            <EscapeTakersContext.Provider value={escape.takers}>
+              {children}
+            </EscapeTakersContext.Provider>
+          </div>
         </div>
         {footer ? (
           <DrawerFooter className="border-t">{footer}</DrawerFooter>

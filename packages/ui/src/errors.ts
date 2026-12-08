@@ -1,4 +1,3 @@
-// What a failed operation call rejects with: the hub's error, with its issues by field.
 import type { ErrorOut, IssueOut } from "./wire.gen";
 
 export class CallFailed extends Error {

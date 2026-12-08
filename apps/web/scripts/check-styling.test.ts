@@ -5,12 +5,12 @@ import { ALLOWED_CSS, stylingProblems, THEME } from "./check-styling.ts";
 const none = () => "";
 
 describe("the styling check", () => {
-  it("allows the Tailwind entry, the preset, the dashboard grid's and system map's sheets and the TV app's sheet", () => {
+  it("allows the Tailwind entry, the preset, the dashboard grid's and GraphView's sheets and the TV app's sheet", () => {
     expect(ALLOWED_CSS).toEqual([
       "apps/web/src/styles/app.css",
       "packages/ui/src/tailwind.css",
       "apps/web/src/dashboard/grid.css",
-      "apps/web/src/system/flow.css",
+      "packages/ui/src/components/shelter/graph.css",
       "apps/tv/app/src/app.css",
     ]);
     expect(stylingProblems(ALLOWED_CSS, none)).toEqual([]);

@@ -123,6 +123,8 @@ test("the generated map of the hub's operations fits operations()", () => {
     void hub.call("connections", "connections.list", {}).then((connections) => {
       void connections[0]?.setup;
     });
+    // @ts-expect-error: `connections.list` takes no argument
+    void hub.call("connections", "connections.list", { all: true });
   };
   expect(typeErrors).toBeTypeOf("function");
 });

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { hexTone, kelvinTone } from "./tone";
+import { hexTone, kelvinTone, signalTone } from "./tone";
 
 test("a hex colour gives its channels, at a level when given", () => {
   expect(hexTone("#ff6b5e")).toEqual({ rgb: [255, 107, 94] });
@@ -22,4 +22,9 @@ test("a warm white is orange, a cool white near white", () => {
   expect(kelvinTone(6500, 0.5)).toEqual({ rgb: [255, 254, 250], level: 0.5 });
   expect(kelvinTone(10000).rgb[2]).toBe(255);
   expect(kelvinTone(1500).rgb[2]).toBe(0);
+});
+
+test("a signal names what is wrong, at a level held between 0 and 1", () => {
+  expect(signalTone("alarm")).toEqual({ signal: "alarm" });
+  expect(signalTone("warning", 1.4)).toEqual({ signal: "warning", level: 1 });
 });

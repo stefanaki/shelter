@@ -1,5 +1,3 @@
-// A choice: a toggle group up to 4 options, a Select up to 15, a searchable Combobox above.
-// The draft is the chosen value as JSON ("" for none), so 1 and "1" stay apart.
 import { z } from "zod";
 import type { Choice, ChoiceNode, JsonValue } from "../../wire.gen";
 import { Choices } from "../../components/shelter/Choices";

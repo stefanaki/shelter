@@ -1,9 +1,7 @@
-// Rows in a bordered list (connections, devices, scenes, steps): a title, muted lines under it,
-// actions on the right and anything else below.
 import { CaretRightIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { cn } from "../../lib/utils";
-import { FOCUS_RING } from "./focus";
+import { FOCUS_RING } from "../../lib/utils";
 
 export function List({
   label,

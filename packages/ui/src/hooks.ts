@@ -1,4 +1,3 @@
-// What a plugin UI reads: entities, their events, the client's role, its page's place.
 import { useContext, useEffect, useLayoutEffect, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
 import {
@@ -76,7 +75,7 @@ export function useTopic(
   }, [channel, topic]);
 }
 
-/** Calls `onEvent` with each event the entity emits (architecture §4.2) while `entity` is
+/** Calls `onEvent` with each event the entity emits while `entity` is
  * set and the component is mounted. */
 export function useEvent(
   entity: string | null,

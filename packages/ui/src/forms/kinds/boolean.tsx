@@ -1,4 +1,3 @@
-// A boolean: a switch at the right of its row; `bool | None` is Default, None, On or Off.
 import { z } from "zod";
 import type { BooleanNode } from "../../wire.gen";
 import { Choices } from "../../components/shelter/Choices";

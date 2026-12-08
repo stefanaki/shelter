@@ -1,6 +1,3 @@
-// The shell this SDK runs in. The shell provides its store once at startup
-// (`provideHost`); every hook here reads from it. A plugin UI never sees the shell's
-// internals, only this interface and the hooks built on it.
 import { createContext } from "react";
 import { useStore, type StoreApi } from "zustand";
 import type {
@@ -21,16 +18,28 @@ export interface Entity extends EntityOut {
   state: EntityState | null;
 }
 
-/** A change a call is expected to make, shown right away and rolled back if it fails. */
-export interface Optimistic {
-  entityId: string;
+/** One item of a list in an entity's state value: the item at `index` of the list at
+ * `key`, its keys in `patch` replaced. */
+export interface ItemPatch {
+  key: string;
+  index: number;
   patch: Record<string, unknown>;
 }
+
+/** A change a call is expected to make, shown right away and rolled back if it fails: a
+ * patch of the entity's state value, a patch of one item of a list in it, or a rename's
+ * new name. */
+export type Optimistic =
+  | { entityId: string; patch: Record<string, unknown> }
+  | { entityId: string; item: ItemPatch }
+  | { entityId: string; name: string };
 
 export interface CallOptions {
   optimistic?: Optimistic;
   /** The person agreed to it, for an operation that asks first (`confirm`). */
   confirmed?: boolean;
+  /** The caller shows a failure in place, with its reason: the host says nothing of it. */
+  quiet?: boolean;
 }
 
 /** What the shell's store offers plugin UIs. */
@@ -53,7 +62,7 @@ export interface HostState {
   query(target: string, op: string, args: object): Promise<unknown>;
   /** A short message at the bottom of the screen. */
   notify(text: string): void;
-  /** Watch a topic on a connection's channel (architecture §4.5): `listener` gets each of
+  /** Watch a topic on a connection's channel: `listener` gets each of
    * its messages until the returned function is called. */
   watch(
     channel: string,
@@ -118,3 +127,26 @@ export const PageRouteContext = createContext<PageRoute>({
  * page: a card opens its plugin's page. The shell provides it. */
 export type OpenPage = (page: string, path?: string[]) => void;
 export const OpenPageContext = createContext<OpenPage>(() => undefined);
+
+/** A place in an entity's detail: its detail, at the `Place` named `at` (null for its top). */
+export interface DetailPlace {
+  entity: string;
+  at: string | null;
+}
+
+/** How a detail opens another, as the shell gives it to what it draws. */
+export interface DetailRoute {
+  /** Opens `place`. From a detail, it shows over that detail, with a way back to it. */
+  open(place: DetailPlace): void;
+  /** The place this detail was just come back from, while it shows again; else null. */
+  returnedFrom: DetailPlace | null;
+  /** True once for each detail opened at a place: its `Place` shows itself then, and not
+   * again when it mounts anew (a section folded and unfolded). */
+  arrive(): boolean;
+}
+
+export const DetailRouteContext = createContext<DetailRoute>({
+  open: () => undefined,
+  returnedFrom: null,
+  arrive: () => false,
+});

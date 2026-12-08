@@ -1,5 +1,3 @@
-// The hub's issues on their fields (docs/ui.md §8.5): where an issue's loc is in the form, and
-// what it says, from pydantic's `type` and `ctx` in the person's language.
 import type { FormNode, FormSpec, IssueOut, JsonValue } from "../wire.gen";
 import { resolve, type SdkT } from "./draft";
 import { itemPath, listShape, oneInput, variantPath } from "./kinds/shape";

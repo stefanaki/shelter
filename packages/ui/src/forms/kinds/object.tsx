@@ -1,5 +1,3 @@
-// An object: a model of plain values in place, its fields in a FieldSet under its legend; a
-// model with lists or models in it is a row that opens its own screen.
 import type { FormNode, ObjectNode } from "../../wire.gen";
 import { isRecord, type Drafts, type Kind, type WidgetProps } from "../draft";
 import { Fields } from "../layout";

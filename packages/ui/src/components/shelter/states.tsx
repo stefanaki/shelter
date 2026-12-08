@@ -1,4 +1,3 @@
-// Presets for a slot or a query that has nothing, failed, or is on its way.
 import {
   TrayIcon,
   WarningCircleIcon,

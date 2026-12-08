@@ -1,5 +1,3 @@
-// The places on the way to where the person is in a page, as links (docs/ui.md §6). More
-// than three fold the middle ones into a menu, so the line stays short.
 import { Fragment } from "react";
 import { usePageRoute } from "../../hooks";
 import { useSdkT } from "../../i18n";
@@ -19,7 +17,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
-import { FOCUS_RING } from "./focus";
+import { FOCUS_RING } from "../../lib/utils";
 
 /** A place in the page: its name and its `PageRoute` path. */
 export interface Crumb {

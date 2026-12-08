@@ -1,5 +1,3 @@
-// A tuple (docs/ui.md §8.5): its items' inputs in one row from `md`, stacked on a phone, each
-// item a slot of its own.
 import { z } from "zod";
 import type { JsonValue, TupleNode } from "../../wire.gen";
 import { cn } from "../../lib/utils";

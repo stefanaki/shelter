@@ -1,5 +1,3 @@
-// What a form holds while it is edited: a draft per slot, and the module of each node kind
-// that reads, checks and draws its drafts (docs/ui.md §8.5).
 import type { ReactNode } from "react";
 import { z } from "zod";
 import type {

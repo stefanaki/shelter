@@ -1,7 +1,5 @@
-// A few named choices (a light's effect, an output's connection, an automation's days): a row
-// of toggles that wraps. One of them, or with `multiple` any.
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
-import { FOCUS_RING } from "./focus";
+import { FOCUS_RING } from "../../lib/utils";
 
 interface Choice {
   id: string;

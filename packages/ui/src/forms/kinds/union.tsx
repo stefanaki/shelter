@@ -1,6 +1,3 @@
-// A union (docs/ui.md §8.5). Plain values are one input, whose text each member tries in
-// declared order. Anything else is a toggle group (a Select when long) above the picked
-// variant's fields; each variant keeps its own draft.
 import { useLayoutEffect, useRef } from "react";
 import {
   useFormContext,

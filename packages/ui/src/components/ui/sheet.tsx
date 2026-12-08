@@ -1,6 +1,5 @@
 import * as React from "react";
-import { cn } from "../../lib/utils";
-import { FOCUS_RING } from "../shelter/focus";
+import { cn, FOCUS_RING } from "../../lib/utils";
 import { XIcon } from "@phosphor-icons/react";
 import { Dialog as SheetPrimitive } from "radix-ui";
 
@@ -34,7 +33,7 @@ function SheetOverlay({
     <SheetPrimitive.Overlay
       data-slot="sheet-overlay"
       className={cn(
-        // The preset has no palette: the overlay is the background token (docs/ui.md §4).
+        // The preset has no palette: the overlay is the background token.
         "fixed inset-0 z-50 bg-background/80 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
         className,
       )}
@@ -59,7 +58,7 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          // The theme's popover shadow (docs/ui.md §4).
+          // The theme's popover shadow.
           "fixed z-50 flex flex-col gap-4 bg-background shadow-popover transition ease-in-out data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:animate-in data-[state=open]:duration-500",
           side === "right" &&
             "inset-y-0 right-0 h-full w-3/4 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm",
@@ -76,7 +75,7 @@ function SheetContent({
         {children}
         {showCloseButton && (
           <SheetPrimitive.Close
-            // The one focus ring (docs/ui.md §4), not a ring on every focus.
+            // The one focus ring, not a ring on every focus.
             className={cn(
               "absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 disabled:pointer-events-none data-[state=open]:bg-secondary",
               FOCUS_RING,

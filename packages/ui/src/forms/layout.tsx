@@ -1,5 +1,3 @@
-// An object's fields in one column (docs/ui.md §8.5): loose fields first, then each group under
-// its heading, collapsed groups last.
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { Fragment, useId, useState } from "react";
 import {
@@ -9,14 +7,13 @@ import {
   type FieldValues,
 } from "react-hook-form";
 import type { FormNode, FormSpec, Slot, SlotGroup } from "../wire.gen";
-import { FOCUS_RING } from "../components/shelter/focus";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "../components/ui/collapsible";
 import { FieldSeparator } from "../components/ui/field";
-import { cn } from "../lib/utils";
+import { cn, FOCUS_RING } from "../lib/utils";
 import { holds, useForms, useReveal } from "./context";
 import { kindOf, resolve, type Scope, type SlotDraft } from "./draft";
 import { Field } from "./field";

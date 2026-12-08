@@ -1,5 +1,3 @@
-// Text for people: the hub's `Text` (a string, or one per locale) and message catalogs.
-// The shell and each plugin UI keep their own catalogs, in en and el.
 import { useHost } from "./host";
 import type { Locale } from "./wire.gen";
 
@@ -84,8 +82,9 @@ export function useLocale(): Locale {
 }
 
 /** The SDK's own strings (cards' badges, states, forms). */
-export const useSdkT = defineMessages({
+const SDK_MESSAGES = {
   en: {
+    "time.justNow": "just now",
     "entity.unavailable": "Unavailable",
     "entity.stale": "Last known",
     "action.cancel": "Cancel",
@@ -94,6 +93,9 @@ export const useSdkT = defineMessages({
     "action.retry": "Try again",
     "action.close": "Close",
     "action.search": "Search this page",
+    "graph.zoomIn": "Zoom in",
+    "graph.zoomOut": "Zoom out",
+    "graph.fit": "Fit to the screen",
     "nav.crumbs": "Where you are",
     "nav.folded": "Places between",
     "nav.sections": "Sections",
@@ -183,6 +185,7 @@ export const useSdkT = defineMessages({
     "form.uniqueKeys": "Each key only once",
   },
   el: {
+    "time.justNow": "μόλις τώρα",
     "entity.unavailable": "Μη διαθέσιμο",
     "entity.stale": "Τελευταία γνωστή",
     "action.cancel": "Άκυρο",
@@ -191,6 +194,9 @@ export const useSdkT = defineMessages({
     "action.retry": "Ξανά",
     "action.close": "Κλείσιμο",
     "action.search": "Αναζήτηση στη σελίδα",
+    "graph.zoomIn": "Μεγέθυνση",
+    "graph.zoomOut": "Σμίκρυνση",
+    "graph.fit": "Προσαρμογή στην οθόνη",
     "nav.crumbs": "Πού βρίσκεστε",
     "nav.folded": "Ενδιάμεσα σημεία",
     "nav.sections": "Ενότητες",
@@ -279,4 +285,24 @@ export const useSdkT = defineMessages({
     "form.value": "Τιμή",
     "form.uniqueKeys": "Κάθε κλειδί μόνο μία φορά",
   },
-});
+};
+
+export const useSdkT = defineMessages(SDK_MESSAGES);
+
+/** "just now", "5 minutes ago", "yesterday": how long ago `seconds` (epoch) was. */
+export function formatAgo(
+  seconds: number,
+  locale: Locale,
+  now = Date.now(),
+): string {
+  const since = Math.round(seconds - now / 1000);
+  const distance = Math.abs(since);
+  if (distance < 60) return translator(SDK_MESSAGES, locale)("time.justNow");
+  const relative = new Intl.RelativeTimeFormat(intlTag(locale), {
+    numeric: "auto",
+  });
+  if (distance < 3600) return relative.format(Math.round(since / 60), "minute");
+  if (distance < 86400)
+    return relative.format(Math.round(since / 3600), "hour");
+  return relative.format(Math.round(since / 86400), "day");
+}

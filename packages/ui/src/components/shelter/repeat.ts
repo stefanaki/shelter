@@ -1,4 +1,3 @@
-// A press that repeats while held, as a remote's key does (volume, arrows).
 import {
   useEffect,
   useRef,

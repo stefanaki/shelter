@@ -1,5 +1,3 @@
-// Markdown drawn with tokens (ui/markdown.ts parses it): the assistant's answers, plugin text.
-// Tables scroll sideways inside their own box; code wraps (docs/ui.md §5, §9).
 import { Fragment, useMemo, type ReactNode } from "react";
 import { cn } from "../../lib/utils";
 import { parseMarkdown, type Block, type Inline } from "../../ui/markdown";
@@ -82,7 +80,7 @@ function block(b: Block, key: number): ReactNode {
       return <hr key={key} className="border-border" />;
     case "table":
       return (
-        // A wide table scrolls sideways inside the message (docs/ui.md §9).
+        // A wide table scrolls sideways inside the message.
         <ScrollArea key={key} className="min-w-0">
           <table className="w-full border-collapse text-sm">
             <thead>

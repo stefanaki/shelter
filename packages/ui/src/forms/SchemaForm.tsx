@@ -1,5 +1,3 @@
-// A form drawn from the hub's form spec (docs/ui.md §8.5, U12): a connection's settings, an
-// operation's arguments. react-hook-form holds the drafts; zod turns them into JSON.
 import { WarningIcon } from "@phosphor-icons/react";
 import {
   useCallback,

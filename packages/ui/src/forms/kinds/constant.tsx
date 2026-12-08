@@ -1,4 +1,3 @@
-// A const: not shown. It is sent as the node's value whenever its slot has a value.
 import { z } from "zod";
 import type { ConstNode } from "../../wire.gen";
 import type { Kind } from "../draft";

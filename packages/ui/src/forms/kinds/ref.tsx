@@ -1,6 +1,3 @@
-// A ref: a model that holds itself, drawn as the node it names, one screen per level. A level
-// with nothing stored is drafted when its screen opens or the form is checked, so a blank
-// draft does not recurse for ever.
 import { z } from "zod";
 import type { JsonValue, RefNode } from "../../wire.gen";
 import { useForms } from "../context";

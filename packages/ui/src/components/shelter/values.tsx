@@ -1,4 +1,3 @@
-// A labelled value: a card's hero, or one of a page's headline numbers.
 import type { ReactNode } from "react";
 import { Card } from "../ui/card";
 

@@ -1,5 +1,3 @@
-// A text field's suggestions from the plugin (docs/ui.md §8.5): the field stays free text, and a
-// button beside it opens a list that asks the hub each time it opens.
 import { CaretUpDownIcon, CheckIcon } from "@phosphor-icons/react";
 import {
   createContext,

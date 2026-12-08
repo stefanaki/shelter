@@ -1,4 +1,3 @@
-// One step of an assistant run, a scene or an automation, as a short line for people.
 import type { Entity } from "./host";
 import type { Call } from "./wire.gen";
 

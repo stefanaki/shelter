@@ -1,4 +1,3 @@
-// The module of each node kind.
 import type { Registry } from "./draft";
 import { booleanKind } from "./kinds/boolean";
 import { choiceKind } from "./kinds/choice";

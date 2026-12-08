@@ -1,5 +1,3 @@
-// A page's container, its title row and its titled sections (docs/ui.md §5: widths come
-// from the frame).
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { usePageRoute } from "../../hooks";

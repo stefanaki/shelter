@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./vite": "./vite.ts",
     "./testing": "./src/testing.tsx",
+    "./overlays": "./src/overlays.ts",
     "./test-setup": "./src/test-setup.ts",
     "./forms/fixtures": "./src/forms/fixtures.tsx",
     "./shared-modules": "./shared-modules.ts",
@@ -23,8 +24,10 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json"
   },
   "dependencies": {
+    "@dagrejs/dagre": "~3.1.3",
     "@phosphor-icons/react": "^2.1.10",
     "@vitejs/plugin-react": "^6.3.0",
+    "@xyflow/react": "^12.12.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
@@ -52,7 +55,17 @@
     "vitest": "^5.1.0"
   },
   "peerDependencies": {
+    "@testing-library/react": "^16.3.3",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.3.8"
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0"
+  },
+  "peerDependenciesMeta": {
+    "@testing-library/react": {
+      "optional": true
+    },
+    "vitest": {
+      "optional": true
+    }
   }
 }

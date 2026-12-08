@@ -1,5 +1,3 @@
-// The frame of a query's view (a chart, a table): a Card with its title, and what the query
-// has: a placeholder while it loads, its error, an empty note, or its data.
 import type { ReactNode } from "react";
 import { useSdkT } from "../../i18n";
 import type { QueryState } from "../../query";

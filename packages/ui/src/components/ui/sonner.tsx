@@ -10,7 +10,7 @@ import { Toaster as Sonner, type ToasterProps } from "sonner";
 const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
-      // The system's scheme (U2): no next-themes.
+      // The system's scheme: no next-themes.
       theme="system"
       className="toaster group"
       icons={{

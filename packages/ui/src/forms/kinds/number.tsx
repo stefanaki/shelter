@@ -1,4 +1,3 @@
-// A number: an input with its unit inside, its range on the line under it.
 import { z } from "zod";
 import type { NumberNode } from "../../wire.gen";
 import { Input } from "../../components/ui/input";

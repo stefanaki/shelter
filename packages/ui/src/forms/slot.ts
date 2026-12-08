@@ -1,5 +1,3 @@
-// A slot's draft and its states: set from a stored value or the default, edited, reset, and
-// turned back into JSON. The slot owns whether a value is there; its kind owns the value.
 import { z } from "zod";
 import type {
   FormNode,

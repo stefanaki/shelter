@@ -1,7 +1,3 @@
-// A query's `SeriesData` in a titled card: lines, or stacked areas, over time (shadcn Chart,
-// U14). Series take the five chart tokens in order (a sixth named series repeats the first)
-// and "other" the muted colour; a legend names each one with its latest value, so identity
-// never rests on colour alone.
 import { useMemo, type ReactNode } from "react";
 import {
   Area,

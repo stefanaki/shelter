@@ -1,4 +1,4 @@
-// @shelter/sdk: what a plugin UI may import (architecture §8, docs/ui.md §7). The shell
+// @shelter/sdk: what a plugin UI may import. The shell
 // serves it as a shared module, versioned by major: a UI built for v3 imports /sdk/v3/.
 export type * from "./wire.gen";
 export {
@@ -13,17 +13,22 @@ export {
   useTopic,
 } from "./hooks";
 export {
+  DetailRouteContext,
   hostState,
   OpenPageContext,
   PageRouteContext,
   provideHost,
   useHost,
   type CallOptions,
+  type DetailPlace,
+  type DetailRoute,
   type Entity,
   type EntityState,
   type HostState,
   type HostStore,
+  type ItemPatch,
   type OpenPage,
+  type Optimistic,
   type PageRoute,
 } from "./host";
 export {
@@ -33,6 +38,7 @@ export {
   type Operations,
 } from "./operations";
 export { useQuery } from "./query";
+export { sameValue } from "./sameValue";
 export { routeUrl } from "./routes";
 export type {
   CardSize,
@@ -47,6 +53,7 @@ export { CallFailed } from "./errors";
 export { ApiFailure, http } from "./http";
 export {
   defineMessages,
+  formatAgo,
   formatNumber,
   intlTag,
   isLocale,
@@ -58,7 +65,15 @@ export {
   type Vars,
 } from "./i18n";
 export { useNow } from "./time";
-export { hexTone, kelvinTone, type Tone } from "./tone";
+export {
+  hexTone,
+  kelvinTone,
+  signalTone,
+  type ColourTone,
+  type Signal,
+  type SignalTone,
+  type Tone,
+} from "./tone";
 export {
   FormDialog,
   SchemaForm,

@@ -1,8 +1,7 @@
-// Colour swatches from a list of CSS colours in an entity's state (V5), one of them selected.
 import { stateOf } from "../../hooks";
 import type { Entity } from "../../host";
 import { cn } from "../../lib/utils";
-import { FOCUS_RING } from "./focus";
+import { FOCUS_RING } from "../../lib/utils";
 
 interface ColourSwatchesProps {
   entity: Entity;

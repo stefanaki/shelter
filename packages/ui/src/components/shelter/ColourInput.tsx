@@ -1,8 +1,6 @@
-// A colour picker that reports once the person has picked, not on every move: for a device
-// with no colour presets.
 import { useEffect, useId, useRef } from "react";
 import { cn } from "../../lib/utils";
-import { FOCUS_RING } from "./focus";
+import { FOCUS_RING } from "../../lib/utils";
 
 interface ColourInputProps {
   label: string;

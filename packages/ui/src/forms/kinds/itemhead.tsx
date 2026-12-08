@@ -1,5 +1,3 @@
-// The top of a list item's screen (docs/ui.md §8.5): its place in the list, its menu, and its
-// own error.
 import {
   useFormContext,
   useFormState,

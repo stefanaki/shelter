@@ -42,7 +42,7 @@ function Slider({
           "relative grow overflow-hidden rounded-full bg-muted data-[orientation=horizontal]:h-1.5 data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-1.5",
         )}
       >
-        {/* The range is the theme's "on" colour (docs/ui.md §4). */}
+        {/* The range is the theme's "on" colour. */}
         <SliderPrimitive.Range
           data-slot="slider-range"
           className={cn(

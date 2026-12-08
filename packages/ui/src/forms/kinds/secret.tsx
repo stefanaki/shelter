@@ -1,5 +1,3 @@
-// A secret: kept, replaced or cleared. The hub never sends a secret's value: a held one is one
-// line, "Password · Saved [Replace]", and a managed one "Account · Connected [Disconnect]".
 import { XIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { z } from "zod";

@@ -11,6 +11,8 @@ function Progress({
 }: React.ComponentProps<typeof ProgressPrimitive.Root>) {
   return (
     <ProgressPrimitive.Root
+      // The registry keeps `value` from Radix, so screen readers miss it (aria-valuenow).
+      value={value}
       data-slot="progress"
       className={cn(
         "relative h-2 w-full overflow-hidden rounded-full bg-primary/20",

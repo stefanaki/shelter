@@ -1,6 +1,3 @@
-// A list's items (docs/ui.md §8.5). A small model, or an item drawn as one field, is a row of
-// inputs with a remove button. A larger model is a row of a List that opens its screen, whose
-// menu (kinds/itemhead.tsx) moves, copies or removes it; the List's last row adds one.
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, type ReactNode } from "react";
 import {

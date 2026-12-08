@@ -1,6 +1,3 @@
-// How a node is drawn, before any draft: a plain value as one input, a list as chips, a
-// checkbox group or item rows, and which list items open a screen of their own; a map as a
-// list of key and value rows, a tuple's items and a union's variants as slots of their own.
 import type {
   FormNode,
   FormSpec,

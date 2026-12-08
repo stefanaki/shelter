@@ -1,5 +1,3 @@
-// The kinds, messages and definitions of the form being drawn, for its fields and widgets;
-// the field a failed save points at; and the screens of nested objects.
 import { createContext, useContext } from "react";
 import type { ListNode, ObjectNode } from "../wire.gen";
 import type { KindContext } from "./draft";

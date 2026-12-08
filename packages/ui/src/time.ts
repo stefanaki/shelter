@@ -1,4 +1,3 @@
-// The current time, for clocks and "5 minutes ago".
 import { useEffect, useState } from "react";
 
 /** The current time, updated every `everyMs` on the boundary. */

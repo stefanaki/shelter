@@ -1,4 +1,4 @@
-/** The URL of a connection's route (architecture §4.5): `/c/<connection>/<path>`, each
+/** The URL of a connection's route: `/c/<connection>/<path>`, each
  * segment of `path` encoded, with `params` as its query. */
 export function routeUrl(
   connection: string,

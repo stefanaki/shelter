@@ -1,5 +1,3 @@
-// A list: plain values as chips, choices as a checkbox group (a multi-select Combobox when
-// long), anything else as a row per item (kinds/items.tsx). An empty list is a value.
 import { XIcon } from "@phosphor-icons/react";
 import { useState, type KeyboardEvent } from "react";
 import { z } from "zod";

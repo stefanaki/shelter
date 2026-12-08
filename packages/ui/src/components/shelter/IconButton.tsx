@@ -1,5 +1,3 @@
-// A button that is only an icon: it names itself through a tooltip and aria-label (U11).
-// Other button attributes pass through, so a Radix trigger (`asChild`) can wrap it.
 import type { Icon as IconType } from "@phosphor-icons/react";
 import {
   forwardRef,

@@ -1,0 +1,29 @@
+/* GraphView's React Flow on the tokens (docs/ui.md §6). Loaded after its own base sheet. */
+
+.shelter-graph {
+  --xy-background-color: var(--background);
+  --xy-background-pattern-color: var(--border);
+  --xy-edge-stroke: var(--muted-foreground);
+  --xy-edge-stroke-selected: var(--foreground);
+  --xy-attribution-background-color: transparent;
+}
+
+/* Links meet a node at its side; nobody draws new links here. */
+.shelter-graph .react-flow__handle {
+  visibility: hidden;
+}
+
+.shelter-graph .react-flow__attribution a {
+  color: var(--muted-foreground);
+}
+
+/* While a node is hovered, focused or chosen, its links stand out and the rest step back. */
+.shelter-graph .react-flow__edge.shelter-graph-faded {
+  opacity: 0.25;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shelter-graph .react-flow__edge {
+    transition: opacity 150ms ease-out;
+  }
+}

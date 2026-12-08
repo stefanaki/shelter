@@ -1,8 +1,8 @@
-// Asks before an operation with `confirm` (architecture §4.3), then calls it as confirmed.
 import type { ReactNode } from "react";
 import { useState } from "react";
+import type { Optimistic } from "../../host";
 import { useSdkT } from "../../i18n";
-import { call } from "../../operations";
+import type { Operation, Operations } from "../../operations";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,39 +13,69 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "../ui/alert-dialog";
+import { Spinner } from "../ui/spinner";
 
-interface ConfirmDialogProps {
+interface ConfirmDialogProps<
+  Ops extends Record<keyof Ops, Operation>,
+  Op extends keyof Ops & string,
+> {
   open: boolean;
   onOpenChange(open: boolean): void;
   title: ReactNode;
   description?: ReactNode;
+  /** Between the question and the buttons: choices the call takes (a removal's options). */
+  children?: ReactNode;
   /** The call, made with `confirmed` once the person agrees. */
+  operations: Operations<Ops>;
   target: string;
-  op: string;
-  args: object;
+  op: Op;
+  args: Ops[Op]["args"];
+  /** Shown as soon as the person agrees, and rolled back if the call fails. */
+  optimistic?: Optimistic;
   confirmText?: string;
   destructive?: boolean;
   /** After the call settles well. Failures are shown by the host. */
-  onDone?(result: unknown): void;
+  onDone?(result: Ops[Op]["result"]): void;
+  /** For a call that runs long (a restart), in place of the spinner and `onDone`: the
+   * dialog closes as soon as the person agrees and hands the call over, and the caller shows
+   * its progress and how it ended: the host does not show its failure. */
+  onCall?(call: Promise<Ops[Op]["result"]>): void;
 }
 
-export function ConfirmDialog({
+export function ConfirmDialog<
+  Ops extends Record<keyof Ops, Operation>,
+  Op extends keyof Ops & string,
+>({
   open,
   onOpenChange,
   title,
   description,
+  children,
+  operations,
   target,
   op,
   args,
+  optimistic,
   confirmText,
   destructive,
   onDone,
-}: ConfirmDialogProps) {
+  onCall,
+}: ConfirmDialogProps<Ops, Op>) {
   const t = useSdkT();
   const [busy, setBusy] = useState(false);
   const confirm = () => {
+    const call = operations.call(target, op, args, {
+      confirmed: true,
+      optimistic,
+      quiet: onCall !== undefined,
+    });
+    if (onCall) {
+      onOpenChange(false);
+      onCall(call);
+      return;
+    }
     setBusy(true);
-    call(target, op, args, { confirmed: true })
+    call
       .then(
         (result) => {
           onOpenChange(false);
@@ -64,6 +94,7 @@ export function ConfirmDialog({
             <AlertDialogDescription>{description}</AlertDialogDescription>
           ) : null}
         </AlertDialogHeader>
+        {children}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={busy}>
             {t("action.cancel")}
@@ -71,11 +102,15 @@ export function ConfirmDialog({
           <AlertDialogAction
             variant={destructive ? "destructive" : "default"}
             disabled={busy}
+            aria-busy={busy}
             onClick={(e) => {
               e.preventDefault(); // stay open until the call settles
               confirm();
             }}
           >
+            {busy && (
+              <Spinner aria-hidden className="motion-reduce:animate-none" />
+            )}
             {confirmText ?? t("action.confirm")}
           </AlertDialogAction>
         </AlertDialogFooter>

@@ -1,4 +1,3 @@
-// A range as the field's muted line says it: "10–600", "at least 1", "more than 0, at most 1".
 import type { SdkT } from "../draft";
 
 interface Bounds {

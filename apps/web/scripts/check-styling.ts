@@ -1,5 +1,5 @@
 // Fails when the repository holds styling outside the SDK, the shell's sheets, the plugin
-// UIs' sources and the TV app's sheet (docs/ui.md U4, U5, U10): a stylesheet but the allowed
+// UIs' sources and the TV app's sheet: a stylesheet but the allowed
 // ones, a theme that sets more than custom properties or holds an at-rule but the light
 // scheme's, a plugin sheet that selects past its own classes or holds hex, px or an at-rule
 // but media, supports, container and keyframes, hand-drawn SVG in TSX, or an icon set other
@@ -17,12 +17,12 @@ export const ALLOWED_CSS: readonly string[] = [
   "apps/web/src/styles/app.css", // the Tailwind entry
   "packages/ui/src/tailwind.css", // the preset: the tokens as Tailwind colours, radii and utilities
   "apps/web/src/dashboard/grid.css", // react-grid-layout's classes, for the browser-only dashboard
-  "apps/web/src/system/flow.css", // React Flow's variables, for the system map
+  "packages/ui/src/components/shelter/graph.css", // React Flow's variables, for GraphView
   "apps/tv/app/src/app.css", // the TV app's own sheet: it shares nothing with the shell
 ];
 
 const STYLESHEET = /\.(css|scss|sass|less|styl)$/;
-// A plugin or interface UI's own sheets, which its build lists in its manifest (U5).
+// A plugin or interface UI's own sheets, which its build lists in its manifest.
 const PLUGIN_UI = /^(?:plugins|packages)\/[^/]+\/ui\//;
 const PLUGIN_CSS = /^(?:plugins|packages)\/([^/]+)\/ui\/src\/.+\.css$/;
 // The at-rules a plugin sheet may hold. No Tailwind ones: its build runs no Tailwind.

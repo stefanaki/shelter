@@ -1,5 +1,3 @@
-// A map (docs/ui.md §8.5): its entries as a list of key and value rows, small models drawn as
-// rows of inputs; a larger value makes each row open its screen, as a list's item does.
 import { z } from "zod";
 import type { JsonValue, MapNode } from "../../wire.gen";
 import { useForms } from "../context";

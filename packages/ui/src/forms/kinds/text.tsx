@@ -1,4 +1,3 @@
-// Text: an input of its format's type, or a textarea that grows for multiline text and code.
 import type { HTMLInputTypeAttribute } from "react";
 import { z } from "zod";
 import type { TextFormat, TextNode } from "../../wire.gen";

@@ -1,6 +1,6 @@
 import { render } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { Photo } from "./Photo";
+import { Photo } from "./layout";
 
 test("a photo draws its picture with its description", () => {
   const { container } = render(

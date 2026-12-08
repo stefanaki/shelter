@@ -1,7 +1,3 @@
-// A dialog around a SchemaForm (docs/ui.md §8.5): one fixed size, while the form steps through
-// the screens of nested objects. The form gives it each screen's title and way back, and puts
-// Save and Cancel in its footer. The dialog stays mounted when its form is swapped (a step's
-// operation changes), so it does not open again or move the focus.
 import { createContext, useContext, useMemo, useState } from "react";
 import {
   ResponsiveDialog,

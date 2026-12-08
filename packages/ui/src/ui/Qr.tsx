@@ -1,4 +1,3 @@
-// A QR code drawn as an image of generated SVG (docs/ui.md U10: no SVG in TSX).
 import { useMemo } from "react";
 import { qrImage } from "./qrImage";
 

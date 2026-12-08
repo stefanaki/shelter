@@ -1,5 +1,3 @@
-// REST client. Auth is the HttpOnly cookie set when pairing finished; same origin only.
-
 export class ApiFailure extends Error {
   constructor(
     readonly status: number,

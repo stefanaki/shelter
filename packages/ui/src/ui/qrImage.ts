@@ -1,4 +1,3 @@
-// A QR code as an SVG image (one path), so it stays sharp at any size.
 import qrcode from "qrcode-generator";
 
 const QUIET = 2; // the margin, in modules

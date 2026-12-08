@@ -1,5 +1,3 @@
-// react-hook-form's resolver for a zod schema: the parsed values, or each issue's message
-// at its field's path.
 import type { FieldErrors, FieldValues, Resolver } from "react-hook-form";
 import type { z } from "zod";
 
