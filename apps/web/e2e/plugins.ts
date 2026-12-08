@@ -1,6 +1,3 @@
-// The repository's plugins as the fake hub serves them: each connection names its UI from the
-// build the hub would serve (`make build`), and its entities have states as the plugin sends
-// them. Each plugin slice adds its UI to UI_DIRS and its entities here.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type {
@@ -13,10 +10,10 @@ import type {
 } from "../../../packages/ui/src/wire.gen";
 import { NOW } from "./admin";
 import { fixture, sized, type Fixture, type SizedFixture } from "./fixture";
+import { ZIGBEE_SIZED } from "./zigbee";
 
 const REPO = join(import.meta.dirname, "..", "..", "..");
 
-/** Where each plugin's UI is built, by plugin id. */
 const UI_DIRS: Record<string, string> = {
   automation: "plugins/automation/ui",
   jellyfin: "plugins/jellyfin/ui",
@@ -28,9 +25,9 @@ const UI_DIRS: Record<string, string> = {
   weather: "plugins/weather/ui",
   webcam: "plugins/webcam/ui",
   k8s: "plugins/k8s/ui",
+  zigbee: "plugins/zigbee/ui",
 };
 
-/** A plugin's UI as the hub names it, from its build's manifest. */
 function builtUi(plugin: string): UiOut {
   const dist = join(REPO, UI_DIRS[plugin]!, "dist");
   const manifest = JSON.parse(
@@ -44,7 +41,6 @@ function builtUi(plugin: string): UiOut {
   };
 }
 
-/** A file of a plugin's build, or null for a plugin without one here. */
 export function uiFile(plugin: string, file: string): string | null {
   const dir = UI_DIRS[plugin];
   return dir ? join(REPO, dir, "dist", file) : null;
@@ -66,6 +62,7 @@ export const PLUGIN_CONNECTIONS: ConnectionOut[] = [
   connection("pipewire", "PipeWire audio"),
   connection("tapo", "TP-Link Tapo"),
   connection("weather", "Weather"),
+  connection("zigbee", "Zigbee"),
 ];
 
 const SPEAKERS: Fixture = fixture(
@@ -132,7 +129,6 @@ const MACHINES: Fixture = fixture("tapo.machines", "Machines", ["tapo.plug"], {
 
 const PLUG_DAY_S = 86400;
 
-/** The plug's history queries, answered for any plug (the hub's `cards` option). */
 export const PLUG_RESULTS: Record<string, JsonValue> = {
   "tapo.plug.power_history": {
     kind: "series",
@@ -183,13 +179,10 @@ const BEDTIME: Fixture = fixture(
   },
 );
 
-/** The jellyfin plugin's connection, with its library page (the hub's `jellyfin` option). */
 export const JELLYFIN_CONNECTION = connection("jellyfin", "Jellyfin");
 
-/** The news plugin's connection, with its News page (the hub's `news` option). */
 export const NEWS_CONNECTION = connection("news", "News");
 
-/** The Spotify connection, with its Spotify page (the hub's `spotify` option). */
 export const SPOTIFY_CONNECTION = connection("spotify", "Spotify");
 
 const TV: Fixture = fixture("lgtv.tv", "TV", ["lgtv.tv", "media.tv"], {
@@ -213,7 +206,6 @@ const TV: Fixture = fixture("lgtv.tv", "TV", ["lgtv.tv", "media.tv"], {
   features: { wake: true },
 });
 
-/** The media connection's screen of a TV (it registers no entry: `@shelter/media` draws it). */
 const SCREEN: Fixture = fixture(
   "media.tv",
   "Living room TV",
@@ -254,15 +246,12 @@ const CAMERA: Fixture = fixture(
   },
 );
 
-/** The camera's picture: a still and its "MJPEG" stream. */
 const PICTURE = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
 <rect width="1280" height="720" fill="#2b3a4a"/><rect x="0" y="480" width="1280" height="240" fill="#4a3b2b"/>
 <circle cx="980" cy="200" r="90" fill="#e8c86a"/></svg>`;
 
-/** Requests to the media connection's `live/` routes. */
 export const LIVE_ROUTES = /\/c\/media\/live\/[^/?]+\/[^/?]+(\?.*)?$/;
 
-/** A live route's answer: the picture for a snapshot and MJPEG; WebRTC and MSE are refused. */
 export function livePicture(url: string): {
   status: number;
   contentType: string;
@@ -340,7 +329,6 @@ const FORECAST: Fixture = fixture(
   },
 );
 
-/** Each plugin's cards at each of the sizes its UI declares. */
 export const PLUGIN_SIZED: SizedFixture[] = [
   ...sized(TV, { min: [2, 2], default: [4, 2], max: [4, 4] }),
   ...sized(SCREEN, { min: [3, 2], default: [4, 2], max: [6, 3] }),
@@ -350,9 +338,9 @@ export const PLUGIN_SIZED: SizedFixture[] = [
   ...sized(FORECAST, { min: [2, 2], default: [4, 2], max: [4, 5] }),
   ...sized(BEDTIME, { min: [2, 2], default: [3, 2], max: [4, 3] }),
   ...sized(CAMERA, { min: [3, 2], default: [4, 3], max: [8, 6] }),
+  ...ZIGBEE_SIZED,
 ];
 
-/** A Kubernetes connection with its Cluster page, its entities and its queries' answers. */
 export const CLUSTER_CONNECTION: ConnectionOut = connection(
   "k8s",
   "Kubernetes",
@@ -447,7 +435,6 @@ const UNHEALTHY: TableData = {
   })),
 };
 
-/** The Cluster page's queries' results, by operation. */
 export const CLUSTER_RESULTS: Record<string, JsonValue> = {
   "k8s.cpu_by_namespace": byNamespace([1.8, 0.9, 0.6, 0.4, 0.3, 0.5], "cores"),
   "k8s.memory_by_namespace": byNamespace([6.2, 3.1, 1.4, 1.1, 2.3, 1.9], "GiB"),

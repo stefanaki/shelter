@@ -1,9 +1,3 @@
-// A scripted hub on the v3 wire (architecture §5.4): the WebSocket sends `hello`, then `sync`
-// and a `state` per entity, and answers calls and channels; the fixture's and the gallery's
-// UIs come from `fixture.ts` and `gallery.ts`, the repository's plugins' UIs from their builds
-// (`plugins.ts`), the agent connection's channel and operations from `agent.ts`, this client's
-// screen from `player.ts` and the hub operations' results from `admin.ts`; other /api
-// requests fail as a hub without data would.
 import type { Page, WebSocketRoute } from "@playwright/test";
 import type {
   CallMessage,
@@ -62,7 +56,21 @@ import {
   WEBCAM_CONNECTION,
 } from "./plugins";
 import { FakeScreen, SCREEN_CHANNEL, webPlayerFixtures } from "./player";
+import {
+  BACK_DOOR_DEVICE,
+  BACK_DOOR_SENSOR,
+  PANTRY_SENSORS,
+  SimulatedPairing,
+  ZIGBEE_DEVICES,
+  HELD,
+  ZIGBEE_RESULTS,
+} from "./zigbee";
 import { answerSpotify, COVER, SPOTIFY_ART, SPOTIFY_FIXTURES } from "./spotify";
+import {
+  GROUP_NETWORK,
+  SimulatedBindings,
+  SimulatedGroups,
+} from "./zigbeeGroups";
 
 function connection(id: string, name: string): ConnectionOut {
   return {
@@ -75,7 +83,6 @@ function connection(id: string, name: string): ConnectionOut {
   };
 }
 
-/** A plugin without a UI: the shell draws its entity with the placeholder. */
 const NOTES = connection("notes", "Notes");
 const SHOPPING: Fixture = {
   entity: {
@@ -87,28 +94,24 @@ const SHOPPING: Fixture = {
   },
   value: { items: 3 },
 };
-/** An agent connection with neither entities nor pages: the navigation lists Chat for it. */
 const AGENT = connection("agent", "Assistant");
-/** A notify connection: the devices settings show push on this device for it. */
 const NOTIFY = connection("notify", "Notifications");
 
 export interface HubOptions {
   role?: Role;
-  /** The hub says this device is not paired. */
   unpaired?: boolean;
-  /** Add the cards at each of their sizes (CARDS). */
   cards?: boolean;
-  /** Pairing requests waiting for an owner. */
+  /** With `cards` or `zigbeeGroups`: a change waits for Zigbee2MQTT to restart, as the
+   * simulator starts. */
+  restartWaits?: boolean;
+  /** Add the simulator's lights and switches, their devices, its group and its remote, and
+   * answer the group operations, `bind` and `unbind` (`zigbeeGroups.ts`). */
+  zigbeeGroups?: boolean;
   pending?: PendingOut[];
-  /** Connections list a connection of each plugin a person adds, with its fullest settings. */
   forms?: boolean;
-  /** Connections list the corpus's `Unions` and `Collections` edge-case forms. */
   cases?: boolean;
-  /** Add a Kubernetes connection with its Cluster page, its entities and its queries. */
   cluster?: boolean;
-  /** Add the page of `@shelter/media`'s parts, its players and the media connection. */
   gallery?: boolean;
-  /** Add the news connection: two groups of headlines and the News page. */
   news?: boolean;
   /** Add the Spotify connection, its library and players, the Spotify page and the media
    * connection for its covers. */
@@ -116,11 +119,8 @@ export interface HubOptions {
   /** Add the Jellyfin library with its page, two screens to play on and the media
    * connection for its art. */
   jellyfin?: boolean;
-  /** The agent connection answers its `chat` channel: available, with a scripted run per request. */
   agent?: boolean;
-  /** The saved runs of this client's conversation, sent with the agent's status. */
   runs?: AgentRunOut[];
-  /** Let time run on from NOW: the chat's scroll waits on `Date.now`, which a fixed time stops. */
   runningClock?: boolean;
   /** Add the automation connection with a scene, an automation with triggers and the
    * Automations page. */
@@ -130,7 +130,6 @@ export interface HubOptions {
   webPlayer?: boolean | "film";
 }
 
-/** The fixture's lamp and sensor and each plugin's cards, at each size. */
 export const CARDS: SizedFixture[] = [...SIZED, ...PLUGIN_SIZED];
 
 /** What a client of `role` sees: a guest gets the entities for guests, and the connections
@@ -159,13 +158,19 @@ function viewFor(
   return { connections: seen, fixtures: shown };
 }
 
-/** One socket's hub: what it sent and how it answers. */
 class FakeHub {
   private readonly states = new Map<string, Record<string, JsonValue>>();
   private readonly lights = new Set<string>();
   private readonly agentChannel: ((message: ChannelMessage) => void) | null;
   private readonly screen: FakeScreen | null;
   private names = new Map<string, string>();
+  private readonly pairing: SimulatedPairing;
+  private readonly groups = new SimulatedGroups();
+  private readonly bindings = new SimulatedBindings();
+  private view: { connections: ConnectionOut[]; fixtures: Fixture[] } = {
+    connections: [],
+    fixtures: [],
+  };
 
   constructor(
     private readonly ws: WebSocketRoute,
@@ -173,6 +178,7 @@ class FakeHub {
     private readonly options: HubOptions,
     private readonly agent: FakeAgent | null,
   ) {
+    this.pairing = new SimulatedPairing(options.restartWaits ?? false);
     this.agentChannel =
       agent &&
       agent.socket(
@@ -190,6 +196,7 @@ class FakeHub {
 
   open(connections: ConnectionOut[], fixtures: Fixture[]): void {
     const view = viewFor(this.role, connections, fixtures);
+    this.view = { connections: view.connections, fixtures: [...view.fixtures] };
     this.names = new Map(
       view.fixtures.map((f) => [f.entity.id, f.entity.name]),
     );
@@ -222,6 +229,29 @@ class FakeHub {
     this.send({ type: "state", id, value, status: "live", at: NOW });
   }
 
+  /** New entities of one connection in view, as the hub sends them: the connection again
+   * with every entity it has, then their states. */
+  private add(added: Fixture[]): void {
+    const connection = this.view.connections.find(
+      (c) => c.id === added[0]?.entity.connection,
+    );
+    if (!connection) return;
+    for (const fixture of added) {
+      this.view.fixtures.push(fixture);
+      this.names.set(fixture.entity.id, fixture.entity.name);
+    }
+    this.send({
+      type: "connection",
+      id: connection.id,
+      connection,
+      entities: this.view.fixtures
+        .filter((f) => f.entity.connection === connection.id)
+        .map((f) => f.entity),
+    });
+    for (const fixture of added)
+      this.setState(fixture.entity.id, fixture.value);
+  }
+
   private receive(message: ClientMessage): void {
     if (message.type === "call") return this.call(message);
     if (message.channel === "ping")
@@ -244,7 +274,8 @@ class FakeHub {
    * with `cluster` from `plugins.ts`, with `spotify` (or `webPlayer`, for its desk speakers)
    * the library's queries and the players' queue from `spotify.ts`, with `jellyfin` the
    * library's queries and the screens' play from `jellyfin.ts`, and with `webPlayer` this
-   * client's player from `player.ts`; `admin.ts` answers the hub's operations and the
+   * client's player from `player.ts`, and with `zigbeeGroups` the group operations and
+   * `bind` and `unbind` from `zigbeeGroups.ts`; `admin.ts` answers the hub's operations and the
    * setup actions, `agent.ts` the agent connection's; any other call is not found. */
   private call({ id, target, op, args = {} }: CallMessage): void {
     const state = this.states.get(target);
@@ -278,13 +309,45 @@ class FakeHub {
         result: automation,
         error: null,
       });
-    const plug = this.options.cards ? PLUG_RESULTS[op] : undefined;
-    if (plug !== undefined)
+    const groups = this.options.zigbeeGroups
+      ? (this.groups.answer(op, args as Record<string, JsonValue>) ??
+        this.bindings.answer(op, args as Record<string, JsonValue>))
+      : undefined;
+    if (groups !== undefined) {
+      this.send({
+        type: "result",
+        id,
+        ok: true,
+        result: groups.result,
+        error: null,
+      });
+      if (groups.added.length > 0) this.add(groups.added);
+      for (const changed of groups.states)
+        this.setState(changed.id, changed.value);
+      return;
+    }
+    const pairing =
+      this.options.cards || this.options.zigbeeGroups
+        ? this.pairing.answer(op, args as Record<string, JsonValue>, (result) =>
+            this.send({ type: "result", id, ok: true, result, error: null }),
+          )
+        : undefined;
+    if (pairing === HELD) return;
+    if (pairing !== undefined) {
+      this.send({ type: "result", id, ok: true, result: pairing, error: null });
+      if (this.pairing.takeDevice())
+        this.add([BACK_DOOR_DEVICE, BACK_DOOR_SENSOR]);
+      return;
+    }
+    const cardResult = this.options.cards
+      ? (PLUG_RESULTS[op] ?? ZIGBEE_RESULTS[op])
+      : undefined;
+    if (cardResult !== undefined)
       return this.send({
         type: "result",
         id,
         ok: true,
-        result: plug,
+        result: cardResult,
         error: null,
       });
     const cluster =
@@ -360,7 +423,6 @@ const PAIR_START: PairStartOut = {
   approve_url: null,
 };
 
-/** Answer the shell as a hub would, then open `path`. */
 export async function openShell(
   page: Page,
   path: string,
@@ -393,6 +455,8 @@ export async function openShell(
   const fixtures = [
     ...FIXTURES,
     ...(options.cards ? CARDS.map((s) => s.fixture) : []),
+    ...(options.cards ? [...ZIGBEE_DEVICES, ...PANTRY_SENSORS] : []),
+    ...(options.zigbeeGroups ? GROUP_NETWORK : []),
     ...(options.cluster ? CLUSTER_FIXTURES : []),
     ...(options.news ? newsFixtures(NOW) : []),
     ...(options.automations ? AUTOMATION_FIXTURES : []),
