@@ -79,7 +79,7 @@ def _parser() -> argparse.ArgumentParser:
     revoke = csub.add_parser("revoke", help="unpair a client (its id from `clients list`)")
     revoke.add_argument("client")
 
-    backup = sub.add_parser("backup", help="back up the database and config.toml now")
+    backup = sub.add_parser("backup", help="back up the database, config.toml and process data now")
     backup.add_argument("--to", type=Path, help="default: [backup] path in config.toml")
     backup.add_argument("--keep", type=_positive, help="default: [backup] keep in config.toml")
     backup.add_argument(

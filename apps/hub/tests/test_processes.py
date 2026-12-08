@@ -37,7 +37,12 @@ async def start(
     key: str | None = None,
     later: Sequence[str] = (),
 ) -> ConnectionProcesses:
-    processes = ConnectionProcesses(runner, "player", Path("/run/shelter/processes/player"))
+    processes = ConnectionProcesses(
+        runner,
+        "player",
+        directory=Path("/run/shelter/processes/player"),
+        data_directory=Path("/var/shelter/processes/player"),
+    )
     env = {"PLAYER_KEY": key} if key else {}
     for name in players:
         await processes.ensure(
@@ -76,10 +81,11 @@ async def test_a_process_runs_as_a_user_unit_with_secrets_only_in_its_environmen
     assert problems(await processes.states()) == (None, None)
 
 
-async def test_a_connection_s_files_go_in_its_directory(runner: SystemdRunner) -> None:
+async def test_a_connection_s_files_go_in_its_directories(runner: SystemdRunner) -> None:
     processes = await start(runner)
 
     assert processes.directory == Path("/run/shelter/processes/player")
+    assert processes.data_directory == Path("/var/shelter/processes/player")
 
 
 async def test_a_restarted_hub_adopts_a_unit_with_the_same_spec(
@@ -231,7 +237,9 @@ async def test_a_stopped_connection_cannot_ensure_a_process(runner: SystemdRunne
 async def test_a_process_name_is_lowercase_letters_digits_and_underscores(
     runner: SystemdRunner, name: str
 ) -> None:
-    processes = ConnectionProcesses(runner, "player", Path("/run"))
+    processes = ConnectionProcesses(
+        runner, "player", directory=Path("/run"), data_directory=Path("/var")
+    )
 
     with pytest.raises(PluginContractError):
         processes.keep(name)

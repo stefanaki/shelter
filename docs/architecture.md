@@ -140,7 +140,7 @@ A `Connection[S]` is one running use of a plugin. Everything it may use is ready
 | `spawn(coro)` | A long-lived loop; if it raises, the connection crashed |
 | `save_settings(**changes)` | A refreshed token; validated and stored |
 | `store` | Key-value and collections (§4.6) |
-| `processes` | Programs that outlive the hub (§5.6): `ensure`, `keep`, `directory` |
+| `processes` | Programs that outlive the hub (§5.6): `ensure`, `keep`, `directory`, `data_directory` |
 | `channel(name, handler)` | Live messages with clients (§4.5); returns the channel id |
 | `route(path, handler, guests=, timeout=)`, `public_route(path, handler, timeout=)` | Bytes over HTTP (§4.5) |
 | `hub` | The rest of the home (§4.4) |
@@ -624,17 +624,25 @@ client → hub
 
 ### 5.5 Auth, 5.6 Processes, 5.7 Storage
 
-Auth and processes are v2 §5.5 and §5.6 unchanged.
+Auth and processes are v2 §5.5 and §5.6, with one addition. `processes.directory` stays in
+the runtime directory, which a reboot empties: it holds files each start writes again.
+`processes.data_directory` is `processes/<connection>/` under the data directory: state a
+process must keep, such as a Zigbee network's keys. The plugin creates it. A stop, a restart
+and a disable keep it; removing the connection deletes it, as it deletes the store. A test
+hub has its own data directory, so it never touches the real one's.
 
 | What | Where |
 |---|---|
 | Machine settings: host, port, public URL, locale, backup folder and count | `config.toml` |
 | Connections (settings, secrets, enabled, guest overrides), clients, last states, store keys, store records | `shelter.db` (SQLite, WAL) |
 | The admin socket, the hub locks | As v2 |
+| Connections' process data | `processes/<connection>/` under the data directory |
 
 The `connections` and `clients` tables keep v2's shape (V18). Migration 0005 adds `records`
 and replaces `last_states.type` with `types`, the entity's type ids; it empties the last
-states (§10). Backup, the systemd service and `shelter service tailscale` are as v2.
+states (§10). The systemd service and `shelter service tailscale` are as v2. A backup
+archive holds `shelter.db` and `config.toml`, as in v2, and each connection's process data
+under `processes/<connection>/`; a restore extracts `processes/` into the data directory.
 
 Migration 0006 adds the entity's `name` and `guests` (the plugin's default) to
 `last_states`, for the registry (§5.2). Migration 0007 drops v2's plugin tables, which
@@ -984,7 +992,7 @@ None is a function a person, the agent or a plugin uses; no function is dropped.
 | Spotify login | A setup action |
 | Plugin pages, charts and tables | Pages in the plugin UI; `@query` operations |
 | The dashboard, cards, detail, tone, settings, chat, the player, i18n | The shell; `docs/ui.md` |
-| Typegen, backup, deploy, Tailscale | Unchanged |
+| Typegen, backup, deploy, Tailscale | Unchanged; backup adds the connections' process data (§5.7) |
 
 ## 13. Open
 

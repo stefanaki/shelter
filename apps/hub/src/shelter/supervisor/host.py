@@ -54,8 +54,9 @@ class HostParts:
     stores: Stores
     http: httpx.AsyncClient
     runner: ProcessRunner
-    # A connection's processes keep their files in its own directory under this one.
+    # A connection's processes keep their files in its own directory under each of these.
     processes_dir: Path
+    processes_data_dir: Path
     locale: Locale
     public_url: str | None
 
@@ -87,7 +88,10 @@ class Host:
         )
         self._store = parts.stores.store(connection)
         self._processes = ConnectionProcesses(
-            parts.runner, connection, parts.processes_dir / connection
+            parts.runner,
+            connection,
+            directory=parts.processes_dir / connection,
+            data_directory=parts.processes_data_dir / connection,
         )
         self._door = HubDoor(
             connection,

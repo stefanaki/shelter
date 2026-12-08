@@ -44,6 +44,14 @@ class Paths:
     def admin_socket(self) -> Path:
         return self.runtime_dir / "admin.sock"
 
+    @property
+    def processes_dir(self) -> Path:
+        return self.runtime_dir / "processes"
+
+    @property
+    def processes_data_dir(self) -> Path:
+        return self.data_dir / "processes"
+
 
 class _Section(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)

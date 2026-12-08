@@ -72,6 +72,28 @@ async def test_an_archive_holds_a_snapshot_of_the_live_database_and_the_config(
     assert [p.name for p in dest.iterdir()] == [result.archive.name]
 
 
+def test_an_archive_holds_each_connection_s_process_data_to_restore_into_the_data_directory(
+    paths: Paths, tmp_path: Path
+) -> None:
+    write_config(paths, "")
+    zigbee = paths.processes_data_dir / "zigbee"
+    (zigbee / "backup").mkdir(parents=True)
+    (zigbee / "database.db").write_text("devices")
+    (zigbee / "backup" / "coordinator.json").write_text("network key")
+    (paths.processes_data_dir / "spare").mkdir()
+
+    result = run_backup(paths, nas(tmp_path), keep=3, now=datetime(2026, 11, 20, 3, 30))
+
+    assert result.files == ("config.toml", "processes/spare", "processes/zigbee")
+    restored = tmp_path / "restored-data"
+    with tarfile.open(result.archive) as tar:
+        tar.extractall(restored, filter="data")
+    restored_zigbee = restored / "processes" / "zigbee"
+    assert (restored_zigbee / "database.db").read_text() == "devices"
+    assert (restored_zigbee / "backup" / "coordinator.json").read_text() == "network key"
+    assert (restored / "processes" / "spare").is_dir()
+
+
 def test_only_the_newest_archives_stay_and_other_files_are_left(
     paths: Paths, tmp_path: Path
 ) -> None:

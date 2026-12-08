@@ -1,11 +1,12 @@
-"""Backups of the database and `config.toml` (§7).
+"""Backups of the database, `config.toml` and the connections' process data (§5.7).
 
-One archive per run, `shelter-YYYYmmdd-HHMMSS.tar.gz`, with the files at the top level:
-`shelter.db`, a consistent snapshot taken while the hub runs, and `config.toml`. Archives
-hold secrets, so they are written with mode 0600. Only the newest `keep` archives stay.
+One archive per run, `shelter-YYYYmmdd-HHMMSS.tar.gz`, with `shelter.db`, a consistent
+snapshot taken while the hub runs, and `config.toml` at the top level, and each connection's
+process data under `processes/<connection>/`. Archives hold secrets, so they are written
+with mode 0600. Only the newest `keep` archives stay.
 
-To restore: stop the hub, extract `shelter.db` into the data directory and `config.toml`
-into the config directory, start the hub.
+To restore: stop the hub, extract `shelter.db` and `processes/` into the data directory and
+`config.toml` into the config directory, start the hub.
 """
 
 import io
@@ -51,6 +52,10 @@ def run_backup(paths: Paths, dest: Path, keep: int, now: datetime) -> BackupResu
             if paths.config_file.exists():
                 _add(tar, "config.toml", paths.config_file.read_bytes(), mtime)
                 files.append("config.toml")
+            for directory in _process_data(paths):
+                name = f"processes/{directory.name}"
+                tar.add(directory, arcname=name)
+                files.append(name)
             if not files:
                 raise OperationFailed("nothing to back up: no database or config.toml found")
         os.replace(tmp, archive)
@@ -67,6 +72,12 @@ def prune(dest: Path, keep: int) -> tuple[Path, ...]:
     for path in old:
         path.unlink()
     return old
+
+
+def _process_data(paths: Paths) -> list[Path]:
+    if not paths.processes_data_dir.is_dir():
+        return []
+    return sorted(p for p in paths.processes_data_dir.iterdir() if p.is_dir())
 
 
 def _snapshot(db: Path) -> bytes:

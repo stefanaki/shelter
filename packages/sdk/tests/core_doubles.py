@@ -61,6 +61,7 @@ class MemoryStore:
 class Programs:
     def __init__(self) -> None:
         self.directory = Path("/run/test")
+        self.data_directory = Path("/var/test")
         self.ensured: list[str] = []
 
     async def ensure(

@@ -23,7 +23,15 @@ class Processes(Protocol):
     @property
     def directory(self) -> Path:
         """Where its processes' files go (a config they read). Only this hub and connection
-        use it; it is in the hub's runtime directory and may not exist yet."""
+        use it; it is in the hub's runtime directory, which a reboot empties, and may not
+        exist yet."""
+        ...
+
+    @property
+    def data_directory(self) -> Path:
+        """Where its processes keep state that must outlive a reboot (a network's keys). Only
+        this hub and connection use it; it is in the hub's data directory and may not exist
+        yet. A backup holds it; removing the connection deletes it."""
         ...
 
     async def ensure(

@@ -127,6 +127,7 @@ async def supervising(
                 clock=time.time,
                 hub=HubSettings(public_url=public_url),
                 processes_dir=tmp_path / "run" / "processes",
+                processes_data_dir=tmp_path / "data" / "processes",
                 runner=runner,
                 backoff=backoff,
                 locate_ui=locate_ui or (lambda _: None),

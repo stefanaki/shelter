@@ -26,6 +26,7 @@ class PlayerSettings(Settings):
 
 class Player(Connection[PlayerSettings]):
     async def start(self) -> None:
+        self.processes.data_directory.mkdir(parents=True, exist_ok=True)
         env = {"PLAYER_KEY": self.settings.key.get_secret_value()} if self.settings.key else {}
         for name in self.settings.players:
             await self.processes.ensure(
@@ -61,8 +62,27 @@ async def test_a_running_connection_s_processes_are_healthy_in_its_directory(
 
         assert await hub.supervisor.health("player") == Health(level="ok")
         assert systemd.units[unit("pc")].env == {"PLAYER_KEY": "s3cret"}
-        directory = hub.running("player", Player).processes.directory
-        assert directory == tmp_path / "run" / "processes" / "player"
+        processes = hub.running("player", Player).processes
+        assert processes.directory == tmp_path / "run" / "processes" / "player"
+        assert processes.data_directory == tmp_path / "data" / "processes" / "player"
+
+
+async def test_a_connection_s_data_outlives_a_stop_and_a_disable_and_goes_with_it(
+    tmp_path: Path, runner: SystemdRunner
+) -> None:
+    network = tmp_path / "data" / "processes" / "player" / "network.key"
+    async with supervising(tmp_path, [PLAYER], runner=runner) as hub:
+        await hub.supervisor.add("player", {})
+        await hub.until_status("player", "running")
+        network.write_text("key")
+
+    async with supervising(tmp_path, [PLAYER], runner=runner) as hub:
+        await hub.until_status("player", "running")
+        await hub.supervisor.set_enabled("player", False)
+        assert network.read_text() == "key"
+
+        await hub.supervisor.remove("player")
+        assert not network.parent.exists()
 
 
 async def test_a_fatal_exit_makes_health_an_error(

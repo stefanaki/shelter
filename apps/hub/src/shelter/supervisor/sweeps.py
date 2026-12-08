@@ -1,7 +1,11 @@
-"""The processes the supervisor stops itself: those of connections that are gone or off."""
+"""What the supervisor cleans up itself: the processes of connections that are gone or off,
+and the process data of removed ones."""
 
+import asyncio
 import logging
+import shutil
 from collections.abc import Collection
+from pathlib import Path
 
 from shelter_core import describe_error
 
@@ -25,4 +29,16 @@ async def stop_processes(runner: ProcessRunner, connection: str) -> None:
     except Exception as err:
         log.warning(
             "connection %s: stopping its processes failed: %s", connection, describe_error(err)
+        )
+
+
+async def delete_data(connection: str, directory: Path) -> None:
+    """A failure is logged: the connection is already gone."""
+    try:
+        await asyncio.to_thread(shutil.rmtree, directory)
+    except FileNotFoundError:
+        return
+    except OSError as err:
+        log.warning(
+            "connection %s: deleting its process data failed: %s", connection, describe_error(err)
         )

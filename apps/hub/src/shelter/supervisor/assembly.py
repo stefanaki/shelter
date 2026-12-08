@@ -40,6 +40,7 @@ def assemble(
     clock: Callable[[], float],
     hub: HubSettings,
     processes_dir: Path,
+    processes_data_dir: Path,
     runner: ProcessRunner,
     locate_ui: UiLocator,
 ) -> SupervisorParts:
@@ -58,6 +59,7 @@ def assemble(
         http=http,
         runner=runner,
         processes_dir=processes_dir,
+        processes_data_dir=processes_data_dir,
         locale=hub.locale,
         public_url=hub.public_url,
     )

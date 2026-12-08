@@ -14,10 +14,13 @@ log = logging.getLogger(__name__)
 class ConnectionProcesses(Processes):
     """One attempt at running a connection: each start gets a new one."""
 
-    def __init__(self, runner: ProcessRunner, connection: str, directory: Path) -> None:
+    def __init__(
+        self, runner: ProcessRunner, connection: str, *, directory: Path, data_directory: Path
+    ) -> None:
         self._runner = runner
         self._connection = connection
         self._directory = directory
+        self._data_directory = data_directory
         # Names ensured or kept since this attempt began; the sweep stops the others.
         self._wanted: set[str] = set()
         self._closed = False
@@ -25,6 +28,10 @@ class ConnectionProcesses(Processes):
     @property
     def directory(self) -> Path:
         return self._directory
+
+    @property
+    def data_directory(self) -> Path:
+        return self._data_directory
 
     async def ensure(
         self,

@@ -57,7 +57,8 @@ class Hub:
             self._http,
             clock=clock,
             hub=config.hub,
-            processes_dir=paths.runtime_dir / "processes",
+            processes_dir=paths.processes_dir,
+            processes_data_dir=paths.processes_data_dir,
             runner=runner,
             locate_ui=locate_ui,
         )

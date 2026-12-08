@@ -38,7 +38,7 @@ from shelter.supervisor.rows import (
     new_row,
     validated,
 )
-from shelter.supervisor.sweeps import stop_processes, sweep_leftovers
+from shelter.supervisor.sweeps import delete_data, stop_processes, sweep_leftovers
 from shelter.uis import PluginUis, UiLocator, find_ui
 
 log = logging.getLogger(__name__)
@@ -60,6 +60,7 @@ class Supervisor:
         clock: Callable[[], float],
         hub: HubSettings,
         processes_dir: Path,
+        processes_data_dir: Path,
         runner: ProcessRunner | None = None,
         backoff: Backoff | None = None,
         locate_ui: UiLocator = find_ui,
@@ -68,6 +69,7 @@ class Supervisor:
         self._rows = ConnectionRows(database, clock)
         self._registry = registry
         self._runner = runner or NoProcesses()
+        self._processes_data_dir = processes_data_dir
         # Connection id -> plugin id, of every stored connection.
         self._known: dict[str, str] = {}
         # Changes to one connection must not interleave (stop, store, start).
@@ -83,6 +85,7 @@ class Supervisor:
             clock=clock,
             hub=hub,
             processes_dir=processes_dir,
+            processes_data_dir=processes_data_dir,
             runner=self._runner,
             locate_ui=locate_ui,
         )
@@ -251,7 +254,7 @@ class Supervisor:
             self._changed(connection)
 
     async def remove(self, connection: str) -> None:
-        """Stop a connection and forget it: its row, store, last states and entities."""
+        """Stop a connection and forget it: its row, store, states, entities and process data."""
         async with self._lock:
             self._check_running()
             await self._row(connection)
@@ -260,6 +263,7 @@ class Supervisor:
             # Before the row goes: a flush between would write its last states back.
             self._registry.forget(connection)
             await self._rows.remove(connection)
+            await delete_data(connection, self._processes_data_dir / connection)
             plugin = self._known.pop(connection)
             await self._attempts.retry_others(self._known, plugin, connection)
             self._changed(connection)
