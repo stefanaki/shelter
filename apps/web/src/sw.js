@@ -54,6 +54,22 @@ async function cached(path) {
   return hit || Response.error();
 }
 
+function safeUrl(raw) {
+  if (typeof raw !== "string" || !raw) return "/";
+  try {
+    const parsed = new URL(raw, self.location.origin);
+    if (
+      parsed.origin === self.location.origin &&
+      (parsed.protocol === "http:" || parsed.protocol === "https:")
+    ) {
+      return parsed.href;
+    }
+  } catch {
+    // Fall through to root.
+  }
+  return "/";
+}
+
 self.addEventListener("push", (event) => {
   let data = {};
   try {
@@ -64,14 +80,14 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || "Shelter", {
       body: data.body || "",
-      data: { url: data.url || "/" },
+      data: { url: safeUrl(data.url) },
     }),
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || "/";
+  const url = safeUrl(event.notification.data && event.notification.data.url);
   event.waitUntil(
     self.clients
       .matchAll({ type: "window", includeUncontrolled: true })
