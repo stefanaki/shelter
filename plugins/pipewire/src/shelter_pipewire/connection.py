@@ -10,6 +10,7 @@ from shelter_core import (
     InvalidArguments,
     OperationFailed,
     Percent,
+    PermissionDenied,
 )
 
 from shelter_pipewire.bluetooth import BluetoothDevice, Pairing
@@ -57,6 +58,12 @@ class PipeWire(Connection[PipewireSettings]):
         self._wanted: tuple[str, str] | None = None  # the output and connection asked last
 
     async def start(self) -> None:
+        # A second PipeWire connection on the same host would unload the first's null sinks.
+        plugins = self.hub.catalog.plugins()
+        active = next((p.connections for p in plugins if self.id in p.connections), ())
+        if active[:1] != (self.id,):
+            other = active[0] if active else "another"
+            raise InvalidArguments(f"only one pipewire connection can run, and {other} is on")
         await self._audio.sinks()  # fails the start when the sound system is not reachable
         self._last = await self._load_last()
         for out in self.settings.outputs:
@@ -146,7 +153,7 @@ class PipeWire(Connection[PipewireSettings]):
 
     # -- the outputs' operations --
 
-    async def switch(self, output: Output, connection: str | None) -> None:
+    async def switch(self, output: Output, connection: str | None, caller: Caller) -> None:
         out = output.settings
         if connection is None:
             last = self._last.get(out.id)
@@ -159,8 +166,8 @@ class PipeWire(Connection[PipewireSettings]):
                 # The screen plays first, so a screen that cannot leaves the sound where it is.
                 await self._screens.keep_null_sinks(self.settings.outputs, unload_others=False)
                 try:
-                    await self._screens.play(output)
-                except OperationFailed:
+                    await self._screens.play(output, caller)
+                except (OperationFailed, PermissionDenied):
                     if switch == self._switches:  # nothing asked for wants this screen now
                         self._wanted = None
                     raise

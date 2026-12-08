@@ -1,7 +1,7 @@
 from typing import Annotated
 
 import pytest
-from shelter_core import Connection, OneOf, OperationSpec, Percent, Plugin, Settings
+from shelter_core import Caller, Connection, OneOf, OperationSpec, Percent, Plugin, Settings
 from shelter_media.audio import AudioOutput, AudioOutputFeatures, AudioOutputState
 
 
@@ -9,7 +9,10 @@ class Output(AudioOutput[AudioOutputState], package="pipewire"):
     """A typed implementation: pyright checks each method against the interface."""
 
     async def set_output(
-        self, connection: Annotated[str, OneOf("connections")] | None = None
+        self,
+        connection: Annotated[str, OneOf("connections")] | None = None,
+        *,
+        caller: Caller,
     ) -> None: ...
 
     async def set_volume(self, level: Percent | None = None, muted: bool | None = None) -> None: ...

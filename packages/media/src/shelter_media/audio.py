@@ -2,7 +2,7 @@ from abc import abstractmethod
 from typing import Annotated
 
 from pydantic import Field
-from shelter_core import Entity, OneOf, Percent, State, Value, action
+from shelter_core import Caller, Entity, OneOf, Percent, State, Value, action
 from typing_extensions import TypeVar
 
 
@@ -44,7 +44,10 @@ class AudioOutput(Entity[AudioOutputS]):
     )
     @abstractmethod
     async def set_output(
-        self, connection: Annotated[str, OneOf("connections")] | None = None
+        self,
+        connection: Annotated[str, OneOf("connections")] | None = None,
+        *,
+        caller: Caller,
     ) -> None: ...
 
     @action(

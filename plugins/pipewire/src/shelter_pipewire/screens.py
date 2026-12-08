@@ -2,7 +2,15 @@ import asyncio
 import logging
 from collections.abc import Iterable, Sequence
 
-from shelter_core import Caller, Hub, OperationFailed, Percent, ShelterError, describe_error
+from shelter_core import (
+    Caller,
+    Hub,
+    OperationFailed,
+    Percent,
+    PermissionDenied,
+    ShelterError,
+    describe_error,
+)
 from shelter_media.player import Player, PlayerState
 
 from shelter_pipewire.entities import Output
@@ -50,12 +58,19 @@ class Screens:
                         self._log.info("unloading the null sink %s: no output names it", name)
                         await self._audio.unload_module(index)
 
-    async def play(self, output: Output) -> None:
+    async def play(self, output: Output, caller: Caller | None = None) -> None:
         """Ask the output's screen to play its sound: the TV turns on and opens the app."""
         out = output.settings
         assert out.screen is not None
+        who = caller or self._caller
+        if who.role == "guest":
+            info = next((e for e in self._hub.entities(Player) if e.id == out.screen), None)
+            if info is None or not info.guests:
+                raise PermissionDenied(f"{out.screen} is not visible to guests")
         try:
-            await self._hub.get(Player, out.screen).play(output.id, self._caller)
+            await self._hub.get(Player, out.screen).play(output.id, who)
+        except PermissionDenied:
+            raise
         except ShelterError as err:
             problem = describe_error(err)
             raise OperationFailed(f"could not switch to {out.name}: {problem}") from None

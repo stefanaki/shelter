@@ -1,7 +1,7 @@
 from typing import Annotated, Protocol
 
 from pydantic import Field
-from shelter_core import Entity, OneOf, Percent, State, action
+from shelter_core import Caller, Entity, OneOf, Percent, State, action
 from shelter_media import Feed, Stream, StreamRequest, StreamSource
 from shelter_media.audio import AudioOutput, AudioOutputState
 
@@ -17,7 +17,7 @@ class Sound(Protocol):
     """The connection's side of an output's operations: a switch moves the sound away from
     every other output, so one lock covers them all."""
 
-    async def switch(self, output: "Output", connection: str | None) -> None: ...
+    async def switch(self, output: "Output", connection: str | None, caller: Caller) -> None: ...
 
     async def set_volume(
         self, output: "Output", level: Percent | None, muted: bool | None
@@ -33,9 +33,12 @@ class Output(AudioOutput[AudioOutputState]):
         self._sound = sound
 
     async def set_output(
-        self, connection: Annotated[str, OneOf("connections")] | None = None
+        self,
+        connection: Annotated[str, OneOf("connections")] | None = None,
+        *,
+        caller: Caller,
     ) -> None:
-        await self._sound.switch(self, connection)
+        await self._sound.switch(self, connection, caller)
 
     async def set_volume(self, level: Percent | None = None, muted: bool | None = None) -> None:
         await self._sound.set_volume(self, level, muted)
