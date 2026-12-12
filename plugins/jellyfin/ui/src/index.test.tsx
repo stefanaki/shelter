@@ -419,7 +419,7 @@ test("tiles and the hero show how far an item was watched, and a check once it w
     within(tile!).getByRole("progressbar", { name: "Progress" }),
   ).toBeTruthy();
   expect(within(tile!).queryByRole("img", { name: "Watched" })).toBeNull();
-  const played = screen.getByRole("button", { name: /Stalker/ });
+  const played = screen.getByRole("button", { name: /^Watched Stalker/ });
   expect(within(played).getByRole("img", { name: "Watched" })).toBeTruthy();
   expect(within(played).queryByRole("progressbar")).toBeNull();
   unmount();
@@ -427,6 +427,30 @@ test("tiles and the hero show how far an item was watched, and a check once it w
   render(<Routed start={["item", seen.id]} />);
   await screen.findByRole("heading", { name: "Stalker" });
   expect(screen.getByRole("img", { name: "Watched" })).toBeTruthy();
+});
+
+test("with no player to play on, Play says to choose one", async () => {
+  const ops: string[] = [];
+  const host = fakeHost([LIBRARY], {
+    answer: (_target, op) => {
+      ops.push(op);
+      if (op === "media.library.home")
+        return [{ id: "resume", title: "Continue watching", items: [FILM] }];
+      return op === "media.library.browse" ? { source: LIB, items: [] } : null;
+    },
+  });
+  render(<Routed />);
+
+  const hero = await screen.findByRole("region", { name: "The 400 Blows" });
+  fireEvent.click(
+    within(hero).getByRole("button", { name: "Resume from 20:00" }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Play The 400 Blows" }));
+  expect(host.notices).toEqual([
+    "Choose a player first.",
+    "Choose a player first.",
+  ]);
+  expect(ops).not.toContain("media.player.play");
 });
 
 test("a film resumes where it was left or plays from the start", async () => {

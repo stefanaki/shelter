@@ -1,6 +1,5 @@
 import {
   clock,
-  media,
   MediaArt,
   MediaBackdrop,
   MediaDetailSkeleton,
@@ -41,18 +40,17 @@ export function ItemView({
   source,
   item,
   season,
-  player,
   onLibrary,
 }: {
   source: string;
   item: string;
   season: string | null;
-  player: string | null;
   onLibrary(item: string, library: string): void;
 }) {
   const t = useT();
   const detail = useMediaDetail(source, item);
   const route = usePageRoute();
+  const play = usePlay();
   const library = detail.data?.parents?.find((p) => isLibrary(p.id))?.id;
   useEffect(() => {
     if (library) onLibrary(item, library);
@@ -68,12 +66,6 @@ export function ItemView({
   }
   const d = detail.data;
   const parents = d.parents ?? [];
-  const play = (what: MediaItem, resume: boolean) => {
-    if (player)
-      void media
-        .call(player, "media.player.play", { item: what.id, resume })
-        .catch(() => undefined);
-  };
   const setPlayed = (what: MediaItem, played: boolean) =>
     void jellyfin
       .call(source, "jellyfin.library.set_played", { item: what.id, played })
@@ -100,11 +92,9 @@ export function ItemView({
           <Stack gap={4} className="min-w-0 flex-1">
             {line && <Text role="muted">{line}</Text>}
             <Inline gap={2} wrap>
-              {d.item.playable && (
-                <PlayButtons item={d.item} player={player} onPlay={play} />
-              )}
+              {d.item.playable && <PlayButtons item={d.item} onPlay={play} />}
               {nextUp && (
-                <Button disabled={!player} onClick={() => play(nextUp, true)}>
+                <Button onClick={() => play(nextUp, true)}>
                   <PlayIcon aria-hidden />
                   {t("jf.playEpisode", {
                     episode: episodeCode(nextUp) ?? nextUp.title,
@@ -140,7 +130,6 @@ export function ItemView({
           seasons={seasons}
           shown={season}
           nextUp={nextUp}
-          player={player}
           onShow={(s) => route.replace(["item", item, s])}
           onPlay={(episode) => play(episode, true)}
         />
@@ -176,17 +165,15 @@ function runtime(seconds: number, t: Translate): string {
 
 function PlayButtons({
   item,
-  player,
   onPlay,
 }: {
   item: MediaItem;
-  player: string | null;
   onPlay(item: MediaItem, resume: boolean): void;
 }) {
   const t = useT();
   if (!item.resume) {
     return (
-      <Button disabled={!player} onClick={() => onPlay(item, false)}>
+      <Button onClick={() => onPlay(item, false)}>
         <PlayIcon aria-hidden />
         {t("jf.play")}
       </Button>
@@ -194,15 +181,11 @@ function PlayButtons({
   }
   return (
     <>
-      <Button disabled={!player} onClick={() => onPlay(item, true)}>
+      <Button onClick={() => onPlay(item, true)}>
         <PlayIcon aria-hidden />
         {t("jf.resume", { time: clock(item.resume) })}
       </Button>
-      <Button
-        variant="secondary"
-        disabled={!player}
-        onClick={() => onPlay(item, false)}
-      >
+      <Button variant="secondary" onClick={() => onPlay(item, false)}>
         <ArrowCounterClockwiseIcon aria-hidden />
         {t("jf.fromStart")}
       </Button>

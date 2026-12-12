@@ -24,14 +24,12 @@ export function Seasons({
   seasons,
   shown,
   nextUp,
-  player,
   onShow,
   onPlay,
 }: {
   seasons: MediaSection[];
   shown: string | null;
   nextUp: MediaItem | undefined;
-  player: string | null;
   onShow(season: string): void;
   onPlay(episode: MediaItem): void;
 }) {
@@ -41,7 +39,7 @@ export function Seasons({
     seasons[0]!;
   const season = seasons.find((s) => s.id === shown) ?? first;
   const list = (s: MediaSection) => (
-    <Episodes section={s} nextUp={nextUp} player={player} onPlay={onPlay} />
+    <Episodes section={s} nextUp={nextUp} onPlay={onPlay} />
   );
   if (seasons.length === 1)
     return <Section title={season.title}>{list(season)}</Section>;
@@ -68,12 +66,10 @@ export function Seasons({
 function Episodes({
   section,
   nextUp,
-  player,
   onPlay,
 }: {
   section: MediaSection;
   nextUp: MediaItem | undefined;
-  player: string | null;
   onPlay(episode: MediaItem): void;
 }) {
   const t = useT();
@@ -99,7 +95,6 @@ function Episodes({
           <IconButton
             icon={PlayIcon}
             label={t("jf.playEpisode", { episode: e.title })}
-            disabled={!player}
             onClick={() => onPlay(e)}
           />
         </li>

@@ -79,12 +79,12 @@ function HeroPlay({
   onPlay,
 }: {
   item: MediaItem;
-  onPlay: ((item: MediaItem) => void) | undefined;
+  onPlay(item: MediaItem): void;
 }) {
   const t = useT();
   if (!item.playable) return null;
   return (
-    <Button disabled={!onPlay} onClick={() => onPlay?.(item)}>
+    <Button onClick={() => onPlay(item)}>
       <PlayIcon aria-hidden />
       {item.resume
         ? t("jf.resume", { time: clock(item.resume) })

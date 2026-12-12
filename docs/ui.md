@@ -848,7 +848,8 @@ Both plugins add a page: a `pages` entry with its `view` in the UI, and its titl
   route); `["browse", id]` a shelf seen whole. Its `WatchedMarks` (the played check, and
   how far an item was watched as a bar inset in the art over a track) go into its shelves',
   grids' and heroes' slots (U20). A tile's Play (`onPlay`) plays its item on the picked
-  player from where it was left. The plugin lists a film the library holds twice (two
+  player from where it was left; every Play, with no player picked, says to choose one
+  (as Spotify's does) rather than sit disabled. The plugin lists a film the library holds twice (two
   files: the same provider id, or the same title and year) once, and names a film
   Jellyfin could not identify, which it names after its file ("hp7"), by the "Title
   (Year)" folder that holds it.

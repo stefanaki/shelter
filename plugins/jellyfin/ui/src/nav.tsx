@@ -1,6 +1,7 @@
 import { media, type BrowseOrder, type MediaItem } from "@shelter/media";
-import { usePageRoute, type Crumb } from "@shelter/sdk";
+import { hostState, usePageRoute, type Crumb } from "@shelter/sdk";
 import { createContext, useContext } from "react";
+import { useT } from "./i18n";
 
 type MediaSort = NonNullable<BrowseOrder["sort"]>;
 
@@ -18,7 +19,7 @@ const REVERSE = "reverse";
 const UNWATCHED = "unwatched";
 
 export const SourceContext = createContext("");
-/** The player the page's picker chose, which a tile's Play plays on. */
+/** The player the page's picker chose, which every Play plays on. */
 export const PlayerContext = createContext<string | null>(null);
 
 export const isLibrary = (id: string) => id.includes(":view:");
@@ -78,13 +79,18 @@ export function useSource(): string {
   return useContext(SourceContext);
 }
 
-/** Plays an item on the chosen player from where it was left; none while there is no
- * player, so a tile offers no Play. */
-export function usePlay(): ((item: MediaItem) => void) | undefined {
+/** Plays an item on the chosen player, from where it was left unless `resume` is false.
+ * With no player chosen, it says to choose one: a click never goes unanswered (U23). */
+export function usePlay(): (item: MediaItem, resume?: boolean) => void {
+  const t = useT();
   const player = useContext(PlayerContext);
-  if (!player) return undefined;
-  return (item) =>
+  return (item, resume = true) => {
+    if (!player) {
+      hostState().notify(t("jf.noPlayer"));
+      return;
+    }
     void media
-      .call(player, "media.player.play", { item: item.id, resume: true })
+      .call(player, "media.player.play", { item: item.id, resume })
       .catch(() => undefined);
+  };
 }

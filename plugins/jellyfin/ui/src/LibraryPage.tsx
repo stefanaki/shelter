@@ -8,7 +8,7 @@ import {
 } from "@shelter/media";
 import { EmptyState, Stack, useEntities, usePageRoute } from "@shelter/sdk";
 import { FilmStripIcon } from "@phosphor-icons/react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { HomeView } from "./HomeView";
 import { useT } from "./i18n";
 import { ItemView } from "./ItemView";
@@ -17,6 +17,18 @@ import { isLibrary, PlayerContext, SourceContext } from "./nav";
 import { Hits, SearchView } from "./SearchView";
 
 const HOME = "home";
+
+/** The toolbar section a place is in: none for a search or a shelf seen whole, and for an
+ * item's detail `undefined`, as its section is the one the person came from. */
+function sectionOf(
+  where: string | undefined,
+  arg: string,
+): string | null | undefined {
+  if (where === undefined) return HOME;
+  if (where === "library") return arg;
+  if (where === "item") return undefined;
+  return null;
+}
 
 export function LibraryPage({ connection }: { connection: string }) {
   const t = useT();
@@ -49,18 +61,12 @@ function Library({ source }: { source: string }) {
     [],
   );
   const [where, arg = ""] = route.path;
-  // The section a place is in; an item's is the one the person came from (Home, a
-  // library, or none from a search), and only linked to straight, the item's library.
-  const here =
-    where === undefined
-      ? HOME
-      : where === "library"
-        ? arg
-        : where === "item"
-          ? undefined
-          : null;
-  const [from, setFrom] = useState<string | null | undefined>(here);
-  if (here !== undefined && here !== from) setFrom(here);
+  const here = sectionOf(where, arg);
+  // The section of the last place that had one: an item's detail keeps it.
+  const [from, setFrom] = useState(here);
+  useEffect(() => {
+    if (here !== undefined) setFrom(here);
+  }, [here]);
   const libraries = top.items.filter((i) => isLibrary(i.id));
   const sections: ToolbarSection[] = [
     { id: HOME, label: t("jf.home"), path: [] },
@@ -70,14 +76,11 @@ function Library({ source }: { source: string }) {
       path: ["library", l.id],
     })),
   ];
-  const current =
-    here !== undefined
-      ? here
-      : from !== undefined
-        ? from
-        : shown?.item === arg
-          ? shown.library
-          : null;
+  let current = here;
+  if (current === undefined) current = from;
+  // An item linked to straight, with no place before it, is in its library's section.
+  if (current === undefined)
+    current = shown?.item === arg ? shown.library : null;
   const query = where === "search" ? arg : "";
   return (
     <PlayerContext value={pick.player}>
@@ -118,7 +121,6 @@ function Library({ source }: { source: string }) {
             source={source}
             item={arg}
             season={route.path[2] ?? null}
-            player={pick.player}
             onLibrary={onLibrary}
           />
         ) : where === "browse" && arg ? (
