@@ -32,6 +32,11 @@ from shelter_automation.ticker import MINUTE, Ticker, minute_of
 from shelter_automation.triggers import EntityTriggers, Firing
 
 DAY = 86400.0
+# Breaks a loop, an automation whose own steps trigger it again, which fires as fast as its
+# steps run. A person's burst stays under it: a remote held down or turned sends a few
+# events a second.
+_FIRE_WINDOW_SECONDS = 10.0
+_MAX_FIRES_PER_WINDOW = 100
 
 
 class Automations(Connection[AutomationSettings]):
@@ -53,6 +58,8 @@ class Automations(Connection[AutomationSettings]):
         self._made: dict[str, object] = {}
         # Local id -> the token of the run under way.
         self._running: dict[str, object] = {}
+        # Local id -> timestamps of recent automatic firings, to break trigger loops.
+        self._recent_fires: dict[str, list[float]] = {}
         # Changes and run records one at a time: two new names never get one id, and a run
         # is kept only if its automation was not deleted meanwhile.
         self._lock = asyncio.Lock()
@@ -160,6 +167,7 @@ class Automations(Connection[AutomationSettings]):
             del self._saved[local]
             del self._made[local]
             self._running.pop(local, None)
+            self._recent_fires.pop(local, None)
             self._last.pop(local, None)
             self._triggers.index(self._saved.values())
             self.remove(local)
@@ -214,6 +222,14 @@ class Automations(Connection[AutomationSettings]):
         if not all(holds(c, self.hub.state, self._schedule, now) for c in saved.conditions):
             self.log.debug("%s (%s): its conditions do not hold", local, cause)
             return
+        cutoff = now - _FIRE_WINDOW_SECONDS
+        recent = [at for at in self._recent_fires.get(local, ()) if at >= cutoff]
+        if len(recent) >= _MAX_FIRES_PER_WINDOW:
+            self._recent_fires[local] = recent
+            self.log.warning("%s (%s): skipped, triggered too often (possible loop)", local, cause)
+            return
+        recent.append(now)
+        self._recent_fires[local] = recent
         self.spawn(self._fired(firing))
 
     async def _fired(self, firing: Firing) -> None:

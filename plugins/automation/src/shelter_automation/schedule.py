@@ -50,17 +50,21 @@ class Schedule:
 
     def due(self, trigger: TimeTrigger | SunTrigger, minute: datetime) -> str | None:
         """Why `trigger` fires at this local minute, or None."""
-        if DAYS[minute.weekday()] not in trigger.days:
-            return None
         if isinstance(trigger, TimeTrigger):
+            if DAYS[minute.weekday()] not in trigger.days:
+                return None
             return f"time {trigger.at}" if f"{minute:%H:%M}" == trigger.at else None
-        when = self._sun_event(minute.date(), trigger)
-        if when is None or self.local(when.timestamp()).replace(tzinfo=None) != minute.replace(
-            tzinfo=None, second=0, microsecond=0
-        ):
-            return None
-        offset = f" {trigger.offset:+d} min" if trigger.offset else ""
-        return f"{trigger.event}{offset} ({minute:%H:%M})"
+        target = minute.replace(tzinfo=None, second=0, microsecond=0)
+        # An offset up to ±240 min may shift sunrise/sunset across local midnight.
+        for delta in (-1, 0, 1):
+            day = minute.date() + timedelta(days=delta)
+            if DAYS[day.weekday()] not in trigger.days:
+                continue
+            when = self._sun_event(day, trigger)
+            if when is not None and self.local(when.timestamp()).replace(tzinfo=None) == target:
+                offset = f" {trigger.offset:+d} min" if trigger.offset else ""
+                return f"{trigger.event}{offset} ({minute:%H:%M})"
+        return None
 
     def next_run(self, triggers: Iterable[Trigger], now: float) -> float | None:
         """When the first time or sun trigger fires after `now`, as epoch s."""
@@ -81,7 +85,8 @@ class Schedule:
         if not isinstance(trigger, TimeTrigger | SunTrigger):
             return None
         today = self.local(now).date()
-        for d in range(LOOKAHEAD_DAYS):
+        start = -1 if isinstance(trigger, SunTrigger) else 0
+        for d in range(start, LOOKAHEAD_DAYS):
             day = today + timedelta(days=d)
             if DAYS[day.weekday()] not in trigger.days:
                 continue

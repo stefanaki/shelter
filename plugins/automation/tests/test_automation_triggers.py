@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import AsyncGenerator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -9,6 +10,7 @@ from automation_home import Clock, Home, serve, until
 from pydantic import BaseModel, JsonValue
 from shelter_automation.conditions import holds
 from shelter_automation.model import SavedAutomation
+from shelter_automation.runs import Run
 from shelter_automation.schedule import Schedule
 from shelter_automation.sun import Location
 from shelter_core import (
@@ -378,6 +380,47 @@ async def test_an_event_trigger_without_matches_fires_on_every_event(home: Home)
     assert await home.causes(pressed, 1) == ["notes.diary emitted notes.pressed"]
     await home.call("notes.diary", "notes.note.press", times=3)
     assert len(await home.causes(pressed, 2)) == 2
+
+
+async def test_a_burst_of_events_fires_each_time(home: Home) -> None:
+    """A remote held down sends a few events a second."""
+    pressed = await home.save(
+        name="Pressed",
+        triggers=[{"kind": "event", "entity": "notes.diary", "event": "notes.pressed"}],
+        steps=[write("notes.shopping", "{event.times}")],
+    )
+
+    for n in range(1, 41):
+        await home.call("notes.diary", "notes.note.press", times=n)
+        await written(home, "notes.shopping", str(n))
+        await until(lambda: not home.value(pressed).running)
+
+
+async def test_automations_that_trigger_each_other_stop_firing(home: Home) -> None:
+    def pressing(heard: str, pressed: str) -> dict[str, Any]:
+        return {
+            "triggers": [{"kind": "event", "entity": heard, "event": "notes.pressed"}],
+            "steps": [{"target": pressed, "op": "notes.note.press", "args": {}}],
+        }
+
+    ping = await home.save(name="Ping", **pressing("notes.diary", "notes.shopping"))
+    pong = await home.save(name="Pong", **pressing("notes.shopping", "notes.diary"))
+    runs = home.hub.store("automation").collection("runs", Run)
+
+    await home.call("notes.diary", "notes.note.press", times=1)
+
+    async def fired(automation: str) -> int:
+        return await runs.count(group=automation.removeprefix("automation."))
+
+    async with asyncio.timeout(20):
+        while await fired(ping) < 100 or await fired(pong) < 100:  # noqa: ASYNC110
+            await asyncio.sleep(0.05)
+    await asyncio.sleep(0.2)
+    assert (await fired(ping), await fired(pong)) == (100, 100)
+
+
+async def written(home: Home, note: str, text: str) -> None:
+    await until(lambda: home.note(note) == text)
 
 
 async def test_an_event_trigger_of_another_type_or_switched_off_does_not_fire(

@@ -6,9 +6,10 @@ from collections.abc import Awaitable, Callable, Sequence
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
-from shelter_core import Call, Hub, ShelterError, describe_error
+from shelter_core import Call, Hub, InvalidArguments, ShelterError, describe_error
 
 from shelter_automation.model import Delay
+from shelter_automation.steps import refusal
 
 log = logging.getLogger(__name__)
 
@@ -113,6 +114,9 @@ async def _run_steps(
             continue
         error: str | None = None
         try:
+            # Re-check in case a plugin later marked the operation `confirm=True` or `ui=False`.
+            if (why := refusal(hub.catalog.spec(step.op))) is not None:
+                raise InvalidArguments(f"{step.op}: {why}")
             await hub.call(step.target, step.op, step.args, confirmed=True)
         except ShelterError as err:
             error = describe_error(err)
