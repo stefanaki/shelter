@@ -165,7 +165,10 @@ class Supervisor:
             found = await connection_health(info.status, info.problem, None)
         else:
             found = await supervised.health()
-        return with_ui_problem(found, self._built.uis.problem(self._known[connection]))
+        plugin = self._known.get(connection)
+        if plugin is None:
+            raise NotFound(f"no connection {connection!r}")
+        return with_ui_problem(found, self._built.uis.problem(plugin))
 
     async def add(
         self,
