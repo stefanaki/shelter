@@ -44,8 +44,10 @@ class Sessions:
         self._version = version
         self._locale: Locale = locale
         self._sessions: set[Session] = set()
-        self._dirty: set[str] = set()
-        self._wake = asyncio.Event()
+        self._slice_tasks: dict[str, asyncio.Task[None]] = {}
+        self._rerun: set[str] = set()
+        self._pending_events: dict[str, list[tuple[str, str]]] = {}
+        self._group: asyncio.TaskGroup | None = None
 
     @asynccontextmanager
     async def running(self) -> AsyncGenerator[None]:
@@ -58,12 +60,17 @@ class Sessions:
         ]
         try:
             async with asyncio.TaskGroup() as tasks:
-                sending = tasks.create_task(self._send_slices(), name="connection slices")
+                self._group = tasks
                 try:
                     yield
                 finally:
-                    sending.cancel()
+                    self._group = None
+                    for task in list(self._slice_tasks.values()):
+                        task.cancel()
         finally:
+            self._slice_tasks.clear()
+            self._rerun.clear()
+            self._pending_events.clear()
             for remove in removers:
                 remove()
 
@@ -99,14 +106,25 @@ class Sessions:
                 state = self._registry.state(entity_id)
                 if state is not None:
                     for session in self._seeing(entity_id):
-                        session.outbox.put_latest(("state", entity_id), state.encoded)
+                        if session.knows_entity(entity_id):
+                            session.outbox.put_latest(("state", entity_id), state.encoded)
             case EventEmitted(entity=entity_id, event=event):
                 message = EventMessage(
                     entity=entity_id, event=event.type_id, data=event.model_dump(mode="json")
                 )
                 text = message.model_dump_json()
+                connection = entity_id.rpartition(".")[0]
+                pending = connection in self._slice_tasks
+                buffered = False
                 for session in self._seeing(entity_id):
-                    session.outbox.put(text)
+                    if session.knows_entity(entity_id):
+                        session.outbox.put(text)
+                    elif pending:
+                        buffered = True
+                if buffered:
+                    events = self._pending_events.setdefault(connection, [])
+                    if len(events) < 256:
+                        events.append((entity_id, text))
             case EntityAdded(entity=entity_id) | EntityRemoved(entity=entity_id):
                 self._connection_changed(entity_id.rpartition(".")[0])
 
@@ -115,25 +133,31 @@ class Sessions:
         return [session for session in self._sessions if sees[session.role]]
 
     def _connection_changed(self, connection: str) -> None:
-        self._dirty.add(connection)
-        self._wake.set()
+        if self._group is None or not self._sessions:
+            return
+        if connection in self._slice_tasks:
+            self._rerun.add(connection)
+            return
+        self._slice_tasks[connection] = self._group.create_task(
+            self._run_slice(connection), name=f"connection slice {connection}"
+        )
 
     def _revoked(self, client: str) -> None:
         for session in list(self._sessions):
             if session.client.id == client:
                 session.close(UNAUTHORIZED)
 
-    async def _send_slices(self) -> None:
-        while True:
-            await self._wake.wait()
-            self._wake.clear()
-            dirty, self._dirty = self._dirty, set()
-            if not self._sessions:
-                continue
-            # In parallel: each slice waits for its connection's health check.
-            async with asyncio.TaskGroup() as tasks:
-                for connection in sorted(dirty):
-                    tasks.create_task(self._send_slice(connection))
+    async def _run_slice(self, connection: str) -> None:
+        try:
+            while True:
+                self._rerun.discard(connection)
+                await self._send_slice(connection)
+                if connection not in self._rerun:
+                    return
+        finally:
+            self._slice_tasks.pop(connection, None)
+            self._rerun.discard(connection)
+            self._pending_events.pop(connection, None)
 
     async def _send_slice(self, connection: str) -> None:
         try:
@@ -141,8 +165,13 @@ class Sessions:
         except Exception:
             log.exception("cannot build the slice of %s", connection)
             return
+        pending_events = self._pending_events.pop(connection, [])
         texts = {role: slices[role].model_dump_json() for role in ROLES}
         states = {role: self._states(slices[role].entities) for role in ROLES}
         for session in list(self._sessions):
             role = session.role
+            already_known = {e.id for e in slices[role].entities if session.knows_entity(e.id)}
             session.connection(slices[role], texts[role], states[role])
+            for entity_id, event_text in pending_events:
+                if entity_id not in already_known and session.knows_entity(entity_id):
+                    session.outbox.put(event_text)

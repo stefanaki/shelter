@@ -89,10 +89,14 @@ class Session:
         self._channel_client = SocketClient(client, self.outbox, address)
         # Connections this client was shown, so it is told only of those that leave its view.
         self._known: set[str] = set()
+        self._known_entities: set[str] = set()
         self._synced = False
         self._in_flight = 0
         self._close_code = 1000
         self._closing = asyncio.Event()
+
+    def knows_entity(self, entity_id: str) -> bool:
+        return entity_id in self._known_entities
 
     def connection(
         self, message: ConnectionMessage, text: str, states: list[tuple[str, str]]
@@ -104,6 +108,9 @@ class Session:
             self._known.discard(message.id)
         else:
             return
+        prefix = f"{message.id}."
+        self._known_entities = {e for e in self._known_entities if not e.startswith(prefix)}
+        self._known_entities |= {e.id for e in message.entities}
         self.outbox.put_latest(("connection", message.id), text)
         for entity_id, state in states:
             self.outbox.put_latest(("state", entity_id), state)
@@ -120,6 +127,7 @@ class Session:
                 synced = await sync()
                 # Slices queued meanwhile may be newer than the sync; they are sent after it.
                 self._known |= {c.id for c in synced.message.connections}
+                self._known_entities |= {e.id for e in synced.message.entities}
                 self._synced = True
                 await self._send(synced.message.model_dump_json())
                 for _, state in synced.states:
