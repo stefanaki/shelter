@@ -2,6 +2,7 @@ import { Fragment, useMemo, type ReactNode } from "react";
 import { cn } from "../../lib/utils";
 import { parseMarkdown, type Block, type Inline } from "../../ui/markdown";
 import { ScrollArea, ScrollBar } from "../ui/scroll-area";
+import { DataHead } from "./DataTable";
 
 export function Markdown({ source }: { source: string }) {
   const blocks = useMemo(() => parseMarkdown(source), [source]);
@@ -22,6 +23,8 @@ const ALIGN = {
   center: "text-center",
   right: "text-right",
 } as const;
+// A column's heading takes the one look of every table (`DataHead`).
+const HEAD_ALIGN = { left: "start", center: "center", right: "end" } as const;
 
 function block(b: Block, key: number): ReactNode {
   switch (b.t) {
@@ -86,15 +89,9 @@ function block(b: Block, key: number): ReactNode {
             <thead>
               <tr className="border-b">
                 {b.head.map((cell, i) => (
-                  <th
-                    key={i}
-                    className={cn(
-                      "px-2 py-1 font-medium",
-                      ALIGN[b.align[i] ?? "left"],
-                    )}
-                  >
+                  <DataHead key={i} align={HEAD_ALIGN[b.align[i] ?? "left"]}>
                     {inlines(cell)}
-                  </th>
+                  </DataHead>
                 ))}
               </tr>
             </thead>

@@ -114,7 +114,7 @@ export function DataHead({
   className,
 }: {
   children?: ReactNode;
-  align?: "start" | "end";
+  align?: "start" | "center" | "end";
   sort?: Sort;
   onSort?(): void;
   /** Places and sizes the cell (its width, a stuck header's ground). */
@@ -126,6 +126,7 @@ export function DataHead({
       aria-sort={sort === undefined || sort === "none" ? undefined : sort}
       className={cn(
         "h-10 text-xs font-medium whitespace-nowrap text-muted-foreground",
+        align === "center" && "text-center",
         align === "end" && "text-right",
         className,
       )}

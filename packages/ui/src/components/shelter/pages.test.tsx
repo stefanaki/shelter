@@ -3,6 +3,7 @@ import { PlugsIcon } from "@phosphor-icons/react";
 import { describe, expect, it, vi } from "vitest";
 import { Table, TableHeader, TableRow } from "../ui/table";
 import { DataHead } from "./DataTable";
+import { Markdown } from "./Markdown";
 import { Page } from "./Page";
 import { Stat } from "./values";
 
@@ -105,5 +106,30 @@ describe("DataHead", () => {
     expect(cell.getAttribute("aria-sort")).toBe("descending");
     fireEvent.click(screen.getByRole("button", { name: "Name" }));
     expect(onSort).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Markdown", () => {
+  it("heads an answer's table as every table, aligned as written", () => {
+    render(
+      <Markdown
+        source={[
+          "| Day | Rain | Max |",
+          "|---|:-:|--:|",
+          "| Mon | 20% | 18° |",
+        ].join("\n")}
+      />,
+    );
+    const heads = screen.getAllByRole("columnheader");
+    expect(heads.map((h) => h.textContent)).toEqual(["Day", "Rain", "Max"]);
+    for (const head of heads)
+      expect(head.className.split(" ")).toEqual(
+        expect.arrayContaining(["text-xs", "text-muted-foreground"]),
+      );
+    expect(heads[1]!.className).toContain("text-center");
+    expect(heads[2]!.className).toContain("text-right");
+    expect(screen.getByRole("cell", { name: "18°" }).className).toContain(
+      "text-right",
+    );
   });
 });
