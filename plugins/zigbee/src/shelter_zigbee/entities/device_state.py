@@ -106,7 +106,7 @@ def device_state(
     return DeviceState(
         battery=percent(values.get("battery")),
         link_quality=integer(values.get("linkquality")),
-        last_seen=_timestamp(values.get("last_seen")),
+        last_seen=read_timestamp(values.get("last_seen")),
         writable=sorted(settable_exposes(description)),
         info=DeviceInfo(
             ieee_address=description.ieee_address,
@@ -179,7 +179,7 @@ def _value(expose: Expose, values: Mapping[str, JsonValue]) -> DeviceValue:
     return DeviceValue(expose=expose, value=values.get(expose.property or ""))
 
 
-def _timestamp(value: JsonValue) -> float | None:
+def read_timestamp(value: JsonValue) -> float | None:
     """`last_seen` is ISO 8601 as the connection asks; epoch milliseconds are read too."""
     if isinstance(value, str):
         try:

@@ -29,6 +29,7 @@ SWITCH = fixture("two_gang_switch")
 UNKNOWN = "0x00158d00010000ff"
 ISO_SEEN = "2027-01-15T07:00:00+00:00"
 SEEN = START - 3600
+OLD_ISO = "2027-01-15T06:00:00+00:00"
 
 
 def entity(ieee_address: str, suffix: str = "") -> str:
@@ -559,6 +560,18 @@ async def test_a_network_scan_fills_in_when_each_device_was_last_heard(tmp_path:
         assert net.device(PLUG.ieee_address).last_seen == START - 100
         # The scan's is older than what the connection heard since: the later stays.
         assert net.device(MOTION.ieee_address).last_seen == START + 30
+
+
+async def test_a_scan_replaces_an_older_last_seen_of_zigbee2mqtt_s(tmp_path: Path) -> None:
+    async with network(tmp_path) as net:
+        await net.add()
+        # Zigbee2MQTT's own, ISO 8601, from before the scan heard the lamp.
+        await net.z2m.publish("Living room lamp", {"state": "ON", "last_seen": OLD_ISO})
+        await until(lambda: net.device(BULB.ieee_address).last_seen == START - 7200)
+
+        await net.hub.call("zigbee", "zigbee.network_map")
+
+        assert net.device(BULB.ieee_address).last_seen == START - 60
 
 
 # -- the network map --

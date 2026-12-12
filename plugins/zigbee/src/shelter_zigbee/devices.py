@@ -6,6 +6,7 @@ from typing import Protocol
 from pydantic import JsonValue, TypeAdapter, ValidationError
 
 from shelter_zigbee.bridge import read_event, read_state
+from shelter_zigbee.entities.device_state import read_timestamp
 from shelter_zigbee.exposes import COORDINATOR, Description, is_action, read_devices
 from shelter_zigbee.mapping import EntitySpec, entity_specs
 from shelter_zigbee.mqtt import Message
@@ -177,13 +178,13 @@ class Devices:
 
     def heard(self, ieee_address: str, when: float) -> None:
         """The coordinator heard the device at `when` (a network scan's): its last seen,
-        unless the device was heard later, or Zigbee2MQTT gives its own."""
+        unless it was heard later, by the connection or by Zigbee2MQTT's own time."""
         known = self._known.get(ieee_address)
         if known is None:
             return
         values = self._values.setdefault(known.description.friendly_name, {})
-        before = values.get(LAST_SEEN)
-        if before is None or (isinstance(before, int | float) and before < when * 1000):
+        before = read_timestamp(values.get(LAST_SEEN))
+        if before is None or before < when:
             values[LAST_SEEN] = when * 1000
             self._show(known)
 
