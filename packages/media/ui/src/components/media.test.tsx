@@ -226,6 +226,10 @@ describe("MediaPeople", () => {
       { wrapper: mediaClient() },
     );
     expect(screen.getByRole("heading", { name: "Cast and crew" })).toBeTruthy();
+    // Nothing in it takes focus, so the shelf itself does: the keyboard can scroll it.
+    expect(screen.getByRole("region", { name: "Cast and crew" }).tabIndex).toBe(
+      0,
+    );
     const people = screen.getAllByRole("listitem");
     expect(people.map((p) => p.textContent)).toEqual([
       "Jean-Pierre LéaudAntoine",
@@ -238,7 +242,9 @@ describe("MediaPeople", () => {
 
   it("draws nothing for no one", () => {
     fakeHost();
-    const { container } = render(<MediaPeople source={LIB} people={[]} />);
+    const { container } = render(
+      <MediaPeople source={LIB} title="Cast and crew" people={[]} />,
+    );
     expect(container.textContent).toBe("");
   });
 });

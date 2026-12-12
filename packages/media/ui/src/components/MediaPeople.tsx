@@ -1,5 +1,4 @@
 import { UserIcon } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
 import { useImageUrl } from "../routes";
 import type { MediaPerson } from "../types.gen";
 import { MediaShelf } from "./MediaTiles";
@@ -17,12 +16,12 @@ export function MediaPeople({
 }: {
   source: string;
   people: readonly MediaPerson[];
-  title?: ReactNode;
+  title: string;
   bleed?: boolean;
 }) {
   if (people.length === 0) return null;
   return (
-    <MediaShelf title={title} count={people.length} bleed={bleed}>
+    <MediaShelf title={title} label={title} count={people.length} bleed={bleed}>
       {/* A list of people: no buttons, since a person opens nothing. */}
       <ul className="flex gap-3">
         {people.map((p, i) => (

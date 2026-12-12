@@ -61,7 +61,7 @@ export function MediaTile({
   return (
     <div
       className={cn(
-        "group relative flex min-w-0 shrink-0 flex-col",
+        "group/tile relative flex min-w-0 shrink-0 flex-col",
         fill ? "w-full" : ART_WIDTH[shape][size],
       )}
     >
@@ -104,7 +104,7 @@ export function MediaTile({
             icon={PlayIcon}
             label={t("media.playItem", { title: item.title })}
             variant="secondary"
-            className="pointer-events-auto absolute right-2 bottom-2 rounded-full opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:hidden"
+            className="pointer-events-auto absolute right-2 bottom-2 rounded-full opacity-0 transition-opacity group-focus-within/tile:opacity-100 group-hover/tile:opacity-100 pointer-coarse:hidden"
             onClick={() => onPlay(item)}
           />
         </div>
@@ -133,6 +133,7 @@ export function MediaShelf({
   onMore,
   count,
   bleed = false,
+  label,
   children,
 }: {
   title?: ReactNode;
@@ -140,6 +141,9 @@ export function MediaShelf({
   /** What it holds, so its ends are measured again when that changes. */
   count: number;
   bleed?: boolean;
+  /** Names a shelf whose children take no focus, and lets the keyboard reach it to scroll
+   * it with the arrow keys. */
+  label?: string;
   children: ReactNode;
 }) {
   const t = useMediaT();
@@ -200,7 +204,12 @@ export function MediaShelf({
       <div
         ref={shelf}
         data-media-shelf
+        role={label ? "region" : undefined}
+        aria-label={label}
+        tabIndex={label ? 0 : undefined}
         className={cn(
+          // Inset: the shelf's fading ends mask anything drawn outside it.
+          "rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
           "flex min-w-0 gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain p-1 scrollbar-none",
           bleed && "-mx-4 scroll-px-4 px-4 md:-mx-6 md:scroll-px-6 md:px-6",
           !ends.start && "mask-l-from-95%",
