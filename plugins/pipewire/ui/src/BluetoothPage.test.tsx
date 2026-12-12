@@ -86,7 +86,7 @@ test("adding a device pairs it, one device at a time", async () => {
   expect(host.calls[0]).toMatchObject({
     target: BT,
     op: "pipewire.bluetooth.add",
-    args: { address: SONY.address },
+    args: { address: SONY.address, name: "Sony WH-1000XM5" },
   });
   expect(screen.getByRole("button", { name: "Pairing…" })).toBeTruthy();
   expect(
@@ -159,7 +159,7 @@ test("a connected output offers Disconnect, and says it is connected", () => {
 
 test("a device that gives no name is an unknown device, never its address", () => {
   const NAMELESS = "00:00:00:00:00:07";
-  show({
+  const host = show({
     scanning: false,
     devices: [
       { address: "00:00:00:00:00:08", name: null, paired: false, rssi: -50 },
@@ -169,8 +169,15 @@ test("a device that gives no name is an unknown device, never its address", () =
   expect(screen.getAllByText("Unknown device")).toHaveLength(2);
   expect(document.body.textContent).not.toMatch(/00:00:00/);
 
+  // Its output takes a name in the person's language, not the hub's.
+  fireEvent.click(screen.getAllByRole("button", { name: "Add" })[1]!);
+  expect(host.calls[0]).toMatchObject({
+    op: "pipewire.bluetooth.add",
+    args: { address: "00:00:00:00:00:08", name: "Bluetooth audio" },
+  });
+
   fireEvent.click(screen.getByRole("button", { name: "Forget" }));
   expect(screen.getByRole("alertdialog").textContent).toContain(
-    "Forget Unknown device?",
+    "Forget this device?",
   );
 });

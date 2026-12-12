@@ -359,6 +359,10 @@ async def outputs_stored(hub: Hub, connection: str) -> list[JsonValue]:
     return outputs
 
 
+async def names_stored(hub: Hub, connection: str) -> list[JsonValue]:
+    return [o.get("name") for o in await outputs_stored(hub, connection) if isinstance(o, dict)]
+
+
 class TestAddBluetooth:
     async def test_a_scan_lists_the_audio_devices_as_they_are_found(
         self, hub: Hub, machine: Machine
@@ -593,6 +597,27 @@ class TestPaired:
         assert len(await outputs_stored(hub, connection)) == 2
         assert found(hub).paired == PAIRED
 
+    async def test_an_output_whose_device_bluez_forgot_already_is_forgotten(
+        self, hub: Hub, machine: Machine
+    ) -> None:
+        connection = await started(hub)
+        del machine.devices[HEADSET_BT]  # bluetoothctl fails: "Device … not available"
+
+        await forget(hub, HEADSET_BT)
+
+        assert hub.registry.state(HEADSET) is None
+        assert await outputs_stored(hub, connection) == [SPEAKERS_STORED]
+
+    async def test_a_refused_remove_names_no_address(self, hub: Hub, machine: Machine) -> None:
+        await started(hub)
+        machine.devices[BUDS_BT].removable = False
+
+        with pytest.raises(OperationFailed, match=r"org\.bluez\.Error\.Failed") as failed:
+            await forget(hub, BUDS_BT)
+
+        assert BUDS_BT not in str(failed.value)
+        assert machine.devices[BUDS_BT].paired
+
     async def test_a_device_without_a_name_has_none(self, hub: Hub, machine: Machine) -> None:
         machine.devices[NAMELESS_BT] = Device(None)
         await started(hub)
@@ -608,6 +633,30 @@ class TestPaired:
 
         with pytest.raises(PermissionDenied):
             await forget(hub, BUDS_BT, GUEST)
+
+
+class TestNameless:
+    async def test_a_nameless_device_s_output_takes_the_name_the_page_gives(
+        self, hub: Hub, machine: Machine
+    ) -> None:
+        machine.nearby[NAMELESS_BT] = Device(None, paired=False)
+        connection = await started(hub)
+        await scan(hub)
+
+        await add(hub, NAMELESS_BT, name="Ήχος Bluetooth")
+
+        assert (await names_stored(hub, connection))[-1] == "Ήχος Bluetooth"
+
+    async def test_without_a_name_from_the_caller_either_it_is_bluetooth_audio(
+        self, hub: Hub, machine: Machine
+    ) -> None:
+        machine.nearby[NAMELESS_BT] = Device(None, paired=False)
+        connection = await started(hub)
+        await scan(hub)
+
+        await add(hub, NAMELESS_BT)
+
+        assert (await names_stored(hub, connection))[-1] == "Bluetooth audio"
 
 
 def test_adding_bluetooth_devices_is_no_agent_tool(hub: Hub) -> None:

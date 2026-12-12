@@ -156,13 +156,18 @@ class PactlSystem:
             raise OperationFailed(_last_line(out) or "the device did not pair")
 
     async def bt_remove(self, address: str) -> None:
-        out = await self._run("bluetoothctl", "remove", address)
-        if "Device has been removed" not in out and BT_PAIRED.search(
-            await self._run("bluetoothctl", "info", address)
-        ):
-            # The person knows the device by its name, not its address.
-            reason = MAC.sub("the device", _last_line(out) or "")
-            raise OperationFailed(reason or "the device was not removed")
+        # bluetoothctl fails also for a device BlueZ no longer knows, which is removed all
+        # the same; only one still paired is not.
+        try:
+            await self._run("bluetoothctl", "remove", address)
+        except OperationFailed as err:
+            try:
+                info = await self._run("bluetoothctl", "info", address)
+            except OperationFailed:
+                info = ""
+            if BT_PAIRED.search(info):
+                # The person knows the device by its name, not its address.
+                raise OperationFailed(MAC.sub("the device", str(err))) from None
 
     async def bt_trust(self, address: str) -> None:
         await self._run("bluetoothctl", "trust", address)

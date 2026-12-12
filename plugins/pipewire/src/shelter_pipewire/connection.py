@@ -371,25 +371,25 @@ class PipeWire(Connection[PipewireSettings]):
             )
             # Without its Bluetooth, an output is gone unless a cable or a screen still
             # reaches it; checked before BlueZ forgets the device, so a refusal changes nothing.
-            kept = (
-                None if output is None else output.settings.model_copy(update={"bluetooth": None})
-            )
+            change: tuple[Output, OutputSettings] | None = None
             outputs: list[OutputSettings] = []
-            if output is not None and kept is not None:
-                outputs = [
-                    kept if o.settings is output.settings else o.settings
-                    for o in self._outputs.values()
-                    if o.settings is not output.settings or kept.connections
-                ]
+            if output is not None:
+                kept = output.settings.model_copy(update={"bluetooth": None})
+                for o in self._outputs.values():
+                    if o is not output:
+                        outputs.append(o.settings)
+                    elif kept.connections:
+                        outputs.append(kept)
                 if not outputs:
                     raise InvalidArguments(f"{output.name} is the only output")
+                change = (output, kept)
             try:
                 await self._audio.bt_remove(address)
             except OperationFailed as err:
                 raise OperationFailed(f"could not unpair it: {err}") from None
-            if output is not None and kept is not None:
+            if change is not None:
                 await self.save_settings(outputs=[o.model_dump(exclude_none=True) for o in outputs])
-                self._replace_output(output, kept)
+                self._replace_output(*change)
         self._pairing.forget(address)
         await self._show_paired()
         with contextlib.suppress(OperationFailed):

@@ -51,10 +51,14 @@ function Devices({ entity }: { entity: Entity }) {
     void pipewire
       .call(entity.id, "pipewire.bluetooth.scan", {})
       .catch(() => undefined);
-  const add = (address: string) => {
+  // A device that gives no name makes an output named in the person's language.
+  const add = (address: string, name: string | null) => {
     setAdding(address);
     void pipewire
-      .call(entity.id, "pipewire.bluetooth.add", { address })
+      .call(entity.id, "pipewire.bluetooth.add", {
+        address,
+        name: name ?? t("bt.unnamedOutput"),
+      })
       .catch(() => undefined)
       .finally(() => setAdding(null));
   };
@@ -65,12 +69,12 @@ function Devices({ entity }: { entity: Entity }) {
       {scanning ? t("bt.scanning") : t("bt.scan")}
     </Button>
   );
-  const addButton = (address: string) => (
+  const addButton = (address: string, name: string | null) => (
     <Button
       variant="outline"
       size="sm"
       disabled={adding !== null}
-      onClick={() => add(address)}
+      onClick={() => add(address, name)}
     >
       {adding === address && <Spinner aria-hidden />}
       {adding === address ? t("bt.adding") : t("bt.add")}
@@ -91,7 +95,7 @@ function Devices({ entity }: { entity: Entity }) {
                   description={t("bt.notAnOutput")}
                   onForget={() => setForgetting(d)}
                 >
-                  {addButton(d.address)}
+                  {addButton(d.address, d.name)}
                 </PairedRow>
               ) : (
                 <OutputRow
@@ -121,7 +125,7 @@ function Devices({ entity }: { entity: Entity }) {
                     .join(" · ")}
                 </FieldDescription>
               </FieldContent>
-              {addButton(d.address)}
+              {addButton(d.address, d.name)}
             </Field>
           ))}
         </FieldGroup>
@@ -131,9 +135,11 @@ function Devices({ entity }: { entity: Entity }) {
         onOpenChange={(open) => {
           if (!open) setForgetting(null);
         }}
-        title={t("bt.forgetTitle", {
-          name: forgetting?.name ?? t("bt.unnamed"),
-        })}
+        title={
+          forgetting?.name
+            ? t("bt.forgetTitle", { name: forgetting.name })
+            : t("bt.forgetUnnamed")
+        }
         description={t(
           forgetting?.output ? "bt.forgetOutput" : "bt.forgetText",
         )}

@@ -23,6 +23,6 @@ def suggestions(system: Callable[[], PactlSystem]) -> dict[str, SuggestSource]:
 
     async def bluetooth(request: SuggestRequest) -> list[Suggestion]:
         devices = await known_audio(system())
-        return [Suggestion(d.address, d.name or d.address, d.address) for d in devices]
+        return [Suggestion(d.address, d.name, d.address if d.name else None) for d in devices]
 
     return {"sinks": sinks, "bluetooth": bluetooth}

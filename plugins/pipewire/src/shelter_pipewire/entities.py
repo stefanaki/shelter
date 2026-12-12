@@ -104,7 +104,7 @@ class Bluetooth(Entity[BluetoothState]):
 
     @action(
         "Unpair a Bluetooth audio device. An output that has no other way in goes with it; "
-        "one with a cable keeps that.",
+        "one a cable or a screen reaches keeps that way in.",
         agent=False,
         confirm=True,
     )

@@ -298,8 +298,11 @@ class Machine:
                 self.changed()
                 return f"Attempting to connect to {address}\nConnection successful\n"
             case "remove":
-                if not d.removable:
-                    return f"Failed to remove device {address}: org.bluez.Error.Failed\n"
+                if not d.removable:  # bluetoothctl exits 1, which Subprocess raises
+                    raise OperationFailed(
+                        f"bluetoothctl remove failed: Failed to remove device {address}: "
+                        "org.bluez.Error.Failed"
+                    )
                 d.paired, d.trusted, d.connected = False, False, False
                 return "Device has been removed\n"
             case "disconnect":

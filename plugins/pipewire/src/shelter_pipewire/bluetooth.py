@@ -144,8 +144,9 @@ class Pairing:
     async def pair(self, address: str) -> str | None:
         """Pair and trust the device; its name, if it gives one."""
         async with self._lock:
-            seen = await self._info(address)
-            if seen.name is None:  # BlueZ forgets an unpaired device soon after a scan
+            try:
+                seen = parse_info(await self._system.bt_info(address))
+            except OperationFailed:  # BlueZ forgets an unpaired device soon after a scan
                 seen = await self._find(address)
             if not seen.paired:
                 await self._system.bt_pair(address)

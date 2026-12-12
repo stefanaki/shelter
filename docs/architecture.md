@@ -866,14 +866,17 @@ class Player(Entity[PlayerS]):                     # media.player
   leaves the sound where it is. `set_output`'s bound is 120 s, since the screen's `play` may
   take 90.
 - **Bluetooth devices.** PipeWire's `pipewire.bluetooth` entity lists the audio devices
-  paired with the machine (`paired`: its Bluetooth outputs first, by their names, each with
-  its output's entity id, then the others BlueZ has paired, read at start and after each
-  change) apart from what the last scan found (`devices`). `scan` looks, `add` pairs one
-  and makes it an output, and `forget` (`confirm`) unpairs one: its output goes with it,
-  unless a cable or a screen still reaches it, which keeps that way in. `forget` refuses
-  the only output (`InvalidArguments`) before BlueZ is asked, and saves the settings
-  before it changes the entities. A device that gives no name has `name` None (BlueZ's
-  alias for it is its address), which the UI words "Unknown device".
+  paired with the machine (`paired`: its Bluetooth outputs first, in the owner's order,
+  each by its output's name with its output's entity id, then the others BlueZ has paired,
+  by name, read at start and after each change) apart from what the last scan found
+  (`devices`). `scan` looks; `add` pairs one and makes it an output, named as the caller
+  says, else as the device names itself, else "Bluetooth audio" (the page sends a name in
+  the person's language for a device that gives none); `forget` (`confirm`) unpairs one:
+  its output goes with it, unless a cable or a screen still reaches it, which keeps that
+  way in. `forget` refuses the only output (`InvalidArguments`) before BlueZ is asked,
+  takes a device BlueZ no longer knows as unpaired already, and saves the settings before
+  it changes the entities. A device that gives no name has `name` None (BlueZ's alias for
+  it is its address), which the UI words "Unknown device".
 - **The values.** `detail` returns a `MediaDetail`: the `item`, its overview, year, genres,
   rating (out of 10), age rating, `people` (`MediaPerson`: name, role, image), `sections`
   and `parents`, the places above the item, outermost first (an episode's library, series

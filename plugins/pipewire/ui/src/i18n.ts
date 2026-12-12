@@ -23,6 +23,7 @@ const messages = {
       "This machine unpairs it, and its output goes too, unless a cable or a screen still reaches it. To use it again, pair it again.",
     "bt.forgetText": "This machine unpairs it. To use it again, pair it again.",
     "bt.forgetTitle": "Forget {name}?",
+    "bt.forgetUnnamed": "Forget this device?",
     "bt.hint": "Put the headset or speaker in pairing mode, then scan.",
     "bt.nearby": "In range",
     "bt.none": "No other audio devices found",
@@ -36,6 +37,7 @@ const messages = {
     "bt.signal.strong": "Strong signal",
     "bt.signal.weak": "Weak signal",
     "bt.unnamed": "Unknown device",
+    "bt.unnamedOutput": "Bluetooth audio",
   },
   el: {
     "audio.active": "Παίζει εδώ",
@@ -60,6 +62,7 @@ const messages = {
     "bt.forgetText":
       "Η σύζευξη καταργείται. Για να τη χρησιμοποιήσετε ξανά, κάντε ξανά σύζευξη.",
     "bt.forgetTitle": "Διαγραφή της συσκευής {name};",
+    "bt.forgetUnnamed": "Διαγραφή αυτής της συσκευής;",
     "bt.hint":
       "Βάλτε τα ακουστικά ή το ηχείο σε λειτουργία σύζευξης και πατήστε Αναζήτηση.",
     "bt.nearby": "Σε εμβέλεια",
@@ -74,6 +77,7 @@ const messages = {
     "bt.signal.strong": "Δυνατό σήμα",
     "bt.signal.weak": "Αδύναμο σήμα",
     "bt.unnamed": "Άγνωστη συσκευή",
+    "bt.unnamedOutput": "Ήχος Bluetooth",
   },
 };
 
