@@ -7,7 +7,22 @@ from shelter_core.form_spec import Choice, Node
 from shelter.forms.jsonschema import as_list, as_str, def_name
 
 _ACRONYMS = frozenset(
-    {"api", "ca", "dns", "fps", "http", "https", "id", "ip", "mac", "tls", "tv", "uri", "url"}
+    {
+        "api",
+        "ca",
+        "dns",
+        "fps",
+        "http",
+        "https",
+        "id",
+        "ip",
+        "lqi",
+        "mac",
+        "tls",
+        "tv",
+        "uri",
+        "url",
+    }
 )
 _CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
 _SEPARATORS = re.compile(r"[\s_\-]+")
