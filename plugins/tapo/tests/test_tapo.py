@@ -118,12 +118,17 @@ class TestStart:
             features=LightFeatures(color=False),
         )
 
-    async def test_the_colour_presets_are_the_light_s_colours(self, hub: Hub, home: Home) -> None:
-        # Red, a repeat of it, a white preset and a brightness-only preset.
-        home.bulb.presets = ((0, 100, 0), (0, 100, None), (30, 0, 2700), (None, None, None))
-        await started(hub)
+    def test_a_state_saved_with_colour_presets_still_loads(self) -> None:
+        # Saved before the presets left the state: the UI offers its own colours.
+        saved = {
+            "on": True,
+            "colors": ["#ff0000"],
+            "features": {"color": True},
+        }
 
-        assert light(hub, BULB).colors == ["#ff0000"]
+        assert LightState.model_validate(saved) == LightState(
+            on=True, features=LightFeatures(color=True)
+        )
 
     async def test_a_device_that_is_neither_a_light_nor_a_plug_is_left_out(
         self, hub: Hub, home: Home

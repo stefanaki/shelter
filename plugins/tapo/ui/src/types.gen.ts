@@ -77,12 +77,6 @@ export interface LightState {
    * Kelvin
    */
   color_temp_range?: Range | null;
-  /**
-   * The colour presets
-   *
-   * Items: Hex color, #rrggbb
-   */
-  colors?: string[];
   effects?: string[];
   features: LightFeatures;
 }

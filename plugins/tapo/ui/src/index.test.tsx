@@ -15,7 +15,6 @@ const LIGHT: EntityUi = TapoUi.entities["tapo.light"];
 const STRIP = {
   brightness_range: { min: 0, max: 100 },
   color_temp_range: { min: 2500, max: 9000 },
-  colors: [RED, BLUE],
   effects: ["Aurora", "Sunset"],
   features: { color: true },
 };
@@ -94,7 +93,6 @@ test("a bulb without color gets no color controls", () => {
     on: false,
     color_temp: null,
     color_temp_range: null,
-    colors: [],
     effects: [],
     features: { color: false },
   });
@@ -152,7 +150,7 @@ test("a light without ranges draws no sliders", () => {
   expect(screen.queryByRole("slider")).toBeNull();
 });
 
-test("the swatches are the SDK's named light colours, not the bulb's saturated presets", () => {
+test("the swatches are the SDK's named light colours", () => {
   show({});
   const colors = screen.getByRole("radiogroup", { name: "Color" });
   expect(
@@ -172,7 +170,7 @@ test("the swatches are the SDK's named light colours, not the bulb's saturated p
 });
 
 test("a custom colour is any colour, sent once the picker closes", () => {
-  show({ colors: [] });
+  show({});
   const input = screen.getByLabelText("Custom colour");
   fireEvent.change(input, { target: { value: "#00ff00" } });
   fireEvent.change(input, { target: { value: "#0000ff" } });
@@ -197,16 +195,16 @@ test("the white slider's track runs from the light's warmest white to its cooles
 });
 
 test("an off light's brightness is grey, not amber: amber means on", () => {
-  const filled = () =>
+  const fill = () =>
     screen
       .getByRole("slider", { name: "Brightness" })
-      .closest(".flex-col")!
-      .className.includes("--muted-foreground");
+      .closest("[data-fill]")!
+      .getAttribute("data-fill");
   const view = show({ on: false });
-  expect(filled()).toBe(true);
+  expect(fill()).toBe("idle");
   view.unmount();
   show({ on: true });
-  expect(filled()).toBe(false);
+  expect(fill()).toBe("on");
 });
 
 test("many effects are a select, not a wall of chips", () => {

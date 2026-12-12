@@ -89,7 +89,6 @@ const STRIP: Fixture = fixture("tapo.strip", "Strip", ["tapo.light"], {
   effect: null,
   brightness_range: { min: 1, max: 100 },
   color_temp_range: { min: 2500, max: 6500 },
-  colors: ["#ff6b5e", "#ffc94d", "#7fb8ff"],
   effects: ["Aurora", "Bubbling Cauldron", "Candy Cane", "Christmas", "Ocean"],
   features: { color: true },
 });

@@ -25,8 +25,6 @@ class LightReading:
     has_color: bool
     brightness_range: Range | None
     color_temp_range: Range | None
-    # The colour presets as #rrggbb; white and brightness presets are left out.
-    colors: tuple[str, ...]
     effects: tuple[str, ...]
 
 
@@ -72,7 +70,6 @@ class KasaLight:
             has_color=self._has_color,
             brightness_range=self._brightness_range if self._dimmable else None,
             color_temp_range=temp_range,
-            colors=self._colors,
             effects=self._effects_offered,
         )
 
@@ -112,17 +109,6 @@ class KasaLight:
         if brightness is None:
             return None
         return Range(min=brightness.minimum_value, max=brightness.maximum_value)
-
-    @property
-    def _colors(self) -> tuple[str, ...]:
-        presets = self._dev.modules.get(Module.LightPreset)
-        if presets is None or not self._has_color:
-            return ()
-        found: dict[str, None] = {}
-        for state in presets.preset_states_list:
-            if state.hue is not None and state.saturation is not None and not state.color_temp:
-                found[hs_to_hex(state.hue, state.saturation)] = None
-        return tuple(found)
 
     async def change(
         self,

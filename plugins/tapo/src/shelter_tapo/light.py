@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from pydantic import Field, JsonValue
+from pydantic import Field, JsonValue, TypeAdapter, model_validator
 from shelter_core import (
     Call,
     Color,
@@ -20,6 +20,9 @@ from shelter_tapo.kasa_light import KasaLight, LightReading
 ACTION_TIMEOUT = 20.0
 
 
+_FIELDS = TypeAdapter(dict[str, object])
+
+
 class LightFeatures(Value):
     color: bool = Field(description="It takes a colour, besides white")
 
@@ -33,9 +36,19 @@ class LightState(State):
     effect: str | None = Field(default=None, description="The running effect, if any")
     brightness_range: Range | None = None
     color_temp_range: Range | None = Field(default=None, description="Kelvin")
-    colors: list[Color] = Field(default_factory=list[Color], description="The colour presets")
     effects: list[str] = Field(default_factory=list[str])
     features: LightFeatures
+
+    @model_validator(mode="before")
+    @classmethod
+    def _without_presets(cls, data: object) -> object:
+        # A state saved while it listed the device's colour presets still loads: the UI
+        # offers its own light colours now.
+        if not isinstance(data, dict):
+            return data
+        fields = _FIELDS.validate_python(data)
+        fields.pop("colors", None)
+        return fields
 
 
 def light_state(reading: LightReading) -> LightState:
@@ -47,7 +60,6 @@ def light_state(reading: LightReading) -> LightState:
         effect=reading.effect,
         brightness_range=reading.brightness_range,
         color_temp_range=reading.color_temp_range,
-        colors=list(reading.colors),
         effects=list(reading.effects),
         features=LightFeatures(color=reading.has_color),
     )

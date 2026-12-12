@@ -46,8 +46,6 @@ class Lamp:
     effects: tuple[str, ...] = ()
     temp_range: tuple[int, int] | None = (2500, 6500)
     brightness_range: tuple[int, int] = (0, 100)
-    # The colour presets, as python-kasa reads them: (hue, saturation, color_temp).
-    presets: tuple[tuple[int | None, int | None, int | None], ...] = ()
     colors: bool = True
     light: bool = True
     device_type: DeviceType = DeviceType.Bulb
@@ -135,11 +133,6 @@ class FakeLightEffect:
 class FakeFeature:
     minimum_value: int
     maximum_value: int
-
-
-@dataclass(frozen=True, slots=True)
-class FakeLightPreset:
-    preset_states_list: tuple[KasaLightState, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -379,13 +372,6 @@ class FakeDevice:
         if lamp.temp_range:
             self.modules[Module.ColorTemperature] = FakeColorTemperature(
                 ColorTempRange(*lamp.temp_range)
-            )
-        if lamp.presets:
-            self.modules[Module.LightPreset] = FakeLightPreset(
-                tuple(
-                    KasaLightState(brightness=50, hue=h, saturation=s, color_temp=t)
-                    for h, s, t in lamp.presets
-                )
             )
         self.features: dict[str, FakeThreshold] = {}
         if isinstance(lamp, Socket):
