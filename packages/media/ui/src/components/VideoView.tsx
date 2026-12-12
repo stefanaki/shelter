@@ -70,16 +70,21 @@ function Live({ entity, fill, className }: Omit<VideoViewProps, "still">) {
   const [playback, setPlayback] = useState<Playback>(IDLE);
   // The frame takes the picture's shape: the stream's size until the picture says.
   const [shape, setShape] = useState<number | null>(null);
-  // Each try has its own clock; the attempt it ran out on says it is late.
+  // Each start has its own clock: a try again, or a start after the picture left (off
+  // screen, a hidden page), is on time until its own runs out.
   const [attempt, setAttempt] = useState(0);
-  const [lateAt, setLateAt] = useState<number | null>(null);
+  const [late, setLate] = useState(false);
   const { state, method } = playback;
   useEffect(() => {
     if (state !== "starting") return;
-    const timer = setTimeout(() => setLateAt(attempt), START_TIMEOUT_MS);
+    const timer = setTimeout(() => setLate(true), START_TIMEOUT_MS);
     return () => clearTimeout(timer);
   }, [state, attempt]);
-  const starting = state === "starting" && lateAt !== attempt;
+  const report = (next: Playback) => {
+    if (next.state !== "starting") setLate(false);
+    setPlayback(next);
+  };
+  const starting = state === "starting" && !late;
   const note =
     state === "failed"
       ? (playback.error ?? v?.error ?? t("video.failed"))
@@ -87,6 +92,7 @@ function Live({ entity, fill, className }: Omit<VideoViewProps, "still">) {
         ? (v?.error ?? t("video.failed"))
         : null;
   const retry = () => {
+    setLate(false);
     setAttempt((n) => n + 1);
     player.current?.retry();
   };
@@ -104,7 +110,7 @@ function Live({ entity, fill, className }: Omit<VideoViewProps, "still">) {
         stream={liveStream(entity)}
         active={onScreen}
         className={PICTURE}
-        onPlayback={setPlayback}
+        onPlayback={report}
         onShape={setShape}
       />
       {starting && <Poster entity={entity} />}

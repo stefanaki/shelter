@@ -191,6 +191,41 @@ test("a picture slow to start shows a photo from the stream, then says so and tr
   }
 });
 
+test("a picture that started late is on time again at its next start", async () => {
+  vi.useFakeTimers();
+  const flush = () =>
+    act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+  const visible = (state: "visible" | "hidden") => {
+    Object.defineProperty(document, "visibilityState", {
+      value: state,
+      configurable: true,
+    });
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+  };
+  try {
+    fakeHost([desk()], { answer: offers("no WebRTC").answer });
+    const { container } = render(<VideoView entity={desk()} />, {
+      wrapper: mediaClient(),
+    });
+    await flush();
+    await act(async () => void vi.advanceTimersByTime(START_TIMEOUT_MS));
+    expect(screen.getByText("The picture isn't coming through.")).toBeTruthy();
+    // The MJPEG picture comes after all: live.
+    fireEvent.load(container.querySelector(PICTURE_IMG)!);
+    expect(screen.getByText("Live")).toBeTruthy();
+    // Off and on again: a new start, with its own clock.
+    visible("hidden");
+    await flush();
+    visible("visible");
+    await flush();
+    expect(screen.getByText("Starting…")).toBeTruthy();
+    expect(screen.queryByText("The picture isn't coming through.")).toBeNull();
+  } finally {
+    visible("visible");
+    vi.useRealTimers();
+  }
+});
+
 test("a hidden page stops the stream", async () => {
   fakeHost([desk()], { answer: offers().answer });
   render(<VideoView entity={desk()} />, { wrapper: mediaClient() });
