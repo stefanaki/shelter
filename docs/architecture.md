@@ -23,6 +23,8 @@ Architecture contract for the hub (`apps/hub`), the Python SDK (`shelter-core`),
 | V15 | **Runtime plugin UI bundles.** Plugins register views per entity type and declare their own pages; entities without a custom card fall back to their interface's card. |
 | V16 | **Domain-free `@shelter/sdk`.** Media UI components live in `@shelter/media`; the shell owns chat and the player. |
 | V17 | **Typed UI calls.** Typegen generates both state models and operation call maps. |
+| V19 | **Plugin UIs ship in this repository.** A bundle loads at runtime (V15), but the shell is built with the UIs it knows: its style sheet holds their Tailwind classes, it serves each interface package's UI as a shared module, and it draws the page icons it has. So a new plugin needs no hub change (V1), and a new interface package's UI or a new page icon is a shell change (§8). |
+| V20 | **Core names its two readers of operations.** An operation's metadata says whether the agent offers it (`agent=`) and whether forms offer it (`ui=`); `Plugin.guidance` is text for the agent and `Entity.capture()` a call for the automation editor. They are in core because every plugin writes them and the hub passes them on in the catalog without reading them. A third reader adds its own flag; core never imports a plugin. |
 
 Core invariants: in-process trusted Python plugins, multiple connections per plugin, uv workspace, guest visibility per entity, JSON-only WebSocket wire protocol, scenes as triggerless automations, systemd user units for managed processes.
 
@@ -55,14 +57,15 @@ Core invariants: in-process trusted Python plugins, multiple connections per plu
 ```
 apps/hub/             shelter: the hub (§5), the CLI, the DB and its migrations.
 apps/web/             the shell.
-apps/tv/              the TV app (app/) and the webOS launcher (launcher/), as v2.
+apps/tv/              the TV app (app/), which the hub serves at /tv/, and the webOS
+                      launcher (launcher/), the installed app that opens that page.
 packages/sdk/         shelter-core: the SDK (§4). Depends on pydantic and httpx only.
 packages/ui/          @shelter/sdk: the plugin UI SDK, a shared module of the shell.
 packages/media/       shelter-media: the media interfaces (StreamSource, Library, Player,
                       Tv, AudioOutput and their values). Its ui/ is @shelter/media, their
                       UI, a shared module.
 plugins/<p>/          shelter-<p>: agent, media, automation, notify, tapo, spotify, …
-                      Each has its Python, its ui/ and its tests, as v2. <p> is the
+                      Each has its Python, its ui/ and its tests (§4.8). <p> is the
                       plugin id.
 scripts/              repo-wide checks: the direction of dependencies below, and the
                       tests that read the whole repository (no TV code in the shell, the
@@ -100,7 +103,11 @@ A `Connection[S]` is one running use of a plugin. Everything it may use is ready
 
 | Member | What |
 |---|---|
-| `id`, `settings`, `locale`, `log`, `http` | As v2 |
+| `id` | Its connection id |
+| `settings` | Its validated settings model |
+| `locale` | The hub's language (`[hub] locale`), for text the connection writes into a value |
+| `log` | A logger named after the plugin and, when its id differs, the connection |
+| `http` | The hub's shared `httpx.AsyncClient`; a connection that needs its own TLS trust (a cluster's CA) builds its own client and closes it in `stop` |
 | `add(entity)`, `remove(local_id)`, `entities` | Its entities; `add` returns the entity |
 | `every(seconds, job, now=)` | Polling; a failing job makes health `degraded` |
 | `spawn(coro)` | A long-lived loop; if it raises, the connection crashed |
@@ -110,15 +117,33 @@ A `Connection[S]` is one running use of a plugin. Everything it may use is ready
 | `channel(name, handler)` | Live messages with clients (§4.5); returns the channel id |
 | `route(path, handler, guests=, timeout=)`, `public_route(path, handler, timeout=)` | Bytes over HTTP (§4.5) |
 | `hub` | The rest of the home (§4.4) |
-| `start()`, `stop()`, `health()` | Overridden; as v2. `start` is abstract |
+| `start()` | Abstract: connect and add entities. Raising, or taking longer than the plugin's `start_timeout`, is a failed start (§5.1) |
+| `stop()` | Optional: release what `start` took. The hub has ended the connection's jobs and loops and the calls into it by then; bounded to 10 s |
+| `health()` | Optional: a problem to show, or `None` (§5.1) |
 
 The hub builds a connection as `Tapo(host)`: `host` is its `ConnectionHost[S]`, the
 protocol for the hub's side of one connection, and every member reads from it or
 passes to it. A plugin that overrides `__init__` takes `host` and calls `super()`. The
 hub builds the connection again for each start.
 
-`Settings` and `Secret[T]` are as v2. Settings are stored in the DB for every connection
-(V10); there is no settings migration.
+`Settings` is a pydantic model. It is stored in the DB for every connection (V10), secrets
+included, and drawn as a form. `Secret[T]` marks a secret field. Secrets are top-level
+fields only; a nested one is refused when the class is defined. Clients get the other
+values and the names of the secrets that are set, never a secret's value. There is no
+settings migration: stored settings that no longer validate put the connection in `error`
+until the owner edits them.
+
+**Forms.** The hub compiles a settings model, or an operation's arguments, into a
+`FormSpec`, a closed tree of nodes that the SDK draws (`ui.md` §8.5). A widget follows
+from the type; a plugin names none. The markers of `shelter_core.forms` are optional, and
+each adds one `x-shelter-*` key to its field's JSON Schema: `Group(title, collapsed=)` puts
+a field in a section (`ADVANCED` is the shared collapsed one), `Multiline(code=)`,
+`Unit(symbol)`, `Labels({value: label})` for a choice, `Suggest(source)` for values the
+plugin suggests when the field's list opens (`Plugin(suggest={source: fn})`), and
+`Managed()` for a top-level secret with a default that the plugin's own flow sets (an OAuth
+refresh token, a TV's pairing key): nobody types it. A shape the compiler does not know is
+a `json` node for that part only, so the form always opens. The agent keeps plain JSON
+Schema.
 
 ### 4.2 Entities
 
@@ -147,7 +172,7 @@ class Light(Entity[LightState]):               # type id: tapo.light
         self.state = await self._device.read()
 ```
 
-- An entity has an id (`<connection>.<local_id>`, as v2), a name, its types, a state, a
+- An entity has an id (`<connection>.<local_id>`), a name, its types, a state, a
   status (`live`, `offline`, `restored`) and guest visibility (the plugin's default, an
   owner's override).
 - **Types.** A type id is `<package id>.<snake name>`: `tapo.light`, `media.player`. The
@@ -172,12 +197,13 @@ class Light(Entity[LightState]):               # type id: tapo.light
   host, restored=)`, and the entity reports each change of state and each event to that
   `EntityHost` (the registry). A state set before is reported then. `detach()` ends it.
   `restored` is the last state the registry knows (restored, or from the run before): an
-  entity without a state of its own starts from it, so `update` merges into it, as v2's
-  did, and it reports nothing until the plugin sets or updates it. `connection` is the
+  entity without a state of its own starts from it, so `update` merges into it, and it
+  reports nothing until the plugin sets or updates it. `connection` is the
   connection that added it, `None` before; it stays after `detach()`, since an entity
   object is added once.
 - **Summary.** A state's top-level scalar fields are its summary, for the agent's snapshot
-  and for triggers (D20). Lists and objects are detail. So a scalar device fact that is
+  and for triggers: the agent reads state as a client does, and its snapshot of the home
+  holds the same fields a trigger compares. Lists and objects are detail. So a scalar device fact that is
   not itself state (what a device can do, not what it does now) goes in a nested model,
   such as `PlayerState.features`, and stays out of the summary. The lists and `Range`s
   that `OneOf` and `Within` name stay top-level: they are detail already.
@@ -259,6 +285,7 @@ An operation is a method of an entity or of a connection (V6).
 |---|---|
 | `state(entity_id) -> EntityState \| None` | Any entity's state, status and time; the restored one while its connection is down |
 | `entities(type=) -> list[EntityInfo]` | Every entity (of a type; a subclass counts), also while its connection is down: id, connection, name, types, and `guests` after the owner's override |
+| `sees(role, entity_id) -> bool` | Whether a client of `role` sees the entity |
 | `get(Type, entity_id, timeout=) -> Type` | A typed proxy to another connection's entity |
 | `all(Type) -> list[Type]` | A proxy for every entity of a type; a subclass counts |
 | `watch(fn, type=, entity=)` | State changes, events, and entities coming and going |
@@ -273,8 +300,15 @@ An operation is a method of an entity or of a connection (V6).
   `timeout`; a method that is no operation gets the caller's `timeout`, else 10 s. So the
   caller, which knows what it waits for, bounds the whole call (a source starting a
   transcode, §7.2).
-- A proxy call runs as the hub: no role check, no confirmation. A plugin that acts for a
-  guest checks visibility itself, with `entities()`.
+- A proxy call runs as the hub: no role check, no confirmation. Only `call` checks its
+  caller. So a route, a channel or an operation that reaches another connection's entity
+  for a client asks `sees(role, entity_id)` first: an owner sees every listed entity, a
+  guest those for guests after the owner's override, and nobody one that is not listed, so
+  a guest cannot tell a hidden entity from one that is not there. `EntityInfo.visible_to(role)`
+  is the same rule for an entity already in hand, and the hub's own view, catalog and call
+  path use it: the rule is written once, in core.
+- A call into a connection ends when that connection stops (§5.3): a proxy call, like a
+  call by name, raises `ConnectionUnavailable` then.
 - `catalog.schema(op, caller=)` is the argument schema with the values and bounds its
   targets offer, and `x-shelter-targets` (core's `TARGETS_KEY`): the ids of what it may
   target now, the running entities of its type or the running connections of its plugin.
@@ -321,14 +355,27 @@ Four ways carry data between a plugin and a client. The first two cover almost e
 
 - **Channel.** `self.channel(name, handler)` handles `<connection>.<name>`. The handler
   has `opened`, `message` and `closed`; it answers with `client.send`, asks with `await
-  client.request`, and sends frames a slow client may skip with `latest=`. `Topics` is the
-  helper for streams that cost something to make: `Topics(self, name, changed)` handles
-  the channel `name` itself. All as v2 §5.4. Used by the media screen (the hub tells a TV
-  to play), the agent (a reply in pieces) and Spotify's spectrum. There is no broadcast:
-  a handler sends to the clients that opened its channel.
+  client.request`, and sends frames a slow client may skip with `latest=`. A client's first
+  message on a channel opens it (that message is `hello`); its socket closing closes all
+  its channels. The handler's methods are sync and must be cheap; slow work goes to the
+  connection's own tasks. A message's body is its fields other than `type`, `channel`, `id`
+  and `reply`. The hub's request carries an `id`, and the client answers with `reply` set
+  to it; a lapse is `OperationTimeout`, a socket that closes first `ConnectionUnavailable`.
+  `client.send(channel, msg, latest=key)` replaces this channel's unsent message of the
+  same key (§5.4). Used by the media screen (the hub tells a TV to play) and the agent (a
+  reply in pieces). There is no broadcast: a handler sends to the clients that opened its
+  channel.
+- **Topics.** `Topics(self, name, changed, allowed=)` handles the channel `name` for live
+  streams that cost something to make (Spotify's spectrum). A client sends `{do: "watch",
+  topic}` and `{do: "unwatch", topic}`; its socket closing unwatches everything. It calls
+  `changed(topic, watched)` when a topic gains its first watcher and loses its last,
+  refuses a topic that `allowed(client, topic)` denies, gives the watched topics as
+  `watched()`, and `publish(topic, msg)` sends `{…msg, topic}` to the topic's watchers with
+  `latest=topic`.
 - **Route.** `self.route("image/{ref}", handler, guests=False)` serves GET
   `/c/<connection>/image/<ref>`. The hub checks the token, the origin and the role,
-  bounds the handler (`timeout`, 10 s) until it returns, and maps errors. A segment
+  bounds the handler (`timeout`, 10 s) until it returns, ends it if its connection stops
+  first (503, §5.3), and maps errors. A segment
   `{name}` takes one segment; a last segment `{name:path}` takes the rest.
   `self.public_route(path, handler)` serves a request that carries no token (an OAuth
   redirect); its handler checks its own state. Routes match in the order they were added.
@@ -346,7 +393,7 @@ Four ways carry data between a plugin and a client. The first two cover almost e
   `headers` by lowercase name without the client's credentials. `RouteRequest` adds the
   `caller`. `RouteResponse` has a `status`, `headers`, a `body` of bytes or an
   async iterator of chunks, and `close`, which the hub calls once however the response
-  ends. This is what v2's media relay needs: it passes `range` and `accept` on and
+  ends. This is what the media relay needs (§7.2): it passes `range` and `accept` on and
   streams the source's answer back. A route answers GET only: anything with a body is an
   operation.
 - **Errors over HTTP.** Each class of core's error hierarchy carries its wire `code` and
@@ -358,7 +405,7 @@ Four ways carry data between a plugin and a client. The first two cover almost e
 ### 4.6 Store
 
 ```python
-await self.store.set("known", value)                      # key-value, as v2
+await self.store.set("known", value)                      # key-value: get, set, delete
 runs = self.store.collection("runs", Run)                 # Run is a pydantic model
 await runs.put(run.id, run, group=automation_id, at=run.started_at)
 await runs.list(group=automation_id, newest_first=True, limit=20)
@@ -379,11 +426,11 @@ implements them. A call that waits 10 s raises `OperationTimeout`: SQLite bounds
 for its lock, and `asyncio.timeout` a wait in Python. Neither stops a statement SQLite is
 running, so a statement stuck in I/O holds its caller.
 
-The queries of v2's automation, agent and notify stores map onto collections
-(`apps/hub/tests/test_store.py` runs each one):
+The automation, agent and notify plugins keep everything in collections
+(`apps/hub/tests/test_store.py` runs each of their queries):
 
 - Automations: `automations`, and `runs` grouped by automation at their start. At start
-  the plugin reads each automation's last run, the newest of its group, as v2 did.
+  the plugin reads each automation's last run, the newest of its group.
 - Agent: `sessions` grouped by client at their last activity, with the title and run
   count; the conversations are the sessions with a run, newest first. `agent_runs`
   grouped by session at their start; `facts`.
@@ -419,7 +466,7 @@ class Spotify(Connection[SpotifySettings]):
   `OAuthLogin` bounds `finish` (30 s) and serves its route with `public_route`. A finished
   login sends the browser to the shell's settings. Any failure, a refusal, a timeout or a
   plugin's bug, shows a page with the reason and the error's HTTP status.
-- A connection without its account says so in `health()`, as v2.
+- A connection without its account says so in `health()`.
 
 ### 4.8 A plugin's files
 
@@ -472,31 +519,66 @@ plugins/<p>/
 
 One module owns a connection's life: the row, the start under a timeout, the tasks, the
 stop, backoff (2 s doubling to 5 min), and health (`ok`, `degraded`, `error`) computed in one
-place from the start status, failing jobs, processes, `health()` and the UI bundle. Rules
-are v2 §5.1. Every connection has a row and is added, disabled and removed the same way
-(V14). A plugin that makes sense only once refuses a second connection in `start()`: it
+place from the start status, failing jobs, processes, `health()` and the UI bundle. Every
+connection has a row and is added, disabled and removed the same way (V14). A plugin that makes sense only once refuses a second connection in `start()`: it
 starts only as the first of `PluginInfo.connections` (§4.4). So it refuses while another
 runs, or while another that began to start before it is still starting; at load the
 connections begin to start in the order they were added. A connection that is
 disabled or removed starts the others of its plugin in `error` again at once, so one that
 refused does not wait out its backoff.
 
-The supervisor (`shelter.supervisor`) is the operations' `Connections` (§5.3), so it builds
-the one `Operations` and the `Proxies` they share with every connection's hub door, and the
-`Routes` that every connection's host adds its routes to. It reads the plugins' UIs
-(`supervisor.uis`) when it starts, since a broken one is in health. Its
-`supervising()` block is the hub's running life for connections: it restores the last
+- A crash is `start()` raising or timing out, or a `spawn()` loop ending with an error. A
+  failing `every()` job only makes health `degraded`, and the job keeps running.
+- A failed start or a crash is retried after the backoff; `stop()` runs after either. The
+  backoff starts over only after a run as long as its maximum. Stored settings that do not
+  validate are an error without retries, until they change.
+- **Health.** `error`: the connection is not running, its `health()` raised or took longer
+  than 5 s, or one of its processes exited with a fatal code. `degraded`: it runs with a
+  problem, a failing job, what its `health()` returns, a process that systemd restarts, or
+  its plugin's broken UI bundle. Else `ok`. Health is computed when it is read, and a
+  change reaches the listeners (`Supervisor.watch`, so every client's `connection`
+  message, §5.4) without being asked for: a job that begins to fail, fails differently or
+  passes again has it read at once, and every running connection's is read every 30 s,
+  since `health()` and a process change without telling. A read that differs from the last
+  one tells the listeners, whoever asked.
+- A connection id matches `^[a-z][a-z0-9_]*$`, is unique and is no hub namespace (§5.3),
+  since that is a hub operation's target. A new connection's id defaults to its plugin's,
+  then `<plugin>_2`, `<plugin>_3`, …
+- A settings change from a form replaces the stored settings, except a secret the form
+  leaves out: clients never get secrets back, so that one keeps its stored value. The
+  change stops the connection, stores the settings and starts it again. A
+  `save_settings` under way finishes first, though the stop ends the operation that asked
+  for it.
+- Removing a connection deletes its row, its store, its last states, its entities and its
+  process data (§5.6).
+- An owner's guest override for an entity is stored in its connection's row and applies at
+  once, to the listed entity and to later runs.
+- Discovery (the `shelter.plugins` entry points) logs and skips a plugin that fails to
+  load, repeats an id or takes a hub namespace.
+
+**Assembly.** `shelter.assembly.assemble` builds the parts that run the connections and
+reach into them, and the `Hub` holds them: the `Supervisor`, the one `Operations`, the
+`Proxies` they share with every connection's hub door, the `Routes` and `Channels` that
+every connection's host adds to, and the plugins' UIs. Connections call operations and
+operations call connections, so neither is built from the other: the `Roster` holds the
+plugin of every connection the hub knows and the attempt of each one under supervision;
+the supervisor writes it, and operations and routes read it as their `Connections` (§5.3).
+The supervisor builds none of them. It reads the plugins' UIs when it starts, since a
+broken one is in health. Its `supervising()` block is the hub's running life for connections: it restores the last
 states, starts every enabled connection, stops the processes of connections that are gone
 or off, and flushes the states every 30 s; when the block exits it stops every connection
 (each `stop()` bounded to 10 s) and flushes once more. A connection's status changes once
-an attempt has stopped, so `error` and `stopped` find its entities offline. A connection id
-may not be a hub namespace (§5.3), since that is a hub operation's target.
+an attempt has stopped, so `error` and `stopped` find its entities offline.
+
+A stop, in order: the hub cancels the connection's jobs and loops; drops its watchers,
+channels and routes, so nothing new calls into it; ends the calls under way into it (§5.3);
+runs `stop()`; and leaves its entities offline.
 
 ### 5.2 Registry
 
 Entities by id and by type, with their state and status. It also holds the watchers: the
 functions that other parts registered to be called when a state changes, an event is
-emitted, or an entity comes or goes (v2's `on_change` listeners). The hub's Sessions
+emitted, or an entity comes or goes. The hub's Sessions
 watch to send changes to clients; plugins watch through `hub.watch` (§4.4). It encodes a state
 once per change, restores the last states on start with status `restored`, and flushes
 dirty ones every 30 s. It keeps each entity's name, type ids and guest default with its
@@ -509,8 +591,8 @@ attempt has stopped, also those it did not add, as after a start that failed. Wh
 starts again, an entity it adds starts from its last state; once the start is complete,
 the entities it did not add again leave (`EntityRemoved`), and so do their saved states.
 While the connection is disabled, its entities are not listed
-(`EntityRemoved`), but `state` still answers for them and their saved states are kept, as
-v2: `restored` for a connection disabled at hub start, `offline` once an attempt of it has
+(`EntityRemoved`), but `state` still answers for them and their saved states are kept:
+`restored` for a connection disabled at hub start, `offline` once an attempt of it has
 stopped (it was disabled while it ran or started). Enabling it brings them back as
 `restored`. Removing a connection removes all of its
 entities and their saved states. `EntityAdded` comes each time an entity is listed again:
@@ -535,9 +617,26 @@ another type or plugin is `InvalidArguments`; a known target whose connection is
 and no agent tools. Their target is their namespace (`call("pairing", "pairing.approve",
 …)`), and `hub.catalog` does not list them, so no plugin offers them as a tool or a step.
 
-The hub needs two things of the supervisor here (`Connections`): the plugin of every
-connection it knows, running or not, and the object of a running one. Entity objects come
-from the registry. A proxy class is built once per entity class: a subclass of it, after a
+Operations need three things of the connections (`Connections`, which the roster of §5.1
+is): the plugin of every connection the hub knows, running or not; those that run or are
+starting, in order (§4.4); and the object of a running one. Entity objects come from the
+registry.
+
+**A call ends with its connection.** An operation, a proxied method and a route's handler
+run in their caller's task: a client's socket, another connection, an HTTP request. A stop
+of the connection they run in does not end that task, so `InFlight` holds each such call in
+a task of its own, by connection, and the stop cancels them and waits for them (at most
+10 s) before `stop()` runs. Those tasks belong to a task group that lives while the
+supervisor runs; a call's error goes to its caller and does not end the group. A
+`save_settings` under way is such a task too, of the supervisor's group, so it outlives
+the attempt that began it. The caller gets `ConnectionUnavailable`; a caller that was
+itself cancelled stays cancelled. A call that arrives while the connection is stopped is
+refused the same way, until its next start. So nothing of a stopped attempt goes on
+running against its detached entities: an automation run by hand ends when its connection
+restarts, as a triggered run does. A hub operation (`connections.*`) is no call into a
+connection and is not held.
+
+A proxy class is built once per entity class: a subclass of it, after a
 base that stands in for `Entity`'s own members, with a forwarder for each of its public
 methods and properties, except the names that base has. A proxy refuses setting `state`,
 `update`, `offline`, `emit`, `attach` and `detach`, also when the entity class overrides
@@ -578,7 +677,32 @@ client → hub
   message replaces the unsent one of its key and goes last, so an event never comes before
   the slice that brings its entity. A client with 1000 results, events and channel messages
   without `latest` unsent is closed (1013) and syncs again.
-- The per-role view, the 30 s idle close, `ping` and the `pairing` channel are as v2.
+- Every message carries its `type`. `connection: null` means the connection is gone or
+  has left this client's view. A `result`'s `error` is `{code, message, issues}`; `issues`
+  are those of `InvalidArguments`, empty for every other error. `error_out` in
+  `shelter.wire` is the one map from the hierarchy.
+- A `connection` message follows each change of a connection's row, status, health or
+  guest overrides (§5.1), with the slice rebuilt for the client's role.
+- `locale` in `hello` is `[hub] locale`. The shell uses it unless the person chose a
+  language on the device.
+- A socket from another origin is closed with 4403, and one without a paired token with
+  4401; unpairing a client closes its sockets the same way. A client that takes no message
+  for 30 s is closed with 1013 and syncs again when it reconnects. So is one that sends
+  nothing for 90 s: a client pings (below) at least that often, and the shell and the TV
+  app do every 25 s, which leaves room for a hidden tab's slowed timers.
+- A socket runs at most 32 calls at once; one more gets a `failed` result at once. The hub
+  answers every call within its operation's `timeout` (§4.3), so a client needs no timer
+  of its own for a call: its pings tell it when the socket is dead, and it then fails the
+  calls it still waits for.
+- **The `ping` channel.** The hub answers every message on it with an empty one. A socket
+  can look open after a phone sleeps or changes network, and browsers cannot send ping
+  frames: a client that gets no answer in time drops the socket.
+- **The `pairing` channel.** An owner that opens it gets every pending request, `{pending:
+  [{code, name, created_at, expires_at}]}`, and again after each create, approve or deny.
+  Guests get nothing on it.
+- **Admin work is operations too.** Managing connections, clients and pairing approvals
+  are the hub's owner-only operations (§5.3); HTTP keeps only what is not JSON over a
+  socket.
 
 **HTTP**
 
@@ -590,34 +714,81 @@ client → hub
 
 ### 5.5 Auth, 5.6 Processes, 5.7 Storage
 
-Auth and processes are v2 §5.5 and §5.6, with one addition. `processes.directory` stays in
-the runtime directory, which a reboot empties: it holds files each start writes again.
-`processes.data_directory` is `processes/<connection>/` under the data directory: state a
-process must keep, such as a Zigbee network's keys. The plugin creates it. A stop, a restart
-and a disable keep it; removing the connection deletes it, as it deletes the store. A test
-hub has its own data directory, so it never touches the real one's.
+**Auth.** A new device shows a 6-digit code, good for 10 minutes, that an owner approves
+with a role, `owner` or `guest`: in the shell, or with `shelter clients approve` on the
+machine, which is how the first owner pairs. Tokens are long-lived and stored hashed. The
+CLI talks to the hub over the admin socket, a 0600 Unix socket; nothing is trusted because
+it comes from loopback. A browser's request and socket must come from the hub's own origin:
+the scheme and `Host` it was asked with, or `[hub] public_url`. Behind a reverse proxy the
+origin is what the proxy says it serves (`X-Forwarded-Proto`, `X-Forwarded-Host`), and the
+client's address is the one it forwards for (the last of `X-Forwarded-For`); the hub
+believes these headers only from a proxy on its own machine, and reads them itself, so the
+server does not rewrite the peer from them first (`server_config`). A proxy on another
+machine needs `public_url`. Pending pairings are announced to owners on the `pairing` channel
+(§5.4). One hub runs on a data directory and a runtime directory: it holds an exclusive
+lock on `hub.lock` in each for its whole life, taken before it opens the database. The
+admin socket is created while the runtime lock is held, so a socket file found then is a
+crashed hub's and is replaced.
+
+**Processes.** `self.processes.ensure(name, argv, env=, fatal_exit_codes=,
+restart_seconds=)` runs a transient systemd user unit,
+`shelter-<connection>-<name>.service`, that outlives the hub. There is no child-process
+runner.
+
+- The unit's description names the hub (a hash of its data directory) and the hash of the
+  spec. On the next `ensure`, an equal description adopts the unit, and another one of
+  this hub restarts it. A unit of that name that this hub did not start is refused, so a
+  test hub on the same machine never touches the real one's units.
+- `ensure` and `state` return a `ProcessState`: `running`, `restarting`, `failed` or
+  `stopped`, with the exit code and, when it is not running, why in plain words.
+- After a start, the connection's processes that it neither ensured nor `keep`-ed are
+  stopped. When the hub starts, units of connections that are gone or off are stopped;
+  disabling or removing a connection stops its units. A settings change keeps them: the
+  next start ensures the new spec.
+- A fatal exit (a code the plugin names) is not restarted, and health shows the plugin's
+  message as `error`. A unit that systemd restarts makes health `degraded` (§5.1).
+- Secrets reach the process by environment, passed by name to `systemd-run`, never in
+  argv.
+- `shelter serve` uses the user manager. `SHELTER_PROCESSES=off` runs none, and a
+  connection that needs one fails to start. Tests use a fake user manager at the command
+  seam (`systemctl` and `systemd-run`).
+- A command a plugin runs as a call (`pactl`, `bluetoothctl`), or reads while its
+  connection runs (`pactl subscribe`), is I/O, not a process: the plugin's own child
+  process, bounded by a timeout or by the connection's task.
+- `processes.directory` is `processes/<connection>/` in the runtime directory, which a
+  reboot empties: it holds files each start writes again (a config the process reads).
+  `processes.data_directory` is `processes/<connection>/` under the data directory: state
+  a process must keep, such as a Zigbee network's keys. The plugin creates either. A stop,
+  a restart and a disable keep the data; removing the connection deletes it, as it deletes
+  the store. A test hub has its own directories, so it never touches the real one's.
+
+**Storage.**
 
 | What | Where |
 |---|---|
 | Machine settings: host, port, public URL, locale, backup folder and count | `config.toml` |
 | Connections (settings, secrets, enabled, guest overrides), clients, last states, store keys, store records | `shelter.db` (SQLite, WAL) |
-| The admin socket, the hub locks | As v2 |
+| The admin socket (`admin.sock`, 0600) | The runtime directory: `$XDG_RUNTIME_DIR/shelter/`, else `run/` in the data directory; `SHELTER_RUNTIME_DIR` overrides |
+| The hub locks (`hub.lock`) | The data directory and the runtime directory |
 | Connections' process data | `processes/<connection>/` under the data directory |
 
-The `connections` and `clients` tables keep v2's shape (V18). Migration 0005 adds `records`
-and replaces `last_states.type` with `types`, the entity's type ids; it empties the last
-states (§10). The systemd service and `shelter service tailscale` are as v2. A backup
-archive holds `shelter.db` and `config.toml`, as in v2, and each connection's process data
-under `processes/<connection>/`; a restore extracts `processes/` into the data directory.
+The schema's migrations are Alembic's and run when the hub starts. No plugin has a table
+(V9): migration 0007 drops the plugin tables that hubs before the store had, and fails
+while one still holds a row, so the hub does not start on such a database.
 
-Migration 0006 adds the entity's `name` and `guests` (the plugin's default) to
-`last_states`, for the registry (§5.2). Migration 0007 drops v2's plugin tables, which
-`shelter import-v2` emptied into the store at the cutover (§10); while one still holds a row
-the migration fails, so the hub does not start on a v2 database that was not imported.
+The hub runs as the systemd user service `shelter.service` (`shelter service install`),
+with `Restart=on-failure`; when the hub fails after it started, `shelter serve` exits with
+code 1, so systemd restarts it. `shelter-backup.timer` runs a backup at 03:30. An archive
+(`shelter-YYYYmmdd-HHMMSS.tar.gz`) holds a consistent snapshot of `shelter.db`,
+`config.toml`, and each connection's process data under `processes/<connection>/`; only
+the newest `[backup] keep` stay, and a restore extracts `processes/` into the data
+directory. `shelter service tailscale` serves the hub on the tailnet's https URL and
+prints it; the person sets `[hub] public_url`. `shelter service uninstall` stops this
+hub's process units after the hub itself.
 
-`config.toml` holds no secret, so the hub reads it whatever its mode. A v2 section left in
-it (`[llm]`, `[agent]`, `[automation]`, `[streams]`, `[screen]`, `[notify]`) is refused by
-name, as any unknown section is.
+`config.toml` holds no secret, so the hub reads it whatever its mode. A section the hub
+does not know is refused by name; that includes `[llm]`, `[agent]`, `[automation]`,
+`[streams]`, `[screen]` and `[notify]`, which are connection settings now (V10).
 
 ## 6. The media interfaces (`shelter-media`)
 
@@ -629,7 +800,7 @@ class StreamSource(Entity[StreamSourceS]):         # media.stream_source
     async def relay(self, path, query, headers) -> Relayed: ...    # optional; refuses
     async def streaming(self, status: StreamStatus) -> None: ...   # optional; default: nothing
 
-class Library(StreamSource[LibraryS]):             # media.library (v2's media.Source)
+class Library(StreamSource[LibraryS]):             # media.library
     @query(...) async def browse(self, node=None, cursor=None, sort=None, ...) -> MediaPage
     @query(...) async def search(self, query, cursor=None, kinds=None) -> MediaPage
     @query(...) async def detail(self, item) -> MediaDetail        # optional
@@ -658,32 +829,30 @@ class Player(Entity[PlayerS]):                     # media.player
   `media.audio_output.set_output`.
 - **`Stream`** is a `UrlStream`, playable as it is (with tracks and subtitles), or a `Feed`,
   which needs encoding: `Feed.device(...)` (a USB camera) or `Feed.url(...)` (a network
-  camera's RTSP address), v2's `Source.device` and `Source.url`. `Feed.sound(...)` is a
+  camera's RTSP address). `Feed.sound(...)` is a
   PulseAudio source with no picture (a PipeWire sink's monitor). A `UrlStream`'s URLs are
   paths that its source's `relay` serves; the media plugin gives the player its own route
   for them. `StreamRequest.item` is `None` for the source's own stream (a camera's). A
-  source that cannot be watched now raises from `stream`, and the viewer gets its error
-  (v2's `Streams.report`).
+  source that cannot be watched now raises from `stream`, and the viewer gets its error.
 - A library that plays only on its own players (Spotify) refuses `stream`, and its
   `LibraryState.features.streams` is false.
-- **Device facts** (V5) replace v2's capabilities. Those that are state stay top-level:
+- **Device facts** (V5). Those that are state stay top-level:
   `volume` and `muted` are `None` on a player, a TV or an output without them. The others
   go in a nested `features` model (§4.2), out of the summary: `PlayerFeatures` (`seek`,
-  `skip` for next and previous, `stop`, `streams` for v2's `stream`: a screen, and
-  `spectrum`), `LibraryFeatures` (`streams`) and `AudioOutputFeatures` (`bluetooth`, v2's
-  `connect`). `AudioOutputState.connections` are the values `set_output` takes;
+  `skip` for next and previous, `stop`, `streams`: it plays a `Stream`, as a screen does,
+  and `spectrum`), `LibraryFeatures` (`streams`) and `AudioOutputFeatures` (`bluetooth`:
+  it takes `connect`). `AudioOutputState.connections` are the values `set_output` takes;
   `TvState.apps` and `inputs` those `open` takes. Play and pause are every player's.
-- `PlayerState.stream_source` names the source a player shows, as v2's `video` did; its
-  `title` is then the source's name.
+- `PlayerState.stream_source` names the source a player shows; its `title` is then the
+  source's name.
 - **`Playable`** is an item id (`<library>:<native id>`) or the id of a `StreamSource`
-  entity. So `play` shows a film or a webcam, and v2's `screen.watch` goes away. `play`
+  entity. So `play` shows a film or a webcam. `play`
   takes the `Caller` (§4.3): a player that shows another connection's source refuses a
   guest a source that guests do not see.
 - **`streaming(status)`** tells a source who is watching it (`streaming`, `viewers`, `size`,
   `codec`, `audio`, `error`). The webcam writes them into its own state; a library leaves it out.
 - `shelter_media.tv` has `Tv` (`power`, `open`, `remote`, `toast`) and
-  `shelter_media.audio` has `AudioOutput` (`set_output`, `set_volume`, `connect`), as v2's
-  contracts. They move to their own package when something outside media needs them.
+  `shelter_media.audio` has `AudioOutput` (`set_output`, `set_volume`, `connect`). They move to their own package when something outside media needs them.
 - **An output on a screen.** An output's connections are `wired`, `bluetooth` and `screen`.
   A PipeWire output with a `screen` (a player, such as `media.tv`) has a null sink of its
   own, `shelter_<id>`, and its entity is also a `StreamSource` whose feed is
@@ -696,8 +865,29 @@ class Player(Entity[PlayerS]):                     # media.player
   Its volume and mute are the screen's. The null sinks outlive the connection, so a hub restart
   leaves the sound where it is. `set_output`'s bound is 120 s, since the screen's `play` may
   take 90.
-- The values (`MediaItem`, `MediaPage`, `MediaDetail`, `MediaSection`, `PlayerState`, …)
-  and their rules are v2 §4.4.
+- **The values.** `detail` returns a `MediaDetail`: the `item`, its overview, year, genres,
+  rating (out of 10), age rating, `people` (`MediaPerson`: name, role, image), `sections`
+  and `parents`, the places above the item, outermost first (an episode's library, series
+  and season), so a page names the way to it and its Back has a parent after a reload.
+  `home` returns the home's shelves. A `MediaSection` is an `id` stable within the library,
+  a title, items and a `node` to browse for more; a detail's seasons, episodes and tracks
+  are sections too.
+- `browse` takes `sort` (`MediaSort`: `title` A to Z; `added`, `released`, `rating` newest
+  or highest first), `reverse` (that order the other way) and `unwatched` (only what was
+  not watched); `None` and `False` keep the library's own order. A library refuses any of
+  them with `invalid_arguments` where it cannot sort or filter. `search` takes `kinds`
+  (`SearchKinds`: up to 20 `MediaKind`s); `None` searches every kind the library has, and
+  a kind it never has gives no items and no error.
+- `MediaPage.total` is the number of items in the whole list, or `None` when the library
+  does not know. `MediaItem.backdrop` is wide artwork for the image route; `MediaItem.saved`
+  is whether the item is in the person's library (`None`: the library has none, or did not
+  look). `PlayerState.shuffle` and `repeat` (`Repeat`: `off`, `context`, `track`) are
+  `None` on a player without them; the optional `shuffle` and `repeat` operations refuse
+  there.
+- A player with `features.spectrum` shows its sound: its id is a topic on its connection's
+  `spectrum` channel (§4.5), whose frames are `{bands}`.
+- The screen calls `progress` on each position report from the player, and with `stopped`
+  when playback ends. The library decides how often to pass it on.
 
 ## 7. Core Plugins: Agent, Media, Automations, Notify
 
@@ -715,7 +905,9 @@ cancels and starts a new conversation on it, follows its run's events, and answe
 client may ask, and why not as `reason`, `{code, message}`. The history (runs,
 conversations, facts) is read and deleted with owner-only operations on its connection,
 which are no agent tools and no automation steps. Its settings (the endpoint, model, API key, limits) are its
-connection's (V10); v2's `[agent] enabled` is the connection's own enabled state (V14).
+connection's (V10), and it is on while its connection is enabled (V14). A tool takes what
+it acts on as `target`; the tools are those of the entities the asking client sees
+(`EntityInfo.visible_to`, §4.4).
 
 ### 7.2 Media
 
@@ -725,7 +917,7 @@ connection's (V10); v2's `[agent] enabled` is the connection's own enabled state
   screen (`media.screen`, `media.<local id>`) sets `features` `streams`, `seek` and `stop`,
   and the TV's `volume` and `muted`. A TV's screen is `media.<local id>` when the TV's
   connection id is its own plugin's, else `media.<connection>_<local id>`, also when that
-  id is another plugin's, as v2's. The plugin is the package of the TV's first type id: a
+  id is another plugin's. The plugin is the package of the TV's first type id: a
   shipped plugin's types are in its own package (§4.2). So the id does not depend on which
   plugins are installed, and it holds while the TV's connection is down. The play command
   carries a `FileStream` (a `UrlStream` whose paths are under the plugin's
@@ -739,7 +931,7 @@ connection's (V10); v2's `[agent] enabled` is the connection's own enabled state
 - **The engine.** A `Feed` goes through go2rtc (`self.processes`), and the player gets a
   live stream under the plugin's routes. The engine starts with the first feed. It calls
   `streaming(status)` on the source as viewers come and go, and when the media connection
-  stops (`streaming: false` with the error that live pictures are off). v2's `[streams]`
+  stops (`streaming: false` with the error that live pictures are off). The engine's
   settings (the program, the ports, WebRTC's interfaces and addresses, the encoder) are the
   media connection's. A second media connection would run a second go2rtc on the same
   ports, so it refuses to start while another runs or began to start before it (§5.1).
@@ -757,22 +949,28 @@ connection's (V10); v2's `[agent] enabled` is the connection's own enabled state
   then waits for that first sync. So after a hub restart go2rtc gets the whole list at
   once, and keeps running with its viewers when the list is the same.
 - **The byte proxy.** Routes `image/<library>/<ref>?w=<width>`, `stream/<source>/<path>`
-  and `live/…`, for guests too. A live picture keeps v2's three transports and their order
-  in the browser (WebRTC, then MSE, then MJPEG), and the snapshot; the TV app uses MSE.
+  and `live/…`, for guests too. A live picture has three transports, which the browser
+  tries in order (WebRTC, then MSE, then MJPEG), and a snapshot; the TV app uses MSE.
   Each route checks that the caller may see the source, then calls `image` or `relay` on
   it, or the engine. A source may have to start a transcode, so the plugin gives the whole
-  `stream` or `relay` call 30 s (v2's bound), through `hub.get(…, timeout=)`, however many
+  `stream` or `relay` call 30 s, through `hub.get(…, timeout=)`, however many
   requests the source makes; the route's own bound is a little longer, so the client hears
-  that the relay lapsed. `image` and `progress` keep the proxy's 10 s. The image cache and
-  the header and type filters are v2's. A guest sees a source that `hub.entities` lists for
-  guests, and gets `NotFound` for any other, also while its connection is down; this holds
-  for every route and for `media.webrtc`.
+  that the relay lapsed. `image` and `progress` keep the proxy's 10 s. Images are image
+  types only, at widths rounded up to a few sizes, in a 64 MB in-memory LRU. A relayed
+  stream passes `Range`, `If-Range` and `Accept` on, and gives back the source's status and
+  only its `Content-Type`, `-Length`, `-Range`, `Accept-Ranges` and `Cache-Control`; a type
+  that is not media, a playlist, WebVTT or plain bytes (a page, an SVG, a script) is
+  refused, since it would be served from the hub's origin; and the body gives up when the
+  source sends nothing for 30 s. A guest sees a source that the hub says guests see
+  (`hub.sees`, §4.4), and gets `NotFound` for any other, also while its connection is
+  down; this holds for every route and for `media.webrtc`. A viewer or a relay under way
+  ends with 503 when the media connection stops (§5.3).
 - **Live transports over GET** (§4.5). WebRTC's offer has a body, so it is the media
   connection's query `media.webrtc(source, offer)`, for guests, no agent tool and no step;
   it answers `{sdp}`. MSE is `live/<source>/mse?codecs=<the player's codecs>`: the route
   hands go2rtc the codecs, waits for its first message within the route's bound, and
   answers with the fragmented MP4 as the body, go2rtc's chosen MIME type as its
-  `content-type`. What this costs against v2's WebSocket: a body that breaks off mid-stream
+  `content-type`. What a GET costs: a body that breaks off mid-stream
   has no close reason, so the reason is the source's `error` (`streaming`), which the
   picture shows; and on a plain-http LAN (HTTP/1.1) each MSE or MJPEG body holds one of a
   browser's six connections per host while it is read, so a picture runs only while it is
@@ -803,17 +1001,27 @@ field matches). The location for sun times is its connection's setting.
   scenes, the entities they see), `enable`, `delete` (`confirm`), `runs` and
   `definition`. A step may run a scene; an automation that runs itself fails that step,
   since it is running.
+- A trigger that comes while its automation runs is skipped. Automations that trigger each
+  other in a loop are cut off: one fires at most 100 times in 10 s, far above what a
+  remote held down sends, and further triggers in that time are skipped and logged.
 
 ### 7.4 Notify
 
-`notify.push` as v2. Subscribe, unsubscribe, the public key and the test are operations on
-its connection, not HTTP routes. Subscriptions are a collection; revoked clients come from
-`hub.clients`.
+The connection is its own Web Push sender: a VAPID key generated once into its store,
+RFC 8291 encryption, and each send posted with a 15 s bound and a TTL of a day.
+`notify.push {message, title}` (an agent tool and an automation step) goes to every
+subscription; when none got it, it fails with the push service's reason, or `not_found`
+when there is no subscription. A subscription the push service no longer knows (404, 410)
+is forgotten. Subscribe, unsubscribe, the public key and the test are operations on the
+connection, not HTTP routes, and act on the calling client's own subscriptions.
+Subscriptions are a collection, each a client's: those of a client that is no longer
+paired (`hub.clients`) are forgotten when the connection starts and when the client is
+unpaired, so a revoked phone gets nothing. The setting `subject` is the VAPID contact.
 
 ## 8. UI
 
-`docs/ui.md` stays the contract for the look, the components and the shell. v3 changes
-these parts of it:
+`docs/ui.md` is the contract for the look, the components and the shell. The parts the hub
+and the SDK meet it in:
 
 ```tsx
 export default {
@@ -830,8 +1038,7 @@ export default {
 - **Pages.** The bundle's manifest lists each page's id, title, icon and `guests`; the hub
   passes it in `ui`. A page shows while a connection of its plugin runs and gets that
   connection. Operations check their own permissions; a page grants nothing. A page names
-  no entities, so home and the catalog offer every entity; v2's kept a page's entities off
-  home.
+  no entities, so home and the catalog offer every entity.
 - **Shared modules.** The shell serves `@shelter/sdk` and `@shelter/media`, the npm packages
   `packages/ui/` and `packages/media/ui/` (an interface package's UI is in its `ui/`,
   `packages/<i>/ui/`). The SDK holds the design system, the layout primitives, charts, forms
@@ -868,7 +1075,16 @@ export default {
 - **The shell** keeps the frame, navigation, the dashboard, settings, chat and the player.
   Settings draws every connection's form and setup actions the same way. Chat shows while
   an agent connection runs, the player while a media connection does.
-- The TV app is the client of the `media.screen` channel, as v2.
+- The TV app is the client of the `media.screen` channel.
+- **What a new plugin costs the shell** (V19). Nothing, when its UI is in `plugins/<p>/ui/`
+  and draws with the SDK and the interface UIs: the hub finds the bundle by that folder
+  (§4.8, never in site-packages), and the shell's sheet is built from every `plugins/*/ui/src`
+  and `packages/*/ui/src`, so the bundle carries no Tailwind of its own. A UI outside this
+  repository would load, but styled only by its own CSS files. Two additions are shell
+  changes, and `scripts/contracts.test.ts` fails until they are made: a page icon the shell
+  does not map (`PageIcon.tsx`), and an interface package's UI, which is a shared module
+  (`SHARED_MODULES`), is put on `window.__shelter` (`expose.ts`) and is an always-ready UI
+  of the loader (`INTERFACE_UIS`).
 
 ## 9. Testing
 

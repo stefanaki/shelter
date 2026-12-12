@@ -128,7 +128,7 @@ Shared components live in `@shelter/sdk`, under `packages/ui/src/components/`. `
 registry components as the shadcn CLI writes them (its `components.json` lives in
 `packages/ui/`); `shelter/` holds compositions of them. Plugins get them through the SDK, so
 there is one copy at runtime (the `/sdk/v3/` shims). The SDK's root module exports the
-components that the shell or a plugin UI uses (architecture §11); the shell imports any of
+components that the shell or a plugin UI uses (architecture §8); the shell imports any of
 them by path (`@shelter/sdk/ui/*`, `@shelter/sdk/shelter/*`). The media compositions in
 the table (`MediaToolbar`, `MediaSearch`, `SearchHit`, `MediaArt`, `MediaRow`, `MediaGrid`,
 `TrackList`, `MediaHero`, `NowPlaying`, `PlayerControls`, `SeekBar`, `VolumeControl`,
