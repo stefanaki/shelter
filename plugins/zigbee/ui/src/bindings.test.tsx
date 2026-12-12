@@ -159,7 +159,7 @@ describe("a device's bindings", () => {
     );
     expect(rowTexts("ep1 · endpoint 1")).toEqual([
       "On/OffLevel controltoCeilingEndpoint 11",
-      "On/OfftoDownstairsGroup · ID 1",
+      "On/OfftoDownstairsGroup",
       "ScenestoCoordinatorTakes its reports",
       `On/Offto${GONE_IEEE}No longer in the network`,
     ]);
@@ -344,7 +344,7 @@ describe("an unbind", () => {
     act(() => host.setValue(REMOTE_ID, remoteWith(BUTTONS.bindings.slice(2))));
 
     expect(rowTexts("ep1 · endpoint 1")).toEqual([
-      "On/OfftoDownstairsGroup · ID 1",
+      "On/OfftoDownstairsGroup",
       "ScenestoCoordinatorTakes its reports",
       `On/Offto${GONE_IEEE}No longer in the network`,
     ]);

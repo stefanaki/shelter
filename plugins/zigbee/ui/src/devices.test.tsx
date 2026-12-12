@@ -75,7 +75,7 @@ describe("the table", () => {
       "12%12%, low",
       "",
       "1 hour ago" + exactly(NOW_S - 3600),
-      "—Not reported", // up to date: no badge, and no build to show
+      "Image 3", // up to date: no badge; no build, so its OTA image, worded
 
       "Available",
     ]);

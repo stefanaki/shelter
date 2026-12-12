@@ -510,9 +510,9 @@ pairing page and adds or removes entities.
     the battery with the device card's glyph and the link as signal bars (its quality, "76
     of 255, fair", in their tooltip), a low battery and a weak link in the warning colour,
     its last seen (how long ago, and the moment on a second line while its row is hovered
-    or focused), its firmware (its build, and a badge only while an update is there to
-    have: available, scheduled, or its percent and time left) and its availability (a dot
-    and a word). Its header stays at
+    or focused), its firmware (its build, else its OTA image as a number, "Image 3", and a
+    badge only while an update is there to have: available, scheduled, or its percent and
+    time left) and its availability (a dot and a word). Its header stays at
     the top while the page scrolls; each column sorts from its header (ascending, then
     descending; `aria-sort` and a polite line say which), a device with no value for the
     column last either way, alike ones by name. Below it, a card for each device with the
@@ -531,14 +531,14 @@ pairing page and adds or removes entities.
   - **Groups**: the network's Zigbee groups by name, each a card: its glyph in the
     `on` colour while the group is on, its name (renamed in place), its live state in the
     group card's words ("On · 71% · 2700 K", Off, or no members yet) with its switch, and its
-    member count and kind (lights or switches); its ID shows only where it is asked for or
-    freed (New group, Delete). The cards sit in a grid: two from `md`, three from `2xl`. Under it the members, each by its
+    member count and kind (lights or switches); its ID shows nowhere but New group's field,
+    where it is asked for. The cards sit in a grid: two from `md`, three from `2xl`. Under it the members, each by its
     device's glyph and name and the endpoint's name and number where Z2M names one ("left ·
     endpoint 1"), else the device's model and maker, with whether it is on or unavailable,
     and a button that removes it. At the card's foot: Add lights or switches, a button that
     opens the group's detail, and Delete, which a `ConfirmDialog` confirms after saying what
-    goes (the group, its members' membership, its ID; its lights and switches stay; what uses
-    the group stops working). New group asks for a name and, optionally, a group ID, with
+    goes (the group, its members' membership; its lights and switches stay; what uses the
+    group stops working). New group asks for a name and, optionally, a group ID, with
     the next free one as the field's placeholder; each is checked as `create_group` checks
     it, once the person leaves the field and then as they type. A refusal keeps the dialog
     open with the hub's reason (the call is `quiet`); a created group takes the focus once
@@ -566,7 +566,7 @@ pairing page and adds or removes entities.
     or is unavailable (an unbind waits), and each endpoint that binds: its name and number,
     what it sends, and a row for each target, the clusters by name ("On/Off", "Level
     control") and then the target: a device's endpoint (the device's glyph, name and the
-    endpoint), a group (by name and ID) or the coordinator, which takes the device's reports
+    endpoint), a group (by name, as a group) or the coordinator, which takes the device's reports
     and is not unbound here. A target the network no longer lists shows by its address or
     ID, and unbinds by them. Unbind asks in a
     `ConfirmDialog` what stops (the clusters, the target, that it then goes through the hub,
@@ -586,7 +586,8 @@ pairing page and adds or removes entities.
     endpoints that share a cluster with it, but its own device, searched by every word typed
     in a device's name, model, maker, address or endpoint's name, or a group's name or ID;
     each row has its glyph, name, model and maker (or that it is unavailable, which a target
-    may be: the binding is the source's) or a group's ID and member count, a device of several
+    may be: the binding is the source's) or that a group is one, with its member count (never
+    its ID, U24), a device of several
     endpoints a row for each, what the two share, and what of that the source binds to it
     already ("Bound already: On/Off", or that everything it shares is). Two share a cluster as
     Z2M binds it: one serves it and the other sends it; a group shares every cluster the

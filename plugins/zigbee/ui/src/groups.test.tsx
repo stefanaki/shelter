@@ -289,7 +289,7 @@ describe("a removal", () => {
     );
     const dialog = screen.getByRole("alertdialog", { name: "Delete Landing?" });
     expect(dialog.textContent).toContain(
-      "The group leaves Zigbee2MQTT and the network, and its ID 2 is free again. Its 1 member no longer answers to it. Its lights and switches stay",
+      "The group leaves Zigbee2MQTT and the network. Its 1 member no longer answers to it. Its lights and switches stay",
     );
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Delete group" }),

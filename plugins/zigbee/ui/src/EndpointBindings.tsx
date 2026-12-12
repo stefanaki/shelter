@@ -334,7 +334,7 @@ function targetLine(target: Target, t: Translate): string {
     case "device":
       return endpointName(target.endpoint?.name ?? null, target.number, t);
     case "group":
-      return t("bindings.groupLine", { id: target.id });
+      return t("bindings.groupLine");
   }
 }
 

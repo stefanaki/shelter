@@ -15,6 +15,7 @@ import {
   targetWords,
 } from "./bindTargets";
 import { KindTile } from "./DeviceIdentity";
+import { groupLine } from "./BindPicker";
 import { DeviceGlyph } from "./PickerParts";
 import { endpointName, modelLine } from "./groups";
 import { type Translate, useT } from "./i18n";
@@ -251,7 +252,7 @@ function ChoiceEnd({ choice, t }: { choice: BindChoice; t: Translate }) {
         glyph={<KindTile icon={KIND_ICON["zigbee.group"]} size="sm" />}
         label={t("bind.to")}
         name={choice.group.name}
-        line={t("bindings.groupLine", { id: choice.groupId })}
+        line={groupLine(choice.group, t)}
       />
     );
   return (

@@ -90,7 +90,7 @@ describe("the bind form's target", () => {
     ]);
     // Zigbee2MQTT binds a group through any cluster the source has.
     expect(target("Downstairs").textContent).toBe(
-      "DownstairsGroup · ID 1 · 1 memberShares On/Off · Level control · ScenesBound already: On/Off",
+      "DownstairsGroup · 1 memberShares On/Off · Level control · ScenesBound already: On/Off",
     );
     expect(target("Landing").textContent).toContain(
       "Shares On/Off · Level control · Scenes",
@@ -526,9 +526,7 @@ describe("a bind", () => {
     const row = screen
       .getByRole("list", { name: "Bindings of ep1 · endpoint 1", hidden: true })
       .querySelectorAll(":scope > li")[1]!;
-    expect(rowTexts()[1]).toBe(
-      "On/OffLevel control Binding…toDownstairsGroup · ID 1",
-    );
+    expect(rowTexts()[1]).toBe("On/OffLevel control Binding…toDownstairsGroup");
     expect(row.className).not.toContain("opacity-60");
     const chips = within(row as HTMLElement).getAllByRole("listitem", {
       hidden: true,

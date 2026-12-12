@@ -109,7 +109,7 @@ const messages = {
     "bindings.gone": "This device is not in the network",
     "bindings.goneHint":
       "Zigbee2MQTT does not list it: it may have left the network. Choose another device.",
-    "bindings.groupLine": "Group · ID {id}",
+    "bindings.groupLine": "Group",
     "bindings.groupNumber": "Group {id}",
     "bindings.loading": "Loading the bindings",
     "bindings.noBindings": "No bindings on this endpoint",
@@ -493,8 +493,7 @@ const messages = {
       "Its lights and switches stay, with their settings. Automations, scenes and cards that use the group, and bindings to it, stop working.",
     "groups.deleteConfirm": "Delete group",
     "groups.deleteEmpty": "It has no members.",
-    "groups.deleteId":
-      "The group leaves Zigbee2MQTT and the network, and its ID {id} is free again.",
+    "groups.deleteLeaves": "The group leaves Zigbee2MQTT and the network.",
     "groups.deleteMembers": "Its {count} members no longer answer to it.",
     "groups.deleteMembersOne": "Its 1 member no longer answers to it.",
     "groups.deleteTitle": "Delete {name}?",
@@ -1069,7 +1068,7 @@ const messages = {
     "bindings.gone": "Αυτή η συσκευή δεν είναι στο δίκτυο",
     "bindings.goneHint":
       "Το Zigbee2MQTT δεν τη γνωρίζει: ίσως αποχώρησε από το δίκτυο. Επιλέξτε άλλη συσκευή.",
-    "bindings.groupLine": "Ομάδα · ID {id}",
+    "bindings.groupLine": "Ομάδα",
     "bindings.groupNumber": "Ομάδα {id}",
     "bindings.loading": "Φόρτωση των δεσμεύσεων",
     "bindings.noBindings": "Χωρίς δεσμεύσεις σε αυτό το άκρο",
@@ -1453,8 +1452,7 @@ const messages = {
       "Τα φώτα και οι διακόπτες της μένουν, με τις ρυθμίσεις τους. Αυτοματισμοί, σκηνές και κάρτες που τη χρησιμοποιούν, και συνδέσεις προς αυτήν, παύουν να λειτουργούν.",
     "groups.deleteConfirm": "Διαγραφή ομάδας",
     "groups.deleteEmpty": "Δεν έχει μέλη.",
-    "groups.deleteId":
-      "Η ομάδα φεύγει από το Zigbee2MQTT και το δίκτυο, και το αναγνωριστικό {id} ελευθερώνεται.",
+    "groups.deleteLeaves": "Η ομάδα φεύγει από το Zigbee2MQTT και το δίκτυο.",
     "groups.deleteMembers": "Τα {count} μέλη της δεν της απαντούν πια.",
     "groups.deleteMembersOne": "Το 1 μέλος της δεν της απαντά πια.",
     "groups.deleteTitle": "Διαγραφή: {name};",

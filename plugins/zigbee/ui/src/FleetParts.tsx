@@ -190,11 +190,18 @@ export function FirmwareValue({ device }: { device: FleetDevice }) {
   const { firmware, state } = device;
   if (!firmware || !state) return <Missing label={t("state.unknown")} />;
   const update = updateOf(firmware, t);
-  const build = state.info.firmware;
+  // A device that reports no build may still name the OTA image it runs: worded, as a
+  // number, since its hex reads as an identifier (U24).
+  const image = state.info.update?.installed_version;
+  const version =
+    state.info.firmware ??
+    (image != null
+      ? t("firmware.installed", { version: String(image) })
+      : null);
   return (
     <span className="flex flex-col items-start gap-1">
-      {build != null && <span className="tabular-nums">{build}</span>}
-      {build == null && !update && (
+      {version !== null && <span className="tabular-nums">{version}</span>}
+      {version === null && !update && (
         <Missing label={t("firmware.buildUnknown")} />
       )}
       {update && (

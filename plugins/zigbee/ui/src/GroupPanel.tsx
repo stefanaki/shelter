@@ -192,7 +192,7 @@ export function GroupPanel({
           open={deleting}
           onOpenChange={setDeleting}
           title={t("groups.deleteTitle", { name: group.name })}
-          description={deleteWords(state, count, t)}
+          description={deleteWords(count, t)}
           operations={zigbee}
           target={connection}
           op="zigbee.delete_group"
@@ -208,24 +208,14 @@ export function GroupPanel({
 
 const GroupGlyph = KIND_ICON["zigbee.group"];
 
-function deleteWords(
-  state: GroupState | null,
-  count: number,
-  t: Translate,
-): string {
+function deleteWords(count: number, t: Translate): string {
   const lost =
     count === 0
       ? t("groups.deleteEmpty")
       : t(count === 1 ? "groups.deleteMembersOne" : "groups.deleteMembers", {
           count,
         });
-  return [
-    state ? t("groups.deleteId", { id: state.group_id }) : null,
-    lost,
-    t("groups.deleteAfter"),
-  ]
-    .filter((line) => line !== null)
-    .join(" ");
+  return [t("groups.deleteLeaves"), lost, t("groups.deleteAfter")].join(" ");
 }
 
 function GroupLine({

@@ -263,7 +263,7 @@ function ChoiceButton({
           }
           line={
             choice.kind === "group"
-              ? groupLine(choice, t)
+              ? groupLine(choice.group, t)
               : modelLine(choice.device, t)
           }
           warning={
@@ -285,13 +285,11 @@ function ChoiceButton({
   );
 }
 
-function groupLine(
-  choice: Extract<BindChoice, { kind: "group" }>,
-  t: Translate,
-): string {
-  const count = stateOf<GroupState>(choice.group)?.members.length ?? 0;
+/** A group by what it is and how many it holds, never its Zigbee ID (U24). */
+export function groupLine(group: Entity, t: Translate): string {
+  const count = stateOf<GroupState>(group)?.members.length ?? 0;
   return [
-    t("bindings.groupLine", { id: choice.groupId }),
+    t("bindings.groupLine"),
     count === 0
       ? t("groups.empty")
       : t(count === 1 ? "groups.membersOne" : "groups.members", { count }),
