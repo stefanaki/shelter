@@ -5,7 +5,7 @@ import type {
   SavedAutomation,
   Slot,
   StepOperation,
-} from "../src/core/automation.gen";
+} from "../../../plugins/automation/ui/src/types.gen";
 import { NOW } from "./admin";
 import { fixture, type Fixture } from "./fixture";
 

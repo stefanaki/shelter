@@ -1,10 +1,4 @@
-import {
-  IconButton,
-  operations,
-  ScrollRegion,
-  stateOf,
-  type Entity,
-} from "@shelter/sdk";
+import { IconButton, ScrollRegion, type Entity } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
 import {
   Command,
@@ -21,17 +15,9 @@ import {
   DialogTitle,
 } from "@shelter/sdk/ui/dialog";
 import { Kbd } from "@shelter/sdk/ui/kbd";
-import {
-  ChatCircleIcon,
-  MagnifyingGlassIcon,
-  PlayIcon,
-} from "@phosphor-icons/react";
+import { ChatCircleIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
-import type {
-  AutomationOperations,
-  AutomationState,
-} from "../core/automation.gen";
 import { useAgent, useHub } from "../core/hub";
 import { useDetail } from "../host/Detail";
 import {
@@ -46,17 +32,6 @@ import type { Nav } from "./nav";
 interface PaletteState {
   open: boolean;
   setOpen(open: boolean): void;
-}
-
-const automation = operations<AutomationOperations>();
-
-function isScene(e: Entity): boolean {
-  const value = stateOf<AutomationState>(e);
-  return (
-    e.types.includes("automation.automation") &&
-    value !== null &&
-    (value.triggers ?? 0) === 0
-  );
 }
 
 export const usePalette = create<PaletteState>()((set) => ({
@@ -94,7 +69,6 @@ export function PaletteButton() {
 
 export function CommandPalette({ nav }: { nav: Nav }) {
   const t = useHub((s) => s.t);
-  const notify = useHub((s) => s.notify);
   const order = useHub((s) => s.order);
   const openDetail = useDetail((s) => s.open);
   const modules = usePluginUis();
@@ -112,15 +86,10 @@ export function CommandPalette({ nav }: { nav: Nav }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // Rebuilt when the entities change or the palette opens, not on each state: a scene is told
-  // apart by its state.
-  const { devices, scenes } = useMemo(() => {
-    const all = order.flatMap((id) => useHub.getState().entities[id] ?? []);
-    return {
-      devices: all.filter((e) => !isScene(e)),
-      scenes: all.filter(isScene),
-    };
-  }, [order, open]);
+  const devices = useMemo(
+    () => order.flatMap((id) => useHub.getState().entities[id] ?? []),
+    [order, open],
+  );
 
   const done = (then: () => void) => {
     setOpen(false);
@@ -135,12 +104,6 @@ export function CommandPalette({ nav }: { nav: Nav }) {
   ];
   const chat = nav.main.find((n) => n.id === "chat");
   const question = query.trim();
-  // The store already says why a call failed.
-  const runScene = (scene: Entity) =>
-    void automation.call(scene.id, "automation.automation.run", {}).then(
-      () => notify(t("palette.ran", { name: scene.name })),
-      () => undefined,
-    );
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -193,20 +156,6 @@ export function CommandPalette({ nav }: { nav: Nav }) {
                       onSelect={() => done(() => openDetail(e.id))}
                     >
                       <EntityIcon entity={e} modules={modules} />
-                      {e.name}
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              )}
-              {scenes.length > 0 && (
-                <CommandGroup heading={t("palette.scenes")}>
-                  {scenes.map((e) => (
-                    <CommandItem
-                      key={e.id}
-                      value={`scene ${e.name}`}
-                      onSelect={() => done(() => runScene(e))}
-                    >
-                      <PlayIcon aria-hidden />
                       {e.name}
                     </CommandItem>
                   ))}

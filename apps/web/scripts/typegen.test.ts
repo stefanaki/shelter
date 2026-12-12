@@ -94,7 +94,7 @@ describe("typegen of the plugins the shell calls", () => {
     expect(shellFiles({ bell, tapes: {} }, ["bell"])).toEqual({
       "apps/web/src/core/bell.gen.ts": bell,
     });
-    expect(SHELL_PLUGINS).toEqual(["notify", "agent", "automation"]);
+    expect(SHELL_PLUGINS).toEqual(["notify", "agent"]);
   });
 
   it("fails for a plugin that is not installed", () => {

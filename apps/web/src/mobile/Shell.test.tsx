@@ -12,14 +12,7 @@ import {
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { useAgent, useConnectionForTests, useHub } from "../core/hub";
 import { parseRoute } from "../core/router";
-import {
-  bundle,
-  connection,
-  state,
-  synced,
-  thing,
-  type Thing,
-} from "../core/testing";
+import { bundle, connection, synced, thing, type Thing } from "../core/testing";
 import { resetDashboard } from "../dashboard/store";
 import { shownDetail, useDetail } from "../host/Detail";
 import { setLocalUis } from "../host/loader";
@@ -35,11 +28,6 @@ const MOVIE = thing(
   "automation.movie_night",
   { triggers: 0, steps: 2 },
   { name: "Movie night", types: ["automation.automation"], guests: true },
-);
-const MORNING = thing(
-  "automation.morning",
-  { triggers: 2, steps: 1 },
-  { name: "Morning", types: ["automation.automation"] },
 );
 const CLUSTER = connection("k8s", {
   ui: {
@@ -232,7 +220,7 @@ describe("the command palette", () => {
   const options = () =>
     screen.queryAllByRole("option").map((o) => o.textContent);
 
-  test("finds a page, an entity, whose detail it opens, and a scene", () => {
+  test("finds a page and any entity, opening its detail", () => {
     hub("owner");
     render(<Shell route={parseRoute("#/settings")} />);
     openPalette();
@@ -245,52 +233,8 @@ describe("the command palette", () => {
     openPalette();
     search("movie");
     expect(options()).toContain("Movie night");
-  });
-
-  test("tells a scene apart by its state, which arrives after the entities", () => {
-    hub("owner", [DESK]);
-    render(<Shell route={parseRoute("#/")} />);
-    const [sync] = synced(
-      [DESK, MOVIE, MORNING],
-      [connection("tapo"), connection("automation"), CLUSTER],
-    );
-    act(() => useHub.getState().handle(sync!));
-    act(() => useHub.getState().handle(state(MOVIE.entity.id, MOVIE.value)));
-    act(() =>
-      useHub.getState().handle(state(MORNING.entity.id, MORNING.value)),
-    );
-    openPalette();
-    const group = (name: string) =>
-      within(screen.getByRole("group", { name }))
-        .queryAllByRole("option")
-        .map((o) => o.textContent);
-    expect(group("Scenes")).toEqual(["Movie night"]);
-    expect(group("Devices")).toEqual(["Desk lamp", "Morning"]);
-  });
-
-  test("runs a scene and says so", async () => {
-    const calls: unknown[] = [];
-    useConnectionForTests({
-      send: () => true,
-      call: (target, op, args) =>
-        Promise.resolve(calls.push({ target, op, args }) && null),
-    });
-    hub("guest");
-    render(<Shell route={parseRoute("#/")} />);
-    openPalette();
     fireEvent.click(screen.getByRole("option", { name: "Movie night" }));
-    expect(calls).toEqual([
-      {
-        target: "automation.movie_night",
-        op: "automation.automation.run",
-        args: {},
-      },
-    ]);
-    await waitFor(() =>
-      expect(useHub.getState().notices.map((n) => n.text)).toContain(
-        "Ran Movie night",
-      ),
-    );
+    expect(shownDetail(useDetail.getState())).toBe("automation.movie_night");
   });
 
   test("hides owner-only entries from a guest", () => {
