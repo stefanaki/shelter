@@ -57,7 +57,7 @@ export function MediaRowSkeleton({
   return (
     <Loading className="flex min-w-0 flex-col gap-2 overflow-hidden">
       <Skeleton className="h-5 w-40" />
-      <div className="flex gap-3 p-1 pb-4">
+      <div className="flex gap-3 p-1">
         {Array.from({ length: tiles }, (_, i) => (
           <TileSkeleton key={i} shape={shape} size={size} />
         ))}

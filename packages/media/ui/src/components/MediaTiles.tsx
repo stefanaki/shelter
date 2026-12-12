@@ -160,7 +160,7 @@ export function MediaShelf({
     });
   };
   return (
-    <section className="flex min-w-0 flex-col gap-2" data-media-row>
+    <section className="flex min-w-0 flex-col gap-2">
       {title || onMore || scrolls ? (
         <div className="flex min-w-0 items-center justify-between gap-2">
           {title ? (
@@ -211,6 +211,8 @@ export function MediaShelf({
           // Inset: the shelf's fading ends mask anything drawn outside it.
           "rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
           "flex min-w-0 gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain p-1 scrollbar-none",
+          // Mirrors `Page`'s padding (`p-4 md:p-6`): out to the column's edges, the first
+          // tile still lined up with the page's text.
           bleed && "-mx-4 scroll-px-4 px-4 md:-mx-6 md:scroll-px-6 md:px-6",
           !ends.start && "mask-l-from-95%",
           !ends.end && "mask-r-from-95%",

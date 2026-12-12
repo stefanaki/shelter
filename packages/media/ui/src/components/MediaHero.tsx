@@ -65,6 +65,8 @@ export function MediaBackdrop({
   if (!src)
     return <div className="flex min-w-0 flex-col gap-6">{children}</div>;
   return (
+    // `-mx-4 md:-mx-6` mirrors `Page`'s padding (`p-4 md:p-6`), so the art reaches the
+    // column's edges while the head inside keeps the page's inset.
     <div
       data-media-backdrop
       className="relative isolate -mx-4 flex min-w-0 flex-col justify-end gap-6 px-4 pt-16 md:-mx-6 md:min-h-96 md:px-6 md:pt-8"

@@ -10,7 +10,7 @@ async function sidewaysOverflow(page: Page): Promise<string[]> {
     const cards =
       "[data-card] [data-radix-scroll-area-viewport], [data-entity]";
     for (const el of document.querySelectorAll<HTMLElement>(cards)) {
-      if (el.closest("[data-media-row]")) continue; // a shelf scrolls sideways on purpose
+      if (el.closest("[data-media-shelf]")) continue; // a shelf scrolls sideways on purpose
       const name =
         el.closest<HTMLElement>("[data-card]")?.dataset.card ??
         el.dataset.entity;
