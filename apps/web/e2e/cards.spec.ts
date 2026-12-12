@@ -52,6 +52,31 @@ test("each card at its least, default and largest size", async ({ page }) => {
   }
 });
 
+const LIGHTS = ["tapo.strip", "zigbee.0x0017880108a1b2c3-light"];
+
+for (const light of LIGHTS)
+  test(`a light's card at each size: ${light}`, async ({ page }) => {
+    await openCards(page);
+    for (const size of ["min", "default", "max"] as const) {
+      const card = page.locator(`[data-card="${light}_${size}"]`);
+      await card.scrollIntoViewIfNeeded();
+      await expect(card.getByRole("switch", { name: "Power" })).toBeVisible();
+      await expect(
+        card.getByRole("slider", { name: "Brightness" }),
+      ).toBeVisible();
+      const whole = size === "max";
+      await expect(card.getByRole("slider", { name: "White" })).toHaveCount(
+        whole ? 1 : 0,
+      );
+      // The SDK's named colours and a custom one, not a hex read out (D5).
+      await expect(card.getByRole("radio", { name: "Blue" })).toHaveCount(
+        whole ? 1 : 0,
+      );
+      await expect(card.getByLabel("Custom colour")).toHaveCount(whole ? 1 : 0);
+      await expect(card).toHaveScreenshot(`light-${light}-${size}.png`);
+    }
+  });
+
 for (const { name, screen } of [
   { name: "Desk lamp (min)", screen: "detail-lamp" },
   { name: "Strip (min)", screen: "detail-strip" },
