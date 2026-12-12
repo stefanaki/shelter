@@ -170,6 +170,7 @@ export function createHubStore(connection: () => HubSocket | null) {
 
     return {
       status: "connecting",
+      online: false,
       everOnline: false,
       synced: false,
       client: null,
@@ -223,7 +224,13 @@ export function createHubStore(connection: () => HubSocket | null) {
             set({ entities: redrawn([message.id]) });
             break;
           case "event":
-            for (const listener of eventListeners) listener(message);
+            for (const listener of eventListeners) {
+              try {
+                listener(message);
+              } catch (err) {
+                console.error("event listener failed", err);
+              }
+            }
             break;
           case "channel":
             if (
@@ -242,7 +249,8 @@ export function createHubStore(connection: () => HubSocket | null) {
       },
 
       setStatus(status) {
-        set(status === "online" ? { status, everOnline: true } : { status });
+        const online = status === "online";
+        set(online ? { status, online, everOnline: true } : { status, online });
       },
 
       async call(target, op, args, options = {}) {

@@ -25,6 +25,8 @@ const WAKE_PONG_TIMEOUT_MS = 4_000;
 const CONNECT_TIMEOUTS_MS = [3_000, 6_000, 10_000];
 const MAX_BACKOFF_MS = 15_000;
 
+// No timer of its own: the hub answers every call within its operation's bound, which may
+// be an hour (a scene with waits), and a socket that stops answering pings rejects them all.
 type Pending = { resolve(v: unknown): void; reject(e: Error): void };
 
 export class Connection {
@@ -47,6 +49,8 @@ export class Connection {
 
   start(): void {
     this.stopped = false;
+    clearTimeout(this.retryTimer);
+    if (this.ws) this.discard(this.ws);
     this.attempt = 0;
     this.open();
   }
@@ -193,7 +197,12 @@ export class Connection {
     const ws = this.ws;
     if (ws?.readyState !== WebSocket.OPEN) return;
     const ping: ChannelMessage = { type: "channel", channel: PING_CHANNEL };
-    ws.send(JSON.stringify(ping));
+    try {
+      ws.send(JSON.stringify(ping));
+    } catch {
+      this.abandon(ws);
+      return;
+    }
     clearTimeout(this.pongTimer);
     // A socket can stay "open" through sleep or a network change without working.
     this.pongTimer = setTimeout(() => this.abandon(ws), timeoutMs);

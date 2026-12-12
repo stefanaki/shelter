@@ -38,8 +38,13 @@ export class TopicWatches {
     const topic = msg.topic;
     if (typeof topic !== "string") return;
     for (const { listener } of this.watches.get(keyOf(msg.channel, topic))
-      ?.listeners ?? [])
-      listener(msg);
+      ?.listeners ?? []) {
+      try {
+        listener(msg);
+      } catch (err) {
+        console.error("topic listener failed", err);
+      }
+    }
   }
 
   connected(): void {

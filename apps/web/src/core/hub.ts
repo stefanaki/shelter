@@ -29,8 +29,9 @@ export const screenClient = new ScreenClient(
   (message) => void (fakeSocket ?? connection)?.send(message),
 );
 
-useHub.subscribe((state) => {
+useHub.subscribe((state, prev) => {
   if (!state.synced) return;
+  if (prev.synced && state.connections === prev.connections) return;
   useAgent.getState().setConnections(state.connections);
   screenClient.setConnection(mediaConnection(state.connections));
 });

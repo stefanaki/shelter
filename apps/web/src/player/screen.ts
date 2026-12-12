@@ -78,6 +78,21 @@ export class ScreenClient {
       this.forget();
       this.hello();
     } else if (
+      message.type === "connection" &&
+      this.connection !== null &&
+      message.id === this.connection &&
+      message.connection?.status === "running"
+    ) {
+      // Coalesced restart: our web player vanished from the running media connection.
+      const player = this.state.getState().player;
+      if (player !== null && !message.entities.some((e) => e.id === player)) {
+        this.forget();
+        clearTimeout(this.playTimer);
+        this.video?.pause();
+        this.state.setState({ playing: null });
+        this.hello();
+      }
+    } else if (
       message.type === "channel" &&
       this.connection !== null &&
       message.channel === screenChannel(this.connection)
