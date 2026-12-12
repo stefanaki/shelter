@@ -95,7 +95,7 @@ def _named(dto: Item) -> _Named:
     """The item's title and year. Jellyfin names a film it could not identify after its
     file ("hp7"); the folder that holds it names it as the library does, "Title (Year)"."""
     named = _Named(dto.name or "?", dto.production_year)
-    if dto.type not in PLAYABLE or not dto.path or not dto.name:
+    if dto.type != "Movie" or not dto.path or not dto.name:
         return named
     *folders, file = re.split(r"[\\/]", dto.path)
     if not folders or file.rsplit(".", 1)[0].casefold() != dto.name.casefold():
@@ -158,13 +158,16 @@ def _subtitle(dto: Item, year: int | None) -> str | None:
 
 def _work(dto: Item) -> str:
     """What makes two items one: two files of a film are two items to Jellyfin, with the same
-    provider id or, unidentified, the same title and year."""
+    provider id or, unidentified, the same title and year. Without a year a title alone is
+    too weak to merge two films on."""
     if dto.type != "Movie":
         return dto.id
     for provider in _WORK_IDS:
         if found := dto.provider_ids.get(provider):
             return f"{provider}:{found}"
     named = _named(dto)
+    if named.year is None:
+        return dto.id
     return f"{named.title.casefold()} ({named.year})"
 
 

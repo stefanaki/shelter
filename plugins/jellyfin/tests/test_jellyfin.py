@@ -717,6 +717,9 @@ class TestHome:
             # The same title in another year is another film.
             nile | {"Id": "d3" * 16, "ProductionYear": 1978},
             nile | {"Id": "d4" * 16, "ProductionYear": 1978},
+            # With no id and no year, nothing says two films of one title are one.
+            {"Id": "d5" * 16, "Name": "Home", "Type": "Movie"},
+            {"Id": "d6" * 16, "Name": "Home", "Type": "Movie"},
         ]
         latest = (await home(running))[-1]
 
@@ -725,6 +728,8 @@ class TestHome:
             ("Film 2", "1959"),
             ("Death on the Nile", "2022"),
             ("Death on the Nile", "1978"),
+            ("Home", None),
+            ("Home", None),
         ]
 
     async def test_a_film_jellyfin_named_after_its_file_takes_its_folder_s_title(
@@ -741,6 +746,13 @@ class TestHome:
                 "Path": "/media/Movies/Ran (1985)/ran-1080p.mkv",
             },
             {"Id": "e3" * 16, "Name": "home", "Type": "Movie", "Path": "/media/Movies/home.mkv"},
+            # Only a film is named after its folder: a home video keeps its own name.
+            {
+                "Id": "e4" * 16,
+                "Name": "IMG_1234",
+                "Type": "Video",
+                "Path": "/media/Videos/Greece (2019)/IMG_1234.mp4",
+            },
         ]
         latest = (await home(running))[-1]
 
@@ -748,6 +760,7 @@ class TestHome:
             ("Harry Potter and the Deathly Hallows Part 1", "2010"),
             ("Ran", None),
             ("home", None),
+            ("IMG_1234", None),
         ]
 
     async def test_a_shelf_with_nothing_on_it_is_left_out(
