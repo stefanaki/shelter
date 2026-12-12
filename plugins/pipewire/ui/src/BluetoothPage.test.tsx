@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { entity, fakeHost } from "@shelter/sdk/testing";
 import { expect, test } from "vitest";
 import PipewireUi from "./index";
@@ -20,17 +20,40 @@ const BUDS = {
 
 const Page = PipewireUi.pages.find((p) => p.id === "bluetooth")!.view;
 
-const show = (value: BluetoothState) => {
+const HEADSET = "pipewire.headset";
+const EDIFIER = {
+  address: "00:00:00:00:00:02",
+  name: "EDIFIER WH700NB Pro",
+  output: HEADSET,
+};
+const headset = (connected: boolean) =>
+  entity(
+    HEADSET,
+    "pipewire.output",
+    {
+      active: false,
+      connected,
+      connection: "bluetooth",
+      connections: ["bluetooth"],
+      features: { bluetooth: true },
+      players: [],
+    },
+    { name: "EDIFIER WH700NB Pro" },
+  );
+
+const show = (value: BluetoothState, connected = false) => {
   const host = fakeHost([
     entity(BT, "pipewire.bluetooth", { ...value }, { name: "Bluetooth" }),
+    headset(connected),
   ]);
   render(<Page connection="pipewire" />);
   return host;
 };
 
 test("before a scan the page says how to start, and Scan asks the hub to look", () => {
-  const host = show({ scanning: false, devices: [] });
-  expect(screen.getByText("No audio devices found")).toBeTruthy();
+  const host = show({ scanning: false, devices: [], paired: [] });
+  expect(screen.getByText("No audio devices paired")).toBeTruthy();
+  expect(screen.getByText("No other audio devices found")).toBeTruthy();
 
   fireEvent.click(screen.getByRole("button", { name: "Scan" }));
   expect(host.calls[0]).toMatchObject({
@@ -41,21 +64,23 @@ test("before a scan the page says how to start, and Scan asks the hub to look", 
 });
 
 test("devices show as the scan finds them, with their signal", () => {
-  const host = show({ scanning: true, devices: [SONY] });
+  const host = show({ scanning: true, devices: [SONY], paired: [] });
   expect(
     (screen.getByRole("button", { name: "Scanning…" }) as HTMLButtonElement)
       .disabled,
   ).toBe(true);
   expect(screen.getByText("Strong signal")).toBeTruthy();
 
-  act(() => host.setValue(BT, { scanning: false, devices: [SONY, BUDS] }));
+  act(() =>
+    host.setValue(BT, { scanning: false, devices: [SONY, BUDS], paired: [] }),
+  );
   expect(screen.getByText("REDMI Buds 8 Lite")).toBeTruthy();
   expect(screen.getByText("Paired · Not in range")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Scan" })).toBeTruthy();
 });
 
 test("adding a device pairs it, one device at a time", async () => {
-  const host = show({ scanning: false, devices: [SONY, BUDS] });
+  const host = show({ scanning: false, devices: [SONY, BUDS], paired: [] });
 
   fireEvent.click(screen.getAllByRole("button", { name: "Add" })[0]!);
   expect(host.calls[0]).toMatchObject({
@@ -81,4 +106,53 @@ test("the page shows the Bluetooth entity of its own connection", () => {
   ]);
   render(<Page connection="den" />);
   expect(screen.getByText("Sony WH-1000XM5")).toBeTruthy();
+});
+
+test("paired devices come first: an output connects, disconnects and is forgotten", async () => {
+  const host = show(
+    {
+      scanning: false,
+      devices: [SONY, BUDS],
+      paired: [
+        EDIFIER,
+        { address: BUDS.address, name: BUDS.name, output: null },
+      ],
+    },
+    false,
+  );
+  const headings = screen.getAllByRole("heading").map((h) => h.textContent);
+  expect(headings).toEqual(["Paired", "In range"]);
+  expect(screen.getByText("EDIFIER WH700NB Pro")).toBeTruthy();
+  expect(screen.getByText("Not connected")).toBeTruthy();
+  // The buds are paired: listed once, among the paired, with Add.
+  expect(screen.getAllByText("REDMI Buds 8 Lite")).toHaveLength(1);
+  expect(screen.getByText("Paired, not added as an output")).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+  expect(host.calls[0]).toMatchObject({
+    target: HEADSET,
+    op: "media.audio_output.connect",
+    args: { connected: true },
+  });
+  await act(async () => host.calls[0]!.resolve());
+
+  fireEvent.click(screen.getAllByRole("button", { name: "Forget" })[0]!);
+  const dialog = screen.getByRole("alertdialog");
+  expect(dialog.textContent).toContain("Forget EDIFIER WH700NB Pro?");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Forget" }));
+  expect(host.calls[1]).toMatchObject({
+    target: BT,
+    op: "pipewire.bluetooth.forget",
+    args: { address: EDIFIER.address },
+  });
+});
+
+test("a connected output offers Disconnect, and says it is connected", () => {
+  const host = show({ scanning: false, devices: [], paired: [EDIFIER] }, true);
+  expect(screen.getByText("Connected")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+  expect(host.calls[0]).toMatchObject({
+    op: "media.audio_output.connect",
+    args: { connected: false },
+  });
 });

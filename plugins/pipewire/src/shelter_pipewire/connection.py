@@ -13,7 +13,7 @@ from shelter_core import (
     PermissionDenied,
 )
 
-from shelter_pipewire.bluetooth import BluetoothDevice, Pairing
+from shelter_pipewire.bluetooth import BluetoothDevice, PairedDevice, Pairing, known_audio
 from shelter_pipewire.commands import Commands, Subprocess
 from shelter_pipewire.entities import Bluetooth, BluetoothState, Output, ScreenOutput
 from shelter_pipewire.screens import Screens
@@ -47,6 +47,7 @@ class PipeWire(Connection[PipewireSettings]):
         self._outputs: dict[str, Output] = {}
         self._bluetooth = Bluetooth(BLUETOOTH_ID, self)
         self._pairing = Pairing(self._audio, self._show_found)
+        self._found = BluetoothState()
         # A switch moves the default sink and every stream.
         self._lock = asyncio.Lock()
         # Outputs being switched: refreshes leave them alone.
@@ -68,7 +69,8 @@ class PipeWire(Connection[PipewireSettings]):
         self._last = await self._load_last()
         for out in self.settings.outputs:
             self._add_output(out)
-        self.add(self._bluetooth).state = BluetoothState()
+        self.add(self._bluetooth).state = self._found
+        await self._show_paired()
         await self._screens.keep_null_sinks(self.settings.outputs, unload_others=True)
         await self.refresh()
         for screen in {out.screen for out in self.settings.outputs if out.screen}:
@@ -296,7 +298,30 @@ class PipeWire(Connection[PipewireSettings]):
     # -- adding Bluetooth devices --
 
     def _show_found(self, scanning: bool, devices: list[BluetoothDevice]) -> None:
-        self._bluetooth.state = BluetoothState(scanning=scanning, devices=devices)
+        self._found = self._found.model_copy(update={"scanning": scanning, "devices": devices})
+        self._bluetooth.state = self._found
+
+    async def _show_paired(self) -> None:
+        """The outputs reached over Bluetooth, then the other audio devices BlueZ has paired.
+        A BlueZ that does not answer leaves out only the others."""
+        outputs = [o.settings for o in self._outputs.values() if o.settings.bluetooth]
+        paired = [
+            PairedDevice(address=o.bluetooth, name=o.name, output=f"{self.id}.{o.id}")
+            for o in outputs
+            if o.bluetooth
+        ]
+        try:
+            known = await known_audio(self._audio)
+        except OperationFailed as err:
+            self.log.info("could not list the paired Bluetooth devices: %s", err)
+            known = []
+        own = {o.bluetooth for o in outputs}
+        others = sorted(
+            (d for d in known if d.paired and d.address not in own), key=lambda d: d.name.lower()
+        )
+        paired += [PairedDevice(address=d.address, name=d.name, output=None) for d in others]
+        self._found = self._found.model_copy(update={"paired": paired})
+        self._bluetooth.state = self._found
 
     async def scan_bluetooth(self, seconds: int) -> None:
         added = (o.settings.bluetooth for o in self._outputs.values() if o.settings.bluetooth)
@@ -321,8 +346,40 @@ class PipeWire(Connection[PipewireSettings]):
         await self.save_settings(outputs=[o.model_dump(exclude_none=True) for o in outputs])
         output = self._add_output(out)
         self._pairing.forget(address)
+        await self._show_paired()
         # Paired and saved: if it does not connect now, its card offers to.
         with contextlib.suppress(OperationFailed):
             await self.set_connected(output, connected=True)
         with contextlib.suppress(OperationFailed):
             await self.refresh()
+
+    async def forget_bluetooth(self, address: str) -> None:
+        address = address.upper()
+        output = next((o for o in self._outputs.values() if o.settings.bluetooth == address), None)
+        async with self._lock:  # not in the middle of a switch
+            try:
+                await self._audio.bt_remove(address)
+            except OperationFailed as err:
+                raise OperationFailed(f"could not unpair it: {err}") from None
+            if output is not None:
+                await self._drop_bluetooth(output)
+        self._pairing.forget(address)
+        await self._show_paired()
+        with contextlib.suppress(OperationFailed):
+            await self.refresh()
+
+    async def _drop_bluetooth(self, output: Output) -> None:
+        """An output without its Bluetooth: gone, unless a cable or a screen still reaches
+        it."""
+        kept = output.settings.model_copy(update={"bluetooth": None})
+        local_id = output.settings.id
+        self.remove(local_id)
+        outputs = [o.settings for o in self._outputs.values()]
+        del self._outputs[local_id]
+        if kept.connections:
+            self._add_output(kept)
+        # In their places: the settings keep the person's order.
+        outputs = [
+            kept if o.id == local_id else o for o in outputs if o.id != local_id or kept.connections
+        ]
+        await self.save_settings(outputs=[o.model_dump(exclude_none=True) for o in outputs])

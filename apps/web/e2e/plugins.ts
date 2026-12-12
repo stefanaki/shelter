@@ -340,6 +340,51 @@ export const PLUGIN_SIZED: SizedFixture[] = [
   ...ZIGBEE_SIZED,
 ];
 
+// The Bluetooth page: the speakers and a headset paired as outputs, buds paired but not added,
+// and a new headset the last scan found.
+export const BLUETOOTH_FIXTURES: Fixture[] = [
+  SPEAKERS,
+  fixture(
+    "pipewire.headset",
+    "EDIFIER WH700NB Pro",
+    ["pipewire.output", "media.audio_output"],
+    {
+      active: false,
+      connected: false,
+      connection: "bluetooth",
+      connections: ["bluetooth"],
+      volume: null,
+      muted: null,
+      features: { bluetooth: true },
+      players: ["spotify.pc"],
+    },
+  ),
+  fixture("pipewire.bluetooth", "Bluetooth", ["pipewire.bluetooth"], {
+    scanning: false,
+    devices: [
+      {
+        address: "00:00:00:00:00:04",
+        name: "Sony WH-1000XM5",
+        paired: false,
+        rssi: -48,
+      },
+    ],
+    paired: [
+      {
+        address: "00:00:00:00:00:01",
+        name: "Speakers",
+        output: "pipewire.speakers",
+      },
+      {
+        address: "00:00:00:00:00:02",
+        name: "EDIFIER WH700NB Pro",
+        output: "pipewire.headset",
+      },
+      { address: "00:00:00:00:00:03", name: "REDMI Buds 8 Lite", output: null },
+    ],
+  }),
+];
+
 export const CLUSTER_CONNECTION: ConnectionOut = connection(
   "k8s",
   "Kubernetes",

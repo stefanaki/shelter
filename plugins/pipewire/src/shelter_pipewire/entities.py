@@ -5,7 +5,7 @@ from shelter_core import Caller, Entity, OneOf, Percent, State, action
 from shelter_media import Feed, Stream, StreamRequest, StreamSource
 from shelter_media.audio import AudioOutput, AudioOutputState
 
-from shelter_pipewire.bluetooth import BluetoothDevice
+from shelter_pipewire.bluetooth import BluetoothDevice, PairedDevice
 from shelter_pipewire.settings import BT_ADDRESS, OutputSettings
 
 MAX_SCAN_SECONDS = 30
@@ -61,6 +61,10 @@ class BluetoothState(State):
         default_factory=list[BluetoothDevice],
         description="The audio devices to add as outputs, from the last scan",
     )
+    paired: list[PairedDevice] = Field(
+        default_factory=list[PairedDevice],
+        description="The audio devices paired with the machine: its Bluetooth outputs first",
+    )
 
 
 class Adding(Protocol):
@@ -69,6 +73,8 @@ class Adding(Protocol):
     async def scan_bluetooth(self, seconds: int) -> None: ...
 
     async def add_bluetooth(self, address: str, name: str | None) -> None: ...
+
+    async def forget_bluetooth(self, address: str) -> None: ...
 
 
 class Bluetooth(Entity[BluetoothState]):
@@ -95,3 +101,12 @@ class Bluetooth(Entity[BluetoothState]):
         name: Annotated[str, Field(min_length=1, max_length=64)] | None = None,
     ) -> None:
         await self._adding.add_bluetooth(address, name)
+
+    @action(
+        "Unpair a Bluetooth audio device. An output that has no other way in goes with it; "
+        "one with a cable keeps that.",
+        agent=False,
+        confirm=True,
+    )
+    async def forget(self, address: Annotated[str, Field(pattern=BT_ADDRESS)]) -> None:
+        await self._adding.forget_bluetooth(address)

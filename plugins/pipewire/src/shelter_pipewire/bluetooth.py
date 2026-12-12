@@ -4,6 +4,7 @@ import re
 from collections.abc import AsyncGenerator, Callable, Iterable
 from dataclasses import dataclass, replace
 
+from pydantic import Field
 from shelter_core import OperationFailed, Value
 
 from shelter_pipewire.system import PactlSystem
@@ -27,6 +28,14 @@ class BluetoothDevice(Value):
     name: str
     paired: bool
     rssi: int | None = None  # signal strength in dBm; None when not seen in this scan
+
+
+class PairedDevice(Value):
+    """An audio device paired with the machine."""
+
+    address: str
+    name: str
+    output: str | None = Field(description="The output it is, as an entity id; None if none")
 
 
 # Gets whether the scan still runs, and each new list of devices.
@@ -123,7 +132,7 @@ class Pairing:
                 self._show(False, self._devices)
 
     def forget(self, address: str) -> None:
-        """Drop a device from the list: it is an output now."""
+        """Drop a device from the list: it is an output now, or no longer paired."""
         self._show(self._scanning, [d for d in self._devices if d.address != address])
 
     def _show(self, scanning: bool, devices: list[BluetoothDevice]) -> None:

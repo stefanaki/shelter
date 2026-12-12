@@ -17,7 +17,7 @@ from shelter_core import (
 )
 from shelter_media.audio import AudioOutputFeatures, AudioOutputState
 from shelter_pipewire import PLUGIN, bluetooth, connection
-from shelter_pipewire.bluetooth import BluetoothDevice
+from shelter_pipewire.bluetooth import BluetoothDevice, PairedDevice
 from shelter_pipewire.entities import BluetoothState
 from sound_home import (
     BUDS_BT,
@@ -322,6 +322,21 @@ SONY = BluetoothDevice(address=NEW_BT, name="Sony WH-1000XM5", paired=False, rss
 BUDS = BluetoothDevice(address=BUDS_BT, name="REDMI Buds 8 Lite", paired=True)
 
 
+PAIRED = [
+    PairedDevice(address=SPEAKERS_BT, name="Speakers", output=SPEAKERS),
+    PairedDevice(address=HEADSET_BT, name="Headset", output=HEADSET),
+    PairedDevice(address=BUDS_BT, name="REDMI Buds 8 Lite", output=None),
+]
+FORGET = "pipewire.bluetooth.forget"
+SPEAKERS_STORED: dict[str, JsonValue] = {
+    "id": "speakers",
+    "name": "Speakers",
+    "sink": WIRED_SPEAKERS,
+    "bluetooth": SPEAKERS_BT,
+    "screen": None,
+}
+
+
 def found(hub: Hub) -> BluetoothState:
     state = hub.registry.state(BLUETOOTH)
     assert state is not None
@@ -348,7 +363,7 @@ class TestAddBluetooth:
         self, hub: Hub, machine: Machine
     ) -> None:
         await started(hub)
-        assert found(hub) == BluetoothState()
+        assert found(hub) == BluetoothState(paired=PAIRED)
         info = hub.registry.info(BLUETOOTH)
         assert info is not None
         assert not info.guests
@@ -356,12 +371,14 @@ class TestAddBluetooth:
 
         scanning = asyncio.create_task(scan(hub))
         # Known devices that are not outputs yet, then each one the scan finds.
-        await until(lambda: found(hub) == BluetoothState(scanning=True, devices=[SONY, BUDS]))
+        await until(
+            lambda: found(hub) == BluetoothState(scanning=True, devices=[SONY, BUDS], paired=PAIRED)
+        )
         machine.scan_pause.set()
         await scanning
 
         # Not the smart plug (not audio), not the outputs; the buds were not in range.
-        assert found(hub) == BluetoothState(scanning=False, devices=[SONY, BUDS])
+        assert found(hub) == BluetoothState(scanning=False, devices=[SONY, BUDS], paired=PAIRED)
         assert ("bluetoothctl", "--timeout", "3", "scan", "on") in machine.commands
 
     async def test_adding_a_device_pairs_trusts_and_connects_it_as_an_output(
@@ -471,8 +488,80 @@ class TestAddBluetooth:
             await scan(hub, GUEST)
 
 
+async def forget(hub: Hub, address: str, caller: Caller = OWNER) -> None:
+    await hub.operations.call(BLUETOOTH, FORGET, {"address": address}, caller, confirmed=True)
+
+
+class TestPaired:
+    async def test_the_paired_audio_devices_list_with_the_outputs_they_are(
+        self, hub: Hub, machine: Machine
+    ) -> None:
+        await started(hub)
+
+        # The outputs first, by their own names, then the rest BlueZ has paired.
+        assert found(hub).paired == PAIRED
+
+    async def test_an_added_device_joins_the_paired_ones_as_its_output(
+        self, hub: Hub, machine: Machine
+    ) -> None:
+        await started(hub)
+        await scan(hub)
+
+        await add(hub, NEW_BT)
+
+        assert found(hub).paired == [
+            *PAIRED[:2],
+            PairedDevice(address=NEW_BT, name="Sony WH-1000XM5", output=NEW_HEADSET),
+            PAIRED[2],
+        ]
+
+    async def test_forgetting_an_output_unpairs_it_and_drops_the_output(
+        self, hub: Hub, machine: Machine
+    ) -> None:
+        connection = await started(hub)
+
+        await forget(hub, HEADSET_BT.lower())
+
+        assert ("bluetoothctl", "remove", HEADSET_BT) in machine.commands
+        assert hub.registry.state(HEADSET) is None
+        assert await outputs_stored(hub, connection) == [SPEAKERS_STORED]
+        assert found(hub).paired == [PAIRED[0], PAIRED[2]]
+        await restarted(hub, connection)
+        assert hub.registry.state(HEADSET) is None
+
+    async def test_forgetting_wired_speakers_bluetooth_keeps_them_on_the_cable(
+        self, hub: Hub, machine: Machine
+    ) -> None:
+        connection = await started(hub)
+
+        await forget(hub, SPEAKERS_BT)
+
+        assert value(hub, SPEAKERS).connections == ("wired",)
+        assert (await outputs_stored(hub, connection))[0] == {
+            **SPEAKERS_STORED,
+            "bluetooth": None,
+        }
+        assert found(hub).paired == PAIRED[1:]
+
+    async def test_forgetting_a_device_that_is_no_output_unpairs_it(
+        self, hub: Hub, machine: Machine
+    ) -> None:
+        await started(hub)
+
+        await forget(hub, BUDS_BT)
+
+        assert not machine.devices[BUDS_BT].paired
+        assert found(hub).paired == PAIRED[:2]
+
+    async def test_guests_may_not_forget(self, hub: Hub) -> None:
+        await started(hub)
+
+        with pytest.raises(PermissionDenied):
+            await forget(hub, BUDS_BT, GUEST)
+
+
 def test_adding_bluetooth_devices_is_no_agent_tool(hub: Hub) -> None:
-    for op in (SCAN, ADD):
+    for op in (SCAN, ADD, FORGET):
         assert not hub.operations.catalog.spec(op).meta.agent, op
 
 

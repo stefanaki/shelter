@@ -865,6 +865,12 @@ class Player(Entity[PlayerS]):                     # media.player
   Its volume and mute are the screen's. The null sinks outlive the connection, so a hub restart
   leaves the sound where it is. `set_output`'s bound is 120 s, since the screen's `play` may
   take 90.
+- **Bluetooth devices.** PipeWire's `pipewire.bluetooth` entity lists the audio devices
+  paired with the machine (`paired`: its Bluetooth outputs first, by their names, each with
+  its output's entity id, then the others BlueZ has paired, read at start and after each
+  change) apart from what the last scan found (`devices`). `scan` looks, `add` pairs one
+  and makes it an output, and `forget` (`confirm`) unpairs one: its output goes with it,
+  unless a cable or a screen still reaches it, which keeps that way in.
 - **The values.** `detail` returns a `MediaDetail`: the `item`, its overview, year, genres,
   rating (out of 10), age rating, `people` (`MediaPerson`: name, role, image), `sections`
   and `parents`, the places above the item, outermost first (an episode's library, series

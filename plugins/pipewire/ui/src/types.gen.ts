@@ -62,6 +62,10 @@ export interface BluetoothState {
    * The audio devices to add as outputs, from the last scan
    */
   devices?: BluetoothDevice[];
+  /**
+   * The audio devices paired with the machine: its Bluetooth outputs first
+   */
+  paired?: PairedDevice[];
 }
 /**
  * An audio device in range or known to the machine.
@@ -74,6 +78,20 @@ export interface BluetoothDevice {
   name: string;
   paired: boolean;
   rssi?: number | null;
+}
+/**
+ * An audio device paired with the machine.
+ *
+ * This interface was referenced by `PipewireTypes`'s JSON-Schema
+ * via the `definition` "PairedDevice".
+ */
+export interface PairedDevice {
+  address: string;
+  name: string;
+  /**
+   * The output it is, as an entity id; None if none
+   */
+  output: string | null;
 }
 /**
  * Each operation's arguments and result, by operation id.
@@ -96,6 +114,10 @@ export interface PipewireOperations {
   };
   "pipewire.bluetooth.add": {
     args: PipewireBluetoothAddArgs;
+    result: null;
+  };
+  "pipewire.bluetooth.forget": {
+    args: PipewireBluetoothForgetArgs;
     result: null;
   };
   "pipewire.bluetooth.scan": {
@@ -132,6 +154,13 @@ export interface MediaAudioOutputSetVolumeArgs {
 export interface PipewireBluetoothAddArgs {
   address: string;
   name?: string | null;
+}
+/**
+ * This interface was referenced by `PipewireTypes`'s JSON-Schema
+ * via the `definition` "PipewireBluetoothForgetArgs".
+ */
+export interface PipewireBluetoothForgetArgs {
+  address: string;
 }
 /**
  * This interface was referenced by `PipewireTypes`'s JSON-Schema

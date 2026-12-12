@@ -42,6 +42,7 @@ import {
 import { NEWS_IMAGES, newsFixtures, newsImage } from "./news";
 import {
   AUTOMATION_CONNECTION,
+  BLUETOOTH_FIXTURES,
   CLUSTER_CONNECTION,
   CLUSTER_FIXTURES,
   CLUSTER_RESULTS,
@@ -111,6 +112,8 @@ export interface HubOptions {
   forms?: boolean;
   cases?: boolean;
   cluster?: boolean;
+  /** Add the Bluetooth entity with paired outputs and a scan's find. */
+  bluetooth?: boolean;
   gallery?: boolean;
   news?: boolean;
   /** Add the Spotify connection, its library and players, the Spotify page and the media
@@ -467,6 +470,7 @@ export async function openShell(
     ...(options.cards ? [...ZIGBEE_DEVICES, ...PANTRY_SENSORS] : []),
     ...(options.zigbeeGroups ? GROUP_NETWORK : []),
     ...(options.cluster ? CLUSTER_FIXTURES : []),
+    ...(options.bluetooth ? BLUETOOTH_FIXTURES : []),
     ...(options.news ? newsFixtures(NOW) : []),
     ...(options.automations ? AUTOMATION_FIXTURES : []),
     SHOPPING,

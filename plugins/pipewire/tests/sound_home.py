@@ -101,7 +101,7 @@ class Machine:
 
     def changes(self) -> list[tuple[str, ...]]:
         """The commands that change something."""
-        reads = {"list", "get-default-sink", "info"}
+        reads = {"list", "get-default-sink", "info", "devices"}
         return [c for c in self.commands if not reads & set(c)]
 
     # -- the seam --
@@ -290,6 +290,9 @@ class Machine:
                 d.connected, d.listed = True, 0
                 self.changed()
                 return f"Attempting to connect to {address}\nConnection successful\n"
+            case "remove":
+                d.paired, d.trusted, d.connected = False, False, False
+                return "Device has been removed\n"
             case "disconnect":
                 d.connected = False
                 sink = bt_sink(address)

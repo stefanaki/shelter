@@ -154,6 +154,10 @@ class PactlSystem:
         ):
             raise OperationFailed(_last_line(out) or "the device did not pair")
 
+    async def bt_remove(self, address: str) -> None:
+        """Unpair the device: BlueZ forgets it."""
+        await self._run("bluetoothctl", "remove", address)
+
     async def bt_trust(self, address: str) -> None:
         await self._run("bluetoothctl", "trust", address)
 
