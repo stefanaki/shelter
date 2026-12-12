@@ -2,13 +2,37 @@ import { ArrowLeftIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { usePageRoute } from "../../hooks";
 import { useSdkT } from "../../i18n";
+import { cn } from "../../lib/utils";
 import { Breadcrumbs, type Crumb } from "./Breadcrumbs";
 import { IconButton } from "./IconButton";
 
-/** The page container: the main column's width and padding. */
-export function Page({ children }: { children?: ReactNode }) {
+/** A page's width (U25): `prose` for forms and editors, `content` for lists, tables and ops
+ * pages, `full` for media, the dashboard and maps. */
+export type PageWidth = "prose" | "content" | "full";
+
+const WIDTH: Record<PageWidth, string> = {
+  prose: "max-w-2xl",
+  content: "max-w-7xl",
+  full: "max-w-none",
+};
+
+/** The page container: one of the three widths, with the page's padding. Every page names
+ * its width; there is no default. */
+export function Page({
+  width,
+  children,
+}: {
+  width: PageWidth;
+  children?: ReactNode;
+}) {
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-4 p-4 md:p-6">
+    <div
+      data-page-width={width}
+      className={cn(
+        "mx-auto flex w-full min-w-0 flex-col gap-4 p-4 md:p-6",
+        WIDTH[width],
+      )}
+    >
       {children}
     </div>
   );

@@ -57,21 +57,15 @@ interface FlexProps {
   children?: ReactNode;
 }
 
-interface StackProps extends FlexProps {
-  /** `form` keeps a form's fields to a readable width on wide screens. */
-  width?: "full" | "form";
-}
-
 /** Children one under the other. */
 export function Stack({
   gap = 2,
   align = "stretch",
   justify = "start",
   grow,
-  width = "full",
   className,
   children,
-}: StackProps) {
+}: FlexProps) {
   return (
     <div
       className={cn(
@@ -80,7 +74,6 @@ export function Stack({
         ALIGN[align],
         JUSTIFY[justify],
         grow && "flex-1",
-        width === "form" && "w-full max-w-3xl",
         className,
       )}
     >

@@ -1,4 +1,4 @@
-import type { PluginUi } from "@shelter/sdk";
+import { Page, type PluginUi } from "@shelter/sdk";
 import { NewspaperIcon } from "@phosphor-icons/react";
 import { FeedCard } from "./FeedCard";
 import { FeedDetail } from "./FeedDetail";
@@ -14,5 +14,14 @@ export default {
       detailSize: "fixed",
     },
   },
-  pages: [{ id: "news", view: NewsPage }],
+  pages: [
+    {
+      id: "news",
+      view: ({ connection }) => (
+        <Page width="content">
+          <NewsPage connection={connection} />
+        </Page>
+      ),
+    },
+  ],
 } satisfies PluginUi;

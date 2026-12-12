@@ -235,12 +235,12 @@ test("a page is its plugin's view, for its connection", async () => {
   expect(await screen.findByText("rooms of lamp")).toBeTruthy();
 });
 
-test("a page its plugin's UI does not draw is the shell's fallback", async () => {
+test("a page its plugin's UI does not draw is the shell's fallback, in a prose page", async () => {
   render(<PageSlot page={page("lamp.attic")} />);
+  const line = await screen.findByText("This page can't be shown right now.");
   expect(
-    await screen.findByText("This page can't be shown right now."),
-  ).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "attic" })).toBeTruthy();
+    line.closest("[data-page-width]")?.getAttribute("data-page-width"),
+  ).toBe("prose");
 });
 
 test("going from one page of a plugin to another draws the other's view afresh", async () => {

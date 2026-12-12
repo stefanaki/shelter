@@ -1,5 +1,7 @@
 import {
+  EmptyState,
   OpenPageContext,
+  Page,
   type CardSize,
   type CardSizes,
   type Entity,
@@ -14,7 +16,7 @@ import {
   type ReactNode,
 } from "react";
 import { useHub } from "../core/hub";
-import { pageTitle, type ShownPage } from "../core/view";
+import type { ShownPage } from "../core/view";
 import { useEntityEntry, usePluginUi, type EntityEntry } from "./loader";
 
 export const PLACEHOLDER_SIZES: CardSizes = {
@@ -110,7 +112,7 @@ export function PageSlot({ page }: { page: ShownPage }) {
         source={source}
         connection={page.connection}
         draw={view && (() => view({ connection: page.connection }))}
-        fallback={<FallbackPage page={page} />}
+        fallback={<FallbackPage />}
       />
     </section>
   );
@@ -128,14 +130,13 @@ function Placeholder({ entity }: { entity: Entity }) {
   );
 }
 
-function FallbackPage({ page }: { page: ShownPage }) {
-  const locale = useHub((s) => s.locale);
+function FallbackPage() {
   const t = useHub((s) => s.t);
   return (
-    <div className="flex flex-col gap-2 p-4">
-      <h1 className="text-xl font-semibold">{pageTitle(page, locale, t)}</h1>
-      <p className="text-sm text-muted-foreground">{t("page.unavailable")}</p>
-    </div>
+    <Page width="prose">
+      {/* The header names the page. */}
+      <EmptyState title={t("page.unavailable")} />
+    </Page>
   );
 }
 

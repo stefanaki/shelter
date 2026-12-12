@@ -1,5 +1,5 @@
 import { NowPlaying, PlayerCard, playerTone } from "@shelter/media";
-import type { Entity, PluginUi } from "@shelter/sdk";
+import { Page, type Entity, type PluginUi } from "@shelter/sdk";
 import { BooksIcon, DiscIcon } from "@phosphor-icons/react";
 import { LibraryCard } from "./LibraryCard";
 import { MUSIC } from "./pages";
@@ -40,5 +40,14 @@ export default {
       detailSize: "fixed",
     },
   },
-  pages: [{ id: MUSIC, view: SpotifyPage }],
+  pages: [
+    {
+      id: MUSIC,
+      view: ({ connection }) => (
+        <Page width="full">
+          <SpotifyPage connection={connection} />
+        </Page>
+      ),
+    },
+  ],
 } satisfies PluginUi;

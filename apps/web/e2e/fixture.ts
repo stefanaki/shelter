@@ -135,7 +135,7 @@ export const FIXTURE_CONNECTION: ConnectionOut = {
 export const FIXTURE_MODULE = `
 import { createElement as h } from "/sdk/v3/react.js";
 import {
-  Button, ColourSwatches, IconButton, Inline, List, ListRow, PageHeader, RangeSlider, Section, Stack, Stat, Switch, Text,
+  Button, ColourSwatches, IconButton, Inline, List, ListRow, Page, PageHeader, RangeSlider, Section, Stack, Stat, Switch, Text,
   call, hexTone, stateOf, useEntities,
 } from "/sdk/v3/sdk.js";
 
@@ -207,16 +207,16 @@ function Rows({ entities }) {
 function Rooms({ connection }) {
   const lights = useEntities({ type: "fixture.light", connection });
   const sensors = useEntities({ type: "fixture.sensor", connection });
-  return h(Stack, { gap: 6 },
+  return h(Page, { width: "content" }, h(Stack, { gap: 6 },
     h(PageHeader, { title: "Rooms", description: "What each room holds" }),
     h(Section, { title: "Lights" }, h(Rows, { entities: lights })),
     h(Section, { title: "Sensors" }, h(Rows, { entities: sensors })),
-  );
+  ));
 }
 
 function Lights({ connection }) {
   const lights = useEntities({ type: "fixture.light", connection });
-  return h(Stack, { gap: 6 }, h(PageHeader, { title: "Lights" }), h(Rows, { entities: lights }), h(Text, { role: "muted" }, lights.length + " lights"));
+  return h(Page, { width: "content" }, h(Stack, { gap: 6 }, h(PageHeader, { title: "Lights" }), h(Rows, { entities: lights }), h(Text, { role: "muted" }, lights.length + " lights")));
 }
 
 export default {

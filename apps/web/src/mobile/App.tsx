@@ -209,13 +209,13 @@ function View({ route, memory }: { route: Route; memory: Memory }): ReactNode {
   switch (route.name) {
     case "approve":
       return (
-        <Page>
+        <Page width="prose">
           <Approve code={route.code} />
         </Page>
       );
     case "settings":
       return (
-        <Page>
+        <Page width="content">
           <Settings tab={route.tab} />
         </Page>
       );
@@ -230,9 +230,9 @@ function View({ route, memory }: { route: Route; memory: Memory }): ReactNode {
     default:
       // Full width: the grid's columns follow the main column.
       return (
-        <div className="p-4 md:p-6">
+        <Page width="full">
           <Dashboard />
-        </div>
+        </Page>
       );
   }
 }
@@ -245,7 +245,7 @@ function SystemView() {
 function NotFound() {
   const t = useHub((s) => s.t);
   return (
-    <Page>
+    <Page width="prose">
       <EmptyState
         icon={SignpostIcon}
         title={t("missing.title")}
@@ -288,16 +288,17 @@ function PluginPage({
   const lists = listCache(memory, id);
   if (!page)
     return (
-      <p className="p-6 text-center text-muted-foreground">{t("home.empty")}</p>
+      <Page width="prose">
+        <EmptyState title={t("home.empty")} />
+      </Page>
     );
+  // The page's view sets its own width (`Page`): a list and its editor differ.
   return (
-    <Page>
-      <PageRouteContext.Provider value={route}>
-        <ListCacheContext.Provider value={lists}>
-          <PageSlot page={page} />
-        </ListCacheContext.Provider>
-      </PageRouteContext.Provider>
-    </Page>
+    <PageRouteContext.Provider value={route}>
+      <ListCacheContext.Provider value={lists}>
+        <PageSlot page={page} />
+      </ListCacheContext.Provider>
+    </PageRouteContext.Provider>
   );
 }
 

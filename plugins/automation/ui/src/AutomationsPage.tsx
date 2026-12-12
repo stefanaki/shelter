@@ -3,6 +3,7 @@ import {
   isLive,
   List,
   ListRow,
+  Page,
   Section,
   Stack,
   Text,
@@ -29,25 +30,36 @@ import { useSummary } from "./describe";
 import { useT } from "./i18n";
 
 /** The page's own routes: [] the list, ["automation", <local id>] one of them, ["new"] a new
- * scene, ["new", "automation"] a new automation. */
+ * scene, ["new", "automation"] a new automation. The list is a content page, an editor a
+ * prose one (U25). */
 export function AutomationsPage({ connection }: { connection: string }) {
   const { path } = usePageRoute();
   const [kind, local] = path;
   if (kind === "automation" && local)
     return (
-      <AutomationView
-        key={local}
-        connection={connection}
-        id={`${connection}.${local}`}
-      />
+      <Page width="prose">
+        <AutomationView
+          key={local}
+          connection={connection}
+          id={`${connection}.${local}`}
+        />
+      </Page>
     );
   if (kind === "new")
-    return local === "automation" ? (
-      <NewAutomation connection={connection} />
-    ) : (
-      <NewScene connection={connection} />
+    return (
+      <Page width="prose">
+        {local === "automation" ? (
+          <NewAutomation connection={connection} />
+        ) : (
+          <NewScene connection={connection} />
+        )}
+      </Page>
     );
-  return <AutomationList connection={connection} />;
+  return (
+    <Page width="content">
+      <AutomationList connection={connection} />
+    </Page>
+  );
 }
 
 function AutomationList({ connection }: { connection: string }) {

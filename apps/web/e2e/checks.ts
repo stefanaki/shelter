@@ -39,8 +39,32 @@ async function strayScrollbars(page: Page): Promise<string[]> {
   });
 }
 
+/** The widths of `Page` (U25), in CSS px at the root's 16 px: `full` has none. */
+const PAGE_WIDTH_PX: Record<string, number> = { prose: 672, content: 1280 };
+
+async function widePages(page: Page): Promise<string[]> {
+  return page.evaluate((limits) => {
+    const found: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>(
+      "[data-page-width]",
+    )) {
+      const width = el.dataset.pageWidth ?? "";
+      const limit = limits[width];
+      if (width !== "full" && limit === undefined)
+        found.push(`a page of unknown width "${width}"`);
+      const box = el.getBoundingClientRect().width;
+      if (limit !== undefined && box > limit + 0.5)
+        found.push(`a ${width} page ${box}px > ${limit}px`);
+    }
+    return found;
+  }, PAGE_WIDTH_PX);
+}
+
 export async function checkScreen(page: Page, name: string): Promise<void> {
   await page.evaluate(() => document.fonts.ready);
+  await expect
+    .poll(() => widePages(page), { message: "a page wider than its width" })
+    .toEqual([]);
   // Polled: the dashboard measures its column once mounted, then lays out again.
   await expect
     .poll(() => sidewaysOverflow(page), { message: "sideways overflow" })

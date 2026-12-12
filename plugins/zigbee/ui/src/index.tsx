@@ -1,4 +1,4 @@
-import type { PluginUi } from "@shelter/sdk";
+import { Page, type PluginUi } from "@shelter/sdk";
 import { ClimateCard, ClimateDetail, climateIcon } from "./climate";
 import { CoverCard, CoverDetail } from "./cover";
 import { DeviceCard, DeviceDetail, deviceIcon } from "./device";
@@ -112,9 +112,37 @@ export default {
     },
   },
   pages: [
-    { id: DEVICES_PAGE, view: DevicesPage },
-    { id: PAIRING_PAGE, view: PairingPage },
-    { id: GROUPS_PAGE, view: GroupsAndBindingsPage },
-    { id: "network", view: NetworkMapPage },
+    {
+      id: DEVICES_PAGE,
+      view: ({ connection }) => (
+        <Page width="content">
+          <DevicesPage connection={connection} />
+        </Page>
+      ),
+    },
+    {
+      id: PAIRING_PAGE,
+      view: ({ connection }) => (
+        <Page width="content">
+          <PairingPage connection={connection} />
+        </Page>
+      ),
+    },
+    {
+      id: GROUPS_PAGE,
+      view: ({ connection }) => (
+        <Page width="content">
+          <GroupsAndBindingsPage connection={connection} />
+        </Page>
+      ),
+    },
+    {
+      id: "network",
+      view: ({ connection }) => (
+        <Page width="full">
+          <NetworkMapPage connection={connection} />
+        </Page>
+      ),
+    },
   ],
 } satisfies PluginUi;

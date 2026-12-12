@@ -180,7 +180,7 @@ function Frame(props: {
   };
 
   return (
-    <Stack gap={6} width="form">
+    <Stack gap={6}>
       <Stack gap={2}>
         <PageHeader
           title={props.title}

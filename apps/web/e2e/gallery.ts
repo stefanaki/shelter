@@ -92,7 +92,7 @@ export function artwork(path: string): string {
  * films by title; its picker lists the hub's players, with a row action on those idle. */
 export const GALLERY_MODULE = `
 import { createElement as h, useState } from "/sdk/v3/react.js";
-import { Button, PageHeader, Stack, Text, useEntities, usePageRoute } from "/sdk/v3/sdk.js";
+import { Button, Page, PageHeader, Stack, Text, useEntities, usePageRoute } from "/sdk/v3/sdk.js";
 import { MediaGrid, MediaSearch, MediaToolbar, PlayerPicker, SearchHits } from "/sdk/v3/media.js";
 
 const PLAYERS = { type: "media.player" };
@@ -130,7 +130,7 @@ function Picker() {
   });
 }
 
-function Page() {
+function Parts() {
   const route = usePageRoute();
   const [where] = route.path;
   const current = SECTIONS.find((s) => s.path.join("/") === route.path.join("/"))?.id ?? null;
@@ -156,5 +156,5 @@ function Page() {
   );
 }
 
-export default { pages: [{ id: "media", view: () => h(Page) }] };
+export default { pages: [{ id: "media", view: () => h(Page, { width: "full" }, h(Parts)) }] };
 `;

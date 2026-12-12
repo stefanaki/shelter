@@ -1,4 +1,4 @@
-import type { PluginUi } from "@shelter/sdk";
+import { Page, type PluginUi } from "@shelter/sdk";
 import { GaugeIcon, WarningIcon } from "@phosphor-icons/react";
 import { AlertsCard } from "./AlertsCard";
 import { ClusterPage } from "./ClusterPage";
@@ -17,5 +17,14 @@ export default {
       card: AlertsCard,
     },
   },
-  pages: [{ id: "cluster", view: ClusterPage }],
+  pages: [
+    {
+      id: "cluster",
+      view: ({ connection }) => (
+        <Page width="content">
+          <ClusterPage connection={connection} />
+        </Page>
+      ),
+    },
+  ],
 } satisfies PluginUi;

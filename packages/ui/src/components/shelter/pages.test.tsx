@@ -3,7 +3,24 @@ import { PlugsIcon } from "@phosphor-icons/react";
 import { describe, expect, it, vi } from "vitest";
 import { Table, TableHeader, TableRow } from "../ui/table";
 import { DataHead } from "./DataTable";
+import { Page } from "./Page";
 import { Stat } from "./values";
+
+describe("Page", () => {
+  it.each([
+    ["prose", "max-w-2xl"],
+    ["content", "max-w-7xl"],
+    ["full", "max-w-none"],
+  ] as const)("keeps a %s page to %s", (width, cap) => {
+    const { container } = render(<Page width={width}>body</Page>);
+    const page = container.firstElementChild as HTMLElement;
+    expect(page.dataset.pageWidth).toBe(width);
+    const classes = page.className.split(" ");
+    expect(classes).toContain(cap);
+    // One cap: a page is never two widths.
+    expect(classes.filter((c) => c.startsWith("max-w-"))).toEqual([cap]);
+  });
+});
 
 describe("Stat", () => {
   it("is a tile with its label, its glyph and its value in the value's tone", () => {

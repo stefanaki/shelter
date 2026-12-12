@@ -1,4 +1,4 @@
-import type { PluginUi } from "@shelter/sdk";
+import { Page, type PluginUi } from "@shelter/sdk";
 import { FilmStripIcon } from "@phosphor-icons/react";
 import { LibraryCard } from "./LibraryCard";
 import { LibraryPage } from "./LibraryPage";
@@ -12,5 +12,14 @@ export default {
       card: LibraryCard,
     },
   },
-  pages: [{ id: LIBRARY_PAGE, view: LibraryPage }],
+  pages: [
+    {
+      id: LIBRARY_PAGE,
+      view: ({ connection }) => (
+        <Page width="full">
+          <LibraryPage connection={connection} />
+        </Page>
+      ),
+    },
+  ],
 } satisfies PluginUi;

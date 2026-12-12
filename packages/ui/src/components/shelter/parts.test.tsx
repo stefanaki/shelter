@@ -42,20 +42,6 @@ describe("Grid", () => {
   });
 });
 
-describe("Stack", () => {
-  it("keeps a form to a readable width, and takes the full width otherwise", () => {
-    const { container } = render(
-      <>
-        <Stack width="form" />
-        <Stack />
-      </>,
-    );
-    const [form, full] = [...container.children] as HTMLElement[];
-    expect(form!.className.split(" ")).toContain("max-w-3xl");
-    expect(full!.className).not.toContain("max-w");
-  });
-});
-
 describe("className on the layout", () => {
   it("merges a plugin's classes last, so they win over the component's own", () => {
     const { container } = render(
