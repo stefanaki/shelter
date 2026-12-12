@@ -210,7 +210,7 @@ class OperationCatalog:
         if self.is_hub(spec.id):
             self._check_namespace(spec, target)
         elif spec.target is None:
-            self._check_connection(spec, target)
+            self._check_connection(spec, target, guest=role == "guest")
         else:
             self._check_entity(spec, spec.target.type_id, target, kwargs)
         for param, entity_id in named.items():
@@ -233,8 +233,12 @@ class OperationCatalog:
         if target != namespace:
             raise NotFound(f"{spec.id} runs on {namespace!r}, not {target!r}")
 
-    def _check_connection(self, spec: OperationSpec, target: str) -> None:
+    def _check_connection(self, spec: OperationSpec, target: str, *, guest: bool = False) -> None:
         plugin = self._connections.plugins().get(target)
+        if guest:
+            if plugin is None or not self._serves(plugin, spec.id):
+                raise PermissionDenied(f"{spec.id}: {target} is not visible to guests")
+            return
         if plugin is None:
             raise NotFound(f"no connection {target!r}")
         if not self._serves(plugin, spec.id):
