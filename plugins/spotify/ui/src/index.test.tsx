@@ -244,7 +244,7 @@ test("home shows the shelves, translated, and a tile opens its album under its a
     ["Queue", null],
   ]);
 
-  fireEvent.click(screen.getByRole("button", { name: /Pastel Blues/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Pastel Blues/ }));
   expect(path()).toBe(`item/${ALBUM.id}`);
   expect(
     await screen.findByRole("heading", { name: "Pastel Blues" }),
@@ -265,6 +265,17 @@ test("home shows the shelves, translated, and a tile opens its album under its a
   expect(path()).toBe("");
 });
 
+test("a tile's Play plays its album on the chosen player, and opens nothing", async () => {
+  const { actions } = spotify();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Play Pastel Blues" }),
+  );
+  expect(actions).toEqual([
+    { target: PC, op: "media.player.play", args: { item: ALBUM.id } },
+  ]);
+  expect(path()).toBe("");
+});
+
 test("Back from an album goes to its artist, also from a link", async () => {
   spotify(IDLE, IDLE, ["item", ALBUM.id]);
   await screen.findByRole("heading", { name: "Pastel Blues" });
@@ -274,7 +285,7 @@ test("Back from an album goes to its artist, also from a link", async () => {
   expect(await screen.findByRole("heading", { name: "Popular" })).toBeTruthy();
   expect(screen.getByRole("heading", { name: "Albums" })).toBeTruthy();
   expect(screen.queryByText("Saved albums")).toBeNull();
-  fireEvent.click(await screen.findByRole("button", { name: /Pastel Blues/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Pastel Blues/ }));
   await screen.findByRole("heading", { name: "Tracks" });
   fireEvent.click(screen.getByRole("button", { name: "Back" }));
   expect(path()).toBe(`item/${ARTIST.id}`);
@@ -316,7 +327,7 @@ test("the library: a chip for each folder with its total, each a list that pages
   ).toBe("true");
   expect(screen.getByText("1 of 2")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Load more" }));
-  expect(await screen.findByRole("button", { name: /Morning/ })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: /^Morning/ })).toBeTruthy();
   expect(screen.getByText("2 of 2")).toBeTruthy();
 
   fireEvent.click(screen.getByRole("radio", { name: "Liked songs 3" }));
@@ -383,7 +394,7 @@ test("search: hits as the person types, songs first; the results by kind, one ki
 
   fireEvent.click(screen.getByRole("radio", { name: "Albums" }));
   expect(path()).toBe("search/nina/album");
-  fireEvent.click(await screen.findByRole("button", { name: /Pastel Blues/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Pastel Blues/ }));
   expect(path()).toBe(`item/${ALBUM.id}`);
   expect(
     host.asked
@@ -511,7 +522,7 @@ test("the queue view shows what plays and what plays next", async () => {
   spotify(PLAYING, IDLE, ["queue"]);
   expect(screen.getByRole("heading", { name: "Sinnerman" })).toBeTruthy();
   expect(
-    await screen.findByRole("button", { name: /Feeling Good/ }),
+    await screen.findByRole("button", { name: /^Feeling Good/ }),
   ).toBeTruthy();
 });
 
@@ -531,7 +542,7 @@ test("a shelf that failed to load offers Try again, which lists it", async () =>
     ["media.library.browse"],
   );
   fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
-  expect(await screen.findByRole("button", { name: /Evening/ })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: /^Evening/ })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
 });
 
@@ -540,7 +551,7 @@ test("a home shelf of the library sees all of it in the library", async () => {
   await screen.findByText("Your playlists");
   fireEvent.click(screen.getAllByRole("button", { name: "See all" })[1]!);
   expect(path()).toBe("library/playlists");
-  expect(await screen.findByRole("button", { name: /Evening/ })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: /^Evening/ })).toBeTruthy();
 });
 
 test("the library's card is the home's first shelf, and a tile opens it on the page", async () => {
@@ -556,7 +567,7 @@ test("the library's card is the home's first shelf, and a tile opens it on the p
   expect(await screen.findByText("Saved albums")).toBeTruthy();
   expect(screen.queryByText("Your playlists")).toBeNull();
 
-  fireEvent.click(screen.getByRole("button", { name: /Pastel Blues/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Pastel Blues/ }));
   fireEvent.click(screen.getByRole("button", { name: "See all" }));
   expect(openPage.mock.calls).toEqual([
     [MUSIC, ["item", ALBUM.id]],
@@ -594,7 +605,7 @@ test("a player's card plays and pauses; its detail adds the queue", async () => 
   render(<Detail ui={SpotifyUi} id={PC} />);
   expect(screen.getByText("Next up")).toBeTruthy();
   expect(
-    await screen.findByRole("button", { name: /Feeling Good/ }),
+    await screen.findByRole("button", { name: /^Feeling Good/ }),
   ).toBeTruthy();
 });
 

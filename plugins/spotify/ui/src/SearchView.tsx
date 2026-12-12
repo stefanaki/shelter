@@ -175,7 +175,9 @@ function AllKinds({
             title={t(KIND_LABEL[k])}
             items={items}
             onSelect={on.onOpen}
+            onPlay={on.playback.play}
             onMore={() => onKind(k)}
+            bleed
           />
         ) : null;
       })}

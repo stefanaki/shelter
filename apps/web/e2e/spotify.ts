@@ -242,6 +242,7 @@ export function answerSpotify(
   }
   if (target.startsWith("spotify.") && op === "spotify.player.queue")
     return QUEUE;
+  if (target.startsWith("spotify.") && op === "media.player.play") return null;
   return undefined;
 }
 

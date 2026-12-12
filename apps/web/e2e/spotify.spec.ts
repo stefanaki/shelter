@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { checkScreen } from "./checks";
-import { openShell } from "./hub";
+import { openShell, type SentCall } from "./hub";
 
 const PAGE = "/#/page/spotify.music";
 const ALBUM = "spotify.library:spotify:album:a0";
@@ -103,7 +103,7 @@ test("search: hits as the person types, then a top result, songs and a shelf of 
   await checkScreen(page, "spotify-search");
   await page.getByRole("radio", { name: "Albums" }).click();
   await expect(
-    page.getByRole("button", { name: /A Love Supreme/ }),
+    page.getByRole("button", { name: /^A Love Supreme/ }),
   ).toBeVisible();
   await expect(page.getByText("4 of 4")).toBeVisible();
   await checkScreen(page, "spotify-search-albums");
@@ -183,4 +183,32 @@ test("the library's detail: its shelves scroll sideways inside the dialog", asyn
   });
   expect(wider).toBe(0);
   await checkScreen(page, "spotify-detail");
+});
+
+test("a tile plays on hover, with a pointer; the shelf has no scrollbar over its titles", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === "phone", "a finger opens the tile");
+  const calls: SentCall[] = [];
+  await openShell(page, PAGE, { spotify: true, calls });
+  const tile = page.getByRole("button", { name: /^Kind of Blue/ });
+  await tile.hover();
+  const play = page.getByRole("button", { name: "Play Kind of Blue" });
+  await expect(play).toBeVisible();
+  // Nothing draws over the tiles' titles: the shelf shows no scrollbar.
+  const shelf = page.locator("[data-media-shelf]", { has: tile });
+  expect(
+    await shelf.evaluate((el) => getComputedStyle(el).scrollbarWidth),
+  ).toBe("none");
+  await checkScreen(page, "spotify-tile-play");
+  await play.click();
+  await expect
+    .poll(() => calls.filter((c) => c.op === "media.player.play"))
+    .toEqual([
+      {
+        target: "spotify.pc",
+        op: "media.player.play",
+        args: { item: "spotify.library:spotify:album:a0" },
+      },
+    ]);
 });

@@ -854,7 +854,8 @@ Both plugins add a page: a `pages` entry with its `view` in the UI, and its titl
   (Year)" folder that holds it.
 - **Spotify:** a `MediaToolbar` with Home, Library and Queue, the search and the
   `PlayerPicker`, whose `rowAction` is "Play here" (`spotify.player.activate`) on a Connect player
-  that is not playing. Its places: `[]` Home (shelves, skeletons while they load; a
+  that is not playing. Its shelves bleed to the column's edges, and a tile's Play plays its
+  album, playlist, artist or song on the picked player. Its places: `[]` Home (shelves, skeletons while they load; a
   library folder's "See all" opens its chip); `["library", folder?]` the Library (chips for
   Playlists, Albums and Liked songs with their totals, which replace the place; each a
   paged grid or `TrackList`; followed artists are left out, as they need the

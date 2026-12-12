@@ -44,7 +44,9 @@ export function ItemSection({
         title={title}
         items={section.items}
         onSelect={on.onOpen}
+        onPlay={on.playback.play}
         onMore={node ? () => on.onMore(node) : undefined}
+        bleed
       />
     );
   }
@@ -176,6 +178,7 @@ export function Listed({
           items={list.items}
           shape="square"
           onSelect={on.onOpen}
+          onPlay={on.playback.play}
           {...paging}
         />
       )}

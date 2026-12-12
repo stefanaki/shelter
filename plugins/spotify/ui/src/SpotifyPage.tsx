@@ -191,7 +191,9 @@ function Home({ library, ...on }: { library: string } & ItemHandlers) {
           title={sectionTitle(section, "home", t)}
           items={section.items}
           onSelect={on.onOpen}
+          onPlay={on.playback.play}
           onMore={node ? () => on.onMore(node) : undefined}
+          bleed
         />
       ))}
     </Stack>
