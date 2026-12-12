@@ -355,6 +355,18 @@ async def test_mse_failing_mid_stream_ends_the_body_and_is_the_streams_error(
         await until(lambda: home.live().error == "exec: EOF")
 
 
+async def test_mse_that_go2rtc_drops_mid_stream_is_the_streams_error(
+    tmp_path: Path, go2rtc: FakeGo2rtc, systemd: FakeSystemd, machine: FakeMachine
+) -> None:
+    async with with_mse(tmp_path, go2rtc, systemd, machine) as (home, socket):
+        socket.then = [SEGMENTS[0]]
+        socket.drop = True
+        response = await home.mse()
+        assert response.status_code == 200
+        assert response.content == SEGMENTS[0]
+        await until(lambda: home.live().error == "go2rtc dropped the stream")
+
+
 async def test_mse_closes_go2rtcs_socket_when_the_viewer_goes(
     tmp_path: Path, go2rtc: FakeGo2rtc, systemd: FakeSystemd, machine: FakeMachine
 ) -> None:

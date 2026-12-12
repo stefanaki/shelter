@@ -18,7 +18,7 @@ from shelter_core import (
 )
 from shelter_media import Feed
 from websockets.asyncio.client import ClientConnection, connect
-from websockets.exceptions import InvalidStatus
+from websockets.exceptions import ConnectionClosedError, ConnectionClosedOK, InvalidStatus
 
 from shelter_media_plugin.engine import EngineStatus, LiveBody
 from shelter_media_plugin.go2rtc_api import STREAMS, Answer, mse_message, mse_type, parse_status
@@ -38,8 +38,9 @@ HASH_ENV = "SHELTER_GO2RTC_CONFIG"  # in the process's env, so a new config mean
 PASSWORD = "go2rtc_password"  # in the connection's store
 # Within the feeds' own 60 s, so a slow start is recorded as this engine's problem.
 SYNC_TIMEOUT = 50.0
-# A stream's body is read for as long as someone watches.
-STREAMING = httpx.Timeout(15.0, read=None)
+# Bound stalled camera streams so they cannot hold HTTP/1.1 browser slots indefinitely.
+CHUNK_TIMEOUT = 30.0
+STREAMING = httpx.Timeout(15.0, read=CHUNK_TIMEOUT)
 
 NOT_INSTALLED = (
     "go2rtc is not installed (looked for {}): install it, or set the media connection's "
@@ -52,9 +53,18 @@ NO_FFMPEG = (
 
 
 async def _segments(ws: ClientConnection) -> AsyncIterator[bytes]:
-    """The video on go2rtc's MSE socket until it closes. An error message ends it with
-    `OperationFailed`; other text is not for the player."""
-    async for data in ws:
+    """The video on go2rtc's MSE socket until go2rtc closes it. A socket that breaks off, or
+    an error message, ends it with `OperationFailed`; other text is not for the player."""
+    while True:
+        try:
+            async with asyncio.timeout(CHUNK_TIMEOUT):
+                data = await ws.recv()
+        except ConnectionClosedOK:
+            return
+        except ConnectionClosedError:
+            raise OperationFailed("go2rtc dropped the stream") from None
+        except TimeoutError:
+            raise OperationFailed("the stream stalled") from None
         if isinstance(data, bytes):
             yield data
         elif (message := mse_message(data)) is not None and message.type == "error":

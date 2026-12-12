@@ -72,7 +72,9 @@ class Viewers:
 
     async def mjpeg(self, source: StreamSource[State]) -> LiveBody:
         watched = await self._open_picture(source)
-        return await self._guard(source.id, watched, self._engine.mjpeg(source.id))
+        body = await self._guard(source.id, watched, self._engine.mjpeg(source.id))
+        chunks = self._until_failure(source.id, watched, body.chunks)
+        return LiveBody(chunks, body.content_type, body.close)
 
     async def snapshot(self, source: StreamSource[State]) -> bytes:
         watched = await self._open_picture(source)

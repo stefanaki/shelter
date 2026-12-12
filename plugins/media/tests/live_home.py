@@ -149,12 +149,14 @@ class _Frames(httpx.AsyncByteStream):
 @dataclass
 class FakeMseSocket:
     """go2rtc's MSE socket: it takes the player's codecs, sends `first` (None: nothing), then
-    `then`, and with `hold` waits for the viewer to go before it closes."""
+    `then`, and with `hold` waits for the viewer to go before it closes. With `drop` it
+    breaks off with no close frame, as a go2rtc that crashed."""
 
     go2rtc: FakeGo2rtc
     first: str | None = json.dumps({"type": "mse", "value": MP4})
     then: list[str | bytes] = field(default_factory=lambda: list[str | bytes](SEGMENTS))
     hold: bool = False
+    drop: bool = False
     paths: list[str] = field(default_factory=list[str])
     codecs: list[str] = field(default_factory=list[str])
     ended: int = 0  # sockets that closed
@@ -173,6 +175,9 @@ class FakeMseSocket:
                 await ws.send(self.first)
             for message in self.then:
                 await ws.send(message)
+            if self.drop:
+                ws.transport.abort()
+                return
             if self.hold or self.first is None:
                 await ws.wait_closed()
         finally:
