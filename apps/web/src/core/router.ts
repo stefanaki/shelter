@@ -19,11 +19,16 @@ export type Route =
   | { name: "missing" };
 
 export function parseRoute(hash: string): Route {
-  const parts = hash
-    .replace(/^#\/?/, "")
-    .split("/")
-    .filter(Boolean)
-    .map(decodeURIComponent);
+  let parts: string[];
+  try {
+    parts = hash
+      .replace(/^#\/?/, "")
+      .split("/")
+      .filter(Boolean)
+      .map(decodeURIComponent);
+  } catch {
+    return { name: "missing" };
+  }
   if (parts[0] === "approve" && parts[1])
     return { name: "approve", code: parts[1] };
   if (parts[0] === "settings") {

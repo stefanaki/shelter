@@ -90,7 +90,14 @@ export function CardFrame({
   const Icon = entityIcon(entity, found);
   const status = statusOf(entity, healthy);
   const offline = status === "offline";
-  const tone = offline ? null : (entry?.tone?.(entity) ?? null);
+  let tone: Tone | null = null;
+  if (!offline && entry?.tone) {
+    try {
+      tone = entry.tone(entity) ?? null;
+    } catch (err) {
+      console.error(`entity tone for ${entity.id} failed`, err);
+    }
+  }
   return (
     <Card
       className={cn(

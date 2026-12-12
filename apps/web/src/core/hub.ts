@@ -1,4 +1,5 @@
 import { provideHost, type ChannelMessage } from "@shelter/sdk";
+import { retryFailedPluginUis } from "../host/loader";
 import { mediaConnection, ScreenClient } from "../player/screen";
 import { agentChannel, createAgentStore } from "./agent";
 import type { AgentMessage } from "./agent.gen";
@@ -66,7 +67,9 @@ export function startHub(): void {
       }
     },
     status: (status) => {
-      if (status !== "online") {
+      if (status === "online") {
+        retryFailedPluginUis();
+      } else {
         useAgent.getState().disconnected();
         screenClient.disconnected();
       }

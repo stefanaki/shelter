@@ -35,6 +35,20 @@ export function setLocalUis(local: Record<string, Importer>): void {
   useModules.setState({ local, byKey: {} });
 }
 
+/** Forget failed loads so a reconnect tries them again. */
+export function retryFailedPluginUis(): void {
+  useModules.setState((s) => {
+    const next = Object.fromEntries(
+      Object.entries(s.byKey).filter(
+        ([, loaded]) => loaded.status !== "failed",
+      ),
+    );
+    return Object.keys(next).length === Object.keys(s.byKey).length
+      ? s
+      : { byKey: next };
+  });
+}
+
 function load(key: string, importer: Importer): void {
   const { byKey } = useModules.getState();
   if (byKey[key]) return;
@@ -164,6 +178,20 @@ export function entryFor(
   modules: readonly PluginModule[],
 ): EntityEntry {
   for (const type of types) {
+    // Check the type's own plugin first so an unrelated loading plugin never blocks it.
+    const owner = type.split(".")[0];
+    const owned = modules.find((m) => m.plugin === owner);
+    if (owned?.loaded.status === "ready") {
+      const entry = owned.loaded.ui.entities?.[type];
+      if (entry)
+        return {
+          status: "ready",
+          entry,
+          type,
+          plugin: owned.plugin,
+          key: owned.loaded.key,
+        };
+    }
     for (const { plugin, loaded } of modules) {
       if (loaded.status === "loading") return { status: "loading" };
       if (loaded.status !== "ready") continue;
@@ -178,9 +206,13 @@ export function entryFor(
 /** The icon of the entry `found` for `entity`, else a box: for the card frame, the catalog
  * and the palette. */
 export function entityIcon(entity: Entity, found: EntityEntry): IconType {
-  return (
-    (found.status === "ready" ? found.entry.icon?.(entity) : null) ?? CubeIcon
-  );
+  if (found.status !== "ready" || !found.entry.icon) return CubeIcon;
+  try {
+    return found.entry.icon(entity) ?? CubeIcon;
+  } catch (err) {
+    console.error(`entity icon for ${entity.id} failed`, err);
+    return CubeIcon;
+  }
 }
 
 /** The entry `entity` is drawn with (`entryFor`), loading every plugin's UI; none for no
