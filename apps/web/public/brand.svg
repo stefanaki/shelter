@@ -1,5 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- Phosphor `house-fill` in primary-foreground on a primary tile (docs/ui.md §8.4) -->
-  <rect width="64" height="64" rx="14" fill="#e5e5e5"/>
-  <path transform="translate(14 14) scale(0.140625)" fill="#171717" d="M224,120v96a8,8,0,0,1-8,8H160a8,8,0,0,1-8-8V164a4,4,0,0,0-4-4H108a4,4,0,0,0-4,4v52a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V120a16,16,0,0,1,4.69-11.31l80-80a16,16,0,0,1,22.62,0l80,80A16,16,0,0,1,224,120Z"/>
+  <!-- Eaves: two roofs over a lit point in the `on` amber, on a tile that stays dark in both schemes (docs/ui.md §8.4) -->
+  <rect width="64" height="64" rx="14" fill="#18181b"/>
+  <g fill="none" stroke="#f4f4f5" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14.4 32.8 32 17.6l17.6 15.2"/>
+    <path d="M22 40l10-8.8L42 40"/>
+  </g>
+  <circle cx="32" cy="45.6" r="3.6" fill="#f5b544"/>
 </svg>

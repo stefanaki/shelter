@@ -1,7 +1,5 @@
-import "@fontsource-variable/geist";
-import "@fontsource-variable/geist-mono";
-import "@fontsource/commissioner/greek-400.css"; // Geist has no Greek
-import "@fontsource/commissioner/greek-500.css";
+import "@fontsource-variable/geologica";
+import "@fontsource-variable/jetbrains-mono";
 import "../styles/app.css";
 import { Component, StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";

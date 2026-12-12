@@ -21,7 +21,7 @@ import {
   SidebarTrigger,
 } from "@shelter/sdk/ui/sidebar";
 import { ScrollRegion } from "@shelter/sdk";
-import { HouseIcon, SquaresFourIcon } from "@phosphor-icons/react";
+import { SquaresFourIcon } from "@phosphor-icons/react";
 import { useState, type ReactNode, type Ref } from "react";
 import { useHub } from "../core/hub";
 import { ConnectionBanner } from "../host/Connection";
@@ -103,10 +103,8 @@ function AppSidebar({ nav }: { nav: Nav }) {
           <SidebarMenuItem>
             <SidebarMenuButton asChild size="lg" tooltip={t("app.name")}>
               <a href={nav.main[0]?.href}>
-                {/* The brand tile (apps/web/public/brand.svg), as wide as the icon rail's buttons. */}
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                  <HouseIcon weight="fill" className="h-4 w-4" aria-hidden />
-                </span>
+                {/* The brand tile, as wide as the icon rail's buttons. */}
+                <img src="/brand.svg" alt="" className="h-8 w-8 shrink-0" />
                 <span className="font-semibold">{t("app.name")}</span>
               </a>
             </SidebarMenuButton>

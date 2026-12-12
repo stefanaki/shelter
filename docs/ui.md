@@ -15,12 +15,12 @@ UI contract for the web shell (`apps/web/`), `@shelter/sdk` (`packages/ui/`), an
 | U7 | **Composable dashboard on pointer devices.** A grid of entity cards that a person places and resizes, one layout per breakpoint, stored in the device's `localStorage`. |
 | U8 | **No TV surface; the TV is a screen.** The shell and plugin UIs serve phones and desktops: no remote, no spatial navigation, no Chromium 87 build. The TV runs its own app (`apps/tv/app/`), which plays what a phone sends it; the phone is its remote. It has no home, pages or plugin UIs, and shares nothing with `apps/web/` at run time (§8.4). |
 | U9 | **Tile plus detail.** A card shows the main state and one primary action. Its full controls open in a detail view: a Drawer on a phone, a Dialog on wider screens. A plugin writes a `detail` only for what its largest card cannot hold, or to give its smaller cards the expand button; without one, the detail view draws that card. |
-| U10 | **Phosphor is the only icon set.** `@phosphor-icons/react` in the shell, the SDK and plugins, at the `regular` weight. `fill` marks what is on: the active nav item (phone tabs, sidebar), the brand tile and the player's round Play, and a glyph that shows a state while it is on (a sensor's detection, a sounding siren, a running fan, a climate at work, an open valve); a toned card frame's icon is `duotone`, so its tone reads at 1rem. A device's glyph, a status and a button's icon stay `regular`. No `IconContext`: a plugin's copy of the library would not see it. No hand-drawn SVG: the styling check refuses `<svg` in TSX and a `lucide-react` import. A picture drawn from data (the pairing QR code) is an `<img>` of SVG generated in a `.ts` module. |
+| U10 | **Phosphor is the only icon set.** `@phosphor-icons/react` in the shell, the SDK and plugins, at the `regular` weight. `fill` marks what is on: the active nav item (phone tabs, sidebar) and the player's round Play, and a glyph that shows a state while it is on (a sensor's detection, a sounding siren, a running fan, a climate at work, an open valve); a toned card frame's icon is `duotone`, so its tone reads at 1rem. A device's glyph, a status and a button's icon stay `regular`. No `IconContext`: a plugin's copy of the library would not see it. No hand-drawn SVG: the styling check refuses `<svg` in TSX and a `lucide-react` import. A picture drawn from data (the pairing QR code) is an `<img>` of SVG generated in a `.ts` module. The brand tile is the one drawn mark, an `<img>` of `apps/web/public/brand.svg` (§8.4), so it never doubles the Home item's `house`. |
 | U11 | **Icon buttons carry a tooltip**, not a label. Text buttons are for the main action of a dialog or form. |
 | U12 | **Forms are shadcn Form, react-hook-form and zod.** Zod schemas come from the hub's form spec (architecture §4.1): each node kind gives one. |
 | U13 | **The chat uses AI Elements** (Vercel's shadcn registry), adapted to the `agent` channel. |
 | U14 | **Charts are shadcn Chart** (Recharts). |
-| U15 | **Geist and Geist Mono**, self-hosted, with Commissioner for Greek. `src/mobile/main.tsx` and the TV app's `main.tsx` import them. |
+| U15 | **Geologica and JetBrains Mono**, self-hosted (Fontsource, variable). Both cover Greek, so one face sets a mixed Greek and Latin line, and Geologica has tabular figures for `tabular-nums`. `src/mobile/main.tsx` and the TV app's `main.tsx` import them. |
 | U16 | **Media plugins get a page each** (Spotify, Jellyfin) for browse, search, detail, queue and devices. Their cards stay compact. |
 | U18 | **Screenshot tests** with Playwright at phone and desktop sizes guard layout, spacing and scrollbars. The baselines are local to each checkout and are not committed. |
 | U19 | **Entity tone.** A plugin gives an entity a tone, `PluginUi.tone(entity) → {rgb, level?} \| {signal, level?} \| null`: the colour of what it is doing (a light's colour, a player that plays, fainter while it is paused) and how strongly, 0–1; or a signal, `alarm` or `warning` (a leak, a tampered sensor), which the theme draws in its own `destructive` or `warning` token so that it reads on each scheme and never as something that is on. `hexTone`, `kelvinTone` and `signalTone` make one. The card frame sets it as data (`data-tone`, empty for a colour and the signal's name for a signal; for a colour `--tone` and the tone as it reads at 3:1 on each scheme's card, `--tone-on-dark` and `--tone-on-light`; `--tone-level`) and draws its border in it; the theme decides the rest, through properties on `[data-tone]`, `[data-tone="alarm"]` and `[data-tone="warning"]` (§4). An offline entity has no tone. |
@@ -519,10 +519,12 @@ desktop / tablet (md and up)                 phone
   source's `error` from its state, which it waits a second for. Paused for
   a minute, the idle screen covers the picture and names what is paused, so a still frame
   does not burn in; the next key uncovers the picture and does nothing else.
-- **Brand.** The launcher's `icon.png` (80px) and `largeIcon.png` (130px) are Phosphor's
-  `house-fill` glyph in `primary-foreground` on a `primary` rounded tile, rendered from SVG at
-  package time (`@resvg/resvg-js`). The shell's favicon and PWA icons come from the same SVG;
-  the maskable icon squares the tile's corners.
+- **Brand.** The mark, Eaves, is two roofs over a lit point in the dark scheme's `on`
+  amber, light on a dark rounded tile in both schemes: amber does not hold contrast on a
+  light tile. `apps/web/public/brand.svg` draws it; the sidebar's brand tile shows that file.
+  The launcher's `icon.png` (80px) and `largeIcon.png` (130px) are rendered from it at
+  package time (`@resvg/resvg-js`), and so are the shell's favicon and PWA icons; the
+  maskable icon squares the tile's corners, and the mark stays inside its safe zone.
 
 ### 8.5 Settings and forms
 

@@ -13,9 +13,8 @@
   --border: rgb(39 39 44);
   --ring: rgb(212 212 216);
   --radius: 0.75rem;
-  --font-sans:
-    "Geist Variable", "Commissioner", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --font-sans: "Geologica Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
   color-scheme: dark;
 }
 
