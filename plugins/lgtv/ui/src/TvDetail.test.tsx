@@ -3,7 +3,6 @@ import { REPEAT_DELAY_MS, REPEAT_EVERY_MS } from "@shelter/sdk";
 import { Detail, entity, recordingHost } from "@shelter/sdk/testing";
 import { afterEach, expect, test, vi } from "vitest";
 import LgtvUi from "./index";
-import { appList } from "./tv";
 import type { LgTvState } from "./types.gen";
 
 const tvValue: LgTvState = {
@@ -165,19 +164,6 @@ test("many apps are a select that holds them all, Shelter first", () => {
     op: "media.tv.open",
     args: { app: "app13" },
   });
-});
-
-test("Shelter survives the limit", () => {
-  const apps = Array.from({ length: 15 }, (_, i) => ({
-    id: `app${i}`,
-    name: `App ${i}`,
-  }));
-  const list = appList(
-    { apps: [...apps, { id: "org.shelter.tv", name: "Shelter" }] },
-    12,
-  );
-  expect(list).toHaveLength(12);
-  expect(list[0]?.id).toBe("org.shelter.tv");
 });
 
 test("volume and mute keys show only on a TV that has them; the other keys always", () => {

@@ -71,10 +71,11 @@ export function showing(v: LgTvState): string | null {
   return input ?? v.app_name ?? null;
 }
 
-export function appList(v: Pick<LgTvState, "apps">, max: number) {
+/** The TV's apps, Shelter's first. */
+export function appList(v: Pick<LgTvState, "apps">) {
   const all = v.apps ?? [];
   const ours = all.filter((a) => a.id === SHELTER_APP);
-  return [...ours, ...all.filter((a) => a.id !== SHELTER_APP)].slice(0, max);
+  return [...ours, ...all.filter((a) => a.id !== SHELTER_APP)];
 }
 
 const clamp = (n: number) => Math.min(100, Math.max(0, n));
