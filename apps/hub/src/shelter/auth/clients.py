@@ -3,7 +3,7 @@ import logging
 import secrets
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from shelter_core import Caller, PairedClient, Role
 
@@ -74,13 +74,19 @@ class PairedClients:
     async def authenticate(self, token: str | None) -> Client | None:
         if not token:
             return None
-        client = self._by_hash.get(hash_token(token))
+        token_hash = hash_token(token)
+        client = self._by_hash.get(token_hash)
         if client is None:
             return None
         now = self._clock()
         if now - self._touched.get(client.id, -_TOUCH_EVERY) >= _TOUCH_EVERY:
             self._touched[client.id] = now
             await self._rows.touch(client.id, now)
+            # Unpaired while the touch was written.
+            if token_hash not in self._by_hash:
+                return None
+            client = replace(client, last_seen_at=now)
+            self._by_hash[token_hash] = client
         return client
 
     def is_paired(self, client: str) -> bool:

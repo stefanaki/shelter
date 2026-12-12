@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -36,7 +37,10 @@ async def test_a_token_authenticates_its_client_after_a_restart(db: Database) ->
 
     again = await loaded(db, clock)
 
-    assert await again.authenticate(token) == client
+    found = await again.authenticate(token)
+    assert found is not None
+    assert found.id == client.id
+    assert found.last_seen_at == clock.now
     assert client.caller() == Caller("owner", "Phone", client.id)
     assert again.owners_exist()
 
@@ -67,6 +71,9 @@ async def test_authenticating_records_when_the_client_was_last_seen(db: Database
     clock.now = 2000.0
     await clients.authenticate(token)
 
+    # Both the live in-memory view and a fresh load reflect the updated timestamp.
+    (live,) = clients.list()
+    assert live.last_seen_at == 2000.0
     (seen,) = (await loaded(db, clock)).list()
     assert seen.last_seen_at == 2000.0
 
@@ -82,6 +89,35 @@ async def test_last_seen_is_written_at_most_once_a_minute(db: Database) -> None:
 
     (seen,) = (await loaded(db, clock)).list()
     assert seen.last_seen_at == 1000.0
+
+
+class SlowRows(ClientRows):
+    """Rows whose `touch` waits, as a write to a busy database does."""
+
+    def __init__(self, db: Database) -> None:
+        super().__init__(db)
+        self.touching = asyncio.Event()
+        self.release = asyncio.Event()
+
+    async def touch(self, client: str, at: float) -> None:
+        self.touching.set()
+        await self.release.wait()
+        await super().touch(client, at)
+
+
+async def test_a_client_revoked_while_it_authenticates_is_refused(db: Database) -> None:
+    clock = Clock()
+    rows = SlowRows(db)
+    clients = PairedClients(rows, clock)
+    await clients.load()
+    client, token = await clients.create("Phone", "owner")
+
+    authenticating = asyncio.ensure_future(clients.authenticate(token))
+    await rows.touching.wait()
+    assert await clients.revoke(client.id)
+    rows.release.set()
+
+    assert await authenticating is None
 
 
 async def test_a_revoked_token_no_longer_authenticates(db: Database) -> None:
