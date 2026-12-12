@@ -50,6 +50,8 @@ export interface HostState {
   order: string[];
   locale: Locale;
   client: ClientOut | null;
+  /** True while the shell's socket is online (optional for test doubles). */
+  online?: boolean;
   /** Call an operation of an entity or a connection as this client. Failures are shown to
    * the person and rethrown. */
   call(

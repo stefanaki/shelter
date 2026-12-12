@@ -94,6 +94,47 @@ test("a failed call keeps the last data, shows why, and tells nobody else", asyn
   expect(host.notices).toEqual([]);
 });
 
+const setOnline = (online: boolean) =>
+  act(() => host.store.setState({ online }));
+
+test("a failed query is called again when the hub is back, with its data kept", async () => {
+  render(<Cpu connection="k8s" refresh={60} />);
+  host.calls[0]!.resolve(cpu(2));
+  await flush();
+  setOnline(false);
+  await act(() => vi.advanceTimersByTimeAsync(60_000));
+  host.calls[1]!.reject("not connected");
+  await flush();
+
+  setOnline(true);
+  await flush();
+  expect(screen.getByText("cpu 2")).toBeTruthy();
+  host.calls[2]!.resolve(cpu(3));
+  await flush();
+  expect(screen.getByText("cpu 3")).toBeTruthy();
+});
+
+test("after such a retry, new args still start over", async () => {
+  const { rerender } = render(<Cpu connection="k8s" hours={6} />);
+  host.calls[0]!.resolve(cpu(2));
+  await flush();
+  setOnline(false);
+  rerender(<Cpu connection="k8s" hours={12} />);
+  host.calls[1]!.reject("not connected");
+  await flush();
+  setOnline(true);
+  await flush();
+  host.calls[2]!.resolve(cpu(3));
+  await flush();
+  expect(screen.getByText("cpu 3")).toBeTruthy();
+
+  rerender(<Cpu connection="k8s" hours={24} />);
+  expect(screen.getByText("loading")).toBeTruthy();
+  host.calls[3]!.reject("no such range");
+  await flush();
+  expect(screen.getByText("no data (no such range)")).toBeTruthy();
+});
+
 test("new args start over; equal ones do not", async () => {
   const { rerender } = render(<Cpu connection="k8s" hours={6} />);
   host.calls[0]!.resolve(cpu(2));
