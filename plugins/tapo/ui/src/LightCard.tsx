@@ -128,6 +128,7 @@ function LightControls({
           min={1}
           format={(b) => `${b}%`}
           disabled={disabled}
+          fill={v.on ? "on" : "idle"}
           onCommit={(brightness) => set({ brightness })}
         />
       )}

@@ -5,14 +5,16 @@ import type { Range } from "../../wire.gen";
 import { cn } from "../../lib/utils";
 import { Slider } from "../ui/slider";
 
-/** The colour of its filled part: the theme's `on`, or the heat or cold a setpoint keeps. */
-export type SliderFill = "on" | "heat" | "cool";
+/** The colour of its filled part: the theme's `on`, the heat or cold a setpoint keeps, or
+ * `idle`, grey, for what is off (a light's brightness while it is off): amber means on (U29). */
+export type SliderFill = "on" | "heat" | "cool" | "idle";
 
 // The registry slider fills in `on`; setting it here keeps the registry component as it is.
 const FILL_CLASS: Record<SliderFill, string> = {
   on: "",
   heat: "[--on:var(--heat)]",
   cool: "[--on:var(--cool)]",
+  idle: "[--on:var(--muted-foreground)]",
 };
 
 interface RangeSliderProps {

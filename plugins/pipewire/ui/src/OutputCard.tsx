@@ -137,6 +137,8 @@ function OutputControls({ entity, full }: { entity: Entity; full: boolean }) {
           label={t("audio.volume")}
           value={v.volume}
           format={(n) => `${n}%`}
+          // Amber while it plays the sound; grey on a speaker not in use (U29).
+          fill={v.active ? "on" : "idle"}
           disabled={disabled}
           onCommit={(level) => setVolume({ level }, { volume: level })}
         />

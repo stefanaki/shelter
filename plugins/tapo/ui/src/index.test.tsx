@@ -196,6 +196,19 @@ test("the white slider's track runs from the light's warmest white to its cooles
   );
 });
 
+test("an off light's brightness is grey, not amber: amber means on", () => {
+  const filled = () =>
+    screen
+      .getByRole("slider", { name: "Brightness" })
+      .closest(".flex-col")!
+      .className.includes("--muted-foreground");
+  const view = show({ on: false });
+  expect(filled()).toBe(true);
+  view.unmount();
+  show({ on: true });
+  expect(filled()).toBe(false);
+});
+
 test("many effects are a select, not a wall of chips", () => {
   show({ effects: ["A", "B", "C", "D", "E", "F", "G"] });
   expect(screen.getByRole("combobox", { name: "Effect" })).toBeTruthy();

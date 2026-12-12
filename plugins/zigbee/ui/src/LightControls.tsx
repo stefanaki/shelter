@@ -99,6 +99,7 @@ export function LightControls({
           min={1}
           format={(b) => `${b}%`}
           disabled={disabled}
+          fill={look.on ? "on" : "idle"}
           onCommit={(brightness) => change({ brightness })}
         />
       )}
