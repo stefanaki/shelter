@@ -73,6 +73,9 @@ class Database:
         )
         event.listen(self._engine.sync_engine, "connect", _pragmas)
         self._sessions = async_sessionmaker(self._engine, expire_on_commit=False)
+        # SQLite WAL allows one writer at a time; serializing writers in Python avoids
+        # SQLITE_BUSY_SNAPSHOT when two deferred transactions upgrade from read to write.
+        self._write_lock = asyncio.Lock()
 
     @classmethod
     async def open(cls, path: Path) -> "Database":
@@ -90,7 +93,7 @@ class Database:
 
     @asynccontextmanager
     async def writing(self) -> AsyncGenerator[AsyncSession]:
-        async with self._bounded(), self._sessions.begin() as session:
+        async with self._bounded(), self._write_lock, self._sessions.begin() as session:
             yield session
 
     @asynccontextmanager

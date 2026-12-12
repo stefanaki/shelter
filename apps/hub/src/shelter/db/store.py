@@ -3,7 +3,7 @@ from collections.abc import Callable, Sequence
 
 from pydantic import BaseModel, JsonValue, ValidationError
 from shelter_core import Collection, Store, summarize
-from sqlalchemy import ColumnElement, delete, func, select
+from sqlalchemy import ColumnElement, CursorResult, delete, func, select
 from sqlalchemy.dialects.sqlite import insert
 
 from shelter.db.database import Database
@@ -118,11 +118,8 @@ class _Collection[M: BaseModel]:
     ) -> int:
         matching = self._matching(id=id, group=group, since=since, before=before)
         async with self._db.writing() as session:
-            found = await session.scalar(
-                select(func.count()).select_from(RecordRow).where(*matching)
-            )
-            await session.execute(delete(RecordRow).where(*matching))
-        return found or 0
+            result = await session.execute(delete(RecordRow).where(*matching))
+        return result.rowcount if isinstance(result, CursorResult) and result.rowcount >= 0 else 0
 
     async def list(
         self,
