@@ -26,6 +26,7 @@ class Attempts:
         *,
         backoff: Backoff,
         changed: Callable[[str], None],
+        health_changed: Callable[[str], None],
     ) -> None:
         self._plugins = plugins
         self._rows = rows
@@ -33,6 +34,7 @@ class Attempts:
         self._parts = parts
         self._backoff = backoff
         self._changed = changed
+        self._health_changed = health_changed
         self._starts = itertools.count()
         self.group: asyncio.TaskGroup | None = None
 
@@ -46,6 +48,7 @@ class Attempts:
             backoff=self._backoff,
             store_settings=self._rows.save_settings,
             changed=self._changed,
+            health_changed=self._health_changed,
             next_start=lambda: next(self._starts),
             group=self.group,
         )

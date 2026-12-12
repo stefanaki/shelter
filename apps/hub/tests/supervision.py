@@ -106,6 +106,7 @@ async def supervising(
     public_url: str | None = None,
     locate_ui: UiLocator | None = None,
     transport: httpx.AsyncBaseTransport | None = None,
+    health_every: float = 30.0,
 ) -> AsyncGenerator[SupervisedHub]:
     """A supervisor that runs until the block exits. Entered again with the same `tmp_path`,
     it is the hub restarted on the same database. No plugin has a UI unless `locate_ui`
@@ -131,6 +132,7 @@ async def supervising(
                 runner=runner,
                 backoff=backoff,
                 locate_ui=locate_ui or (lambda _: None),
+                health_every=health_every,
             )
             async with built.supervisor.supervising():
                 yield SupervisedHub(

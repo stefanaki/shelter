@@ -12,7 +12,7 @@ from shelter.operations import InFlight, Operations, Proxies
 from shelter.processes import NoProcesses, ProcessRunner
 from shelter.registry import Persister, Registry
 from shelter.routes import Routes
-from shelter.supervisor import Backoff, HostParts, Roster, Supervisor
+from shelter.supervisor import HEALTH_EVERY, Backoff, HostParts, Roster, Supervisor
 from shelter.uis import PluginUis, UiLocator, find_ui
 
 
@@ -43,6 +43,7 @@ def assemble(
     runner: ProcessRunner | None = None,
     backoff: Backoff | None = None,
     locate_ui: UiLocator = find_ui,
+    health_every: float = HEALTH_EVERY,
 ) -> Assembled:
     """Built without I/O. Connections call operations and operations call connections: the
     roster, which the supervisor writes and operations and routes read, is what lets each be
@@ -82,5 +83,6 @@ def assemble(
         Persister(registry, LastStates(database), types),
         uis,
         backoff=backoff,
+        health_every=health_every,
     )
     return Assembled(supervisor, operations, routes, channels, uis, proxies, in_flight)

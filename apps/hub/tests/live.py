@@ -75,12 +75,19 @@ class NotesSettings(Settings):
 
 
 class Notes(Connection[NotesSettings]):
+    # What `complain` said is wrong, while it runs.
+    complaint: str | None = None
+
     async def start(self) -> None:
         self.add(Note("shopping", "milk", guests=True))
         self.add(Note("diary", "secret"))
 
     async def health(self) -> str | None:
-        return self.settings.problem
+        return self.complaint or self.settings.problem
+
+    @action("Say what is wrong.")
+    async def complain(self, problem: str | None) -> None:
+        self.complaint = problem
 
     @action("Add a note.")
     async def add_note(self, local_id: str) -> None:
@@ -134,10 +141,13 @@ async def serve(
     locate_ui: UiLocator | None = None,
     locale: Locale = "en",
     transport: httpx.AsyncBaseTransport | None = None,
+    health_every: float = 30.0,
 ) -> AsyncGenerator[Running]:
     """Sessions with a running `notes` connection, served until the block exits. The
     connections' HTTP goes to `transport`."""
-    async with supervising(tmp_path, plugins, locate_ui=locate_ui, transport=transport) as hub:
+    async with supervising(
+        tmp_path, plugins, locate_ui=locate_ui, transport=transport, health_every=health_every
+    ) as hub:
         sessions = assemble(hub, plugins, locale=locale)
         pairing = Pairing(time.time)
         add_hub_channels(hub.channels, pairing)

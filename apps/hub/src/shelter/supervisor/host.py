@@ -74,6 +74,7 @@ class Host:
         *,
         tasks: asyncio.TaskGroup,
         save_settings: SaveSettings,
+        health_changed: Callable[[], None],
     ) -> None:
         self._id = connection
         self._plugin = plugin
@@ -81,6 +82,7 @@ class Host:
         self._parts = parts
         self._tasks = tasks
         self._save_settings = save_settings
+        self._health_changed = health_changed
         logger = f"shelter.plugins.{plugin.id}"
         self._log = logging.getLogger(
             logger if connection == plugin.id else f"{logger}.{connection}"
@@ -268,12 +270,16 @@ class Host:
         while True:
             try:
                 await job()
-                self._failing.pop(key, None)
+                if self._failing.pop(key, None) is not None:
+                    self._health_changed()
             except Exception as err:
                 if cancelling():
                     # The job raised while it was cancelled: the connection is stopping.
                     raise asyncio.CancelledError from err
                 if key not in self._failing:
                     self._log.warning("%s failed: %s", name, describe_error(err), exc_info=True)
-                self._failing[key] = f"{name}: {describe_error(err)}"
+                problem = f"{name}: {describe_error(err)}"
+                if self._failing.get(key) != problem:
+                    self._failing[key] = problem
+                    self._health_changed()
             await asyncio.sleep(seconds)

@@ -67,6 +67,9 @@ class HelloSettings(Settings):
 
 
 class Hello(Connection[HelloSettings]):
+    # What `complain` said is wrong, while it runs.
+    complaint: str | None = None
+
     async def start(self) -> None:
         starts = await self.count("starts")
         if starts <= self.settings.fail_starts:
@@ -107,7 +110,7 @@ class Hello(Connection[HelloSettings]):
     async def health(self) -> str | None:
         if self.settings.problem == "raise":
             raise OSError("no answer")
-        return self.settings.problem
+        return self.complaint or self.settings.problem
 
     @action("Crash")
     async def crash(self) -> None:
@@ -119,6 +122,10 @@ class Hello(Connection[HelloSettings]):
     @action("Break polling")
     async def break_poll(self, broken: bool) -> None:
         self.broken = broken
+
+    @action("Say what is wrong")
+    async def complain(self, problem: str | None) -> None:
+        self.complaint = problem
 
     @action("Rotate the token")
     async def rotate(self, token: str) -> None:
@@ -452,6 +459,80 @@ async def test_a_failing_job_degrades_health_until_it_passes(tmp_path: Path) -> 
         assert await hub.status("home") == "running"
         await hub.call("home", "hello.break_poll", {"broken": False})
         await hub.until_health("home", lambda h: h.level == "ok")
+
+
+async def heard_of(heard: list[str], connection: str, times: int = 1) -> None:
+    async def told() -> bool:
+        return heard.count(connection) >= times
+
+    await until(told)
+
+
+async def test_a_job_that_begins_to_fail_or_passes_again_tells_the_listeners(
+    tmp_path: Path,
+) -> None:
+    async with supervising(tmp_path, PLUGINS) as hub:
+        await hello(hub)
+        assert (await hub.supervisor.health("home")).level == "ok"
+        heard: list[str] = []
+        hub.supervisor.watch(heard.append)
+
+        await hub.call("home", "hello.break_poll", {"broken": True})
+        await heard_of(heard, "home")
+        assert (await hub.supervisor.health("home")).level == "degraded"
+        # The job fails on, with the same problem: nothing more to tell.
+        await asyncio.sleep(0.05)
+        assert heard == ["home"]
+
+        await hub.call("home", "hello.break_poll", {"broken": False})
+        await heard_of(heard, "home", times=2)
+        assert (await hub.supervisor.health("home")).level == "ok"
+
+
+async def test_a_health_that_changes_on_its_own_reaches_the_listeners(tmp_path: Path) -> None:
+    async with supervising(tmp_path, PLUGINS, health_every=0.01) as hub:
+        await hello(hub)
+        assert (await hub.supervisor.health("home")).level == "ok"
+        heard: list[str] = []
+        hub.supervisor.watch(heard.append)
+
+        await hub.call("home", "hello.complain", {"problem": "no account"})
+
+        await heard_of(heard, "home")
+        health = await hub.supervisor.health("home")
+        assert (health.level, health.problem) == ("degraded", "no account")
+        await asyncio.sleep(0.05)
+        assert heard == ["home"]
+
+
+async def test_a_health_read_that_differs_from_the_last_tells_the_listeners(
+    tmp_path: Path,
+) -> None:
+    async with supervising(tmp_path, PLUGINS) as hub:
+        await hello(hub)
+        assert (await hub.supervisor.health("home")).level == "ok"
+        heard: list[str] = []
+        hub.supervisor.watch(heard.append)
+        await hub.call("home", "hello.complain", {"problem": "no account"})
+
+        assert (await hub.supervisor.health("home")).level == "degraded"
+        assert heard == ["home"]
+        await hub.supervisor.health("home")
+        assert heard == ["home"]
+
+
+async def test_a_status_change_is_told_once_though_it_changes_the_health(tmp_path: Path) -> None:
+    async with supervising(tmp_path, PLUGINS) as hub:
+        await hello(hub)
+        assert (await hub.supervisor.health("home")).level == "ok"
+        heard: list[str] = []
+        hub.supervisor.watch(heard.append)
+
+        await hub.supervisor.set_enabled("home", False)
+        told = len(heard)
+        assert (await hub.supervisor.health("home")).level == "error"
+
+        assert len(heard) == told
 
 
 @pytest.mark.parametrize(("now", "polls"), [(True, 1), (False, 0)])

@@ -263,6 +263,19 @@ async def test_a_stopped_connection_keeps_its_ui(tmp_path: Path) -> None:
             assert stopped["connection"]["ui"] == notes["ui"]
 
 
+async def test_a_health_that_changes_on_its_own_reaches_the_clients(tmp_path: Path) -> None:
+    async with serve(tmp_path, health_every=0.01) as running:
+        owner, sync, _ = await synced(running)
+        async with owner:
+            (notes,) = sync["connections"]
+            assert notes["health"] == {"level": "ok", "problem": None}
+
+            await running.hub.call("notes", "notes.complain", {"problem": "no account"})
+
+            told = (await receive_until(owner, "connection", id="notes"))[-1]
+            assert told["connection"]["health"] == {"level": "degraded", "problem": "no account"}
+
+
 async def test_a_broken_ui_is_not_sent_and_a_guest_gets_its_health_level_only(
     tmp_path: Path,
 ) -> None:

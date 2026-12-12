@@ -39,6 +39,7 @@ class Supervised:
         backoff: Backoff,
         store_settings: StoreSettings,
         changed: Callable[[str], None],
+        health_changed: Callable[[str], None],
         next_start: Callable[[], int],
         group: asyncio.TaskGroup,
     ) -> None:
@@ -52,6 +53,7 @@ class Supervised:
         self._backoff = backoff
         self._store_settings = store_settings
         self._changed = changed
+        self._health_changed = health_changed
         self._next_start = next_start
         # The supervisor's: a save outlives the attempt that began it.
         self._group = group
@@ -116,6 +118,7 @@ class Supervised:
                     self._parts,
                     tasks=tasks,
                     save_settings=self._save,
+                    health_changed=lambda: self._health_changed(self.id),
                 )
                 await self._start(host.build())
                 await host.sweep()

@@ -33,6 +33,10 @@ from shelter.uis import PluginUis
 
 log = logging.getLogger(__name__)
 
+# A running connection's health is read again this often: its own check and its processes
+# change it without telling.
+HEALTH_EVERY = 30.0
+
 
 class Supervisor:
     """A connection's life: its row, its attempts, its status and its health. It writes the
@@ -50,6 +54,7 @@ class Supervisor:
         uis: PluginUis,
         *,
         backoff: Backoff | None = None,
+        health_every: float = HEALTH_EVERY,
     ) -> None:
         self._plugins = {plugin.id: plugin for plugin in plugins}
         self._rows = rows
@@ -63,6 +68,9 @@ class Supervisor:
         # Changes to one connection must not interleave (stop, store, start).
         self._lock = asyncio.Lock()
         self._listeners = ConnectionListeners()
+        self._health_every = health_every
+        # The health each connection had when it was last read, since its last change.
+        self._health: dict[str, Health] = {}
         self._attempts = Attempts(
             self._plugins,
             rows,
@@ -70,11 +78,12 @@ class Supervisor:
             host,
             backoff=backoff or Backoff(),
             changed=self._changed,
+            health_changed=self._recheck,
         )
 
     def watch(self, listener: Callable[[str], None]) -> Callable[[], None]:
         """Call `listener(connection)` when a connection is added, changed or removed, or
-        its status or guest overrides change. Returns the remover."""
+        its status, health or guest overrides change. Returns the remover."""
         return self._listeners.add(listener)
 
     @asynccontextmanager
@@ -88,11 +97,13 @@ class Supervisor:
         async with self._in_flight.holding(), asyncio.TaskGroup() as group:
             self._attempts.group = group
             persisting = group.create_task(self._persister.run(), name="persister")
+            checking = group.create_task(self._check_health(), name="health")
             try:
                 await self._load()
                 await sweep_leftovers(self._runner, self._supervised_ids())
                 yield
             finally:
+                checking.cancel()
                 async with self._lock:
                     await self._attempts.stop_all()
                 self._attempts.group = None
@@ -118,6 +129,8 @@ class Supervisor:
         return self._info(await self._row(connection))
 
     async def health(self, connection: str) -> Health:
+        """A connection's health now. Its listeners hear when it differs from the one last
+        read, so a health that changes on its own reaches them once anyone reads it."""
         supervised = self._roster.supervised(connection)
         if supervised is None:
             info = await self.get(connection)
@@ -127,7 +140,13 @@ class Supervisor:
         plugin = self._roster.plugin(connection)
         if plugin is None:
             raise NotFound(f"no connection {connection!r}")
-        return with_ui_problem(found, self._uis.problem(plugin))
+        found = with_ui_problem(found, self._uis.problem(plugin))
+        last = self._health.get(connection)
+        self._health[connection] = found
+        if last is not None and last != found:
+            # Not `_changed`: the listeners read this health, which stays the last one read.
+            self._listeners.changed(connection)
+        return found
 
     async def add(
         self,
@@ -250,10 +269,38 @@ class Supervisor:
             raise ConnectionUnavailable("the supervisor is not running")
 
     def _changed(self, connection: str) -> None:
+        # Its listeners read its health anew.
+        self._health.pop(connection, None)
         self._listeners.changed(connection)
+
+    def _recheck(self, connection: str) -> None:
+        """A job of the connection began to fail, or passed again."""
+        if self._attempts.group is not None:
+            self._attempts.group.create_task(
+                self._read_health(connection), name=f"health:{connection}"
+            )
+
+    async def _check_health(self) -> None:
+        while True:
+            await asyncio.sleep(self._health_every)
+            async with asyncio.TaskGroup() as reading:
+                for connection in self._running_ids():
+                    reading.create_task(self._read_health(connection))
+
+    async def _read_health(self, connection: str) -> None:
+        """Never raises: it runs in the supervisor's task group."""
+        try:
+            await self.health(connection)
+        except NotFound:
+            return  # removed meanwhile
+        except Exception:
+            log.exception("connection %s: reading its health failed", connection)
 
     def _info(self, row: StoredConnection) -> ConnectionInfo:
         return listed(row, row.plugin in self._plugins, self._roster.supervised(row.id))
 
     def _supervised_ids(self) -> set[str]:
         return {supervised.id for supervised in self._roster.every_supervised()}
+
+    def _running_ids(self) -> Sequence[str]:
+        return [s.id for s in self._roster.every_supervised() if s.status == "running"]
