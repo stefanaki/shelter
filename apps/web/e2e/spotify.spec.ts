@@ -185,21 +185,24 @@ test("the library's detail: its shelves scroll sideways inside the dialog", asyn
   await checkScreen(page, "spotify-detail");
 });
 
-test("a tile plays on hover, with a pointer; the shelf has no scrollbar over its titles", async ({
+test("a tile plays on hover with a pointer; the shelf has no scrollbar over its titles", async ({
   page,
 }, info) => {
-  test.skip(info.project.name === "phone", "a finger opens the tile");
   const calls: SentCall[] = [];
   await openShell(page, PAGE, { spotify: true, calls });
   const tile = page.getByRole("button", { name: /^Kind of Blue/ });
   await tile.hover();
   const play = page.getByRole("button", { name: "Play Kind of Blue" });
-  await expect(play).toBeVisible();
   // Nothing draws over the tiles' titles: the shelf shows no scrollbar.
   const shelf = page.locator("[data-media-shelf]", { has: tile });
   expect(
     await shelf.evaluate((el) => getComputedStyle(el).scrollbarWidth),
   ).toBe("none");
+  if (info.project.name === "phone") {
+    await expect(play).toBeHidden();
+    return;
+  }
+  await expect(play).toBeVisible();
   await checkScreen(page, "spotify-tile-play");
   await play.click();
   await expect

@@ -68,8 +68,9 @@ test("the hero resumes its film on the screen chosen; More info opens it, Home s
   ).toHaveAttribute("aria-current", "page");
 });
 
-test("a tile plays on hover, with a pointer", async ({ page }, info) => {
-  test.skip(info.project.name === "phone", "a finger opens the tile");
+test("a tile plays on hover with a pointer; a finger only opens it", async ({
+  page,
+}, info) => {
   const calls: SentCall[] = [];
   await openShell(page, at(), { jellyfin: true, calls });
   const lib = library(page);
@@ -77,6 +78,10 @@ test("a tile plays on hover, with a pointer", async ({ page }, info) => {
   const tile = lib.getByRole("button", { name: /^The 400 Blows/ }).first();
   await tile.hover();
   const play = lib.getByRole("button", { name: "Play The 400 Blows" }).first();
+  if (info.project.name === "phone") {
+    await expect(play).toBeHidden();
+    return;
+  }
   await expect(play).toBeVisible();
   await checkScreen(page, "jellyfin-tile-play");
   await play.click();
