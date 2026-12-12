@@ -65,6 +65,7 @@ export { DataHead, DataTable } from "./shelter/DataTable";
 export { DetailLink } from "./shelter/DetailLink";
 export { useDialogEscape } from "./shelter/dialog-escape";
 export { FOCUS_RING } from "../lib/utils";
+export { Hint } from "./shelter/Hint";
 export { Icon, type IconTone } from "./shelter/Icon";
 export { IconButton } from "./shelter/IconButton";
 export {

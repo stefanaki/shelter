@@ -61,7 +61,12 @@ interface GraphViewProps<D> {
   children?: ReactNode;
 }
 
-const FIT_WIDE: GraphFit = { kind: "graph", options: { maxZoom: 1 } };
+// Close to the view's edges, and a little larger than life for a small graph, so it fills
+// the view rather than sitting small in its middle.
+const FIT_WIDE: GraphFit = {
+  kind: "graph",
+  options: { maxZoom: 1.25, padding: 0.04 },
+};
 // A phone cannot fit a large graph at a size it can read: it shows a part, and pans.
 const FIT_PHONE_MIDDLE: GraphFit = {
   kind: "graph",
@@ -179,6 +184,7 @@ export function GraphView<D>({
           fitView={fit.kind === "graph"}
           fitViewOptions={fit.kind === "graph" ? fit.options : undefined}
           minZoom={0.1}
+          proOptions={{ hideAttribution: true }}
         >
           <Background gap={24} />
           <Refit shape={shape} fit={fit} moved={moved} />
