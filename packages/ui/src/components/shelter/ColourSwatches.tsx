@@ -1,5 +1,6 @@
 import { PlusIcon } from "@phosphor-icons/react";
 import { useEffect, useRef } from "react";
+import { usePicked } from "./ColourInput";
 import {
   colourName,
   LIGHT_COLOURS,
@@ -47,12 +48,13 @@ export function ColourSwatches({
   ...source
 }: ColourSwatchesProps) {
   const t = useSdkT();
-  const colours: readonly NamedColour[] = source.entity
+  const listed: readonly NamedColour[] = source.entity
     ? coloursOf(source.entity, source.list).map((hex) => ({
         hex,
         name: colourName(hex) ?? "white",
       }))
     : LIGHT_COLOURS;
+  const colours = named(listed, t);
   const chosen =
     selected === null
       ? null
@@ -64,11 +66,11 @@ export function ColourSwatches({
         aria-label={label}
         className="flex min-w-0 flex-wrap gap-2"
       >
-        {colours.map(({ hex, name }) => (
+        {colours.map(({ hex, label: name }, i) => (
           <Swatch
-            key={hex}
+            key={`${i}-${hex}`}
             colour={hex}
-            name={t(`colour.${name}`)}
+            name={name}
             selected={hex === chosen}
             disabled={disabled}
             onSelect={() => onSelect(hex)}
@@ -86,6 +88,23 @@ export function ColourSwatches({
       )}
     </div>
   );
+}
+
+/** Each colour with the name it is read out by: two that share a hue's name are told apart
+ * by their place ("Red 1", "Red 2"). */
+function named(colours: readonly NamedColour[], t: ReturnType<typeof useSdkT>) {
+  const count = new Map<string, number>();
+  for (const c of colours) count.set(c.name, (count.get(c.name) ?? 0) + 1);
+  const seen = new Map<string, number>();
+  return colours.map((c) => {
+    const n = (seen.get(c.name) ?? 0) + 1;
+    seen.set(c.name, n);
+    const name = t(`colour.${c.name}`);
+    return {
+      hex: c.hex,
+      label: count.get(c.name)! > 1 ? t("colour.nth", { name, n }) : name,
+    };
+  });
 }
 
 function Swatch({
@@ -134,24 +153,16 @@ function CustomSwatch({
   onPick(colour: string): void;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const picked = useRef(onPick);
-  picked.current = onPick;
-  useEffect(() => {
-    const node = input.current;
-    if (!node) return;
-    // React's onChange fires on every move; the native event fires when the picker closes.
-    const change = () => picked.current(node.value);
-    node.addEventListener("change", change);
-    return () => node.removeEventListener("change", change);
-  }, []);
+  usePicked(input, onPick);
   useEffect(() => {
     if (input.current && colour) input.current.value = colour;
   }, [colour]);
   return (
-    <span
+    // A label, so a tap anywhere on it opens the picker.
+    <label
       title={label}
       className={cn(
-        "relative flex h-8 w-8 items-center justify-center rounded-full border-2 text-muted-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background",
+        "relative flex cursor-pointer h-8 w-8 items-center justify-center rounded-full border-2 text-muted-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background",
         colour ? "border-foreground" : "border-dashed border-border",
         disabled && "opacity-50",
       )}
@@ -167,6 +178,6 @@ function CustomSwatch({
         disabled={disabled}
         className="absolute inset-0 h-full w-full cursor-pointer rounded-full opacity-0 disabled:cursor-not-allowed"
       />
-    </span>
+    </label>
   );
 }

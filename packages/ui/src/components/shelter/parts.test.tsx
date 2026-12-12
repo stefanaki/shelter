@@ -319,6 +319,25 @@ describe("ColourSwatches", () => {
     expect(onSelect).toHaveBeenCalledWith("#00ff00");
   });
 
+  it("tells apart two colours of one name by their place", () => {
+    const e = entity("tapo.strip", "tapo.light", {
+      colors: ["#ff0000", "#00ff00", "#e01010"],
+    });
+    fakeHost([e]);
+    render(
+      <ColourSwatches
+        entity={e}
+        list="colors"
+        label="Colour"
+        selected={null}
+        onSelect={() => undefined}
+      />,
+    );
+    expect(
+      screen.getAllByRole("radio").map((s) => s.getAttribute("aria-label")),
+    ).toEqual(["Red 1", "Green", "Red 2"]);
+  });
+
   it("offers none for an entity without the list", () => {
     fakeHost([]);
     render(

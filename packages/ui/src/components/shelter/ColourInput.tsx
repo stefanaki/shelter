@@ -1,6 +1,23 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, type RefObject } from "react";
 import { cn } from "../../lib/utils";
 import { FOCUS_RING } from "../../lib/utils";
+
+/** Calls `onPick` with a colour input's value once its picker closes. React's onChange
+ * fires on every move; the native change event fires on the close. */
+export function usePicked(
+  input: RefObject<HTMLInputElement | null>,
+  onPick: (colour: string) => void,
+) {
+  const picked = useRef(onPick);
+  picked.current = onPick;
+  useEffect(() => {
+    const node = input.current;
+    if (!node) return;
+    const change = () => picked.current(node.value);
+    node.addEventListener("change", change);
+    return () => node.removeEventListener("change", change);
+  }, [input]);
+}
 
 interface ColourInputProps {
   label: string;
@@ -18,16 +35,7 @@ export function ColourInput({
 }: ColourInputProps) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
-  const pick = useRef(onPick);
-  pick.current = onPick;
-  useEffect(() => {
-    const node = input.current;
-    if (!node) return;
-    // React's onChange fires on every move; the native event fires when the picker closes.
-    const picked = () => pick.current(node.value);
-    node.addEventListener("change", picked);
-    return () => node.removeEventListener("change", picked);
-  }, []);
+  usePicked(input, onPick);
   useEffect(() => {
     if (input.current) input.current.value = value;
   }, [value]);
