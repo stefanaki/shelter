@@ -394,6 +394,28 @@ async def test_a_client_that_takes_no_message_is_closed(
     assert socket.closed == 1013
 
 
+async def test_an_idle_client_is_closed(running: Running, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(session, "IDLE_TIMEOUT", 0.1)
+    client, _ = await running.hub.clients.create("phone", "owner")
+    socket = _Socket(takes=10)
+
+    async with asyncio.timeout(WAIT):
+        await running.sessions.serve(socket, client)
+
+    assert socket.closed == 1013
+
+
+async def test_excess_concurrent_calls_are_refused(
+    running: Running, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(session, "MAX_IN_FLIGHT_CALLS", 0)
+    ws, _, _ = await synced(running)
+    async with ws:
+        refused = (await call(ws, 1, "notes", "notes.ping"))[-1]
+        assert refused["ok"] is False
+        assert refused["error"]["code"] == "failed"
+
+
 async def test_a_client_revoked_before_its_session_starts_is_closed(running: Running) -> None:
     client, _ = await running.hub.clients.create("phone", "owner")
     await running.hub.clients.revoke(client.id)

@@ -7,7 +7,7 @@ from typing import Protocol
 
 from fastapi import WebSocketDisconnect
 from pydantic import JsonValue, TypeAdapter, ValidationError
-from shelter_core import InvalidArguments, Role, summarize
+from shelter_core import InvalidArguments, OperationFailed, Role, summarize
 
 from shelter.auth import Client
 from shelter.calls import answer
@@ -35,6 +35,11 @@ _TRY_AGAIN_LATER = 1013
 _CLOSE_TIMEOUT = 5.0
 # A client that takes no message for this long is closed; it syncs again on reconnect.
 SEND_TIMEOUT = 30.0
+# A client that sends nothing, not even a ping, for this long is closed (architecture §5.4).
+# Clients ping every 25 s, and a hidden browser tab's timers run about once a minute.
+IDLE_TIMEOUT = 90.0
+# Maximum concurrent in-flight operation calls per client socket.
+MAX_IN_FLIGHT_CALLS = 32
 # Results, events and channel messages without `latest` a client may leave unsent; past it
 # the client is closed and syncs again.
 QUEUE_LIMIT = 1000
@@ -85,6 +90,7 @@ class Session:
         # Connections this client was shown, so it is told only of those that leave its view.
         self._known: set[str] = set()
         self._synced = False
+        self._in_flight = 0
         self._close_code = 1000
         self._closing = asyncio.Event()
 
@@ -158,7 +164,17 @@ class Session:
 
     async def _read(self, tasks: asyncio.TaskGroup) -> None:
         while True:
-            message = await self._socket.receive()
+            try:
+                async with asyncio.timeout(IDLE_TIMEOUT):
+                    message = await self._socket.receive()
+            except TimeoutError:
+                log.info(
+                    "client %s was idle for %g s; closing its socket",
+                    self.client.name,
+                    IDLE_TIMEOUT,
+                )
+                self._close_code = _TRY_AGAIN_LATER
+                raise _Closed from None
             if message["type"] == "websocket.disconnect":
                 raise _Closed
             text = message.get("text")
@@ -171,7 +187,13 @@ class Session:
                 continue
             if isinstance(received, ChannelMessage):
                 self._channels.receive(self._channel_client, received)
+            elif self._in_flight >= MAX_IN_FLIGHT_CALLS:
+                error = error_out(OperationFailed("too many concurrent calls"))
+                self.outbox.put(
+                    ResultMessage(id=received.id, ok=False, error=error).model_dump_json()
+                )
             else:
+                self._in_flight += 1
                 tasks.create_task(self._call(received))
 
     def _refuse(self, text: str, err: ValidationError) -> None:
@@ -188,5 +210,8 @@ class Session:
         self.outbox.put(ResultMessage(id=call_id, ok=False, error=error).model_dump_json())
 
     async def _call(self, call: CallMessage) -> None:
-        reply = await answer(self._operations, call, self.client.caller())
-        self.outbox.put(reply.model_dump_json())
+        try:
+            reply = await answer(self._operations, call, self.client.caller())
+            self.outbox.put(reply.model_dump_json())
+        finally:
+            self._in_flight -= 1
