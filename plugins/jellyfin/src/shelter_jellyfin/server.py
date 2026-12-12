@@ -15,7 +15,8 @@ from shelter_media import MediaSort
 from shelter_jellyfin.dto import Dto, Item, ItemPage, PlaybackInfo, SystemInfo
 
 # Fields asked for on every item list: enough for a MediaItem, nothing heavy (no overviews).
-ITEM_FIELDS = "PrimaryImageAspectRatio,ChildCount"
+# The path and provider ids name a film Jellyfin could not identify, and find one held twice.
+ITEM_FIELDS = "PrimaryImageAspectRatio,ChildCount,Path,ProviderIds"
 PLAYABLE_TYPES = "Movie,Episode,Video,MusicVideo"
 CHILD_ORDER = "ParentIndexNumber,IndexNumber,SortName"  # seasons, episodes, then by name
 # A sort's fields; names break ties A to Z, and the other fields run newest or highest first.

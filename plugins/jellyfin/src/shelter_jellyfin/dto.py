@@ -30,6 +30,8 @@ class Item(Dto):
     id: str
     name: str | None = None
     type: str = ""
+    path: str | None = None
+    provider_ids: dict[str, str] = {}
     collection_type: str | None = None
     image_tags: dict[str, str] = {}
     series_id: str | None = None

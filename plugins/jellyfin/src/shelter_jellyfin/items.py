@@ -34,6 +34,10 @@ _ID = re.compile(r"^[0-9a-f]{32}$")
 _IMAGE_REF = re.compile(
     r"^(?P<id>[0-9a-f]{32})/(?P<kind>Primary|Thumb|Backdrop)/(?P<tag>[0-9a-f]{1,64})$"
 )
+# A film's folder as a library names it: "Title (Year)", maybe with tags after it.
+_TITLED_FOLDER = re.compile(r"^(?P<title>.+?)\s*\((?P<year>\d{4})\)")
+# The provider ids that name one film whichever file holds it.
+_WORK_IDS = ("Tmdb", "Imdb")
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,14 +85,36 @@ def parse_image_ref(ref: str) -> ImageRef | None:
     return ImageRef(m["id"], m["kind"], m["tag"]) if m else None
 
 
+@dataclass(frozen=True, slots=True)
+class _Named:
+    title: str
+    year: int | None
+
+
+def _named(dto: Item) -> _Named:
+    """The item's title and year. Jellyfin names a film it could not identify after its
+    file ("hp7"); the folder that holds it names it as the library does, "Title (Year)"."""
+    named = _Named(dto.name or "?", dto.production_year)
+    if dto.type not in PLAYABLE or not dto.path or not dto.name:
+        return named
+    *folders, file = re.split(r"[\\/]", dto.path)
+    if not folders or file.rsplit(".", 1)[0].casefold() != dto.name.casefold():
+        return named
+    found = _TITLED_FOLDER.match(folders[-1])
+    if found is None:
+        return named
+    return _Named(found["title"], dto.production_year or int(found["year"]))
+
+
 def media_item(source: str, dto: Item) -> MediaItem:
     playable = dto.type in PLAYABLE
+    named = _named(dto)
     return MediaItem(
         id=f"{source}:item:{dto.id}",
         source=source,
         kind=KINDS.get(dto.type, "folder"),
-        title=dto.name or "?",
-        subtitle=_subtitle(dto),
+        title=named.title,
+        subtitle=_subtitle(dto, named.year),
         image=image_ref(dto),
         backdrop=backdrop_ref(dto),
         duration=seconds(dto.run_time_ticks),
@@ -116,7 +142,7 @@ def view_item(source: str, view: Item) -> MediaItem:
     return shown.model_copy(update={"image": image_ref(view)})
 
 
-def _subtitle(dto: Item) -> str | None:
+def _subtitle(dto: Item, year: int | None) -> str | None:
     match dto.type:
         case "Episode":
             season, episode = dto.parent_index_number, dto.index_number
@@ -127,14 +153,28 @@ def _subtitle(dto: Item) -> str | None:
         case "BoxSet" if dto.child_count:
             return str(dto.child_count)
         case _:
-            return str(dto.production_year) if dto.production_year else None
+            return str(year) if year else None
+
+
+def _work(dto: Item) -> str:
+    """What makes two items one: two files of a film are two items to Jellyfin, with the same
+    provider id or, unidentified, the same title and year."""
+    if dto.type != "Movie":
+        return dto.id
+    for provider in _WORK_IDS:
+        if found := dto.provider_ids.get(provider):
+            return f"{provider}:{found}"
+    named = _named(dto)
+    return f"{named.title.casefold()} ({named.year})"
 
 
 def unique(dtos: list[Item]) -> list[Item]:
+    """Each item once, and a film the library holds twice once."""
     seen: set[str] = set()
     out: list[Item] = []
     for dto in dtos:
-        if dto.id not in seen:
-            seen.add(dto.id)
+        key = _work(dto)
+        if key not in seen:
+            seen.add(key)
             out.append(dto)
     return out

@@ -163,6 +163,15 @@ def playback(
     return {"MediaSources": [source], "PlaySessionId": "ps1"}
 
 
+# What Jellyfin sends of an item in a list only when `Fields` asks for it.
+ASKED_FIELDS = ("Path", "ProviderIds")
+
+
+def _asked(dto: Json, q: httpx.QueryParams) -> Json:
+    fields = q.get("Fields", "").split(",")
+    return {k: v for k, v in dto.items() if k not in ASKED_FIELDS or k in fields}
+
+
 class FakeJellyfin:
     """The server: a small catalog, one user, and every request kept."""
 
@@ -179,6 +188,7 @@ class FakeJellyfin:
         self.reports: list[tuple[str, Json]] = []
         self.played: dict[str, bool] = {}
         self.views = list(VIEWS)
+        self.latest: list[Json] = []
         self.down = False
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
@@ -209,8 +219,9 @@ class FakeJellyfin:
         if path == "/UserItems/Resume":
             return httpx.Response(200, json={"Items": self.resume[: int(q["limit"])]})
         if path == "/Items/Latest":
-            latest = [self.films[1], self.films[1], self.films[2]]
-            return httpx.Response(200, json=[] if q.get("parentId") == SHOWS else latest)
+            latest = [self.films[1], self.films[1], self.films[2], *self.latest]
+            found = [] if q.get("parentId") == SHOWS else latest
+            return httpx.Response(200, json=[_asked(d, q) for d in found])
         if path == "/Shows/NextUp":
             return httpx.Response(200, json={"Items": [EPISODE_DTO]})
         if path == f"/Shows/{SERIES}/Episodes":
@@ -695,6 +706,49 @@ class TestHome:
         assert [i.title for i in latest.items] == ["Film 1", "Film 2"]
         asked = [r.url.params for r in server.requests if r.url.path == "/Items/Latest"]
         assert sorted(q["parentId"] for q in asked) == sorted([MOVIES, SHOWS])
+
+    async def test_recently_added_shows_a_film_the_library_holds_twice_once(
+        self, running: Hub, server: FakeJellyfin
+    ) -> None:
+        nile = {"Name": "Death on the Nile", "Type": "Movie", "ProductionYear": 2022}
+        server.latest = [
+            nile | {"Id": "d1" * 16, "ProviderIds": {"Tmdb": "505026"}},
+            nile | {"Id": "d2" * 16, "ProviderIds": {"Tmdb": "505026"}},
+            # The same title in another year is another film.
+            nile | {"Id": "d3" * 16, "ProductionYear": 1978},
+            nile | {"Id": "d4" * 16, "ProductionYear": 1978},
+        ]
+        latest = (await home(running))[-1]
+
+        assert [(i.title, i.subtitle) for i in latest.items] == [
+            ("Film 1", "1959"),
+            ("Film 2", "1959"),
+            ("Death on the Nile", "2022"),
+            ("Death on the Nile", "1978"),
+        ]
+
+    async def test_a_film_jellyfin_named_after_its_file_takes_its_folder_s_title(
+        self, running: Hub, server: FakeJellyfin
+    ) -> None:
+        folder = "/media/Movies/Harry Potter and the Deathly Hallows Part 1 (2010) [1080p]"
+        server.latest = [
+            {"Id": "e1" * 16, "Name": "hp7", "Type": "Movie", "Path": f"{folder}/hp7.mkv"},
+            # A name of its own, or a folder with no year, is kept.
+            {
+                "Id": "e2" * 16,
+                "Name": "Ran",
+                "Type": "Movie",
+                "Path": "/media/Movies/Ran (1985)/ran-1080p.mkv",
+            },
+            {"Id": "e3" * 16, "Name": "home", "Type": "Movie", "Path": "/media/Movies/home.mkv"},
+        ]
+        latest = (await home(running))[-1]
+
+        assert [(i.title, i.subtitle) for i in latest.items[2:]] == [
+            ("Harry Potter and the Deathly Hallows Part 1", "2010"),
+            ("Ran", None),
+            ("home", None),
+        ]
 
     async def test_a_shelf_with_nothing_on_it_is_left_out(
         self, running: Hub, server: FakeJellyfin
