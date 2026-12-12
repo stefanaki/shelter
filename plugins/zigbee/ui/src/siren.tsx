@@ -230,7 +230,9 @@ function SirenButton({
   const t = useT();
   if (sounding)
     return (
+      // Outline in a card: a dialog's main action is the only solid one (U29).
       <Button
+        variant="outline"
         size="sm"
         className="shrink-0"
         disabled={control.disabled}
