@@ -70,7 +70,7 @@ export function MediaRowSkeleton({
 export function MediaHeroSkeleton() {
   return (
     <Loading className="w-full min-w-0">
-      <Skeleton className="aspect-video w-full rounded-xl md:aspect-4/1" />
+      <Skeleton className="aspect-4/3 w-full rounded-xl sm:aspect-video md:aspect-21/9 md:max-h-120" />
     </Loading>
   );
 }

@@ -104,8 +104,10 @@ These stop the drift and the stray scrollbars.
 
 - **One scroll region per view.** The main column scrolls; the shell frame, the sidebars and
   the tab bar do not. Lists that scroll on their own (a chat, a long table) use `ScrollArea`.
-- **Nothing scrolls sideways** except an explicit horizontal shelf (media rows),
-  which uses `ScrollArea` with a horizontal bar. Flex and grid children that hold
+- **Nothing scrolls sideways** except an explicit horizontal shelf (`MediaShelf`: media
+  rows, an item's people), which shows no scrollbar, so none covers its titles: a fine
+  pointer pages it with its back and forward buttons, a finger swipes it, and an end with
+  more past it fades out. Flex and grid children that hold
   text get `min-w-0`; long text truncates or wraps, never pushes.
 - **A card scrolls only inside its body.** A card's body is sized for its cell; content
   taller than that scrolls vertically inside the frame (the header stays), never sideways.
@@ -143,7 +145,7 @@ there is one copy at runtime (the `/sdk/v3/` shims). The SDK's root module expor
 components that the shell or a plugin UI uses (architecture §8); the shell imports any of
 them by path (`@shelter/sdk/ui/*`, `@shelter/sdk/shelter/*`). The media compositions in
 the table (`MediaToolbar`, `MediaSearch`, `SearchHit`, `MediaArt`, `MediaRow`, `MediaGrid`,
-`TrackList`, `MediaHero`, `NowPlaying`, `PlayerControls`, `SeekBar`, `VolumeControl`,
+`TrackList`, `MediaShelf`, `MediaHero`, `MediaBackdrop`, `MediaPeople`, `NowPlaying`, `PlayerControls`, `SeekBar`, `VolumeControl`,
 `PlayerCard`, `Spectrum`, `PlayerPicker`, `StreamPlayer`, `VideoView`, the media skeletons,
 `DPad` and `Rocker`) are in `@shelter/media` (architecture §8). It imports by path the SDK
 parts that the root module does not export (`ui/command`, `ui/popover` with `PopoverAnchor`,
@@ -188,8 +190,8 @@ Compositions in `shelter/`:
 | `RangeSlider`, `ColourSwatches`, `ColourInput` | Slider bounded by the `Range` in the entity's state field `range`, or from 0 to 100 (a percent) when it names none or the state has none, narrowed by `min` and `max`; its `fill` is the theme's `on`, or `heat` or `cool` for a setpoint, or `idle` (grey) for what is off, a light's brightness while it is off or a speaker not in use, since amber means on (U29), named in `data-fill`; `track` draws the track in colours of what it sets in place of a fill (a white's warm to cool, `kelvinGradient(min, max)`). Swatches, each named (`colourName`: "Blue", not its hex; two of one name are numbered, "Red 1" and "Red 2", by `colour.nth`): a light's colours (`LIGHT_COLOURS`, hues a bulb renders well, softer than a screen's primaries), or those of its state field `list` (V5); one near the shown colour is chosen (`sameColour`: a bulb reports back a colour near the one it was sent); `custom` adds a swatch that opens the system's colour picker for any colour and shows it while no swatch is it (D5). A colour picker that reports once picked. |
 | `RangeBars` | Rows of low-to-high ranges on one scale (a forecast's days) |
 | `DPad`, `Rocker` | A remote's round direction pad with OK, and its vertical up/down rocker (§11) |
-| `MediaArt`, `MediaRow`, `MediaGrid`, `TrackList` | Artwork through the image route, at a fixed width by size (`xs` for a search hit) or its cell's (`fill`), at the shape's `aspect-ratio` (poster 2:3, square, wide 16:9), with an `overlay` drawn in a layer the size of the artwork, over it, for the plugin's own marks (U20); a titled horizontal shelf of tiles with "See all" (`onMore`), and from `md` with a fine pointer, while it holds more than it shows, back and forward `IconButton`s that scroll it by its width and turn off at its ends; a CSS grid of as many columns as fit at the tile's width (`grid-fill-<n>`), each art filling its cell, so a row has no ragged end (both take `overlay(item)` for each tile); a track table (number, title, length, the page's row actions) whose titles play and which marks the track playing. `MediaGrid` and `TrackList` page a list (`Paging`: `more`, `loading`, `total`): the next page loads as the list's end comes within one screen of the view (`IntersectionObserver` on the nearest scroll region), and a page that failed waits for Retry (the list's `more` is null until then), "Load more" stays under it for the keyboard and the TV, skeletons fill the grid's last row and one more (three rows while it is empty; rows of a track table), and a count reads "120 of 1,432", or "120" with no total, when `total` is given. A tile reports its item; the page decides what opening it does |
-| `MediaHero` | One item's wide artwork across the page (16:9, 4:1 from `md`) with its title over it and its `children` under the subtitle (U20): a button that reports the item (a home's first Continue watching item), or the heading of an item's detail |
+| `MediaArt`, `MediaShelf`, `MediaRow`, `MediaGrid`, `TrackList` | Artwork through the image route, at a fixed width by size (`xs` for a search hit) or its cell's (`fill`), at the shape's `aspect-ratio` (poster 2:3, square, wide 16:9), with an `overlay` drawn in a layer the size of the artwork, over it, for the plugin's own marks (U20); a titled row that scrolls sideways (§5) with "See all" (`onMore`), and with a fine pointer, while it holds more than it shows, back and forward `IconButton`s that scroll it by its width and turn off at its ends, its ends fading while there is more past them, and with `bleed` reaching the main column's edges past the page's padding (U25: a media page's shelves; a card's and a dialog's keep inside); a shelf of tiles in one (`MediaRow`); a CSS grid of as many columns as fit at the tile's width (`grid-fill-<n>`), each art filling its cell, so a row has no ragged end (both take `overlay(item)` for each tile); a track table (number, title, length, the page's row actions) whose titles play and which marks the track playing. A tile's title takes two lines, so the films of a series differ, and its subtitle one; with `onPlay`, a playable item's tile has a round Play `IconButton` over its art's corner that shows on hover and focus, and not for a coarse pointer, which opens the tile instead. `MediaGrid` and `TrackList` page a list (`Paging`: `more`, `loading`, `total`): the next page loads as the list's end comes within one screen of the view (`IntersectionObserver` on the nearest scroll region), and a page that failed waits for Retry (the list's `more` is null until then), "Load more" stays under it for the keyboard and the TV, skeletons fill the grid's last row and one more (three rows while it is empty; rows of a track table), and a count reads "120 of 1,432", or "120" with no total, when `total` is given. A tile reports its item; the page decides what opening it does |
+| `MediaHero`, `MediaBackdrop`, `MediaPeople` | One item's wide artwork across the page (4:3 on a phone, 16:9, 21:9 from `md` and at most 30rem tall), kept from its top, where a backdrop's faces sit, faded into the page under its text: its title (`h2`), its subtitle, its `children` (U20: the plugin's marks) and its `actions` (the page's Resume or Play, and More info), a home's first Continue watching item; an item detail's head over the item's wide art, which reaches the main column's edges and fades into the page at its top, its foot and, from `md`, its start (the head alone when the item has no wide art); an item's people as a shelf of faces (`MediaShelf`), each a round picture through the image route, else a glyph, with the name and the role under it |
 | `NowPlaying`, `PlayerControls`, `SeekBar`, `VolumeControl` | Player pieces from a `media.player` entity, each showing only what its state allows (`features`, `volume`, `muted`): the full view (§10.2) with the plugin's own part (its queue) as children; the transport, with stop, shuffle and repeat unless `compact`; the position, a slider when the player can seek, else a progress bar; the level with mute |
 | `PlayerCard` | A `media.player`'s card body by size (§10.3) |
 | `Spectrum` | Live bars from a plugin topic's frames (`{bands: [0–255, …]}`, low to high, through `useTopic`), drawn on a canvas in the `on` colour (a toned card's tone, read again whenever it starts drawing after a still spell), eased between frames, with peaks that fall slowly; it stops drawing once still, and draws again at a new size. A narrow one gives neighbouring bands one bar, at their loudest; `fill` takes the height its parent leaves; `paused` watches nothing and leaves the bars at rest in their place (a row at rest before any frame) |
@@ -829,18 +831,27 @@ Both plugins add a page: a `pages` entry with its `view` in the UI, and its titl
 `guests: true` in the manifest (§7). Its places are sub-routes through `usePageRoute`.
 
 - **Jellyfin:** a `MediaToolbar` with Home and each library (the top of `media.library.browse`, in
-  the server's order), the search and the `PlayerPicker`. Its places: `[]` Home (a hero
-  for the first Continue watching item, then the shelves from `media.library.home`, skeletons
-  while they load; a library's "Recently added" shelf sees all of the library newest
+  the server's order), the search and the `PlayerPicker`. The section an item's detail sits
+  in is the one the person came from (Home, a library, none from a search); only an item
+  linked to straight takes its library's. Its places: `[]` Home (a hero for the first
+  Continue watching item, with "Resume from 20:00" (or Play) on the picked player and More
+  info, then the shelves from `media.library.home`, bleeding to the column's edges,
+  skeletons while they load; a library's "Recently added" shelf sees all of the library newest
   first); `["library", id, sort?, "reverse"?, "unwatched"?]` a library (a bar with its
   count, a sort menu, a reverse button and an Unwatched toggle, which replace the place;
   a paged grid); `["search", text, kind?]` the results (kind chips: All shows each kind as
   a shelf whose "See all" picks its chip, one kind is a paged grid with its total; the
-  popover shows six hits); `["item", id, season?]` a detail (the breadcrumbs from the
-  detail's `parents`, Back to the last of them; art, facts, Resume / From the start, mark
-  watched; a series' or a season's episodes by season, next-up marked, the season in the
-  route); `["browse", id]` a shelf seen whole. Its `WatchedMarks` (the played check and how
-  far an item was watched) go into its shelves', grids' and heroes' slots (U20).
+  popover shows six hits); `["item", id, season?]` a detail (over the item's backdrop
+  (`MediaBackdrop`), the breadcrumbs from the detail's `parents`, Back to the last of them,
+  art, facts, Resume / From the start, mark watched; the overview, then the cast and crew
+  as faces (`MediaPeople`); a series' or a season's episodes by season, next-up marked, the season in the
+  route); `["browse", id]` a shelf seen whole. Its `WatchedMarks` (the played check, and
+  how far an item was watched as a bar inset in the art over a track) go into its shelves',
+  grids' and heroes' slots (U20). A tile's Play (`onPlay`) plays its item on the picked
+  player from where it was left. The plugin lists a film the library holds twice (two
+  files: the same provider id, or the same title and year) once, and names a film
+  Jellyfin could not identify, which it names after its file ("hp7"), by the "Title
+  (Year)" folder that holds it.
 - **Spotify:** a `MediaToolbar` with Home, Library and Queue, the search and the
   `PlayerPicker`, whose `rowAction` is "Play here" (`spotify.player.activate`) on a Connect player
   that is not playing. Its places: `[]` Home (shelves, skeletons while they load; a
@@ -935,11 +946,13 @@ Both plugins add a page: a `pages` entry with its `view` in the UI, and its titl
 - Each checkout serves the build on its own port, from a hash of its path, so worktrees
   side by side never share a server; `SHELTER_E2E_PORT` overrides it.
 - Each screen test checks: no horizontal overflow (`scrollWidth ≤ clientWidth` on the
-  document and on every card, but for a `MediaRow`'s shelf), no vertical scrollbar outside
+  document and on every card, but for a shelf (`MediaShelf`)), no vertical scrollbar outside
   the main column, and a screenshot against its baseline (Playwright's bundled Chromium,
   fonts self-hosted, so renders are stable on one machine).
 - Each screen test also holds every `Page` to its width (§5): a `prose` page is at most
   42rem wide, a `content` one 80rem.
+- `openShell`'s `calls` keeps each call the client sends, in order, for a test of a call
+  that has no answer to see (playing on a screen).
 - `make check` runs the Playwright suite after `npm test`. Baselines are git-ignored: a run
   writes the ones that are missing, so a fresh checkout starts with its own. `make
   ui-baseline` rewrites them after an intended change of look.

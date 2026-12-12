@@ -6,12 +6,13 @@ import {
   renderHook,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { useMediaBrowse, useMediaSearch } from "../queries";
 import { mediaClient } from "../testing";
 import type { MediaItem } from "../types.gen";
-import { MediaHero } from "./MediaHero";
+import { MediaBackdrop, MediaHero } from "./MediaHero";
 
 const LIB = "jellyfin.library";
 const film = (n: string, extra: Partial<MediaItem> = {}): MediaItem => ({
@@ -23,7 +24,7 @@ const film = (n: string, extra: Partial<MediaItem> = {}): MediaItem => ({
 });
 
 describe("MediaHero", () => {
-  it("draws the backdrop and its children under the subtitle; with onSelect it is a button", () => {
+  it("draws the backdrop, its title, the plugin's marks under the subtitle, then its actions", () => {
     fakeHost();
     const item = film("a", {
       subtitle: "1959",
@@ -31,29 +32,47 @@ describe("MediaHero", () => {
       resume: 30,
       duration: 120,
     });
-    const onSelect = vi.fn();
-    const { container, rerender } = render(<MediaHero item={item} />, {
-      wrapper: mediaClient(),
-    });
-    expect(screen.getByRole("heading", { name: "Film a" })).toBeTruthy();
-    expect(container.querySelector("img")?.getAttribute("src")).toBe(
-      `/c/media/image/${LIB}/a/Backdrop/0?w=1280`,
-    );
-    expect(screen.queryByRole("progressbar")).toBeNull();
-
-    rerender(
-      <MediaHero item={item}>
+    const onPlay = vi.fn();
+    const { container } = render(
+      <MediaHero item={item} actions={<button onClick={onPlay}>Resume</button>}>
         <span>20 min left</span>
       </MediaHero>,
+      { wrapper: mediaClient() },
+    );
+    const hero = screen.getByRole("region", { name: "Film a" });
+    expect(within(hero).getByRole("heading", { name: "Film a" })).toBeTruthy();
+    expect(container.querySelector("img")?.getAttribute("src")).toBe(
+      `/c/media/image/${LIB}/a/Backdrop/0?w=1920`,
     );
     expect(screen.getByText("1959").nextElementSibling?.textContent).toBe(
       "20 min left",
     );
+    fireEvent.click(within(hero).getByRole("button", { name: "Resume" }));
+    expect(onPlay).toHaveBeenCalledOnce();
+  });
+});
 
-    rerender(<MediaHero item={item} onSelect={onSelect} />);
-    expect(screen.queryByRole("heading")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /Film a/ }));
-    expect(onSelect).toHaveBeenCalledWith(item);
+describe("MediaBackdrop", () => {
+  it("draws the item's wide art behind the head, and the head alone without it", () => {
+    fakeHost();
+    const { container, rerender } = render(
+      <MediaBackdrop item={film("a", { backdrop: "a/Backdrop/0" })}>
+        <h1>Film a</h1>
+      </MediaBackdrop>,
+      { wrapper: mediaClient() },
+    );
+    expect(container.querySelector("img")?.getAttribute("src")).toBe(
+      `/c/media/image/${LIB}/a/Backdrop/0?w=1920`,
+    );
+    expect(screen.getByRole("heading", { name: "Film a" })).toBeTruthy();
+
+    rerender(
+      <MediaBackdrop item={film("b", { image: "b/Primary/0" })}>
+        <h1>Film b</h1>
+      </MediaBackdrop>,
+    );
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Film b" })).toBeTruthy();
   });
 });
 

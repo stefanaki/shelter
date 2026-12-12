@@ -62,10 +62,16 @@ export {
   type ArtSize,
   type MediaArtProps,
 } from "./components/MediaArt";
-export { MediaHero, type MediaHeroProps } from "./components/MediaHero";
+export {
+  MediaBackdrop,
+  MediaHero,
+  type MediaHeroProps,
+} from "./components/MediaHero";
+export { MediaPeople } from "./components/MediaPeople";
 export {
   MediaGrid,
   MediaRow,
+  MediaShelf,
   MediaTile,
   type MediaGridProps,
 } from "./components/MediaTiles";

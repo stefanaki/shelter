@@ -23,6 +23,7 @@ import type {
   PlayerFeatures,
 } from "../types.gen";
 import { MediaArt } from "./MediaArt";
+import { MediaPeople } from "./MediaPeople";
 import { MediaGrid, MediaRow } from "./MediaTiles";
 import { NowPlaying } from "./NowPlaying";
 import { PlayerControls } from "./PlayerControls";
@@ -176,6 +177,69 @@ describe("MediaRow and MediaGrid", () => {
         "mark The 400 Blows",
       ),
     ).toBeTruthy();
+  });
+});
+
+describe("a tile's play button", () => {
+  const items = [
+    item("item:a", "The 400 Blows"),
+    item("item:b", "Antoine Doinel", { kind: "collection", playable: false }),
+  ];
+
+  it("plays a playable item in a shelf and in a grid, and opens nothing", () => {
+    fakeHost();
+    const onPlay = vi.fn();
+    const onSelect = vi.fn();
+    const { rerender } = render(
+      <MediaRow items={items} onSelect={onSelect} onPlay={onPlay} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Play The 400 Blows" }));
+    // A collection is not playable: it has no button.
+    expect(
+      screen.queryByRole("button", { name: "Play Antoine Doinel" }),
+    ).toBeNull();
+    rerender(<MediaGrid items={items} onSelect={onSelect} onPlay={onPlay} />);
+    fireEvent.click(screen.getByRole("button", { name: "Play The 400 Blows" }));
+    expect(onPlay.mock.calls).toEqual([[items[0]], [items[0]]]);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("is not there without onPlay", () => {
+    fakeHost();
+    render(<MediaRow items={items} onSelect={() => undefined} />);
+    expect(screen.queryByRole("button", { name: /^Play / })).toBeNull();
+  });
+});
+
+describe("MediaPeople", () => {
+  it("draws each person's face, name and role; a face it has no picture for is a glyph", () => {
+    fakeHost();
+    const { container } = render(
+      <MediaPeople
+        source={LIB}
+        title="Cast and crew"
+        people={[
+          { name: "Jean-Pierre Léaud", role: "Antoine", image: "p1/Primary/0" },
+          { name: "François Truffaut", role: "Director" },
+        ]}
+      />,
+      { wrapper: mediaClient() },
+    );
+    expect(screen.getByRole("heading", { name: "Cast and crew" })).toBeTruthy();
+    const people = screen.getAllByRole("listitem");
+    expect(people.map((p) => p.textContent)).toEqual([
+      "Jean-Pierre LéaudAntoine",
+      "François TruffautDirector",
+    ]);
+    expect(
+      [...container.querySelectorAll("img")].map((i) => i.getAttribute("src")),
+    ).toEqual([`/c/media/image/${LIB}/p1/Primary/0?w=160`]);
+  });
+
+  it("draws nothing for no one", () => {
+    fakeHost();
+    const { container } = render(<MediaPeople source={LIB} people={[]} />);
+    expect(container.textContent).toBe("");
   });
 });
 

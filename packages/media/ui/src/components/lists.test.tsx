@@ -46,8 +46,7 @@ class Watch {
 function wide(fine = true) {
   fakeScreen(
     (query) =>
-      query === "(min-width: 768px)" ||
-      (fine && query === "(min-width: 768px) and (pointer: fine)"),
+      query === "(min-width: 768px)" || (fine && query === "(pointer: fine)"),
   );
 }
 
@@ -174,9 +173,7 @@ describe("a paged list", () => {
 
 describe("MediaRow's buttons", () => {
   function shelf() {
-    const view = document.querySelector<HTMLElement>(
-      "[data-media-row] [data-radix-scroll-area-viewport]",
-    )!;
+    const view = document.querySelector<HTMLElement>("[data-media-shelf]")!;
     Object.defineProperty(view, "clientWidth", {
       configurable: true,
       value: 400,

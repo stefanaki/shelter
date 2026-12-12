@@ -1,4 +1,4 @@
-import type { BrowseOrder, MediaItem } from "@shelter/media";
+import { media, type BrowseOrder, type MediaItem } from "@shelter/media";
 import { usePageRoute, type Crumb } from "@shelter/sdk";
 import { createContext, useContext } from "react";
 
@@ -18,6 +18,8 @@ const REVERSE = "reverse";
 const UNWATCHED = "unwatched";
 
 export const SourceContext = createContext("");
+/** The player the page's picker chose, which a tile's Play plays on. */
+export const PlayerContext = createContext<string | null>(null);
 
 export const isLibrary = (id: string) => id.includes(":view:");
 
@@ -74,4 +76,15 @@ export function useOpen(): (item: MediaItem) => void {
 
 export function useSource(): string {
   return useContext(SourceContext);
+}
+
+/** Plays an item on the chosen player from where it was left; none while there is no
+ * player, so a tile offers no Play. */
+export function usePlay(): ((item: MediaItem) => void) | undefined {
+  const player = useContext(PlayerContext);
+  if (!player) return undefined;
+  return (item) =>
+    void media
+      .call(player, "media.player.play", { item: item.id, resume: true })
+      .catch(() => undefined);
 }

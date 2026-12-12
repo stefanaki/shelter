@@ -1,11 +1,9 @@
-import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon, CaretRightIcon, PlayIcon } from "@phosphor-icons/react";
 import {
   Button,
   cn,
   FOCUS_RING,
   IconButton,
-  ScrollArea,
-  ScrollBar,
   useMediaQuery,
 } from "@shelter/sdk";
 import {
@@ -20,6 +18,7 @@ import { useMediaT } from "../messages";
 import type { MediaItem } from "../types.gen";
 import {
   ART_WIDTH,
+  ASPECT,
   MediaArt,
   shapeOf,
   type ArtShape,
@@ -31,6 +30,8 @@ import { TileSkeleton } from "./skeletons";
 interface TilesProps {
   items: readonly MediaItem[];
   onSelect(item: MediaItem): void;
+  /** Plays a playable item from its tile: a button over the art on hover and focus. */
+  onPlay?(item: MediaItem): void;
   /** One shape for every tile; by default the first item's kind chooses it. */
   shape?: ArtShape;
   size?: ArtSize;
@@ -44,6 +45,7 @@ export function MediaTile({
   size = "md",
   fill,
   onSelect,
+  onPlay,
   overlay,
 }: {
   item: MediaItem;
@@ -52,34 +54,62 @@ export function MediaTile({
   /** Take the cell's width, as in a grid, in place of the size's. */
   fill?: boolean;
   onSelect(item: MediaItem): void;
+  onPlay?(item: MediaItem): void;
   overlay?(item: MediaItem): ReactNode;
 }) {
+  const t = useMediaT();
   return (
-    <button
-      type="button"
-      onClick={() => onSelect(item)}
+    <div
       className={cn(
-        "flex min-w-0 shrink-0 flex-col gap-1.5 rounded-lg text-left",
+        "group relative flex min-w-0 shrink-0 flex-col",
         fill ? "w-full" : ART_WIDTH[shape][size],
-        FOCUS_RING,
       )}
     >
-      <MediaArt
-        item={item}
-        shape={shape}
-        size={size}
-        fill={fill}
-        overlay={overlay?.(item)}
-      />
-      <span className="flex w-full min-w-0 flex-col">
-        <span className="truncate text-sm font-medium">{item.title}</span>
-        {item.subtitle ? (
-          <span className="truncate text-xs text-muted-foreground">
-            {item.subtitle}
+      <button
+        type="button"
+        onClick={() => onSelect(item)}
+        className={cn(
+          "flex w-full min-w-0 flex-col gap-1.5 rounded-lg text-left",
+          FOCUS_RING,
+        )}
+      >
+        <MediaArt
+          item={item}
+          shape={shape}
+          size={size}
+          fill={fill}
+          overlay={overlay?.(item)}
+        />
+        <span className="flex w-full min-w-0 flex-col">
+          {/* Two lines, so the films of a series ("Harry Potter and the …") differ. */}
+          <span className="line-clamp-2 text-sm font-medium wrap-break-word">
+            {item.title}
           </span>
-        ) : null}
-      </span>
-    </button>
+          {item.subtitle ? (
+            <span className="truncate text-xs text-muted-foreground">
+              {item.subtitle}
+            </span>
+          ) : null}
+        </span>
+      </button>
+      {onPlay && item.playable ? (
+        // Over the art, the art's shape: the tile is as wide as its art.
+        <div
+          className={cn(
+            "pointer-events-none absolute inset-x-0 top-0",
+            ASPECT[shape],
+          )}
+        >
+          <IconButton
+            icon={PlayIcon}
+            label={t("media.playItem", { title: item.title })}
+            variant="secondary"
+            className="pointer-events-auto absolute right-2 bottom-2 rounded-full opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:hidden"
+            onClick={() => onPlay(item)}
+          />
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -90,31 +120,36 @@ function tileShape(
   return shape ?? shapeOf(items[0]?.kind ?? "track");
 }
 
-// A fine pointer scrolls a shelf with buttons; a finger swipes it.
-const SHELF_BUTTONS = "(min-width: 768px) and (pointer: fine)";
+// A mouse or pen pages a shelf with buttons; a finger swipes it.
+const SHELF_BUTTONS = "(pointer: fine)";
 
-/** A titled shelf that scrolls sideways; `onMore` ("See all") browses the
- * rest. From `md`, with a fine pointer, back and forward buttons scroll it by its width while
- * it holds more than it shows. */
-export function MediaRow({
+/** A titled row that scrolls sideways, with no scrollbar to cover its titles; `onMore`
+ * ("See all") browses the rest. With a fine pointer, back and forward buttons scroll it by
+ * its width while it holds more than it shows. An end with more past it fades out. `bleed`
+ * takes it to the main column's edges, past the page's padding (U25): a media page's
+ * shelves. */
+export function MediaShelf({
   title,
   onMore,
-  items,
-  onSelect,
-  shape,
-  size = "md",
-  overlay,
-}: TilesProps & { title?: ReactNode; onMore?(): void }) {
+  count,
+  bleed = false,
+  children,
+}: {
+  title?: ReactNode;
+  onMore?(): void;
+  /** What it holds, so its ends are measured again when that changes. */
+  count: number;
+  bleed?: boolean;
+  children: ReactNode;
+}) {
   const t = useMediaT();
-  const each = tileShape(items, shape);
   const buttons = useMediaQuery(SHELF_BUTTONS);
   const shelf = useRef<HTMLDivElement | null>(null);
-  const ends = useShelfEnds(shelf, items.length);
+  const ends = useShelfEnds(shelf, count);
   const scrolls = buttons && !(ends.start && ends.end);
   const scroll = (by: 1 | -1) => {
-    const view = viewportOf(shelf.current);
-    view?.scrollBy({
-      left: by * view.clientWidth,
+    shelf.current?.scrollBy({
+      left: by * shelf.current.clientWidth,
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
         ? "auto"
         : "smooth",
@@ -161,30 +196,55 @@ export function MediaRow({
           </div>
         </div>
       ) : null}
-      <ScrollArea ref={shelf} className="min-w-0">
-        {/* Room for the focus ring and the scrollbar under the tiles. */}
-        <div className="flex gap-3 p-1 pb-4">
-          {items.map((item) => (
-            <MediaTile
-              key={item.id}
-              item={item}
-              shape={each}
-              size={size}
-              onSelect={onSelect}
-              overlay={overlay}
-            />
-          ))}
-        </div>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+      {/* Room for the focus ring around the tiles. */}
+      <div
+        ref={shelf}
+        data-media-shelf
+        className={cn(
+          "flex min-w-0 gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain p-1 scrollbar-none",
+          bleed && "-mx-4 scroll-px-4 px-4 md:-mx-6 md:scroll-px-6 md:px-6",
+          !ends.start && "mask-l-from-95%",
+          !ends.end && "mask-r-from-95%",
+        )}
+      >
+        {children}
+      </div>
     </section>
   );
 }
 
-function viewportOf(root: HTMLElement | null): HTMLElement | null {
+/** A titled shelf of tiles (`MediaShelf`). */
+export function MediaRow({
+  title,
+  onMore,
+  items,
+  onSelect,
+  onPlay,
+  shape,
+  size = "md",
+  overlay,
+  bleed,
+}: TilesProps & { title?: ReactNode; onMore?(): void; bleed?: boolean }) {
+  const each = tileShape(items, shape);
   return (
-    root?.querySelector<HTMLElement>("[data-radix-scroll-area-viewport]") ??
-    null
+    <MediaShelf
+      title={title}
+      onMore={onMore}
+      count={items.length}
+      bleed={bleed}
+    >
+      {items.map((item) => (
+        <MediaTile
+          key={item.id}
+          item={item}
+          shape={each}
+          size={size}
+          onSelect={onSelect}
+          onPlay={onPlay}
+          overlay={overlay}
+        />
+      ))}
+    </MediaShelf>
   );
 }
 
@@ -195,7 +255,7 @@ function useShelfEnds(
 ): { start: boolean; end: boolean } {
   const [ends, setEnds] = useState({ start: true, end: true });
   useLayoutEffect(() => {
-    const view = viewportOf(shelf.current);
+    const view = shelf.current;
     if (!view) return;
     const measure = () => {
       const start = view.scrollLeft <= 1;
@@ -244,6 +304,7 @@ export type MediaGridProps = TilesProps & Paging;
 export function MediaGrid({
   items,
   onSelect,
+  onPlay,
   shape,
   size = "md",
   overlay,
@@ -275,6 +336,7 @@ export function MediaGrid({
             size={size}
             fill
             onSelect={onSelect}
+            onPlay={onPlay}
             overlay={overlay}
           />
         ))}

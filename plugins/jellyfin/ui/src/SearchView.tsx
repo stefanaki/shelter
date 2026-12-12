@@ -18,7 +18,7 @@ import {
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useT } from "./i18n";
 import { Items } from "./LibraryView";
-import { useOpen, useSource } from "./nav";
+import { useOpen, usePlay, useSource } from "./nav";
 import type { MediaItem } from "./types.gen";
 import { marks } from "./WatchedMarks";
 
@@ -113,6 +113,7 @@ function AllKinds({
   onKind(kind: Kind): void;
 }) {
   const t = useT();
+  const play = usePlay();
   if (KINDS.every((k) => !lists[k].loading && lists[k].items.length === 0)) {
     return <EmptyState icon={MagnifyingGlassIcon} title={t("jf.noResults")} />;
   }
@@ -125,8 +126,10 @@ function AllKinds({
             title={t(`jf.kind.${k}`)}
             items={lists[k].items}
             onSelect={onOpen}
+            onPlay={play}
             overlay={marks}
             onMore={() => onKind(k)}
+            bleed
           />
         ) : lists[k].loading ? (
           <MediaRowSkeleton key={k} shape={shapeOf(k)} tiles={6} />

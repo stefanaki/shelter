@@ -192,7 +192,11 @@ function detail(id: string): Json | null {
     age_rating: "PG",
     people: [
       { name: "François Truffaut", role: "Director" },
-      { name: "Jean-Pierre Léaud", role: "Antoine Doinel" },
+      {
+        name: "Jean-Pierre Léaud",
+        role: "Antoine Doinel",
+        image: `${hex("e")}/Primary/0`,
+      },
       { name: "Claire Maurier", role: "Gilberte Doinel" },
     ],
     sections: [],

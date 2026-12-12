@@ -38,20 +38,19 @@ export function WatchedMarks({
       ) : null}
       {progress !== null ? (
         // No value, as the registry's Progress gives none: a value would join the tile's name.
+        // Inset from the art's rounded edge and over a track, so it reads at a card's size.
         <span
           role="progressbar"
           aria-label={t("jf.progress")}
           aria-valuemin={0}
           aria-valuemax={100}
           className={cn(
-            "block h-1 overflow-hidden bg-background/60",
-            art
-              ? "absolute inset-x-0 bottom-0"
-              : "mt-2 w-full max-w-xs rounded-full",
+            "block h-1 overflow-hidden rounded-full bg-background/70",
+            art ? "absolute inset-x-1.5 bottom-1.5" : "mt-2 w-full max-w-xs",
           )}
         >
           <span
-            className="block h-full w-full bg-primary transition-all"
+            className="block h-full w-full rounded-full bg-primary transition-all"
             style={{ transform: `translateX(-${100 - progress * 100}%)` }}
           />
         </span>

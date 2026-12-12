@@ -13,7 +13,7 @@ import { HomeView } from "./HomeView";
 import { useT } from "./i18n";
 import { ItemView } from "./ItemView";
 import { BrowseView, LibraryView } from "./LibraryView";
-import { isLibrary, SourceContext } from "./nav";
+import { isLibrary, PlayerContext, SourceContext } from "./nav";
 import { Hits, SearchView } from "./SearchView";
 
 const HOME = "home";
@@ -49,6 +49,18 @@ function Library({ source }: { source: string }) {
     [],
   );
   const [where, arg = ""] = route.path;
+  // The section a place is in; an item's is the one the person came from (Home, a
+  // library, or none from a search), and only linked to straight, the item's library.
+  const here =
+    where === undefined
+      ? HOME
+      : where === "library"
+        ? arg
+        : where === "item"
+          ? undefined
+          : null;
+  const [from, setFrom] = useState<string | null | undefined>(here);
+  if (here !== undefined && here !== from) setFrom(here);
   const libraries = top.items.filter((i) => isLibrary(i.id));
   const sections: ToolbarSection[] = [
     { id: HOME, label: t("jf.home"), path: [] },
@@ -59,60 +71,62 @@ function Library({ source }: { source: string }) {
     })),
   ];
   const current =
-    where === undefined
-      ? HOME
-      : where === "library"
-        ? arg
-        : where === "item" && shown?.item === arg
+    here !== undefined
+      ? here
+      : from !== undefined
+        ? from
+        : shown?.item === arg
           ? shown.library
           : null;
   const query = where === "search" ? arg : "";
   return (
-    <Stack gap={6}>
-      <MediaToolbar
-        sections={sections}
-        current={current}
-        search={
-          <MediaSearch
-            // A new search starts the field again from the text it shows.
-            key={query}
-            label={t("jf.search")}
-            placeholder={t("jf.searchHint")}
-            defaultValue={query}
-            hits={Hits}
-            onSubmit={(text) => route.navigate(["search", text])}
+    <PlayerContext value={pick.player}>
+      <Stack gap={6}>
+        <MediaToolbar
+          sections={sections}
+          current={current}
+          search={
+            <MediaSearch
+              // A new search starts the field again from the text it shows.
+              key={query}
+              label={t("jf.search")}
+              placeholder={t("jf.searchHint")}
+              defaultValue={query}
+              hits={Hits}
+              onSubmit={(text) => route.navigate(["search", text])}
+            />
+          }
+          end={<PlayerPicker {...pick} />}
+        />
+        {where === "library" && arg ? (
+          <LibraryView
+            key={arg}
+            source={source}
+            library={arg}
+            order={route.path.slice(2)}
           />
-        }
-        end={<PlayerPicker {...pick} />}
-      />
-      {where === "library" && arg ? (
-        <LibraryView
-          key={arg}
-          source={source}
-          library={arg}
-          order={route.path.slice(2)}
-        />
-      ) : where === "search" && arg ? (
-        <SearchView
-          key={arg}
-          source={source}
-          text={arg}
-          kind={route.path[2] ?? null}
-        />
-      ) : where === "item" && arg ? (
-        <ItemView
-          key={arg}
-          source={source}
-          item={arg}
-          season={route.path[2] ?? null}
-          player={pick.player}
-          onLibrary={onLibrary}
-        />
-      ) : where === "browse" && arg ? (
-        <BrowseView key={arg} source={source} node={arg} />
-      ) : (
-        <HomeView source={source} />
-      )}
-    </Stack>
+        ) : where === "search" && arg ? (
+          <SearchView
+            key={arg}
+            source={source}
+            text={arg}
+            kind={route.path[2] ?? null}
+          />
+        ) : where === "item" && arg ? (
+          <ItemView
+            key={arg}
+            source={source}
+            item={arg}
+            season={route.path[2] ?? null}
+            player={pick.player}
+            onLibrary={onLibrary}
+          />
+        ) : where === "browse" && arg ? (
+          <BrowseView key={arg} source={source} node={arg} />
+        ) : (
+          <HomeView source={source} />
+        )}
+      </Stack>
+    </PlayerContext>
   );
 }

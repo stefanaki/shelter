@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { checkScreen } from "./checks";
-import { openShell } from "./hub";
+import { openShell, type SentCall } from "./hub";
 import { FILM_ID, FILM_VIEW, LIB } from "./jellyfin";
 
 const at = (...path: string[]) =>
@@ -22,7 +22,73 @@ test("the library's home: the toolbar, the hero, then the shelves", async ({
       .getByRole("navigation", { name: "Sections" })
       .getByRole("link", { name: "Home" }),
   ).toHaveAttribute("aria-current", "page");
+  const hero = lib.getByRole("region", { name: "The 400 Blows" });
+  await expect(
+    hero.getByRole("button", { name: "Resume from 20:00" }),
+  ).toBeVisible();
+  await expect(hero.getByRole("button", { name: "More info" })).toBeVisible();
+  // The shelves reach the main column's edges, past the page's padding.
+  const shelf = lib.locator("[data-media-shelf]").first();
+  const column = page.locator("[data-scroll='main']");
+  const [shelfBox, columnBox] = [
+    (await shelf.boundingBox())!,
+    (await column.boundingBox())!,
+  ];
+  expect(Math.abs(shelfBox.x - columnBox.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(shelfBox.width - columnBox.width)).toBeLessThanOrEqual(1);
   await checkScreen(page, "jellyfin-home");
+});
+
+test("the hero resumes its film on the screen chosen; More info opens it, Home still current", async ({
+  page,
+}) => {
+  const calls: SentCall[] = [];
+  await openShell(page, at(), { jellyfin: true, calls });
+  const lib = library(page);
+  const hero = lib.getByRole("region", { name: "The 400 Blows" });
+  await hero.getByRole("button", { name: "Resume from 20:00" }).click();
+  await expect
+    .poll(() => calls.filter((c) => c.op === "media.player.play"))
+    .toEqual([
+      {
+        target: "media.living",
+        op: "media.player.play",
+        args: { item: FILM_ID, resume: true },
+      },
+    ]);
+
+  await hero.getByRole("button", { name: "More info" }).click();
+  await expect(
+    lib.getByRole("heading", { name: "The 400 Blows", level: 1 }),
+  ).toBeVisible();
+  await expect(
+    lib
+      .getByRole("navigation", { name: "Sections" })
+      .getByRole("link", { name: "Home" }),
+  ).toHaveAttribute("aria-current", "page");
+});
+
+test("a tile plays on hover, with a pointer", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "a finger opens the tile");
+  const calls: SentCall[] = [];
+  await openShell(page, at(), { jellyfin: true, calls });
+  const lib = library(page);
+  // The film is in Continue watching and in Recently added: the first is the one.
+  const tile = lib.getByRole("button", { name: /^The 400 Blows/ }).first();
+  await tile.hover();
+  const play = lib.getByRole("button", { name: "Play The 400 Blows" }).first();
+  await expect(play).toBeVisible();
+  await checkScreen(page, "jellyfin-tile-play");
+  await play.click();
+  await expect
+    .poll(() => calls.filter((c) => c.op === "media.player.play"))
+    .toEqual([
+      {
+        target: "media.living",
+        op: "media.player.play",
+        args: { item: FILM_ID, resume: true },
+      },
+    ]);
 });
 
 test("a series, from its tile: the way to it, the next episode and the seasons", async ({
@@ -52,6 +118,15 @@ test("a film: resume, from the start, and mark watched", async ({ page }) => {
     lib.getByRole("button", { name: "Resume from 20:00" }),
   ).toBeVisible();
   await expect(lib.getByRole("button", { name: "Mark watched" })).toBeVisible();
+  // The head over the film's backdrop, the cast and crew as faces under it.
+  await expect(
+    lib.locator("[data-media-backdrop] > [aria-hidden] img"),
+  ).toBeVisible();
+  const people = lib.locator("section", {
+    has: page.getByRole("heading", { name: "Cast and crew" }),
+  });
+  await expect(people.getByRole("listitem")).toHaveCount(3);
+  await expect(people.locator("img")).toHaveCount(1);
   await checkScreen(page, "jellyfin-film");
 });
 
@@ -78,7 +153,9 @@ test("a library from the toolbar: its count, sort, order and filter", async ({
     await page.getByRole("menuitem", { name: "Films" }).click();
   } else await sections.getByRole("link", { name: "Films" }).click();
   await expect(lib.getByText("7 films")).toBeVisible();
-  await expect(lib.getByRole("button", { name: /Stalker/ })).toBeVisible();
+  await expect(
+    lib.getByRole("button", { name: /^Watched Stalker/ }),
+  ).toBeVisible();
   await checkScreen(page, "jellyfin-library");
 
   await lib.getByRole("button", { name: "Sort: Title" }).click();

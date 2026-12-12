@@ -128,6 +128,14 @@ export interface HubOptions {
   /** This client is a screen of the media connection, with Spotify's desk speakers playing;
    * `film`: the media connection plays a film on it at once. */
   webPlayer?: boolean | "film";
+  /** Each call the client sends, kept here in order for the test to read. */
+  calls?: SentCall[];
+}
+
+export interface SentCall {
+  target: string;
+  op: string;
+  args: Record<string, unknown>;
 }
 
 export const CARDS: SizedFixture[] = [...SIZED, ...PLUGIN_SIZED];
@@ -278,6 +286,7 @@ class FakeHub {
    * `bind` and `unbind` from `zigbeeGroups.ts`; `admin.ts` answers the hub's operations and the
    * setup actions, `agent.ts` the agent connection's; any other call is not found. */
   private call({ id, target, op, args = {} }: CallMessage): void {
+    this.options.calls?.push({ target, op, args });
     const state = this.states.get(target);
     if (op === "fixture.light.set" && state && this.lights.has(target)) {
       this.setState(target, { ...state, ...args });

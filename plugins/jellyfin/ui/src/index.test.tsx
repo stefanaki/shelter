@@ -6,7 +6,7 @@ import {
   within,
 } from "@testing-library/react";
 import { OpenPageContext } from "@shelter/sdk";
-import { MediaRoute } from "@shelter/media/testing";
+import { mediaClient, MediaRoute } from "@shelter/media/testing";
 import { Card, entity, fakeHost, fakeScreen } from "@shelter/sdk/testing";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import JellyfinUi from "./index";
@@ -250,10 +250,22 @@ test("the toolbar names Home and each library, and marks where the person is", a
       .getAttribute("href"),
   ).toBe(`#/library/${FILMS.id}`);
 
-  // A film's detail is in its library.
+  // A film opened from Home keeps Home current: the place the person came from.
   fireEvent.click(
-    (await screen.findAllByRole("button", { name: /^The 400 Blows/ }))[1]!,
+    (await screen.findAllByRole("button", { name: /^The 400 Blows/ }))[0]!,
   );
+  await screen.findByRole("heading", { name: "The 400 Blows" });
+  expect(
+    within(sections())
+      .getByRole("link", { name: "Home" })
+      .getAttribute("aria-current"),
+  ).toBe("page");
+});
+
+test("a film linked to straight is in its library", async () => {
+  hub();
+  render(<Routed start={["item", FILM.id]} />);
+
   await screen.findByRole("heading", { name: "The 400 Blows" });
   await waitFor(() =>
     expect(
@@ -264,13 +276,61 @@ test("the toolbar names Home and each library, and marks where the person is", a
   );
 });
 
+test("the hero resumes its film on the chosen player, More info opens it, a tile plays its own", async () => {
+  const { ops } = hub();
+  render(<Routed />);
+
+  const hero = await screen.findByRole("region", { name: "The 400 Blows" });
+  fireEvent.click(
+    within(hero).getByRole("button", { name: "Resume from 20:00" }),
+  );
+  fireEvent.click(
+    screen.getAllByRole("button", { name: "Play The 400 Blows" })[0]!,
+  );
+  expect(ops("media.player.play")).toEqual([
+    { target: "screen.tv", item: FILM.id, resume: true },
+    { target: "screen.tv", item: FILM.id, resume: true },
+  ]);
+  // A show is not played from its tile: it opens.
+  expect(screen.queryByRole("button", { name: "Play Twin Peaks" })).toBeNull();
+
+  fireEvent.click(within(hero).getByRole("button", { name: "More info" }));
+  await waitFor(() => expect(at()).toBe(`item/${FILM.id}`));
+});
+
+test("a film's detail: its backdrop behind its head, its cast and crew as faces", async () => {
+  hub();
+  const { container } = render(<Routed start={["item", FILM.id]} />, {
+    wrapper: mediaClient(),
+  });
+
+  await screen.findByRole("heading", { name: "The 400 Blows" });
+  const head = container.querySelector("[data-media-backdrop]")!;
+  expect(head.querySelector("img")?.getAttribute("src")).toBe(
+    `/c/media/image/${LIB}/${"1".repeat(32)}/Backdrop/0?w=1920`,
+  );
+  expect(
+    within(head as HTMLElement).getByRole("heading", {
+      name: "The 400 Blows",
+    }),
+  ).toBeTruthy();
+  const people = screen
+    .getByRole("heading", { name: "Cast and crew" })
+    .closest("section")!;
+  expect(
+    within(people)
+      .getAllByRole("listitem")
+      .map((p) => p.textContent),
+  ).toEqual(["François TruffautDirector"]);
+});
+
 test("home, then a series, a season and an episode played on the screen chosen", async () => {
   const { ops } = hub();
   render(<Routed />);
 
   expect(
-    await screen.findAllByRole("button", { name: /The 400 Blows/ }),
-  ).toHaveLength(2); // the hero and its tile
+    await screen.findByRole("region", { name: "The 400 Blows" }),
+  ).toBeTruthy(); // the hero
   fireEvent.click(screen.getByRole("button", { name: "Twin Peaks" }));
 
   expect(
@@ -350,9 +410,8 @@ test("tiles and the hero show how far an item was watched, and a check once it w
   });
   const { unmount } = render(<Routed />);
 
-  const [hero, tile] = await screen.findAllByRole("button", {
-    name: /The 400 Blows/,
-  });
+  const hero = await screen.findByRole("region", { name: "The 400 Blows" });
+  const tile = screen.getByRole("button", { name: /^The 400 Blows/ });
   expect(
     within(hero!).getByRole("progressbar", { name: "Progress" }),
   ).toBeTruthy();
@@ -502,7 +561,9 @@ test("the search shows hits as the person types, and its results by kind", async
 
   fireEvent.click(screen.getByRole("radio", { name: "Episodes 1" }));
   await waitFor(() => expect(at()).toBe("search/tw/episode"));
-  expect(await screen.findByRole("button", { name: /Pilot/ })).toBeTruthy();
+  expect(
+    await screen.findByRole("button", { name: /^Watched Pilot/ }),
+  ).toBeTruthy();
   expect(
     ops("media.library.search").map((a) => a.kinds ?? "every kind"),
   ).toEqual(["every kind", ["movie"], ["series"], ["episode"], ["collection"]]);

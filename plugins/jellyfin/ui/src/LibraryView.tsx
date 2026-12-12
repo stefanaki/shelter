@@ -35,6 +35,7 @@ import {
   orderOf,
   SORTS,
   useOpen,
+  usePlay,
   type LibraryOrder,
 } from "./nav";
 import { marks } from "./WatchedMarks";
@@ -192,6 +193,7 @@ export function Items({
 }) {
   const t = useT();
   const open = useOpen();
+  const play = usePlay();
   if (list.error && list.items.length === 0)
     return <ErrorState message={list.error} onRetry={list.reload} />;
   if (!list.loading && list.items.length === 0)
@@ -202,6 +204,7 @@ export function Items({
         items={list.items}
         shape={list.items.length > 0 ? undefined : shape}
         onSelect={open}
+        onPlay={play}
         overlay={marks}
         more={list.more}
         loading={list.loading}
