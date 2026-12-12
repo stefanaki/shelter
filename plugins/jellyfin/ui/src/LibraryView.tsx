@@ -35,9 +35,9 @@ import {
   orderOf,
   SORTS,
   useOpen,
-  usePlay,
   type LibraryOrder,
 } from "./nav";
+import { usePlay } from "./play";
 import { marks } from "./WatchedMarks";
 
 export function LibraryView({

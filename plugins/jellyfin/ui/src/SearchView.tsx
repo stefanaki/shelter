@@ -18,7 +18,8 @@ import {
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useT } from "./i18n";
 import { Items } from "./LibraryView";
-import { useOpen, usePlay, useSource } from "./nav";
+import { useOpen, useSource } from "./nav";
+import { usePlay } from "./play";
 import type { MediaItem } from "./types.gen";
 import { marks } from "./WatchedMarks";
 

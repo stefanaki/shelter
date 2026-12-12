@@ -13,7 +13,8 @@ import { HomeView } from "./HomeView";
 import { useT } from "./i18n";
 import { ItemView } from "./ItemView";
 import { BrowseView, LibraryView } from "./LibraryView";
-import { isLibrary, PlayerContext, SourceContext } from "./nav";
+import { isLibrary, SourceContext } from "./nav";
+import { PlayerContext } from "./play";
 import { Hits, SearchView } from "./SearchView";
 
 const HOME = "home";
@@ -38,9 +39,9 @@ export function LibraryPage({ connection }: { connection: string }) {
   if (!source)
     return <EmptyState icon={FilmStripIcon} title={t("jf.noLibrary")} />;
   return (
-    <SourceContext.Provider value={source}>
+    <SourceContext value={source}>
       <Library source={source} />
-    </SourceContext.Provider>
+    </SourceContext>
   );
 }
 

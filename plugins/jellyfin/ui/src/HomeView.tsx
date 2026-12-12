@@ -15,7 +15,8 @@ import {
 } from "@shelter/sdk";
 import { FilmStripIcon, InfoIcon, PlayIcon } from "@phosphor-icons/react";
 import { useT } from "./i18n";
-import { morePlace, useOpen, usePlay } from "./nav";
+import { morePlace, useOpen } from "./nav";
+import { usePlay } from "./play";
 import type { MediaItem } from "./types.gen";
 import { marks, WatchedMarks } from "./WatchedMarks";
 

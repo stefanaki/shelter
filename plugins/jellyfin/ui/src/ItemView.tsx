@@ -28,7 +28,8 @@ import {
 import { useEffect } from "react";
 import { useT, type Translate } from "./i18n";
 import { jellyfin } from "./operations";
-import { crumbsOf, isLibrary, placeOf, useOpen, usePlay } from "./nav";
+import { crumbsOf, isLibrary, placeOf, useOpen } from "./nav";
+import { usePlay } from "./play";
 import { episodeCode, Seasons } from "./Seasons";
 import type { MediaDetail, MediaItem, MediaSection } from "./types.gen";
 import { marks } from "./WatchedMarks";
