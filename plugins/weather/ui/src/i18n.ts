@@ -4,9 +4,8 @@ const messages = {
   en: {
     "weather.feels": "Feels {temp}",
     "weather.humidity": "Humidity {value}%",
-    "weather.now": "Now",
-    "weather.sunrise": "Sunrise",
-    "weather.sunset": "Sunset",
+    "weather.sunrise": "Sunrise {time}",
+    "weather.sunset": "Sunset {time}",
     "weather.today": "Today",
     "weather.wind": "Wind {value} {unit}",
     "wmo.0": "Clear",
@@ -41,9 +40,8 @@ const messages = {
   el: {
     "weather.feels": "Αίσθηση {temp}",
     "weather.humidity": "Υγρασία {value}%",
-    "weather.now": "Τώρα",
-    "weather.sunrise": "Ανατολή",
-    "weather.sunset": "Δύση",
+    "weather.sunrise": "Ανατολή {time}",
+    "weather.sunset": "Δύση {time}",
     "weather.today": "Σήμερα",
     "weather.wind": "Άνεμος {value} {unit}",
     "wmo.0": "Αίθριος",

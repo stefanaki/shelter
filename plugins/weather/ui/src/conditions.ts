@@ -10,7 +10,7 @@ import {
   MoonIcon,
   SunIcon,
 } from "@phosphor-icons/react";
-import type { IconType } from "@shelter/sdk";
+import type { ColourTone, IconType } from "@shelter/sdk";
 
 type Kind =
   "clear" | "partly" | "cloudy" | "fog" | "drizzle" | "rain" | "snow" | "storm";
@@ -49,3 +49,23 @@ export function iconFor(code: number, day = true): IconType {
 }
 
 export const deg = (n: number) => `${Math.round(n)}°`;
+
+// The sky's colour for each condition: the card's wash makes the forecast the dashboard's
+// hero (X2). Soft enough that the text on it reads on either scheme.
+const DAY_SKY: Record<Kind, ColourTone["rgb"]> = {
+  clear: [255, 190, 80],
+  partly: [240, 200, 120],
+  cloudy: [150, 165, 185],
+  fog: [170, 176, 184],
+  drizzle: [110, 160, 220],
+  rain: [80, 135, 225],
+  snow: [200, 225, 255],
+  storm: [140, 110, 220],
+};
+const NIGHT_SKY: ColourTone["rgb"] = [100, 120, 220];
+
+export function skyTone(code: number, day = true): ColourTone {
+  const kind = kindOf(code);
+  const clear = kind === "clear" || kind === "partly";
+  return { rgb: !day && clear ? NIGHT_SKY : DAY_SKY[kind], level: 0.7 };
+}

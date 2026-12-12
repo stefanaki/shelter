@@ -74,28 +74,47 @@ const card = (size: keyof CardSizes) => {
   return render(<Card ui={WeatherUi} id={ID} size={size} />);
 };
 
-test("the card's least size shows now, today's range and three hours", () => {
+const hourLabels = () =>
+  screen.getAllByText(/^\d\d$/).map((e) => e.textContent);
+
+test("the card's least size shows now, today's range and the next three hours", () => {
   const { container } = card("min");
   expect(screen.getByRole("img", { name: "Partly cloudy" })).toBeTruthy();
   expect(container.textContent).toContain("18°");
   expect(container.textContent).toContain("Partly cloudy · 11° / 21°");
-  expect(screen.getAllByText(/^(Now|\d\d)$/)).toHaveLength(3);
+  // One "now": the reading's; the hours start after it (D13).
+  expect(hourLabels()).toEqual(["15", "16", "17"]);
+  expect(container.textContent).not.toContain("Now");
   expect(container.textContent).not.toContain("Feels");
   expect(screen.queryByRole("table")).toBeNull();
 });
 
-test("the default card shows six hours", () => {
-  card("default");
-  expect(screen.getAllByText(/^(Now|\d\d)$/).map((e) => e.textContent)).toEqual(
-    ["Now", "15", "16", "17", "18", "19"],
-  );
+test("the default card shows six hours and today's facts, sunrise and sunset in words", () => {
+  const { container } = card("default");
+  expect(hourLabels()).toEqual(["15", "16", "17", "18", "19", "20"]);
+  expect(container.textContent).toContain("Feels 17°");
+  expect(screen.getByText("Sunrise 07:05")).toBeTruthy();
+  expect(screen.getByText("Sunset 17:10")).toBeTruthy();
+  expect(screen.queryByRole("table")).toBeNull();
 });
 
-test("the largest card adds the details and the days", () => {
+test("the card takes the sky's colour: gold on a clear day, blue in the rain or at night", () => {
+  const tone = (code: number, is_day: boolean) =>
+    WeatherUi.entities["weather.forecast"].tone(
+      forecast({ ...value, current: { ...value.current, code, is_day } }),
+    );
+  expect(tone(0, true)).toEqual({ rgb: [255, 190, 80], level: 0.7 });
+  expect(tone(61, true)?.rgb).toEqual([80, 135, 225]);
+  expect(tone(0, false)?.rgb).toEqual([100, 120, 220]);
+  expect(
+    WeatherUi.entities["weather.forecast"].tone(forecast(null)),
+  ).toBeNull();
+});
+
+test("the largest card adds the days", () => {
   const { container } = card("max");
   expect(container.textContent).toContain("Feels 17°");
   expect(container.textContent).toContain("Wind 11 km/h");
-  expect(screen.getByRole("img", { name: "Sunrise" })).toBeTruthy();
   expect(screen.getAllByRole("row").map((r) => r.textContent)).toEqual([
     "Today11°21°",
     "Sat13°20°",

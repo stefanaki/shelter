@@ -10,7 +10,6 @@ import {
   type CardSize,
   type Entity,
 } from "@shelter/sdk";
-import { SunHorizonIcon } from "@phosphor-icons/react";
 import { deg, iconFor } from "./conditions";
 import { useT, wmoKey, type Translate } from "./i18n";
 import type { ForecastState } from "./types.gen";
@@ -32,7 +31,7 @@ export function ForecastCard({
   return (
     <Stack gap={2}>
       <Now w={w} t={t} />
-      <Hours w={w} t={t} count={size.w >= WIDE ? 6 : 3} />
+      <Hours w={w} count={size.w >= WIDE ? 6 : 3} />
       {size.h >= TALL && <Facts w={w} t={t} />}
       {size.h >= TALLER && <Days w={w} t={t} />}
     </Stack>
@@ -60,22 +59,19 @@ function Now({ w, t }: { w: ForecastState; t: Translate }) {
   );
 }
 
-function Hours({
-  w,
-  t,
-  count,
-}: {
-  w: ForecastState;
-  t: Translate;
-  count: number;
-}) {
+/** The hours after now: the current hour's forecast would be a second "now" beside the
+ * reading (D13). */
+export function hoursAhead(w: ForecastState, count: number) {
+  const hour = w.current.time.slice(0, 13);
+  return w.hourly.filter((h) => h.time.slice(0, 13) > hour).slice(0, count);
+}
+
+function Hours({ w, count }: { w: ForecastState; count: number }) {
   return (
     <Inline justify="between" gap={1}>
-      {w.hourly.slice(0, count).map((h, i) => (
+      {hoursAhead(w, count).map((h) => (
         <Stack key={h.time} gap={1} align="center">
-          <Text role="meta">
-            {i === 0 ? t("weather.now") : h.time.slice(11, 13)}
-          </Text>
+          <Text role="meta">{h.time.slice(11, 13)}</Text>
           <Icon icon={iconFor(h.code, h.is_day)} size="sm" />
           <Text role="body">{deg(h.temperature)}</Text>
         </Stack>
@@ -101,23 +97,16 @@ function Facts({ w, t }: { w: ForecastState; t: Translate }) {
           unit: w.units.wind_speed,
         })}
       </Text>
+      {/* In words: a 12px glyph for each could not be told apart (D13). */}
       {today && (
-        <Inline gap={1}>
-          <Icon
-            icon={SunHorizonIcon}
-            size="sm"
-            tone="muted"
-            label={t("weather.sunrise")}
-          />
-          <Text role="meta">{hm(today.sunrise)}</Text>
-          <Icon
-            icon={SunHorizonIcon}
-            size="sm"
-            tone="muted"
-            label={t("weather.sunset")}
-          />
-          <Text role="meta">{hm(today.sunset)}</Text>
-        </Inline>
+        <Text role="meta">
+          {t("weather.sunrise", { time: hm(today.sunrise) })}
+        </Text>
+      )}
+      {today && (
+        <Text role="meta">
+          {t("weather.sunset", { time: hm(today.sunset) })}
+        </Text>
       )}
     </Inline>
   );
