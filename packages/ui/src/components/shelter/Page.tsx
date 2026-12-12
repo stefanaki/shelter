@@ -10,7 +10,9 @@ import { IconButton } from "./IconButton";
  * pages, `full` for media, the dashboard and maps. */
 export type PageWidth = "prose" | "content" | "full";
 
-const WIDTH: Record<PageWidth, string> = {
+/** The max width of each, for a view that keeps to a page's width without being one (the
+ * chat's column). */
+export const PAGE_WIDTH: Record<PageWidth, string> = {
   prose: "max-w-2xl",
   content: "max-w-7xl",
   full: "max-w-none",
@@ -30,7 +32,7 @@ export function Page({
       data-page-width={width}
       className={cn(
         "mx-auto flex w-full min-w-0 flex-col gap-4 p-4 md:p-6",
-        WIDTH[width],
+        PAGE_WIDTH[width],
       )}
     >
       {children}

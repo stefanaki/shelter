@@ -1,9 +1,11 @@
 import {
   CallFailed,
+  cn,
   IconButton,
   intlTag,
   LoadingState,
   MD_UP,
+  PAGE_WIDTH,
   useMediaQuery,
 } from "@shelter/sdk";
 import { Button } from "@shelter/sdk/ui/button";
@@ -40,7 +42,7 @@ import { Run } from "./Run";
 
 const TRY: MessageKey[] = ["chat.try.lights", "chat.try.play", "chat.try.show"];
 // The run list keeps to a reading width, with the page's padding.
-const CONTENT = "mx-auto w-full min-w-0 max-w-3xl md:p-6";
+const CONTENT = cn("mx-auto w-full min-w-0 md:p-6", PAGE_WIDTH.prose);
 
 export function Chat({ conversation }: { conversation?: string }) {
   const t = useHub((s) => s.t);
@@ -113,7 +115,12 @@ function Live() {
         </ConversationContent>
         <ConversationScrollButton label={t("chat.latest")} />
       </Conversation>
-      <div className="mx-auto w-full max-w-3xl shrink-0 px-4 pb-4 md:px-6">
+      <div
+        className={cn(
+          "mx-auto w-full shrink-0 px-4 pb-4 md:px-6",
+          PAGE_WIDTH.prose,
+        )}
+      >
         <Composer />
       </div>
     </>
@@ -185,7 +192,12 @@ function Past({ id }: { id: string }) {
         </ConversationContent>
         <ConversationScrollButton label={t("chat.latest")} />
       </Conversation>
-      <div className="mx-auto flex w-full max-w-3xl shrink-0 flex-wrap items-center justify-between gap-2 border-t px-4 py-3 md:px-6">
+      <div
+        className={cn(
+          "mx-auto flex w-full shrink-0 flex-wrap items-center justify-between gap-2 border-t px-4 py-3 md:px-6",
+          PAGE_WIDTH.prose,
+        )}
+      >
         <p className="min-w-0 text-sm text-muted-foreground">
           {t("chat.past", {
             meta: conversationMeta(conversation, t, intlTag(locale)),

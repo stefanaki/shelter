@@ -86,7 +86,13 @@ export { Grid, Inline, Photo, Stack, Text } from "./shelter/layout";
 export { List, ListRow } from "./shelter/List";
 export { Markdown } from "./shelter/Markdown";
 export { MD_UP, useMediaQuery } from "./shelter/media-query";
-export { Page, PageHeader, Section, type PageWidth } from "./shelter/Page";
+export {
+  Page,
+  PAGE_WIDTH,
+  PageHeader,
+  Section,
+  type PageWidth,
+} from "./shelter/Page";
 export { Place } from "./shelter/Place";
 export { RangeBars } from "./shelter/RangeBars";
 export { RangeSlider, type SliderFill } from "./shelter/RangeSlider";
