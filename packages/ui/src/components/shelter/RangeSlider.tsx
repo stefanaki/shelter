@@ -110,6 +110,7 @@ export function RangeSlider({
   };
   return (
     <div
+      data-fill={fill}
       className={cn(
         "flex min-w-0 flex-col gap-2",
         FILL_CLASS[fill],
