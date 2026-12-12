@@ -1,6 +1,6 @@
 import asyncio
 import itertools
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Mapping
 
 from pydantic import JsonValue
 from shelter_core import NotFound, Plugin
@@ -8,17 +8,20 @@ from shelter_core import NotFound, Plugin
 from shelter.db import ConnectionRows
 from shelter.supervisor.backoff import Backoff
 from shelter.supervisor.host import HostParts
+from shelter.supervisor.roster import Roster
 from shelter.supervisor.supervised import Supervised
 
 
 class Attempts:
-    """Each connection's `Supervised` until its task has ended, also after a stop whose
-    caller was cancelled. `group` is the supervisor's task group while it runs."""
+    """Starts and stops each connection's `Supervised`, which the roster holds until its
+    task has ended, also after a stop whose caller was cancelled. `group` is the
+    supervisor's task group while it runs."""
 
     def __init__(
         self,
         plugins: Mapping[str, Plugin],
         rows: ConnectionRows,
+        roster: Roster,
         parts: HostParts,
         *,
         backoff: Backoff,
@@ -26,29 +29,14 @@ class Attempts:
     ) -> None:
         self._plugins = plugins
         self._rows = rows
+        self._roster = roster
         self._parts = parts
         self._backoff = backoff
         self._changed = changed
-        self._supervised: dict[str, Supervised] = {}
         self._starts = itertools.count()
         self.group: asyncio.TaskGroup | None = None
 
-    def get(self, connection: str) -> Supervised | None:
-        return self._supervised.get(connection)
-
-    def ids(self) -> set[str]:
-        return set(self._supervised)
-
-    def active(self, added: Iterable[str]) -> list[str]:
-        """The connections that run, in the order of `added`, then those that are starting,
-        in the order they began to start."""
-        supervised = [self._supervised[c] for c in added if c in self._supervised]
-        running = [s.id for s in supervised if s.status == "running"]
-        starting = sorted((s for s in supervised if s.status == "starting"), key=lambda s: s.began)
-        return running + [s.id for s in starting]
-
     def start(self, connection: str, plugin: Plugin, stored: Mapping[str, JsonValue]) -> None:
-        assert connection not in self._supervised, f"{connection} runs already"
         assert self.group is not None
         supervised = Supervised(
             connection,
@@ -60,7 +48,7 @@ class Attempts:
             changed=self._changed,
             next_start=lambda: next(self._starts),
         )
-        self._supervised[connection] = supervised
+        self._roster.supervise(supervised)
         supervised.task = self.group.create_task(supervised.run(), name=f"supervise:{connection}")
 
     async def restart(self, connection: str) -> None:
@@ -74,18 +62,17 @@ class Attempts:
         if row.enabled and plugin is not None:
             self.start(connection, plugin, row.settings)
 
-    async def retry_others(self, plugins: Mapping[str, str], plugin: str, gone: str) -> None:
-        """Restart at once the connections of `plugin` in `error` (`plugins`: the plugin of
-        each connection): one may have refused because `gone` ran, and its backoff
-        may be minutes."""
-        for connection, of in list(plugins.items()):
-            supervised = self._supervised.get(connection)
+    async def retry_others(self, plugin: str, gone: str) -> None:
+        """Restart at once the connections of `plugin` in `error`: one may have refused
+        because `gone` ran, and its backoff may be minutes."""
+        for connection, of in self._roster.plugins().items():
+            supervised = self._roster.supervised(connection)
             if of == plugin and connection != gone and supervised and supervised.status == "error":
                 await self.restart(connection)
 
     async def stop(self, connection: str) -> None:
         """Returns once it has stopped and no save of its settings is under way."""
-        supervised = self._supervised.get(connection)
+        supervised = self._roster.supervised(connection)
         if supervised is None or supervised.task is None:
             return
         supervised.task.cancel()
@@ -93,11 +80,10 @@ class Attempts:
         # An operation may still be saving from its caller's task; it finishes first. The
         # stopped host refuses later saves.
         await supervised.saved()
-        if self._supervised.get(connection) is supervised:
-            del self._supervised[connection]
+        if self._roster.release(supervised):
             self._changed(connection)
 
     async def stop_all(self) -> None:
         async with asyncio.TaskGroup() as stopping:
-            for connection in list(self._supervised):
-                stopping.create_task(self.stop(connection), name=f"stop:{connection}")
+            for supervised in self._roster.every_supervised():
+                stopping.create_task(self.stop(supervised.id), name=f"stop:{supervised.id}")

@@ -47,7 +47,7 @@ class Recorder:
 
 def recording(running: Running) -> Recorder:
     recorder = Recorder()
-    running.hub.supervisor.channels.register("tv", recorder)
+    running.hub.channels.register("tv", recorder)
     return recorder
 
 
@@ -108,7 +108,7 @@ async def test_a_failing_handler_does_not_end_the_session(
         def opened(self, client: ChannelClient, hello: dict[str, JsonValue]) -> None:
             raise RuntimeError("broken")
 
-    running.hub.supervisor.channels.register("tv", Failing())
+    running.hub.channels.register("tv", Failing())
     ws, _, _ = await synced(running)
     async with ws:
         await send_channel(ws, "tv")
@@ -163,11 +163,11 @@ async def test_a_channel_is_registered_once(running: Running) -> None:
     recording(running)
 
     with pytest.raises(PluginContractError):
-        running.hub.supervisor.channels.register("tv", Recorder())
+        running.hub.channels.register("tv", Recorder())
 
 
 async def test_a_removed_channel_is_free_to_register_again(running: Running) -> None:
-    channels = running.hub.supervisor.channels
+    channels = running.hub.channels
     remove = channels.register("tv", Recorder())
     remove()
     recorder = recording(running)

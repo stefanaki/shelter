@@ -8,6 +8,7 @@ import httpx
 from shelter_core import Plugin
 
 from shelter.admin import add_admin_operations
+from shelter.assembly import assemble
 from shelter.auth import PairedClients, Pairing
 from shelter.channels import add_hub_channels
 from shelter.config import Config, Paths
@@ -15,7 +16,6 @@ from shelter.db import ClientRows, Database
 from shelter.processes import ProcessRunner
 from shelter.registry import Registry
 from shelter.sessions import Sessions, View
-from shelter.supervisor import Supervisor
 from shelter.uis import UiLocator, find_ui
 
 log = logging.getLogger(__name__)
@@ -47,7 +47,7 @@ class Hub:
         self.registry = Registry(clock)
         self.clients = PairedClients(ClientRows(self._database), clock)
         self.pairing = Pairing(clock)
-        self.supervisor = Supervisor(
+        built = assemble(
             plugins,
             self._database,
             self.registry,
@@ -60,17 +60,25 @@ class Hub:
             runner=runner,
             locate_ui=locate_ui,
         )
+        self.supervisor = built.supervisor
+        self.operations = built.operations
+        self.routes = built.routes
+        self.channels = built.channels
+        self.uis = built.uis
+        self.proxies = built.proxies
         view = View(
             plugins=plugins,
             supervisor=self.supervisor,
             registry=self.registry,
-            uis=self.supervisor.uis,
+            uis=self.uis,
         )
-        add_admin_operations(self.supervisor, view, self.clients, self.pairing)
-        add_hub_channels(self.supervisor.channels, self.pairing)
+        add_admin_operations(self.operations, self.supervisor, view, self.clients, self.pairing)
+        add_hub_channels(self.channels, self.pairing)
         self.sessions = Sessions(
             view=view,
             supervisor=self.supervisor,
+            operations=self.operations,
+            channels=self.channels,
             registry=self.registry,
             clients=self.clients,
             version=importlib.metadata.version("shelter"),

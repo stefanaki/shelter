@@ -140,7 +140,7 @@ async def serve(
     async with supervising(tmp_path, plugins, locate_ui=locate_ui, transport=transport) as hub:
         sessions = assemble(hub, plugins, locale=locale)
         pairing = Pairing(time.time)
-        add_hub_channels(hub.supervisor.channels, pairing)
+        add_hub_channels(hub.channels, pairing)
         auth = Auth(hub.clients, public_url=None)
         app = FastAPI()
         app.include_router(ws_router(sessions, hub.clients, auth))
@@ -173,11 +173,13 @@ def assemble(
         plugins=plugins,
         supervisor=hub.supervisor,
         registry=hub.registry,
-        uis=hub.supervisor.uis,
+        uis=hub.uis,
     )
     return Sessions(
         view=view,
         supervisor=hub.supervisor,
+        operations=hub.operations,
+        channels=hub.channels,
         registry=hub.registry,
         clients=hub.clients,
         version="0.1.0",

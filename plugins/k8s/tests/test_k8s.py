@@ -236,7 +236,7 @@ def alerts(hub: Hub) -> AlertsState:
 async def call(
     hub: Hub, op: str, args: dict[str, JsonValue] | None = None, caller: Caller = OWNER
 ) -> object:
-    return await hub.supervisor.operations.call("k8s", op, args or {}, caller)
+    return await hub.operations.call("k8s", op, args or {}, caller)
 
 
 async def restart(hub: Hub) -> None:

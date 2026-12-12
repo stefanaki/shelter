@@ -473,7 +473,7 @@ class TestAddBluetooth:
 
 def test_adding_bluetooth_devices_is_no_agent_tool(hub: Hub) -> None:
     for op in (SCAN, ADD):
-        assert not hub.supervisor.operations.catalog.spec(op).meta.agent, op
+        assert not hub.operations.catalog.spec(op).meta.agent, op
 
 
 class TestSuggestions:
@@ -510,7 +510,7 @@ class TestSuggestions:
 
 async def suggest(hub: Hub, path: list[JsonValue]) -> object:
     args: dict[str, JsonValue] = {"plugin": "pipewire", "path": path, "settings": SETTINGS}
-    return await hub.supervisor.operations.call("connections", "connections.suggest", args, OWNER)
+    return await hub.operations.call("connections", "connections.suggest", args, OWNER)
 
 
 def test_the_hub_finds_the_plugin_and_its_ui() -> None:

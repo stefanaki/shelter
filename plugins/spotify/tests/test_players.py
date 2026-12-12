@@ -726,7 +726,7 @@ def watcher(hub: SupervisedHub, topic: str, role: Role = "guest") -> tuple[Socke
     msg = ChannelMessage.model_validate(
         {"channel": "spotify.spectrum", "do": "watch", "topic": topic}
     )
-    hub.supervisor.channels.receive(client, msg)
+    hub.channels.receive(client, msg)
     return client, outbox
 
 
@@ -754,7 +754,7 @@ class TestSpectrum:
 
         client, outbox = watcher(hub, PC)
         sent = await frame(outbox)
-        hub.supervisor.channels.closed(client)
+        hub.channels.closed(client)
 
         assert (sent["channel"], sent["topic"]) == ("spotify.spectrum", PC)
         assert len(sent["bands"]) == 64
@@ -770,14 +770,14 @@ class TestSpectrum:
 
         guest, nothing = watcher(running, PC)
         await asyncio.sleep(0.2)
-        running.supervisor.channels.closed(guest)
+        running.channels.closed(guest)
         with pytest.raises(TimeoutError):
             async with asyncio.timeout(0.05):
                 await nothing.take()
 
         owner, outbox = watcher(running, PC, "owner")
         sent = await frame(outbox)
-        running.supervisor.channels.closed(owner)
+        running.channels.closed(owner)
         assert sent["topic"] == PC
 
     async def test_a_topic_that_is_not_a_soloist_player_gets_nothing(
@@ -785,7 +785,7 @@ class TestSpectrum:
     ) -> None:
         client, outbox = watcher(running, "spotify.phone")
         await asyncio.sleep(0.2)
-        running.supervisor.channels.closed(client)
+        running.channels.closed(client)
 
         assert not await asyncio.to_thread(pw_record.exists)
         with pytest.raises(TimeoutError):

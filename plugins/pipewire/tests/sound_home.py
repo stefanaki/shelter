@@ -411,4 +411,4 @@ async def until(check: Callable[[], bool]) -> None:
 
 
 async def call(hub: Hub, target: str, op: str, caller: Caller = OWNER, **args: JsonValue) -> None:
-    await hub.supervisor.operations.call(target, op, args, caller)
+    await hub.operations.call(target, op, args, caller)

@@ -267,11 +267,11 @@ async def eventually(check: Callable[[], bool]) -> None:
 
 
 async def renew(hub: Hub) -> None:
-    await hub.supervisor.operations.call("lgtv", "lgtv.renew_devmode", {}, OWNER)
+    await hub.operations.call("lgtv", "lgtv.renew_devmode", {}, OWNER)
 
 
 async def run(hub: Hub, op: str, caller: Caller = OWNER, /, **args: JsonValue) -> None:
-    await hub.supervisor.operations.call(TV, op, args, caller)
+    await hub.operations.call(TV, op, args, caller)
 
 
 class TestStart:

@@ -598,7 +598,7 @@ def name(hub: Hub, entity_id: str) -> str:
 async def call(
     hub: Hub, entity_id: str, op: str, caller: Caller = OWNER, **args: JsonValue
 ) -> None:
-    await hub.supervisor.operations.call(entity_id, op, args, caller)
+    await hub.operations.call(entity_id, op, args, caller)
 
 
 async def until_health(hub: Hub, level: str) -> None:

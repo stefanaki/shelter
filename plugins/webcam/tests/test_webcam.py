@@ -258,9 +258,7 @@ async def test_its_device_field_suggests_the_cameras_plugged_in(tmp_path: Path, 
     args: dict[str, JsonValue] = {"plugin": "webcam", "path": ["device"], "settings": {}}
     hub = make_hub(hub_paths(tmp_path / "hub"), [webcam_on(desk)])
     async with hub.running():
-        found = await hub.supervisor.operations.call(
-            "connections", "connections.suggest", args, OWNER
-        )
+        found = await hub.operations.call("connections", "connections.suggest", args, OWNER)
 
     # One camera, though by-path names it twice (usb- and usbv2-).
     assert found == [SuggestionOut(value=str(desk.link), label="C270 HD WEBCAM", detail="USB 5.2")]

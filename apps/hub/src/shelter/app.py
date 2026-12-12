@@ -45,7 +45,7 @@ def create_app(
         try:
             # First: a second hub must not touch the database the first one runs on.
             with claim(hub.paths) as sock:
-                admin = AdminServer(admin_app(hub.supervisor.operations), sock)
+                admin = AdminServer(admin_app(hub.operations), sock)
                 async with hub.running(), asyncio.TaskGroup() as tasks:
                     tasks.create_task(admin.run())
                     started = True
@@ -66,8 +66,8 @@ def create_app(
         app,
         pairing=hub.pairing,
         clients=hub.clients,
-        routes=hub.supervisor.routes,
-        uis=hub.supervisor.uis,
+        routes=hub.routes,
+        uis=hub.uis,
         public_url=hub.config.hub.public_url,
         web_dir=web_dir,
         tv_dir=tv_dir,

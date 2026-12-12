@@ -129,7 +129,7 @@ async def add(hub: Hub, settings: Mapping[str, Any]) -> ConnectionInfo:
 
 
 async def refresh(hub: Hub) -> None:
-    await hub.supervisor.operations.call(*REFRESH, {}, GUEST)
+    await hub.operations.call(*REFRESH, {}, GUEST)
 
 
 def scalars(value: ForecastState) -> dict[str, object]:

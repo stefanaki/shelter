@@ -365,7 +365,7 @@ class TestCapture:
         await call(hub, BULB, TOGGLE)
 
         assert captured(home, "l530_000001") == Call(target=BULB, op=SET, args={"on": False})
-        await hub.supervisor.operations.call(white.target, white.op, white.args, OWNER)
+        await hub.operations.call(white.target, white.op, white.args, OWNER)
         assert now(hub, BULB) == doing(on=True, brightness=60, color_temp=2700)
 
 

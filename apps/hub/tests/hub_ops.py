@@ -11,6 +11,8 @@ def add_hub_operations(hub: SupervisedHub, pairing: Pairing | None = None) -> No
         plugins=hub.supervisor.installed(),
         supervisor=hub.supervisor,
         registry=hub.registry,
-        uis=hub.supervisor.uis,
+        uis=hub.uis,
     )
-    add_admin_operations(hub.supervisor, view, hub.clients, pairing or Pairing(time.time))
+    add_admin_operations(
+        hub.operations, hub.supervisor, view, hub.clients, pairing or Pairing(time.time)
+    )

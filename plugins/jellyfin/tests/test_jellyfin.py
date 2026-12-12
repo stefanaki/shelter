@@ -13,7 +13,6 @@ from live import NOTES, serve, started, synced
 from pydantic import JsonValue, TypeAdapter
 from shelter.discovery import installed
 from shelter.hub import Hub
-from shelter.operations.proxies import Proxies
 from shelter.supervisor import ConnectionInfo
 from shelter.uis import find_ui
 from shelter_core import Caller, InvalidArguments, NotFound, PermissionDenied
@@ -334,7 +333,7 @@ async def running(hub: Hub) -> Hub:
 
 
 async def call(hub: Hub, op: str, caller: Caller = OWNER, **args: JsonValue) -> object:
-    return await hub.supervisor.operations.call(LIB, op, args, caller)
+    return await hub.operations.call(LIB, op, args, caller)
 
 
 async def browse(hub: Hub, caller: Caller = OWNER, **args: JsonValue) -> MediaPage:
@@ -361,7 +360,7 @@ async def detail(hub: Hub, item: str, caller: Caller = OWNER) -> MediaDetail:
 
 def library(hub: Hub) -> Library[LibraryState]:
     """The library as the media plugin reaches it."""
-    return Proxies(hub.registry).get(Library, LIB)
+    return hub.proxies.get(Library, LIB)
 
 
 async def stream_of(hub: Hub, request: StreamRequest) -> UrlStream:
@@ -613,9 +612,7 @@ class TestBrowse:
         before = len(server.requests)
         where: dict[str, JsonValue] = {"node": node} if node else {}
         with pytest.raises(InvalidArguments, match="can't be sorted or filtered"):
-            await running.supervisor.operations.call(
-                LIB, "media.library.browse", where | asked, OWNER
-            )
+            await running.operations.call(LIB, "media.library.browse", where | asked, OWNER)
         assert len(server.requests) == before
 
     @pytest.mark.parametrize(

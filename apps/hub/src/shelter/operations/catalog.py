@@ -36,7 +36,7 @@ HUB_NAMESPACES = frozenset({"connections", "clients", "pairing"})
 
 
 class Connections(Protocol):
-    """What operations need of the supervisor."""
+    """What operations need of the connections; the supervisor's roster is it."""
 
     def plugins(self) -> Mapping[str, str]:
         """The plugin id of every connection the hub knows, running or not, by connection

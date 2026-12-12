@@ -5,6 +5,7 @@ from shelter_core import OperationSpec, connection_operations
 from shelter.admin.clients import ClientOps, PairingOps
 from shelter.admin.connections import ConnectionOps
 from shelter.auth import PairedClients, Pairing
+from shelter.operations import Operations
 from shelter.sessions import View
 from shelter.supervisor import Supervisor
 
@@ -18,9 +19,12 @@ _HANDLERS: Mapping[str, type] = {
 
 
 def add_admin_operations(
-    supervisor: Supervisor, view: View, clients: PairedClients, pairing: Pairing
+    operations: Operations,
+    supervisor: Supervisor,
+    view: View,
+    clients: PairedClients,
+    pairing: Pairing,
 ) -> None:
-    operations = supervisor.operations
     operations.add_hub("connections", ConnectionOps(supervisor, view))
     operations.add_hub("clients", ClientOps(clients))
     operations.add_hub("pairing", PairingOps(pairing))

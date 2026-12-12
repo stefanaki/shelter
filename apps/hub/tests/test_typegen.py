@@ -189,7 +189,7 @@ async def test_the_shell_gets_the_hub_s_operations_with_their_results(
 
     async with supervising(tmp_path, []) as hub:
         add_hub_operations(hub)
-        catalog = hub.supervisor.operations.catalog
+        catalog = hub.operations.catalog
         assert all(catalog.is_hub(op) for op in entries)
     assert {op.partition(".")[0] for op in entries} == HUB_NAMESPACES
     assert entries["connections.list"]["properties"]["result"] == {

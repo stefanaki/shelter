@@ -46,7 +46,7 @@ async def call(
     *,
     confirmed: bool = False,
 ) -> object:
-    return await hub.supervisor.operations.call(PLUG, op, args or {}, caller, confirmed=confirmed)
+    return await hub.operations.call(PLUG, op, args or {}, caller, confirmed=confirmed)
 
 
 async def set_plug(hub: Hub, **args: JsonValue) -> None:

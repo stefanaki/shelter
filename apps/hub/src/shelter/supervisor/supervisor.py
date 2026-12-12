@@ -2,12 +2,9 @@ import asyncio
 import logging
 from collections.abc import AsyncGenerator, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
-from pathlib import Path
 
-import httpx
 from pydantic import JsonValue
 from shelter_core import (
-    Clients,
     Connection,
     ConnectionUnavailable,
     InvalidArguments,
@@ -16,18 +13,14 @@ from shelter_core import (
     Settings,
 )
 
-from shelter.channels import Channels
-from shelter.config import HubSettings
-from shelter.db import ConnectionRows, Database, StoredConnection
-from shelter.operations import Operations
-from shelter.processes import NoProcesses, ProcessRunner
-from shelter.registry import Registry
-from shelter.routes import Routes
-from shelter.supervisor.assembly import assemble
+from shelter.db import ConnectionRows, StoredConnection
+from shelter.registry import Persister, Registry
 from shelter.supervisor.attempts import Attempts
 from shelter.supervisor.backoff import Backoff
 from shelter.supervisor.health import Health, connection_health, with_ui_problem
+from shelter.supervisor.host import HostParts
 from shelter.supervisor.listeners import ConnectionListeners
+from shelter.supervisor.roster import Roster
 from shelter.supervisor.rows import (
     ConnectionInfo,
     keep_secrets,
@@ -36,79 +29,47 @@ from shelter.supervisor.rows import (
     validated,
 )
 from shelter.supervisor.sweeps import delete_data, stop_processes, sweep_leftovers
-from shelter.uis import PluginUis, UiLocator, find_ui
+from shelter.uis import PluginUis
 
 log = logging.getLogger(__name__)
 
 
 class Supervisor:
-    """It implements `shelter.operations.Connections`, so it builds the operations, and the
-    proxies they share with every connection's hub door, and the connections' routes. It
-    reads the plugins' UIs, since a broken one is in their connections' health."""
+    """A connection's life: its row, its attempts, its status and its health. It writes the
+    `roster` that operations and routes read. `host` is what it gives every connection's
+    host; `uis` are the plugins' UIs, since a broken one is in their connections' health."""
 
     def __init__(
         self,
         plugins: Sequence[Plugin],
-        database: Database,
+        rows: ConnectionRows,
         registry: Registry,
-        clients: Clients,
-        http: httpx.AsyncClient,
+        roster: Roster,
+        host: HostParts,
+        persister: Persister,
+        uis: PluginUis,
         *,
-        clock: Callable[[], float],
-        hub: HubSettings,
-        processes_dir: Path,
-        processes_data_dir: Path,
-        runner: ProcessRunner | None = None,
         backoff: Backoff | None = None,
-        locate_ui: UiLocator = find_ui,
     ) -> None:
         self._plugins = {plugin.id: plugin for plugin in plugins}
-        self._rows = ConnectionRows(database, clock)
+        self._rows = rows
         self._registry = registry
-        self._runner = runner or NoProcesses()
-        self._processes_data_dir = processes_data_dir
-        # Connection id -> plugin id, of every stored connection.
-        self._known: dict[str, str] = {}
+        self._roster = roster
+        self._runner = host.runner
+        self._processes_data_dir = host.processes_data_dir
+        self._persister = persister
+        self._uis = uis
         # Changes to one connection must not interleave (stop, store, start).
         self._lock = asyncio.Lock()
         self._listeners = ConnectionListeners()
-        self._built = assemble(
-            plugins,
-            self,
-            database,
-            registry,
-            clients,
-            http,
-            clock=clock,
-            hub=hub,
-            processes_dir=processes_dir,
-            processes_data_dir=processes_data_dir,
-            runner=self._runner,
-            locate_ui=locate_ui,
-        )
         self._attempts = Attempts(
             self._plugins,
-            self._rows,
-            self._built.host,
+            rows,
+            roster,
+            host,
             backoff=backoff or Backoff(),
             changed=self._changed,
         )
-
-    @property
-    def operations(self) -> Operations:
-        return self._built.operations
-
-    @property
-    def routes(self) -> Routes:
-        return self._built.routes
-
-    @property
-    def uis(self) -> PluginUis:
-        return self._built.uis
-
-    @property
-    def channels(self) -> Channels:
-        return self._built.channels
 
     def watch(self, listener: Callable[[str], None]) -> Callable[[], None]:
         """Call `listener(connection)` when a connection is added, changed or removed, or
@@ -119,15 +80,15 @@ class Supervisor:
     async def supervising(self) -> AsyncGenerator[None]:
         """Restore the last states, start every enabled connection and supervise them until
         the block exits; then stop every connection and save the states once more."""
-        await asyncio.to_thread(self._built.uis.load)
-        restored = await self._built.persister.restore()
+        await asyncio.to_thread(self._uis.load)
+        restored = await self._persister.restore()
         log.info("restored the last state of %d entities", restored)
         async with asyncio.TaskGroup() as group:
             self._attempts.group = group
-            persisting = group.create_task(self._built.persister.run(), name="persister")
+            persisting = group.create_task(self._persister.run(), name="persister")
             try:
                 await self._load()
-                await sweep_leftovers(self._runner, self._attempts.ids())
+                await sweep_leftovers(self._runner, self._supervised_ids())
                 yield
             finally:
                 async with self._lock:
@@ -140,16 +101,12 @@ class Supervisor:
         return list(self._plugins.values())
 
     def plugins(self) -> Mapping[str, str]:
-        return dict(self._known)
-
-    def active(self) -> list[str]:
-        """The connections that run, in the order they were added, then those that are
-        starting, in the order they began to start."""
-        return self._attempts.active(self._known)
+        """The plugin id of every connection the hub knows, by connection id."""
+        return self._roster.plugins()
 
     def running(self, connection: str) -> Connection[Settings] | None:
-        supervised = self._attempts.get(connection)
-        return None if supervised is None else supervised.running()
+        """The connection's object while it runs."""
+        return self._roster.running(connection)
 
     async def list(self) -> list[ConnectionInfo]:
         """In the order they were added."""
@@ -159,16 +116,16 @@ class Supervisor:
         return self._info(await self._row(connection))
 
     async def health(self, connection: str) -> Health:
-        supervised = self._attempts.get(connection)
+        supervised = self._roster.supervised(connection)
         if supervised is None:
             info = await self.get(connection)
             found = await connection_health(info.status, info.problem, None)
         else:
             found = await supervised.health()
-        plugin = self._known.get(connection)
+        plugin = self._roster.plugin(connection)
         if plugin is None:
             raise NotFound(f"no connection {connection!r}")
-        return with_ui_problem(found, self._built.uis.problem(plugin))
+        return with_ui_problem(found, self._uis.problem(plugin))
 
     async def add(
         self,
@@ -188,7 +145,7 @@ class Supervisor:
             taken = (await self._rows.load()).keys()
             row = new_row(installed, settings, taken, connection=connection, enabled=enabled)
             await self._rows.add(row)
-            self._known[row.id] = plugin
+            self._roster.add(row.id, plugin)
             if enabled:
                 self._attempts.start(row.id, installed, row.settings)
             self._changed(row.id)
@@ -229,7 +186,7 @@ class Supervisor:
                 await self._attempts.stop(connection)
                 self._registry.disabled(connection)
                 await stop_processes(self._runner, connection)
-                await self._attempts.retry_others(self._known, row.plugin, connection)
+                await self._attempts.retry_others(row.plugin, connection)
             self._changed(connection)
 
     async def set_guests(self, entity_id: str, guests: bool | None) -> None:
@@ -264,13 +221,13 @@ class Supervisor:
             self._registry.forget(connection)
             await self._rows.remove(connection)
             await delete_data(connection, self._processes_data_dir / connection)
-            plugin = self._known.pop(connection)
-            await self._attempts.retry_others(self._known, plugin, connection)
+            plugin = self._roster.remove(connection)
+            await self._attempts.retry_others(plugin, connection)
             self._changed(connection)
 
     async def _load(self) -> None:
         for row in (await self._rows.load()).values():
-            self._known[row.id] = row.plugin
+            self._roster.add(row.id, row.plugin)
             self._registry.override_guests(row.id, row.guests)
             plugin = self._plugins.get(row.plugin)
             if plugin is None:
@@ -294,4 +251,7 @@ class Supervisor:
         self._listeners.changed(connection)
 
     def _info(self, row: StoredConnection) -> ConnectionInfo:
-        return listed(row, row.plugin in self._plugins, self._attempts.get(row.id))
+        return listed(row, row.plugin in self._plugins, self._roster.supervised(row.id))
+
+    def _supervised_ids(self) -> set[str]:
+        return {supervised.id for supervised in self._roster.every_supervised()}

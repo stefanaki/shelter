@@ -14,6 +14,8 @@ from shelter_core import (
 )
 
 from shelter.auth import Client, PairedClients
+from shelter.channels import Channels
+from shelter.operations import Operations
 from shelter.registry import Registry
 from shelter.sessions.session import UNAUTHORIZED, Session, Socket, Synced
 from shelter.sessions.view import ROLES, View
@@ -32,6 +34,8 @@ class Sessions:
         *,
         view: View,
         supervisor: Supervisor,
+        operations: Operations,
+        channels: Channels,
         registry: Registry,
         clients: PairedClients,
         version: str,
@@ -39,6 +43,8 @@ class Sessions:
     ) -> None:
         self._view = view
         self._supervisor = supervisor
+        self._operations = operations
+        self._channels = channels
         self._registry = registry
         self._clients = clients
         self._version = version
@@ -77,9 +83,7 @@ class Sessions:
     async def serve(self, socket: Socket, client: Client, address: str | None = None) -> None:
         """Run an accepted socket's session until either side closes it. `address` is the
         client's, if known."""
-        session = Session(
-            socket, client, self._supervisor.operations, self._supervisor.channels, address
-        )
+        session = Session(socket, client, self._operations, self._channels, address)
         hello = HelloMessage(client=client_out(client), version=self._version, locale=self._locale)
         # A revoke while the client authenticated found no session to close.
         if not self._clients.is_paired(client.id):

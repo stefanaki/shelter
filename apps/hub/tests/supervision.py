@@ -7,14 +7,17 @@ from pathlib import Path
 
 import httpx
 from pydantic import JsonValue
+from shelter.assembly import assemble
 from shelter.auth import PairedClients
+from shelter.channels import Channels
 from shelter.config import HubSettings
 from shelter.db import ClientRows, ConnectionRows, Database, Stores
 from shelter.operations import Operations
 from shelter.processes import ProcessRunner
 from shelter.registry import Registry
+from shelter.routes import Routes
 from shelter.supervisor import Backoff, Health, Supervisor
-from shelter.uis import UiLocator
+from shelter.uis import PluginUis, UiLocator
 from shelter.wire import RunStatus
 from shelter_core import Caller, Connection, Plugin, Settings, Store
 
@@ -28,13 +31,13 @@ QUICK = Backoff(base=0.01, max=0.01)
 @dataclass(frozen=True, slots=True)
 class SupervisedHub:
     supervisor: Supervisor
+    operations: Operations
+    routes: Routes
+    channels: Channels
+    uis: PluginUis
     registry: Registry
     clients: PairedClients
     database: Database
-
-    @property
-    def operations(self) -> Operations:
-        return self.supervisor.operations
 
     @property
     def rows(self) -> ConnectionRows:
@@ -114,7 +117,7 @@ async def supervising(
     transport = transport or httpx.MockTransport(lambda _: httpx.Response(500))
     try:
         async with httpx.AsyncClient(transport=transport) as http:
-            supervisor = Supervisor(
+            built = assemble(
                 plugins,
                 database,
                 registry,
@@ -128,7 +131,16 @@ async def supervising(
                 backoff=backoff,
                 locate_ui=locate_ui or (lambda _: None),
             )
-            async with supervisor.supervising():
-                yield SupervisedHub(supervisor, registry, clients, database)
+            async with built.supervisor.supervising():
+                yield SupervisedHub(
+                    built.supervisor,
+                    built.operations,
+                    built.routes,
+                    built.channels,
+                    built.uis,
+                    registry,
+                    clients,
+                    database,
+                )
     finally:
         await database.close()

@@ -41,8 +41,8 @@ async def test_a_plugin_s_ui_is_served_with_its_pages(tmp_path: Path) -> None:
     async with supervising(tmp_path, [NOTES], locate_ui=at(ui)) as hub:
         await notes_running(hub)
 
-        owner = hub.supervisor.uis.served("notes", "owner")
-        guest = hub.supervisor.uis.served("notes", "guest")
+        owner = hub.uis.served("notes", "owner")
+        guest = hub.uis.served("notes", "guest")
         health = await hub.supervisor.health("notes")
 
     library, admin = (PageOut.model_validate(page) for page in PAGES)
@@ -61,7 +61,7 @@ async def test_a_plugin_without_a_built_ui_has_none(tmp_path: Path) -> None:
     async with supervising(tmp_path, [NOTES], locate_ui=at(tmp_path / "notes-ui")) as hub:
         await notes_running(hub)
 
-        assert hub.supervisor.uis.served("notes", "owner") is None
+        assert hub.uis.served("notes", "owner") is None
         assert await hub.supervisor.health("notes") == Health(level="ok")
 
 
@@ -82,7 +82,7 @@ async def test_a_broken_ui_is_not_served_and_shows_in_health(
     async with supervising(tmp_path, [NOTES], locate_ui=at(ui)) as hub:
         await notes_running(hub)
 
-        assert hub.supervisor.uis.served("notes", "owner") is None
+        assert hub.uis.served("notes", "owner") is None
         health = await hub.supervisor.health("notes")
         assert health.level == "degraded"
         assert health.problem is not None
@@ -172,7 +172,7 @@ async def test_an_unreadable_ui_shows_in_health_and_the_hub_still_starts(tmp_pat
     async with supervising(tmp_path, [NOTES], locate_ui=unreadable) as hub:
         await notes_running(hub)
 
-        assert hub.supervisor.uis.served("notes", "owner") is None
+        assert hub.uis.served("notes", "owner") is None
         health = await hub.supervisor.health("notes")
         assert health.level == "degraded"
         assert health.problem is not None

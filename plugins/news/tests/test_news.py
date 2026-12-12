@@ -115,7 +115,7 @@ async def restart(hub: Hub) -> None:
 
 
 async def refresh(hub: Hub, caller: Caller = OWNER) -> None:
-    await hub.supervisor.operations.call("news", "news.refresh", {}, caller)
+    await hub.operations.call("news", "news.refresh", {}, caller)
 
 
 def feed(hub: Hub, local_id: str) -> FeedState:

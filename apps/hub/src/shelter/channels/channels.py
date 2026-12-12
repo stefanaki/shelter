@@ -25,8 +25,7 @@ log = logging.getLogger(__name__)
 
 
 class Outgoing(Protocol):
-    """A session's outbox. A protocol, as `shelter.sessions` imports the supervisor, which
-    imports this module."""
+    """A session's outbox. A protocol, as `shelter.sessions` imports this module."""
 
     def put(self, text: str) -> None: ...
     def put_latest(self, key: tuple[str, str], text: str) -> None: ...
