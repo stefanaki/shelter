@@ -53,10 +53,22 @@ export function Frame({
   );
 }
 
-export function Note({ children }: { children: ReactNode }) {
+/** Words over the picture: on a solid ground, or `veiled` over a poster frame. */
+export function Note({
+  veiled,
+  children,
+}: {
+  veiled?: boolean;
+  children: ReactNode;
+}) {
   return (
     // Clicks pass through to the picture's button, except on the note's own content.
-    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background p-4 text-center text-sm text-muted-foreground *:pointer-events-auto">
+    <div
+      className={cn(
+        "pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center text-sm text-muted-foreground *:pointer-events-auto",
+        veiled ? "bg-background/60" : "bg-background",
+      )}
+    >
       {children}
     </div>
   );

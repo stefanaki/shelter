@@ -10,7 +10,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { fakeMse } from "../live-doubles";
 import { forgetStreamMethod, snapshotUrl } from "../stream";
 import { mediaClient } from "../testing";
-import { STILL_EVERY_MS, VideoView } from "./VideoView";
+import { START_TIMEOUT_MS, STILL_EVERY_MS, VideoView } from "./VideoView";
 
 const desk = (value: Record<string, unknown> = {}) =>
   entity(
@@ -52,6 +52,9 @@ class FakePeer {
     this.closed = true;
   }
 }
+
+// The picture's own <img>, not the poster frame shown while it starts.
+const PICTURE_IMG = "img:not([data-poster])";
 
 const fetchMock = vi.fn();
 
@@ -116,7 +119,7 @@ test("when WebRTC is refused it falls back to MJPEG, and remembers that", async 
   });
   // jsdom has no MediaSource, so MSE is skipped.
   const img = await waitFor(() => {
-    const i = first.container.querySelector("img");
+    const i = first.container.querySelector(PICTURE_IMG);
     expect(i).toBeTruthy();
     return i!;
   });
@@ -131,7 +134,7 @@ test("when WebRTC is refused it falls back to MJPEG, and remembers that", async 
     wrapper: mediaClient(),
   });
   await waitFor(() =>
-    expect(second.container.querySelector("img")).toBeTruthy(),
+    expect(second.container.querySelector(PICTURE_IMG)).toBeTruthy(),
   );
   expect(webrtc.asked).toEqual([]); // straight to what worked
 });
@@ -143,7 +146,7 @@ test("a failure says so, and trying again starts over", async () => {
     wrapper: mediaClient(),
   });
   const img = await waitFor(() => {
-    const i = container.querySelector("img");
+    const i = container.querySelector(PICTURE_IMG);
     expect(i).toBeTruthy();
     return i!;
   });
@@ -152,6 +155,40 @@ test("a failure says so, and trying again starts over", async () => {
   webrtc.asked.length = 0;
   fireEvent.click(screen.getByText("Try again"));
   await waitFor(() => expect(webrtc.asked).toHaveLength(1)); // WebRTC again, the network may have changed
+});
+
+test("a picture slow to start shows a photo from the stream, then says so and tries again", async () => {
+  vi.useFakeTimers();
+  try {
+    const webrtc: object[] = [];
+    // The hub never answers: the picture stays on "Starting…".
+    fakeHost([desk()], {
+      answer: (_target, _op, args) => {
+        webrtc.push(args);
+        return new Promise(() => undefined);
+      },
+    });
+    const { container } = render(<VideoView entity={desk()} />, {
+      wrapper: mediaClient(),
+    });
+    expect(screen.getByText("Starting…")).toBeTruthy();
+    const poster = container.querySelector("img[data-poster]")!;
+    expect(poster.getAttribute("src")).toMatch(
+      /^\/c\/media\/live\/webcam\.camera\/snapshot\.jpg\?_=\d+$/,
+    );
+    await act(async () => void vi.advanceTimersByTime(START_TIMEOUT_MS));
+    expect(screen.queryByText("Starting…")).toBeNull();
+    expect(container.querySelector("img[data-poster]")).toBeNull();
+    expect(screen.getByText("The picture isn't coming through.")).toBeTruthy();
+    const asked = webrtc.length;
+    await act(async () => void fireEvent.click(screen.getByText("Try again")));
+    expect(screen.getByText("Starting…")).toBeTruthy();
+    expect(container.querySelector("img[data-poster]")).toBeTruthy();
+    await act(async () => void vi.advanceTimersByTime(0));
+    expect(webrtc.length).toBeGreaterThan(asked);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test("a hidden page stops the stream", async () => {
@@ -212,7 +249,7 @@ test("the frame takes the picture's shape", async () => {
   expect(frame.style.aspectRatio).toBe("1 / 0.75"); // 4:3 from the stream's size
   expect(frame.parentElement!.style.maxWidth).toBe("100vh"); // no taller than three quarters of the screen
   const img = await waitFor(() => {
-    const i = container.querySelector("img");
+    const i = container.querySelector(PICTURE_IMG);
     expect(i).toBeTruthy();
     return i!;
   });
@@ -229,7 +266,7 @@ test("a still is a photo from the stream, renewed while on screen", () => {
     const { container } = render(<VideoView entity={desk()} still />, {
       wrapper: mediaClient(),
     });
-    const img = () => container.querySelector("img")!;
+    const img = () => container.querySelector(PICTURE_IMG)!;
     const first = img().getAttribute("src")!;
     expect(first).toMatch(
       /^\/c\/media\/live\/webcam\.camera\/snapshot\.jpg\?_=\d+$/,
@@ -249,11 +286,11 @@ test("a still that fails says why, until the next one arrives", () => {
     <VideoView entity={desk({ error: "no camera at /dev/video0" })} still />,
     { wrapper: mediaClient() },
   );
-  const img = container.querySelector("img")!;
+  const img = container.querySelector(PICTURE_IMG)!;
   fireEvent.error(img);
   expect(screen.getByText("no camera at /dev/video0")).toBeTruthy();
   fireEvent.click(screen.getByText("Try again"));
-  fireEvent.load(container.querySelector("img")!);
+  fireEvent.load(container.querySelector(PICTURE_IMG)!);
   expect(screen.queryByText("no camera at /dev/video0")).toBeNull();
 });
 

@@ -26,6 +26,9 @@ import { Frame, Note, PICTURE } from "./VideoFrame";
 
 /** How often a still renews while on screen. */
 export const STILL_EVERY_MS = 30_000;
+/** How long a live picture may take to start before it says so and offers to try again: an
+ * MJPEG picture that never sends a frame would otherwise say "Starting…" forever (D10). */
+export const START_TIMEOUT_MS = 15_000;
 
 const useT = defineMessages({
   en: {
@@ -67,11 +70,26 @@ function Live({ entity, fill, className }: Omit<VideoViewProps, "still">) {
   const [playback, setPlayback] = useState<Playback>(IDLE);
   // The frame takes the picture's shape: the stream's size until the picture says.
   const [shape, setShape] = useState<number | null>(null);
+  // Each try has its own clock; the attempt it ran out on says it is late.
+  const [attempt, setAttempt] = useState(0);
+  const [lateAt, setLateAt] = useState<number | null>(null);
   const { state, method } = playback;
+  useEffect(() => {
+    if (state !== "starting") return;
+    const timer = setTimeout(() => setLateAt(attempt), START_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [state, attempt]);
+  const starting = state === "starting" && lateAt !== attempt;
   const note =
     state === "failed"
       ? (playback.error ?? v?.error ?? t("video.failed"))
-      : null;
+      : state === "starting" && !starting
+        ? (v?.error ?? t("video.failed"))
+        : null;
+  const retry = () => {
+    setAttempt((n) => n + 1);
+    player.current?.retry();
+  };
   return (
     <Frame
       ref={box}
@@ -89,6 +107,7 @@ function Live({ entity, fill, className }: Omit<VideoViewProps, "still">) {
         onPlayback={setPlayback}
         onShape={setShape}
       />
+      {starting && <Poster entity={entity} />}
       {state === "playing" && (
         <Badge
           variant="destructive"
@@ -98,20 +117,36 @@ function Live({ entity, fill, className }: Omit<VideoViewProps, "still">) {
         </Badge>
       )}
       <WatchHere entity={entity} />
-      {state === "starting" && <Note>{t("video.starting")}</Note>}
+      {starting && <Note veiled>{t("video.starting")}</Note>}
       {note !== null && (
         <Note>
           <span>{note}</span>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => player.current?.retry()}
-          >
+          <Button variant="outline" size="sm" onClick={retry}>
             {t("video.retry")}
           </Button>
         </Note>
       )}
     </Frame>
+  );
+}
+
+/** A photo from the stream while the live picture starts, so the frame is not a black box;
+ * none if the photo fails too. Drawn anew, with a new photo, for each try. */
+function Poster({ entity }: { entity: Entity }) {
+  const connection = useMediaConnection();
+  const [failed, setFailed] = useState(false);
+  const [src] = useState(() =>
+    connection === null ? null : snapshotUrl(connection, entity.id),
+  );
+  if (src === null || failed) return null;
+  return (
+    <img
+      data-poster
+      src={src}
+      alt=""
+      className={PICTURE}
+      onError={() => setFailed(true)}
+    />
   );
 }
 
