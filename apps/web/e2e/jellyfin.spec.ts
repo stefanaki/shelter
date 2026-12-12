@@ -39,6 +39,41 @@ test("the library's home: the toolbar, the hero, then the shelves", async ({
   await checkScreen(page, "jellyfin-home");
 });
 
+test("a tile's long title takes two lines, whole; a poster's progress shows inside its art", async ({
+  page,
+}) => {
+  await openShell(page, at(), { jellyfin: true });
+  const lib = library(page);
+  const long = lib
+    .getByRole("button", { name: /^Aguirre, the Wrath of God/ })
+    .first()
+    .getByText("Aguirre, the Wrath of God", { exact: true });
+  const title = await long.evaluate((el) => ({
+    lines: el.clientHeight / parseFloat(getComputedStyle(el).lineHeight),
+    cut: el.scrollHeight > el.clientHeight + 1,
+  }));
+  expect(title.lines).toBeGreaterThan(1.5);
+  expect(title.cut).toBe(false);
+
+  const watched = lib.getByRole("button", { name: /^The 400 Blows/ }).first();
+  const { art, bar } = await watched.evaluate((tile) => {
+    const box = (el: Element) => {
+      const { left, right, top, bottom, height } = el.getBoundingClientRect();
+      return { left, right, top, bottom, height };
+    };
+    return {
+      art: box(tile.firstElementChild!),
+      bar: box(tile.querySelector("[role='progressbar']")!),
+    };
+  });
+  expect(bar.height).toBeGreaterThanOrEqual(3);
+  // Clear of the art's rounded edges on every side.
+  expect(bar.left).toBeGreaterThan(art.left);
+  expect(bar.right).toBeLessThan(art.right);
+  expect(bar.top).toBeGreaterThan(art.top);
+  expect(bar.bottom).toBeLessThan(art.bottom);
+});
+
 test("the hero resumes its film on the screen chosen; More info opens it, Home still current", async ({
   page,
 }) => {
