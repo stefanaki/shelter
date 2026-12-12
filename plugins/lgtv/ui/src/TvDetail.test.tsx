@@ -148,18 +148,23 @@ test("an app opens, Shelter listed first", () => {
   });
 });
 
-test("apps past the limit open with a More choice", () => {
+test("many apps are a select that holds them all, Shelter first", () => {
   const apps = Array.from({ length: 14 }, (_, i) => ({
     id: `app${i}`,
     name: `App ${i}`,
   }));
-  show({ apps });
+  show({ apps: [...apps, { id: "org.shelter.tv", name: "Shelter" }] });
   expect(screen.queryByRole("radio", { name: "App 13" })).toBeNull();
-  fireEvent.click(screen.getByRole("radio", { name: "2 more…" }));
-  expect(screen.getByRole("radio", { name: "App 13" })).toBeTruthy();
-  fireEvent.click(screen.getByRole("radio", { name: "Fewer" }));
-  expect(screen.queryByRole("radio", { name: "App 13" })).toBeNull();
-  expect(sent).toEqual([]); // the toggle isn't an app launch
+  fireEvent.click(screen.getByRole("combobox", { name: "Apps" }));
+  const options = screen.getAllByRole("option").map((o) => o.textContent);
+  expect(options).toHaveLength(15);
+  expect(options[0]).toBe("Shelter");
+  fireEvent.click(screen.getByRole("option", { name: "App 13" }));
+  expect(sent.at(-1)).toEqual({
+    target: "lgtv.tv",
+    op: "media.tv.open",
+    args: { app: "app13" },
+  });
 });
 
 test("Shelter survives the limit", () => {

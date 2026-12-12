@@ -137,7 +137,7 @@ test("brightness, white and colour go to the group, shown at once", () => {
   fireEvent.keyDown(screen.getByRole("slider", { name: "White" }), {
     key: "End",
   });
-  const colour = screen.getByLabelText("Colour") as HTMLInputElement;
+  const colour = screen.getByLabelText("Custom colour") as HTMLInputElement;
   colour.value = "#00ff00";
   colour.dispatchEvent(new Event("change", { bubbles: true }));
   expect(host.sent.map(({ args }) => args)).toEqual([

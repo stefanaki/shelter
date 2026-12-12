@@ -1,6 +1,7 @@
 import {
-  ColourInput,
+  ColourSwatches,
   hexTone,
+  kelvinGradient,
   kelvinTone,
   RangeSlider,
   Stack,
@@ -111,17 +112,23 @@ export function LightControls({
           step={TEMP_STEP}
           format={(k) => `${k} K`}
           disabled={disabled}
+          track={kelvinGradient(
+            look.color_temp_range.min,
+            look.color_temp_range.max,
+          )}
           onCommit={(color_temp) =>
             change({ color_temp }, { color_temp, color: null, effect: null })
           }
         />
       )}
       {parts.has("colour") && look.colour && (
-        <ColourInput
+        // The SDK's light colours, which a bulb renders well, and any other (D5).
+        <ColourSwatches
           label={t("light.color")}
-          value={look.color ?? whiteHex(look.color_temp)}
+          selected={look.color ?? null}
+          custom
           disabled={disabled}
-          onPick={(color) =>
+          onSelect={(color) =>
             change({ color }, { color, color_temp: null, effect: null })
           }
         />
@@ -138,11 +145,6 @@ function describe(
   if (look.effect) return effectName(look.effect);
   if (look.color_temp != null) return `${look.color_temp} K`;
   return undefined;
-}
-
-export function whiteHex(kelvin: number | null | undefined): string {
-  const { rgb } = kelvinTone(kelvin ?? PLAIN_WHITE);
-  return `#${rgb.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 }
 
 export function lightTone(look: LightLook): Tone | null {

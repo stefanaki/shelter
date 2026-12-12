@@ -28,13 +28,10 @@ import {
   WaveformIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { useState } from "react";
 import { useT, type MessageKey } from "./i18n";
 import { appList, LIVE_TV, useArrowKeys, useTv, type Command } from "./tv";
 import type { LgTvState } from "./types.gen";
 
-const MORE = "__more";
-const MAX_APPS = 12;
 const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"] as const;
 
 type Key = readonly [command: Command, icon: IconType, label: MessageKey];
@@ -152,9 +149,8 @@ function Launchers({
 }) {
   const t = useT();
   const tv = useTv(entity);
-  const [allApps, setAllApps] = useState(false);
-  const apps = appList(v, allApps ? Infinity : MAX_APPS);
-  const hidden = (v.apps?.length ?? 0) - apps.length;
+  // Many apps are a select (Choices past six), so every one of them is in it.
+  const apps = appList(v, Infinity);
   const inputs = (v.inputs ?? []).filter(
     (i) => i.connected || i.id === v.input,
   );
@@ -164,19 +160,11 @@ function Launchers({
         <Section title={t("tv.apps")}>
           <Choices
             label={t("tv.apps")}
-            choices={[
-              ...apps.map((a) => ({ id: a.id, label: a.name })),
-              ...(hidden > 0
-                ? [{ id: MORE, label: t("tv.moreApps", { count: hidden }) }]
-                : []),
-              ...(allApps ? [{ id: MORE, label: t("tv.fewerApps") }] : []),
-            ]}
+            choices={apps.map((a) => ({ id: a.id, label: a.name }))}
             selected={v.app ?? null}
             disabled={disabled}
             onSelect={(id) =>
-              id === MORE
-                ? setAllApps(!allApps)
-                : tv.openApp(id, apps.find((a) => a.id === id)?.name ?? id)
+              tv.openApp(id, apps.find((a) => a.id === id)?.name ?? id)
             }
           />
         </Section>

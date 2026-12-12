@@ -4,7 +4,7 @@ import { kelvinTone } from "@shelter/sdk";
 import { Card, Detail, entity, fakeHost } from "@shelter/sdk/testing";
 import { expect, test } from "vitest";
 import ZigbeeUi from "./index";
-import { lightPartsFor, whiteHex } from "./LightControls";
+import { lightPartsFor } from "./LightControls";
 import type { LightState } from "./types.gen";
 
 const ID = "zigbee.0x0017880108a1b2c3-light";
@@ -142,9 +142,9 @@ test("the switch is optimistic, shows that it sends, and rolls back when the cal
 
 test("a colour turns the light on and leaves white mode", () => {
   show({ ...BULB, on: false });
-  const colour = screen.getByLabelText("Colour") as HTMLInputElement;
-  // The picker starts from the white the light shows.
-  expect(colour.value).toBe(whiteHex(2900));
+  // The SDK's named light colours, and any other through the custom one.
+  expect(screen.getByRole("radio", { name: "Red" })).toBeTruthy();
+  const colour = screen.getByLabelText("Custom colour") as HTMLInputElement;
   colour.value = "#ff3d30";
   colour.dispatchEvent(new Event("change", { bubbles: true }));
   expect(sent()).toEqual([
@@ -183,9 +183,9 @@ test("an offline bulb keeps its state and its controls wait", () => {
     (screen.getByRole("button", { name: "Blink" }) as HTMLButtonElement)
       .disabled,
   ).toBe(true);
-  expect((screen.getByLabelText("Colour") as HTMLInputElement).disabled).toBe(
-    true,
-  );
+  expect(
+    (screen.getByLabelText("Custom colour") as HTMLInputElement).disabled,
+  ).toBe(true);
 });
 
 test("a light that is on is toned with its colour or its white, at its brightness", () => {

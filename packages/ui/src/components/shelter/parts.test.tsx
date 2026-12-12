@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { SunIcon } from "@phosphor-icons/react";
 import { describe, expect, it, vi } from "vitest";
-import { entity } from "../../testing";
+import { entity, fakeHost } from "../../testing";
 import { Choices } from "./Choices";
 import { ColourInput } from "./ColourInput";
 import { ColourSwatches } from "./ColourSwatches";
@@ -294,6 +294,7 @@ describe("ColourSwatches", () => {
     const e = entity("tapo.strip", "tapo.light", {
       colors: ["#FF0000", "#00ff00"],
     });
+    fakeHost([e]);
     render(
       <ColourSwatches
         entity={e}
@@ -310,14 +311,16 @@ describe("ColourSwatches", () => {
         s.getAttribute("aria-checked"),
       ]),
     ).toEqual([
-      ["#FF0000", "true"],
-      ["#00ff00", "false"],
+      // Named by their hue, not read out as hex (D5).
+      ["Red", "true"],
+      ["Green", "false"],
     ]);
-    fireEvent.click(screen.getByRole("radio", { name: "#00ff00" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Green" }));
     expect(onSelect).toHaveBeenCalledWith("#00ff00");
   });
 
   it("offers none for an entity without the list", () => {
+    fakeHost([]);
     render(
       <ColourSwatches
         entity={entity("tapo.bulb", "tapo.light", {})}

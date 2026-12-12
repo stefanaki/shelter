@@ -1,10 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { CardSizes, Entity, EntityUi } from "@shelter/sdk";
-import { hexTone, kelvinTone } from "@shelter/sdk";
+import { hexTone, kelvinTone, LIGHT_COLOURS } from "@shelter/sdk";
 import { Card, Detail, entity, fakeHost } from "@shelter/sdk/testing";
 import { expect, test } from "vitest";
 import TapoUi from "./index";
-import { middleWhite, nearestColor, partsFor } from "./LightCard";
+import { middleWhite, partsFor } from "./LightCard";
 import type { LightState } from "./types.gen";
 
 const ID = "tapo.strip";
@@ -152,26 +152,54 @@ test("a light without ranges draws no sliders", () => {
   expect(screen.queryByRole("slider")).toBeNull();
 });
 
-test("the swatches are the light's colour presets", () => {
+test("the swatches are the SDK's named light colours, not the bulb's saturated presets", () => {
   show({});
   const colors = screen.getByRole("radiogroup", { name: "Color" });
   expect(
     [...colors.querySelectorAll("button")].map((b) =>
       b.getAttribute("aria-label"),
     ),
-  ).toEqual([RED, BLUE]);
+  ).toEqual([
+    "Red",
+    "Orange",
+    "Gold",
+    "Green",
+    "Cyan",
+    "Blue",
+    "Purple",
+    "Pink",
+  ]);
 });
 
-test("a light without presets gets a colour input", () => {
+test("a custom colour is any colour, sent once the picker closes", () => {
   show({ colors: [] });
-  expect(screen.queryByRole("radiogroup", { name: "Color" })).toBeNull();
-  const input = screen.getByLabelText("Color");
+  const input = screen.getByLabelText("Custom colour");
   fireEvent.change(input, { target: { value: "#00ff00" } });
   fireEvent.change(input, { target: { value: "#0000ff" } });
   expect(sent()).toEqual([
     { target: ID, op: "tapo.light.set", args: { color: "#00ff00" } },
     { target: ID, op: "tapo.light.set", args: { color: "#0000ff" } },
   ]);
+});
+
+test("the white slider's track runs from the light's warmest white to its coolest", () => {
+  const { container } = show({});
+  const slider = screen
+    .getByRole("slider", { name: "White" })
+    .closest<HTMLElement>("[style]")!;
+  const track = container.querySelector<HTMLElement>(
+    '[style*="--slider-track"]',
+  );
+  expect(track?.contains(slider)).toBe(true);
+  expect(track?.style.getPropertyValue("--slider-track")).toContain(
+    "rgb(255 159 70)", // 2500 K
+  );
+});
+
+test("many effects are a select, not a wall of chips", () => {
+  show({ effects: ["A", "B", "C", "D", "E", "F", "G"] });
+  expect(screen.getByRole("combobox", { name: "Effect" })).toBeTruthy();
+  expect(screen.queryByRole("radio", { name: "A" })).toBeNull();
 });
 
 test("an entity without a state draws nothing", () => {
@@ -197,14 +225,15 @@ test("the switch is optimistic", () => {
 
 test("picking a color sends set and shows color mode", () => {
   show({ effect: "Aurora" });
-  fireEvent.click(screen.getByRole("radio", { name: BLUE }));
+  const blue = LIGHT_COLOURS.find((c) => c.name === "blue")!.hex;
+  fireEvent.click(screen.getByRole("radio", { name: "Blue" }));
   expect(sent()[0]).toEqual({
     target: ID,
     op: "tapo.light.set",
-    args: { color: BLUE },
+    args: { color: blue },
   });
   expect(host.entity(ID).state?.value).toMatchObject({
-    color: BLUE,
+    color: blue,
     color_temp: null,
     effect: null,
     on: true,
@@ -248,16 +277,19 @@ test("picking an effect sends it; None goes back to the last color", () => {
   ]);
 });
 
-test("a light's reported color still marks the preset it came from", () => {
-  expect(nearestColor("#0077ff", [RED, BLUE])).toBe(BLUE); // what the bulb reports for it
-  expect(nearestColor("#ffffff", [RED, BLUE])).toBeNull();
+test("a light's reported color still marks the swatch it came from", () => {
+  // What the bulb reports for the blue it was sent.
+  show({ color: "#5a8bfe", color_temp: null });
+  expect(
+    screen.getByRole("radio", { name: "Blue" }).getAttribute("aria-checked"),
+  ).toBe("true");
 });
 
 test("the white slider has no value in color mode", () => {
-  show({ color: "#ff0500", color_temp: null });
+  show({ color: "#ff5b4f", color_temp: null });
   expect(screen.getByText("—")).toBeTruthy();
   expect(
-    screen.getByRole("radio", { name: RED }).getAttribute("aria-checked"),
+    screen.getByRole("radio", { name: "Red" }).getAttribute("aria-checked"),
   ).toBe("true");
 });
 

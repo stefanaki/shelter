@@ -1,10 +1,10 @@
 import {
   Choices,
-  ColourInput,
   ColourSwatches,
   hexTone,
   Inline,
   isLive,
+  kelvinGradient,
   kelvinTone,
   operations,
   RangeSlider,
@@ -70,7 +70,6 @@ function LightControls({
   const disabled = entity.state?.status === "offline";
   const temps = v.color_temp_range;
   const white = temps ? middleWhite(temps) : null;
-  const colors = v.colors ?? [];
   const effects = v.effects ?? [];
 
   // The switch turns it on or off; every other change turns it on.
@@ -142,27 +141,20 @@ function LightControls({
           step={TEMP_STEP}
           format={(k) => `${k} K`}
           disabled={disabled}
+          track={kelvinGradient(temps.min, temps.max)}
           onCommit={(color_temp) =>
             set({ color_temp }, { color_temp, color: null, effect: null })
           }
         />
       )}
-      {parts.has("colour") && v.features.color && colors.length > 0 && (
+      {parts.has("colour") && v.features.color && (
+        // The SDK's light colours, which a bulb renders well, and any other (D5).
         <ColourSwatches
-          entity={entity}
-          list="colors"
           label={t("light.color")}
-          selected={color ? nearestColor(color, colors) : null}
+          selected={color}
+          custom
           disabled={disabled}
           onSelect={setColor}
-        />
-      )}
-      {parts.has("colour") && v.features.color && colors.length === 0 && (
-        <ColourInput
-          label={t("light.color")}
-          value={color ?? "#ffffff"}
-          disabled={disabled}
-          onPick={setColor}
         />
       )}
       {parts.has("effects") && effects.length > 0 && (
@@ -202,34 +194,4 @@ export function lightTone(entity: Entity): Tone | null {
 export function middleWhite(range: Range): number {
   const steps = Math.round((range.max - range.min) / 2 / TEMP_STEP);
   return Math.min(range.max, range.min + steps * TEMP_STEP);
-}
-
-function hexToHs(hex: string): [number, number] {
-  const [r, g, b] = [1, 3, 5].map(
-    (i) => parseInt(hex.slice(i, i + 2), 16) / 255,
-  ) as [number, number, number];
-  const max = Math.max(r, g, b);
-  const d = max - Math.min(r, g, b);
-  const s = max === 0 ? 0 : d / max;
-  let h = 0;
-  if (d) {
-    if (max === r) h = ((g - b) / d) % 6;
-    else if (max === g) h = (b - r) / d + 2;
-    else h = (r - g) / d + 4;
-  }
-  return [(Math.round(h * 60) + 360) % 360, Math.round(s * 100)];
-}
-
-/**
- * The colour a light's color came from. Lights store hue and saturation, so the hex they
- * report back is close to the one sent, not equal.
- */
-export function nearestColor(color: string, colors: string[]): string | null {
-  const [h, s] = hexToHs(color);
-  for (const c of colors) {
-    const [ch, cs] = hexToHs(c);
-    const dh = Math.min(Math.abs(h - ch), 360 - Math.abs(h - ch));
-    if (dh <= 6 && Math.abs(s - cs) <= 8) return c;
-  }
-  return null;
 }

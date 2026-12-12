@@ -66,6 +66,14 @@ export {
 } from "./i18n";
 export { useNow } from "./time";
 export {
+  colourName,
+  kelvinGradient,
+  LIGHT_COLOURS,
+  sameColour,
+  type ColourName,
+  type NamedColour,
+} from "./colours";
+export {
   hexTone,
   kelvinTone,
   signalTone,

@@ -265,8 +265,8 @@ pairing page and adds or removes entities.
   spinner while its call is on its way, and goes back when the call fails. An offline
   entity keeps its last state, and its controls wait.
 - **Light** (and a group of lights): the switch, brightness, then white within its kelvin
-  range and colour (the SDK's colour picker, starting from the white it shows) from three
-  rows, effects from four. An effect is something a Zigbee light does once, so it is a
+  range (its track warm to cool) and colour (the SDK's named light colours and a custom
+  one) from three rows, effects from four. An effect is something a Zigbee light does once, so it is a
   button, not a mode. What it does when power comes back is a setting: the detail has it.
 - **Switch:** its power as the headline when it has a meter, the other readings on a wide
   card. The detail charts each `measured` field over 1 hour to 30 days, and lists the

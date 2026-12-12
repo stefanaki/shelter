@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { stateOf } from "../../hooks";
 import type { Entity } from "../../host";
 import type { Range } from "../../wire.gen";
@@ -30,7 +30,14 @@ interface RangeSliderProps {
   format?(value: number): string;
   disabled?: boolean;
   fill?: SliderFill;
+  /** CSS colours, low to high, that the track shows in place of a fill: what the range
+   * sets, such as a white light's warm to cool (`kelvinGradient`). */
+  track?: readonly string[];
 }
+
+// A track drawn in what the range sets: the gradient on the track, no fill over it.
+const GRADIENT_CLASS =
+  "[&_[data-slot=slider-track]]:bg-(image:--slider-track) [&_[data-slot=slider-range]]:bg-transparent";
 
 const SEND_EVERY_MS = 400;
 const SETTLE_MS = 1500;
@@ -81,6 +88,7 @@ export function RangeSlider({
   format,
   disabled,
   fill = "on",
+  track,
   ...narrow
 }: RangeSliderProps) {
   const bounds = rangeOf(entity, range);
@@ -99,7 +107,21 @@ export function RangeSlider({
     settle.current = setTimeout(() => setDraft(null), SETTLE_MS);
   };
   return (
-    <div className={cn("flex min-w-0 flex-col gap-2", FILL_CLASS[fill])}>
+    <div
+      className={cn(
+        "flex min-w-0 flex-col gap-2",
+        FILL_CLASS[fill],
+        track && GRADIENT_CLASS,
+      )}
+      // The track's colours are data (the range's own), not a style choice.
+      style={
+        track
+          ? ({
+              "--slider-track": `linear-gradient(to right, ${track.join(", ")})`,
+            } as CSSProperties)
+          : undefined
+      }
+    >
       <div className="flex items-center justify-between gap-2 text-sm">
         <span className="truncate">{label}</span>
         <span className="font-mono tabular-nums text-muted-foreground">
