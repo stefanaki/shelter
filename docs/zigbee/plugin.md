@@ -54,7 +54,11 @@ descriptions, and seen in the browser through a simulator, before it meets hardw
   and writes those values into it. So the settings Shelter owns are in the unit's
   environment: the broker, its user and password, the base topic, the serial port and
   adapter, `last_seen` as ISO 8601, availability on, retained device states, logs to the
-  journal only, and the frontend and Home Assistant off. `Z2M_ONBOARD_NO_SERVER` keeps a
+  journal only, and the frontend and Home Assistant off. A device's last seen is Z2M's
+  `last_seen` when its state carries one; else the connection's clock when a state that
+  is not retained arrives (it was heard then), and a network scan's `lastSeen` for each
+  node fills in one that is older or unknown: so the Devices page has it whatever Z2M's
+  config says, and a retained state from before says nothing of it. `Z2M_ONBOARD_NO_SERVER` keeps a
   first start from waiting in Z2M's own setup page. The channel is given only while
   `configuration.yaml` does not exist: on a later start a changed channel would make Z2M
   form a new network. The password reaches Z2M by environment, never argv; Z2M then keeps

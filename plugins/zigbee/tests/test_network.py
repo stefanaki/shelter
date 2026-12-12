@@ -27,6 +27,8 @@ REMOTE = fixture("remote")
 LEAK = fixture("leak_sensor")
 SWITCH = fixture("two_gang_switch")
 UNKNOWN = "0x00158d00010000ff"
+ISO_SEEN = "2027-01-15T07:00:00+00:00"
+SEEN = START - 3600
 
 
 def entity(ieee_address: str, suffix: str = "") -> str:
@@ -524,6 +526,39 @@ async def test_a_failed_check_is_operation_failed(tmp_path: Path) -> None:
 
         with pytest.raises(OperationFailed, match="does not support OTA"):
             await net.hub.call(entity(BULB.ieee_address), "zigbee.device.check_firmware")
+
+
+# -- last seen --
+
+
+async def test_last_seen_is_when_the_coordinator_last_heard_the_device(tmp_path: Path) -> None:
+    async with network(tmp_path) as net:
+        await net.add()
+        # A retained state is from before: it says nothing of when the device was heard.
+        assert net.device(BULB.ieee_address).last_seen is None
+
+        net.clock.move_to(START + 30)
+        await net.z2m.publish("Living room lamp", {"state": "ON"})
+        await until(lambda: net.device(BULB.ieee_address).last_seen == START + 30)
+
+        # Zigbee2MQTT's own time, when it sends one, is the time.
+        await net.z2m.publish("Living room lamp", {"state": "OFF", "last_seen": ISO_SEEN})
+        await until(lambda: net.device(BULB.ieee_address).last_seen == SEEN)
+
+
+async def test_a_network_scan_fills_in_when_each_device_was_last_heard(tmp_path: Path) -> None:
+    async with network(tmp_path) as net:
+        await net.add()
+        net.clock.move_to(START + 30)
+        await net.z2m.publish("Hall motion", {"occupancy": False})
+        await until(lambda: net.device(MOTION.ieee_address).last_seen == START + 30)
+
+        await net.hub.call("zigbee", "zigbee.network_map")
+
+        assert net.device(BULB.ieee_address).last_seen == START - 60
+        assert net.device(PLUG.ieee_address).last_seen == START - 100
+        # The scan's is older than what the connection heard since: the later stays.
+        assert net.device(MOTION.ieee_address).last_seen == START + 30
 
 
 # -- the network map --

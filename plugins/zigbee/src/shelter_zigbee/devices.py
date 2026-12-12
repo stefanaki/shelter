@@ -12,6 +12,7 @@ from shelter_zigbee.mqtt import Message
 from shelter_zigbee.options import DeviceOptions, Options, read_options
 
 AVAILABILITY = "/availability"
+LAST_SEEN = "last_seen"
 # Commands to a device, not its state.
 IGNORED_SUFFIXES = ("/set", "/get")
 INTERVIEW_STATES = {"started": "IN_PROGRESS", "successful": "SUCCESSFUL", "failed": "FAILED"}
@@ -55,10 +56,12 @@ class Devices:
         *,
         make: Make,
         remove: Callable[[str], None],
+        now: Callable[[], float],
         log: logging.Logger,
     ) -> None:
         """`make` adds a device's entities and gives them; `remove` takes a local id."""
         self._make = make
+        self._now = now
         self._remove = remove
         self._log = log
         self._known: dict[str, _Known] = {}
@@ -162,11 +165,27 @@ class Devices:
         except ValidationError:
             return
         kept = {k: v for k, v in values.items() if not is_action(k)}
+        if not message.retained and LAST_SEEN not in kept:
+            # Zigbee2MQTT sends its own only when set to; a message that comes now was heard
+            # now. A retained one is from before, so it says nothing.
+            kept[LAST_SEEN] = self._now() * 1000
         self._values[topic] = self._values.get(topic, {}) | kept
         for known in self._named(topic):
             self._show(known)
             for entity in known.entities:
                 entity.received(values, retained=message.retained)
+
+    def heard(self, ieee_address: str, when: float) -> None:
+        """The coordinator heard the device at `when` (a network scan's): its last seen,
+        unless the device was heard later, or Zigbee2MQTT gives its own."""
+        known = self._known.get(ieee_address)
+        if known is None:
+            return
+        values = self._values.setdefault(known.description.friendly_name, {})
+        before = values.get(LAST_SEEN)
+        if before is None or (isinstance(before, int | float) and before < when * 1000):
+            values[LAST_SEEN] = when * 1000
+            self._show(known)
 
     def _named(self, friendly_name: str) -> list[_Known]:
         return [k for k in self._known.values() if k.description.friendly_name == friendly_name]

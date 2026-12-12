@@ -64,7 +64,7 @@ class RunningNetwork:
         )
         self.timers = Timers(sleep_until)
         self.readings = Readings(store, now, log)
-        self.devices = Devices(make=self._make_entities, remove=self._removed, log=log)
+        self.devices = Devices(make=self._make_entities, remove=self._removed, now=now, log=log)
         self.groups = Groups(make=self._make_group, remove=entities.remove, log=log)
         self.joins = Joins(now)
         self._targets = Targets(connection, self.devices, self.groups)
@@ -72,7 +72,7 @@ class RunningNetwork:
         self.pairing = PairingOperations(bridge, self._targets, self.joins)
         self.grouping = GroupOperations(bridge, self._targets)
         self.bindings = BindingOperations(bridge, self._targets)
-        self.network_admin = NetworkOperations(bridge, self._targets, now)
+        self.network_admin = NetworkOperations(bridge, self._targets, now, self.devices.heard)
 
     def _make_entities(
         self, description: Description, specs: list[EntitySpec]

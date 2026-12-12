@@ -97,10 +97,18 @@ class GroupOperations:
 
 
 class NetworkOperations:
-    def __init__(self, bridge: Bridge, targets: Targets, now: Callable[[], float]) -> None:
+    def __init__(
+        self,
+        bridge: Bridge,
+        targets: Targets,
+        now: Callable[[], float],
+        heard: Callable[[str, float], None],
+    ) -> None:
+        """`heard` takes a device's IEEE address and when the coordinator last heard it."""
         self._bridge = bridge
         self._targets = targets
         self._now = now
+        self._heard = heard
         self.last_map: NetworkMap | None = None
 
     async def scan(self) -> NetworkMap:
@@ -108,6 +116,9 @@ class NetworkOperations:
             "networkmap", {"type": "raw", "routes": False}, timeout=NETWORK_MAP_TIMEOUT
         )
         self.last_map = read_network_map(data, self._targets.device_entity, self._now())
+        for node in self.last_map.nodes:
+            if node.last_seen is not None:
+                self._heard(node.ieee_address, node.last_seen)
         return self.last_map
 
     async def backup(self) -> bytes:
