@@ -4,7 +4,7 @@ import {
   MagnifyingGlassIcon,
   PlugsConnectedIcon,
 } from "@phosphor-icons/react";
-import { EmptyState, type Entity, cn, stateOf } from "@shelter/sdk";
+import { EmptyState, type Entity, cn } from "@shelter/sdk";
 import { type ReactNode, type Ref, useId } from "react";
 import { clusterName } from "./bindings";
 import {
@@ -24,11 +24,10 @@ import {
   PickerDevice,
   PickerEndpoints,
 } from "./PickerParts";
-import { endpointName, modelLine } from "./groups";
+import { endpointName, groupLine, modelLine } from "./groups";
 import { type Translate, useT } from "./i18n";
 import { KIND_ICON } from "./kinds";
 import { SearchField } from "./parts";
-import type { GroupState } from "./types.gen";
 
 export function BindPicker({
   groups,
@@ -283,17 +282,6 @@ function ChoiceButton({
       )}
     </button>
   );
-}
-
-/** A group by what it is and how many it holds, never its Zigbee ID (U24). */
-export function groupLine(group: Entity, t: Translate): string {
-  const count = stateOf<GroupState>(group)?.members.length ?? 0;
-  return [
-    t("bindings.groupLine"),
-    count === 0
-      ? t("groups.empty")
-      : t(count === 1 ? "groups.membersOne" : "groups.members", { count }),
-  ].join(" · ");
 }
 
 function ChoiceGlyph({ choice }: { choice: BindChoice }) {

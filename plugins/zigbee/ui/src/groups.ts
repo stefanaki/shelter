@@ -94,6 +94,17 @@ export function modelLine(
   return info ? modelAndMaker(info, t) : null;
 }
 
+/** A group by what it is and how many it holds, never its Zigbee ID (U24). */
+export function groupLine(group: Entity, t: Translate): string {
+  const count = stateOf<GroupState>(group)?.members.length ?? 0;
+  return [
+    t("bindings.groupLine"),
+    count === 0
+      ? t("groups.empty")
+      : t(count === 1 ? "groups.membersOne" : "groups.members", { count }),
+  ].join(" · ");
+}
+
 export function endpointWords(endpoint: Endpoint, t: Translate): string | null {
   const { name, number } = endpoint;
   if (name === null) return null;

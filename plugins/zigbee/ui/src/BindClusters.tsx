@@ -15,9 +15,8 @@ import {
   targetWords,
 } from "./bindTargets";
 import { KindTile } from "./DeviceIdentity";
-import { groupLine } from "./BindPicker";
 import { DeviceGlyph } from "./PickerParts";
-import { endpointName, modelLine } from "./groups";
+import { endpointName, groupLine, modelLine } from "./groups";
 import { type Translate, useT } from "./i18n";
 import { KIND_ICON } from "./kinds";
 import { Notice } from "./surfaces";
