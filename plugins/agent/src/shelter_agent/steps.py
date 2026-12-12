@@ -34,7 +34,8 @@ from shelter_agent.tools import (
 CONFIRM_TIMEOUT = 120.0  # seconds to wait for the person to approve or deny
 MAX_RESULT_CHARS = 6000  # of one tool result, as the model reads it
 # Of one value that `state` returns; the tool's result is bounded by this, not the above.
-MAX_VALUE_CHARS = 4000
+# A week's forecast with its next 24 hours (about 4500) fits whole.
+MAX_VALUE_CHARS = 6000
 
 
 class Steps:
@@ -213,16 +214,33 @@ def _error(code: str, message: str) -> dict[str, JsonValue]:
 
 
 def _value(id: str, status: str, value: dict[str, JsonValue]) -> JsonValue:
-    """One entity's entry in a `state` result, its value cut when it is long."""
-    text = _dumps(value)
-    if len(text) <= MAX_VALUE_CHARS:
+    """One entity's entry in a `state` result, cut when it is long: whole items go from the
+    end of its longest list (a forecast's hours) until it fits, so what stays is valid JSON
+    and its shorter lists (the days) stay whole. With no list to cut, its JSON is cut."""
+    if len(_dumps(value)) <= MAX_VALUE_CHARS:
         return {"id": id, "status": status, "value": value}
-    return {
-        "id": id,
-        "status": status,
-        "value": text[:MAX_VALUE_CHARS],
-        "note": f"value cut: the first {MAX_VALUE_CHARS} of {len(text)} characters of its JSON",
-    }
+    kept = dict(value)
+    # Of each list cut: how many items it had, and how many stay.
+    cut: dict[str, tuple[int, int]] = {}
+    while len(_dumps(kept)) > MAX_VALUE_CHARS:
+        lists = {k: v for k, v in kept.items() if isinstance(v, list) and v}
+        if not lists:
+            text = _dumps(value)
+            return {
+                "id": id,
+                "status": status,
+                "value": text[:MAX_VALUE_CHARS],
+                "note": f"value cut: the first {MAX_VALUE_CHARS} of {len(text)} characters "
+                "of its JSON",
+            }
+        longest = max(lists, key=lambda k: len(_dumps(lists[k])))
+        items = lists[longest]
+        cut[longest] = (cut.get(longest, (len(items), 0))[0], len(items) - 1)
+        kept[longest] = items[:-1]
+    cuts = "; ".join(
+        f"{name} has the first {stay} of {total} items" for name, (total, stay) in cut.items()
+    )
+    return {"id": id, "status": status, "value": kept, "note": f"value cut: {cuts}"}
 
 
 def result_text(result: JsonValue) -> str:

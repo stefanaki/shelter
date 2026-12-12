@@ -909,6 +909,11 @@ connection's (V10), and it is on while its connection is enabled (V14). A tool t
 it acts on as `target`; the tools are those of the entities the asking client sees
 (`EntityInfo.visible_to`, §4.4).
 
+- **What `state` returns.** Each value as a client gets it, up to 6000 characters of JSON
+  (a week's forecast with its next 24 hours fits whole). A longer one loses whole items from
+  the end of its longest list until it fits, with a note naming the list and how many of its
+  items stay, so it is still valid JSON and its shorter lists (a forecast's days) stay whole.
+
 ### 7.2 Media
 
 - **The screen.** A `Player` per `Tv` entity and per web client, over the channel

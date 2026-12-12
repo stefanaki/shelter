@@ -21,7 +21,7 @@ REMEMBER = "remember"
 FORGET = "forget"
 OWN_TOOLS = frozenset({SHOW, STATE, REMEMBER, FORGET})
 MAX_FACT_CHARS = 300
-# With values of up to 4000 characters, a result that leaves room for the history.
+# With values of up to 6000 characters, a result that leaves room for the history.
 MAX_STATE_ENTITIES = 3
 
 

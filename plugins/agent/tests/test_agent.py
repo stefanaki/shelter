@@ -325,16 +325,22 @@ async def test_state_returns_a_full_value_and_refuses_what_the_role_may_not_see(
         assert [e.get("error") for e in json.loads(partial)["states"]] == ["not_found", None]
 
 
-async def test_state_cuts_a_long_value_and_says_so(home: Rig) -> None:
-    home.hub.running("weather", Sky).entities["home"].state = forecast(200)
+async def test_state_cuts_a_long_value_by_whole_items_of_its_longest_list(home: Rig) -> None:
+    home.hub.running("weather", Sky).entities["home"].state = forecast(400)
     home.model.add(calls(("state", {"entities": ["weather.home"]})), say("Wet."))
 
     await home.agent.run(ask("the whole forecast"), Person())
 
-    (entry,) = json.loads(tool_results(home.model.sent[1][0])[-1])["states"]
-    full = json.dumps(forecast(200).model_dump(mode="json"), separators=(",", ":"))
-    assert entry["value"] == full[:4000]
-    assert entry["note"] == f"value cut: the first 4000 of {len(full)} characters of its JSON"
+    text = tool_results(home.model.sent[1][0])[-1]
+    (entry,) = json.loads(text)["states"]
+    full = forecast(400).model_dump(mode="json")
+    # The days stay whole: the hours, the longest list, give way, a whole hour at a time.
+    assert entry["value"]["daily"] == full["daily"]
+    kept = entry["value"]["hourly"]
+    assert 0 < len(kept) < 400
+    assert kept == full["hourly"][: len(kept)]
+    assert entry["note"] == f"value cut: hourly has the first {len(kept)} of 400 items"
+    assert len(json.dumps(entry["value"], separators=(",", ":"))) <= steps.MAX_VALUE_CHARS
 
 
 async def test_the_snapshot_comes_last_and_the_prefix_before_it_stays(home: Rig) -> None:

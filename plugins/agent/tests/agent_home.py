@@ -139,12 +139,22 @@ class Hour(Value):
     precip_mm: float
 
 
+class Day(Value):
+    date: str
+    max: float
+    min: float
+
+
 class ForecastState(State):
     hourly: list[Hour]
+    daily: list[Day]
 
 
 class Forecast(Entity[ForecastState], package="weather"):
     pass
+
+
+WEEK = 7
 
 
 def forecast(hours: int) -> ForecastState:
@@ -152,7 +162,8 @@ def forecast(hours: int) -> ForecastState:
         hourly=[
             Hour(time=f"2026-11-21T{h % 24:02}:00", precip_mm=2.5 if h == 15 else 0.0)
             for h in range(hours)
-        ]
+        ],
+        daily=[Day(date=f"2026-11-{21 + d}", max=18.0 + d, min=11.0) for d in range(WEEK)],
     )
 
 
